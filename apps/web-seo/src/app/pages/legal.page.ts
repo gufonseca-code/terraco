@@ -28,35 +28,26 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
   privacidade: {
     title: 'Política de Privacidade',
     subtitle:
-      'Como o Terraço coleta, utiliza e protege os seus dados pessoais em conformidade com a LGPD (Lei nº 13.709/2018).',
+      'Transparência sobre navegação, armazenamento local no navegador e atendimento externo via WhatsApp no Terraço.',
     updatedAt: 'Atualizada em novembro de 2026',
     sections: [
       {
-        title: '1. Dados coletados',
+        title: '1. Navegação sem coleta de dados',
         paragraphs: [
-          'Ao solicitar informações sobre empreendimentos, simular condições ou enviar seu contato pelo site, coletamos os dados informados voluntariamente por você, como nome (opcional) e número de telefone/WhatsApp, além da referência do empreendimento de interesse.',
-          'Também podemos registrar dados técnicos essenciais de navegação no navegador, como sua lista local de empreendimentos favoritos (armazenada em localStorage) e parâmetros de origem da campanha (UTMs, armazenados em sessionStorage).',
+          'O Terraço não realiza coleta de dados pessoais por meio de formulários de cadastro no site.',
+          'Para melhorar sua experiência de comparação, o navegador pode armazenar localmente apenas sua lista de empreendimentos favoritos (via localStorage) e parâmetros técnicos de navegação da sessão (via sessionStorage), sem envio automático para servidores de terceiros.',
         ],
       },
       {
-        title: '2. Finalidade do tratamento',
+        title: '2. Atendimento externo via WhatsApp',
         paragraphs: [
-          'Os dados coletados são utilizados exclusivamente para viabilizar o atendimento solicitado por você — como envio de plantas, tabelas de valores, disponibilidade de unidades e agendamento de visitas — diretamente por nossos especialistas via WhatsApp.',
-          'Não vendemos, alugamos ou compartilhamos seus dados pessoais com terceiros para fins alheios ao atendimento imobiliário solicitado.',
+          'Caso você opte por iniciar uma conversa clicando nos botões de WhatsApp, o atendimento passa a ocorrer diretamente na plataforma WhatsApp, sujeito às políticas de privacidade da própria plataforma.',
         ],
       },
       {
-        title: '3. Armazenamento e segurança',
+        title: '3. Segurança e dúvidas',
         paragraphs: [
-          'As informações enviadas pelos formulários são transmitidas via conexão criptografada (HTTPS) e armazenadas em infraestrutura gerenciada em nuvem com controle de acesso restrito.',
-          'Mantemos os registros apenas pelo tempo necessário para cumprir a finalidade de atendimento ou obrigações legais aplicáveis.',
-        ],
-      },
-      {
-        title: '4. Seus direitos (LGPD)',
-        paragraphs: [
-          'Você pode, a qualquer momento, solicitar confirmação da existência de tratamento, acesso, correção ou eliminação dos seus dados pessoais, bem como revogar o consentimento para contato.',
-          'Para exercer seus direitos, entre em contato diretamente pelo nosso canal oficial de atendimento no WhatsApp.',
+          'Todo o tráfego do site é servido via conexão criptografada (HTTPS). Caso tenha qualquer dúvida sobre esta política, entre em contato diretamente pelo nosso canal oficial no WhatsApp.',
         ],
       },
     ],

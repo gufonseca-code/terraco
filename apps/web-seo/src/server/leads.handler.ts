@@ -1,14 +1,10 @@
 import type { Request, Response } from 'express';
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
-import { GoogleAuth } from 'google-auth-library';
 import { resolveFirebaseEnvConfig } from '../app/core/site.config';
 
 const ADMIN_APP_NAME = 'terraco-ssr-admin';
 const LEADS_COLLECTION = 'leads';
-const SHEETS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
-const DEFAULT_SPREADSHEET_ID = '1GXlTAZrO1pZNq2B8FUmie4x0IwJ-4xkH6RBom2gCIus';
-const DEFAULT_SHEET_RANGE = 'Leads!A:G';
 const BRASILIA_TIMEZONE = 'America/Sao_Paulo';
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
@@ -41,8 +37,6 @@ interface SanitizedLead {
   launchName: string;
   source: string;
 }
-
-let cachedSheetsAuth: GoogleAuth | null = null;
 
 function getAdminFirestore() {
   const config = resolveFirebaseEnvConfig();
@@ -126,14 +120,6 @@ function formatBrasiliaTimestamp(date: Date): string {
   return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}:${get('second')}`;
 }
 
-function sanitizeSheetCell(value: string): string {
-  const trimmed = value.replace(/[\r\n]+/g, ' ').trim();
-  if (/^[=+\-@\t]/.test(trimmed)) {
-    return `'${trimmed}`;
-  }
-  return trimmed;
-}
-
 function validateAndSanitizeLead(
   body: LeadRequestPayload,
 ): { ok: true; data: SanitizedLead } | { ok: false; error: string } {
@@ -195,105 +181,6 @@ function validateAndSanitizeLead(
   };
 }
 
-function getSheetsAuth(): GoogleAuth {
-  if (cachedSheetsAuth) {
-    return cachedSheetsAuth;
-  }
-
-  const credentialsJson = process.env['GOOGLE_SHEETS_CREDENTIALS_JSON']?.trim();
-  if (credentialsJson) {
-    const parsed = JSON.parse(credentialsJson) as {
-      client_email?: string;
-      private_key?: string;
-    };
-    cachedSheetsAuth = new GoogleAuth({
-      credentials: parsed,
-      scopes: [SHEETS_SCOPE],
-    });
-    return cachedSheetsAuth;
-  }
-
-  const clientEmail = process.env['GOOGLE_SHEETS_CLIENT_EMAIL']?.trim();
-  const privateKey = process.env['GOOGLE_SHEETS_PRIVATE_KEY']
-    ?.trim()
-    .replace(/\\n/g, '\n');
-
-  if (clientEmail && privateKey) {
-    cachedSheetsAuth = new GoogleAuth({
-      credentials: {
-        client_email: clientEmail,
-        private_key: privateKey,
-      },
-      scopes: [SHEETS_SCOPE],
-    });
-    return cachedSheetsAuth;
-  }
-
-  // Native Workload Identity / Application Default Credentials (Firebase App Hosting / Cloud Run)
-  cachedSheetsAuth = new GoogleAuth({
-    scopes: [SHEETS_SCOPE],
-  });
-  return cachedSheetsAuth;
-}
-
-async function appendLeadToGoogleSheets(row: string[]): Promise<boolean> {
-  const spreadsheetId =
-    process.env['GOOGLE_SHEETS_SPREADSHEET_ID']?.trim() ||
-    DEFAULT_SPREADSHEET_ID;
-  if (!spreadsheetId) {
-    console.warn(
-      '[leads] GOOGLE_SHEETS_SPREADSHEET_ID não configurado; lead salvo apenas no Firestore.',
-    );
-    return false;
-  }
-
-  const sheetRange =
-    process.env['GOOGLE_SHEETS_RANGE']?.trim() || DEFAULT_SHEET_RANGE;
-
-  try {
-    const auth = getSheetsAuth();
-    const client = await auth.getClient();
-    const tokenResponse = await client.getAccessToken();
-    const accessToken =
-      typeof tokenResponse === 'string' ? tokenResponse : tokenResponse?.token;
-
-    if (!accessToken) {
-      console.error('[leads] Não foi possível obter access token para Google Sheets.');
-      return false;
-    }
-
-    const encodedRange = encodeURIComponent(sheetRange);
-    const endpoint = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(
-      spreadsheetId,
-    )}/values/${encodedRange}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
-
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        majorDimension: 'ROWS',
-        values: [row.map(sanitizeSheetCell)],
-      }),
-    });
-
-    if (!response.ok) {
-      const details = await response.text();
-      console.error(
-        `[leads] Falha ao enviar lead ao Google Sheets (${response.status}): ${details}`,
-      );
-      return false;
-    }
-
-    return true;
-  } catch (error) {
-    console.error('[leads] Erro ao sincronizar lead com Google Sheets:', error);
-    return false;
-  }
-}
-
 export async function handleCreateLead(
   req: Request,
   res: Response,
@@ -346,32 +233,13 @@ export async function handleCreateLead(
       createdAt: FieldValue.serverTimestamp(),
       createdAtIso,
       createdAtBrasilia,
-      sheetsSynced: false,
     });
-
-    const sheetsSynced = await appendLeadToGoogleSheets([
-      createdAtBrasilia,
-      docRef.id,
-      lead.launchName,
-      lead.launchSlug,
-      lead.name,
-      lead.phone,
-      lead.source,
-    ]);
-
-    if (sheetsSynced) {
-      await docRef
-        .update({ sheetsSynced: true })
-        .catch((err) =>
-          console.warn('[leads] Não foi possível marcar sheetsSynced=true:', err),
-        );
-    }
 
     res.status(201).json({
       id: docRef.id,
       createdAtIso,
       createdAtBrasilia,
-      sheetsSynced,
+      sheetsSynced: false,
     } satisfies LeadResponsePayload);
   } catch (error) {
     console.error('[leads] Erro ao persistir lead no Firestore:', error);
