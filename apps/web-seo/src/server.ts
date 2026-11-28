@@ -7,7 +7,6 @@ import {
 import compression from 'compression';
 import express from 'express';
 import { join } from 'node:path';
-import { handleCreateLead } from './server/leads.handler';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -148,8 +147,6 @@ app.get('/sitemap.xml', (_req, res) => {
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
     );
 });
-
-app.post('/api/leads', express.json({ limit: '16kb' }), handleCreateLead);
 
 const HASHED_ASSET_PATTERN = /-[A-Za-z0-9_-]{8}\.(?:js|css|woff2|svg|png|jpe?g|webp|avif)$/i;
 

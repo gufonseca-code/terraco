@@ -18,12 +18,9 @@ import { RouterLink } from '@angular/router';
 import {
   BAIRROS_BH,
   LancamentosService,
-  type LeadIntent,
-  LeadsService,
   SITE_NAME,
   SITE_URL,
   buildWhatsAppUrl,
-  formatBrazilianPhone,
   formatCurrencyBRL,
   type Lancamento,
   type LaunchEntornoItem,
@@ -53,7 +50,6 @@ export type LaunchIntentKey =
 
 interface LaunchIntentOption {
   readonly key: LaunchIntentKey;
-  readonly leadIntent: LeadIntent;
   readonly label: string;
   readonly buildMessage: (item: Lancamento) => string;
 }
@@ -68,28 +64,24 @@ interface HeroMetricItem {
 const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
   {
     key: 'tabela_condicoes',
-    leadIntent: 'plantas_valores',
     label: 'Receber tabela e condições',
     buildMessage: (item) =>
       `Oi! Quero receber a tabela atualizada e as condições do ${item.nome} (${item.bairro}).`,
   },
   {
     key: 'agendar_visita',
-    leadIntent: 'agendar_visita',
     label: 'Agendar visita',
     buildMessage: (item) =>
       `Oi! Quero agendar uma visita para conhecer o ${item.nome} (${item.bairro}).`,
   },
   {
     key: 'duvida_plantas',
-    leadIntent: 'simular_entrada',
     label: 'Dúvida sobre plantas',
     buildMessage: (item) =>
       `Oi! Tenho uma dúvida sobre as plantas e disponibilidades do ${item.nome} (${item.bairro}).`,
   },
   {
     key: 'conhecer_bairro',
-    leadIntent: 'tirar_duvida',
     label: 'Conhecer o bairro',
     buildMessage: (item) =>
       `Oi! Gostaria de saber mais sobre a localização e o entorno do ${item.nome} no bairro ${item.bairro}.`,
@@ -416,92 +408,6 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                 >
                   Falar no WhatsApp
                 </a>
-
-                <div class="hidden sm:block">
-                  @if (callbackSubmitted()) {
-                    <p
-                      role="status"
-                      data-testid="launch-callback-success"
-                      class="rounded-[14px] border border-[#1F6F50]/25 bg-[#E5F2EC] px-3.5 py-2.5 text-[13px] font-normal leading-[1.45] text-[#1F6F50]"
-                    >
-                      Recebemos seu contato. Um especialista retorna em
-                      instantes sobre {{ item().nome }}.
-                    </p>
-                  } @else if (callbackOpen()) {
-                    <form
-                      (submit)="submitCallbackLead($event)"
-                      toolname="request_whatsapp_callback"
-                      tooldescription="Solicita retorno de um especialista do Terraço no WhatsApp sobre este lançamento imobiliário."
-                      animate.enter="terraco-chip-enter"
-                      class="space-y-2.5 rounded-[18px] border border-border-subtle bg-surface p-4"
-                    >
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="text-[13px] font-medium text-ink">
-                          Receber retorno no WhatsApp
-                        </span>
-                        <button
-                          type="button"
-                          (click)="toggleCallbackForm()"
-                          class="terraco-m3-chip inline-flex min-h-[36px] cursor-pointer items-center px-2.5 text-[13px] font-normal text-ink-muted hover:bg-canvas hover:text-ink"
-                        >
-                          Fechar
-                        </button>
-                      </div>
-
-                      <input
-                        type="text"
-                        name="nome"
-                        toolparamdescription="Nome completo ou primeiro nome do interessado (opcional)."
-                        [value]="callbackName()"
-                        (input)="onCallbackNameInput($event)"
-                        placeholder="Seu nome (opcional)"
-                        aria-label="Seu nome"
-                        autocomplete="name"
-                        class="min-h-[40px] w-full rounded-[12px] border border-border-subtle bg-canvas px-3 py-1.5 text-[13px] text-ink placeholder:text-ink-muted/70 focus:border-brand focus:outline-none"
-                      />
-
-                      <div class="flex flex-col gap-2 sm:flex-row">
-                        <input
-                          type="tel"
-                          name="telefone"
-                          toolparamdescription="Número de WhatsApp com DDD do interessado (ex: (31) 99999-9999)."
-                          [value]="callbackPhone()"
-                          (input)="onCallbackPhoneInput($event)"
-                          placeholder="(31) 99999-9999"
-                          aria-label="Seu WhatsApp com DDD"
-                          autocomplete="tel"
-                          required
-                          class="min-h-[40px] flex-1 rounded-[12px] border border-border-subtle bg-canvas px-3 py-1.5 text-[13px] text-ink placeholder:text-ink-muted/70 focus:border-brand focus:outline-none tabular-nums"
-                        />
-                        <button
-                          type="submit"
-                          [disabled]="callbackSubmitting()"
-                          class="terraco-btn inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-ink px-4 py-1.5 text-[13px] font-medium text-ink-inverse hover:bg-ink/90 disabled:opacity-60"
-                        >
-                          {{ callbackSubmitting() ? 'Enviando...' : 'Solicitar' }}
-                        </button>
-                      </div>
-
-                      @if (callbackError(); as errorMsg) {
-                        <p
-                          role="alert"
-                          class="rounded-sm bg-error-bg px-3 py-2 text-[13px] font-normal text-error-fg"
-                        >
-                          {{ errorMsg }}
-                        </p>
-                      }
-                    </form>
-                  } @else {
-                    <button
-                      type="button"
-                      (click)="toggleCallbackForm()"
-                      data-testid="launch-callback-toggle"
-                      class="terraco-link-nav w-full cursor-pointer py-1.5 text-center text-[13px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink"
-                    >
-                      Prefere que um especialista te chame?
-                    </button>
-                  }
-                </div>
               </div>
             </div>
           </div>
@@ -1250,7 +1156,6 @@ export class PrimeViewLandingComponent {
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly leadsService = inject(LeadsService);
   private readonly lancamentosService = inject(LancamentosService);
 
   readonly item = input.required<Lancamento>();
@@ -1456,28 +1361,6 @@ export class PrimeViewLandingComponent {
     computation: () => 0,
   });
 
-  readonly callbackOpen = linkedSignal({
-    source: this.itemSlug,
-    computation: () => false,
-  });
-  readonly callbackName = linkedSignal({
-    source: this.itemSlug,
-    computation: () => '',
-  });
-  readonly callbackPhone = linkedSignal({
-    source: this.itemSlug,
-    computation: () => '',
-  });
-  readonly callbackError = linkedSignal<string, string | null>({
-    source: this.itemSlug,
-    computation: () => null,
-  });
-  readonly callbackSubmitted = linkedSignal({
-    source: this.itemSlug,
-    computation: () => false,
-  });
-  readonly callbackSubmitting = this.leadsService.submitting;
-
   readonly intentOptions = LAUNCH_INTENT_OPTIONS;
 
   private readonly heroImg = viewChild<ElementRef<HTMLImageElement>>('heroImg');
@@ -1671,16 +1554,6 @@ export class PrimeViewLandingComponent {
     this.lightboxOpen.set(false);
   }
 
-  toggleCallbackForm(): void {
-    this.callbackOpen.update((open) => !open);
-    this.callbackError.set(null);
-  }
-
-  onCallbackNameInput(event: Event): void {
-    const inputEl = event.target as HTMLInputElement | null;
-    this.callbackName.set(inputEl?.value ?? '');
-  }
-
   scrollToSection(event: MouseEvent, sectionId: string): void {
     event.preventDefault();
     this.activeSection.set(sectionId);
@@ -1730,59 +1603,5 @@ export class PrimeViewLandingComponent {
         scrollToTarget(false);
       }
     }, 300);
-  }
-
-  onCallbackPhoneInput(event: Event): void {
-    const inputEl = event.target as HTMLInputElement | null;
-    const formatted = formatBrazilianPhone(inputEl?.value ?? '');
-    this.callbackPhone.set(formatted);
-    if (inputEl && inputEl.value !== formatted) {
-      inputEl.value = formatted;
-    }
-    if (this.callbackError()) {
-      this.callbackError.set(null);
-    }
-  }
-
-  async submitCallbackLead(event: Event): Promise<void> {
-    event.preventDefault();
-    if (this.callbackSubmitting()) return;
-
-    const rawPhone = this.callbackPhone().trim();
-    const digits = rawPhone.replace(/\D/g, '');
-    if (digits.length < 10) {
-      this.callbackError.set(
-        'Informe um WhatsApp válido com DDD (ex.: (31) 99999-9999).'
-      );
-      return;
-    }
-
-    this.callbackError.set(null);
-    const currentItem = this.item();
-    const option = this.selectedIntentOption();
-    const trimmedName = this.callbackName().trim();
-
-    try {
-      await this.leadsService.createLead({
-        ...(trimmedName ? { name: trimmedName } : {}),
-        phone: rawPhone,
-        launchSlug: currentItem.slug,
-        source: 'launch-detail',
-        intent: option.leadIntent,
-        message: option.buildMessage(currentItem),
-      });
-      this.callbackSubmitted.set(true);
-      this.callbackOpen.set(false);
-    } catch (err) {
-      const rawMessage = err instanceof Error ? err.message : '';
-      const isRawSystemError =
-        !rawMessage ||
-        /permission|insufficient|firebase|firestore|network/i.test(rawMessage);
-      this.callbackError.set(
-        isRawSystemError
-          ? 'Não foi possível enviar seu contato agora. Tente novamente em instantes.'
-          : rawMessage
-      );
-    }
   }
 }
