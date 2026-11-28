@@ -1,7 +1,10 @@
+import { isPlatformServer } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   OnInit,
+  PLATFORM_ID,
+  RESPONSE_INIT,
   inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -54,7 +57,7 @@ const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
               404
             </h1>
             <h2 class="text-base font-normal leading-[1.55] text-ink-muted">
-              This page could not be found.
+              Esta página não foi encontrada.
             </h2>
             <div class="pt-4">
               <a
@@ -77,8 +80,17 @@ const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
   `,
 })
 export class NotFoundPageComponent implements OnInit {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly responseInit = inject(RESPONSE_INIT, { optional: true });
   private readonly seoService = inject(SeoService);
   readonly destinations = NOT_FOUND_DESTINATIONS;
+
+  constructor() {
+    if (isPlatformServer(this.platformId) && this.responseInit) {
+      this.responseInit.status = 404;
+      this.responseInit.statusText = 'Not Found';
+    }
+  }
 
   ngOnInit(): void {
     this.seoService.updateNotFoundMeta();

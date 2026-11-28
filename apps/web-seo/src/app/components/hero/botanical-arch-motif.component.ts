@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 /**
- * Botanical arch motif placeholder (arte SVG removida para teste de performance).
+ * Botanical arch motif container.
  * Mantém o elemento vazio com h-full/w-full para preservar o espaço/layout
  * definido pelas classes externas (h-32 sm:h-36 lg:h-40).
  */

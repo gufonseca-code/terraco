@@ -38,6 +38,12 @@
             "name": "Horizon",
             "neighborhood": "Serrano",
             "url": "https://meuterraco.com.br/lancamentos/horizon"
+          },
+          {
+            "slug": "brumadinho-165",
+            "name": "Brumadinho 165",
+            "neighborhood": "Prado",
+            "url": "https://meuterraco.com.br/lancamentos/brumadinho-165"
           }
         ]
       },
@@ -64,6 +70,11 @@
             "slug": "estoril",
             "name": "Estoril",
             "url": "https://meuterraco.com.br/bairros/estoril"
+          },
+          {
+            "slug": "prado",
+            "name": "Prado",
+            "url": "https://meuterraco.com.br/bairros/prado"
           },
           {
             "slug": "santa-efigenia",

@@ -8,7 +8,6 @@ import compression from 'compression';
 import express from 'express';
 import { join } from 'node:path';
 import { handleCreateLead } from './server/leads.handler';
-import { createLeadWebhookHandler } from './server/lead-webhook.handler';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -127,11 +126,6 @@ app.get('/sitemap.xml', (_req, res) => {
 });
 
 app.post('/api/leads', express.json({ limit: '16kb' }), handleCreateLead);
-app.post(
-  '/api/leads/notify',
-  express.json({ limit: '16kb' }),
-  createLeadWebhookHandler(),
-);
 
 /**
  * Serve static files from /browser

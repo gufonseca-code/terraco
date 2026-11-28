@@ -249,7 +249,7 @@ export class SeoService {
   updateNotFoundMeta(): void {
     this.removeHomeJsonLd();
     this.removeLancamentosJsonLd();
-    this.title.setTitle(`Lançamento não encontrado | ${SITE_NAME}`);
+    this.title.setTitle(`Página não encontrada | ${SITE_NAME}`);
     this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
   }
 

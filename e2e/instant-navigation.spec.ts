@@ -172,7 +172,7 @@ test.describe("Instant navigation", () => {
     await expect(
       page.getByRole("heading", {
         level: 2,
-        name: "This page could not be found.",
+        name: "Esta página não foi encontrada.",
       })
     ).toBeVisible();
   });

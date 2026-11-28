@@ -1,9 +1,6 @@
-import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { FavoritesService } from './favorites.service';
-import { UtmService } from './utm.service';
 
 export type LeadIntent =
   | 'plantas_valores'
@@ -44,11 +41,7 @@ export interface LeadSubmissionResult {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const MAX_SOURCE_LENGTH = 60;
-const MAX_INTENT_LENGTH = 80;
 const MAX_SEARCHED_TERM_LENGTH = 120;
-const MAX_UTM_SOURCE_LENGTH = 80;
-const MAX_UTM_MEDIUM_LENGTH = 80;
-const MAX_UTM_CAMPAIGN_LENGTH = 120;
 
 function normalizeOptionalString(
   value: string | undefined,
@@ -86,14 +79,11 @@ function normalizeBrazilianPhone(rawPhone: string): string {
 
 /**
  * Client service for lead capture via `POST /api/leads` (Firestore Admin SDK +
- * Google Sheets sync) and `POST /api/leads/notify` (<5 min webhook/Telegram alert).
+ * Google Sheets sync).
  */
 @Injectable({ providedIn: 'root' })
 export class LeadsService {
-  private readonly platformId = inject(PLATFORM_ID);
   private readonly http = inject(HttpClient);
-  private readonly utmService = inject(UtmService);
-  private readonly favoritesService = inject(FavoritesService);
 
   readonly submitting = signal<boolean>(false);
   readonly lastError = signal<string | null>(null);
@@ -109,27 +99,6 @@ export class LeadsService {
     const message = input.message?.trim() || undefined;
     const source =
       normalizeOptionalString(input.source, MAX_SOURCE_LENGTH) ?? 'web-seo';
-    const intent = normalizeOptionalString(input.intent, MAX_INTENT_LENGTH) as
-      | LeadIntent
-      | undefined;
-    const searchedTerm = normalizeOptionalString(
-      input.searchedTerm,
-      MAX_SEARCHED_TERM_LENGTH,
-    );
-
-    const capturedUtm = this.utmService.getUtmParams();
-    const utmSource = normalizeOptionalString(
-      input.utmSource ?? capturedUtm.utmSource,
-      MAX_UTM_SOURCE_LENGTH,
-    );
-    const utmMedium = normalizeOptionalString(
-      input.utmMedium ?? capturedUtm.utmMedium,
-      MAX_UTM_MEDIUM_LENGTH,
-    );
-    const utmCampaign = normalizeOptionalString(
-      input.utmCampaign ?? capturedUtm.utmCampaign,
-      MAX_UTM_CAMPAIGN_LENGTH,
-    );
 
     if (name !== undefined && (name.length < 2 || name.length > 120)) {
       throw new Error('Informe um nome válido (entre 2 e 120 caracteres).');
@@ -170,20 +139,6 @@ export class LeadsService {
       );
 
       this.lastSubmittedId.set(response.id);
-      this.notifyLeadWebhook({
-        leadId: response.id,
-        phone,
-        launchSlug,
-        source,
-        favorites: this.favoritesService.favorites().slice(0, 10),
-        ...(name ? { name } : {}),
-        ...(email ? { email } : {}),
-        ...(intent ? { intent } : {}),
-        ...(searchedTerm ? { searchedTerm } : {}),
-        ...(utmSource ? { utmSource } : {}),
-        ...(utmMedium ? { utmMedium } : {}),
-        ...(utmCampaign ? { utmCampaign } : {}),
-      });
 
       return { ...response, persisted: true };
     } catch (err) {
@@ -240,37 +195,5 @@ export class LeadsService {
       intent: 'busca_sem_resultado',
       ...(searchedTerm ? { searchedTerm } : {}),
     });
-  }
-
-  private notifyLeadWebhook(payload: {
-    leadId: string;
-    phone: string;
-    launchSlug: string;
-    source: string;
-    favorites: string[];
-    name?: string;
-    email?: string;
-    intent?: LeadIntent;
-    searchedTerm?: string;
-    utmSource?: string;
-    utmMedium?: string;
-    utmCampaign?: string;
-  }): void {
-    if (!isPlatformBrowser(this.platformId) || typeof fetch !== 'function') {
-      return;
-    }
-
-    try {
-      void fetch('/api/leads/notify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-        keepalive: true,
-      }).catch(() => undefined);
-    } catch {
-      // Never block or degrade lead capture UX on webhook delivery failures.
-    }
   }
 }

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 /**
- * Terracota backdrop placeholder (arte SVG removida para teste de performance).
+ * Terracota backdrop container.
  * Mantém a mesma geometria de host (absolute inset-0) para não alterar layout.
  */
 @Component({
