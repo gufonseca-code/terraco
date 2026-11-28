@@ -71,6 +71,18 @@ export const routes: Routes = [
     },
   },
   {
+    path: 'privacidade',
+    loadComponent: () =>
+      import('./pages/legal.page').then((m) => m.LegalPageComponent),
+    data: { kind: 'privacidade' },
+  },
+  {
+    path: 'termos',
+    loadComponent: () =>
+      import('./pages/legal.page').then((m) => m.LegalPageComponent),
+    data: { kind: 'termos' },
+  },
+  {
     path: '**',
     loadComponent: () =>
       import('./pages/not-found.page').then((m) => m.NotFoundPageComponent),

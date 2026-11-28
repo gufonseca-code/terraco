@@ -12,7 +12,29 @@ import { handleCreateLead } from './server/leads.handler';
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
+app.disable('x-powered-by');
 app.use(compression());
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=()',
+  );
+  res.setHeader(
+    'Content-Security-Policy',
+    "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+  );
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader(
+      'Strict-Transport-Security',
+      'max-age=31536000; includeSubDomains',
+    );
+  }
+  next();
+});
 const angularApp = new AngularNodeAppEngine({
   allowedHosts: [
     'localhost',
@@ -109,6 +131,8 @@ const SITEMAP_PATHS: ReadonlyArray<{ path: string; priority: string }> = [
   { path: '/bairros/santa-efigenia', priority: '0.8' },
   { path: '/bairros/serrano', priority: '0.8' },
   { path: '/bairros/buritis', priority: '0.8' },
+  { path: '/privacidade', priority: '0.3' },
+  { path: '/termos', priority: '0.3' },
 ];
 
 app.get('/sitemap.xml', (_req, res) => {
@@ -127,15 +151,27 @@ app.get('/sitemap.xml', (_req, res) => {
 
 app.post('/api/leads', express.json({ limit: '16kb' }), handleCreateLead);
 
+const HASHED_ASSET_PATTERN = /-[A-Za-z0-9_-]{8}\.(?:js|css|woff2|svg|png|jpe?g|webp|avif)$/i;
+
 /**
- * Serve static files from /browser
+ * Serve static files from /browser.
+ * Content-hashed bundles receive immutable 1-year caching; unhashed public
+ * assets (images, icons) use shorter TTL with CDN stale-while-revalidate.
  */
 app.use(
   express.static(browserDistFolder, {
-    maxAge: '1y',
-    immutable: true,
     index: false,
     redirect: false,
+    setHeaders: (res, filePath) => {
+      if (HASHED_ASSET_PATTERN.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else {
+        res.setHeader(
+          'Cache-Control',
+          'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+        );
+      }
+    },
   }),
 );
 

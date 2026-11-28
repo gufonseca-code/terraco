@@ -253,6 +253,32 @@ export class SeoService {
     this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
   }
 
+  updateLegalMeta(kind: 'privacidade' | 'termos'): void {
+    this.removeHomeJsonLd();
+    this.removeLancamentosJsonLd();
+    this.removeBairrosJsonLd();
+
+    const isPrivacy = kind === 'privacidade';
+    const canonicalPath = isPrivacy ? '/privacidade' : '/termos';
+    const pageTitle = isPrivacy
+      ? `Política de Privacidade | ${SITE_NAME}`
+      : `Termos de Uso | ${SITE_NAME}`;
+    const description = isPrivacy
+      ? 'Política de Privacidade e tratamento de dados pessoais do Terraço em conformidade com a LGPD.'
+      : 'Termos de Uso e condições gerais de navegação na plataforma Terraço.';
+
+    this.title.setTitle(pageTitle);
+    this.meta.updateTag({ name: 'description', content: description });
+    this.meta.updateTag({ name: 'robots', content: 'index, follow' });
+    this.meta.updateTag({
+      property: 'og:url',
+      content: this.buildCanonicalUrl(canonicalPath),
+    });
+    this.meta.updateTag({ property: 'og:title', content: pageTitle });
+    this.meta.updateTag({ property: 'og:description', content: description });
+    this.setCanonical(canonicalPath);
+  }
+
   private setHomeJsonLd(description: string): void {
     const jsonLd = {
       '@context': 'https://schema.org',

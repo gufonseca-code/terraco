@@ -85,6 +85,18 @@ import { TerracoLogoComponent } from './terraco-logo.component';
           <div
             class="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums text-ink/80"
           >
+            <a
+              routerLink="/privacidade"
+              class="terraco-link-nav inline-flex min-h-[44px] items-center px-1 text-ink/85 hover:text-ink focus-visible:text-ink"
+            >
+              Privacidade
+            </a>
+            <a
+              routerLink="/termos"
+              class="terraco-link-nav inline-flex min-h-[44px] items-center px-1 text-ink/85 hover:text-ink focus-visible:text-ink"
+            >
+              Termos
+            </a>
             <span>© 2026 Terraço</span>
             <span>Belo Horizonte, MG</span>
           </div>

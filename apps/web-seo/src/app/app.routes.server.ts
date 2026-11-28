@@ -36,6 +36,14 @@ export const serverRoutes: ServerRoute[] = [
     },
   },
   {
+    path: 'privacidade',
+    renderMode: RenderMode.Prerender,
+  },
+  {
+    path: 'termos',
+    renderMode: RenderMode.Prerender,
+  },
+  {
     path: '**',
     renderMode: RenderMode.Server,
     status: 404,
