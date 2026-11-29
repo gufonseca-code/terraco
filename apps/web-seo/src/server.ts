@@ -195,6 +195,39 @@ app.use((req, res, next) => {
       if (response.status >= 200 && response.status < 300) {
         headers.append('Link', '</.well-known/ard.json>; rel="ard"');
       }
+
+      // Security headers for all responses
+      if (!headers.has('X-Content-Type-Options')) {
+        headers.set('X-Content-Type-Options', 'nosniff');
+      }
+      if (!headers.has('X-Frame-Options')) {
+        headers.set('X-Frame-Options', 'DENY');
+      }
+      if (!headers.has('Referrer-Policy')) {
+        headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+      }
+      if (!headers.has('Permissions-Policy')) {
+        headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+      }
+      if (!headers.has('Strict-Transport-Security') && req.secure) {
+        headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+      }
+      if (!headers.has('Content-Security-Policy')) {
+        headers.set(
+          'Content-Security-Policy',
+          [
+            "default-src 'self' https:",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:",
+            "style-src 'self' 'unsafe-inline' https: fonts.googleapis.com",
+            "font-src 'self' https: fonts.gstatic.com data:",
+            "img-src 'self' data: https:",
+            "connect-src 'self' https: wss:",
+            "frame-ancestors 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+          ].join('; ')
+        );
+      }
       const cachedResponse = new Response(response.body, {
         status: response.status,
         statusText: response.statusText,
