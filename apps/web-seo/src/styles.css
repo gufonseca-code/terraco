@@ -1574,15 +1574,12 @@ h4 {
   content: "";
   position: absolute;
   inset: 0;
-  transform: translate3d(-100%, 0, 0);
   background: linear-gradient(
     90deg,
     transparent 0%,
     rgba(255, 253, 249, 0.72) 50%,
     transparent 100%
   );
-  animation: terraco-skeleton-shimmer 1.4s var(--ease-ui) infinite;
-  will-change: transform;
 }
 
 /* Transições suaves do Angular Router (View Transitions API) */
@@ -1823,36 +1820,26 @@ h4 {
 .svg-footer-breeze-a {
   transform-box: fill-box;
   transform-origin: 4% 28%;
-  will-change: transform;
-  animation: terraco-footer-breeze-a 9.5s ease-in-out infinite;
 }
 
 .svg-footer-breeze-b {
   transform-box: fill-box;
   transform-origin: 4% 50%;
-  will-change: transform;
-  animation: terraco-footer-breeze-b 11.5s ease-in-out infinite;
 }
 
 .svg-footer-breeze-right {
   transform-box: fill-box;
   transform-origin: 96% 35%;
-  will-change: transform;
-  animation: terraco-footer-breeze-b 10.5s ease-in-out infinite;
 }
 
 .svg-footer-leaf-fall-a {
   transform-box: fill-box;
   transform-origin: center;
-  will-change: transform, opacity;
-  animation: terraco-footer-leaf-drift-a 12.5s linear infinite;
 }
 
 .svg-footer-leaf-fall-b {
   transform-box: fill-box;
   transform-origin: center;
-  will-change: transform, opacity;
-  animation: terraco-footer-leaf-drift-b 15s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1877,23 +1864,11 @@ h4 {
   .terraco-dropdown-panel-leave,
   .terraco-m3-sheet-enter,
   .terraco-m3-sheet-leave,
-  .terraco-skeleton::after,
   .hero-enter-title,
-  .hero-enter-form,
-  .svg-footer-breeze-a,
-  .svg-footer-breeze-b,
-  .svg-footer-breeze-right {
+  .hero-enter-form {
     animation: none !important;
     transform: none !important;
     opacity: 1 !important;
-    will-change: auto !important;
-  }
-
-  .svg-footer-leaf-fall-a,
-  .svg-footer-leaf-fall-b {
-    animation: none !important;
-    transform: none !important;
-    opacity: 0 !important;
     will-change: auto !important;
   }
 

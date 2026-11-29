@@ -19,7 +19,6 @@ import {
 import { normalizeSearchText } from './format.utils';
 import { FirebaseService } from './firebase.service';
 import {
-  LANCAMENTOS,
   type Lancamento,
   type LaunchDocItem,
   type LaunchEntornoItem,
@@ -41,14 +40,6 @@ export interface ServerLaunchesReader {
 
 export const SERVER_LAUNCHES_READER = new InjectionToken<ServerLaunchesReader>(
   'terraco.server.launchesReader'
-);
-
-export const LANCAMENTOS_DATA_SOURCE = new InjectionToken<Lancamento[]>(
-  'terraco.lancamentos.dataSource',
-  {
-    providedIn: 'root',
-    factory: () => LANCAMENTOS,
-  }
 );
 
 const LAUNCHES_COLLECTION = 'launches';
@@ -193,10 +184,9 @@ export class LancamentosService {
   private readonly serverReader = inject(SERVER_LAUNCHES_READER, {
     optional: true,
   });
-  private readonly initialData =
-    inject(LANCAMENTOS_DATA_SOURCE, { optional: true }) ?? LANCAMENTOS;
+  private readonly initialData: Lancamento[] = [];
 
-  readonly lancamentos = signal<Lancamento[]>(this.initialData);
+  readonly lancamentos = signal<Lancamento[]>([]);
   readonly isLoadingList = signal<boolean>(false);
   readonly isLoadingDetail = signal<boolean>(false);
   readonly searchQuery = signal<string>('');
@@ -520,7 +510,8 @@ export class LancamentosService {
         const resolved =
           item ??
           this.initialData.find(
-            (fallback) => fallback.slug === slug && fallback.published !== false
+            (fallback: Lancamento) =>
+              fallback.slug === slug && fallback.published !== false
           ) ??
           null;
         return this.commitDetailResult(slug, resolved);
@@ -534,7 +525,8 @@ export class LancamentosService {
     const db = await this.firebase.getFirestore();
     if (!db) {
       const fallback =
-        this.initialData.find((item) => item.slug === slug) ?? null;
+        this.initialData.find((item: Lancamento) => item.slug === slug) ??
+        null;
       return this.commitDetailResult(slug, fallback);
     }
 
@@ -550,7 +542,8 @@ export class LancamentosService {
       if (!snap.exists()) {
         // Check static fallback only if the catalog has not been seeded yet for a known static slug.
         const staticFallback =
-          this.initialData.find((item) => item.slug === slug) ?? null;
+          this.initialData.find((item: Lancamento) => item.slug === slug) ??
+          null;
         return this.commitDetailResult(slug, staticFallback);
       }
 
@@ -563,7 +556,8 @@ export class LancamentosService {
       return this.commitDetailResult(slug, normalized);
     } catch {
       const fallback =
-        this.initialData.find((item) => item.slug === slug) ?? null;
+        this.initialData.find((item: Lancamento) => item.slug === slug) ??
+        null;
       return fallback
         ? this.commitDetailResult(slug, fallback)
         : undefined;
