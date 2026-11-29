@@ -9,13 +9,6 @@ import {
   signal,
 } from '@angular/core';
 import {
-  BAIRROS_BH,
-  type BairroFaqItem,
-  type BairroGuide,
-  type BairroMedia,
-  getBairroBySlug,
-} from './bairros.data';
-import {
   FIRESTORE_READ_TIMEOUT_MS,
   pickNonEmptyArray,
   pickNonEmptyString,
@@ -23,14 +16,12 @@ import {
   withTimeout,
 } from './firestore.utils';
 import { FirebaseService } from './firebase.service';
-
-export const BAIRROS_DATA_SOURCE = new InjectionToken<readonly BairroGuide[]>(
-  'terraco.bairros.dataSource',
-  {
-    providedIn: 'root',
-    factory: () => BAIRROS_BH,
-  }
-);
+import {
+  type BairroFaqItem,
+  type BairroGuide,
+  type BairroMedia,
+  getBairroBySlug,
+} from './bairros.data';
 
 const BAIRROS_COLLECTION = 'bairros';
 
@@ -112,11 +103,9 @@ export class BairrosService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly transferState = inject(TransferState);
   private readonly firebase = inject(FirebaseService);
-  private readonly initialData = [
-    ...(inject(BAIRROS_DATA_SOURCE, { optional: true }) ?? BAIRROS_BH),
-  ];
+  private readonly initialData: BairroGuide[] = [];
 
-  readonly bairros = signal<BairroGuide[]>(this.initialData);
+  readonly bairros = signal<BairroGuide[]>([]);
 
   private listLoaded = false;
   private listInFlight: Promise<BairroGuide[]> | null = null;
@@ -333,7 +322,8 @@ export class BairrosService {
     const db = await this.firebase.getFirestore();
     if (!db) {
       const fallback =
-        this.initialData.find((item) => item.slug === slug) ?? null;
+        this.initialData.find((item: BairroGuide) => item.slug === slug) ??
+        null;
       return this.commitDetailResult(slug, fallback);
     }
 
@@ -347,7 +337,8 @@ export class BairrosService {
 
       if (!snap.exists()) {
         const staticFallback =
-          this.initialData.find((item) => item.slug === slug) ?? null;
+          this.initialData.find((item: BairroGuide) => item.slug === slug) ??
+          null;
         return this.commitDetailResult(slug, staticFallback);
       }
 
@@ -360,7 +351,8 @@ export class BairrosService {
       return this.commitDetailResult(slug, normalized);
     } catch {
       const fallback =
-        this.initialData.find((item) => item.slug === slug) ?? null;
+        this.initialData.find((item: BairroGuide) => item.slug === slug) ??
+        null;
       return this.commitDetailResult(slug, fallback);
     }
   }
