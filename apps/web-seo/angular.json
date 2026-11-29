@@ -123,7 +123,8 @@
               "buildTarget": "web-seo:build:production"
             },
             "development": {
-              "buildTarget": "web-seo:build:development"
+              "buildTarget": "web-seo:build:development",
+              "hmr": false
             }
           },
           "defaultConfiguration": "development"

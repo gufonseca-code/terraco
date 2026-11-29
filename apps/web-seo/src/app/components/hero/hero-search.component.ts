@@ -130,7 +130,6 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     [height]="lead.imagemHeight"
                     priority
                     fetchpriority="high"
-                    loading="eager"
                     (load)="markLeadImageLoaded()"
                     (error)="markLeadImageLoaded()"
                     class="h-full w-full rounded-[24px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
