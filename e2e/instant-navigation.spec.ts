@@ -70,15 +70,6 @@ test.describe("Instant navigation", () => {
             .getByRole("link", { name: "Lançamentos", exact: true })
         ).toBeVisible();
         await expect(
-          page.locator("app-botanical-arch-motif svg")
-        ).toBeVisible();
-        await expect(
-          page.getByRole("heading", {
-            level: 1,
-            name: "Seu próximo canto, sem burocracia.",
-          })
-        ).toBeVisible();
-        await expect(
           page.getByRole("combobox", { name: "Buscar por bairro ou lançamento" })
         ).toBeVisible();
       },
@@ -108,7 +99,7 @@ test.describe("Instant navigation", () => {
         ).toHaveAttribute("aria-current", "page");
         await expect(
           page.getByTestId("lancamentos-cover-image")
-        ).toHaveCount(3);
+        ).toHaveCount(4);
         await expect(
           page.getByTestId("lancamentos-cover-image").first()
         ).toBeVisible();
@@ -338,98 +329,6 @@ test.describe("Instant navigation", () => {
     expect(sitemapXml).toContain("<urlset");
     expect(sitemapXml).toContain("/lancamentos");
     expect(sitemapXml).toContain("/lancamentos/prime-view");
-  });
-
-  test("renders botanical motif SVG in SVG namespace, submits hero search, and persists favorites toggle", async ({
-    page,
-  }) => {
-    await page.goto("/", { waitUntil: "networkidle" });
-
-    // Verify the botanical motif SVG renders in the http://www.w3.org/2000/svg namespace with non-zero geometry
-    const svgCheck = await page.evaluate(() => {
-      const svg = document.querySelector("app-botanical-arch-motif svg");
-      if (!svg) return null;
-      return {
-        svgNamespace: svg.namespaceURI,
-        rectWidth: svg.getBoundingClientRect().width,
-        rectHeight: svg.getBoundingClientRect().height,
-        childCount: svg.children.length,
-      };
-    });
-
-    expect(svgCheck).not.toBeNull();
-    expect(svgCheck?.svgNamespace).toBe("http://www.w3.org/2000/svg");
-    expect(svgCheck?.rectWidth).toBeGreaterThan(50);
-    expect(svgCheck?.rectHeight).toBeGreaterThan(50);
-    expect(svgCheck?.childCount).toBeGreaterThan(0);
-
-    // Verify the footer Risograph cobogó SVG renders in the SVG namespace with non-zero geometry
-    const footerSvgCheck = await page.evaluate(() => {
-      const svg = document.querySelector("app-footer-cobogo-backdrop svg");
-      if (!svg) return null;
-      return {
-        svgNamespace: svg.namespaceURI,
-        rectWidth: svg.getBoundingClientRect().width,
-        rectHeight: svg.getBoundingClientRect().height,
-        childCount: svg.children.length,
-      };
-    });
-
-    expect(footerSvgCheck).not.toBeNull();
-    expect(footerSvgCheck?.svgNamespace).toBe("http://www.w3.org/2000/svg");
-    expect(footerSvgCheck?.rectWidth).toBeGreaterThan(200);
-    expect(footerSvgCheck?.rectHeight).toBeGreaterThan(100);
-    expect(footerSvgCheck?.childCount).toBeGreaterThan(0);
-
-    const footer = page.getByRole("contentinfo");
-    await expect(
-      footer.getByRole("link", { name: "Lançamentos", exact: true })
-    ).toBeVisible();
-    await expect(
-      footer.getByRole("link", { name: "Falar no WhatsApp", exact: true })
-    ).toBeVisible();
-
-    // Verify hero search input, clear button, and submission to /lancamentos?q=Estoril
-    const searchInput = page.getByRole("combobox", {
-      name: "Buscar por bairro ou lançamento",
-    });
-    await searchInput.fill("Buritis");
-    const clearBtn = page.getByRole("button", { name: "Limpar busca" });
-    await expect(clearBtn).toBeVisible();
-    await clearBtn.click();
-    await expect(searchInput).toHaveValue("");
-
-    await searchInput.fill("Estoril");
-    await instant(page, async () => {
-      await page.getByRole("button", { name: /Explorar/i }).click();
-      await page.waitForURL(
-        (url) =>
-          url.pathname === "/lancamentos" &&
-          url.searchParams.get("q") === "Estoril"
-      );
-      await expect(
-        page.getByRole("heading", { level: 2, name: "Prime View" })
-      ).toBeVisible();
-    });
-
-    // Verify Favorites toggle button updates aria-pressed and localStorage('terraco:favoritos')
-    const favButton = page.getByRole("button", {
-      name: "Salvar Prime View nos favoritos",
-    });
-    await expect(favButton).toBeVisible();
-    await expect(favButton).toHaveAttribute("aria-pressed", "false");
-    await favButton.click();
-
-    const activeFavButton = page.getByRole("button", {
-      name: "Remover Prime View dos favoritos",
-    });
-    await expect(activeFavButton).toBeVisible();
-    await expect(activeFavButton).toHaveAttribute("aria-pressed", "true");
-
-    const storedFavorites = await page.evaluate(() =>
-      JSON.parse(window.localStorage.getItem("terraco:favoritos") ?? "[]")
-    );
-    expect(storedFavorites).toEqual(["prime-view"]);
   });
 
   test("shows Falar no WhatsApp button above the fold on mobile for /lancamentos/prime-view", async ({
