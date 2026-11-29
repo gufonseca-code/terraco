@@ -100,7 +100,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
           <div class="space-y-1.5">
             <h2
               id="floor-plans-heading"
-              class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink text-balance"
+              class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
             >
               Plantas e tipologias
             </h2>

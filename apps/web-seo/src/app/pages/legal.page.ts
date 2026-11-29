@@ -124,7 +124,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
                 {{ content().updatedAt }}
               </p>
               <h1
-                class="font-display text-[clamp(2rem,4vw,2.75rem)] font-medium not-italic leading-[1.08] tracking-[-0.03em] text-ink text-balance"
+                class="font-display text-[clamp(2rem,4vw,2.75rem)] font-medium not-italic leading-[1.08] tracking-[-0.03em] text-ink"
               >
                 {{ content().title }}
               </h1>
@@ -139,7 +139,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
               @for (section of content().sections; track section.title) {
                 <section class="space-y-3 py-7">
                   <h2
-                    class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink text-balance"
+                    class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
                   >
                     {{ section.title }}
                   </h2>

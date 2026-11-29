@@ -155,12 +155,16 @@ const HASHED_ASSET_PATTERN = /-[A-Za-z0-9_-]{8}\.(?:js|css|woff2|svg|png|jpe?g|w
  * Content-hashed bundles receive immutable 1-year caching; unhashed public
  * assets (images, icons) use shorter TTL with CDN stale-while-revalidate.
  */
+const IMMUTABLE_IMAGE_PATTERN = /\.(?:png|jpe?g|webp|avif|svg|ico)$/i;
+
 app.use(
   express.static(browserDistFolder, {
     index: false,
     redirect: false,
     setHeaders: (res, filePath) => {
       if (HASHED_ASSET_PATTERN.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else if (IMMUTABLE_IMAGE_PATTERN.test(filePath)) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       } else {
         res.setHeader(

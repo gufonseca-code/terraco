@@ -32,7 +32,7 @@ export interface JourneyDestination {
               <div class="lg:col-span-5">
                 <h2
                   [id]="headingId()"
-                  class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink text-balance"
+                  class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
                 >
                   {{ heading() }}
                 </h2>
@@ -58,7 +58,7 @@ export interface JourneyDestination {
                   >
                     <div class="max-w-lg space-y-1">
                       <h3
-                        class="font-display text-[1.25rem] font-medium not-italic leading-[1.22] tracking-[-0.015em] text-ink transition-colors duration-150 motion-reduce:transition-none group-hover:text-brand text-balance"
+                        class="font-display text-[1.25rem] font-medium not-italic leading-[1.22] tracking-[-0.015em] text-ink transition-colors duration-150 motion-reduce:transition-none group-hover:text-brand"
                       >
                         {{ dest.title }}
                       </h3>
@@ -102,7 +102,7 @@ export interface JourneyDestination {
             <div class="max-w-2xl space-y-1.5">
               <h2
                 [id]="headingId()"
-                class="font-display text-[clamp(1.375rem,2.4vw,1.75rem)] font-medium not-italic leading-[1.18] tracking-[-0.02em] text-ink text-balance"
+                class="font-display text-[clamp(1.375rem,2.4vw,1.75rem)] font-medium not-italic leading-[1.18] tracking-[-0.02em] text-ink"
               >
                 {{ heading() }}
               </h2>
@@ -126,7 +126,7 @@ export interface JourneyDestination {
                 >
                   <div class="space-y-1.5">
                     <h3
-                      class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink transition-colors duration-150 group-hover:text-brand text-balance"
+                      class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink transition-colors duration-150 group-hover:text-brand"
                     >
                       {{ dest.title }}
                     </h3>

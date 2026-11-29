@@ -48,7 +48,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <h2
             id="featured-launches-heading"
-            class="max-w-2xl font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink text-balance"
+            class="max-w-2xl font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
           >
             Lançamentos selecionados em BH
           </h2>
@@ -97,7 +97,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
           >
             <h2
               id="featured-launches-heading"
-              class="max-w-2xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink text-balance"
+              class="max-w-2xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
             >
               Lançamentos selecionados em BH
             </h2>
@@ -184,7 +184,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
                   <h3
                     appViewTransition="launch-title"
                     [vtSlug]="lead.slug"
-                    class="mt-1 font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-medium not-italic leading-[1.14] tracking-[-0.02em] text-ink text-balance"
+                    class="mt-1 font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-medium not-italic leading-[1.14] tracking-[-0.02em] text-ink"
                   >
                     <a
                       [routerLink]="['/lancamentos', lead.slug]"

@@ -54,7 +54,7 @@ const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
       >
         <div class="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
           <div class="terraco-reveal max-w-md space-y-4">
-            <h1 class="font-display text-[clamp(2.25rem,4.5vw,3.25rem)] font-medium leading-[1.06] tracking-[-0.03em] text-ink text-balance">
+            <h1 class="font-display text-[clamp(2.25rem,4.5vw,3.25rem)] font-medium leading-[1.06] tracking-[-0.03em] text-ink">
               404
             </h1>
             <h2 class="text-base font-normal leading-[1.55] text-ink-muted">

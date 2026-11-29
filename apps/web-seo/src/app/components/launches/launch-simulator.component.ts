@@ -119,7 +119,7 @@ function resolveInitialPropertyValue(item: Lancamento): number {
       <div class="space-y-1.5">
         <h2
           id="simulator-heading"
-          class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink text-balance"
+          class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
         >
           Simule entrada e parcela
         </h2>

@@ -107,7 +107,7 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
         <div class="max-w-2xl space-y-2 sm:space-y-3">
           <h2
             id="guided-discovery-heading"
-            class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink text-balance"
+            class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink"
           >
             Qual momento combina com você?
           </h2>

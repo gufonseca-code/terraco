@@ -84,7 +84,7 @@ const TIPOLOGIA_FILTERS = [
             <h1
               id="lancamentos-heading"
               appViewTransition="page-heading"
-              class="terraco-reveal font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink text-balance"
+              class="terraco-reveal font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
             >
               Lançamentos
             </h1>
@@ -389,7 +389,7 @@ const TIPOLOGIA_FILTERS = [
           >
             <div class="max-w-2xl space-y-3">
               <h2
-                class="font-display text-[1.5rem] font-medium not-italic leading-[1.18] tracking-[-0.02em] text-ink text-balance"
+                class="font-display text-[1.5rem] font-medium not-italic leading-[1.18] tracking-[-0.02em] text-ink"
               >
                 @if (searchedTerm()) {
                   Ainda não temos lançamentos em "{{ searchedTerm() }}" por aqui
@@ -467,7 +467,7 @@ const TIPOLOGIA_FILTERS = [
           <div class="space-y-3 lg:col-span-7">
             <h2
               id="catalogo-concierge-heading"
-              class="max-w-xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse text-balance"
+              class="max-w-xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
             >
               Procurando outro bairro ou perfil em BH?
             </h2>

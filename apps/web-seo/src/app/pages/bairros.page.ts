@@ -190,7 +190,7 @@ function resolveBairroMedia(
                 <h1
                   id="bairros-heading"
                   appViewTransition="page-heading"
-                  class="font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink text-balance"
+                  class="font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
                 >
                   Bairros em Belo Horizonte
                 </h1>
@@ -327,7 +327,7 @@ function resolveBairroMedia(
                     <h2
                       appViewTransition="bairro-title"
                       [vtSlug]="row.bairro.slug"
-                      class="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink text-balance"
+                      class="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
                     >
                       <a
                         [routerLink]="['/bairros', row.bairro.slug]"
@@ -412,7 +412,7 @@ function resolveBairroMedia(
               <div class="space-y-3 lg:col-span-5">
                 <h2
                   id="bairros-decision-heading"
-                  class="max-w-md font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse text-balance"
+                  class="max-w-md font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
                 >
                   Ainda decidindo entre os bairros de BH?
                 </h2>

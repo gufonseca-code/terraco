@@ -364,7 +364,7 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                   id="launch-heading"
                   appViewTransition="launch-title"
                   [vtSlug]="item().slug"
-                  class="font-display text-[clamp(1.75rem,3.4vw,2.625rem)] font-medium not-italic leading-[1.08] tracking-[-0.025em] text-ink text-balance"
+                  class="font-display text-[clamp(1.75rem,3.4vw,2.625rem)] font-medium not-italic leading-[1.08] tracking-[-0.025em] text-ink"
                 >
                   {{ item().nome }}
                 </h1>
@@ -557,7 +557,7 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
               <div class="space-y-2 lg:col-span-4">
                 <h2
                   id="about-heading"
-                  class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink text-balance"
+                  class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
                 >
                   Sobre o empreendimento
                 </h2>
@@ -634,7 +634,7 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                 <div class="max-w-xl space-y-1.5">
                   <h2
                     id="pilares-heading"
-                    class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink text-balance"
+                    class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
                   >
                     O que o condomínio e o apartamento oferecem
                   </h2>
@@ -743,7 +743,7 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                 <div class="space-y-2">
                   <h2
                     id="entorno-heading"
-                    class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink text-balance"
+                    class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
                   >
                     Entorno &amp; Deslocamentos
                   </h2>
@@ -841,7 +841,7 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                     <div class="space-y-2 lg:col-span-4">
                       <h2
                         id="special-conditions-heading"
-                        class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink text-balance"
+                        class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
                       >
                         Condições de pagamento
                       </h2>
@@ -899,7 +899,7 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                 <div class="space-y-2 lg:col-span-7">
                   <h2
                     id="table-invite-heading"
-                    class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink text-balance"
+                    class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
                   >
                     Tabela atualizada e condições sob consulta
                   </h2>
@@ -951,7 +951,7 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                   <div class="space-y-1">
                     <h2
                       id="gallery-heading"
-                      class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink text-balance"
+                      class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
                     >
                       Galeria do empreendimento
                     </h2>
@@ -1019,7 +1019,7 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                   <div class="space-y-1">
                     <h2
                       id="other-launches-heading"
-                      class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink text-balance"
+                      class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
                     >
                       Outros lançamentos em BH para comparar
                     </h2>
@@ -1072,7 +1072,7 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
             <div class="space-y-3 lg:col-span-5">
               <h2
                 id="launch-whatsapp-band-heading"
-                class="max-w-md font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse text-balance"
+                class="max-w-md font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
               >
                 Converse direto sobre o {{ item().nome }}
               </h2>

@@ -89,7 +89,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
           <div class="lg:col-span-5">
             <h2
               id="trust-concierge-heading"
-              class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse text-balance"
+              class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
             >
               Atendimento claro em BH, no seu ritmo
             </h2>
@@ -100,7 +100,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
               @for (pillar of pillars; track pillar.index) {
                 <li class="py-4 first:pt-5 last:pb-0 sm:py-5 sm:first:pt-6">
                   <h3
-                    class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink-inverse text-balance"
+                    class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink-inverse"
                   >
                     {{ pillar.title }}
                   </h3>
@@ -118,7 +118,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
             class="border-t border-ink-inverse/15 pt-8 lg:col-span-7 lg:border-t-0 lg:border-l lg:border-ink-inverse/15 lg:pt-0 lg:pl-12 xl:pl-16"
           >
             <h3
-              class="font-display text-[clamp(1.375rem,2.4vw,1.75rem)] font-medium not-italic leading-[1.18] tracking-[-0.02em] text-ink-inverse text-balance"
+              class="font-display text-[clamp(1.375rem,2.4vw,1.75rem)] font-medium not-italic leading-[1.18] tracking-[-0.02em] text-ink-inverse"
             >
               Quer falar direto sobre o seu plano?
             </h3>

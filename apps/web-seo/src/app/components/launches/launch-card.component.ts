@@ -107,7 +107,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
             <h3
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
-              class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink text-balance"
+              class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
@@ -120,7 +120,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
             <h4
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
-              class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink text-balance"
+              class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
@@ -133,7 +133,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
             <h2
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
-              class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink text-balance"
+              class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"

@@ -69,7 +69,7 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <h2
                 id="featured-launches-placeholder-heading"
-                class="max-w-2xl font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink text-balance"
+                class="max-w-2xl font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink"
                 style="visibility: hidden;"
               >
                 Lançamentos selecionados em BH
@@ -111,7 +111,7 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
               <div class="max-w-2xl space-y-2 sm:space-y-3" style="min-height: 150px;">
                 <h2
                   id="guided-discovery-placeholder-heading"
-                  class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink text-balance"
+                  class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink"
                   style="visibility: hidden;"
                 >
                   Qual momento combina com você?
@@ -159,7 +159,7 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
                 <div class="lg:col-span-5">
                   <h2
                     id="trust-concierge-placeholder-heading"
-                    class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink-inverse text-balance"
+                    class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink-inverse"
                     style="visibility: hidden;"
                   >
                     Atendimento claro em BH, no seu ritmo

@@ -221,7 +221,7 @@ function buildBairroJsonLd(
                     id="bairro-heading"
                     appViewTransition="bairro-title"
                     [vtSlug]="current.slug"
-                    class="font-display text-[clamp(2rem,4.2vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink text-balance"
+                    class="font-display text-[clamp(2rem,4.2vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
                   >
                     Morar em {{ current.nome }}, {{ current.cidade }}
                   </h1>
@@ -285,7 +285,7 @@ function buildBairroJsonLd(
                 <div class="space-y-3 lg:col-span-4">
                   <h2
                     id="bairro-guia-heading"
-                    class="font-display text-[clamp(1.625rem,2.8vw,2.125rem)] font-medium not-italic leading-[1.12] tracking-[-0.025em] text-ink text-balance"
+                    class="font-display text-[clamp(1.625rem,2.8vw,2.125rem)] font-medium not-italic leading-[1.12] tracking-[-0.025em] text-ink"
                   >
                     O dia a dia em {{ current.nome }}
                   </h2>
@@ -305,7 +305,7 @@ function buildBairroJsonLd(
                       class="grid gap-2 py-6 sm:grid-cols-12 sm:items-baseline sm:gap-6 sm:py-7"
                     >
                       <h3
-                        class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink text-balance sm:col-span-4"
+                        class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink sm:col-span-4"
                       >
                         {{ pillar.title }}
                       </h3>
@@ -333,7 +333,7 @@ function buildBairroJsonLd(
                 <div class="max-w-2xl space-y-2">
                   <h2
                     id="bairro-lancamentos-heading"
-                    class="font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink text-balance"
+                    class="font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
                   >
                     Lançamentos em {{ current.nome }}
                   </h2>
@@ -389,7 +389,7 @@ function buildBairroJsonLd(
                   @if (nearbyLaunches().length > 0) {
                     <div class="space-y-5">
                       <h3
-                        class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink text-balance"
+                        class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
                       >
                         A poucos minutos do {{ current.nome }}
                       </h3>
@@ -474,7 +474,7 @@ function buildBairroJsonLd(
                 <div class="space-y-3 lg:col-span-7">
                   <h2
                     id="bairro-whatsapp-heading"
-                    class="max-w-xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse text-balance"
+                    class="max-w-xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
                   >
                     Quer tirar dúvidas sobre morar ou investir no
                     {{ current.nome }}?
@@ -515,7 +515,7 @@ function buildBairroJsonLd(
               <div class="max-w-3xl">
                 <h2
                   id="bairro-faq-heading"
-                  class="font-display text-[clamp(1.5rem,2.8vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.025em] text-ink text-balance"
+                  class="font-display text-[clamp(1.5rem,2.8vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.025em] text-ink"
                 >
                   Perguntas frequentes sobre {{ current.nome }}
                 </h2>
@@ -590,7 +590,7 @@ function buildBairroJsonLd(
                 >
                   <h2
                     id="outros-bairros-heading"
-                    class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink text-balance"
+                    class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
                   >
                     Explorar outros bairros em Belo Horizonte
                   </h2>
