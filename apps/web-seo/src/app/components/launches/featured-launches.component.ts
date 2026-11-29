@@ -145,8 +145,6 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
                       [ngSrc]="lead.imagem"
                       sizes="(max-width: 767px) 100vw, 50vw"
                       [alt]="lead.imagemAlt"
-                      [width]="lead.imagemWidth"
-                      [height]="lead.imagemHeight"
                       priority
                       fetchpriority="high"
                       appViewTransition="launch-image"
