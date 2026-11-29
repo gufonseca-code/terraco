@@ -4,8 +4,9 @@ import {
   OnInit,
   inject,
 } from '@angular/core';
-import { LaunchExplorerComponent } from '../components/launches';
-import { FooterComponent, NavbarComponent } from '../components/layout';
+import { LaunchExplorerComponent } from '../components/launches/launch-explorer.component';
+import { FooterComponent } from '../components/layout/footer.component';
+import { NavbarComponent } from '../components/layout/navbar.component';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 

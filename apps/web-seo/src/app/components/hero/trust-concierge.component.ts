@@ -4,7 +4,7 @@ import {
   computed,
   signal,
 } from '@angular/core';
-import { buildWhatsAppUrl } from '../../core';
+import { buildWhatsAppUrl } from '../../core/lancamentos.data';
 import {
   M3ButtonDirective,
   M3ChipDirective,

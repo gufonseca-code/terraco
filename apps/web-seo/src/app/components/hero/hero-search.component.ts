@@ -182,7 +182,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 </div>
 
                 <h2
-                  class="font-display text-[1.5rem] font-medium not-italic leading-[1.16] tracking-[-0.02em] text-ink text-balance"
+                  class="font-display text-[1.5rem] font-medium not-italic leading-[1.16] tracking-[-0.02em] text-ink"
                 >
                   <a
                     [routerLink]="['/lancamentos', lead.slug]"

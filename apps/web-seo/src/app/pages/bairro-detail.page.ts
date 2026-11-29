@@ -11,11 +11,11 @@ import {
   linkedSignal,
   viewChildren,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { BotanicalArchMotifComponent } from '../components/hero';
-import { LaunchCardComponent } from '../components/launches';
-import { FooterComponent, NavbarComponent } from '../components/layout';
+import { RouterLink } from '@angular/router';
+import { BotanicalArchMotifComponent } from '../components/hero/botanical-arch-motif.component';
+import { LaunchCardComponent } from '../components/launches/launch-card.component';
+import { FooterComponent } from '../components/layout/footer.component';
+import { NavbarComponent } from '../components/layout/navbar.component';
 import {
   type JourneyDestination,
   NextJourneyComponent,
@@ -645,7 +645,6 @@ function buildBairroJsonLd(
   `,
 })
 export class BairroDetailPageComponent {
-  private readonly route = inject(ActivatedRoute);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly seoService = inject(SeoService);
@@ -653,22 +652,9 @@ export class BairroDetailPageComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly slug = input<string>('');
-  private readonly routeParamMap = toSignal(this.route.paramMap);
-
-  readonly resolvedSlug = computed(() => {
-    const fromInput = this.slug();
-    if (fromInput) {
-      return fromInput;
-    }
-    return (
-      this.routeParamMap()?.get('slug') ??
-      this.route.snapshot.paramMap.get('slug') ??
-      ''
-    );
-  });
 
   readonly bairro = computed(() =>
-    this.bairrosService.getBySlug(this.resolvedSlug())
+    this.bairrosService.getBySlug(this.slug())
   );
 
   readonly editorialPillars = computed<readonly EditorialPillar[]>(() => {
@@ -765,7 +751,7 @@ export class BairroDetailPageComponent {
   });
 
   readonly expandedFaqIndex = linkedSignal<string, number | null>({
-    source: this.resolvedSlug,
+    source: this.slug,
     computation: () => null,
   });
 

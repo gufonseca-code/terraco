@@ -7,7 +7,8 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FooterComponent, NavbarComponent } from '../components/layout';
+import { FooterComponent } from '../components/layout/footer.component';
+import { NavbarComponent } from '../components/layout/navbar.component';
 import { SeoService } from '../core/seo.service';
 import { buildWhatsAppUrl } from '../core/lancamentos.data';
 

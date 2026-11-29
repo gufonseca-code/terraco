@@ -6,11 +6,9 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  LancamentosService,
-  normalizeSearchText,
-  rankLancamentosByObjetivo,
-} from '../../core';
+import { LancamentosService } from '../../core/lancamentos.service';
+import { normalizeSearchText } from '../../core/format.utils';
+import { rankLancamentosByObjetivo } from '../../core/lancamentos.data';
 import { SectionHandoffComponent } from '../shared/section-handoff.component';
 
 type ObjetivoOption = 'Sair do aluguel' | 'Dar um upgrade' | 'Investir';

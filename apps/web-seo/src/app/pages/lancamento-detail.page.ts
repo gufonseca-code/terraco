@@ -6,13 +6,14 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
 import {
   LaunchDetailSkeletonComponent,
+} from '../components/launches/launch-skeleton.component';
+import {
   PrimeViewLandingComponent,
-} from '../components/launches';
-import { FooterComponent, NavbarComponent } from '../components/layout';
+} from '../components/launches/prime-view-landing.component';
+import { FooterComponent } from '../components/layout/footer.component';
+import { NavbarComponent } from '../components/layout/navbar.component';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { NotFoundPageComponent } from './not-found.page';
@@ -50,29 +51,15 @@ import { NotFoundPageComponent } from './not-found.page';
   `,
 })
 export class LancamentoDetailPageComponent {
-  private readonly route = inject(ActivatedRoute);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly seoService = inject(SeoService);
 
   readonly isLoading = this.lancamentosService.isLoadingDetail;
 
   readonly slug = input<string>('');
-  private readonly routeParamMap = toSignal(this.route.paramMap);
-
-  readonly resolvedSlug = computed(() => {
-    const fromInput = this.slug();
-    if (fromInput) {
-      return fromInput;
-    }
-    return (
-      this.routeParamMap()?.get('slug') ??
-      this.route.snapshot.paramMap.get('slug') ??
-      ''
-    );
-  });
 
   readonly item = computed(() =>
-    this.lancamentosService.getBySlug(this.resolvedSlug())
+    this.lancamentosService.getBySlug(this.slug())
   );
 
   constructor() {
