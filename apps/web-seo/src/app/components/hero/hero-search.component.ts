@@ -124,7 +124,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     data-testid="hero-lead-cover-image"
                     [attr.data-slug]="lead.slug"
                     [ngSrc]="lead.imagem"
-                    sizes="(max-width: 767px) 200px, 640px"
+                    sizes="(max-width: 767px) 100vw, 50vw"
                     [alt]="lead.imagemAlt"
                     [width]="lead.imagemWidth"
                     [height]="lead.imagemHeight"
