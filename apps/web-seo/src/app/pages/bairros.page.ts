@@ -274,8 +274,7 @@ function resolveBairroMedia(
                         <img
                           [ngSrc]="media.url"
                           [alt]="media.alt"
-                          [width]="media.width"
-                          [height]="media.height"
+                          fill
                           [priority]="idx === 0"
                           class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                         />

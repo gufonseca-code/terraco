@@ -72,6 +72,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
             [ngSrc]="item.imagem"
             sizes="(max-width: 767px) 100vw, 50vw"
             [alt]="item.imagemAlt"
+            fill
             [priority]="priority()"
             appViewTransition="launch-image"
             [vtSlug]="item.slug"

@@ -256,8 +256,7 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                     data-testid="launch-hero-image"
                     [ngSrc]="item().imagem"
                     [alt]="item().imagemAlt"
-                    [width]="item().imagemWidth"
-                    [height]="item().imagemHeight"
+                    fill
                     priority
                     appViewTransition="launch-image"
                     [vtSlug]="item().slug"

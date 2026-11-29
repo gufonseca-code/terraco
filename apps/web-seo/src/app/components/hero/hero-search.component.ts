@@ -126,8 +126,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     [ngSrc]="lead.imagem"
                     sizes="(max-width: 767px) 100vw, 50vw"
                     [alt]="lead.imagemAlt"
-                    [width]="lead.imagemWidth"
-                    [height]="lead.imagemHeight"
+                    fill
                     priority
                     fetchpriority="high"
                     (load)="markLeadImageLoaded()"
