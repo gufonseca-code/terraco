@@ -29,7 +29,6 @@ import {
   SEARCH_SUGGESTIONS,
   buildWhatsAppUrl,
   filterLancamentos,
-  getLancamentoBySlug,
 } from './lancamentos.data';
 import { FLUTTER_APP_URL } from './site.config';
 
@@ -60,116 +59,84 @@ export function normalizeLancamento(
 ): Lancamento {
   const resolvedSlug =
     typeof raw['slug'] === 'string' && raw['slug'] ? raw['slug'] : slug;
-  const canonical = getLancamentoBySlug(resolvedSlug);
 
   const corCapaRaw = raw['corCapa'];
   const corCapa: Lancamento['corCapa'] =
     corCapaRaw === 'moss' || corCapaRaw === 'ipe' || corCapaRaw === 'guava'
       ? corCapaRaw
-      : (canonical?.corCapa ?? 'moss');
+      : 'moss';
 
-  const construtora = pickNonEmptyString(
-    raw['construtora'],
-    canonical?.construtora
-  ).trim();
-  const estrutura = pickNonEmptyString(raw['estrutura'], canonical?.estrutura);
-  const projetos = pickNonEmptyString(raw['projetos'], canonical?.projetos);
-  const registro = pickNonEmptyString(raw['registro'], canonical?.registro);
-  const entrega = pickNonEmptyString(raw['entrega'], canonical?.entrega);
-  const bookUrl = pickNonEmptyString(raw['bookUrl'], canonical?.bookUrl);
+  const construtora = pickNonEmptyString(raw['construtora']).trim();
+  const estrutura = pickNonEmptyString(raw['estrutura']);
+  const projetos = pickNonEmptyString(raw['projetos']);
+  const registro = pickNonEmptyString(raw['registro']);
+  const entrega = pickNonEmptyString(raw['entrega']);
+  const bookUrl = pickNonEmptyString(raw['bookUrl']);
 
-  const pilares = pickNonEmptyArray<LaunchPilarGroup>(
-    raw['pilares'],
-    canonical?.pilares
-  );
-  const entorno = pickNonEmptyArray<LaunchEntornoItem>(
-    raw['entorno'],
-    canonical?.entorno
-  );
-  const condicoesEspeciais = pickNonEmptyArray<string>(
-    raw['condicoesEspeciais'],
-    canonical?.condicoesEspeciais
-  );
-  const galeria = pickNonEmptyArray<LaunchMediaItem>(
-    raw['galeria'],
-    canonical?.galeria
-  );
-  const plantas = pickNonEmptyArray<LaunchFloorPlan>(
-    raw['plantas'],
-    canonical?.plantas
-  );
-  const plantasUrls = pickNonEmptyArray<LaunchDocItem>(
-    raw['plantasUrls'],
-    canonical?.plantasUrls
-  );
+  const pilares = pickNonEmptyArray<LaunchPilarGroup>(raw['pilares']);
+  const entorno = pickNonEmptyArray<LaunchEntornoItem>(raw['entorno']);
+  const condicoesEspeciais = pickNonEmptyArray<string>(raw['condicoesEspeciais']);
+  const galeria = pickNonEmptyArray<LaunchMediaItem>(raw['galeria']);
+  const plantas = pickNonEmptyArray<LaunchFloorPlan>(raw['plantas']);
+  const plantasUrls = pickNonEmptyArray<LaunchDocItem>(raw['plantasUrls']);
 
   const precoAPartirDe =
     typeof raw['precoAPartirDe'] === 'number'
       ? raw['precoAPartirDe']
-      : canonical?.precoAPartirDe;
+      : undefined;
   const entradaMinima =
     typeof raw['entradaMinima'] === 'number'
       ? raw['entradaMinima']
-      : canonical?.entradaMinima;
+      : undefined;
 
   return {
     slug: resolvedSlug,
-    nome: pickNonEmptyString(raw['nome'], canonical?.nome),
+    nome: pickNonEmptyString(raw['nome']),
     ...(construtora ? { construtora } : {}),
-    tagline: pickNonEmptyString(raw['tagline'], canonical?.tagline),
-    bairro: pickNonEmptyString(raw['bairro'], canonical?.bairro),
-    cidade: pickNonEmptyString(raw['cidade'], canonical?.cidade),
-    uf: pickNonEmptyString(raw['uf'], canonical?.uf),
-    endereco: pickNonEmptyString(raw['endereco'], canonical?.endereco),
+    tagline: pickNonEmptyString(raw['tagline']),
+    bairro: pickNonEmptyString(raw['bairro']),
+    cidade: pickNonEmptyString(raw['cidade']),
+    uf: pickNonEmptyString(raw['uf']),
+    endereco: pickNonEmptyString(raw['endereco']),
     ...(estrutura ? { estrutura } : {}),
     ...(projetos ? { projetos } : {}),
     ...(registro ? { registro } : {}),
-    badge: pickNonEmptyString(raw['badge'], canonical?.badge || 'Lançamento'),
-    tags: pickNonEmptyArray<string>(raw['tags'], canonical?.tags).map(String),
-    quartos: pickNonEmptyString(raw['quartos'], canonical?.quartos),
-    metragem: pickNonEmptyString(raw['metragem'], canonical?.metragem),
-    tipologias: pickNonEmptyString(raw['tipologias'], canonical?.tipologias),
-    vagas: pickNonEmptyString(raw['vagas'], canonical?.vagas),
+    badge: pickNonEmptyString(raw['badge']) || 'Lançamento',
+    tags: pickNonEmptyArray<string>(raw['tags']).map(String),
+    quartos: pickNonEmptyString(raw['quartos']),
+    metragem: pickNonEmptyString(raw['metragem']),
+    tipologias: pickNonEmptyString(raw['tipologias']),
+    vagas: pickNonEmptyString(raw['vagas']),
     ...(typeof precoAPartirDe === 'number' ? { precoAPartirDe } : {}),
     ...(typeof entradaMinima === 'number' ? { entradaMinima } : {}),
     ...(entrega ? { entrega } : {}),
-    resumo: pickNonEmptyString(raw['resumo'], canonical?.resumo),
+    resumo: pickNonEmptyString(raw['resumo']),
     corCapa,
-    imagem: pickNonEmptyString(raw['imagem'], canonical?.imagem),
+    imagem: pickNonEmptyString(raw['imagem']),
     imagemWidth:
       typeof raw['imagemWidth'] === 'number'
         ? raw['imagemWidth']
-        : (canonical?.imagemWidth ?? 1024),
+        : 1024,
     imagemHeight:
       typeof raw['imagemHeight'] === 'number'
         ? raw['imagemHeight']
-        : (canonical?.imagemHeight ?? 614),
-    imagemAlt: pickNonEmptyString(raw['imagemAlt'], canonical?.imagemAlt),
-    diferenciais: pickNonEmptyArray<string>(
-      raw['diferenciais'],
-      canonical?.diferenciais
-    ).map(String),
+        : 614,
+    imagemAlt: pickNonEmptyString(raw['imagemAlt']),
+    diferenciais: pickNonEmptyArray<string>(raw['diferenciais']).map(String),
     ...(pilares.length > 0 ? { pilares } : {}),
     ...(entorno.length > 0 ? { entorno } : {}),
     ...(condicoesEspeciais.length > 0 ? { condicoesEspeciais } : {}),
-    whatsappMensagem: pickNonEmptyString(
-      raw['whatsappMensagem'],
-      canonical?.whatsappMensagem
-    ),
+    whatsappMensagem: pickNonEmptyString(raw['whatsappMensagem']),
     ...(galeria.length > 0 ? { galeria } : {}),
     ...(plantas.length > 0 ? { plantas } : {}),
     ...(bookUrl ? { bookUrl } : {}),
     ...(plantasUrls.length > 0 ? { plantasUrls } : {}),
     ...(typeof raw['published'] === 'boolean'
       ? { published: raw['published'] }
-      : canonical?.published !== undefined
-        ? { published: canonical.published }
-        : {}),
+      : {}),
     ...(typeof raw['order'] === 'number'
       ? { order: raw['order'] }
-      : canonical?.order !== undefined
-        ? { order: canonical.order }
-        : {}),
+      : {}),
     ...(raw['updatedAt'] !== undefined
       ? { updatedAt: serializeTimestamp(raw['updatedAt']) }
       : {}),
@@ -387,10 +354,7 @@ export class LancamentosService {
     if (this.detailCache.has(slug)) {
       return this.detailCache.get(slug) ?? undefined;
     }
-    return (
-      this.lancamentos().find((item) => item.slug === slug) ??
-      getLancamentoBySlug(slug)
-    );
+    return this.lancamentos().find((item) => item.slug === slug);
   }
 
   buildWhatsAppUrl(mensagem: string): string {
