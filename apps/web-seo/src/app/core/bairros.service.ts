@@ -20,6 +20,7 @@ import {
   type BairroFaqItem,
   type BairroGuide,
   type BairroMedia,
+  BAIRROS_BH,
   getBairroBySlug,
 } from './bairros.data';
 
@@ -103,7 +104,9 @@ export class BairrosService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly transferState = inject(TransferState);
   private readonly firebase = inject(FirebaseService);
-  private readonly initialData: BairroGuide[] = [];
+  private readonly initialData: BairroGuide[] = BAIRROS_BH.filter(
+    (b) => b.published !== false
+  );
 
   readonly bairros = signal<BairroGuide[]>([]);
 
