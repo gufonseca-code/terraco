@@ -2,8 +2,8 @@ import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  OnInit,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -486,7 +486,7 @@ function resolveBairroMedia(
     </div>
   `,
 })
-export class BairrosPageComponent implements OnInit {
+export class BairrosPageComponent {
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly seoService = inject(SeoService);
@@ -579,8 +579,10 @@ export class BairrosPageComponent implements OnInit {
     buildWhatsAppUrl(this.selectedProfile().whatsappMessage)
   );
 
-  ngOnInit(): void {
-    this.seoService.updateBairrosIndexMeta(this.bairros());
+  constructor() {
+    effect(() => {
+      this.seoService.updateBairrosIndexMeta(this.bairros());
+    });
   }
 
   setFilter(id: BairroFilterId): void {

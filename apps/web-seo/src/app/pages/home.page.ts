@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  OnInit,
   inject,
 } from '@angular/core';
 import { GuidedDiscoveryComponent } from '../components/hero/guided-discovery.component';
@@ -206,11 +205,11 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
     </div>
   `,
 })
-export class HomePageComponent implements OnInit {
+export class HomePageComponent {
   private readonly seoService = inject(SeoService);
   readonly nextDestinations = HOME_NEXT_DESTINATIONS;
 
-  ngOnInit(): void {
+  constructor() {
     this.seoService.updateHomeMeta();
   }
 }

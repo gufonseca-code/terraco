@@ -1,7 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  OnInit,
+  effect,
   inject,
 } from '@angular/core';
 import { LaunchExplorerComponent } from '../components/launches/launch-explorer.component';
@@ -24,11 +24,13 @@ import { SeoService } from '../core/seo.service';
     </div>
   `,
 })
-export class LancamentosPageComponent implements OnInit {
+export class LancamentosPageComponent {
   private readonly seoService = inject(SeoService);
   private readonly lancamentosService = inject(LancamentosService);
 
-  ngOnInit(): void {
-    this.seoService.updateLancamentosMeta(this.lancamentosService.lancamentos());
+  constructor() {
+    effect(() => {
+      this.seoService.updateLancamentosMeta(this.lancamentosService.lancamentos());
+    });
   }
 }

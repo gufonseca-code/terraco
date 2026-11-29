@@ -2,7 +2,6 @@ import { isPlatformServer } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  OnInit,
   PLATFORM_ID,
   RESPONSE_INIT,
   inject,
@@ -80,7 +79,7 @@ const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
     </div>
   `,
 })
-export class NotFoundPageComponent implements OnInit {
+export class NotFoundPageComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly responseInit = inject(RESPONSE_INIT, { optional: true });
   private readonly seoService = inject(SeoService);
@@ -91,9 +90,6 @@ export class NotFoundPageComponent implements OnInit {
       this.responseInit.status = 404;
       this.responseInit.statusText = 'Not Found';
     }
-  }
-
-  ngOnInit(): void {
     this.seoService.updateNotFoundMeta();
   }
 }
