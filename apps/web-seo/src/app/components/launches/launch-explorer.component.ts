@@ -109,8 +109,7 @@ const TIPOLOGIA_FILTERS = [
                   placeholder="Bairro ou lançamento"
                   submitLabel="Buscar"
                   size="compact"
-                  [value]="searchInput()"
-                  (valueChange)="onSearchValueChange($event)"
+                  [(value)]="searchInput"
                   (submitted)="onSearchSubmitted($event)"
                   (neighborhoodSelected)="selectNeighborhood($event)"
                   (cleared)="clearFilters()"
@@ -652,6 +651,10 @@ export class LaunchExplorerComponent {
       this.lancamentosService.setObjetivoFilter(objetivo);
       this.searchInput.set(q);
     });
+
+    effect(() => {
+      this.lancamentosService.setSearchQuery(this.searchInput());
+    });
   }
 
   dropdownTriggerClass(active: boolean): string {
@@ -797,11 +800,6 @@ export class LaunchExplorerComponent {
   selectTipologiaOption(tipologia: string): void {
     this.closeMenus();
     this.selectTipologia(tipologia);
-  }
-
-  onSearchValueChange(value: string): void {
-    this.searchInput.set(value);
-    this.lancamentosService.setSearchQuery(value);
   }
 
   onSearchSubmitted(term: string): void {

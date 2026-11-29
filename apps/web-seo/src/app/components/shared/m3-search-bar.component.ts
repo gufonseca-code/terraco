@@ -6,6 +6,7 @@ import {
   inject,
   input,
   linkedSignal,
+  model,
   output,
   signal,
   viewChild,
@@ -258,10 +259,9 @@ export class M3SearchBarComponent {
   readonly placeholder = input<string>('Bairro ou lançamento');
   readonly submitLabel = input<string>('Explorar');
   readonly submitSuffix = input<string>('');
-  readonly value = input<string>('');
+  readonly value = model<string>('');
   readonly size = input<'hero' | 'compact'>('hero');
 
-  readonly valueChange = output<string>();
   readonly submitted = output<string>();
   readonly neighborhoodSelected = output<string>();
   readonly cleared = output<void>();
@@ -382,7 +382,7 @@ export class M3SearchBarComponent {
     this.query.set(nextValue);
     this.isDismissed.set(false);
     this.activeIndex.set(-1);
-    this.valueChange.emit(nextValue);
+    this.value.set(nextValue);
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -445,7 +445,7 @@ export class M3SearchBarComponent {
     this.query.set(name);
     this.isDismissed.set(true);
     this.activeIndex.set(-1);
-    this.valueChange.emit(name);
+    this.value.set(name);
     this.neighborhoodSelected.emit(name);
   }
 
@@ -462,7 +462,7 @@ export class M3SearchBarComponent {
     this.query.set('');
     this.isDismissed.set(false);
     this.activeIndex.set(-1);
-    this.valueChange.emit('');
+    this.value.set('');
     this.cleared.emit();
     this.focusInput();
   }
