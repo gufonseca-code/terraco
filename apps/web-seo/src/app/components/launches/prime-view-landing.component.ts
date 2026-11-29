@@ -16,12 +16,13 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  BAIRROS_BH,
+  BairrosService,
   LancamentosService,
   SITE_NAME,
   SITE_URL,
   buildWhatsAppUrl,
   formatCurrencyBRL,
+  type BairroGuide,
   type Lancamento,
   type LaunchEntornoItem,
   type LaunchMediaItem,
@@ -1157,6 +1158,7 @@ export class PrimeViewLandingComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly lancamentosService = inject(LancamentosService);
+  private readonly bairrosService = inject(BairrosService);
 
   readonly item = input.required<Lancamento>();
   private readonly itemSlug = computed(() => this.item().slug);
@@ -1374,7 +1376,7 @@ export class PrimeViewLandingComponent {
 
   readonly bairroGuideSlug = computed<string | null>(() => {
     const currentBairro = this.item().bairro;
-    const match = BAIRROS_BH.find((guide) =>
+    const match = this.bairrosService.bairros().find((guide: BairroGuide) =>
       guide.matchBairros.includes(currentBairro)
     );
     return match?.slug ?? null;

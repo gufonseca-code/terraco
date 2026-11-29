@@ -13,8 +13,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LancamentosService, buildWhatsAppUrl } from '../../core';
-import { BAIRROS_BH, type BairroGuide } from '../../core/bairros.data';
+import { LancamentosService, BairrosService, type BairroGuide, buildWhatsAppUrl } from '../../core';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
 import {
   M3ButtonDirective,
@@ -444,7 +443,7 @@ const TIPOLOGIA_FILTERS = [
           class="mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border-subtle pt-6 text-[14px]"
         >
           <span class="font-medium text-ink">Guias de bairros em BH</span>
-          @for (guide of bairrosGuides; track guide.slug) {
+          @for (guide of bairrosGuides(); track guide.slug) {
             <a
               [routerLink]="['/bairros', guide.slug]"
               class="terraco-link-nav inline-flex min-h-[44px] items-center px-3 font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
@@ -513,6 +512,7 @@ export class LaunchExplorerComponent {
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly lancamentosService = inject(LancamentosService);
+  private readonly bairrosService = inject(BairrosService);
 
   readonly lancamentos = this.lancamentosService.lancamentos;
   readonly filteredLancamentos = this.lancamentosService.filteredLancamentos;
@@ -523,7 +523,7 @@ export class LaunchExplorerComponent {
   readonly objetivoFilter = this.lancamentosService.objetivoFilter;
   readonly isLoading = this.lancamentosService.isLoadingList;
   readonly tipologiaFilters = TIPOLOGIA_FILTERS;
-  readonly bairrosGuides = BAIRROS_BH;
+  readonly bairrosGuides = this.bairrosService.bairros;
   readonly catalogNextDestinations: readonly JourneyDestination[] = [
     {
       title: 'Descobrir pelo seu momento',
@@ -610,11 +610,10 @@ export class LaunchExplorerComponent {
       return null;
     }
     return (
-      BAIRROS_BH.find(
-        (bairro) =>
-          bairro.nome.toLowerCase() === q ||
-          bairro.slug === q ||
-          bairro.matchBairros.some((match) => match.toLowerCase() === q)
+      this.bairrosService.bairros().find((bairro: BairroGuide) =>
+        bairro.nome.toLowerCase() === q ||
+        bairro.slug === q ||
+        bairro.matchBairros.some((match: string) => match.toLowerCase() === q)
       ) ?? null
     );
   });
