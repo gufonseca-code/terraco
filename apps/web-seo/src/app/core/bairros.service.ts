@@ -166,11 +166,11 @@ export class BairrosService {
       return this.listInFlight;
     }
 
-    // On browser navigation, return static/cached bairros immediately so /bairros
-    // resolves without blocking on a Firestore network round-trip, then refresh
+    // On browser navigation, populate immediately with static bairros so /bairros
+    // renders without blocking on a Firestore network round-trip, then refresh
     // in the background.
     if (isPlatformBrowser(this.platformId) && this.initialData.length > 0) {
-      this.listLoaded = true;
+      this.commitListResult([...this.initialData]);
       void this.fetchBairrosFromFirestore();
       return this.bairros();
     }
