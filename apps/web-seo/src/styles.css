@@ -1153,41 +1153,7 @@ h4 {
   animation: terraco-search-panel-out 130ms var(--ease-ui) both;
 }
 
-/* M3 Expressive: Dropdown Triggers (usa .terraco-m3-chip para física/morphing e define paleta Areia Clara + Terracota) */
-.terraco-dropdown-trigger {
-  border: 1.5px solid transparent;
-  background-color: var(--color-bg-surface);
-  color: var(--color-text-primary);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .terraco-dropdown-trigger:hover {
-    background-color: #EAE3D5;
-  }
-}
-
-.terraco-dropdown-trigger[aria-expanded="true"] {
-  background-color: #EAE3D5;
-}
-
-.terraco-dropdown-trigger--active {
-  border-color: rgba(240, 106, 54, 0.65);
-  background-color: var(--color-bg-surface);
-  color: var(--color-text-primary);
-}
-
-.terraco-dropdown-trigger--active[aria-expanded="true"] {
-  border-color: rgba(240, 106, 54, 0.8);
-  background-color: #EAE3D5;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .terraco-dropdown-trigger[aria-expanded="true"]:hover,
-  .terraco-dropdown-trigger--active:hover {
-    background-color: #EAE3D5;
-  }
-}
-
+/* M3 Expressive: Dropdown Triggers (física via .terraco-btn; cores via utilitários Tailwind) */
 .terraco-dropdown-chevron {
   will-change: transform;
   transition: transform var(--duration-spring-fast) var(--ease-expressive);
@@ -1195,6 +1161,44 @@ h4 {
 
 .terraco-dropdown-trigger[aria-expanded="true"] .terraco-dropdown-chevron {
   transform: rotate(180deg) translateZ(0);
+}
+
+/* M3 Expressive: Dropdown triggers de filtro — shape morphing, anel de foco consistente e estados táteis (padronizado com os demais botões da landing) */
+.terraco-dropdown-trigger {
+  border-radius: var(--radius-morph-pill);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-expressive),
+    transform var(--duration-spring-fast) var(--ease-expressive),
+    background-color var(--duration-ui) var(--ease-expressive-return),
+    border-color var(--duration-ui) var(--ease-expressive-return),
+    color var(--duration-ui) var(--ease-expressive-return),
+    box-shadow var(--duration-ui) var(--ease-expressive-return);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-dropdown-trigger:hover {
+    border-radius: var(--radius-md);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-chip);
+  }
+}
+
+.terraco-dropdown-trigger:active {
+  border-radius: var(--radius-m3-md);
+  transform: scale(var(--scale-press));
+  box-shadow: none;
+  transition-duration: 130ms;
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+.terraco-dropdown-trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-text-primary) 20%);
+}
+
+.terraco-dropdown-trigger[aria-expanded="true"] {
+  border-radius: var(--radius-morph-active);
+  box-shadow: var(--shadow-chip);
 }
 
 @keyframes terraco-dropdown-in {

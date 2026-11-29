@@ -134,12 +134,6 @@ const TIPOLOGIA_FILTERS = [
                         aria-controls="bairro-filter-listbox"
                         [class]="dropdownTriggerClass(hasActiveNeighborhood())"
                       >
-                        @if (hasActiveNeighborhood()) {
-                          <span
-                            aria-hidden="true"
-                            class="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F06A36]"
-                          ></span>
-                        }
                         <span>{{ selectedNeighborhoodLabel() }}</span>
                         <svg
                           aria-hidden="true"
@@ -149,7 +143,7 @@ const TIPOLOGIA_FILTERS = [
                           stroke-width="1.75"
                           stroke-linecap="round"
                           stroke-linejoin="round"
-                          [class]="chevronClass()"
+                          [class]="chevronClass(hasActiveNeighborhood())"
                         >
                           <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
                         </svg>
@@ -227,12 +221,6 @@ const TIPOLOGIA_FILTERS = [
                         dropdownTriggerClass(tipologiaFilter() !== 'Todas')
                       "
                     >
-                      @if (tipologiaFilter() !== 'Todas') {
-                        <span
-                          aria-hidden="true"
-                          class="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F06A36]"
-                        ></span>
-                      }
                       <span>{{ selectedTipologiaLabel() }}</span>
                       <svg
                         aria-hidden="true"
@@ -242,7 +230,7 @@ const TIPOLOGIA_FILTERS = [
                         stroke-width="1.75"
                         stroke-linecap="round"
                         stroke-linejoin="round"
-                        [class]="chevronClass()"
+                        [class]="chevronClass(tipologiaFilter() !== 'Todas')"
                       >
                         <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
                       </svg>
@@ -669,10 +657,10 @@ export class LaunchExplorerComponent {
 
   dropdownTriggerClass(active: boolean): string {
     const base =
-      'terraco-m3-chip terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 text-[13px] font-medium cursor-pointer sm:min-h-[42px]';
+      'terraco-btn terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 text-[13px] font-medium leading-[1.35] cursor-pointer sm:min-h-[42px]';
     return active
-      ? `${base} terraco-m3-chip--active terraco-dropdown-trigger--active`
-      : base;
+      ? `${base} border border-brand bg-brand text-ink-inverse`
+      : `${base} border border-border-subtle bg-elevated text-ink hover:border-ink/25 hover:bg-surface/60`;
   }
 
   dropdownOptionClass(selected: boolean): string {
@@ -683,8 +671,10 @@ export class LaunchExplorerComponent {
       : `${base} font-normal hover:bg-[#F3EFE6] data-[active=true]:bg-[#F3EFE6]`;
   }
 
-  chevronClass(): string {
-    return 'terraco-dropdown-chevron h-4 w-4 shrink-0 text-[#1C1B19]/75';
+  chevronClass(active: boolean): string {
+    return `terraco-dropdown-chevron h-4 w-4 shrink-0 ${
+      active ? 'text-ink-inverse' : 'text-[#1C1B19]/75'
+    }`;
   }
 
   toggleNeighborhoodMenu(event: Event): void {
