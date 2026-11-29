@@ -25,6 +25,7 @@ import {
   type LaunchFloorPlan,
   type LaunchMediaItem,
   type LaunchPilarGroup,
+  LANCAMENTOS,
   QUICK_NEIGHBORHOODS,
   SEARCH_SUGGESTIONS,
   buildWhatsAppUrl,
@@ -151,7 +152,9 @@ export class LancamentosService {
   private readonly serverReader = inject(SERVER_LAUNCHES_READER, {
     optional: true,
   });
-  private readonly initialData: Lancamento[] = [];
+  private readonly initialData: Lancamento[] = LANCAMENTOS.filter(
+    (l) => l.published !== false
+  );
 
   readonly lancamentos = signal<Lancamento[]>([]);
   readonly isLoadingList = signal<boolean>(false);
