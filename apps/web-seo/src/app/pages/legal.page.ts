@@ -8,7 +8,8 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FooterComponent, NavbarComponent } from '../components/layout';
-import { SeoService, buildWhatsAppUrl } from '../core';
+import { SeoService } from '../core/seo.service';
+import { buildWhatsAppUrl } from '../core/lancamentos.data';
 
 export type LegalDocumentKind = 'privacidade' | 'termos';
 

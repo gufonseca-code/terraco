@@ -19,15 +19,12 @@ import {
   NextJourneyComponent,
 } from '../components/shared/next-journey.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
-import {
-  type BairroGuide,
-  type BairroMedia,
-  BairrosService,
-  type Lancamento,
-  LancamentosService,
-  SeoService,
-  buildWhatsAppUrl,
-} from '../core';
+import { type BairroGuide, type BairroMedia } from '../core/bairros.data';
+import { BairrosService } from '../core/bairros.service';
+import { type Lancamento } from '../core/lancamentos.data';
+import { LancamentosService } from '../core/lancamentos.service';
+import { SeoService } from '../core/seo.service';
+import { buildWhatsAppUrl } from '../core/lancamentos.data';
 
 type BairroFilterId =
   | 'todos'

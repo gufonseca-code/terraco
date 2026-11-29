@@ -13,7 +13,8 @@ import {
   PrimeViewLandingComponent,
 } from '../components/launches';
 import { FooterComponent, NavbarComponent } from '../components/layout';
-import { LancamentosService, SeoService } from '../core';
+import { LancamentosService } from '../core/lancamentos.service';
+import { SeoService } from '../core/seo.service';
 import { NotFoundPageComponent } from './not-found.page';
 
 @Component({

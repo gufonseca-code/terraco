@@ -1,11 +1,9 @@
 import { inject } from '@angular/core';
 import { type ResolveFn, type Routes } from '@angular/router';
-import {
-  type BairroGuide,
-  BairrosService,
-  type Lancamento,
-  LancamentosService,
-} from './core';
+import { type BairroGuide } from './core/bairros.data';
+import { BairrosService } from './core/bairros.service';
+import { type Lancamento } from './core/lancamentos.data';
+import { LancamentosService } from './core/lancamentos.service';
 import { HomePageComponent } from './pages/home.page';
 
 const lancamentosListResolver: ResolveFn<Lancamento[]> = () =>

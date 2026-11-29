@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { PrerenderFallback, RenderMode, ServerRoute } from '@angular/ssr';
-import { BairrosService, LancamentosService } from './core';
+import { BairrosService } from './core/bairros.service';
+import { LancamentosService } from './core/lancamentos.service';
 
 export const serverRoutes: ServerRoute[] = [
   {

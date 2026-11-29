@@ -22,17 +22,14 @@ import {
 } from '../components/shared/next-journey.component';
 import { SectionHandoffComponent } from '../components/shared/section-handoff.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
-import {
-  type BairroGuide,
-  BairrosService,
-  type Lancamento,
-  LancamentosService,
-  SITE_NAME,
-  SITE_URL,
-  SeoService,
-  buildWhatsAppUrl,
-  normalizeSearchText,
-} from '../core';
+import { type BairroGuide } from '../core/bairros.data';
+import { BairrosService } from '../core/bairros.service';
+import { type Lancamento } from '../core/lancamentos.data';
+import { LancamentosService } from '../core/lancamentos.service';
+import { SITE_NAME, SITE_URL } from '../core/site.config';
+import { SeoService } from '../core/seo.service';
+import { buildWhatsAppUrl } from '../core/lancamentos.data';
+import { normalizeSearchText } from '../core/format.utils';
 import { NotFoundPageComponent } from './not-found.page';
 
 const BAIRRO_JSONLD_ID = 'bairro-jsonld';

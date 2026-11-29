@@ -13,7 +13,7 @@ import {
   type JourneyDestination,
   NextJourneyComponent,
 } from '../components/shared/next-journey.component';
-import { SeoService } from '../core';
+import { SeoService } from '../core/seo.service';
 
 const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
   {

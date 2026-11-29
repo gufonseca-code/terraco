@@ -18,7 +18,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { FavoritesTrayComponent } from './components/launches/favorites-tray.component';
-import { FavoritesService } from './core';
+import { FavoritesService } from './core/favorites.service';
 
 @Component({
   selector: 'app-root',

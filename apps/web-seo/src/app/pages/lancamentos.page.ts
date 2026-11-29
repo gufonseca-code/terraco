@@ -6,7 +6,8 @@ import {
 } from '@angular/core';
 import { LaunchExplorerComponent } from '../components/launches';
 import { FooterComponent, NavbarComponent } from '../components/layout';
-import { LancamentosService, SeoService } from '../core';
+import { LancamentosService } from '../core/lancamentos.service';
+import { SeoService } from '../core/seo.service';
 
 @Component({
   selector: 'app-lancamentos-page',
