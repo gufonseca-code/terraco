@@ -153,6 +153,7 @@ function buildBairroJsonLd(
           tabindex="-1"
           class="flex flex-1 flex-col bg-canvas"
         >
+          @boundary {
           <section
             aria-labelledby="bairro-heading"
             class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-14 lg:pt-14 lg:pb-16"
@@ -635,6 +636,9 @@ function buildBairroJsonLd(
             variant="editorial"
             [destinations]="nextDestinations()"
           />
+            } @error {
+              <app-not-found-page />
+            }
         </main>
 
         <app-footer />

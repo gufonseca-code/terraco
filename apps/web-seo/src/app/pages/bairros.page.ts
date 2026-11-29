@@ -259,7 +259,8 @@ function resolveBairroMedia(
             <div
               class="mt-6 divide-y divide-border-subtle border-y border-border-subtle sm:mt-8"
             >
-              @for (row of filteredRows(); track row.bairro.slug; let idx = $index) {
+              @boundary {
+                @for (row of filteredRows(); track row.bairro.slug; let idx = $index) {
                 <article
                   class="grid gap-6 py-8 sm:py-10 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-12"
                 >
@@ -396,6 +397,9 @@ function resolveBairroMedia(
                     </div>
                   </div>
                 </article>
+              }
+              } @error {
+                <p class="text-ink-muted text-center py-8">Não foi possível carregar os bairros. Tente novamente.</p>
               }
             </div>
           </div>

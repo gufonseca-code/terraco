@@ -41,7 +41,11 @@ import { NotFoundPageComponent } from './not-found.page';
       <div class="flex min-h-dvh flex-col bg-canvas">
         <app-navbar />
         <main id="homepage" tabindex="-1" class="flex min-h-dvh flex-1 flex-col">
-          <app-prime-view-landing [item]="currentItem" />
+          @boundary {
+            <app-prime-view-landing [item]="currentItem" />
+          } @error {
+            <app-not-found-page />
+          }
         </main>
         <app-footer />
       </div>
