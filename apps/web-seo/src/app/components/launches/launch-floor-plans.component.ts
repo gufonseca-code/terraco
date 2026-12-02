@@ -426,6 +426,12 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                       {{ activeIntentOption().ctaLabel }}
                     </a>
                   </div>
+
+                  @if (item().plantasObservacao) {
+                    <p class="pt-1 text-[13px] font-normal leading-[1.5] text-ink-muted">
+                      {{ item().plantasObservacao }}
+                    </p>
+                  }
                 </div>
               </div>
             </div>

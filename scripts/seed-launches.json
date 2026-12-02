@@ -1377,58 +1377,100 @@
   {
     "slug": "brumadinho-165",
     "nome": "Brumadinho 165",
-    "tagline": "Studios compactos em localização estratégica no Prado.",
+    "tagline": "Studios compactos a preço de custo, direto com a incorporadora no Prado.",
     "bairro": "Prado",
     "cidade": "Belo Horizonte",
     "uf": "MG",
     "endereco": "Rua Brumadinho, 165, esquina com Rua Chapecó",
-    "estrutura": "31 unidades · Studios em torno de 29 m² · Elevador · Rooftop de convivência · Condomínio econômico",
-    "badge": "Lançamento",
+    "estrutura": "31 studios exclusivos · 28,11 a ~29 m² (média comercial 28,5 m²) · 5 opções de layout · Elevador · Rooftop com lazer e academia · Condomínio econômico",
+    "badge": "Pré-lançamento",
     "tags": [
+      "Pré-lançamento",
       "Studio ~29 m²",
-      "Rooftop de convivência",
-      "Condomínio econômico",
+      "Preço de custo",
+      "Rooftop com academia",
       "Prado"
     ],
     "quartos": "Studios compactos",
-    "metragem": "Em torno de 29 m²",
-    "tipologias": "Studio (5 layouts)",
-    "vagas": "12 carro e 18 moto (vendidas à parte)",
-    "resumo": "Um empreendimento contemporâneo em uma esquina estratégica do Prado, pensado para quem valoriza praticidade, mobilidade e um jeito atual de viver a cidade. Reúne 31 unidades de studios compactos em torno de 29 m² com cinco alternativas ilustrativas de layout, elevador, rooftop de convivência e condomínio econômico, a apenas 3,9 km da Praça Sete. Conta ainda com 12 vagas de carro e 18 vagas de moto vendidas à parte.",
+    "metragem": "28,11 a ~29 m²",
+    "tipologias": "Studio (5 layouts ilustrativos)",
+    "vagas": "12 a 13 carro e 18 moto (opcionais)",
+    "precoAPartirDe": 298000,
+    "entradaMinima": 89400,
+    "precoMetroQuadrado": "A partir de R$ 10.000/m²",
+    "resumo": "Empreendimento boutique em esquina estratégica do Prado (Rua Brumadinho, 165 com Rua Chapecó), a 3,9 km da Praça Sete. Reúne 31 studios compactos de 28,11 a ~29 m² em 5 variações ilustrativas de layout, com rooftop de convivência, academia, espaço gourmet e lavanderia compartilhada, elevador e condomínio econômico. Comercializado em pré-lançamento a preço de custo, direto com a incorporadora, com valor promocional a partir de R$ 10.000/m² (tabela de referência inicial em R$ 10.630/m²).",
     "corCapa": "moss",
     "imagem": "/images/lancamentos/brumadinho-165/cover.webp",
     "imagemWidth": 1400,
     "imagemHeight": 1833,
     "imagemAlt": "Fachada contemporânea do Brumadinho 165 na esquina da Rua Brumadinho com Rua Chapecó, no Prado, Belo Horizonte",
     "diferenciais": [
-      "31 unidades de studios compactos em torno de 29 m² com cinco alternativas ilustrativas de layout",
-      "Rooftop de convivência pensado para encontros, pausas e momentos ao ar livre, com espaço fitness e área de estar",
-      "Elevador e condomínio econômico em uma esquina estratégica do Prado",
-      "12 vagas de carro e 18 vagas de moto vendidas à parte",
-      "A apenas 3,9 km da Praça Sete, com acesso facilitado ao Centro de BH, Av. Francisco Sá, Av. do Contorno e Av. Amazonas"
+      "Pré-lançamento a preço de custo a partir de R$ 10.000/m² (tabela de referência inicial em R$ 10.630/m²), com compra direta em 36 ou 40 meses",
+      "31 studios exclusivos de 28,11 a ~29 m² (média comercial de 28,5 m²) com 5 variações ilustrativas de layout e aproveitamento inteligente",
+      "Rooftop de convivência e lazer ao ar livre com academia, espaço gourmet com bancada e churrasqueira, lavanderia compartilhada e sanitários comuns",
+      "Elevador, escada enclausurada e condomínio econômico pela escala enxuta do edifício em lote de esquina",
+      "12 a 13 vagas de carro (a confirmar no memorial de incorporação) e 18 vagas de moto opcionais, vendidas separadamente",
+      "A 3,9 km da Praça Sete, cercado por Av. Francisco Sá, Av. Amazonas e Av. do Contorno, junto ao polo hospitalar Mater Dei, Felício Rocho e Maternidade Odete Valadares"
     ],
     "pilares": [
       {
         "id": "lazer",
-        "label": "Rooftop & Convivência",
+        "label": "Rooftop & Lazer",
         "itens": [
-          "Rooftop de convivência ao ar livre",
-          "Espaço fitness no rooftop",
-          "Mesas e áreas de estar com paisagismo",
-          "Vista urbana do Prado"
+          "Rooftop de convivência ao ar livre com mesas, guarda-sóis e paisagismo",
+          "Academia no rooftop equipada na perspectiva 3D",
+          "Espaço gourmet com bancada em L, pia de apoio e nicho de churrasqueira",
+          "Lavanderia compartilhada de apoio no pavimento de lazer",
+          "Dois sanitários comuns no rooftop",
+          "Vista urbana aberta do bairro Prado"
         ]
       },
       {
         "id": "praticidade",
-        "label": "Produto & Praticidade",
+        "label": "Estrutura & Vagas",
+        "itens": [],
+        "subgrupos": [
+          {
+            "titulo": "Escala e circulação",
+            "itens": [
+              "31 unidades residenciais exclusivas",
+              "Área privativa entre 28,11 m² e ~29 m² (média comercial de 28,5 m²)",
+              "5 variações ilustrativas de layout",
+              "Elevador e escada enclausurada",
+              "Condomínio econômico pela estrutura enxuta"
+            ]
+          },
+          {
+            "titulo": "Vagas opcionais e comercialização",
+            "itens": [
+              "12 a 13 vagas de carro vendidas à parte (a confirmar no memorial)",
+              "18 vagas de moto vendidas à parte",
+              "Pré-lançamento a preço de custo",
+              "Compra direta com a incorporadora (36 ou 40 meses)",
+              "Tabela exata unidade a unidade sob consulta no evento"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "acabamentos",
+        "label": "Design & Entrega",
         "itens": [
-          "31 unidades exclusivas",
-          "Studios em torno de 29 m²",
-          "5 variações ilustrativas de layout",
-          "Elevador",
-          "Condomínio econômico",
-          "12 vagas de carro vendidas à parte",
-          "18 vagas de moto vendidas à parte"
+          "Aproveitamento inteligente com zonas de dormir, estar/home office, refeições, kitchenette e banho",
+          "Plantas integradas em conceito aberto pensadas para rotina urbana ou locação",
+          "Torre contemporânea de esquina com faixas horizontais de iluminação natural",
+          "Plantas e perspectivas 3D ilustrativas sujeitas ao projeto e memorial descritivo",
+          "Transparência na entrega: acabamentos internos e mobiliário não inclusos no valor base"
+        ]
+      },
+      {
+        "id": "uso",
+        "label": "Perfis de Uso",
+        "itens": [
+          "Moradia individual prática a 3,9 km da Praça Sete",
+          "Locação tradicional (long-stay) estimada entre R$ 2.200 e R$ 2.500/mês conforme vaga",
+          "Demanda qualificada de saúde e trabalho temporário (Mater Dei, Felício Rocho e Odete Valadares)",
+          "Hospedagem de curta duração (short-stay) condicionada à convenção condominial e regras municipais"
         ]
       }
     ],
@@ -1450,12 +1492,16 @@
         "tempo": "Acesso facilitado"
       },
       {
-        "local": "Hospital Mater Dei",
+        "local": "Hospital Mater Dei (Contorno)",
         "tempo": "Região hospitalar"
       },
       {
         "local": "Hospital Felício Rocho",
         "tempo": "Região hospitalar"
+      },
+      {
+        "local": "Maternidade Odete Valadares",
+        "tempo": "Av. do Contorno, 9330"
       },
       {
         "local": "Colégio Pio XII",
@@ -1466,7 +1512,128 @@
         "tempo": "Entorno próximo"
       }
     ],
-    "whatsappMensagem": "Oi! Gostaria de receber mais informações e disponibilidade do Brumadinho 165 (Prado).",
+    "condicoesEspeciais": [
+      "Pré-lançamento a preço de custo a partir de R$ 10.000/m² (tabela de referência inicial do estudo em R$ 10.630/m²)",
+      "Compra direta com a incorporadora: sinal de 30% dividido em 3 parcelas iguais sem correção",
+      "Saldo de 70% em 36 ou 40 meses: opção em mensais iguais (70%) ou híbrida (40% mensais + 2 anuais de 10% + 10% nas chaves)",
+      "Sem juros remuneratórios no fluxo direto; correção monetária simulada pelo INCC (cenários de 0% nominal e 5% a.a. ilustrativo)",
+      "Vagas de carro (12 a 13) e moto (18) opcionais e vendidas à parte; tabela exata por unidade confirmada sob consulta no evento"
+    ],
+    "plantasObservacao": "Plantas e mobiliário ilustrativos (acabamentos e móveis não inclusos). Metragem de referência entre 28,11 m² e ~29 m² (média comercial 28,5 m²); tabela exata por unidade sob consulta no evento.",
+    "fluxoDireto": {
+      "modelo": "Compra direta com a incorporadora",
+      "valorPadrao": 298000,
+      "valorMinimo": 280000,
+      "valorMaximo": 420000,
+      "passo": 2000,
+      "sinalPercentual": 30,
+      "sinalParcelas": 3,
+      "prazosMeses": [36, 40],
+      "planoHibridoMensalPercentual": 40,
+      "planoHibridoAnualPercentual": 10,
+      "planoHibridoAnuaisMeses": [12, 24],
+      "planoHibridoChavesPercentual": 10,
+      "inccSimuladoAnual": 0.05,
+      "observacao": "Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura."
+    },
+    "potencialLocacao": {
+      "longaDuracao": [
+        {
+          "configuracao": "Studio sem vaga",
+          "mensalBruto": 2200,
+          "anualBruto": 26400,
+          "detalhe": "Referência comercial bruta"
+        },
+        {
+          "configuracao": "Studio + vaga de moto",
+          "mensalBruto": 2350,
+          "anualBruto": 28200,
+          "detalhe": "+R$ 150/mês pela vaga"
+        },
+        {
+          "configuracao": "Studio + vaga de carro",
+          "mensalBruto": 2500,
+          "anualBruto": 30000,
+          "detalhe": "+R$ 300/mês pela vaga"
+        }
+      ],
+      "curtaDuracao": {
+        "fonteMercado": "BNBCalc / Airbtics (12 meses até set/2026 · Belo Horizonte)",
+        "anunciosAtivosBh": 2811,
+        "crescimentoOfertaAnualPct": 19,
+        "diariaMediaBh": 344,
+        "ocupacaoBaseBhPct": 37,
+        "valorReferenciaPadrao": 319000,
+        "valoresReferenciaOpcoes": [298000, 319000, 340000],
+        "diariasOpcoes": [290, 344, 390],
+        "ocupacoesOpcoesPct": [37, 50, 56, 65],
+        "ocupacaoPadraoPct": 56,
+        "opexPadraoPct": 30,
+        "diasPorMes": 30.4
+      },
+      "avisoConformidade": "Simulação comercial indicativa (pré-IR) — não representa garantia de rentabilidade. Não inclui mobília, acabamentos, ITBI, escritura, taxas extras de condomínio ou CapEx. A operação em curta duração (short-stay) depende de previsão expressa na convenção condominial e legislação municipal (jurisprudência STJ 2026)."
+    },
+    "comparativoMercado": [
+      {
+        "nome": "Brumadinho 165",
+        "bairro": "Prado",
+        "areaReferencia": "28,11 m² (ref.)",
+        "precoMetroQuadrado": "R$ 10.000 a R$ 10.630/m²",
+        "detalhe": "Pré-lançamento a preço de custo (sem vaga) · base 1,00×",
+        "destaque": true
+      },
+      {
+        "nome": "Aldea Barroca",
+        "bairro": "Barroca",
+        "areaReferencia": "25,28 m²",
+        "precoMetroQuadrado": "R$ 14.760/m²",
+        "detalhe": "Unid. 502 · R$ 373.143 (+38,9% vs. ref.)"
+      },
+      {
+        "nome": "Studios 150",
+        "bairro": "Prado",
+        "areaReferencia": "36,00 m² (+1 vaga)",
+        "precoMetroQuadrado": "R$ 19.139 a R$ 22.194/m²",
+        "detalhe": "R$ 689 mil a R$ 799 mil (+80% a +109%)"
+      },
+      {
+        "nome": "Brisa Diamond",
+        "bairro": "Santo Agostinho",
+        "areaReferencia": "29,72 m²",
+        "precoMetroQuadrado": "R$ 21.596/m²",
+        "detalhe": "Unid. 101 · R$ 641.830 (+103,2%)"
+      }
+    ],
+    "comparativoObservacao": "Levantamento de referência de mercado (2026). Os empreendimentos diferem em microlocalização, área privativa, padrão de acabamento e inclusão de vaga de garagem (o Studios 150 inclui 1 vaga; o Brumadinho 165 tem vagas opcionais à parte).",
+    "contextoBairro": {
+      "titulo": "Por que o Prado sustenta demanda real",
+      "fonte": "PBH / IBGE (Censo 2022) · MINDATA (set/2026) · Belotur",
+      "indicadores": [
+        {
+          "valor": "12.922",
+          "rotulo": "Moradores no Prado (5.600 domicílios)"
+        },
+        {
+          "valor": "80,9%",
+          "rotulo": "Domicílios em apartamentos"
+        },
+        {
+          "valor": "5.289",
+          "rotulo": "Empresas ativas no bairro"
+        },
+        {
+          "valor": "137",
+          "rotulo": "Serviços de consultas médicas"
+        }
+      ],
+      "resumoDemanda": "Com densidade de 8.127 hab./km², renda média de responsáveis de R$ 8.130 e o calendário de +2.500 eventos licenciados no 1º sem/2026 em BH (21,24% dos visitantes a negócios), o Prado combina moradia prática com demanda contínua ligada à saúde e serviços."
+    },
+    "avisosLegais": [
+      "Material informativo e analítico: não constitui garantia de rentabilidade, laudo de avaliação ou aprovação de financiamento.",
+      "Plantas e perspectiva 3D do rooftop são ilustrativas e sujeitas ao projeto executivo e memorial descritivo; acabamentos internos, mobiliário e vagas de garagem não estão inclusos no valor base.",
+      "Número de vagas de carro em confirmação no memorial de incorporação (12 no book do produto / 13 no estudo comercial)."
+    ],
+    "whatsappMensagem": "Oi! Gostaria de receber a tabela de pré-lançamento a preço de custo e condições do Brumadinho 165 (Prado).",
     "galeria": [
       {
         "url": "/images/lancamentos/brumadinho-165/cover.webp",
@@ -1482,7 +1649,7 @@
       },
       {
         "url": "/images/lancamentos/brumadinho-165/rooftop-perspectiva-3d.webp",
-        "alt": "Perspectiva 3D do rooftop de convivência e lazer com espaço fitness no Brumadinho 165",
+        "alt": "Perspectiva 3D do rooftop de convivência e lazer com academia, espaço gourmet e lavanderia compartilhada no Brumadinho 165",
         "width": 1600,
         "height": 897
       },
@@ -1498,10 +1665,10 @@
         "id": "brumadinho-layout-01",
         "titulo": "Layout 01",
         "categoria": "Studio ~29 m²",
-        "metragem": "Em torno de 29 m²",
+        "metragem": "28,11 a ~29 m²",
         "quartos": "Studio",
         "banhos": "1 banho",
-        "destaque": "Variação ilustrativa de layout",
+        "destaque": "Planta compacta com nicho reservado de cama, cozinha linear com bancada e canto de estar/trabalho",
         "imagem": "/images/lancamentos/brumadinho-165/layout-01.webp",
         "width": 340,
         "height": 400,
@@ -1511,10 +1678,10 @@
         "id": "brumadinho-layout-02",
         "titulo": "Layout 02",
         "categoria": "Studio ~29 m²",
-        "metragem": "Em torno de 29 m²",
+        "metragem": "28,11 a ~29 m²",
         "quartos": "Studio",
         "banhos": "1 banho",
-        "destaque": "Variação ilustrativa de layout",
+        "destaque": "Planta longitudinal contínua integrando dormir, estar, home office e cozinha em linha",
         "imagem": "/images/lancamentos/brumadinho-165/layout-02.webp",
         "width": 635,
         "height": 282,
@@ -1524,10 +1691,10 @@
         "id": "brumadinho-layout-03",
         "titulo": "Layout 03",
         "categoria": "Studio ~29 m²",
-        "metragem": "Em torno de 29 m²",
+        "metragem": "28,11 a ~29 m²",
         "quartos": "Studio",
         "banhos": "1 banho",
-        "destaque": "Variação ilustrativa de layout",
+        "destaque": "Planta em L com cozinha e circulação em ala independente da área de estar e dormir",
         "imagem": "/images/lancamentos/brumadinho-165/layout-03.webp",
         "width": 340,
         "height": 475,
@@ -1537,10 +1704,10 @@
         "id": "brumadinho-layout-04",
         "titulo": "Layout 04",
         "categoria": "Studio ~29 m²",
-        "metragem": "Em torno de 29 m²",
+        "metragem": "28,11 a ~29 m²",
         "quartos": "Studio",
         "banhos": "1 banho",
-        "destaque": "Variação ilustrativa de layout",
+        "destaque": "Conceito aberto amplo com divisória de TV, mesa de jantar, sofá em L e estação de estudo",
         "imagem": "/images/lancamentos/brumadinho-165/layout-04.webp",
         "width": 1175,
         "height": 885,
@@ -1550,10 +1717,10 @@
         "id": "brumadinho-layout-05",
         "titulo": "Layout 05",
         "categoria": "Studio ~29 m²",
-        "metragem": "Em torno de 29 m²",
+        "metragem": "28,11 a ~29 m²",
         "quartos": "Studio",
         "banhos": "1 banho",
-        "destaque": "Variação ilustrativa de layout",
+        "destaque": "Planta vertical integrada com divisória central de jantar, cozinha lateral e área de estar/estudo",
         "imagem": "/images/lancamentos/brumadinho-165/layout-05.webp",
         "width": 385,
         "height": 447,

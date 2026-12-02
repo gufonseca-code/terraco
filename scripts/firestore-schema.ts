@@ -56,6 +56,7 @@ export interface LaunchDocument {
   vagas: string;
   precoAPartirDe?: number;
   entradaMinima?: number;
+  precoMetroQuadrado?: string;
   entrega?: string;
   resumo: string;
   corCapa: 'moss' | 'ipe' | 'guava';
@@ -67,6 +68,13 @@ export interface LaunchDocument {
   pilares?: unknown[];
   entorno?: unknown[];
   condicoesEspeciais?: string[];
+  plantasObservacao?: string;
+  fluxoDireto?: unknown;
+  potencialLocacao?: unknown;
+  comparativoMercado?: unknown[];
+  comparativoObservacao?: string;
+  contextoBairro?: unknown;
+  avisosLegais?: string[];
   whatsappMensagem: string;
   galeria?: LaunchMediaItem[];
   plantas?: unknown[];

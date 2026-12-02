@@ -813,6 +813,46 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                   </li>
                 }
               </ul>
+
+              @if (item().contextoBairro; as ctx) {
+                <div class="mt-8 border-t border-border-subtle pt-8">
+                  <div
+                    class="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between"
+                  >
+                    <h3
+                      class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                    >
+                      {{ ctx.titulo }}
+                    </h3>
+                    <p class="text-[12px] font-normal text-ink-muted">
+                      {{ ctx.fonte }}
+                    </p>
+                  </div>
+
+                  <dl
+                    class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border-subtle py-5 sm:grid-cols-4"
+                  >
+                    @for (stat of ctx.indicadores; track stat.rotulo) {
+                      <div class="space-y-1">
+                        <dd
+                          class="font-display text-[clamp(1.25rem,2.2vw,1.625rem)] font-medium leading-[1.1] tracking-[-0.02em] text-ink tabular-nums"
+                        >
+                          {{ stat.valor }}
+                        </dd>
+                        <dt class="text-[13px] font-normal leading-[1.4] text-ink-muted">
+                          {{ stat.rotulo }}
+                        </dt>
+                      </div>
+                    }
+                  </dl>
+
+                  <p
+                    class="mt-4 max-w-[70ch] text-[14px] font-normal leading-[1.6] text-ink-muted"
+                  >
+                    {{ ctx.resumoDemanda }}
+                  </p>
+                </div>
+              }
             </section>
           }
         </div>
@@ -885,7 +925,90 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                 </section>
               }
 
+              @if (item().comparativoMercado?.length) {
+                <section
+                  aria-labelledby="benchmark-heading"
+                  class="border-t border-border-subtle pt-10"
+                >
+                  <div
+                    class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12"
+                  >
+                    <div class="space-y-2 lg:col-span-4">
+                      <h2
+                        id="benchmark-heading"
+                        class="font-display text-[clamp(1.375rem,2.4vw,1.75rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+                      >
+                        Referência de valor em BH
+                      </h2>
+                      <p
+                        class="text-[14px] font-normal leading-[1.55] text-ink-muted sm:text-[15px]"
+                      >
+                        Comparativo de preço por metro quadrado entre studios compactos na cidade.
+                      </p>
+                    </div>
+
+                    <div class="space-y-3 lg:col-span-8">
+                      <ul
+                        class="divide-y divide-border-subtle border-y border-border-subtle"
+                      >
+                        @for (comp of item().comparativoMercado ?? []; track comp.nome) {
+                          <li
+                            class="flex flex-col gap-1.5 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+                          >
+                            <div class="min-w-0">
+                              <p
+                                [class]="
+                                  comp.destaque
+                                    ? 'text-[15px] font-semibold text-ink'
+                                    : 'text-[15px] font-medium text-ink'
+                                "
+                              >
+                                {{ comp.nome }}
+                                <span class="font-normal text-ink-muted">
+                                  · {{ comp.bairro }} · {{ comp.areaReferencia }}
+                                </span>
+                              </p>
+                              @if (comp.detalhe) {
+                                <p class="mt-0.5 text-[13px] font-normal text-ink-muted tabular-nums">
+                                  {{ comp.detalhe }}
+                                </p>
+                              }
+                            </div>
+
+                            <span
+                              [class]="
+                                comp.destaque
+                                  ? 'shrink-0 text-[15px] font-semibold text-brand tabular-nums'
+                                  : 'shrink-0 text-[14px] font-medium text-ink tabular-nums'
+                              "
+                            >
+                              {{ comp.precoMetroQuadrado }}
+                            </span>
+                          </li>
+                        }
+                      </ul>
+
+                      @if (item().comparativoObservacao) {
+                        <p class="text-[13px] font-normal leading-[1.5] text-ink-muted">
+                          {{ item().comparativoObservacao }}
+                        </p>
+                      }
+                    </div>
+                  </div>
+                </section>
+              }
+
               <app-launch-simulator [item]="item()" />
+
+              @if (item().avisosLegais?.length) {
+                <div
+                  class="space-y-1.5 border-t border-border-subtle pt-5 text-[13px] font-normal leading-[1.55] text-ink-muted"
+                >
+                  @for (aviso of item().avisosLegais ?? []; track aviso) {
+                    <p>{{ aviso }}</p>
+                  }
+                </div>
+              }
             </div>
           } @else {
             <section
@@ -1218,9 +1341,16 @@ export class PrimeViewLandingComponent {
         tabular: true,
       });
     }
+    if (current.precoMetroQuadrado?.trim()) {
+      metrics.push({
+        label: 'Valor por m²',
+        value: current.precoMetroQuadrado,
+        tabular: true,
+      });
+    }
     if (typeof current.entradaMinima === 'number' && current.entradaMinima > 0) {
       metrics.push({
-        label: 'Entrada inicial',
+        label: current.fluxoDireto ? 'Sinal (30% em 3×)' : 'Entrada inicial',
         value: formatCurrencyBRL(current.entradaMinima),
         tabular: true,
       });

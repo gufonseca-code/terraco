@@ -381,4 +381,72 @@ test.describe("Instant navigation", () => {
       }
     }
   });
+
+  test("renders updated Brumadinho 165 data, direct-flow simulator, and rental estimator", async ({
+    page,
+    baseURL,
+  }) => {
+    await instant(
+      page,
+      async () => {
+        await page.goto("/lancamentos/brumadinho-165");
+        await expect(
+          page.getByRole("heading", { level: 1, name: "Brumadinho 165" })
+        ).toBeVisible();
+        await expect(page.getByText("Pré-lançamento", { exact: true }).first()).toBeVisible();
+        await expect(page.getByText("A partir de R$ 10.000/m²").first()).toBeVisible();
+        await expect(page.getByText("R$ 298.000").first()).toBeVisible();
+        await expect(page.getByText("Por que o Prado sustenta demanda real")).toBeVisible();
+        await expect(page.getByText("Referência de valor em BH")).toBeVisible();
+
+        const monthlyPayment = page.getByTestId("simulator-monthly-payment");
+        await expect(monthlyPayment).toContainText("R$ 5.794");
+
+        await page.getByTestId("direct-plan-hybrid").click();
+        await page.getByTestId("direct-term-40").click();
+        await expect(monthlyPayment).toContainText("R$ 2.980");
+
+        await page.getByTestId("direct-incc-5").click();
+        const directTotal = page.getByTestId("simulator-direct-total");
+        await expect(directTotal).not.toContainText("R$ 298.000");
+
+        await page.getByTestId("simulator-mode-rental").click();
+        await expect(page.getByTestId("simulator-rental-net")).toContainText("R$ 4.099");
+        await expect(page.getByTestId("simulator-rental-yield")).toContainText("15,4%");
+
+        await page.getByTestId("rental-occupancy-37").click();
+        await expect(page.getByTestId("simulator-rental-net")).toContainText("R$ 2.709");
+        await expect(page.getByTestId("simulator-rental-yield")).toContainText("10,2%");
+        await expect(page.getByTestId("simulator-rental-disclaimer")).toContainText("STJ 2026");
+      },
+      { baseURL }
+    );
+  });
+
+  test("shows Falar no WhatsApp button above the fold on mobile for /lancamentos/brumadinho-165", async ({
+    page,
+    baseURL,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await instant(
+      page,
+      async () => {
+        await page.goto("/lancamentos/brumadinho-165");
+        const whatsappBtn = page
+          .locator("#homepage")
+          .getByRole("link", {
+            name: "Falar no WhatsApp",
+          });
+        await expect(whatsappBtn).toBeVisible();
+        const box = await whatsappBtn.boundingBox();
+        expect(box).not.toBeNull();
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(667);
+
+        const footerBox = await page.locator("#contato").boundingBox();
+        expect(footerBox).not.toBeNull();
+        expect(footerBox?.y ?? 0).toBeGreaterThanOrEqual(667);
+      },
+      { baseURL }
+    );
+  });
 });

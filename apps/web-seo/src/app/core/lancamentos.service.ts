@@ -20,11 +20,15 @@ import { normalizeSearchText } from './format.utils';
 import { FirebaseService } from './firebase.service';
 import {
   type Lancamento,
+  type LaunchDirectFlowConfig,
   type LaunchDocItem,
   type LaunchEntornoItem,
   type LaunchFloorPlan,
+  type LaunchMarketBenchmarkItem,
   type LaunchMediaItem,
+  type LaunchNeighborhoodContext,
   type LaunchPilarGroup,
+  type LaunchRentalStudy,
   LANCAMENTOS,
   QUICK_NEIGHBORHOODS,
   SEARCH_SUGGESTIONS,
@@ -72,14 +76,34 @@ export function normalizeLancamento(
   const projetos = pickNonEmptyString(raw['projetos']);
   const registro = pickNonEmptyString(raw['registro']);
   const entrega = pickNonEmptyString(raw['entrega']);
+  const precoMetroQuadrado = pickNonEmptyString(raw['precoMetroQuadrado']);
+  const plantasObservacao = pickNonEmptyString(raw['plantasObservacao']);
+  const comparativoObservacao = pickNonEmptyString(raw['comparativoObservacao']);
   const bookUrl = pickNonEmptyString(raw['bookUrl']);
 
   const pilares = pickNonEmptyArray<LaunchPilarGroup>(raw['pilares']);
   const entorno = pickNonEmptyArray<LaunchEntornoItem>(raw['entorno']);
   const condicoesEspeciais = pickNonEmptyArray<string>(raw['condicoesEspeciais']);
+  const comparativoMercado = pickNonEmptyArray<LaunchMarketBenchmarkItem>(
+    raw['comparativoMercado']
+  );
+  const avisosLegais = pickNonEmptyArray<string>(raw['avisosLegais']).map(String);
   const galeria = pickNonEmptyArray<LaunchMediaItem>(raw['galeria']);
   const plantas = pickNonEmptyArray<LaunchFloorPlan>(raw['plantas']);
   const plantasUrls = pickNonEmptyArray<LaunchDocItem>(raw['plantasUrls']);
+
+  const fluxoDireto =
+    raw['fluxoDireto'] && typeof raw['fluxoDireto'] === 'object'
+      ? (raw['fluxoDireto'] as LaunchDirectFlowConfig)
+      : undefined;
+  const potencialLocacao =
+    raw['potencialLocacao'] && typeof raw['potencialLocacao'] === 'object'
+      ? (raw['potencialLocacao'] as LaunchRentalStudy)
+      : undefined;
+  const contextoBairro =
+    raw['contextoBairro'] && typeof raw['contextoBairro'] === 'object'
+      ? (raw['contextoBairro'] as LaunchNeighborhoodContext)
+      : undefined;
 
   const precoAPartirDe =
     typeof raw['precoAPartirDe'] === 'number'
@@ -110,6 +134,7 @@ export function normalizeLancamento(
     vagas: pickNonEmptyString(raw['vagas']),
     ...(typeof precoAPartirDe === 'number' ? { precoAPartirDe } : {}),
     ...(typeof entradaMinima === 'number' ? { entradaMinima } : {}),
+    ...(precoMetroQuadrado ? { precoMetroQuadrado } : {}),
     ...(entrega ? { entrega } : {}),
     resumo: pickNonEmptyString(raw['resumo']),
     corCapa,
@@ -127,6 +152,13 @@ export function normalizeLancamento(
     ...(pilares.length > 0 ? { pilares } : {}),
     ...(entorno.length > 0 ? { entorno } : {}),
     ...(condicoesEspeciais.length > 0 ? { condicoesEspeciais } : {}),
+    ...(plantasObservacao ? { plantasObservacao } : {}),
+    ...(fluxoDireto ? { fluxoDireto } : {}),
+    ...(potencialLocacao ? { potencialLocacao } : {}),
+    ...(comparativoMercado.length > 0 ? { comparativoMercado } : {}),
+    ...(comparativoObservacao ? { comparativoObservacao } : {}),
+    ...(contextoBairro ? { contextoBairro } : {}),
+    ...(avisosLegais.length > 0 ? { avisosLegais } : {}),
     whatsappMensagem: pickNonEmptyString(raw['whatsappMensagem']),
     ...(galeria.length > 0 ? { galeria } : {}),
     ...(plantas.length > 0 ? { plantas } : {}),

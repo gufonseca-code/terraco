@@ -202,6 +202,12 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
   const condicoesEspeciais = Array.isArray(raw.condicoesEspeciais)
     ? raw.condicoesEspeciais
     : [];
+  const comparativoMercado = Array.isArray(raw.comparativoMercado)
+    ? raw.comparativoMercado
+    : [];
+  const avisosLegais = Array.isArray(raw.avisosLegais)
+    ? raw.avisosLegais
+    : [];
 
   const bookUrl = useStorageUrls && mediaEntry?.bookUrl ? mediaEntry.bookUrl : raw.bookUrl;
   const plantasUrls =
@@ -229,6 +235,7 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
     vagas: raw.vagas,
     precoAPartirDe: typeof raw.precoAPartirDe === 'number' ? raw.precoAPartirDe : undefined,
     entradaMinima: typeof raw.entradaMinima === 'number' ? raw.entradaMinima : undefined,
+    precoMetroQuadrado: raw.precoMetroQuadrado,
     entrega: raw.entrega,
     resumo: raw.resumo,
     corCapa: raw.corCapa,
@@ -240,6 +247,13 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
     pilares: Array.isArray(raw.pilares) && raw.pilares.length > 0 ? raw.pilares : undefined,
     entorno: Array.isArray(raw.entorno) && raw.entorno.length > 0 ? raw.entorno : undefined,
     condicoesEspeciais: condicoesEspeciais.length > 0 ? condicoesEspeciais : undefined,
+    plantasObservacao: raw.plantasObservacao,
+    fluxoDireto: raw.fluxoDireto && typeof raw.fluxoDireto === 'object' ? raw.fluxoDireto : undefined,
+    potencialLocacao: raw.potencialLocacao && typeof raw.potencialLocacao === 'object' ? raw.potencialLocacao : undefined,
+    comparativoMercado: comparativoMercado.length > 0 ? comparativoMercado : undefined,
+    comparativoObservacao: raw.comparativoObservacao,
+    contextoBairro: raw.contextoBairro && typeof raw.contextoBairro === 'object' ? raw.contextoBairro : undefined,
+    avisosLegais: avisosLegais.length > 0 ? avisosLegais : undefined,
     whatsappMensagem: raw.whatsappMensagem,
     galeria,
     plantas,
