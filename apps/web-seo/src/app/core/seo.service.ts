@@ -13,6 +13,7 @@ import {
 const HOME_JSONLD_ID = 'terraco-home-jsonld';
 const LANCAMENTOS_JSONLD_ID = 'terraco-lancamentos-jsonld';
 const BAIRROS_JSONLD_ID = 'terraco-bairros-jsonld';
+const LAUNCH_JSONLD_ID = 'launch-jsonld';
 
 @Injectable({ providedIn: 'root' })
 export class SeoService {
@@ -68,12 +69,14 @@ export class SeoService {
     this.setCanonical('/');
     this.removeLancamentosJsonLd();
     this.removeBairrosJsonLd();
+    this.removeLaunchJsonLd();
     this.setHomeJsonLd(description);
   }
 
   updateLancamentosMeta(lancamentos: readonly Lancamento[] = []): void {
     this.removeHomeJsonLd();
     this.removeBairrosJsonLd();
+    this.removeLaunchJsonLd();
     const pageTitle = `Lançamentos | ${SITE_NAME}`;
     const description =
       'Lançamentos imobiliários selecionados em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano: studios, 1 e 2 quartos com suíte e áreas de convivência.';
@@ -118,6 +121,7 @@ export class SeoService {
   updateBairrosIndexMeta(bairros: readonly BairroGuide[]): void {
     this.removeHomeJsonLd();
     this.removeLancamentosJsonLd();
+    this.removeLaunchJsonLd();
     const pageTitle = `Bairros em Belo Horizonte | ${SITE_NAME}`;
     const description =
       'Guias completos de bairros em Belo Horizonte: Estoril, Prado, Santa Efigênia, Serrano e Buritis, com mobilidade, rotina e lançamentos disponíveis.';
@@ -162,6 +166,7 @@ export class SeoService {
     this.removeHomeJsonLd();
     this.removeLancamentosJsonLd();
     this.removeBairrosJsonLd();
+    this.removeLaunchJsonLd();
     const canonicalPath = `/bairros/${bairro.slug}`;
     const pageTitle = bairro.tituloSeo.includes(SITE_NAME)
       ? bairro.tituloSeo
@@ -206,6 +211,7 @@ export class SeoService {
   updateLancamentoDetailMeta(item: Lancamento): void {
     this.removeHomeJsonLd();
     this.removeLancamentosJsonLd();
+    this.removeBairrosJsonLd();
     const canonicalPath = `/lancamentos/${item.slug}`;
     const pageTitle = `${item.nome}, ${item.bairro}, ${item.cidade} | ${SITE_NAME}`;
     const socialTitle = `${item.nome}, ${item.bairro} | ${SITE_NAME}`;
@@ -244,11 +250,14 @@ export class SeoService {
     this.meta.updateTag({ name: 'twitter:image', content: item.imagem });
 
     this.setCanonical(canonicalPath);
+    this.setLaunchJsonLd(item);
   }
 
   updateNotFoundMeta(): void {
     this.removeHomeJsonLd();
     this.removeLancamentosJsonLd();
+    this.removeBairrosJsonLd();
+    this.removeLaunchJsonLd();
     this.title.setTitle(`Página não encontrada | ${SITE_NAME}`);
     this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
   }
@@ -257,6 +266,7 @@ export class SeoService {
     this.removeHomeJsonLd();
     this.removeLancamentosJsonLd();
     this.removeBairrosJsonLd();
+    this.removeLaunchJsonLd();
 
     const isPrivacy = kind === 'privacidade';
     const canonicalPath = isPrivacy ? '/privacidade' : '/termos';
@@ -426,6 +436,94 @@ export class SeoService {
     this.upsertJsonLd(BAIRROS_JSONLD_ID, jsonLd);
   }
 
+  private setLaunchJsonLd(item: Lancamento): void {
+    const pageUrl = this.buildCanonicalUrl(`/lancamentos/${item.slug}`);
+    const imageUrl = /^https?:\/\//i.test(item.imagem)
+      ? item.imagem
+      : `${SITE_URL}${item.imagem}`;
+
+    const jsonLd = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Início',
+              item: SITE_URL,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: 'Lançamentos',
+              item: `${SITE_URL}/lancamentos`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: item.nome,
+              item: pageUrl,
+            },
+          ],
+        },
+        {
+          '@type': 'RealEstateListing',
+          name: `${item.nome} — ${item.bairro}, ${item.cidade}`,
+          description: item.resumo,
+          url: pageUrl,
+          image: imageUrl,
+          ...(typeof item.precoAPartirDe === 'number'
+            ? {
+                offers: {
+                  '@type': 'Offer',
+                  priceCurrency: 'BRL',
+                  price: item.precoAPartirDe,
+                  availability: 'https://schema.org/InStock',
+                  url: pageUrl,
+                },
+              }
+            : {}),
+          mainEntity: {
+            '@type': 'ApartmentComplex',
+            name: item.nome,
+            description: `${[item.quartos, `${item.metragem} (${item.tipologias})`, item.vagas].filter(Boolean).join(', ')}. ${item.resumo}`,
+            url: pageUrl,
+            image: imageUrl,
+            ...(item.construtora
+              ? {
+                  brand: {
+                    '@type': 'Organization',
+                    name: item.construtora,
+                  },
+                }
+              : {}),
+            address: {
+              '@type': 'PostalAddress',
+              streetAddress: item.endereco,
+              addressLocality: item.cidade,
+              addressRegion: item.uf,
+              addressCountry: 'BR',
+            },
+            amenityFeature: item.diferenciais.map((diferencial) => ({
+              '@type': 'LocationFeatureSpecification',
+              name: diferencial,
+              value: true,
+            })),
+          },
+          provider: {
+            '@type': 'RealEstateAgent',
+            name: SITE_NAME,
+            url: SITE_URL,
+          },
+        },
+      ],
+    };
+
+    this.upsertJsonLd(LAUNCH_JSONLD_ID, jsonLd);
+  }
+
   private upsertJsonLd(id: string, payload: unknown): void {
     const head = this.document?.head;
     if (!head) {
@@ -453,6 +551,10 @@ export class SeoService {
 
   private removeBairrosJsonLd(): void {
     this.document?.getElementById(BAIRROS_JSONLD_ID)?.remove();
+  }
+
+  private removeLaunchJsonLd(): void {
+    this.document?.getElementById(LAUNCH_JSONLD_ID)?.remove();
   }
 
   private buildCanonicalUrl(path: string): string {

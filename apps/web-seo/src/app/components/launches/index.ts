@@ -4,7 +4,6 @@ export { FeaturedLaunchesComponent } from './featured-launches.component';
 export { ImageLightboxComponent } from './image-lightbox.component';
 export { LaunchCardComponent } from './launch-card.component';
 export { LaunchExplorerComponent } from './launch-explorer.component';
-export { LaunchFilterBarComponent } from './launch-filter-bar.component';
 export { LaunchFloorPlansComponent } from './launch-floor-plans.component';
 export { LaunchSimulatorComponent } from './launch-simulator.component';
 export {

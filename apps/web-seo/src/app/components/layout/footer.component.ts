@@ -5,7 +5,6 @@ import {
 import { RouterLink } from '@angular/router';
 import { buildWhatsAppUrl } from '../../core';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
-import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { FooterCobogoBackdropComponent } from './footer-cobogo-backdrop.component';
 import { TerracoLogoComponent } from './terraco-logo.component';
 
@@ -14,7 +13,6 @@ import { TerracoLogoComponent } from './terraco-logo.component';
   imports: [
     RouterLink,
     M3ButtonDirective,
-    ViewTransitionDirective,
     FooterCobogoBackdropComponent,
     TerracoLogoComponent,
   ],
@@ -22,8 +20,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
   template: `
     <footer
       id="contato"
-      appViewTransition="footer"
-      class="terraco-cobogo-surface relative isolate mt-auto overflow-hidden border-t border-border-subtle bg-[#103626] scroll-mt-24"
+      class="terraco-cobogo-surface terraco-defer-render--footer relative isolate mt-auto overflow-hidden border-t border-border-subtle bg-[#103626] scroll-mt-24"
     >
       <app-footer-cobogo-backdrop />
       <div

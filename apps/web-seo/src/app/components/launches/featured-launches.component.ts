@@ -1,23 +1,14 @@
-import { DOCUMENT, NgOptimizedImage, isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   PLATFORM_ID,
-  afterNextRender,
   computed,
   inject,
-  signal,
-  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LancamentosService, ScrollRevealDirective } from '../../core';
-import { ViewTransitionDirective } from '../shared/view-transition.directive';
-import { FavoriteButtonComponent } from './favorite-button.component';
-import {
-  LaunchCardComponent,
-  resolveLaunchThirdSpec,
-} from './launch-card.component';
+import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
 const MAX_HOME_FEATURED_LAUNCHES = 6;
@@ -29,13 +20,10 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
 @Component({
   selector: 'app-featured-launches',
   imports: [
-    NgOptimizedImage,
     RouterLink,
-    FavoriteButtonComponent,
     LaunchCardComponent,
     LaunchCardSkeletonComponent,
     ScrollRevealDirective,
-    ViewTransitionDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -124,150 +112,13 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
           </div>
 
           @if (leadLaunch(); as lead) {
-            @let leadSpec = leadThirdSpec();
-            <article
-              class="mt-5 grid gap-5 sm:mt-8 lg:hidden"
-            >
-              <div class="lg:col-span-7">
-                <div
-                  [class.terraco-skeleton]="!leadImageLoaded()"
-                  class="group relative aspect-[16/10] overflow-hidden rounded-[20px] bg-surface"
-                >
-                  <a
-                    [routerLink]="['/lancamentos', lead.slug]"
-                    class="relative z-[1] block h-full w-full overflow-hidden rounded-[20px]"
-                    [attr.aria-label]="'Conhecer ' + lead.nome"
-                  >
-                    <img
-                      #leadCoverImg
-                      data-testid="lancamentos-cover-image"
-                      [attr.data-slug]="lead.slug"
-                      [ngSrc]="lead.imagem"
-                      sizes="(max-width: 767px) 100vw, 50vw"
-                      [alt]="lead.imagemAlt"
-                      fill
-                      priority
-                      fetchpriority="high"
-                      appViewTransition="launch-image"
-                      [vtSlug]="lead.slug"
-                      (load)="markLeadImageLoaded()"
-                      (error)="markLeadImageLoaded()"
-                      class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
-                    />
-                  </a>
-
-                  <div class="absolute top-3 right-3 z-10">
-                    <app-favorite-button
-                      [slug]="lead.slug"
-                      [nome]="lead.nome"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex flex-col gap-5 lg:col-span-5">
-                <div>
-                  <div class="flex flex-wrap items-center gap-2.5">
-                    <p class="text-[13px] font-normal text-ink-muted">
-                      {{ lead.bairro }}, {{ lead.cidade }}
-                    </p>
-                    @if (lead.badge) {
-                      <span
-                        class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-success-fg"
-                      >
-                        {{ lead.badge }}
-                      </span>
-                    }
-                  </div>
-
-                  <h3
-                    appViewTransition="launch-title"
-                    [vtSlug]="lead.slug"
-                    class="mt-1 font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-medium not-italic leading-[1.14] tracking-[-0.02em] text-ink"
-                  >
-                    <a
-                      [routerLink]="['/lancamentos', lead.slug]"
-                      class="transition-colors duration-150 hover:text-brand"
-                    >
-                      {{ lead.nome }}
-                    </a>
-                  </h3>
-
-                  <p
-                    class="mt-2 max-w-[46ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-[16px]"
-                  >
-                    {{ lead.tagline }}
-                  </p>
-                </div>
-
-                <dl
-                  class="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-border-subtle pt-4"
-                >
-                  <div class="space-y-0.5">
-                    <dt class="text-[13px] font-normal text-ink-muted">
-                      Dormitórios
-                    </dt>
-                    <dd
-                      class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums"
-                    >
-                      {{ lead.quartos }}
-                    </dd>
-                  </div>
-                  <div class="space-y-0.5">
-                    <dt class="text-[13px] font-normal text-ink-muted">
-                      Metragem
-                    </dt>
-                    <dd
-                      class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums"
-                    >
-                      {{ lead.metragem }}
-                    </dd>
-                  </div>
-                  @let entrega = lead.entrega?.trim();
-                  @if (leadSpec) {
-                    <div
-                      [class]="
-                        entrega ? 'space-y-0.5' : 'col-span-2 space-y-0.5'
-                      "
-                    >
-                      <dt class="text-[13px] font-normal text-ink-muted">
-                        {{ leadSpec.label }}
-                      </dt>
-                      <dd
-                        [class]="
-                          leadSpec.tabular
-                            ? 'text-[14px] font-medium leading-[1.4] text-ink tabular-nums'
-                            : 'text-[14px] font-medium leading-[1.4] text-ink'
-                        "
-                      >
-                        {{ leadSpec.value }}
-                      </dd>
-                    </div>
-                  }
-                  @if (entrega) {
-                    <div class="space-y-0.5">
-                      <dt class="text-[13px] font-normal text-ink-muted">
-                        Entrega
-                      </dt>
-                      <dd
-                        class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums"
-                      >
-                        {{ entrega }}
-                      </dd>
-                    </div>
-                  }
-                </dl>
-
-                <div class="pt-1">
-                  <a
-                    [routerLink]="['/lancamentos', lead.slug]"
-                    class="terraco-btn inline-flex min-h-[44px] w-fit items-center justify-center rounded-pill bg-action px-6 py-2.5 text-[14px] font-medium leading-[1.35] text-white hover:bg-action-hover"
-                  >
-                    Conhecer lançamento
-                  </a>
-                </div>
-              </div>
-            </article>
+            <div class="mt-5 sm:mt-8 lg:hidden">
+              <app-launch-card
+                [launch]="lead"
+                headingLevel="h3"
+                [priority]="true"
+              />
+            </div>
           }
 
           @if (secondaryLaunches().length > 0) {
@@ -332,27 +183,6 @@ export class FeaturedLaunchesComponent {
   readonly secondaryLaunches = computed(() =>
     this.featuredLaunches().slice(1),
   );
-  readonly leadThirdSpec = computed(() => {
-    const lead = this.leadLaunch();
-    return lead ? resolveLaunchThirdSpec(lead) : null;
-  });
-  readonly leadImageLoaded = signal(false);
-
-  private readonly leadCoverImg =
-    viewChild<ElementRef<HTMLImageElement>>('leadCoverImg');
-
-  constructor() {
-    afterNextRender(() => {
-      const el = this.leadCoverImg()?.nativeElement;
-      if (el && el.complete && el.naturalWidth > 0) {
-        this.leadImageLoaded.set(true);
-      }
-    });
-  }
-
-  markLeadImageLoaded(): void {
-    this.leadImageLoaded.set(true);
-  }
 
   scrollToGuidedDiscovery(event: MouseEvent): void {
     event.preventDefault();

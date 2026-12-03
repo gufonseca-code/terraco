@@ -67,14 +67,14 @@ export function provideTerracoWebMcpTools(): EnvironmentProviders {
     {
       name: 'get_launch_details',
       description:
-        'Retorna detalhes completos de um lançamento imobiliário específico pelo slug (ex: "prime-view", "upside-square", "horizon").',
+        'Retorna detalhes completos de um lançamento imobiliário específico pelo slug (ex: "prime-view", "upside-square", "horizon", "brumadinho-165").',
       inputSchema: {
         type: 'object',
         properties: {
           slug: {
             type: 'string',
             description:
-              'Identificador slug do lançamento (ex: "prime-view", "upside-square", "horizon").',
+              'Identificador slug do lançamento (ex: "prime-view", "upside-square", "horizon", "brumadinho-165").',
           },
         },
         required: ['slug'],
@@ -104,6 +104,8 @@ export function provideTerracoWebMcpTools(): EnvironmentProviders {
           vagas: item.vagas,
           entrega: item.entrega ?? null,
           precoAPartirDe: item.precoAPartirDe ?? null,
+          precoMetroQuadrado: item.precoMetroQuadrado ?? null,
+          condicoesEspeciais: item.condicoesEspeciais ?? [],
           diferenciais: item.diferenciais,
           url: `${SITE_URL}/lancamentos/${item.slug}`,
         });

@@ -177,8 +177,26 @@
 
 html {
   scroll-padding-top: 5.5rem;
-  scrollbar-width: thin;
   scrollbar-color: var(--color-border-strong) var(--color-bg-canvas);
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.terraco-lightbox-dialog::backdrop {
+  background-color: rgba(28, 27, 25, 0.9);
+  backdrop-filter: blur(4px);
+}
+
+.terraco-modal-dialog::backdrop {
+  background-color: rgba(28, 27, 25, 0.7);
+  backdrop-filter: blur(4px);
 }
 
 body {
@@ -198,6 +216,11 @@ h4 {
   font-weight: 500;
   font-style: normal;
   text-wrap: balance;
+}
+
+p,
+blockquote {
+  text-wrap: pretty;
 }
 
 ::selection {
@@ -1439,6 +1462,16 @@ h4 {
   animation: terraco-rise 420ms var(--ease-enter) 90ms both;
 }
 
+.terraco-defer-render {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 520px;
+}
+
+.terraco-defer-render--footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 280px;
+}
+
 .terraco-scroll-pending {
   opacity: 0;
   transform: translateY(14px);
@@ -1451,6 +1484,27 @@ h4 {
   transition:
     opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes terraco-scroll-reveal {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    [appScrollReveal] {
+      animation: terraco-scroll-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 28%;
+    }
+  }
 }
 
 @keyframes terraco-chip-in {
@@ -1595,11 +1649,9 @@ h4 {
 @keyframes terraco-vt-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -1608,14 +1660,12 @@ h4 {
 }
 
 ::view-transition-old(terraco-navbar),
-::view-transition-new(terraco-navbar),
-::view-transition-old(terraco-footer),
-::view-transition-new(terraco-footer) {
+::view-transition-new(terraco-navbar) {
   animation: none;
 }
 
 ::view-transition-group(*) {
-  animation-duration: 320ms;
+  animation-duration: 200ms;
   animation-timing-function: var(--ease-enter);
 }
 
@@ -1624,11 +1674,11 @@ h4 {
 }
 
 ::view-transition-old(root) {
-  animation: terraco-vt-out 150ms var(--ease-ui) both;
+  animation: terraco-vt-out 120ms var(--ease-ui) both;
 }
 
 ::view-transition-new(root) {
-  animation: terraco-vt-in 240ms var(--ease-enter) both;
+  animation: terraco-vt-in 180ms var(--ease-enter) both;
 }
 
 @keyframes terraco-letter-jump {

@@ -6,8 +6,8 @@ import {
   ElementRef,
   PLATFORM_ID,
   afterNextRender,
+  afterRenderEffect,
   computed,
-  effect,
   inject,
   input,
   linkedSignal,
@@ -18,8 +18,6 @@ import { RouterLink } from '@angular/router';
 import {
   BairrosService,
   LancamentosService,
-  SITE_NAME,
-  SITE_URL,
   buildWhatsAppUrl,
   formatCurrencyBRL,
   type BairroGuide,
@@ -36,6 +34,7 @@ import {
   type JourneyDestination,
   NextJourneyComponent,
 } from '../shared/next-journey.component';
+import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { FavoriteButtonComponent } from './favorite-button.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
@@ -89,92 +88,6 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
   },
 ];
 
-function buildJsonLd(item: Lancamento): Record<string, unknown> {
-  const pageUrl = `${SITE_URL}/lancamentos/${item.slug}`;
-  const imageUrl = /^https?:\/\//i.test(item.imagem)
-    ? item.imagem
-    : `${SITE_URL}${item.imagem}`;
-
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Início',
-            item: SITE_URL,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Lançamentos',
-            item: `${SITE_URL}/lancamentos`,
-          },
-          {
-            '@type': 'ListItem',
-            position: 3,
-            name: item.nome,
-            item: pageUrl,
-          },
-        ],
-      },
-      {
-        '@type': 'RealEstateListing',
-        name: `${item.nome} — ${item.bairro}, ${item.cidade}`,
-        description: item.resumo,
-        url: pageUrl,
-        image: imageUrl,
-        ...(typeof item.precoAPartirDe === 'number'
-          ? {
-              offers: {
-                '@type': 'Offer',
-                priceCurrency: 'BRL',
-                price: item.precoAPartirDe,
-                availability: 'https://schema.org/InStock',
-                url: pageUrl,
-              },
-            }
-          : {}),
-        mainEntity: {
-          '@type': 'ApartmentComplex',
-          name: item.nome,
-          description: `${[item.quartos, `${item.metragem} (${item.tipologias})`, item.vagas].filter(Boolean).join(', ')}. ${item.resumo}`,
-          url: pageUrl,
-          image: imageUrl,
-          ...(item.construtora
-            ? {
-                brand: {
-                  '@type': 'Organization',
-                  name: item.construtora,
-                },
-              }
-            : {}),
-          address: {
-            '@type': 'PostalAddress',
-            streetAddress: item.endereco,
-            addressLocality: item.cidade,
-            addressRegion: item.uf,
-            addressCountry: 'BR',
-          },
-          amenityFeature: item.diferenciais.map((diferencial) => ({
-            '@type': 'LocationFeatureSpecification',
-            name: diferencial,
-            value: true,
-          })),
-        },
-        provider: {
-          '@type': 'RealEstateAgent',
-          name: SITE_NAME,
-          url: SITE_URL,
-        },
-      },
-    ],
-  };
-}
-
 @Component({
   selector: 'app-prime-view-landing',
   imports: [
@@ -182,6 +95,7 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
     RouterLink,
     M3ButtonDirective,
     M3ChipDirective,
+    ImageLoadedDirective,
     ViewTransitionDirective,
     FavoriteButtonComponent,
     ImageLightboxComponent,
@@ -244,7 +158,7 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
             <div class="lg:col-span-7">
               <div class="grid gap-3 lg:grid-cols-12">
                 <div
-                  [class.terraco-skeleton]="!imageLoaded()"
+                  [class.terraco-skeleton]="!heroImg.loaded()"
                   [class]="
                     heroSecondaryImages().length > 0
                       ? 'group relative aspect-[16/9] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-9 lg:rounded-[24px]'
@@ -252,16 +166,18 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                   "
                 >
                   <img
-                    #heroImg
+                    #heroImg="appImageLoaded"
+                    appImageLoaded
+                    [appImageLoadedKey]="item().slug"
                     data-testid="launch-hero-image"
                     [ngSrc]="item().imagem"
+                    sizes="(max-width: 1023px) 100vw, 50vw"
                     [alt]="item().imagemAlt"
                     fill
                     priority
                     appViewTransition="launch-image"
                     [vtSlug]="item().slug"
-                    (load)="markImageLoaded()"
-                    (error)="markImageLoaded()"
+                    [vtActive]="true"
                     class="relative z-[1] h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100 lg:rounded-[24px]"
                   />
 
@@ -364,6 +280,7 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                   id="launch-heading"
                   appViewTransition="launch-title"
                   [vtSlug]="item().slug"
+                  [vtActive]="true"
                   class="font-display text-[clamp(1.75rem,3.4vw,2.625rem)] font-medium not-italic leading-[1.08] tracking-[-0.025em] text-ink"
                 >
                   {{ item().nome }}
@@ -813,6 +730,46 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                   </li>
                 }
               </ul>
+
+              @if (item().contextoBairro; as ctx) {
+                <div class="mt-8 border-t border-border-subtle pt-8">
+                  <div
+                    class="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between"
+                  >
+                    <h3
+                      class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                    >
+                      {{ ctx.titulo }}
+                    </h3>
+                    <p class="text-[12px] font-normal text-ink-muted">
+                      {{ ctx.fonte }}
+                    </p>
+                  </div>
+
+                  <dl
+                    class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border-subtle py-5 sm:grid-cols-4"
+                  >
+                    @for (stat of ctx.indicadores; track stat.rotulo) {
+                      <div class="space-y-1">
+                        <dd
+                          class="font-display text-[clamp(1.25rem,2.2vw,1.625rem)] font-medium leading-[1.1] tracking-[-0.02em] text-ink tabular-nums"
+                        >
+                          {{ stat.valor }}
+                        </dd>
+                        <dt class="text-[13px] font-normal leading-[1.4] text-ink-muted">
+                          {{ stat.rotulo }}
+                        </dt>
+                      </div>
+                    }
+                  </dl>
+
+                  <p
+                    class="mt-4 max-w-[70ch] text-[14px] font-normal leading-[1.6] text-ink-muted"
+                  >
+                    {{ ctx.resumoDemanda }}
+                  </p>
+                </div>
+              }
             </section>
           }
         </div>
@@ -826,7 +783,15 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
         <div
           class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-16 lg:px-8"
         >
-          <app-launch-floor-plans [item]="item()" />
+          @defer (on viewport; prefetch on idle) {
+            <app-launch-floor-plans [item]="item()" />
+          } @placeholder {
+            <div
+              id="plantas"
+              aria-hidden="true"
+              class="min-h-[320px] scroll-mt-24"
+            ></div>
+          }
 
           @if (hasPrice()) {
             <div
@@ -885,7 +850,98 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
                 </section>
               }
 
-              <app-launch-simulator [item]="item()" />
+              @if (item().comparativoMercado?.length) {
+                <section
+                  aria-labelledby="benchmark-heading"
+                  class="border-t border-border-subtle pt-10"
+                >
+                  <div
+                    class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12"
+                  >
+                    <div class="space-y-2 lg:col-span-4">
+                      <h2
+                        id="benchmark-heading"
+                        class="font-display text-[clamp(1.375rem,2.4vw,1.75rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+                      >
+                        Referência de valor em BH
+                      </h2>
+                      <p
+                        class="text-[14px] font-normal leading-[1.55] text-ink-muted sm:text-[15px]"
+                      >
+                        Comparativo de preço por metro quadrado entre studios compactos na cidade.
+                      </p>
+                    </div>
+
+                    <div class="space-y-3 lg:col-span-8">
+                      <ul
+                        class="divide-y divide-border-subtle border-y border-border-subtle"
+                      >
+                        @for (comp of item().comparativoMercado ?? []; track comp.nome) {
+                          <li
+                            class="flex flex-col gap-1.5 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+                          >
+                            <div class="min-w-0">
+                              <p
+                                [class]="
+                                  comp.destaque
+                                    ? 'text-[15px] font-semibold text-ink'
+                                    : 'text-[15px] font-medium text-ink'
+                                "
+                              >
+                                {{ comp.nome }}
+                                <span class="font-normal text-ink-muted">
+                                  · {{ comp.bairro }} · {{ comp.areaReferencia }}
+                                </span>
+                              </p>
+                              @if (comp.detalhe) {
+                                <p class="mt-0.5 text-[13px] font-normal text-ink-muted tabular-nums">
+                                  {{ comp.detalhe }}
+                                </p>
+                              }
+                            </div>
+
+                            <span
+                              [class]="
+                                comp.destaque
+                                  ? 'shrink-0 text-[15px] font-semibold text-brand tabular-nums'
+                                  : 'shrink-0 text-[14px] font-medium text-ink tabular-nums'
+                              "
+                            >
+                              {{ comp.precoMetroQuadrado }}
+                            </span>
+                          </li>
+                        }
+                      </ul>
+
+                      @if (item().comparativoObservacao) {
+                        <p class="text-[13px] font-normal leading-[1.5] text-ink-muted">
+                          {{ item().comparativoObservacao }}
+                        </p>
+                      }
+                    </div>
+                  </div>
+                </section>
+              }
+
+              @defer (on viewport; prefetch on idle) {
+                <app-launch-simulator [item]="item()" />
+              } @placeholder {
+                <div
+                  id="simulador"
+                  aria-hidden="true"
+                  class="min-h-[420px] border-t border-border-subtle pt-10 scroll-mt-36"
+                ></div>
+              }
+
+              @if (item().avisosLegais?.length) {
+                <div
+                  class="space-y-1.5 border-t border-border-subtle pt-5 text-[13px] font-normal leading-[1.55] text-ink-muted"
+                >
+                  @for (aviso of item().avisosLegais ?? []; track aviso) {
+                    <p>{{ aviso }}</p>
+                  }
+                </div>
+              }
             </div>
           } @else {
             <section
@@ -1134,12 +1190,19 @@ function buildJsonLd(item: Lancamento): Record<string, unknown> {
         </div>
       </section>
 
-      <app-next-journey
-        heading="Continue sua pesquisa"
-        subtitle="Explore o guia do bairro, compare outros empreendimentos ou filtre pelo seu momento."
-        variant="editorial"
-        [destinations]="nextDestinations()"
-      />
+      @defer (on viewport; prefetch on idle) {
+        <app-next-journey
+          heading="Continue sua pesquisa"
+          subtitle="Explore o guia do bairro, compare outros empreendimentos ou filtre pelo seu momento."
+          variant="editorial"
+          [destinations]="nextDestinations()"
+        />
+      } @placeholder {
+        <div
+          aria-hidden="true"
+          class="min-h-[260px] border-t border-border-subtle bg-canvas"
+        ></div>
+      }
 
       @defer (when lightboxOpen()) {
         <app-image-lightbox
@@ -1218,9 +1281,16 @@ export class PrimeViewLandingComponent {
         tabular: true,
       });
     }
+    if (current.precoMetroQuadrado?.trim()) {
+      metrics.push({
+        label: 'Valor por m²',
+        value: current.precoMetroQuadrado,
+        tabular: true,
+      });
+    }
     if (typeof current.entradaMinima === 'number' && current.entradaMinima > 0) {
       metrics.push({
-        label: 'Entrada inicial',
+        label: current.fluxoDireto ? 'Sinal (30% em 3×)' : 'Entrada inicial',
         value: formatCurrencyBRL(current.entradaMinima),
         tabular: true,
       });
@@ -1342,13 +1412,6 @@ export class PrimeViewLandingComponent {
     return list;
   });
 
-  readonly imageLoaded = linkedSignal({
-    source: this.itemSlug,
-    computation: () => {
-      const el = this.heroImg()?.nativeElement;
-      return Boolean(el?.complete && el.naturalWidth > 0);
-    },
-  });
   readonly selectedIntent = linkedSignal<string, LaunchIntentKey>({
     source: this.itemSlug,
     computation: () => 'tabela_condicoes',
@@ -1364,7 +1427,6 @@ export class PrimeViewLandingComponent {
 
   readonly intentOptions = LAUNCH_INTENT_OPTIONS;
 
-  private readonly heroImg = viewChild<ElementRef<HTMLImageElement>>('heroImg');
   private readonly sectionNav =
     viewChild<ElementRef<HTMLElement>>('sectionNav');
   private readonly sectionNavLinks =
@@ -1414,11 +1476,6 @@ export class PrimeViewLandingComponent {
 
   constructor() {
     afterNextRender(() => {
-      const el = this.heroImg()?.nativeElement;
-      if (el?.complete && el.naturalWidth > 0) {
-        this.imageLoaded.set(true);
-      }
-
       if (
         !isPlatformBrowser(this.platformId) ||
         typeof IntersectionObserver === 'undefined'
@@ -1477,16 +1534,16 @@ export class PrimeViewLandingComponent {
       });
     });
 
-    effect(() => {
-      const currentSection = this.activeSection();
-      if (!isPlatformBrowser(this.platformId)) {
-        return;
-      }
-      const navEl = this.sectionNav()?.nativeElement;
-      const activeEl = this.sectionNavLinks().find(
-        (ref) => ref.nativeElement.dataset['sectionId'] === currentSection
-      )?.nativeElement;
-      if (navEl && activeEl) {
+    afterRenderEffect({
+      earlyRead: () => {
+        const currentSection = this.activeSection();
+        const navEl = this.sectionNav()?.nativeElement;
+        const activeEl = this.sectionNavLinks().find(
+          (ref) => ref.nativeElement.dataset['sectionId'] === currentSection
+        )?.nativeElement;
+        if (!navEl || !activeEl) {
+          return null;
+        }
         const reducedMotion = window.matchMedia(
           '(prefers-reduced-motion: reduce)'
         ).matches;
@@ -1494,38 +1551,23 @@ export class PrimeViewLandingComponent {
           activeEl.offsetLeft -
           navEl.clientWidth / 2 +
           activeEl.offsetWidth / 2;
-        navEl.scrollTo({
+        return {
+          navEl,
           left: Math.max(0, targetLeft),
-          behavior: reducedMotion ? 'auto' : 'smooth',
+          behavior: (reducedMotion ? 'auto' : 'smooth') as ScrollBehavior,
+        };
+      },
+      write: (scrollTarget) => {
+        const target = scrollTarget();
+        if (!target) {
+          return;
+        }
+        target.navEl.scrollTo({
+          left: target.left,
+          behavior: target.behavior,
         });
-      }
+      },
     });
-
-    effect(() => {
-      const currentItem = this.item();
-      const jsonLd = buildJsonLd(currentItem);
-      const serialized = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
-
-      let scriptEl = this.document.getElementById(
-        'launch-jsonld'
-      ) as HTMLScriptElement | null;
-      if (!scriptEl) {
-        scriptEl = this.document.createElement('script');
-        scriptEl.type = 'application/ld+json';
-        scriptEl.id = 'launch-jsonld';
-        this.document.head.appendChild(scriptEl);
-      }
-      scriptEl.textContent = serialized;
-    });
-
-    this.destroyRef.onDestroy(() => {
-      const scriptEl = this.document.getElementById('launch-jsonld');
-      scriptEl?.remove();
-    });
-  }
-
-  markImageLoaded(): void {
-    this.imageLoaded.set(true);
   }
 
   selectPilar(id: string): void {

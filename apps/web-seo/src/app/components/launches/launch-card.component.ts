@@ -2,16 +2,17 @@ import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
-  afterNextRender,
   computed,
+  inject,
   input,
-  signal,
-  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type Lancamento, formatCurrencyBRL } from '../../core';
-import { ViewTransitionDirective } from '../shared/view-transition.directive';
+import { ImageLoadedDirective } from '../shared/image-loaded.directive';
+import {
+  ViewTransitionDirective,
+  ViewTransitionStateService,
+} from '../shared/view-transition.directive';
 import { FavoriteButtonComponent } from './favorite-button.component';
 
 export interface LaunchThirdSpec {
@@ -42,12 +43,15 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
   imports: [
     NgOptimizedImage,
     RouterLink,
+    ImageLoadedDirective,
     ViewTransitionDirective,
     FavoriteButtonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'block h-full',
+    class: 'block h-full @container',
+    '(pointerdown)': 'activateTransition()',
+    '(keydown.enter)': 'activateTransition()',
   },
   template: `
     @let item = launch();
@@ -57,7 +61,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
       class="terraco-reveal-delay group flex h-full flex-col scroll-mt-24"
     >
       <div
-        [class.terraco-skeleton]="!imageLoaded()"
+        [class.terraco-skeleton]="!coverImg.loaded()"
         class="relative aspect-[16/10] overflow-hidden rounded-[20px] bg-surface"
       >
         <a
@@ -66,7 +70,9 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
           [attr.aria-label]="'Conhecer ' + item.nome"
         >
           <img
-            #coverImg
+            #coverImg="appImageLoaded"
+            appImageLoaded
+            [appImageLoadedKey]="item.slug"
             data-testid="lancamentos-cover-image"
             [attr.data-slug]="item.slug"
             [ngSrc]="item.imagem"
@@ -76,8 +82,6 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
             [priority]="priority()"
             appViewTransition="launch-image"
             [vtSlug]="item.slug"
-            (load)="markImageLoaded()"
-            (error)="markImageLoaded()"
             class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
           />
         </a>
@@ -145,7 +149,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
         </div>
 
         <dl
-          class="grid grid-cols-2 gap-x-5 gap-y-2.5 border-t border-border-subtle pt-3"
+          class="grid grid-cols-1 gap-x-5 gap-y-2.5 border-t border-border-subtle pt-3 @[260px]:grid-cols-2"
         >
           <div class="space-y-0.5">
             <dt class="text-[13px] font-normal text-ink-muted">Dormitórios</dt>
@@ -164,7 +168,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
             </dd>
           </div>
           @let entrega = item.entrega?.trim();
-          <div [class]="entrega ? 'space-y-0.5' : 'col-span-2 space-y-0.5'">
+          <div [class]="entrega ? 'space-y-0.5' : '@[260px]:col-span-2 space-y-0.5'">
             <dt class="text-[13px] font-normal text-ink-muted">
               {{ spec.label }}
             </dt>
@@ -216,27 +220,16 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
   `,
 })
 export class LaunchCardComponent {
+  private readonly viewTransitionState = inject(ViewTransitionStateService);
+
   readonly launch = input.required<Lancamento>();
   readonly headingLevel = input<'h2' | 'h3' | 'h4'>('h2');
   readonly priority = input<boolean>(false);
   readonly cardId = input<string | null>(null);
 
   readonly thirdSpec = computed(() => resolveLaunchThirdSpec(this.launch()));
-  readonly imageLoaded = signal(false);
 
-  private readonly coverImg =
-    viewChild<ElementRef<HTMLImageElement>>('coverImg');
-
-  constructor() {
-    afterNextRender(() => {
-      const el = this.coverImg()?.nativeElement;
-      if (el && el.complete && el.naturalWidth > 0) {
-        this.imageLoaded.set(true);
-      }
-    });
-  }
-
-  markImageLoaded(): void {
-    this.imageLoaded.set(true);
+  activateTransition(): void {
+    this.viewTransitionState.activate(this.launch().slug);
   }
 }
