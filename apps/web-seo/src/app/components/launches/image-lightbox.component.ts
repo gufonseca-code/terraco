@@ -5,12 +5,12 @@ import {
   DestroyRef,
   ElementRef,
   PLATFORM_ID,
+  afterRenderEffect,
   computed,
-  effect,
   inject,
   input,
+  linkedSignal,
   output,
-  signal,
   viewChild,
 } from '@angular/core';
 import type { LaunchMediaItem } from '../../core';
@@ -155,7 +155,22 @@ export class ImageLightboxComponent {
   readonly isOpen = input<boolean>(false);
   readonly closed = output<void>();
 
-  readonly currentIndex = signal<number>(0);
+  readonly currentIndex = linkedSignal<
+    { isOpen: boolean; initialIndex: number; total: number },
+    number
+  >({
+    source: () => ({
+      isOpen: this.isOpen(),
+      initialIndex: this.initialIndex(),
+      total: this.images().length,
+    }),
+    computation: (source, previous) => {
+      if (!source.isOpen) {
+        return previous ? this.clampIndex(previous.value, source.total) : 0;
+      }
+      return this.clampIndex(source.initialIndex, source.total);
+    },
+  });
 
   private readonly closeButton =
     viewChild<ElementRef<HTMLButtonElement>>('closeButton');
@@ -178,24 +193,18 @@ export class ImageLightboxComponent {
   private previousOverflow = '';
 
   constructor() {
-    effect(() => {
-      if (!this.isOpen()) return;
-      const total = this.images().length;
-      this.currentIndex.set(this.clampIndex(this.initialIndex(), total));
-    });
-
-    effect(() => {
-      if (!this.isBrowser) return;
-
-      if (this.isOpen()) {
-        this.previousOverflow = this.document.body.style.overflow;
-        this.document.body.style.overflow = 'hidden';
-        queueMicrotask(() => {
+    afterRenderEffect({
+      write: () => {
+        if (this.isOpen()) {
+          if (this.document.body.style.overflow !== 'hidden') {
+            this.previousOverflow = this.document.body.style.overflow;
+            this.document.body.style.overflow = 'hidden';
+          }
           this.closeButton()?.nativeElement.focus();
-        });
-      } else {
-        this.document.body.style.overflow = this.previousOverflow;
-      }
+        } else {
+          this.document.body.style.overflow = this.previousOverflow;
+        }
+      },
     });
 
     this.destroyRef.onDestroy(() => {

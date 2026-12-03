@@ -5,10 +5,10 @@ import {
   DestroyRef,
   ElementRef,
   PLATFORM_ID,
+  afterRenderEffect,
   computed,
-  effect,
   inject,
-  signal,
+  linkedSignal,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -17,7 +17,7 @@ import {
   LancamentosService,
   type Lancamento,
   buildWhatsAppUrl,
-  formatCurrencyBRL,
+  formatPriceOrConsult,
 } from '../../core';
 
 @Component({
@@ -400,7 +400,15 @@ export class FavoritesTrayComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
-  readonly isOpen = signal(false);
+  readonly isOpen = linkedSignal<number, boolean>({
+    source: () => this.savedLaunches().length,
+    computation: (count, previous) => {
+      if (count === 0) {
+        return false;
+      }
+      return previous?.value ?? false;
+    },
+  });
 
   private readonly closeButton =
     viewChild<ElementRef<HTMLButtonElement>>('closeButton');
@@ -463,30 +471,20 @@ export class FavoritesTrayComponent {
   private isScrollLocked = false;
 
   constructor() {
-    effect(() => {
-      if (this.savedLaunches().length === 0 && this.isOpen()) {
-        this.isOpen.set(false);
-      }
-    });
-
-    effect(() => {
-      if (!this.isBrowser) {
-        return;
-      }
-
-      if (this.isOpen()) {
-        if (!this.isScrollLocked) {
-          this.previousOverflow = this.document.body.style.overflow;
-          this.document.body.style.overflow = 'hidden';
-          this.isScrollLocked = true;
-        }
-        queueMicrotask(() => {
+    afterRenderEffect({
+      write: () => {
+        if (this.isOpen()) {
+          if (!this.isScrollLocked) {
+            this.previousOverflow = this.document.body.style.overflow;
+            this.document.body.style.overflow = 'hidden';
+            this.isScrollLocked = true;
+          }
           this.closeButton()?.nativeElement.focus();
-        });
-      } else if (this.isScrollLocked) {
-        this.document.body.style.overflow = this.previousOverflow;
-        this.isScrollLocked = false;
-      }
+        } else if (this.isScrollLocked) {
+          this.document.body.style.overflow = this.previousOverflow;
+          this.isScrollLocked = false;
+        }
+      },
     });
 
     this.destroyRef.onDestroy(() => {
@@ -539,9 +537,6 @@ export class FavoritesTrayComponent {
   }
 
   formatPrice(value: number | undefined): string {
-    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
-      return formatCurrencyBRL(value);
-    }
-    return 'Sob consulta';
+    return formatPriceOrConsult(value);
   }
 }

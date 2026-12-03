@@ -6,12 +6,11 @@ import {
   ElementRef,
   PLATFORM_ID,
   computed,
-  effect,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LancamentosService, BairrosService, type BairroGuide, buildWhatsAppUrl } from '../../core';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
@@ -109,7 +108,8 @@ const TIPOLOGIA_FILTERS = [
                   placeholder="Bairro ou lançamento"
                   submitLabel="Buscar"
                   size="compact"
-                  [(value)]="searchInput"
+                  [value]="searchInput()"
+                  (valueChange)="onSearchInputChange($event)"
                   (submitted)="onSearchSubmitted($event)"
                   (neighborhoodSelected)="selectNeighborhood($event)"
                   (cleared)="clearFilters()"
@@ -374,7 +374,7 @@ const TIPOLOGIA_FILTERS = [
               <app-launch-card
                 [launch]="launch"
                 headingLevel="h2"
-                [priority]="$index < 3"
+                [priority]="$index < 4"
                 [cardId]="$first ? 'resultados-lancamentos' : null"
               />
             }
@@ -548,10 +548,6 @@ export class LaunchExplorerComponent {
     },
   ];
 
-  private readonly queryParamMap = toSignal(this.route.queryParamMap, {
-    initialValue: this.route.snapshot.queryParamMap,
-  });
-
   readonly searchInput = signal<string>('');
   readonly neighborhoodMenuOpen = signal<boolean>(false);
   readonly tipologiaMenuOpen = signal<boolean>(false);
@@ -631,30 +627,24 @@ export class LaunchExplorerComponent {
     viewChild<ElementRef<HTMLElement>>('tipologiaListboxRef');
 
   constructor() {
-    // Sync initial query params synchronously so SSR and prerendered HTML filter immediately.
-    const initialMap = this.route.snapshot.queryParamMap;
-    const initialQ = (initialMap.get('q') ?? initialMap.get('bairro') ?? '').trim();
-    const initialTipologia = (initialMap.get('tipologia') ?? '').trim() || 'Todas';
-    const initialObjetivo = (initialMap.get('objetivo') ?? '').trim() || null;
-    this.lancamentosService.setSearchQuery(initialQ);
-    this.lancamentosService.setTipologiaFilter(initialTipologia);
-    this.lancamentosService.setObjetivoFilter(initialObjetivo);
-    this.searchInput.set(initialQ);
+    // Sync query params on subscription (emits synchronously for SSR/prerendered HTML)
+    // and on subsequent URL changes without using effects to propagate state.
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed())
+      .subscribe((map) => {
+        const q = (map.get('q') ?? map.get('bairro') ?? '').trim();
+        const tipologia = (map.get('tipologia') ?? '').trim() || 'Todas';
+        const objetivo = (map.get('objetivo') ?? '').trim() || null;
+        this.lancamentosService.setSearchQuery(q);
+        this.lancamentosService.setTipologiaFilter(tipologia);
+        this.lancamentosService.setObjetivoFilter(objetivo);
+        this.searchInput.set(q);
+      });
+  }
 
-    effect(() => {
-      const map = this.queryParamMap();
-      const q = (map.get('q') ?? map.get('bairro') ?? '').trim();
-      const tipologia = (map.get('tipologia') ?? '').trim() || 'Todas';
-      const objetivo = (map.get('objetivo') ?? '').trim() || null;
-      this.lancamentosService.setSearchQuery(q);
-      this.lancamentosService.setTipologiaFilter(tipologia);
-      this.lancamentosService.setObjetivoFilter(objetivo);
-      this.searchInput.set(q);
-    });
-
-    effect(() => {
-      this.lancamentosService.setSearchQuery(this.searchInput());
-    });
+  onSearchInputChange(term: string): void {
+    this.searchInput.set(term);
+    this.lancamentosService.setSearchQuery(term);
   }
 
   dropdownTriggerClass(active: boolean): string {

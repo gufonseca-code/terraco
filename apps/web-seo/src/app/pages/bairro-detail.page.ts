@@ -222,6 +222,7 @@ function buildBairroJsonLd(
                     id="bairro-heading"
                     appViewTransition="bairro-title"
                     [vtSlug]="current.slug"
+                    [vtActive]="true"
                     class="font-display text-[clamp(2rem,4.2vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
                   >
                     Morar em {{ current.nome }}, {{ current.cidade }}

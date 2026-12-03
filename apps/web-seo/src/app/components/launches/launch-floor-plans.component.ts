@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import {
   buildWhatsAppUrl,
-  formatCurrencyBRL,
+  formatPriceOrConsult,
   type Lancamento,
   type LaunchFloorPlan,
   type LaunchMediaItem,
@@ -538,7 +538,7 @@ export class LaunchFloorPlansComponent {
     }
 
     const priceText = plan.precoAPartirDe
-      ? ` (a partir de ${formatCurrencyBRL(plan.precoAPartirDe)})`
+      ? ` (a partir de ${formatPriceOrConsult(plan.precoAPartirDe)})`
       : '';
     const unitsText = plan.unidades ? `, ${plan.unidades}` : '';
     const intent = this.selectedIntent();
@@ -561,7 +561,7 @@ export class LaunchFloorPlansComponent {
   });
 
   formatPrice(value: number): string {
-    return formatCurrencyBRL(value);
+    return formatPriceOrConsult(value);
   }
 
   onPlanSelectionChange(values: readonly string[]): void {

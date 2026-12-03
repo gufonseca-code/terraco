@@ -1,4 +1,5 @@
-import { inject } from '@angular/core';
+import { isPlatformServer } from '@angular/common';
+import { PLATFORM_ID, inject } from '@angular/core';
 import { type ResolveFn, type Routes } from '@angular/router';
 import { type BairroGuide } from './core/bairros.data';
 import { BairrosService } from './core/bairros.service';
@@ -6,20 +7,42 @@ import { type Lancamento } from './core/lancamentos.data';
 import { LancamentosService } from './core/lancamentos.service';
 import { HomePageComponent } from './pages/home.page';
 
-const lancamentosListResolver: ResolveFn<Lancamento[]> = () =>
-  inject(LancamentosService).loadLancamentos();
-
-const lancamentoDetailResolver: ResolveFn<Lancamento | undefined> = (route) => {
-  const slug = route.paramMap.get('slug') ?? '';
-  return inject(LancamentosService).loadBySlug(slug);
+const lancamentosListResolver: ResolveFn<Lancamento[]> = () => {
+  const service = inject(LancamentosService);
+  if (isPlatformServer(inject(PLATFORM_ID))) {
+    return service.loadLancamentos();
+  }
+  void service.loadLancamentos();
+  return service.lancamentos();
 };
 
-const bairrosListResolver: ResolveFn<BairroGuide[]> = () =>
-  inject(BairrosService).loadBairros();
+const lancamentoDetailResolver: ResolveFn<Lancamento | undefined> = (route) => {
+  const service = inject(LancamentosService);
+  const slug = route.paramMap.get('slug') ?? '';
+  if (isPlatformServer(inject(PLATFORM_ID))) {
+    return service.loadBySlug(slug);
+  }
+  void service.loadBySlug(slug);
+  return service.getBySlug(slug);
+};
+
+const bairrosListResolver: ResolveFn<BairroGuide[]> = () => {
+  const service = inject(BairrosService);
+  if (isPlatformServer(inject(PLATFORM_ID))) {
+    return service.loadBairros();
+  }
+  void service.loadBairros();
+  return service.bairros();
+};
 
 const bairroDetailResolver: ResolveFn<BairroGuide | undefined> = (route) => {
+  const service = inject(BairrosService);
   const slug = route.paramMap.get('slug') ?? '';
-  return inject(BairrosService).loadBySlug(slug);
+  if (isPlatformServer(inject(PLATFORM_ID))) {
+    return service.loadBySlug(slug);
+  }
+  void service.loadBySlug(slug);
+  return service.getBySlug(slug);
 };
 
 export const routes: Routes = [

@@ -676,6 +676,12 @@ export const LANCAMENTOS: Lancamento[] = [
         height: 467,
       },
       {
+        url: '/images/lancamentos/upside-square/espaco-gourmet.webp',
+        alt: 'Salão gourmet amplo entregue mobiliado e decorado no Upside Square',
+        width: 803,
+        height: 331,
+      },
+      {
         url: '/images/lancamentos/upside-square/piscina-vista-ampla.webp',
         alt: 'Área da piscina climatizada integrada ao espaço grill e academia no Upside Square',
         width: 803,
@@ -692,12 +698,6 @@ export const LANCAMENTOS: Lancamento[] = [
         alt: 'Espaço grill contemporâneo entregue mobiliado e decorado no Upside Square',
         width: 802,
         height: 812,
-      },
-      {
-        url: '/images/lancamentos/upside-square/espaco-gourmet.webp',
-        alt: 'Salão gourmet amplo entregue mobiliado e decorado no Upside Square',
-        width: 803,
-        height: 331,
       },
       {
         url: '/images/lancamentos/upside-square/terraco-gourmet.webp',
@@ -1145,20 +1145,8 @@ export const LANCAMENTOS: Lancamento[] = [
         height: 476,
       },
       {
-        url: '/images/lancamentos/horizon/piscina-solarium.webp',
-        alt: 'Piscina adulto e solarium com vista livre no residencial Horizon',
-        width: 596,
-        height: 476,
-      },
-      {
         url: '/images/lancamentos/horizon/espaco-gourmet.webp',
         alt: 'Espaço gourmet integrado à varanda e ao lazer do residencial Horizon no Serrano',
-        width: 467,
-        height: 242,
-      },
-      {
-        url: '/images/lancamentos/horizon/salao-festas.webp',
-        alt: 'Salão de festas integrado ao terraço no Horizon',
         width: 467,
         height: 242,
       },

@@ -627,16 +627,16 @@
     "whatsappMensagem": "Oi! Gostaria de receber as plantas, valores e condições do Upside Square (Santa Efigênia).",
     "galeria": [
       {
-        "url": "/images/lancamentos/upside-square/fachada-tarde.webp",
-        "alt": "Fachada contemporânea da torre única do Upside Square ao entardecer no Santa Efigênia",
-        "width": 803,
-        "height": 1282
-      },
-      {
         "url": "/images/lancamentos/upside-square/piscina-climatizada.webp",
         "alt": "Piscina climatizada com vista panorâmica para Belo Horizonte no Upside Square",
         "width": 800,
         "height": 467
+      },
+      {
+        "url": "/images/lancamentos/upside-square/espaco-gourmet.webp",
+        "alt": "Salão gourmet amplo entregue mobiliado e decorado no Upside Square",
+        "width": 803,
+        "height": 331
       },
       {
         "url": "/images/lancamentos/upside-square/piscina-vista-ampla.webp",
@@ -645,16 +645,16 @@
         "height": 584
       },
       {
+        "url": "/images/lancamentos/upside-square/fachada-tarde.webp",
+        "alt": "Fachada contemporânea da torre única do Upside Square ao entardecer no Santa Efigênia",
+        "width": 803,
+        "height": 1282
+      },
+      {
         "url": "/images/lancamentos/upside-square/espaco-grill.webp",
         "alt": "Espaço grill contemporâneo entregue mobiliado e decorado no Upside Square",
         "width": 802,
         "height": 812
-      },
-      {
-        "url": "/images/lancamentos/upside-square/espaco-gourmet.webp",
-        "alt": "Salão gourmet amplo entregue mobiliado e decorado no Upside Square",
-        "width": 803,
-        "height": 331
       },
       {
         "url": "/images/lancamentos/upside-square/terraco-gourmet.webp",
@@ -1153,20 +1153,8 @@
         "height": 476
       },
       {
-        "url": "/images/lancamentos/horizon/piscina-solarium.webp",
-        "alt": "Piscina adulto e solarium com vista livre no residencial Horizon",
-        "width": 596,
-        "height": 476
-      },
-      {
         "url": "/images/lancamentos/horizon/espaco-gourmet.webp",
         "alt": "Espaço gourmet integrado à varanda e ao lazer do residencial Horizon no Serrano",
-        "width": 467,
-        "height": 242
-      },
-      {
-        "url": "/images/lancamentos/horizon/salao-festas.webp",
-        "alt": "Salão de festas integrado ao terraço no Horizon",
         "width": 467,
         "height": 242
       },

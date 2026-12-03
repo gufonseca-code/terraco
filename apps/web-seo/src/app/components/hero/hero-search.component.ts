@@ -2,13 +2,9 @@ import { DOCUMENT, NgOptimizedImage, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   PLATFORM_ID,
-  afterNextRender,
   computed,
   inject,
-  signal,
-  viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -18,6 +14,7 @@ import {
 } from '../../core';
 import { FavoriteButtonComponent } from '../launches/favorite-button.component';
 import { resolveLaunchThirdSpec } from '../launches/launch-card.component';
+import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { HeroSearchFormComponent } from './hero-search-form.component';
 
@@ -26,6 +23,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
   imports: [
     NgOptimizedImage,
     RouterLink,
+    ImageLoadedDirective,
     ViewTransitionDirective,
     HeroSearchFormComponent,
     FavoriteButtonComponent,
@@ -111,7 +109,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
             @let leadSpec = leadThirdSpec();
             <article class="hidden lg:col-span-6 lg:block">
               <div
-                [class.terraco-skeleton]="!leadImageLoaded()"
+                [class.terraco-skeleton]="!heroLeadImg.loaded()"
                 class="group relative aspect-[16/10] overflow-hidden rounded-[24px] bg-surface"
               >
                 <a
@@ -120,7 +118,9 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                   [attr.aria-label]="'Conhecer ' + lead.nome"
                 >
                   <img
-                    #heroLeadImg
+                    #heroLeadImg="appImageLoaded"
+                    appImageLoaded
+                    [appImageLoadedKey]="lead.slug"
                     data-testid="hero-lead-cover-image"
                     [attr.data-slug]="lead.slug"
                     [ngSrc]="lead.imagem"
@@ -129,8 +129,6 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     fill
                     priority
                     fetchpriority="high"
-                    (load)="markLeadImageLoaded()"
-                    (error)="markLeadImageLoaded()"
                     class="h-full w-full rounded-[24px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                   />
                 </a>
@@ -255,23 +253,6 @@ export class HeroSearchComponent {
     const lead = this.leadLaunch();
     return lead ? resolveLaunchThirdSpec(lead) : null;
   });
-  readonly leadImageLoaded = signal(false);
-
-  private readonly heroLeadImg =
-    viewChild<ElementRef<HTMLImageElement>>('heroLeadImg');
-
-  constructor() {
-    afterNextRender(() => {
-      const el = this.heroLeadImg()?.nativeElement;
-      if (el && el.complete && el.naturalWidth > 0) {
-        this.leadImageLoaded.set(true);
-      }
-    });
-  }
-
-  markLeadImageLoaded(): void {
-    this.leadImageLoaded.set(true);
-  }
 
   scrollToFeatured(event: MouseEvent): void {
     event.preventDefault();

@@ -1595,11 +1595,9 @@ h4 {
 @keyframes terraco-vt-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -1608,14 +1606,12 @@ h4 {
 }
 
 ::view-transition-old(terraco-navbar),
-::view-transition-new(terraco-navbar),
-::view-transition-old(terraco-footer),
-::view-transition-new(terraco-footer) {
+::view-transition-new(terraco-navbar) {
   animation: none;
 }
 
 ::view-transition-group(*) {
-  animation-duration: 320ms;
+  animation-duration: 200ms;
   animation-timing-function: var(--ease-enter);
 }
 
@@ -1624,11 +1620,11 @@ h4 {
 }
 
 ::view-transition-old(root) {
-  animation: terraco-vt-out 150ms var(--ease-ui) both;
+  animation: terraco-vt-out 120ms var(--ease-ui) both;
 }
 
 ::view-transition-new(root) {
-  animation: terraco-vt-in 240ms var(--ease-enter) both;
+  animation: terraco-vt-in 180ms var(--ease-enter) both;
 }
 
 @keyframes terraco-letter-jump {
