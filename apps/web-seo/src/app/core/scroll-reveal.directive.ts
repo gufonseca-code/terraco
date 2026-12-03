@@ -41,6 +41,18 @@ export class ScrollRevealDirective {
         return;
       }
 
+      if (
+        typeof CSS !== 'undefined' &&
+        typeof CSS.supports === 'function' &&
+        CSS.supports('(animation-timeline: view()) and (animation-range: entry)')
+      ) {
+        const delay = this.revealDelayMs();
+        if (delay > 0) {
+          node.style.animationDelay = `${delay}ms`;
+        }
+        return;
+      }
+
       if (node.getBoundingClientRect().top < window.innerHeight * 0.96) {
         return;
       }

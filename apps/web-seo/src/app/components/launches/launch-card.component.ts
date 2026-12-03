@@ -49,7 +49,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'block h-full',
+    class: 'block h-full @container',
     '(pointerdown)': 'activateTransition()',
     '(keydown.enter)': 'activateTransition()',
   },
@@ -149,7 +149,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
         </div>
 
         <dl
-          class="grid grid-cols-2 gap-x-5 gap-y-2.5 border-t border-border-subtle pt-3"
+          class="grid grid-cols-1 gap-x-5 gap-y-2.5 border-t border-border-subtle pt-3 @[260px]:grid-cols-2"
         >
           <div class="space-y-0.5">
             <dt class="text-[13px] font-normal text-ink-muted">Dormitórios</dt>
@@ -168,7 +168,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
             </dd>
           </div>
           @let entrega = item.entrega?.trim();
-          <div [class]="entrega ? 'space-y-0.5' : 'col-span-2 space-y-0.5'">
+          <div [class]="entrega ? 'space-y-0.5' : '@[260px]:col-span-2 space-y-0.5'">
             <dt class="text-[13px] font-normal text-ink-muted">
               {{ spec.label }}
             </dt>

@@ -20,7 +20,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
   template: `
     <footer
       id="contato"
-      class="terraco-cobogo-surface relative isolate mt-auto overflow-hidden border-t border-border-subtle bg-[#103626] scroll-mt-24"
+      class="terraco-cobogo-surface terraco-defer-render--footer relative isolate mt-auto overflow-hidden border-t border-border-subtle bg-[#103626] scroll-mt-24"
     >
       <app-footer-cobogo-backdrop />
       <div

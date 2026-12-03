@@ -1,19 +1,19 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
-  PLATFORM_ID,
   afterRenderEffect,
   computed,
-  inject,
   input,
   linkedSignal,
   output,
   viewChild,
 } from '@angular/core';
 import type { LaunchMediaItem } from '../../core';
+import {
+  isPointerOutsideElement,
+  supportsDialogClosedBy,
+} from '../shared/dialog.utils';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 
 @Component({
@@ -24,14 +24,17 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
     '(document:keydown)': 'onKeydown($event)',
   },
   template: `
-    @if (isOpen() && currentImage(); as media) {
-      <div
-        role="dialog"
-        aria-modal="true"
-        [attr.aria-label]="dialogAriaLabel()"
-        (click)="onBackdropClick($event)"
-        class="fixed inset-0 z-50 flex flex-col items-center justify-between bg-ink/90 p-4 backdrop-blur-sm sm:p-6"
-      >
+    <dialog
+      #dialogRef
+      closedby="any"
+      [attr.aria-label]="dialogAriaLabel()"
+      (close)="onDialogClose()"
+      (click)="onDialogClick($event)"
+      (pointerdown)="onDialogPointerDown($event)"
+      (pointerup)="onDialogPointerUp($event)"
+      class="terraco-lightbox-dialog m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0 text-ink-inverse open:flex open:flex-col open:items-center open:justify-between open:p-4 sm:open:p-6"
+    >
+      @if (isOpen() && currentImage(); as media) {
         <div
           class="flex w-full max-w-5xl items-center justify-between gap-4"
         >
@@ -45,6 +48,7 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
           <button
             #closeButton
             type="button"
+            autofocus
             appM3Button
             variant="icon"
             (click)="close()"
@@ -68,7 +72,7 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
         </div>
 
         <div
-          (click)="onBackdropClick($event)"
+          #stageRef
           class="relative my-4 flex w-full max-w-5xl flex-1 items-center justify-center"
         >
           @if (hasMultiple()) {
@@ -140,16 +144,11 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
             </p>
           }
         </div>
-      </div>
-    }
+      }
+    </dialog>
   `,
 })
 export class ImageLightboxComponent {
-  private readonly document = inject(DOCUMENT);
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly isBrowser = isPlatformBrowser(this.platformId);
-
   readonly images = input.required<readonly LaunchMediaItem[]>();
   readonly initialIndex = input<number>(0);
   readonly isOpen = input<boolean>(false);
@@ -172,8 +171,10 @@ export class ImageLightboxComponent {
     },
   });
 
-  private readonly closeButton =
-    viewChild<ElementRef<HTMLButtonElement>>('closeButton');
+  private readonly dialogRef =
+    viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
+  private readonly stageRef =
+    viewChild<ElementRef<HTMLDivElement>>('stageRef');
 
   readonly totalImages = computed(() => this.images().length);
   readonly hasMultiple = computed(() => this.totalImages() > 1);
@@ -190,37 +191,28 @@ export class ImageLightboxComponent {
     return alt ? `Galeria de imagens: ${alt}` : 'Galeria de imagens';
   });
 
-  private previousOverflow = '';
+  private pressedOutsideDialog = false;
 
   constructor() {
     afterRenderEffect({
       write: () => {
-        if (this.isOpen()) {
-          if (this.document.body.style.overflow !== 'hidden') {
-            this.previousOverflow = this.document.body.style.overflow;
-            this.document.body.style.overflow = 'hidden';
-          }
-          this.closeButton()?.nativeElement.focus();
-        } else {
-          this.document.body.style.overflow = this.previousOverflow;
+        const dialog = this.dialogRef()?.nativeElement;
+        if (!dialog) return;
+
+        const shouldOpen = this.isOpen() && this.currentImage() !== null;
+        if (shouldOpen && !dialog.open) {
+          dialog.showModal();
+        } else if (!shouldOpen && dialog.open) {
+          dialog.close();
         }
       },
-    });
-
-    this.destroyRef.onDestroy(() => {
-      if (this.isBrowser && this.isOpen()) {
-        this.document.body.style.overflow = this.previousOverflow;
-      }
     });
   }
 
   onKeydown(event: KeyboardEvent): void {
     if (!this.isOpen()) return;
 
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.close();
-    } else if (event.key === 'ArrowLeft') {
+    if (event.key === 'ArrowLeft') {
       event.preventDefault();
       this.previous();
     } else if (event.key === 'ArrowRight') {
@@ -229,8 +221,42 @@ export class ImageLightboxComponent {
     }
   }
 
-  onBackdropClick(event: MouseEvent): void {
-    if (event.target === event.currentTarget) {
+  onDialogPointerDown(event: PointerEvent): void {
+    if (supportsDialogClosedBy()) {
+      return;
+    }
+    const dialog = this.dialogRef()?.nativeElement;
+    this.pressedOutsideDialog =
+      !!dialog && isPointerOutsideElement(event, dialog);
+  }
+
+  onDialogPointerUp(event: PointerEvent): void {
+    if (supportsDialogClosedBy()) {
+      return;
+    }
+    const dialog = this.dialogRef()?.nativeElement;
+    if (
+      this.pressedOutsideDialog &&
+      dialog &&
+      isPointerOutsideElement(event, dialog)
+    ) {
+      this.close();
+    }
+    this.pressedOutsideDialog = false;
+  }
+
+  onDialogClose(): void {
+    if (this.isOpen()) {
+      this.closed.emit();
+    }
+  }
+
+  onDialogClick(event: MouseEvent): void {
+    const target = event.target;
+    if (
+      target === this.dialogRef()?.nativeElement ||
+      target === this.stageRef()?.nativeElement
+    ) {
       this.close();
     }
   }
@@ -248,7 +274,10 @@ export class ImageLightboxComponent {
   }
 
   close(): void {
-    this.closed.emit();
+    this.dialogRef()?.nativeElement.close();
+    if (this.isOpen()) {
+      this.closed.emit();
+    }
   }
 
   private clampIndex(index: number, length: number): number {

@@ -399,6 +399,7 @@ test.describe("Instant navigation", () => {
         await expect(page.getByText("Por que o Prado sustenta demanda real")).toBeVisible();
         await expect(page.getByText("Referência de valor em BH")).toBeVisible();
 
+        await page.locator("#simulador").scrollIntoViewIfNeeded();
         const monthlyPayment = page.getByTestId("simulator-monthly-payment");
         await expect(monthlyPayment).toContainText("R$ 5.794");
 
@@ -445,6 +446,31 @@ test.describe("Instant navigation", () => {
         const footerBox = await page.locator("#contato").boundingBox();
         expect(footerBox).not.toBeNull();
         expect(footerBox?.y ?? 0).toBeGreaterThanOrEqual(667);
+      },
+      { baseURL }
+    );
+  });
+
+  test("opens and dismisses native dialog lightbox on /lancamentos/prime-view", async ({
+    page,
+    baseURL,
+  }) => {
+    await instant(
+      page,
+      async () => {
+        await page.goto("/lancamentos/prime-view");
+        await page
+          .getByRole("button", { name: "Abrir galeria de imagens de Prime View" })
+          .click();
+
+        const dialog = page.locator("dialog.terraco-lightbox-dialog[open]");
+        await expect(dialog).toBeVisible();
+        await expect(
+          dialog.getByRole("button", { name: "Fechar galeria" })
+        ).toBeFocused();
+
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
       },
       { baseURL }
     );

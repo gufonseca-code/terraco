@@ -1,10 +1,7 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
-  PLATFORM_ID,
   afterRenderEffect,
   computed,
   inject,
@@ -19,14 +16,15 @@ import {
   buildWhatsAppUrl,
   formatPriceOrConsult,
 } from '../../core';
+import {
+  isPointerOutsideElement,
+  supportsDialogClosedBy,
+} from '../shared/dialog.utils';
 
 @Component({
   selector: 'app-favorites-tray',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    '(document:keydown.escape)': 'onEscape($event)',
-  },
   template: `
     @if (savedLaunches().length > 0 && !isOpen()) {
       <aside
@@ -74,50 +72,51 @@ import {
       </aside>
     }
 
-    @if (isOpen() && savedLaunches().length > 0) {
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Comparar lançamentos salvos"
-        (click)="onBackdropClick($event)"
-        class="fixed inset-0 z-50 flex items-end justify-center bg-ink/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
-      >
-        <div
-          class="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-lg border border-border-subtle bg-elevated shadow-floating sm:rounded-lg"
+    <dialog
+      #dialogRef
+      closedby="any"
+      aria-labelledby="favorites-dialog-title"
+      (close)="onDialogClose()"
+      (pointerdown)="onDialogPointerDown($event)"
+      (pointerup)="onDialogPointerUp($event)"
+      class="terraco-modal-dialog m-0 mt-auto max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-lg border border-border-subtle bg-elevated p-0 text-ink shadow-floating open:flex sm:m-auto sm:rounded-lg"
+    >
+      @if (isOpen() && savedLaunches().length > 0) {
+        <header
+          class="flex items-start justify-between gap-4 border-b border-border-subtle px-5 py-4 sm:px-6 sm:py-5"
         >
-          <header
-            class="flex items-start justify-between gap-4 border-b border-border-subtle px-5 py-4 sm:px-6 sm:py-5"
-          >
-            <div class="min-w-0">
-              <h2
-                class="font-display text-xl leading-[1.2] font-medium tracking-[-0.02em] text-ink sm:text-2xl"
-              >
-                @if (savedCount() >= 2) {
-                  Comparar lançamentos
-                } @else {
-                  Lançamento salvo
-                }
-              </h2>
-              <p class="mt-1 text-sm font-normal text-ink-muted tabular-nums">
-                @if (savedCount() === 1) {
-                  1 imóvel salvo para consulta rápida.
-                } @else {
-                  {{ savedCount() }} imóveis salvos lado a lado.
-                }
-              </p>
-            </div>
-
-            <button
-              #closeButton
-              type="button"
-              (click)="close()"
-              aria-label="Fechar comparador"
-              class="terraco-m3-icon-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink/25 hover:bg-surface"
+          <div class="min-w-0">
+            <h2
+              id="favorites-dialog-title"
+              class="font-display text-xl leading-[1.2] font-medium tracking-[-0.02em] text-ink sm:text-2xl"
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
+              @if (savedCount() >= 2) {
+                Comparar lançamentos
+              } @else {
+                Lançamento salvo
+              }
+            </h2>
+            <p class="mt-1 text-sm font-normal text-ink-muted tabular-nums">
+              @if (savedCount() === 1) {
+                1 imóvel salvo para consulta rápida.
+              } @else {
+                {{ savedCount() }} imóveis salvos lado a lado.
+              }
+            </p>
+          </div>
+
+          <button
+            #closeButton
+            type="button"
+            autofocus
+            (click)="close()"
+            aria-label="Fechar comparador"
+            class="terraco-m3-icon-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink/25 hover:bg-surface"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
                 stroke="currentColor"
                 stroke-width="1.75"
                 stroke-linecap="round"
@@ -387,18 +386,13 @@ import {
               Receber esse comparativo no meu WhatsApp
             </a>
           </footer>
-        </div>
-      </div>
-    }
+      }
+    </dialog>
   `,
 })
 export class FavoritesTrayComponent {
   private readonly favoritesService = inject(FavoritesService);
   private readonly lancamentosService = inject(LancamentosService);
-  private readonly document = inject(DOCUMENT);
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly isBrowser = isPlatformBrowser(this.platformId);
 
   readonly isOpen = linkedSignal<number, boolean>({
     source: () => this.savedLaunches().length,
@@ -410,8 +404,8 @@ export class FavoritesTrayComponent {
     },
   });
 
-  private readonly closeButton =
-    viewChild<ElementRef<HTMLButtonElement>>('closeButton');
+  private readonly dialogRef =
+    viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
 
   readonly savedLaunches = computed<Lancamento[]>(() => {
     const favorites = this.favoritesService.favorites();
@@ -467,31 +461,22 @@ export class FavoritesTrayComponent {
     );
   });
 
-  private previousOverflow = '';
-  private isScrollLocked = false;
+  private pressedOutsideDialog = false;
 
   constructor() {
     afterRenderEffect({
       write: () => {
-        if (this.isOpen()) {
-          if (!this.isScrollLocked) {
-            this.previousOverflow = this.document.body.style.overflow;
-            this.document.body.style.overflow = 'hidden';
-            this.isScrollLocked = true;
-          }
-          this.closeButton()?.nativeElement.focus();
-        } else if (this.isScrollLocked) {
-          this.document.body.style.overflow = this.previousOverflow;
-          this.isScrollLocked = false;
+        const dialog = this.dialogRef()?.nativeElement;
+        if (!dialog) {
+          return;
+        }
+        const shouldOpen = this.isOpen() && this.savedLaunches().length > 0;
+        if (shouldOpen && !dialog.open) {
+          dialog.showModal();
+        } else if (!shouldOpen && dialog.open) {
+          dialog.close();
         }
       },
-    });
-
-    this.destroyRef.onDestroy(() => {
-      if (this.isBrowser && this.isScrollLocked) {
-        this.document.body.style.overflow = this.previousOverflow;
-        this.isScrollLocked = false;
-      }
     });
   }
 
@@ -517,18 +502,34 @@ export class FavoritesTrayComponent {
     this.isOpen.set(false);
   }
 
-  onEscape(event: Event): void {
-    if (!this.isOpen()) {
-      return;
+  onDialogClose(): void {
+    if (this.isOpen()) {
+      this.isOpen.set(false);
     }
-    event.preventDefault();
-    this.close();
   }
 
-  onBackdropClick(event: MouseEvent): void {
-    if (event.target === event.currentTarget) {
+  onDialogPointerDown(event: PointerEvent): void {
+    if (supportsDialogClosedBy()) {
+      return;
+    }
+    const dialog = this.dialogRef()?.nativeElement;
+    this.pressedOutsideDialog =
+      !!dialog && isPointerOutsideElement(event, dialog);
+  }
+
+  onDialogPointerUp(event: PointerEvent): void {
+    if (supportsDialogClosedBy()) {
+      return;
+    }
+    const dialog = this.dialogRef()?.nativeElement;
+    if (
+      this.pressedOutsideDialog &&
+      dialog &&
+      isPointerOutsideElement(event, dialog)
+    ) {
       this.close();
     }
+    this.pressedOutsideDialog = false;
   }
 
   formatValue(value: string | undefined): string {
