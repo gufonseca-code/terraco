@@ -12,7 +12,6 @@ import {
   viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BotanicalArchMotifComponent } from '../components/hero/botanical-arch-motif.component';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { FooterComponent } from '../components/layout/footer.component';
 import { NavbarComponent } from '../components/layout/navbar.component';
@@ -135,7 +134,6 @@ function buildBairroJsonLd(
     NavbarComponent,
     FooterComponent,
     NotFoundPageComponent,
-    BotanicalArchMotifComponent,
     LaunchCardComponent,
     NextJourneyComponent,
     SectionHandoffComponent,

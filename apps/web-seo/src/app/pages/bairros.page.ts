@@ -8,7 +8,6 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BotanicalArchMotifComponent } from '../components/hero/botanical-arch-motif.component';
 import { FooterComponent } from '../components/layout/footer.component';
 import { NavbarComponent } from '../components/layout/navbar.component';
 import {
@@ -152,7 +151,6 @@ function resolveBairroMedia(
     RouterLink,
     M3ButtonDirective,
     M3ChipDirective,
-    BotanicalArchMotifComponent,
     NavbarComponent,
     NextJourneyComponent,
     ViewTransitionDirective,
