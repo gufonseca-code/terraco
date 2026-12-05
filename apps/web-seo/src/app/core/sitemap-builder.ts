@@ -3,8 +3,15 @@ import type { Lancamento } from './lancamentos.data';
 
 interface SitemapEntry {
   loc: string;
-  lastmod?: string;
+  lastmod: string;
+  image?: string;
 }
+
+export interface BuildSitemapOptions {
+  defaultLastMod?: string;
+}
+
+const BUILD_DATE = new Date().toISOString().slice(0, 10);
 
 const STATIC_PATHS: readonly string[] = [
   '',
@@ -21,6 +28,18 @@ function escapeXml(value: string): string {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&apos;');
+}
+
+function toAbsoluteUrl(baseUrl: string, pathOrUrl: string): string | undefined {
+  const trimmed = pathOrUrl.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return `${baseUrl}${normalizedPath}`;
 }
 
 /**
@@ -62,18 +81,22 @@ export function formatLastMod(
 
 /**
  * Builds valid Sitemaps.org XML from published launches, published bairros,
- * and static routes, including `<lastmod>` only when `updatedAt` is present.
+ * and static routes, including `<lastmod>` on every URL (using `updatedAt` when
+ * available or the build date fallback) and `<image:image>` on launch pages.
  */
 export function buildSitemapXml(
   siteUrl: string,
   lancamentos: readonly Lancamento[],
   bairros: readonly BairroGuide[],
+  options?: BuildSitemapOptions,
 ): string {
   const baseUrl = siteUrl.replace(/\/+$/, '');
+  const fallbackLastMod =
+    formatLastMod(options?.defaultLastMod) ?? BUILD_DATE;
   const entries: SitemapEntry[] = [];
 
   for (const path of STATIC_PATHS) {
-    entries.push({ loc: `${baseUrl}${path}` });
+    entries.push({ loc: `${baseUrl}${path}`, lastmod: fallbackLastMod });
 
     if (path === '/lancamentos') {
       for (const item of lancamentos) {
@@ -86,7 +109,8 @@ export function buildSitemapXml(
         }
         entries.push({
           loc: `${baseUrl}/lancamentos/${encodeURIComponent(slug)}`,
-          lastmod: formatLastMod(item.updatedAt),
+          lastmod: formatLastMod(item.updatedAt) ?? fallbackLastMod,
+          image: toAbsoluteUrl(baseUrl, item.imagem),
         });
       }
     } else if (path === '/bairros') {
@@ -100,22 +124,28 @@ export function buildSitemapXml(
         }
         entries.push({
           loc: `${baseUrl}/bairros/${encodeURIComponent(slug)}`,
-          lastmod: formatLastMod(bairro.updatedAt),
+          lastmod: formatLastMod(bairro.updatedAt) ?? fallbackLastMod,
         });
       }
     }
   }
 
   const urls = entries
-    .map(({ loc, lastmod }) => {
-      const lines = [`  <url>`, `    <loc>${escapeXml(loc)}</loc>`];
-      if (lastmod) {
-        lines.push(`    <lastmod>${lastmod}</lastmod>`);
+    .map(({ loc, lastmod, image }) => {
+      const lines = [
+        `  <url>`,
+        `    <loc>${escapeXml(loc)}</loc>`,
+        `    <lastmod>${lastmod}</lastmod>`,
+      ];
+      if (image) {
+        lines.push(`    <image:image>`);
+        lines.push(`      <image:loc>${escapeXml(image)}</image:loc>`);
+        lines.push(`    </image:image>`);
       }
       lines.push(`  </url>`);
       return lines.join('\n');
     })
     .join('\n');
 
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls}\n</urlset>\n`;
 }

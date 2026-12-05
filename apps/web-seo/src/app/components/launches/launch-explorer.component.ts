@@ -84,7 +84,7 @@ const TIPOLOGIA_FILTERS = [
               appViewTransition="page-heading"
               class="terraco-reveal font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
             >
-              Lançamentos
+              Lançamentos em Belo Horizonte
             </h1>
             <p
               class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"

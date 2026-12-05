@@ -219,6 +219,7 @@ export class SeoService {
       ? item.tagline.trim().replace(/\.$/, '')
       : `${item.quartos}, ${item.metragem}`;
     const description = `${item.nome} no ${item.bairro}, ${item.cidade}: ${summaryPart} (${item.quartos}, ${item.metragem}). Receba plantas e condições no WhatsApp.`;
+    const socialImageUrl = this.buildAbsoluteUrl(item.imagem);
 
     this.title.setTitle(pageTitle);
     this.meta.updateTag({ name: 'description', content: description });
@@ -230,7 +231,7 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:url', content: this.buildCanonicalUrl(canonicalPath) });
     this.meta.updateTag({ property: 'og:title', content: socialTitle });
     this.meta.updateTag({ property: 'og:description', content: description });
-    this.meta.updateTag({ property: 'og:image', content: item.imagem });
+    this.meta.updateTag({ property: 'og:image', content: socialImageUrl });
     this.meta.updateTag({
       property: 'og:image:width',
       content: String(item.imagemWidth),
@@ -247,7 +248,7 @@ export class SeoService {
     });
     this.meta.updateTag({ name: 'twitter:title', content: socialTitle });
     this.meta.updateTag({ name: 'twitter:description', content: description });
-    this.meta.updateTag({ name: 'twitter:image', content: item.imagem });
+    this.meta.updateTag({ name: 'twitter:image', content: socialImageUrl });
 
     this.setCanonical(canonicalPath);
     this.setLaunchJsonLd(item);
@@ -438,9 +439,7 @@ export class SeoService {
 
   private setLaunchJsonLd(item: Lancamento): void {
     const pageUrl = this.buildCanonicalUrl(`/lancamentos/${item.slug}`);
-    const imageUrl = /^https?:\/\//i.test(item.imagem)
-      ? item.imagem
-      : `${SITE_URL}${item.imagem}`;
+    const imageUrl = this.buildAbsoluteUrl(item.imagem);
 
     const jsonLd = {
       '@context': 'https://schema.org',
@@ -555,6 +554,15 @@ export class SeoService {
 
   private removeLaunchJsonLd(): void {
     this.document?.getElementById(LAUNCH_JSONLD_ID)?.remove();
+  }
+
+  private buildAbsoluteUrl(pathOrUrl: string): string {
+    const trimmed = pathOrUrl.trim();
+    if (/^https?:\/\//i.test(trimmed)) {
+      return trimmed;
+    }
+    const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+    return `${SITE_URL}${normalizedPath}`;
   }
 
   private buildCanonicalUrl(path: string): string {

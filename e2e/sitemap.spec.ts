@@ -21,12 +21,14 @@ test.describe("Sitemap generation", () => {
     expect(formatLastMod("not-a-date")).toBeUndefined();
   });
 
-  test("builds XML with all 14 default URLs and omits <lastmod> when updatedAt is absent", () => {
-    const xml = buildSitemapXml(siteUrl, LANCAMENTOS, BAIRROS_BH);
+  test("builds XML with all 14 default URLs, <lastmod> on all URLs, and <image:image> on launch pages", () => {
+    const xml = buildSitemapXml(siteUrl, LANCAMENTOS, BAIRROS_BH, {
+      defaultLastMod: "2026-12-05",
+    });
 
     expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
     expect(xml).toContain(
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'
     );
 
     const locs = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g)).map(
@@ -49,10 +51,28 @@ test.describe("Sitemap generation", () => {
       "https://meuterraco.com.br/termos",
     ]);
     expect(locs).toHaveLength(14);
-    expect(xml).not.toContain("<lastmod>");
+
+    const lastmods = Array.from(xml.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)).map(
+      (match) => match[1]
+    );
+    expect(lastmods).toHaveLength(14);
+    expect(lastmods.every((d) => d === "2026-12-05")).toBe(true);
+
+    const imageLocs = Array.from(xml.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)).map(
+      (match) => match[1]
+    );
+    expect(imageLocs).toEqual([
+      "https://meuterraco.com.br/images/lancamentos/prime-view/cover.webp",
+      "https://meuterraco.com.br/images/lancamentos/upside-square/cover.webp",
+      "https://meuterraco.com.br/images/lancamentos/horizon/cover.webp",
+      "https://meuterraco.com.br/images/lancamentos/brumadinho-165/cover.webp",
+    ]);
+
+    expect(xml).not.toContain("<changefreq>");
+    expect(xml).not.toContain("<priority>");
   });
 
-  test("includes <lastmod> when updatedAt exists and omits it for items without updatedAt", () => {
+  test("uses item updatedAt when present and falls back to defaultLastMod when absent", () => {
     const lancamentos: Lancamento[] = [
       {
         ...LANCAMENTOS[0],
@@ -82,19 +102,21 @@ test.describe("Sitemap generation", () => {
       },
     ];
 
-    const xml = buildSitemapXml(siteUrl, lancamentos, bairros);
+    const xml = buildSitemapXml(siteUrl, lancamentos, bairros, {
+      defaultLastMod: "2026-12-05",
+    });
 
     expect(xml).toContain(
       "<loc>https://meuterraco.com.br/lancamentos/com-data</loc>\n    <lastmod>2026-11-20</lastmod>"
     );
     expect(xml).toContain(
-      "<loc>https://meuterraco.com.br/lancamentos/sem-data</loc>\n  </url>"
+      "<loc>https://meuterraco.com.br/lancamentos/sem-data</loc>\n    <lastmod>2026-12-05</lastmod>"
     );
     expect(xml).toContain(
       "<loc>https://meuterraco.com.br/bairros/savassi</loc>\n    <lastmod>2026-10-02</lastmod>"
     );
     expect(xml).toContain(
-      "<loc>https://meuterraco.com.br/bairros/lourdes</loc>\n  </url>"
+      "<loc>https://meuterraco.com.br/bairros/lourdes</loc>\n    <lastmod>2026-12-05</lastmod>"
     );
   });
 
@@ -173,5 +195,17 @@ test.describe("Sitemap generation", () => {
     expect(locs).toContain("https://meuterraco.com.br/bairros/estoril");
     expect(locs).toContain("https://meuterraco.com.br/privacidade");
     expect(locs).toContain("https://meuterraco.com.br/termos");
+
+    const lastmods = Array.from(
+      xml.matchAll(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g)
+    );
+    expect(lastmods).toHaveLength(14);
+
+    const imageLocs = Array.from(
+      xml.matchAll(/<image:loc>(https:\/\/[^<]+)<\/image:loc>/g)
+    ).map((match) => match[1]);
+    expect(imageLocs).toHaveLength(4);
+    expect(xml).not.toContain("<changefreq>");
+    expect(xml).not.toContain("<priority>");
   });
 });
