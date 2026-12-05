@@ -128,7 +128,7 @@ Claro, direto e acolhedor — como conversar com alguém que conhece bem Belo Ho
 | :--- | :--- | :--- |
 | **Chamada Principal** | *Encontre o imóvel dos seus sonhos.* | *Seu próximo canto em BH, sem burocracia.* |
 | **Ação Principal** | *Solicitar Atendimento* | *Explorar lançamentos* |
-| **Ficha Técnica** | *Consulte condições com nossos corretores.* | *Plantas, valores e entrega abertos na página.* |
+| **Ficha Técnica** | *Consulte condições com nossos corretores.* | *Plantas, valores e entrega abertos na página — onde o preço estiver disponível; caso contrário, no WhatsApp.* |
 | **Contato** | *Preencha o formulário para receber contato.* | *Chame no WhatsApp só sobre o que interessa.* |
 
 ---
