@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -132,6 +132,7 @@ function buildBairroJsonLd(
 @Component({
   selector: 'app-bairro-detail-page',
   imports: [
+    NgOptimizedImage,
     NavbarComponent,
     FooterComponent,
     NotFoundPageComponent,
@@ -209,8 +210,8 @@ function buildBairroJsonLd(
                         {{ nearbyLaunches().length }}
                         {{
                           nearbyLaunches().length === 1
-                            ? 'lançamento próximo'
-                            : 'lançamentos próximos'
+                            ? 'lançamento nas proximidades'
+                            : 'lançamentos nas proximidades'
                         }}
                       } @else {
                         Pré-lançamento · Guia do bairro
@@ -273,6 +274,30 @@ function buildBairroJsonLd(
                   />
                 </div>
               </header>
+
+              @if (current.media; as media) {
+                <figure class="terraco-reveal mt-8 sm:mt-10">
+                  <div
+                    class="relative aspect-[16/9] max-h-[460px] w-full overflow-hidden rounded-[20px] border border-border-subtle bg-surface sm:aspect-[21/9]"
+                  >
+                    <img
+                      [ngSrc]="media.url"
+                      [alt]="media.alt"
+                      fill
+                      priority
+                      sizes="(max-width: 1280px) 100vw, 1216px"
+                      class="h-full w-full object-cover object-center"
+                    />
+                  </div>
+                  @if (media.caption) {
+                    <figcaption
+                      class="mt-2.5 text-[13px] font-normal leading-[1.4] text-ink-muted"
+                    >
+                      {{ media.caption }}
+                    </figcaption>
+                  }
+                </figure>
+              }
             </div>
           </section>
 
