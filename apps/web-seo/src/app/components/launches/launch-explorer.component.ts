@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LancamentosService, BairrosService, type BairroGuide, buildWhatsAppUrl } from '../../core';
+import { LancamentosService, BairrosService, type BairroGuide, UtmService } from '../../core';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
 import {
   M3ButtonDirective,
@@ -512,6 +512,7 @@ export class LaunchExplorerComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
+  private readonly utmService = inject(UtmService);
 
   readonly lancamentos = this.lancamentosService.lancamentos;
   readonly filteredLancamentos = this.lancamentosService.filteredLancamentos;
@@ -596,7 +597,7 @@ export class LaunchExplorerComponent {
     const message = term
       ? `Olá! Estava explorando os lançamentos em BH (${term}) e gostaria de conversar sobre opções com esse perfil.`
       : 'Olá! Estava explorando o catálogo de lançamentos em BH e gostaria de ajuda para encontrar o perfil ideal para mim.';
-    return buildWhatsAppUrl(message);
+    return this.utmService.buildWhatsAppUrl(message);
   });
 
   readonly matchedBairroGuide = computed<BairroGuide | null>(() => {

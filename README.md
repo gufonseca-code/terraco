@@ -1,6 +1,6 @@
 # Terraço Platform (`terraco-platform`)
 
-Curated residential real estate launches platform for Belo Horizonte, MG, architected as a **Google-First Split Architecture** monorepo combining an **Angular SSR & Prerendered SEO Vitrine** (`apps/web-seo/`), shared **Sunlit Terracotta / Warm Brutalism** design tokens (`branding/`), **Firebase Multi-Site Hosting & Backend Infrastructure** (`firebase.json`, `.firebaserc`), and a planned **Flutter Cross-Platform Interactive App** (`apps/mobile-app/`).
+Curated residential real estate launches platform for Belo Horizonte, MG, architected as a monorepo combining an **Angular SSR & Prerendered SEO Vitrine** (`apps/web-seo/`), shared **Sunlit Terracotta / Warm Brutalism** design tokens (`branding/`), and **Firebase Hosting & Backend Infrastructure** (`firebase.json`, `.firebaserc`). A mobile app is a future plan, not yet built.
 
 ---
 
@@ -9,7 +9,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 - **Web SEO Vitrine (`apps/web-seo/`):** Angular `22.3.0` (100% Standalone Components, Zoneless Change Detection, Signals-first Reactivity, `@angular/ssr` Hybrid Rendering & Static Prerendering, Incremental Hydration + Event Replay, Router View Transitions)
 - **Styling & Design System (`branding/`):** Tailwind CSS `4` (`@tailwindcss/postcss`), canonical design tokens (`branding/tokens.json`, `branding/tokens.css`, `branding/DESIGN.md`)
 - **Typography:** `Fraunces` (variable display serif) and `Plus Jakarta Sans` (body & geometric UI sans)
-- **Cloud & Hosting (`firebase.json`, `.firebaserc`, `apps/web-seo/apphosting.yaml`):** Firebase project `terraco-a5ff7`, **Firebase App Hosting** (`terraco` backend in `us-east4` at `https://terraco--terraco-a5ff7.us-east4.hosted.app`, connected to `gufonseca-code/terraco`), Firebase Multi-Site Hosting (`web-seo` and `mobile-app` targets), and Firebase Emulator Suite (`auth`, `firestore`, `hosting`, `storage`)
+- **Cloud & Hosting (`firebase.json`, `.firebaserc`, `apps/web-seo/apphosting.yaml`):** Firebase project `terraco-a5ff7`, **Firebase App Hosting** (`terraco` backend in `us-east4` at `https://terraco--terraco-a5ff7.us-east4.hosted.app`, connected to `gufonseca-code/terraco`), Firebase Hosting (`web-seo` target), and Firebase Emulator Suite (`auth`, `firestore`, `hosting`, `storage`)
 - **CI & Verification (`.github/workflows/e2e.yml`, `e2e/`):** GitHub Actions CI running Angular TypeScript typecheck + Playwright (`@playwright/test`) E2E & Instant Navigation regression suite (13 tests in `e2e/instant-navigation.spec.ts`, including mobile above-the-fold CTA and below-the-fold footer checks)
 
 ---
@@ -30,7 +30,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 ├── branding/
 │   ├── DESIGN.md                  # Visual direction, typography scale & anti-slop guardrails
 │   ├── tokens.css                 # Canonical CSS custom properties (Ipê & Grafite / Sunlit Terracotta)
-│   └── tokens.json                # Cross-platform JSON design tokens for Angular & Flutter
+│   └── tokens.json                # Cross-platform JSON design tokens for Angular
 ├── e2e/
 │   └── instant-navigation.spec.ts # Instant navigation, SSR metadata, SVG, mobile CTA & footer E2E tests
 └── apps/
@@ -98,4 +98,4 @@ npm run start -- --port 3105
 PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
 ```
 
-For full technical details on the architectural migration from Next.js + Vinext/Cloudflare Workers to Angular + Firebase + Flutter, see [MIGRATION_NOTES.md](MIGRATION_NOTES.md).
+For full technical details on the architectural migration from Next.js + Vinext/Cloudflare Workers to Angular + Firebase, see [MIGRATION_NOTES.md](MIGRATION_NOTES.md).

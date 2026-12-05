@@ -136,6 +136,3 @@ Claro, direto e acolhedor — como conversar com alguém que conhece bem Belo Ho
 ## 8. Arquivos de Tokens
 * [tokens.json](./tokens.json) — Definições estruturadas do Design System.
 * [tokens.css](./tokens.css) — Variáveis CSS aplicadas na aplicação web.
-```
-
-Com o `DESIGN.md` e os tokens atualizados, a base visual já está alinhada à nova direção. Quando quiser, podemos desenhar juntos a **nova arquitetura da homepage** (seção por seção, sem o excesso de cards) antes de gerar o prompt para o agente implementar!

@@ -13,7 +13,7 @@ import {
   FavoritesService,
   LancamentosService,
   type Lancamento,
-  buildWhatsAppUrl,
+  UtmService,
   formatPriceOrConsult,
 } from '../../core';
 import {
@@ -393,6 +393,7 @@ import {
 export class FavoritesTrayComponent {
   private readonly favoritesService = inject(FavoritesService);
   private readonly lancamentosService = inject(LancamentosService);
+  private readonly utmService = inject(UtmService);
 
   readonly isOpen = linkedSignal<number, boolean>({
     source: () => this.savedLaunches().length,
@@ -438,7 +439,7 @@ export class FavoritesTrayComponent {
   readonly whatsappComparatorHref = computed(() => {
     const launches = this.savedLaunches();
     if (launches.length === 0) {
-      return buildWhatsAppUrl(
+      return this.utmService.buildWhatsAppUrl(
         'Oi! Gostaria de receber informações sobre os lançamentos da Terraço.'
       );
     }
@@ -448,7 +449,7 @@ export class FavoritesTrayComponent {
     );
 
     if (formattedItems.length === 1) {
-      return buildWhatsAppUrl(
+      return this.utmService.buildWhatsAppUrl(
         `Oi! Salvei o lançamento ${formattedItems[0]} na Terraço e gostaria de receber o comparativo com plantas e condições no meu WhatsApp.`
       );
     }
@@ -456,7 +457,7 @@ export class FavoritesTrayComponent {
     const lastItem = formattedItems[formattedItems.length - 1];
     const headItems = formattedItems.slice(0, -1).join(', ');
 
-    return buildWhatsAppUrl(
+    return this.utmService.buildWhatsAppUrl(
       `Oi! Salvei estes lançamentos na Terraço para comparar: ${headItems} e ${lastItem}. Pode me enviar esse comparativo no meu WhatsApp?`
     );
   });

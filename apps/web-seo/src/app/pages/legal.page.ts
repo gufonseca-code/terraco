@@ -10,7 +10,7 @@ import { RouterLink } from '@angular/router';
 import { FooterComponent } from '../components/layout/footer.component';
 import { NavbarComponent } from '../components/layout/navbar.component';
 import { SeoService } from '../core/seo.service';
-import { buildWhatsAppUrl } from '../core/lancamentos.data';
+import { UtmService } from '../core/utm.service';
 
 export type LegalDocumentKind = 'privacidade' | 'termos';
 
@@ -166,7 +166,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
                 </p>
               </div>
               <a
-                [href]="whatsappHref"
+                [href]="whatsappHref()"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="terraco-btn inline-flex min-h-[44px] items-center justify-center rounded-pill bg-brand px-5 py-2.5 text-[14px] font-medium leading-[1.35] text-ink-inverse hover:bg-brand-hover"
@@ -184,13 +184,16 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
 })
 export class LegalPageComponent {
   private readonly seoService = inject(SeoService);
+  private readonly utmService = inject(UtmService);
 
   readonly kind = input<LegalDocumentKind>('privacidade');
   readonly content = computed(
     () => LEGAL_DOCUMENTS[this.kind()] ?? LEGAL_DOCUMENTS.privacidade,
   );
-  readonly whatsappHref = buildWhatsAppUrl(
-    'Olá! Gostaria de falar sobre privacidade ou termos de uso do Terraço.',
+  readonly whatsappHref = computed(() =>
+    this.utmService.buildWhatsAppUrl(
+      'Olá! Gostaria de falar sobre privacidade ou termos de uso do Terraço.',
+    ),
   );
 
   constructor() {

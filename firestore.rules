@@ -81,9 +81,9 @@ rules_version = '2';
 // Collection: leads
 // Document ID: {leadId} (auto-generated Firestore document ID)
 // Access: Strictly server-only (no direct client reads or writes).
-//         All lead captures submit via the trusted Angular SSR route
-//         `POST /api/leads`, which validates/sanitizes input, persists to
-//         Firestore via Firebase Admin SDK, and syncs to Google Sheets.
+//         Terraço is WhatsApp-only by decision (`POST /api/leads` does not
+//         exist in `server.ts`); this collection is reserved for future
+//         server-side Admin SDK use if lead capture is ever enabled.
 // Fields (managed server-side):
 //   - name: string (required, 2..120 chars) - Lead full name
 //   - phone: string (required, 10..25 chars) - Brazilian phone/WhatsApp
@@ -119,9 +119,9 @@ service cloud.firestore {
     }
 
     // Customer lead submissions (PII-sensitive, strictly server-only):
-    // All reads and writes occur exclusively via the trusted SSR route
-    // `POST /api/leads` using Firebase Admin SDK. Direct client access
-    // is denied to prevent PII exposure, bypass spam, and Sheets drift.
+    // Terraço is WhatsApp-only by decision (no `POST /api/leads` route in
+    // `server.ts`). Direct client access is denied to prevent PII exposure
+    // and unauthorized writes.
     match /leads/{leadId} {
       allow read, write: if false;
     }

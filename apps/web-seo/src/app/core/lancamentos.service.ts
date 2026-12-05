@@ -16,7 +16,6 @@ import {
   serializeTimestamp,
   withTimeout,
 } from './firestore.utils';
-import { normalizeSearchText } from './format.utils';
 import { FirebaseService } from './firebase.service';
 import {
   type Lancamento,
@@ -31,11 +30,8 @@ import {
   type LaunchRentalStudy,
   LANCAMENTOS,
   QUICK_NEIGHBORHOODS,
-  SEARCH_SUGGESTIONS,
-  buildWhatsAppUrl,
   filterLancamentos,
 } from './lancamentos.data';
-import { FLUTTER_APP_URL } from './site.config';
 
 export interface ServerLaunchesReader {
   loadList(): Promise<Lancamento[]>;
@@ -196,23 +192,6 @@ export class LancamentosService {
   readonly tipologiaFilter = signal<string>('Todas');
   readonly objetivoFilter = signal<string | null>(null);
 
-  readonly suggestions = computed<string[]>(() => {
-    const items = this.lancamentos();
-    if (items.length === 0) {
-      return SEARCH_SUGGESTIONS;
-    }
-    return Array.from(
-      new Set(
-        [
-          ...items.map((item) => item.bairro.trim()),
-          ...items.map((item) => item.nome.trim()),
-          ...items.map((item) => item.construtora?.trim() ?? ''),
-          ...items.flatMap((item) => item.tags.map((tag) => tag.trim())),
-        ].filter(Boolean)
-      )
-    );
-  });
-
   readonly quickNeighborhoods = computed<string[]>(() => {
     const items = this.lancamentos();
     if (items.length === 0) {
@@ -222,17 +201,6 @@ export class LancamentosService {
       new Set(items.map((item) => item.bairro.trim()).filter(Boolean))
     );
   });
-
-  readonly availableFilters = computed<string[]>(() => [
-    'Todos',
-    ...this.quickNeighborhoods(),
-  ]);
-
-  readonly hasActiveFilters = computed<boolean>(
-    () =>
-      this.searchQuery().trim().length > 0 ||
-      normalizeSearchText(this.activeFilter()) !== 'todos'
-  );
 
   readonly filteredLancamentos = computed(() =>
     filterLancamentos(
@@ -368,11 +336,6 @@ export class LancamentosService {
     this.activeFilter.set(normalized.length > 0 ? normalized : 'Todos');
   }
 
-  clearFilters(): void {
-    this.searchQuery.set('');
-    this.activeFilter.set('Todos');
-  }
-
   setTipologiaFilter(tipologia: string): void {
     this.tipologiaFilter.set(tipologia || 'Todas');
   }
@@ -390,24 +353,6 @@ export class LancamentosService {
       return this.detailCache.get(slug) ?? undefined;
     }
     return this.lancamentos().find((item) => item.slug === slug);
-  }
-
-  buildWhatsAppUrl(mensagem: string): string {
-    return buildWhatsAppUrl(mensagem);
-  }
-
-  buildFlutterAppDeepLink(
-    path: string,
-    params?: Record<string, string>
-  ): string {
-    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-    const url = new URL(`${FLUTTER_APP_URL}${normalizedPath}`);
-    if (params) {
-      for (const [key, value] of Object.entries(params)) {
-        url.searchParams.set(key, value);
-      }
-    }
-    return url.toString();
   }
 
   private mergeWithInitialData(items: Lancamento[]): Lancamento[] {

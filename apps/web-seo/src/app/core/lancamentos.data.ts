@@ -1,4 +1,5 @@
 import { normalizeSearchText } from './format.utils';
+import type { UtmParams } from './utm.service';
 
 export interface LaunchMediaItem {
   url: string;
@@ -165,8 +166,23 @@ export interface Lancamento {
 
 export const WHATSAPP_NUMBER = '5531997469588';
 
-export function buildWhatsAppUrl(mensagem: string): string {
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
+export function buildWhatsAppUrl(
+  mensagem: string,
+  utmParams?: UtmParams
+): string {
+  const params = new URLSearchParams();
+  if (utmParams?.utmSource) {
+    params.set('utm_source', utmParams.utmSource);
+  }
+  if (utmParams?.utmMedium) {
+    params.set('utm_medium', utmParams.utmMedium);
+  }
+  if (utmParams?.utmCampaign) {
+    params.set('utm_campaign', utmParams.utmCampaign);
+  }
+  const utmQuery = params.toString();
+  const base = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
+  return utmQuery ? `${base}&${utmQuery}` : base;
 }
 
 export function formatCurrencyBRL(value: number): string {
@@ -1688,17 +1704,6 @@ export const LANCAMENTOS: Lancamento[] = [
   },
 ];
 
-export const SEARCH_SUGGESTIONS: string[] = [
-  'Estoril',
-  'Prado',
-  'Santa Efigênia',
-  'Serrano',
-  'Prime View',
-  'Upside Square',
-  'Horizon',
-  'Brumadinho 165',
-];
-
 export const QUICK_NEIGHBORHOODS: string[] = [
   'Estoril',
   'Prado',
@@ -1845,8 +1850,4 @@ export function filterLancamentos(
   });
 
   return rankLancamentosByObjetivo(filtered, objetivoFilter);
-}
-
-export function getLancamentoBySlug(slug: string): Lancamento | undefined {
-  return LANCAMENTOS.find((item) => item.slug === slug);
 }

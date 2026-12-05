@@ -18,7 +18,7 @@ import { RouterLink } from '@angular/router';
 import {
   BairrosService,
   LancamentosService,
-  buildWhatsAppUrl,
+  UtmService,
   formatCurrencyBRL,
   type BairroGuide,
   type Lancamento,
@@ -1221,6 +1221,7 @@ export class PrimeViewLandingComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
+  private readonly utmService = inject(UtmService);
 
   readonly item = input.required<Lancamento>();
   private readonly itemSlug = computed(() => this.item().slug);
@@ -1457,19 +1458,19 @@ export class PrimeViewLandingComponent {
 
   readonly primaryWhatsappHref = computed(() => {
     const currentItem = this.item();
-    return buildWhatsAppUrl(
+    return this.utmService.buildWhatsAppUrl(
       currentItem.whatsappMensagem ||
         `Oi! Gostaria de receber mais informações sobre o ${currentItem.nome} (${currentItem.bairro}).`
     );
   });
 
   readonly whatsappHref = computed(() =>
-    buildWhatsAppUrl(this.selectedIntentMessage())
+    this.utmService.buildWhatsAppUrl(this.selectedIntentMessage())
   );
 
   readonly specialConditionsWhatsappHref = computed(() => {
     const currentItem = this.item();
-    return buildWhatsAppUrl(
+    return this.utmService.buildWhatsAppUrl(
       `Oi! Quero receber a tabela atualizada e condições de pagamento do ${currentItem.nome} (${currentItem.bairro}).`
     );
   });

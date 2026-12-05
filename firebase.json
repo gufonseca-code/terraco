@@ -110,24 +110,6 @@
           "destination": "/index.html"
         }
       ]
-    },
-    {
-      "target": "mobile-app",
-      "public": "apps/mobile-app/build/web",
-      "cleanUrls": true,
-      "ignore": [
-        "firebase.json",
-        "**/.*",
-        "!**/.well-known",
-        "!**/.well-known/**",
-        "**/node_modules/**"
-      ],
-      "rewrites": [
-        {
-          "source": "**",
-          "destination": "/index.html"
-        }
-      ]
     }
   ],
   "emulators": {

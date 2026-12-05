@@ -1,9 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
+  inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { buildWhatsAppUrl } from '../../core';
+import { UtmService } from '../../core';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { FooterCobogoBackdropComponent } from './footer-cobogo-backdrop.component';
 import { TerracoLogoComponent } from './terraco-logo.component';
@@ -48,7 +50,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
             Lançamentos
           </a>
           <a
-            [href]="whatsappHref"
+            [href]="whatsappHref()"
             target="_blank"
             rel="noopener noreferrer"
             appM3Button
@@ -103,6 +105,8 @@ import { TerracoLogoComponent } from './terraco-logo.component';
   `,
 })
 export class FooterComponent {
+  private readonly utmService = inject(UtmService);
+
   readonly neighborhoodGuides = [
     { label: 'Estoril', route: '/bairros/estoril' },
     { label: 'Prado', route: '/bairros/prado' },
@@ -111,7 +115,9 @@ export class FooterComponent {
     { label: 'Buritis', route: '/bairros/buritis' },
   ] as const;
 
-  readonly whatsappHref = buildWhatsAppUrl(
-    'Oi! Gostaria de conversar sobre um lançamento na Terraço.'
+  readonly whatsappHref = computed(() =>
+    this.utmService.buildWhatsAppUrl(
+      'Oi! Gostaria de conversar sobre um lançamento na Terraço.'
+    )
   );
 }

@@ -84,5 +84,3 @@ export class AppComponent {
     });
   }
 }
-
-export { AppComponent as App };

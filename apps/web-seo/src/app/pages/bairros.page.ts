@@ -25,7 +25,7 @@ import { BairrosService } from '../core/bairros.service';
 import { type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
-import { buildWhatsAppUrl } from '../core/lancamentos.data';
+import { UtmService } from '../core/utm.service';
 
 type BairroFilterId =
   | 'todos'
@@ -493,6 +493,7 @@ export class BairrosPageComponent {
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly seoService = inject(SeoService);
+  private readonly utmService = inject(UtmService);
 
   readonly bairros = this.bairrosService.bairros;
   readonly filters = BAIRRO_FILTERS;
@@ -579,7 +580,7 @@ export class BairrosPageComponent {
   );
 
   readonly decisionWhatsappHref = computed(() =>
-    buildWhatsAppUrl(this.selectedProfile().whatsappMessage)
+    this.utmService.buildWhatsAppUrl(this.selectedProfile().whatsappMessage)
   );
 
   constructor() {

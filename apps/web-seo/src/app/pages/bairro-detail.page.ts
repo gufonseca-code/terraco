@@ -28,7 +28,7 @@ import { type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SITE_NAME, SITE_URL } from '../core/site.config';
 import { SeoService } from '../core/seo.service';
-import { buildWhatsAppUrl } from '../core/lancamentos.data';
+import { UtmService } from '../core/utm.service';
 import { normalizeSearchText } from '../core/format.utils';
 import { NotFoundPageComponent } from './not-found.page';
 
@@ -678,6 +678,7 @@ export class BairroDetailPageComponent {
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly seoService = inject(SeoService);
+  private readonly utmService = inject(UtmService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -745,7 +746,7 @@ export class BairroDetailPageComponent {
     const message = current
       ? `Olá! Estava lendo o guia do bairro ${current.nome} e gostaria de tirar dúvidas sobre lançamentos e moradia na região.`
       : 'Olá! Gostaria de tirar dúvidas sobre bairros e lançamentos em Belo Horizonte.';
-    return buildWhatsAppUrl(message);
+    return this.utmService.buildWhatsAppUrl(message);
   });
 
   readonly nextDestinations = computed<readonly JourneyDestination[]>(() => {
