@@ -10,7 +10,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 - **Styling & Design System (`branding/`):** Tailwind CSS `4` (`@tailwindcss/postcss`), canonical design tokens (`branding/tokens.json`, `branding/tokens.css`, `branding/DESIGN.md`)
 - **Typography:** `Fraunces` (variable display serif) and `Plus Jakarta Sans` (body & geometric UI sans)
 - **Cloud & Hosting (`firebase.json`, `.firebaserc`, `apps/web-seo/apphosting.yaml`):** Firebase project `terraco-a5ff7`, **Firebase App Hosting** (`terraco` backend in `us-east4` at `https://terraco--terraco-a5ff7.us-east4.hosted.app`, connected to `gufonseca-code/terraco`), Firebase Hosting (`web-seo` target), and Firebase Emulator Suite (`auth`, `firestore`, `hosting`, `storage`)
-- **CI & Verification (`.github/workflows/e2e.yml`, `e2e/`):** GitHub Actions CI running Angular TypeScript typecheck + Playwright (`@playwright/test`) E2E & Instant Navigation regression suite (13 tests in `e2e/instant-navigation.spec.ts`, including mobile above-the-fold CTA and below-the-fold footer checks)
+- **CI & Verification (`.github/workflows/e2e.yml`, `e2e/`):** GitHub Actions CI running Angular TypeScript typecheck + Playwright (`@playwright/test`) E2E & Instant Navigation regression suite (21 tests across `e2e/instant-navigation.spec.ts` (15) and `e2e/sitemap.spec.ts` (6), including mobile above-the-fold CTA and below-the-fold footer checks)
 
 ---
 
@@ -21,23 +21,21 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 ├── .github/
 │   └── workflows/
 │       └── e2e.yml                # GitHub Actions CI: Angular typecheck + Playwright E2E suite
-├── AGENTS.md                      # Engineering conventions & monorepo rules
-├── MIGRATION_NOTES.md             # Complete Next.js/Cloudflare -> Angular/Firebase migration report
 ├── firebase.json                  # App Hosting (terraco), Multi-site Hosting & Emulator Suite
 ├── .firebaserc                    # Firebase project (terraco-a5ff7) & hosting targets
-├── instant-nav.rig.md             # Test rig contract for local Playwright verification
 ├── playwright.config.ts           # Builds & launches the Angular SSR server for E2E verification
 ├── branding/
 │   ├── DESIGN.md                  # Visual direction, typography scale & anti-slop guardrails
 │   ├── tokens.css                 # Canonical CSS custom properties (Ipê & Grafite / Sunlit Terracotta)
 │   └── tokens.json                # Cross-platform JSON design tokens for Angular
 ├── e2e/
-│   └── instant-navigation.spec.ts # Instant navigation, SSR metadata, SVG, mobile CTA & footer E2E tests
+│   ├── instant-navigation.spec.ts # Instant navigation, SSR metadata, SVG, mobile CTA & footer E2E tests
+│   └── sitemap.spec.ts            # Dynamic sitemap E2E tests
 └── apps/
-    └── web-seo/                   # Angular SSR/Prerendered SEO & High-Conversion Vitrine (terraco.com.br)
+    └── web-seo/                   # Angular SSR/Prerendered SEO & High-Conversion Vitrine (meuterraco.com.br)
         ├── apphosting.yaml        # Firebase App Hosting Cloud Run runtime configuration
         ├── angular.json           # Angular CLI build, SSR, prerender & allowedHosts (*.hosted.app, etc.)
-        ├── public/                # Static assets (images/lancamentos/prime-view.webp, robots.txt, sitemap.xml)
+        ├── public/                # Static assets (images/lancamentos/prime-view.webp, robots.txt)
         └── src/
             ├── index.html         # Root pt-BR shell, Google Fonts & default OpenGraph/Twitter tags
             ├── styles.css         # Tailwind CSS v4 @theme inline tokens, component primitives & 60fps keyframes
@@ -66,10 +64,13 @@ All public discovery routes are configured in `apps/web-seo/src/app/app.routes.s
 | :--- | :--- | :--- | :--- |
 | `/` | `HomePageComponent` | `RenderMode.Prerender` (SSG) | Editorial hero with neighborhood/launch search and 4-layer animated SVG facade |
 | `/lancamentos` | `LancamentosPageComponent` | `RenderMode.Prerender` (SSG) | Curated launch catalog with `FavoriteButtonComponent` and instant SPA links |
-| `/lancamentos/:slug` | `LancamentoDetailPageComponent` | `RenderMode.Prerender` (`prime-view`) | Launch detail page with specs `<dl>`, WhatsApp CTA, and `RealEstateListing` JSON-LD |
+| `/lancamentos/:slug` | `LancamentoDetailPageComponent` | `RenderMode.Prerender` (all 4 launches) | Launch detail page with specs `<dl>`, WhatsApp CTA, and `RealEstateListing` JSON-LD |
+| `/bairros` | `BairrosPageComponent` | `RenderMode.Prerender` (SSG) | Neighbourhood guides index |
+| `/bairros/:slug` | `BairroDetailPageComponent` | `RenderMode.Prerender` (all 5 guides) | "Morar em [bairro]" guide with nearby launches |
+| `/privacidade`, `/termos` | `LegalPageComponent` | `RenderMode.Prerender` (SSG) | Privacy policy and terms pages |
 | `/**` | `NotFoundPageComponent` | `RenderMode.Server` (SSR) | Custom `404 / This page could not be found.` handling |
 | `/robots.txt` | Static + `server.ts` | Static / Express | Crawler directives and sitemap reference |
-| `/sitemap.xml` | Static + `server.ts` | Static / Express | XML sitemap listing `/`, `/lancamentos`, and `/lancamentos/prime-view` |
+| `/sitemap.xml` | Dynamic Express route (`server.ts` + `sitemap-builder.ts`) | Dynamic | XML sitemap generated from LancamentosService/BairrosService (14 URLs with lastmod; images on launches) |
 
 ---
 
@@ -97,5 +98,3 @@ npm run start -- --port 3105
 # Run the Playwright Instant Navigation & SSR E2E suite
 PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
 ```
-
-For full technical details on the architectural migration from Next.js + Vinext/Cloudflare Workers to Angular + Firebase, see [MIGRATION_NOTES.md](MIGRATION_NOTES.md).
