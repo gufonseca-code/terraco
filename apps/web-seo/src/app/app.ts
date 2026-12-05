@@ -18,11 +18,12 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { FavoritesTrayComponent } from './components/launches/favorites-tray.component';
+import { ConsentBannerComponent } from './components/layout/consent-banner.component';
 import { FavoritesService } from './core/favorites.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, FavoritesTrayComponent],
+  imports: [RouterOutlet, FavoritesTrayComponent, ConsentBannerComponent],
   template: `
     @if (isNavigating()) {
       <div
@@ -37,6 +38,7 @@ import { FavoritesService } from './core/favorites.service';
     @defer (when hasFavorites()) {
       <app-favorites-tray />
     }
+    <app-consent-banner />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

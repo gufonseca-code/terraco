@@ -200,12 +200,6 @@ function resolveBairroMedia(
                 </p>
               </div>
 
-              <div class="flex items-center justify-start lg:justify-end">
-                <app-botanical-arch-motif
-                  appViewTransition="botanical-arch"
-                  class="h-16 sm:h-20 lg:h-24"
-                />
-              </div>
             </header>
 
             <div
@@ -288,7 +282,6 @@ function resolveBairroMedia(
                         [attr.aria-label]="'Ler guia do bairro ' + row.bairro.nome"
                         class="group flex aspect-[16/10] flex-col items-center justify-center gap-3 rounded-[20px] border border-border-subtle bg-surface p-6 text-center transition-colors duration-150 motion-reduce:transition-none hover:border-border-strong"
                       >
-                        <app-botanical-arch-motif class="h-16 opacity-90" />
                         <span class="text-[13px] font-medium text-ink-muted">
                           Pré-lançamento em curadoria · {{ row.bairro.nome }}
                         </span>

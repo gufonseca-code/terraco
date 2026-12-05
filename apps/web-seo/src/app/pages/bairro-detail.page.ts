@@ -264,12 +264,6 @@ function buildBairroJsonLd(
                   </div>
                 </div>
 
-                <div class="flex items-center justify-start lg:justify-end">
-                  <app-botanical-arch-motif
-                    appViewTransition="botanical-arch"
-                    class="h-16 sm:h-20 lg:h-24"
-                  />
-                </div>
               </header>
             </div>
           </section>

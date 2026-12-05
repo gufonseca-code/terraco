@@ -1,9 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { buildWhatsAppUrl } from '../../core';
+import { ConsentService, buildWhatsAppUrl } from '../../core';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { FooterCobogoBackdropComponent } from './footer-cobogo-backdrop.component';
 import { TerracoLogoComponent } from './terraco-logo.component';
@@ -94,6 +95,13 @@ import { TerracoLogoComponent } from './terraco-logo.component';
             >
               Termos
             </a>
+            <button
+              type="button"
+              (click)="openCookiePreferences()"
+              class="terraco-link-nav inline-flex min-h-[44px] cursor-pointer items-center px-1 text-ink/85 hover:text-ink focus-visible:text-ink"
+            >
+              Cookies
+            </button>
             <span>© 2026 Terraço</span>
             <span>Belo Horizonte, MG</span>
           </div>
@@ -103,6 +111,8 @@ import { TerracoLogoComponent } from './terraco-logo.component';
   `,
 })
 export class FooterComponent {
+  private readonly consentService = inject(ConsentService);
+
   readonly neighborhoodGuides = [
     { label: 'Estoril', route: '/bairros/estoril' },
     { label: 'Prado', route: '/bairros/prado' },
@@ -114,4 +124,8 @@ export class FooterComponent {
   readonly whatsappHref = buildWhatsAppUrl(
     'Oi! Gostaria de conversar sobre um lançamento na Terraço.'
   );
+
+  protected openCookiePreferences(): void {
+    this.consentService.openBanner();
+  }
 }
