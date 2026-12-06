@@ -12,7 +12,6 @@ import {
   viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BotanicalArchMotifComponent } from '../components/hero/botanical-arch-motif.component';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { FooterComponent } from '../components/layout/footer.component';
 import { NavbarComponent } from '../components/layout/navbar.component';
@@ -136,7 +135,6 @@ function buildBairroJsonLd(
     NavbarComponent,
     FooterComponent,
     NotFoundPageComponent,
-    BotanicalArchMotifComponent,
     LaunchCardComponent,
     NextJourneyComponent,
     SectionHandoffComponent,
@@ -267,12 +265,6 @@ function buildBairroJsonLd(
                   </div>
                 </div>
 
-                <div class="flex items-center justify-start lg:justify-end">
-                  <app-botanical-arch-motif
-                    appViewTransition="botanical-arch"
-                    class="h-16 sm:h-20 lg:h-24"
-                  />
-                </div>
               </header>
 
               @if (current.media; as media) {

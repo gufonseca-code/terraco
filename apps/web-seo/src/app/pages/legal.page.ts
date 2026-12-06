@@ -30,24 +30,44 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
   privacidade: {
     title: 'Política de Privacidade',
     subtitle:
-      'Transparência sobre navegação, armazenamento local no navegador e atendimento externo via WhatsApp no Terraço.',
-    updatedAt: 'Atualizada em novembro de 2026',
+      'Transparência sobre navegação, medição de acesso, armazenamento local no navegador e atendimento externo via WhatsApp no Terraço.',
+    updatedAt: 'Atualizada em dezembro de 2026',
     sections: [
       {
-        title: '1. Navegação sem coleta de dados',
+        title: '1. O que coletamos e para quê',
         paragraphs: [
-          'O Terraço não realiza coleta de dados pessoais por meio de formulários de cadastro no site.',
-          'Para melhorar sua experiência de comparação, o navegador pode armazenar localmente apenas sua lista de empreendimentos favoritos (via localStorage) e parâmetros técnicos de navegação da sessão (via sessionStorage), sem envio automático para servidores de terceiros.',
+          'O Terraço não usa formulários de cadastro e não pede nome, e-mail ou telefone no site.',
+          'Para entender como as pessoas usam o site, medir a divulgação dos lançamentos e melhorar o conteúdo, usamos ferramentas de medição: Google Analytics 4 (Google), que registra páginas visitadas, tempo de navegação, tipo de dispositivo e navegador, cidade/região aproximada e origem da visita, por meio de cookies (_ga e relacionados); e Meta Pixel (Meta Platforms), que registra visualizações de página e cliques nos botões de WhatsApp, para medir quantas conversas os anúncios geram, por meio de cookies (_fbp, _fbc).',
+          'Essas ferramentas só são carregadas depois que você aceita os cookies de medição e marketing no banner exibido na sua primeira visita. Se você recusar, o site continua funcionando normalmente, sem esses cookies.',
         ],
       },
       {
-        title: '2. Atendimento externo via WhatsApp',
+        title: '2. Armazenamento local no navegador',
         paragraphs: [
-          'Caso você opte por iniciar uma conversa clicando nos botões de WhatsApp, o atendimento passa a ocorrer diretamente na plataforma WhatsApp, sujeito às políticas de privacidade da própria plataforma.',
+          'Para melhorar sua experiência de comparação, o navegador pode armazenar localmente apenas sua lista de empreendimentos favoritos (via localStorage) e parâmetros técnicos de navegação da sessão (via sessionStorage). Esses dados ficam no seu próprio navegador e não são enviados a nenhum servidor.',
         ],
       },
       {
-        title: '3. Segurança e dúvidas',
+        title: '3. Atendimento externo via WhatsApp',
+        paragraphs: [
+          'Caso você opte por iniciar uma conversa clicando nos botões de WhatsApp, o atendimento passa a ocorrer diretamente na plataforma WhatsApp, sujeita às políticas de privacidade da própria plataforma (Meta). O número exibido no site é (31) 99746-9588.',
+        ],
+      },
+      {
+        title: '4. Com quem compartilhamos',
+        paragraphs: [
+          'Os dados de medição descritos na seção 1 são compartilhados apenas com o Google e com a Meta, empresas que operam essas ferramentas e podem processar os dados fora do Brasil (art. 33 da LGPD). Não vendemos, alugamos ou compartilhamos seus dados com nenhum outro terceiro, e não os usamos para nenhuma finalidade além das descritas aqui.',
+        ],
+      },
+      {
+        title: '5. Seus direitos (LGPD, art. 18)',
+        paragraphs: [
+          'Você pode, a qualquer momento: confirmar se tratamos dados seus; acessar, corrigir ou pedir a exclusão deles; pedir anonimização, bloqueio ou portabilidade; ser informado sobre com quem compartilhamos; e revogar o consentimento dado no banner.',
+          'Para exercer qualquer desses direitos, ou para retirar o consentimento, fale conosco pelo nosso canal oficial no WhatsApp. Você também pode apagar os cookies a qualquer momento nas configurações do seu navegador — isso interrompe a medição até uma nova visita.',
+        ],
+      },
+      {
+        title: '6. Segurança e dúvidas',
         paragraphs: [
           'Todo o tráfego do site é servido via conexão criptografada (HTTPS). Caso tenha qualquer dúvida sobre esta política, entre em contato diretamente pelo nosso canal oficial no WhatsApp.',
         ],

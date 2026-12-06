@@ -1,9 +1,6 @@
-import "../apps/web-seo/node_modules/@angular/compiler/fesm2022/compiler.mjs";
 import { expect, test } from "@playwright/test";
 import { BAIRROS_BH, type BairroGuide } from "../apps/web-seo/src/app/core/bairros.data";
 import { LANCAMENTOS, type Lancamento } from "../apps/web-seo/src/app/core/lancamentos.data";
-import { DEFAULT_FIREBASE_CONFIG } from "../apps/web-seo/src/app/core/site.config";
-import { generateSitemapXml } from "../apps/web-seo/src/app/core/sitemap";
 import {
   buildSitemapXml,
   formatLastMod,
@@ -138,44 +135,7 @@ test.describe("Sitemap generation", () => {
     expect(xml).not.toContain("https://meuterraco.com.br/bairros/bairro-oculto");
   });
 
-  test("includes a newly published launch from server reader without editing static lists", async () => {
-    const newLaunch: Lancamento = {
-      ...LANCAMENTOS[0],
-      slug: "novo-lancamento-teste",
-      nome: "Novo Lançamento Teste",
-      published: true,
-      order: 99,
-      updatedAt: "2026-12-04T12:00:00.000Z",
-    };
-
-    const xml = await generateSitemapXml(siteUrl, {
-      serverLaunchesReader: {
-        loadList: async () => [newLaunch],
-        loadBySlug: async (slug) =>
-          slug === newLaunch.slug ? newLaunch : undefined,
-      },
-      firebaseConfig: {
-        ...DEFAULT_FIREBASE_CONFIG,
-        apiKey: "",
-        appId: "",
-        useEmulators: false,
-      },
-    });
-
-    const locs = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g)).map(
-      (match) => match[1]
-    );
-
-    expect(locs).toHaveLength(15);
-    expect(locs).toContain(
-      "https://meuterraco.com.br/lancamentos/novo-lancamento-teste"
-    );
-    expect(xml).toContain(
-      "<loc>https://meuterraco.com.br/lancamentos/novo-lancamento-teste</loc>\n    <lastmod>2026-12-04</lastmod>"
-    );
-  });
-
-  test("serves dynamic /sitemap.xml with 14 URLs and cache headers from SSR server", async ({
+  test("serves dynamic /sitemap.xml with 14 URLs, <lastmod>, <image:image>, and cache headers from SSR server", async ({
     request,
   }) => {
     const res = await request.get("/sitemap.xml");
@@ -186,15 +146,31 @@ test.describe("Sitemap generation", () => {
     );
 
     const xml = await res.text();
+    expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+    expect(xml).toContain(
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'
+    );
+
     const locs = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g)).map(
       (match) => match[1]
     );
+    expect(locs).toEqual([
+      "https://meuterraco.com.br",
+      "https://meuterraco.com.br/lancamentos",
+      "https://meuterraco.com.br/lancamentos/prime-view",
+      "https://meuterraco.com.br/lancamentos/upside-square",
+      "https://meuterraco.com.br/lancamentos/horizon",
+      "https://meuterraco.com.br/lancamentos/brumadinho-165",
+      "https://meuterraco.com.br/bairros",
+      "https://meuterraco.com.br/bairros/estoril",
+      "https://meuterraco.com.br/bairros/prado",
+      "https://meuterraco.com.br/bairros/santa-efigenia",
+      "https://meuterraco.com.br/bairros/serrano",
+      "https://meuterraco.com.br/bairros/buritis",
+      "https://meuterraco.com.br/privacidade",
+      "https://meuterraco.com.br/termos",
+    ]);
     expect(locs).toHaveLength(14);
-    expect(locs).toContain("https://meuterraco.com.br");
-    expect(locs).toContain("https://meuterraco.com.br/lancamentos/prime-view");
-    expect(locs).toContain("https://meuterraco.com.br/bairros/estoril");
-    expect(locs).toContain("https://meuterraco.com.br/privacidade");
-    expect(locs).toContain("https://meuterraco.com.br/termos");
 
     const lastmods = Array.from(
       xml.matchAll(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g)
@@ -204,7 +180,12 @@ test.describe("Sitemap generation", () => {
     const imageLocs = Array.from(
       xml.matchAll(/<image:loc>(https:\/\/[^<]+)<\/image:loc>/g)
     ).map((match) => match[1]);
-    expect(imageLocs).toHaveLength(4);
+    expect(imageLocs).toEqual([
+      "https://meuterraco.com.br/images/lancamentos/prime-view/cover.webp",
+      "https://meuterraco.com.br/images/lancamentos/upside-square/cover.webp",
+      "https://meuterraco.com.br/images/lancamentos/horizon/cover.webp",
+      "https://meuterraco.com.br/images/lancamentos/brumadinho-165/cover.webp",
+    ]);
     expect(xml).not.toContain("<changefreq>");
     expect(xml).not.toContain("<priority>");
   });

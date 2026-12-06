@@ -7,6 +7,7 @@ export * from './bairros.data';
 export * from './bairros.service';
 export * from './lancamentos.service';
 export * from './utm.service';
+export * from './consent.service';
 export * from './favorites.service';
 export * from './seo.service';
 export * from './card-resize.directive';
