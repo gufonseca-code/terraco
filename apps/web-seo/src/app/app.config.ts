@@ -1,5 +1,7 @@
 import {
   ApplicationConfig,
+  inject,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
@@ -18,6 +20,7 @@ import {
 import { IMAGE_LOADER, type ImageLoaderConfig } from '@angular/common';
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { routes } from './app.routes';
+import { AnalyticsService } from './core/analytics.service';
 import { provideTerracoWebMcpTools } from './core/webmcp.providers';
 
 export const appConfig: ApplicationConfig = {
@@ -80,5 +83,8 @@ export const appConfig: ApplicationConfig = {
       },
     },
     provideTerracoWebMcpTools(),
+    provideAppInitializer(() => {
+      inject(AnalyticsService);
+    }),
   ],
 };
