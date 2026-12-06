@@ -1442,7 +1442,7 @@
     "quartos": "Studios compactos",
     "metragem": "28,11 a ~29 m²",
     "tipologias": "Studio (5 layouts ilustrativos)",
-    "vagas": "12 a 13 carro e 18 moto (opcionais)",
+    "vagas": "12 carro e 18 moto (opcionais)",
     "precoAPartirDe": 298000,
     "entradaMinima": 89400,
     "precoMetroQuadrado": "A partir de R$ 10.000/m²",
@@ -1457,7 +1457,7 @@
       "31 studios exclusivos de 28,11 a ~29 m² (média comercial de 28,5 m²) com 5 variações ilustrativas de layout e aproveitamento inteligente",
       "Rooftop de convivência e lazer ao ar livre com academia, espaço gourmet com bancada e churrasqueira, lavanderia compartilhada e sanitários comuns",
       "Elevador, escada enclausurada e condomínio econômico pela escala enxuta do edifício em lote de esquina",
-      "12 a 13 vagas de carro (a confirmar no memorial de incorporação) e 18 vagas de moto opcionais, vendidas separadamente",
+      "12 vagas de carro e 18 vagas de moto opcionais, vendidas separadamente",
       "A 3,9 km da Praça Sete, cercado por Av. Francisco Sá, Av. Amazonas e Av. do Contorno, junto ao polo hospitalar Mater Dei, Felício Rocho e Maternidade Odete Valadares"
     ],
     "pilares": [
@@ -1491,7 +1491,7 @@
           {
             "titulo": "Vagas opcionais e comercialização",
             "itens": [
-              "12 a 13 vagas de carro vendidas à parte (a confirmar no memorial)",
+              "12 vagas de carro vendidas à parte",
               "18 vagas de moto vendidas à parte",
               "Pré-lançamento a preço de custo",
               "Compra direta com a incorporadora (36 ou 40 meses)",
@@ -1565,7 +1565,7 @@
       "Compra direta com a incorporadora: sinal de 30% dividido em 3 parcelas iguais sem correção",
       "Saldo de 70% em 36 ou 40 meses: opção em mensais iguais (70%) ou híbrida (40% mensais + 2 anuais de 10% + 10% nas chaves)",
       "Sem juros remuneratórios no fluxo direto; correção monetária simulada pelo INCC (cenários de 0% nominal e 5% a.a. ilustrativo)",
-      "Vagas de carro (12 a 13) e moto (18) opcionais e vendidas à parte; tabela exata por unidade confirmada sob consulta no evento"
+      "Vagas de carro (12) e moto (18) opcionais e vendidas à parte; tabela exata por unidade confirmada sob consulta no evento"
     ],
     "plantasObservacao": "Plantas e mobiliário ilustrativos (acabamentos e móveis não inclusos). Metragem de referência entre 28,11 m² e ~29 m² (média comercial 28,5 m²); tabela exata por unidade sob consulta no evento.",
     "fluxoDireto": {
