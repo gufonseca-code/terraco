@@ -10,7 +10,6 @@ import { Router, RouterLink } from '@angular/router';
 import {
   LancamentosService,
   QUICK_NEIGHBORHOODS,
-  SEARCH_SUGGESTIONS,
 } from '../../core';
 import { FavoriteButtonComponent } from '../launches/favorite-button.component';
 import { resolveLaunchThirdSpec } from '../launches/launch-card.component';
@@ -58,7 +57,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
             </div>
 
             <div class="terraco-reveal-delay space-y-3">
-              <app-hero-search-form [suggestions]="suggestions" />
+              <app-hero-search-form />
 
               <nav
                 aria-label="Atalhos de busca em BH"
@@ -243,7 +242,6 @@ export class HeroSearchComponent {
   private readonly router = inject(Router);
   private readonly lancamentosService = inject(LancamentosService);
 
-  readonly suggestions = SEARCH_SUGGESTIONS;
   readonly quickNeighborhoods = QUICK_NEIGHBORHOODS;
 
   readonly leadLaunch = computed(

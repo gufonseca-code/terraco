@@ -1,3 +1,4 @@
+// Reference document for the Firestore schema, not imported by the application.
 /**
  * Canonical Firestore data model & Storage path contract for Terraço Platform.
  *

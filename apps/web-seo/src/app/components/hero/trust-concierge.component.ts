@@ -2,9 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   signal,
 } from '@angular/core';
-import { buildWhatsAppUrl } from '../../core/lancamentos.data';
+import { UtmService } from '../../core/utm.service';
 import {
   M3ButtonDirective,
   M3ChipDirective,
@@ -175,6 +176,8 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
   `,
 })
 export class TrustConciergeComponent {
+  private readonly utmService = inject(UtmService);
+
   readonly pillars = TRUST_PILLARS;
   readonly intentOptions = WHATSAPP_INTENT_OPTIONS;
   readonly selectedIntentId = signal<WhatsAppIntentId>('plantas');
@@ -187,7 +190,7 @@ export class TrustConciergeComponent {
   );
 
   readonly whatsappHref = computed(() =>
-    buildWhatsAppUrl(this.selectedIntent().message)
+    this.utmService.buildWhatsAppUrl(this.selectedIntent().message)
   );
 
   selectIntent(id: WhatsAppIntentId): void {

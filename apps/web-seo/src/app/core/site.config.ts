@@ -18,8 +18,7 @@ export function resolveSiteUrl(fallback: string = DEFAULT_SITE_URL): string {
 
 export const SITE_URL = resolveSiteUrl();
 
-export const FLUTTER_APP_URL = 'https://app.terraco.com.br';
-
+// Future plan: mobile app is not yet built. Keep links disabled.
 export const ENABLE_FLUTTER_APP_LINKS = false;
 
 export interface ContactChannelsConfig {
@@ -54,24 +53,6 @@ export const SITE_CONTACT_CHANNELS: ContactChannelsConfig = {
     defaultSubject: 'Contato via Terraço',
   },
 };
-
-export function isEmailContactActive(
-  config: ContactChannelsConfig = SITE_CONTACT_CHANNELS
-): boolean {
-  return config.email.enabled && config.email.address.trim().length > 0;
-}
-
-export function buildContactMailtoUrl(
-  address: string,
-  subject?: string
-): string {
-  const cleanAddress = address.trim();
-  if (!cleanAddress) return '';
-  if (!subject?.trim()) {
-    return `mailto:${cleanAddress}`;
-  }
-  return `mailto:${cleanAddress}?subject=${encodeURIComponent(subject.trim())}`;
-}
 
 export const SITE_HERO_IMAGE_URL =
   'https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/site%2Fimages%2Fhero-terraco.webp?alt=media';

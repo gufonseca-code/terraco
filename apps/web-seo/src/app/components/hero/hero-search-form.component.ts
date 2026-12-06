@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   inject,
-  input,
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
@@ -34,7 +33,6 @@ import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
 export class HeroSearchFormComponent {
   private readonly router = inject(Router);
 
-  readonly suggestions = input<string[]>([]);
   readonly query = signal<string>('');
 
   navigateToSearch(term: string): void {

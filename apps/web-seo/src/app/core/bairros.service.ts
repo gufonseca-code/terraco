@@ -1,7 +1,6 @@
 import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import {
   Injectable,
-  InjectionToken,
   PLATFORM_ID,
   TransferState,
   inject,

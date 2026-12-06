@@ -3,11 +3,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   linkedSignal,
 } from '@angular/core';
 import {
-  buildWhatsAppUrl,
+  UtmService,
   formatPriceOrConsult,
   type Lancamento,
   type LaunchFloorPlan,
@@ -451,6 +452,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
   `,
 })
 export class LaunchFloorPlansComponent {
+  private readonly utmService = inject(UtmService);
+
   readonly item = input.required<Lancamento>();
   private readonly itemSlug = computed(() => this.item().slug);
   readonly intentOptions = PLAN_INTENT_OPTIONS;
@@ -534,7 +537,7 @@ export class LaunchFloorPlansComponent {
     const launch = this.item();
     const plan = this.activePlan();
     if (!plan) {
-      return buildWhatsAppUrl(launch.whatsappMensagem);
+      return this.utmService.buildWhatsAppUrl(launch.whatsappMensagem);
     }
 
     const priceText = plan.precoAPartirDe
@@ -544,18 +547,18 @@ export class LaunchFloorPlansComponent {
     const intent = this.selectedIntent();
 
     if (intent === 'simular_entrada') {
-      return buildWhatsAppUrl(
+      return this.utmService.buildWhatsAppUrl(
         `Oi! Quero simular entrada e fluxo de pagamento para a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`
       );
     }
 
     if (intent === 'agendar_visita') {
-      return buildWhatsAppUrl(
+      return this.utmService.buildWhatsAppUrl(
         `Oi! Gostaria de agendar uma visita para conhecer a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro}).`
       );
     }
 
-    return buildWhatsAppUrl(
+    return this.utmService.buildWhatsAppUrl(
       `Oi! Quero receber a tabela completa e disponibilidade da planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`
     );
   });

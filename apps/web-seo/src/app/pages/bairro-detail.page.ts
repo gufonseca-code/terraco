@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -27,7 +27,7 @@ import { type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SITE_NAME, SITE_URL } from '../core/site.config';
 import { SeoService } from '../core/seo.service';
-import { buildWhatsAppUrl } from '../core/lancamentos.data';
+import { UtmService } from '../core/utm.service';
 import { normalizeSearchText } from '../core/format.utils';
 import { NotFoundPageComponent } from './not-found.page';
 
@@ -131,6 +131,7 @@ function buildBairroJsonLd(
 @Component({
   selector: 'app-bairro-detail-page',
   imports: [
+    NgOptimizedImage,
     NavbarComponent,
     FooterComponent,
     NotFoundPageComponent,
@@ -207,8 +208,8 @@ function buildBairroJsonLd(
                         {{ nearbyLaunches().length }}
                         {{
                           nearbyLaunches().length === 1
-                            ? 'lançamento próximo'
-                            : 'lançamentos próximos'
+                            ? 'lançamento nas proximidades'
+                            : 'lançamentos nas proximidades'
                         }}
                       } @else {
                         Pré-lançamento · Guia do bairro
@@ -265,6 +266,30 @@ function buildBairroJsonLd(
                 </div>
 
               </header>
+
+              @if (current.media; as media) {
+                <figure class="terraco-reveal mt-8 sm:mt-10">
+                  <div
+                    class="relative aspect-[16/9] max-h-[460px] w-full overflow-hidden rounded-[20px] border border-border-subtle bg-surface sm:aspect-[21/9]"
+                  >
+                    <img
+                      [ngSrc]="media.url"
+                      [alt]="media.alt"
+                      fill
+                      priority
+                      sizes="(max-width: 1280px) 100vw, 1216px"
+                      class="h-full w-full object-cover object-center"
+                    />
+                  </div>
+                  @if (media.caption) {
+                    <figcaption
+                      class="mt-2.5 text-[13px] font-normal leading-[1.4] text-ink-muted"
+                    >
+                      {{ media.caption }}
+                    </figcaption>
+                  }
+                </figure>
+              }
             </div>
           </section>
 
@@ -645,6 +670,7 @@ export class BairroDetailPageComponent {
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly seoService = inject(SeoService);
+  private readonly utmService = inject(UtmService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -712,7 +738,7 @@ export class BairroDetailPageComponent {
     const message = current
       ? `Olá! Estava lendo o guia do bairro ${current.nome} e gostaria de tirar dúvidas sobre lançamentos e moradia na região.`
       : 'Olá! Gostaria de tirar dúvidas sobre bairros e lançamentos em Belo Horizonte.';
-    return buildWhatsAppUrl(message);
+    return this.utmService.buildWhatsAppUrl(message);
   });
 
   readonly nextDestinations = computed<readonly JourneyDestination[]>(() => {

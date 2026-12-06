@@ -239,7 +239,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Oeste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
-    tituloSeo: 'Lançamentos no Buritis, Belo Horizonte | Terraço',
+    tituloSeo: 'Morar no Buritis, Belo Horizonte | Terraço',
     descricaoSeo:
       'Guia do bairro Buritis em BH: UniBH, Parque Aggeo Pio Sobrinho, gastronomia na Av. Professor Mário Werneck e oportunidades na região Oeste.',
     resumo:

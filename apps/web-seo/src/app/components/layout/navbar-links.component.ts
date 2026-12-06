@@ -17,7 +17,7 @@ import { filter } from 'rxjs/operators';
 import {
   FavoritesService,
   SITE_CONTACT_CHANNELS,
-  buildWhatsAppUrl,
+  UtmService,
 } from '../../core';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 
@@ -67,7 +67,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
         }
 
         <a
-          [href]="whatsappHref"
+          [href]="whatsappHref()"
           target="_blank"
           rel="noopener noreferrer"
           (click)="closeAllMenus()"
@@ -197,7 +197,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           }
 
           <a
-            [href]="whatsappHref"
+            [href]="whatsappHref()"
             target="_blank"
             rel="noopener noreferrer"
             appM3Chip
@@ -218,6 +218,7 @@ export class NavbarLinksComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly favoritesService = inject(FavoritesService);
+  private readonly utmService = inject(UtmService);
   private readonly currentUrl = signal<string>(this.router.url);
   private readonly navRef = viewChild<ElementRef<HTMLElement>>('navRef');
   private readonly mobileSheetRef =
@@ -235,8 +236,10 @@ export class NavbarLinksComponent {
     () => this.favoritesService.favorites().length
   );
 
-  readonly whatsappHref = buildWhatsAppUrl(
-    SITE_CONTACT_CHANNELS.whatsapp.defaultMessage
+  readonly whatsappHref = computed(() =>
+    this.utmService.buildWhatsAppUrl(
+      SITE_CONTACT_CHANNELS.whatsapp.defaultMessage
+    )
   );
 
   constructor() {

@@ -7,10 +7,7 @@ import {
   linkedSignal,
 } from '@angular/core';
 import {
-  ENABLE_FLUTTER_APP_LINKS,
-  FavoritesService,
-  LancamentosService,
-  buildWhatsAppUrl,
+  UtmService,
   formatCurrencyBRL,
   type Lancamento,
   type LaunchDirectFlowConfig,
@@ -822,18 +819,6 @@ function formatDecimalPtBr(value: number, digits = 1): string {
               >
                 Enviar simulação no WhatsApp
               </a>
-
-              @if (showFlutterAppCta) {
-                <a
-                  [href]="flutterDeepLink()"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="simulator-flutter-cta"
-                  class="terraco-btn flex min-h-[42px] w-full items-center justify-center rounded-pill border border-border-subtle bg-elevated px-5 py-2 text-center text-[13px] font-normal leading-[1.35] text-ink hover:border-ink/30 hover:bg-surface/60"
-                >
-                  Salvar simulação e ver plantas interativas
-                </a>
-              }
             </div>
           </div>
         </div>
@@ -846,12 +831,10 @@ function formatDecimalPtBr(value: number, digits = 1): string {
   `,
 })
 export class LaunchSimulatorComponent {
-  private readonly lancamentosService = inject(LancamentosService);
-  private readonly favoritesService = inject(FavoritesService);
+  private readonly utmService = inject(UtmService);
 
   readonly item = input.required<Lancamento>();
 
-  readonly showFlutterAppCta = ENABLE_FLUTTER_APP_LINKS;
   readonly minPropertyValue = MIN_PROPERTY_VALUE;
   readonly maxPropertyValue = MAX_PROPERTY_VALUE;
   readonly propertyValueStep = PROPERTY_VALUE_STEP;
@@ -1020,7 +1003,7 @@ export class LaunchSimulatorComponent {
       `referência de ${this.formattedDirectValue()}, sinal em 3× de ${this.formattedDirectSinalInstallment()}, ` +
       `plano ${planLabel} em ${this.directTermMonths()} meses (${this.formattedDirectMonthlyBase()}/mês, ${inccLabel}). ` +
       `Gostaria de conferir a tabela oficial de pré-lançamento a preço de custo.`;
-    return buildWhatsAppUrl(message);
+    return this.utmService.buildWhatsAppUrl(message);
   });
 
   readonly rentalNightsPerMonth = computed(() => {
@@ -1063,7 +1046,7 @@ export class LaunchSimulatorComponent {
       `cenário short-stay com diária de ${formatCurrencyBRL(this.rentalAdr())}, ocupação de ${this.rentalOccupancyPct()}% ` +
       `e receita líquida estimada de ${this.formattedRentalMonthlyNet()}/mês (${this.formattedRentalYieldPct()} a.a.). ` +
       `Gostaria de receber os detalhes completos e a convenção prevista.`;
-    return buildWhatsAppUrl(message);
+    return this.utmService.buildWhatsAppUrl(message);
   });
 
   readonly propertyValue = linkedSignal({
@@ -1147,21 +1130,6 @@ export class LaunchSimulatorComponent {
     formatCurrencyBRL(this.suggestedFamilyIncome())
   );
 
-  readonly flutterDeepLink = computed(() => {
-    const favs = this.favoritesService.favorites().join(',');
-    return this.lancamentosService.buildFlutterAppDeepLink(
-      '/lancamentos/' + this.item().slug,
-      {
-        valor: String(this.propertyValue()),
-        entrada: String(this.downPaymentTotal()),
-        fgts: String(this.clampedFgts()),
-        prazo: String(this.termYears()),
-        parcela: String(Math.round(this.estimatedMonthlyPayment())),
-        ...(favs ? { favorites: favs } : {}),
-      }
-    );
-  });
-
   readonly whatsappSimulationHref = computed(() => {
     const currentItem = this.item();
     const fgts = this.clampedFgts();
@@ -1174,7 +1142,7 @@ export class LaunchSimulatorComponent {
       `imóvel de ${this.formattedPropertyValue()}, entrada de ${entryDetails}, ` +
       `prazo de ${this.termYears()} anos e parcela estimada de ${this.formattedMonthlyPayment()}/mês. ` +
       `Gostaria de conferir a tabela atualizada e as condições de financiamento.`;
-    return buildWhatsAppUrl(message);
+    return this.utmService.buildWhatsAppUrl(message);
   });
 
   onPropertyValueInput(event: Event): void {

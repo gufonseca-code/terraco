@@ -7,6 +7,7 @@ import {
 import compression from 'compression';
 import express from 'express';
 import { join } from 'node:path';
+import { generateSitemapXml } from './app/core/sitemap';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -117,35 +118,16 @@ app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], (req, res) =>
     );
 });
 
-const SITEMAP_PATHS: ReadonlyArray<{ path: string; priority: string }> = [
-  { path: '', priority: '1' },
-  { path: '/lancamentos', priority: '0.9' },
-  { path: '/lancamentos/prime-view', priority: '0.8' },
-  { path: '/lancamentos/upside-square', priority: '0.8' },
-  { path: '/lancamentos/horizon', priority: '0.8' },
-  { path: '/lancamentos/brumadinho-165', priority: '0.8' },
-  { path: '/bairros', priority: '0.8' },
-  { path: '/bairros/estoril', priority: '0.8' },
-  { path: '/bairros/prado', priority: '0.8' },
-  { path: '/bairros/santa-efigenia', priority: '0.8' },
-  { path: '/bairros/serrano', priority: '0.8' },
-  { path: '/bairros/buritis', priority: '0.8' },
-  { path: '/privacidade', priority: '0.3' },
-  { path: '/termos', priority: '0.3' },
-];
-
-app.get('/sitemap.xml', (_req, res) => {
-  const urls = SITEMAP_PATHS.map(
-    ({ path, priority }) =>
-      `  <url>\n    <loc>${SITE_URL}${path}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`,
-  ).join('\n');
-
-  res
-    .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
-    .type('application/xml')
-    .send(
-      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
-    );
+app.get('/sitemap.xml', async (_req, res, next) => {
+  try {
+    const xml = await generateSitemapXml(SITE_URL);
+    res
+      .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+      .type('application/xml')
+      .send(xml);
+  } catch (error) {
+    next(error);
+  }
 });
 
 const HASHED_ASSET_PATTERN = /-[A-Za-z0-9_-]{8}\.(?:js|css|woff2|svg|png|jpe?g|webp|avif)$/i;
