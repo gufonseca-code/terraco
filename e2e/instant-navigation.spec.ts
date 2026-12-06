@@ -571,6 +571,8 @@ test.describe("Instant navigation", () => {
         ).toBeVisible();
         await expect(page.getByText("A partir de").first()).toBeVisible();
         await expect(page.getByText("R$ 596.403").first()).toBeVisible();
+        await expect(page.getByText("Sinal (8% em 1×)").first()).toBeVisible();
+        await expect(page.getByText("Sinal (30% em 3×)")).toHaveCount(0);
 
         const jsonLdText = await page.locator("#launch-jsonld").textContent();
         expect(jsonLdText).toBeTruthy();
@@ -582,6 +584,8 @@ test.describe("Instant navigation", () => {
 
         const simulator = page.locator("#simulador");
         await simulator.scrollIntoViewIfNeeded();
+        await expect(simulator).toContainText("saldo em 37 meses para o Upside Square");
+        await expect(simulator).not.toContainText("36 ou 40 meses");
         await expect(
           page.getByTestId("simulator-property-value-display")
         ).toHaveText("R$ 596.403");

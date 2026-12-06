@@ -151,7 +151,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
               @if (simulatorMode() === 'rental' && rentalStudy()) {
                 Referências brutas de locação tradicional e curta duração no {{ item().bairro }}.
               } @else {
-                Sinal de {{ fluxo.sinalPercentual }}% em {{ fluxo.sinalParcelas }}× sem correção e saldo em 36 ou 40 meses para o {{ item().nome }}.
+                Sinal de {{ fluxo.sinalPercentual }}% em {{ fluxo.sinalParcelas }}× sem correção e saldo em {{ directTermSummary() }} para o {{ item().nome }}.
               }
             </p>
           </div>
@@ -990,8 +990,18 @@ export class LaunchSimulatorComponent {
     formatCurrencyBRL(this.directProjectedTotal())
   );
 
+  readonly directTermSummary = computed(() => {
+    const prazos = this.directFlow()?.prazosMeses ?? [];
+    if (prazos.length === 0) return '';
+    if (prazos.length === 1) return `${prazos[0]} meses`;
+    if (prazos.length === 2) return `${prazos[0]} ou ${prazos[1]} meses`;
+    const head = prazos.slice(0, -1).join(', ');
+    return `${head} ou ${prazos[prazos.length - 1]} meses`;
+  });
+
   readonly whatsappDirectFlowHref = computed(() => {
     const currentItem = this.item();
+    const sinalParcelas = this.directFlow()?.sinalParcelas ?? 1;
     const planLabel =
       this.directPlanType() === 'equal'
         ? 'mensais iguais (70%)'
@@ -1000,7 +1010,7 @@ export class LaunchSimulatorComponent {
       this.directInccRate() > 0 ? 'INCC simulado 5% a.a.' : 'valores nominais';
     const message =
       `Oi! Simulei o fluxo direto do ${currentItem.nome} (${currentItem.bairro}): ` +
-      `referência de ${this.formattedDirectValue()}, sinal em 3× de ${this.formattedDirectSinalInstallment()}, ` +
+      `referência de ${this.formattedDirectValue()}, sinal em ${sinalParcelas}× de ${this.formattedDirectSinalInstallment()}, ` +
       `plano ${planLabel} em ${this.directTermMonths()} meses (${this.formattedDirectMonthlyBase()}/mês, ${inccLabel}). ` +
       `Gostaria de conferir a tabela oficial de pré-lançamento a preço de custo.`;
     return this.utmService.buildWhatsAppUrl(message);
