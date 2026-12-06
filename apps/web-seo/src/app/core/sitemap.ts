@@ -38,28 +38,23 @@ export async function generateSitemapXml(
       {
         provide: FIREBASE_CONFIG,
         useFactory: () =>
-          options?.firebaseConfig ??
-          resolveFirebaseEnvConfig(DEFAULT_FIREBASE_CONFIG),
+          options?.firebaseConfig ?? resolveFirebaseEnvConfig(DEFAULT_FIREBASE_CONFIG),
       },
       {
         provide: SERVER_LAUNCHES_READER,
-        useFactory: () =>
-          options?.serverLaunchesReader ?? createServerLaunchesReader(),
+        useFactory: () => options?.serverLaunchesReader ?? createServerLaunchesReader(),
       },
       {
         provide: FirebaseService,
-        useFactory: () =>
-          runInInjectionContext(injector, () => new FirebaseService()),
+        useFactory: () => runInInjectionContext(injector, () => new FirebaseService()),
       },
       {
         provide: LancamentosService,
-        useFactory: () =>
-          runInInjectionContext(injector, () => new LancamentosService()),
+        useFactory: () => runInInjectionContext(injector, () => new LancamentosService()),
       },
       {
         provide: BairrosService,
-        useFactory: () =>
-          runInInjectionContext(injector, () => new BairrosService()),
+        useFactory: () => runInInjectionContext(injector, () => new BairrosService()),
       },
     ],
   });

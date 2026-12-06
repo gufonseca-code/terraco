@@ -14,10 +14,7 @@ import {
   type LaunchFloorPlan,
   type LaunchMediaItem,
 } from '../../core';
-import {
-  M3ButtonDirective,
-  M3ChipDirective,
-} from '../shared/m3-tactile.directives';
+import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 import { ImageLightboxComponent } from './image-lightbox.component';
 
 type PlanIntentKey = 'tabela_planta' | 'simular_entrada' | 'agendar_visita';
@@ -49,13 +46,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
 @Component({
   selector: 'app-launch-floor-plans',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    Listbox,
-    Option,
-    M3ButtonDirective,
-    M3ChipDirective,
-    ImageLightboxComponent,
-  ],
+  imports: [Listbox, Option, M3ButtonDirective, M3ChipDirective, ImageLightboxComponent],
   styles: `
     .m3e-plan-item {
       border-radius: 20px;
@@ -90,14 +81,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
   `,
   template: `
     @if (hasPlans()) {
-      <section
-        id="plantas"
-        aria-labelledby="floor-plans-heading"
-        class="scroll-mt-24"
-      >
-        <div
-          class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
-        >
+      <section id="plantas" aria-labelledby="floor-plans-heading" class="scroll-mt-24">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div class="space-y-1.5">
             <h2
               id="floor-plans-heading"
@@ -106,8 +91,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
               Plantas e tipologias
             </h2>
             <p class="max-w-2xl text-sm font-normal leading-relaxed text-ink-muted">
-              Explore as opções de {{ item().metragem }} sem cadastro. Selecione
-              uma planta para ampliar os detalhes ou consultar condições.
+              Explore as opções de {{ item().metragem }} sem cadastro. Selecione uma planta para
+              ampliar os detalhes ou consultar condições.
             </p>
           </div>
 
@@ -245,9 +230,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                       A partir de {{ formatPrice(plan.precoAPartirDe) }}
                     </span>
                   } @else {
-                    <span class="font-normal text-ink-muted">
-                      Valor sob consulta
-                    </span>
+                    <span class="font-normal text-ink-muted"> Valor sob consulta </span>
                   }
                   @if (plan.unidades) {
                     <span class="truncate text-ink-muted">
@@ -305,9 +288,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
               </div>
 
               <div class="mt-5 space-y-4">
-                <div
-                  class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between"
-                >
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
                   <div>
                     <h3
                       class="font-display text-lg font-medium not-italic leading-snug tracking-[-0.01em] text-ink"
@@ -329,9 +310,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
 
                   @if (plan.precoAPartirDe) {
                     <div class="sm:text-right">
-                      <p class="text-[13px] font-normal text-ink-muted">
-                        A partir de
-                      </p>
+                      <p class="text-[13px] font-normal text-ink-muted">A partir de</p>
                       <p
                         class="font-display text-xl font-medium leading-tight text-ink tabular-nums"
                       >
@@ -346,27 +325,19 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                   class="grid grid-cols-2 gap-3 border-y border-border-subtle py-3.5 sm:grid-cols-3"
                 >
                   <div>
-                    <dt class="text-[13px] font-normal text-ink-muted">
-                      Área privativa
-                    </dt>
-                    <dd
-                      class="mt-0.5 text-[14px] font-medium text-ink tabular-nums"
-                    >
+                    <dt class="text-[13px] font-normal text-ink-muted">Área privativa</dt>
+                    <dd class="mt-0.5 text-[14px] font-medium text-ink tabular-nums">
                       {{ plan.metragem }}
                     </dd>
                   </div>
                   <div>
-                    <dt class="text-[13px] font-normal text-ink-muted">
-                      Configuração
-                    </dt>
+                    <dt class="text-[13px] font-normal text-ink-muted">Configuração</dt>
                     <dd class="mt-0.5 text-[14px] font-medium text-ink">
                       {{ plan.quartos }}
                     </dd>
                   </div>
                   <div>
-                    <dt class="text-[13px] font-normal text-ink-muted">
-                      Banhos
-                    </dt>
+                    <dt class="text-[13px] font-normal text-ink-muted">Banhos</dt>
                     <dd class="mt-0.5 text-[14px] font-medium text-ink">
                       {{ plan.banhos }}
                     </dd>
@@ -377,9 +348,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                   <div
                     class="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface/75 px-3.5 py-2.5 text-[13px]"
                   >
-                    <span class="font-normal text-ink-muted">
-                      Referência de fluxo na obra:
-                    </span>
+                    <span class="font-normal text-ink-muted"> Referência de fluxo na obra: </span>
                     <span class="font-medium text-ink tabular-nums">
                       @if (plan.entradaExemplo) {
                         Entrada {{ formatPrice(plan.entradaExemplo) }}
@@ -479,9 +448,7 @@ export class LaunchFloorPlansComponent {
     computation: () => 0,
   });
 
-  readonly plans = computed<readonly LaunchFloorPlan[]>(
-    () => this.item().plantas ?? []
-  );
+  readonly plans = computed<readonly LaunchFloorPlan[]>(() => this.item().plantas ?? []);
 
   readonly hasPlans = computed(() => this.plans().length > 0);
 
@@ -524,13 +491,13 @@ export class LaunchFloorPlansComponent {
       alt: plan.alt,
       width: plan.width,
       height: plan.height,
-    }))
+    })),
   );
 
   readonly activeIntentOption = computed(
     () =>
       PLAN_INTENT_OPTIONS.find((opt) => opt.key === this.selectedIntent()) ??
-      PLAN_INTENT_OPTIONS[0]
+      PLAN_INTENT_OPTIONS[0],
   );
 
   readonly activePlanWhatsappHref = computed(() => {
@@ -548,18 +515,18 @@ export class LaunchFloorPlansComponent {
 
     if (intent === 'simular_entrada') {
       return this.utmService.buildWhatsAppUrl(
-        `Oi! Quero simular entrada e fluxo de pagamento para a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`
+        `Oi! Quero simular entrada e fluxo de pagamento para a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`,
       );
     }
 
     if (intent === 'agendar_visita') {
       return this.utmService.buildWhatsAppUrl(
-        `Oi! Gostaria de agendar uma visita para conhecer a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro}).`
+        `Oi! Gostaria de agendar uma visita para conhecer a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro}).`,
       );
     }
 
     return this.utmService.buildWhatsAppUrl(
-      `Oi! Quero receber a tabela completa e disponibilidade da planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`
+      `Oi! Quero receber a tabela completa e disponibilidade da planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`,
     );
   });
 

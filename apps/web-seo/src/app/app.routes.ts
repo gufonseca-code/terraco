@@ -55,8 +55,7 @@ export const routes: Routes = [
   },
   {
     path: 'lancamentos',
-    loadComponent: () =>
-      import('./pages/lancamentos.page').then((m) => m.LancamentosPageComponent),
+    loadComponent: () => import('./pages/lancamentos.page').then((m) => m.LancamentosPageComponent),
     resolve: {
       lancamentos: lancamentosListResolver,
     },
@@ -64,17 +63,14 @@ export const routes: Routes = [
   {
     path: 'lancamentos/:slug',
     loadComponent: () =>
-      import('./pages/lancamento-detail.page').then(
-        (m) => m.LancamentoDetailPageComponent
-      ),
+      import('./pages/lancamento-detail.page').then((m) => m.LancamentoDetailPageComponent),
     resolve: {
       lancamento: lancamentoDetailResolver,
     },
   },
   {
     path: 'bairros',
-    loadComponent: () =>
-      import('./pages/bairros.page').then((m) => m.BairrosPageComponent),
+    loadComponent: () => import('./pages/bairros.page').then((m) => m.BairrosPageComponent),
     resolve: {
       lancamentos: lancamentosListResolver,
       bairros: bairrosListResolver,
@@ -83,9 +79,7 @@ export const routes: Routes = [
   {
     path: 'bairros/:slug',
     loadComponent: () =>
-      import('./pages/bairro-detail.page').then(
-        (m) => m.BairroDetailPageComponent
-      ),
+      import('./pages/bairro-detail.page').then((m) => m.BairroDetailPageComponent),
     resolve: {
       lancamentos: lancamentosListResolver,
       bairro: bairroDetailResolver,
@@ -93,19 +87,16 @@ export const routes: Routes = [
   },
   {
     path: 'privacidade',
-    loadComponent: () =>
-      import('./pages/legal.page').then((m) => m.LegalPageComponent),
+    loadComponent: () => import('./pages/legal.page').then((m) => m.LegalPageComponent),
     data: { kind: 'privacidade' },
   },
   {
     path: 'termos',
-    loadComponent: () =>
-      import('./pages/legal.page').then((m) => m.LegalPageComponent),
+    loadComponent: () => import('./pages/legal.page').then((m) => m.LegalPageComponent),
     data: { kind: 'termos' },
   },
   {
     path: '**',
-    loadComponent: () =>
-      import('./pages/not-found.page').then((m) => m.NotFoundPageComponent),
+    loadComponent: () => import('./pages/not-found.page').then((m) => m.NotFoundPageComponent),
   },
 ];

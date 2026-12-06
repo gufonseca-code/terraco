@@ -33,9 +33,7 @@ export class ScrollRevealDirective {
 
     afterNextRender(() => {
       const node = this.el.nativeElement;
-      const reducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
-      ).matches;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       if (reducedMotion || typeof IntersectionObserver === 'undefined') {
         return;
@@ -78,7 +76,7 @@ export class ScrollRevealDirective {
         {
           threshold: 0.08,
           rootMargin: '0px 0px -24px 0px',
-        }
+        },
       );
 
       observer.observe(node);

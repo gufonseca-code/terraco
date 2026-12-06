@@ -39,33 +39,23 @@ export interface ServerLaunchesReader {
 }
 
 export const SERVER_LAUNCHES_READER = new InjectionToken<ServerLaunchesReader>(
-  'terraco.server.launchesReader'
+  'terraco.server.launchesReader',
 );
 
 const LAUNCHES_COLLECTION = 'launches';
 
-const LAUNCHES_LIST_STATE_KEY = makeStateKey<Lancamento[]>(
-  'terraco:firestore:launches:list'
-);
+const LAUNCHES_LIST_STATE_KEY = makeStateKey<Lancamento[]>('terraco:firestore:launches:list');
 
 function launchDetailStateKey(slug: string) {
-  return makeStateKey<Lancamento | null>(
-    `terraco:firestore:launches:detail:${slug}`
-  );
+  return makeStateKey<Lancamento | null>(`terraco:firestore:launches:detail:${slug}`);
 }
 
-export function normalizeLancamento(
-  slug: string,
-  raw: Record<string, unknown>
-): Lancamento {
-  const resolvedSlug =
-    typeof raw['slug'] === 'string' && raw['slug'] ? raw['slug'] : slug;
+export function normalizeLancamento(slug: string, raw: Record<string, unknown>): Lancamento {
+  const resolvedSlug = typeof raw['slug'] === 'string' && raw['slug'] ? raw['slug'] : slug;
 
   const corCapaRaw = raw['corCapa'];
   const corCapa: Lancamento['corCapa'] =
-    corCapaRaw === 'moss' || corCapaRaw === 'ipe' || corCapaRaw === 'guava'
-      ? corCapaRaw
-      : 'moss';
+    corCapaRaw === 'moss' || corCapaRaw === 'ipe' || corCapaRaw === 'guava' ? corCapaRaw : 'moss';
 
   const construtora = pickNonEmptyString(raw['construtora']).trim();
   const estrutura = pickNonEmptyString(raw['estrutura']);
@@ -81,7 +71,7 @@ export function normalizeLancamento(
   const entorno = pickNonEmptyArray<LaunchEntornoItem>(raw['entorno']);
   const condicoesEspeciais = pickNonEmptyArray<string>(raw['condicoesEspeciais']);
   const comparativoMercado = pickNonEmptyArray<LaunchMarketBenchmarkItem>(
-    raw['comparativoMercado']
+    raw['comparativoMercado'],
   );
   const avisosLegais = pickNonEmptyArray<string>(raw['avisosLegais']).map(String);
   const galeria = pickNonEmptyArray<LaunchMediaItem>(raw['galeria']);
@@ -102,13 +92,8 @@ export function normalizeLancamento(
       : undefined;
 
   const precoAPartirDe =
-    typeof raw['precoAPartirDe'] === 'number'
-      ? raw['precoAPartirDe']
-      : undefined;
-  const entradaMinima =
-    typeof raw['entradaMinima'] === 'number'
-      ? raw['entradaMinima']
-      : undefined;
+    typeof raw['precoAPartirDe'] === 'number' ? raw['precoAPartirDe'] : undefined;
+  const entradaMinima = typeof raw['entradaMinima'] === 'number' ? raw['entradaMinima'] : undefined;
 
   return {
     slug: resolvedSlug,
@@ -135,14 +120,8 @@ export function normalizeLancamento(
     resumo: pickNonEmptyString(raw['resumo']),
     corCapa,
     imagem: pickNonEmptyString(raw['imagem']),
-    imagemWidth:
-      typeof raw['imagemWidth'] === 'number'
-        ? raw['imagemWidth']
-        : 1024,
-    imagemHeight:
-      typeof raw['imagemHeight'] === 'number'
-        ? raw['imagemHeight']
-        : 614,
+    imagemWidth: typeof raw['imagemWidth'] === 'number' ? raw['imagemWidth'] : 1024,
+    imagemHeight: typeof raw['imagemHeight'] === 'number' ? raw['imagemHeight'] : 614,
     imagemAlt: pickNonEmptyString(raw['imagemAlt']),
     diferenciais: pickNonEmptyArray<string>(raw['diferenciais']).map(String),
     ...(pilares.length > 0 ? { pilares } : {}),
@@ -160,15 +139,9 @@ export function normalizeLancamento(
     ...(plantas.length > 0 ? { plantas } : {}),
     ...(bookUrl ? { bookUrl } : {}),
     ...(plantasUrls.length > 0 ? { plantasUrls } : {}),
-    ...(typeof raw['published'] === 'boolean'
-      ? { published: raw['published'] }
-      : {}),
-    ...(typeof raw['order'] === 'number'
-      ? { order: raw['order'] }
-      : {}),
-    ...(raw['updatedAt'] !== undefined
-      ? { updatedAt: serializeTimestamp(raw['updatedAt']) }
-      : {}),
+    ...(typeof raw['published'] === 'boolean' ? { published: raw['published'] } : {}),
+    ...(typeof raw['order'] === 'number' ? { order: raw['order'] } : {}),
+    ...(raw['updatedAt'] !== undefined ? { updatedAt: serializeTimestamp(raw['updatedAt']) } : {}),
   };
 }
 
@@ -180,9 +153,7 @@ export class LancamentosService {
   private readonly serverReader = inject(SERVER_LAUNCHES_READER, {
     optional: true,
   });
-  private readonly initialData: Lancamento[] = LANCAMENTOS.filter(
-    (l) => l.published !== false
-  );
+  private readonly initialData: Lancamento[] = LANCAMENTOS.filter((l) => l.published !== false);
 
   readonly lancamentos = signal<Lancamento[]>([]);
   readonly isLoadingList = signal<boolean>(false);
@@ -197,9 +168,7 @@ export class LancamentosService {
     if (items.length === 0) {
       return QUICK_NEIGHBORHOODS;
     }
-    return Array.from(
-      new Set(items.map((item) => item.bairro.trim()).filter(Boolean))
-    );
+    return Array.from(new Set(items.map((item) => item.bairro.trim()).filter(Boolean)));
   });
 
   readonly filteredLancamentos = computed(() =>
@@ -208,28 +177,19 @@ export class LancamentosService {
       this.activeFilter(),
       this.lancamentos(),
       this.tipologiaFilter(),
-      this.objetivoFilter()
-    )
+      this.objetivoFilter(),
+    ),
   );
 
   private listLoaded = false;
   private listInFlight: Promise<Lancamento[]> | null = null;
   private readonly detailCache = new Map<string, Lancamento | null>();
-  private readonly detailInFlight = new Map<
-    string,
-    Promise<Lancamento | undefined>
-  >();
+  private readonly detailInFlight = new Map<string, Promise<Lancamento | undefined>>();
 
   constructor() {
     // Hydrate immediately from SSR TransferState on browser with 0 Firestore reads.
-    if (
-      isPlatformBrowser(this.platformId) &&
-      this.transferState.hasKey(LAUNCHES_LIST_STATE_KEY)
-    ) {
-      const transferred = this.transferState.get(
-        LAUNCHES_LIST_STATE_KEY,
-        this.initialData
-      );
+    if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(LAUNCHES_LIST_STATE_KEY)) {
+      const transferred = this.transferState.get(LAUNCHES_LIST_STATE_KEY, this.initialData);
       this.transferState.remove(LAUNCHES_LIST_STATE_KEY);
       if (transferred.length > 0) {
         this.lancamentos.set(transferred);
@@ -251,14 +211,8 @@ export class LancamentosService {
       return this.lancamentos();
     }
 
-    if (
-      isPlatformBrowser(this.platformId) &&
-      this.transferState.hasKey(LAUNCHES_LIST_STATE_KEY)
-    ) {
-      const transferred = this.transferState.get(
-        LAUNCHES_LIST_STATE_KEY,
-        this.initialData
-      );
+    if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(LAUNCHES_LIST_STATE_KEY)) {
+      const transferred = this.transferState.get(LAUNCHES_LIST_STATE_KEY, this.initialData);
       this.transferState.remove(LAUNCHES_LIST_STATE_KEY);
       if (transferred.length > 0) {
         this.lancamentos.set(transferred);
@@ -302,10 +256,7 @@ export class LancamentosService {
     }
 
     const stateKey = launchDetailStateKey(slug);
-    if (
-      isPlatformBrowser(this.platformId) &&
-      this.transferState.hasKey(stateKey)
-    ) {
+    if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(stateKey)) {
       const transferred = this.transferState.get(stateKey, null);
       this.transferState.remove(stateKey);
       this.detailCache.set(slug, transferred);
@@ -366,7 +317,7 @@ export class LancamentosService {
       mergedBySlug.set(remoteItem.slug, remoteItem);
     }
     const merged = Array.from(mergedBySlug.values()).sort(
-      (a, b) => (a.order ?? 999) - (b.order ?? 999)
+      (a, b) => (a.order ?? 999) - (b.order ?? 999),
     );
     return merged.length > 0 ? merged : this.initialData;
   }
@@ -375,10 +326,7 @@ export class LancamentosService {
     if (isPlatformServer(this.platformId) && this.serverReader) {
       this.isLoadingList.set(true);
       try {
-        const items = await withTimeout(
-          this.serverReader.loadList(),
-          FIRESTORE_READ_TIMEOUT_MS
-        );
+        const items = await withTimeout(this.serverReader.loadList(), FIRESTORE_READ_TIMEOUT_MS);
         return this.commitListResult(this.mergeWithInitialData(items));
       } catch {
         // Fall through to Web SDK / initialData fallback if Admin ADC is unavailable locally.
@@ -394,40 +342,22 @@ export class LancamentosService {
 
     this.isLoadingList.set(true);
     try {
-      const { collection, getDocs, orderBy, query, where } = await import(
-        'firebase/firestore'
-      );
+      const { collection, getDocs, orderBy, query, where } = await import('firebase/firestore');
       const colRef = collection(db, LAUNCHES_COLLECTION);
       let items: Lancamento[];
 
       try {
-        const orderedQuery = query(
-          colRef,
-          where('published', '==', true),
-          orderBy('order', 'asc')
-        );
-        const snap = await withTimeout(
-          getDocs(orderedQuery),
-          FIRESTORE_READ_TIMEOUT_MS
-        );
+        const orderedQuery = query(colRef, where('published', '==', true), orderBy('order', 'asc'));
+        const snap = await withTimeout(getDocs(orderedQuery), FIRESTORE_READ_TIMEOUT_MS);
         items = snap.docs.map((docSnap) =>
-          normalizeLancamento(
-            docSnap.id,
-            docSnap.data() as Record<string, unknown>
-          )
+          normalizeLancamento(docSnap.id, docSnap.data() as Record<string, unknown>),
         );
       } catch {
         // Fallback when composite index is still building: single collection read + in-memory filter/sort.
-        const snap = await withTimeout(
-          getDocs(colRef),
-          FIRESTORE_READ_TIMEOUT_MS
-        );
+        const snap = await withTimeout(getDocs(colRef), FIRESTORE_READ_TIMEOUT_MS);
         items = snap.docs
           .map((docSnap) =>
-            normalizeLancamento(
-              docSnap.id,
-              docSnap.data() as Record<string, unknown>
-            )
+            normalizeLancamento(docSnap.id, docSnap.data() as Record<string, unknown>),
           )
           .filter((item) => item.published !== false)
           .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
@@ -441,21 +371,18 @@ export class LancamentosService {
     }
   }
 
-  private async fetchLaunchBySlugFromFirestore(
-    slug: string
-  ): Promise<Lancamento | undefined> {
+  private async fetchLaunchBySlugFromFirestore(slug: string): Promise<Lancamento | undefined> {
     if (isPlatformServer(this.platformId) && this.serverReader) {
       this.isLoadingDetail.set(true);
       try {
         const item = await withTimeout(
           this.serverReader.loadBySlug(slug),
-          FIRESTORE_READ_TIMEOUT_MS
+          FIRESTORE_READ_TIMEOUT_MS,
         );
         const resolved =
           item ??
           this.initialData.find(
-            (fallback: Lancamento) =>
-              fallback.slug === slug && fallback.published !== false
+            (fallback: Lancamento) => fallback.slug === slug && fallback.published !== false,
           ) ??
           null;
         return this.commitDetailResult(slug, resolved);
@@ -468,9 +395,7 @@ export class LancamentosService {
 
     const db = await this.firebase.getFirestore();
     if (!db) {
-      const fallback =
-        this.initialData.find((item: Lancamento) => item.slug === slug) ??
-        null;
+      const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
       return this.commitDetailResult(slug, fallback);
     }
 
@@ -478,16 +403,12 @@ export class LancamentosService {
     try {
       const { doc, getDoc } = await import('firebase/firestore');
       const docRef = doc(db, LAUNCHES_COLLECTION, slug);
-      const snap = await withTimeout(
-        getDoc(docRef),
-        FIRESTORE_READ_TIMEOUT_MS
-      );
+      const snap = await withTimeout(getDoc(docRef), FIRESTORE_READ_TIMEOUT_MS);
 
       if (!snap.exists()) {
         // Check static fallback only if the catalog has not been seeded yet for a known static slug.
         const staticFallback =
-          this.initialData.find((item: Lancamento) => item.slug === slug) ??
-          null;
+          this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
         return this.commitDetailResult(slug, staticFallback);
       }
 
@@ -499,12 +420,8 @@ export class LancamentosService {
       const normalized = normalizeLancamento(snap.id, raw);
       return this.commitDetailResult(slug, normalized);
     } catch {
-      const fallback =
-        this.initialData.find((item: Lancamento) => item.slug === slug) ??
-        null;
-      return fallback
-        ? this.commitDetailResult(slug, fallback)
-        : undefined;
+      const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
+      return fallback ? this.commitDetailResult(slug, fallback) : undefined;
     } finally {
       this.isLoadingDetail.set(false);
     }
@@ -526,10 +443,7 @@ export class LancamentosService {
     return items;
   }
 
-  private commitDetailResult(
-    slug: string,
-    item: Lancamento | null
-  ): Lancamento | undefined {
+  private commitDetailResult(slug: string, item: Lancamento | null): Lancamento | undefined {
     this.detailCache.set(slug, item);
     if (item) {
       this.upsertIntoSignal(item);

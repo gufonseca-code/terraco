@@ -13,10 +13,7 @@ import {
   withPreloading,
   withViewTransitions,
 } from '@angular/router';
-import {
-  provideClientHydration,
-  withEventReplay,
-} from '@angular/platform-browser';
+import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 import { IMAGE_LOADER, type ImageLoaderConfig } from '@angular/common';
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { routes } from './app.routes';
@@ -72,9 +69,7 @@ export const appConfig: ApplicationConfig = {
           }
           if (
             config.width <= 640 &&
-            /^\/images\/lancamentos\/(prime-view|brumadinho-165)\/cover\.webp$/.test(
-              config.src,
-            )
+            /^\/images\/lancamentos\/(prime-view|brumadinho-165)\/cover\.webp$/.test(config.src)
           ) {
             return config.src.replace(/\/cover\.webp$/, '/cover-640w.webp');
           }

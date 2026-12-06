@@ -1,11 +1,5 @@
 import { NgOptimizedImage } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type Lancamento, formatCurrencyBRL } from '../../core';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
@@ -153,17 +147,13 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
         >
           <div class="space-y-0.5">
             <dt class="text-[13px] font-normal text-ink-muted">Dormitórios</dt>
-            <dd
-              class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums"
-            >
+            <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
               {{ item.quartos }}
             </dd>
           </div>
           <div class="space-y-0.5">
             <dt class="text-[13px] font-normal text-ink-muted">Metragem</dt>
-            <dd
-              class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums"
-            >
+            <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
               {{ item.metragem }}
             </dd>
           </div>
@@ -185,9 +175,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
           @if (entrega) {
             <div class="space-y-0.5">
               <dt class="text-[13px] font-normal text-ink-muted">Entrega</dt>
-              <dd
-                class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums"
-              >
+              <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
                 {{ entrega }}
               </dd>
             </div>

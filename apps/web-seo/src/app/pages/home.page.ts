@@ -1,8 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { GuidedDiscoveryComponent } from '../components/hero/guided-discovery.component';
 import { HeroSearchComponent } from '../components/hero/hero-search.component';
 import { TrustConciergeComponent } from '../components/hero/trust-concierge.component';
@@ -18,8 +14,7 @@ import { SeoService } from '../core/seo.service';
 const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
   {
     title: 'Catálogo completo em BH',
-    description:
-      'Filtre por bairro, tipologia e salve seus favoritos para comparar lado a lado.',
+    description: 'Filtre por bairro, tipologia e salve seus favoritos para comparar lado a lado.',
     actionLabel: 'Explorar lançamentos',
     route: '/lancamentos',
   },
@@ -154,7 +149,10 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
             style="min-height: 700px;"
           >
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div class="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16" style="min-height: 500px;">
+              <div
+                class="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16"
+                style="min-height: 500px;"
+              >
                 <div class="lg:col-span-5">
                   <h2
                     id="trust-concierge-placeholder-heading"

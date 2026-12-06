@@ -8,34 +8,27 @@ const CHIP_TONE_CLASSES: Record<
   { readonly active: string; readonly inactive: string }
 > = {
   light: {
-    active:
-      'border border-transparent bg-[#1C1B19] text-[#FAF8F4] font-medium shadow-chip',
+    active: 'border border-transparent bg-[#1C1B19] text-[#FAF8F4] font-medium shadow-chip',
     inactive:
       'border border-transparent bg-[#F3EFE6] text-[#1C1B19] font-normal hover:bg-[#EAE3D5]',
   },
   canvas: {
-    active:
-      'border border-transparent bg-[#1C1B19] text-[#FAF8F4] font-medium shadow-chip',
-    inactive:
-      'border border-transparent bg-canvas text-[#1C1B19] font-normal hover:bg-elevated',
+    active: 'border border-transparent bg-[#1C1B19] text-[#FAF8F4] font-medium shadow-chip',
+    inactive: 'border border-transparent bg-canvas text-[#1C1B19] font-normal hover:bg-elevated',
   },
   dark: {
-    active:
-      'border border-transparent bg-[#F3EFE6] text-[#1C1B19] font-semibold shadow-chip',
+    active: 'border border-transparent bg-[#F3EFE6] text-[#1C1B19] font-semibold shadow-chip',
     inactive:
       'border border-transparent bg-white/[0.08] text-[#FAF8F4]/85 font-normal hover:bg-white/[0.14] hover:text-[#FAF8F4]',
   },
   brand: {
-    active:
-      'border border-brand/35 bg-[#E5F2EC] text-[#1F6F50] font-medium',
+    active: 'border border-brand/35 bg-[#E5F2EC] text-[#1F6F50] font-medium',
     inactive:
       'border border-border-subtle bg-surface/80 text-ink font-medium hover:border-border-strong hover:bg-surface',
   },
   nav: {
-    active:
-      'bg-surface font-medium text-ink shadow-chip',
-    inactive:
-      'bg-transparent font-normal text-ink-muted hover:bg-surface/60 hover:text-ink',
+    active: 'bg-surface font-medium text-ink shadow-chip',
+    inactive: 'bg-transparent font-normal text-ink-muted hover:bg-surface/60 hover:text-ink',
   },
 };
 
@@ -63,8 +56,7 @@ export class M3ChipDirective {
 }
 
 const BUTTON_VARIANT_CLASSES: Record<M3ButtonVariant, string> = {
-  primary:
-    'terraco-btn cursor-pointer bg-action text-white font-medium hover:bg-action-hover',
+  primary: 'terraco-btn cursor-pointer bg-action text-white font-medium hover:bg-action-hover',
   tonal:
     'terraco-m3-tonal-btn cursor-pointer bg-[#F3EFE6] text-[#1C1B19] font-medium hover:bg-[#EAE3D5]',
   outline:
@@ -85,7 +77,5 @@ const BUTTON_VARIANT_CLASSES: Record<M3ButtonVariant, string> = {
 export class M3ButtonDirective {
   readonly variant = input<M3ButtonVariant>('primary');
 
-  protected readonly hostClasses = computed(
-    () => BUTTON_VARIANT_CLASSES[this.variant()]
-  );
+  protected readonly hostClasses = computed(() => BUTTON_VARIANT_CLASSES[this.variant()]);
 }

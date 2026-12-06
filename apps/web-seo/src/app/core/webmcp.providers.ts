@@ -41,10 +41,8 @@ export function provideTerracoWebMcpTools(): EnvironmentProviders {
       execute: async (input) => {
         const lancamentosService = inject(LancamentosService);
         const all = await lancamentosService.loadLancamentos();
-        const query =
-          typeof input?.query === 'string' ? input.query.trim() : '';
-        const bairro =
-          typeof input?.bairro === 'string' ? input.bairro.trim() : 'Todos';
+        const query = typeof input?.query === 'string' ? input.query.trim() : '';
+        const bairro = typeof input?.bairro === 'string' ? input.bairro.trim() : 'Todos';
 
         const filtered = filterLancamentos(query, bairro || 'Todos', all);
         return JSON.stringify(

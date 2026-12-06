@@ -1,17 +1,6 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-} from '@angular/core';
-import {
-  LaunchDetailSkeletonComponent,
-} from '../components/launches/launch-skeleton.component';
-import {
-  PrimeViewLandingComponent,
-} from '../components/launches/prime-view-landing.component';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import { LaunchDetailSkeletonComponent } from '../components/launches/launch-skeleton.component';
+import { PrimeViewLandingComponent } from '../components/launches/prime-view-landing.component';
 import { FooterComponent } from '../components/layout/footer.component';
 import { NavbarComponent } from '../components/layout/navbar.component';
 import { LancamentosService } from '../core/lancamentos.service';
@@ -62,9 +51,7 @@ export class LancamentoDetailPageComponent {
 
   readonly slug = input<string>('');
 
-  readonly item = computed(() =>
-    this.lancamentosService.getBySlug(this.slug())
-  );
+  readonly item = computed(() => this.lancamentosService.getBySlug(this.slug()));
 
   constructor() {
     effect(() => {

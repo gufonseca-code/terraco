@@ -1,10 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LancamentosService } from '../../core/lancamentos.service';
 import { normalizeSearchText } from '../../core/format.utils';
@@ -12,15 +6,9 @@ import { rankLancamentosByObjetivo } from '../../core/lancamentos.data';
 import { SectionHandoffComponent } from '../shared/section-handoff.component';
 
 type ObjetivoOption = 'Sair do aluguel' | 'Dar um upgrade' | 'Investir';
-type TipologiaOption =
-  | 'Studio ou 1 quarto'
-  | '2 quartos com suíte'
-  | 'Garden ou cobertura';
+type TipologiaOption = 'Studio ou 1 quarto' | '2 quartos com suíte' | 'Garden ou cobertura';
 type RegiaoOption =
-  | 'Estoril / Buritis'
-  | 'Santa Efigênia'
-  | 'Serrano / Castelo'
-  | 'Qualquer região';
+  'Estoril / Buritis' | 'Santa Efigênia' | 'Serrano / Castelo' | 'Qualquer região';
 
 interface NeighborhoodGuideLink {
   readonly label: string;
@@ -111,9 +99,7 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
           >
             Qual momento combina com você?
           </h2>
-          <p
-            class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-[16px]"
-          >
+          <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-[16px]">
             Combine objetivo, tipologia e região sem cadastro.
           </p>
         </div>
@@ -176,10 +162,7 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
             aria-labelledby="guided-regiao-label"
             class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8"
           >
-            <span
-              id="guided-regiao-label"
-              class="text-[14px] font-medium leading-[1.35] text-ink"
-            >
+            <span id="guided-regiao-label" class="text-[14px] font-medium leading-[1.35] text-ink">
               Região de BH
             </span>
             <div class="flex flex-wrap gap-2">
@@ -200,9 +183,7 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
         <div
           class="mt-6 flex flex-col gap-4 sm:mt-8 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
         >
-          <div
-            class="max-w-xl text-[15px] font-normal leading-[1.55] text-ink-muted"
-          >
+          <div class="max-w-xl text-[15px] font-normal leading-[1.55] text-ink-muted">
             @if (hasSelection()) {
               @if (matchedLancamentos().length > 0) {
                 <p class="font-medium tabular-nums text-ink">
@@ -210,14 +191,12 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
                 </p>
               } @else {
                 <p>
-                  Nenhum lançamento exato com essa combinação. Explore o
-                  catálogo completo em BH.
+                  Nenhum lançamento exato com essa combinação. Explore o catálogo completo em BH.
                 </p>
               }
             } @else {
               <p>
-                Escolha uma ou mais opções para ver quais lançamentos combinam
-                com o seu momento.
+                Escolha uma ou mais opções para ver quais lançamentos combinam com o seu momento.
               </p>
             }
           </div>
@@ -261,10 +240,7 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
             }
           </nav>
 
-          <app-section-handoff
-            label="Como funciona o atendimento"
-            targetId="como-funciona"
-          />
+          <app-section-handoff label="Como funciona o atendimento" targetId="como-funciona" />
         </div>
       </div>
     </section>
@@ -283,10 +259,7 @@ export class GuidedDiscoveryComponent {
   readonly regiao = signal<RegiaoOption | null>(null);
 
   readonly hasSelection = computed(
-    () =>
-      this.objetivo() !== null ||
-      this.tipologia() !== null ||
-      this.regiao() !== null
+    () => this.objetivo() !== null || this.tipologia() !== null || this.regiao() !== null,
   );
 
   readonly matchedLancamentos = computed(() => {
@@ -297,13 +270,9 @@ export class GuidedDiscoveryComponent {
 
     const filtered = items.filter((item) => {
       if (selectedRegiao && selectedRegiao !== 'Qualquer região') {
-        const regiaoText = normalizeSearchText(
-          `${item.bairro} ${item.endereco} ${item.resumo}`
-        );
+        const regiaoText = normalizeSearchText(`${item.bairro} ${item.endereco} ${item.resumo}`);
         const regiaoKeywords = REGIAO_MATCHERS[selectedRegiao].keywords;
-        const matchesRegiao = regiaoKeywords.some((keyword) =>
-          regiaoText.includes(keyword)
-        );
+        const matchesRegiao = regiaoKeywords.some((keyword) => regiaoText.includes(keyword));
         if (!matchesRegiao) {
           return false;
         }
@@ -311,11 +280,11 @@ export class GuidedDiscoveryComponent {
 
       if (selectedTipologia) {
         const tipologiaText = normalizeSearchText(
-          `${item.quartos} ${item.tipologias} ${item.resumo}`
+          `${item.quartos} ${item.tipologias} ${item.resumo}`,
         );
         const tipologiaKeywords = TIPOLOGIA_MATCHERS[selectedTipologia].keywords;
         const matchesTipologia = tipologiaKeywords.some((keyword) =>
-          tipologiaText.includes(keyword)
+          tipologiaText.includes(keyword),
         );
         if (!matchesTipologia) {
           return false;
@@ -351,34 +320,32 @@ export class GuidedDiscoveryComponent {
     return `Ver ${count} lançamentos recomendados`;
   });
 
-  readonly ctaQueryParams = computed<Record<string, string>>(
-    (): Record<string, string> => {
-      if (!this.hasSelection() || this.matchedLancamentos().length === 0) {
-        return {};
-      }
-
-      const params: Record<string, string> = {};
-      const selectedRegiao = this.regiao();
-      if (selectedRegiao) {
-        const regiaoQuery = REGIAO_MATCHERS[selectedRegiao].query;
-        if (regiaoQuery) {
-          params['q'] = regiaoQuery;
-        }
-      }
-
-      const selectedTipologia = this.tipologia();
-      if (selectedTipologia) {
-        params['tipologia'] = TIPOLOGIA_MATCHERS[selectedTipologia].query;
-      }
-
-      const selectedObjetivo = this.objetivo();
-      if (selectedObjetivo) {
-        params['objetivo'] = selectedObjetivo;
-      }
-
-      return params;
+  readonly ctaQueryParams = computed<Record<string, string>>((): Record<string, string> => {
+    if (!this.hasSelection() || this.matchedLancamentos().length === 0) {
+      return {};
     }
-  );
+
+    const params: Record<string, string> = {};
+    const selectedRegiao = this.regiao();
+    if (selectedRegiao) {
+      const regiaoQuery = REGIAO_MATCHERS[selectedRegiao].query;
+      if (regiaoQuery) {
+        params['q'] = regiaoQuery;
+      }
+    }
+
+    const selectedTipologia = this.tipologia();
+    if (selectedTipologia) {
+      params['tipologia'] = TIPOLOGIA_MATCHERS[selectedTipologia].query;
+    }
+
+    const selectedObjetivo = this.objetivo();
+    if (selectedObjetivo) {
+      params['objetivo'] = selectedObjetivo;
+    }
+
+    return params;
+  });
 
   toggleObjetivo(option: ObjetivoOption): void {
     this.objetivo.update((current) => (current === option ? null : option));

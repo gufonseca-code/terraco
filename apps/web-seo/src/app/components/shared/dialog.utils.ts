@@ -3,10 +3,7 @@
  * the pointerdown/pointerup light-dismiss fallback when native support is absent.
  */
 export function supportsDialogClosedBy(): boolean {
-  return (
-    typeof HTMLDialogElement !== 'undefined' &&
-    'closedBy' in HTMLDialogElement.prototype
-  );
+  return typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
 }
 
 /**
@@ -14,10 +11,7 @@ export function supportsDialogClosedBy(): boolean {
  * Used as a fallback for `<dialog closedby="any">` where padding/gap clicks
  * still target the `<dialog>` element itself.
  */
-export function isPointerOutsideElement(
-  event: PointerEvent,
-  element: HTMLElement,
-): boolean {
+export function isPointerOutsideElement(event: PointerEvent, element: HTMLElement): boolean {
   const rect = element.getBoundingClientRect();
   return (
     event.clientX < rect.left ||

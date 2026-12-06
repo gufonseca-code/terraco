@@ -1,9 +1,6 @@
 export const FIRESTORE_READ_TIMEOUT_MS = 3500;
 
-export function withTimeout<T>(
-  promise: Promise<T>,
-  timeoutMs: number
-): Promise<T> {
+export function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       reject(new Error(`Firestore read timed out after ${timeoutMs}ms`));
@@ -17,7 +14,7 @@ export function withTimeout<T>(
       (error) => {
         clearTimeout(timer);
         reject(error);
-      }
+      },
     );
   });
 }
@@ -40,13 +37,9 @@ export function serializeTimestamp(value: unknown): string | null | undefined {
 }
 
 export function pickNonEmptyString(remote: unknown, fallback?: string): string {
-  return typeof remote === 'string' && remote.trim().length > 0
-    ? remote
-    : (fallback ?? '');
+  return typeof remote === 'string' && remote.trim().length > 0 ? remote : (fallback ?? '');
 }
 
 export function pickNonEmptyArray<T>(remote: unknown, fallback?: T[]): T[] {
-  return Array.isArray(remote) && remote.length > 0
-    ? (remote as T[])
-    : (fallback ?? []);
+  return Array.isArray(remote) && remote.length > 0 ? (remote as T[]) : (fallback ?? []);
 }

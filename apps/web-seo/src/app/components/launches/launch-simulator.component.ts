@@ -13,10 +13,7 @@ import {
   type LaunchDirectFlowConfig,
   type LaunchRentalStudy,
 } from '../../core';
-import {
-  M3ButtonDirective,
-  M3ChipDirective,
-} from '../shared/m3-tactile.directives';
+import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 
 const MIN_PROPERTY_VALUE = 250_000;
 const MAX_PROPERTY_VALUE = 2_000_000;
@@ -55,9 +52,7 @@ function resolveInitialPropertyValue(item: Lancamento): number {
 
 function formatCompactThousandBRL(value: number): string {
   const thousands = value / 1000;
-  return Number.isInteger(thousands)
-    ? `R$ ${thousands} mil`
-    : formatCurrencyBRL(value);
+  return Number.isInteger(thousands) ? `R$ ${thousands} mil` : formatCurrencyBRL(value);
 }
 
 function formatDecimalPtBr(value: number, digits = 1): string {
@@ -94,7 +89,9 @@ function formatDecimalPtBr(value: number, digits = 1): string {
       background-color: var(--color-brand-primary);
       border: 3px solid var(--color-bg-elevated);
       box-shadow: 0 2px 8px rgba(30, 29, 27, 0.18);
-      transition: transform 140ms var(--ease-ui), background-color 140ms var(--ease-ui);
+      transition:
+        transform 140ms var(--ease-ui),
+        background-color 140ms var(--ease-ui);
     }
 
     .simulator-range::-webkit-slider-thumb:hover {
@@ -109,7 +106,9 @@ function formatDecimalPtBr(value: number, digits = 1): string {
       background-color: var(--color-brand-primary);
       border: 3px solid var(--color-bg-elevated);
       box-shadow: 0 2px 8px rgba(30, 29, 27, 0.18);
-      transition: transform 140ms var(--ease-ui), background-color 140ms var(--ease-ui);
+      transition:
+        transform 140ms var(--ease-ui),
+        background-color 140ms var(--ease-ui);
     }
 
     .simulator-range::-moz-range-thumb:hover {
@@ -133,9 +132,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
       class="border-t border-border-subtle pt-10 scroll-mt-36"
     >
       @if (directFlow(); as fluxo) {
-        <div
-          class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
-        >
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div class="space-y-1.5">
             <h2
               id="simulator-heading"
@@ -151,7 +148,8 @@ function formatDecimalPtBr(value: number, digits = 1): string {
               @if (simulatorMode() === 'rental' && rentalStudy()) {
                 Referências brutas de locação tradicional e curta duração no {{ item().bairro }}.
               } @else {
-                Sinal de {{ fluxo.sinalPercentual }}% em {{ fluxo.sinalParcelas }}× sem correção e saldo em {{ directTermSummary() }} para o {{ item().nome }}.
+                Sinal de {{ fluxo.sinalPercentual }}% em {{ fluxo.sinalParcelas }}× sem correção e
+                saldo em {{ directTermSummary() }} para o {{ item().nome }}.
               }
             </p>
           </div>
@@ -195,10 +193,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
             <div class="space-y-5 lg:col-span-7">
               <div class="space-y-2.5">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
-                  <label
-                    for="simulator-direct-value"
-                    class="text-[14px] font-normal text-ink"
-                  >
+                  <label for="simulator-direct-value" class="text-[14px] font-normal text-ink">
                     Valor de referência do studio
                   </label>
                   <span
@@ -268,9 +263,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
 
               <div class="grid gap-5 sm:grid-cols-2">
                 <div class="space-y-2">
-                  <span class="block text-[14px] font-normal text-ink">
-                    Prazo das mensais
-                  </span>
+                  <span class="block text-[14px] font-normal text-ink"> Prazo das mensais </span>
                   <div
                     role="group"
                     aria-label="Prazo das mensais em meses"
@@ -379,7 +372,9 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                     </div>
                   }
 
-                  <div class="flex items-baseline justify-between gap-3 border-t border-border-subtle pt-2.5">
+                  <div
+                    class="flex items-baseline justify-between gap-3 border-t border-border-subtle pt-2.5"
+                  >
                     <dt class="text-[13px] font-normal text-ink-muted">
                       @if (directInccRate() > 0) {
                         Total projetado (INCC 5% a.a.)
@@ -464,7 +459,11 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                       Curta duração (Short-stay)
                     </h3>
                     <p class="text-[13px] font-normal text-ink-muted tabular-nums">
-                      Base BH ({{ shortStay.fonteMercado }}): {{ shortStay.anunciosAtivosBh }} anúncios ativos (+{{ shortStay.crescimentoOfertaAnualPct }}% a.a.) · diária média {{ formatCurrency(shortStay.diariaMediaBh) }} · ocupação de referência {{ shortStay.ocupacaoBaseBhPct }}%.
+                      Base BH ({{ shortStay.fonteMercado }}):
+                      {{ shortStay.anunciosAtivosBh }} anúncios ativos (+{{
+                        shortStay.crescimentoOfertaAnualPct
+                      }}% a.a.) · diária média {{ formatCurrency(shortStay.diariaMediaBh) }} ·
+                      ocupação de referência {{ shortStay.ocupacaoBaseBhPct }}%.
                     </p>
                   </div>
 
@@ -494,9 +493,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                   </div>
 
                   <div class="space-y-2">
-                    <span class="block text-[14px] font-normal text-ink">
-                      Diária média (ADR)
-                    </span>
+                    <span class="block text-[14px] font-normal text-ink"> Diária média (ADR) </span>
                     <div
                       role="group"
                       aria-label="Diária média estimada"
@@ -512,7 +509,8 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                           [attr.aria-pressed]="rentalAdr() === adr"
                           class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
                         >
-                          {{ formatCurrency(adr) }}{{ adr === shortStay.diariaMediaBh ? ' (média BH)' : '' }}
+                          {{ formatCurrency(adr)
+                          }}{{ adr === shortStay.diariaMediaBh ? ' (média BH)' : '' }}
                         </button>
                       }
                     </div>
@@ -586,9 +584,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                       </div>
 
                       <div class="flex items-baseline justify-between gap-3">
-                        <dt class="text-[13px] font-normal text-ink-muted">
-                          Receita bruta mensal
-                        </dt>
+                        <dt class="text-[13px] font-normal text-ink-muted">Receita bruta mensal</dt>
                         <dd class="text-[14px] font-normal text-ink tabular-nums">
                           {{ formattedRentalMonthlyGross() }}
                         </dd>
@@ -646,10 +642,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
           <div class="space-y-5 lg:col-span-7">
             <div class="space-y-2.5">
               <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <label
-                  for="simulator-property-value"
-                  class="text-[14px] font-normal text-ink"
-                >
+                <label for="simulator-property-value" class="text-[14px] font-normal text-ink">
                   Valor do imóvel
                 </label>
                 <span
@@ -672,7 +665,9 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                 class="simulator-range"
               />
 
-              <div class="flex items-center justify-between gap-2 text-[13px] font-normal text-ink-muted">
+              <div
+                class="flex items-center justify-between gap-2 text-[13px] font-normal text-ink-muted"
+              >
                 <span class="tabular-nums">{{ formattedMinValue }}</span>
                 <span>{{ propertyValueHint() }}</span>
                 <span class="tabular-nums">{{ formattedMaxValue }}</span>
@@ -686,11 +681,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                   {{ formattedCashDownPayment() }}
                 </span>
               </div>
-              <div
-                role="group"
-                aria-label="Percentual de entrada"
-                class="flex flex-wrap gap-2"
-              >
+              <div role="group" aria-label="Percentual de entrada" class="flex flex-wrap gap-2">
                 @for (percent of downPaymentPresets; track percent) {
                   <button
                     type="button"
@@ -765,9 +756,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
           >
             <div class="space-y-4">
               <div class="space-y-1">
-                <p class="text-[13px] font-normal text-ink-muted">
-                  Parcela mensal estimada
-                </p>
+                <p class="text-[13px] font-normal text-ink-muted">Parcela mensal estimada</p>
                 <p
                   data-testid="simulator-monthly-payment"
                   class="font-display text-[clamp(1.75rem,3vw,2.125rem)] font-medium not-italic leading-[1.1] tracking-[-0.02em] text-brand tabular-nums"
@@ -788,18 +777,14 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                 </div>
 
                 <div class="flex items-baseline justify-between gap-3">
-                  <dt class="text-[13px] font-normal text-ink-muted">
-                    Valor financiado
-                  </dt>
+                  <dt class="text-[13px] font-normal text-ink-muted">Valor financiado</dt>
                   <dd class="text-[14px] font-normal text-ink tabular-nums">
                     {{ formattedFinancedAmount() }}
                   </dd>
                 </div>
 
                 <div class="flex items-baseline justify-between gap-3">
-                  <dt class="text-[13px] font-normal text-ink-muted">
-                    Renda familiar sugerida
-                  </dt>
+                  <dt class="text-[13px] font-normal text-ink-muted">Renda familiar sugerida</dt>
                   <dd class="text-[14px] font-normal text-ink tabular-nums">
                     {{ formattedSuggestedIncome() }}
                   </dd>
@@ -823,8 +808,11 @@ function formatDecimalPtBr(value: number, digits = 1): string {
           </div>
         </div>
 
-        <p class="mt-5 border-t border-border-subtle pt-4 text-[13px] font-normal leading-[1.5] text-ink-muted">
-          Simulação estimativa para planejamento inicial. Taxas, correção (INCC/IPCA) e aprovação de crédito variam conforme o banco e a tabela vigente.
+        <p
+          class="mt-5 border-t border-border-subtle pt-4 text-[13px] font-normal leading-[1.5] text-ink-muted"
+        >
+          Simulação estimativa para planejamento inicial. Taxas, correção (INCC/IPCA) e aprovação de
+          crédito variam conforme o banco e a tabela vigente.
         </p>
       }
     </section>
@@ -848,10 +836,10 @@ export class LaunchSimulatorComponent {
   private readonly itemSlug = computed(() => this.item().slug);
 
   readonly directFlow = computed<LaunchDirectFlowConfig | null>(
-    () => this.item().fluxoDireto ?? null
+    () => this.item().fluxoDireto ?? null,
   );
   readonly rentalStudy = computed<LaunchRentalStudy | null>(
-    () => this.item().potencialLocacao ?? null
+    () => this.item().potencialLocacao ?? null,
   );
 
   readonly simulatorMode = linkedSignal<string, SimulatorMode>({
@@ -869,8 +857,7 @@ export class LaunchSimulatorComponent {
   });
   readonly directTermMonths = linkedSignal({
     source: this.item,
-    computation: (currentItem) =>
-      currentItem.fluxoDireto?.prazosMeses[0] ?? 36,
+    computation: (currentItem) => currentItem.fluxoDireto?.prazosMeses[0] ?? 36,
   });
   readonly directInccRate = linkedSignal<string, number>({
     source: this.itemSlug,
@@ -884,8 +871,7 @@ export class LaunchSimulatorComponent {
   });
   readonly rentalAdr = linkedSignal({
     source: this.item,
-    computation: (currentItem) =>
-      currentItem.potencialLocacao?.curtaDuracao?.diariaMediaBh ?? 344,
+    computation: (currentItem) => currentItem.potencialLocacao?.curtaDuracao?.diariaMediaBh ?? 344,
   });
   readonly rentalOccupancyPct = linkedSignal({
     source: this.item,
@@ -896,9 +882,7 @@ export class LaunchSimulatorComponent {
   readonly directSinalTotal = computed(() => {
     const fluxo = this.directFlow();
     if (!fluxo) return 0;
-    return Math.round(
-      this.directPropertyValue() * (fluxo.sinalPercentual / 100)
-    );
+    return Math.round(this.directPropertyValue() * (fluxo.sinalPercentual / 100));
   });
 
   readonly directSinalInstallment = computed(() => {
@@ -922,17 +906,13 @@ export class LaunchSimulatorComponent {
   readonly directAnnualBalloon = computed(() => {
     const fluxo = this.directFlow();
     if (!fluxo || this.directPlanType() !== 'hybrid') return 0;
-    return Math.round(
-      this.directPropertyValue() * (fluxo.planoHibridoAnualPercentual / 100)
-    );
+    return Math.round(this.directPropertyValue() * (fluxo.planoHibridoAnualPercentual / 100));
   });
 
   readonly directKeysBalloon = computed(() => {
     const fluxo = this.directFlow();
     if (!fluxo || this.directPlanType() !== 'hybrid') return 0;
-    return Math.round(
-      this.directPropertyValue() * (fluxo.planoHibridoChavesPercentual / 100)
-    );
+    return Math.round(this.directPropertyValue() * (fluxo.planoHibridoChavesPercentual / 100));
   });
 
   readonly directProjectedTotal = computed(() => {
@@ -965,30 +945,24 @@ export class LaunchSimulatorComponent {
     return Math.round(total);
   });
 
-  readonly formattedDirectValue = computed(() =>
-    formatCurrencyBRL(this.directPropertyValue())
-  );
+  readonly formattedDirectValue = computed(() => formatCurrencyBRL(this.directPropertyValue()));
   readonly formattedDirectMin = computed(() =>
-    formatCurrencyBRL(this.directFlow()?.valorMinimo ?? 280000)
+    formatCurrencyBRL(this.directFlow()?.valorMinimo ?? 280000),
   );
   readonly formattedDirectMax = computed(() =>
-    formatCurrencyBRL(this.directFlow()?.valorMaximo ?? 420000)
+    formatCurrencyBRL(this.directFlow()?.valorMaximo ?? 420000),
   );
   readonly formattedDirectMonthlyBase = computed(() =>
-    formatCurrencyBRL(Math.round(this.directMonthlyBase()))
+    formatCurrencyBRL(Math.round(this.directMonthlyBase())),
   );
   readonly formattedDirectSinalInstallment = computed(() =>
-    formatCurrencyBRL(this.directSinalInstallment())
+    formatCurrencyBRL(this.directSinalInstallment()),
   );
   readonly formattedDirectAnnualBalloon = computed(() =>
-    formatCurrencyBRL(this.directAnnualBalloon())
+    formatCurrencyBRL(this.directAnnualBalloon()),
   );
-  readonly formattedDirectKeysBalloon = computed(() =>
-    formatCurrencyBRL(this.directKeysBalloon())
-  );
-  readonly formattedDirectTotal = computed(() =>
-    formatCurrencyBRL(this.directProjectedTotal())
-  );
+  readonly formattedDirectKeysBalloon = computed(() => formatCurrencyBRL(this.directKeysBalloon()));
+  readonly formattedDirectTotal = computed(() => formatCurrencyBRL(this.directProjectedTotal()));
 
   readonly directTermSummary = computed(() => {
     const prazos = this.directFlow()?.prazosMeses ?? [];
@@ -1006,8 +980,7 @@ export class LaunchSimulatorComponent {
       this.directPlanType() === 'equal'
         ? 'mensais iguais (70%)'
         : 'mensais (40%) + 2 anuais + chaves';
-    const inccLabel =
-      this.directInccRate() > 0 ? 'INCC simulado 5% a.a.' : 'valores nominais';
+    const inccLabel = this.directInccRate() > 0 ? 'INCC simulado 5% a.a.' : 'valores nominais';
     const message =
       `Oi! Simulei o fluxo direto do ${currentItem.nome} (${currentItem.bairro}): ` +
       `referência de ${this.formattedDirectValue()}, sinal em ${sinalParcelas}× de ${this.formattedDirectSinalInstallment()}, ` +
@@ -1021,9 +994,7 @@ export class LaunchSimulatorComponent {
     return days * (this.rentalOccupancyPct() / 100);
   });
 
-  readonly rentalMonthlyGross = computed(
-    () => this.rentalAdr() * this.rentalNightsPerMonth()
-  );
+  readonly rentalMonthlyGross = computed(() => this.rentalAdr() * this.rentalNightsPerMonth());
 
   readonly rentalMonthlyNet = computed(() => {
     const opex = this.rentalStudy()?.curtaDuracao?.opexPadraoPct ?? 30;
@@ -1037,16 +1008,16 @@ export class LaunchSimulatorComponent {
   });
 
   readonly formattedRentalMonthlyNet = computed(() =>
-    formatCurrencyBRL(Math.round(this.rentalMonthlyNet()))
+    formatCurrencyBRL(Math.round(this.rentalMonthlyNet())),
   );
   readonly formattedRentalMonthlyGross = computed(() =>
-    formatCurrencyBRL(Math.round(this.rentalMonthlyGross()))
+    formatCurrencyBRL(Math.round(this.rentalMonthlyGross())),
   );
   readonly formattedRentalNights = computed(() =>
-    formatDecimalPtBr(this.rentalNightsPerMonth(), 1)
+    formatDecimalPtBr(this.rentalNightsPerMonth(), 1),
   );
-  readonly formattedRentalYieldPct = computed(() =>
-    `${formatDecimalPtBr(this.rentalAnnualYieldPct(), 1)}%`
+  readonly formattedRentalYieldPct = computed(
+    () => `${formatDecimalPtBr(this.rentalAnnualYieldPct(), 1)}%`,
   );
 
   readonly whatsappRentalHref = computed(() => {
@@ -1084,7 +1055,7 @@ export class LaunchSimulatorComponent {
   });
 
   readonly cashDownPayment = computed(() =>
-    Math.round(this.propertyValue() * (this.downPaymentPercent() / 100))
+    Math.round(this.propertyValue() * (this.downPaymentPercent() / 100)),
   );
 
   readonly maxFgts = computed(() => {
@@ -1092,16 +1063,12 @@ export class LaunchSimulatorComponent {
     return Math.max(0, maxTotalEntry - this.cashDownPayment());
   });
 
-  readonly clampedFgts = computed(() =>
-    Math.min(Math.max(0, this.fgtsAmount()), this.maxFgts())
-  );
+  readonly clampedFgts = computed(() => Math.min(Math.max(0, this.fgtsAmount()), this.maxFgts()));
 
-  readonly downPaymentTotal = computed(
-    () => this.cashDownPayment() + this.clampedFgts()
-  );
+  readonly downPaymentTotal = computed(() => this.cashDownPayment() + this.clampedFgts());
 
   readonly financedAmount = computed(() =>
-    Math.max(0, this.propertyValue() - this.downPaymentTotal())
+    Math.max(0, this.propertyValue() - this.downPaymentTotal()),
   );
 
   readonly estimatedMonthlyPayment = computed(() => {
@@ -1115,29 +1082,19 @@ export class LaunchSimulatorComponent {
   });
 
   readonly suggestedFamilyIncome = computed(() =>
-    Math.round(this.estimatedMonthlyPayment() * 3.33)
+    Math.round(this.estimatedMonthlyPayment() * 3.33),
   );
 
-  readonly formattedPropertyValue = computed(() =>
-    formatCurrencyBRL(this.propertyValue())
-  );
-  readonly formattedCashDownPayment = computed(() =>
-    formatCurrencyBRL(this.cashDownPayment())
-  );
-  readonly formattedFgts = computed(() =>
-    formatCurrencyBRL(this.clampedFgts())
-  );
-  readonly formattedDownPaymentTotal = computed(() =>
-    formatCurrencyBRL(this.downPaymentTotal())
-  );
-  readonly formattedFinancedAmount = computed(() =>
-    formatCurrencyBRL(this.financedAmount())
-  );
+  readonly formattedPropertyValue = computed(() => formatCurrencyBRL(this.propertyValue()));
+  readonly formattedCashDownPayment = computed(() => formatCurrencyBRL(this.cashDownPayment()));
+  readonly formattedFgts = computed(() => formatCurrencyBRL(this.clampedFgts()));
+  readonly formattedDownPaymentTotal = computed(() => formatCurrencyBRL(this.downPaymentTotal()));
+  readonly formattedFinancedAmount = computed(() => formatCurrencyBRL(this.financedAmount()));
   readonly formattedMonthlyPayment = computed(() =>
-    formatCurrencyBRL(Math.round(this.estimatedMonthlyPayment()))
+    formatCurrencyBRL(Math.round(this.estimatedMonthlyPayment())),
   );
   readonly formattedSuggestedIncome = computed(() =>
-    formatCurrencyBRL(this.suggestedFamilyIncome())
+    formatCurrencyBRL(this.suggestedFamilyIncome()),
   );
 
   readonly whatsappSimulationHref = computed(() => {
@@ -1160,10 +1117,7 @@ export class LaunchSimulatorComponent {
     if (!inputEl) return;
     const parsed = Number(inputEl.value);
     if (!Number.isFinite(parsed)) return;
-    const clamped = Math.min(
-      MAX_PROPERTY_VALUE,
-      Math.max(MIN_PROPERTY_VALUE, parsed)
-    );
+    const clamped = Math.min(MAX_PROPERTY_VALUE, Math.max(MIN_PROPERTY_VALUE, parsed));
     this.propertyValue.set(clamped);
   }
 
@@ -1189,10 +1143,7 @@ export class LaunchSimulatorComponent {
     if (!fluxo || !inputEl) return;
     const parsed = Number(inputEl.value);
     if (!Number.isFinite(parsed)) return;
-    const clamped = Math.min(
-      fluxo.valorMaximo,
-      Math.max(fluxo.valorMinimo, parsed)
-    );
+    const clamped = Math.min(fluxo.valorMaximo, Math.max(fluxo.valorMinimo, parsed));
     this.directPropertyValue.set(clamped);
   }
 

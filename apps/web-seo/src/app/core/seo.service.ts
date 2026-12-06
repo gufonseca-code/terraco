@@ -48,8 +48,7 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:image:height', content: '2048' });
     this.meta.updateTag({
       property: 'og:image:alt',
-      content:
-        'Ilustração editorial de terraço residencial brasileiro com cobogós e varandas',
+      content: 'Ilustração editorial de terraço residencial brasileiro com cobogós e varandas',
     });
 
     this.meta.updateTag({
@@ -335,10 +334,7 @@ export class SeoService {
     this.upsertJsonLd(HOME_JSONLD_ID, jsonLd);
   }
 
-  private setLancamentosJsonLd(
-    description: string,
-    lancamentos: readonly Lancamento[]
-  ): void {
+  private setLancamentosJsonLd(description: string, lancamentos: readonly Lancamento[]): void {
     const jsonLd = {
       '@context': 'https://schema.org',
       '@graph': [
@@ -386,10 +382,7 @@ export class SeoService {
     this.upsertJsonLd(LANCAMENTOS_JSONLD_ID, jsonLd);
   }
 
-  private setBairrosJsonLd(
-    description: string,
-    bairros: readonly BairroGuide[]
-  ): void {
+  private setBairrosJsonLd(description: string, bairros: readonly BairroGuide[]): void {
     const jsonLd = {
       '@context': 'https://schema.org',
       '@graph': [

@@ -26,9 +26,7 @@ describe('FavoritesService', () => {
     service.toggle('prime-view');
     expect(service.favorites()).toEqual(['prime-view']);
     expect(service.isFavorited('prime-view')).toBe(true);
-    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
-      JSON.stringify(['prime-view'])
-    );
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(JSON.stringify(['prime-view']));
 
     service.toggle('prime-view');
     expect(service.favorites()).toEqual([]);

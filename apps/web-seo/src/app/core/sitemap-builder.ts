@@ -13,13 +13,7 @@ export interface BuildSitemapOptions {
 
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
 
-const STATIC_PATHS: readonly string[] = [
-  '',
-  '/lancamentos',
-  '/bairros',
-  '/privacidade',
-  '/termos',
-];
+const STATIC_PATHS: readonly string[] = ['', '/lancamentos', '/bairros', '/privacidade', '/termos'];
 
 function escapeXml(value: string): string {
   return value
@@ -47,9 +41,7 @@ function toAbsoluteUrl(baseUrl: string, pathOrUrl: string): string | undefined {
  * Returns `undefined` when missing or invalid so callers omit `<lastmod>`
  * instead of inventing a date.
  */
-export function formatLastMod(
-  updatedAt: string | null | undefined,
-): string | undefined {
+export function formatLastMod(updatedAt: string | null | undefined): string | undefined {
   if (typeof updatedAt !== 'string') {
     return undefined;
   }
@@ -62,10 +54,7 @@ export function formatLastMod(
   const dateOnlyMatch = /^(\d{4}-\d{2}-\d{2})$/.exec(trimmed);
   if (dateOnlyMatch) {
     const parsed = new Date(`${dateOnlyMatch[1]}T00:00:00.000Z`);
-    if (
-      !Number.isNaN(parsed.getTime()) &&
-      parsed.toISOString().startsWith(dateOnlyMatch[1])
-    ) {
+    if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(dateOnlyMatch[1])) {
       return dateOnlyMatch[1];
     }
     return undefined;
@@ -91,8 +80,7 @@ export function buildSitemapXml(
   options?: BuildSitemapOptions,
 ): string {
   const baseUrl = siteUrl.replace(/\/+$/, '');
-  const fallbackLastMod =
-    formatLastMod(options?.defaultLastMod) ?? BUILD_DATE;
+  const fallbackLastMod = formatLastMod(options?.defaultLastMod) ?? BUILD_DATE;
   const entries: SitemapEntry[] = [];
 
   for (const path of STATIC_PATHS) {

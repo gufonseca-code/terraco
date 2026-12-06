@@ -68,18 +68,9 @@ export class UtmService {
   private readFromLocation(): UtmParams {
     try {
       const params = new URLSearchParams(window.location.search);
-      const utmSource = sanitizeUtmValue(
-        params.get('utm_source'),
-        MAX_UTM_SOURCE_LENGTH,
-      );
-      const utmMedium = sanitizeUtmValue(
-        params.get('utm_medium'),
-        MAX_UTM_MEDIUM_LENGTH,
-      );
-      const utmCampaign = sanitizeUtmValue(
-        params.get('utm_campaign'),
-        MAX_UTM_CAMPAIGN_LENGTH,
-      );
+      const utmSource = sanitizeUtmValue(params.get('utm_source'), MAX_UTM_SOURCE_LENGTH);
+      const utmMedium = sanitizeUtmValue(params.get('utm_medium'), MAX_UTM_MEDIUM_LENGTH);
+      const utmCampaign = sanitizeUtmValue(params.get('utm_campaign'), MAX_UTM_CAMPAIGN_LENGTH);
 
       return {
         ...(utmSource ? { utmSource } : {}),
@@ -104,18 +95,9 @@ export class UtmService {
       }
 
       const record = parsed as Record<string, unknown>;
-      const utmSource = sanitizeUtmValue(
-        record['utmSource'],
-        MAX_UTM_SOURCE_LENGTH,
-      );
-      const utmMedium = sanitizeUtmValue(
-        record['utmMedium'],
-        MAX_UTM_MEDIUM_LENGTH,
-      );
-      const utmCampaign = sanitizeUtmValue(
-        record['utmCampaign'],
-        MAX_UTM_CAMPAIGN_LENGTH,
-      );
+      const utmSource = sanitizeUtmValue(record['utmSource'], MAX_UTM_SOURCE_LENGTH);
+      const utmMedium = sanitizeUtmValue(record['utmMedium'], MAX_UTM_MEDIUM_LENGTH);
+      const utmCampaign = sanitizeUtmValue(record['utmCampaign'], MAX_UTM_CAMPAIGN_LENGTH);
 
       return {
         ...(utmSource ? { utmSource } : {}),

@@ -25,22 +25,14 @@ import {
 
 const BAIRROS_COLLECTION = 'bairros';
 
-const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroGuide[]>(
-  'terraco:firestore:bairros:list'
-);
+const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroGuide[]>('terraco:firestore:bairros:list');
 
 function bairroDetailStateKey(slug: string) {
-  return makeStateKey<BairroGuide | null>(
-    `terraco:firestore:bairros:detail:${slug}`
-  );
+  return makeStateKey<BairroGuide | null>(`terraco:firestore:bairros:detail:${slug}`);
 }
 
-function normalizeBairro(
-  slug: string,
-  raw: Record<string, unknown>
-): BairroGuide {
-  const resolvedSlug =
-    typeof raw['slug'] === 'string' && raw['slug'] ? raw['slug'] : slug;
+function normalizeBairro(slug: string, raw: Record<string, unknown>): BairroGuide {
+  const resolvedSlug = typeof raw['slug'] === 'string' && raw['slug'] ? raw['slug'] : slug;
   const canonical = getBairroBySlug(resolvedSlug);
 
   const rawMedia = raw['media'];
@@ -52,10 +44,7 @@ function normalizeBairro(
       ? (rawMedia as BairroMedia)
       : canonical?.media;
 
-  const nearbyBairros = pickNonEmptyArray<string>(
-    raw['nearbyBairros'],
-    canonical?.nearbyBairros
-  );
+  const nearbyBairros = pickNonEmptyArray<string>(raw['nearbyBairros'], canonical?.nearbyBairros);
 
   return {
     slug: resolvedSlug,
@@ -64,21 +53,14 @@ function normalizeBairro(
     cidade: pickNonEmptyString(raw['cidade'], canonical?.cidade),
     uf: pickNonEmptyString(raw['uf'], canonical?.uf),
     tituloSeo: pickNonEmptyString(raw['tituloSeo'], canonical?.tituloSeo),
-    descricaoSeo: pickNonEmptyString(
-      raw['descricaoSeo'],
-      canonical?.descricaoSeo
-    ),
+    descricaoSeo: pickNonEmptyString(raw['descricaoSeo'], canonical?.descricaoSeo),
     resumo: pickNonEmptyString(raw['resumo'], canonical?.resumo),
     mobilidade: pickNonEmptyString(raw['mobilidade'], canonical?.mobilidade),
     servicos: pickNonEmptyString(raw['servicos'], canonical?.servicos),
-    perfilImoveis: pickNonEmptyString(
-      raw['perfilImoveis'],
-      canonical?.perfilImoveis
+    perfilImoveis: pickNonEmptyString(raw['perfilImoveis'], canonical?.perfilImoveis),
+    matchBairros: pickNonEmptyArray<string>(raw['matchBairros'], canonical?.matchBairros).map(
+      String,
     ),
-    matchBairros: pickNonEmptyArray<string>(
-      raw['matchBairros'],
-      canonical?.matchBairros
-    ).map(String),
     ...(nearbyBairros.length > 0 ? { nearbyBairros } : {}),
     ...(media ? { media } : {}),
     faqs: pickNonEmptyArray<BairroFaqItem>(raw['faqs'], canonical?.faqs),
@@ -92,9 +74,7 @@ function normalizeBairro(
       : canonical?.order !== undefined
         ? { order: canonical.order }
         : {}),
-    ...(raw['updatedAt'] !== undefined
-      ? { updatedAt: serializeTimestamp(raw['updatedAt']) }
-      : {}),
+    ...(raw['updatedAt'] !== undefined ? { updatedAt: serializeTimestamp(raw['updatedAt']) } : {}),
   };
 }
 
@@ -103,29 +83,18 @@ export class BairrosService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly transferState = inject(TransferState);
   private readonly firebase = inject(FirebaseService);
-  private readonly initialData: BairroGuide[] = BAIRROS_BH.filter(
-    (b) => b.published !== false
-  );
+  private readonly initialData: BairroGuide[] = BAIRROS_BH.filter((b) => b.published !== false);
 
   readonly bairros = signal<BairroGuide[]>([]);
 
   private listLoaded = false;
   private listInFlight: Promise<BairroGuide[]> | null = null;
   private readonly detailCache = new Map<string, BairroGuide | null>();
-  private readonly detailInFlight = new Map<
-    string,
-    Promise<BairroGuide | undefined>
-  >();
+  private readonly detailInFlight = new Map<string, Promise<BairroGuide | undefined>>();
 
   constructor() {
-    if (
-      isPlatformBrowser(this.platformId) &&
-      this.transferState.hasKey(BAIRROS_LIST_STATE_KEY)
-    ) {
-      const transferred = this.transferState.get(
-        BAIRROS_LIST_STATE_KEY,
-        this.initialData
-      );
+    if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(BAIRROS_LIST_STATE_KEY)) {
+      const transferred = this.transferState.get(BAIRROS_LIST_STATE_KEY, this.initialData);
       this.transferState.remove(BAIRROS_LIST_STATE_KEY);
       if (transferred.length > 0) {
         this.bairros.set(transferred);
@@ -142,14 +111,8 @@ export class BairrosService {
       return this.bairros();
     }
 
-    if (
-      isPlatformBrowser(this.platformId) &&
-      this.transferState.hasKey(BAIRROS_LIST_STATE_KEY)
-    ) {
-      const transferred = this.transferState.get(
-        BAIRROS_LIST_STATE_KEY,
-        this.initialData
-      );
+    if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(BAIRROS_LIST_STATE_KEY)) {
+      const transferred = this.transferState.get(BAIRROS_LIST_STATE_KEY, this.initialData);
       this.transferState.remove(BAIRROS_LIST_STATE_KEY);
       if (transferred.length > 0) {
         this.bairros.set(transferred);
@@ -198,10 +161,7 @@ export class BairrosService {
     }
 
     const stateKey = bairroDetailStateKey(normalized);
-    if (
-      isPlatformBrowser(this.platformId) &&
-      this.transferState.hasKey(stateKey)
-    ) {
+    if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(stateKey)) {
       const transferred = this.transferState.get(stateKey, null);
       this.transferState.remove(stateKey);
       this.detailCache.set(normalized, transferred);
@@ -214,9 +174,7 @@ export class BairrosService {
     // On browser navigation, return known static bairro immediately without
     // blocking route resolution on Firestore, then refresh in the background.
     if (isPlatformBrowser(this.platformId)) {
-      const staticMatch = this.bairros().find(
-        (item) => item.slug === normalized
-      );
+      const staticMatch = this.bairros().find((item) => item.slug === normalized);
       if (staticMatch) {
         this.detailCache.set(normalized, staticMatch);
         void this.fetchBairroBySlugFromFirestore(normalized);
@@ -229,11 +187,9 @@ export class BairrosService {
       return existingInFlight;
     }
 
-    const request = this.fetchBairroBySlugFromFirestore(normalized).finally(
-      () => {
-        this.detailInFlight.delete(normalized);
-      }
-    );
+    const request = this.fetchBairroBySlugFromFirestore(normalized).finally(() => {
+      this.detailInFlight.delete(normalized);
+    });
     this.detailInFlight.set(normalized, request);
     return request;
   }
@@ -246,10 +202,7 @@ export class BairrosService {
     if (this.detailCache.has(normalized)) {
       return this.detailCache.get(normalized) ?? undefined;
     }
-    return (
-      this.bairros().find((item) => item.slug === normalized) ??
-      getBairroBySlug(normalized)
-    );
+    return this.bairros().find((item) => item.slug === normalized) ?? getBairroBySlug(normalized);
   }
 
   private async fetchBairrosFromFirestore(): Promise<BairroGuide[]> {
@@ -259,40 +212,20 @@ export class BairrosService {
     }
 
     try {
-      const { collection, getDocs, orderBy, query, where } = await import(
-        'firebase/firestore'
-      );
+      const { collection, getDocs, orderBy, query, where } = await import('firebase/firestore');
       const colRef = collection(db, BAIRROS_COLLECTION);
       let items: BairroGuide[];
 
       try {
-        const orderedQuery = query(
-          colRef,
-          where('published', '==', true),
-          orderBy('order', 'asc')
-        );
-        const snap = await withTimeout(
-          getDocs(orderedQuery),
-          FIRESTORE_READ_TIMEOUT_MS
-        );
+        const orderedQuery = query(colRef, where('published', '==', true), orderBy('order', 'asc'));
+        const snap = await withTimeout(getDocs(orderedQuery), FIRESTORE_READ_TIMEOUT_MS);
         items = snap.docs.map((docSnap) =>
-          normalizeBairro(
-            docSnap.id,
-            docSnap.data() as Record<string, unknown>
-          )
+          normalizeBairro(docSnap.id, docSnap.data() as Record<string, unknown>),
         );
       } catch {
-        const snap = await withTimeout(
-          getDocs(colRef),
-          FIRESTORE_READ_TIMEOUT_MS
-        );
+        const snap = await withTimeout(getDocs(colRef), FIRESTORE_READ_TIMEOUT_MS);
         items = snap.docs
-          .map((docSnap) =>
-            normalizeBairro(
-              docSnap.id,
-              docSnap.data() as Record<string, unknown>
-            )
-          )
+          .map((docSnap) => normalizeBairro(docSnap.id, docSnap.data() as Record<string, unknown>))
           .filter((item) => item.published !== false)
           .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
       }
@@ -307,40 +240,30 @@ export class BairrosService {
         mergedBySlug.set(remoteItem.slug, remoteItem);
       }
       const merged = Array.from(mergedBySlug.values()).sort(
-        (a, b) => (a.order ?? 999) - (b.order ?? 999)
+        (a, b) => (a.order ?? 999) - (b.order ?? 999),
       );
 
-      return this.commitListResult(
-        merged.length > 0 ? merged : this.initialData
-      );
+      return this.commitListResult(merged.length > 0 ? merged : this.initialData);
     } catch {
       return this.commitListResult(this.initialData);
     }
   }
 
-  private async fetchBairroBySlugFromFirestore(
-    slug: string
-  ): Promise<BairroGuide | undefined> {
+  private async fetchBairroBySlugFromFirestore(slug: string): Promise<BairroGuide | undefined> {
     const db = await this.firebase.getFirestore();
     if (!db) {
-      const fallback =
-        this.initialData.find((item: BairroGuide) => item.slug === slug) ??
-        null;
+      const fallback = this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
       return this.commitDetailResult(slug, fallback);
     }
 
     try {
       const { doc, getDoc } = await import('firebase/firestore');
       const docRef = doc(db, BAIRROS_COLLECTION, slug);
-      const snap = await withTimeout(
-        getDoc(docRef),
-        FIRESTORE_READ_TIMEOUT_MS
-      );
+      const snap = await withTimeout(getDoc(docRef), FIRESTORE_READ_TIMEOUT_MS);
 
       if (!snap.exists()) {
         const staticFallback =
-          this.initialData.find((item: BairroGuide) => item.slug === slug) ??
-          null;
+          this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
         return this.commitDetailResult(slug, staticFallback);
       }
 
@@ -352,9 +275,7 @@ export class BairrosService {
       const normalized = normalizeBairro(snap.id, raw);
       return this.commitDetailResult(slug, normalized);
     } catch {
-      const fallback =
-        this.initialData.find((item: BairroGuide) => item.slug === slug) ??
-        null;
+      const fallback = this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
       return this.commitDetailResult(slug, fallback);
     }
   }
@@ -373,10 +294,7 @@ export class BairrosService {
     return items;
   }
 
-  private commitDetailResult(
-    slug: string,
-    item: BairroGuide | null
-  ): BairroGuide | undefined {
+  private commitDetailResult(slug: string, item: BairroGuide | null): BairroGuide | undefined {
     this.detailCache.set(slug, item);
     if (item) {
       this.upsertIntoSignal(item);

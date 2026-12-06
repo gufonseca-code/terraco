@@ -1,11 +1,4 @@
-import {
-  Directive,
-  ElementRef,
-  afterNextRender,
-  inject,
-  input,
-  linkedSignal,
-} from '@angular/core';
+import { Directive, ElementRef, afterNextRender, inject, input, linkedSignal } from '@angular/core';
 
 /**
  * Tracks image load/error state on `<img>` elements (including SSR-cached images

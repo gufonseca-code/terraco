@@ -14,14 +14,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LancamentosService, BairrosService, type BairroGuide, UtmService } from '../../core';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
-import {
-  M3ButtonDirective,
-  M3ChipDirective,
-} from '../shared/m3-tactile.directives';
-import {
-  type JourneyDestination,
-  NextJourneyComponent,
-} from '../shared/next-journey.component';
+import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
@@ -61,9 +55,7 @@ const TIPOLOGIA_FILTERS = [
     >
       <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <nav aria-label="Navegação estrutural" class="mb-5">
-          <ol
-            class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted"
-          >
+          <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
             <li>
               <a
                 routerLink="/"
@@ -86,19 +78,14 @@ const TIPOLOGIA_FILTERS = [
             >
               Lançamentos em Belo Horizonte
             </h1>
-            <p
-              class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
-            >
-              Compare tipologias, metragens e condições em Belo Horizonte antes
-              de falar com alguém. Salve seus favoritos ou tire dúvidas direto
-              no WhatsApp.
+            <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base">
+              Compare tipologias, metragens e condições em Belo Horizonte antes de falar com alguém.
+              Salve seus favoritos ou tire dúvidas direto no WhatsApp.
             </p>
           </header>
 
           @if (!isLoading() || lancamentos().length > 0) {
-            <div
-              class="flex flex-col gap-4 border-b border-border-subtle pb-6 sm:pb-7"
-            >
+            <div class="flex flex-col gap-4 border-b border-border-subtle pb-6 sm:pb-7">
               <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
                 <app-m3-search-bar
                   #searchBarRef
@@ -116,10 +103,7 @@ const TIPOLOGIA_FILTERS = [
                   class="w-full lg:max-w-md"
                 />
 
-                <div
-                  #filtersContainerRef
-                  class="flex flex-wrap items-center gap-2"
-                >
+                <div #filtersContainerRef class="flex flex-wrap items-center gap-2">
                   @if (quickNeighborhoods().length > 0) {
                     <div class="relative">
                       <button
@@ -168,16 +152,11 @@ const TIPOLOGIA_FILTERS = [
                             value="Todos"
                             label="Todos os bairros"
                             (click)="selectNeighborhoodOption('Todos')"
-                            [class]="
-                              dropdownOptionClass(!hasActiveNeighborhood())
-                            "
+                            [class]="dropdownOptionClass(!hasActiveNeighborhood())"
                           >
                             <span>Todos os bairros</span>
                             @if (!hasActiveNeighborhood()) {
-                              <span
-                                aria-hidden="true"
-                                class="font-semibold text-[#F06A36]"
-                              >✓</span>
+                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
                             }
                           </li>
                           @for (bairro of quickNeighborhoods(); track bairro) {
@@ -186,18 +165,13 @@ const TIPOLOGIA_FILTERS = [
                               [value]="bairro"
                               [label]="bairro"
                               (click)="selectNeighborhoodOption(bairro)"
-                              [class]="
-                                dropdownOptionClass(
-                                  isNeighborhoodActive(bairro)
-                                )
-                              "
+                              [class]="dropdownOptionClass(isNeighborhoodActive(bairro))"
                             >
                               <span>{{ bairro }}</span>
                               @if (isNeighborhoodActive(bairro)) {
-                                <span
-                                  aria-hidden="true"
-                                  class="font-semibold text-[#F06A36]"
-                                >✓</span>
+                                <span aria-hidden="true" class="font-semibold text-[#F06A36]"
+                                  >✓</span
+                                >
                               }
                             </li>
                           }
@@ -215,9 +189,7 @@ const TIPOLOGIA_FILTERS = [
                       [attr.aria-expanded]="tipologiaMenuOpen()"
                       aria-haspopup="listbox"
                       aria-controls="tipologia-filter-listbox"
-                      [class]="
-                        dropdownTriggerClass(tipologiaFilter() !== 'Todas')
-                      "
+                      [class]="dropdownTriggerClass(tipologiaFilter() !== 'Todas')"
                     >
                       <span>{{ selectedTipologiaLabel() }}</span>
                       <svg
@@ -254,26 +226,15 @@ const TIPOLOGIA_FILTERS = [
                           <li
                             ngOption
                             [value]="tipologia"
-                            [label]="
-                              tipologia === 'Todas'
-                                ? 'Todas as tipologias'
-                                : tipologia
-                            "
+                            [label]="tipologia === 'Todas' ? 'Todas as tipologias' : tipologia"
                             (click)="selectTipologiaOption(tipologia)"
-                            [class]="
-                              dropdownOptionClass(isTipologiaActive(tipologia))
-                            "
+                            [class]="dropdownOptionClass(isTipologiaActive(tipologia))"
                           >
                             <span>{{
-                              tipologia === 'Todas'
-                                ? 'Todas as tipologias'
-                                : tipologia
+                              tipologia === 'Todas' ? 'Todas as tipologias' : tipologia
                             }}</span>
                             @if (isTipologiaActive(tipologia)) {
-                              <span
-                                aria-hidden="true"
-                                class="font-semibold text-[#F06A36]"
-                              >✓</span>
+                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
                             }
                           </li>
                         }
@@ -288,9 +249,7 @@ const TIPOLOGIA_FILTERS = [
                       tone="brand"
                       [active]="true"
                       (click)="clearObjetivo()"
-                      [attr.aria-label]="
-                        'Remover filtro de objetivo ' + objetivo
-                      "
+                      [attr.aria-label]="'Remover filtro de objetivo ' + objetivo"
                       class="inline-flex min-h-[44px] items-center gap-1.5 px-4 py-1.5 text-[13px] sm:min-h-[40px]"
                     >
                       <span>Objetivo: {{ objetivo }}</span>
@@ -314,13 +273,8 @@ const TIPOLOGIA_FILTERS = [
                 </div>
               </div>
 
-              <div
-                class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <p
-                  aria-live="polite"
-                  class="text-[13px] font-normal text-ink-muted tabular-nums"
-                >
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <p aria-live="polite" class="text-[13px] font-normal text-ink-muted tabular-nums">
                   @if (filteredLancamentos().length === 0) {
                     Nenhum lançamento encontrado com os filtros atuais
                   } @else if (filteredLancamentos().length === 1) {
@@ -360,9 +314,7 @@ const TIPOLOGIA_FILTERS = [
         </div>
 
         @if (isLoading() && lancamentos().length === 0) {
-          <div
-            class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8"
-          >
+          <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
             <app-launch-card-skeleton />
           </div>
         } @else if (filteredLancamentos().length > 0) {
@@ -396,11 +348,9 @@ const TIPOLOGIA_FILTERS = [
                 }
               </h2>
 
-              <p
-                class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
-              >
-                Você pode limpar os filtros para ver todo o catálogo ou chamar
-                direto no WhatsApp para saber o que está entrando na região.
+              <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base">
+                Você pode limpar os filtros para ver todo o catálogo ou chamar direto no WhatsApp
+                para saber o que está entrando na região.
               </p>
 
               <div class="flex flex-wrap items-center gap-4 pt-2">
@@ -459,9 +409,7 @@ const TIPOLOGIA_FILTERS = [
       class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-20"
     >
       <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div
-          class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12 xl:gap-16"
-        >
+        <div class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12 xl:gap-16">
           <div class="space-y-3 lg:col-span-7">
             <h2
               id="catalogo-concierge-heading"
@@ -472,8 +420,8 @@ const TIPOLOGIA_FILTERS = [
             <p
               class="max-w-[54ch] text-[15px] font-normal leading-[1.55] text-ink-inverse/80 sm:text-base"
             >
-              Conte direto no WhatsApp qual região, metragem ou faixa de valor
-              faz sentido para você — sem formulário nem ligações indesejadas.
+              Conte direto no WhatsApp qual região, metragem ou faixa de valor faz sentido para você
+              — sem formulário nem ligações indesejadas.
             </p>
           </div>
 
@@ -554,21 +502,17 @@ export class LaunchExplorerComponent {
   readonly tipologiaMenuOpen = signal<boolean>(false);
 
   readonly hasActiveNeighborhood = computed(() =>
-    this.quickNeighborhoods().some((bairro) => this.isNeighborhoodActive(bairro))
+    this.quickNeighborhoods().some((bairro) => this.isNeighborhoodActive(bairro)),
   );
 
   readonly selectedNeighborhoodLabel = computed(() => {
-    const active = this.quickNeighborhoods().find((bairro) =>
-      this.isNeighborhoodActive(bairro)
-    );
+    const active = this.quickNeighborhoods().find((bairro) => this.isNeighborhoodActive(bairro));
     return active ? `Bairro: ${active}` : 'Bairro: Todos';
   });
 
   readonly selectedTipologiaLabel = computed(() => {
     const current = this.tipologiaFilter().trim();
-    return current && current !== 'Todas'
-      ? `Tipologia: ${current}`
-      : 'Tipologia: Todas';
+    return current && current !== 'Todas' ? `Tipologia: ${current}` : 'Tipologia: Todas';
   });
 
   readonly searchedTerm = computed(() => {
@@ -589,7 +533,7 @@ export class LaunchExplorerComponent {
       this.searchQuery().trim().length > 0 ||
       this.activeFilter() !== 'Todos' ||
       this.tipologiaFilter() !== 'Todas' ||
-      this.objetivoFilter() !== null
+      this.objetivoFilter() !== null,
   );
 
   readonly whatsappConciergeHref = computed(() => {
@@ -606,41 +550,39 @@ export class LaunchExplorerComponent {
       return null;
     }
     return (
-      this.bairrosService.bairros().find((bairro: BairroGuide) =>
-        bairro.nome.toLowerCase() === q ||
-        bairro.slug === q ||
-        bairro.matchBairros.some((match: string) => match.toLowerCase() === q)
-      ) ?? null
+      this.bairrosService
+        .bairros()
+        .find(
+          (bairro: BairroGuide) =>
+            bairro.nome.toLowerCase() === q ||
+            bairro.slug === q ||
+            bairro.matchBairros.some((match: string) => match.toLowerCase() === q),
+        ) ?? null
     );
   });
 
-  private readonly searchBarRef =
-    viewChild<M3SearchBarComponent>('searchBarRef');
-  private readonly filtersContainerRef =
-    viewChild<ElementRef<HTMLElement>>('filtersContainerRef');
+  private readonly searchBarRef = viewChild<M3SearchBarComponent>('searchBarRef');
+  private readonly filtersContainerRef = viewChild<ElementRef<HTMLElement>>('filtersContainerRef');
   private readonly neighborhoodTriggerRef =
     viewChild<ElementRef<HTMLButtonElement>>('neighborhoodTriggerRef');
   private readonly neighborhoodListboxRef =
     viewChild<ElementRef<HTMLElement>>('neighborhoodListboxRef');
   private readonly tipologiaTriggerRef =
     viewChild<ElementRef<HTMLButtonElement>>('tipologiaTriggerRef');
-  private readonly tipologiaListboxRef =
-    viewChild<ElementRef<HTMLElement>>('tipologiaListboxRef');
+  private readonly tipologiaListboxRef = viewChild<ElementRef<HTMLElement>>('tipologiaListboxRef');
 
   constructor() {
     // Sync query params on subscription (emits synchronously for SSR/prerendered HTML)
     // and on subsequent URL changes without using effects to propagate state.
-    this.route.queryParamMap
-      .pipe(takeUntilDestroyed())
-      .subscribe((map) => {
-        const q = (map.get('q') ?? map.get('bairro') ?? '').trim();
-        const tipologia = (map.get('tipologia') ?? '').trim() || 'Todas';
-        const objetivo = (map.get('objetivo') ?? '').trim() || null;
-        this.lancamentosService.setSearchQuery(q);
-        this.lancamentosService.setTipologiaFilter(tipologia);
-        this.lancamentosService.setObjetivoFilter(objetivo);
-        this.searchInput.set(q);
-      });
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((map) => {
+      const q = (map.get('q') ?? map.get('bairro') ?? '').trim();
+      const tipologia = (map.get('tipologia') ?? '').trim() || 'Todas';
+      const objetivo = (map.get('objetivo') ?? '').trim() || null;
+      this.lancamentosService.setSearchQuery(q);
+      this.lancamentosService.setTipologiaFilter(tipologia);
+      this.lancamentosService.setObjetivoFilter(objetivo);
+      this.searchInput.set(q);
+    });
   }
 
   onSearchInputChange(term: string): void {
@@ -682,10 +624,7 @@ export class LaunchExplorerComponent {
     this.tipologiaMenuOpen.update((open) => !open);
   }
 
-  onTriggerKeydown(
-    event: KeyboardEvent,
-    menu: 'neighborhood' | 'tipologia'
-  ): void {
+  onTriggerKeydown(event: KeyboardEvent, menu: 'neighborhood' | 'tipologia'): void {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
       return;
     }
@@ -752,9 +691,7 @@ export class LaunchExplorerComponent {
   }
 
   readonly selectedNeighborhoodValue = computed<string[]>(() => {
-    const active = this.quickNeighborhoods().find((bairro) =>
-      this.isNeighborhoodActive(bairro)
-    );
+    const active = this.quickNeighborhoods().find((bairro) => this.isNeighborhoodActive(bairro));
     return [active ?? 'Todos'];
   });
 
@@ -820,16 +757,11 @@ export class LaunchExplorerComponent {
   }
 
   isNeighborhoodActive(bairro: string): boolean {
-    return (
-      this.searchQuery().trim().toLowerCase() === bairro.trim().toLowerCase()
-    );
+    return this.searchQuery().trim().toLowerCase() === bairro.trim().toLowerCase();
   }
 
   isTipologiaActive(tipologia: string): boolean {
-    return (
-      this.tipologiaFilter().trim().toLowerCase() ===
-      tipologia.trim().toLowerCase()
-    );
+    return this.tipologiaFilter().trim().toLowerCase() === tipologia.trim().toLowerCase();
   }
 
   clearFilters(): void {

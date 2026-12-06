@@ -1,13 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import {
-  Directive,
-  Injectable,
-  PLATFORM_ID,
-  computed,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { Directive, Injectable, PLATFORM_ID, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router } from '@angular/router';
 
