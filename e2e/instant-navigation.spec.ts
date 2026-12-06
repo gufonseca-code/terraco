@@ -557,4 +557,38 @@ test.describe("Instant navigation", () => {
       { baseURL }
     );
   });
+
+  test("renders Upside Square floor price, RealEstateListing JSON-LD price, and direct-flow simulator", async ({
+    page,
+    baseURL,
+  }) => {
+    await instant(
+      page,
+      async () => {
+        await page.goto("/lancamentos/upside-square");
+        await expect(
+          page.getByRole("heading", { level: 1, name: "Upside Square" })
+        ).toBeVisible();
+        await expect(page.getByText("A partir de").first()).toBeVisible();
+        await expect(page.getByText("R$ 596.403").first()).toBeVisible();
+
+        const jsonLdText = await page.locator("#launch-jsonld").textContent();
+        expect(jsonLdText).toBeTruthy();
+        const jsonLd = JSON.parse(jsonLdText ?? "{}");
+        const listing = (jsonLd["@graph"] ?? []).find(
+          (node: { "@type"?: string }) => node["@type"] === "RealEstateListing"
+        );
+        expect(listing?.offers?.price).toBe(596403);
+
+        const simulator = page.locator("#simulador");
+        await simulator.scrollIntoViewIfNeeded();
+        await expect(
+          page.getByTestId("simulator-property-value-display")
+        ).toHaveText("R$ 596.403");
+        await expect(simulator).toContainText("Sinal (8% em 1×)");
+        await expect(simulator).toContainText("1× R$ 47.712");
+      },
+      { baseURL }
+    );
+  });
 });
