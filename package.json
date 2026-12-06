@@ -13,6 +13,7 @@
     "lint": "npm --prefix apps/web-seo run lint",
     "format": "npm --prefix apps/web-seo run format",
     "format:check": "npm --prefix apps/web-seo run format:check",
+    "check-data-parity": "node scripts/check-data-parity.mjs",
     "test": "npm --prefix apps/web-seo run test",
     "test:e2e": "playwright test",
     "media:optimize": "node scripts/optimize-and-upload-media.mjs --local-only",
