@@ -152,3 +152,285 @@ test.describe("LGPD consent banner & privacy policy", () => {
     ).toBeVisible();
   });
 });
+
+interface DataLayerPageView {
+  page_path?: string;
+  page_title?: string;
+}
+
+async function setupStubbedAnalytics(page: import("@playwright/test").Page) {
+  const gtagScriptRequests: string[] = [];
+  const gaCollectRequests: string[] = [];
+
+  await page.addInitScript(() => {
+    (
+      window as unknown as { __TERRACO_ENABLE_ANALYTICS_FOR_TEST__?: boolean }
+    ).__TERRACO_ENABLE_ANALYTICS_FOR_TEST__ = true;
+  });
+
+  await page.route("**/*googletagmanager.com/**", async (route) => {
+    gtagScriptRequests.push(route.request().url());
+    await route.fulfill({
+      status: 200,
+      contentType: "application/javascript",
+      body: "/* stubbed gtag.js */",
+    });
+  });
+
+  await page.route("**/*google-analytics.com/**", async (route) => {
+    gaCollectRequests.push(route.request().url());
+    await route.fulfill({ status: 204, body: "" });
+  });
+
+  return { gtagScriptRequests, gaCollectRequests };
+}
+
+async function getDataLayerEntries(
+  page: import("@playwright/test").Page
+): Promise<unknown[][] | null> {
+  return page.evaluate(() => {
+    const dl = (window as unknown as { dataLayer?: unknown[] }).dataLayer;
+    if (!Array.isArray(dl)) {
+      return null;
+    }
+    return dl.map((entry) =>
+      Array.isArray(entry)
+        ? entry
+        : Array.from(entry as ArrayLike<unknown>)
+    );
+  });
+}
+
+function getPageViews(entries: unknown[][] | null): DataLayerPageView[] {
+  if (!entries) {
+    return [];
+  }
+  return entries
+    .filter((entry) => entry[0] === "event" && entry[1] === "page_view")
+    .map((entry) => (entry[2] ?? {}) as DataLayerPageView);
+}
+
+test.describe("Consent-gated GA4 analytics", () => {
+  test("never loads gtag or writes dataLayer before consent or after decline", async ({
+    page,
+  }) => {
+    const { gtagScriptRequests, gaCollectRequests } =
+      await setupStubbedAnalytics(page);
+
+    await page.goto("/");
+
+    const banner = page.getByRole("region", { name: "Seus dados, sua escolha" });
+    await expect(banner).toBeVisible();
+
+    expect(gtagScriptRequests).toEqual([]);
+    expect(gaCollectRequests).toEqual([]);
+    await expect(
+      page.locator('script[src*="googletagmanager.com"]')
+    ).toHaveCount(0);
+    expect(await getDataLayerEntries(page)).toBeNull();
+
+    await banner.getByRole("button", { name: "Recusar" }).click();
+    await expect(banner).toBeHidden();
+
+    await page
+      .locator("header")
+      .getByRole("link", { name: "Lançamentos" })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/lancamentos$/);
+
+    await page
+      .locator("footer")
+      .getByRole("link", { name: "Privacidade" })
+      .click();
+    await expect(page).toHaveURL(/\/privacidade$/);
+
+    expect(gtagScriptRequests).toEqual([]);
+    expect(gaCollectRequests).toEqual([]);
+    await expect(
+      page.locator('script[src*="googletagmanager.com"]')
+    ).toHaveCount(0);
+    expect(await getDataLayerEntries(page)).toBeNull();
+  });
+
+  test("loads gtag with Consent Mode v2 on accept and tracks exactly one page_view per SPA navigation", async ({
+    page,
+  }) => {
+    const { gtagScriptRequests } = await setupStubbedAnalytics(page);
+
+    await page.goto("/");
+
+    const banner = page.getByRole("region", { name: "Seus dados, sua escolha" });
+    await expect(banner).toBeVisible();
+    await banner.getByRole("button", { name: "Aceitar" }).click();
+    await expect(banner).toBeHidden();
+
+    await expect
+      .poll(() => gtagScriptRequests.length)
+      .toBe(1);
+    expect(gtagScriptRequests[0]).toBe(
+      "https://www.googletagmanager.com/gtag/js?id=G-TM99M0DRMF"
+    );
+    await expect(page.locator("#terraco-gtag-js")).toHaveCount(1);
+
+    await expect
+      .poll(async () => getPageViews(await getDataLayerEntries(page)).length)
+      .toBe(1);
+
+    const initialEntries = await getDataLayerEntries(page);
+    expect(initialEntries).not.toBeNull();
+
+    const defaultIdx = initialEntries!.findIndex(
+      (entry) => entry[0] === "consent" && entry[1] === "default"
+    );
+    const updateIdx = initialEntries!.findIndex(
+      (entry) => entry[0] === "consent" && entry[1] === "update"
+    );
+    expect(defaultIdx).toBeGreaterThanOrEqual(0);
+    expect(updateIdx).toBeGreaterThan(defaultIdx);
+    expect(initialEntries![defaultIdx][2]).toEqual({
+      ad_storage: "denied",
+      analytics_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied",
+    });
+    expect(initialEntries![updateIdx][2]).toEqual({
+      analytics_storage: "granted",
+    });
+
+    const configEntry = initialEntries!.find(
+      (entry) => entry[0] === "config" && entry[1] === "G-TM99M0DRMF"
+    );
+    expect(configEntry?.[2]).toEqual({ send_page_view: false });
+
+    expect(getPageViews(initialEntries)).toEqual([
+      {
+        page_path: "/",
+        page_title: expect.stringContaining("Terraço"),
+      },
+    ]);
+
+    // Navigate to /lancamentos
+    await page
+      .locator("header")
+      .getByRole("link", { name: "Lançamentos" })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/lancamentos$/);
+
+    await expect
+      .poll(async () => getPageViews(await getDataLayerEntries(page)).length)
+      .toBe(2);
+    let pageViews = getPageViews(await getDataLayerEntries(page));
+    expect(pageViews[1]).toEqual({
+      page_path: "/lancamentos",
+      page_title: expect.stringContaining("Lançamentos"),
+    });
+
+    // Navigate to a launch detail page
+    await page.locator('a[href^="/lancamentos/"]').first().click();
+    await expect(page).toHaveURL(/\/lancamentos\/[^/]+$/);
+
+    await expect
+      .poll(async () => getPageViews(await getDataLayerEntries(page)).length)
+      .toBe(3);
+    pageViews = getPageViews(await getDataLayerEntries(page));
+    expect(pageViews[2].page_path).toMatch(/^\/lancamentos\/[^/]+$/);
+
+    // Navigate to /privacidade
+    await page
+      .locator("footer")
+      .getByRole("link", { name: "Privacidade" })
+      .click();
+    await expect(page).toHaveURL(/\/privacidade$/);
+
+    await expect
+      .poll(async () => getPageViews(await getDataLayerEntries(page)).length)
+      .toBe(4);
+    pageViews = getPageViews(await getDataLayerEntries(page));
+    expect(pageViews[3]).toEqual({
+      page_path: "/privacidade",
+      page_title: expect.stringContaining("Privacidade"),
+    });
+    expect(gtagScriptRequests.length).toBe(1);
+  });
+
+  test("revoking consent via footer Cookies button stops further page_views", async ({
+    page,
+  }) => {
+    await setupStubbedAnalytics(page);
+
+    await page.goto("/");
+
+    const banner = page.getByRole("region", { name: "Seus dados, sua escolha" });
+    await banner.getByRole("button", { name: "Aceitar" }).click();
+    await expect(banner).toBeHidden();
+
+    await expect
+      .poll(async () => getPageViews(await getDataLayerEntries(page)).length)
+      .toBe(1);
+
+    const cookiesButton = page
+      .locator("footer")
+      .getByRole("button", { name: "Cookies" });
+    await cookiesButton.scrollIntoViewIfNeeded();
+    await cookiesButton.click();
+
+    await expect(banner).toBeVisible();
+    await banner.getByRole("button", { name: "Recusar" }).click();
+    await expect(banner).toBeHidden();
+
+    const entriesAfterRevoke = await getDataLayerEntries(page);
+    const lastConsentUpdate = [...(entriesAfterRevoke ?? [])]
+      .reverse()
+      .find((entry) => entry[0] === "consent" && entry[1] === "update");
+    expect(lastConsentUpdate?.[2]).toEqual({ analytics_storage: "denied" });
+
+    await page
+      .locator("header")
+      .getByRole("link", { name: "Lançamentos" })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/lancamentos$/);
+
+    await page
+      .locator("footer")
+      .getByRole("link", { name: "Privacidade" })
+      .click();
+    await expect(page).toHaveURL(/\/privacidade$/);
+
+    // Give any async page_view timer a chance to fire if it were buggy.
+    await page.waitForTimeout(100);
+    expect(getPageViews(await getDataLayerEntries(page))).toHaveLength(1);
+  });
+
+  test("does not load gtag on localhost without test opt-in", async ({
+    page,
+  }) => {
+    const measurementRequests: string[] = [];
+    await page.route("**/*googletagmanager.com/**", async (route) => {
+      measurementRequests.push(route.request().url());
+      await route.abort();
+    });
+    await page.route("**/*google-analytics.com/**", async (route) => {
+      measurementRequests.push(route.request().url());
+      await route.abort();
+    });
+
+    await page.goto("/");
+
+    const banner = page.getByRole("region", { name: "Seus dados, sua escolha" });
+    await banner.getByRole("button", { name: "Aceitar" }).click();
+    await expect(banner).toBeHidden();
+
+    await page
+      .locator("header")
+      .getByRole("link", { name: "Lançamentos" })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/lancamentos$/);
+
+    expect(measurementRequests).toEqual([]);
+    await expect(page.locator("#terraco-gtag-js")).toHaveCount(0);
+  });
+});
