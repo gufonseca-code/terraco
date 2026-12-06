@@ -17,7 +17,7 @@ app.use(compression());
 
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader(
     'Permissions-Policy',
@@ -147,7 +147,10 @@ app.use(
       if (HASHED_ASSET_PATTERN.test(filePath)) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       } else if (IMMUTABLE_IMAGE_PATTERN.test(filePath)) {
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        res.setHeader(
+          'Cache-Control',
+          'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+        );
       } else {
         res.setHeader(
           'Cache-Control',

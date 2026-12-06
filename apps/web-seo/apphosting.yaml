@@ -1,6 +1,8 @@
 # App Hosting Configuration (apps/web-seo)
 # https://firebase.google.com/docs/app-hosting/configure
 
+runtime: nodejs24
+
 runConfig:
   cpu: 1
   memoryMiB: 512
