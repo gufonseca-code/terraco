@@ -1,16 +1,7 @@
 import { DOCUMENT, NgOptimizedImage, isPlatformBrowser } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  PLATFORM_ID,
-  computed,
-  inject,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import {
-  LancamentosService,
-  QUICK_NEIGHBORHOODS,
-} from '../../core';
+import { LancamentosService, QUICK_NEIGHBORHOODS } from '../../core';
 import { FavoriteButtonComponent } from '../launches/favorite-button.component';
 import { resolveLaunchThirdSpec } from '../launches/launch-card.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
@@ -36,9 +27,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
       class="bg-canvas pt-5 pb-6 sm:pt-8 sm:pb-10 lg:pt-10 lg:pb-14 xl:pt-12 xl:pb-16"
     >
       <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div
-          class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10 xl:gap-12"
-        >
+        <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10 xl:gap-12">
           <div class="space-y-4 sm:space-y-5 lg:col-span-6 lg:space-y-6">
             <div class="terraco-reveal space-y-3 sm:space-y-4">
               <h1
@@ -133,10 +122,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 </a>
 
                 <div class="absolute top-3.5 right-3.5 z-10">
-                  <app-favorite-button
-                    [slug]="lead.slug"
-                    [nome]="lead.nome"
-                  />
+                  <app-favorite-button [slug]="lead.slug" [nome]="lead.nome" />
                 </div>
               </div>
 
@@ -187,26 +173,16 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                   </a>
                 </h2>
 
-                <dl
-                  class="grid grid-cols-3 gap-4 border-t border-border-subtle pt-3"
-                >
+                <dl class="grid grid-cols-3 gap-4 border-t border-border-subtle pt-3">
                   <div class="space-y-0.5">
-                    <dt class="text-[13px] font-normal text-ink-muted">
-                      Dormitórios
-                    </dt>
-                    <dd
-                      class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums"
-                    >
+                    <dt class="text-[13px] font-normal text-ink-muted">Dormitórios</dt>
+                    <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
                       {{ lead.quartos }}
                     </dd>
                   </div>
                   <div class="space-y-0.5">
-                    <dt class="text-[13px] font-normal text-ink-muted">
-                      Metragem
-                    </dt>
-                    <dd
-                      class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums"
-                    >
+                    <dt class="text-[13px] font-normal text-ink-muted">Metragem</dt>
+                    <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
                       {{ lead.metragem }}
                     </dd>
                   </div>
@@ -244,9 +220,7 @@ export class HeroSearchComponent {
 
   readonly quickNeighborhoods = QUICK_NEIGHBORHOODS;
 
-  readonly leadLaunch = computed(
-    () => this.lancamentosService.lancamentos()[0] ?? null
-  );
+  readonly leadLaunch = computed(() => this.lancamentosService.lancamentos()[0] ?? null);
   readonly leadThirdSpec = computed(() => {
     const lead = this.leadLaunch();
     return lead ? resolveLaunchThirdSpec(lead) : null;
@@ -264,9 +238,7 @@ export class HeroSearchComponent {
       return;
     }
 
-    const reducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({
       behavior: reducedMotion ? 'auto' : 'smooth',
       block: 'start',

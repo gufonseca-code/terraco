@@ -166,10 +166,7 @@ export interface Lancamento {
 
 export const WHATSAPP_NUMBER = '5531997469588';
 
-export function buildWhatsAppUrl(
-  mensagem: string,
-  utmParams?: UtmParams
-): string {
+export function buildWhatsAppUrl(mensagem: string, utmParams?: UtmParams): string {
   const params = new URLSearchParams();
   if (utmParams?.utmSource) {
     params.set('utm_source', utmParams.utmSource);
@@ -219,8 +216,7 @@ export const LANCAMENTOS: Lancamento[] = [
     imagem: '/images/lancamentos/prime-view/cover.webp',
     imagemWidth: 800,
     imagemHeight: 480,
-    imagemAlt:
-      'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
+    imagemAlt: 'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
     diferenciais: [
       'Lazer completo entregue mobiliado e decorado: piscinas adulto e infantil, prainha, solarium, salão de festas, churrasqueira, espaço gourmet, espaço fogo, academia, Crossfit Zone, Praça dos Esportes, espaço kids, playground, espaço piquenique, pet place e Mind Space',
       'Praticidade no dia a dia: coworking, espaço influencer, Novomarket, guarda-entregas, bicicletário com bike wash, horta e pomar compartilhados, ferramentas compartilhadas, app Novolar Conecta e previsão de Wi-Fi nas áreas comuns',
@@ -595,8 +591,7 @@ export const LANCAMENTOS: Lancamento[] = [
     uf: 'MG',
     endereco: 'Rua Domingos Vieira, nº 176',
     estrutura: 'Torre única · Terreno de 1.453,35 m² · 4º ao 21º pavimento',
-    projetos:
-      'Torres Miranda (Arquitetura), Piacesi (Áreas Comuns) e Forma Garden (Paisagismo)',
+    projetos: 'Torres Miranda (Arquitetura), Piacesi (Áreas Comuns) e Forma Garden (Paisagismo)',
     badge: 'Lançamento',
     tags: ['Certificado EDGE', 'Torre única', 'Lazer completo'],
     quartos: 'Studios, 1 quarto e 2 suítes',
@@ -1426,8 +1421,7 @@ export const LANCAMENTOS: Lancamento[] = [
   {
     slug: 'brumadinho-165',
     nome: 'Brumadinho 165',
-    tagline:
-      'Studios compactos a preço de custo, direto com a incorporadora no Prado.',
+    tagline: 'Studios compactos a preço de custo, direto com a incorporadora no Prado.',
     bairro: 'Prado',
     cidade: 'Belo Horizonte',
     uf: 'MG',
@@ -1435,13 +1429,7 @@ export const LANCAMENTOS: Lancamento[] = [
     estrutura:
       '31 studios exclusivos · 28,11 a ~29 m² (média comercial 28,5 m²) · 5 opções de layout · Elevador · Rooftop com lazer e academia · Condomínio econômico',
     badge: 'Pré-lançamento',
-    tags: [
-      'Pré-lançamento',
-      'Studio ~29 m²',
-      'Preço de custo',
-      'Rooftop com academia',
-      'Prado',
-    ],
+    tags: ['Pré-lançamento', 'Studio ~29 m²', 'Preço de custo', 'Rooftop com academia', 'Prado'],
     quartos: 'Studios compactos',
     metragem: '28,11 a ~29 m²',
     tipologias: 'Studio (5 layouts ilustrativos)',
@@ -1757,16 +1745,11 @@ export const LANCAMENTOS: Lancamento[] = [
   },
 ];
 
-export const QUICK_NEIGHBORHOODS: string[] = [
-  'Estoril',
-  'Prado',
-  'Santa Efigênia',
-  'Serrano',
-];
+export const QUICK_NEIGHBORHOODS: string[] = ['Estoril', 'Prado', 'Santa Efigênia', 'Serrano'];
 
 export function scoreLancamentoForObjetivo(
   item: Lancamento,
-  objetivo: string | null | undefined
+  objetivo: string | null | undefined,
 ): number {
   const normalizedObjetivo = normalizeSearchText(objetivo ?? '');
   if (!normalizedObjetivo) {
@@ -1782,7 +1765,7 @@ export function scoreLancamentoForObjetivo(
       ...item.tags,
       ...(item.condicoesEspeciais ?? []),
       ...item.diferenciais,
-    ].join(' ')
+    ].join(' '),
   );
 
   let score = 0;
@@ -1838,7 +1821,7 @@ export function scoreLancamentoForObjetivo(
 
 export function rankLancamentosByObjetivo(
   items: readonly Lancamento[],
-  objetivo: string | null | undefined
+  objetivo: string | null | undefined,
 ): Lancamento[] {
   const normalizedObjetivo = normalizeSearchText(objetivo ?? '');
   if (!normalizedObjetivo) {
@@ -1860,7 +1843,7 @@ export function filterLancamentos(
   activeFilter: string,
   items: readonly Lancamento[] = LANCAMENTOS,
   tipologiaFilter = 'Todas',
-  objetivoFilter: string | null = null
+  objetivoFilter: string | null = null,
 ): Lancamento[] {
   const normalized = normalizeSearchText(query);
   const normalizedTipologia = normalizeSearchText(tipologiaFilter);
@@ -1869,15 +1852,13 @@ export function filterLancamentos(
     const matchesFilter =
       activeFilter === 'Todos' ||
       normalizeSearchText(item.quartos).includes(normalizeSearchText(activeFilter)) ||
-      item.tags.some(
-        (tag) => normalizeSearchText(tag) === normalizeSearchText(activeFilter)
-      );
+      item.tags.some((tag) => normalizeSearchText(tag) === normalizeSearchText(activeFilter));
 
     if (!matchesFilter) return false;
 
     if (normalizedTipologia && normalizedTipologia !== 'todas') {
       const tipologiaHaystack = normalizeSearchText(
-        `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`
+        `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`,
       );
       if (!tipologiaHaystack.includes(normalizedTipologia)) {
         return false;
@@ -1896,7 +1877,7 @@ export function filterLancamentos(
         item.tipologias,
         item.resumo,
         ...item.tags,
-      ].join(' ')
+      ].join(' '),
     );
 
     return searchable.includes(normalized);

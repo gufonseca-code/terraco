@@ -49,9 +49,7 @@ export class AppComponent {
   private readonly favoritesService = inject(FavoritesService);
 
   readonly isNavigating = signal(false);
-  readonly hasFavorites = computed(
-    () => this.favoritesService.favorites().length > 0
-  );
+  readonly hasFavorites = computed(() => this.favoritesService.favorites().length > 0);
 
   constructor() {
     if (!isPlatformBrowser(this.platformId)) {

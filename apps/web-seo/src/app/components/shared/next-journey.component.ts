@@ -26,9 +26,7 @@ export interface JourneyDestination {
           class="terraco-defer-render bg-canvas py-12 sm:py-16 lg:py-24"
         >
           <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div
-              class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16"
-            >
+            <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
               <div class="lg:col-span-5">
                 <h2
                   [id]="headingId()"
@@ -62,9 +60,7 @@ export interface JourneyDestination {
                       >
                         {{ dest.title }}
                       </h3>
-                      <p
-                        class="text-[15px] font-normal leading-[1.55] text-ink-muted"
-                      >
+                      <p class="text-[15px] font-normal leading-[1.55] text-ink-muted">
                         {{ dest.description }}
                       </p>
                     </div>
@@ -113,10 +109,7 @@ export interface JourneyDestination {
               }
             </div>
 
-            <nav
-              [attr.aria-label]="heading()"
-              [class]="gridClass()"
-            >
+            <nav [attr.aria-label]="heading()" [class]="gridClass()">
               @for (dest of destinations(); track dest.title) {
                 <a
                   [routerLink]="dest.route"

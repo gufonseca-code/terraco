@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ConsentService, UtmService } from '../../core';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
@@ -12,12 +7,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
 
 @Component({
   selector: 'app-footer',
-  imports: [
-    RouterLink,
-    M3ButtonDirective,
-    FooterCobogoBackdropComponent,
-    TerracoLogoComponent,
-  ],
+  imports: [RouterLink, M3ButtonDirective, FooterCobogoBackdropComponent, TerracoLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <footer
@@ -35,8 +25,8 @@ import { TerracoLogoComponent } from './terraco-logo.component';
         <div class="max-w-md space-y-3">
           <app-terraco-logo [inverted]="true" [animate]="false" />
           <p class="text-base font-normal leading-[1.55] text-ink-inverse/92">
-            Curadoria de lançamentos residenciais em Belo Horizonte, com
-            atendimento direto no WhatsApp.
+            Curadoria de lançamentos residenciais em Belo Horizonte, com atendimento direto no
+            WhatsApp.
           </p>
         </div>
 
@@ -81,9 +71,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
             }
           </nav>
 
-          <div
-            class="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums text-ink/80"
-          >
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums text-ink/80">
             <a
               routerLink="/privacidade"
               class="terraco-link-nav inline-flex min-h-[44px] items-center px-1 text-ink/85 hover:text-ink focus-visible:text-ink"
@@ -124,9 +112,7 @@ export class FooterComponent {
   ] as const;
 
   readonly whatsappHref = computed(() =>
-    this.utmService.buildWhatsAppUrl(
-      'Oi! Gostaria de conversar sobre um lançamento na Terraço.'
-    )
+    this.utmService.buildWhatsAppUrl('Oi! Gostaria de conversar sobre um lançamento na Terraço.'),
   );
 
   protected openCookiePreferences(): void {

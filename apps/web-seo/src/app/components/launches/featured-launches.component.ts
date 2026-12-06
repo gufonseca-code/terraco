@@ -1,11 +1,5 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  PLATFORM_ID,
-  computed,
-  inject,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LancamentosService, ScrollRevealDirective } from '../../core';
 import { LaunchCardComponent } from './launch-card.component';
@@ -19,12 +13,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
  */
 @Component({
   selector: 'app-featured-launches',
-  imports: [
-    RouterLink,
-    LaunchCardComponent,
-    LaunchCardSkeletonComponent,
-    ScrollRevealDirective,
-  ],
+  imports: [RouterLink, LaunchCardComponent, LaunchCardSkeletonComponent, ScrollRevealDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isLoading() && featuredLaunches().length === 0) {
@@ -46,9 +35,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
             class="mt-6 grid gap-6 sm:mt-8 lg:mt-10 lg:grid-cols-12 lg:items-center lg:gap-10"
           >
             <div class="lg:col-span-7">
-              <div
-                class="terraco-skeleton aspect-[16/10] w-full rounded-[20px]"
-              ></div>
+              <div class="terraco-skeleton aspect-[16/10] w-full rounded-[20px]"></div>
             </div>
             <div class="flex flex-col gap-4 lg:col-span-5">
               <div class="space-y-2.5">
@@ -80,9 +67,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
         class="border-t border-border-subtle bg-canvas pt-6 pb-12 sm:py-14 lg:py-20 scroll-mt-20"
       >
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div
-            class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6"
-          >
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
             <h2
               id="featured-launches-heading"
               class="max-w-2xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
@@ -113,11 +98,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
 
           @if (leadLaunch(); as lead) {
             <div class="mt-5 sm:mt-8 lg:hidden">
-              <app-launch-card
-                [launch]="lead"
-                headingLevel="h3"
-                [priority]="true"
-              />
+              <app-launch-card [launch]="lead" headingLevel="h3" [priority]="true" />
             </div>
           }
 
@@ -180,9 +161,7 @@ export class FeaturedLaunchesComponent {
     this.lancamentosService.lancamentos().slice(0, MAX_HOME_FEATURED_LAUNCHES),
   );
   readonly leadLaunch = computed(() => this.featuredLaunches()[0] ?? null);
-  readonly secondaryLaunches = computed(() =>
-    this.featuredLaunches().slice(1),
-  );
+  readonly secondaryLaunches = computed(() => this.featuredLaunches().slice(1));
 
   scrollToGuidedDiscovery(event: MouseEvent): void {
     event.preventDefault();
@@ -195,9 +174,7 @@ export class FeaturedLaunchesComponent {
       return;
     }
 
-    const reducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({
       behavior: reducedMotion ? 'auto' : 'smooth',
       block: 'start',

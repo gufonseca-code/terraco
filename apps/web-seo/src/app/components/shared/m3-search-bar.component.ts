@@ -23,7 +23,7 @@ interface NeighborhoodSuggestion {
 
 function splitHighlight(
   text: string,
-  normalizedQuery: string
+  normalizedQuery: string,
 ): { prefix: string; match: string; suffix: string } {
   if (!normalizedQuery) {
     return { prefix: text, match: '', suffix: '' };
@@ -152,10 +152,7 @@ function splitHighlight(
           </button>
         }
 
-        <button
-          type="submit"
-          [class]="submitButtonClasses()"
-        >
+        <button type="submit" [class]="submitButtonClasses()">
           <span>{{ submitLabel() }}</span>
           @if (submitSuffix()) {
             <span class="hidden sm:inline">&nbsp;{{ submitSuffix() }}</span>
@@ -169,18 +166,11 @@ function splitHighlight(
           animate.leave="terraco-dropdown-panel-leave"
           class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-[24px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-2 shadow-floating"
         >
-          <p
-            class="rounded-[14px] px-3 pt-1 pb-1.5 text-[13px] font-medium text-[#5C5852]"
-          >
+          <p class="rounded-[14px] px-3 pt-1 pb-1.5 text-[13px] font-medium text-[#5C5852]">
             Bairros com lançamentos
           </p>
 
-          <ul
-            [id]="listboxId()"
-            role="listbox"
-            aria-label="Bairros sugeridos"
-            class="space-y-1"
-          >
+          <ul [id]="listboxId()" role="listbox" aria-label="Bairros sugeridos" class="space-y-1">
             @for (item of matchingNeighborhoods(); track item.name; let i = $index) {
               @let isActive = activeIndex() === i;
               <li
@@ -223,8 +213,9 @@ function splitHighlight(
 
                   <span class="truncate text-[14px] leading-[1.35]">
                     @if (item.match) {
-                      <span class="font-normal text-[#1C1B19]">{{ item.prefix }}</span
-                      ><span class="font-medium text-[#C84B1B]">{{ item.match }}</span
+                      <span class="font-normal text-[#1C1B19]">{{ item.prefix }}</span><span
+                        class="font-medium text-[#C84B1B]"
+                        >{{ item.match }}</span
                       ><span class="font-normal text-[#1C1B19]">{{ item.suffix }}</span>
                     } @else {
                       <span class="font-normal text-[#1C1B19]">{{ item.name }}</span>
@@ -266,10 +257,8 @@ export class M3SearchBarComponent {
   readonly neighborhoodSelected = output<string>();
   readonly cleared = output<void>();
 
-  private readonly containerRef =
-    viewChild<ElementRef<HTMLElement>>('containerRef');
-  private readonly inputRef =
-    viewChild<ElementRef<HTMLInputElement>>('inputRef');
+  private readonly containerRef = viewChild<ElementRef<HTMLElement>>('containerRef');
+  private readonly inputRef = viewChild<ElementRef<HTMLInputElement>>('inputRef');
 
   readonly query = linkedSignal(() => this.value());
   readonly isFocused = signal<boolean>(false);
@@ -297,38 +286,29 @@ export class M3SearchBarComponent {
     return Array.from(counts.values());
   });
 
-  readonly matchingNeighborhoods = computed<readonly NeighborhoodSuggestion[]>(
-    () => {
-      const normalized = normalizeSearchText(this.query());
-      if (!normalized) {
-        return [];
-      }
-
-      return this.availableNeighborhoods()
-        .filter((entry) => normalizeSearchText(entry.name).includes(normalized))
-        .sort((a, b) => {
-          const aStarts = normalizeSearchText(a.name).startsWith(normalized)
-            ? 0
-            : 1;
-          const bStarts = normalizeSearchText(b.name).startsWith(normalized)
-            ? 0
-            : 1;
-          if (aStarts !== bStarts) return aStarts - bStarts;
-          return a.name.localeCompare(b.name, 'pt-BR');
-        })
-        .map((entry) => ({
-          name: entry.name,
-          count: entry.count,
-          ...splitHighlight(entry.name, normalized),
-        }));
+  readonly matchingNeighborhoods = computed<readonly NeighborhoodSuggestion[]>(() => {
+    const normalized = normalizeSearchText(this.query());
+    if (!normalized) {
+      return [];
     }
-  );
+
+    return this.availableNeighborhoods()
+      .filter((entry) => normalizeSearchText(entry.name).includes(normalized))
+      .sort((a, b) => {
+        const aStarts = normalizeSearchText(a.name).startsWith(normalized) ? 0 : 1;
+        const bStarts = normalizeSearchText(b.name).startsWith(normalized) ? 0 : 1;
+        if (aStarts !== bStarts) return aStarts - bStarts;
+        return a.name.localeCompare(b.name, 'pt-BR');
+      })
+      .map((entry) => ({
+        name: entry.name,
+        count: entry.count,
+        ...splitHighlight(entry.name, normalized),
+      }));
+  });
 
   readonly isDropdownVisible = computed(
-    () =>
-      this.isFocused() &&
-      !this.isDismissed() &&
-      this.matchingNeighborhoods().length > 0
+    () => this.isFocused() && !this.isDismissed() && this.matchingNeighborhoods().length > 0,
   );
 
   readonly activeOptionId = computed<string | null>(() => {
@@ -410,9 +390,7 @@ export class M3SearchBarComponent {
 
     if (event.key === 'ArrowUp') {
       event.preventDefault();
-      this.activeIndex.update((idx) =>
-        idx <= 0 ? options.length - 1 : idx - 1
-      );
+      this.activeIndex.update((idx) => (idx <= 0 ? options.length - 1 : idx - 1));
       return;
     }
 

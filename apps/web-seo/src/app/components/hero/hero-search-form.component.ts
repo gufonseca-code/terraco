@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
 
@@ -40,7 +35,7 @@ export class HeroSearchFormComponent {
     this.query.set(trimmed);
     void this.router.navigate(
       ['/lancamentos'],
-      trimmed ? { queryParams: { q: trimmed } } : undefined
+      trimmed ? { queryParams: { q: trimmed } } : undefined,
     );
   }
 }

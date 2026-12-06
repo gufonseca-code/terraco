@@ -1,10 +1,7 @@
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { Lancamento } from './lancamentos.data';
-import {
-  ServerLaunchesReader,
-  normalizeLancamento,
-} from './lancamentos.service';
+import { ServerLaunchesReader, normalizeLancamento } from './lancamentos.service';
 import { resolveFirebaseEnvConfig } from './site.config';
 
 const LAUNCHES_COLLECTION = 'launches';
@@ -21,7 +18,7 @@ function getAdminFirestore() {
         projectId: config.projectId,
         ...(config.useEmulators ? {} : { credential: applicationDefault() }),
       },
-      ADMIN_APP_NAME
+      ADMIN_APP_NAME,
     );
 
   const databaseId = config.firestoreDatabaseId;
@@ -42,24 +39,15 @@ export function createServerLaunchesReader(): ServerLaunchesReader {
       const colRef = db.collection(LAUNCHES_COLLECTION);
 
       try {
-        const snap = await colRef
-          .where('published', '==', true)
-          .orderBy('order', 'asc')
-          .get();
+        const snap = await colRef.where('published', '==', true).orderBy('order', 'asc').get();
         return snap.docs.map((docSnap) =>
-          normalizeLancamento(
-            docSnap.id,
-            docSnap.data() as Record<string, unknown>
-          )
+          normalizeLancamento(docSnap.id, docSnap.data() as Record<string, unknown>),
         );
       } catch {
         const snap = await colRef.get();
         return snap.docs
           .map((docSnap) =>
-            normalizeLancamento(
-              docSnap.id,
-              docSnap.data() as Record<string, unknown>
-            )
+            normalizeLancamento(docSnap.id, docSnap.data() as Record<string, unknown>),
           )
           .filter((item) => item.published !== false)
           .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));

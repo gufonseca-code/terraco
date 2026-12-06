@@ -18,10 +18,7 @@ import { CardResizeDirective } from '../../core';
       animate.leave="terraco-chip-leave"
       class="flex flex-col gap-3.5"
     >
-      <div
-        aria-hidden="true"
-        class="terraco-skeleton aspect-[16/10] w-full rounded-[20px]"
-      ></div>
+      <div aria-hidden="true" class="terraco-skeleton aspect-[16/10] w-full rounded-[20px]"></div>
 
       <div aria-hidden="true" class="space-y-2">
         <div class="terraco-skeleton h-3.5 w-32 rounded-sm"></div>

@@ -18,9 +18,7 @@ import { ConsentService } from '../../core/consent.service';
   },
   template: `
     @if (consentService.bannerOpen()) {
-      <div
-        class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4"
-      >
+      <div class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4">
         <section
           #bannerRef
           role="region"
@@ -65,9 +63,8 @@ import { ConsentService } from '../../core/consent.service';
               id="consent-banner-description"
               class="mt-1.5 text-[13px] font-normal leading-[1.45] text-ink-muted sm:mt-1"
             >
-              Usamos cookies de medição para entender como o site é usado e
-              melhorar os lançamentos que mostramos. Nada é carregado antes da
-              sua escolha. Saiba mais na nossa
+              Usamos cookies de medição para entender como o site é usado e melhorar os lançamentos
+              que mostramos. Nada é carregado antes da sua escolha. Saiba mais na nossa
               <a
                 routerLink="/privacidade"
                 class="font-medium text-brand underline decoration-brand/40 underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand-hover hover:decoration-brand-hover"
@@ -77,9 +74,7 @@ import { ConsentService } from '../../core/consent.service';
             </p>
           </div>
 
-          <div
-            class="mt-3 flex shrink-0 items-center gap-2 sm:mt-0"
-          >
+          <div class="mt-3 flex shrink-0 items-center gap-2 sm:mt-0">
             <button
               type="button"
               (click)="onDecline()"
@@ -103,8 +98,7 @@ import { ConsentService } from '../../core/consent.service';
 })
 export class ConsentBannerComponent {
   protected readonly consentService = inject(ConsentService);
-  private readonly bannerRef =
-    viewChild<ElementRef<HTMLElement>>('bannerRef');
+  private readonly bannerRef = viewChild<ElementRef<HTMLElement>>('bannerRef');
   private wasOpen = false;
 
   constructor() {

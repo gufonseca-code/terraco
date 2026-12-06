@@ -10,10 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { LaunchMediaItem } from '../../core';
-import {
-  isPointerOutsideElement,
-  supportsDialogClosedBy,
-} from '../shared/dialog.utils';
+import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialog.utils';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 
 @Component({
@@ -35,13 +32,8 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
       class="terraco-lightbox-dialog m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0 text-ink-inverse open:flex open:flex-col open:items-center open:justify-between open:p-4 sm:open:p-6"
     >
       @if (isOpen() && currentImage(); as media) {
-        <div
-          class="flex w-full max-w-5xl items-center justify-between gap-4"
-        >
-          <p
-            class="text-sm font-normal text-ink-inverse/85 tabular-nums"
-            aria-live="polite"
-          >
+        <div class="flex w-full max-w-5xl items-center justify-between gap-4">
+          <p class="text-sm font-normal text-ink-inverse/85 tabular-nums" aria-live="polite">
             {{ currentIndex() + 1 }} / {{ totalImages() }}
           </p>
 
@@ -171,10 +163,8 @@ export class ImageLightboxComponent {
     },
   });
 
-  private readonly dialogRef =
-    viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
-  private readonly stageRef =
-    viewChild<ElementRef<HTMLDivElement>>('stageRef');
+  private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
+  private readonly stageRef = viewChild<ElementRef<HTMLDivElement>>('stageRef');
 
   readonly totalImages = computed(() => this.images().length);
   readonly hasMultiple = computed(() => this.totalImages() > 1);
@@ -226,8 +216,7 @@ export class ImageLightboxComponent {
       return;
     }
     const dialog = this.dialogRef()?.nativeElement;
-    this.pressedOutsideDialog =
-      !!dialog && isPointerOutsideElement(event, dialog);
+    this.pressedOutsideDialog = !!dialog && isPointerOutsideElement(event, dialog);
   }
 
   onDialogPointerUp(event: PointerEvent): void {
@@ -235,11 +224,7 @@ export class ImageLightboxComponent {
       return;
     }
     const dialog = this.dialogRef()?.nativeElement;
-    if (
-      this.pressedOutsideDialog &&
-      dialog &&
-      isPointerOutsideElement(event, dialog)
-    ) {
+    if (this.pressedOutsideDialog && dialog && isPointerOutsideElement(event, dialog)) {
       this.close();
     }
     this.pressedOutsideDialog = false;
@@ -253,10 +238,7 @@ export class ImageLightboxComponent {
 
   onDialogClick(event: MouseEvent): void {
     const target = event.target;
-    if (
-      target === this.dialogRef()?.nativeElement ||
-      target === this.stageRef()?.nativeElement
-    ) {
+    if (target === this.dialogRef()?.nativeElement || target === this.stageRef()?.nativeElement) {
       this.close();
     }
   }

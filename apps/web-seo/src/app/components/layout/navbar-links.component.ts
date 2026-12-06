@@ -14,11 +14,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
-import {
-  FavoritesService,
-  SITE_CONTACT_CHANNELS,
-  UtmService,
-} from '../../core';
+import { FavoritesService, SITE_CONTACT_CHANNELS, UtmService } from '../../core';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 
 interface PrimaryNavItem {
@@ -221,10 +217,8 @@ export class NavbarLinksComponent {
   private readonly utmService = inject(UtmService);
   private readonly currentUrl = signal<string>(this.router.url);
   private readonly navRef = viewChild<ElementRef<HTMLElement>>('navRef');
-  private readonly mobileSheetRef =
-    viewChild<ElementRef<HTMLElement>>('mobileSheetRef');
-  private readonly menuToggleRef =
-    viewChild<ElementRef<HTMLButtonElement>>('menuToggleRef');
+  private readonly mobileSheetRef = viewChild<ElementRef<HTMLElement>>('mobileSheetRef');
+  private readonly menuToggleRef = viewChild<ElementRef<HTMLButtonElement>>('menuToggleRef');
 
   private pendingNavTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -232,14 +226,10 @@ export class NavbarLinksComponent {
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly mobileOpenChange = output<boolean>();
 
-  readonly favoritesCount = computed(
-    () => this.favoritesService.favorites().length
-  );
+  readonly favoritesCount = computed(() => this.favoritesService.favorites().length);
 
   readonly whatsappHref = computed(() =>
-    this.utmService.buildWhatsAppUrl(
-      SITE_CONTACT_CHANNELS.whatsapp.defaultMessage
-    )
+    this.utmService.buildWhatsAppUrl(SITE_CONTACT_CHANNELS.whatsapp.defaultMessage),
   );
 
   constructor() {
@@ -253,10 +243,8 @@ export class NavbarLinksComponent {
     this.currentUrl.set(this.router.url);
     this.router.events
       .pipe(
-        filter(
-          (event): event is NavigationEnd => event instanceof NavigationEnd
-        ),
-        takeUntilDestroyed()
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
       )
       .subscribe((event) => {
         this.currentUrl.set(event.urlAfterRedirects || event.url);
@@ -290,13 +278,7 @@ export class NavbarLinksComponent {
 
   navigateFromMobileSheet(event: MouseEvent, commands: string[]): void {
     // Allow modified clicks (new tab/window) to follow native link behavior.
-    if (
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    ) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
 

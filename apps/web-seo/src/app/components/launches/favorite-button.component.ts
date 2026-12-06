@@ -1,10 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { FavoritesService } from '../../core';
 
 /**
@@ -51,9 +45,7 @@ export class FavoriteButtonComponent {
   readonly slug = input.required<string>();
   readonly nome = input.required<string>();
 
-  readonly isFavorited = computed(() =>
-    this.favoritesService.isFavorited(this.slug())
-  );
+  readonly isFavorited = computed(() => this.favoritesService.isFavorited(this.slug()));
 
   readonly buttonClasses = computed(
     () =>
@@ -61,14 +53,14 @@ export class FavoriteButtonComponent {
         this.isFavorited()
           ? 'border-highlight bg-highlight text-ink shadow-chip hover:shadow-card'
           : 'border-border-subtle bg-elevated/92 text-ink hover:border-ink/25 hover:bg-elevated hover:text-error-fg hover:shadow-card'
-      }`
+      }`,
   );
 
   readonly iconClasses = computed(
     () =>
       `h-4 w-4 transition-transform duration-200 ease-[var(--ease-expressive)] group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100 ${
         this.isFavorited() ? 'scale-110 fill-current' : 'scale-100'
-      }`
+      }`,
   );
 
   onToggle(event: MouseEvent): void {

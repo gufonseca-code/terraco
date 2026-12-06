@@ -109,7 +109,7 @@ export class CardResizeDirective {
             {
               duration: this.resizeDuration(),
               easing: this.resizeEasing(),
-            }
+            },
           );
           this.activeAnimation = anim;
 
@@ -141,8 +141,6 @@ export class CardResizeDirective {
 
   private prefersReducedMotion(): boolean {
     const view = this.document.defaultView;
-    return Boolean(
-      view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    );
+    return Boolean(view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   }
 }

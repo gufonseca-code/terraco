@@ -1,10 +1,4 @@
-import {
-  DestroyRef,
-  Injectable,
-  PLATFORM_ID,
-  inject,
-  signal,
-} from '@angular/core';
+import { DestroyRef, Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
 export const STORAGE_KEY = 'terraco:favoritos';

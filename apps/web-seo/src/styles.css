@@ -1,8 +1,8 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @font-face {
-  font-family: "Fraunces Fallback";
-  src: local("Georgia"), local("Times New Roman"), local("Liberation Serif"), local("Noto Serif");
+  font-family: 'Fraunces Fallback';
+  src: local('Georgia'), local('Times New Roman'), local('Liberation Serif'), local('Noto Serif');
   size-adjust: 94%;
   ascent-override: 96%;
   descent-override: 25%;
@@ -10,8 +10,8 @@
 }
 
 @font-face {
-  font-family: "Plus Jakarta Sans Fallback";
-  src: local("Arial"), local("Liberation Sans"), local("Noto Sans"), local("DejaVu Sans");
+  font-family: 'Plus Jakarta Sans Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Noto Sans'), local('DejaVu Sans');
   size-adjust: 103.5%;
   ascent-override: 101%;
   descent-override: 22%;
@@ -19,46 +19,47 @@
 }
 
 :root {
-  --font-fraunces: "Fraunces", "Fraunces Fallback", Georgia, serif;
-  --font-plus-jakarta: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", system-ui, -apple-system, sans-serif;
+  --font-fraunces: 'Fraunces', 'Fraunces Fallback', Georgia, serif;
+  --font-plus-jakarta:
+    'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', system-ui, -apple-system, sans-serif;
 
   /* Terraço — Paleta Bairro Arborizado & Warm Tech (branding/tokens.css) */
-  --color-bg-canvas: #FAF8F4;
-  --color-bg-surface: #F3EFE6;
-  --color-bg-elevated: #FFFFFF;
+  --color-bg-canvas: #faf8f4;
+  --color-bg-surface: #f3efe6;
+  --color-bg-elevated: #ffffff;
 
-  --color-text-primary: #1C1B19;
-  --color-text-secondary: #5C5852;
-  --color-text-inverse: #FAF8F4;
+  --color-text-primary: #1c1b19;
+  --color-text-secondary: #5c5852;
+  --color-text-inverse: #faf8f4;
 
-  --color-brand-primary: #1F6F50;
-  --color-brand-primary-hover: #17573E;
-  --color-brand-accent: #F7C957;
-  --color-brand-highlight: #F06A36;
+  --color-brand-primary: #1f6f50;
+  --color-brand-primary-hover: #17573e;
+  --color-brand-accent: #f7c957;
+  --color-brand-highlight: #f06a36;
 
   /* Ação principal Terracota Solar com contraste AA para texto branco */
-  --color-action-primary: #C84B1B;
-  --color-action-primary-hover: #AD3E14;
-  --color-action-primary-soft: #FDECE5;
+  --color-action-primary: #c84b1b;
+  --color-action-primary-hover: #ad3e14;
+  --color-action-primary-soft: #fdece5;
 
-  --color-border-subtle: rgba(28, 27, 25, 0.10);
+  --color-border-subtle: rgba(28, 27, 25, 0.1);
   --color-border-strong: rgba(28, 27, 25, 0.22);
 
   /* Estados Semânticos */
-  --color-success-fg: #1F6F50;
-  --color-success-bg: #E5F2EC;
-  --color-warning-fg: #8A6500;
-  --color-warning-bg: #FFF6DC;
-  --color-error-fg: #B9382E;
-  --color-error-bg: #FDE8E6;
+  --color-success-fg: #1f6f50;
+  --color-success-bg: #e5f2ec;
+  --color-warning-fg: #8a6500;
+  --color-warning-bg: #fff6dc;
+  --color-error-fg: #b9382e;
+  --color-error-bg: #fde8e6;
 
   /* Tipografia (Escala e Métricas) */
-  --text-display-xl: 3rem;      /* 48px */
-  --text-display-lg: 2.25rem;   /* 36px */
-  --text-heading-md: 1.5rem;    /* 24px */
-  --text-body-md: 1rem;         /* 16px */
-  --text-ui-label: 0.875rem;    /* 14px */
-  --text-ui-meta: 0.8125rem;    /* 13px */
+  --text-display-xl: 3rem; /* 48px */
+  --text-display-lg: 2.25rem; /* 36px */
+  --text-heading-md: 1.5rem; /* 24px */
+  --text-body-md: 1rem; /* 16px */
+  --text-ui-label: 0.875rem; /* 14px */
+  --text-ui-meta: 0.8125rem; /* 13px */
 
   --leading-display-xl: 1.06;
   --leading-display-lg: 1.12;
@@ -94,10 +95,9 @@
   --shadow-chip: 0 2px 8px -2px rgba(30, 29, 27, 0.08);
   --shadow-card: 0 8px 24px -6px rgba(30, 29, 27, 0.07);
   --shadow-card-hover: 0 14px 32px -10px rgba(30, 29, 27, 0.11);
-  --shadow-moss: 0 10px 24px -8px rgba(46, 91, 70, 0.30);
+  --shadow-moss: 0 10px 24px -8px rgba(46, 91, 70, 0.3);
   --shadow-floating:
-    0 24px 56px -14px rgba(30, 29, 27, 0.14),
-    0 4px 12px -2px rgba(30, 29, 27, 0.05);
+    0 24px 56px -14px rgba(30, 29, 27, 0.14), 0 4px 12px -2px rgba(30, 29, 27, 0.05);
 
   /* Durações & Curvas de Microinteração (M3 Expressive Spatial & Effects) */
   --duration-ui: 200ms;
@@ -121,13 +121,36 @@
 @supports (animation-timing-function: linear(0, 1)) {
   :root {
     --ease-spring-fast: linear(
-      0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 17.6%, 1.017 20.6%,
-      1.049 23.8%, 1.057 27.6%, 1.044 33.4%, 1.008 45.2%, 0.996 56.1%, 1
+      0,
+      0.009,
+      0.035 2.1%,
+      0.141 4.4%,
+      0.723 12.9%,
+      0.938 17.6%,
+      1.017 20.6%,
+      1.049 23.8%,
+      1.057 27.6%,
+      1.044 33.4%,
+      1.008 45.2%,
+      0.996 56.1%,
+      1
     );
     --ease-spring-default: linear(
-      0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%,
-      0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%,
-      1.017 63.9%, 1.001 83.4%, 1
+      0,
+      0.006,
+      0.025 2.8%,
+      0.101 6.1%,
+      0.539 18.9%,
+      0.721 25.3%,
+      0.849 31.5%,
+      0.937 38.1%,
+      0.968 41.8%,
+      0.991 45.7%,
+      1.006 50.1%,
+      1.015 55%,
+      1.017 63.9%,
+      1.001 83.4%,
+      1
     );
   }
 }
@@ -212,7 +235,9 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
-  font-variation-settings: "SOFT" 100, "WONK" 1;
+  font-variation-settings:
+    'SOFT' 100,
+    'WONK' 1;
   font-weight: 500;
   font-style: normal;
   text-wrap: balance;
@@ -230,7 +255,9 @@ blockquote {
 
 .font-display {
   font-family: var(--font-display);
-  font-variation-settings: "SOFT" 100, "WONK" 1;
+  font-variation-settings:
+    'SOFT' 100,
+    'WONK' 1;
 }
 
 /* Superfície base do footer com fundo SVG risograph de cobogó e folhagens */
@@ -377,8 +404,8 @@ blockquote {
 }
 
 .terraco-nav-morph:active,
-.terraco-nav-morph[aria-current="page"],
-.terraco-nav-morph[aria-expanded="true"] {
+.terraco-nav-morph[aria-current='page'],
+.terraco-nav-morph[aria-expanded='true'] {
   border-radius: var(--radius-m3-md);
 }
 
@@ -413,7 +440,7 @@ blockquote {
   }
 }
 
-.terraco-nav-menu-trigger[aria-expanded="true"] {
+.terraco-nav-menu-trigger[aria-expanded='true'] {
   border-radius: var(--radius-m3-md);
   border-color: var(--color-border-subtle);
 }
@@ -488,7 +515,7 @@ blockquote {
   transform: scale(0.97);
 }
 
-.terraco-m3-rail-item[aria-expanded="true"] {
+.terraco-m3-rail-item[aria-expanded='true'] {
   border-radius: var(--radius-m3-md);
   border-color: var(--color-border-strong);
   background-color: var(--color-bg-elevated);
@@ -496,7 +523,7 @@ blockquote {
   font-weight: 500;
 }
 
-.terraco-m3-rail-item[aria-current="page"] {
+.terraco-m3-rail-item[aria-current='page'] {
   border-radius: 20px;
   border-color: var(--color-border-subtle);
   background-color: var(--color-bg-surface);
@@ -505,14 +532,14 @@ blockquote {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .terraco-m3-rail-item[aria-current="page"]:hover {
+  .terraco-m3-rail-item[aria-current='page']:hover {
     border-color: var(--color-border-strong);
     background-color: var(--color-bg-surface);
     color: var(--color-text-primary);
   }
 }
 
-.terraco-m3-rail-item[aria-current="page"]:active {
+.terraco-m3-rail-item[aria-current='page']:active {
   border-radius: var(--radius-m3-md);
   box-shadow: none;
 }
@@ -537,7 +564,7 @@ blockquote {
     transform 180ms var(--ease-enter);
 }
 
-.terraco-m3-menu-toggle[aria-expanded="true"] {
+.terraco-m3-menu-toggle[aria-expanded='true'] {
   border-radius: var(--radius-m3-md);
   border-color: var(--color-brand-primary);
   background-color: var(--color-brand-primary);
@@ -556,13 +583,13 @@ blockquote {
   transition: transform 240ms var(--ease-enter);
 }
 
-.terraco-m3-menu-toggle[aria-expanded="true"] .terraco-m3-burger-line--top,
-.terraco-nav-menu-trigger[aria-expanded="true"] .terraco-m3-burger-line--top {
+.terraco-m3-menu-toggle[aria-expanded='true'] .terraco-m3-burger-line--top,
+.terraco-nav-menu-trigger[aria-expanded='true'] .terraco-m3-burger-line--top {
   transform: translateY(4px) rotate(45deg);
 }
 
-.terraco-m3-menu-toggle[aria-expanded="true"] .terraco-m3-burger-line--bottom,
-.terraco-nav-menu-trigger[aria-expanded="true"] .terraco-m3-burger-line--bottom {
+.terraco-m3-menu-toggle[aria-expanded='true'] .terraco-m3-burger-line--bottom,
+.terraco-nav-menu-trigger[aria-expanded='true'] .terraco-m3-burger-line--bottom {
   transform: translateY(-4px) rotate(-45deg);
 }
 
@@ -621,7 +648,7 @@ blockquote {
     transform 180ms var(--ease-enter);
 }
 
-.terraco-m3-nav-item[aria-current="page"] {
+.terraco-m3-nav-item[aria-current='page'] {
   border-color: var(--color-border-strong);
   background-color: var(--color-bg-surface);
   color: var(--color-text-primary);
@@ -718,7 +745,7 @@ blockquote {
   box-shadow: none;
 }
 
-.terraco-nav-link[aria-current="page"] {
+.terraco-nav-link[aria-current='page'] {
   border-color: var(--color-brand-primary);
   background-color: var(--color-brand-primary);
   color: var(--color-text-inverse);
@@ -726,7 +753,7 @@ blockquote {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .terraco-nav-link[aria-current="page"]:hover {
+  .terraco-nav-link[aria-current='page']:hover {
     border-color: var(--color-brand-primary-hover);
     background-color: var(--color-brand-primary-hover);
     color: var(--color-text-inverse);
@@ -734,7 +761,7 @@ blockquote {
   }
 }
 
-.terraco-nav-link[aria-current="page"]:active {
+.terraco-nav-link[aria-current='page']:active {
   box-shadow: none;
 }
 
@@ -886,16 +913,16 @@ blockquote {
   }
 }
 
-.terraco-m3-chip[aria-pressed="true"],
-.terraco-m3-chip[aria-expanded="true"],
+.terraco-m3-chip[aria-pressed='true'],
+.terraco-m3-chip[aria-expanded='true'],
 .terraco-m3-chip--active {
   border-radius: var(--radius-morph-active);
   transform: scale(var(--scale-active-chip)) translateZ(0);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .terraco-m3-chip[aria-pressed="true"]:hover,
-  .terraco-m3-chip[aria-expanded="true"]:hover,
+  .terraco-m3-chip[aria-pressed='true']:hover,
+  .terraco-m3-chip[aria-expanded='true']:hover,
   .terraco-m3-chip--active:hover {
     border-radius: var(--radius-morph-active);
     transform: translate3d(0, -1px, 0) scale(var(--scale-active-chip));
@@ -936,7 +963,7 @@ blockquote {
   border-bottom-right-radius: var(--radius-morph-pill);
 }
 
-.terraco-m3-group > .terraco-m3-group-item[aria-pressed="true"] {
+.terraco-m3-group > .terraco-m3-group-item[aria-pressed='true'] {
   border-radius: var(--radius-morph-pill);
 }
 
@@ -950,7 +977,7 @@ blockquote {
   gap: 3px;
 }
 
-.terraco-m3-group-grid > .terraco-m3-group-item[aria-pressed="true"] {
+.terraco-m3-group-grid > .terraco-m3-group-item[aria-pressed='true'] {
   border-radius: var(--radius-morph-pill);
 }
 
@@ -985,7 +1012,7 @@ blockquote {
   }
 }
 
-.terraco-m3-icon-toggle[aria-pressed="true"] {
+.terraco-m3-icon-toggle[aria-pressed='true'] {
   border-radius: var(--radius-morph-active);
   transform: scale(1.04);
 }
@@ -1008,7 +1035,7 @@ blockquote {
     transform 220ms var(--ease-enter);
 }
 
-.terraco-m3-select-card[aria-selected="true"] {
+.terraco-m3-select-card[aria-selected='true'] {
   border-radius: var(--radius-morph-pill);
 }
 
@@ -1051,7 +1078,7 @@ blockquote {
   }
 }
 
-.terraco-m3-accordion-item[data-expanded="true"] {
+.terraco-m3-accordion-item[data-expanded='true'] {
   border-radius: var(--radius-lg);
   border-color: color-mix(in srgb, var(--color-brand-primary) 35%, transparent);
   box-shadow: var(--shadow-card);
@@ -1073,7 +1100,7 @@ blockquote {
     color 180ms var(--ease-ui);
 }
 
-[aria-expanded="true"] .terraco-m3-accordion-icon {
+[aria-expanded='true'] .terraco-m3-accordion-icon {
   border-radius: 10px;
   background-color: var(--color-brand-primary);
   color: var(--color-text-inverse);
@@ -1083,7 +1110,7 @@ blockquote {
   transition: transform 260ms var(--ease-enter);
 }
 
-[aria-expanded="true"] .terraco-m3-accordion-chevron {
+[aria-expanded='true'] .terraco-m3-accordion-chevron {
   transform: rotate(180deg);
 }
 
@@ -1096,7 +1123,7 @@ blockquote {
     opacity 180ms var(--ease-ui);
 }
 
-.terraco-m3-accordion-item[data-expanded="true"] .terraco-m3-accordion-panel {
+.terraco-m3-accordion-item[data-expanded='true'] .terraco-m3-accordion-panel {
   grid-template-rows: 1fr;
   opacity: 1;
 }
@@ -1182,7 +1209,7 @@ blockquote {
   transition: transform var(--duration-spring-fast) var(--ease-expressive);
 }
 
-.terraco-dropdown-trigger[aria-expanded="true"] .terraco-dropdown-chevron {
+.terraco-dropdown-trigger[aria-expanded='true'] .terraco-dropdown-chevron {
   transform: rotate(180deg) translateZ(0);
 }
 
@@ -1219,7 +1246,7 @@ blockquote {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-text-primary) 20%);
 }
 
-.terraco-dropdown-trigger[aria-expanded="true"] {
+.terraco-dropdown-trigger[aria-expanded='true'] {
   border-radius: var(--radius-morph-active);
   box-shadow: var(--shadow-chip);
 }
@@ -1382,36 +1409,40 @@ blockquote {
 
 .terraco-stairs:focus-visible .terraco-stairs-step,
 .terraco-stairs--active .terraco-stairs-step,
-[data-stairs-active="true"] .terraco-stairs-step,
+[data-stairs-active='true'] .terraco-stairs-step,
 .terraco-logo:focus-visible .terraco-logo-step {
   will-change: transform, opacity;
 }
 
 .terraco-stairs:focus-visible .terraco-stairs-step--1,
 .terraco-stairs--active .terraco-stairs-step--1,
-[data-stairs-active="true"] .terraco-stairs-step--1,
+[data-stairs-active='true'] .terraco-stairs-step--1,
 .terraco-logo:focus-visible .terraco-logo-step--1 {
-  animation: terraco-stair-exit var(--stairs-duration, 1050ms) var(--stairs-ease, var(--ease-enter)) infinite;
+  animation: terraco-stair-exit var(--stairs-duration, 1050ms) var(--stairs-ease, var(--ease-enter))
+    infinite;
 }
 
 .terraco-stairs:focus-visible .terraco-stairs-step--2,
 .terraco-stairs--active .terraco-stairs-step--2,
-[data-stairs-active="true"] .terraco-stairs-step--2,
+[data-stairs-active='true'] .terraco-stairs-step--2,
 .terraco-logo:focus-visible .terraco-logo-step--2 {
-  animation: terraco-stair-climb-2 var(--stairs-duration, 1050ms) var(--stairs-ease, var(--ease-enter)) infinite;
+  animation: terraco-stair-climb-2 var(--stairs-duration, 1050ms)
+    var(--stairs-ease, var(--ease-enter)) infinite;
 }
 
 .terraco-stairs:focus-visible .terraco-stairs-step--3,
 .terraco-stairs--active .terraco-stairs-step--3,
-[data-stairs-active="true"] .terraco-stairs-step--3,
+[data-stairs-active='true'] .terraco-stairs-step--3,
 .terraco-logo:focus-visible .terraco-logo-step--3 {
-  animation: terraco-stair-climb-3 var(--stairs-duration, 1050ms) var(--stairs-ease, var(--ease-enter)) infinite;
+  animation: terraco-stair-climb-3 var(--stairs-duration, 1050ms)
+    var(--stairs-ease, var(--ease-enter)) infinite;
 }
 
 .terraco-stairs:focus-visible .terraco-stairs-step--4,
 .terraco-stairs--active .terraco-stairs-step--4,
-[data-stairs-active="true"] .terraco-stairs-step--4 {
-  animation: terraco-stair-enter var(--stairs-duration, 1050ms) var(--stairs-ease, var(--ease-enter)) infinite;
+[data-stairs-active='true'] .terraco-stairs-step--4 {
+  animation: terraco-stair-enter var(--stairs-duration, 1050ms)
+    var(--stairs-ease, var(--ease-enter)) infinite;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1422,21 +1453,25 @@ blockquote {
 
   .terraco-stairs:hover .terraco-stairs-step--1,
   .terraco-logo:hover .terraco-logo-step--1 {
-    animation: terraco-stair-exit var(--stairs-duration, 1050ms) var(--stairs-ease, var(--ease-enter)) infinite;
+    animation: terraco-stair-exit var(--stairs-duration, 1050ms)
+      var(--stairs-ease, var(--ease-enter)) infinite;
   }
 
   .terraco-stairs:hover .terraco-stairs-step--2,
   .terraco-logo:hover .terraco-logo-step--2 {
-    animation: terraco-stair-climb-2 var(--stairs-duration, 1050ms) var(--stairs-ease, var(--ease-enter)) infinite;
+    animation: terraco-stair-climb-2 var(--stairs-duration, 1050ms)
+      var(--stairs-ease, var(--ease-enter)) infinite;
   }
 
   .terraco-stairs:hover .terraco-stairs-step--3,
   .terraco-logo:hover .terraco-logo-step--3 {
-    animation: terraco-stair-climb-3 var(--stairs-duration, 1050ms) var(--stairs-ease, var(--ease-enter)) infinite;
+    animation: terraco-stair-climb-3 var(--stairs-duration, 1050ms)
+      var(--stairs-ease, var(--ease-enter)) infinite;
   }
 
   .terraco-stairs:hover .terraco-stairs-step--4 {
-    animation: terraco-stair-enter var(--stairs-duration, 1050ms) var(--stairs-ease, var(--ease-enter)) infinite;
+    animation: terraco-stair-enter var(--stairs-duration, 1050ms)
+      var(--stairs-ease, var(--ease-enter)) infinite;
   }
 }
 
@@ -1625,7 +1660,7 @@ blockquote {
 }
 
 .terraco-skeleton::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   background: linear-gradient(
@@ -1655,7 +1690,7 @@ blockquote {
   }
 }
 
-[data-testid="site-header"] {
+[data-testid='site-header'] {
   view-transition-name: terraco-navbar;
 }
 

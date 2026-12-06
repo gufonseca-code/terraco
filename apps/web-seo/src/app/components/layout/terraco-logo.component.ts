@@ -71,7 +71,7 @@ export class TerracoStairsMarkComponent {
       this.className(),
     ]
       .filter(Boolean)
-      .join(' ')
+      .join(' '),
   );
 }
 
@@ -80,11 +80,7 @@ export class TerracoStairsMarkComponent {
   imports: [RouterLink, TerracoStairsMarkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a
-      routerLink="/"
-      [class]="linkClasses()"
-      aria-label="Terraço, página inicial"
-    >
+    <a routerLink="/" [class]="linkClasses()" aria-label="Terraço, página inicial">
       @if (showSteps()) {
         <app-terraco-stairs-mark [className]="stepClasses()" />
       }
@@ -93,10 +89,9 @@ export class TerracoStairsMarkComponent {
           <span class="sr-only">Terraço</span>
           <span aria-hidden="true" class="inline-flex items-baseline">
             @for (letter of wordmarkLetters; track $index) {
-              <span
-                class="animate-letter-jump"
-                [style.animationDelay]="80 + $index * 100 + 'ms'"
-              >{{ letter }}</span>
+              <span class="animate-letter-jump" [style.animationDelay]="80 + $index * 100 + 'ms'">{{
+                letter
+              }}</span>
             }
           </span>
         } @else {
@@ -114,9 +109,7 @@ export class TerracoLogoComponent {
 
   readonly wordmarkLetters = WORDMARK_LETTERS;
 
-  readonly textColor = computed(() =>
-    this.inverted() ? 'text-ink-inverse' : 'text-ink'
-  );
+  readonly textColor = computed(() => (this.inverted() ? 'text-ink-inverse' : 'text-ink'));
 
   readonly stepClasses = computed(
     () =>
@@ -124,7 +117,7 @@ export class TerracoLogoComponent {
         this.inverted()
           ? 'text-ink-inverse'
           : 'text-ink group-hover:text-highlight group-focus-visible:text-highlight'
-      }`
+      }`,
   );
 
   readonly linkClasses = computed(() =>
@@ -133,11 +126,11 @@ export class TerracoLogoComponent {
       this.className(),
     ]
       .filter(Boolean)
-      .join(' ')
+      .join(' '),
   );
 
   readonly wordmarkClasses = computed(
     () =>
-      `font-display text-2xl font-medium tracking-[-0.015em] leading-[1.15] ${this.textColor()}`
+      `font-display text-2xl font-medium tracking-[-0.015em] leading-[1.15] ${this.textColor()}`,
   );
 }

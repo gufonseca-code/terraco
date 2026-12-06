@@ -1,11 +1,5 @@
 import { isPlatformBrowser, isPlatformServer } from '@angular/common';
-import {
-  Injectable,
-  PLATFORM_ID,
-  TransferState,
-  inject,
-  makeStateKey,
-} from '@angular/core';
+import { Injectable, PLATFORM_ID, TransferState, inject, makeStateKey } from '@angular/core';
 import type { FirebaseApp } from 'firebase/app';
 import type { AppCheck } from 'firebase/app-check';
 import type { Firestore } from 'firebase/firestore';
@@ -15,16 +9,12 @@ import {
   isFirebaseConfigured,
 } from './site.config';
 
-const FIREBASE_CONFIG_STATE_KEY = makeStateKey<FirebaseEnvironmentConfig>(
-  'terraco:firebase-config'
-);
+const FIREBASE_CONFIG_STATE_KEY =
+  makeStateKey<FirebaseEnvironmentConfig>('terraco:firebase-config');
 
 const EMULATOR_CONNECTED_INSTANCES = new WeakSet<Firestore>();
 
-function parseHostAndPort(
-  hostPort: string,
-  defaultPort: number
-): { host: string; port: number } {
+function parseHostAndPort(hostPort: string, defaultPort: number): { host: string; port: number } {
   const cleaned = hostPort.replace(/^https?:\/\//, '');
   const [hostPart, portPart] = cleaned.split(':');
   const parsedPort = portPart ? Number.parseInt(portPart, 10) : defaultPort;
@@ -52,10 +42,7 @@ export class FirebaseService {
       isPlatformBrowser(this.platformId) &&
       this.transferState.hasKey(FIREBASE_CONFIG_STATE_KEY)
     ) {
-      const transferred = this.transferState.get(
-        FIREBASE_CONFIG_STATE_KEY,
-        this.injectedConfig
-      );
+      const transferred = this.transferState.get(FIREBASE_CONFIG_STATE_KEY, this.injectedConfig);
       this.transferState.remove(FIREBASE_CONFIG_STATE_KEY);
       this.config = transferred;
     } else {
@@ -126,20 +113,16 @@ export class FirebaseService {
       await this.initAppCheck();
     }
 
-    const { connectFirestoreEmulator, getFirestore } = await import(
-      'firebase/firestore'
-    );
+    const { connectFirestoreEmulator, getFirestore } = await import('firebase/firestore');
 
     const databaseId = this.config.firestoreDatabaseId;
     const db =
-      databaseId && databaseId !== '(default)'
-        ? getFirestore(app, databaseId)
-        : getFirestore(app);
+      databaseId && databaseId !== '(default)' ? getFirestore(app, databaseId) : getFirestore(app);
 
     if (this.config.useEmulators && !EMULATOR_CONNECTED_INSTANCES.has(db)) {
       const { host, port } = parseHostAndPort(
         this.config.emulators?.firestoreHost ?? '127.0.0.1:8080',
-        8080
+        8080,
       );
       connectFirestoreEmulator(db, host, port);
       EMULATOR_CONNECTED_INSTANCES.add(db);
@@ -171,12 +154,9 @@ export class FirebaseService {
       (globalThis as Record<string, unknown>)['FIREBASE_APPCHECK_DEBUG_TOKEN'] =
         this.config.appCheckDebugToken;
     } else {
-      const hostname =
-        typeof window !== 'undefined' ? window.location.hostname : '';
+      const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
       const isLocalhost =
-        hostname === 'localhost' ||
-        hostname === '127.0.0.1' ||
-        hostname === '[::1]';
+        hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
       if (isLocalhost) {
         return null;
       }
@@ -187,9 +167,7 @@ export class FirebaseService {
       return null;
     }
 
-    const { ReCaptchaEnterpriseProvider, initializeAppCheck } = await import(
-      'firebase/app-check'
-    );
+    const { ReCaptchaEnterpriseProvider, initializeAppCheck } = await import('firebase/app-check');
 
     this.appCheckInstance = initializeAppCheck(app, {
       provider: new ReCaptchaEnterpriseProvider(siteKey),

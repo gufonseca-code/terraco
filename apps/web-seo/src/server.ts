@@ -17,21 +17,15 @@ app.use(compression());
 
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader(
-    'Permissions-Policy',
-    'camera=(), microphone=(), geolocation=()',
-  );
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader(
     'Content-Security-Policy',
     "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
   );
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
-    res.setHeader(
-      'Strict-Transport-Security',
-      'max-age=31536000; includeSubDomains',
-    );
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
   next();
 });
@@ -56,8 +50,7 @@ const SITE_URL = (
   'https://meuterraco.com.br'
 ).replace(/\/+$/, '');
 
-const SSR_HTML_CACHE_CONTROL =
-  'public, max-age=0, s-maxage=300, stale-while-revalidate=60';
+const SSR_HTML_CACHE_CONTROL = 'public, max-age=0, s-maxage=300, stale-while-revalidate=60';
 const SSR_NOT_FOUND_CACHE_CONTROL = 'public, max-age=60, s-maxage=300';
 const SEO_STATIC_CACHE_CONTROL =
   'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
@@ -66,9 +59,7 @@ app.get('/robots.txt', (_req, res) => {
   res
     .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
     .type('text/plain')
-    .send(
-      `User-Agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`,
-    );
+    .send(`User-Agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
 });
 
 app.get('/llms.txt', (_req, res) => {
@@ -87,14 +78,9 @@ app.get('/llms.txt', (_req, res) => {
 });
 
 app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], (req, res) => {
-  const manifestFile = req.path.endsWith('ai-catalog.json')
-    ? 'ai-catalog.json'
-    : 'ard.json';
+  const manifestFile = req.path.endsWith('ai-catalog.json') ? 'ai-catalog.json' : 'ard.json';
   const sendArdFallback = () => {
-    const devArdPath = join(
-      process.cwd(),
-      `apps/web-seo/public/.well-known/${manifestFile}`,
-    );
+    const devArdPath = join(process.cwd(), `apps/web-seo/public/.well-known/${manifestFile}`);
     res
       .type('application/json; charset=utf-8')
       .sendFile(devArdPath, { dotfiles: 'allow' }, (fallbackErr) => {
@@ -121,10 +107,7 @@ app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], (req, res) =>
 app.get('/sitemap.xml', async (_req, res, next) => {
   try {
     const xml = await generateSitemapXml(SITE_URL);
-    res
-      .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
-      .type('application/xml')
-      .send(xml);
+    res.setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL).type('application/xml').send(xml);
   } catch (error) {
     next(error);
   }
@@ -147,7 +130,10 @@ app.use(
       if (HASHED_ASSET_PATTERN.test(filePath)) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       } else if (IMMUTABLE_IMAGE_PATTERN.test(filePath)) {
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        res.setHeader(
+          'Cache-Control',
+          'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+        );
       } else {
         res.setHeader(
           'Cache-Control',
@@ -211,7 +197,7 @@ app.use((req, res, next) => {
             "frame-ancestors 'none'",
             "base-uri 'self'",
             "form-action 'self'",
-          ].join('; ')
+          ].join('; '),
         );
       }
       const cachedResponse = new Response(response.body, {

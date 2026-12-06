@@ -9,9 +9,8 @@ export const DEFAULT_SITE_URL = 'https://meuterraco.com.br';
  * falling back to the official production domain. Safe for browser bundles.
  */
 export function resolveSiteUrl(fallback: string = DEFAULT_SITE_URL): string {
-  const env = (
-    globalThis as { process?: { env?: Record<string, string | undefined> } }
-  ).process?.env;
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
+    ?.env;
   const raw = env?.['NEXT_PUBLIC_SITE_URL'] ?? env?.['SITE_URL'] ?? fallback;
   return raw.replace(/\/+$/, '');
 }
@@ -99,18 +98,16 @@ export const DEFAULT_FIREBASE_CONFIG: FirebaseEnvironmentConfig = {
   },
 };
 
-export function isFirebaseConfigured(
-  config: FirebaseEnvironmentConfig
-): boolean {
+export function isFirebaseConfigured(config: FirebaseEnvironmentConfig): boolean {
   if (config.useEmulators) {
     return Boolean(config.projectId);
   }
   return Boolean(
     config.apiKey &&
-      config.apiKey !== 'demo-terraco-api-key' &&
-      config.projectId &&
-      config.appId &&
-      !config.appId.endsWith(':terraco000000')
+    config.apiKey !== 'demo-terraco-api-key' &&
+    config.projectId &&
+    config.appId &&
+    !config.appId.endsWith(':terraco000000'),
   );
 }
 
@@ -120,18 +117,16 @@ export function isFirebaseConfigured(
  * Safe to call in browser bundles (no direct Node `process` import).
  */
 export function resolveFirebaseEnvConfig(
-  base: FirebaseEnvironmentConfig = DEFAULT_FIREBASE_CONFIG
+  base: FirebaseEnvironmentConfig = DEFAULT_FIREBASE_CONFIG,
 ): FirebaseEnvironmentConfig {
-  const env = (
-    globalThis as { process?: { env?: Record<string, string | undefined> } }
-  ).process?.env;
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
+    ?.env;
 
   if (!env) {
     return base;
   }
 
-  const useEmulatorsRaw =
-    env['NG_APP_FIREBASE_USE_EMULATORS'] ?? env['FIRESTORE_EMULATOR_HOST'];
+  const useEmulatorsRaw = env['NG_APP_FIREBASE_USE_EMULATORS'] ?? env['FIRESTORE_EMULATOR_HOST'];
   const useEmulators =
     useEmulatorsRaw === 'true' ||
     useEmulatorsRaw === '1' ||
@@ -139,12 +134,9 @@ export function resolveFirebaseEnvConfig(
     base.useEmulators;
 
   const debugTokenRaw =
-    env['NG_APP_FIREBASE_APPCHECK_DEBUG_TOKEN'] ??
-    env['FIREBASE_APPCHECK_DEBUG_TOKEN'];
+    env['NG_APP_FIREBASE_APPCHECK_DEBUG_TOKEN'] ?? env['FIREBASE_APPCHECK_DEBUG_TOKEN'];
   const appCheckDebugToken =
-    debugTokenRaw === 'true'
-      ? true
-      : debugTokenRaw || base.appCheckDebugToken;
+    debugTokenRaw === 'true' ? true : debugTokenRaw || base.appCheckDebugToken;
 
   return {
     ...base,
@@ -152,15 +144,12 @@ export function resolveFirebaseEnvConfig(
     authDomain: env['NG_APP_FIREBASE_AUTH_DOMAIN'] ?? base.authDomain,
     projectId: env['NG_APP_FIREBASE_PROJECT_ID'] ?? base.projectId,
     storageBucket: env['NG_APP_FIREBASE_STORAGE_BUCKET'] ?? base.storageBucket,
-    messagingSenderId:
-      env['NG_APP_FIREBASE_MESSAGING_SENDER_ID'] ?? base.messagingSenderId,
+    messagingSenderId: env['NG_APP_FIREBASE_MESSAGING_SENDER_ID'] ?? base.messagingSenderId,
     appId: env['NG_APP_FIREBASE_APP_ID'] ?? base.appId,
     measurementId: env['NG_APP_FIREBASE_MEASUREMENT_ID'] ?? base.measurementId,
-    firestoreDatabaseId:
-      env['NG_APP_FIRESTORE_DATABASE_ID'] ?? base.firestoreDatabaseId,
+    firestoreDatabaseId: env['NG_APP_FIRESTORE_DATABASE_ID'] ?? base.firestoreDatabaseId,
     recaptchaEnterpriseSiteKey:
-      env['NG_APP_RECAPTCHA_ENTERPRISE_SITE_KEY'] ??
-      base.recaptchaEnterpriseSiteKey,
+      env['NG_APP_RECAPTCHA_ENTERPRISE_SITE_KEY'] ?? base.recaptchaEnterpriseSiteKey,
     appCheckDebugToken,
     useEmulators,
     emulators: {
@@ -178,5 +167,5 @@ export const FIREBASE_CONFIG = new InjectionToken<FirebaseEnvironmentConfig>(
   {
     providedIn: 'root',
     factory: () => resolveFirebaseEnvConfig(DEFAULT_FIREBASE_CONFIG),
-  }
+  },
 );

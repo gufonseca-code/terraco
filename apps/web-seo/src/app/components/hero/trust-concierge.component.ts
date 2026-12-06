@@ -1,15 +1,6 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { UtmService } from '../../core/utm.service';
-import {
-  M3ButtonDirective,
-  M3ChipDirective,
-} from '../shared/m3-tactile.directives';
+import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 
 export type WhatsAppIntentId = 'plantas' | 'simulacao' | 'visita' | 'duvida';
 
@@ -35,14 +26,12 @@ const WHATSAPP_INTENT_OPTIONS: readonly WhatsAppIntentOption[] = [
   {
     id: 'visita',
     label: 'Agendar visita',
-    message:
-      'Olá! Gostaria de agendar uma visita presencial em um lançamento do Terraço em BH.',
+    message: 'Olá! Gostaria de agendar uma visita presencial em um lançamento do Terraço em BH.',
   },
   {
     id: 'duvida',
     label: 'Tirar uma dúvida',
-    message:
-      'Olá! Tenho uma dúvida sobre os lançamentos residenciais do Terraço em BH.',
+    message: 'Olá! Tenho uma dúvida sobre os lançamentos residenciais do Terraço em BH.',
   },
 ];
 
@@ -84,9 +73,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
       class="terraco-defer-render bg-ink py-12 text-ink-inverse sm:py-16 lg:py-24 scroll-mt-24"
     >
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div
-          class="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16"
-        >
+        <div class="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
           <div class="lg:col-span-5">
             <h2
               id="trust-concierge-heading"
@@ -95,9 +82,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
               Atendimento claro em BH, no seu ritmo
             </h2>
 
-            <ul
-              class="mt-6 divide-y divide-ink-inverse/15 border-t border-ink-inverse/15 sm:mt-8"
-            >
+            <ul class="mt-6 divide-y divide-ink-inverse/15 border-t border-ink-inverse/15 sm:mt-8">
               @for (pillar of pillars; track pillar.index) {
                 <li class="py-4 first:pt-5 last:pb-0 sm:py-5 sm:first:pt-6">
                   <h3
@@ -184,13 +169,12 @@ export class TrustConciergeComponent {
 
   readonly selectedIntent = computed(
     () =>
-      this.intentOptions.find(
-        (option) => option.id === this.selectedIntentId()
-      ) ?? this.intentOptions[0]
+      this.intentOptions.find((option) => option.id === this.selectedIntentId()) ??
+      this.intentOptions[0],
   );
 
   readonly whatsappHref = computed(() =>
-    this.utmService.buildWhatsAppUrl(this.selectedIntent().message)
+    this.utmService.buildWhatsAppUrl(this.selectedIntent().message),
   );
 
   selectIntent(id: WhatsAppIntentId): void {

@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FooterComponent } from '../components/layout/footer.component';
 import { NavbarComponent } from '../components/layout/navbar.component';
@@ -121,9 +114,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
         <section class="py-12 sm:py-16 lg:py-20">
           <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8">
             <nav aria-label="Navegação estrutural" class="mb-6">
-              <ol
-                class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted"
-              >
+              <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
                 <li>
                   <a
                     routerLink="/"
@@ -164,9 +155,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
                     {{ section.title }}
                   </h2>
                   @for (paragraph of section.paragraphs; track paragraph) {
-                    <p
-                      class="text-[15px] font-normal leading-[1.65] text-ink-muted"
-                    >
+                    <p class="text-[15px] font-normal leading-[1.65] text-ink-muted">
                       {{ paragraph }}
                     </p>
                   }
@@ -207,9 +196,7 @@ export class LegalPageComponent {
   private readonly utmService = inject(UtmService);
 
   readonly kind = input<LegalDocumentKind>('privacidade');
-  readonly content = computed(
-    () => LEGAL_DOCUMENTS[this.kind()] ?? LEGAL_DOCUMENTS.privacidade,
-  );
+  readonly content = computed(() => LEGAL_DOCUMENTS[this.kind()] ?? LEGAL_DOCUMENTS.privacidade);
   readonly whatsappHref = computed(() =>
     this.utmService.buildWhatsAppUrl(
       'Olá! Gostaria de falar sobre privacidade ou termos de uso do Terraço.',

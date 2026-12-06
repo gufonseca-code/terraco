@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      dev-dependencies:
+        dependency-type: "development"
+      production-dependencies:
+        dependency-type: "production"
+
+  - package-ecosystem: "npm"
+    directory: "/apps/web-seo"
+    schedule:
+      interval: "weekly"
+    groups:
+      angular:
+        patterns:
+          - "@angular/*"
+          - "angular-eslint"
+      firebase:
+        patterns:
+          - "firebase"
+          - "firebase-admin"
+      dev-dependencies:
+        dependency-type: "development"
+        exclude-patterns:
+          - "@angular/*"
+          - "angular-eslint"

@@ -26,14 +26,8 @@ import {
   type LaunchMediaItem,
   type LaunchPilarGroup,
 } from '../../core';
-import {
-  M3ButtonDirective,
-  M3ChipDirective,
-} from '../shared/m3-tactile.directives';
-import {
-  type JourneyDestination,
-  NextJourneyComponent,
-} from '../shared/next-journey.component';
+import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { FavoriteButtonComponent } from './favorite-button.component';
@@ -43,10 +37,7 @@ import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
 import { LaunchSimulatorComponent } from './launch-simulator.component';
 
 export type LaunchIntentKey =
-  | 'tabela_condicoes'
-  | 'agendar_visita'
-  | 'duvida_plantas'
-  | 'conhecer_bairro';
+  'tabela_condicoes' | 'agendar_visita' | 'duvida_plantas' | 'conhecer_bairro';
 
 interface LaunchIntentOption {
   readonly key: LaunchIntentKey;
@@ -117,9 +108,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
             class="terraco-reveal mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-5"
           >
             <nav aria-label="Navegação estrutural">
-              <ol
-                class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted"
-              >
+              <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
                 <li>
                   <a
                     routerLink="/"
@@ -185,9 +174,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                     <button
                       type="button"
                       (click)="openLightbox(0)"
-                      [attr.aria-label]="
-                        'Abrir galeria de imagens de ' + item().nome
-                      "
+                      [attr.aria-label]="'Abrir galeria de imagens de ' + item().nome"
                       class="absolute inset-0 z-[2] cursor-zoom-in focus-visible:outline-offset-[-2px]"
                     ></button>
 
@@ -212,26 +199,18 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                         <circle cx="9" cy="9" r="1.5" />
                         <path d="m21 15-4.5-4.5L7 20" />
                       </svg>
-                      <span class="tabular-nums">
-                        {{ galleryImages().length }} fotos
-                      </span>
+                      <span class="tabular-nums"> {{ galleryImages().length }} fotos </span>
                     </button>
                   }
 
                   <div class="absolute top-3 right-3 z-10">
-                    <app-favorite-button
-                      [slug]="item().slug"
-                      [nome]="item().nome"
-                    />
+                    <app-favorite-button [slug]="item().slug" [nome]="item().nome" />
                   </div>
                 </div>
 
                 @if (heroSecondaryImages().length > 0) {
                   <div class="hidden lg:col-span-3 lg:flex lg:flex-col lg:gap-3">
-                    @for (
-                      preview of heroSecondaryImages();
-                      track preview.url
-                    ) {
+                    @for (preview of heroSecondaryImages(); track preview.url) {
                       <button
                         type="button"
                         (click)="openLightboxForMedia(preview)"
@@ -262,10 +241,12 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                       <a
                         [routerLink]="['/bairros', guideSlug]"
                         class="text-ink transition-colors duration-200 ease-[var(--ease-expressive-return)] hover:text-brand focus-visible:text-brand motion-reduce:transition-none"
-                      >{{ item().bairro }}</a>
+                        >{{ item().bairro }}</a
+                      >
                     } @else {
                       <span>{{ item().bairro }}</span>
-                    }<span>, {{ item().cidade }} - {{ item().uf }}</span>
+                    }
+                    <span>, {{ item().cidade }} - {{ item().uf }}</span>
                   </p>
                   @if (item().badge) {
                     <span
@@ -362,9 +343,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               tone="nav"
               [active]="activeSection() === 'pilares'"
               (click)="scrollToSection($event, 'pilares')"
-              [attr.aria-current]="
-                activeSection() === 'pilares' ? 'true' : null
-              "
+              [attr.aria-current]="activeSection() === 'pilares' ? 'true' : null"
               class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
             >
               Estrutura &amp; Lazer
@@ -379,9 +358,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               tone="nav"
               [active]="activeSection() === 'entorno'"
               (click)="scrollToSection($event, 'entorno')"
-              [attr.aria-current]="
-                activeSection() === 'entorno' ? 'true' : null
-              "
+              [attr.aria-current]="activeSection() === 'entorno' ? 'true' : null"
               class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
             >
               Entorno
@@ -396,9 +373,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               tone="nav"
               [active]="activeSection() === 'plantas'"
               (click)="scrollToSection($event, 'plantas')"
-              [attr.aria-current]="
-                activeSection() === 'plantas' ? 'true' : null
-              "
+              [attr.aria-current]="activeSection() === 'plantas' ? 'true' : null"
               class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
             >
               Plantas
@@ -412,9 +387,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
             tone="nav"
             [active]="activeSection() === 'condicoes'"
             (click)="scrollToSection($event, 'condicoes')"
-            [attr.aria-current]="
-              activeSection() === 'condicoes' ? 'true' : null
-            "
+            [attr.aria-current]="activeSection() === 'condicoes' ? 'true' : null"
             class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
           >
             {{ hasPrice() ? 'Simulador' : 'Tabela' }}
@@ -428,9 +401,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               tone="nav"
               [active]="activeSection() === 'galeria'"
               (click)="scrollToSection($event, 'galeria')"
-              [attr.aria-current]="
-                activeSection() === 'galeria' ? 'true' : null
-              "
+              [attr.aria-current]="activeSection() === 'galeria' ? 'true' : null"
               class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
             >
               Galeria
@@ -445,9 +416,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               tone="nav"
               [active]="activeSection() === 'outros-lancamentos'"
               (click)="scrollToSection($event, 'outros-lancamentos')"
-              [attr.aria-current]="
-                activeSection() === 'outros-lancamentos' ? 'true' : null
-              "
+              [attr.aria-current]="activeSection() === 'outros-lancamentos' ? 'true' : null"
               class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
             >
               Comparar em BH
@@ -461,15 +430,9 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         aria-label="Detalhes, pilares e entorno"
         class="bg-canvas pt-10 pb-12 sm:pt-12 sm:pb-16 lg:pb-20"
       >
-        <div
-          class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-14 lg:px-8"
-        >
+        <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-14 lg:px-8">
           <!-- Sobre & Ficha Estrutural -->
-          <section
-            id="sobre"
-            aria-labelledby="about-heading"
-            class="scroll-mt-28"
-          >
+          <section id="sobre" aria-labelledby="about-heading" class="scroll-mt-28">
             <div class="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-12">
               <div class="space-y-2 lg:col-span-4">
                 <h2
@@ -492,9 +455,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                   {{ item().resumo }}
                 </p>
 
-                <dl
-                  class="grid gap-4 border-t border-border-subtle pt-5 sm:grid-cols-2"
-                >
+                <dl class="grid gap-4 border-t border-border-subtle pt-5 sm:grid-cols-2">
                   @if (item().estrutura) {
                     <div class="space-y-1">
                       <dt class="text-[13px] font-normal text-ink-muted">
@@ -510,12 +471,8 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
 
                   @if (item().projetos) {
                     <div class="space-y-1">
-                      <dt class="text-[13px] font-normal text-ink-muted">
-                        Projetos assinados
-                      </dt>
-                      <dd
-                        class="text-[14px] font-medium leading-[1.5] text-ink sm:text-[15px]"
-                      >
+                      <dt class="text-[13px] font-normal text-ink-muted">Projetos assinados</dt>
+                      <dd class="text-[14px] font-medium leading-[1.5] text-ink sm:text-[15px]">
                         {{ item().projetos }}
                       </dd>
                     </div>
@@ -526,9 +483,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                       <dt class="text-[13px] font-normal text-ink-muted">
                         Incorporação e registro
                       </dt>
-                      <dd
-                        class="text-[13px] font-normal leading-[1.5] text-ink-muted tabular-nums"
-                      >
+                      <dd class="text-[13px] font-normal leading-[1.5] text-ink-muted tabular-nums">
                         {{ item().registro }}
                       </dd>
                     </div>
@@ -545,9 +500,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               aria-labelledby="pilares-heading"
               class="border-t border-border-subtle pt-12 scroll-mt-28"
             >
-              <div
-                class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"
-              >
+              <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                 <div class="max-w-xl space-y-1.5">
                   <h2
                     id="pilares-heading"
@@ -618,9 +571,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                       }
                     </div>
                   } @else {
-                    <ul
-                      class="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-3"
-                    >
+                    <ul class="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                       @for (entry of pilar.itens; track entry) {
                         <li
                           class="flex items-start gap-2.5 text-[15px] font-normal leading-[1.5] text-ink"
@@ -654,9 +605,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               aria-labelledby="entorno-heading"
               class="border-t border-border-subtle pt-12 scroll-mt-28"
             >
-              <div
-                class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between"
-              >
+              <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                 <div class="space-y-2">
                   <h2
                     id="entorno-heading"
@@ -665,8 +614,8 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                     Entorno &amp; Deslocamentos
                   </h2>
                   <p class="text-[14px] font-normal text-ink-muted sm:text-[15px]">
-                    {{ item().endereco }} · {{ item().bairro }},
-                    {{ item().cidade }} - {{ item().uf }}
+                    {{ item().endereco }} · {{ item().bairro }}, {{ item().cidade }} -
+                    {{ item().uf }}
                   </p>
                 </div>
 
@@ -722,9 +671,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                     class="flex items-baseline justify-between gap-4 py-3.5 text-[14px] sm:text-[15px]"
                   >
                     <span class="font-normal text-ink">{{ place.local }}</span>
-                    <span
-                      class="shrink-0 font-medium text-[#1F6F50] tabular-nums"
-                    >
+                    <span class="shrink-0 font-medium text-[#1F6F50] tabular-nums">
                       {{ place.tempo }}
                     </span>
                   </li>
@@ -763,9 +710,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                     }
                   </dl>
 
-                  <p
-                    class="mt-4 max-w-[70ch] text-[14px] font-normal leading-[1.6] text-ink-muted"
-                  >
+                  <p class="mt-4 max-w-[70ch] text-[14px] font-normal leading-[1.6] text-ink-muted">
                     {{ ctx.resumoDemanda }}
                   </p>
                 </div>
@@ -780,29 +725,18 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         aria-label="Plantas e simulação financeira"
         class="border-y border-border-subtle bg-surface py-12 sm:py-16 lg:py-20"
       >
-        <div
-          class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-16 lg:px-8"
-        >
+        <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-16 lg:px-8">
           @defer (on viewport; prefetch on idle) {
             <app-launch-floor-plans [item]="item()" />
           } @placeholder {
-            <div
-              id="plantas"
-              aria-hidden="true"
-              class="min-h-[320px] scroll-mt-24"
-            ></div>
+            <div id="plantas" aria-hidden="true" class="min-h-[320px] scroll-mt-24"></div>
           }
 
           @if (hasPrice()) {
-            <div
-              id="condicoes"
-              class="space-y-10 border-t border-border-subtle pt-12 scroll-mt-28"
-            >
+            <div id="condicoes" class="space-y-10 border-t border-border-subtle pt-12 scroll-mt-28">
               @if (item().condicoesEspeciais?.length) {
                 <section aria-labelledby="special-conditions-heading">
-                  <div
-                    class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12"
-                  >
+                  <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12">
                     <div class="space-y-2 lg:col-span-4">
                       <h2
                         id="special-conditions-heading"
@@ -813,19 +747,14 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                       <p
                         class="text-[14px] font-normal leading-[1.55] text-ink-muted sm:text-[15px]"
                       >
-                        Referência de valores e fluxo durante a obra. Consulte a
-                        disponibilidade da unidade.
+                        Referência de valores e fluxo durante a obra. Consulte a disponibilidade da
+                        unidade.
                       </p>
                     </div>
 
                     <div class="space-y-5 lg:col-span-8">
-                      <ul
-                        class="divide-y divide-border-subtle border-y border-border-subtle"
-                      >
-                        @for (
-                          condicao of item().condicoesEspeciais ?? [];
-                          track condicao
-                        ) {
+                      <ul class="divide-y divide-border-subtle border-y border-border-subtle">
+                        @for (condicao of item().condicoesEspeciais ?? []; track condicao) {
                           <li
                             class="flex items-start gap-3 py-4 text-[15px] font-normal leading-[1.55] text-ink"
                           >
@@ -855,9 +784,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                   aria-labelledby="benchmark-heading"
                   class="border-t border-border-subtle pt-10"
                 >
-                  <div
-                    class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12"
-                  >
+                  <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12">
                     <div class="space-y-2 lg:col-span-4">
                       <h2
                         id="benchmark-heading"
@@ -873,9 +800,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                     </div>
 
                     <div class="space-y-3 lg:col-span-8">
-                      <ul
-                        class="divide-y divide-border-subtle border-y border-border-subtle"
-                      >
+                      <ul class="divide-y divide-border-subtle border-y border-border-subtle">
                         @for (comp of item().comparativoMercado ?? []; track comp.nome) {
                           <li
                             class="flex flex-col gap-1.5 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
@@ -894,7 +819,9 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                                 </span>
                               </p>
                               @if (comp.detalhe) {
-                                <p class="mt-0.5 text-[13px] font-normal text-ink-muted tabular-nums">
+                                <p
+                                  class="mt-0.5 text-[13px] font-normal text-ink-muted tabular-nums"
+                                >
                                   {{ comp.detalhe }}
                                 </p>
                               }
@@ -949,9 +876,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               aria-labelledby="table-invite-heading"
               class="border-t border-border-subtle pt-12 scroll-mt-28"
             >
-              <div
-                class="grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-12"
-              >
+              <div class="grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-12">
                 <div class="space-y-2 lg:col-span-7">
                   <h2
                     id="table-invite-heading"
@@ -962,9 +887,8 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                   <p
                     class="max-w-[58ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
                   >
-                    Os valores do {{ item().nome }} variam conforme tipologia,
-                    andar e posição. Receba a tabela vigente direto no WhatsApp,
-                    sem cadastro nem compromisso.
+                    Os valores do {{ item().nome }} variam conforme tipologia, andar e posição.
+                    Receba a tabela vigente direto no WhatsApp, sem cadastro nem compromisso.
                   </p>
                 </div>
 
@@ -992,18 +916,10 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
           aria-label="Galeria e outros lançamentos"
           class="bg-canvas py-12 sm:py-16 lg:py-20"
         >
-          <div
-            class="mx-auto w-full max-w-7xl space-y-14 px-4 sm:px-6 lg:space-y-16 lg:px-8"
-          >
+          <div class="mx-auto w-full max-w-7xl space-y-14 px-4 sm:px-6 lg:space-y-16 lg:px-8">
             @if (hasGallery()) {
-              <section
-                id="galeria"
-                aria-labelledby="gallery-heading"
-                class="scroll-mt-28"
-              >
-                <div
-                  class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
-                >
+              <section id="galeria" aria-labelledby="gallery-heading" class="scroll-mt-28">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div class="space-y-1">
                     <h2
                       id="gallery-heading"
@@ -1031,17 +947,11 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                 <div
                   class="terraco-no-scrollbar -mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
                 >
-                  @for (
-                    media of featuredGalleryImages();
-                    track media.url;
-                    let i = $index
-                  ) {
+                  @for (media of featuredGalleryImages(); track media.url; let i = $index) {
                     <button
                       type="button"
                       (click)="openLightbox(i)"
-                      [attr.aria-label]="
-                        'Ampliar imagem ' + (i + 1) + ': ' + media.alt
-                      "
+                      [attr.aria-label]="'Ampliar imagem ' + (i + 1) + ': ' + media.alt"
                       class="group relative aspect-[4/3] w-[82vw] max-w-[320px] shrink-0 snap-start overflow-hidden rounded-[20px] bg-surface text-left cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 md:w-auto md:max-w-none"
                     >
                       <img
@@ -1064,14 +974,10 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                 id="outros-lancamentos"
                 aria-labelledby="other-launches-heading"
                 [class]="
-                  hasGallery()
-                    ? 'border-t border-border-subtle pt-12 scroll-mt-28'
-                    : 'scroll-mt-28'
+                  hasGallery() ? 'border-t border-border-subtle pt-12 scroll-mt-28' : 'scroll-mt-28'
                 "
               >
-                <div
-                  class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"
-                >
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                   <div class="space-y-1">
                     <h2
                       id="other-launches-heading"
@@ -1122,9 +1028,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-20"
       >
         <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div
-            class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16"
-          >
+          <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
             <div class="space-y-3 lg:col-span-5">
               <h2
                 id="launch-whatsapp-band-heading"
@@ -1135,8 +1039,8 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               <p
                 class="max-w-[46ch] text-[15px] font-normal leading-[1.55] text-ink-inverse/80 sm:text-base"
               >
-                Escolha o assunto em 1 toque para abrir o WhatsApp com a
-                mensagem pronta, sem formulário nem ligações.
+                Escolha o assunto em 1 toque para abrir o WhatsApp com a mensagem pronta, sem
+                formulário nem ligações.
               </p>
             </div>
 
@@ -1164,9 +1068,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                 }
               </div>
 
-              <div
-                class="mt-6 border-t border-ink-inverse/15 pt-5 sm:mt-7 sm:pt-6"
-              >
+              <div class="mt-6 border-t border-ink-inverse/15 pt-5 sm:mt-7 sm:pt-6">
                 <p
                   data-testid="launch-whatsapp-preview"
                   class="max-w-[54ch] border-l-2 border-highlight pl-4 text-[15px] font-normal leading-[1.55] text-ink-inverse/90"
@@ -1198,10 +1100,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
           [destinations]="nextDestinations()"
         />
       } @placeholder {
-        <div
-          aria-hidden="true"
-          class="min-h-[260px] border-t border-border-subtle bg-canvas"
-        ></div>
+        <div aria-hidden="true" class="min-h-[260px] border-t border-border-subtle bg-canvas"></div>
       }
 
       @defer (when lightboxOpen()) {
@@ -1242,9 +1141,7 @@ export class PrimeViewLandingComponent {
   });
 
   readonly otherLaunches = computed<readonly Lancamento[]>(() =>
-    this.lancamentosService
-      .lancamentos()
-      .filter((launch) => launch.slug !== this.item().slug)
+    this.lancamentosService.lancamentos().filter((launch) => launch.slug !== this.item().slug),
   );
 
   readonly hasPrice = computed(() => {
@@ -1254,9 +1151,7 @@ export class PrimeViewLandingComponent {
 
   readonly formattedPrice = computed<string | null>(() => {
     const price = this.item().precoAPartirDe;
-    return typeof price === 'number' && price > 0
-      ? formatCurrencyBRL(price)
-      : null;
+    return typeof price === 'number' && price > 0 ? formatCurrencyBRL(price) : null;
   });
 
   readonly heroMetrics = computed<readonly HeroMetricItem[]>(() => {
@@ -1340,13 +1235,12 @@ export class PrimeViewLandingComponent {
     return list.find((p) => p.id === id) ?? list[0];
   });
 
-  readonly entornoItems = computed<readonly LaunchEntornoItem[]>(
-    () => this.item().entorno ?? []
-  );
+  readonly entornoItems = computed<readonly LaunchEntornoItem[]>(() => this.item().entorno ?? []);
 
-  readonly hasEntornoModes = computed(() =>
-    this.entornoItems().some((item) => item.modo === 'a-pe') &&
-    this.entornoItems().some((item) => item.modo === 'carro')
+  readonly hasEntornoModes = computed(
+    () =>
+      this.entornoItems().some((item) => item.modo === 'a-pe') &&
+      this.entornoItems().some((item) => item.modo === 'carro'),
   );
 
   readonly visibleEntornoItems = computed<readonly LaunchEntornoItem[]>(() => {
@@ -1364,12 +1258,10 @@ export class PrimeViewLandingComponent {
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   });
 
-  readonly galleryImages = computed<readonly LaunchMediaItem[]>(
-    () => this.item().galeria ?? []
-  );
+  readonly galleryImages = computed<readonly LaunchMediaItem[]>(() => this.item().galeria ?? []);
 
   readonly featuredGalleryImages = computed<readonly LaunchMediaItem[]>(() =>
-    this.galleryImages().slice(0, 6)
+    this.galleryImages().slice(0, 6),
   );
 
   readonly heroSecondaryImages = computed<readonly LaunchMediaItem[]>(() => {
@@ -1410,7 +1302,7 @@ export class PrimeViewLandingComponent {
         actionLabel: 'Usar descoberta guiada',
         route: '/',
         fragment: 'descoberta-guiada',
-      }
+      },
     );
 
     return list;
@@ -1431,59 +1323,53 @@ export class PrimeViewLandingComponent {
 
   readonly intentOptions = LAUNCH_INTENT_OPTIONS;
 
-  private readonly sectionNav =
-    viewChild<ElementRef<HTMLElement>>('sectionNav');
-  private readonly sectionNavLinks =
-    viewChildren<ElementRef<HTMLAnchorElement>>('sectionNavLink');
+  private readonly sectionNav = viewChild<ElementRef<HTMLElement>>('sectionNav');
+  private readonly sectionNavLinks = viewChildren<ElementRef<HTMLAnchorElement>>('sectionNavLink');
 
   private ignoreScrollSpyUntil = 0;
   private pendingScrollSettleTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly bairroGuideSlug = computed<string | null>(() => {
     const currentBairro = this.item().bairro;
-    const match = this.bairrosService.bairros().find((guide: BairroGuide) =>
-      guide.matchBairros.includes(currentBairro)
-    );
+    const match = this.bairrosService
+      .bairros()
+      .find((guide: BairroGuide) => guide.matchBairros.includes(currentBairro));
     return match?.slug ?? null;
   });
 
   readonly selectedIntentOption = computed<LaunchIntentOption>(() => {
     const currentKey = this.selectedIntent();
     return (
-      LAUNCH_INTENT_OPTIONS.find((item) => item.key === currentKey) ??
-      LAUNCH_INTENT_OPTIONS[0]
+      LAUNCH_INTENT_OPTIONS.find((item) => item.key === currentKey) ?? LAUNCH_INTENT_OPTIONS[0]
     );
   });
 
   readonly selectedIntentMessage = computed(() =>
-    this.selectedIntentOption().buildMessage(this.item())
+    this.selectedIntentOption().buildMessage(this.item()),
   );
 
   readonly primaryWhatsappHref = computed(() => {
     const currentItem = this.item();
     return this.utmService.buildWhatsAppUrl(
       currentItem.whatsappMensagem ||
-        `Oi! Gostaria de receber mais informações sobre o ${currentItem.nome} (${currentItem.bairro}).`
+        `Oi! Gostaria de receber mais informações sobre o ${currentItem.nome} (${currentItem.bairro}).`,
     );
   });
 
   readonly whatsappHref = computed(() =>
-    this.utmService.buildWhatsAppUrl(this.selectedIntentMessage())
+    this.utmService.buildWhatsAppUrl(this.selectedIntentMessage()),
   );
 
   readonly specialConditionsWhatsappHref = computed(() => {
     const currentItem = this.item();
     return this.utmService.buildWhatsAppUrl(
-      `Oi! Quero receber a tabela atualizada e condições de pagamento do ${currentItem.nome} (${currentItem.bairro}).`
+      `Oi! Quero receber a tabela atualizada e condições de pagamento do ${currentItem.nome} (${currentItem.bairro}).`,
     );
   });
 
   constructor() {
     afterNextRender(() => {
-      if (
-        !isPlatformBrowser(this.platformId) ||
-        typeof IntersectionObserver === 'undefined'
-      ) {
+      if (!isPlatformBrowser(this.platformId) || typeof IntersectionObserver === 'undefined') {
         return;
       }
 
@@ -1506,23 +1392,17 @@ export class PrimeViewLandingComponent {
 
       const observer = new IntersectionObserver(
         (entries) => {
-          if (
-            typeof performance !== 'undefined' &&
-            performance.now() < this.ignoreScrollSpyUntil
-          ) {
+          if (typeof performance !== 'undefined' && performance.now() < this.ignoreScrollSpyUntil) {
             return;
           }
           const visible = entries
             .filter((entry) => entry.isIntersecting)
-            .sort(
-              (a, b) =>
-                a.boundingClientRect.top - b.boundingClientRect.top
-            );
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
           if (visible[0]?.target.id) {
             this.activeSection.set(visible[0].target.id);
           }
         },
-        { rootMargin: '-18% 0px -62% 0px', threshold: 0 }
+        { rootMargin: '-18% 0px -62% 0px', threshold: 0 },
       );
 
       for (const target of targets) {
@@ -1543,18 +1423,13 @@ export class PrimeViewLandingComponent {
         const currentSection = this.activeSection();
         const navEl = this.sectionNav()?.nativeElement;
         const activeEl = this.sectionNavLinks().find(
-          (ref) => ref.nativeElement.dataset['sectionId'] === currentSection
+          (ref) => ref.nativeElement.dataset['sectionId'] === currentSection,
         )?.nativeElement;
         if (!navEl || !activeEl) {
           return null;
         }
-        const reducedMotion = window.matchMedia(
-          '(prefers-reduced-motion: reduce)'
-        ).matches;
-        const targetLeft =
-          activeEl.offsetLeft -
-          navEl.clientWidth / 2 +
-          activeEl.offsetWidth / 2;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const targetLeft = activeEl.offsetLeft - navEl.clientWidth / 2 + activeEl.offsetWidth / 2;
         return {
           navEl,
           left: Math.max(0, targetLeft),
@@ -1618,18 +1493,14 @@ export class PrimeViewLandingComponent {
     }
 
     const win = this.document.defaultView;
-    const reducedMotion = Boolean(
-      win?.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
-    const navHeight =
-      this.sectionNav()?.nativeElement.getBoundingClientRect().height ?? 50;
+    const reducedMotion = Boolean(win?.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const navHeight = this.sectionNav()?.nativeElement.getBoundingClientRect().height ?? 50;
     const stickyOffset = navHeight + 92;
 
     const scrollToTarget = (smooth: boolean) => {
       const freshTarget = this.document.getElementById(sectionId);
       if (!freshTarget || !win) return;
-      const top =
-        freshTarget.getBoundingClientRect().top + win.scrollY - stickyOffset;
+      const top = freshTarget.getBoundingClientRect().top + win.scrollY - stickyOffset;
       win.scrollTo({
         top: Math.max(0, top),
         behavior: smooth && !reducedMotion ? 'smooth' : 'auto',

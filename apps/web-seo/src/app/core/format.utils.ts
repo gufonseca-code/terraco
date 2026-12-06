@@ -18,10 +18,7 @@ const BRL_CURRENCY_FORMATTER = new Intl.NumberFormat('pt-BR', {
 /**
  * Formata valor em BRL ou retorna fallback ("Sob consulta") quando ausente/inválido.
  */
-export function formatPriceOrConsult(
-  value: number | undefined,
-  fallback = 'Sob consulta'
-): string {
+export function formatPriceOrConsult(value: number | undefined, fallback = 'Sob consulta'): string {
   if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
     return BRL_CURRENCY_FORMATTER.format(value);
   }
