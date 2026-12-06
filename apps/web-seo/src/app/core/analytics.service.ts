@@ -1,11 +1,5 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import {
-  DestroyRef,
-  Injectable,
-  PLATFORM_ID,
-  effect,
-  inject,
-} from '@angular/core';
+import { DestroyRef, Injectable, PLATFORM_ID, effect, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
@@ -13,10 +7,7 @@ import { ConsentService } from './consent.service';
 import { FirebaseService } from './firebase.service';
 
 const GTAG_SCRIPT_ID = 'terraco-gtag-js';
-const PRODUCTION_HOSTNAMES = new Set([
-  'meuterraco.com.br',
-  'www.meuterraco.com.br',
-]);
+const PRODUCTION_HOSTNAMES = new Set(['meuterraco.com.br', 'www.meuterraco.com.br']);
 
 type GtagFn = (...args: unknown[]) => void;
 
@@ -65,7 +56,7 @@ export class AnalyticsService {
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-        takeUntilDestroyed()
+        takeUntilDestroyed(),
       )
       .subscribe((event) => {
         if (this.isActive) {
@@ -178,10 +169,7 @@ export class AnalyticsService {
   }
 
   private injectGtagScript(measurementId: string): void {
-    if (
-      this.isScriptInjected ||
-      this.document.getElementById(GTAG_SCRIPT_ID)
-    ) {
+    if (this.isScriptInjected || this.document.getElementById(GTAG_SCRIPT_ID)) {
       this.isScriptInjected = true;
       return;
     }
