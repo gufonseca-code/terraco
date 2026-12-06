@@ -88,10 +88,6 @@ export class AnalyticsService {
       return false;
     }
 
-    if (this.firebaseService.config.useEmulators) {
-      return false;
-    }
-
     const win = this.document.defaultView as AnalyticsWindow | null;
     if (!win) {
       return false;
@@ -99,6 +95,10 @@ export class AnalyticsService {
 
     if (win.__TERRACO_ENABLE_ANALYTICS_FOR_TEST__ === true) {
       return true;
+    }
+
+    if (this.firebaseService.config.useEmulators) {
+      return false;
     }
 
     return PRODUCTION_HOSTNAMES.has(win.location.hostname);
