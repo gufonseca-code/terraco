@@ -1650,7 +1650,7 @@ export const LANCAMENTOS: Lancamento[] = [
     avisosLegais: [
       'Material informativo e analítico: não constitui garantia de rentabilidade, laudo de avaliação ou aprovação de financiamento.',
       'Plantas e perspectiva 3D do rooftop são ilustrativas e sujeitas ao projeto executivo e memorial descritivo; acabamentos internos, mobiliário e vagas de garagem não estão inclusos no valor base.',
-      'Número de vagas de carro em confirmação no memorial de incorporação (12 no book do produto / 13 no estudo comercial).',
+      '12 vagas de carro, conforme book atualizado do produto.',
     ],
     whatsappMensagem:
       'Oi! Gostaria de receber a tabela de pré-lançamento a preço de custo e condições do Brumadinho 165 (Prado).',

@@ -1290,8 +1290,11 @@ export class PrimeViewLandingComponent {
       });
     }
     if (typeof current.entradaMinima === 'number' && current.entradaMinima > 0) {
+      const fluxo = current.fluxoDireto;
       metrics.push({
-        label: current.fluxoDireto ? 'Sinal (30% em 3×)' : 'Entrada inicial',
+        label: fluxo
+          ? `Sinal (${fluxo.sinalPercentual}% em ${fluxo.sinalParcelas}×)`
+          : 'Entrada inicial',
         value: formatCurrencyBRL(current.entradaMinima),
         tabular: true,
       });
