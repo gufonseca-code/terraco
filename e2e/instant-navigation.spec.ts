@@ -475,4 +475,86 @@ test.describe("Instant navigation", () => {
       { baseURL }
     );
   });
+
+  test("displays published floor prices on /lancamentos for all four launches", async ({
+    page,
+    baseURL,
+  }) => {
+    await instant(
+      page,
+      async () => {
+        await page.goto("/lancamentos");
+
+        await expect(page.getByText("R$ 484.676").first()).toBeVisible();
+        await expect(page.getByText("R$ 596.403").first()).toBeVisible();
+        await expect(page.getByText("R$ 451.315").first()).toBeVisible();
+        await expect(page.getByText("R$ 298.000").first()).toBeVisible();
+      },
+      { baseURL }
+    );
+  });
+
+  test("renders Horizon floor price, RealEstateListing JSON-LD price, and direct-flow simulator", async ({
+    page,
+    baseURL,
+  }) => {
+    await instant(
+      page,
+      async () => {
+        await page.goto("/lancamentos/horizon");
+        await expect(
+          page.getByRole("heading", { level: 1, name: "Horizon" })
+        ).toBeVisible();
+        await expect(page.getByText("A partir de").first()).toBeVisible();
+        await expect(page.getByText("R$ 451.315").first()).toBeVisible();
+
+        const jsonLdText = await page.locator("#launch-jsonld").textContent();
+        expect(jsonLdText).toBeTruthy();
+        const jsonLd = JSON.parse(jsonLdText ?? "{}");
+        const listing = (jsonLd["@graph"] ?? []).find(
+          (node: { "@type"?: string }) => node["@type"] === "RealEstateListing"
+        );
+        expect(listing?.offers?.price).toBe(451315);
+
+        const simulator = page.locator("#simulador");
+        await simulator.scrollIntoViewIfNeeded();
+        await expect(
+          page.getByTestId("simulator-property-value-display")
+        ).toHaveText("R$ 451.315");
+      },
+      { baseURL }
+    );
+  });
+
+  test("renders Prime View floor price, RealEstateListing JSON-LD price, and direct-flow simulator", async ({
+    page,
+    baseURL,
+  }) => {
+    await instant(
+      page,
+      async () => {
+        await page.goto("/lancamentos/prime-view");
+        await expect(
+          page.getByRole("heading", { level: 1, name: "Prime View" })
+        ).toBeVisible();
+        await expect(page.getByText("A partir de").first()).toBeVisible();
+        await expect(page.getByText("R$ 484.676").first()).toBeVisible();
+
+        const jsonLdText = await page.locator("#launch-jsonld").textContent();
+        expect(jsonLdText).toBeTruthy();
+        const jsonLd = JSON.parse(jsonLdText ?? "{}");
+        const listing = (jsonLd["@graph"] ?? []).find(
+          (node: { "@type"?: string }) => node["@type"] === "RealEstateListing"
+        );
+        expect(listing?.offers?.price).toBe(484676);
+
+        const simulator = page.locator("#simulador");
+        await simulator.scrollIntoViewIfNeeded();
+        await expect(
+          page.getByTestId("simulator-property-value-display")
+        ).toHaveText("R$ 484.676");
+      },
+      { baseURL }
+    );
+  });
 });

@@ -20,6 +20,7 @@
     "metragem": "49,38 a 103,54 m²",
     "tipologias": "Tipo, Garden, PCD e Cobertura Linear",
     "vagas": "1 e 2 vagas",
+    "precoAPartirDe": 484676,
     "resumo": "Condomínio residencial no Estoril implantado em terreno de 5.855,90 m² com 2 torres e 2 elevadores por torre. Reúne 7 opções de plantas entre Tipo, Garden, PCD e Cobertura Linear de 49,38 a 103,54 m², com áreas comuns entregues mobiliadas e decoradas a 2 minutos a pé da Av. Barão Homem de Melo.",
     "corCapa": "moss",
     "imagem": "/images/lancamentos/prime-view/cover.webp",
@@ -175,6 +176,26 @@
       }
     ],
     "whatsappMensagem": "Oi! Gostaria de receber as plantas e a tabela atualizada do Prime View (Estoril).",
+    "fluxoDireto": {
+      "modelo": "Compra direta com a incorporadora",
+      "valorPadrao": 484676,
+      "valorMinimo": 484676,
+      "valorMaximo": 1114288,
+      "passo": 2000,
+      "sinalPercentual": 8,
+      "sinalParcelas": 1,
+      "prazosMeses": [
+        19
+      ],
+      "planoHibridoMensalPercentual": 24,
+      "planoHibridoAnualPercentual": 3,
+      "planoHibridoAnuaisMeses": [
+        10
+      ],
+      "planoHibridoChavesPercentual": 65,
+      "inccSimuladoAnual": 0.05,
+      "observacao": "Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vaga opcional, ITBI ou escritura. Tabela de referência válida até 31/12/2026."
+    },
     "galeria": [
       {
         "url": "/images/lancamentos/prime-view/vista-aerea.webp",
@@ -999,6 +1020,7 @@
     "metragem": "52,36 a 83,34 m²",
     "tipologias": "Tipo com varanda e Garden",
     "vagas": "Vaga de garagem",
+    "precoAPartirDe": 451315,
     "resumo": "Torre única em terreno de 6.673 m² com 4 elevadores e área de preservação permanente no entorno no bairro Serrano. Oferece 6 plantas entre apartamentos Tipo com varanda e Garden de 52,36 a 83,34 m², lazer completo e comodidades integradas a poucos minutos da Av. Abílio Machado.",
     "corCapa": "guava",
     "imagem": "/images/lancamentos/horizon/cover.webp",
@@ -1145,6 +1167,28 @@
       }
     ],
     "whatsappMensagem": "Oi! Gostaria de receber as plantas e a tabela atualizada do Horizon (Serrano).",
+    "fluxoDireto": {
+      "modelo": "Compra direta com a incorporadora",
+      "valorPadrao": 451315,
+      "valorMinimo": 451315,
+      "valorMaximo": 766440,
+      "passo": 2000,
+      "sinalPercentual": 5,
+      "sinalParcelas": 1,
+      "prazosMeses": [
+        20
+      ],
+      "planoHibridoMensalPercentual": 21,
+      "planoHibridoAnualPercentual": 3,
+      "planoHibridoAnuaisMeses": [
+        6,
+        12,
+        18
+      ],
+      "planoHibridoChavesPercentual": 65,
+      "inccSimuladoAnual": 0.05,
+      "observacao": "Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vaga opcional, ITBI ou escritura. Tabela de referência válida até 31/12/2026."
+    },
     "galeria": [
       {
         "url": "/images/lancamentos/horizon/piscina-vista.webp",
