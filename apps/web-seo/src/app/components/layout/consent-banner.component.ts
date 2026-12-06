@@ -19,7 +19,7 @@ import { ConsentService } from '../../core/consent.service';
   template: `
     @if (consentService.bannerOpen()) {
       <div
-        class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-5"
+        class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4"
       >
         <section
           #bannerRef
@@ -30,60 +30,60 @@ import { ConsentService } from '../../core/consent.service';
           (keydown.escape)="onDismiss()"
           animate.enter="terraco-toolbar-enter"
           animate.leave="terraco-toolbar-leave"
-          class="pointer-events-auto mx-auto w-full max-w-2xl rounded-xl border border-border-strong/50 bg-canvas p-5 text-ink shadow-floating outline-none motion-reduce:animate-none sm:p-6"
+          class="pointer-events-auto relative mx-auto w-full max-w-xl rounded-xl border border-border-strong/50 bg-canvas p-3.5 text-ink shadow-floating outline-none motion-reduce:animate-none sm:flex sm:items-end sm:justify-between sm:gap-4 sm:p-4"
         >
-          <div class="flex items-start justify-between gap-4">
+          <button
+            type="button"
+            (click)="onDismiss()"
+            aria-label="Fechar aviso de cookies"
+            class="terraco-m3-icon-btn absolute right-2.5 top-2.5 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="h-4 w-4"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+
+          <div class="min-w-0 flex-1">
             <h2
               id="consent-banner-title"
-              class="font-display text-[1.25rem] font-medium leading-[1.2] tracking-[-0.02em] text-ink sm:text-[1.375rem]"
+              class="pr-9 font-display text-[1.0625rem] font-medium leading-[1.2] tracking-[-0.02em] text-ink sm:pr-0 sm:text-[1.125rem]"
             >
               Seus dados, sua escolha
             </h2>
 
-            <button
-              type="button"
-              (click)="onDismiss()"
-              aria-label="Fechar aviso de cookies"
-              class="terraco-m3-icon-btn -mr-1.5 -mt-1.5 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
+            <p
+              id="consent-banner-description"
+              class="mt-1.5 text-[13px] font-normal leading-[1.45] text-ink-muted sm:mt-1"
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="h-5 w-5"
+              Usamos cookies de medição para entender como o site é usado e
+              melhorar os lançamentos que mostramos. Nada é carregado antes da
+              sua escolha. Saiba mais na nossa
+              <a
+                routerLink="/privacidade"
+                class="font-medium text-brand underline decoration-brand/40 underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand-hover hover:decoration-brand-hover"
               >
-                <path d="M18 6 6 18" />
-                <path d="m6 6 12 12" />
-              </svg>
-            </button>
+                Política de Privacidade</a
+              >.
+            </p>
           </div>
 
-          <p
-            id="consent-banner-description"
-            class="mt-2.5 text-[14px] font-normal leading-[1.55] text-ink-muted sm:text-[15px]"
-          >
-            Usamos cookies de medição para entender como o site é usado e
-            melhorar os lançamentos que mostramos. Nada é carregado antes da sua
-            escolha. Saiba mais na nossa
-            <a
-              routerLink="/privacidade"
-              class="font-medium text-brand underline decoration-brand/40 underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand-hover hover:decoration-brand-hover"
-            >
-              Política de Privacidade</a
-            >.
-          </p>
-
           <div
-            class="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end sm:gap-3"
+            class="mt-3 flex shrink-0 items-center gap-2 sm:mt-0"
           >
             <button
               type="button"
               (click)="onDecline()"
-              class="terraco-m3-tonal-btn inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center border border-border-strong bg-surface px-6 py-2.5 text-[14px] font-medium leading-[1.35] text-ink hover:bg-elevated sm:w-auto sm:min-w-[136px]"
+              class="terraco-m3-tonal-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center border border-border-strong bg-surface px-4 py-2 text-[13px] font-medium leading-[1.3] text-ink hover:bg-elevated sm:flex-none"
             >
               Recusar
             </button>
@@ -91,7 +91,7 @@ import { ConsentService } from '../../core/consent.service';
             <button
               type="button"
               (click)="onAccept()"
-              class="terraco-btn inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center bg-action px-6 py-2.5 text-[14px] font-medium leading-[1.35] text-white hover:bg-action-hover sm:w-auto sm:min-w-[136px]"
+              class="terraco-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center bg-action px-4 py-2 text-[13px] font-medium leading-[1.3] text-white hover:bg-action-hover sm:flex-none"
             >
               Aceitar
             </button>
