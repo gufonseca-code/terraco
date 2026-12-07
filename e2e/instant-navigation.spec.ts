@@ -595,4 +595,96 @@ test.describe("Instant navigation", () => {
       { baseURL }
     );
   });
+
+  test("renders 3-step journey, 5 FAQ questions, and FAQPage JSON-LD on all four launch detail pages", async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    const slugs = ["prime-view", "horizon", "upside-square", "brumadinho-165"];
+    const stepTitles = [
+      "Chame no WhatsApp",
+      "Receba a tabela e tire as dúvidas",
+      "Agende a visita sem compromisso",
+    ];
+    const faqQuestions = [
+      "O que acontece depois que eu chamo no WhatsApp?",
+      "Quanto é a entrada?",
+      "Quais custos existem além do preço?",
+      "A visita tem algum compromisso?",
+      "Preciso fazer cadastro?",
+    ];
+
+    const ssrResponse = await request.get("/lancamentos/prime-view");
+    expect(ssrResponse.status()).toBe(200);
+    const ssrHtml = await ssrResponse.text();
+    expect(ssrHtml).toContain("Como funciona");
+    for (const title of stepTitles) {
+      expect(ssrHtml).toContain(title);
+    }
+    expect(ssrHtml).toContain("Perguntas frequentes");
+    for (const question of faqQuestions) {
+      expect(ssrHtml).toContain(question);
+    }
+
+    for (const slug of slugs) {
+      await instant(
+        page,
+        async () => {
+          await page.goto(`/lancamentos/${slug}`);
+
+          const journey = page.locator("#como-funciona");
+          await journey.scrollIntoViewIfNeeded();
+          await expect(
+            journey.getByRole("heading", { level: 2, name: "Como funciona" })
+          ).toBeVisible();
+
+          for (const title of stepTitles) {
+            await expect(
+              journey.getByRole("heading", { level: 3, name: title })
+            ).toBeVisible();
+          }
+
+          const stepOneLink = journey.getByRole("link", {
+            name: /Chamar no WhatsApp/i,
+          });
+          await expect(stepOneLink).toBeVisible();
+          await expect(stepOneLink).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+
+          const faqSection = page.locator("#perguntas-frequentes");
+          await faqSection.scrollIntoViewIfNeeded();
+          await expect(
+            faqSection.getByRole("heading", { level: 2, name: "Perguntas frequentes" })
+          ).toBeVisible();
+
+          for (const question of faqQuestions) {
+            await expect(
+              faqSection.getByRole("button", { name: question })
+            ).toBeVisible();
+          }
+
+          const firstTrigger = faqSection.getByRole("button", {
+            name: faqQuestions[0],
+          });
+          await expect(firstTrigger).toHaveAttribute("aria-expanded", "false");
+          await firstTrigger.click();
+          await expect(firstTrigger).toHaveAttribute("aria-expanded", "true");
+          await expect(
+            faqSection.getByText(
+              "Você fala direto com o corretor, recebe a tabela atualizada e as condições do lançamento e tira suas dúvidas por ali mesmo"
+            )
+          ).toBeVisible();
+
+          const jsonLdText = await page.locator("#launch-jsonld").textContent();
+          expect(jsonLdText).toBeTruthy();
+          const jsonLd = JSON.parse(jsonLdText ?? "{}");
+          const faqPage = (jsonLd["@graph"] ?? []).find(
+            (node: { "@type"?: string }) => node["@type"] === "FAQPage"
+          );
+          expect(faqPage?.mainEntity).toHaveLength(5);
+        },
+        { baseURL }
+      );
+    }
+  });
 });

@@ -34,6 +34,7 @@ import { FavoriteButtonComponent } from './favorite-button.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
+import { LaunchJourneyComponent } from './launch-journey.component';
 import { LaunchSimulatorComponent } from './launch-simulator.component';
 
 export type LaunchIntentKey =
@@ -92,6 +93,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
     ImageLightboxComponent,
     LaunchCardComponent,
     LaunchFloorPlansComponent,
+    LaunchJourneyComponent,
     LaunchSimulatorComponent,
     NextJourneyComponent,
   ],
@@ -1021,6 +1023,8 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
           </div>
         </section>
       }
+
+      <app-launch-journey [slug]="item().slug" [whatsappHref]="primaryWhatsappHref()" />
 
       <!-- Faixa de contraste Grafite Quente (#1C1B19) com chips em 1 toque -->
       <section
