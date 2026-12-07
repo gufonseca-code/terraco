@@ -687,4 +687,120 @@ test.describe("Instant navigation", () => {
       );
     }
   });
+
+  test("renders fixed 8-field Ficha do imóvel in SSR and client on all four launch detail pages", async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    const fixedLabels = [
+      "Preço",
+      "Metragem",
+      "Quartos",
+      "Vagas",
+      "Entrega",
+      "Condomínio",
+      "ITBI",
+      "Cartório",
+    ];
+
+    const expectations: ReadonlyArray<{
+      slug: string;
+      values: Record<string, string | RegExp>;
+    }> = [
+      {
+        slug: "prime-view",
+        values: {
+          Preço: "A partir de R$ 484.676",
+          Metragem: "49,38 a 103,54 m²",
+          Quartos: "1 e 2 quartos · suíte nos de 2 quartos",
+          Vagas: "1 e 2 vagas",
+          Entrega: "abril/2028",
+          Condomínio: "Consulte a tabela atualizada",
+          ITBI: "Consulte a tabela atualizada",
+          Cartório: "Consulte a tabela atualizada",
+        },
+      },
+      {
+        slug: "horizon",
+        values: {
+          Preço: "A partir de R$ 451.315",
+          Metragem: "52,36 a 83,34 m²",
+          Quartos: "1 e 2 quartos · suíte nos de 2 quartos",
+          Vagas: "Vaga de garagem",
+          Entrega: "novembro/2028",
+          Condomínio: "Consulte a tabela atualizada",
+          ITBI: "Consulte a tabela atualizada",
+          Cartório: "Consulte a tabela atualizada",
+        },
+      },
+      {
+        slug: "upside-square",
+        values: {
+          Preço: "R$ 596.403 a R$ 1.979.666",
+          Metragem: "30,10 a 122,25 m²",
+          Quartos: "Studios, 1 quarto e 2 suítes",
+          Vagas: "Sob consulta conforme tipologia",
+          Entrega: "Março/2030",
+          Condomínio: "Consulte a tabela atualizada",
+          ITBI: "Consulte a tabela atualizada",
+          Cartório: "Consulte a tabela atualizada",
+        },
+      },
+      {
+        slug: "brumadinho-165",
+        values: {
+          Preço: "A partir de R$ 298.000",
+          Metragem: "28,11 a ~29 m²",
+          Quartos: "Studios compactos",
+          Vagas: "12 carro e 18 moto (opcionais)",
+          Entrega: "Chaves no mês 36 ou 40",
+          Condomínio: "Consulte a tabela atualizada",
+          ITBI: "Consulte a tabela atualizada",
+          Cartório: "Consulte a tabela atualizada",
+        },
+      },
+    ];
+
+    for (const entry of expectations) {
+      const ssrResponse = await request.get(`/lancamentos/${entry.slug}`);
+      expect(ssrResponse.status()).toBe(200);
+      const ssrHtml = await ssrResponse.text();
+      expect(ssrHtml).toContain("Ficha do imóvel");
+      for (const label of fixedLabels) {
+        expect(ssrHtml).toContain(label);
+      }
+
+      await instant(
+        page,
+        async () => {
+          await page.goto(`/lancamentos/${entry.slug}`);
+
+          const factsheet = page.locator("#ficha-imovel");
+          await factsheet.scrollIntoViewIfNeeded();
+          await expect(
+            factsheet.getByRole("heading", { level: 2, name: "Ficha do imóvel" })
+          ).toBeVisible();
+
+          const dts = factsheet.locator("dt");
+          const dds = factsheet.locator("dd");
+          await expect(dts).toHaveCount(8);
+          await expect(dds).toHaveCount(8);
+
+          const actualLabels = (await dts.allTextContents()).map((t) => t.trim());
+          expect(actualLabels).toEqual(fixedLabels);
+
+          for (let i = 0; i < fixedLabels.length; i++) {
+            const label = fixedLabels[i];
+            await expect(dds.nth(i)).toHaveText(entry.values[label]);
+          }
+
+          if (entry.slug === "prime-view" || entry.slug === "horizon") {
+            await expect(factsheet).not.toContainText("1 e 2 quartos com suíte");
+          }
+        },
+        { baseURL }
+      );
+    }
+  });
 });
