@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
+import { LAUNCH_JOURNEY_FAQS } from '../components/launches/launch-journey.component';
 import { BairroGuide } from './bairros.data';
 import { Lancamento } from './lancamentos.data';
 import {
@@ -509,6 +510,17 @@ export class SeoService {
             name: SITE_NAME,
             url: SITE_URL,
           },
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: LAUNCH_JOURNEY_FAQS.map((faq) => ({
+            '@type': 'Question',
+            name: faq.question,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: faq.answer,
+            },
+          })),
         },
       ],
     };
