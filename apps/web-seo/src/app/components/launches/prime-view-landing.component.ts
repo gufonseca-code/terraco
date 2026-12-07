@@ -33,6 +33,7 @@ import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { FavoriteButtonComponent } from './favorite-button.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
 import { LaunchCardComponent } from './launch-card.component';
+import { LaunchFactsheetComponent } from './launch-factsheet.component';
 import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
 import { LaunchJourneyComponent } from './launch-journey.component';
 import { LaunchSimulatorComponent } from './launch-simulator.component';
@@ -92,6 +93,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
     FavoriteButtonComponent,
     ImageLightboxComponent,
     LaunchCardComponent,
+    LaunchFactsheetComponent,
     LaunchFloorPlansComponent,
     LaunchJourneyComponent,
     LaunchSimulatorComponent,
@@ -313,6 +315,8 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
           </div>
         </div>
       </section>
+
+      <app-launch-factsheet [item]="item()" />
 
       <!-- M3E Pill Bar sticky no escopo da página -->
       <div
