@@ -18,6 +18,7 @@ import { IMAGE_LOADER, type ImageLoaderConfig } from '@angular/common';
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { routes } from './app.routes';
 import { AnalyticsService } from './core/analytics.service';
+import { MetaPixelService } from './core/meta-pixel.service';
 import { provideTerracoWebMcpTools } from './core/webmcp.providers';
 
 export const appConfig: ApplicationConfig = {
@@ -80,6 +81,7 @@ export const appConfig: ApplicationConfig = {
     provideTerracoWebMcpTools(),
     provideAppInitializer(() => {
       inject(AnalyticsService);
+      inject(MetaPixelService);
     }),
   ],
 };

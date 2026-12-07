@@ -57,6 +57,7 @@ export class FirebaseService {
           messagingSenderId: this.config.messagingSenderId,
           appId: this.config.appId,
           measurementId: this.config.measurementId,
+          metaPixelId: this.config.metaPixelId,
           firestoreDatabaseId: this.config.firestoreDatabaseId,
           recaptchaEnterpriseSiteKey: this.config.recaptchaEnterpriseSiteKey,
           useEmulators: this.config.useEmulators,

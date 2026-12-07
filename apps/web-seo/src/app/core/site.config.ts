@@ -73,6 +73,7 @@ export interface FirebaseEnvironmentConfig {
   readonly messagingSenderId: string;
   readonly appId: string;
   readonly measurementId?: string;
+  readonly metaPixelId?: string;
   readonly firestoreDatabaseId?: string;
   readonly recaptchaEnterpriseSiteKey?: string;
   readonly appCheckDebugToken?: string | boolean;
@@ -88,6 +89,7 @@ export const DEFAULT_FIREBASE_CONFIG: FirebaseEnvironmentConfig = {
   messagingSenderId: '781209113133',
   appId: '1:781209113133:web:ba33ca0e71755faed79ea4',
   measurementId: 'G-TM99M0DRMF',
+  metaPixelId: '988981240606357',
   firestoreDatabaseId: '(default)',
   recaptchaEnterpriseSiteKey: '6LeStysuAAAAAMLothdZ4Fb4-DHKvDMqt35IZLtM',
   useEmulators: false,
@@ -147,6 +149,7 @@ export function resolveFirebaseEnvConfig(
     messagingSenderId: env['NG_APP_FIREBASE_MESSAGING_SENDER_ID'] ?? base.messagingSenderId,
     appId: env['NG_APP_FIREBASE_APP_ID'] ?? base.appId,
     measurementId: env['NG_APP_FIREBASE_MEASUREMENT_ID'] ?? base.measurementId,
+    metaPixelId: env['NG_APP_META_PIXEL_ID'] ?? base.metaPixelId,
     firestoreDatabaseId: env['NG_APP_FIRESTORE_DATABASE_ID'] ?? base.firestoreDatabaseId,
     recaptchaEnterpriseSiteKey:
       env['NG_APP_RECAPTCHA_ENTERPRISE_SITE_KEY'] ?? base.recaptchaEnterpriseSiteKey,
