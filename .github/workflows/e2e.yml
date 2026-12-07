@@ -201,6 +201,10 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      # Performance floor is 0.7 in CI (Gustavo, 2026-12-07): the CI
+      # runner is shared/cold and scores lower than a real device
+      # (live mobile PageSpeed was 90-91). Real performance is still
+      # measured live, not in CI.
       - name: Run Lighthouse CI
         run: npx -y @lhci/cli@0.14.0 autorun
 
