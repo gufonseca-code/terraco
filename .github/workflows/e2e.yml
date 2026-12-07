@@ -51,7 +51,14 @@ jobs:
         if: github.event_name == 'pull_request'
         run: npm run firestore:seed:dry-run
 
+      # Non-blocking by design (Gustavo, 2026-12-07): audit reports
+      # but does not fail the PR. Known pre-existing highs in
+      # @grpc/grpc-js via firebase@13.4.0 (GHSA-m9gg-hp2v-232j,
+      # GHSA-f596-whhp-79r4) have no safe fix until a Firebase release
+      # relaxes the pin; --force would downgrade firebase to 9.14.0.
+      # Revisit when firebase releases a fix.
       - name: Security audit (root & web-seo)
+        continue-on-error: true
         run: |
           npm audit --audit-level=high
           npm --prefix apps/web-seo audit --audit-level=high
