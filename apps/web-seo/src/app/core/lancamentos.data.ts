@@ -210,6 +210,7 @@ export const LANCAMENTOS: Lancamento[] = [
     tipologias: 'Tipo, Garden, PCD e Cobertura Linear',
     vagas: '1 e 2 vagas',
     precoAPartirDe: 484676,
+    entradaMinima: 38774,
     entrega: 'abril/2028',
     resumo:
       'Condomínio residencial no Estoril implantado em terreno de 5.855,90 m² com 2 torres e 2 elevadores por torre. Reúne 7 opções de plantas entre Tipo, Garden, PCD e Cobertura Linear de 49,38 a 103,54 m², com áreas comuns entregues mobiliadas e decoradas a 2 minutos a pé da Av. Barão Homem de Melo.',
