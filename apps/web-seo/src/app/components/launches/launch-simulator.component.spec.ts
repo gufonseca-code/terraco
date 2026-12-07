@@ -25,6 +25,7 @@ const MOCK_LAUNCH: Lancamento = {
   imagemHeight: 614,
   imagemAlt: 'Fachada do Prime View',
   diferenciais: ['Varanda gourmet'],
+  whatsappMensagem: 'Olá, gostaria de saber mais sobre o Prime View.',
 };
 
 describe('LaunchSimulatorComponent', () => {

@@ -2,14 +2,19 @@ name: E2E Instant Navigation
 
 on:
   push:
-    branches: [main, development]
+    branches: [main]
   pull_request:
-    branches: [main, development]
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   lint:
     name: Lint, Format, Parity & Typecheck
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -39,9 +44,29 @@ jobs:
       - name: Typecheck Angular app
         run: npx tsc -p apps/web-seo/tsconfig.app.json --noEmit
 
-  e2e:
+      - name: Typecheck Angular unit tests
+        run: npx tsc -p apps/web-seo/tsconfig.spec.json --noEmit
+
+      - name: Validate Firestore seed (dry-run)
+        if: github.event_name == 'pull_request'
+        run: npm run firestore:seed:dry-run
+
+      # Non-blocking by design (Gustavo, 2026-12-07): audit reports
+      # but does not fail the PR. Known pre-existing highs in
+      # @grpc/grpc-js via firebase@13.4.0 (GHSA-m9gg-hp2v-232j,
+      # GHSA-f596-whhp-79r4) have no safe fix until a Firebase release
+      # relaxes the pin; --force would downgrade firebase to 9.14.0.
+      # Revisit when firebase releases a fix.
+      - name: Security audit (root & web-seo)
+        continue-on-error: true
+        run: |
+          npm audit --audit-level=high
+          npm --prefix apps/web-seo audit --audit-level=high
+
+  build:
+    name: Build SSR & Prerender
     runs-on: ubuntu-latest
-    needs: lint
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -59,8 +84,86 @@ jobs:
       - name: Install dependencies
         run: npm ci && npm --prefix apps/web-seo ci
 
+      - name: Production build (SSR & prerender)
+        run: npm run build
+
+      - name: Verify prerendered routes
+        run: |
+          for route in \
+            "apps/web-seo/dist/web-seo/browser/index.html" \
+            "apps/web-seo/dist/web-seo/browser/lancamentos/index.html" \
+            "apps/web-seo/dist/web-seo/browser/lancamentos/prime-view/index.html" \
+            "apps/web-seo/dist/web-seo/browser/lancamentos/upside-square/index.html" \
+            "apps/web-seo/dist/web-seo/browser/lancamentos/horizon/index.html" \
+            "apps/web-seo/dist/web-seo/browser/lancamentos/brumadinho-165/index.html"
+          do
+            if [ ! -f "$route" ]; then
+              echo "Missing prerendered route: $route"
+              exit 1
+            fi
+          done
+          find apps/web-seo/dist/web-seo/browser -name "index.html" | sort
+
+  unit:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/web-seo/package-lock.json
+
+      - name: Verify Node.js version
+        run: node -v
+
+      - name: Install dependencies
+        run: npm ci && npm --prefix apps/web-seo ci
+
+      - name: Run unit tests
+        run: npm test
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    needs: [lint, build]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/web-seo/package-lock.json
+
+      - name: Verify Node.js version
+        run: node -v
+
+      - name: Install dependencies
+        run: npm ci && npm --prefix apps/web-seo ci
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+
       - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+
+      - name: Install Playwright Chromium OS dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       - name: Run Playwright E2E tests against Firestore Emulator
         run: npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run firestore:seed:emulator && npm run test:e2e"
@@ -70,4 +173,44 @@ jobs:
         with:
           name: playwright-report
           path: playwright-report/
+          retention-days: 7
+
+  lighthouse:
+    name: Lighthouse (Informational)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/web-seo/package-lock.json
+
+      - name: Verify Node.js version
+        run: node -v
+
+      - name: Install dependencies
+        run: npm ci && npm --prefix apps/web-seo ci
+
+      - name: Build production bundle
+        run: npm run build
+
+      # Performance floor is 0.7 in CI (Gustavo, 2026-12-07): the CI
+      # runner is shared/cold and scores lower than a real device
+      # (live mobile PageSpeed was 90-91). Real performance is still
+      # measured live, not in CI.
+      - name: Run Lighthouse CI
+        run: npx -y @lhci/cli@0.14.0 autorun
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-report
+          path: .lighthouseci/
           retention-days: 7
