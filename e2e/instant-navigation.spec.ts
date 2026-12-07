@@ -688,17 +688,17 @@ test.describe("Instant navigation", () => {
     }
   });
 
-  test("renders fixed 8-field Ficha do imóvel in SSR and client on all four launch detail pages", async ({
+  test("renders full hero metrics including Entrega and cost placeholders in SSR and client on all four launch detail pages", async ({
     page,
     request,
     baseURL,
   }) => {
     const fixedLabels = [
-      "Preço",
+      "Dormitórios",
       "Metragem",
-      "Quartos",
-      "Vagas",
+      "A partir de",
       "Entrega",
+      "Vagas",
       "Condomínio",
       "ITBI",
       "Cartório",
@@ -706,16 +706,29 @@ test.describe("Instant navigation", () => {
 
     const expectations: ReadonlyArray<{
       slug: string;
-      values: Record<string, string | RegExp>;
+      labels: readonly string[];
+      values: Record<string, string>;
     }> = [
       {
         slug: "prime-view",
+        labels: [
+          "Dormitórios",
+          "Metragem",
+          "A partir de",
+          "Sinal (8% em 1×)",
+          "Entrega",
+          "Vagas",
+          "Condomínio",
+          "ITBI",
+          "Cartório",
+        ],
         values: {
-          Preço: "A partir de R$ 484.676",
+          Dormitórios: "1 e 2 quartos · suíte nos de 2 quartos",
           Metragem: "49,38 a 103,54 m²",
-          Quartos: "1 e 2 quartos · suíte nos de 2 quartos",
-          Vagas: "1 e 2 vagas",
+          "A partir de": "R$ 484.676",
+          "Sinal (8% em 1×)": "R$ 38.774",
           Entrega: "abril/2028",
+          Vagas: "1 e 2 vagas",
           Condomínio: "Consulte a tabela atualizada",
           ITBI: "Consulte a tabela atualizada",
           Cartório: "Consulte a tabela atualizada",
@@ -723,12 +736,13 @@ test.describe("Instant navigation", () => {
       },
       {
         slug: "horizon",
+        labels: fixedLabels,
         values: {
-          Preço: "A partir de R$ 451.315",
+          Dormitórios: "1 e 2 quartos · suíte nos de 2 quartos",
           Metragem: "52,36 a 83,34 m²",
-          Quartos: "1 e 2 quartos · suíte nos de 2 quartos",
-          Vagas: "Vaga de garagem",
+          "A partir de": "R$ 451.315",
           Entrega: "novembro/2028",
+          Vagas: "Vaga de garagem",
           Condomínio: "Consulte a tabela atualizada",
           ITBI: "Consulte a tabela atualizada",
           Cartório: "Consulte a tabela atualizada",
@@ -736,12 +750,13 @@ test.describe("Instant navigation", () => {
       },
       {
         slug: "upside-square",
+        labels: fixedLabels,
         values: {
-          Preço: "R$ 596.403 a R$ 1.979.666",
+          Dormitórios: "Studios, 1 quarto e 2 suítes",
           Metragem: "30,10 a 122,25 m²",
-          Quartos: "Studios, 1 quarto e 2 suítes",
-          Vagas: "Sob consulta conforme tipologia",
+          "A partir de": "R$ 596.403",
           Entrega: "Março/2030",
+          Vagas: "Sob consulta conforme tipologia",
           Condomínio: "Consulte a tabela atualizada",
           ITBI: "Consulte a tabela atualizada",
           Cartório: "Consulte a tabela atualizada",
@@ -749,12 +764,13 @@ test.describe("Instant navigation", () => {
       },
       {
         slug: "brumadinho-165",
+        labels: fixedLabels,
         values: {
-          Preço: "A partir de R$ 298.000",
+          Dormitórios: "Studios compactos",
           Metragem: "28,11 a ~29 m²",
-          Quartos: "Studios compactos",
-          Vagas: "12 carro e 18 moto (opcionais)",
+          "A partir de": "R$ 298.000",
           Entrega: "Chaves no mês 36 ou 40",
+          Vagas: "12 carro e 18 moto (opcionais)",
           Condomínio: "Consulte a tabela atualizada",
           ITBI: "Consulte a tabela atualizada",
           Cartório: "Consulte a tabela atualizada",
@@ -766,8 +782,10 @@ test.describe("Instant navigation", () => {
       const ssrResponse = await request.get(`/lancamentos/${entry.slug}`);
       expect(ssrResponse.status()).toBe(200);
       const ssrHtml = await ssrResponse.text();
-      expect(ssrHtml).toContain("Ficha do imóvel");
-      for (const label of fixedLabels) {
+      expect(ssrHtml).not.toContain("id=\"ficha-imovel\"");
+      expect(ssrHtml).toContain(entry.values["Entrega"]);
+      expect(ssrHtml).toContain("Consulte a tabela atualizada");
+      for (const label of entry.labels) {
         expect(ssrHtml).toContain(label);
       }
 
@@ -776,27 +794,27 @@ test.describe("Instant navigation", () => {
         async () => {
           await page.goto(`/lancamentos/${entry.slug}`);
 
-          const factsheet = page.locator("#ficha-imovel");
-          await factsheet.scrollIntoViewIfNeeded();
-          await expect(
-            factsheet.getByRole("heading", { level: 2, name: "Ficha do imóvel" })
-          ).toBeVisible();
+          await expect(page.locator("#ficha-imovel")).toHaveCount(0);
 
-          const dts = factsheet.locator("dt");
-          const dds = factsheet.locator("dd");
-          await expect(dts).toHaveCount(8);
-          await expect(dds).toHaveCount(8);
+          const heroSection = page.locator('section[aria-labelledby="launch-heading"]');
+          const heroDl = heroSection.locator("dl").first();
+          const dts = heroDl.locator("dt");
+          const dds = heroDl.locator("dd");
 
           const actualLabels = (await dts.allTextContents()).map((t) => t.trim());
-          expect(actualLabels).toEqual(fixedLabels);
+          const filteredLabels = actualLabels.filter((label) =>
+            entry.labels.includes(label)
+          );
+          expect(filteredLabels).toEqual(entry.labels);
 
-          for (let i = 0; i < fixedLabels.length; i++) {
-            const label = fixedLabels[i];
-            await expect(dds.nth(i)).toHaveText(entry.values[label]);
+          for (const label of entry.labels) {
+            const idx = actualLabels.indexOf(label);
+            expect(idx).toBeGreaterThanOrEqual(0);
+            await expect(dds.nth(idx)).toHaveText(entry.values[label]);
           }
 
           if (entry.slug === "prime-view" || entry.slug === "horizon") {
-            await expect(factsheet).not.toContainText("1 e 2 quartos com suíte");
+            await expect(heroDl).not.toContainText("1 e 2 quartos com suíte");
           }
         },
         { baseURL }

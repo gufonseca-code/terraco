@@ -33,7 +33,6 @@ import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { FavoriteButtonComponent } from './favorite-button.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
 import { LaunchCardComponent } from './launch-card.component';
-import { LaunchFactsheetComponent } from './launch-factsheet.component';
 import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
 import { LaunchJourneyComponent } from './launch-journey.component';
 import { LaunchSimulatorComponent } from './launch-simulator.component';
@@ -93,7 +92,6 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
     FavoriteButtonComponent,
     ImageLightboxComponent,
     LaunchCardComponent,
-    LaunchFactsheetComponent,
     LaunchFloorPlansComponent,
     LaunchJourneyComponent,
     LaunchSimulatorComponent,
@@ -105,11 +103,11 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
       <!-- Primeira dobra limpa e protagonista sobre #FAF8F4 -->
       <section
         aria-labelledby="launch-heading"
-        class="bg-canvas pt-4 pb-6 sm:pt-7 sm:pb-10 lg:pt-10 lg:pb-12"
+        class="bg-canvas pt-3 pb-6 sm:pt-7 sm:pb-10 lg:pt-10 lg:pb-12"
       >
         <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div
-            class="terraco-reveal mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-5"
+            class="terraco-reveal mb-2.5 flex flex-wrap items-center justify-between gap-3 sm:mb-5"
           >
             <nav aria-label="Navegação estrutural">
               <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
@@ -145,7 +143,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
           </div>
 
           <div
-            class="terraco-reveal-delay grid gap-5 sm:gap-7 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-12"
+            class="terraco-reveal-delay grid gap-3.5 sm:gap-7 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-12"
           >
             <!-- Mosaico fotográfico protagonista -->
             <div class="lg:col-span-7">
@@ -154,8 +152,8 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                   [class.terraco-skeleton]="!heroImg.loaded()"
                   [class]="
                     heroSecondaryImages().length > 0
-                      ? 'group relative aspect-[16/9] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-9 lg:rounded-[24px]'
-                      : 'group relative aspect-[16/9] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-12 lg:rounded-[24px]'
+                      ? 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-9 lg:rounded-[24px]'
+                      : 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-12 lg:rounded-[24px]'
                   "
                 >
                   <img
@@ -237,7 +235,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
             </div>
 
             <!-- Painel editorial e CTA único em Terracota -->
-            <div class="flex min-w-0 flex-col gap-3.5 sm:gap-4 lg:col-span-5">
+            <div class="flex min-w-0 flex-col gap-2.5 sm:gap-4 lg:col-span-5">
               <div class="space-y-1.5">
                 <div class="flex flex-wrap items-center gap-2">
                   <p class="text-[13px] font-normal text-ink-muted sm:text-[14px]">
@@ -278,18 +276,18 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
 
               <!-- Ficha técnica dinâmica (somente campos disponíveis) -->
               <dl
-                class="grid grid-cols-2 gap-x-4 gap-y-2.5 border-y border-border-subtle py-3 sm:gap-x-5 sm:gap-y-3 sm:py-3.5"
+                class="grid grid-cols-2 gap-x-3 gap-y-1.5 border-y border-border-subtle py-2 sm:gap-x-5 sm:gap-y-3 sm:py-3.5"
               >
                 @for (metric of heroMetrics(); track metric.label) {
-                  <div class="space-y-0.5">
-                    <dt class="text-[12px] font-normal text-ink-muted sm:text-[13px]">
+                  <div class="sm:space-y-0.5">
+                    <dt class="text-[11px] font-normal leading-[1.2] text-ink-muted sm:text-[13px]">
                       {{ metric.label }}
                     </dt>
                     <dd
                       [class]="
                         metric.highlight
-                          ? 'text-[13px] font-medium leading-[1.3] text-brand sm:text-[14px]'
-                          : 'text-[13px] font-medium leading-[1.3] text-ink sm:text-[14px]'
+                          ? 'text-[12px] font-medium leading-[1.25] text-brand sm:text-[14px] sm:leading-[1.3]'
+                          : 'text-[12px] font-medium leading-[1.25] text-ink sm:text-[14px] sm:leading-[1.3]'
                       "
                       [class.tabular-nums]="metric.tabular"
                     >
@@ -315,8 +313,6 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
           </div>
         </div>
       </section>
-
-      <app-launch-factsheet [item]="item()" />
 
       <!-- M3E Pill Bar sticky no escopo da página -->
       <div
@@ -1165,9 +1161,17 @@ export class PrimeViewLandingComponent {
   readonly heroMetrics = computed<readonly HeroMetricItem[]>(() => {
     const current = this.item();
     const metrics: HeroMetricItem[] = [];
+    const tablePlaceholder = 'Consulte a tabela atualizada';
 
-    if (current.quartos.trim()) {
-      metrics.push({ label: 'Dormitórios', value: current.quartos });
+    const rawQuartos = current.quartos.trim();
+    if (rawQuartos) {
+      metrics.push({
+        label: 'Dormitórios',
+        value:
+          rawQuartos === '1 e 2 quartos com suíte'
+            ? '1 e 2 quartos · suíte nos de 2 quartos'
+            : rawQuartos,
+      });
     }
     if (current.metragem.trim()) {
       metrics.push({
@@ -1202,16 +1206,33 @@ export class PrimeViewLandingComponent {
         tabular: true,
       });
     }
-    if (current.entrega?.trim()) {
+
+    const entrega = current.entrega?.trim();
+    const prazos = current.fluxoDireto?.prazosMeses;
+    if (entrega) {
       metrics.push({
         label: 'Entrega',
-        value: current.entrega,
+        value: entrega,
+        tabular: true,
+      });
+    } else if (prazos && prazos.length > 0) {
+      metrics.push({
+        label: 'Entrega',
+        value: `Chaves no mês ${prazos.join(' ou ')}`,
         tabular: true,
       });
     }
+
     if (current.vagas.trim()) {
       metrics.push({ label: 'Vagas', value: current.vagas, tabular: true });
     }
+
+    metrics.push(
+      { label: 'Condomínio', value: tablePlaceholder },
+      { label: 'ITBI', value: tablePlaceholder },
+      { label: 'Cartório', value: tablePlaceholder },
+    );
+
     if (!price && current.tipologias.trim() && metrics.length < 4) {
       metrics.push({ label: 'Tipologias', value: current.tipologias });
     }
