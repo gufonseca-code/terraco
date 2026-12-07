@@ -496,8 +496,15 @@ test.describe("Instant navigation", () => {
 
   test("renders Horizon floor price, RealEstateListing JSON-LD price, and direct-flow simulator", async ({
     page,
+    request,
     baseURL,
   }) => {
+    const ssrRes = await request.get("/lancamentos/horizon");
+    expect(ssrRes.status()).toBe(200);
+    const ssrHtml = await ssrRes.text();
+    expect(ssrHtml).toContain("Sinal (5% em 1×)");
+    expect(ssrHtml).toMatch(/R\$(?:\s|&nbsp;|\u00a0)22\.566/);
+
     await instant(
       page,
       async () => {
@@ -507,6 +514,19 @@ test.describe("Instant navigation", () => {
         ).toBeVisible();
         await expect(page.getByText("A partir de").first()).toBeVisible();
         await expect(page.getByText("R$ 451.315").first()).toBeVisible();
+        await expect(page.getByText("Sinal (5% em 1×)").first()).toBeVisible();
+        await expect(page.getByText("R$ 22.566").first()).toBeVisible();
+        await expect(
+          page.getByText("1 vaga (2 nas garden; PNE sem vaga)").first()
+        ).toBeVisible();
+
+        const heroMetricLabels = await page
+          .locator("#homepage dl dt")
+          .allInnerTexts();
+        const aPartirIndex = heroMetricLabels.indexOf("A partir de");
+        const sinalIndex = heroMetricLabels.indexOf("Sinal (5% em 1×)");
+        expect(aPartirIndex).toBeGreaterThanOrEqual(0);
+        expect(sinalIndex).toBe(aPartirIndex + 1);
 
         const jsonLdText = await page.locator("#launch-jsonld").textContent();
         expect(jsonLdText).toBeTruthy();
