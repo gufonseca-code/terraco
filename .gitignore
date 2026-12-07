@@ -21,6 +21,7 @@ coverage/
 /playwright/.cache/
 /playwright/.auth/
 /.playwright-mcp/
+/.lighthouseci/
 
 # production
 /build
