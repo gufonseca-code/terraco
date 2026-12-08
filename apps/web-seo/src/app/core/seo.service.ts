@@ -4,12 +4,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { LAUNCH_JOURNEY_FAQS } from '../components/launches/launch-journey.component';
 import { BairroGuide } from './bairros.data';
 import { Lancamento } from './lancamentos.data';
-import {
-  DEFAULT_LAUNCH_OG_IMAGE_URL,
-  SITE_HERO_IMAGE_URL,
-  SITE_NAME,
-  SITE_URL,
-} from './site.config';
+import { DEFAULT_LAUNCH_OG_IMAGE_URL, SITE_NAME, SITE_URL } from './site.config';
 
 const HOME_JSONLD_ID = 'terraco-home-jsonld';
 const LANCAMENTOS_JSONLD_ID = 'terraco-lancamentos-jsonld';
@@ -43,13 +38,13 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:description', content: ogDescription });
     this.meta.updateTag({
       property: 'og:image',
-      content: SITE_HERO_IMAGE_URL,
+      content: DEFAULT_LAUNCH_OG_IMAGE_URL,
     });
-    this.meta.updateTag({ property: 'og:image:width', content: '1142' });
-    this.meta.updateTag({ property: 'og:image:height', content: '2048' });
+    this.meta.updateTag({ property: 'og:image:width', content: '1024' });
+    this.meta.updateTag({ property: 'og:image:height', content: '614' });
     this.meta.updateTag({
       property: 'og:image:alt',
-      content: 'Ilustração editorial de terraço residencial brasileiro com cobogós e varandas',
+      content: 'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
     });
 
     this.meta.updateTag({
@@ -63,7 +58,7 @@ export class SeoService {
     });
     this.meta.updateTag({
       name: 'twitter:image',
-      content: SITE_HERO_IMAGE_URL,
+      content: DEFAULT_LAUNCH_OG_IMAGE_URL,
     });
 
     this.setCanonical('/');
@@ -299,7 +294,7 @@ export class SeoService {
           '@id': `${SITE_URL}/#organization`,
           name: SITE_NAME,
           url: SITE_URL,
-          image: SITE_HERO_IMAGE_URL,
+          image: DEFAULT_LAUNCH_OG_IMAGE_URL,
           description,
           areaServed: {
             '@type': 'City',
