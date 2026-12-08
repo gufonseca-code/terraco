@@ -53,9 +53,6 @@ export const SITE_CONTACT_CHANNELS: ContactChannelsConfig = {
   },
 };
 
-export const SITE_HERO_IMAGE_URL =
-  'https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/site%2Fimages%2Fhero-terraco.webp?alt=media';
-
 export const DEFAULT_LAUNCH_OG_IMAGE_URL =
   'https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fprime-view.webp?alt=media';
 

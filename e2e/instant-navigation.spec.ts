@@ -832,4 +832,57 @@ test.describe("Instant navigation", () => {
       );
     }
   });
+
+  test("renders footer cobogó SVG pattern and Prime View home SEO image", async ({
+    page,
+    request,
+  }) => {
+    const primeViewOgImage =
+      "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fprime-view.webp?alt=media";
+
+    const ssrResponse = await request.get("/");
+    expect(ssrResponse.status()).toBe(200);
+    const ssrHtml = await ssrResponse.text();
+    expect(ssrHtml).not.toContain("hero-terraco.webp");
+    expect(ssrHtml).not.toContain("Ilustração editorial");
+    expect(ssrHtml).toContain(primeViewOgImage);
+
+    await page.goto("/");
+
+    const headHtml = await page.locator("head").innerHTML();
+    expect(headHtml).not.toContain("hero-terraco.webp");
+    expect(headHtml).not.toContain("Ilustração editorial");
+
+    await expect(page.locator('head meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      primeViewOgImage
+    );
+    await expect(page.locator('head meta[property="og:image:width"]')).toHaveAttribute(
+      "content",
+      "1024"
+    );
+    await expect(page.locator('head meta[property="og:image:height"]')).toHaveAttribute(
+      "content",
+      "614"
+    );
+    await expect(page.locator('head meta[property="og:image:alt"]')).toHaveAttribute(
+      "content",
+      "Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte"
+    );
+    await expect(page.locator('head meta[name="twitter:image"]')).toHaveAttribute(
+      "content",
+      primeViewOgImage
+    );
+
+    const footer = page.locator("footer#contato");
+    await footer.scrollIntoViewIfNeeded();
+    const backdrop = footer.locator("app-footer-cobogo-backdrop");
+    await expect(backdrop.locator("svg")).toBeVisible();
+    await expect(backdrop.locator("> div")).toHaveCount(0);
+
+    const svgBox = await backdrop.locator("svg").boundingBox();
+    expect(svgBox).not.toBeNull();
+    expect(svgBox!.width).toBeGreaterThan(0);
+    expect(svgBox!.height).toBeGreaterThan(0);
+  });
 });
