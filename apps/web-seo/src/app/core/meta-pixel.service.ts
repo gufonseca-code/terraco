@@ -33,13 +33,14 @@ function normalizePagePath(url: string): string {
 
 function resolveContentName(pagePath: string): string {
   const match = /^\/lancamentos\/([^/?#]+)/.exec(pagePath);
-  if (!match) {
+  const slug = match?.[1];
+  if (!slug) {
     return 'geral';
   }
   try {
-    return decodeURIComponent(match[1]);
+    return decodeURIComponent(slug);
   } catch {
-    return match[1];
+    return slug;
   }
 }
 

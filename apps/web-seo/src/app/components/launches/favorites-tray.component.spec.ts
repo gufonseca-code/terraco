@@ -181,8 +181,8 @@ describe('FavoritesTrayComponent focus lifecycle and scrollable table', () => {
     );
     expect(initialRemoveButtons.length).toBe(3);
 
-    initialRemoveButtons[0].focus();
-    initialRemoveButtons[0].click();
+    initialRemoveButtons[0]?.focus();
+    initialRemoveButtons[0]?.click();
     await fixture.whenStable();
 
     const afterFirstRemove = Array.from(
@@ -192,8 +192,8 @@ describe('FavoritesTrayComponent focus lifecycle and scrollable table', () => {
     expect(document.activeElement).toBe(afterFirstRemove[0]);
 
     // Remove last item in remaining pair -> focus moves to the previous remaining Remover button
-    afterFirstRemove[1].focus();
-    afterFirstRemove[1].click();
+    afterFirstRemove[1]?.focus();
+    afterFirstRemove[1]?.click();
     await fixture.whenStable();
 
     const afterSecondRemove = Array.from(
@@ -203,7 +203,7 @@ describe('FavoritesTrayComponent focus lifecycle and scrollable table', () => {
     expect(document.activeElement).toBe(afterSecondRemove[0]);
 
     // Remove final launch -> dialog closes and focus lands on <main>
-    afterSecondRemove[0].click();
+    afterSecondRemove[0]?.click();
     await fixture.whenStable();
 
     expect(component.isOpen()).toBe(false);

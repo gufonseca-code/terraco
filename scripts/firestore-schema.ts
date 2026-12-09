@@ -14,11 +14,7 @@ export const FIRESTORE_COLLECTIONS = {
   LEADS: 'leads',
 } as const;
 
-export const FREE_TIER_STORAGE_REGIONS = [
-  'us-central1',
-  'us-west1',
-  'us-east1',
-] as const;
+export const FREE_TIER_STORAGE_REGIONS = ['us-central1', 'us-west1', 'us-east1'] as const;
 
 export interface LaunchMediaItem {
   url: string;
@@ -103,7 +99,7 @@ export interface BairroDocument {
   perfilImoveis: string;
   matchBairros: string[];
   nearbyBairros?: string[];
-  faqs: Array<{ pergunta: string; resposta: string }>;
+  faqs: { pergunta: string; resposta: string }[];
   media?: {
     url: string;
     alt: string;
@@ -144,13 +140,7 @@ export const LEAD_ALLOWED_FIELDS = [
   'createdAt',
 ] as const;
 
-export const LEAD_REQUIRED_FIELDS = [
-  'name',
-  'email',
-  'phone',
-  'launchSlug',
-  'createdAt',
-] as const;
+export const LEAD_REQUIRED_FIELDS = ['name', 'email', 'phone', 'launchSlug', 'createdAt'] as const;
 
 export function buildStorageLaunchImagePath(slug: string, filename: string): string {
   return `launches/${slug}/images/${filename}`;

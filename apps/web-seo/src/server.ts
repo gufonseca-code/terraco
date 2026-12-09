@@ -207,8 +207,12 @@ function resolvePort(): number | string {
   const args = process.argv.slice(2);
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if ((arg === '--port' || arg === '-p') && args[i + 1]) {
-      return Number(args[i + 1]) || args[i + 1];
+    if (!arg) {
+      continue;
+    }
+    const nextArg = args[i + 1];
+    if ((arg === '--port' || arg === '-p') && nextArg) {
+      return Number(nextArg) || nextArg;
     }
     if (arg.startsWith('--port=')) {
       const val = arg.slice('--port='.length);

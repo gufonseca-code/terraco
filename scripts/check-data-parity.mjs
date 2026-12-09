@@ -19,12 +19,7 @@ const TS_DATA_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/app/core/lancamentos.
 const SEED_JSON_PATH = path.join(ROOT_DIR, 'scripts/seed-launches.json');
 
 function extractLancamentosFromTs(sourceText) {
-  const sourceFile = ts.createSourceFile(
-    TS_DATA_PATH,
-    sourceText,
-    ts.ScriptTarget.Latest,
-    true,
-  );
+  const sourceFile = ts.createSourceFile(TS_DATA_PATH, sourceText, ts.ScriptTarget.Latest, true);
 
   let initializerText = null;
   function visit(node) {

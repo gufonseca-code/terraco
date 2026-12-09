@@ -52,6 +52,9 @@ describe('NavbarLinksComponent mobile drawer focus lifecycle', () => {
     const links = Array.from(sheet.querySelectorAll<HTMLAnchorElement>('a[href]'));
     const first = links[0];
     const last = links[links.length - 1];
+    expect(first).toBeDefined();
+    expect(last).toBeDefined();
+    if (!first || !last) return;
 
     last.focus();
     const tabForward = new KeyboardEvent('keydown', {

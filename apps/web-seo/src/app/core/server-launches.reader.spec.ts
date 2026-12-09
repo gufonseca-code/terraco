@@ -154,11 +154,11 @@ describe('createServerLaunchesReader', () => {
     expect(results).toHaveLength(10);
     for (const list of results) {
       expect(list).toHaveLength(1);
-      expect(list[0].slug).toBe('prime-view');
+      expect(list[0]?.slug).toBe('prime-view');
     }
 
     // Mutating one caller's returned array must not corrupt shared cache state.
-    results[0].pop();
+    results[0]?.pop();
     const cachedAgain = await createServerLaunchesReader().loadList();
     expect(cachedAgain).toHaveLength(1);
     expect(orderedGetMock).toHaveBeenCalledTimes(1);
@@ -246,19 +246,19 @@ describe('createServerLaunchesReader', () => {
       });
 
     const firstList = await reader.loadList();
-    expect(firstList[0].nome).toBe('Prime View v1');
+    expect(firstList[0]?.nome).toBe('Prime View v1');
     expect(orderedGetMock).toHaveBeenCalledTimes(1);
 
     // Still fresh just before TTL.
     currentTime = 5_999;
     const cachedList = await reader.loadList();
-    expect(cachedList[0].nome).toBe('Prime View v1');
+    expect(cachedList[0]?.nome).toBe('Prime View v1');
     expect(orderedGetMock).toHaveBeenCalledTimes(1);
 
     // Expired at TTL boundary.
     currentTime = 6_000;
     const refreshedList = await reader.loadList();
-    expect(refreshedList[0].nome).toBe('Prime View v2');
+    expect(refreshedList[0]?.nome).toBe('Prime View v2');
     expect(orderedGetMock).toHaveBeenCalledTimes(2);
 
     // Verify slug TTL expiration too.
@@ -306,7 +306,7 @@ describe('createServerLaunchesReader', () => {
     });
 
     const recovered = await reader.loadList();
-    expect(recovered[0].nome).toBe('Prime View Recovered');
+    expect(recovered[0]?.nome).toBe('Prime View Recovered');
 
     // Also verify failed loadBySlug does not cache errors.
     getMock.mockRejectedValueOnce(new Error('slug read timeout'));

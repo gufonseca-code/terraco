@@ -79,8 +79,12 @@ describe('BairrosService', () => {
     });
 
     it('resolves valid lowercase and uppercase neighborhood slugs via serverReader without Client SDK calls', async () => {
+      const baseBairro = BAIRROS_BH[0];
+      if (!baseBairro) {
+        throw new Error('Expected BAIRROS_BH[0] fixture');
+      }
       const remoteEstoril: BairroGuide = {
-        ...BAIRROS_BH[0],
+        ...baseBairro,
         slug: 'estoril',
         nome: 'Estoril (Admin)',
       };
@@ -289,7 +293,7 @@ describe('BairrosService', () => {
       const items = await browserService.loadBairros();
 
       expect(items).toHaveLength(1);
-      expect(items[0].slug).toBe('estoril');
+      expect(items[0]?.slug).toBe('estoril');
       expect(browserFirestoreMock).not.toHaveBeenCalled();
       expect(browserService.getBySlug('estoril')).toBeUndefined();
     });

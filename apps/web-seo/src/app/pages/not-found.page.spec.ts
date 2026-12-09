@@ -42,8 +42,8 @@ describe('NotFoundPageComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     const mains = root.querySelectorAll('main');
     expect(mains.length).toBe(1);
-    expect(mains[0].id).toBe(MAIN_CONTENT_ID);
-    expect(mains[0].getAttribute('tabindex')).toBe('-1');
+    expect(mains[0]?.id).toBe(MAIN_CONTENT_ID);
+    expect(mains[0]?.getAttribute('tabindex')).toBe('-1');
     expect(root.querySelectorAll('header[data-testid="site-header"]').length).toBe(1);
     expect(root.querySelectorAll('footer#contato').length).toBe(1);
   });
@@ -60,7 +60,7 @@ describe('NotFoundPageComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     const mains = root.querySelectorAll('main');
     expect(mains.length).toBe(1);
-    expect(mains[0].id).toBe(MAIN_CONTENT_ID);
+    expect(mains[0]?.id).toBe(MAIN_CONTENT_ID);
     expect(root.querySelectorAll('header[data-testid="site-header"]').length).toBe(1);
     expect(root.querySelectorAll('footer#contato').length).toBe(1);
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('404');
@@ -82,7 +82,7 @@ describe('NotFoundPageComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     const mains = root.querySelectorAll('main');
     expect(mains.length).toBe(1);
-    expect(mains[0].id).toBe(MAIN_CONTENT_ID);
+    expect(mains[0]?.id).toBe(MAIN_CONTENT_ID);
     expect(root.querySelectorAll('header[data-testid="site-header"]').length).toBe(1);
     expect(root.querySelectorAll('footer#contato').length).toBe(1);
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('404');

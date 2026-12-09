@@ -41,21 +41,26 @@ describe('sitemap-builder', () => {
     });
 
     it('emits <lastmod> only for entries with a valid updatedAt and omits it for static and undated entries', () => {
+      const baseLaunch = LANCAMENTOS[0];
+      const baseBairro = BAIRROS_BH[0];
+      if (!baseLaunch || !baseBairro) {
+        throw new Error('Expected LANCAMENTOS[0] and BAIRROS_BH[0] fixtures');
+      }
       const lancamentos: Lancamento[] = [
         {
-          ...LANCAMENTOS[0],
+          ...baseLaunch,
           slug: 'com-data',
           published: true,
           updatedAt: '2026-11-20T18:45:00.000Z',
         },
         {
-          ...LANCAMENTOS[0],
+          ...baseLaunch,
           slug: 'sem-data',
           published: true,
           updatedAt: undefined,
         },
         {
-          ...LANCAMENTOS[0],
+          ...baseLaunch,
           slug: 'data-invalida',
           published: true,
           updatedAt: 'not-a-date',
@@ -63,13 +68,13 @@ describe('sitemap-builder', () => {
       ];
       const bairros: BairroGuide[] = [
         {
-          ...BAIRROS_BH[0],
+          ...baseBairro,
           slug: 'savassi',
           published: true,
           updatedAt: '2026-10-02T09:00:00.000Z',
         },
         {
-          ...BAIRROS_BH[0],
+          ...baseBairro,
           slug: 'estoril',
           published: true,
           updatedAt: null,
@@ -99,15 +104,19 @@ describe('sitemap-builder', () => {
     });
 
     it('uses defaultLastMod only when a caller explicitly passes a valid date', () => {
+      const baseLaunch = LANCAMENTOS[0];
+      if (!baseLaunch) {
+        throw new Error('Expected LANCAMENTOS[0] fixture');
+      }
       const lancamentos: Lancamento[] = [
         {
-          ...LANCAMENTOS[0],
+          ...baseLaunch,
           slug: 'com-data',
           published: true,
           updatedAt: '2026-11-20T18:45:00.000Z',
         },
         {
-          ...LANCAMENTOS[0],
+          ...baseLaunch,
           slug: 'sem-data',
           published: true,
           updatedAt: undefined,
@@ -140,13 +149,18 @@ describe('sitemap-builder', () => {
     });
 
     it('excludes unpublished launches and neighborhoods', () => {
+      const baseLaunch = LANCAMENTOS[0];
+      const baseBairro = BAIRROS_BH[0];
+      if (!baseLaunch || !baseBairro) {
+        throw new Error('Expected LANCAMENTOS[0] and BAIRROS_BH[0] fixtures');
+      }
       const lancamentos: Lancamento[] = [
-        { ...LANCAMENTOS[0], slug: 'publicado', published: true },
-        { ...LANCAMENTOS[0], slug: 'rascunho', published: false },
+        { ...baseLaunch, slug: 'publicado', published: true },
+        { ...baseLaunch, slug: 'rascunho', published: false },
       ];
       const bairros: BairroGuide[] = [
-        { ...BAIRROS_BH[0], slug: 'bairro-publicado', published: true },
-        { ...BAIRROS_BH[0], slug: 'bairro-oculto', published: false },
+        { ...baseBairro, slug: 'bairro-publicado', published: true },
+        { ...baseBairro, slug: 'bairro-oculto', published: false },
       ];
 
       const xml = buildSitemapXml(siteUrl, lancamentos, bairros);

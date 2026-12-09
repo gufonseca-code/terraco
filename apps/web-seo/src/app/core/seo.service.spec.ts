@@ -55,8 +55,12 @@ describe('SeoService', () => {
   function getSingleJsonLdGraph(): Record<string, unknown>[] {
     const scripts = getJsonLdScripts();
     expect(scripts).toHaveLength(1);
-    expect(scripts[0].id).toBe(JSONLD_SCRIPT_ID);
-    const parsed = JSON.parse(scripts[0].textContent ?? '{}') as {
+    const script = scripts[0];
+    if (!script) {
+      throw new Error('Expected a single JSON-LD script element');
+    }
+    expect(script.id).toBe(JSONLD_SCRIPT_ID);
+    const parsed = JSON.parse(script.textContent ?? '{}') as {
       '@context'?: string;
       '@graph'?: Record<string, unknown>[];
     };
@@ -128,6 +132,9 @@ describe('SeoService', () => {
 
     it('keeps dynamic launch descriptions within bounds without mid-word truncation', () => {
       const baseLaunch = LANCAMENTOS[0];
+      if (!baseLaunch) {
+        throw new Error('Expected LANCAMENTOS[0] fixture');
+      }
       const longLaunch: Lancamento = {
         ...baseLaunch,
         slug: 'residencial-mirante-das-alterosas-premium',
@@ -198,6 +205,9 @@ describe('SeoService', () => {
 
     it('clamps over-long Firestore neighborhood descriptions at a word boundary without trailing punctuation', () => {
       const baseBairro = BAIRROS_BH[1];
+      if (!baseBairro) {
+        throw new Error('Expected BAIRROS_BH[1] fixture');
+      }
       const longBairro: BairroGuide = {
         ...baseBairro,
         descricaoSeo:
@@ -420,8 +430,12 @@ describe('SeoService', () => {
     );
 
     it('falls back to brand default 1200x630 JPEG and neighborhood-specific alt when bairro.media is absent', () => {
+      const baseBairro = BAIRROS_BH[1];
+      if (!baseBairro) {
+        throw new Error('Expected BAIRROS_BH[1] fixture');
+      }
       const bairroWithoutMedia: BairroGuide = {
-        ...BAIRROS_BH[1],
+        ...baseBairro,
         media: undefined,
       };
 
@@ -437,9 +451,13 @@ describe('SeoService', () => {
     });
 
     it('preserves absolute https image URLs and falls back to neighborhood alt when media.alt is blank', () => {
+      const baseBairro = BAIRROS_BH[1];
+      if (!baseBairro) {
+        throw new Error('Expected BAIRROS_BH[1] fixture');
+      }
       const externalImageUrl = 'https://cdn.example.com/bairros/prado-hero.jpg';
       const bairroWithExternalMedia: BairroGuide = {
-        ...BAIRROS_BH[1],
+        ...baseBairro,
         media: {
           url: externalImageUrl,
           alt: '   ',
@@ -667,10 +685,16 @@ describe('SeoService', () => {
       service.updateBairrosIndexMeta(BAIRROS_BH);
       expect(getJsonLdScripts().map((el) => el.id)).toEqual([JSONLD_SCRIPT_ID]);
 
-      service.updateBairroMeta(BAIRROS_BH[0], LANCAMENTOS);
+      const firstBairro = BAIRROS_BH[0];
+      const firstLaunch = LANCAMENTOS[0];
+      if (!firstBairro || !firstLaunch) {
+        throw new Error('Expected BAIRROS_BH[0] and LANCAMENTOS[0] fixtures');
+      }
+
+      service.updateBairroMeta(firstBairro, LANCAMENTOS);
       expect(getJsonLdScripts().map((el) => el.id)).toEqual([JSONLD_SCRIPT_ID]);
 
-      service.updateLancamentoDetailMeta(LANCAMENTOS[0]);
+      service.updateLancamentoDetailMeta(firstLaunch);
       expect(getJsonLdScripts().map((el) => el.id)).toEqual([JSONLD_SCRIPT_ID]);
 
       service.updateLegalMeta('privacidade');
@@ -681,8 +705,12 @@ describe('SeoService', () => {
     });
 
     it('escapes "<" characters in serialized JSON-LD to prevent script injection', () => {
+      const baseLaunch = LANCAMENTOS[0];
+      if (!baseLaunch) {
+        throw new Error('Expected LANCAMENTOS[0] fixture');
+      }
       const injectedLaunch: Lancamento = {
-        ...LANCAMENTOS[0],
+        ...baseLaunch,
         nome: 'Prime </script><script>alert(1)</script>',
       };
 
@@ -690,8 +718,8 @@ describe('SeoService', () => {
 
       const scripts = getJsonLdScripts();
       expect(scripts).toHaveLength(1);
-      expect(scripts[0].textContent).not.toContain('</script>');
-      expect(scripts[0].textContent).toContain('\\u003c/script>');
+      expect(scripts[0]?.textContent).not.toContain('</script>');
+      expect(scripts[0]?.textContent).toContain('\\u003c/script>');
     });
   });
 });

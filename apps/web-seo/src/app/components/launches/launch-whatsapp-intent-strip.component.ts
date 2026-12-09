@@ -18,7 +18,7 @@ interface LaunchIntentOption {
   readonly buildMessage: (item: Lancamento) => string;
 }
 
-const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
+const LAUNCH_INTENT_OPTIONS: readonly [LaunchIntentOption, ...LaunchIntentOption[]] = [
   {
     key: 'tabela_condicoes',
     label: 'Tabela e disponibilidade',

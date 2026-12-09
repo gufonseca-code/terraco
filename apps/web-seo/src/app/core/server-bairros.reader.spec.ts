@@ -52,8 +52,8 @@ describe('createServerBairrosReader', () => {
     expect(queryGetMock).toHaveBeenCalledTimes(1);
     expect(collectionGetMock).not.toHaveBeenCalled();
     expect(items).toHaveLength(1);
-    expect(items[0].slug).toBe('estoril');
-    expect(items[0].nome).toBe('Estoril (Live)');
+    expect(items[0]?.slug).toBe('estoril');
+    expect(items[0]?.nome).toBe('Estoril (Live)');
   });
 
   it('does not fall back to a full-collection scan when the indexed query rejects', async () => {

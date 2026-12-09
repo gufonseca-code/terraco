@@ -50,10 +50,11 @@ export function formatLastMod(updatedAt: string | null | undefined): string | un
   }
 
   const dateOnlyMatch = /^(\d{4}-\d{2}-\d{2})$/.exec(trimmed);
-  if (dateOnlyMatch) {
-    const parsed = new Date(`${dateOnlyMatch[1]}T00:00:00.000Z`);
-    if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(dateOnlyMatch[1])) {
-      return dateOnlyMatch[1];
+  const dateOnly = dateOnlyMatch?.[1];
+  if (dateOnly) {
+    const parsed = new Date(`${dateOnly}T00:00:00.000Z`);
+    if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(dateOnly)) {
+      return dateOnly;
     }
     return undefined;
   }

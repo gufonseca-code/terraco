@@ -34,8 +34,8 @@ export default tseslint.config(
         },
       ],
       '@angular-eslint/no-input-rename': 'off',
-      '@typescript-eslint/no-empty-function': 'warn',
-      '@typescript-eslint/prefer-for-of': 'warn',
+      '@typescript-eslint/no-empty-function': 'error',
+      '@typescript-eslint/prefer-for-of': 'error',
     },
   },
   {
@@ -45,8 +45,8 @@ export default tseslint.config(
       ...angular.configs.templateAccessibility,
     ],
     rules: {
-      '@angular-eslint/template/click-events-have-key-events': 'warn',
-      '@angular-eslint/template/interactive-supports-focus': 'warn',
+      '@angular-eslint/template/click-events-have-key-events': 'error',
+      '@angular-eslint/template/interactive-supports-focus': 'error',
     },
   },
 );
