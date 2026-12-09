@@ -2,10 +2,18 @@
 /* Run `npm run tokens:sync` after modifying branding/tokens.json. */
 
 :root {
-  /* Paleta base — Bairro Arborizado & Warm Tech */
-  --terraco-canvas: #FAF8F4;
-  --terraco-surface: #F3EFE6;
-  --terraco-elevated: #FFFFFF;
+  /* Escala tonal Material 3 (5 degraus — Bairro Arborizado & Warm Tech) */
+  --terraco-surface-container-lowest: #FFFFFF;
+  --terraco-surface-container-low: #FAF8F4;
+  --terraco-surface-container: #F3EFE6;
+  --terraco-surface-container-high: #EAE3D5;
+  --terraco-surface-container-highest: #E1D8C6;
+  --terraco-surface-hover-on-tonal: rgba(255, 255, 255, 0.85);
+
+  /* Paleta base — aliases legados mapeados para a escala tonal M3 */
+  --terraco-canvas: var(--terraco-surface-container-low);
+  --terraco-surface: var(--terraco-surface-container);
+  --terraco-elevated: var(--terraco-surface-container-lowest);
   --terraco-ink: #1C1B19;
   --terraco-ink-muted: #5C5852;
   --terraco-ink-inverse: #FAF8F4;
@@ -26,6 +34,7 @@
   /* Bordas e divisórias sutis */
   --terraco-border-subtle: rgba(28, 27, 25, 0.10);
   --terraco-border-strong: rgba(28, 27, 25, 0.22);
+  --terraco-border-brand-subtle: rgba(31, 111, 80, 0.35);
 
   /* Bordas e trilhas de controles interativos (WCAG 1.4.11 >= 3:1) */
   --terraco-border-control: #858077;
