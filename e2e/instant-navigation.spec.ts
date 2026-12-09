@@ -344,7 +344,7 @@ test.describe("Instant navigation", () => {
       async () => {
         await page.goto("/lancamentos/prime-view");
         const exploreBtn = page
-          .locator("#homepage")
+          .locator("#main-content")
           .getByRole("link", {
             name: "Ver plantas e condições",
           });
@@ -437,7 +437,7 @@ test.describe("Instant navigation", () => {
       async () => {
         await page.goto("/lancamentos/brumadinho-165");
         const exploreBtn = page
-          .locator("#homepage")
+          .locator("#main-content")
           .getByRole("link", {
             name: "Ver plantas e condições",
           });
