@@ -8,7 +8,11 @@ import compression from 'compression';
 import express from 'express';
 import { join } from 'node:path';
 import { getCachedSitemapXml } from './app/core/sitemap';
-import { resolveAllowedHosts, TRUSTED_PROXY_HEADERS } from './server-security';
+import {
+  resolveAllowedHosts,
+  resolveCspConnectSrc,
+  TRUSTED_PROXY_HEADERS,
+} from './server-security';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -184,7 +188,7 @@ app.use((req, res, next) => {
             "style-src 'self' 'unsafe-inline' https: fonts.googleapis.com",
             "font-src 'self' https: fonts.gstatic.com data:",
             "img-src 'self' data: https:",
-            "connect-src 'self' https: wss:",
+            resolveCspConnectSrc(process.env),
             "frame-ancestors 'none'",
             "base-uri 'self'",
             "form-action 'self'",
