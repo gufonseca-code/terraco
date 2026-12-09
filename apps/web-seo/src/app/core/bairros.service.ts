@@ -1,7 +1,4 @@
 import { Injectable, InjectionToken, PLATFORM_ID, TransferState, inject } from '@angular/core';
-import { CatalogStore, type ServerCatalogReader } from './catalog-store';
-import { pickNonEmptyArray, pickNonEmptyString, serializeTimestamp } from './firestore.utils';
-import { FirebaseService } from './firebase.service';
 import {
   type BairroFaqItem,
   type BairroGuide,
@@ -9,6 +6,20 @@ import {
   type BairroSummary,
   toBairroSummary,
 } from './bairros.types';
+import { FirebaseService } from './firebase.service';
+import {
+  FirestoreCatalogRepository,
+  type ServerCatalogReader,
+} from './firestore-catalog.repository';
+import {
+  isFiniteNumber,
+  isNonEmptyString,
+  isPublishedDocument,
+  isRecord,
+  pickNonEmptyString,
+  pickValidArray,
+  serializeTimestamp,
+} from './firestore.utils';
 
 export type ServerBairrosReader = ServerCatalogReader<BairroGuide>;
 
@@ -18,19 +29,37 @@ export const SERVER_BAIRROS_READER = new InjectionToken<ServerBairrosReader>(
 
 const BAIRROS_COLLECTION = 'bairros';
 
+function isBairroFaqItem(value: unknown): value is BairroFaqItem {
+  return (
+    isRecord(value) && isNonEmptyString(value['pergunta']) && isNonEmptyString(value['resposta'])
+  );
+}
+
+function parseBairroMedia(value: unknown): BairroMedia | undefined {
+  if (!isRecord(value) || !isNonEmptyString(value['url'])) {
+    return undefined;
+  }
+
+  const ogImage = pickNonEmptyString(value['ogImage']);
+  const ogImageWidth = isFiniteNumber(value['ogImageWidth']) ? value['ogImageWidth'] : undefined;
+  const ogImageHeight = isFiniteNumber(value['ogImageHeight']) ? value['ogImageHeight'] : undefined;
+
+  return {
+    url: value['url'],
+    alt: typeof value['alt'] === 'string' ? value['alt'] : '',
+    width: isFiniteNumber(value['width']) && value['width'] > 0 ? value['width'] : 800,
+    height: isFiniteNumber(value['height']) && value['height'] > 0 ? value['height'] : 480,
+    caption: typeof value['caption'] === 'string' ? value['caption'] : '',
+    ...(ogImage ? { ogImage } : {}),
+    ...(ogImageWidth !== undefined ? { ogImageWidth } : {}),
+    ...(ogImageHeight !== undefined ? { ogImageHeight } : {}),
+  };
+}
+
 export function normalizeBairro(slug: string, raw: Record<string, unknown>): BairroGuide {
-  const resolvedSlug = typeof raw['slug'] === 'string' && raw['slug'] ? raw['slug'] : slug;
-
-  const rawMedia = raw['media'];
-  const media: BairroMedia | undefined =
-    rawMedia &&
-    typeof rawMedia === 'object' &&
-    typeof (rawMedia as Record<string, unknown>)['url'] === 'string' &&
-    ((rawMedia as Record<string, unknown>)['url'] as string).trim().length > 0
-      ? (rawMedia as BairroMedia)
-      : undefined;
-
-  const nearbyBairros = pickNonEmptyArray<string>(raw['nearbyBairros']);
+  const resolvedSlug = isNonEmptyString(raw['slug']) ? raw['slug'] : slug;
+  const media = parseBairroMedia(raw['media']);
+  const nearbyBairros = pickValidArray(raw['nearbyBairros'], isNonEmptyString);
 
   return {
     slug: resolvedSlug,
@@ -44,12 +73,12 @@ export function normalizeBairro(slug: string, raw: Record<string, unknown>): Bai
     mobilidade: pickNonEmptyString(raw['mobilidade']),
     servicos: pickNonEmptyString(raw['servicos']),
     perfilImoveis: pickNonEmptyString(raw['perfilImoveis']),
-    matchBairros: pickNonEmptyArray<string>(raw['matchBairros']).map(String),
+    matchBairros: pickValidArray(raw['matchBairros'], isNonEmptyString),
     ...(nearbyBairros.length > 0 ? { nearbyBairros } : {}),
     ...(media ? { media } : {}),
-    faqs: pickNonEmptyArray<BairroFaqItem>(raw['faqs']),
+    faqs: pickValidArray(raw['faqs'], isBairroFaqItem),
     ...(typeof raw['published'] === 'boolean' ? { published: raw['published'] } : {}),
-    ...(typeof raw['order'] === 'number' ? { order: raw['order'] } : {}),
+    ...(isFiniteNumber(raw['order']) ? { order: raw['order'] } : {}),
     ...(raw['updatedAt'] !== undefined ? { updatedAt: serializeTimestamp(raw['updatedAt']) } : {}),
   };
 }
@@ -59,7 +88,7 @@ export class BairrosService {
   // On browser navigation, serve lazy-loaded static bairros immediately without
   // triggering a Firestore/App Check/reCAPTCHA load. Unknown slugs still fall
   // back to Firestore; live edits are picked up on SSR/prerendered loads.
-  private readonly store = new CatalogStore<BairroGuide, BairroSummary>({
+  private readonly repository = new FirestoreCatalogRepository<BairroGuide, BairroSummary>({
     collection: BAIRROS_COLLECTION,
     platformId: inject(PLATFORM_ID),
     transferState: inject(TransferState),
@@ -69,23 +98,22 @@ export class BairrosService {
     toSummary: toBairroSummary,
     loadStaticFallback: () =>
       import('./bairros.data').then((module) =>
-        module.BAIRROS_BH.filter((b) => b.published !== false),
+        module.BAIRROS_BH.filter((b) => isPublishedDocument(b)),
       ),
-    normalizeSlug: (slug) => slug.toLowerCase(),
-    browserStrategy: 'static-first',
+    browserReadPolicy: 'static-first',
   });
 
-  readonly bairros = this.store.items;
+  readonly bairros = this.repository.items;
 
   loadBairros(): Promise<BairroSummary[]> {
-    return this.store.loadList();
+    return this.repository.loadList();
   }
 
   loadBySlug(slug: string): Promise<BairroGuide | undefined> {
-    return this.store.loadBySlug(slug);
+    return this.repository.loadBySlug(slug);
   }
 
   getBySlug(slug: string): BairroGuide | undefined {
-    return this.store.getBySlug(slug);
+    return this.repository.getBySlug(slug);
   }
 }

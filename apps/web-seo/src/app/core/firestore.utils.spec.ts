@@ -1,9 +1,14 @@
 import {
   MAX_SLUG_LENGTH,
   SAFE_SLUG_PATTERN,
+  isFiniteNumber,
+  isNonEmptyString,
+  isPublishedDocument,
+  isRecord,
   isValidSlug,
-  pickNonEmptyArray,
+  normalizeSlug,
   pickNonEmptyString,
+  pickValidArray,
   serializeTimestamp,
   withTimeout,
 } from './firestore.utils';
@@ -44,6 +49,63 @@ describe('firestore.utils', () => {
     });
   });
 
+  describe('normalizeSlug', () => {
+    it('lowercases and validates slugs consistently', () => {
+      expect(normalizeSlug('prime-view')).toBe('prime-view');
+      expect(normalizeSlug('Prime-View')).toBe('prime-view');
+      expect(normalizeSlug('ESTORIL')).toBe('estoril');
+    });
+
+    it('returns null for non-strings and malformed slugs', () => {
+      expect(normalizeSlug(null)).toBeNull();
+      expect(normalizeSlug(undefined)).toBeNull();
+      expect(normalizeSlug(123)).toBeNull();
+      expect(normalizeSlug('')).toBeNull();
+      expect(normalizeSlug(' estoril')).toBeNull();
+      expect(normalizeSlug('estoril ')).toBeNull();
+      expect(normalizeSlug('../secret')).toBeNull();
+      expect(normalizeSlug('prime_view')).toBeNull();
+    });
+  });
+
+  describe('isRecord', () => {
+    it('returns true only for non-null plain object records', () => {
+      expect(isRecord({})).toBe(true);
+      expect(isRecord({ a: 1 })).toBe(true);
+      expect(isRecord(null)).toBe(false);
+      expect(isRecord(undefined)).toBe(false);
+      expect(isRecord([])).toBe(false);
+      expect(isRecord('text')).toBe(false);
+      expect(isRecord(42)).toBe(false);
+    });
+  });
+
+  describe('isNonEmptyString & isFiniteNumber', () => {
+    it('validates non-empty strings and finite numbers', () => {
+      expect(isNonEmptyString('hello')).toBe(true);
+      expect(isNonEmptyString('   ')).toBe(false);
+      expect(isNonEmptyString(123)).toBe(false);
+      expect(isFiniteNumber(0)).toBe(true);
+      expect(isFiniteNumber(42.5)).toBe(true);
+      expect(isFiniteNumber(Number.NaN)).toBe(false);
+      expect(isFiniteNumber(Number.POSITIVE_INFINITY)).toBe(false);
+      expect(isFiniteNumber('42')).toBe(false);
+    });
+  });
+
+  describe('isPublishedDocument', () => {
+    it('returns true only when published is strictly true', () => {
+      expect(isPublishedDocument({ published: true })).toBe(true);
+      expect(isPublishedDocument({ published: false })).toBe(false);
+      expect(isPublishedDocument({})).toBe(false);
+      expect(isPublishedDocument({ published: 'true' })).toBe(false);
+      expect(isPublishedDocument({ published: 1 })).toBe(false);
+      expect(isPublishedDocument(null)).toBe(false);
+      expect(isPublishedDocument(undefined)).toBe(false);
+      expect(isPublishedDocument([])).toBe(false);
+    });
+  });
+
   describe('pickNonEmptyString', () => {
     it('returns remote string when non-empty after trim', () => {
       expect(pickNonEmptyString('Estoril', 'Fallback')).toBe('Estoril');
@@ -56,15 +118,19 @@ describe('firestore.utils', () => {
     });
   });
 
-  describe('pickNonEmptyArray', () => {
-    it('returns remote array when non-empty', () => {
-      expect(pickNonEmptyArray(['a', 'b'], ['fallback'])).toEqual(['a', 'b']);
+  describe('pickValidArray', () => {
+    it('filters remote array items using the provided type guard', () => {
+      expect(pickValidArray(['a', '', null, 42, 'b'], isNonEmptyString, ['fallback'])).toEqual([
+        'a',
+        'b',
+      ]);
     });
 
-    it('returns fallback or empty array when remote is empty or not an array', () => {
-      expect(pickNonEmptyArray([], ['fallback'])).toEqual(['fallback']);
-      expect(pickNonEmptyArray(null, ['fallback'])).toEqual(['fallback']);
-      expect(pickNonEmptyArray(undefined)).toEqual([]);
+    it('returns fallback or empty array when no valid items remain or input is not an array', () => {
+      expect(pickValidArray(['', null, 123], isNonEmptyString, ['fallback'])).toEqual(['fallback']);
+      expect(pickValidArray([], isNonEmptyString, ['fallback'])).toEqual(['fallback']);
+      expect(pickValidArray(null, isNonEmptyString, ['fallback'])).toEqual(['fallback']);
+      expect(pickValidArray(undefined, isNonEmptyString)).toEqual([]);
     });
   });
 
