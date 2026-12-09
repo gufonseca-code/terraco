@@ -119,6 +119,64 @@ describe('SeoService', () => {
         expectSeoBounds(`/bairros/${bairro.slug}`);
       }
     });
+
+    it('includes Belo Horizonte local keywords across all commercial routes', () => {
+      service.updateHomeMeta();
+      expect(title.getTitle()).toContain('Belo Horizonte');
+      expect(getMetaDescription()).toContain('Belo Horizonte');
+      expect(getMetaContent('property="og:description"')).toContain('Belo Horizonte');
+      expect(getMetaContent('name="twitter:description"')).toContain('Belo Horizonte');
+
+      service.updateLancamentosMeta(LANCAMENTOS);
+      expect(title.getTitle()).toBe(`Lançamentos em Belo Horizonte | ${SITE_NAME}`);
+      expect(getMetaDescription()).toContain('Belo Horizonte');
+      expect(getMetaDescription()).not.toContain('Estoril, Prado, Santa Efigênia e Serrano');
+      expect(getMetaContent('property="og:image:alt"')).not.toContain(
+        'Estoril, Prado, Santa Efigênia e Serrano',
+      );
+
+      service.updateBairrosIndexMeta(BAIRROS_BH);
+      expect(title.getTitle()).toContain('Belo Horizonte');
+      expect(getMetaDescription()).toContain('Belo Horizonte');
+
+      for (const lancamento of LANCAMENTOS) {
+        service.updateLancamentoDetailMeta(lancamento);
+        expect(getMetaDescription()).toContain('Belo Horizonte');
+      }
+
+      for (const bairro of BAIRROS_BH) {
+        service.updateBairroMeta(bairro);
+        expect(title.getTitle()).toContain('Belo Horizonte');
+      }
+
+      const prado = BAIRROS_BH.find((bairro) => bairro.slug === 'prado');
+      expect(prado).toBeDefined();
+      service.updateBairroMeta(prado!);
+      expect(getMetaDescription()).toContain('Belo Horizonte');
+    });
+
+    it('clamps over-long Firestore neighborhood descriptions at a word boundary without trailing punctuation', () => {
+      const baseBairro = BAIRROS_BH[1];
+      const longBairro: BairroGuide = {
+        ...baseBairro,
+        descricaoSeo:
+          'Guia completo do bairro Prado em Belo Horizonte: acesso rápido ao Centro, Av. Francisco Sá, Contorno, Amazonas, hospitais de referência, escolas tradicionais, comércio variado e studios compactos em pré-lançamento.',
+      };
+
+      service.updateBairroMeta(longBairro);
+      expectSeoBounds(`/bairros/${longBairro.slug}`);
+
+      const description = getMetaDescription();
+      expect(description.endsWith('…')).toBe(true);
+      const beforeEllipsis = description.slice(0, -1);
+      expect(beforeEllipsis).not.toMatch(/[\s,;:.—–-]$/);
+      const lastWord = beforeEllipsis.split(/\s+/).at(-1) ?? '';
+      expect(longBairro.descricaoSeo).toMatch(
+        new RegExp(`\\b${lastWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`),
+      );
+      expect(getMetaContent('property="og:description"')).toBe(description);
+      expect(getMetaContent('name="twitter:description"')).toBe(description);
+    });
   });
 
   describe('updateLegalMeta', () => {

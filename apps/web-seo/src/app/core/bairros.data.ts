@@ -61,7 +61,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     uf: 'MG',
     tituloSeo: 'Lançamentos no Prado, Belo Horizonte | Terraço',
     descricaoSeo:
-      'Guia do bairro Prado em BH: acesso rápido ao Centro (3,9 km da Praça Sete), Av. Francisco Sá, Contorno, Amazonas, hospitais e studios compactos.',
+      'Guia do bairro Prado em Belo Horizonte: acesso rápido ao Centro (3,9 km da Praça Sete), Av. Francisco Sá, Contorno, Amazonas, hospitais e studios compactos.',
     resumo:
       'Bairro tradicional em localização estratégica na Região Oeste de Belo Horizonte, a cerca de 3,9 km da Praça Sete, com acesso facilitado ao Centro e forte presença de serviços de saúde, educação e comércio.',
     mobilidade:

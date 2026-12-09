@@ -22,13 +22,13 @@ export class SeoService {
   private readonly document = inject(DOCUMENT);
 
   updateHomeMeta(): void {
-    const pageTitle = `${SITE_NAME} — Seu próximo canto, sem burocracia`;
+    const pageTitle = `${SITE_NAME} — Lançamentos Imobiliários em Belo Horizonte`;
     const description =
-      'Curadoria de lançamentos imobiliários residenciais, com informações claras e atendimento direto no WhatsApp.';
+      'Curadoria de lançamentos imobiliários em Belo Horizonte, com informações claras e atendimento direto no WhatsApp.';
     const ogDescription =
-      'Curadoria de lançamentos imobiliários selecionados, com plantas claras e visita marcada no WhatsApp.';
+      'Curadoria de lançamentos imobiliários em Belo Horizonte, com plantas claras e visita marcada no WhatsApp.';
     const twitterDescription =
-      'Curadoria de lançamentos imobiliários selecionados, com preço claro e zero enrolação.';
+      'Curadoria de lançamentos imobiliários em Belo Horizonte, com preço claro e zero enrolação.';
 
     this.title.setTitle(pageTitle);
     this.meta.updateTag({ name: 'description', content: description });
@@ -78,7 +78,7 @@ export class SeoService {
     this.removeLaunchJsonLd();
     const pageTitle = `Lançamentos em Belo Horizonte | ${SITE_NAME}`;
     const description =
-      'Lançamentos imobiliários em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano: studios, 1 e 2 quartos com suíte e lazer completo.';
+      'Curadoria de lançamentos imobiliários em Belo Horizonte: studios, 1 e 2 quartos com suíte, plantas claras e atendimento direto no WhatsApp.';
 
     this.title.setTitle(pageTitle);
     this.meta.updateTag({ name: 'description', content: description });
@@ -98,8 +98,7 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:image:height', content: '614' });
     this.meta.updateTag({
       property: 'og:image:alt',
-      content:
-        'Lançamentos imobiliários em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano',
+      content: `Lançamentos imobiliários em Belo Horizonte — ${SITE_NAME}`,
     });
 
     this.meta.updateTag({
@@ -170,7 +169,10 @@ export class SeoService {
     const pageTitle = bairro.tituloSeo.includes(SITE_NAME)
       ? bairro.tituloSeo
       : `${bairro.tituloSeo} | ${SITE_NAME}`;
-    const description = bairro.descricaoSeo;
+    const description = this.truncateAtWordBoundary(
+      bairro.descricaoSeo,
+      MAX_SEO_DESCRIPTION_LENGTH,
+    );
     const mediaUrl = bairro.media?.url?.trim();
     const hasBairroMedia = Boolean(mediaUrl);
     const socialImageUrl = mediaUrl ? this.buildAbsoluteUrl(mediaUrl) : DEFAULT_LAUNCH_OG_IMAGE_URL;
@@ -688,7 +690,7 @@ export class SeoService {
   }
 
   private truncateAtWordBoundary(text: string, maxLength: number): string {
-    const normalized = text.trim();
+    const normalized = text.trim().replace(/\s+/g, ' ');
     if (normalized.length <= maxLength) {
       return normalized;
     }
@@ -698,7 +700,8 @@ export class SeoService {
 
     const slice = normalized.slice(0, maxLength - 1);
     const lastSpace = slice.lastIndexOf(' ');
-    const base = lastSpace > 0 ? slice.slice(0, lastSpace) : slice;
+    const base =
+      normalized[maxLength - 1] === ' ' ? slice : lastSpace > 0 ? slice.slice(0, lastSpace) : slice;
     const cleaned = base.replace(/[\s,;:.—–-]+$/, '');
     return `${cleaned || base}…`;
   }
