@@ -8,28 +8,44 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BAIRROS_BH } from './bairros.data';
-import { BairrosService } from './bairros.service';
-import { type BairroSummary, toBairroSummary } from './bairros.types';
+import { BairrosService, SERVER_BAIRROS_READER, type ServerBairrosReader } from './bairros.service';
+import { type BairroGuide, type BairroSummary, toBairroSummary } from './bairros.types';
 import { FirebaseService } from './firebase.service';
+import { FIRESTORE_READ_TIMEOUT_MS } from './firestore.utils';
 
-const BAIRROS_LIST_KEY = makeStateKey<BairroSummary[]>('terraco:firestore:bairros:list');
+const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroSummary[]>('terraco:firestore:bairros:list');
+const ESTORIL_DETAIL_STATE_KEY = makeStateKey<BairroGuide | null>(
+  'terraco:firestore:bairros:detail:estoril',
+);
 
 describe('BairrosService', () => {
   describe('server platform', () => {
     let service: BairrosService;
     let transferState: TransferState;
     let getFirestoreMock: ReturnType<typeof vi.fn>;
+    let serverReaderMock: {
+      loadList: ReturnType<typeof vi.fn>;
+      loadBySlug: ReturnType<typeof vi.fn>;
+    };
 
     beforeEach(() => {
       getFirestoreMock = vi.fn().mockResolvedValue(null);
+      serverReaderMock = {
+        loadList: vi.fn().mockResolvedValue([]),
+        loadBySlug: vi.fn().mockResolvedValue(undefined),
+      };
 
       TestBed.configureTestingModule({
         providers: [
           provideZonelessChangeDetection(),
           { provide: PLATFORM_ID, useValue: 'server' },
           { provide: FirebaseService, useValue: { getFirestore: getFirestoreMock } },
+          {
+            provide: SERVER_BAIRROS_READER,
+            useValue: serverReaderMock as unknown as ServerBairrosReader,
+          },
         ],
       });
 
@@ -37,7 +53,11 @@ describe('BairrosService', () => {
       transferState = TestBed.inject(TransferState);
     });
 
-    it('rejects malformed slugs without querying Firestore', async () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('rejects malformed slugs without querying serverReader or Firestore', async () => {
       const invalidSlugs = [
         '',
         'estoril/internal/canary-doc',
@@ -54,32 +74,111 @@ describe('BairrosService', () => {
         expect(service.getBySlug(slug)).toBeUndefined();
       }
 
+      expect(serverReaderMock.loadBySlug).not.toHaveBeenCalled();
       expect(getFirestoreMock).not.toHaveBeenCalled();
     });
 
-    it('resolves valid lowercase and uppercase neighborhood slugs', async () => {
+    it('resolves valid lowercase and uppercase neighborhood slugs via serverReader without Client SDK calls', async () => {
+      const remoteEstoril: BairroGuide = {
+        ...BAIRROS_BH[0],
+        slug: 'estoril',
+        nome: 'Estoril (Admin)',
+      };
+      serverReaderMock.loadBySlug.mockResolvedValueOnce(remoteEstoril);
+
       const lower = await service.loadBySlug('estoril');
       expect(lower?.slug).toBe('estoril');
+      expect(lower?.nome).toBe('Estoril (Admin)');
 
       const upper = await service.loadBySlug('Estoril');
       expect(upper?.slug).toBe('estoril');
-      expect(getFirestoreMock).toHaveBeenCalledTimes(1);
+      expect(upper?.nome).toBe('Estoril (Admin)');
+
+      expect(serverReaderMock.loadBySlug).toHaveBeenCalledTimes(1);
+      expect(serverReaderMock.loadBySlug).toHaveBeenCalledWith('estoril');
+      expect(getFirestoreMock).not.toHaveBeenCalled();
+      expect(transferState.hasKey(ESTORIL_DETAIL_STATE_KEY)).toBe(true);
+      expect(transferState.get(ESTORIL_DETAIL_STATE_KEY, null)?.nome).toBe('Estoril (Admin)');
     });
 
-    it('queries Firestore and populates TransferState on loadBairros()', async () => {
+    it('loads bairros list via serverReader, projects to BairroSummary, and stores in TransferState', async () => {
+      const remoteBairro: BairroGuide = {
+        slug: 'savassi',
+        nome: 'Savassi',
+        regiao: 'Região Centro-Sul',
+        cidade: 'Belo Horizonte',
+        uf: 'MG',
+        tituloSeo: 'Lançamentos na Savassi | Terraço',
+        descricaoSeo: 'Guia da Savassi.',
+        resumo: 'Resumo Savassi.',
+        mobilidade: 'Mobilidade Savassi.',
+        servicos: 'Serviços Savassi.',
+        perfilImoveis: 'Perfil Savassi.',
+        matchBairros: ['Savassi'],
+        faqs: [],
+        published: true,
+        order: -1,
+      };
+      serverReaderMock.loadList.mockResolvedValueOnce([remoteBairro]);
+
       const items = await service.loadBairros();
 
-      expect(getFirestoreMock).toHaveBeenCalledTimes(1);
-      expect(items.length).toBeGreaterThan(0);
-      expect(transferState.hasKey(BAIRROS_LIST_KEY)).toBe(true);
-      expect(transferState.get(BAIRROS_LIST_KEY, [])).toEqual(items);
+      expect(serverReaderMock.loadList).toHaveBeenCalledTimes(1);
+      expect(getFirestoreMock).not.toHaveBeenCalled();
+      expect(items).toEqual([toBairroSummary(remoteBairro)]);
+      expect(transferState.hasKey(BAIRROS_LIST_STATE_KEY)).toBe(true);
+      expect(transferState.get(BAIRROS_LIST_STATE_KEY, [])).toEqual(items);
+    });
+
+    it('falls back immediately to static catalog when serverReader.loadList() rejects', async () => {
+      serverReaderMock.loadList.mockRejectedValueOnce(new Error('ADC unavailable'));
+
+      const items = await service.loadBairros();
+      const expectedFallback = BAIRROS_BH.filter((b) => b.published !== false).map(toBairroSummary);
+
+      expect(serverReaderMock.loadList).toHaveBeenCalledTimes(1);
+      expect(getFirestoreMock).not.toHaveBeenCalled();
+      expect(items).toEqual(expectedFallback);
+      expect(transferState.hasKey(BAIRROS_LIST_STATE_KEY)).toBe(true);
+      expect(transferState.get(BAIRROS_LIST_STATE_KEY, [])).toEqual(expectedFallback);
+    });
+
+    it('resolves with static catalog within a single timeout budget when serverReader.loadList() times out', async () => {
+      vi.useFakeTimers();
+      serverReaderMock.loadList.mockReturnValueOnce(new Promise<BairroGuide[]>(() => undefined));
+
+      const loadPromise = service.loadBairros();
+      await vi.advanceTimersByTimeAsync(FIRESTORE_READ_TIMEOUT_MS);
+      const items = await loadPromise;
+
+      const expectedFallback = BAIRROS_BH.filter((b) => b.published !== false).map(toBairroSummary);
+      expect(serverReaderMock.loadList).toHaveBeenCalledTimes(1);
+      expect(getFirestoreMock).not.toHaveBeenCalled();
+      expect(items).toEqual(expectedFallback);
+      expect(transferState.hasKey(BAIRROS_LIST_STATE_KEY)).toBe(true);
+    });
+
+    it('falls back to static initialData in a single timeout budget when serverReader.loadBySlug() times out', async () => {
+      vi.useFakeTimers();
+      serverReaderMock.loadBySlug.mockReturnValueOnce(
+        new Promise<BairroGuide | undefined>(() => undefined),
+      );
+
+      const detailPromise = service.loadBySlug('estoril');
+      await vi.advanceTimersByTimeAsync(FIRESTORE_READ_TIMEOUT_MS);
+      const item = await detailPromise;
+
+      expect(serverReaderMock.loadBySlug).toHaveBeenCalledTimes(1);
+      expect(getFirestoreMock).not.toHaveBeenCalled();
+      expect(item?.slug).toBe('estoril');
+      expect(transferState.hasKey(ESTORIL_DETAIL_STATE_KEY)).toBe(true);
     });
 
     it('serializes only BairroSummary fields into TransferState and omits detail-only fields', async () => {
       const list = await service.loadBairros();
       expect(list.length).toBeGreaterThan(0);
 
-      const stored = transferState.get(BAIRROS_LIST_KEY, []);
+      const stored = transferState.get(BAIRROS_LIST_STATE_KEY, []);
       expect(stored.length).toBe(list.length);
 
       for (const entry of stored) {
@@ -164,7 +263,7 @@ describe('BairrosService', () => {
     it('hydrates summary list from TransferState on browser with 0 Firestore reads', async () => {
       TestBed.resetTestingModule();
       const browserTransferState = new TransferState();
-      browserTransferState.set(BAIRROS_LIST_KEY, [
+      browserTransferState.set(BAIRROS_LIST_STATE_KEY, [
         {
           slug: 'estoril',
           nome: 'Estoril',

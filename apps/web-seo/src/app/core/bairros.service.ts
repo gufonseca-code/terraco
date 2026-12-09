@@ -1,6 +1,7 @@
 import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import {
   Injectable,
+  InjectionToken,
   PLATFORM_ID,
   TransferState,
   inject,
@@ -24,6 +25,15 @@ import {
   toBairroSummary,
 } from './bairros.types';
 
+export interface ServerBairrosReader {
+  loadList(): Promise<BairroGuide[]>;
+  loadBySlug(slug: string): Promise<BairroGuide | undefined>;
+}
+
+export const SERVER_BAIRROS_READER = new InjectionToken<ServerBairrosReader>(
+  'terraco.server.bairrosReader',
+);
+
 const BAIRROS_COLLECTION = 'bairros';
 
 const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroSummary[]>('terraco:firestore:bairros:list');
@@ -32,7 +42,7 @@ function bairroDetailStateKey(slug: string) {
   return makeStateKey<BairroGuide | null>(`terraco:firestore:bairros:detail:${slug}`);
 }
 
-function normalizeBairro(slug: string, raw: Record<string, unknown>): BairroGuide {
+export function normalizeBairro(slug: string, raw: Record<string, unknown>): BairroGuide {
   const resolvedSlug = typeof raw['slug'] === 'string' && raw['slug'] ? raw['slug'] : slug;
 
   const rawMedia = raw['media'];
@@ -73,6 +83,9 @@ export class BairrosService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly transferState = inject(TransferState);
   private readonly firebase = inject(FirebaseService);
+  private readonly serverReader = inject(SERVER_BAIRROS_READER, {
+    optional: true,
+  });
 
   readonly bairros = signal<BairroSummary[]>([]);
 
@@ -207,6 +220,20 @@ export class BairrosService {
   }
 
   private async fetchBairrosFromFirestore(): Promise<BairroSummary[]> {
+    if (isPlatformServer(this.platformId)) {
+      if (!this.serverReader) {
+        return this.commitListResult(await this.loadStaticFallback());
+      }
+      try {
+        const items = await withTimeout(this.serverReader.loadList(), FIRESTORE_READ_TIMEOUT_MS);
+        if (items.length > 0) {
+          return this.commitListResult(this.sortByOrder(items));
+        }
+        return this.commitListResult(await this.loadStaticFallback());
+      } catch {
+        return this.commitListResult(await this.loadStaticFallback());
+      }
+    }
     const db = await this.firebase.getFirestore();
     if (!db) {
       return this.commitListResult(await this.loadStaticFallback());
@@ -241,6 +268,30 @@ export class BairrosService {
   }
 
   private async fetchBairroBySlugFromFirestore(slug: string): Promise<BairroGuide | undefined> {
+    if (isPlatformServer(this.platformId)) {
+      if (!this.serverReader) {
+        const staticFallback = await this.loadStaticFallback();
+        const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, fallback);
+      }
+      try {
+        const item = await withTimeout(
+          this.serverReader.loadBySlug(slug),
+          FIRESTORE_READ_TIMEOUT_MS,
+        );
+        if (item) {
+          return this.commitDetailResult(slug, item);
+        }
+        const staticFallback = await this.loadStaticFallback();
+        const resolved = staticFallback.find((fallback) => fallback.slug === slug) ?? null;
+        return this.commitDetailResult(slug, resolved);
+      } catch {
+        const staticFallback = await this.loadStaticFallback();
+        const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, fallback);
+      }
+    }
+
     const db = await this.firebase.getFirestore();
     if (!db) {
       const staticFallback = await this.loadStaticFallback();
