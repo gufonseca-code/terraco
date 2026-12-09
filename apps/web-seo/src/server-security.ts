@@ -41,12 +41,24 @@ export function resolveAllowedHosts(
   return [...hosts];
 }
 
+export const BASE_CSP_CONNECT_SRC: readonly string[] = [
+  "'self'",
+  'https://firestore.googleapis.com',
+  'https://firebasestorage.googleapis.com',
+  'https://firebaseinstallations.googleapis.com',
+  'https://firebaseappcheck.googleapis.com',
+  'https://www.google-analytics.com',
+  'https://www.googletagmanager.com',
+  'https://www.facebook.com',
+  'https://www.google.com',
+];
+
 const LOOPBACK_HOST_PORT_PATTERN = /^(?:127\.0\.0\.1|localhost):(\d{1,5})$/;
 
 export function resolveCspConnectSrc(
   env: Record<string, string | undefined> = process.env,
 ): string {
-  const sources = ["'self'", 'https:', 'wss:'];
+  const sources = [...BASE_CSP_CONNECT_SRC];
 
   if (env['NODE_ENV'] !== 'production') {
     const useEmulatorsRaw = env['NG_APP_FIREBASE_USE_EMULATORS'];
