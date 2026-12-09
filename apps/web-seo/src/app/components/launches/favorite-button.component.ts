@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { FavoritesService } from '../../core';
+import { FavoritesService, LiveAnnouncerService } from '../../core';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 /**
@@ -27,6 +27,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
 })
 export class FavoriteButtonComponent {
   private readonly favoritesService = inject(FavoritesService);
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
 
   readonly slug = input.required<string>();
   readonly nome = input.required<string>();
@@ -53,5 +54,15 @@ export class FavoriteButtonComponent {
     event.preventDefault();
     event.stopPropagation();
     this.favoritesService.toggle(this.slug());
+
+    const count = this.favoritesService.favorites().length;
+    const countLabel =
+      count === 0
+        ? 'Nenhum lançamento salvo'
+        : count === 1
+          ? '1 lançamento salvo'
+          : `${count} lançamentos salvos`;
+    const actionLabel = this.isFavorited() ? 'salvo nos favoritos' : 'removido dos favoritos';
+    this.liveAnnouncer.announce(`${this.nome()} ${actionLabel}. ${countLabel}.`);
   }
 }
