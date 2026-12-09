@@ -1,4 +1,4 @@
-import { isValidSlug } from './firestore.utils';
+import { normalizeSlug } from './firestore.utils';
 import { type Lancamento } from './lancamentos.helpers';
 import { type ServerLaunchesReader, normalizeLancamento } from './lancamentos.service';
 import { createServerCollectionReader, getAdminFirestore } from './server-admin-firestore';
@@ -98,49 +98,50 @@ export function createServerLaunchesReader(
     },
 
     async loadBySlug(slug: string): Promise<Lancamento | undefined> {
-      if (typeof slug !== 'string' || !isValidSlug(slug)) {
+      const normalized = normalizeSlug(slug);
+      if (!normalized) {
         return undefined;
       }
 
       const currentTime = now();
       if (ttlMs > 0 && listCache && listCache.expiresAt > currentTime) {
-        const fromList = listCache.value.find((item) => item.slug === slug);
+        const fromList = listCache.value.find((item) => item.slug === normalized);
         if (fromList) {
           return fromList;
         }
       }
 
       if (ttlMs > 0) {
-        const cached = slugCache.get(slug);
+        const cached = slugCache.get(normalized);
         if (cached) {
           if (cached.expiresAt > currentTime) {
             return cached.value;
           }
-          slugCache.delete(slug);
+          slugCache.delete(normalized);
         }
       }
 
-      const existingInFlight = slugInFlight.get(slug);
+      const existingInFlight = slugInFlight.get(normalized);
       if (existingInFlight) {
         return existingInFlight;
       }
 
       const generation = cacheGeneration;
       const request = baseReader
-        .loadBySlug(slug)
+        .loadBySlug(normalized)
         .then((item) => {
           if (ttlMs > 0 && cacheGeneration === generation) {
-            setSlugCacheEntry(slug, item, now() + ttlMs);
+            setSlugCacheEntry(normalized, item, now() + ttlMs);
           }
           return item;
         })
         .finally(() => {
-          if (slugInFlight.get(slug) === request) {
-            slugInFlight.delete(slug);
+          if (slugInFlight.get(normalized) === request) {
+            slugInFlight.delete(normalized);
           }
         });
 
-      slugInFlight.set(slug, request);
+      slugInFlight.set(normalized, request);
       return request;
     },
   };

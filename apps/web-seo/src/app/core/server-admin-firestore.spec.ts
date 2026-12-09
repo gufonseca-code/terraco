@@ -49,6 +49,7 @@ describe('createServerCollectionReader', () => {
       docs: [
         { id: 'second', data: () => ({ title: 'Second', published: true, order: 2 }) },
         { id: 'draft', data: () => ({ title: 'Draft', published: false, order: 0 }) },
+        { id: 'missing-published', data: () => ({ title: 'Missing Published', order: 0 }) },
         { id: 'first', data: () => ({ title: 'First', published: true, order: 1 }) },
       ],
     });
@@ -80,7 +81,7 @@ describe('createServerCollectionReader', () => {
     expect(collectionGetMock).not.toHaveBeenCalled();
   });
 
-  it('applies optional normalizeSlug before isValidSlug validation', async () => {
+  it('lowercases and validates slugs via shared normalizeSlug', async () => {
     docGetMock.mockResolvedValueOnce({
       exists: true,
       id: 'hello-world',
@@ -90,7 +91,6 @@ describe('createServerCollectionReader', () => {
     const reader = createServerCollectionReader<TestDoc>({
       collection: 'widgets',
       normalize: normalizeTestDoc,
-      normalizeSlug: (slug) => slug.toLowerCase(),
       getDb: getDbMock,
     });
 
@@ -99,7 +99,7 @@ describe('createServerCollectionReader', () => {
     expect(result?.title).toBe('Hello World');
   });
 
-  it('rejects non-string or invalid slugs without calling getDb', async () => {
+  it('rejects non-string or malformed slugs without calling getDb', async () => {
     const reader = createServerCollectionReader<TestDoc>({
       collection: 'widgets',
       normalize: normalizeTestDoc,
@@ -107,7 +107,7 @@ describe('createServerCollectionReader', () => {
     });
 
     await expect(reader.loadBySlug(undefined as unknown as string)).resolves.toBeUndefined();
-    await expect(reader.loadBySlug('Invalid-Upper')).resolves.toBeUndefined();
+    await expect(reader.loadBySlug('invalid_slug')).resolves.toBeUndefined();
     await expect(reader.loadBySlug('../escape')).resolves.toBeUndefined();
     expect(getDbMock).not.toHaveBeenCalled();
   });
