@@ -8,22 +8,33 @@ import compression from 'compression';
 import express from 'express';
 import { join } from 'node:path';
 import { generateSitemapXml } from './app/core/sitemap';
+import {
+  resolveAllowedHosts,
+  resolveCspConnectSrc,
+  TRUSTED_PROXY_HEADERS,
+} from './server-security';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
-export const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://www.google.com https://www.gstatic.com",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com data:",
-  "img-src 'self' data: https://firebasestorage.googleapis.com https://www.google-analytics.com https://www.facebook.com https://www.google.com",
-  "connect-src 'self' https://firestore.googleapis.com https://firebasestorage.googleapis.com https://firebaseinstallations.googleapis.com https://firebaseappcheck.googleapis.com https://www.google-analytics.com https://www.googletagmanager.com https://www.facebook.com https://www.google.com",
-  "frame-src 'self' https://www.google.com",
-  "object-src 'none'",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-].join('; ');
+export function buildContentSecurityPolicy(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://www.google.com https://www.gstatic.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: https://firebasestorage.googleapis.com https://www.google-analytics.com https://www.facebook.com https://www.google.com",
+    resolveCspConnectSrc(env),
+    "frame-src 'self' https://www.google.com",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
+export const CONTENT_SECURITY_POLICY = buildContentSecurityPolicy({ NODE_ENV: 'production' });
 
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'X-Content-Type-Options': 'nosniff',
@@ -37,6 +48,7 @@ function applySecurityHeaders(req: express.Request, res: express.Response): void
   for (const [header, value] of Object.entries(SECURITY_HEADERS)) {
     res.setHeader(header, value);
   }
+  res.setHeader('Content-Security-Policy', buildContentSecurityPolicy(process.env));
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
@@ -51,18 +63,8 @@ app.use((req, res, next) => {
   next();
 });
 const angularApp = new AngularNodeAppEngine({
-  allowedHosts: [
-    'localhost',
-    '127.0.0.1',
-    'meuterraco.com.br',
-    'www.meuterraco.com.br',
-    '*.meuterraco.com.br',
-    '*.web.app',
-    '*.firebaseapp.com',
-    '*.hosted.app',
-    '*.run.app',
-  ],
-  trustProxyHeaders: true,
+  allowedHosts: resolveAllowedHosts(process.env),
+  trustProxyHeaders: TRUSTED_PROXY_HEADERS,
 });
 
 const SITE_URL = (

@@ -35,11 +35,50 @@ function getFirebaseCsp(): string {
   return csp;
 }
 
+const LOOPBACK_HOST_PORT_PATTERN = /^(?:127\.0\.0\.1|localhost):(\d{1,5})$/;
+
+function getExpectedCsp(): string {
+  const firebaseCsp = getFirebaseCsp();
+  if (process.env.NODE_ENV === "production") {
+    return firebaseCsp;
+  }
+
+  const useEmulatorsRaw = process.env.NG_APP_FIREBASE_USE_EMULATORS;
+  const rawHost = (
+    process.env.FIRESTORE_EMULATOR_HOST ??
+    process.env.NG_APP_FIRESTORE_EMULATOR_HOST ??
+    (useEmulatorsRaw === "true" || useEmulatorsRaw === "1"
+      ? "127.0.0.1:8080"
+      : "")
+  )
+    .trim()
+    .replace(/^https?:\/\//i, "");
+
+  const match = LOOPBACK_HOST_PORT_PATTERN.exec(rawHost);
+  if (!match) {
+    return firebaseCsp;
+  }
+
+  const port = Number.parseInt(match[1], 10);
+  if (port < 1 || port > 65535) {
+    return firebaseCsp;
+  }
+
+  return firebaseCsp
+    .split("; ")
+    .map((directive) =>
+      directive.startsWith("connect-src ")
+        ? `${directive} http://${rawHost}`
+        : directive
+    )
+    .join("; ");
+}
+
 test.describe("Security headers & unified strict CSP", () => {
   test("returns identical strict CSP and X-Frame-Options: DENY across SSR and metadata routes", async ({
     request,
   }) => {
-    const expectedCsp = getFirebaseCsp();
+    const expectedCsp = getExpectedCsp();
     const routes = [
       "/",
       "/robots.txt",
