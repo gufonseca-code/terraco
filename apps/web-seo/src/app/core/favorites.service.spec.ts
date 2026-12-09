@@ -32,4 +32,23 @@ describe('FavoritesService', () => {
     expect(service.favorites()).toEqual([]);
     expect(service.isFavorited('prime-view')).toBe(false);
   });
+
+  it('clears all favorites in a single operation and dispatches one change event', () => {
+    service.toggle('prime-view');
+    service.toggle('horizon');
+    expect(service.favorites()).toEqual(['prime-view', 'horizon']);
+
+    let eventCount = 0;
+    const listener = () => {
+      eventCount += 1;
+    };
+    window.addEventListener('terraco-favorites-change', listener);
+
+    service.clear();
+    window.removeEventListener('terraco-favorites-change', listener);
+
+    expect(service.favorites()).toEqual([]);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(eventCount).toBe(1);
+  });
 });

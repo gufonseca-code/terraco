@@ -241,16 +241,17 @@ test.describe("Mobile (390x844) 44px touch targets & ARIA tabs", () => {
     await expect(directTab).toHaveAttribute("aria-selected", "true");
     await expect(rentalTab).toHaveAttribute("aria-selected", "false");
 
-    const directPanelId = await directTab.getAttribute("aria-controls");
-    const rentalPanelId = await rentalTab.getAttribute("aria-controls");
-    expect(directPanelId).toBeTruthy();
-    expect(rentalPanelId).toBeTruthy();
-
     await directTab.focus();
     await page.keyboard.press("ArrowRight");
 
     await expect(rentalTab).toBeFocused();
     await expect(rentalTab).toHaveAttribute("aria-selected", "true");
+
+    const directPanelId = await directTab.getAttribute("aria-controls");
+    const rentalPanelId = await rentalTab.getAttribute("aria-controls");
+    expect(directPanelId).toBeTruthy();
+    expect(rentalPanelId).toBeTruthy();
+
     await expect(page.locator(`#${rentalPanelId}`)).toHaveAttribute(
       "role",
       "tabpanel"
