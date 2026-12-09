@@ -1,0 +1,233 @@
+import { describe, expect, it } from 'vitest';
+import { type LaunchDirectFlowConfig } from '../../core';
+import {
+  DEFAULT_PROPERTY_VALUE,
+  MAX_PROPERTY_VALUE,
+  MIN_PROPERTY_VALUE,
+  calculateBankFinancing,
+  calculateDirectFlow,
+  calculateShortStayRental,
+  clampPropertyValue,
+  formatCompactThousandBRL,
+  formatDecimalPtBr,
+  formatDirectTermSummary,
+  resolveInitialPropertyValue,
+} from './launch-simulator.calculations';
+
+const DIRECT_FLOW_CONFIG: LaunchDirectFlowConfig = {
+  modelo: 'Obra a preço de custo',
+  valorPadrao: 298_000,
+  valorMinimo: 280_000,
+  valorMaximo: 420_000,
+  passo: 2_000,
+  sinalPercentual: 30,
+  sinalParcelas: 3,
+  prazosMeses: [36, 40],
+  planoHibridoMensalPercentual: 40,
+  planoHibridoAnualPercentual: 10,
+  planoHibridoAnuaisMeses: [12, 24],
+  planoHibridoChavesPercentual: 10,
+  inccSimuladoAnual: 0.05,
+  observacao: 'Simulação ilustrativa.',
+};
+
+describe('launch-simulator.calculations', () => {
+  describe('resolveInitialPropertyValue & clampPropertyValue', () => {
+    it('returns default property value when price is missing, zero, negative, or non-finite', () => {
+      expect(resolveInitialPropertyValue(undefined)).toBe(DEFAULT_PROPERTY_VALUE);
+      expect(resolveInitialPropertyValue(0)).toBe(DEFAULT_PROPERTY_VALUE);
+      expect(resolveInitialPropertyValue(-100_000)).toBe(DEFAULT_PROPERTY_VALUE);
+      expect(resolveInitialPropertyValue(Number.NaN)).toBe(DEFAULT_PROPERTY_VALUE);
+      expect(resolveInitialPropertyValue(Number.POSITIVE_INFINITY)).toBe(DEFAULT_PROPERTY_VALUE);
+    });
+
+    it('clamps initial property values to min and max bounds', () => {
+      expect(resolveInitialPropertyValue(150_000)).toBe(MIN_PROPERTY_VALUE);
+      expect(resolveInitialPropertyValue(500_000)).toBe(500_000);
+      expect(resolveInitialPropertyValue(3_500_000)).toBe(MAX_PROPERTY_VALUE);
+    });
+
+    it('clamps arbitrary values with custom bounds and falls back to min on NaN', () => {
+      expect(clampPropertyValue(250_000, 280_000, 420_000)).toBe(280_000);
+      expect(clampPropertyValue(450_000, 280_000, 420_000)).toBe(420_000);
+      expect(clampPropertyValue(310_000, 280_000, 420_000)).toBe(310_000);
+      expect(clampPropertyValue(Number.NaN, 280_000, 420_000)).toBe(280_000);
+    });
+  });
+
+  describe('formatDirectTermSummary', () => {
+    it('formats 0, 1, 2, and 3+ term options in pt-BR', () => {
+      expect(formatDirectTermSummary([])).toBe('');
+      expect(formatDirectTermSummary([37])).toBe('37 meses');
+      expect(formatDirectTermSummary([36, 40])).toBe('36 ou 40 meses');
+      expect(formatDirectTermSummary([24, 36, 40])).toBe('24, 36 ou 40 meses');
+    });
+  });
+
+  describe('calculateDirectFlow', () => {
+    it('calculates nominal equal-installment direct flow with zero balloons', () => {
+      const result = calculateDirectFlow({
+        propertyValue: 298_000,
+        planType: 'equal',
+        termMonths: 36,
+        inccRate: 0,
+        config: DIRECT_FLOW_CONFIG,
+      });
+
+      expect(result.sinalTotal).toBe(89_400);
+      expect(result.sinalInstallment).toBe(29_800);
+      expect(Math.round(result.monthlyBase)).toBe(5_794);
+      expect(result.annualBalloon).toBe(0);
+      expect(result.keysBalloon).toBe(0);
+      expect(result.projectedTotal).toBe(298_000);
+    });
+
+    it('calculates hybrid plan with annual and keys balloons and 5% annual INCC', () => {
+      const result = calculateDirectFlow({
+        propertyValue: 298_000,
+        planType: 'hybrid',
+        termMonths: 36,
+        inccRate: 0.05,
+        config: DIRECT_FLOW_CONFIG,
+      });
+
+      expect(result.sinalTotal).toBe(89_400);
+      expect(Math.round(result.monthlyBase)).toBe(3_311);
+      expect(result.annualBalloon).toBe(29_800);
+      expect(result.keysBalloon).toBe(29_800);
+      expect(result.projectedTotal).toBeGreaterThan(298_000);
+    });
+
+    it('handles boundary zero term months and zero sinal parcelas without NaN', () => {
+      const result = calculateDirectFlow({
+        propertyValue: 300_000,
+        planType: 'equal',
+        termMonths: 0,
+        inccRate: 0.05,
+        config: { ...DIRECT_FLOW_CONFIG, sinalParcelas: 0 },
+      });
+
+      expect(result.sinalInstallment).toBe(0);
+      expect(result.monthlyBase).toBe(0);
+      expect(Number.isFinite(result.projectedTotal)).toBe(true);
+    });
+  });
+
+  describe('calculateBankFinancing', () => {
+    it('computes down payment, financed principal, monthly installment, and suggested income', () => {
+      const result = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 20,
+        fgtsAmount: 0,
+        termYears: 30,
+      });
+
+      expect(result.cashDownPayment).toBe(100_000);
+      expect(result.maxFgts).toBe(300_000);
+      expect(result.clampedFgts).toBe(0);
+      expect(result.downPaymentTotal).toBe(100_000);
+      expect(result.financedAmount).toBe(400_000);
+      expect(result.estimatedMonthlyPayment).toBeGreaterThan(3_000);
+      expect(result.suggestedFamilyIncome).toBe(Math.round(result.estimatedMonthlyPayment * 3.33));
+    });
+
+    it('clamps FGTS to 80% max entry ratio and prevents negative FGTS', () => {
+      const overMax = calculateBankFinancing({
+        propertyValue: 300_000,
+        downPaymentPercent: 70,
+        fgtsAmount: 100_000,
+        termYears: 30,
+      });
+      expect(overMax.cashDownPayment).toBe(210_000);
+      expect(overMax.maxFgts).toBe(30_000);
+      expect(overMax.clampedFgts).toBe(30_000);
+      expect(overMax.downPaymentTotal).toBe(240_000);
+      expect(overMax.financedAmount).toBe(60_000);
+
+      const negativeFgts = calculateBankFinancing({
+        propertyValue: 400_000,
+        downPaymentPercent: 20,
+        fgtsAmount: -50_000,
+        termYears: 30,
+      });
+      expect(negativeFgts.clampedFgts).toBe(0);
+      expect(negativeFgts.financedAmount).toBe(320_000);
+    });
+
+    it('returns zero monthly payment when termYears or financed principal is zero', () => {
+      const zeroTerm = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 20,
+        fgtsAmount: 0,
+        termYears: 0,
+      });
+      expect(zeroTerm.estimatedMonthlyPayment).toBe(0);
+      expect(zeroTerm.suggestedFamilyIncome).toBe(0);
+
+      const fullDown = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 100,
+        fgtsAmount: 50_000,
+        termYears: 30,
+      });
+      expect(fullDown.maxFgts).toBe(0);
+      expect(fullDown.clampedFgts).toBe(0);
+      expect(fullDown.financedAmount).toBe(0);
+      expect(fullDown.estimatedMonthlyPayment).toBe(0);
+    });
+  });
+
+  describe('calculateShortStayRental', () => {
+    it('matches Brumadinho 165 reference scenarios at 56% and 37% occupancy', () => {
+      const base56 = calculateShortStayRental({
+        acquisitionValue: 319_000,
+        adr: 344,
+        occupancyPct: 56,
+        opexPct: 30,
+        daysPerMonth: 30.4,
+      });
+      expect(Math.round(base56.monthlyNet)).toBe(4_099);
+      expect(formatDecimalPtBr(base56.annualYieldPct, 1)).toBe('15,4');
+
+      const conservative37 = calculateShortStayRental({
+        acquisitionValue: 319_000,
+        adr: 344,
+        occupancyPct: 37,
+        opexPct: 30,
+        daysPerMonth: 30.4,
+      });
+      expect(Math.round(conservative37.monthlyNet)).toBe(2_709);
+      expect(formatDecimalPtBr(conservative37.annualYieldPct, 1)).toBe('10,2');
+    });
+
+    it('clamps occupancy and opex percentages and handles zero acquisition value safely', () => {
+      const zeroAcquisition = calculateShortStayRental({
+        acquisitionValue: 0,
+        adr: 344,
+        occupancyPct: 120,
+        opexPct: -10,
+        daysPerMonth: 30,
+      });
+      expect(zeroAcquisition.nightsPerMonth).toBe(30);
+      expect(zeroAcquisition.monthlyNet).toBe(zeroAcquisition.monthlyGross);
+      expect(zeroAcquisition.annualYieldPct).toBe(0);
+
+      const fullOpex = calculateShortStayRental({
+        acquisitionValue: 300_000,
+        adr: 300,
+        occupancyPct: 50,
+        opexPct: 150,
+        daysPerMonth: 30,
+      });
+      expect(fullOpex.monthlyNet).toBe(0);
+      expect(fullOpex.annualYieldPct).toBe(0);
+    });
+  });
+
+  describe('formatting helpers', () => {
+    it('formats exact thousands compactly and non-exact values as BRL currency', () => {
+      expect(formatCompactThousandBRL(319_000)).toBe('R$ 319 mil');
+      expect(formatCompactThousandBRL(298_500)).toContain('298.500');
+    });
+  });
+});
