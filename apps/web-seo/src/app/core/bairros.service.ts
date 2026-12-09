@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import {
   FIRESTORE_READ_TIMEOUT_MS,
+  isValidSlug,
   pickNonEmptyArray,
   pickNonEmptyString,
   serializeTimestamp,
@@ -145,8 +146,11 @@ export class BairrosService {
   }
 
   async loadBySlug(slug: string): Promise<BairroGuide | undefined> {
-    const normalized = slug.trim().toLowerCase();
-    if (!normalized) {
+    if (typeof slug !== 'string') {
+      return undefined;
+    }
+    const normalized = slug.toLowerCase();
+    if (!isValidSlug(normalized)) {
       return undefined;
     }
 
@@ -195,8 +199,11 @@ export class BairrosService {
   }
 
   getBySlug(slug: string): BairroGuide | undefined {
-    const normalized = slug.trim().toLowerCase();
-    if (!normalized) {
+    if (typeof slug !== 'string') {
+      return undefined;
+    }
+    const normalized = slug.toLowerCase();
+    if (!isValidSlug(normalized)) {
       return undefined;
     }
     if (this.detailCache.has(normalized)) {

@@ -1,5 +1,6 @@
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { isValidSlug } from './firestore.utils';
 import { Lancamento } from './lancamentos.data';
 import { ServerLaunchesReader, normalizeLancamento } from './lancamentos.service';
 import { resolveFirebaseEnvConfig } from './site.config';
@@ -55,6 +56,10 @@ export function createServerLaunchesReader(): ServerLaunchesReader {
     },
 
     async loadBySlug(slug: string): Promise<Lancamento | undefined> {
+      if (!isValidSlug(slug)) {
+        return undefined;
+      }
+
       const db = getAdminFirestore();
       const snap = await db.collection(LAUNCHES_COLLECTION).doc(slug).get();
       if (!snap.exists) {
@@ -62,7 +67,7 @@ export function createServerLaunchesReader(): ServerLaunchesReader {
       }
 
       const raw = snap.data() as Record<string, unknown>;
-      if (raw['published'] === false) {
+      if (raw['published'] !== true) {
         return undefined;
       }
 

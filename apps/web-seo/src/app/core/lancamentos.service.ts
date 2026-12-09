@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import {
   FIRESTORE_READ_TIMEOUT_MS,
+  isValidSlug,
   pickNonEmptyArray,
   pickNonEmptyString,
   serializeTimestamp,
@@ -241,7 +242,7 @@ export class LancamentosService {
    * browser hydration performs 0 Firestore reads.
    */
   async loadBySlug(slug: string): Promise<Lancamento | undefined> {
-    if (!slug) {
+    if (!isValidSlug(slug)) {
       return undefined;
     }
 
@@ -297,7 +298,7 @@ export class LancamentosService {
   }
 
   getBySlug(slug: string): Lancamento | undefined {
-    if (!slug) {
+    if (!isValidSlug(slug)) {
       return undefined;
     }
     if (this.detailCache.has(slug)) {
