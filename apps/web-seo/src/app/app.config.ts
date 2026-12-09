@@ -70,8 +70,8 @@ export const appConfig: ApplicationConfig = {
             transition.skipTransition();
             return;
           }
-          transition.ready.catch(() => {});
-          transition.finished.catch(() => {});
+          transition.ready.catch(() => undefined);
+          transition.finished.catch(() => undefined);
           inject(FocusNavigationService).registerViewTransition(transition);
         },
       }),

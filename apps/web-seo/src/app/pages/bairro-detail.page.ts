@@ -44,87 +44,91 @@ function buildBairroJsonLd(
   launches: readonly LancamentoSummary[],
 ): Record<string, unknown> {
   const pageUrl = `${SITE_URL}/bairros/${bairro.slug}`;
+  const graph: Record<string, unknown>[] = [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Início',
+          item: SITE_URL,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Bairros',
+          item: `${SITE_URL}/bairros`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: bairro.nome,
+          item: pageUrl,
+        },
+      ],
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: bairro.faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.pergunta,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.resposta,
+        },
+      })),
+    },
+  ];
+
+  if (launches.length > 0) {
+    graph.push({
+      '@type': 'ItemList',
+      name: `Lançamentos imobiliários em ${bairro.nome}, ${bairro.cidade}`,
+      url: pageUrl,
+      numberOfItems: launches.length,
+      itemListElement: launches.map((launch, index) => {
+        const launchUrl = `${SITE_URL}/lancamentos/${launch.slug}`;
+        const imageUrl = /^https?:\/\//i.test(launch.imagem)
+          ? launch.imagem
+          : `${SITE_URL}${launch.imagem}`;
+
+        return {
+          '@type': 'ListItem',
+          position: index + 1,
+          name: launch.nome,
+          url: launchUrl,
+          item: {
+            '@type': 'RealEstateListing',
+            name: `${launch.nome} — ${launch.bairro}, ${launch.cidade}`,
+            description: launch.resumo,
+            url: launchUrl,
+            image: imageUrl,
+            ...(typeof launch.precoAPartirDe === 'number'
+              ? {
+                  offers: {
+                    '@type': 'Offer',
+                    price: launch.precoAPartirDe,
+                    priceCurrency: 'BRL',
+                    availability: 'https://schema.org/InStock',
+                    url: launchUrl,
+                  },
+                }
+              : {}),
+            provider: {
+              '@type': 'RealEstateAgent',
+              name: SITE_NAME,
+              url: SITE_URL,
+            },
+          },
+        };
+      }),
+    });
+  }
 
   return {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Início',
-            item: SITE_URL,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Bairros',
-            item: `${SITE_URL}/bairros`,
-          },
-          {
-            '@type': 'ListItem',
-            position: 3,
-            name: bairro.nome,
-            item: pageUrl,
-          },
-        ],
-      },
-      {
-        '@type': 'FAQPage',
-        mainEntity: bairro.faqs.map((faq) => ({
-          '@type': 'Question',
-          name: faq.pergunta,
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: faq.resposta,
-          },
-        })),
-      },
-      {
-        '@type': 'ItemList',
-        name: `Lançamentos imobiliários em ${bairro.nome}, ${bairro.cidade}`,
-        url: pageUrl,
-        numberOfItems: launches.length,
-        itemListElement: launches.map((launch, index) => {
-          const launchUrl = `${SITE_URL}/lancamentos/${launch.slug}`;
-          const imageUrl = /^https?:\/\//i.test(launch.imagem)
-            ? launch.imagem
-            : `${SITE_URL}${launch.imagem}`;
-
-          return {
-            '@type': 'ListItem',
-            position: index + 1,
-            name: launch.nome,
-            url: launchUrl,
-            item: {
-              '@type': 'RealEstateListing',
-              name: `${launch.nome} — ${launch.bairro}, ${launch.cidade}`,
-              description: launch.resumo,
-              url: launchUrl,
-              image: imageUrl,
-              ...(typeof launch.precoAPartirDe === 'number'
-                ? {
-                    offers: {
-                      '@type': 'Offer',
-                      price: launch.precoAPartirDe,
-                      priceCurrency: 'BRL',
-                      availability: 'https://schema.org/InStock',
-                      url: launchUrl,
-                    },
-                  }
-                : {}),
-              provider: {
-                '@type': 'RealEstateAgent',
-                name: SITE_NAME,
-                url: SITE_URL,
-              },
-            },
-          };
-        }),
-      },
-    ],
+    '@graph': graph,
   };
 }
 

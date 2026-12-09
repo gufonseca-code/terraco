@@ -248,7 +248,7 @@ export class LaunchSectionNavComponent {
       },
       write: (scrollTarget) => {
         const target = scrollTarget();
-        if (!target) {
+        if (!target?.navEl || typeof target.navEl.scrollTo !== 'function') {
           return;
         }
         target.navEl.scrollTo({

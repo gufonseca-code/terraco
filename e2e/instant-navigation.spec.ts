@@ -298,7 +298,9 @@ test.describe("Instant navigation", () => {
     const homeRes = await request.get("/");
     expect(homeRes.status()).toBe(200);
     const homeHtml = await homeRes.text();
-    expect(homeHtml).toContain("<title>Terraço — Seu próximo canto, sem burocracia</title>");
+    expect(homeHtml).toContain(
+      "<title>Terraço — Lançamentos Imobiliários em Belo Horizonte</title>"
+    );
     expect(homeHtml).toContain('property="og:title"');
     expect(homeHtml).toContain("Seu próximo canto, sem burocracia.");
 
