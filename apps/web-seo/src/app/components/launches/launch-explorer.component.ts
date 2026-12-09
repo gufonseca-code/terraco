@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LancamentosService, BairrosService, type BairroGuide, UtmService } from '../../core';
+import { LancamentosService, BairrosService, type BairroSummary, UtmService } from '../../core';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
@@ -583,7 +583,7 @@ export class LaunchExplorerComponent {
     return this.utmService.buildWhatsAppUrl(message);
   });
 
-  readonly matchedBairroGuide = computed<BairroGuide | null>(() => {
+  readonly matchedBairroGuide = computed<BairroSummary | null>(() => {
     const q = this.searchQuery().trim().toLowerCase();
     if (!q) {
       return null;
@@ -592,7 +592,7 @@ export class LaunchExplorerComponent {
       this.bairrosService
         .bairros()
         .find(
-          (bairro: BairroGuide) =>
+          (bairro: BairroSummary) =>
             bairro.nome.toLowerCase() === q ||
             bairro.slug === q ||
             bairro.matchBairros.some((match: string) => match.toLowerCase() === q),

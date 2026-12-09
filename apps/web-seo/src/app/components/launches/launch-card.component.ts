@@ -1,7 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type Lancamento, formatCurrencyBRL } from '../../core';
+import { type LancamentoSummary, formatCurrencyBRL } from '../../core';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import {
   ViewTransitionDirective,
@@ -15,7 +15,7 @@ export interface LaunchThirdSpec {
   tabular?: boolean;
 }
 
-export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
+export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSpec {
   if (typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0) {
     return {
       label: 'A partir de',
@@ -54,30 +54,32 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
       [attr.id]="cardId()"
       class="terraco-reveal-delay group flex h-full flex-col scroll-mt-24"
     >
-      <div
-        [class.terraco-skeleton]="!coverImg.loaded()"
-        class="relative aspect-[16/10] overflow-hidden rounded-[20px] bg-surface"
-      >
+      <div class="relative aspect-[16/10] rounded-[20px] bg-surface">
         <a
           [routerLink]="['/lancamentos', item.slug]"
-          class="relative z-[1] block h-full w-full overflow-hidden rounded-[20px]"
+          class="relative z-[1] block h-full w-full rounded-[20px]"
           [attr.aria-label]="'Conhecer ' + item.nome"
         >
-          <img
-            #coverImg="appImageLoaded"
-            appImageLoaded
-            [appImageLoadedKey]="item.slug"
-            data-testid="lancamentos-cover-image"
-            [attr.data-slug]="item.slug"
-            [ngSrc]="item.imagem"
-            sizes="(max-width: 767px) 100vw, 50vw"
-            [alt]="item.imagemAlt"
-            fill
-            [priority]="priority()"
-            appViewTransition="launch-image"
-            [vtSlug]="item.slug"
-            class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
-          />
+          <span
+            [class.terraco-skeleton]="!coverImg.loaded()"
+            class="relative block h-full w-full overflow-hidden rounded-[20px]"
+          >
+            <img
+              #coverImg="appImageLoaded"
+              appImageLoaded
+              [appImageLoadedKey]="item.slug"
+              data-testid="lancamentos-cover-image"
+              [attr.data-slug]="item.slug"
+              [ngSrc]="item.imagem"
+              sizes="(max-width: 767px) 100vw, 50vw"
+              [alt]="item.imagemAlt"
+              fill
+              [priority]="priority()"
+              appViewTransition="launch-image"
+              [vtSlug]="item.slug"
+              class="h-full w-full object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+            />
+          </span>
         </a>
 
         <div class="absolute top-3 right-3 z-10">
@@ -210,7 +212,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
 export class LaunchCardComponent {
   private readonly viewTransitionState = inject(ViewTransitionStateService);
 
-  readonly launch = input.required<Lancamento>();
+  readonly launch = input.required<LancamentoSummary>();
   readonly headingLevel = input<'h2' | 'h3' | 'h4'>('h2');
   readonly priority = input<boolean>(false);
   readonly cardId = input<string | null>(null);
