@@ -5,7 +5,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BAIRROS_BH, type BairroGuide } from './bairros.data';
 import { LANCAMENTOS, type Lancamento } from './lancamentos.data';
-import { SeoService } from './seo.service';
+import { JSONLD_SCRIPT_ID, SeoService } from './seo.service';
 import {
   DEFAULT_LAUNCH_OG_IMAGE_URL,
   DEFAULT_OG_IMAGE_HEIGHT,
@@ -19,22 +19,8 @@ const MAX_TITLE_LENGTH = 60;
 const MIN_DESCRIPTION_LENGTH = 70;
 const MAX_DESCRIPTION_LENGTH = 160;
 
-interface JsonLdGraph {
-  '@context': string;
-  '@graph': Record<string, unknown>[];
-}
-
-function readJsonLd(doc: Document, id: string): JsonLdGraph | null {
-  const script = doc.getElementById(id);
-  if (!script?.textContent) {
-    return null;
-  }
-  return JSON.parse(script.textContent) as JsonLdGraph;
-}
-
 describe('SeoService', () => {
   let service: SeoService;
-  let doc: Document;
   let meta: Meta;
   let title: Title;
   let document: Document;
@@ -46,24 +32,38 @@ describe('SeoService', () => {
     });
 
     service = TestBed.inject(SeoService);
-    doc = TestBed.inject(DOCUMENT);
     meta = TestBed.inject(Meta);
     title = TestBed.inject(Title);
     document = TestBed.inject(DOCUMENT);
+    document.head
+      .querySelectorAll('script[type="application/ld+json"]')
+      .forEach((el) => el.remove());
   });
 
   afterEach(() => {
-    for (const id of [
-      'terraco-home-jsonld',
-      'terraco-lancamentos-jsonld',
-      'terraco-bairros-jsonld',
-      'launch-jsonld',
-      'terraco-legal-jsonld',
-    ]) {
-      doc.getElementById(id)?.remove();
-    }
+    document.head
+      .querySelectorAll('script[type="application/ld+json"]')
+      .forEach((el) => el.remove());
   });
 
+  function getJsonLdScripts(): HTMLScriptElement[] {
+    return Array.from(
+      document.head.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]'),
+    );
+  }
+
+  function getSingleJsonLdGraph(): Record<string, unknown>[] {
+    const scripts = getJsonLdScripts();
+    expect(scripts).toHaveLength(1);
+    expect(scripts[0].id).toBe(JSONLD_SCRIPT_ID);
+    const parsed = JSON.parse(scripts[0].textContent ?? '{}') as {
+      '@context'?: string;
+      '@graph'?: Record<string, unknown>[];
+    };
+    expect(parsed['@context']).toBe('https://schema.org');
+    expect(Array.isArray(parsed['@graph'])).toBe(true);
+    return parsed['@graph'] ?? [];
+  }
   function getMetaContent(selector: string): string | null {
     return meta.getTag(selector)?.content ?? null;
   }
@@ -217,161 +217,6 @@ describe('SeoService', () => {
       );
       expect(getMetaContent('property="og:description"')).toBe(description);
       expect(getMetaContent('name="twitter:description"')).toBe(description);
-    });
-  });
-
-  describe('JSON-LD structured data', () => {
-    it('emits valid City containedInPlace without PostalAddress fields on homepage JSON-LD', () => {
-      service.updateHomeMeta();
-
-      const jsonLd = readJsonLd(doc, 'terraco-home-jsonld');
-      expect(jsonLd).not.toBeNull();
-      expect(jsonLd?.['@context']).toBe('https://schema.org');
-
-      const agent = jsonLd?.['@graph'].find((node) => node['@type'] === 'RealEstateAgent');
-      expect(agent).toBeDefined();
-
-      const areaServed = agent?.['areaServed'] as Record<string, unknown>;
-      expect(areaServed['@type']).toBe('City');
-      expect(areaServed['name']).toBe('Belo Horizonte');
-      expect('addressRegion' in areaServed).toBe(false);
-      expect('addressCountry' in areaServed).toBe(false);
-      expect(areaServed['containedInPlace']).toEqual({
-        '@type': 'State',
-        name: 'MG',
-        containedInPlace: {
-          '@type': 'Country',
-          name: 'BR',
-        },
-      });
-    });
-
-    it('omits invalid brand property from ApartmentComplex on launch detail JSON-LD', () => {
-      const launchWithConstrutora: Lancamento = {
-        ...LANCAMENTOS[0],
-        construtora: LANCAMENTOS[0].construtora || 'Construtora Exemplo',
-      };
-
-      service.updateLancamentoDetailMeta(launchWithConstrutora);
-
-      const jsonLd = readJsonLd(doc, 'launch-jsonld');
-      expect(jsonLd).not.toBeNull();
-
-      const listing = jsonLd?.['@graph'].find((node) => node['@type'] === 'RealEstateListing');
-      expect(listing).toBeDefined();
-
-      const apartmentComplex = listing?.['mainEntity'] as Record<string, unknown>;
-      expect(apartmentComplex['@type']).toBe('ApartmentComplex');
-      expect('brand' in apartmentComplex).toBe(false);
-      expect(listing?.['mentions']).toEqual({
-        '@type': 'Organization',
-        name: launchWithConstrutora.construtora,
-      });
-    });
-
-    it('omits mentions on launch detail JSON-LD when construtora is empty', () => {
-      const launchWithoutConstrutora: Lancamento = {
-        ...LANCAMENTOS[0],
-        construtora: '',
-      };
-
-      service.updateLancamentoDetailMeta(launchWithoutConstrutora);
-
-      const jsonLd = readJsonLd(doc, 'launch-jsonld');
-      const listing = jsonLd?.['@graph'].find((node) => node['@type'] === 'RealEstateListing');
-      const apartmentComplex = listing?.['mainEntity'] as Record<string, unknown>;
-
-      expect(apartmentComplex['@type']).toBe('ApartmentComplex');
-      expect('brand' in apartmentComplex).toBe(false);
-      expect('mentions' in (listing ?? {})).toBe(false);
-    });
-
-    it('emits valid WebPage and BreadcrumbList JSON-LD for /privacidade', () => {
-      service.updateHomeMeta();
-      expect(doc.getElementById('terraco-home-jsonld')).not.toBeNull();
-
-      service.updateLegalMeta('privacidade');
-
-      expect(doc.getElementById('terraco-home-jsonld')).toBeNull();
-      const jsonLd = readJsonLd(doc, 'terraco-legal-jsonld');
-      expect(jsonLd).not.toBeNull();
-      expect(jsonLd?.['@context']).toBe('https://schema.org');
-
-      const webPage = jsonLd?.['@graph'].find((node) => node['@type'] === 'WebPage');
-      expect(webPage).toEqual({
-        '@type': 'WebPage',
-        '@id': `${SITE_URL}/privacidade#webpage`,
-        url: `${SITE_URL}/privacidade`,
-        name: `Política de Privacidade | ${SITE_NAME}`,
-        description:
-          'Política de Privacidade e tratamento de dados pessoais do Terraço em conformidade com a LGPD.',
-        inLanguage: 'pt-BR',
-        isPartOf: {
-          '@id': `${SITE_URL}/#website`,
-        },
-      });
-
-      const breadcrumb = jsonLd?.['@graph'].find((node) => node['@type'] === 'BreadcrumbList');
-      expect(breadcrumb).toEqual({
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Início',
-            item: SITE_URL,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Política de Privacidade',
-            item: `${SITE_URL}/privacidade`,
-          },
-        ],
-      });
-    });
-
-    it('emits valid WebPage and BreadcrumbList JSON-LD for /termos and cleans it up on route change', () => {
-      service.updateLegalMeta('termos');
-
-      const jsonLd = readJsonLd(doc, 'terraco-legal-jsonld');
-      expect(jsonLd).not.toBeNull();
-
-      const webPage = jsonLd?.['@graph'].find((node) => node['@type'] === 'WebPage');
-      expect(webPage).toEqual({
-        '@type': 'WebPage',
-        '@id': `${SITE_URL}/termos#webpage`,
-        url: `${SITE_URL}/termos`,
-        name: `Termos de Uso da Plataforma | ${SITE_NAME}`,
-        description:
-          'Termos de Uso e condições gerais de navegação, transparência de informações e atendimento na plataforma Terraço.',
-        inLanguage: 'pt-BR',
-        isPartOf: {
-          '@id': `${SITE_URL}/#website`,
-        },
-      });
-
-      const breadcrumb = jsonLd?.['@graph'].find((node) => node['@type'] === 'BreadcrumbList');
-      expect(breadcrumb).toEqual({
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Início',
-            item: SITE_URL,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Termos de Uso',
-            item: `${SITE_URL}/termos`,
-          },
-        ],
-      });
-
-      service.updateHomeMeta();
-      expect(doc.getElementById('terraco-legal-jsonld')).toBeNull();
     });
   });
 
@@ -632,6 +477,221 @@ describe('SeoService', () => {
       expect(document.head.querySelectorAll('meta[property^="og:"]')).toHaveLength(0);
       expect(document.head.querySelectorAll('meta[name^="twitter:"]')).toHaveLength(0);
       expect(document.head.querySelectorAll('link[rel="canonical"]')).toHaveLength(0);
+    });
+  });
+
+  describe('JSON-LD structured data', () => {
+    it('emits valid RealEstateAgent and WebSite on homepage without PostalAddress props on City', () => {
+      service.updateHomeMeta();
+
+      const graph = getSingleJsonLdGraph();
+      const agent = graph.find((node) => node['@type'] === 'RealEstateAgent');
+      const website = graph.find((node) => node['@type'] === 'WebSite');
+
+      expect(agent).toBeDefined();
+      expect(website).toBeDefined();
+
+      const areaServed = agent?.['areaServed'] as Record<string, unknown>;
+      expect(areaServed['@type']).toBe('City');
+      expect(areaServed['name']).toBe('Belo Horizonte');
+      expect(areaServed['addressRegion']).toBeUndefined();
+      expect(areaServed['addressCountry']).toBeUndefined();
+      expect(areaServed['containedInPlace']).toEqual({
+        '@type': 'State',
+        name: 'Minas Gerais',
+        containedInPlace: {
+          '@type': 'Country',
+          name: 'Brasil',
+        },
+      });
+    });
+
+    it('emits CollectionPage with ItemList and BreadcrumbList on /lancamentos when non-empty and omits ItemList when empty', () => {
+      service.updateLancamentosMeta(LANCAMENTOS);
+
+      const populatedGraph = getSingleJsonLdGraph();
+      const populatedCollection = populatedGraph.find((node) => node['@type'] === 'CollectionPage');
+      const populatedBreadcrumb = populatedGraph.find((node) => node['@type'] === 'BreadcrumbList');
+      expect(populatedBreadcrumb).toBeDefined();
+      expect(populatedCollection?.['mainEntity']).toMatchObject({
+        '@type': 'ItemList',
+        numberOfItems: LANCAMENTOS.length,
+      });
+
+      service.updateLancamentosMeta([]);
+
+      const emptyGraph = getSingleJsonLdGraph();
+      const emptyCollection = emptyGraph.find((node) => node['@type'] === 'CollectionPage');
+      expect(emptyCollection?.['mainEntity']).toBeUndefined();
+      expect(emptyGraph.find((node) => node['@type'] === 'ItemList')).toBeUndefined();
+    });
+
+    it('emits CollectionPage with ItemList and BreadcrumbList on /bairros when non-empty and omits ItemList when empty', () => {
+      service.updateBairrosIndexMeta(BAIRROS_BH);
+
+      const populatedGraph = getSingleJsonLdGraph();
+      const populatedCollection = populatedGraph.find((node) => node['@type'] === 'CollectionPage');
+      const populatedBreadcrumb = populatedGraph.find((node) => node['@type'] === 'BreadcrumbList');
+      expect(populatedBreadcrumb).toBeDefined();
+      expect(populatedCollection?.['mainEntity']).toMatchObject({
+        '@type': 'ItemList',
+        numberOfItems: BAIRROS_BH.length,
+      });
+
+      service.updateBairrosIndexMeta([]);
+
+      const emptyGraph = getSingleJsonLdGraph();
+      const emptyCollection = emptyGraph.find((node) => node['@type'] === 'CollectionPage');
+      expect(emptyCollection?.['mainEntity']).toBeUndefined();
+      expect(emptyGraph.find((node) => node['@type'] === 'ItemList')).toBeUndefined();
+    });
+
+    it('emits BreadcrumbList, FAQPage, and ItemList on neighborhood detail when launches exist', () => {
+      const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+      const estorilLaunches = LANCAMENTOS.filter((l) => l.bairro === 'Estoril');
+      expect(estorilLaunches.length).toBeGreaterThan(0);
+
+      service.updateBairroMeta(estoril, estorilLaunches);
+
+      const graph = getSingleJsonLdGraph();
+      const breadcrumb = graph.find((node) => node['@type'] === 'BreadcrumbList');
+      const faq = graph.find((node) => node['@type'] === 'FAQPage');
+      const itemList = graph.find((node) => node['@type'] === 'ItemList');
+
+      expect(breadcrumb?.['itemListElement']).toEqual([
+        { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL },
+        { '@type': 'ListItem', position: 2, name: 'Bairros', item: `${SITE_URL}/bairros` },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: estoril.nome,
+          item: `${SITE_URL}/bairros/${estoril.slug}`,
+        },
+      ]);
+      expect(faq?.['mainEntity']).toHaveLength(estoril.faqs.length);
+      expect(itemList).toMatchObject({
+        '@type': 'ItemList',
+        numberOfItems: estorilLaunches.length,
+      });
+    });
+
+    it('omits ItemList on /bairros/buritis when matching launches is empty while keeping BreadcrumbList and FAQPage', () => {
+      const buritis = BAIRROS_BH.find((b) => b.slug === 'buritis')!;
+      service.updateBairroMeta(buritis, []);
+
+      const graph = getSingleJsonLdGraph();
+      expect(graph.find((node) => node['@type'] === 'BreadcrumbList')).toBeDefined();
+      expect(graph.find((node) => node['@type'] === 'FAQPage')).toBeDefined();
+      expect(graph.find((node) => node['@type'] === 'ItemList')).toBeUndefined();
+    });
+
+    it('omits brand from ApartmentComplex and maps construtora via PropertyValue on launch detail pages', () => {
+      for (const launch of LANCAMENTOS) {
+        service.updateLancamentoDetailMeta(launch);
+
+        const graph = getSingleJsonLdGraph();
+        const listing = graph.find((node) => node['@type'] === 'RealEstateListing');
+        const complex = listing?.['mainEntity'] as Record<string, unknown>;
+
+        expect(complex['@type']).toBe('ApartmentComplex');
+        expect(complex['brand']).toBeUndefined();
+
+        if (launch.construtora?.trim()) {
+          expect(complex['additionalProperty']).toEqual([
+            {
+              '@type': 'PropertyValue',
+              name: 'Construtora',
+              value: launch.construtora.trim(),
+            },
+          ]);
+          expect(listing?.['mentions']).toEqual({
+            '@type': 'Organization',
+            name: launch.construtora.trim(),
+          });
+        } else {
+          expect(complex['additionalProperty']).toBeUndefined();
+          expect(listing?.['mentions']).toBeUndefined();
+        }
+      }
+    });
+
+    it('emits WebPage and BreadcrumbList matching visible labels on legal routes', () => {
+      service.updateLegalMeta('privacidade');
+      const privacyGraph = getSingleJsonLdGraph();
+      expect(privacyGraph.find((node) => node['@type'] === 'WebPage')).toMatchObject({
+        '@type': 'WebPage',
+        url: `${SITE_URL}/privacidade`,
+        name: `Política de Privacidade | ${SITE_NAME}`,
+        inLanguage: 'pt-BR',
+      });
+      expect(
+        privacyGraph.find((node) => node['@type'] === 'BreadcrumbList')?.['itemListElement'],
+      ).toEqual([
+        { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Política de Privacidade',
+          item: `${SITE_URL}/privacidade`,
+        },
+      ]);
+
+      service.updateLegalMeta('termos');
+      const termsGraph = getSingleJsonLdGraph();
+      expect(termsGraph.find((node) => node['@type'] === 'WebPage')).toMatchObject({
+        '@type': 'WebPage',
+        url: `${SITE_URL}/termos`,
+        name: `Termos de Uso da Plataforma | ${SITE_NAME}`,
+        inLanguage: 'pt-BR',
+      });
+      expect(
+        termsGraph.find((node) => node['@type'] === 'BreadcrumbList')?.['itemListElement'],
+      ).toEqual([
+        { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Termos de Uso',
+          item: `${SITE_URL}/termos`,
+        },
+      ]);
+    });
+
+    it('reuses a single #terraco-jsonld slot across route transitions and clears it on 404', () => {
+      service.updateHomeMeta();
+      expect(getJsonLdScripts().map((el) => el.id)).toEqual([JSONLD_SCRIPT_ID]);
+
+      service.updateLancamentosMeta(LANCAMENTOS);
+      expect(getJsonLdScripts().map((el) => el.id)).toEqual([JSONLD_SCRIPT_ID]);
+
+      service.updateBairrosIndexMeta(BAIRROS_BH);
+      expect(getJsonLdScripts().map((el) => el.id)).toEqual([JSONLD_SCRIPT_ID]);
+
+      service.updateBairroMeta(BAIRROS_BH[0], LANCAMENTOS);
+      expect(getJsonLdScripts().map((el) => el.id)).toEqual([JSONLD_SCRIPT_ID]);
+
+      service.updateLancamentoDetailMeta(LANCAMENTOS[0]);
+      expect(getJsonLdScripts().map((el) => el.id)).toEqual([JSONLD_SCRIPT_ID]);
+
+      service.updateLegalMeta('privacidade');
+      expect(getJsonLdScripts().map((el) => el.id)).toEqual([JSONLD_SCRIPT_ID]);
+
+      service.updateNotFoundMeta();
+      expect(getJsonLdScripts()).toHaveLength(0);
+    });
+
+    it('escapes "<" characters in serialized JSON-LD to prevent script injection', () => {
+      const injectedLaunch: Lancamento = {
+        ...LANCAMENTOS[0],
+        nome: 'Prime </script><script>alert(1)</script>',
+      };
+
+      service.updateLancamentoDetailMeta(injectedLaunch);
+
+      const scripts = getJsonLdScripts();
+      expect(scripts).toHaveLength(1);
+      expect(scripts[0].textContent).not.toContain('</script>');
+      expect(scripts[0].textContent).toContain('\\u003c/script>');
     });
   });
 });

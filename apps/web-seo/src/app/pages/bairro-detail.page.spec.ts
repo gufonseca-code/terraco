@@ -2,12 +2,12 @@ import { DOCUMENT } from '@angular/common';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { BAIRROS_BH, type BairroGuide } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
-import { SeoService } from '../core/seo.service';
+import { JSONLD_SCRIPT_ID } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 import { BairroDetailPageComponent } from './bairro-detail.page';
 
@@ -17,7 +17,7 @@ interface JsonLdGraph {
 }
 
 function readBairroJsonLd(doc: Document): JsonLdGraph | null {
-  const script = doc.getElementById('bairro-jsonld');
+  const script = doc.getElementById(JSONLD_SCRIPT_ID);
   if (!script?.textContent) {
     return null;
   }
@@ -28,7 +28,7 @@ describe('BairroDetailPageComponent JSON-LD', () => {
   let doc: Document | null = null;
 
   afterEach(() => {
-    doc?.getElementById('bairro-jsonld')?.remove();
+    doc?.head.querySelectorAll('script[type="application/ld+json"]').forEach((el) => el.remove());
     doc = null;
   });
 
@@ -37,7 +37,8 @@ describe('BairroDetailPageComponent JSON-LD', () => {
     bairros: readonly BairroGuide[] = BAIRROS_BH,
     lancamentos: readonly Lancamento[] = LANCAMENTOS,
   ): Promise<ComponentFixture<BairroDetailPageComponent>> {
-    const bairrosSignal = signal<readonly BairroGuide[]>(bairros);
+    const testBairros = bairros.map((item) => ({ ...item, media: undefined }));
+    const bairrosSignal = signal<readonly BairroGuide[]>(testBairros);
     const lancamentosSignal = signal<readonly Lancamento[]>(lancamentos);
 
     TestBed.resetTestingModule();
@@ -51,20 +52,13 @@ describe('BairroDetailPageComponent JSON-LD', () => {
           useValue: {
             bairros: bairrosSignal,
             getBySlug: (targetSlug: string) =>
-              bairros.find((item) => item.slug === targetSlug.toLowerCase()),
+              testBairros.find((item) => item.slug === targetSlug.toLowerCase()),
           },
         },
         {
           provide: LancamentosService,
           useValue: {
             lancamentos: lancamentosSignal,
-          },
-        },
-        {
-          provide: SeoService,
-          useValue: {
-            updateBairroMeta: vi.fn(),
-            updateNotFoundMeta: vi.fn(),
           },
         },
         {
@@ -86,6 +80,7 @@ describe('BairroDetailPageComponent JSON-LD', () => {
   it('omits ItemList on /bairros/buritis when the neighborhood has no matching launches', async () => {
     const fixture = await renderBairro('buritis');
 
+    expect(doc?.getElementById('bairro-jsonld')).toBeNull();
     const jsonLd = readBairroJsonLd(doc!);
     expect(jsonLd).not.toBeNull();
     expect(jsonLd?.['@context']).toBe('https://schema.org');
@@ -96,12 +91,12 @@ describe('BairroDetailPageComponent JSON-LD', () => {
     expect(types).not.toContain('ItemList');
 
     fixture.destroy();
-    expect(doc?.getElementById('bairro-jsonld')).toBeNull();
   });
 
   it('includes a populated ItemList when the neighborhood has matching launches', async () => {
     const fixture = await renderBairro('estoril');
 
+    expect(doc?.getElementById('bairro-jsonld')).toBeNull();
     const jsonLd = readBairroJsonLd(doc!);
     expect(jsonLd).not.toBeNull();
 

@@ -511,7 +511,7 @@ test.describe("Instant navigation", () => {
         await expect(page.getByText("A partir de").first()).toBeVisible();
         await expect(page.getByText("R$ 451.315").first()).toBeVisible();
 
-        const jsonLdText = await page.locator("#launch-jsonld").textContent();
+        const jsonLdText = await page.locator("#terraco-jsonld").textContent();
         expect(jsonLdText).toBeTruthy();
         const jsonLd = JSON.parse(jsonLdText ?? "{}");
         const listing = (jsonLd["@graph"] ?? []).find(
@@ -543,7 +543,7 @@ test.describe("Instant navigation", () => {
         await expect(page.getByText("A partir de").first()).toBeVisible();
         await expect(page.getByText("R$ 484.676").first()).toBeVisible();
 
-        const jsonLdText = await page.locator("#launch-jsonld").textContent();
+        const jsonLdText = await page.locator("#terraco-jsonld").textContent();
         expect(jsonLdText).toBeTruthy();
         const jsonLd = JSON.parse(jsonLdText ?? "{}");
         const listing = (jsonLd["@graph"] ?? []).find(
@@ -577,7 +577,7 @@ test.describe("Instant navigation", () => {
         await expect(page.getByText("Sinal (8% em 1×)").first()).toBeVisible();
         await expect(page.getByText("Sinal (30% em 3×)")).toHaveCount(0);
 
-        const jsonLdText = await page.locator("#launch-jsonld").textContent();
+        const jsonLdText = await page.locator("#terraco-jsonld").textContent();
         expect(jsonLdText).toBeTruthy();
         const jsonLd = JSON.parse(jsonLdText ?? "{}");
         const listing = (jsonLd["@graph"] ?? []).find(
@@ -678,7 +678,7 @@ test.describe("Instant navigation", () => {
             )
           ).toBeVisible();
 
-          const jsonLdText = await page.locator("#launch-jsonld").textContent();
+          const jsonLdText = await page.locator("#terraco-jsonld").textContent();
           expect(jsonLdText).toBeTruthy();
           const jsonLd = JSON.parse(jsonLdText ?? "{}");
           const faqPage = (jsonLd["@graph"] ?? []).find(
