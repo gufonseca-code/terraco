@@ -83,7 +83,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
 
             <a
               routerLink="/lancamentos"
-              class="terraco-link-editorial inline-flex min-h-[40px] w-fit shrink-0 items-center gap-1.5 text-[14px] font-medium leading-[1.35] text-ink hover:text-action-hover focus-visible:text-action-hover"
+              class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 text-[14px] font-medium leading-[1.35] text-ink hover:text-action-hover focus-visible:text-action-hover"
             >
               <span>Ver catálogo completo</span>
               <svg

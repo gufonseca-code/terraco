@@ -661,6 +661,7 @@ blockquote {
 }
 
 .terraco-m3-chip[aria-pressed='true'],
+.terraco-m3-chip[aria-selected='true'],
 .terraco-m3-chip[aria-expanded='true'],
 .terraco-m3-chip--active {
   border-radius: var(--radius-morph-active);
@@ -669,6 +670,7 @@ blockquote {
 
 @media (hover: hover) and (pointer: fine) {
   .terraco-m3-chip[aria-pressed='true']:hover,
+  .terraco-m3-chip[aria-selected='true']:hover,
   .terraco-m3-chip[aria-expanded='true']:hover,
   .terraco-m3-chip--active:hover {
     border-radius: var(--radius-morph-active);

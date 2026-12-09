@@ -69,7 +69,7 @@ import {
           #trayTriggerRef
           type="button"
           (click)="open()"
-          class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
+          class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
         >
           {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
         </button>
@@ -78,7 +78,7 @@ import {
           type="button"
           (click)="clearAll()"
           aria-label="Limpar lançamentos salvos"
-          class="terraco-btn inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink"
+          class="terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink"
         >
           Limpar
         </button>
@@ -195,7 +195,7 @@ import {
                           type="button"
                           (click)="removeLaunch(launch.slug, $index)"
                           [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
-                          class="terraco-btn inline-flex min-h-[36px] shrink-0 cursor-pointer items-center rounded-pill px-2.5 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+                          class="terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-pill px-2.5 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
                         >
                           Remover
                         </button>

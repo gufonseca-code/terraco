@@ -502,7 +502,7 @@ interface EditorialPillar {
                   @for (other of otherBairros(); track other.slug) {
                     <a
                       [routerLink]="['/bairros', other.slug]"
-                      class="terraco-m3-chip inline-flex min-h-[40px] items-center border border-border-subtle bg-surface/80 px-4 py-1.5 text-[13px] font-medium text-ink hover:border-border-strong hover:bg-surface sm:text-[14px]"
+                      class="terraco-m3-chip inline-flex min-h-[44px] items-center border border-border-subtle bg-surface/80 px-4 py-1.5 text-[13px] font-medium text-ink hover:border-border-strong hover:bg-surface sm:text-[14px]"
                     >
                       {{ other.nome }}
                     </a>

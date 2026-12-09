@@ -61,7 +61,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     [routerLink]="['/lancamentos']"
                     [queryParams]="{ q: bairro }"
                     [attr.aria-label]="'Buscar lançamentos em ' + bairro"
-                    class="inline-flex min-h-[36px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
+                    class="inline-flex min-h-[44px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
                   >
                     {{ bairro }}
                   </a>
@@ -69,7 +69,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 <a
                   [routerLink]="['/lancamentos']"
                   [queryParams]="{ tipologia: '2 quartos' }"
-                  class="inline-flex min-h-[36px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
+                  class="inline-flex min-h-[44px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
                 >
                   2 quartos
                 </a>
@@ -77,7 +77,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                   href="#lancamentos-selecionados"
                   appSectionJump="lancamentos-selecionados"
                   [appSectionJumpFallback]="['/lancamentos']"
-                  class="terraco-link-editorial hidden min-h-[36px] items-center gap-1 px-1.5 text-[13px] font-medium text-ink hover:text-action-hover focus-visible:text-action-hover sm:inline-flex"
+                  class="terraco-link-editorial hidden min-h-[44px] items-center gap-1 px-1.5 text-[13px] font-medium text-ink hover:text-action-hover focus-visible:text-action-hover sm:inline-flex"
                 >
                   <span>Ver lançamentos</span>
                   <svg

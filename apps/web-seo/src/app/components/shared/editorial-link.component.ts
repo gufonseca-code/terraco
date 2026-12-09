@@ -56,9 +56,7 @@ export class EditorialLinkComponent {
   readonly linkClasses = computed(() => {
     const base = 'terraco-link-editorial inline-flex w-fit items-center gap-1.5 leading-[1.35]';
     const sizeClass =
-      this.size() === 'md'
-        ? 'min-h-[44px] text-[14px] sm:min-h-[40px]'
-        : 'min-h-[40px] text-[13px]';
+      this.size() === 'md' ? 'min-h-[44px] text-[14px]' : 'min-h-[44px] text-[13px]';
     const weightClass = this.weight() === 'normal' ? 'font-normal' : 'font-medium';
     const toneClass =
       this.tone() === 'ink'

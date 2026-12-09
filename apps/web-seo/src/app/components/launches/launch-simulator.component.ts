@@ -1,3 +1,4 @@
+import { Tab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { type Lancamento, type LaunchDirectFlowConfig, type LaunchRentalStudy } from '../../core';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
@@ -14,6 +15,11 @@ import {
 @Component({
   selector: 'app-launch-simulator',
   imports: [
+    Tabs,
+    TabList,
+    Tab,
+    TabPanel,
+    TabContent,
     M3ChipDirective,
     LaunchDirectFlowSimulatorComponent,
     LaunchRentalYieldSimulatorComponent,
@@ -31,67 +37,84 @@ import {
       class="border-t border-border-subtle pt-10 scroll-mt-36"
     >
       @if (directFlow(); as fluxo) {
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div class="space-y-1.5">
-            <h2
-              id="simulator-heading"
-              class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink"
-            >
-              @if (simulatorMode() === 'rental' && rentalStudy()) {
-                Simule potencial de locação
-              } @else {
-                Simule fluxo direto com a incorporadora
-              }
-            </h2>
-            <p class="text-[14px] font-normal leading-[1.5] text-ink-muted sm:text-[15px]">
-              @if (simulatorMode() === 'rental' && rentalStudy()) {
-                Referências brutas de locação tradicional e curta duração no {{ item().bairro }}.
-              } @else {
-                Sinal de {{ fluxo.sinalPercentual }}% em {{ fluxo.sinalParcelas }}× sem correção e
-                saldo em {{ directTermSummary() }} para o {{ item().nome }}.
-              }
-            </p>
+        <div ngTabs>
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div class="space-y-1.5">
+              <h2
+                id="simulator-heading"
+                class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink"
+              >
+                @if (simulatorMode() === 'rental' && rentalStudy()) {
+                  Simule potencial de locação
+                } @else {
+                  Simule fluxo direto com a incorporadora
+                }
+              </h2>
+              <p class="text-[14px] font-normal leading-[1.5] text-ink-muted sm:text-[15px]">
+                @if (simulatorMode() === 'rental' && rentalStudy()) {
+                  Referências brutas de locação tradicional e curta duração no {{ item().bairro }}.
+                } @else {
+                  Sinal de {{ fluxo.sinalPercentual }}% em {{ fluxo.sinalParcelas }}× sem correção e
+                  saldo em {{ directTermSummary() }} para o {{ item().nome }}.
+                }
+              </p>
+            </div>
+
+            @if (rentalStudy()) {
+              <div
+                ngTabList
+                aria-label="Modo da simulação"
+                orientation="horizontal"
+                selectionMode="follow"
+                [selectedTab]="simulatorMode()"
+                (selectedTabChange)="onSimulatorTabChange($event)"
+                class="flex flex-wrap items-center gap-2"
+              >
+                <button
+                  type="button"
+                  ngTab
+                  value="direct"
+                  appM3Chip
+                  tone="canvas"
+                  data-testid="simulator-mode-direct"
+                  [active]="simulatorMode() === 'direct'"
+                  class="inline-flex min-h-[44px] items-center border px-4 py-1.5 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+                >
+                  Fluxo direto
+                </button>
+                <button
+                  type="button"
+                  ngTab
+                  value="rental"
+                  appM3Chip
+                  tone="canvas"
+                  data-testid="simulator-mode-rental"
+                  [active]="simulatorMode() === 'rental'"
+                  class="inline-flex min-h-[44px] items-center border px-4 py-1.5 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+                >
+                  Locação e renda
+                </button>
+              </div>
+            }
           </div>
 
-          @if (rentalStudy()) {
-            <div
-              role="group"
-              aria-label="Modo da simulação"
-              class="flex flex-wrap items-center gap-2"
-            >
-              <button
-                type="button"
-                appM3Chip
-                tone="canvas"
-                data-testid="simulator-mode-direct"
-                [active]="simulatorMode() === 'direct'"
-                (click)="setSimulatorMode('direct')"
-                [attr.aria-pressed]="simulatorMode() === 'direct'"
-                class="inline-flex min-h-[44px] items-center border px-4 py-1.5 text-[13px] whitespace-nowrap sm:min-h-[38px]"
-              >
-                Fluxo direto
-              </button>
-              <button
-                type="button"
-                appM3Chip
-                tone="canvas"
-                data-testid="simulator-mode-rental"
-                [active]="simulatorMode() === 'rental'"
-                (click)="setSimulatorMode('rental')"
-                [attr.aria-pressed]="simulatorMode() === 'rental'"
-                class="inline-flex min-h-[44px] items-center border px-4 py-1.5 text-[13px] whitespace-nowrap sm:min-h-[38px]"
-              >
-                Locação e renda
-              </button>
+          @if (rentalStudy(); as rental) {
+            <div ngTabPanel value="direct" [hidden]="simulatorMode() !== 'direct'">
+              <ng-template ngTabContent />
+              @if (simulatorMode() === 'direct') {
+                <app-launch-direct-flow-simulator [item]="item()" [fluxo]="fluxo" />
+              }
             </div>
+            <div ngTabPanel value="rental" [hidden]="simulatorMode() !== 'rental'">
+              <ng-template ngTabContent />
+              @if (simulatorMode() === 'rental') {
+                <app-launch-rental-yield-simulator [item]="item()" [rental]="rental" />
+              }
+            </div>
+          } @else {
+            <app-launch-direct-flow-simulator [item]="item()" [fluxo]="fluxo" />
           }
         </div>
-
-        @if (simulatorMode() === 'direct') {
-          <app-launch-direct-flow-simulator [item]="item()" [fluxo]="fluxo" />
-        } @else if (rentalStudy(); as rental) {
-          <app-launch-rental-yield-simulator [item]="item()" [rental]="rental" />
-        }
       } @else {
         <app-launch-bank-financing-simulator
           [item]="item()"
@@ -157,5 +180,11 @@ export class LaunchSimulatorComponent {
 
   setSimulatorMode(mode: SimulatorMode): void {
     this.simulatorMode.set(mode);
+  }
+
+  onSimulatorTabChange(value: string | undefined): void {
+    if (value === 'direct' || value === 'rental') {
+      this.simulatorMode.set(value);
+    }
   }
 }

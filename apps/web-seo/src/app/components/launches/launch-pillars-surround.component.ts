@@ -1,10 +1,11 @@
+import { Tab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { type Lancamento, type LaunchEntornoItem, type LaunchPilarGroup } from '../../core';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 
 @Component({
   selector: 'app-launch-pillars-surround',
-  imports: [M3ChipDirective],
+  imports: [Tabs, TabList, Tab, TabPanel, TabContent, M3ChipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block space-y-12 sm:space-y-14',
@@ -14,6 +15,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
     @if (pilaresList().length > 0) {
       <section
         id="pilares"
+        ngTabs
         aria-labelledby="pilares-heading"
         class="border-t border-border-subtle pt-12 scroll-mt-28"
       >
@@ -31,19 +33,23 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
           </div>
 
           <div
-            role="group"
+            ngTabList
             aria-label="Dimensões do empreendimento"
+            orientation="horizontal"
+            selectionMode="follow"
+            [selectedTab]="activePilar()?.id"
+            (selectedTabChange)="onPilarTabChange($event)"
             class="flex flex-wrap items-center gap-2"
           >
             @for (pilar of pilaresList(); track pilar.id) {
               @let active = activePilar()?.id === pilar.id;
               <button
                 type="button"
+                ngTab
+                [value]="pilar.id"
                 appM3Chip
                 tone="light"
                 [active]="active"
-                (click)="selectPilar(pilar.id)"
-                [attr.aria-pressed]="active"
                 class="inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 text-[13px] sm:min-h-[40px] sm:text-[14px]"
               >
                 <span>{{ pilar.label }}</span>
@@ -52,8 +58,14 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
           </div>
         </div>
 
-        @if (activePilar(); as pilar) {
-          <div class="mt-7 border-t border-border-subtle pt-6">
+        @for (pilar of pilaresList(); track pilar.id) {
+          <div
+            ngTabPanel
+            [value]="pilar.id"
+            [hidden]="activePilar()?.id !== pilar.id"
+            class="mt-6 border-t border-border-subtle pt-5 sm:mt-7 sm:pt-6"
+          >
+            <ng-template ngTabContent />
             @if (pilar.subgrupos?.length) {
               <div class="grid gap-8 md:grid-cols-2">
                 @for (sub of pilar.subgrupos ?? []; track sub.titulo) {
@@ -88,7 +100,9 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
                 }
               </div>
             } @else {
-              <ul class="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ul
+                class="grid grid-cols-1 gap-x-10 gap-y-2.5 sm:grid-cols-2 sm:gap-y-3 lg:grid-cols-3"
+              >
                 @for (entry of pilar.itens; track entry) {
                   <li
                     class="flex items-start gap-2.5 text-[15px] font-normal leading-[1.5] text-ink"
@@ -119,6 +133,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
     @if (entornoItems().length > 0) {
       <section
         id="entorno"
+        ngTabs
         aria-labelledby="entorno-heading"
         class="border-t border-border-subtle pt-12 scroll-mt-28"
       >
@@ -138,25 +153,33 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
 
           <div class="flex flex-wrap items-center gap-3">
             @if (hasEntornoModes()) {
-              <div role="group" aria-label="Modo de deslocamento" class="flex items-center gap-2">
+              <div
+                ngTabList
+                aria-label="Modo de deslocamento"
+                orientation="horizontal"
+                selectionMode="follow"
+                [selectedTab]="entornoMode()"
+                (selectedTabChange)="onEntornoTabChange($event)"
+                class="flex items-center gap-2"
+              >
                 <button
                   type="button"
+                  ngTab
+                  value="a-pe"
                   appM3Chip
                   tone="light"
                   [active]="entornoMode() === 'a-pe'"
-                  (click)="setEntornoMode('a-pe')"
-                  [attr.aria-pressed]="entornoMode() === 'a-pe'"
                   class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-[13px] sm:min-h-[38px]"
                 >
                   A pé
                 </button>
                 <button
                   type="button"
+                  ngTab
+                  value="carro"
                   appM3Chip
                   tone="light"
                   [active]="entornoMode() === 'carro'"
-                  (click)="setEntornoMode('carro')"
-                  [attr.aria-pressed]="entornoMode() === 'carro'"
                   class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-[13px] sm:min-h-[38px]"
                 >
                   De carro
@@ -176,18 +199,57 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
           </div>
         </div>
 
-        <ul
-          class="mt-6 grid grid-cols-1 gap-x-10 divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
-        >
-          @for (place of visibleEntornoItems(); track place.local + place.tempo) {
-            <li class="flex items-baseline justify-between gap-4 py-3.5 text-[14px] sm:text-[15px]">
-              <span class="font-normal text-ink">{{ place.local }}</span>
-              <span class="shrink-0 font-medium text-[#1F6F50] tabular-nums">
-                {{ place.tempo }}
-              </span>
-            </li>
-          }
-        </ul>
+        @if (hasEntornoModes()) {
+          <div ngTabPanel value="a-pe" [hidden]="entornoMode() !== 'a-pe'">
+            <ng-template ngTabContent />
+            <ul
+              class="mt-6 grid grid-cols-1 gap-x-10 divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
+            >
+              @for (place of aPeEntornoItems(); track place.local + place.tempo) {
+                <li
+                  class="flex items-baseline justify-between gap-4 py-3.5 text-[14px] sm:text-[15px]"
+                >
+                  <span class="font-normal text-ink">{{ place.local }}</span>
+                  <span class="shrink-0 font-medium text-[#1F6F50] tabular-nums">
+                    {{ place.tempo }}
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+          <div ngTabPanel value="carro" [hidden]="entornoMode() !== 'carro'">
+            <ng-template ngTabContent />
+            <ul
+              class="mt-6 grid grid-cols-1 gap-x-10 divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
+            >
+              @for (place of carroEntornoItems(); track place.local + place.tempo) {
+                <li
+                  class="flex items-baseline justify-between gap-4 py-3.5 text-[14px] sm:text-[15px]"
+                >
+                  <span class="font-normal text-ink">{{ place.local }}</span>
+                  <span class="shrink-0 font-medium text-[#1F6F50] tabular-nums">
+                    {{ place.tempo }}
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+        } @else {
+          <ul
+            class="mt-6 grid grid-cols-1 gap-x-10 divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
+          >
+            @for (place of visibleEntornoItems(); track place.local + place.tempo) {
+              <li
+                class="flex items-baseline justify-between gap-4 py-3.5 text-[14px] sm:text-[15px]"
+              >
+                <span class="font-normal text-ink">{{ place.local }}</span>
+                <span class="shrink-0 font-medium text-[#1F6F50] tabular-nums">
+                  {{ place.tempo }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
 
         @if (item().contextoBairro; as ctx) {
           <div class="mt-8 border-t border-border-subtle pt-8">
@@ -274,6 +336,14 @@ export class LaunchPillarsSurroundComponent {
       this.entornoItems().some((item) => item.modo === 'carro'),
   );
 
+  readonly aPeEntornoItems = computed<readonly LaunchEntornoItem[]>(() =>
+    this.entornoItems().filter((item) => item.modo === 'a-pe'),
+  );
+
+  readonly carroEntornoItems = computed<readonly LaunchEntornoItem[]>(() =>
+    this.entornoItems().filter((item) => item.modo === 'carro'),
+  );
+
   readonly visibleEntornoItems = computed<readonly LaunchEntornoItem[]>(() => {
     const items = this.entornoItems();
     if (!this.hasEntornoModes()) {
@@ -293,7 +363,19 @@ export class LaunchPillarsSurroundComponent {
     this.selectedPilarId.set(id);
   }
 
+  onPilarTabChange(value: string | undefined): void {
+    if (value) {
+      this.selectedPilarId.set(value);
+    }
+  }
+
   setEntornoMode(mode: 'a-pe' | 'carro'): void {
     this.entornoMode.set(mode);
+  }
+
+  onEntornoTabChange(value: string | undefined): void {
+    if (value === 'a-pe' || value === 'carro') {
+      this.entornoMode.set(value);
+    }
   }
 }

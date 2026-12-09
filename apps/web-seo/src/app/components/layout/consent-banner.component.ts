@@ -33,13 +33,13 @@ import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../sha
           (keydown.escape)="onDismiss()"
           animate.enter="terraco-toolbar-enter"
           animate.leave="terraco-toolbar-leave"
-          class="pointer-events-auto relative mx-auto w-full max-w-xl rounded-xl border border-border-strong/50 bg-canvas p-3.5 text-ink shadow-floating outline-none motion-reduce:animate-none sm:flex sm:items-end sm:justify-between sm:gap-4 sm:p-4"
+          class="pointer-events-auto relative mx-auto w-full max-w-xl rounded-xl border border-border-strong/50 bg-canvas p-3.5 text-ink shadow-floating motion-reduce:animate-none sm:flex sm:items-end sm:justify-between sm:gap-4 sm:p-4"
         >
           <button
             type="button"
             (click)="onDismiss()"
             aria-label="Fechar aviso de cookies"
-            class="terraco-m3-icon-btn absolute right-2.5 top-2.5 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
+            class="terraco-m3-icon-btn absolute right-2.5 top-2.5 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
           >
             <svg
               aria-hidden="true"
@@ -59,7 +59,7 @@ import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../sha
           <div class="min-w-0 flex-1">
             <h2
               id="consent-banner-title"
-              class="pr-9 font-display text-[1.0625rem] font-medium leading-[1.2] tracking-[-0.02em] text-ink sm:pr-0 sm:text-[1.125rem]"
+              class="pr-12 font-display text-[1.0625rem] font-medium leading-[1.2] tracking-[-0.02em] text-ink sm:pr-0 sm:text-[1.125rem]"
             >
               Seus dados, sua escolha
             </h2>
@@ -83,7 +83,7 @@ import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../sha
             <button
               type="button"
               (click)="onDecline()"
-              class="terraco-m3-tonal-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center border border-border-strong bg-surface px-4 py-2 text-[13px] font-medium leading-[1.3] text-ink hover:bg-elevated sm:flex-none"
+              class="terraco-m3-tonal-btn inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center border border-border-strong bg-surface px-4 py-2 text-[13px] font-medium leading-[1.3] text-ink hover:bg-elevated sm:flex-none"
             >
               Recusar
             </button>
@@ -91,7 +91,7 @@ import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../sha
             <button
               type="button"
               (click)="onAccept()"
-              class="terraco-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center bg-action px-4 py-2 text-[13px] font-medium leading-[1.3] text-white hover:bg-action-hover sm:flex-none"
+              class="terraco-btn inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center bg-action px-4 py-2 text-[13px] font-medium leading-[1.3] text-white hover:bg-action-hover sm:flex-none"
             >
               Aceitar
             </button>
