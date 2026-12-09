@@ -24,6 +24,7 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
     <dialog
       #dialogRef
       closedby="any"
+      data-surface="dark"
       [attr.aria-label]="dialogAriaLabel()"
       (close)="onDialogClose()"
       (click)="onDialogClick($event)"

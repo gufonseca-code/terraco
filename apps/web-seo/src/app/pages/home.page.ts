@@ -51,7 +51,7 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
       <app-navbar [animateLogo]="true" />
       <main id="homepage" tabindex="-1" class="flex flex-1 flex-col">
         <app-hero-search />
-        @defer (on viewport; prefetch on idle) {
+        @defer (hydrate on viewport; prefetch on idle) {
           <app-featured-launches />
         } @placeholder {
           <section

@@ -54,30 +54,32 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
       [attr.id]="cardId()"
       class="terraco-reveal-delay group flex h-full flex-col scroll-mt-24"
     >
-      <div
-        [class.terraco-skeleton]="!coverImg.loaded()"
-        class="relative aspect-[16/10] overflow-hidden rounded-[20px] bg-surface"
-      >
+      <div class="relative aspect-[16/10] rounded-[20px] bg-surface">
         <a
           [routerLink]="['/lancamentos', item.slug]"
-          class="relative z-[1] block h-full w-full overflow-hidden rounded-[20px]"
+          class="relative z-[1] block h-full w-full rounded-[20px]"
           [attr.aria-label]="'Conhecer ' + item.nome"
         >
-          <img
-            #coverImg="appImageLoaded"
-            appImageLoaded
-            [appImageLoadedKey]="item.slug"
-            data-testid="lancamentos-cover-image"
-            [attr.data-slug]="item.slug"
-            [ngSrc]="item.imagem"
-            sizes="(max-width: 767px) 100vw, 50vw"
-            [alt]="item.imagemAlt"
-            fill
-            [priority]="priority()"
-            appViewTransition="launch-image"
-            [vtSlug]="item.slug"
-            class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
-          />
+          <span
+            [class.terraco-skeleton]="!coverImg.loaded()"
+            class="relative block h-full w-full overflow-hidden rounded-[20px]"
+          >
+            <img
+              #coverImg="appImageLoaded"
+              appImageLoaded
+              [appImageLoadedKey]="item.slug"
+              data-testid="lancamentos-cover-image"
+              [attr.data-slug]="item.slug"
+              [ngSrc]="item.imagem"
+              sizes="(max-width: 767px) 100vw, 50vw"
+              [alt]="item.imagemAlt"
+              fill
+              [priority]="priority()"
+              appViewTransition="launch-image"
+              [vtSlug]="item.slug"
+              class="h-full w-full object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+            />
+          </span>
         </a>
 
         <div class="absolute top-3 right-3 z-10">

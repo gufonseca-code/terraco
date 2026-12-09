@@ -1,13 +1,16 @@
+import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  PLATFORM_ID,
   afterRenderEffect,
   computed,
   inject,
   linkedSignal,
   signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -19,7 +22,14 @@ import {
   UtmService,
   formatPriceOrConsult,
 } from '../../core';
-import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialog.utils';
+import {
+  captureActiveElement,
+  focusAdjacentOrFallback,
+  getPageFocusFallback,
+  isPointerOutsideElement,
+  restoreFocus,
+  supportsDialogClosedBy,
+} from '../shared/dialog.utils';
 
 @Component({
   selector: 'app-favorites-tray',
@@ -54,6 +64,7 @@ import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialo
         </div>
 
         <button
+          #trayTriggerRef
           type="button"
           (click)="open()"
           class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
@@ -138,7 +149,12 @@ import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialo
           </button>
         </header>
 
-        <div class="flex-1 overflow-auto">
+        <div
+          tabindex="0"
+          role="region"
+          aria-label="Tabela comparativa de lançamentos"
+          class="flex-1 overflow-auto focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px]"
+        >
           <table class="w-full min-w-[560px] border-collapse text-left">
             <thead>
               <tr class="border-b border-border-subtle">
@@ -182,8 +198,9 @@ import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialo
                         </div>
 
                         <button
+                          #removeButton
                           type="button"
-                          (click)="removeLaunch(launch.slug)"
+                          (click)="removeLaunch(launch.slug, $index)"
                           [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
                           class="terraco-btn inline-flex min-h-[36px] shrink-0 cursor-pointer items-center rounded-pill px-2.5 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
                         >
@@ -393,6 +410,7 @@ import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialo
   `,
 })
 export class FavoritesTrayComponent {
+  private readonly platformId = inject(PLATFORM_ID);
   private readonly favoritesService = inject(FavoritesService);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly utmService = inject(UtmService);
@@ -411,6 +429,9 @@ export class FavoritesTrayComponent {
   });
 
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
+  private readonly trayTriggerRef = viewChild<ElementRef<HTMLButtonElement>>('trayTriggerRef');
+  private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
+  private readonly removeButtons = viewChildren<ElementRef<HTMLButtonElement>>('removeButton');
 
   readonly savedLaunches = computed<readonly (Lancamento | LancamentoSummary)[]>(() => {
     const favorites = this.favoritesService.favorites();
@@ -463,19 +484,58 @@ export class FavoritesTrayComponent {
   });
 
   private pressedOutsideDialog = false;
+  private dialogOpener: HTMLElement | null = null;
+  private wasDialogOpen = false;
+  private pendingRemovalIndex: number | null = null;
+  private pendingClearFocus = false;
 
   constructor() {
     afterRenderEffect({
       write: () => {
         const dialog = this.dialogRef()?.nativeElement;
-        if (!dialog) {
+        const savedCount = this.savedLaunches().length;
+        const shouldOpen = this.isOpen() && savedCount > 0;
+        const trayTrigger = this.trayTriggerRef()?.nativeElement ?? null;
+        const closeButton = this.closeButtonRef()?.nativeElement ?? null;
+        const removeButtons = this.removeButtons().map((ref) => ref.nativeElement);
+
+        if (shouldOpen) {
+          if (dialog && !dialog.open) {
+            dialog.showModal();
+          }
+          this.wasDialogOpen = true;
+
+          if (this.pendingRemovalIndex !== null) {
+            const removedIndex = this.pendingRemovalIndex;
+            this.pendingRemovalIndex = null;
+            focusAdjacentOrFallback(
+              removeButtons,
+              removedIndex,
+              closeButton ?? getPageFocusFallback(),
+            );
+          }
           return;
         }
-        const shouldOpen = this.isOpen() && this.savedLaunches().length > 0;
-        if (shouldOpen && !dialog.open) {
-          dialog.showModal();
-        } else if (!shouldOpen && dialog.open) {
+
+        if (dialog && dialog.open) {
           dialog.close();
+        }
+
+        if (this.wasDialogOpen) {
+          this.wasDialogOpen = false;
+          this.pendingRemovalIndex = null;
+          this.pendingClearFocus = false;
+          const opener = this.dialogOpener;
+          this.dialogOpener = null;
+
+          if (savedCount > 0) {
+            restoreFocus(opener, trayTrigger ?? getPageFocusFallback());
+          } else {
+            restoreFocus(null, getPageFocusFallback());
+          }
+        } else if (this.pendingClearFocus) {
+          this.pendingClearFocus = false;
+          restoreFocus(null, getPageFocusFallback());
         }
       },
     });
@@ -485,6 +545,9 @@ export class FavoritesTrayComponent {
     const launches = this.savedLaunches();
     if (launches.length > 0) {
       this.dialogStatusMessage.set('');
+      if (isPlatformBrowser(this.platformId)) {
+        this.dialogOpener = captureActiveElement();
+      }
       this.isOpen.set(true);
       for (const launch of launches) {
         void this.lancamentosService.loadBySlug(launch.slug);
@@ -497,9 +560,11 @@ export class FavoritesTrayComponent {
     this.isOpen.set(false);
   }
 
-  removeLaunch(slug: string): void {
+  removeLaunch(slug: string, index?: number): void {
     const launchName =
       this.savedLaunches().find((launch) => launch.slug === slug)?.nome ?? 'Lançamento';
+    const resolvedIndex = index ?? this.savedLaunches().findIndex((launch) => launch.slug === slug);
+    this.pendingRemovalIndex = resolvedIndex >= 0 ? resolvedIndex : 0;
     this.favoritesService.toggle(slug);
 
     const remaining = this.savedLaunches().length;
@@ -518,6 +583,7 @@ export class FavoritesTrayComponent {
   }
 
   clearAll(): void {
+    this.pendingClearFocus = true;
     this.favoritesService.clear();
     const dialog = this.dialogRef()?.nativeElement;
     if (dialog?.open) {

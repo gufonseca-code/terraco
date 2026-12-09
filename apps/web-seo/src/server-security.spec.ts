@@ -4,6 +4,7 @@ import {
   DEV_ALLOWED_HOSTS,
   TRUSTED_PROXY_HEADERS,
   resolveAllowedHosts,
+  resolveCspConnectSrc,
 } from './server-security';
 
 describe('server-security', () => {
@@ -59,5 +60,39 @@ describe('server-security', () => {
 
   it('restricts TRUSTED_PROXY_HEADERS to x-forwarded-host and x-forwarded-proto', () => {
     expect(TRUSTED_PROXY_HEADERS).toEqual(['x-forwarded-host', 'x-forwarded-proto']);
+  });
+
+  it('keeps connect-src strict when emulator env vars are absent or NODE_ENV is production', () => {
+    expect(resolveCspConnectSrc({})).toBe("connect-src 'self' https: wss:");
+    expect(
+      resolveCspConnectSrc({
+        NODE_ENV: 'production',
+        FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',
+      }),
+    ).toBe("connect-src 'self' https: wss:");
+  });
+
+  it('allows loopback Firestore emulator origin in connect-src outside production', () => {
+    expect(resolveCspConnectSrc({ FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080' })).toBe(
+      "connect-src 'self' https: wss: http://127.0.0.1:8080",
+    );
+    expect(resolveCspConnectSrc({ NG_APP_FIREBASE_USE_EMULATORS: 'true' })).toBe(
+      "connect-src 'self' https: wss: http://127.0.0.1:8080",
+    );
+    expect(resolveCspConnectSrc({ NG_APP_FIRESTORE_EMULATOR_HOST: 'http://localhost:8085' })).toBe(
+      "connect-src 'self' https: wss: http://localhost:8085",
+    );
+  });
+
+  it('rejects non-loopback hosts and invalid ports in resolveCspConnectSrc', () => {
+    expect(resolveCspConnectSrc({ FIRESTORE_EMULATOR_HOST: 'evil.example.com:8080' })).toBe(
+      "connect-src 'self' https: wss:",
+    );
+    expect(resolveCspConnectSrc({ FIRESTORE_EMULATOR_HOST: '127.0.0.1:99999' })).toBe(
+      "connect-src 'self' https: wss:",
+    );
+    expect(resolveCspConnectSrc({ FIRESTORE_EMULATOR_HOST: '127.0.0.1:0' })).toBe(
+      "connect-src 'self' https: wss:",
+    );
   });
 });
