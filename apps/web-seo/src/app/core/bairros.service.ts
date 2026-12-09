@@ -126,7 +126,18 @@ export class BairrosService {
       return this.listInFlight;
     }
 
-    const request = this.fetchBairrosFromFirestore().finally(() => {
+    // On browser navigation, serve lazy-loaded static bairros immediately without
+    // triggering a Firestore/App Check/reCAPTCHA load. Live edits are picked up
+    // on SSR/prerendered loads and subsequent rebuilds.
+    const request = (
+      isPlatformBrowser(this.platformId)
+        ? this.loadStaticFallback().then((staticItems) =>
+            staticItems.length > 0
+              ? this.commitListResult(staticItems)
+              : this.fetchBairrosFromFirestore(),
+          )
+        : this.fetchBairrosFromFirestore()
+    ).finally(() => {
       this.listInFlight = null;
     });
     this.listInFlight = request;
@@ -163,7 +174,20 @@ export class BairrosService {
       return existingInFlight;
     }
 
-    const request = this.fetchBairroBySlugFromFirestore(normalized).finally(() => {
+    // On browser navigation, serve known static bairro immediately without
+    // triggering a Firestore/App Check/reCAPTCHA load; unknown slugs still
+    // fall back to Firestore.
+    const request = (
+      isPlatformBrowser(this.platformId)
+        ? this.loadStaticFallback().then((staticItems) => {
+            const staticMatch = staticItems.find((item) => item.slug === normalized);
+            if (staticMatch) {
+              return this.commitDetailResult(normalized, staticMatch);
+            }
+            return this.fetchBairroBySlugFromFirestore(normalized);
+          })
+        : this.fetchBairroBySlugFromFirestore(normalized)
+    ).finally(() => {
       this.detailInFlight.delete(normalized);
     });
     this.detailInFlight.set(normalized, request);

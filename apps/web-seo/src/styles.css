@@ -43,9 +43,13 @@
   --color-action-primary: var(--terraco-action-primary);
   --color-action-primary-hover: var(--terraco-action-primary-hover);
   --color-action-primary-soft: var(--terraco-action-primary-soft);
+  --color-highlight-text: var(--terraco-highlight-text);
 
   --color-border-subtle: var(--terraco-border-subtle);
   --color-border-strong: var(--terraco-border-strong);
+  --color-border-control: var(--terraco-border-control);
+  --color-border-control-focus: var(--terraco-border-control-focus);
+  --color-track-bg: var(--terraco-track-bg);
 
   /* Estados Semânticos */
   --color-success-fg: var(--terraco-leaf);
@@ -170,12 +174,16 @@
   --color-brand-hover: var(--color-brand-primary-hover);
   --color-accent: var(--color-brand-accent);
   --color-highlight: var(--color-brand-highlight);
+  --color-highlight-text: var(--color-highlight-text);
   --color-action: var(--color-action-primary);
   --color-action-hover: var(--color-action-primary-hover);
   --color-action-soft: var(--color-action-primary-soft);
   --color-border: var(--color-border-subtle);
   --color-border-subtle: var(--color-border-subtle);
   --color-border-strong: var(--color-border-strong);
+  --color-border-control: var(--color-border-control);
+  --color-border-control-focus: var(--color-border-control-focus);
+  --color-track-bg: var(--color-track-bg);
 
   --color-success-fg: var(--color-success-fg);
   --color-success-bg: var(--color-success-bg);
@@ -270,12 +278,13 @@ blockquote {
 /* Anel de foco consistente e imediato (em @layer base para permitir override por utilitários) */
 @layer base {
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--color-text-primary);
-    outline-offset: 2px;
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
   }
 
-  .bg-ink :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline-color: var(--color-brand-accent);
+  :is(.bg-ink, .terraco-lightbox-dialog, .terraco-cobogo-surface, [data-surface='dark'])
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline-color: var(--focus-ring-color-inverse);
   }
 }
 
@@ -1142,6 +1151,19 @@ blockquote {
 
 .terraco-m3-search:focus-within {
   border-radius: 22px;
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@supports selector(:has(*)) {
+  .terraco-m3-search:focus-within {
+    outline: none;
+  }
+
+  .terraco-m3-search:has(input:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
 }
 
 .terraco-m3-search--open,
@@ -1236,11 +1258,6 @@ blockquote {
   box-shadow: none;
   transition-duration: 130ms;
   transition-timing-function: var(--ease-expressive-return);
-}
-
-.terraco-dropdown-trigger:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-text-primary) 20%);
 }
 
 .terraco-dropdown-trigger[aria-expanded='true'] {

@@ -5,6 +5,7 @@ import {
   Component,
   ElementRef,
   PLATFORM_ID,
+  afterRenderEffect,
   computed,
   inject,
   signal,
@@ -13,6 +14,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LancamentosService, BairrosService, type BairroSummary, UtmService } from '../../core';
+import { restoreFocus } from '../shared/dialog.utils';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
@@ -609,8 +611,28 @@ export class LaunchExplorerComponent {
   private readonly tipologiaTriggerRef =
     viewChild<ElementRef<HTMLButtonElement>>('tipologiaTriggerRef');
   private readonly tipologiaListboxRef = viewChild<ElementRef<HTMLElement>>('tipologiaListboxRef');
+  private readonly pendingListboxFocus = signal<'neighborhood' | 'tipologia' | null>(null);
 
   constructor() {
+    afterRenderEffect(() => {
+      const pending = this.pendingListboxFocus();
+      if (!pending) {
+        return;
+      }
+      const listbox =
+        pending === 'neighborhood'
+          ? this.neighborhoodListboxRef()?.nativeElement
+          : this.tipologiaListboxRef()?.nativeElement;
+      if (!listbox) {
+        return;
+      }
+      this.pendingListboxFocus.set(null);
+      const selectedOption =
+        listbox.querySelector<HTMLElement>('[aria-selected="true"]') ??
+        listbox.querySelector<HTMLElement>('[role="option"]');
+      (selectedOption ?? listbox).focus();
+    });
+
     // Sync query params on subscription (emits synchronously for SSR/prerendered HTML)
     // and on subsequent URL changes without using effects to propagate state.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((map) => {
@@ -653,30 +675,56 @@ export class LaunchExplorerComponent {
 
   toggleNeighborhoodMenu(event: Event): void {
     event.stopPropagation();
+    const next = !this.neighborhoodMenuOpen();
     this.tipologiaMenuOpen.set(false);
-    this.neighborhoodMenuOpen.update((open) => !open);
+    this.neighborhoodMenuOpen.set(next);
+    if (next && this.isKeyboardActivation(event)) {
+      this.focusListbox('neighborhood');
+    }
   }
 
   toggleTipologiaMenu(event: Event): void {
     event.stopPropagation();
+    const next = !this.tipologiaMenuOpen();
     this.neighborhoodMenuOpen.set(false);
-    this.tipologiaMenuOpen.update((open) => !open);
+    this.tipologiaMenuOpen.set(next);
+    if (next && this.isKeyboardActivation(event)) {
+      this.focusListbox('tipologia');
+    }
   }
 
   onTriggerKeydown(event: KeyboardEvent, menu: 'neighborhood' | 'tipologia'): void {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (menu === 'neighborhood') {
+        this.tipologiaMenuOpen.set(false);
+        this.neighborhoodMenuOpen.set(true);
+        this.focusListbox('neighborhood');
+      } else {
+        this.neighborhoodMenuOpen.set(false);
+        this.tipologiaMenuOpen.set(true);
+        this.focusListbox('tipologia');
+      }
       return;
     }
 
-    event.preventDefault();
-    if (menu === 'neighborhood') {
-      this.tipologiaMenuOpen.set(false);
-      this.neighborhoodMenuOpen.set(true);
-      this.focusListbox('neighborhood');
-    } else {
-      this.neighborhoodMenuOpen.set(false);
-      this.tipologiaMenuOpen.set(true);
-      this.focusListbox('tipologia');
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (menu === 'neighborhood') {
+        const next = !this.neighborhoodMenuOpen();
+        this.tipologiaMenuOpen.set(false);
+        this.neighborhoodMenuOpen.set(next);
+        if (next) {
+          this.focusListbox('neighborhood');
+        }
+      } else {
+        const next = !this.tipologiaMenuOpen();
+        this.neighborhoodMenuOpen.set(false);
+        this.tipologiaMenuOpen.set(next);
+        if (next) {
+          this.focusListbox('tipologia');
+        }
+      }
     }
   }
 
@@ -693,32 +741,27 @@ export class LaunchExplorerComponent {
     }
 
     if (wasNeighborhoodOpen) {
-      this.neighborhoodTriggerRef()?.nativeElement.focus();
+      restoreFocus(this.neighborhoodTriggerRef()?.nativeElement);
     } else if (wasTipologiaOpen) {
-      this.tipologiaTriggerRef()?.nativeElement.focus();
+      restoreFocus(this.tipologiaTriggerRef()?.nativeElement);
     }
   }
 
   closeMenus(): void {
     this.neighborhoodMenuOpen.set(false);
     this.tipologiaMenuOpen.set(false);
+    this.pendingListboxFocus.set(null);
+  }
+
+  private isKeyboardActivation(event: Event): boolean {
+    return !(event instanceof MouseEvent) || event.detail === 0;
   }
 
   private focusListbox(menu: 'neighborhood' | 'tipologia'): void {
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
-    queueMicrotask(() => {
-      const listbox =
-        menu === 'neighborhood'
-          ? this.neighborhoodListboxRef()?.nativeElement
-          : this.tipologiaListboxRef()?.nativeElement;
-      if (!listbox) return;
-      const selectedOption =
-        listbox.querySelector<HTMLElement>('[aria-selected="true"]') ??
-        listbox.querySelector<HTMLElement>('[role="option"]');
-      (selectedOption ?? listbox).focus();
-    });
+    this.pendingListboxFocus.set(menu);
   }
 
   onDocumentClick(event: Event): void {
@@ -759,14 +802,20 @@ export class LaunchExplorerComponent {
       this.lancamentosService.setActiveFilter('Todos');
       this.lancamentosService.setSearchQuery('');
       this.syncQueryParams({ q: '' });
-      return;
+    } else {
+      this.selectNeighborhood(bairro);
     }
-    this.selectNeighborhood(bairro);
+    if (isPlatformBrowser(this.platformId)) {
+      restoreFocus(this.neighborhoodTriggerRef()?.nativeElement);
+    }
   }
 
   selectTipologiaOption(tipologia: string): void {
     this.closeMenus();
     this.selectTipologia(tipologia);
+    if (isPlatformBrowser(this.platformId)) {
+      restoreFocus(this.tipologiaTriggerRef()?.nativeElement);
+    }
   }
 
   onSearchSubmitted(term: string): void {
