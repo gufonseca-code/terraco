@@ -52,7 +52,7 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
       <main id="homepage" tabindex="-1" class="flex flex-1 flex-col">
         <app-hero-search />
         <app-featured-launches />
-        @defer (on immediate; hydrate on viewport) {
+        @defer (on immediate; hydrate on viewport; hydrate on interaction) {
           <app-guided-discovery />
         }
         @defer (on immediate; hydrate on viewport) {
