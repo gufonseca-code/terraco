@@ -21,3 +21,8 @@ env:
     availability:
       - BUILD
       - RUNTIME
+  - variable: ALLOWED_HOSTS
+    value: "terraco--terraco-a5ff7.us-east4.hosted.app"
+    availability:
+      - BUILD
+      - RUNTIME

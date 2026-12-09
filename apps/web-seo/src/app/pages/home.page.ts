@@ -47,7 +47,7 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
   template: `
     <app-page-shell [animateLogo]="true">
       <app-hero-search />
-      @defer (on viewport; prefetch on idle) {
+      @defer (hydrate on viewport; prefetch on idle) {
         <app-featured-launches />
       } @placeholder {
         <section
