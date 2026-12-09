@@ -1,6 +1,8 @@
 import { Injector } from '@angular/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Lancamento } from './lancamentos.data';
+import { BAIRROS_BH, type BairroGuide } from './bairros.data';
+import { type ServerBairrosReader } from './bairros.service';
+import type { Lancamento } from './lancamentos.helpers';
 import { type ServerLaunchesReader, normalizeLancamento } from './lancamentos.service';
 import type { FirebaseEnvironmentConfig } from './site.config';
 import { clearSitemapCache, generateSitemapXml, getCachedSitemapXml } from './sitemap';
@@ -33,6 +35,13 @@ function makeLaunch(slug: string, updatedAt = '2026-12-01'): Lancamento {
   });
 }
 
+function makeEmptyBairrosReader(): ServerBairrosReader {
+  return {
+    loadList: vi.fn().mockResolvedValue([]),
+    loadBySlug: vi.fn().mockResolvedValue(undefined),
+  };
+}
+
 describe('sitemap caching and coalescing', () => {
   beforeEach(() => {
     clearSitemapCache();
@@ -54,11 +63,13 @@ describe('sitemap caching and coalescing', () => {
       loadList,
       loadBySlug: vi.fn().mockResolvedValue(undefined),
     };
+    const bairrosReader = makeEmptyBairrosReader();
     const injectorCreateSpy = vi.spyOn(Injector, 'create');
 
     const promises = Array.from({ length: 10 }, () =>
       getCachedSitemapXml('https://meuterraco.com.br', {
         serverLaunchesReader: reader,
+        serverBairrosReader: bairrosReader,
         firebaseConfig: UNCONFIGURED_FIREBASE,
       }),
     );
@@ -78,6 +89,7 @@ describe('sitemap caching and coalescing', () => {
     // Subsequent call within TTL reuses cached XML without creating a new Injector.
     const cachedXml = await getCachedSitemapXml('https://meuterraco.com.br/', {
       serverLaunchesReader: reader,
+      serverBairrosReader: bairrosReader,
       firebaseConfig: UNCONFIGURED_FIREBASE,
     });
     expect(cachedXml).toBe(results[0]);
@@ -96,10 +108,12 @@ describe('sitemap caching and coalescing', () => {
       loadList,
       loadBySlug: vi.fn().mockResolvedValue(undefined),
     };
+    const bairrosReader = makeEmptyBairrosReader();
     const injectorCreateSpy = vi.spyOn(Injector, 'create');
 
     const xmlV1 = await getCachedSitemapXml('https://meuterraco.com.br', {
       serverLaunchesReader: reader,
+      serverBairrosReader: bairrosReader,
       firebaseConfig: UNCONFIGURED_FIREBASE,
       ttlMs: 300_000,
       now,
@@ -110,6 +124,7 @@ describe('sitemap caching and coalescing', () => {
     currentTime = 309_999;
     const xmlStillCached = await getCachedSitemapXml('https://meuterraco.com.br', {
       serverLaunchesReader: reader,
+      serverBairrosReader: bairrosReader,
       firebaseConfig: UNCONFIGURED_FIREBASE,
       ttlMs: 300_000,
       now,
@@ -120,6 +135,7 @@ describe('sitemap caching and coalescing', () => {
     currentTime = 310_000;
     const xmlV2 = await getCachedSitemapXml('https://meuterraco.com.br', {
       serverLaunchesReader: reader,
+      serverBairrosReader: bairrosReader,
       firebaseConfig: UNCONFIGURED_FIREBASE,
       ttlMs: 300_000,
       now,
@@ -134,6 +150,7 @@ describe('sitemap caching and coalescing', () => {
       loadList: vi.fn().mockResolvedValue([makeLaunch('prime-view')]),
       loadBySlug: vi.fn().mockResolvedValue(undefined),
     };
+    const bairrosReader = makeEmptyBairrosReader();
     const originalCreate = Injector.create.bind(Injector);
     const injectorCreateSpy = vi
       .spyOn(Injector, 'create')
@@ -145,6 +162,7 @@ describe('sitemap caching and coalescing', () => {
     await expect(
       getCachedSitemapXml('https://meuterraco.com.br', {
         serverLaunchesReader: reader,
+        serverBairrosReader: bairrosReader,
         firebaseConfig: UNCONFIGURED_FIREBASE,
       }),
     ).rejects.toThrow('injector failure');
@@ -152,6 +170,7 @@ describe('sitemap caching and coalescing', () => {
     // Retry immediately after failure must not return cached error and must succeed.
     const xml = await getCachedSitemapXml('https://meuterraco.com.br', {
       serverLaunchesReader: reader,
+      serverBairrosReader: bairrosReader,
       firebaseConfig: UNCONFIGURED_FIREBASE,
     });
     expect(xml).toContain('<loc>https://meuterraco.com.br/lancamentos/prime-view</loc>');
@@ -164,18 +183,97 @@ describe('sitemap caching and coalescing', () => {
       loadList,
       loadBySlug: vi.fn().mockResolvedValue(undefined),
     };
+    const bairrosReader = makeEmptyBairrosReader();
     const injectorCreateSpy = vi.spyOn(Injector, 'create');
 
     await generateSitemapXml('https://meuterraco.com.br', {
       serverLaunchesReader: reader,
+      serverBairrosReader: bairrosReader,
       firebaseConfig: UNCONFIGURED_FIREBASE,
     });
     await generateSitemapXml('https://meuterraco.com.br', {
       serverLaunchesReader: reader,
+      serverBairrosReader: bairrosReader,
       firebaseConfig: UNCONFIGURED_FIREBASE,
     });
 
     expect(injectorCreateSpy).toHaveBeenCalledTimes(2);
     expect(loadList).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('generateSitemapXml', () => {
+  it('uses serverLaunchesReader and serverBairrosReader to build sitemap XML', async () => {
+    const remoteBairro: BairroGuide = {
+      ...BAIRROS_BH[0],
+      slug: 'savassi',
+      nome: 'Savassi',
+      published: true,
+      order: 99,
+      updatedAt: '2026-12-01T12:00:00.000Z',
+    };
+
+    const serverLaunchesReader: ServerLaunchesReader = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi.fn().mockResolvedValue(undefined),
+    };
+    const serverBairrosReader: ServerBairrosReader = {
+      loadList: vi.fn().mockResolvedValue([remoteBairro]),
+      loadBySlug: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const xml = await generateSitemapXml('https://meuterraco.com.br', {
+      serverLaunchesReader,
+      serverBairrosReader,
+    });
+
+    expect(serverLaunchesReader.loadList).toHaveBeenCalledTimes(1);
+    expect(serverBairrosReader.loadList).toHaveBeenCalledTimes(1);
+    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros</loc>\n  </url>');
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br/bairros/savassi</loc>\n    <lastmod>2026-12-01</lastmod>',
+    );
+  });
+
+  it('forwards explicit defaultLastMod when provided by the caller', async () => {
+    const serverLaunchesReader: ServerLaunchesReader = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi.fn().mockResolvedValue(undefined),
+    };
+    const serverBairrosReader: ServerBairrosReader = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const xml = await generateSitemapXml('https://meuterraco.com.br', {
+      serverLaunchesReader,
+      serverBairrosReader,
+      defaultLastMod: '2026-12-05',
+    });
+
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br</loc>\n    <lastmod>2026-12-05</lastmod>',
+    );
+  });
+
+  it('falls back to static initialData bairros when serverBairrosReader rejects', async () => {
+    const serverLaunchesReader: ServerLaunchesReader = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi.fn().mockResolvedValue(undefined),
+    };
+    const serverBairrosReader: ServerBairrosReader = {
+      loadList: vi.fn().mockRejectedValue(new Error('ADC unavailable')),
+      loadBySlug: vi.fn().mockRejectedValue(new Error('ADC unavailable')),
+    };
+
+    const xml = await generateSitemapXml('https://meuterraco.com.br', {
+      serverLaunchesReader,
+      serverBairrosReader,
+    });
+
+    expect(serverBairrosReader.loadList).toHaveBeenCalledTimes(1);
+    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros</loc>');
+    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros/estoril</loc>');
+    expect(xml).not.toContain('<lastmod>');
   });
 });

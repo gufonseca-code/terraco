@@ -1,0 +1,123 @@
+import type { RequestHandler } from 'express';
+import type { IncomingHttpHeaders } from 'node:http';
+
+export const DEFAULT_CANONICAL_ORIGIN = 'https://meuterraco.com.br';
+export const DEFAULT_REDIRECT_CACHE_CONTROL =
+  'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
+
+export interface CanonicalRedirectOptions {
+  /**
+   * Canonical origin without trailing slash (e.g. `https://meuterraco.com.br`).
+   */
+  canonicalOrigin?: string;
+  /**
+   * `Cache-Control` header applied to HTTP 301 redirect responses so Cloud CDN
+   * caches canonical redirects without hitting Cloud Run on every request.
+   */
+  cacheControl?: string;
+}
+
+export interface CanonicalRedirectRequest {
+  method?: string;
+  headers: IncomingHttpHeaders;
+  originalUrl?: string;
+  url?: string;
+}
+
+function parseHostname(rawHeader: string | string[] | undefined): string {
+  const value = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+  if (!value) {
+    return '';
+  }
+
+  const firstEntry = value.split(',')[0]?.trim().toLowerCase() ?? '';
+  if (!firstEntry) {
+    return '';
+  }
+
+  if (firstEntry.startsWith('[')) {
+    const closingBracket = firstEntry.indexOf(']');
+    return closingBracket !== -1 ? firstEntry.slice(0, closingBracket + 1) : firstEntry;
+  }
+
+  const colonIndex = firstEntry.indexOf(':');
+  return colonIndex !== -1 ? firstEntry.slice(0, colonIndex) : firstEntry;
+}
+
+/**
+ * Extracts the effective client-facing hostname from `x-forwarded-host` (when set by
+ * the Firebase App Hosting / Cloud Run reverse proxy) or falls back to `host`.
+ */
+export function extractEffectiveHostname(headers: IncomingHttpHeaders): string {
+  return parseHostname(headers['x-forwarded-host']) || parseHostname(headers['host']);
+}
+
+/**
+ * Resolves the canonical 301 redirect target for a request, or `null` when the
+ * request is already canonical.
+ *
+ * Rules:
+ * 1. `www.<canonicalHost>` -> `<canonicalOrigin><normalizedPath><query>` (single-hop 301)
+ * 2. Non-root paths ending with `/` -> `<normalizedPath><query>` (relative 301 so
+ *    local development on `localhost`/`127.0.0.1` stays on the local origin)
+ * 3. Root `/` is never redirected for trailing slashes.
+ */
+export function resolveCanonicalRedirect(
+  req: CanonicalRedirectRequest,
+  options: CanonicalRedirectOptions = {},
+): string | null {
+  const method = (req.method ?? 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') {
+    return null;
+  }
+
+  const canonicalOrigin = (options.canonicalOrigin ?? DEFAULT_CANONICAL_ORIGIN).replace(/\/+$/, '');
+  const canonicalUrl = new URL(canonicalOrigin);
+  const canonicalHost = canonicalUrl.hostname.toLowerCase();
+  const wwwHost = canonicalHost.startsWith('www.') ? canonicalHost : `www.${canonicalHost}`;
+
+  const effectiveHost = extractEffectiveHostname(req.headers);
+  const needsHostRedirect = effectiveHost === wwwHost && effectiveHost !== canonicalHost;
+
+  const rawUrl = req.originalUrl || req.url || '/';
+  const queryIndex = rawUrl.indexOf('?');
+  const rawPath = (queryIndex === -1 ? rawUrl : rawUrl.slice(0, queryIndex)) || '/';
+  const query = queryIndex === -1 ? '' : rawUrl.slice(queryIndex);
+
+  const needsTrailingSlashRedirect = rawPath.length > 1 && rawPath.endsWith('/');
+
+  if (!needsHostRedirect && !needsTrailingSlashRedirect) {
+    return null;
+  }
+
+  const strippedPath = needsTrailingSlashRedirect ? rawPath.replace(/\/+$/, '') || '/' : rawPath;
+  // Collapse leading slashes so relative redirect targets can never become protocol-relative URLs.
+  const safePath = strippedPath.replace(/^\/+/, '/');
+
+  if (needsHostRedirect) {
+    return `${canonicalOrigin}${safePath}${query}`;
+  }
+
+  return `${safePath}${query}`;
+}
+
+/**
+ * Express middleware that permanently redirects (HTTP 301) non-canonical `www.` hostnames
+ * and non-root trailing-slash paths in a single hop.
+ */
+export function createCanonicalRedirectMiddleware(
+  options: CanonicalRedirectOptions = {},
+): RequestHandler {
+  const cacheControl = options.cacheControl ?? DEFAULT_REDIRECT_CACHE_CONTROL;
+  return (req, res, next) => {
+    const redirectTarget = resolveCanonicalRedirect(req, options);
+    if (redirectTarget) {
+      if (cacheControl) {
+        res.setHeader('Cache-Control', cacheControl);
+      }
+      res.redirect(301, redirectTarget);
+      return;
+    }
+    next();
+  };
+}

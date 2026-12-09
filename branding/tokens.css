@@ -12,6 +12,7 @@
   --terraco-action-primary-hover: #AD3E14;
   --terraco-action-primary-soft: #FDECE5;
   --terraco-highlight: #F06A36; /* Terracota Solar (acentos, bordas e ilustrações) */
+  --terraco-highlight-text: var(--terraco-action-primary-hover); /* Destaque textual AA (>= 5.26:1 em canvas/surface) */
 
   --terraco-leaf: #1F6F50; /* Urban Leaf Green */
   --terraco-leaf-hover: #17573E;
@@ -24,6 +25,11 @@
   /* Bordas e divisórias sutis */
   --terraco-border-subtle: rgba(28, 27, 25, 0.10);
   --terraco-border-strong: rgba(28, 27, 25, 0.22);
+
+  /* Bordas e trilhas de controles interativos (WCAG 1.4.11 >= 3:1) */
+  --terraco-border-control: #858077;
+  --terraco-border-control-focus: var(--terraco-action-primary);
+  --terraco-track-bg: var(--terraco-border-control);
 
   /* Foco acessível (WCAG 2.2 AA — SC 2.4.7 / 1.4.11 / 2.4.13) */
   --focus-ring-color: var(--terraco-ink);

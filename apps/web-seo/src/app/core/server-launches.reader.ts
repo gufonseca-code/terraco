@@ -1,13 +1,9 @@
-import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
 import { isValidSlug } from './firestore.utils';
 import { type Lancamento } from './lancamentos.helpers';
 import { ServerLaunchesReader, normalizeLancamento } from './lancamentos.service';
-import { resolveFirebaseEnvConfig } from './site.config';
+import { getAdminFirestore } from './server-admin-firestore';
 
 const LAUNCHES_COLLECTION = 'launches';
-const ADMIN_APP_NAME = 'terraco-ssr-admin';
-
 export const DEFAULT_SERVER_LAUNCHES_CACHE_TTL_MS = 300_000;
 export const MAX_SLUG_CACHE_ENTRIES = 200;
 
@@ -45,26 +41,6 @@ export function clearServerLaunchesCache(): void {
   listInFlight = null;
   slugCache.clear();
   slugInFlight.clear();
-}
-
-function getAdminFirestore() {
-  const config = resolveFirebaseEnvConfig();
-  const existing = getApps().find((app) => app.name === ADMIN_APP_NAME);
-
-  const app =
-    existing ??
-    initializeApp(
-      {
-        projectId: config.projectId,
-        ...(config.useEmulators ? {} : { credential: applicationDefault() }),
-      },
-      ADMIN_APP_NAME,
-    );
-
-  const databaseId = config.firestoreDatabaseId;
-  return databaseId && databaseId !== '(default)'
-    ? getFirestore(app, databaseId)
-    : getFirestore(app);
 }
 
 async function fetchListFromFirestore(): Promise<Lancamento[]> {

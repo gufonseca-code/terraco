@@ -1,11 +1,12 @@
 import { Injector, PLATFORM_ID, TransferState, runInInjectionContext } from '@angular/core';
-import { BairrosService } from './bairros.service';
+import { BairrosService, SERVER_BAIRROS_READER, type ServerBairrosReader } from './bairros.service';
 import { FirebaseService } from './firebase.service';
 import {
   LancamentosService,
   SERVER_LAUNCHES_READER,
   type ServerLaunchesReader,
 } from './lancamentos.service';
+import { createServerBairrosReader } from './server-bairros.reader';
 import { createServerLaunchesReader } from './server-launches.reader';
 import {
   DEFAULT_FIREBASE_CONFIG,
@@ -21,7 +22,9 @@ export const DEFAULT_SITEMAP_CACHE_TTL_MS = 300_000;
 
 export interface GenerateSitemapOptions {
   serverLaunchesReader?: ServerLaunchesReader;
+  serverBairrosReader?: ServerBairrosReader;
   firebaseConfig?: FirebaseEnvironmentConfig;
+  defaultLastMod?: string;
 }
 
 export interface CachedSitemapOptions extends GenerateSitemapOptions {
@@ -67,6 +70,10 @@ export async function generateSitemapXml(
         useFactory: () => options?.serverLaunchesReader ?? createServerLaunchesReader(),
       },
       {
+        provide: SERVER_BAIRROS_READER,
+        useFactory: () => options?.serverBairrosReader ?? createServerBairrosReader(),
+      },
+      {
         provide: FirebaseService,
         useFactory: () => runInInjectionContext(injector, () => new FirebaseService()),
       },
@@ -88,7 +95,12 @@ export async function generateSitemapXml(
       lancamentosService.loadLancamentos(),
       bairrosService.loadBairros(),
     ]);
-    return buildSitemapXml(siteUrl, lancamentos, bairros);
+    return buildSitemapXml(
+      siteUrl,
+      lancamentos,
+      bairros,
+      options?.defaultLastMod ? { defaultLastMod: options.defaultLastMod } : undefined,
+    );
   } finally {
     (injector as { destroy?: () => void }).destroy?.();
   }
@@ -124,10 +136,15 @@ export async function getCachedSitemapXml(
 
   const generation = sitemapCacheGeneration;
   const generateOptions: GenerateSitemapOptions | undefined =
-    options?.serverLaunchesReader || options?.firebaseConfig
+    options?.serverLaunchesReader ||
+    options?.serverBairrosReader ||
+    options?.firebaseConfig ||
+    options?.defaultLastMod
       ? {
           serverLaunchesReader: options.serverLaunchesReader,
+          serverBairrosReader: options.serverBairrosReader,
           firebaseConfig: options.firebaseConfig,
+          defaultLastMod: options.defaultLastMod,
         }
       : undefined;
 

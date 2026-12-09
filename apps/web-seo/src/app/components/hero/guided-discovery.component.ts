@@ -7,6 +7,7 @@ import {
   formatCurrencyBRL,
   rankLancamentosByObjetivo,
 } from '../../core/lancamentos.helpers';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { SectionHandoffComponent } from '../shared/section-handoff.component';
 
 type ObjetivoOption = 'Sair do aluguel' | 'Dar um upgrade' | 'Investir';
@@ -95,8 +96,11 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
 
 @Component({
   selector: 'app-guided-discovery',
-  imports: [RouterLink, SectionHandoffComponent],
+  imports: [RouterLink, EditorialLinkComponent, SectionHandoffComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'block',
+  },
   template: `
     <section
       id="descoberta-guiada"
@@ -272,25 +276,12 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
                   </p>
                 </div>
 
-                <a
+                <app-editorial-link
                   [routerLink]="['/lancamentos', match.item.slug]"
-                  class="terraco-link-editorial inline-flex min-h-[40px] w-fit items-center gap-1.5 text-[13px] font-medium text-ink hover:text-action-hover focus-visible:text-action-hover"
-                >
-                  <span>Conhecer lançamento</span>
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="terraco-link-arrow h-4 w-4 shrink-0"
-                  >
-                    <path d="M4.5 10h11" />
-                    <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                  </svg>
-                </a>
+                  label="Conhecer lançamento"
+                  [contextSuffix]="match.item.nome"
+                  tone="ink"
+                />
               </article>
             }
           </div>
@@ -481,6 +472,6 @@ export class GuidedDiscoveryComponent {
     if (selected) {
       return `${base} border-ink bg-ink font-medium text-ink-inverse shadow-chip hover:bg-ink/90`;
     }
-    return `${base} border-border-subtle bg-canvas font-normal text-ink hover:border-border-strong hover:bg-elevated`;
+    return `${base} border-border-control bg-canvas font-normal text-ink hover:border-ink-muted hover:bg-elevated`;
   }
 }

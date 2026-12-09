@@ -1,7 +1,7 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LancamentosService, ScrollRevealDirective } from '../../core';
+import { SectionJumpDirective } from '../shared/section-jump.directive';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
@@ -13,7 +13,13 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
  */
 @Component({
   selector: 'app-featured-launches',
-  imports: [RouterLink, LaunchCardComponent, LaunchCardSkeletonComponent, ScrollRevealDirective],
+  imports: [
+    RouterLink,
+    LaunchCardComponent,
+    LaunchCardSkeletonComponent,
+    ScrollRevealDirective,
+    SectionJumpDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isLoading() && featuredLaunches().length === 0) {
@@ -127,7 +133,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
             <span>Em dúvida por onde começar?</span>
             <a
               href="#descoberta-guiada"
-              (click)="scrollToGuidedDiscovery($event)"
+              appSectionJump="descoberta-guiada"
               class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover"
             >
               <span>Descubra pelo seu momento</span>
@@ -152,8 +158,6 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
   `,
 })
 export class FeaturedLaunchesComponent {
-  private readonly document = inject(DOCUMENT);
-  private readonly platformId = inject(PLATFORM_ID);
   private readonly lancamentosService = inject(LancamentosService);
 
   readonly isLoading = this.lancamentosService.isLoadingList;
@@ -162,22 +166,4 @@ export class FeaturedLaunchesComponent {
   );
   readonly leadLaunch = computed(() => this.featuredLaunches()[0] ?? null);
   readonly secondaryLaunches = computed(() => this.featuredLaunches().slice(1));
-
-  scrollToGuidedDiscovery(event: MouseEvent): void {
-    event.preventDefault();
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    const target = this.document.getElementById('descoberta-guiada');
-    if (!target) {
-      return;
-    }
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'start',
-    });
-  }
 }
