@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+import { BRL_CURRENCY_FORMATTER } from './format.utils';
 import {
   buildWhatsAppUrl,
   filterLancamentos,
@@ -35,6 +37,18 @@ describe('lancamentos.data helpers', () => {
       expect(result).toContain('R$');
       expect(result).toContain('1.250.000');
     });
+
+    it('matches BRL_CURRENCY_FORMATTER.format without allocating new Intl.NumberFormat instances', () => {
+      const numberFormatSpy = vi.spyOn(Intl, 'NumberFormat');
+      try {
+        for (const amount of [0, 38774, 484676, 1250000, 999999.75]) {
+          expect(formatCurrencyBRL(amount)).toBe(BRL_CURRENCY_FORMATTER.format(amount));
+        }
+        expect(numberFormatSpy).not.toHaveBeenCalled();
+      } finally {
+        numberFormatSpy.mockRestore();
+      }
+    });
   });
 
   describe('filterLancamentos', () => {
@@ -47,6 +61,62 @@ describe('lancamentos.data helpers', () => {
       const result = filterLancamentos('santa efigenia', 'Todos', LANCAMENTOS);
       expect(result.length).toBeGreaterThan(0);
       expect(result.every((item) => item.bairro === 'Santa Efigênia')).toBe(true);
+    });
+
+    it('preserves accent-insensitive tag, quartos, typology, and text matching across repeated queries', () => {
+      const byTagFirst = filterLancamentos('', 'vista panoramica', LANCAMENTOS);
+      const byTagSecond = filterLancamentos('', 'VISTA PANORÂMICA', LANCAMENTOS);
+      expect(byTagFirst.length).toBeGreaterThan(0);
+      expect(byTagSecond.map((item) => item.slug)).toEqual(byTagFirst.map((item) => item.slug));
+
+      const byQuartos = filterLancamentos('', '2 QUARTOS', LANCAMENTOS);
+      expect(byQuartos.length).toBeGreaterThan(0);
+      expect(byQuartos.every((item) => item.quartos.toLowerCase().includes('2 quartos'))).toBe(
+        true,
+      );
+
+      const byTipologia = filterLancamentos('', 'Todos', LANCAMENTOS, 'cobertura');
+      expect(byTipologia.length).toBeGreaterThan(0);
+      expect(byTipologia.some((item) => item.slug === 'prime-view')).toBe(true);
+
+      const combinedFirst = filterLancamentos('estoril', 'Vista panorâmica', LANCAMENTOS, 'Garden');
+      const combinedSecond = filterLancamentos(
+        'ESTORIL',
+        'vista panoramica',
+        LANCAMENTOS,
+        'garden',
+      );
+      expect(combinedFirst.map((item) => item.slug)).toEqual(['prime-view']);
+      expect(combinedSecond.map((item) => item.slug)).toEqual(['prime-view']);
+    });
+
+    it('keeps activeFilter === "Todos" case-sensitive as an exact bypass', () => {
+      expect(filterLancamentos('', 'Todos', LANCAMENTOS)).toHaveLength(LANCAMENTOS.length);
+      expect(filterLancamentos('', 'todos', LANCAMENTOS)).toHaveLength(0);
+    });
+
+    it('caches normalized fields per object reference and reflects fresh object references', () => {
+      const freshItems = [
+        {
+          ...LANCAMENTOS[0],
+          bairro: 'Savassi',
+          resumo: 'Condomínio residencial na Savassi.',
+          tags: ['Cobertura Exclusiva'],
+        },
+      ];
+
+      expect(filterLancamentos('savassi', 'cobertura exclusiva', freshItems)).toHaveLength(1);
+      expect(filterLancamentos('estoril', 'Todos', freshItems)).toHaveLength(0);
+
+      const normalizeSpy = vi.spyOn(String.prototype, 'normalize');
+      try {
+        // Subsequent queries against already-indexed references only normalize the 4 input arguments
+        // (query, activeFilter, tipologiaFilter, and objetivoFilter) — zero item field normalizations.
+        expect(filterLancamentos('savassi', 'cobertura exclusiva', freshItems)).toHaveLength(1);
+        expect(normalizeSpy).toHaveBeenCalledTimes(4);
+      } finally {
+        normalizeSpy.mockRestore();
+      }
     });
   });
 
