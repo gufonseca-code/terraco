@@ -1,15 +1,105 @@
-import { PLATFORM_ID, provideZonelessChangeDetection } from '@angular/core';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  PLATFORM_ID,
+  TransferState,
+  makeStateKey,
+  provideZonelessChangeDetection,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FirebaseService } from './firebase.service';
+import {
+  type Lancamento,
+  type LancamentoSummary,
+  toLancamentoSummary,
+} from './lancamentos.helpers';
 import {
   LancamentosService,
   SERVER_LAUNCHES_READER,
   type ServerLaunchesReader,
 } from './lancamentos.service';
 
+const LAUNCHES_LIST_KEY = makeStateKey<LancamentoSummary[]>('terraco:firestore:launches:list');
+
+const SAMPLE_FULL_LAUNCH: Lancamento = {
+  slug: 'prime-view',
+  nome: 'Prime View',
+  construtora: 'Novolar',
+  tagline: 'Vista panorâmica no Estoril',
+  bairro: 'Estoril',
+  cidade: 'Belo Horizonte',
+  uf: 'MG',
+  endereco: 'Rua Teste, 100',
+  badge: 'Lançamento',
+  tags: ['Estoril', '2 quartos'],
+  quartos: '1 e 2 quartos',
+  metragem: '49 a 103 m²',
+  tipologias: 'Tipo, Garden e Cobertura',
+  vagas: '1 e 2 vagas',
+  precoAPartirDe: 484676,
+  entrega: 'abril/2028',
+  resumo: 'Resumo do lançamento',
+  corCapa: 'moss',
+  imagem: '/images/lancamentos/prime-view/cover.webp',
+  imagemWidth: 1024,
+  imagemHeight: 614,
+  imagemAlt: 'Prime View',
+  diferenciais: ['Lazer completo entregue decorado'],
+  condicoesEspeciais: ['Repasse Caixa e entrada parcelada'],
+  pilares: [{ id: 'lazer', label: 'Lazer', itens: ['Piscina'] }],
+  galeria: [{ url: '/images/lancamentos/prime-view/piscina.webp', alt: 'Piscina' }],
+  plantas: [
+    {
+      id: 'tipo',
+      titulo: 'Planta tipo',
+      categoria: 'Tipo',
+      metragem: '49 m²',
+      quartos: '2 quartos',
+      banhos: '2 banhos',
+      imagem: '/images/lancamentos/prime-view/planta.webp',
+      width: 800,
+      height: 600,
+      alt: 'Planta',
+    },
+  ],
+  fluxoDireto: {
+    modelo: 'Fluxo direto',
+    valorPadrao: 484676,
+    valorMinimo: 450000,
+    valorMaximo: 700000,
+    passo: 10000,
+    sinalPercentual: 8,
+    sinalParcelas: 1,
+    prazosMeses: [36],
+    planoHibridoMensalPercentual: 1,
+    planoHibridoAnualPercentual: 5,
+    planoHibridoAnuaisMeses: [12, 24],
+    planoHibridoChavesPercentual: 20,
+    inccSimuladoAnual: 5,
+    observacao: 'Simulação',
+  },
+  potencialLocacao: {
+    longaDuracao: [{ configuracao: '2 quartos', mensalBruto: 3500, anualBruto: 42000 }],
+    avisoConformidade: 'Estimativa',
+  },
+  comparativoMercado: [
+    {
+      nome: 'Prime View',
+      bairro: 'Estoril',
+      areaReferencia: '49 m²',
+      precoMetroQuadrado: 'R$ 9.800',
+    },
+  ],
+  whatsappMensagem: 'Olá',
+  published: true,
+  order: 0,
+};
+
 describe('LancamentosService', () => {
   let service: LancamentosService;
+  let transferState: TransferState;
   let getFirestoreMock: ReturnType<typeof vi.fn>;
   let serverReaderMock: {
     loadList: ReturnType<typeof vi.fn>;
@@ -36,6 +126,7 @@ describe('LancamentosService', () => {
     });
 
     service = TestBed.inject(LancamentosService);
+    transferState = TestBed.inject(TransferState);
   });
 
   it('rejects malformed slugs without querying serverReader or Firestore', async () => {
@@ -61,34 +152,84 @@ describe('LancamentosService', () => {
   });
 
   it('resolves valid lowercase kebab-case slugs via serverReader', async () => {
-    serverReaderMock.loadBySlug.mockResolvedValueOnce({
-      slug: 'prime-view',
-      nome: 'Prime View',
-      tagline: '',
-      bairro: 'Estoril',
-      cidade: 'Belo Horizonte',
-      uf: 'MG',
-      endereco: '',
-      badge: 'Lançamento',
-      tags: [],
-      quartos: '',
-      metragem: '',
-      tipologias: '',
-      vagas: '',
-      resumo: '',
-      corCapa: 'moss',
-      imagem: '',
-      imagemWidth: 1024,
-      imagemHeight: 614,
-      imagemAlt: '',
-      diferenciais: [],
-      whatsappMensagem: '',
-      published: true,
-    });
+    serverReaderMock.loadBySlug.mockResolvedValueOnce(SAMPLE_FULL_LAUNCH);
 
     const result = await service.loadBySlug('prime-view');
 
     expect(serverReaderMock.loadBySlug).toHaveBeenCalledWith('prime-view');
     expect(result?.slug).toBe('prime-view');
+  });
+
+  it('serializes only summary fields into TransferState on list load and strips detail-only keys', async () => {
+    serverReaderMock.loadList.mockResolvedValueOnce([SAMPLE_FULL_LAUNCH]);
+
+    const list = await service.loadLancamentos();
+    expect(list).toHaveLength(1);
+
+    const stored = transferState.get(LAUNCHES_LIST_KEY, []);
+    expect(stored).toHaveLength(1);
+
+    const serialized = stored[0] as unknown as Record<string, unknown>;
+    for (const forbiddenKey of [
+      'pilares',
+      'galeria',
+      'plantas',
+      'fluxoDireto',
+      'potencialLocacao',
+      'comparativoMercado',
+      'diferenciais',
+      'condicoesEspeciais',
+    ]) {
+      expect(forbiddenKey in serialized).toBe(false);
+    }
+
+    expect(serialized['slug']).toBe('prime-view');
+    expect(serialized['searchTokens']).toContain('repasse caixa');
+  });
+
+  it('keeps list hydration decoupled from detailCache so loadBySlug fetches full detail records', async () => {
+    serverReaderMock.loadList.mockResolvedValueOnce([SAMPLE_FULL_LAUNCH]);
+    serverReaderMock.loadBySlug.mockResolvedValueOnce(SAMPLE_FULL_LAUNCH);
+
+    await service.loadLancamentos();
+    expect(service.getBySlug('prime-view')).toBeUndefined();
+
+    const detail = await service.loadBySlug('prime-view');
+    expect(serverReaderMock.loadBySlug).toHaveBeenCalledWith('prime-view');
+    expect(detail?.pilares).toHaveLength(1);
+    expect(detail?.galeria).toHaveLength(1);
+    expect(detail?.plantas).toHaveLength(1);
+    expect(detail?.fluxoDireto?.modelo).toBe('Fluxo direto');
+    expect(service.getBySlug('prime-view')?.pilares).toHaveLength(1);
+  });
+
+  it('hydrates summary list from TransferState on browser with 0 Firestore reads', async () => {
+    TestBed.resetTestingModule();
+    const browserTransferState = new TransferState();
+    browserTransferState.set(LAUNCHES_LIST_KEY, [toLancamentoSummary(SAMPLE_FULL_LAUNCH)]);
+    const browserFirestoreMock = vi.fn().mockResolvedValue(null);
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: PLATFORM_ID, useValue: 'browser' },
+        { provide: TransferState, useValue: browserTransferState },
+        { provide: FirebaseService, useValue: { getFirestore: browserFirestoreMock } },
+      ],
+    });
+
+    const browserService = TestBed.inject(LancamentosService);
+    const items = await browserService.loadLancamentos();
+
+    expect(items).toHaveLength(1);
+    expect(items[0].slug).toBe('prime-view');
+    expect(browserFirestoreMock).not.toHaveBeenCalled();
+    expect(browserService.getBySlug('prime-view')).toBeUndefined();
+  });
+
+  it('does not statically import LANCAMENTOS in lancamentos.service.ts', () => {
+    const currentDir = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(resolve(currentDir, 'lancamentos.service.ts'), 'utf8');
+    expect(source).not.toMatch(/import\s+[\s\S]*?from\s+['"]\.\/lancamentos\.data['"]/);
   });
 });

@@ -21,8 +21,9 @@ import {
   UtmService,
   ViewportInsetsService,
   formatCurrencyBRL,
-  type BairroGuide,
+  type BairroSummary,
   type Lancamento,
+  type LancamentoSummary,
   type LaunchEntornoItem,
   type LaunchMediaItem,
   type LaunchPilarGroup,
@@ -220,14 +221,19 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                         [attr.aria-label]="'Ampliar foto: ' + preview.alt"
                         class="group relative flex-1 overflow-hidden rounded-[18px] bg-surface cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
                       >
-                        <img
-                          [src]="preview.url"
-                          [alt]="preview.alt"
-                          [attr.width]="preview.width ?? null"
-                          [attr.height]="preview.height ?? null"
-                          decoding="async"
-                          class="h-full w-full rounded-[18px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
-                        />
+                        <picture class="block h-full w-full">
+                          <source media="(min-width: 1024px)" [attr.srcset]="preview.url" />
+                          <img
+                            src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                            [alt]="preview.alt"
+                            [attr.width]="preview.width ?? null"
+                            [attr.height]="preview.height ?? null"
+                            loading="lazy"
+                            fetchpriority="low"
+                            decoding="async"
+                            class="h-full w-full rounded-[18px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
+                          />
+                        </picture>
                       </button>
                     }
                   </div>
@@ -1151,7 +1157,7 @@ export class PrimeViewLandingComponent {
     computation: () => 'a-pe',
   });
 
-  readonly otherLaunches = computed<readonly Lancamento[]>(() =>
+  readonly otherLaunches = computed<readonly LancamentoSummary[]>(() =>
     this.lancamentosService.lancamentos().filter((launch) => launch.slug !== this.item().slug),
   );
 
@@ -1370,7 +1376,7 @@ export class PrimeViewLandingComponent {
     const currentBairro = this.item().bairro;
     const match = this.bairrosService
       .bairros()
-      .find((guide: BairroGuide) => guide.matchBairros.includes(currentBairro));
+      .find((guide: BairroSummary) => guide.matchBairros.includes(currentBairro));
     return match?.slug ?? null;
   });
 
