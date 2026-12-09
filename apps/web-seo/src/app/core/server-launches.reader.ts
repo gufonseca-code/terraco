@@ -1,5 +1,5 @@
 import { isValidSlug } from './firestore.utils';
-import { Lancamento } from './lancamentos.data';
+import { type Lancamento } from './lancamentos.helpers';
 import { ServerLaunchesReader, normalizeLancamento } from './lancamentos.service';
 import { getAdminFirestore } from './server-admin-firestore';
 

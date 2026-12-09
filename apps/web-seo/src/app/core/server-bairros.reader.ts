@@ -1,4 +1,4 @@
-import { type BairroGuide } from './bairros.data';
+import { type BairroGuide } from './bairros.types';
 import { type ServerBairrosReader, normalizeBairro } from './bairros.service';
 import { isValidSlug } from './firestore.utils';
 import { getAdminFirestore } from './server-admin-firestore';

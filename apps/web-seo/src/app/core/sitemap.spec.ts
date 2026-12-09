@@ -31,8 +31,8 @@ describe('generateSitemapXml', () => {
 
     expect(serverLaunchesReader.loadList).toHaveBeenCalledTimes(1);
     expect(serverBairrosReader.loadList).toHaveBeenCalledTimes(1);
+    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros</loc>');
     expect(xml).toContain('<loc>https://meuterraco.com.br/bairros/savassi</loc>');
-    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros/estoril</loc>');
   });
 
   it('falls back to static initialData bairros when serverBairrosReader rejects', async () => {
