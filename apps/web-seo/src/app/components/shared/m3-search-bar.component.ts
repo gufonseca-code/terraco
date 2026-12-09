@@ -36,8 +36,8 @@ function splitHighlight(
 
   for (let i = 0; i < chars.length; i++) {
     const stripped = normalizeSearchText(chars[i]);
-    for (let j = 0; j < stripped.length; j++) {
-      normalized += stripped[j];
+    for (const ch of stripped) {
+      normalized += ch;
       indexMap.push(i);
     }
   }
@@ -114,7 +114,7 @@ function splitHighlight(
           autocomplete="off"
           aria-autocomplete="list"
           [attr.aria-expanded]="isDropdownVisible()"
-          [attr.aria-controls]="listboxId()"
+          [attr.aria-controls]="isDropdownVisible() ? listboxId() : null"
           [attr.aria-activedescendant]="activeOptionId()"
           enterkeyhint="search"
           [value]="query()"
@@ -176,10 +176,12 @@ function splitHighlight(
               <li
                 [id]="optionId(i)"
                 role="option"
+                tabindex="-1"
                 [attr.aria-selected]="isActive"
                 (mousedown)="$event.preventDefault()"
                 (mouseenter)="setActiveIndex(i)"
                 (click)="selectNeighborhood(item.name)"
+                (keydown.enter)="selectNeighborhood(item.name)"
                 [class]="
                   isActive
                     ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'

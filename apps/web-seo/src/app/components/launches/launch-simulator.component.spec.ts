@@ -58,4 +58,51 @@ describe('LaunchSimulatorComponent', () => {
     expect(component.financedAmount()).toBe(350_000);
     expect(component.estimatedMonthlyPayment()).toBeGreaterThan(0);
   });
+
+  it('renders valid <dl> markup without <p> children in long-stay rental mode', async () => {
+    const launchWithRental: Lancamento = {
+      ...MOCK_LAUNCH,
+      fluxoDireto: {
+        modelo: 'Direto com a construtora',
+        valorPadrao: 450_000,
+        valorMinimo: 300_000,
+        valorMaximo: 600_000,
+        passo: 10_000,
+        sinalPercentual: 10,
+        sinalParcelas: 3,
+        prazosMeses: [36],
+        planoHibridoMensalPercentual: 40,
+        planoHibridoAnualPercentual: 20,
+        planoHibridoAnuaisMeses: [12, 24],
+        planoHibridoChavesPercentual: 30,
+        inccSimuladoAnual: 5,
+        observacao: 'Simulação ilustrativa.',
+      },
+      potencialLocacao: {
+        longaDuracao: [
+          {
+            configuracao: 'Studio mobiliado',
+            mensalBruto: 3_200,
+            anualBruto: 38_400,
+            detalhe: 'Referência de mercado',
+          },
+        ],
+        avisoConformidade: 'Valores estimados.',
+      },
+    };
+
+    fixture.componentRef.setInput('item', launchWithRental);
+    await fixture.whenStable();
+    component.setSimulatorMode('rental');
+    await fixture.whenStable();
+
+    const dlElements = Array.from(fixture.nativeElement.querySelectorAll('dl')) as HTMLElement[];
+    expect(dlElements.length).toBeGreaterThan(0);
+    expect(fixture.nativeElement.querySelectorAll('dl > p, dl > div > p').length).toBe(0);
+
+    const longStayGroup = fixture.nativeElement.querySelector('dl > div') as HTMLElement | null;
+    expect(longStayGroup).not.toBeNull();
+    const childTags = Array.from(longStayGroup?.children ?? []).map((el) => el.tagName);
+    expect(childTags).toEqual(['DT', 'DD', 'DD']);
+  });
 });

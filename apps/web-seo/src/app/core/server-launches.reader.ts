@@ -1,7 +1,7 @@
 import { isValidSlug } from './firestore.utils';
 import { type Lancamento } from './lancamentos.helpers';
-import { ServerLaunchesReader, normalizeLancamento } from './lancamentos.service';
-import { getAdminFirestore } from './server-admin-firestore';
+import { type ServerLaunchesReader, normalizeLancamento } from './lancamentos.service';
+import { createServerCollectionReader, getAdminFirestore } from './server-admin-firestore';
 
 const LAUNCHES_COLLECTION = 'launches';
 export const DEFAULT_SERVER_LAUNCHES_CACHE_TTL_MS = 300_000;
@@ -10,6 +10,7 @@ export const MAX_SLUG_CACHE_ENTRIES = 200;
 export interface ServerLaunchesReaderOptions {
   ttlMs?: number;
   now?: () => number;
+  getDb?: () => ReturnType<typeof getAdminFirestore>;
 }
 
 interface CachedEntry<T> {
@@ -43,49 +44,24 @@ export function clearServerLaunchesCache(): void {
   slugInFlight.clear();
 }
 
-async function fetchListFromFirestore(): Promise<Lancamento[]> {
-  const db = getAdminFirestore();
-  const colRef = db.collection(LAUNCHES_COLLECTION);
-
-  try {
-    const snap = await colRef.where('published', '==', true).orderBy('order', 'asc').get();
-    return snap.docs.map((docSnap) =>
-      normalizeLancamento(docSnap.id, docSnap.data() as Record<string, unknown>),
-    );
-  } catch {
-    const snap = await colRef.get();
-    return snap.docs
-      .map((docSnap) => normalizeLancamento(docSnap.id, docSnap.data() as Record<string, unknown>))
-      .filter((item) => item.published !== false)
-      .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
-  }
-}
-
-async function fetchBySlugFromFirestore(slug: string): Promise<Lancamento | undefined> {
-  const db = getAdminFirestore();
-  const snap = await db.collection(LAUNCHES_COLLECTION).doc(slug).get();
-  if (!snap.exists) {
-    return undefined;
-  }
-
-  const raw = snap.data() as Record<string, unknown>;
-  if (raw['published'] !== true) {
-    return undefined;
-  }
-
-  return normalizeLancamento(snap.id, raw);
-}
-
 /**
  * Server-only Firestore reader powered by `firebase-admin`.
  * Trusted server credentials bypass App Check safely during SSR & prerendering,
  * allowing `firestore.googleapis.com` to remain `ENFORCED` for browser clients.
  */
 export function createServerLaunchesReader(
-  options?: ServerLaunchesReaderOptions,
+  optionsOrGetDb?: ServerLaunchesReaderOptions | (() => ReturnType<typeof getAdminFirestore>),
 ): ServerLaunchesReader {
-  const ttlMs = options?.ttlMs ?? DEFAULT_SERVER_LAUNCHES_CACHE_TTL_MS;
-  const now = options?.now ?? Date.now;
+  const options: ServerLaunchesReaderOptions =
+    typeof optionsOrGetDb === 'function' ? { getDb: optionsOrGetDb } : (optionsOrGetDb ?? {});
+  const ttlMs = options.ttlMs ?? DEFAULT_SERVER_LAUNCHES_CACHE_TTL_MS;
+  const now = options.now ?? Date.now;
+  const baseReader = createServerCollectionReader<Lancamento>({
+    collection: LAUNCHES_COLLECTION,
+    normalize: normalizeLancamento,
+    fallbackToCollectionScan: true,
+    getDb: options.getDb ?? getAdminFirestore,
+  });
 
   return {
     async loadList(): Promise<Lancamento[]> {
@@ -99,7 +75,8 @@ export function createServerLaunchesReader(
       }
 
       const generation = cacheGeneration;
-      const request = fetchListFromFirestore()
+      const request = baseReader
+        .loadList()
         .then((items) => {
           if (ttlMs > 0 && cacheGeneration === generation) {
             const expiresAt = now() + ttlMs;
@@ -121,7 +98,7 @@ export function createServerLaunchesReader(
     },
 
     async loadBySlug(slug: string): Promise<Lancamento | undefined> {
-      if (!isValidSlug(slug)) {
+      if (typeof slug !== 'string' || !isValidSlug(slug)) {
         return undefined;
       }
 
@@ -149,7 +126,8 @@ export function createServerLaunchesReader(
       }
 
       const generation = cacheGeneration;
-      const request = fetchBySlugFromFirestore(slug)
+      const request = baseReader
+        .loadBySlug(slug)
         .then((item) => {
           if (ttlMs > 0 && cacheGeneration === generation) {
             setSlugCacheEntry(slug, item, now() + ttlMs);

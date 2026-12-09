@@ -8,8 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FooterComponent } from '../components/layout/footer.component';
-import { NavbarComponent } from '../components/layout/navbar.component';
+import { PageShellComponent } from '../components/layout/page-shell.component';
 import { EditorialLinkComponent } from '../components/shared/editorial-link.component';
 import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
 import {
@@ -129,308 +128,301 @@ function resolveBairroMedia(
     EditorialLinkComponent,
     M3ButtonDirective,
     M3ChipDirective,
-    NavbarComponent,
+    PageShellComponent,
     NextJourneyComponent,
     ViewTransitionDirective,
-    FooterComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex min-h-dvh flex-col bg-canvas">
-      <app-navbar />
-
-      <main id="bairros-index" tabindex="-1" class="flex-1">
-        <section
-          aria-labelledby="bairros-heading"
-          class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-16 lg:pt-14 lg:pb-20"
-        >
-          <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <nav
-              aria-label="Navegação estrutural"
-              class="mb-5 flex items-center gap-2 text-[13px] font-normal text-ink-muted"
+    <app-page-shell mainClass="flex-1">
+      <section
+        aria-labelledby="bairros-heading"
+        class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-16 lg:pt-14 lg:pb-20"
+      >
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <nav
+            aria-label="Navegação estrutural"
+            class="mb-5 flex items-center gap-2 text-[13px] font-normal text-ink-muted"
+          >
+            <a
+              routerLink="/"
+              class="transition-colors duration-150 motion-reduce:transition-none hover:text-ink"
             >
-              <a
-                routerLink="/"
-                class="transition-colors duration-150 motion-reduce:transition-none hover:text-ink"
+              Início
+            </a>
+            <span aria-hidden="true">/</span>
+            <span class="text-ink">Bairros</span>
+          </nav>
+
+          <header
+            class="flex flex-col gap-6 border-b border-border-subtle pb-8 sm:pb-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12"
+          >
+            <div class="max-w-2xl space-y-3">
+              <h1
+                id="bairros-heading"
+                appViewTransition="page-heading"
+                class="font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
               >
-                Início
-              </a>
-              <span aria-hidden="true">/</span>
-              <span class="text-ink">Bairros</span>
-            </nav>
+                Bairros em Belo Horizonte
+              </h1>
+              <p
+                class="max-w-[54ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
+              >
+                Mobilidade, rotina de serviços e perfil dos lançamentos nas regiões que acompanhamos
+                em BH.
+              </p>
+            </div>
+          </header>
 
-            <header
-              class="flex flex-col gap-6 border-b border-border-subtle pb-8 sm:pb-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12"
+          <div
+            class="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div
+              role="group"
+              aria-label="Filtrar bairros por região ou disponibilidade"
+              class="flex flex-wrap items-center gap-2"
             >
-              <div class="max-w-2xl space-y-3">
-                <h1
-                  id="bairros-heading"
-                  appViewTransition="page-heading"
-                  class="font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
+              @for (filter of filters; track filter.id) {
+                @let active = selectedFilter() === filter.id;
+                <button
+                  type="button"
+                  appM3Chip
+                  tone="light"
+                  [active]="active"
+                  (click)="setFilter(filter.id)"
+                  [attr.aria-pressed]="active"
+                  class="inline-flex min-h-[44px] w-auto items-center gap-2 px-4 py-1.5 text-[13px] leading-[1.3] sm:min-h-[40px] sm:text-[14px]"
                 >
-                  Bairros em Belo Horizonte
-                </h1>
-                <p
-                  class="max-w-[54ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
+                  <span>{{ filter.label }}</span>
+                  <span
+                    [class]="
+                      active
+                        ? 'text-[12px] font-medium text-ink-inverse/75 tabular-nums'
+                        : 'text-[12px] font-normal text-ink-muted tabular-nums'
+                    "
+                  >
+                    {{ filterCounts()[filter.id] }}
+                  </span>
+                </button>
+              }
+            </div>
+
+            <p aria-live="polite" class="text-[13px] font-normal text-ink-muted tabular-nums">
+              {{ filteredRows().length }}
+              {{ filteredRows().length === 1 ? 'bairro listado' : 'bairros listados' }}
+            </p>
+          </div>
+
+          <div class="mt-6 divide-y divide-border-subtle border-y border-border-subtle sm:mt-8">
+            @boundary {
+              @for (row of filteredRows(); track row.bairro.slug; let idx = $index) {
+                <article
+                  class="grid gap-6 py-8 sm:py-10 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-12"
                 >
-                  Mobilidade, rotina de serviços e perfil dos lançamentos nas regiões que
-                  acompanhamos em BH.
-                </p>
-              </div>
-            </header>
+                  <div class="lg:col-span-5">
+                    @if (row.media; as media) {
+                      <a
+                        [routerLink]="['/bairros', row.bairro.slug]"
+                        class="group relative block aspect-[16/10] overflow-hidden rounded-[20px] bg-surface"
+                      >
+                        <img
+                          [ngSrc]="media.url"
+                          alt=""
+                          fill
+                          sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 480px"
+                          ngSrcset="400w, 640w, 800w"
+                          [priority]="idx === 0"
+                          class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+                        />
+                        @if (hasVisibleCaption(media)) {
+                          <span
+                            class="pointer-events-none absolute bottom-3 left-3 inline-flex items-center rounded-pill bg-ink/80 px-3 py-1 text-[12px] font-normal leading-[1.3] text-ink-inverse backdrop-blur-xs"
+                          >
+                            {{ media.caption }}
+                          </span>
+                          <span class="sr-only">, ler guia do bairro {{ row.bairro.nome }}</span>
+                        } @else {
+                          <span class="sr-only">Ler guia do bairro {{ row.bairro.nome }}</span>
+                        }
+                      </a>
+                    } @else {
+                      <a
+                        [routerLink]="['/bairros', row.bairro.slug]"
+                        class="group flex aspect-[16/10] flex-col items-center justify-center gap-3 rounded-[20px] border border-border-subtle bg-surface p-6 text-center transition-colors duration-150 motion-reduce:transition-none hover:border-border-strong"
+                      >
+                        <span class="text-[13px] font-medium text-ink-muted">
+                          Pré-lançamento em curadoria · {{ row.bairro.nome }}
+                        </span>
+                        <span class="sr-only">, ler guia do bairro {{ row.bairro.nome }}</span>
+                      </a>
+                    }
+                  </div>
+
+                  <div class="space-y-4 lg:col-span-7">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                      <span class="text-[13px] font-normal text-ink-muted">
+                        {{ row.bairro.regiao }}
+                      </span>
+                      <span aria-hidden="true" class="text-ink-muted/50">·</span>
+                      <span
+                        class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#1F6F50] tabular-nums"
+                      >
+                        @if (row.launchCount > 0) {
+                          {{ row.launchCount }}
+                          {{
+                            row.launchCount === 1
+                              ? row.isNearbyOnly
+                                ? 'lançamento próximo'
+                                : 'lançamento ativo'
+                              : row.isNearbyOnly
+                                ? 'lançamentos próximos'
+                                : 'lançamentos ativos'
+                          }}
+                        } @else {
+                          Pré-lançamento · Guia do bairro
+                        }
+                      </span>
+                    </div>
+
+                    <h2
+                      appViewTransition="bairro-title"
+                      [vtSlug]="row.bairro.slug"
+                      class="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+                    >
+                      <a
+                        [routerLink]="['/bairros', row.bairro.slug]"
+                        class="transition-colors duration-150 motion-reduce:transition-none hover:text-brand"
+                      >
+                        {{ row.bairro.nome }}
+                      </a>
+                    </h2>
+
+                    <p
+                      class="max-w-[58ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
+                    >
+                      {{ row.bairro.resumo }}
+                    </p>
+
+                    <p
+                      class="max-w-[58ch] border-l-2 border-border-strong pl-3.5 text-[14px] font-normal leading-[1.5] text-ink"
+                    >
+                      <span class="font-medium">Mobilidade:</span>
+                      {{ row.bairro.mobilidade }}
+                    </p>
+
+                    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
+                      <app-editorial-link
+                        [routerLink]="['/bairros', row.bairro.slug]"
+                        label="Ler guia do bairro"
+                        [contextSuffix]="row.bairro.nome"
+                        tone="brand"
+                        size="md"
+                      />
+
+                      @if (row.launchCount > 0) {
+                        <app-editorial-link
+                          [routerLink]="['/lancamentos']"
+                          [queryParams]="{ q: row.searchQuery }"
+                          label="Ver lançamentos"
+                          [contextSuffix]="
+                            row.isNearbyOnly
+                              ? 'próximos de ' + row.bairro.nome
+                              : 'em ' + row.bairro.nome
+                          "
+                          tone="ink"
+                          size="md"
+                          weight="normal"
+                        />
+                      }
+                    </div>
+                  </div>
+                </article>
+              }
+            } @error {
+              <p class="text-ink-muted text-center py-8">
+                Não foi possível carregar os bairros. Tente novamente.
+              </p>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="bairros-decision-heading"
+        class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-20"
+      >
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
+            <div class="space-y-3 lg:col-span-5">
+              <h2
+                id="bairros-decision-heading"
+                class="max-w-md font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
+              >
+                Ainda decidindo entre os bairros de BH?
+              </h2>
+              <p
+                class="max-w-[46ch] text-[15px] font-normal leading-[1.55] text-ink-inverse/80 sm:text-base"
+              >
+                Escolha o ritmo de dia a dia que faz mais sentido para você e converse no WhatsApp
+                sem compromisso.
+              </p>
+            </div>
 
             <div
-              class="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:items-center sm:justify-between"
+              class="border-t border-ink-inverse/15 pt-7 lg:col-span-7 lg:border-t-0 lg:border-l lg:border-ink-inverse/15 lg:pt-0 lg:pl-12 xl:pl-16"
             >
               <div
                 role="group"
-                aria-label="Filtrar bairros por região ou disponibilidade"
-                class="flex flex-wrap items-center gap-2"
+                aria-label="Perfil de rotina para orientação no WhatsApp"
+                class="flex flex-wrap gap-2.5"
               >
-                @for (filter of filters; track filter.id) {
-                  @let active = selectedFilter() === filter.id;
+                @for (profile of decisionProfiles; track profile.id) {
+                  @let active = selectedProfileId() === profile.id;
                   <button
                     type="button"
                     appM3Chip
-                    tone="light"
+                    tone="dark"
                     [active]="active"
-                    (click)="setFilter(filter.id)"
+                    (click)="selectProfile(profile.id)"
                     [attr.aria-pressed]="active"
-                    class="inline-flex min-h-[44px] w-auto items-center gap-2 px-4 py-1.5 text-[13px] leading-[1.3] sm:min-h-[40px] sm:text-[14px]"
+                    class="inline-flex min-h-[44px] w-auto items-center px-4 py-2 text-left text-[13px] leading-[1.3] sm:min-h-[42px] sm:text-[14px]"
                   >
-                    <span>{{ filter.label }}</span>
-                    <span
-                      [class]="
-                        active
-                          ? 'text-[12px] font-medium text-ink-inverse/75 tabular-nums'
-                          : 'text-[12px] font-normal text-ink-muted tabular-nums'
-                      "
-                    >
-                      {{ filterCounts()[filter.id] }}
-                    </span>
+                    <span>{{ profile.label }}</span>
                   </button>
                 }
               </div>
 
-              <p aria-live="polite" class="text-[13px] font-normal text-ink-muted tabular-nums">
-                {{ filteredRows().length }}
-                {{ filteredRows().length === 1 ? 'bairro listado' : 'bairros listados' }}
-              </p>
-            </div>
-
-            <div class="mt-6 divide-y divide-border-subtle border-y border-border-subtle sm:mt-8">
-              @boundary {
-                @for (row of filteredRows(); track row.bairro.slug; let idx = $index) {
-                  <article
-                    class="grid gap-6 py-8 sm:py-10 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-12"
-                  >
-                    <div class="lg:col-span-5">
-                      @if (row.media; as media) {
-                        <a
-                          [routerLink]="['/bairros', row.bairro.slug]"
-                          class="group relative block aspect-[16/10] overflow-hidden rounded-[20px] bg-surface"
-                        >
-                          <img
-                            [ngSrc]="media.url"
-                            alt=""
-                            fill
-                            sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 480px"
-                            ngSrcset="400w, 640w, 800w"
-                            [priority]="idx === 0"
-                            class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
-                          />
-                          @if (hasVisibleCaption(media)) {
-                            <span
-                              class="pointer-events-none absolute bottom-3 left-3 inline-flex items-center rounded-pill bg-ink/80 px-3 py-1 text-[12px] font-normal leading-[1.3] text-ink-inverse backdrop-blur-xs"
-                            >
-                              {{ media.caption }}
-                            </span>
-                            <span class="sr-only">, ler guia do bairro {{ row.bairro.nome }}</span>
-                          } @else {
-                            <span class="sr-only">Ler guia do bairro {{ row.bairro.nome }}</span>
-                          }
-                        </a>
-                      } @else {
-                        <a
-                          [routerLink]="['/bairros', row.bairro.slug]"
-                          class="group flex aspect-[16/10] flex-col items-center justify-center gap-3 rounded-[20px] border border-border-subtle bg-surface p-6 text-center transition-colors duration-150 motion-reduce:transition-none hover:border-border-strong"
-                        >
-                          <span class="text-[13px] font-medium text-ink-muted">
-                            Pré-lançamento em curadoria · {{ row.bairro.nome }}
-                          </span>
-                          <span class="sr-only">, ler guia do bairro {{ row.bairro.nome }}</span>
-                        </a>
-                      }
-                    </div>
-
-                    <div class="space-y-4 lg:col-span-7">
-                      <div class="flex flex-wrap items-center gap-2.5">
-                        <span class="text-[13px] font-normal text-ink-muted">
-                          {{ row.bairro.regiao }}
-                        </span>
-                        <span aria-hidden="true" class="text-ink-muted/50">·</span>
-                        <span
-                          class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#1F6F50] tabular-nums"
-                        >
-                          @if (row.launchCount > 0) {
-                            {{ row.launchCount }}
-                            {{
-                              row.launchCount === 1
-                                ? row.isNearbyOnly
-                                  ? 'lançamento próximo'
-                                  : 'lançamento ativo'
-                                : row.isNearbyOnly
-                                  ? 'lançamentos próximos'
-                                  : 'lançamentos ativos'
-                            }}
-                          } @else {
-                            Pré-lançamento · Guia do bairro
-                          }
-                        </span>
-                      </div>
-
-                      <h2
-                        appViewTransition="bairro-title"
-                        [vtSlug]="row.bairro.slug"
-                        class="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-                      >
-                        <a
-                          [routerLink]="['/bairros', row.bairro.slug]"
-                          class="transition-colors duration-150 motion-reduce:transition-none hover:text-brand"
-                        >
-                          {{ row.bairro.nome }}
-                        </a>
-                      </h2>
-
-                      <p
-                        class="max-w-[58ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
-                      >
-                        {{ row.bairro.resumo }}
-                      </p>
-
-                      <p
-                        class="max-w-[58ch] border-l-2 border-border-strong pl-3.5 text-[14px] font-normal leading-[1.5] text-ink"
-                      >
-                        <span class="font-medium">Mobilidade:</span>
-                        {{ row.bairro.mobilidade }}
-                      </p>
-
-                      <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
-                        <app-editorial-link
-                          [routerLink]="['/bairros', row.bairro.slug]"
-                          label="Ler guia do bairro"
-                          [contextSuffix]="row.bairro.nome"
-                          tone="brand"
-                          size="md"
-                        />
-
-                        @if (row.launchCount > 0) {
-                          <app-editorial-link
-                            [routerLink]="['/lancamentos']"
-                            [queryParams]="{ q: row.searchQuery }"
-                            label="Ver lançamentos"
-                            [contextSuffix]="
-                              row.isNearbyOnly
-                                ? 'próximos de ' + row.bairro.nome
-                                : 'em ' + row.bairro.nome
-                            "
-                            tone="ink"
-                            size="md"
-                            weight="normal"
-                          />
-                        }
-                      </div>
-                    </div>
-                  </article>
-                }
-              } @error {
-                <p class="text-ink-muted text-center py-8">
-                  Não foi possível carregar os bairros. Tente novamente.
-                </p>
-              }
-            </div>
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="bairros-decision-heading"
-          class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-20"
-        >
-          <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
-              <div class="space-y-3 lg:col-span-5">
-                <h2
-                  id="bairros-decision-heading"
-                  class="max-w-md font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
-                >
-                  Ainda decidindo entre os bairros de BH?
-                </h2>
+              <div class="mt-6 border-t border-ink-inverse/15 pt-5 sm:mt-7 sm:pt-6">
                 <p
-                  class="max-w-[46ch] text-[15px] font-normal leading-[1.55] text-ink-inverse/80 sm:text-base"
+                  data-testid="bairros-whatsapp-preview"
+                  class="max-w-[56ch] border-l-2 border-highlight pl-4 text-[15px] font-normal leading-[1.55] text-ink-inverse/90"
                 >
-                  Escolha o ritmo de dia a dia que faz mais sentido para você e converse no WhatsApp
-                  sem compromisso.
+                  {{ selectedProfile().summary }}
                 </p>
-              </div>
 
-              <div
-                class="border-t border-ink-inverse/15 pt-7 lg:col-span-7 lg:border-t-0 lg:border-l lg:border-ink-inverse/15 lg:pt-0 lg:pl-12 xl:pl-16"
-              >
-                <div
-                  role="group"
-                  aria-label="Perfil de rotina para orientação no WhatsApp"
-                  class="flex flex-wrap gap-2.5"
+                <a
+                  [href]="decisionWhatsappHref()"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  appM3Button
+                  variant="primary"
+                  class="mt-5 inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 text-[14px] leading-[1.35]"
                 >
-                  @for (profile of decisionProfiles; track profile.id) {
-                    @let active = selectedProfileId() === profile.id;
-                    <button
-                      type="button"
-                      appM3Chip
-                      tone="dark"
-                      [active]="active"
-                      (click)="selectProfile(profile.id)"
-                      [attr.aria-pressed]="active"
-                      class="inline-flex min-h-[44px] w-auto items-center px-4 py-2 text-left text-[13px] leading-[1.3] sm:min-h-[42px] sm:text-[14px]"
-                    >
-                      <span>{{ profile.label }}</span>
-                    </button>
-                  }
-                </div>
-
-                <div class="mt-6 border-t border-ink-inverse/15 pt-5 sm:mt-7 sm:pt-6">
-                  <p
-                    data-testid="bairros-whatsapp-preview"
-                    class="max-w-[56ch] border-l-2 border-highlight pl-4 text-[15px] font-normal leading-[1.55] text-ink-inverse/90"
-                  >
-                    {{ selectedProfile().summary }}
-                  </p>
-
-                  <a
-                    [href]="decisionWhatsappHref()"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    appM3Button
-                    variant="primary"
-                    class="mt-5 inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 text-[14px] leading-[1.35]"
-                  >
-                    Comparar bairros no WhatsApp
-                  </a>
-                </div>
+                  Comparar bairros no WhatsApp
+                </a>
               </div>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <app-next-journey
-          heading="Continue explorando BH"
-          subtitle="Acesse o catálogo completo ou veja o lançamento em destaque."
-          variant="editorial"
-          [destinations]="nextDestinations"
-        />
-      </main>
-
-      <app-footer />
-    </div>
+      <app-next-journey
+        heading="Continue explorando BH"
+        subtitle="Acesse o catálogo completo ou veja o lançamento em destaque."
+        variant="editorial"
+        [destinations]="nextDestinations"
+      />
+    </app-page-shell>
   `,
 })
 export class BairrosPageComponent {

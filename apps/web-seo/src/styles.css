@@ -460,130 +460,6 @@ blockquote {
   transition-timing-function: var(--ease-expressive-return);
 }
 
-/* M3 Expressive: Adaptive Top Bar Shell (docked morph when mobile sheet opens) */
-.terraco-m3-topbar {
-  border-radius: 28px;
-  transition:
-    border-radius 280ms var(--ease-enter),
-    border-color 180ms var(--ease-ui),
-    box-shadow 220ms var(--ease-ui),
-    background-color 180ms var(--ease-ui);
-}
-
-.terraco-m3-topbar--open {
-  border-top-left-radius: 28px;
-  border-top-right-radius: 28px;
-  border-bottom-left-radius: 14px;
-  border-bottom-right-radius: 14px;
-}
-
-/* M3 Expressive: Desktop Tonal Navigation Rail */
-.terraco-m3-nav-rail {
-  align-items: center;
-  gap: 4px;
-  padding: 3px;
-  border-radius: var(--radius-pill);
-  border: 1px solid transparent;
-  background-color: transparent;
-}
-
-.terraco-m3-rail-item {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  min-height: 38px;
-  padding: 0 1rem;
-  border-radius: 20px;
-  border: 1px solid transparent;
-  background-color: transparent;
-  color: var(--color-text-secondary);
-  font-size: 0.875rem;
-  font-weight: 400;
-  line-height: 1.35;
-  white-space: nowrap;
-  transition:
-    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
-    background-color var(--duration-ui) var(--ease-ui),
-    border-color var(--duration-ui) var(--ease-ui),
-    color var(--duration-ui) var(--ease-ui),
-    box-shadow 180ms var(--ease-ui),
-    transform 180ms var(--ease-enter);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .terraco-m3-rail-item:hover {
-    background-color: color-mix(in srgb, var(--color-bg-elevated) 85%, transparent);
-    color: var(--color-text-primary);
-  }
-}
-
-.terraco-m3-rail-item:active {
-  border-radius: var(--radius-m3-md);
-  transform: scale(0.97);
-}
-
-.terraco-m3-rail-item[aria-expanded='true'] {
-  border-radius: var(--radius-m3-md);
-  border-color: var(--color-border-strong);
-  background-color: var(--color-bg-elevated);
-  color: var(--color-text-primary);
-  font-weight: 500;
-}
-
-.terraco-m3-rail-item[aria-current='page'] {
-  border-radius: 20px;
-  border-color: var(--color-border-subtle);
-  background-color: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  font-weight: 500;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .terraco-m3-rail-item[aria-current='page']:hover {
-    border-color: var(--color-border-strong);
-    background-color: var(--color-bg-surface);
-    color: var(--color-text-primary);
-  }
-}
-
-.terraco-m3-rail-item[aria-current='page']:active {
-  border-radius: var(--radius-m3-md);
-  box-shadow: none;
-}
-
-/* M3 Expressive: Mobile Menu Toggle (20px circle -> 12px squircle in Verde Musgo) */
-.terraco-m3-menu-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  flex-shrink: 0;
-  border-radius: 20px;
-  border: 1px solid var(--color-border-subtle);
-  background-color: color-mix(in srgb, var(--color-bg-surface) 80%, transparent);
-  color: var(--color-text-primary);
-  transition:
-    border-radius 320ms var(--ease-spring-fast),
-    background-color 160ms var(--ease-ui),
-    border-color 160ms var(--ease-ui),
-    color 160ms var(--ease-ui),
-    transform 180ms var(--ease-enter);
-}
-
-.terraco-m3-menu-toggle[aria-expanded='true'] {
-  border-radius: var(--radius-m3-md);
-  border-color: var(--color-brand-primary);
-  background-color: var(--color-brand-primary);
-  color: var(--color-text-inverse);
-}
-
-.terraco-m3-menu-toggle:active {
-  border-radius: var(--radius-m3-md);
-  transform: scale(0.94);
-}
-
 /* Barras do ícone hambúrguer -> X (60fps GPU-composited) */
 .terraco-m3-burger-line {
   transform-box: fill-box;
@@ -591,12 +467,10 @@ blockquote {
   transition: transform 240ms var(--ease-enter);
 }
 
-.terraco-m3-menu-toggle[aria-expanded='true'] .terraco-m3-burger-line--top,
 .terraco-nav-menu-trigger[aria-expanded='true'] .terraco-m3-burger-line--top {
   transform: translateY(4px) rotate(45deg);
 }
 
-.terraco-m3-menu-toggle[aria-expanded='true'] .terraco-m3-burger-line--bottom,
 .terraco-nav-menu-trigger[aria-expanded='true'] .terraco-m3-burger-line--bottom {
   transform: translateY(-4px) rotate(-45deg);
 }
@@ -636,72 +510,6 @@ blockquote {
   animation: terraco-m3-sheet-out 160ms var(--ease-ui) both;
 }
 
-/* M3 Expressive: Mobile Quick Pill + Tonal Action Button */
-.terraco-m3-nav-item {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  min-height: 40px;
-  border: 1px solid var(--color-border-subtle);
-  background-color: color-mix(in srgb, var(--color-bg-surface) 75%, transparent);
-  color: var(--color-text-primary);
-  border-radius: 20px;
-  transition:
-    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
-    background-color var(--duration-ui) var(--ease-ui),
-    border-color var(--duration-ui) var(--ease-ui),
-    color var(--duration-ui) var(--ease-ui),
-    box-shadow 180ms var(--ease-ui),
-    transform 180ms var(--ease-enter);
-}
-
-.terraco-m3-nav-item[aria-current='page'] {
-  border-color: var(--color-border-strong);
-  background-color: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  font-weight: 500;
-}
-
-.terraco-m3-nav-item:active {
-  border-radius: var(--radius-m3-md);
-  transform: scale(0.97);
-}
-
-/* M3 Expressive: Tonal Action Button (WhatsApp na Navbar) */
-.terraco-m3-nav-action {
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  min-height: 40px;
-  border: 1px solid color-mix(in srgb, var(--color-action-primary-hover) 28%, transparent);
-  background-color: var(--color-action-primary-soft);
-  color: var(--color-action-primary-hover);
-  border-radius: 20px;
-  transition:
-    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
-    background-color var(--duration-ui) var(--ease-ui),
-    border-color var(--duration-ui) var(--ease-ui),
-    color var(--duration-ui) var(--ease-ui),
-    box-shadow 180ms var(--ease-ui),
-    transform 180ms var(--ease-enter);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .terraco-m3-nav-action:hover {
-    border-color: var(--color-action-primary);
-    background-color: var(--color-action-primary);
-    color: #ffffff;
-    box-shadow: var(--shadow-chip);
-  }
-}
-
-.terraco-m3-nav-action:active {
-  border-radius: var(--radius-m3-md);
-  transform: scale(0.97);
-  box-shadow: none;
-}
-
 /* M3 Expressive: Icon Action Button (circle -> 14px/12px squircle on hover/press) */
 .terraco-m3-icon-btn {
   border-radius: var(--radius-morph-pill);
@@ -726,51 +534,6 @@ blockquote {
   transform: scale(var(--scale-press-icon));
   transition-duration: 130ms;
   transition-timing-function: var(--ease-expressive-return);
-}
-
-/* Botão pill de navegação na navbar (legado/compatibilidade) */
-.terraco-nav-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  border: 1px solid var(--color-border-subtle);
-  background-color: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  box-shadow: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .terraco-nav-link:hover {
-    border-color: rgba(30, 29, 27, 0.22);
-    background-color: var(--color-bg-canvas);
-    color: var(--color-text-primary);
-    box-shadow: var(--shadow-chip);
-  }
-}
-
-.terraco-nav-link:active {
-  box-shadow: none;
-}
-
-.terraco-nav-link[aria-current='page'] {
-  border-color: var(--color-brand-primary);
-  background-color: var(--color-brand-primary);
-  color: var(--color-text-inverse);
-  box-shadow: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .terraco-nav-link[aria-current='page']:hover {
-    border-color: var(--color-brand-primary-hover);
-    background-color: var(--color-brand-primary-hover);
-    color: var(--color-text-inverse);
-    box-shadow: var(--shadow-moss);
-  }
-}
-
-.terraco-nav-link[aria-current='page']:active {
-  box-shadow: none;
 }
 
 /* Sublinhado fino na cor do próprio link (nunca amarelo) + variantes M3E para links */
@@ -835,35 +598,11 @@ blockquote {
   transform: translateX(4px);
 }
 
-/* Superfície de card quieta (mudança sutil de borda, sem salto ou zoom) */
-.terraco-card {
-  transition: border-color 180ms var(--ease-ui);
-}
-
 .terraco-resize {
   transition:
     width var(--resize-dur) var(--resize-ease),
     height var(--resize-dur) var(--resize-ease);
   will-change: width, height;
-}
-
-/* Placa de galeria (/lancamentos & Home) — M3 Expressive Tonal Card */
-.terraco-plate {
-  isolation: isolate;
-  border: 1px solid var(--color-border-subtle);
-  box-shadow: var(--shadow-card);
-  transition:
-    border-color 180ms var(--ease-ui),
-    box-shadow 220ms var(--ease-ui),
-    transform 220ms var(--ease-enter);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .terraco-plate:hover {
-    border-color: rgba(46, 91, 70, 0.32);
-    box-shadow: var(--shadow-card-hover);
-    transform: translateY(-2px);
-  }
 }
 
 /* M3 Expressive: Card de continuidade de jornada (próximo destino sem beco sem saída) */
@@ -944,63 +683,6 @@ blockquote {
   transition-timing-function: var(--ease-expressive-return);
 }
 
-/* M3 Expressive: Connected Button Group (gap 3px, pontas 22px, internas 8px) */
-.terraco-m3-group {
-  display: flex;
-  gap: 3px;
-}
-
-.terraco-m3-group-item {
-  border-radius: var(--radius-sm);
-  transition:
-    border-radius 320ms var(--ease-spring-fast),
-    background-color 160ms var(--ease-ui),
-    border-color 160ms var(--ease-ui),
-    color 160ms var(--ease-ui),
-    box-shadow 180ms var(--ease-ui),
-    transform 220ms var(--ease-enter);
-}
-
-.terraco-m3-group > .terraco-m3-group-item:first-child {
-  border-top-left-radius: var(--radius-morph-pill);
-  border-bottom-left-radius: var(--radius-morph-pill);
-}
-
-.terraco-m3-group > .terraco-m3-group-item:last-child {
-  border-top-right-radius: var(--radius-morph-pill);
-  border-bottom-right-radius: var(--radius-morph-pill);
-}
-
-.terraco-m3-group > .terraco-m3-group-item[aria-pressed='true'] {
-  border-radius: var(--radius-morph-pill);
-}
-
-.terraco-m3-group-item:active {
-  transform: scale(0.975);
-}
-
-/* Variante de Connected Group que faz wrap em grid 2x2 no mobile e vira linha única em sm+ */
-.terraco-m3-group-grid {
-  display: grid;
-  gap: 3px;
-}
-
-.terraco-m3-group-grid > .terraco-m3-group-item[aria-pressed='true'] {
-  border-radius: var(--radius-morph-pill);
-}
-
-@media (min-width: 640px) {
-  .terraco-m3-group-grid > .terraco-m3-group-item:first-child {
-    border-top-left-radius: var(--radius-morph-pill);
-    border-bottom-left-radius: var(--radius-morph-pill);
-  }
-
-  .terraco-m3-group-grid > .terraco-m3-group-item:last-child {
-    border-top-right-radius: var(--radius-morph-pill);
-    border-bottom-right-radius: var(--radius-morph-pill);
-  }
-}
-
 /* M3 Expressive: Toggle Icon Button (24px circle -> 14px squircle + scale highlight) */
 .terraco-m3-icon-toggle {
   border-radius: var(--radius-morph-pill);
@@ -1030,25 +712,6 @@ blockquote {
   transform: scale(var(--scale-press-icon));
   transition-duration: 130ms;
   transition-timing-function: var(--ease-expressive-return);
-}
-
-/* M3 Expressive: Card de seleção de planta com shape morphing suave (16px -> 22px) */
-.terraco-m3-select-card {
-  border-radius: var(--radius-md);
-  transition:
-    border-radius 320ms var(--ease-spring-fast),
-    background-color 160ms var(--ease-ui),
-    border-color 160ms var(--ease-ui),
-    box-shadow 180ms var(--ease-ui),
-    transform 220ms var(--ease-enter);
-}
-
-.terraco-m3-select-card[aria-selected='true'] {
-  border-radius: var(--radius-morph-pill);
-}
-
-.terraco-m3-select-card:active {
-  transform: scale(0.985);
 }
 
 /* M3 Expressive: Connected Accordion (FAQ Bairros) */
@@ -1181,47 +844,6 @@ blockquote {
 .terraco-m3-search input:focus-visible {
   outline: none;
   box-shadow: none;
-}
-
-@keyframes terraco-search-panel-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes terraco-search-panel-slide-in {
-  from {
-    transform: translateY(-6px) scale(0.985);
-  }
-  to {
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes terraco-search-panel-out {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.985);
-  }
-}
-
-.terraco-search-panel-enter {
-  transform-origin: top center;
-  animation:
-    terraco-search-panel-fade-in 140ms var(--ease-ui) both,
-    terraco-search-panel-slide-in 320ms var(--ease-spring-fast) both;
-}
-
-.terraco-search-panel-leave {
-  transform-origin: top center;
-  animation: terraco-search-panel-out 130ms var(--ease-ui) both;
 }
 
 /* M3 Expressive: Dropdown Triggers (física via .terraco-btn; cores via utilitários Tailwind) */
@@ -1358,8 +980,7 @@ blockquote {
   --stairs-ease: var(--ease-expressive);
 }
 
-.terraco-stairs-step,
-.terraco-logo-step {
+.terraco-stairs-step {
   transform-box: fill-box;
   transform-origin: 100% 50%;
   transition:
@@ -1425,31 +1046,27 @@ blockquote {
 
 .terraco-stairs:focus-visible .terraco-stairs-step,
 .terraco-stairs--active .terraco-stairs-step,
-[data-stairs-active='true'] .terraco-stairs-step,
-.terraco-logo:focus-visible .terraco-logo-step {
+[data-stairs-active='true'] .terraco-stairs-step {
   will-change: transform, opacity;
 }
 
 .terraco-stairs:focus-visible .terraco-stairs-step--1,
 .terraco-stairs--active .terraco-stairs-step--1,
-[data-stairs-active='true'] .terraco-stairs-step--1,
-.terraco-logo:focus-visible .terraco-logo-step--1 {
+[data-stairs-active='true'] .terraco-stairs-step--1 {
   animation: terraco-stair-exit var(--stairs-duration, 1050ms) var(--stairs-ease, var(--ease-enter))
     infinite;
 }
 
 .terraco-stairs:focus-visible .terraco-stairs-step--2,
 .terraco-stairs--active .terraco-stairs-step--2,
-[data-stairs-active='true'] .terraco-stairs-step--2,
-.terraco-logo:focus-visible .terraco-logo-step--2 {
+[data-stairs-active='true'] .terraco-stairs-step--2 {
   animation: terraco-stair-climb-2 var(--stairs-duration, 1050ms)
     var(--stairs-ease, var(--ease-enter)) infinite;
 }
 
 .terraco-stairs:focus-visible .terraco-stairs-step--3,
 .terraco-stairs--active .terraco-stairs-step--3,
-[data-stairs-active='true'] .terraco-stairs-step--3,
-.terraco-logo:focus-visible .terraco-logo-step--3 {
+[data-stairs-active='true'] .terraco-stairs-step--3 {
   animation: terraco-stair-climb-3 var(--stairs-duration, 1050ms)
     var(--stairs-ease, var(--ease-enter)) infinite;
 }
@@ -1462,25 +1079,21 @@ blockquote {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .terraco-stairs:hover .terraco-stairs-step,
-  .terraco-logo:hover .terraco-logo-step {
+  .terraco-stairs:hover .terraco-stairs-step {
     will-change: transform, opacity;
   }
 
-  .terraco-stairs:hover .terraco-stairs-step--1,
-  .terraco-logo:hover .terraco-logo-step--1 {
+  .terraco-stairs:hover .terraco-stairs-step--1 {
     animation: terraco-stair-exit var(--stairs-duration, 1050ms)
       var(--stairs-ease, var(--ease-enter)) infinite;
   }
 
-  .terraco-stairs:hover .terraco-stairs-step--2,
-  .terraco-logo:hover .terraco-logo-step--2 {
+  .terraco-stairs:hover .terraco-stairs-step--2 {
     animation: terraco-stair-climb-2 var(--stairs-duration, 1050ms)
       var(--stairs-ease, var(--ease-enter)) infinite;
   }
 
-  .terraco-stairs:hover .terraco-stairs-step--3,
-  .terraco-logo:hover .terraco-logo-step--3 {
+  .terraco-stairs:hover .terraco-stairs-step--3 {
     animation: terraco-stair-climb-3 var(--stairs-duration, 1050ms)
       var(--stairs-ease, var(--ease-enter)) infinite;
   }
@@ -1586,77 +1199,6 @@ blockquote {
 
 .terraco-chip-leave {
   animation: terraco-chip-out 130ms var(--ease-ui) both;
-}
-
-/* Hover interativo na imagem fixa do card (somente desktop / ponteiro fino) */
-.terraco-card-media-img {
-  transition: transform 320ms var(--ease-enter);
-}
-
-.terraco-card-media-scrim {
-  transition: opacity 220ms var(--ease-ui);
-}
-
-.terraco-card-media-hint {
-  transform: translate3d(0, 6px, 0);
-  transition:
-    opacity 200ms var(--ease-ui),
-    transform 240ms var(--ease-enter);
-}
-
-.terraco-card-media-trigger:focus-visible .terraco-card-media-img {
-  transform: scale(1.04);
-}
-
-.terraco-card-media-trigger:focus-visible .terraco-card-media-scrim {
-  opacity: 1;
-}
-
-.terraco-card-media-trigger:focus-visible .terraco-card-media-hint {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .terraco-card-media-trigger:hover .terraco-card-media-img {
-    transform: scale(1.04);
-  }
-
-  .terraco-card-media-trigger:hover .terraco-card-media-scrim {
-    opacity: 1;
-  }
-
-  .terraco-card-media-trigger:hover .terraco-card-media-hint {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-/* Lightbox backdrop enter / leave via Angular animate.enter & animate.leave */
-@keyframes terraco-lightbox-backdrop-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes terraco-lightbox-backdrop-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-.terraco-lightbox-backdrop-enter {
-  animation: terraco-lightbox-backdrop-in 240ms var(--ease-enter) both;
-}
-
-.terraco-lightbox-backdrop-leave {
-  animation: terraco-lightbox-backdrop-out 220ms var(--ease-ui) both;
 }
 
 /* Skeleton loading quente (Areia Suave + brilho Creme Papel, GPU-composited) */
@@ -1955,12 +1497,8 @@ blockquote {
   .terraco-scroll-visible,
   .terraco-chip-enter,
   .terraco-chip-leave,
-  .terraco-lightbox-backdrop-enter,
-  .terraco-lightbox-backdrop-leave,
   .terraco-toolbar-enter,
   .terraco-toolbar-leave,
-  .terraco-search-panel-enter,
-  .terraco-search-panel-leave,
   .terraco-dropdown-panel-enter,
   .terraco-dropdown-panel-leave,
   .terraco-m3-sheet-enter,
@@ -1982,40 +1520,26 @@ blockquote {
   .terraco-btn,
   .terraco-btn-moss,
   .terraco-m3-tonal-btn,
-  .terraco-card,
   .terraco-resize,
-  .terraco-plate,
-  .terraco-card-media-img,
-  .terraco-card-media-scrim,
-  .terraco-card-media-hint,
   .terraco-journey-card,
   .terraco-m3-chip,
-  .terraco-m3-group-item,
   .terraco-m3-icon-toggle,
-  .terraco-m3-select-card,
   .terraco-m3-search,
   .terraco-dropdown-trigger,
   .terraco-dropdown-chevron,
   .terraco-dropdown-option,
-  .terraco-m3-topbar,
   .terraco-nav-morph,
   .terraco-nav-menu-trigger,
-  .terraco-m3-rail-item,
-  .terraco-m3-menu-toggle,
   .terraco-m3-burger-line,
-  .terraco-m3-nav-item,
-  .terraco-m3-nav-action,
   .terraco-m3-icon-btn,
   .terraco-m3-accordion-item,
   .terraco-m3-accordion-icon,
   .terraco-m3-accordion-chevron,
   .terraco-m3-accordion-panel,
-  .terraco-nav-link,
   .terraco-link-nav,
   .terraco-link-editorial,
   .terraco-link-editorial .terraco-link-arrow,
-  .terraco-stairs-step,
-  .terraco-logo-step {
+  .terraco-stairs-step {
     animation: none !important;
     transition-property: color, background-color, border-color, opacity !important;
     transition-duration: 120ms !important;
