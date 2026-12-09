@@ -185,6 +185,9 @@ describe('PrimeViewLandingComponent SSR and initial content', () => {
       expect(text).toContain('Plantas e tipologias');
       expect(text).toContain('Continue sua pesquisa');
 
+      const floorPlansHost = root.querySelector('app-launch-floor-plans');
+      expect(floorPlansHost?.classList.contains('block')).toBe(true);
+
       const plantasSection = root.querySelector('#plantas');
       expect(plantasSection).not.toBeNull();
       expect(plantasSection?.getAttribute('aria-hidden')).not.toBe('true');
