@@ -59,67 +59,24 @@
   --color-error-fg: #b9382e;
   --color-error-bg: #fde8e6;
 
-  /* Tipografia (Escala e Métricas) */
-  --text-display-xl: 3rem; /* 48px */
-  --text-display-lg: 2.25rem; /* 36px */
-  --text-heading-md: 1.5rem; /* 24px */
-  --text-body-md: 1rem; /* 16px */
-  --text-ui-label: 0.875rem; /* 14px */
-  --text-ui-meta: 0.8125rem; /* 13px */
-
-  --leading-display-xl: 1.06;
-  --leading-display-lg: 1.12;
-  --leading-heading-md: 1.2;
-  --leading-body-md: 1.55;
-  --leading-ui-label: 1.35;
-  --leading-ui-meta: 1.4;
-
-  --tracking-display-xl: -0.03em;
-  --tracking-display-lg: -0.025em;
-
-  /* Raios de Borda (Escala M3 Expressive) */
+  /* Raios de Borda locais (Escala M3 Expressive; tokens compartilhados vêm de branding/tokens.css) */
   --radius-xs: 4px;
-  --radius-sm: 8px;
   --radius-m3-md: 12px;
   --radius-morph-active: 14px;
-  --radius-md: 16px;
   --radius-morph-pill: 24px;
-  --radius-lg: 24px;
-  --radius-xl: 28px;
-  --radius-pill: 9999px;
 
-  /* Espaçamento */
-  --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 32px;
-  --space-2xl: 48px;
-  --space-3xl: 64px;
+  /* Sombras complementares (tokens base vêm de branding/tokens.css) */
+  --shadow-card-hover: 0 14px 32px -10px color-mix(in srgb, var(--terraco-ink) 11%, transparent);
+  --shadow-moss: 0 10px 24px -8px color-mix(in srgb, var(--terraco-leaf) 30%, transparent);
 
-  /* Sombras Quentes (nunca cinza frio ou preto puro) */
-  --shadow-chip: 0 2px 8px -2px rgba(30, 29, 27, 0.08);
-  --shadow-card: 0 8px 24px -6px rgba(30, 29, 27, 0.07);
-  --shadow-card-hover: 0 14px 32px -10px rgba(30, 29, 27, 0.11);
-  --shadow-moss: 0 10px 24px -8px rgba(46, 91, 70, 0.3);
-  --shadow-floating:
-    0 24px 56px -14px rgba(30, 29, 27, 0.14), 0 4px 12px -2px rgba(30, 29, 27, 0.05);
-
-  /* Durações & Curvas de Microinteração (M3 Expressive Spatial & Effects) */
+  /* Durações & Curvas locais de microinteração (tokens expressivos e reduced-motion vêm de branding/tokens.css) */
   --duration-ui: 200ms;
-  --duration-spring-fast: 320ms;
   --duration-spring-default: 420ms;
-  --scale-press: 0.95;
-  --scale-press-chip: 0.94;
-  --scale-press-icon: 0.94;
-  --scale-active-chip: 1.02;
 
   --ease-ui: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --resize-dur: 300ms;
   --resize-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-expressive: cubic-bezier(0.32, 1.48, 0.42, 1);
-  --ease-expressive-return: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring-fast: cubic-bezier(0.32, 1.48, 0.42, 1);
   --ease-spring-default: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -619,7 +576,7 @@ blockquote {
 
 @media (hover: hover) and (pointer: fine) {
   .terraco-journey-card:hover {
-    border-color: rgba(46, 91, 70, 0.36);
+    border-color: color-mix(in srgb, var(--color-brand-primary) 36%, transparent);
     box-shadow: var(--shadow-card-hover);
     transform: translateY(-2px);
   }

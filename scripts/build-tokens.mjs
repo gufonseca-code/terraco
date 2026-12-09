@@ -1,0 +1,212 @@
+#!/usr/bin/env node
+/**
+ * Compiles `branding/tokens.json` into `branding/tokens.css`.
+ *
+ * Uses only Node.js built-in ESM modules (zero external dependencies).
+ * Run: `node scripts/build-tokens.mjs` or `npm run build:tokens`
+ */
+
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+export const ROOT_DIR = path.resolve(__dirname, '..');
+export const TOKENS_JSON_PATH = path.join(ROOT_DIR, 'branding/tokens.json');
+export const TOKENS_CSS_PATH = path.join(ROOT_DIR, 'branding/tokens.css');
+
+const ROOT_TOKEN_SECTIONS = [
+  {
+    comment: 'Paleta base — Bairro Arborizado & Warm Tech',
+    entries: [
+      ['--terraco-canvas', 'color.canvas'],
+      ['--terraco-surface', 'color.surface'],
+      ['--terraco-elevated', 'color.elevated'],
+      ['--terraco-ink', 'color.ink.primary'],
+      ['--terraco-ink-muted', 'color.ink.muted'],
+      ['--terraco-ink-inverse', 'color.ink.inverse'],
+    ],
+  },
+  {
+    comment: 'Ações e semântica',
+    entries: [
+      ['--terraco-action-primary', 'color.action.primary'],
+      ['--terraco-action-primary-hover', 'color.action.primaryHover'],
+      ['--terraco-action-primary-soft', 'color.action.primarySoft'],
+      ['--terraco-highlight', 'color.brand.highlight'],
+      ['--terraco-highlight-text', 'color.brand.highlightText'],
+      ['--terraco-leaf', 'color.brand.leaf'],
+      ['--terraco-leaf-hover', 'color.brand.leafHover'],
+      ['--terraco-leaf-soft', 'color.brand.leafSoft'],
+      ['--terraco-leaf-deep', 'color.brand.leafDeep'],
+      ['--terraco-solar', 'color.brand.solar'],
+      ['--terraco-solar-soft', 'color.brand.solarSoft'],
+    ],
+  },
+  {
+    comment: 'Bordas e divisórias sutis',
+    entries: [
+      ['--terraco-border-subtle', 'color.border.subtle'],
+      ['--terraco-border-strong', 'color.border.strong'],
+    ],
+  },
+  {
+    comment: 'Bordas e trilhas de controles interativos (WCAG 1.4.11 >= 3:1)',
+    entries: [
+      ['--terraco-border-control', 'color.border.control'],
+      ['--terraco-border-control-focus', 'color.border.controlFocus'],
+      ['--terraco-track-bg', 'color.control.trackBg'],
+    ],
+  },
+  {
+    comment: 'Foco acessível (WCAG 2.2 AA — SC 2.4.7 / 1.4.11 / 2.4.13)',
+    entries: [
+      ['--focus-ring-color', 'focus.ring.color'],
+      ['--focus-ring-color-inverse', 'focus.ring.colorInverse'],
+      ['--focus-ring-width', 'focus.ring.width'],
+      ['--focus-ring-offset', 'focus.ring.offset'],
+    ],
+  },
+  {
+    comment: 'Tipografia',
+    entries: [
+      ['--font-display', 'typography.fontFamily.display'],
+      ['--font-sans', 'typography.fontFamily.sans'],
+    ],
+  },
+  {
+    comment: 'Raios (menos "caixa pesada", mais orgânico e preciso)',
+    entries: [
+      ['--radius-sm', 'radius.sm'],
+      ['--radius-md', 'radius.md'],
+      ['--radius-lg', 'radius.lg'],
+      ['--radius-xl', 'radius.xl'],
+      ['--radius-pill', 'radius.pill'],
+    ],
+  },
+  {
+    comment: 'Sombras suaves e quentes',
+    entries: [
+      ['--shadow-chip', 'shadow.chip'],
+      ['--shadow-card', 'shadow.card'],
+      ['--shadow-floating', 'shadow.floating'],
+    ],
+  },
+  {
+    comment: 'Movimento (M3 Expressive)',
+    entries: [
+      ['--ease-expressive', 'motion.easing.expressive'],
+      ['--ease-expressive-return', 'motion.easing.expressiveReturn'],
+      ['--duration-spring-fast', 'motion.duration.springFast'],
+      ['--scale-press', 'motion.scale.press'],
+      ['--scale-press-chip', 'motion.scale.pressChip'],
+      ['--scale-press-icon', 'motion.scale.pressIcon'],
+      ['--scale-active-chip', 'motion.scale.activeChip'],
+    ],
+  },
+];
+
+const REDUCED_MOTION_ENTRIES = [
+  ['--duration-spring-fast', 'motion.reducedMotion.duration.springFast'],
+  ['--scale-press', 'motion.reducedMotion.scale.press'],
+  ['--scale-press-chip', 'motion.reducedMotion.scale.pressChip'],
+  ['--scale-press-icon', 'motion.reducedMotion.scale.pressIcon'],
+  ['--scale-active-chip', 'motion.reducedMotion.scale.activeChip'],
+];
+
+const PATH_TO_CSS_VAR = new Map(
+  ROOT_TOKEN_SECTIONS.flatMap((section) =>
+    section.entries.map(([cssVar, tokenPath]) => [tokenPath, cssVar]),
+  ),
+);
+
+function getTokenValue(tokens, tokenPath) {
+  const parts = tokenPath.split('.');
+  let current = tokens;
+  for (const part of parts) {
+    if (current == null || typeof current !== 'object' || !(part in current)) {
+      throw new Error(`Missing token path "${tokenPath}" in branding/tokens.json`);
+    }
+    current = current[part];
+  }
+  if (current == null || typeof current !== 'object' || typeof current.value !== 'string') {
+    throw new Error(`Token "${tokenPath}" must be an object with a string "value" property`);
+  }
+  return current.value;
+}
+
+function resolveCssValue(rawValue, tokenPath) {
+  const aliasMatch = rawValue.match(/^\{([a-zA-Z0-9_.]+)\}$/);
+  if (!aliasMatch) {
+    return rawValue;
+  }
+  const targetPath = aliasMatch[1];
+  const targetCssVar = PATH_TO_CSS_VAR.get(targetPath);
+  if (!targetCssVar) {
+    throw new Error(
+      `Token "${tokenPath}" references unknown alias "${targetPath}" with no CSS variable mapping`,
+    );
+  }
+  return `var(${targetCssVar})`;
+}
+
+export function generateTokensCss(tokens) {
+  const lines = [
+    '/*',
+    ' * AUTO-GENERATED FILE — DO NOT EDIT DIRECTLY.',
+    ' * Source: branding/tokens.json',
+    ' * Run `npm run build:tokens` (or `node scripts/build-tokens.mjs`) to regenerate.',
+    ' */',
+    '',
+    ':root {',
+  ];
+
+  ROOT_TOKEN_SECTIONS.forEach((section, index) => {
+    if (index > 0) {
+      lines.push('');
+    }
+    lines.push(`  /* ${section.comment} */`);
+    for (const [cssVar, tokenPath] of section.entries) {
+      const rawValue = getTokenValue(tokens, tokenPath);
+      const cssValue = resolveCssValue(rawValue, tokenPath);
+      lines.push(`  ${cssVar}: ${cssValue};`);
+    }
+  });
+
+  lines.push('}');
+  lines.push('');
+  lines.push('@media (prefers-reduced-motion: reduce) {');
+  lines.push('  :root {');
+  for (const [cssVar, tokenPath] of REDUCED_MOTION_ENTRIES) {
+    const rawValue = getTokenValue(tokens, tokenPath);
+    const cssValue = resolveCssValue(rawValue, tokenPath);
+    lines.push(`    ${cssVar}: ${cssValue};`);
+  }
+  lines.push('  }');
+  lines.push('}');
+  lines.push('');
+
+  return lines.join('\n');
+}
+
+export function getOwnedTokenCssVars() {
+  return ROOT_TOKEN_SECTIONS.flatMap((section) => section.entries.map(([cssVar]) => cssVar));
+}
+
+async function main() {
+  const rawJson = await readFile(TOKENS_JSON_PATH, 'utf8');
+  const tokens = JSON.parse(rawJson);
+  const generatedCss = generateTokensCss(tokens);
+  await writeFile(TOKENS_CSS_PATH, generatedCss, 'utf8');
+  console.log(
+    `Generated branding/tokens.css (${getOwnedTokenCssVars().length} root tokens, ${REDUCED_MOTION_ENTRIES.length} reduced-motion overrides).`,
+  );
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  main().catch((err) => {
+    console.error('Failed to build tokens:', err);
+    process.exit(1);
+  });
+}
