@@ -106,7 +106,11 @@ describe('FavoritesTrayComponent focus lifecycle and scrollable table', () => {
         provideRouter([]),
         {
           provide: LancamentosService,
-          useValue: { lancamentos: signal<Lancamento[]>([...MOCK_LAUNCHES]) },
+          useValue: {
+            lancamentos: signal<Lancamento[]>([...MOCK_LAUNCHES]),
+            getBySlug: (slug: string) => MOCK_LAUNCHES.find((l) => l.slug === slug),
+            loadBySlug: () => Promise.resolve(undefined),
+          },
         },
       ],
     });

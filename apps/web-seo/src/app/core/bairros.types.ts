@@ -1,0 +1,62 @@
+export interface BairroFaqItem {
+  pergunta: string;
+  resposta: string;
+}
+
+export interface BairroMedia {
+  url: string;
+  alt: string;
+  width: number;
+  height: number;
+  caption: string;
+}
+
+/**
+ * Lightweight list projection serialized into `TransferState` for `/bairros`
+ * and related list routes. Omits detail-only fields (`faqs`, `servicos`,
+ * `perfilImoveis`, `tituloSeo`, `descricaoSeo`, `uf`).
+ */
+export interface BairroSummary {
+  slug: string;
+  nome: string;
+  regiao: string;
+  cidade: string;
+  resumo: string;
+  mobilidade: string;
+  matchBairros: string[];
+  nearbyBairros?: string[];
+  media?: BairroMedia;
+  order?: number;
+  published?: boolean;
+  updatedAt?: string | null;
+}
+
+export interface BairroGuide extends BairroSummary {
+  uf: string;
+  tituloSeo: string;
+  descricaoSeo: string;
+  servicos: string;
+  perfilImoveis: string;
+  faqs: BairroFaqItem[];
+}
+
+export function toBairroSummary(bairro: BairroGuide | BairroSummary): BairroSummary {
+  return {
+    slug: bairro.slug,
+    nome: bairro.nome,
+    regiao: bairro.regiao,
+    cidade: bairro.cidade,
+    resumo: bairro.resumo,
+    mobilidade: bairro.mobilidade,
+    matchBairros: [...bairro.matchBairros],
+    ...(bairro.nearbyBairros && bairro.nearbyBairros.length > 0
+      ? { nearbyBairros: [...bairro.nearbyBairros] }
+      : {}),
+    ...(bairro.media ? { media: bairro.media } : {}),
+    ...(typeof bairro.order === 'number' ? { order: bairro.order } : {}),
+    ...(bairro.published === false ? { published: false } : {}),
+    ...(typeof bairro.updatedAt === 'string' && bairro.updatedAt.length > 0
+      ? { updatedAt: bairro.updatedAt }
+      : {}),
+  };
+}

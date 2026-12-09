@@ -16,6 +16,7 @@ import {
   FavoritesService,
   LancamentosService,
   type Lancamento,
+  type LancamentoSummary,
   UtmService,
   formatPriceOrConsult,
 } from '../../core';
@@ -309,13 +310,11 @@ import {
                     Condições especiais
                   </th>
                   @for (launch of savedLaunches(); track launch.slug) {
+                    @let condicoes = getCondicoesEspeciais(launch);
                     <td class="px-4 py-4 align-top font-normal sm:px-5">
-                      @if (launch.condicoesEspeciais?.length) {
+                      @if (condicoes.length > 0) {
                         <ul class="space-y-1.5">
-                          @for (
-                            cond of (launch.condicoesEspeciais ?? []).slice(0, 2);
-                            track $index
-                          ) {
+                          @for (cond of condicoes.slice(0, 2); track $index) {
                             <li class="flex items-start gap-2">
                               <span
                                 aria-hidden="true"
@@ -341,10 +340,11 @@ import {
                   Principais diferenciais
                 </th>
                 @for (launch of savedLaunches(); track launch.slug) {
+                  @let diferenciais = getDiferenciais(launch);
                   <td class="px-4 py-4 align-top font-normal sm:px-5">
-                    @if (launch.diferenciais.length > 0) {
+                    @if (diferenciais.length > 0) {
                       <ul class="space-y-1.5">
-                        @for (item of launch.diferenciais.slice(0, 3); track $index) {
+                        @for (item of diferenciais.slice(0, 3); track $index) {
                           <li class="flex items-start gap-2">
                             <span
                               aria-hidden="true"
@@ -419,7 +419,7 @@ export class FavoritesTrayComponent {
   private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
   private readonly removeButtons = viewChildren<ElementRef<HTMLButtonElement>>('removeButton');
 
-  readonly savedLaunches = computed<Lancamento[]>(() => {
+  readonly savedLaunches = computed<readonly (Lancamento | LancamentoSummary)[]>(() => {
     const favorites = this.favoritesService.favorites();
     if (favorites.length === 0) {
       return [];
@@ -429,9 +429,9 @@ export class FavoritesTrayComponent {
       this.lancamentosService.lancamentos().map((launch) => [launch.slug, launch]),
     );
 
-    const matched: Lancamento[] = [];
+    const matched: (Lancamento | LancamentoSummary)[] = [];
     for (const slug of favorites) {
-      const launch = bySlug.get(slug);
+      const launch = this.lancamentosService.getBySlug(slug) ?? bySlug.get(slug);
       if (launch) {
         matched.push(launch);
       }
@@ -442,7 +442,7 @@ export class FavoritesTrayComponent {
   readonly savedCount = computed(() => this.savedLaunches().length);
 
   readonly hasAnySpecialConditions = computed(() =>
-    this.savedLaunches().some((launch) => (launch.condicoesEspeciais?.length ?? 0) > 0),
+    this.savedLaunches().some((launch) => this.getCondicoesEspeciais(launch).length > 0),
   );
 
   readonly whatsappComparatorHref = computed(() => {
@@ -528,11 +528,15 @@ export class FavoritesTrayComponent {
   }
 
   open(): void {
-    if (this.savedLaunches().length > 0) {
+    const launches = this.savedLaunches();
+    if (launches.length > 0) {
       if (isPlatformBrowser(this.platformId)) {
         this.dialogOpener = captureActiveElement();
       }
       this.isOpen.set(true);
+      for (const launch of launches) {
+        void this.lancamentosService.loadBySlug(launch.slug);
+      }
     }
   }
 
@@ -578,6 +582,18 @@ export class FavoritesTrayComponent {
       this.close();
     }
     this.pressedOutsideDialog = false;
+  }
+
+  getCondicoesEspeciais(launch: Lancamento | LancamentoSummary): readonly string[] {
+    return 'condicoesEspeciais' in launch && Array.isArray(launch.condicoesEspeciais)
+      ? launch.condicoesEspeciais
+      : [];
+  }
+
+  getDiferenciais(launch: Lancamento | LancamentoSummary): readonly string[] {
+    return 'diferenciais' in launch && Array.isArray(launch.diferenciais)
+      ? launch.diferenciais
+      : [];
   }
 
   formatValue(value: string | undefined): string {
