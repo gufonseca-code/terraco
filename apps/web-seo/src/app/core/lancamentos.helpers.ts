@@ -1,4 +1,4 @@
-import { normalizeSearchText } from './format.utils';
+import { BRL_CURRENCY_FORMATTER, normalizeSearchText } from './format.utils';
 import type { UtmParams } from './utm.service';
 
 export interface LaunchMediaItem {
@@ -287,11 +287,7 @@ export function buildWhatsAppUrl(mensagem: string, utmParams?: UtmParams): strin
 }
 
 export function formatCurrencyBRL(value: number): string {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    maximumFractionDigits: 0,
-  }).format(value);
+  return BRL_CURRENCY_FORMATTER.format(value);
 }
 
 export function scoreLancamentoForObjetivo(
@@ -390,6 +386,42 @@ export function rankLancamentosByObjetivo<T extends LancamentoSummary>(
     .map((entry) => entry.item);
 }
 
+interface NormalizedLancamentoIndex {
+  readonly quartos: string;
+  readonly tags: ReadonlySet<string>;
+  readonly tipologiaHaystack: string;
+  readonly searchable: string;
+}
+
+const normalizedLancamentoCache = new WeakMap<LancamentoSummary, NormalizedLancamentoIndex>();
+
+function getNormalizedLancamentoIndex(item: LancamentoSummary): NormalizedLancamentoIndex {
+  let cached = normalizedLancamentoCache.get(item);
+  if (!cached) {
+    cached = {
+      quartos: normalizeSearchText(item.quartos),
+      tags: new Set(item.tags.map((tag) => normalizeSearchText(tag))),
+      tipologiaHaystack: normalizeSearchText(
+        `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`,
+      ),
+      searchable: normalizeSearchText(
+        [
+          item.nome,
+          item.construtora ?? '',
+          item.bairro,
+          item.cidade,
+          item.quartos,
+          item.tipologias,
+          item.resumo,
+          ...item.tags,
+        ].join(' '),
+      ),
+    };
+    normalizedLancamentoCache.set(item, cached);
+  }
+  return cached;
+}
+
 export function filterLancamentos<T extends LancamentoSummary>(
   query: string,
   activeFilter: string,
@@ -398,41 +430,31 @@ export function filterLancamentos<T extends LancamentoSummary>(
   objetivoFilter: string | null = null,
 ): T[] {
   const normalized = normalizeSearchText(query);
+  const isAllFilter = activeFilter === 'Todos';
+  const normalizedActiveFilter = isAllFilter ? '' : normalizeSearchText(activeFilter);
   const normalizedTipologia = normalizeSearchText(tipologiaFilter);
+  const hasTipologiaFilter = Boolean(normalizedTipologia && normalizedTipologia !== 'todas');
+
+  if (isAllFilter && !hasTipologiaFilter && !normalized) {
+    return rankLancamentosByObjetivo(items, objetivoFilter);
+  }
 
   const filtered = items.filter((item) => {
+    const index = getNormalizedLancamentoIndex(item);
     const matchesFilter =
-      activeFilter === 'Todos' ||
-      normalizeSearchText(item.quartos).includes(normalizeSearchText(activeFilter)) ||
-      item.tags.some((tag) => normalizeSearchText(tag) === normalizeSearchText(activeFilter));
+      isAllFilter ||
+      index.quartos.includes(normalizedActiveFilter) ||
+      index.tags.has(normalizedActiveFilter);
 
     if (!matchesFilter) return false;
 
-    if (normalizedTipologia && normalizedTipologia !== 'todas') {
-      const tipologiaHaystack = normalizeSearchText(
-        `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`,
-      );
-      if (!tipologiaHaystack.includes(normalizedTipologia)) {
-        return false;
-      }
+    if (hasTipologiaFilter && !index.tipologiaHaystack.includes(normalizedTipologia)) {
+      return false;
     }
 
     if (!normalized) return true;
 
-    const searchable = normalizeSearchText(
-      [
-        item.nome,
-        item.construtora ?? '',
-        item.bairro,
-        item.cidade,
-        item.quartos,
-        item.tipologias,
-        item.resumo,
-        ...item.tags,
-      ].join(' '),
-    );
-
-    return searchable.includes(normalized);
+    return index.searchable.includes(normalized);
   });
 
   return rankLancamentosByObjetivo(filtered, objetivoFilter);
