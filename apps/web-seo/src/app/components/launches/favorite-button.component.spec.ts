@@ -1,24 +1,30 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FavoritesService } from '../../core';
+import { FavoritesService, LiveAnnouncerService, STORAGE_KEY } from '../../core';
 import { FavoriteButtonComponent } from './favorite-button.component';
 
 describe('FavoriteButtonComponent', () => {
   let fixture: ComponentFixture<FavoriteButtonComponent>;
+  let liveAnnouncer: LiveAnnouncerService;
   let favoritesService: FavoritesService;
 
   beforeEach(async () => {
-    window.localStorage.clear();
+    window.localStorage.removeItem(STORAGE_KEY);
     TestBed.configureTestingModule({
       imports: [FavoriteButtonComponent],
       providers: [provideZonelessChangeDetection()],
     });
 
+    liveAnnouncer = TestBed.inject(LiveAnnouncerService);
     favoritesService = TestBed.inject(FavoritesService);
     fixture = TestBed.createComponent(FavoriteButtonComponent);
     fixture.componentRef.setInput('slug', 'prime-view');
     fixture.componentRef.setInput('nome', 'Prime View');
     await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    window.localStorage.removeItem(STORAGE_KEY);
   });
 
   it('uses neutral scale and reduced-motion guards when not favorited', () => {
@@ -60,5 +66,21 @@ describe('FavoriteButtonComponent', () => {
     expect(event.defaultPrevented).toBe(true);
     expect(stopPropagationSpy).toHaveBeenCalledTimes(1);
     expect(favoritesService.isFavorited('prime-view')).toBe(true);
+  });
+
+  it('announces saving the first favorite and removing it on subsequent click', async () => {
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+
+    button.click();
+    await fixture.whenStable();
+    expect(favoritesService.favorites()).toEqual(['prime-view']);
+    expect(liveAnnouncer.message()).toBe('Prime View salvo nos favoritos. 1 lançamento salvo.');
+
+    button.click();
+    await fixture.whenStable();
+    expect(favoritesService.favorites()).toEqual([]);
+    expect(liveAnnouncer.message()).toBe(
+      'Prime View removido dos favoritos. Nenhum lançamento salvo.',
+    );
   });
 });
