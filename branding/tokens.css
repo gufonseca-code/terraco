@@ -8,13 +8,15 @@
   --terraco-ink-inverse: #FAF8F4;
 
   /* Ações e semântica */
-  --terraco-action-primary: #F06A36; /* Primary action (terracota/coral vibrante) */
-  --terraco-action-primary-hover: #D95724;
+  --terraco-action-primary: #C84B1B; /* Primary action (contraste AA com texto branco) */
+  --terraco-action-primary-hover: #AD3E14;
   --terraco-action-primary-soft: #FDECE5;
+  --terraco-highlight: #F06A36; /* Terracota Solar (acentos, bordas e ilustrações) */
 
   --terraco-leaf: #1F6F50; /* Urban Leaf Green */
   --terraco-leaf-hover: #17573E;
   --terraco-leaf-soft: #E5F2EC;
+  --terraco-leaf-deep: #103626; /* Superfície profunda do footer/cobogó */
 
   --terraco-solar: #F7C957; /* Solar accent */
   --terraco-solar-soft: #FFF6DC;
@@ -29,8 +31,8 @@
 
   /* Raios (menos "caixa pesada", mais orgânico e preciso) */
   --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
   --radius-xl: 28px;
   --radius-pill: 9999px;
 

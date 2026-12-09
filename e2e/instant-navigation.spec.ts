@@ -331,7 +331,7 @@ test.describe("Instant navigation", () => {
     expect(sitemapXml).toContain("/lancamentos/prime-view");
   });
 
-  test("shows Falar no WhatsApp button above the fold on mobile for /lancamentos/prime-view", async ({
+  test("shows Ver plantas e condições button above the fold on mobile for /lancamentos/prime-view", async ({
     page,
     baseURL,
   }) => {
@@ -340,13 +340,13 @@ test.describe("Instant navigation", () => {
       page,
       async () => {
         await page.goto("/lancamentos/prime-view");
-        const whatsappBtn = page
+        const exploreBtn = page
           .locator("#homepage")
           .getByRole("link", {
-            name: "Falar no WhatsApp",
+            name: "Ver plantas e condições",
           });
-        await expect(whatsappBtn).toBeVisible();
-        const box = await whatsappBtn.boundingBox();
+        await expect(exploreBtn).toBeVisible();
+        const box = await exploreBtn.boundingBox();
         expect(box).not.toBeNull();
         expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(667);
 
@@ -424,7 +424,7 @@ test.describe("Instant navigation", () => {
     );
   });
 
-  test("shows Falar no WhatsApp button above the fold on mobile for /lancamentos/brumadinho-165", async ({
+  test("shows Ver plantas e condições button above the fold on mobile for /lancamentos/brumadinho-165", async ({
     page,
     baseURL,
   }) => {
@@ -433,13 +433,13 @@ test.describe("Instant navigation", () => {
       page,
       async () => {
         await page.goto("/lancamentos/brumadinho-165");
-        const whatsappBtn = page
+        const exploreBtn = page
           .locator("#homepage")
           .getByRole("link", {
-            name: "Falar no WhatsApp",
+            name: "Ver plantas e condições",
           });
-        await expect(whatsappBtn).toBeVisible();
-        const box = await whatsappBtn.boundingBox();
+        await expect(exploreBtn).toBeVisible();
+        const box = await exploreBtn.boundingBox();
         expect(box).not.toBeNull();
         expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(667);
 
@@ -729,9 +729,9 @@ test.describe("Instant navigation", () => {
           "Sinal (8% em 1×)": "R$ 38.774",
           Entrega: "abril/2028",
           Vagas: "1 e 2 vagas",
-          Condomínio: "Consulte a tabela atualizada",
-          ITBI: "Consulte a tabela atualizada",
-          Cartório: "Consulte a tabela atualizada",
+          Condomínio: "Conforme tabela da construtora",
+          ITBI: "Conforme tabela da construtora",
+          Cartório: "Conforme tabela da construtora",
         },
       },
       {
@@ -754,9 +754,9 @@ test.describe("Instant navigation", () => {
           "Sinal (5% em 1×)": "R$ 22.566",
           Entrega: "novembro/2028",
           Vagas: "1 vaga (2 nas garden; PNE sem vaga)",
-          Condomínio: "Consulte a tabela atualizada",
-          ITBI: "Consulte a tabela atualizada",
-          Cartório: "Consulte a tabela atualizada",
+          Condomínio: "Conforme tabela da construtora",
+          ITBI: "Conforme tabela da construtora",
+          Cartório: "Conforme tabela da construtora",
         },
       },
       {
@@ -768,9 +768,9 @@ test.describe("Instant navigation", () => {
           "A partir de": "R$ 596.403",
           Entrega: "Março/2030",
           Vagas: "Sob consulta conforme tipologia",
-          Condomínio: "Consulte a tabela atualizada",
-          ITBI: "Consulte a tabela atualizada",
-          Cartório: "Consulte a tabela atualizada",
+          Condomínio: "Conforme tabela da construtora",
+          ITBI: "Conforme tabela da construtora",
+          Cartório: "Conforme tabela da construtora",
         },
       },
       {
@@ -782,9 +782,9 @@ test.describe("Instant navigation", () => {
           "A partir de": "R$ 298.000",
           Entrega: "Chaves no mês 36 ou 40",
           Vagas: "12 carro e 18 moto (opcionais)",
-          Condomínio: "Consulte a tabela atualizada",
-          ITBI: "Consulte a tabela atualizada",
-          Cartório: "Consulte a tabela atualizada",
+          Condomínio: "Conforme tabela da construtora",
+          ITBI: "Conforme tabela da construtora",
+          Cartório: "Conforme tabela da construtora",
         },
       },
     ];
@@ -795,7 +795,7 @@ test.describe("Instant navigation", () => {
       const ssrHtml = await ssrResponse.text();
       expect(ssrHtml).not.toContain("id=\"ficha-imovel\"");
       expect(ssrHtml).toContain(entry.values["Entrega"]);
-      expect(ssrHtml).toContain("Consulte a tabela atualizada");
+      expect(ssrHtml).toContain("Conforme tabela da construtora");
       for (const label of entry.labels) {
         expect(ssrHtml).toContain(label);
       }

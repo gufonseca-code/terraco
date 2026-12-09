@@ -33,20 +33,22 @@ Adotamos uma base neutra clara e quente que valoriza a fotografia real de arquit
 | `color.text.primary` | `#1C1B19` | **Grafite Quente** — Textos principais, títulos e wordmark | 10% |
 | `color.text.secondary` | `#5C5852` | **Grafite Médio** — Subtítulos, metadados e legendas | — |
 | `color.text.inverse` | `#FAF8F4` | **Papel Claro** — Texto sobre superfícies escuras (`#1C1B19` ou `#1F6F50`) | — |
-| `color.action.primary` | `#F06A36` | **Terracota Solar (Primary Action)** — CTA principal de cada dobra e ações-chave | 5% |
-| `color.action.primaryHover` | `#D95724` | Estado hover/pressed de botões principais (e base quando exigir contraste AA extra) | — |
+| `color.action.primary` | `#C84B1B` | **Terracota Ação (Primary Action)** — CTA principal de cada dobra (contraste AA com `#FFFFFF`) | 5% |
+| `color.action.primaryHover` | `#AD3E14` | Estado hover/pressed de botões principais | — |
 | `color.action.primarySoft` | `#FDECE5` | Preenchimento suave de destaque ativo ou seleção | — |
+| `color.brand.highlight` | `#F06A36` | **Terracota Solar (Highlight)** — Acentos gráficos, bordas de destaque, ícones e *risograph* | — |
 | `color.brand.leaf` | `#1F6F50` | **Urban Leaf Green** — Badges de status, indicadores de bairro e etapas concluídas | 5% |
 | `color.brand.leafHover` | `#17573E` | Estado hover de elementos em Verde Folha | — |
 | `color.brand.leafSoft` | `#E5F2EC` | Fundo suave para tags semânticas e disponibilidade | — |
+| `color.brand.leafDeep` | `#103626` | **Verde Folha Profundo** — Superfície base do footer atrás do cobogó | — |
 | `color.brand.solar` | `#F7C957` | **Amarelo Solar** — Detalhes luminosos, destaques editoriais e ilustrações | 5% |
 | `color.brand.solarSoft` | `#FFF6DC` | Fundo suave de realce editorial | — |
 | `color.border.subtle` | `rgba(28, 27, 25, 0.10)` | **Divisória Sutil** — Linhas estruturais e separadores limpos (`1px`) | — |
 | `color.border.strong` | `rgba(28, 27, 25, 0.22)` | **Contorno Ativo** — Estados de foco e bordas de controles interativos | — |
 
 ### Regras de Contraste & Uso de Cor
-* **Foco único de ação:** Cada tela ou dobra deve ter **no máximo um ponto focal** em Terracota (`#F06A36` / `#D95724`). Não espalhar dezenas de botões laranjas na mesma viewport.
-* **Contraste garantido:** Sobre `#F06A36` / `#D95724`, usar texto `#FFFFFF` (em botões `>= 14px` semibold/medium, preferir `#D95724` ou `#C24818` quando necessário para contraste AA confortável). Sobre `#F7C957`, usar sempre texto `#1C1B19`.
+* **Foco único de ação:** Cada tela ou dobra deve ter **no máximo um ponto focal** em Terracota (`#C84B1B`). Não espalhar dezenas de botões laranjas na mesma viewport.
+* **Contraste garantido:** Botões com texto `#FFFFFF` devem usar `color.action.primary` (`#C84B1B` / `#AD3E14`, contraste AA confortável). Reservar `#F06A36` (`color.brand.highlight`) para ícones, bordas de destaque e ilustrações. Sobre `#F7C957`, usar sempre texto `#1C1B19`.
 * **Bloqueio de monotonia:** Alternar a base clara (`#FAF8F4`) com faixas tonais em Areia Clara (`#F3EFE6`) e pelo menos um bloco de alto contraste em **Grafite Quente (`#1C1B19`)** ou **Verde Folha Urbano (`#1F6F50`)** na página.
 
 ---
@@ -99,8 +101,8 @@ Para atrair um público jovem adulto e evitar o visual genérico de templates au
 * **Container & Grid:** Largura máxima de `1280px` (`max-w-7xl`), padding lateral de `16px` (mobile), `24px` (tablet) e `32px` (desktop).
 * **Escala de Raios:**
   * `radius.sm`: `8px` (inputs e divisões internas)
-  * `radius.md`: `14px` (chips selecionados, miniaturas e controles táteis)
-  * `radius.lg`: `20px` (fotografias editoriais e painéis de destaque)
+  * `radius.md`: `16px` (miniaturas e controles táteis; `14px` em morphing de chips ativos)
+  * `radius.lg`: `24px` (fotografias editoriais e painéis de destaque)
   * `radius.xl`: `28px` (containers principais pontuais)
   * `radius.pill`: `9999px` (CTAs principais, chips em repouso e barras de busca)
 * **Sombras Quentes (uso econômico):**

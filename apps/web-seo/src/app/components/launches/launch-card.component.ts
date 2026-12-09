@@ -28,7 +28,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
   }
   return {
     label: 'Tipologias',
-    value: launch.tipologias || 'Consulte opções',
+    value: launch.tipologias || 'Ver detalhes na página',
   };
 }
 

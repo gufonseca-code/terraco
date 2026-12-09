@@ -335,7 +335,7 @@ const TIPOLOGIA_FILTERS = [
           <div
             id="resultados-lancamentos"
             animate.enter="terraco-reveal"
-            class="mt-8 rounded-[20px] border border-border-subtle bg-surface p-6 sm:p-8 lg:p-10"
+            class="mt-8 flex flex-col gap-6 rounded-[24px] border border-border-subtle bg-surface p-6 sm:p-8 md:flex-row md:items-center md:justify-between lg:p-10"
           >
             <div class="max-w-2xl space-y-3">
               <h2
@@ -384,6 +384,42 @@ const TIPOLOGIA_FILTERS = [
                 </a>
               </div>
             </div>
+
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 180 140"
+              fill="none"
+              class="hidden h-32 w-40 shrink-0 md:block"
+            >
+              <path
+                d="M36 128V68C36 38.177 60.177 14 90 14C119.823 14 144 38.177 144 68V128H36Z"
+                fill="#F7C957"
+                fill-opacity="0.35"
+              />
+              <path
+                d="M52 128V70C52 49.013 69.013 32 90 32C110.987 32 128 49.013 128 70V128"
+                stroke="#1F6F50"
+                stroke-width="2"
+              />
+              <path
+                d="M90 128V52"
+                stroke="#1F6F50"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+              <path
+                d="M90 92C72 90 60 78 60 64C76 64 88 74 90 92Z"
+                fill="#1F6F50"
+                fill-opacity="0.88"
+              />
+              <path
+                d="M90 78C108 76 120 64 120 50C104 50 92 60 90 78Z"
+                fill="#1F6F50"
+                fill-opacity="0.72"
+              />
+              <circle cx="132" cy="36" r="10" fill="#F06A36" fill-opacity="0.85" />
+              <rect x="24" y="126" width="132" height="2" rx="1" fill="#1C1B19" fill-opacity="0.18" />
+            </svg>
           </div>
         }
 

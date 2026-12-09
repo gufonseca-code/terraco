@@ -75,6 +75,11 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
           <div class="lg:col-span-5">
+            <span
+              class="mb-4 inline-flex items-center rounded-pill bg-accent px-3 py-1 text-[12px] font-medium leading-[1.3] text-ink"
+            >
+              Atendimento humano em BH
+            </span>
             <h2
               id="trust-concierge-heading"
               class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
@@ -85,11 +90,18 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
             <ul class="mt-6 divide-y divide-ink-inverse/15 border-t border-ink-inverse/15 sm:mt-8">
               @for (pillar of pillars; track pillar.index) {
                 <li class="py-4 first:pt-5 last:pb-0 sm:py-5 sm:first:pt-6">
-                  <h3
-                    class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink-inverse"
-                  >
-                    {{ pillar.title }}
-                  </h3>
+                  <div class="flex items-baseline gap-2.5">
+                    <span
+                      class="font-sans text-[12px] font-medium tracking-[0.04em] text-accent tabular-nums"
+                    >
+                      {{ pillar.index }}
+                    </span>
+                    <h3
+                      class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink-inverse"
+                    >
+                      {{ pillar.title }}
+                    </h3>
+                  </div>
                   <p
                     class="mt-1.5 max-w-[46ch] text-[15px] font-normal leading-[1.55] text-ink-inverse/80 sm:text-[16px]"
                   >
@@ -111,7 +123,8 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
             <p
               class="mt-2 max-w-[52ch] text-[15px] font-normal leading-[1.55] text-ink-inverse/80 sm:text-[16px]"
             >
-              Escolha o assunto para abrir o WhatsApp com a mensagem pronta.
+              Escolha o assunto para abrir o WhatsApp com a mensagem pronta — atendimento humano em
+              BH, sem robô e sem repasse do seu número.
             </p>
 
             <div

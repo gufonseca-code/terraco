@@ -56,7 +56,7 @@ interface HeroMetricItem {
 const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
   {
     key: 'tabela_condicoes',
-    label: 'Receber tabela e condições',
+    label: 'Tabela e disponibilidade',
     buildMessage: (item) =>
       `Oi! Quero receber a tabela atualizada e as condições do ${item.nome} (${item.bairro}).`,
   },
@@ -299,14 +299,13 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
 
               <div class="space-y-2.5">
                 <a
-                  [href]="primaryWhatsappHref()"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="#plantas"
+                  (click)="scrollToSection($event, 'plantas')"
                   appM3Button
                   variant="primary"
                   class="flex min-h-[46px] w-full items-center justify-center px-6 py-2.5 text-[14px] leading-[1.35] sm:min-h-[48px]"
                 >
-                  Falar no WhatsApp
+                  Ver plantas e condições
                 </a>
               </div>
             </div>
@@ -1034,6 +1033,11 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
             <div class="space-y-3 lg:col-span-5">
+              <span
+                class="inline-flex items-center rounded-pill bg-accent px-3 py-1 text-[12px] font-medium leading-[1.3] text-ink"
+              >
+                Atendimento humano em BH
+              </span>
               <h2
                 id="launch-whatsapp-band-heading"
                 class="max-w-md font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
@@ -1043,8 +1047,8 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               <p
                 class="max-w-[46ch] text-[15px] font-normal leading-[1.55] text-ink-inverse/80 sm:text-base"
               >
-                Escolha o assunto em 1 toque para abrir o WhatsApp com a mensagem pronta, sem
-                formulário nem ligações.
+                Escolha o assunto em 1 toque para abrir o WhatsApp com a mensagem pronta.
+                Atendimento humano em BH, sem robô, sem formulário e sem repasse do seu número.
               </p>
             </div>
 
@@ -1161,7 +1165,7 @@ export class PrimeViewLandingComponent {
   readonly heroMetrics = computed<readonly HeroMetricItem[]>(() => {
     const current = this.item();
     const metrics: HeroMetricItem[] = [];
-    const tablePlaceholder = 'Consulte a tabela atualizada';
+    const tablePlaceholder = 'Conforme tabela da construtora';
 
     const rawQuartos = current.quartos.trim();
     if (rawQuartos) {

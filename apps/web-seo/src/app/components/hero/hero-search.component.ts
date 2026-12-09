@@ -41,7 +41,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
               <p
                 class="max-w-[44ch] text-[15px] font-normal leading-[1.5] text-ink-muted sm:text-base"
               >
-                Lançamentos em Belo Horizonte, direto no WhatsApp.
+                Plantas, valores e bairros de BH abertos para você comparar com calma.
               </p>
             </div>
 

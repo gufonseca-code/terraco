@@ -2,7 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { LancamentosService } from '../../core/lancamentos.service';
 import { normalizeSearchText } from '../../core/format.utils';
-import { rankLancamentosByObjetivo } from '../../core/lancamentos.data';
+import {
+  type Lancamento,
+  formatCurrencyBRL,
+  rankLancamentosByObjetivo,
+} from '../../core/lancamentos.data';
 import { SectionHandoffComponent } from '../shared/section-handoff.component';
 
 type ObjetivoOption = 'Sair do aluguel' | 'Dar um upgrade' | 'Investir';
@@ -14,6 +18,14 @@ interface NeighborhoodGuideLink {
   readonly label: string;
   readonly route: string;
 }
+
+interface GuidedMatchPreview {
+  readonly item: Lancamento;
+  readonly reason: string;
+  readonly priceLabel: string | null;
+}
+
+const MAX_INLINE_MATCHES = 3;
 
 const OBJETIVO_OPTIONS: readonly ObjetivoOption[] = [
   'Sair do aluguel',
@@ -222,6 +234,68 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
           </div>
         </div>
 
+        @if (inlineMatches().length > 0) {
+          <div
+            aria-live="polite"
+            data-testid="guided-discovery-matches"
+            class="mt-6 grid gap-4 border-t border-border-subtle pt-6 sm:mt-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6"
+          >
+            @for (match of inlineMatches(); track match.item.slug) {
+              <article
+                class="group flex flex-col justify-between gap-3 border-b border-border-subtle pb-4 last:border-b-0 last:pb-0 sm:border-b-0 sm:border-l sm:border-border-subtle sm:pl-5 sm:pb-0 sm:first:border-l-0 sm:first:pl-0"
+              >
+                <div class="space-y-1.5">
+                  <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <p class="text-[12px] font-medium tracking-[0.02em] text-brand">
+                      {{ match.item.bairro }}
+                    </p>
+                    @if (match.priceLabel) {
+                      <p class="text-[13px] font-medium text-ink tabular-nums">
+                        {{ match.priceLabel }}
+                      </p>
+                    }
+                  </div>
+
+                  <h3
+                    class="font-display text-[1.125rem] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink"
+                  >
+                    <a
+                      [routerLink]="['/lancamentos', match.item.slug]"
+                      class="transition-colors duration-150 hover:text-action-hover"
+                    >
+                      {{ match.item.nome }}
+                    </a>
+                  </h3>
+
+                  <p class="text-[14px] font-normal leading-[1.5] text-ink-muted">
+                    {{ match.reason }}
+                  </p>
+                </div>
+
+                <a
+                  [routerLink]="['/lancamentos', match.item.slug]"
+                  class="terraco-link-editorial inline-flex min-h-[40px] w-fit items-center gap-1.5 text-[13px] font-medium text-ink hover:text-action-hover focus-visible:text-action-hover"
+                >
+                  <span>Conhecer lançamento</span>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="terraco-link-arrow h-4 w-4 shrink-0"
+                  >
+                    <path d="M4.5 10h11" />
+                    <path d="m11 5.5 4.5 4.5-4.5 4.5" />
+                  </svg>
+                </a>
+              </article>
+            }
+          </div>
+        }
+
         <div
           class="mt-8 flex flex-col gap-2 border-t border-border-subtle pt-5 sm:mt-10 sm:flex-row sm:items-center sm:justify-between sm:gap-3 lg:mt-12"
         >
@@ -297,6 +371,23 @@ export class GuidedDiscoveryComponent {
     return rankLancamentosByObjetivo(filtered, selectedObjetivo);
   });
 
+  readonly inlineMatches = computed<readonly GuidedMatchPreview[]>(() => {
+    if (!this.hasSelection()) {
+      return [];
+    }
+    const selectedObjetivo = this.objetivo();
+    return this.matchedLancamentos()
+      .slice(0, MAX_INLINE_MATCHES)
+      .map((item) => ({
+        item,
+        reason: this.buildMatchReason(item, selectedObjetivo),
+        priceLabel:
+          typeof item.precoAPartirDe === 'number' && item.precoAPartirDe > 0
+            ? `A partir de ${formatCurrencyBRL(item.precoAPartirDe)}`
+            : null,
+      }));
+  });
+
   readonly matchedSummary = computed(() => {
     const matches = this.matchedLancamentos();
     const names = matches.map((item) => item.nome).join(', ');
@@ -363,6 +454,22 @@ export class GuidedDiscoveryComponent {
     this.objetivo.set(null);
     this.tipologia.set(null);
     this.regiao.set(null);
+  }
+
+  private buildMatchReason(item: Lancamento, selectedObjetivo: ObjetivoOption | null): string {
+    const specs = `${item.quartos} · ${item.metragem}`;
+    const entrega = item.entrega?.trim() ? ` · entrega ${item.entrega.trim()}` : '';
+
+    if (selectedObjetivo === 'Sair do aluguel') {
+      return `Combina para sair do aluguel: ${specs} com fluxo facilitado na planta${entrega}.`;
+    }
+    if (selectedObjetivo === 'Dar um upgrade') {
+      return `Mais espaço e conforto no ${item.bairro}: ${specs}${entrega}.`;
+    }
+    if (selectedObjetivo === 'Investir') {
+      return `Perfil de alta liquidez no ${item.bairro}: ${specs}${entrega}.`;
+    }
+    return `${specs} no ${item.bairro}${entrega}.`;
   }
 
   segmentClass(selected: boolean): string {

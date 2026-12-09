@@ -213,7 +213,7 @@ export class SeoService {
     const summaryPart = item.tagline?.trim()
       ? item.tagline.trim().replace(/\.$/, '')
       : `${item.quartos}, ${item.metragem}`;
-    const description = `${item.nome} no ${item.bairro}, ${item.cidade}: ${summaryPart} (${item.quartos}, ${item.metragem}). Receba plantas e condições no WhatsApp.`;
+    const description = `${item.nome} no ${item.bairro}, ${item.cidade}: ${summaryPart} (${item.quartos}, ${item.metragem}). Veja plantas, valores e condições abertas na página.`;
     const socialImageUrl = this.buildAbsoluteUrl(item.imagem);
 
     this.title.setTitle(pageTitle);

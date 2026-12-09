@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '../../../branding/tokens.css';
 
 @font-face {
   font-family: 'Fraunces Fallback';
@@ -23,33 +24,34 @@
   --font-plus-jakarta:
     'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', system-ui, -apple-system, sans-serif;
 
-  /* Terraço — Paleta Bairro Arborizado & Warm Tech (branding/tokens.css) */
-  --color-bg-canvas: #faf8f4;
-  --color-bg-surface: #f3efe6;
-  --color-bg-elevated: #ffffff;
+  /* Terraço — Paleta Bairro Arborizado & Warm Tech (espelhada de branding/tokens.css) */
+  --color-bg-canvas: var(--terraco-canvas);
+  --color-bg-surface: var(--terraco-surface);
+  --color-bg-elevated: var(--terraco-elevated);
 
-  --color-text-primary: #1c1b19;
-  --color-text-secondary: #5c5852;
-  --color-text-inverse: #faf8f4;
+  --color-text-primary: var(--terraco-ink);
+  --color-text-secondary: var(--terraco-ink-muted);
+  --color-text-inverse: var(--terraco-ink-inverse);
 
-  --color-brand-primary: #1f6f50;
-  --color-brand-primary-hover: #17573e;
-  --color-brand-accent: #f7c957;
-  --color-brand-highlight: #f06a36;
+  --color-brand-primary: var(--terraco-leaf);
+  --color-brand-primary-hover: var(--terraco-leaf-hover);
+  --color-brand-accent: var(--terraco-solar);
+  --color-brand-highlight: var(--terraco-highlight);
+  --color-brand-leaf-deep: var(--terraco-leaf-deep);
 
-  /* Ação principal Terracota Solar com contraste AA para texto branco */
-  --color-action-primary: #c84b1b;
-  --color-action-primary-hover: #ad3e14;
-  --color-action-primary-soft: #fdece5;
+  /* Ação principal Terracota Ação com contraste AA para texto branco */
+  --color-action-primary: var(--terraco-action-primary);
+  --color-action-primary-hover: var(--terraco-action-primary-hover);
+  --color-action-primary-soft: var(--terraco-action-primary-soft);
 
-  --color-border-subtle: rgba(28, 27, 25, 0.1);
-  --color-border-strong: rgba(28, 27, 25, 0.22);
+  --color-border-subtle: var(--terraco-border-subtle);
+  --color-border-strong: var(--terraco-border-strong);
 
   /* Estados Semânticos */
-  --color-success-fg: #1f6f50;
-  --color-success-bg: #e5f2ec;
+  --color-success-fg: var(--terraco-leaf);
+  --color-success-bg: var(--terraco-leaf-soft);
   --color-warning-fg: #8a6500;
-  --color-warning-bg: #fff6dc;
+  --color-warning-bg: var(--terraco-solar-soft);
   --color-error-fg: #b9382e;
   --color-error-bg: #fde8e6;
 
@@ -262,7 +264,7 @@ blockquote {
 
 /* Superfície base do footer atrás do backdrop SVG risograph de cobogó e folhagens */
 .terraco-cobogo-surface {
-  background-color: #103626;
+  background-color: var(--color-brand-leaf-deep);
 }
 
 /* Anel de foco consistente e imediato (em @layer base para permitir override por utilitários) */
