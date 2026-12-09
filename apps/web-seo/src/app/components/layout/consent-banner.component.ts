@@ -13,10 +13,11 @@ import { RouterLink } from '@angular/router';
 import { ConsentService } from '../../core/consent.service';
 import { CONSENT_BANNER_INSET_ID, ViewportInsetsService } from '../../core/viewport-insets.service';
 import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../shared/dialog.utils';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-consent-banner',
-  imports: [RouterLink],
+  imports: [RouterLink, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'onDocumentEscape()',
@@ -41,19 +42,7 @@ import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../sha
             aria-label="Fechar aviso de cookies"
             class="terraco-m3-icon-btn absolute right-2.5 top-2.5 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="h-4 w-4"
-            >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
+            <app-icon name="close" svgClass="h-4 w-4" />
           </button>
 
           <div class="min-w-0 flex-1">

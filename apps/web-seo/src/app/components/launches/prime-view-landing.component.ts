@@ -32,6 +32,7 @@ import {
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { FavoriteButtonComponent } from './favorite-button.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
@@ -99,6 +100,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
     LaunchJourneyComponent,
     LaunchSimulatorComponent,
     NextJourneyComponent,
+    TerracoIconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -561,18 +563,10 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                               <li
                                 class="flex items-start gap-2.5 text-[15px] font-normal leading-[1.5] text-ink"
                               >
-                                <svg
-                                  aria-hidden="true"
-                                  viewBox="0 0 20 20"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  stroke-width="2"
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  class="mt-1 h-4 w-4 shrink-0 text-brand"
-                                >
-                                  <path d="M4.5 10.5 8 14l7.5-8" />
-                                </svg>
+                                <app-icon
+                                  name="check"
+                                  svgClass="mt-1 h-4 w-4 shrink-0 text-brand"
+                                />
                                 <span>{{ entry }}</span>
                               </li>
                             }
@@ -586,18 +580,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                         <li
                           class="flex items-start gap-2.5 text-[15px] font-normal leading-[1.5] text-ink"
                         >
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            class="mt-1 h-4 w-4 shrink-0 text-brand"
-                          >
-                            <path d="M4.5 10.5 8 14l7.5-8" />
-                          </svg>
+                          <app-icon name="check" svgClass="mt-1 h-4 w-4 shrink-0 text-brand" />
                           <span>{{ entry }}</span>
                         </li>
                       }
@@ -766,18 +749,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                           <li
                             class="flex items-start gap-3 py-4 text-[15px] font-normal leading-[1.55] text-ink"
                           >
-                            <svg
-                              aria-hidden="true"
-                              viewBox="0 0 20 20"
-                              fill="none"
-                              stroke="currentColor"
-                              stroke-width="2"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              class="mt-1 h-4 w-4 shrink-0 text-brand"
-                            >
-                              <path d="M4.5 10.5 8 14l7.5-8" />
-                            </svg>
+                            <app-icon name="check" svgClass="mt-1 h-4 w-4 shrink-0 text-brand" />
                             <span>{{ condicao }}</span>
                           </li>
                         }
@@ -997,19 +969,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                     class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
                   >
                     <span>Ver catálogo completo</span>
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="terraco-link-arrow h-4 w-4 shrink-0"
-                    >
-                      <path d="M4.5 10h11" />
-                      <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                    </svg>
+                    <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
                   </a>
                 </div>
 

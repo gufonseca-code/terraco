@@ -12,10 +12,11 @@ import {
 import type { LaunchMediaItem } from '../../core';
 import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialog.utils';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-image-lightbox',
-  imports: [M3ButtonDirective],
+  imports: [M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown)': 'onKeydown($event)',
@@ -48,19 +49,7 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
             aria-label="Fechar galeria"
             class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-ink-inverse/20 bg-ink/60 px-3 text-[13px] font-medium text-ink-inverse hover:border-ink-inverse/40 hover:bg-ink"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="h-5 w-5"
-            >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
+            <app-icon name="close" svgClass="h-5 w-5" />
           </button>
         </div>
 

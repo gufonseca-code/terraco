@@ -30,10 +30,11 @@ import {
   restoreFocus,
   supportsDialogClosedBy,
 } from '../shared/dialog.utils';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-favorites-tray',
-  imports: [RouterLink],
+  imports: [RouterLink, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (savedLaunches().length > 0 && !isOpen()) {
@@ -46,16 +47,7 @@ import {
         class="fixed left-1/2 z-40 flex min-h-[56px] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded-pill border border-border-subtle bg-elevated/95 px-3.5 py-2 shadow-floating backdrop-blur-md sm:gap-3 sm:px-4"
       >
         <div class="flex items-center gap-2 pl-0.5 text-sm font-normal text-ink">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            class="h-4 w-4 shrink-0 text-highlight"
-          >
-            <path
-              d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
-            />
-          </svg>
+          <app-icon name="heart" [filled]="true" svgClass="h-4 w-4 shrink-0 text-highlight" />
           <span class="whitespace-nowrap tabular-nums">
             @if (savedCount() === 1) {
               1 lançamento salvo
@@ -126,19 +118,7 @@ import {
             aria-label="Fechar comparador"
             class="terraco-m3-icon-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink/25 hover:bg-surface"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="h-5 w-5"
-            >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
+            <app-icon name="close" svgClass="h-5 w-5" />
           </button>
         </header>
 
