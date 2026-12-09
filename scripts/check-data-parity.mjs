@@ -3,8 +3,7 @@
  * Verifies data parity between `apps/web-seo/src/app/core/lancamentos.data.ts`
  * and `scripts/seed-launches.json`.
  *
- * Exits 1 on any mismatch, except for the three known image-dimension drifts
- * which are reported as warnings until the source of truth is decided.
+ * Exits 1 on any mismatch.
  */
 
 import { readFile } from 'node:fs/promises';
@@ -18,13 +17,6 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 
 const TS_DATA_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/app/core/lancamentos.data.ts');
 const SEED_JSON_PATH = path.join(ROOT_DIR, 'scripts/seed-launches.json');
-
-const KNOWN_DIMENSION_WARNINGS = new Map([
-  ['prime-view', { ts: [800, 480], json: [1024, 614] }],
-  ['horizon', { ts: [640, 400], json: [641, 576] }],
-  ['brumadinho-165', { ts: [800, 1047], json: [1400, 1833] }],
-  ['upside-square', { ts: [640, 400], json: [641, 1024] }],
-]);
 
 function extractLancamentosFromTs(sourceText) {
   const sourceFile = ts.createSourceFile(
@@ -85,17 +77,6 @@ function deepEqual(a, b) {
   return false;
 }
 
-function isKnownDimensionWarning(slug, tsItem, jsonItem) {
-  const known = KNOWN_DIMENSION_WARNINGS.get(slug);
-  if (!known) return false;
-  return (
-    tsItem.imagemWidth === known.ts[0] &&
-    tsItem.imagemHeight === known.ts[1] &&
-    jsonItem.imagemWidth === known.json[0] &&
-    jsonItem.imagemHeight === known.json[1]
-  );
-}
-
 async function main() {
   const [tsRaw, jsonRaw] = await Promise.all([
     readFile(TS_DATA_PATH, 'utf8'),
@@ -109,7 +90,6 @@ async function main() {
   const jsonBySlug = new Map(jsonLaunches.map((item) => [item.slug, item]));
 
   const errors = [];
-  const warnings = [];
 
   for (const slug of tsBySlug.keys()) {
     if (!jsonBySlug.has(slug)) {
@@ -139,6 +119,9 @@ async function main() {
     'imagem',
     'imagemWidth',
     'imagemHeight',
+    'ogImage',
+    'ogImageWidth',
+    'ogImageHeight',
   ];
 
   for (const [slug, tsItem] of tsBySlug.entries()) {
@@ -146,33 +129,12 @@ async function main() {
     if (!jsonItem) continue;
 
     for (const field of requiredFields) {
-      if (field === 'imagemWidth' || field === 'imagemHeight') {
-        if (tsItem[field] !== jsonItem[field]) {
-          if (isKnownDimensionWarning(slug, tsItem, jsonItem)) {
-            if (field === 'imagemWidth') {
-              warnings.push(
-                `[${slug}] Known image-dimension drift: lancamentos.data.ts=${tsItem.imagemWidth}x${tsItem.imagemHeight} vs seed-launches.json=${jsonItem.imagemWidth}x${jsonItem.imagemHeight}`,
-              );
-            }
-          } else {
-            errors.push(
-              `[${slug}] ${field} mismatch: ts=${JSON.stringify(tsItem[field])} vs json=${JSON.stringify(jsonItem[field])}`,
-            );
-          }
-        }
-        continue;
-      }
-
       if (!deepEqual(tsItem[field], jsonItem[field])) {
         errors.push(
           `[${slug}] ${field} mismatch:\n  ts:   ${JSON.stringify(tsItem[field])}\n  json: ${JSON.stringify(jsonItem[field])}`,
         );
       }
     }
-  }
-
-  for (const warning of warnings) {
-    console.warn(`WARN: ${warning}`);
   }
 
   if (errors.length > 0) {
@@ -183,9 +145,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(
-    `Data parity check PASSED (${tsLaunches.length} launches checked, ${warnings.length} known warning(s)).`,
-  );
+  console.log(`Data parity check PASSED (${tsLaunches.length} launches checked).`);
 }
 
 main().catch((err) => {
