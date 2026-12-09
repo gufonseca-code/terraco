@@ -2,8 +2,8 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { LAUNCH_JOURNEY_FAQS } from '../components/launches/launch-journey.component';
-import { BairroGuide } from './bairros.data';
-import { Lancamento } from './lancamentos.data';
+import { type BairroGuide, type BairroSummary } from './bairros.types';
+import { type Lancamento, type LancamentoSummary } from './lancamentos.helpers';
 import { DEFAULT_LAUNCH_OG_IMAGE_URL, SITE_NAME, SITE_URL } from './site.config';
 
 const HOME_JSONLD_ID = 'terraco-home-jsonld';
@@ -68,7 +68,7 @@ export class SeoService {
     this.setHomeJsonLd(description);
   }
 
-  updateLancamentosMeta(lancamentos: readonly Lancamento[] = []): void {
+  updateLancamentosMeta(lancamentos: readonly LancamentoSummary[] = []): void {
     this.removeHomeJsonLd();
     this.removeBairrosJsonLd();
     this.removeLaunchJsonLd();
@@ -113,7 +113,7 @@ export class SeoService {
     this.setLancamentosJsonLd(description, lancamentos);
   }
 
-  updateBairrosIndexMeta(bairros: readonly BairroGuide[]): void {
+  updateBairrosIndexMeta(bairros: readonly BairroSummary[]): void {
     this.removeHomeJsonLd();
     this.removeLancamentosJsonLd();
     this.removeLaunchJsonLd();
@@ -330,7 +330,10 @@ export class SeoService {
     this.upsertJsonLd(HOME_JSONLD_ID, jsonLd);
   }
 
-  private setLancamentosJsonLd(description: string, lancamentos: readonly Lancamento[]): void {
+  private setLancamentosJsonLd(
+    description: string,
+    lancamentos: readonly LancamentoSummary[],
+  ): void {
     const jsonLd = {
       '@context': 'https://schema.org',
       '@graph': [
@@ -378,7 +381,7 @@ export class SeoService {
     this.upsertJsonLd(LANCAMENTOS_JSONLD_ID, jsonLd);
   }
 
-  private setBairrosJsonLd(description: string, bairros: readonly BairroGuide[]): void {
+  private setBairrosJsonLd(description: string, bairros: readonly BairroSummary[]): void {
     const jsonLd = {
       '@context': 'https://schema.org',
       '@graph': [

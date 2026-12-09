@@ -4,11 +4,11 @@ import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import {
   FavoritesService,
-  LANCAMENTOS,
   LancamentosService,
   LiveAnnouncerService,
   STORAGE_KEY,
 } from '../../core';
+import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { FavoritesTrayComponent } from './favorites-tray.component';
 
 describe('FavoritesTrayComponent', () => {
@@ -26,7 +26,11 @@ describe('FavoritesTrayComponent', () => {
         provideRouter([]),
         {
           provide: LancamentosService,
-          useValue: { lancamentos: signal(LANCAMENTOS) },
+          useValue: {
+            lancamentos: signal(LANCAMENTOS),
+            getBySlug: (slug: string) => LANCAMENTOS.find((item) => item.slug === slug),
+            loadBySlug: vi.fn(() => Promise.resolve(undefined)),
+          },
         },
       ],
     });
