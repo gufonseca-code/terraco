@@ -1,6 +1,7 @@
 import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import {
   Injectable,
+  InjectionToken,
   PLATFORM_ID,
   TransferState,
   inject,
@@ -24,6 +25,15 @@ import {
   getBairroBySlug,
 } from './bairros.data';
 
+export interface ServerBairrosReader {
+  loadList(): Promise<BairroGuide[]>;
+  loadBySlug(slug: string): Promise<BairroGuide | undefined>;
+}
+
+export const SERVER_BAIRROS_READER = new InjectionToken<ServerBairrosReader>(
+  'terraco.server.bairrosReader',
+);
+
 const BAIRROS_COLLECTION = 'bairros';
 
 const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroGuide[]>('terraco:firestore:bairros:list');
@@ -32,7 +42,7 @@ function bairroDetailStateKey(slug: string) {
   return makeStateKey<BairroGuide | null>(`terraco:firestore:bairros:detail:${slug}`);
 }
 
-function normalizeBairro(slug: string, raw: Record<string, unknown>): BairroGuide {
+export function normalizeBairro(slug: string, raw: Record<string, unknown>): BairroGuide {
   const resolvedSlug = typeof raw['slug'] === 'string' && raw['slug'] ? raw['slug'] : slug;
   const canonical = getBairroBySlug(resolvedSlug);
 
@@ -84,6 +94,9 @@ export class BairrosService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly transferState = inject(TransferState);
   private readonly firebase = inject(FirebaseService);
+  private readonly serverReader = inject(SERVER_BAIRROS_READER, {
+    optional: true,
+  });
   private readonly initialData: BairroGuide[] = BAIRROS_BH.filter((b) => b.published !== false);
 
   readonly bairros = signal<BairroGuide[]>([]);
@@ -212,7 +225,35 @@ export class BairrosService {
     return this.bairros().find((item) => item.slug === normalized) ?? getBairroBySlug(normalized);
   }
 
+  private mergeWithInitialData(items: BairroGuide[]): BairroGuide[] {
+    const mergedBySlug = new Map<string, BairroGuide>();
+    for (const fallbackItem of this.initialData) {
+      if (fallbackItem.published !== false) {
+        mergedBySlug.set(fallbackItem.slug, fallbackItem);
+      }
+    }
+    for (const remoteItem of items) {
+      mergedBySlug.set(remoteItem.slug, remoteItem);
+    }
+    const merged = Array.from(mergedBySlug.values()).sort(
+      (a, b) => (a.order ?? 999) - (b.order ?? 999),
+    );
+    return merged.length > 0 ? merged : this.initialData;
+  }
+
   private async fetchBairrosFromFirestore(): Promise<BairroGuide[]> {
+    if (isPlatformServer(this.platformId)) {
+      if (!this.serverReader) {
+        return this.commitListResult(this.initialData);
+      }
+      try {
+        const items = await withTimeout(this.serverReader.loadList(), FIRESTORE_READ_TIMEOUT_MS);
+        return this.commitListResult(this.mergeWithInitialData(items));
+      } catch {
+        return this.commitListResult(this.initialData);
+      }
+    }
+
     const db = await this.firebase.getFirestore();
     if (!db) {
       return this.commitListResult(this.initialData);
@@ -237,26 +278,32 @@ export class BairrosService {
           .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
       }
 
-      const mergedBySlug = new Map<string, BairroGuide>();
-      for (const fallbackItem of this.initialData) {
-        if (fallbackItem.published !== false) {
-          mergedBySlug.set(fallbackItem.slug, fallbackItem);
-        }
-      }
-      for (const remoteItem of items) {
-        mergedBySlug.set(remoteItem.slug, remoteItem);
-      }
-      const merged = Array.from(mergedBySlug.values()).sort(
-        (a, b) => (a.order ?? 999) - (b.order ?? 999),
-      );
-
-      return this.commitListResult(merged.length > 0 ? merged : this.initialData);
+      return this.commitListResult(this.mergeWithInitialData(items));
     } catch {
       return this.commitListResult(this.initialData);
     }
   }
 
   private async fetchBairroBySlugFromFirestore(slug: string): Promise<BairroGuide | undefined> {
+    if (isPlatformServer(this.platformId)) {
+      if (!this.serverReader) {
+        const fallback = this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, fallback);
+      }
+      try {
+        const item = await withTimeout(
+          this.serverReader.loadBySlug(slug),
+          FIRESTORE_READ_TIMEOUT_MS,
+        );
+        const resolved =
+          item ?? this.initialData.find((fallback: BairroGuide) => fallback.slug === slug) ?? null;
+        return this.commitDetailResult(slug, resolved);
+      } catch {
+        const fallback = this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, fallback);
+      }
+    }
+
     const db = await this.firebase.getFirestore();
     if (!db) {
       const fallback = this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
