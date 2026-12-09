@@ -45,6 +45,15 @@ describe('LaunchExplorerComponent', () => {
     expect(component.hasActiveFilters()).toBe(false);
   });
 
+  it('renders a distinct neighborhood guides nav landmark for the catalog placement', async () => {
+    await fixture.whenStable();
+    const nav = fixture.nativeElement.querySelector(
+      'app-neighborhood-guides-nav nav',
+    ) as HTMLElement | null;
+    expect(nav).not.toBeNull();
+    expect(nav?.getAttribute('aria-label')).toBe('Guias de bairros no catálogo');
+  });
+
   it('moves focus into neighborhood listbox on Enter/Space/ArrowDown and restores trigger focus on selection and Escape', async () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     document.body.appendChild(hostEl);

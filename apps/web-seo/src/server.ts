@@ -23,22 +23,50 @@ const SITE_URL = (
   'https://meuterraco.com.br'
 ).replace(/\/+$/, '');
 
-const app = express();
+export function buildContentSecurityPolicy(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://www.google.com https://www.gstatic.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: https://firebasestorage.googleapis.com https://www.google-analytics.com https://www.facebook.com https://www.google.com",
+    resolveCspConnectSrc(env),
+    "frame-src 'self' https://www.google.com",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
+export const CONTENT_SECURITY_POLICY = buildContentSecurityPolicy({ NODE_ENV: 'production' });
+
+export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy': CONTENT_SECURITY_POLICY,
+};
+
+function applySecurityHeaders(req: express.Request, res: express.Response): void {
+  for (const [header, value] of Object.entries(SECURITY_HEADERS)) {
+    res.setHeader(header, value);
+  }
+  res.setHeader('Content-Security-Policy', buildContentSecurityPolicy(process.env));
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+}
+
+export const app = express();
 app.disable('x-powered-by');
 app.use(compression());
 
 app.use((req, res, next) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  res.setHeader(
-    'Content-Security-Policy',
-    "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
-  );
-  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  }
+  applySecurityHeaders(req, res);
   next();
 });
 app.use(createCanonicalRedirectMiddleware({ canonicalOrigin: SITE_URL }));
@@ -165,38 +193,6 @@ app.use((req, res, next) => {
         headers.append('Link', '</.well-known/ard.json>; rel="ard"');
       }
 
-      // Security headers for all responses
-      if (!headers.has('X-Content-Type-Options')) {
-        headers.set('X-Content-Type-Options', 'nosniff');
-      }
-      if (!headers.has('X-Frame-Options')) {
-        headers.set('X-Frame-Options', 'DENY');
-      }
-      if (!headers.has('Referrer-Policy')) {
-        headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-      }
-      if (!headers.has('Permissions-Policy')) {
-        headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-      }
-      if (!headers.has('Strict-Transport-Security') && req.secure) {
-        headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-      }
-      if (!headers.has('Content-Security-Policy')) {
-        headers.set(
-          'Content-Security-Policy',
-          [
-            "default-src 'self' https:",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:",
-            "style-src 'self' 'unsafe-inline' https: fonts.googleapis.com",
-            "font-src 'self' https: fonts.gstatic.com data:",
-            "img-src 'self' data: https:",
-            resolveCspConnectSrc(process.env),
-            "frame-ancestors 'none'",
-            "base-uri 'self'",
-            "form-action 'self'",
-          ].join('; '),
-        );
-      }
       const cachedResponse = new Response(response.body, {
         status: response.status,
         statusText: response.statusText,

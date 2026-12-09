@@ -7,8 +7,7 @@ import {
   inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FooterComponent } from '../components/layout/footer.component';
-import { NavbarComponent } from '../components/layout/navbar.component';
+import { PageShellComponent } from '../components/layout/page-shell.component';
 import {
   type JourneyDestination,
   NextJourneyComponent,
@@ -37,45 +36,55 @@ const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
 ];
 
 @Component({
+  selector: 'app-not-found-content',
+  imports: [RouterLink, NextJourneyComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'flex flex-1 flex-col',
+  },
+  template: `
+    <div class="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+      <div class="terraco-reveal max-w-md space-y-4">
+        <h1
+          class="font-display text-[clamp(2.25rem,4.5vw,3.25rem)] font-medium leading-[1.06] tracking-[-0.03em] text-ink"
+        >
+          404
+        </h1>
+        <h2 class="text-base font-normal leading-[1.55] text-ink-muted">
+          Esta página não foi encontrada.
+        </h2>
+        <div class="pt-4">
+          <a
+            routerLink="/lancamentos"
+            class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] items-center justify-center rounded-pill bg-brand px-6 py-3 text-[15px] font-medium leading-[1.35] text-ink-inverse hover:bg-brand-hover"
+          >
+            Ver lançamentos
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <app-next-journey heading="Continue navegando" [destinations]="destinations" />
+  `,
+})
+export class NotFoundContentComponent {
+  readonly destinations = NOT_FOUND_DESTINATIONS;
+}
+
+@Component({
   selector: 'app-not-found-page',
-  imports: [RouterLink, NavbarComponent, NextJourneyComponent, FooterComponent],
+  imports: [PageShellComponent, NotFoundContentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex min-h-dvh flex-col bg-canvas">
-      <app-navbar />
-      <main id="homepage" tabindex="-1" class="flex flex-1 flex-col">
-        <div class="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-          <div class="terraco-reveal max-w-md space-y-4">
-            <h1
-              class="font-display text-[clamp(2.25rem,4.5vw,3.25rem)] font-medium leading-[1.06] tracking-[-0.03em] text-ink"
-            >
-              404
-            </h1>
-            <h2 class="text-base font-normal leading-[1.55] text-ink-muted">
-              Esta página não foi encontrada.
-            </h2>
-            <div class="pt-4">
-              <a
-                routerLink="/lancamentos"
-                class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] items-center justify-center rounded-pill bg-brand px-6 py-3 text-[15px] font-medium leading-[1.35] text-ink-inverse hover:bg-brand-hover"
-              >
-                Ver lançamentos
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <app-next-journey heading="Continue navegando" [destinations]="destinations" />
-      </main>
-      <app-footer />
-    </div>
+    <app-page-shell>
+      <app-not-found-content />
+    </app-page-shell>
   `,
 })
 export class NotFoundPageComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly responseInit = inject(RESPONSE_INIT, { optional: true });
   private readonly seoService = inject(SeoService);
-  readonly destinations = NOT_FOUND_DESTINATIONS;
 
   constructor() {
     if (isPlatformServer(this.platformId) && this.responseInit) {
