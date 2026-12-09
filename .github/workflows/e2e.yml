@@ -106,6 +106,7 @@ jobs:
             fi
           done
           find apps/web-seo/dist/web-seo/browser -name "index.html" | sort
+          npm run verify:prerender
 
   unit:
     name: Unit Tests

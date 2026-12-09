@@ -5,6 +5,7 @@ import {
   bootstrapApplication,
   provideClientHydration,
   withEventReplay,
+  withIncrementalHydration,
 } from '@angular/platform-browser';
 import { provideServerRendering, renderApplication } from '@angular/platform-server';
 import { provideRouter } from '@angular/router';
@@ -89,6 +90,9 @@ describe('HomePageComponent SSR and initial content', () => {
     expect(root.querySelector('#trust-concierge-placeholder')).toBeNull();
     expect(root.querySelector('#next-journey-placeholder')).toBeNull();
 
+    expect(root.querySelector('app-guided-discovery')?.classList.contains('block')).toBe(true);
+    expect(root.querySelector('app-trust-concierge')?.classList.contains('block')).toBe(true);
+
     const hrefs = Array.from(root.querySelectorAll('a[href]')).map((a) => a.getAttribute('href'));
     expect(hrefs).toContain('/lancamentos');
     expect(hrefs).toContain('/lancamentos/prime-view');
@@ -115,7 +119,7 @@ describe('HomePageComponent SSR and initial content', () => {
             {
               providers: [
                 provideServerRendering(),
-                provideClientHydration(withEventReplay()),
+                provideClientHydration(withEventReplay(), withIncrementalHydration()),
                 ...createMockProviders(),
               ],
             },
