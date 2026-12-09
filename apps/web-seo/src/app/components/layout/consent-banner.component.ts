@@ -1,13 +1,16 @@
+import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  PLATFORM_ID,
   afterRenderEffect,
   inject,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ConsentService } from '../../core/consent.service';
+import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../shared/dialog.utils';
 
 @Component({
   selector: 'app-consent-banner',
@@ -97,9 +100,11 @@ import { ConsentService } from '../../core/consent.service';
   `,
 })
 export class ConsentBannerComponent {
+  private readonly platformId = inject(PLATFORM_ID);
   protected readonly consentService = inject(ConsentService);
   private readonly bannerRef = viewChild<ElementRef<HTMLElement>>('bannerRef');
   private wasOpen = false;
+  private previousFocus: HTMLElement | null = null;
 
   constructor() {
     afterRenderEffect(() => {
@@ -108,6 +113,8 @@ export class ConsentBannerComponent {
 
       if (isOpen && element) {
         if (!this.wasOpen) {
+          const active = captureActiveElement();
+          this.previousFocus = active && !element.contains(active) ? active : null;
           element.focus({ preventScroll: true });
           this.wasOpen = true;
         }
@@ -119,19 +126,31 @@ export class ConsentBannerComponent {
 
   protected onAccept(): void {
     this.consentService.accept();
+    this.restorePreviousFocus();
   }
 
   protected onDecline(): void {
     this.consentService.decline();
+    this.restorePreviousFocus();
   }
 
   protected onDismiss(): void {
     this.consentService.dismiss();
+    this.restorePreviousFocus();
   }
 
   protected onDocumentEscape(): void {
     if (this.consentService.bannerOpen()) {
       this.onDismiss();
     }
+  }
+
+  private restorePreviousFocus(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    const target = this.previousFocus;
+    this.previousFocus = null;
+    restoreFocus(target, () => getPageFocusFallback(), { preventScroll: true });
   }
 }
