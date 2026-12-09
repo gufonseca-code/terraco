@@ -1474,7 +1474,10 @@ export class PrimeViewLandingComponent {
         if (!navEl || !activeEl) {
           return null;
         }
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reducedMotion =
+          typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const targetLeft = activeEl.offsetLeft - navEl.clientWidth / 2 + activeEl.offsetWidth / 2;
         return {
           navEl,
@@ -1484,7 +1487,7 @@ export class PrimeViewLandingComponent {
       },
       write: (scrollTarget) => {
         const target = scrollTarget();
-        if (!target) {
+        if (!target?.navEl || typeof target.navEl.scrollTo !== 'function') {
           return;
         }
         target.navEl.scrollTo({

@@ -118,4 +118,82 @@ describe('LaunchExplorerComponent', () => {
       hostEl.remove();
     }
   });
+
+  it('closes neighborhood and tipologia dropdowns when clicking new or already-selected ngOption items', async () => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    try {
+      await fixture.whenStable();
+
+      const neighborhoodTrigger = hostEl.querySelector<HTMLButtonElement>(
+        'button[aria-controls="bairro-filter-listbox"]',
+      )!;
+      neighborhoodTrigger.click();
+      await fixture.whenStable();
+      expect(component.neighborhoodMenuOpen()).toBe(true);
+
+      // Clicking the already-selected "Todos os bairros" option closes the menu
+      const todosOption = hostEl.querySelector<HTMLElement>(
+        '#bairro-filter-listbox [role="option"]',
+      )!;
+      todosOption.click();
+      await fixture.whenStable();
+      expect(component.neighborhoodMenuOpen()).toBe(false);
+      expect(component.hasActiveNeighborhood()).toBe(false);
+
+      // Reopen and click a different neighborhood option
+      neighborhoodTrigger.click();
+      await fixture.whenStable();
+      const options = Array.from(
+        hostEl.querySelectorAll<HTMLElement>('#bairro-filter-listbox [role="option"]'),
+      );
+      const secondOption = options[1];
+      expect(secondOption).toBeDefined();
+      const expectedBairro = secondOption.textContent?.trim() ?? '';
+      secondOption.click();
+      await fixture.whenStable();
+      expect(component.neighborhoodMenuOpen()).toBe(false);
+      expect(component.searchQuery()).toBe(expectedBairro);
+
+      // Reopen and click the same already-selected neighborhood option -> stays selected and closes
+      neighborhoodTrigger.click();
+      await fixture.whenStable();
+      const selectedOption = hostEl.querySelector<HTMLElement>(
+        '#bairro-filter-listbox [role="option"][aria-selected="true"]',
+      )!;
+      expect(selectedOption).not.toBeNull();
+      selectedOption.click();
+      await fixture.whenStable();
+      expect(component.neighborhoodMenuOpen()).toBe(false);
+      expect(component.searchQuery()).toBe(expectedBairro);
+
+      // Same verification for tipologia dropdown
+      const tipologiaTrigger = hostEl.querySelector<HTMLButtonElement>(
+        'button[aria-controls="tipologia-filter-listbox"]',
+      )!;
+      tipologiaTrigger.click();
+      await fixture.whenStable();
+      expect(component.tipologiaMenuOpen()).toBe(true);
+
+      const tipologiaOptions = Array.from(
+        hostEl.querySelectorAll<HTMLElement>('#tipologia-filter-listbox [role="option"]'),
+      );
+      tipologiaOptions[0].click();
+      await fixture.whenStable();
+      expect(component.tipologiaMenuOpen()).toBe(false);
+      expect(component.tipologiaFilter()).toBe('Todas');
+
+      tipologiaTrigger.click();
+      await fixture.whenStable();
+      const reopenedTipologiaOptions = Array.from(
+        hostEl.querySelectorAll<HTMLElement>('#tipologia-filter-listbox [role="option"]'),
+      );
+      reopenedTipologiaOptions[1].click();
+      await fixture.whenStable();
+      expect(component.tipologiaMenuOpen()).toBe(false);
+      expect(component.tipologiaFilter()).toBe('Studio');
+    } finally {
+      hostEl.remove();
+    }
+  });
 });
