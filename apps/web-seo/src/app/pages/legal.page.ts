@@ -43,7 +43,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
       {
         title: '3. Atendimento externo via WhatsApp',
         paragraphs: [
-          'Caso você opte por iniciar uma conversa clicando nos botões de WhatsApp, o atendimento passa a ocorrer diretamente na plataforma WhatsApp, sujeita às políticas de privacidade da própria plataforma (Meta). O número exibido no site é (31) 99746-9588.',
+          'Caso você opte por iniciar uma conversa clicando nos botões de WhatsApp, o atendimento passa a ocorrer diretamente na plataforma WhatsApp, sujeita às políticas de privacidade da própria plataforma (Meta). O número exibido no site é (31) 99551-9487.',
         ],
       },
       {

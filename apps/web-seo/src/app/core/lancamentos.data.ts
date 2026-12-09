@@ -164,7 +164,7 @@ export interface Lancamento {
   updatedAt?: string | null;
 }
 
-export const WHATSAPP_NUMBER = '5531997469588';
+export const WHATSAPP_NUMBER = '5531995519487';
 
 export function buildWhatsAppUrl(mensagem: string, utmParams?: UtmParams): string {
   const params = new URLSearchParams();
