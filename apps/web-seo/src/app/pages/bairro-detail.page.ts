@@ -26,7 +26,7 @@ import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 import { normalizeSearchText } from '../core/format.utils';
-import { NotFoundContentComponent, NotFoundPageComponent } from './not-found.page';
+import { NotFoundPageComponent } from './not-found.page';
 
 interface EditorialPillar {
   readonly index: string;
@@ -39,7 +39,6 @@ interface EditorialPillar {
   imports: [
     NgOptimizedImage,
     PageShellComponent,
-    NotFoundContentComponent,
     NotFoundPageComponent,
     LaunchCardComponent,
     NextJourneyComponent,
@@ -50,8 +49,8 @@ interface EditorialPillar {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bairro(); as current) {
-      <app-page-shell mainClass="flex flex-1 flex-col bg-canvas">
-        @boundary {
+      @boundary {
+        <app-page-shell mainClass="flex flex-1 flex-col bg-canvas">
           <section
             aria-labelledby="bairro-heading"
             class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-14 lg:pt-14 lg:pb-16"
@@ -175,7 +174,7 @@ interface EditorialPillar {
                       [alt]="media.alt"
                       fill
                       priority
-                      sizes="(max-width: 1280px) 100vw, 1216px"
+                      sizes="100vw"
                       class="h-full w-full object-cover object-center"
                     />
                   </div>
@@ -518,10 +517,10 @@ interface EditorialPillar {
             variant="editorial"
             [destinations]="nextDestinations()"
           />
-        } @error {
-          <app-not-found-content />
-        }
-      </app-page-shell>
+        </app-page-shell>
+      } @error {
+        <app-not-found-page />
+      }
     } @else {
       <app-not-found-page />
     }
