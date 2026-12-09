@@ -5,6 +5,7 @@ import {
   LANCAMENTOS,
   rankLancamentosByObjetivo,
   scoreLancamentoForObjetivo,
+  toLancamentoSummary,
   WHATSAPP_NUMBER,
 } from './lancamentos.data';
 
@@ -62,6 +63,58 @@ describe('lancamentos.data helpers', () => {
       const ranked = rankLancamentosByObjetivo(LANCAMENTOS, 'investir');
       expect(ranked).toHaveLength(LANCAMENTOS.length);
       expect(LANCAMENTOS.map((item) => item.slug)).toEqual(originalOrder);
+    });
+
+    it('produces identical scores and rankings on projected LancamentoSummary items', () => {
+      const summaries = LANCAMENTOS.map(toLancamentoSummary);
+      const objetivos = ['Sair do aluguel', 'Dar um upgrade', 'Investir'];
+
+      for (const objetivo of objetivos) {
+        for (let i = 0; i < LANCAMENTOS.length; i++) {
+          expect(scoreLancamentoForObjetivo(summaries[i], objetivo)).toBe(
+            scoreLancamentoForObjetivo(LANCAMENTOS[i], objetivo),
+          );
+        }
+
+        const fullSlugs = rankLancamentosByObjetivo(LANCAMENTOS, objetivo).map((item) => item.slug);
+        const summarySlugs = rankLancamentosByObjetivo(summaries, objetivo).map(
+          (item) => item.slug,
+        );
+        expect(summarySlugs).toEqual(fullSlugs);
+      }
+    });
+  });
+
+  describe('toLancamentoSummary', () => {
+    it('strips detail-only keys while preserving card, filter, and SEO summary fields', () => {
+      const detailOnlyKeys = [
+        'pilares',
+        'galeria',
+        'plantas',
+        'fluxoDireto',
+        'potencialLocacao',
+        'comparativoMercado',
+        'entorno',
+        'diferenciais',
+        'condicoesEspeciais',
+        'avisosLegais',
+        'contextoBairro',
+        'whatsappMensagem',
+        'tagline',
+        'endereco',
+      ];
+
+      for (const launch of LANCAMENTOS) {
+        const summary = toLancamentoSummary(launch) as unknown as Record<string, unknown>;
+        for (const key of detailOnlyKeys) {
+          expect(key in summary).toBe(false);
+        }
+        expect(summary['slug']).toBe(launch.slug);
+        expect(summary['nome']).toBe(launch.nome);
+        expect(summary['bairro']).toBe(launch.bairro);
+        expect(summary['cidade']).toBe(launch.cidade);
+        expect(summary['imagem']).toBe(launch.imagem);
+      }
     });
   });
 });
