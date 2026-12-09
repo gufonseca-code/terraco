@@ -144,11 +144,11 @@ function buildBairroJsonLd(
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bairro(); as current) {
-      <div class="flex min-h-dvh flex-col bg-canvas">
-        <app-navbar />
+      @boundary {
+        <div class="flex min-h-dvh flex-col bg-canvas">
+          <app-navbar />
 
-        <main id="bairro-detail" tabindex="-1" class="flex flex-1 flex-col bg-canvas">
-          @boundary {
+          <main id="bairro-detail" tabindex="-1" class="flex flex-1 flex-col bg-canvas">
             <section
               aria-labelledby="bairro-heading"
               class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-14 lg:pt-14 lg:pb-16"
@@ -272,7 +272,7 @@ function buildBairroJsonLd(
                         [alt]="media.alt"
                         fill
                         priority
-                        sizes="(max-width: 1280px) 100vw, 1216px"
+                        sizes="100vw"
                         class="h-full w-full object-cover object-center"
                       />
                     </div>
@@ -625,13 +625,13 @@ function buildBairroJsonLd(
               variant="editorial"
               [destinations]="nextDestinations()"
             />
-          } @error {
-            <app-not-found-page />
-          }
-        </main>
+          </main>
 
-        <app-footer />
-      </div>
+          <app-footer />
+        </div>
+      } @error {
+        <app-not-found-page />
+      }
     } @else {
       <app-not-found-page />
     }

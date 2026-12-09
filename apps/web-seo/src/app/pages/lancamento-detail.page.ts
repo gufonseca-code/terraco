@@ -27,17 +27,17 @@ import { NotFoundPageComponent } from './not-found.page';
         <app-footer />
       </div>
     } @else if (item(); as currentItem) {
-      <div class="flex min-h-dvh flex-col bg-canvas">
-        <app-navbar />
-        <main id="homepage" tabindex="-1" class="flex min-h-dvh flex-1 flex-col">
-          @boundary {
+      @boundary {
+        <div class="flex min-h-dvh flex-col bg-canvas">
+          <app-navbar />
+          <main id="homepage" tabindex="-1" class="flex min-h-dvh flex-1 flex-col">
             <app-prime-view-landing [item]="currentItem" />
-          } @error {
-            <app-not-found-page />
-          }
-        </main>
-        <app-footer />
-      </div>
+          </main>
+          <app-footer />
+        </div>
+      } @error {
+        <app-not-found-page />
+      }
     } @else {
       <app-not-found-page />
     }
