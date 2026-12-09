@@ -7,7 +7,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 ## Tech Stack
 
 - **Web SEO Vitrine (`apps/web-seo/`):** Angular `22.3.0` (100% Standalone Components, Zoneless Change Detection, Signals-first Reactivity, `@angular/ssr` Hybrid Rendering & Static Prerendering, Incremental Hydration + Event Replay, Router View Transitions)
-- **Styling & Design System (`branding/`):** Tailwind CSS `4` (`@tailwindcss/postcss`), canonical design tokens (`branding/tokens.json`, `branding/tokens.css`, `branding/DESIGN.md`)
+- **Styling & Design System (`branding/`):** Tailwind CSS `4` (`@tailwindcss/postcss`), canonical design tokens (`branding/tokens.json` as single source of truth, `branding/tokens.css` generated via `npm run tokens:sync`, and `branding/DESIGN.md`)
 - **Typography:** `Fraunces` (variable display serif) and `Plus Jakarta Sans` (body & geometric UI sans)
 - **Cloud & Hosting (`firebase.json`, `.firebaserc`, `apps/web-seo/apphosting.yaml`):** Firebase project `terraco-a5ff7`, **Firebase App Hosting** (`terraco` backend in `us-east4` at `https://terraco--terraco-a5ff7.us-east4.hosted.app`, connected to `gufonseca-code/terraco`), Firebase Hosting (`web-seo` target), and Firebase Emulator Suite (`auth`, `firestore`, `hosting`, `storage`)
 - **CI & Verification (`.github/workflows/e2e.yml`, `e2e/`):** GitHub Actions CI running Angular TypeScript typecheck + Playwright (`@playwright/test`) E2E & Instant Navigation regression suite (21 tests across `e2e/instant-navigation.spec.ts` (15) and `e2e/sitemap.spec.ts` (6), including mobile above-the-fold CTA and below-the-fold footer checks)
@@ -26,8 +26,8 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 ├── playwright.config.ts           # Builds & launches the Angular SSR server for E2E verification
 ├── branding/
 │   ├── DESIGN.md                  # Visual direction, typography scale & anti-slop guardrails
-│   ├── tokens.css                 # Canonical CSS custom properties (Ipê & Grafite / Sunlit Terracotta)
-│   └── tokens.json                # Cross-platform JSON design tokens for Angular
+│   ├── tokens.css                 # Auto-generated CSS custom properties from tokens.json (`npm run tokens:sync`)
+│   └── tokens.json                # Single source of truth for cross-platform design tokens
 ├── e2e/
 │   ├── instant-navigation.spec.ts # Instant navigation, SSR metadata, SVG, mobile CTA & footer E2E tests
 │   └── sitemap.spec.ts            # Dynamic sitemap E2E tests
@@ -85,6 +85,11 @@ npm --prefix apps/web-seo install
 
 # Start Angular development server (http://localhost:4200)
 npm run dev
+
+# Sync design tokens (branding/tokens.json -> branding/tokens.css) and verify CSS hygiene
+npm run tokens:sync
+npm run tokens:check
+npm run check-css-hygiene
 
 # Typecheck Angular app
 npx tsc -p apps/web-seo/tsconfig.app.json --noEmit
