@@ -1,4 +1,4 @@
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,6 +9,8 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MAIN_CONTENT_ID } from './layout.constants';
 import { NavbarLinksComponent } from './navbar-links.component';
 import { TerracoLogoComponent } from './terraco-logo.component';
 
@@ -16,7 +18,7 @@ const SCROLL_THRESHOLD_PX = 12;
 
 @Component({
   selector: 'app-navbar',
-  imports: [TerracoLogoComponent, NavbarLinksComponent],
+  imports: [RouterLink, TerracoLogoComponent, NavbarLinksComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'sticky top-0 z-30 block',
@@ -34,7 +36,15 @@ const SCROLL_THRESHOLD_PX = 12;
       <div
         class="relative mx-auto flex min-h-[58px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
       >
-        <a href="#homepage" class="skip-link">Pular para o conteúdo</a>
+        <a
+          [routerLink]="[]"
+          [fragment]="skipTargetId()"
+          queryParamsHandling="preserve"
+          (click)="focusSkipTarget()"
+          class="skip-link"
+        >
+          Pular para o conteúdo
+        </a>
         <app-terraco-logo [animate]="animateLogo()" />
         <app-navbar-links
           (mobileOpenChange)="mobileMenuOpen.set($event)"
@@ -46,9 +56,11 @@ const SCROLL_THRESHOLD_PX = 12;
 })
 export class NavbarComponent {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly animateLogo = input<boolean>(false);
+  readonly skipTargetId = input<string>(MAIN_CONTENT_ID);
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly isScrolled = signal<boolean>(false);
 
@@ -71,5 +83,14 @@ export class NavbarComponent {
         window.removeEventListener('scroll', updateScroll);
       });
     });
+  }
+
+  protected focusSkipTarget(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const target = this.document.getElementById(this.skipTargetId());
+    target?.focus();
   }
 }
