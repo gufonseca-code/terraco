@@ -17,8 +17,10 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   BairrosService,
+  FocusNavigationService,
   LancamentosService,
   UtmService,
+  ViewportInsetsService,
   formatCurrencyBRL,
   type BairroSummary,
   type Lancamento,
@@ -321,6 +323,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
 
       <!-- M3E Pill Bar sticky no escopo da página -->
       <div
+        #sectionNavWrapper
         class="sticky top-[72px] z-20 mx-auto w-full max-w-7xl px-4 sm:top-[76px] sm:px-6 lg:px-8"
       >
         <nav
@@ -733,10 +736,8 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         class="border-y border-border-subtle bg-surface py-12 sm:py-16 lg:py-20"
       >
         <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-16 lg:px-8">
-          @defer (on viewport; prefetch on idle) {
+          @defer (on immediate; hydrate on viewport; hydrate on interaction) {
             <app-launch-floor-plans [item]="item()" />
-          } @placeholder {
-            <div id="plantas" aria-hidden="true" class="min-h-[320px] scroll-mt-24"></div>
           }
 
           @if (hasPrice()) {
@@ -857,14 +858,8 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                 </section>
               }
 
-              @defer (on viewport; prefetch on idle) {
+              @defer (on immediate; hydrate on viewport; hydrate on interaction) {
                 <app-launch-simulator [item]="item()" />
-              } @placeholder {
-                <div
-                  id="simulador"
-                  aria-hidden="true"
-                  class="min-h-[420px] border-t border-border-subtle pt-10 scroll-mt-36"
-                ></div>
               }
 
               @if (item().avisosLegais?.length) {
@@ -1106,16 +1101,12 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         </div>
       </section>
 
-      @defer (on viewport; prefetch on idle) {
-        <app-next-journey
-          heading="Continue sua pesquisa"
-          subtitle="Explore o guia do bairro, compare outros empreendimentos ou filtre pelo seu momento."
-          variant="editorial"
-          [destinations]="nextDestinations()"
-        />
-      } @placeholder {
-        <div aria-hidden="true" class="min-h-[260px] border-t border-border-subtle bg-canvas"></div>
-      }
+      <app-next-journey
+        heading="Continue sua pesquisa"
+        subtitle="Explore o guia do bairro, compare outros empreendimentos ou filtre pelo seu momento."
+        variant="editorial"
+        [destinations]="nextDestinations()"
+      />
 
       @defer (when lightboxOpen()) {
         <app-image-lightbox
@@ -1135,6 +1126,7 @@ export class PrimeViewLandingComponent {
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly utmService = inject(UtmService);
+  private readonly viewportInsets = inject(ViewportInsetsService);
 
   readonly item = input.required<Lancamento>();
   private readonly itemSlug = computed(() => this.item().slug);
@@ -1362,11 +1354,12 @@ export class PrimeViewLandingComponent {
 
   readonly intentOptions = LAUNCH_INTENT_OPTIONS;
 
+  private readonly sectionNavWrapper = viewChild<ElementRef<HTMLElement>>('sectionNavWrapper');
   private readonly sectionNav = viewChild<ElementRef<HTMLElement>>('sectionNav');
   private readonly sectionNavLinks = viewChildren<ElementRef<HTMLAnchorElement>>('sectionNavLink');
+  private readonly focusNavigation = inject(FocusNavigationService);
 
   private ignoreScrollSpyUntil = 0;
-  private pendingScrollSettleTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly bairroGuideSlug = computed<string | null>(() => {
     const currentBairro = this.item().bairro;
@@ -1408,7 +1401,25 @@ export class PrimeViewLandingComponent {
 
   constructor() {
     afterNextRender(() => {
-      if (!isPlatformBrowser(this.platformId) || typeof IntersectionObserver === 'undefined') {
+      if (!isPlatformBrowser(this.platformId)) {
+        return;
+      }
+
+      const sectionNavEl = this.sectionNav()?.nativeElement;
+      const sectionNavWrapperEl = this.sectionNavWrapper()?.nativeElement ?? null;
+      const stopObservingInset = sectionNavEl
+        ? this.viewportInsets.observeElement('section-nav', 'top', sectionNavEl, {
+            fallbackHeightPx: 56,
+            includeStickyTop: true,
+            stickyContainer: sectionNavWrapperEl,
+          })
+        : null;
+
+      this.destroyRef.onDestroy(() => {
+        stopObservingInset?.();
+      });
+
+      if (typeof IntersectionObserver === 'undefined') {
         return;
       }
 
@@ -1450,10 +1461,6 @@ export class PrimeViewLandingComponent {
 
       this.destroyRef.onDestroy(() => {
         observer.disconnect();
-        if (this.pendingScrollSettleTimer !== null) {
-          clearTimeout(this.pendingScrollSettleTimer);
-          this.pendingScrollSettleTimer = null;
-        }
       });
     });
 
@@ -1522,43 +1529,20 @@ export class PrimeViewLandingComponent {
       return;
     }
 
-    const target = this.document.getElementById(sectionId);
-    if (!target) {
-      return;
-    }
-
     if (typeof performance !== 'undefined') {
       this.ignoreScrollSpyUntil = performance.now() + 900;
     }
 
-    const win = this.document.defaultView;
-    const reducedMotion = Boolean(win?.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const navHeight = this.sectionNav()?.nativeElement.getBoundingClientRect().height ?? 50;
-    const stickyOffset = navHeight + 92;
-
-    const scrollToTarget = (smooth: boolean) => {
-      const freshTarget = this.document.getElementById(sectionId);
-      if (!freshTarget || !win) return;
-      const top = freshTarget.getBoundingClientRect().top + win.scrollY - stickyOffset;
-      win.scrollTo({
-        top: Math.max(0, top),
-        behavior: smooth && !reducedMotion ? 'smooth' : 'auto',
-      });
+    const getStickyOffset = (): number => {
+      const sharedTopInset = this.viewportInsets.topInset();
+      return sharedTopInset > 0
+        ? sharedTopInset + 16
+        : (this.sectionNav()?.nativeElement.getBoundingClientRect().height ?? 50) + 92;
     };
 
-    scrollToTarget(true);
-
-    if (this.pendingScrollSettleTimer !== null) {
-      clearTimeout(this.pendingScrollSettleTimer);
-    }
-    this.pendingScrollSettleTimer = setTimeout(() => {
-      this.pendingScrollSettleTimer = null;
-      const freshTarget = this.document.getElementById(sectionId);
-      if (!freshTarget) return;
-      const currentTop = freshTarget.getBoundingClientRect().top;
-      if (Math.abs(currentTop - stickyOffset) > 28) {
-        scrollToTarget(false);
-      }
-    }, 300);
+    this.focusNavigation.jumpToTarget(sectionId, {
+      offset: getStickyOffset,
+      settleDelayMs: 300,
+    });
   }
 }

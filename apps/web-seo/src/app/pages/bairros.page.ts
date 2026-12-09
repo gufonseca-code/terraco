@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageShellComponent } from '../components/layout/page-shell.component';
+import { EditorialLinkComponent } from '../components/shared/editorial-link.component';
 import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
 import {
   type JourneyDestination,
@@ -124,6 +125,7 @@ function resolveBairroMedia(
   imports: [
     NgOptimizedImage,
     RouterLink,
+    EditorialLinkComponent,
     M3ButtonDirective,
     M3ChipDirective,
     PageShellComponent,
@@ -309,47 +311,28 @@ function resolveBairroMedia(
                     </p>
 
                     <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
-                      <a
+                      <app-editorial-link
                         [routerLink]="['/bairros', row.bairro.slug]"
-                        class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
-                      >
-                        <span>Ler guia do bairro</span>
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 20 20"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="1.8"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          class="terraco-link-arrow h-4 w-4 shrink-0"
-                        >
-                          <path d="M4.5 10h11" />
-                          <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                        </svg>
-                      </a>
+                        label="Ler guia do bairro"
+                        [contextSuffix]="row.bairro.nome"
+                        tone="brand"
+                        size="md"
+                      />
 
                       @if (row.launchCount > 0) {
-                        <a
+                        <app-editorial-link
                           [routerLink]="['/lancamentos']"
                           [queryParams]="{ q: row.searchQuery }"
-                          class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
-                        >
-                          <span>Ver lançamentos</span>
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            class="terraco-link-arrow h-4 w-4 shrink-0"
-                          >
-                            <path d="M4.5 10h11" />
-                            <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                          </svg>
-                        </a>
+                          label="Ver lançamentos"
+                          [contextSuffix]="
+                            row.isNearbyOnly
+                              ? 'próximos de ' + row.bairro.nome
+                              : 'em ' + row.bairro.nome
+                          "
+                          tone="ink"
+                          size="md"
+                          weight="normal"
+                        />
                       }
                     </div>
                   </div>

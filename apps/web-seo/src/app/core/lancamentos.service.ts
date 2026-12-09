@@ -98,6 +98,9 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const precoAPartirDe =
     typeof raw['precoAPartirDe'] === 'number' ? raw['precoAPartirDe'] : undefined;
   const entradaMinima = typeof raw['entradaMinima'] === 'number' ? raw['entradaMinima'] : undefined;
+  const ogImage = pickNonEmptyString(raw['ogImage']);
+  const ogImageWidth = typeof raw['ogImageWidth'] === 'number' ? raw['ogImageWidth'] : undefined;
+  const ogImageHeight = typeof raw['ogImageHeight'] === 'number' ? raw['ogImageHeight'] : undefined;
 
   return {
     slug: resolvedSlug,
@@ -127,6 +130,9 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     imagemWidth: typeof raw['imagemWidth'] === 'number' ? raw['imagemWidth'] : 1024,
     imagemHeight: typeof raw['imagemHeight'] === 'number' ? raw['imagemHeight'] : 614,
     imagemAlt: pickNonEmptyString(raw['imagemAlt']),
+    ...(ogImage ? { ogImage } : {}),
+    ...(typeof ogImageWidth === 'number' ? { ogImageWidth } : {}),
+    ...(typeof ogImageHeight === 'number' ? { ogImageHeight } : {}),
     diferenciais: pickNonEmptyArray<string>(raw['diferenciais']).map(String),
     ...(pilares.length > 0 ? { pilares } : {}),
     ...(entorno.length > 0 ? { entorno } : {}),

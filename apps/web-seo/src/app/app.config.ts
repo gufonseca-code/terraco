@@ -6,11 +6,9 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 import {
-  PreloadAllModules,
   provideRouter,
   withComponentInputBinding,
   withInMemoryScrolling,
-  withPreloading,
   withViewTransitions,
 } from '@angular/router';
 import {
@@ -22,6 +20,7 @@ import { IMAGE_LOADER, type ImageLoaderConfig } from '@angular/common';
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { routes } from './app.routes';
 import { AnalyticsService } from './core/analytics.service';
+import { FocusNavigationService } from './core/focus-navigation.service';
 import { MetaPixelService } from './core/meta-pixel.service';
 import { provideTerracoWebMcpTools } from './core/webmcp.providers';
 
@@ -73,10 +72,10 @@ export const appConfig: ApplicationConfig = {
           }
           transition.ready.catch(() => {});
           transition.finished.catch(() => {});
+          inject(FocusNavigationService).registerViewTransition(transition);
         },
       }),
       withComponentInputBinding(),
-      withPreloading(PreloadAllModules),
       withInMemoryScrolling({
         anchorScrolling: 'enabled',
         scrollPositionRestoration: 'enabled',
@@ -92,6 +91,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(AnalyticsService);
       inject(MetaPixelService);
+      inject(FocusNavigationService);
     }),
   ],
 };
