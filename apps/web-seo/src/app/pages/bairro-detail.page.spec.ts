@@ -9,7 +9,7 @@ import { BAIRROS_BH, type BairroGuide } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
-import { SeoService } from '../core/seo.service';
+import { JSONLD_SCRIPT_ID, SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 import { BairroDetailPageComponent } from './bairro-detail.page';
 
@@ -34,7 +34,7 @@ function getTopLevelLandmarks(root: HTMLElement): {
 }
 
 function readBairroJsonLd(doc: Document): JsonLdGraph | null {
-  const script = doc.getElementById('bairro-jsonld');
+  const script = doc.getElementById(JSONLD_SCRIPT_ID);
   if (!script?.textContent) {
     return null;
   }
@@ -44,6 +44,7 @@ function readBairroJsonLd(doc: Document): JsonLdGraph | null {
 function createSharedProviders(
   bairros: readonly BairroGuide[] = BAIRROS_BH,
   lancamentos: readonly Lancamento[] = LANCAMENTOS,
+  options: { mockSeo?: boolean } = { mockSeo: true },
 ) {
   const bairrosSignal = signal<readonly BairroGuide[]>(bairros);
   const lancamentosSignal = signal<readonly Lancamento[]>(lancamentos);
@@ -69,13 +70,17 @@ function createSharedProviders(
         lancamentos: lancamentosSignal,
       },
     },
-    {
-      provide: SeoService,
-      useValue: {
-        updateBairroMeta: vi.fn(),
-        updateNotFoundMeta: vi.fn(),
-      },
-    },
+    ...(options.mockSeo
+      ? [
+          {
+            provide: SeoService,
+            useValue: {
+              updateBairroMeta: vi.fn(),
+              updateNotFoundMeta: vi.fn(),
+            },
+          },
+        ]
+      : []),
     {
       provide: UtmService,
       useValue: {
@@ -89,7 +94,7 @@ describe('BairroDetailPageComponent', () => {
   let doc: Document | null = null;
 
   afterEach(() => {
-    doc?.getElementById('bairro-jsonld')?.remove();
+    doc?.head.querySelectorAll('script[type="application/ld+json"]').forEach((el) => el.remove());
     doc = null;
   });
 
@@ -198,7 +203,7 @@ describe('BairroDetailPageComponent JSON-LD', () => {
   let doc: Document | null = null;
 
   afterEach(() => {
-    doc?.getElementById('bairro-jsonld')?.remove();
+    doc?.head.querySelectorAll('script[type="application/ld+json"]').forEach((el) => el.remove());
     doc = null;
   });
 
@@ -210,7 +215,7 @@ describe('BairroDetailPageComponent JSON-LD', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [BairroDetailPageComponent],
-      providers: createSharedProviders(bairros, lancamentos),
+      providers: createSharedProviders(bairros, lancamentos, { mockSeo: false }),
     });
 
     doc = TestBed.inject(DOCUMENT);
@@ -223,6 +228,7 @@ describe('BairroDetailPageComponent JSON-LD', () => {
   it('omits ItemList on /bairros/buritis when the neighborhood has no matching launches', async () => {
     const fixture = await renderBairro('buritis');
 
+    expect(doc?.getElementById('bairro-jsonld')).toBeNull();
     const jsonLd = readBairroJsonLd(doc!);
     expect(jsonLd).not.toBeNull();
     expect(jsonLd?.['@context']).toBe('https://schema.org');
@@ -233,12 +239,12 @@ describe('BairroDetailPageComponent JSON-LD', () => {
     expect(types).not.toContain('ItemList');
 
     fixture.destroy();
-    expect(doc?.getElementById('bairro-jsonld')).toBeNull();
   });
 
   it('includes a populated ItemList when the neighborhood has matching launches', async () => {
     const fixture = await renderBairro('estoril');
 
+    expect(doc?.getElementById('bairro-jsonld')).toBeNull();
     const jsonLd = readBairroJsonLd(doc!);
     expect(jsonLd).not.toBeNull();
 

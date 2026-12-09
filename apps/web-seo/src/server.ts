@@ -7,7 +7,7 @@ import {
 import compression from 'compression';
 import express from 'express';
 import { join } from 'node:path';
-import { generateSitemapXml } from './app/core/sitemap';
+import { getCachedSitemapXml } from './app/core/sitemap';
 import { createCanonicalRedirectMiddleware } from './server-redirects';
 import {
   resolveAllowedHosts,
@@ -131,7 +131,7 @@ app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], (req, res) =>
 
 app.get('/sitemap.xml', async (_req, res, next) => {
   try {
-    const xml = await generateSitemapXml(SITE_URL);
+    const xml = await getCachedSitemapXml(SITE_URL);
     res.setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL).type('application/xml').send(xml);
   } catch (error) {
     next(error);
