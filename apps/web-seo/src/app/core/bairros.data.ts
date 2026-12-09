@@ -1,36 +1,6 @@
-export interface BairroFaqItem {
-  pergunta: string;
-  resposta: string;
-}
+import type { BairroGuide } from './bairros.types';
 
-export interface BairroMedia {
-  url: string;
-  alt: string;
-  width: number;
-  height: number;
-  caption: string;
-}
-
-export interface BairroGuide {
-  slug: string;
-  nome: string;
-  regiao: string;
-  cidade: string;
-  uf: string;
-  tituloSeo: string;
-  descricaoSeo: string;
-  resumo: string;
-  mobilidade: string;
-  servicos: string;
-  perfilImoveis: string;
-  matchBairros: string[];
-  nearbyBairros?: string[];
-  media?: BairroMedia;
-  faqs: BairroFaqItem[];
-  published?: boolean;
-  order?: number;
-  updatedAt?: string | null;
-}
+export * from './bairros.types';
 
 export const BAIRROS_BH: readonly BairroGuide[] = [
   {

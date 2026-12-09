@@ -3,10 +3,10 @@ import { RouterLink } from '@angular/router';
 import { LancamentosService } from '../../core/lancamentos.service';
 import { normalizeSearchText } from '../../core/format.utils';
 import {
-  type Lancamento,
+  type LancamentoSummary,
   formatCurrencyBRL,
   rankLancamentosByObjetivo,
-} from '../../core/lancamentos.data';
+} from '../../core/lancamentos.helpers';
 import { SectionHandoffComponent } from '../shared/section-handoff.component';
 
 type ObjetivoOption = 'Sair do aluguel' | 'Dar um upgrade' | 'Investir';
@@ -20,7 +20,7 @@ interface NeighborhoodGuideLink {
 }
 
 interface GuidedMatchPreview {
-  readonly item: Lancamento;
+  readonly item: LancamentoSummary;
   readonly reason: string;
   readonly priceLabel: string | null;
 }
@@ -344,7 +344,7 @@ export class GuidedDiscoveryComponent {
 
     const filtered = items.filter((item) => {
       if (selectedRegiao && selectedRegiao !== 'Qualquer região') {
-        const regiaoText = normalizeSearchText(`${item.bairro} ${item.endereco} ${item.resumo}`);
+        const regiaoText = normalizeSearchText(`${item.bairro} ${item.resumo}`);
         const regiaoKeywords = REGIAO_MATCHERS[selectedRegiao].keywords;
         const matchesRegiao = regiaoKeywords.some((keyword) => regiaoText.includes(keyword));
         if (!matchesRegiao) {
@@ -456,7 +456,10 @@ export class GuidedDiscoveryComponent {
     this.regiao.set(null);
   }
 
-  private buildMatchReason(item: Lancamento, selectedObjetivo: ObjetivoOption | null): string {
+  private buildMatchReason(
+    item: LancamentoSummary,
+    selectedObjetivo: ObjetivoOption | null,
+  ): string {
     const specs = `${item.quartos} · ${item.metragem}`;
     const entrega = item.entrega?.trim() ? ` · entrega ${item.entrega.trim()}` : '';
 

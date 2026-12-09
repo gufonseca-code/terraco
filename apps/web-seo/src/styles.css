@@ -278,12 +278,13 @@ blockquote {
 /* Anel de foco consistente e imediato (em @layer base para permitir override por utilitários) */
 @layer base {
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--color-text-primary);
-    outline-offset: 2px;
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
   }
 
-  .bg-ink :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline-color: var(--color-brand-accent);
+  :is(.bg-ink, .terraco-lightbox-dialog, .terraco-cobogo-surface, [data-surface='dark'])
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline-color: var(--focus-ring-color-inverse);
   }
 }
 
@@ -1150,6 +1151,19 @@ blockquote {
 
 .terraco-m3-search:focus-within {
   border-radius: 22px;
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@supports selector(:has(*)) {
+  .terraco-m3-search:focus-within {
+    outline: none;
+  }
+
+  .terraco-m3-search:has(input:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
 }
 
 .terraco-m3-search--open,
@@ -1244,11 +1258,6 @@ blockquote {
   box-shadow: none;
   transition-duration: 130ms;
   transition-timing-function: var(--ease-expressive-return);
-}
-
-.terraco-dropdown-trigger:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-text-primary) 20%);
 }
 
 .terraco-dropdown-trigger[aria-expanded='true'] {

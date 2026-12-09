@@ -123,7 +123,7 @@ function splitHighlight(
           (input)="onInput($event)"
           (keydown)="onKeydown($event)"
           [placeholder]="placeholder()"
-          class="w-full min-w-0 bg-transparent py-2.5 pr-1 text-[15px] font-normal text-[#1C1B19] placeholder:text-[#5C5852] !outline-none focus:!outline-none focus:ring-0 focus-visible:!outline-none sm:text-base [&::-webkit-search-cancel-button]:hidden"
+          class="w-full min-w-0 bg-transparent py-2.5 pr-1 text-[15px] font-normal text-[#1C1B19] placeholder:text-[#5C5852] sm:text-base [&::-webkit-search-cancel-button]:hidden"
         />
 
         @if (query().length > 0) {
@@ -325,8 +325,8 @@ export class M3SearchBarComponent {
     const isHero = this.size() === 'hero';
     const padding = isHero ? 'p-1.5 pl-2.5' : 'p-1.5 pl-2';
     const openState = open
-      ? 'terraco-m3-search--open border-border-control-focus ring-2 ring-border-control-focus/35 shadow-floating'
-      : 'border-border-control shadow-chip hover:border-ink-muted focus-within:border-border-control-focus focus-within:ring-2 focus-within:ring-border-control-focus/35 focus-within:shadow-card';
+      ? 'terraco-m3-search--open border-border-control-focus shadow-floating'
+      : 'border-border-control shadow-chip hover:border-ink-muted focus-within:border-border-control-focus focus-within:shadow-card';
 
     return `terraco-m3-search flex w-full items-center gap-1.5 border bg-[#FAF8F4] ${padding} ${openState}`;
   });

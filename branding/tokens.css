@@ -31,6 +31,12 @@
   --terraco-border-control-focus: var(--terraco-action-primary);
   --terraco-track-bg: var(--terraco-border-control);
 
+  /* Foco acessível (WCAG 2.2 AA — SC 2.4.7 / 1.4.11 / 2.4.13) */
+  --focus-ring-color: var(--terraco-ink);
+  --focus-ring-color-inverse: var(--terraco-solar);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
   /* Tipografia */
   --font-display: 'Fraunces', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
