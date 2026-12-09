@@ -1,6 +1,7 @@
 export * from './site.config';
 export * from './firestore.utils';
 export * from './format.utils';
+export * from './motion.utils';
 export * from './firebase.service';
 export * from './catalog-store';
 export * from './lancamentos.helpers';

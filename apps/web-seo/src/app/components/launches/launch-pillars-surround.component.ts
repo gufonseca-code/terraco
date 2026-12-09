@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { type Lancamento, type LaunchEntornoItem, type LaunchPilarGroup } from '../../core';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 
 @Component({
   selector: 'app-launch-pillars-surround',
-  imports: [M3ChipDirective],
+  imports: [EditorialLinkComponent, M3ChipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block space-y-12 sm:space-y-14',
@@ -164,15 +165,14 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
               </div>
             }
 
-            <a
+            <app-editorial-link
+              label="Abrir rotas no Google Maps"
               [href]="googleMapsHref()"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1 text-[14px] font-medium text-brand hover:text-brand-hover sm:min-h-[38px]"
-            >
-              <span>Abrir rotas no Google Maps</span>
-              <span aria-hidden="true" class="terraco-link-arrow">↗</span>
-            </a>
+              [external]="true"
+              tone="brand"
+              size="md"
+              arrow="external"
+            />
           </div>
         </div>
 
@@ -182,7 +182,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
           @for (place of visibleEntornoItems(); track place.local + place.tempo) {
             <li class="flex items-baseline justify-between gap-4 py-3.5 text-[14px] sm:text-[15px]">
               <span class="font-normal text-ink">{{ place.local }}</span>
-              <span class="shrink-0 font-medium text-[#1F6F50] tabular-nums">
+              <span class="shrink-0 font-medium text-brand tabular-nums">
                 {{ place.tempo }}
               </span>
             </li>

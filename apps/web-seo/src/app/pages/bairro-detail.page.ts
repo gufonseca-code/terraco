@@ -2,17 +2,18 @@ import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   computed,
   effect,
   inject,
   input,
   linkedSignal,
-  viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { PageShellComponent } from '../components/layout/page-shell.component';
+import { EditorialLinkComponent } from '../components/shared/editorial-link.component';
+import { FaqRovingFocusDirective } from '../components/shared/faq-roving-focus.directive';
+import { M3ButtonDirective } from '../components/shared/m3-tactile.directives';
 import {
   type JourneyDestination,
   NextJourneyComponent,
@@ -42,6 +43,9 @@ interface EditorialPillar {
     NotFoundContentComponent,
     NotFoundPageComponent,
     LaunchCardComponent,
+    EditorialLinkComponent,
+    FaqRovingFocusDirective,
+    M3ButtonDirective,
     NextJourneyComponent,
     SectionHandoffComponent,
     ViewTransitionDirective,
@@ -94,7 +98,7 @@ interface EditorialPillar {
                       {{ current.regiao }} · {{ current.cidade }}, {{ current.uf }}
                     </p>
                     <span
-                      class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#1F6F50] tabular-nums"
+                      class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-brand tabular-nums"
                     >
                       @if (matchingLaunches().length > 0) {
                         {{ matchingLaunches().length }}
@@ -141,26 +145,14 @@ interface EditorialPillar {
                       "
                       targetId="bairro-lancamentos"
                     />
-                    <a
+                    <app-editorial-link
+                      label="Abrir no catálogo completo"
                       routerLink="/lancamentos"
                       [queryParams]="{ q: current.nome }"
-                      class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
-                    >
-                      <span>Abrir no catálogo completo</span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        class="terraco-link-arrow h-4 w-4 shrink-0"
-                      >
-                        <path d="M4.5 10h11" />
-                        <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                      </svg>
-                    </a>
+                      tone="muted"
+                      size="md"
+                      weight="normal"
+                    />
                   </div>
                 </div>
               </header>
@@ -254,26 +246,14 @@ interface EditorialPillar {
                 </div>
 
                 @if (matchingLaunches().length > 0) {
-                  <a
+                  <app-editorial-link
+                    label="Ver no catálogo"
                     routerLink="/lancamentos"
                     [queryParams]="{ q: current.nome }"
-                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 text-[14px] font-medium text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
-                  >
-                    <span>Ver no catálogo</span>
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="terraco-link-arrow h-4 w-4 shrink-0"
-                    >
-                      <path d="M4.5 10h11" />
-                      <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                    </svg>
-                  </a>
+                    tone="ink"
+                    size="md"
+                    class="shrink-0"
+                  />
                 }
               </div>
 
@@ -306,46 +286,20 @@ interface EditorialPillar {
                   }
 
                   <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2">
-                    <a
+                    <app-editorial-link
+                      [label]="'Receber aviso no WhatsApp sobre ' + current.nome"
                       [href]="bairroWhatsappHref()"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
-                    >
-                      <span>Receber aviso no WhatsApp sobre {{ current.nome }}</span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        class="terraco-link-arrow h-4 w-4 shrink-0"
-                      >
-                        <path d="M4.5 10h11" />
-                        <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                      </svg>
-                    </a>
-                    <a
+                      [external]="true"
+                      tone="brand"
+                      size="md"
+                    />
+                    <app-editorial-link
+                      label="Explorar todos os lançamentos em BH"
                       routerLink="/lancamentos"
-                      class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
-                    >
-                      <span>Explorar todos os lançamentos em BH</span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        class="terraco-link-arrow h-4 w-4 shrink-0"
-                      >
-                        <path d="M4.5 10h11" />
-                        <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                      </svg>
-                    </a>
+                      tone="muted"
+                      size="md"
+                      weight="normal"
+                    />
                   </div>
                 </div>
               }
@@ -389,7 +343,9 @@ interface EditorialPillar {
                     [href]="bairroWhatsappHref()"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="terraco-btn inline-flex min-h-[46px] w-fit items-center justify-center rounded-pill bg-action px-6 py-2.5 text-[14px] font-medium leading-[1.35] text-white hover:bg-action-hover"
+                    appM3Button
+                    variant="primary"
+                    class="inline-flex min-h-[46px] w-fit items-center justify-center rounded-pill px-6 py-2.5 text-[14px] leading-[1.35]"
                   >
                     Tirar dúvidas sobre {{ current.nome }} no WhatsApp
                   </a>
@@ -415,19 +371,17 @@ interface EditorialPillar {
                   Perguntas frequentes sobre {{ current.nome }}
                 </h2>
 
-                <div class="terraco-m3-accordion-group mt-6 sm:mt-8">
+                <div appFaqRovingFocus class="terraco-m3-accordion-group mt-6 sm:mt-8">
                   @for (faq of current.faqs; track faq.pergunta; let i = $index) {
                     @let isOpen = expandedFaqIndex() === i;
                     <div class="terraco-m3-accordion-item" [attr.data-expanded]="isOpen">
                       <h3 class="font-sans">
                         <button
-                          #faqTrigger
                           type="button"
                           [id]="'faq-trigger-' + current.slug + '-' + i"
                           [attr.aria-expanded]="isOpen"
                           [attr.aria-controls]="'faq-panel-' + current.slug + '-' + i"
                           (click)="toggleFaq(i)"
-                          (keydown)="onFaqKeydown($event, i, current.faqs.length)"
                           class="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-medium leading-[1.45] text-ink transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-offset-[-2px]"
                         >
                           <span>{{ faq.pergunta }}</span>
@@ -477,25 +431,13 @@ interface EditorialPillar {
                   >
                     Explorar outros bairros em Belo Horizonte
                   </h2>
-                  <a
+                  <app-editorial-link
+                    label="Ver índice de bairros"
                     routerLink="/bairros"
-                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
-                  >
-                    <span>Ver índice de bairros</span>
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="terraco-link-arrow h-4 w-4 shrink-0"
-                    >
-                      <path d="M4.5 10h11" />
-                      <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                    </svg>
-                  </a>
+                    tone="muted"
+                    size="md"
+                    weight="normal"
+                  />
                 </div>
 
                 <div class="mt-4 flex flex-wrap gap-2">
@@ -631,8 +573,6 @@ export class BairroDetailPageComponent {
     computation: () => null,
   });
 
-  private readonly faqTriggers = viewChildren<ElementRef<HTMLButtonElement>>('faqTrigger');
-
   constructor() {
     effect(() => {
       const current = this.bairro();
@@ -646,23 +586,5 @@ export class BairroDetailPageComponent {
 
   toggleFaq(index: number): void {
     this.expandedFaqIndex.update((current) => (current === index ? null : index));
-  }
-
-  onFaqKeydown(event: KeyboardEvent, index: number, total: number): void {
-    if (total <= 1) return;
-    let nextIndex: number | null = null;
-    if (event.key === 'ArrowDown') {
-      nextIndex = (index + 1) % total;
-    } else if (event.key === 'ArrowUp') {
-      nextIndex = (index - 1 + total) % total;
-    } else if (event.key === 'Home') {
-      nextIndex = 0;
-    } else if (event.key === 'End') {
-      nextIndex = total - 1;
-    }
-    if (nextIndex !== null) {
-      event.preventDefault();
-      this.faqTriggers()[nextIndex]?.nativeElement.focus();
-    }
   }
 }

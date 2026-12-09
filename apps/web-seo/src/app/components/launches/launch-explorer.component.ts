@@ -15,8 +15,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LancamentosService, BairrosService, type BairroSummary, UtmService } from '../../core';
 import { restoreFocus } from '../shared/dialog.utils';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import { OutsideClickDirective } from '../shared/outside-click.directive';
 import {
   type NeighborhoodGuideLink,
   NeighborhoodGuidesNavComponent,
@@ -43,16 +45,17 @@ const TIPOLOGIA_FILTERS = [
     Option,
     LaunchCardComponent,
     LaunchCardSkeletonComponent,
+    EditorialLinkComponent,
     M3ButtonDirective,
     M3ChipDirective,
     M3SearchBarComponent,
     NeighborhoodGuidesNavComponent,
     NextJourneyComponent,
+    OutsideClickDirective,
     ViewTransitionDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:click)': 'onDocumentClick($event)',
     '(document:keydown.escape)': 'onDocumentEscape()',
   },
   template: `
@@ -110,12 +113,14 @@ const TIPOLOGIA_FILTERS = [
                   class="w-full lg:max-w-md"
                 />
 
-                <div #filtersContainerRef class="flex flex-wrap items-center gap-2">
+                <div (appOutsideClick)="closeMenus()" class="flex flex-wrap items-center gap-2">
                   @if (quickNeighborhoods().length > 0) {
                     <div class="relative">
                       <button
                         #neighborhoodTriggerRef
                         type="button"
+                        appM3Button
+                        [variant]="hasActiveNeighborhood() ? 'brand' : 'outline'"
                         (click)="toggleNeighborhoodMenu($event)"
                         (keydown)="onTriggerKeydown($event, 'neighborhood')"
                         [attr.aria-expanded]="neighborhoodMenuOpen()"
@@ -152,7 +157,7 @@ const TIPOLOGIA_FILTERS = [
                           aria-label="Filtrar por bairro"
                           animate.enter="terraco-dropdown-panel-enter"
                           animate.leave="terraco-dropdown-panel-leave"
-                          class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-1.5 shadow-floating focus-visible:outline-none"
+                          class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-ink/10 bg-canvas p-1.5 shadow-floating focus-visible:outline-none"
                         >
                           <li
                             ngOption
@@ -162,7 +167,7 @@ const TIPOLOGIA_FILTERS = [
                           >
                             <span>Todos os bairros</span>
                             @if (!hasActiveNeighborhood()) {
-                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
+                              <span aria-hidden="true" class="font-semibold text-highlight">✓</span>
                             }
                           </li>
                           @for (bairro of quickNeighborhoods(); track bairro) {
@@ -174,7 +179,7 @@ const TIPOLOGIA_FILTERS = [
                             >
                               <span>{{ bairro }}</span>
                               @if (isNeighborhoodActive(bairro)) {
-                                <span aria-hidden="true" class="font-semibold text-[#F06A36]"
+                                <span aria-hidden="true" class="font-semibold text-highlight"
                                   >✓</span
                                 >
                               }
@@ -189,6 +194,8 @@ const TIPOLOGIA_FILTERS = [
                     <button
                       #tipologiaTriggerRef
                       type="button"
+                      appM3Button
+                      [variant]="tipologiaFilter() !== 'Todas' ? 'brand' : 'outline'"
                       (click)="toggleTipologiaMenu($event)"
                       (keydown)="onTriggerKeydown($event, 'tipologia')"
                       [attr.aria-expanded]="tipologiaMenuOpen()"
@@ -225,7 +232,7 @@ const TIPOLOGIA_FILTERS = [
                         aria-label="Filtrar por tipologia"
                         animate.enter="terraco-dropdown-panel-enter"
                         animate.leave="terraco-dropdown-panel-leave"
-                        class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-1.5 shadow-floating focus-visible:outline-none"
+                        class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-ink/10 bg-canvas p-1.5 shadow-floating focus-visible:outline-none"
                       >
                         @for (tipologia of tipologiaFilters; track tipologia) {
                           <li
@@ -238,7 +245,7 @@ const TIPOLOGIA_FILTERS = [
                               tipologia === 'Todas' ? 'Todas as tipologias' : tipologia
                             }}</span>
                             @if (isTipologiaActive(tipologia)) {
-                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
+                              <span aria-hidden="true" class="font-semibold text-highlight">✓</span>
                             }
                           </li>
                         }
@@ -291,25 +298,13 @@ const TIPOLOGIA_FILTERS = [
                 @if (matchedBairroGuide(); as bairroGuide) {
                   <p class="text-[13px] font-normal text-ink-muted sm:text-[14px]">
                     Quer entender mobilidade, serviços e perfil do bairro?
-                    <a
+                    <app-editorial-link
+                      [label]="'Ver guia completo do ' + bairroGuide.nome"
                       [routerLink]="['/bairros', bairroGuide.slug]"
-                      class="terraco-link-editorial ml-1 inline-flex items-center gap-1 font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover"
-                    >
-                      <span>Ver guia completo do {{ bairroGuide.nome }}</span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        class="terraco-link-arrow h-3.5 w-3.5 shrink-0"
-                      >
-                        <path d="M4.5 10h11" />
-                        <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                      </svg>
-                    </a>
+                      tone="brand"
+                      size="sm"
+                      class="ml-1"
+                    />
                   </p>
                 }
               </div>
@@ -365,27 +360,13 @@ const TIPOLOGIA_FILTERS = [
                 >
                   Ver todos os lançamentos
                 </button>
-                <a
+                <app-editorial-link
+                  label="Perguntar no WhatsApp"
                   [href]="whatsappConciergeHref()"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
-                >
-                  <span>Perguntar no WhatsApp</span>
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="terraco-link-arrow h-4 w-4 shrink-0"
-                  >
-                    <path d="M4.5 10h11" />
-                    <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                  </svg>
-                </a>
+                  [external]="true"
+                  tone="brand"
+                  size="md"
+                />
               </div>
             </div>
 
@@ -602,7 +583,6 @@ export class LaunchExplorerComponent {
   });
 
   private readonly searchBarRef = viewChild<M3SearchBarComponent>('searchBarRef');
-  private readonly filtersContainerRef = viewChild<ElementRef<HTMLElement>>('filtersContainerRef');
   private readonly neighborhoodTriggerRef =
     viewChild<ElementRef<HTMLButtonElement>>('neighborhoodTriggerRef');
   private readonly neighborhoodListboxRef =
@@ -652,23 +632,21 @@ export class LaunchExplorerComponent {
 
   dropdownTriggerClass(active: boolean): string {
     const base =
-      'terraco-btn terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 text-[13px] font-medium leading-[1.35] cursor-pointer sm:min-h-[42px]';
-    return active
-      ? `${base} border border-brand bg-brand text-ink-inverse`
-      : `${base} border border-border-subtle bg-elevated text-ink hover:border-ink/25 hover:bg-surface/60`;
+      'terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 text-[13px] leading-[1.35] sm:min-h-[42px]';
+    return active ? `${base} border border-brand` : `${base} hover:border-ink/25`;
   }
 
   dropdownOptionClass(selected: boolean): string {
     const base =
-      'terraco-dropdown-option flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-[13px] text-[#1C1B19] transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#1C1B19] focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
+      'terraco-dropdown-option flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-[13px] text-ink transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
     return selected
-      ? `${base} bg-[#F3EFE6] font-medium`
-      : `${base} font-normal hover:bg-[#F3EFE6] data-[active=true]:bg-[#F3EFE6]`;
+      ? `${base} bg-surface font-medium`
+      : `${base} font-normal hover:bg-surface data-[active=true]:bg-surface`;
   }
 
   chevronClass(active: boolean): string {
     return `terraco-dropdown-chevron h-4 w-4 shrink-0 ${
-      active ? 'text-ink-inverse' : 'text-[#1C1B19]/75'
+      active ? 'text-ink-inverse' : 'text-ink/75'
     }`;
   }
 
@@ -761,14 +739,6 @@ export class LaunchExplorerComponent {
       return;
     }
     this.pendingListboxFocus.set(menu);
-  }
-
-  onDocumentClick(event: Event): void {
-    const container = this.filtersContainerRef()?.nativeElement;
-    const target = event.target as Node | null;
-    if (container && target && !container.contains(target)) {
-      this.closeMenus();
-    }
   }
 
   readonly selectedNeighborhoodValue = computed<string[]>(() => {

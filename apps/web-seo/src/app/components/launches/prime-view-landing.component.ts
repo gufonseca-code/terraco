@@ -17,6 +17,7 @@ import {
   type LancamentoSummary,
   type LaunchMediaItem,
 } from '../../core';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
@@ -36,6 +37,7 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
   selector: 'app-prime-view-landing',
   imports: [
     RouterLink,
+    EditorialLinkComponent,
     M3ButtonDirective,
     ImageLightboxComponent,
     LaunchCardComponent,
@@ -299,25 +301,12 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
                     </p>
                   </div>
 
-                  <a
+                  <app-editorial-link
+                    label="Ver catálogo completo"
                     routerLink="/lancamentos"
-                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
-                  >
-                    <span>Ver catálogo completo</span>
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="terraco-link-arrow h-4 w-4 shrink-0"
-                    >
-                      <path d="M4.5 10h11" />
-                      <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                    </svg>
-                  </a>
+                    tone="brand"
+                    size="md"
+                  />
                 </div>
 
                 <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">

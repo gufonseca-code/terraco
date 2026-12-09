@@ -33,7 +33,7 @@ describe('GuidedDiscoveryComponent', () => {
     expect(matches.length).toBeGreaterThan(0);
 
     const links = Array.from(
-      fixture.nativeElement.querySelectorAll('app-editorial-link a'),
+      fixture.nativeElement.querySelectorAll('article app-editorial-link a'),
     ) as HTMLAnchorElement[];
     expect(links.length).toBe(matches.length);
 

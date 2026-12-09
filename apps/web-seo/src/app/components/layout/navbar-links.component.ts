@@ -15,9 +15,15 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
-import { FavoritesService, SITE_CONTACT_CHANNELS, UtmService } from '../../core';
+import {
+  FavoritesService,
+  SITE_CONTACT_CHANNELS,
+  UtmService,
+  prefersReducedMotion,
+} from '../../core';
 import { getFocusableElements, restoreFocus, trapFocusOnTab } from '../shared/dialog.utils';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import { OutsideClickDirective } from '../shared/outside-click.directive';
 
 interface PrimaryNavItem {
   readonly label: string;
@@ -33,15 +39,16 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
 
 @Component({
   selector: 'app-navbar-links',
-  imports: [RouterLink, M3ChipDirective],
+  imports: [RouterLink, M3ChipDirective, OutsideClickDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:click)': 'onDocumentClick($event)',
     '(document:keydown.escape)': 'onDocumentEscape()',
   },
   template: `
     <nav
       #navRef
+      (appOutsideClick)="closeMobileMenu(false)"
+      [outsideClickContainers]="outsideClickContainers()"
       data-testid="site-navbar"
       aria-label="Navegação principal"
       class="flex w-full items-center justify-end gap-3 md:justify-between md:pl-8"
@@ -178,7 +185,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
         (keydown)="onMobileSheetKeydown($event)"
         animate.enter="terraco-m3-sheet-enter"
         animate.leave="terraco-m3-sheet-leave"
-        class="pointer-events-auto absolute inset-x-4 top-full z-40 mt-2 rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-4 shadow-floating sm:inset-x-6 md:hidden"
+        class="pointer-events-auto absolute inset-x-4 top-full z-40 mt-2 rounded-[20px] border border-ink/10 bg-canvas p-4 shadow-floating sm:inset-x-6 md:hidden"
       >
         <div class="space-y-1">
           @for (item of primaryItems; track item.route) {
@@ -322,9 +329,7 @@ export class NavbarLinksComponent {
       this.pendingNavTimer = null;
     }
 
-    const reducedMotion =
-      isPlatformBrowser(this.platformId) &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = isPlatformBrowser(this.platformId) && prefersReducedMotion();
 
     if (reducedMotion || !isPlatformBrowser(this.platformId)) {
       void this.router.navigate(commands);
@@ -337,21 +342,12 @@ export class NavbarLinksComponent {
     }, 180);
   }
 
+  protected readonly outsideClickContainers = computed(() => [
+    this.navRef()?.nativeElement,
+    this.mobileSheetRef()?.nativeElement,
+  ]);
+
   closeAllMenus(): void {
     this.closeMobileMenu(false);
-  }
-
-  onDocumentClick(event: Event): void {
-    const target = event.target as Node | null;
-    if (!target) return;
-
-    const navEl = this.navRef()?.nativeElement;
-    const sheetEl = this.mobileSheetRef()?.nativeElement;
-    const insideNav = Boolean(navEl?.contains(target));
-    const insideSheet = Boolean(sheetEl?.contains(target));
-
-    if (!insideNav && !insideSheet) {
-      this.closeMobileMenu(false);
-    }
   }
 }

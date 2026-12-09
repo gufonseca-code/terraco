@@ -58,4 +58,43 @@ describe('EditorialLinkComponent', () => {
     expect(svg.getAttribute('class')).toContain('group-hover:translate-x-1');
     expect(svg.getAttribute('class')).toContain('motion-reduce:group-hover:translate-x-0');
   });
+
+  it('supports muted tone and optional contextSuffix without rendering empty sr-only span', async () => {
+    fixture.componentRef.setInput('routerLink', '/bairros');
+    fixture.componentRef.setInput('label', 'Ver índice de bairros');
+    fixture.componentRef.setInput('tone', 'muted');
+    fixture.componentRef.setInput('weight', 'normal');
+    await fixture.whenStable();
+
+    const anchor = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
+    expect(anchor.getAttribute('href')).toBe('/bairros');
+    expect(anchor.className).toContain('text-ink-muted');
+    expect(anchor.querySelector('span.sr-only')).toBeNull();
+  });
+
+  it('supports external href and external arrow variant', async () => {
+    fixture.componentRef.setInput('href', 'https://maps.google.com/?q=BH');
+    fixture.componentRef.setInput('external', true);
+    fixture.componentRef.setInput('label', 'Abrir rotas no Google Maps');
+    fixture.componentRef.setInput('arrow', 'external');
+    await fixture.whenStable();
+
+    const anchor = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
+    expect(anchor.getAttribute('href')).toBe('https://maps.google.com/?q=BH');
+    expect(anchor.getAttribute('target')).toBe('_blank');
+    expect(anchor.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(anchor.textContent?.trim()).toBe('Abrir rotas no Google Maps↗');
+  });
+
+  it('supports sectionJump links with down arrow variant', async () => {
+    fixture.componentRef.setInput('sectionJump', 'bairro-faq');
+    fixture.componentRef.setInput('label', 'Ler perguntas frequentes');
+    fixture.componentRef.setInput('arrow', 'down');
+    await fixture.whenStable();
+
+    const anchor = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
+    expect(anchor.getAttribute('href')).toBe('#bairro-faq');
+    expect(anchor.className).toContain('group');
+    expect(anchor.querySelector('svg')).not.toBeNull();
+  });
 });

@@ -13,7 +13,7 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { FocusNavigationService, ViewportInsetsService } from '../../core';
+import { FocusNavigationService, ViewportInsetsService, prefersReducedMotion } from '../../core';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 
 const OBSERVED_SECTION_IDS = [
@@ -235,10 +235,7 @@ export class LaunchSectionNavComponent {
         if (!navEl || !activeEl) {
           return null;
         }
-        const reducedMotion =
-          typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-            ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            : false;
+        const reducedMotion = prefersReducedMotion();
         const targetLeft = activeEl.offsetLeft - navEl.clientWidth / 2 + activeEl.offsetWidth / 2;
         return {
           navEl,

@@ -1,7 +1,9 @@
+import { IMAGE_LOADER } from '@angular/common';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
+import { terracoImageLoader } from '../app.config';
 import { BAIRROS_BH, type BairroGuide } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
@@ -68,6 +70,7 @@ describe('BairrosPageComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
         { provide: BairrosService, useValue: { bairros: bairrosSignal } },
         { provide: LancamentosService, useValue: { lancamentos: lancamentosSignal } },
         { provide: SeoService, useValue: { updateBairrosIndexMeta: vi.fn() } },

@@ -8,6 +8,7 @@ import {
   inject,
   input,
 } from '@angular/core';
+import { prefersReducedMotion } from './motion.utils';
 
 /**
  * Reveals below-the-fold elements smoothly on scroll in the browser while
@@ -33,7 +34,7 @@ export class ScrollRevealDirective {
 
     afterNextRender(() => {
       const node = this.el.nativeElement;
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reducedMotion = prefersReducedMotion();
 
       if (reducedMotion || typeof IntersectionObserver === 'undefined') {
         return;

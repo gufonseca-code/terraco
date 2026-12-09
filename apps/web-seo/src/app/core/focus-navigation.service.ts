@@ -3,6 +3,7 @@ import { DestroyRef, Injectable, PLATFORM_ID, inject, signal } from '@angular/co
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
+import { prefersReducedMotion } from './motion.utils';
 
 const DEFAULT_HYDRATION_TIMEOUT_MS = 1000;
 const DEFAULT_VIEW_TRANSITION_TIMEOUT_MS = 1000;
@@ -472,11 +473,7 @@ export class FocusNavigationService {
   }
 
   private prefersReducedMotion(): boolean {
-    const win = this.document.defaultView;
-    if (!win || typeof win.matchMedia !== 'function') {
-      return false;
-    }
-    return Boolean(win.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    return prefersReducedMotion(this.document.defaultView);
   }
 
   private isAriaHidden(element: HTMLElement): boolean {

@@ -8,6 +8,7 @@ import {
   rankLancamentosByObjetivo,
 } from '../../core/lancamentos.helpers';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
+import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import {
   type NeighborhoodGuideLink,
   NeighborhoodGuidesNavComponent,
@@ -98,6 +99,7 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
   imports: [
     RouterLink,
     EditorialLinkComponent,
+    M3ButtonDirective,
     NeighborhoodGuidesNavComponent,
     SectionHandoffComponent,
   ],
@@ -225,7 +227,9 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
             <a
               [routerLink]="['/lancamentos']"
               [queryParams]="ctaQueryParams()"
-              class="terraco-btn inline-flex min-h-[44px] w-fit shrink-0 items-center justify-center rounded-pill bg-action px-6 py-2.5 text-[14px] font-medium leading-[1.35] text-white hover:bg-action-hover tabular-nums"
+              appM3Button
+              variant="primary"
+              class="inline-flex min-h-[44px] w-fit shrink-0 items-center justify-center rounded-pill px-6 py-2.5 text-[14px] leading-[1.35] tabular-nums"
             >
               {{ ctaLabel() }}
             </a>

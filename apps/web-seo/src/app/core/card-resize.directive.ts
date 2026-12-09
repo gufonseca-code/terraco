@@ -1,4 +1,5 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { prefersReducedMotion } from './motion.utils';
 import {
   DestroyRef,
   Directive,
@@ -140,7 +141,6 @@ export class CardResizeDirective {
   }
 
   private prefersReducedMotion(): boolean {
-    const view = this.document.defaultView;
-    return Boolean(view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    return prefersReducedMotion(this.document.defaultView);
   }
 }

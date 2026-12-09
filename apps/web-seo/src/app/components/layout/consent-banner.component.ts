@@ -13,10 +13,11 @@ import { RouterLink } from '@angular/router';
 import { ConsentService } from '../../core/consent.service';
 import { CONSENT_BANNER_INSET_ID, ViewportInsetsService } from '../../core/viewport-insets.service';
 import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../shared/dialog.utils';
+import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 
 @Component({
   selector: 'app-consent-banner',
-  imports: [RouterLink],
+  imports: [RouterLink, M3ButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'onDocumentEscape()',
@@ -90,8 +91,10 @@ import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../sha
 
             <button
               type="button"
+              appM3Button
+              variant="primary"
               (click)="onAccept()"
-              class="terraco-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center bg-action px-4 py-2 text-[13px] font-medium leading-[1.3] text-white hover:bg-action-hover sm:flex-none"
+              class="inline-flex min-h-[40px] flex-1 items-center justify-center px-4 py-2 text-[13px] leading-[1.3] sm:flex-none"
             >
               Aceitar
             </button>

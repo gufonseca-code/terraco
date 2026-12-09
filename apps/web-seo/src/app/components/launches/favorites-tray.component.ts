@@ -26,14 +26,14 @@ import {
   captureActiveElement,
   focusAdjacentOrFallback,
   getPageFocusFallback,
-  isPointerOutsideElement,
   restoreFocus,
-  supportsDialogClosedBy,
 } from '../shared/dialog.utils';
+import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
+import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 
 @Component({
   selector: 'app-favorites-tray',
-  imports: [RouterLink],
+  imports: [RouterLink, DialogBackdropDismissDirective, M3ButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (savedLaunches().length > 0 && !isOpen()) {
@@ -68,17 +68,21 @@ import {
         <button
           #trayTriggerRef
           type="button"
+          appM3Button
+          variant="brand"
           (click)="open()"
-          class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
+          class="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-pill px-4 text-[13px] whitespace-nowrap"
         >
           {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
         </button>
 
         <button
           type="button"
+          appM3Button
+          variant="ghost"
           (click)="clearAll()"
           aria-label="Limpar lançamentos salvos"
-          class="terraco-btn inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink"
+          class="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-pill px-2.5 text-[13px] whitespace-nowrap"
         >
           Limpar
         </button>
@@ -90,8 +94,7 @@ import {
       closedby="any"
       aria-labelledby="favorites-dialog-title"
       (close)="onDialogClose()"
-      (pointerdown)="onDialogPointerDown($event)"
-      (pointerup)="onDialogPointerUp($event)"
+      (appDialogBackdropDismiss)="close()"
       class="terraco-modal-dialog m-0 mt-auto max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-lg border border-border-subtle bg-elevated p-0 text-ink shadow-floating open:flex sm:m-auto sm:rounded-lg"
     >
       @if (isOpen() && savedLaunches().length > 0) {
@@ -193,9 +196,11 @@ import {
                         <button
                           #removeButton
                           type="button"
+                          appM3Button
+                          variant="ghost"
                           (click)="removeLaunch(launch.slug, $index)"
                           [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
-                          class="terraco-btn inline-flex min-h-[36px] shrink-0 cursor-pointer items-center rounded-pill px-2.5 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+                          class="inline-flex min-h-[36px] shrink-0 items-center rounded-pill px-2.5 text-[13px]"
                         >
                           Remover
                         </button>
@@ -379,7 +384,9 @@ import {
             [href]="whatsappComparatorHref()"
             target="_blank"
             rel="noopener noreferrer"
-            class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-pill bg-brand px-5 text-[13px] font-medium text-ink-inverse hover:bg-brand-hover"
+            appM3Button
+            variant="brand"
+            class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-pill px-5 text-[13px]"
           >
             <svg
               aria-hidden="true"
@@ -478,7 +485,6 @@ export class FavoritesTrayComponent {
     );
   });
 
-  private pressedOutsideDialog = false;
   private dialogOpener: HTMLElement | null = null;
   private wasDialogOpen = false;
   private pendingRemovalIndex: number | null = null;
@@ -605,25 +611,6 @@ export class FavoritesTrayComponent {
     if (this.isOpen()) {
       this.isOpen.set(false);
     }
-  }
-
-  onDialogPointerDown(event: PointerEvent): void {
-    if (supportsDialogClosedBy()) {
-      return;
-    }
-    const dialog = this.dialogRef()?.nativeElement;
-    this.pressedOutsideDialog = !!dialog && isPointerOutsideElement(event, dialog);
-  }
-
-  onDialogPointerUp(event: PointerEvent): void {
-    if (supportsDialogClosedBy()) {
-      return;
-    }
-    const dialog = this.dialogRef()?.nativeElement;
-    if (this.pressedOutsideDialog && dialog && isPointerOutsideElement(event, dialog)) {
-      this.close();
-    }
-    this.pressedOutsideDialog = false;
   }
 
   getCondicoesEspeciais(launch: Lancamento | LancamentoSummary): readonly string[] {

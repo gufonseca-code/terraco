@@ -1,12 +1,6 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  computed,
-  input,
-  linkedSignal,
-  viewChildren,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
+import { FaqRovingFocusDirective } from '../shared/faq-roving-focus.directive';
 
 export interface LaunchJourneyStep {
   readonly number: string;
@@ -69,6 +63,7 @@ export const LAUNCH_JOURNEY_FAQS: readonly LaunchJourneyFaqItem[] = [
 
 @Component({
   selector: 'app-launch-journey',
+  imports: [EditorialLinkComponent, FaqRovingFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -105,27 +100,13 @@ export const LAUNCH_JOURNEY_FAQS: readonly LaunchJourneyFaqItem[] = [
                 </div>
 
                 @if (step.isWhatsApp) {
-                  <a
+                  <app-editorial-link
+                    label="Chamar no WhatsApp"
                     [href]="whatsappHref()"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover"
-                  >
-                    <span>Chamar no WhatsApp</span>
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="terraco-link-arrow h-4 w-4 shrink-0"
-                    >
-                      <path d="M4.5 10h11" />
-                      <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                    </svg>
-                  </a>
+                    [external]="true"
+                    tone="brand"
+                    size="md"
+                  />
                 }
               </li>
             }
@@ -144,19 +125,17 @@ export const LAUNCH_JOURNEY_FAQS: readonly LaunchJourneyFaqItem[] = [
               Perguntas frequentes
             </h2>
 
-            <div class="terraco-m3-accordion-group mt-6 sm:mt-8">
+            <div appFaqRovingFocus class="terraco-m3-accordion-group mt-6 sm:mt-8">
               @for (faq of faqs; track faq.question; let i = $index) {
                 @let isOpen = expandedFaqIndex() === i;
                 <div class="terraco-m3-accordion-item" [attr.data-expanded]="isOpen">
                   <h3 class="font-sans">
                     <button
-                      #faqTrigger
                       type="button"
                       [id]="faqIdPrefix() + '-trigger-' + i"
                       [attr.aria-expanded]="isOpen"
                       [attr.aria-controls]="faqIdPrefix() + '-panel-' + i"
                       (click)="toggleFaq(i)"
-                      (keydown)="onFaqKeydown($event, i, faqs.length)"
                       class="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-medium leading-[1.45] text-ink transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-offset-[-2px]"
                     >
                       <span>{{ faq.question }}</span>
@@ -216,27 +195,7 @@ export class LaunchJourneyComponent {
     computation: () => null,
   });
 
-  private readonly faqTriggers = viewChildren<ElementRef<HTMLButtonElement>>('faqTrigger');
-
   toggleFaq(index: number): void {
     this.expandedFaqIndex.update((current) => (current === index ? null : index));
-  }
-
-  onFaqKeydown(event: KeyboardEvent, index: number, total: number): void {
-    if (total <= 1) return;
-    let nextIndex: number | null = null;
-    if (event.key === 'ArrowDown') {
-      nextIndex = (index + 1) % total;
-    } else if (event.key === 'ArrowUp') {
-      nextIndex = (index - 1 + total) % total;
-    } else if (event.key === 'Home') {
-      nextIndex = 0;
-    } else if (event.key === 'End') {
-      nextIndex = total - 1;
-    }
-    if (nextIndex !== null) {
-      event.preventDefault();
-      this.faqTriggers()[nextIndex]?.nativeElement.focus();
-    }
   }
 }

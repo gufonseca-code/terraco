@@ -27,6 +27,7 @@
   /* Terraço — Paleta Bairro Arborizado & Warm Tech (espelhada de branding/tokens.css) */
   --color-bg-canvas: var(--terraco-canvas);
   --color-bg-surface: var(--terraco-surface);
+  --color-bg-surface-hover: var(--terraco-surface-hover);
   --color-bg-elevated: var(--terraco-elevated);
 
   --color-text-primary: var(--terraco-ink);
@@ -35,6 +36,7 @@
 
   --color-brand-primary: var(--terraco-leaf);
   --color-brand-primary-hover: var(--terraco-leaf-hover);
+  --color-brand-primary-soft: var(--terraco-leaf-soft);
   --color-brand-accent: var(--terraco-solar);
   --color-brand-highlight: var(--terraco-highlight);
   --color-brand-leaf-deep: var(--terraco-leaf-deep);
@@ -164,6 +166,7 @@
 @theme inline {
   --color-canvas: var(--color-bg-canvas);
   --color-surface: var(--color-bg-surface);
+  --color-surface-hover: var(--color-bg-surface-hover);
   --color-elevated: var(--color-bg-elevated);
 
   --color-ink: var(--color-text-primary);
@@ -172,6 +175,7 @@
 
   --color-brand: var(--color-brand-primary);
   --color-brand-hover: var(--color-brand-primary-hover);
+  --color-brand-soft: var(--color-brand-primary-soft);
   --color-accent: var(--color-brand-accent);
   --color-highlight: var(--color-brand-highlight);
   --color-highlight-text: var(--color-highlight-text);
