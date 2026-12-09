@@ -885,4 +885,87 @@ test.describe("Instant navigation", () => {
     expect(svgBox!.width).toBeGreaterThan(0);
     expect(svgBox!.height).toBeGreaterThan(0);
   });
+
+  test("prerenders homepage featured launches and hydrates mobile lead card without errors", async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    const ssrResponse = await request.get("/");
+    expect(ssrResponse.status()).toBe(200);
+    const ssrHtml = await ssrResponse.text();
+
+    expect(ssrHtml).toContain('id="lancamentos-selecionados"');
+    expect(ssrHtml).toContain("Lançamentos selecionados em BH");
+    expect(ssrHtml).not.toContain('id="featured-launches-placeholder"');
+    expect(ssrHtml).toMatch(
+      /<app-launch-card\b[\s\S]*?prime-view\/cover\.webp[\s\S]*?<\/app-launch-card>/
+    );
+    expect(ssrHtml).toMatch(
+      /<img\b[^>]*prime-view\/cover\.webp[^>]*fetchpriority="high"[^>]*>|<img\b[^>]*fetchpriority="high"[^>]*prime-view\/cover\.webp[^>]*>/
+    );
+
+    const hydrationWarnings: string[] = [];
+    const onConsole = (msg: { type: () => string; text: () => string }) => {
+      const text = msg.text();
+      if (
+        msg.type() === "error" ||
+        /NG050[0-9]|hydration|mismatch/i.test(text)
+      ) {
+        hydrationWarnings.push(`[${msg.type()}] ${text}`);
+      }
+    };
+    page.on("console", onConsole);
+
+    try {
+      await page.setViewportSize({ width: 375, height: 667 });
+      await instant(
+        page,
+        async () => {
+          await page.goto("/");
+
+          const section = page.locator("#lancamentos-selecionados");
+          await expect(section).toBeVisible();
+          await expect(
+            section.getByRole("heading", {
+              level: 2,
+              name: "Lançamentos selecionados em BH",
+            })
+          ).toBeVisible();
+
+          const leadCard = section.locator("app-launch-card").first();
+          await expect(leadCard).toBeVisible();
+
+          const leadImage = leadCard.locator(
+            'img[data-testid="lancamentos-cover-image"][data-slug="prime-view"]'
+          );
+          await expect(leadImage).toBeVisible();
+          await expect(leadImage).toHaveAttribute("fetchpriority", "high");
+          await expect(leadImage).toHaveAttribute("loading", "eager");
+
+          const imgBox = await leadImage.boundingBox();
+          expect(imgBox).not.toBeNull();
+          expect(imgBox!.width).toBeGreaterThan(200);
+          expect(imgBox!.height).toBeGreaterThan(100);
+
+          await expect(leadCard.locator(".terraco-skeleton")).toHaveCount(0);
+
+          await leadCard
+            .getByRole("link", { name: "Conhecer Prime View" })
+            .click();
+          await page.waitForURL(
+            (url) => url.pathname === "/lancamentos/prime-view"
+          );
+          await expect(
+            page.getByRole("heading", { level: 1, name: "Prime View" })
+          ).toBeVisible();
+        },
+        { baseURL }
+      );
+
+      expect(hydrationWarnings).toEqual([]);
+    } finally {
+      page.off("console", onConsole);
+    }
+  });
 });

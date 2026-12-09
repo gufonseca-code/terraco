@@ -17,9 +17,9 @@ import {
   NextJourneyComponent,
 } from '../components/shared/next-journey.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
-import { type BairroGuide, type BairroMedia } from '../core/bairros.data';
+import { type BairroMedia, type BairroSummary } from '../core/bairros.types';
 import { BairrosService } from '../core/bairros.service';
-import { type Lancamento } from '../core/lancamentos.data';
+import { type LancamentoSummary } from '../core/lancamentos.helpers';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
@@ -32,7 +32,7 @@ interface BairroFilterOption {
 }
 
 interface BairroIndexRow {
-  readonly bairro: BairroGuide;
+  readonly bairro: BairroSummary;
   readonly launchCount: number;
   readonly isNearbyOnly: boolean;
   readonly searchQuery: string;
@@ -99,9 +99,9 @@ const BAIRROS_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
 ];
 
 function resolveBairroMedia(
-  bairro: BairroGuide,
-  directMatches: readonly Lancamento[],
-  nearbyMatches: readonly Lancamento[],
+  bairro: BairroSummary,
+  directMatches: readonly LancamentoSummary[],
+  nearbyMatches: readonly LancamentoSummary[],
 ): BairroMedia | null {
   if (bairro.media?.url) {
     return bairro.media;
@@ -110,20 +110,6 @@ function resolveBairroMedia(
   const reference = directMatches[0] ?? nearbyMatches[0];
   if (!reference) {
     return null;
-  }
-
-  const landscapeGallery = reference.galeria?.find(
-    (item): item is typeof item & { width: number; height: number } =>
-      typeof item.width === 'number' && typeof item.height === 'number' && item.width > item.height,
-  );
-  if (landscapeGallery) {
-    return {
-      url: landscapeGallery.url,
-      alt: landscapeGallery.alt,
-      width: landscapeGallery.width,
-      height: landscapeGallery.height,
-      caption: `${reference.nome} · ${reference.bairro}`,
-    };
   }
 
   return {
@@ -248,6 +234,8 @@ function resolveBairroMedia(
                             [ngSrc]="media.url"
                             alt=""
                             fill
+                            sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 480px"
+                            ngSrcset="400w, 640w, 800w"
                             [priority]="idx === 0"
                             class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                           />

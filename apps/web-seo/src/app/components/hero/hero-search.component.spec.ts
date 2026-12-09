@@ -1,7 +1,8 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { LANCAMENTOS, LancamentosService } from '../../core';
+import { LancamentosService } from '../../core';
+import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { HeroSearchComponent } from './hero-search.component';
 
 describe('HeroSearchComponent', () => {

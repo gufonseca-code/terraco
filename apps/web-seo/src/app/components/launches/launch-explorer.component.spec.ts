@@ -44,4 +44,78 @@ describe('LaunchExplorerComponent', () => {
     expect(component.tipologiaFilter()).toBe('Todas');
     expect(component.hasActiveFilters()).toBe(false);
   });
+
+  it('moves focus into neighborhood listbox on Enter/Space/ArrowDown and restores trigger focus on selection and Escape', async () => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    try {
+      await fixture.whenStable();
+      const trigger = hostEl.querySelector<HTMLButtonElement>(
+        'button[aria-controls="bairro-filter-listbox"]',
+      )!;
+      expect(trigger).not.toBeNull();
+
+      // Open with Enter
+      trigger.focus();
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await fixture.whenStable();
+
+      expect(component.neighborhoodMenuOpen()).toBe(true);
+      const listbox = hostEl.querySelector<HTMLElement>('#bairro-filter-listbox')!;
+      expect(listbox.contains(document.activeElement)).toBe(true);
+
+      // Select an option -> closes menu and returns focus to trigger
+      component.selectNeighborhoodOption('Estoril');
+      await fixture.whenStable();
+
+      expect(component.neighborhoodMenuOpen()).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+
+      // Open with Space and close with Escape -> returns focus to trigger
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+      await fixture.whenStable();
+
+      expect(component.neighborhoodMenuOpen()).toBe(true);
+      const reopenedListbox = hostEl.querySelector<HTMLElement>('#bairro-filter-listbox')!;
+      expect(reopenedListbox.contains(document.activeElement)).toBe(true);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+
+      expect(component.neighborhoodMenuOpen()).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+    } finally {
+      hostEl.remove();
+    }
+  });
+
+  it('moves focus into tipologia listbox on keyboard activation and restores trigger focus on selection', async () => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    try {
+      await fixture.whenStable();
+      const trigger = hostEl.querySelector<HTMLButtonElement>(
+        'button[aria-controls="tipologia-filter-listbox"]',
+      )!;
+      expect(trigger).not.toBeNull();
+
+      // Open via ArrowUp
+      trigger.focus();
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+      await fixture.whenStable();
+
+      expect(component.tipologiaMenuOpen()).toBe(true);
+      const listbox = hostEl.querySelector<HTMLElement>('#tipologia-filter-listbox')!;
+      expect(listbox.contains(document.activeElement)).toBe(true);
+
+      // Select an option -> closes menu and returns focus to trigger
+      component.selectTipologiaOption('2 quartos');
+      await fixture.whenStable();
+
+      expect(component.tipologiaMenuOpen()).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+    } finally {
+      hostEl.remove();
+    }
+  });
 });
