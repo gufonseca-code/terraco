@@ -138,7 +138,7 @@ function splitHighlight(
             animate.leave="terraco-chip-leave"
             appM3Button
             variant="icon"
-            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-ink-muted hover:bg-surface-hover hover:text-ink active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-9 sm:w-9"
+            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-container text-ink-muted hover:bg-surface-container-high hover:text-ink active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-9 sm:w-9"
           >
             <svg
               aria-hidden="true"
@@ -168,7 +168,7 @@ function splitHighlight(
         <div
           animate.enter="terraco-dropdown-panel-enter"
           animate.leave="terraco-dropdown-panel-leave"
-          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-[24px] border border-border-control bg-canvas p-2 shadow-floating"
+          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-[24px] border border-border-control bg-surface-container-lowest p-2 shadow-floating"
         >
           <p class="rounded-[14px] px-3 pt-1 pb-1.5 text-[13px] font-medium text-ink-muted">
             Bairros com lançamentos
@@ -188,8 +188,8 @@ function splitHighlight(
                 (keydown.enter)="selectNeighborhood(item.name)"
                 [class]="
                   isActive
-                    ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-surface px-3 py-2 text-ink transition-colors duration-150 motion-reduce:transition-none'
-                    : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2 text-ink transition-colors duration-150 hover:bg-surface motion-reduce:transition-none'
+                    ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-surface-container px-3 py-2 text-ink transition-colors duration-150 motion-reduce:transition-none'
+                    : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2 text-ink transition-colors duration-150 hover:bg-surface-container-high motion-reduce:transition-none'
                 "
               >
                 <span class="flex min-w-0 items-center gap-3">
@@ -197,7 +197,7 @@ function splitHighlight(
                     aria-hidden="true"
                     [class]="
                       isActive
-                        ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-action-soft text-highlight transition-colors duration-150 motion-reduce:transition-none'
+                        ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-action-soft text-highlight-text transition-colors duration-150 motion-reduce:transition-none'
                         : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand transition-colors duration-150 motion-reduce:transition-none'
                     "
                   >
@@ -233,7 +233,7 @@ function splitHighlight(
                   [class]="
                     isActive
                       ? 'shrink-0 rounded-pill bg-brand-soft px-2.5 py-0.5 text-[12px] font-medium text-brand tabular-nums transition-colors duration-150 motion-reduce:transition-none'
-                      : 'shrink-0 rounded-pill bg-surface px-2.5 py-0.5 text-[12px] font-medium text-ink tabular-nums transition-colors duration-150 motion-reduce:transition-none'
+                      : 'shrink-0 rounded-pill bg-surface-container px-2.5 py-0.5 text-[12px] font-medium text-ink tabular-nums transition-colors duration-150 motion-reduce:transition-none'
                   "
                 >
                   {{ item.count }}
@@ -333,7 +333,7 @@ export class M3SearchBarComponent {
       ? 'terraco-m3-search--open border-border-control-focus shadow-floating'
       : 'border-border-control shadow-chip hover:border-ink-muted focus-within:border-border-control-focus focus-within:shadow-card';
 
-    return `terraco-m3-search flex w-full items-center gap-1.5 border bg-canvas ${padding} ${openState}`;
+    return `terraco-m3-search flex w-full items-center gap-1.5 border bg-surface-container-low ${padding} ${openState}`;
   });
 
   readonly submitButtonClasses = computed(() => {

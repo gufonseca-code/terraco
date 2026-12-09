@@ -9,15 +9,16 @@ const CHIP_TONE_CLASSES: Record<
 > = {
   light: {
     active: 'border border-transparent bg-ink text-ink-inverse font-medium shadow-chip',
-    inactive: 'border border-transparent bg-surface text-ink font-normal hover:bg-surface-hover',
+    inactive:
+      'border border-transparent bg-surface-container text-ink font-normal hover:bg-surface-container-high',
   },
   canvas: {
     active: 'border border-transparent bg-ink text-ink-inverse font-medium shadow-chip',
     inactive:
-      'border border-border-control bg-canvas text-ink font-normal hover:border-ink-muted hover:bg-elevated',
+      'border border-border-control bg-surface-container-low text-ink font-normal hover:border-ink-muted hover:bg-surface-container-lowest',
   },
   dark: {
-    active: 'border border-transparent bg-surface text-ink font-semibold shadow-chip',
+    active: 'border border-transparent bg-surface-container text-ink font-semibold shadow-chip',
     inactive:
       'border border-transparent bg-white/[0.08] text-ink-inverse/85 font-normal hover:bg-white/[0.14] hover:text-ink-inverse',
   },
@@ -60,7 +61,7 @@ const BUTTON_VARIANT_CLASSES: Record<M3ButtonVariant, string> = {
   brand:
     'terraco-btn terraco-btn-moss cursor-pointer bg-brand text-ink-inverse font-medium hover:bg-brand-hover',
   tonal:
-    'terraco-m3-tonal-btn cursor-pointer bg-surface text-ink font-medium hover:bg-surface-hover',
+    'terraco-m3-tonal-btn cursor-pointer bg-surface-container text-ink font-medium hover:bg-surface-container-high',
   outline:
     'terraco-m3-tonal-btn cursor-pointer border border-border-strong/70 bg-surface/80 text-ink font-medium hover:bg-surface',
   ghost: 'terraco-btn cursor-pointer text-ink-muted font-medium hover:bg-surface hover:text-ink',

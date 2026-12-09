@@ -10,7 +10,12 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BAIRROS_BH } from './bairros.data';
-import { BairrosService, SERVER_BAIRROS_READER, type ServerBairrosReader } from './bairros.service';
+import {
+  BairrosService,
+  SERVER_BAIRROS_READER,
+  type ServerBairrosReader,
+  normalizeBairro,
+} from './bairros.service';
 import { type BairroGuide, type BairroSummary, toBairroSummary } from './bairros.types';
 import { FirebaseService } from './firebase.service';
 import { FIRESTORE_READ_TIMEOUT_MS } from './firestore.utils';
@@ -174,6 +179,29 @@ describe('BairrosService', () => {
       expect(transferState.hasKey(ESTORIL_DETAIL_STATE_KEY)).toBe(true);
     });
 
+    it('does not poison detailCache or TransferState with null when serverReader.loadBySlug() fails for an unknown slug', async () => {
+      const unknownKey = makeStateKey<BairroGuide | null>(
+        'terraco:firestore:bairros:detail:novo-bairro',
+      );
+      const recoveredBairro: BairroGuide = {
+        ...BAIRROS_BH[0],
+        slug: 'novo-bairro',
+        nome: 'Novo Bairro',
+      };
+      serverReaderMock.loadBySlug
+        .mockRejectedValueOnce(new Error('transient network timeout'))
+        .mockResolvedValueOnce(recoveredBairro);
+
+      await expect(service.loadBySlug('novo-bairro')).resolves.toBeUndefined();
+      expect(service.getBySlug('novo-bairro')).toBeUndefined();
+      expect(transferState.hasKey(unknownKey)).toBe(false);
+
+      const retried = await service.loadBySlug('novo-bairro');
+      expect(retried?.nome).toBe('Novo Bairro');
+      expect(serverReaderMock.loadBySlug).toHaveBeenCalledTimes(2);
+      expect(transferState.get(unknownKey, null)?.nome).toBe('Novo Bairro');
+    });
+
     it('serializes only BairroSummary fields into TransferState and omits detail-only fields', async () => {
       const list = await service.loadBairros();
       expect(list.length).toBeGreaterThan(0);
@@ -299,5 +327,68 @@ describe('BairrosService', () => {
     const currentDir = dirname(fileURLToPath(import.meta.url));
     const source = readFileSync(resolve(currentDir, 'bairros.service.ts'), 'utf8');
     expect(source).not.toMatch(/import\s+[\s\S]*?from\s+['"]\.\/bairros\.data['"]/);
+  });
+
+  describe('normalizeBairro', () => {
+    it('safely filters malformed arrays and invalid nested media/faq objects', () => {
+      const normalized = normalizeBairro('savassi', {
+        slug: 'savassi',
+        nome: 'Savassi',
+        matchBairros: ['Savassi', '', null, 42],
+        nearbyBairros: ['Funcionários', {}, 99],
+        media: {
+          url: '/images/savassi.webp',
+          alt: 123,
+          width: 'invalid',
+          height: -10,
+          caption: null,
+          ogImage: '/images/og/savassi.jpg',
+          ogImageWidth: 1200,
+          ogImageHeight: 'bad',
+        },
+        faqs: [
+          { pergunta: 'Como é morar na Savassi?', resposta: 'Excelente.' },
+          { pergunta: '', resposta: 'Sem pergunta' },
+          { pergunta: 'Sem resposta', resposta: 123 },
+          null,
+        ],
+      });
+
+      expect(normalized.matchBairros).toEqual(['Savassi']);
+      expect(normalized.nearbyBairros).toEqual(['Funcionários']);
+      expect(normalized.media).toEqual({
+        url: '/images/savassi.webp',
+        alt: '',
+        width: 800,
+        height: 480,
+        caption: '',
+        ogImage: '/images/og/savassi.jpg',
+        ogImageWidth: 1200,
+      });
+      expect(normalized.faqs).toEqual([
+        { pergunta: 'Como é morar na Savassi?', resposta: 'Excelente.' },
+      ]);
+
+      const withoutMedia = normalizeBairro('savassi', {
+        slug: 'savassi',
+        nome: 'Savassi',
+        media: { url: '   ' },
+      });
+      expect(withoutMedia.media).toBeUndefined();
+    });
+
+    it('preserves all valid nested objects across bundled BAIRROS_BH records', () => {
+      for (const bairro of BAIRROS_BH) {
+        const normalized = normalizeBairro(
+          bairro.slug,
+          bairro as unknown as Record<string, unknown>,
+        );
+        expect(normalized.slug).toBe(bairro.slug);
+        expect(normalized.matchBairros).toEqual(bairro.matchBairros);
+        expect(normalized.nearbyBairros).toEqual(bairro.nearbyBairros);
+        expect(normalized.media).toEqual(bairro.media);
+        expect(normalized.faqs).toEqual(bairro.faqs);
+      }
+    });
   });
 });

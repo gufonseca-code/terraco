@@ -54,10 +54,10 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
     .m3e-plan-item {
       border-radius: 20px;
       transition:
-        border-radius var(--duration-spring-fast) var(--ease-expressive),
+        border-radius var(--duration-spring-fast) var(--ease-spring-fast),
         background-color var(--duration-ui) var(--ease-ui),
         color var(--duration-ui) var(--ease-ui),
-        transform 180ms var(--ease-expressive);
+        transform 180ms var(--ease-spring-fast);
     }
 
     @media (hover: hover) and (pointer: fine) {
@@ -188,8 +188,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 [label]="plan.titulo"
                 [class]="
                   isSelected
-                    ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-surface p-3.5 text-left text-ink'
-                    : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-transparent p-3.5 text-left text-ink hover:bg-surface/55'
+                    ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-surface-container p-3.5 text-left text-ink'
+                    : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-transparent p-3.5 text-left text-ink hover:bg-surface-container/55'
                 "
               >
                 <div class="flex items-start justify-between gap-3">

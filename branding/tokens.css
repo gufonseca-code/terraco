@@ -1,9 +1,16 @@
 :root {
-  /* Paleta base — Bairro Arborizado & Warm Tech */
-  --terraco-canvas: #FAF8F4;
-  --terraco-surface: #F3EFE6;
-  --terraco-surface-hover: #EAE3D5;
-  --terraco-elevated: #FFFFFF;
+  /* Escala tonal Material 3 (5 degraus — Bairro Arborizado & Warm Tech) */
+  --terraco-surface-container-lowest: #FFFFFF;
+  --terraco-surface-container-low: #FAF8F4;
+  --terraco-surface-container: #F3EFE6;
+  --terraco-surface-container-high: #EAE3D5;
+  --terraco-surface-container-highest: #E1D8C6;
+  --terraco-surface-hover-on-tonal: rgba(255, 255, 255, 0.85);
+
+  /* Paleta base — aliases legados mapeados para a escala tonal M3 */
+  --terraco-canvas: var(--terraco-surface-container-low);
+  --terraco-surface: var(--terraco-surface-container);
+  --terraco-elevated: var(--terraco-surface-container-lowest);
   --terraco-ink: #1C1B19;
   --terraco-ink-muted: #5C5852;
   --terraco-ink-inverse: #FAF8F4;
@@ -26,6 +33,7 @@
   /* Bordas e divisórias sutis */
   --terraco-border-subtle: rgba(28, 27, 25, 0.10);
   --terraco-border-strong: rgba(28, 27, 25, 0.22);
+  --terraco-border-brand-subtle: rgba(31, 111, 80, 0.35);
 
   /* Bordas e trilhas de controles interativos (WCAG 1.4.11 >= 3:1) */
   --terraco-border-control: #858077;
@@ -54,26 +62,69 @@
   --shadow-card: 0 8px 24px rgba(28, 27, 25, 0.05);
   --shadow-floating: 0 16px 40px rgba(28, 27, 25, 0.08);
 
-  /* Movimento (M3 Expressive) */
-  --ease-expressive: cubic-bezier(0.32, 1.48, 0.42, 1);
-  --ease-expressive-return: cubic-bezier(0.2, 0, 0, 1);
+  /* Movimento (M3 Expressive — Spatial & Effects) */
+  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+  --ease-expressive-return: var(--ease-ui);
   --ease-emphasized: cubic-bezier(0.3, 0, 0.2, 1);
+  --ease-spring-fast: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring-default: cubic-bezier(0.2, 0, 0, 1);
   --duration-fast: 150ms;
+  --duration-ui: 200ms;
   --duration-normal: 250ms;
   --duration-slow: 400ms;
   --duration-spring-fast: 320ms;
+  --duration-spring-default: 420ms;
   --scale-press: 0.95;
   --scale-press-chip: 0.94;
   --scale-press-icon: 0.94;
   --scale-active-chip: 1.02;
 }
 
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring-fast: linear(
+      0,
+      0.009,
+      0.035 2.1%,
+      0.141 4.4%,
+      0.723 12.9%,
+      0.938 17.6%,
+      1.017 20.6%,
+      1.049 23.8%,
+      1.057 27.6%,
+      1.044 33.4%,
+      1.008 45.2%,
+      0.996 56.1%,
+      1
+    );
+    --ease-spring-default: linear(
+      0,
+      0.006,
+      0.025 2.8%,
+      0.101 6.1%,
+      0.539 18.9%,
+      0.721 25.3%,
+      0.849 31.5%,
+      0.937 38.1%,
+      0.968 41.8%,
+      0.991 45.7%,
+      1.006 50.1%,
+      1.015 55%,
+      1.017 63.9%,
+      1.001 83.4%,
+      1
+    );
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;
+    --duration-ui: 0ms;
     --duration-normal: 0ms;
     --duration-slow: 0ms;
     --duration-spring-fast: 0ms;
+    --duration-spring-default: 0ms;
     --scale-press: 1;
     --scale-press-chip: 1;
     --scale-press-icon: 1;
