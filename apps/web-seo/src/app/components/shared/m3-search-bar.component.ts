@@ -114,7 +114,7 @@ function splitHighlight(
           autocomplete="off"
           aria-autocomplete="list"
           [attr.aria-expanded]="isDropdownVisible()"
-          [attr.aria-controls]="listboxId()"
+          [attr.aria-controls]="isDropdownVisible() ? listboxId() : null"
           [attr.aria-activedescendant]="activeOptionId()"
           enterkeyhint="search"
           [value]="query()"
