@@ -59,13 +59,13 @@ export class SeoService {
   private readonly document = inject(DOCUMENT);
 
   updateHomeMeta(): void {
-    const pageTitle = `${SITE_NAME} — Seu próximo canto, sem burocracia`;
+    const pageTitle = `${SITE_NAME} — Lançamentos Imobiliários em Belo Horizonte`;
     const description =
-      'Curadoria de lançamentos imobiliários residenciais, com informações claras e atendimento direto no WhatsApp.';
+      'Curadoria de lançamentos imobiliários em Belo Horizonte, com informações claras e atendimento direto no WhatsApp.';
     const ogDescription =
-      'Curadoria de lançamentos imobiliários selecionados, com plantas claras e visita marcada no WhatsApp.';
+      'Curadoria de lançamentos imobiliários em Belo Horizonte, com plantas claras e visita marcada no WhatsApp.';
     const twitterDescription =
-      'Curadoria de lançamentos imobiliários selecionados, com preço claro e zero enrolação.';
+      'Curadoria de lançamentos imobiliários em Belo Horizonte, com preço claro e zero enrolação.';
 
     this.applyIndexableMeta({
       title: pageTitle,
@@ -85,7 +85,7 @@ export class SeoService {
   updateLancamentosMeta(lancamentos: readonly LancamentoSummary[] = []): void {
     const pageTitle = `Lançamentos em Belo Horizonte | ${SITE_NAME}`;
     const description =
-      'Lançamentos imobiliários em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano: studios, 1 e 2 quartos com suíte e lazer completo.';
+      'Curadoria de lançamentos imobiliários em Belo Horizonte: studios, 1 e 2 quartos com suíte, plantas claras e atendimento direto no WhatsApp.';
 
     this.applyIndexableMeta({
       title: pageTitle,
@@ -94,8 +94,7 @@ export class SeoService {
       imageUrl: DEFAULT_LAUNCH_OG_IMAGE_URL,
       imageWidth: DEFAULT_OG_IMAGE_WIDTH,
       imageHeight: DEFAULT_OG_IMAGE_HEIGHT,
-      imageAlt:
-        'Lançamentos imobiliários em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano',
+      imageAlt: `Lançamentos imobiliários em Belo Horizonte — ${SITE_NAME}`,
     });
 
     this.setLancamentosJsonLd(description, lancamentos);
@@ -124,7 +123,10 @@ export class SeoService {
     const pageTitle = bairro.tituloSeo.includes(SITE_NAME)
       ? bairro.tituloSeo
       : `${bairro.tituloSeo} | ${SITE_NAME}`;
-    const description = bairro.descricaoSeo;
+    const description = this.truncateAtWordBoundary(
+      bairro.descricaoSeo,
+      MAX_SEO_DESCRIPTION_LENGTH,
+    );
 
     const ogMediaUrl = bairro.media?.ogImage?.trim();
     const fallbackMediaUrl = bairro.media?.url?.trim();
@@ -153,7 +155,6 @@ export class SeoService {
           ? bairro.media.height
           : DEFAULT_OG_IMAGE_HEIGHT;
     }
-
     const socialImageAlt =
       (hasBairroMedia && bairro.media?.alt?.trim()) ||
       `Guia do bairro ${bairro.nome}, ${bairro.cidade} — ${SITE_NAME}`;
@@ -225,6 +226,7 @@ export class SeoService {
   updateLegalMeta(kind: 'privacidade' | 'termos'): void {
     const isPrivacy = kind === 'privacidade';
     const canonicalPath = isPrivacy ? '/privacidade' : '/termos';
+    const breadcrumbLabel = isPrivacy ? 'Política de Privacidade' : 'Termos de Uso';
     const pageTitle = isPrivacy
       ? `Política de Privacidade | ${SITE_NAME}`
       : `Termos de Uso da Plataforma | ${SITE_NAME}`;
@@ -245,7 +247,7 @@ export class SeoService {
       imageAlt,
     });
 
-    this.setLegalJsonLd(kind, pageTitle, description, canonicalPath);
+    this.setLegalJsonLd(canonicalPath, pageTitle, breadcrumbLabel, description);
   }
 
   private applyIndexableMeta(config: IndexableRouteMetaConfig): void {
@@ -530,13 +532,12 @@ export class SeoService {
   }
 
   private setLegalJsonLd(
-    kind: 'privacidade' | 'termos',
-    pageTitle: string,
-    description: string,
     canonicalPath: string,
+    pageTitle: string,
+    breadcrumbLabel: string,
+    description: string,
   ): void {
     const pageUrl = this.buildCanonicalUrl(canonicalPath);
-    const breadcrumbLabel = kind === 'privacidade' ? 'Política de Privacidade' : 'Termos de Uso';
 
     const jsonLd = {
       '@context': 'https://schema.org',
@@ -628,13 +629,13 @@ export class SeoService {
             description: `${[item.quartos, `${item.metragem} (${item.tipologias})`, item.vagas].filter(Boolean).join(', ')}. ${item.resumo}`,
             url: pageUrl,
             image: imageUrl,
-            ...(item.construtora
+            ...(item.construtora?.trim()
               ? {
                   additionalProperty: [
                     {
                       '@type': 'PropertyValue',
                       name: 'Construtora',
-                      value: item.construtora,
+                      value: item.construtora.trim(),
                     },
                   ],
                 }
@@ -652,6 +653,14 @@ export class SeoService {
               value: true,
             })),
           },
+          ...(item.construtora?.trim()
+            ? {
+                mentions: {
+                  '@type': 'Organization',
+                  name: item.construtora.trim(),
+                },
+              }
+            : {}),
           provider: {
             '@type': 'RealEstateAgent',
             name: SITE_NAME,
@@ -784,7 +793,7 @@ export class SeoService {
   }
 
   private truncateAtWordBoundary(text: string, maxLength: number): string {
-    const normalized = text.trim();
+    const normalized = text.trim().replace(/\s+/g, ' ');
     if (normalized.length <= maxLength) {
       return normalized;
     }
@@ -794,7 +803,8 @@ export class SeoService {
 
     const slice = normalized.slice(0, maxLength - 1);
     const lastSpace = slice.lastIndexOf(' ');
-    const base = lastSpace > 0 ? slice.slice(0, lastSpace) : slice;
+    const base =
+      normalized[maxLength - 1] === ' ' ? slice : lastSpace > 0 ? slice.slice(0, lastSpace) : slice;
     const cleaned = base.replace(/[\s,;:.—–-]+$/, '');
     return `${cleaned || base}…`;
   }

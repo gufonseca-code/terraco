@@ -438,12 +438,12 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                     <dd class="text-[16px] font-semibold text-ink tabular-nums">
                       {{ formatCurrency(option.mensalBruto) }}/mês
                     </dd>
-                    <p class="text-[12px] font-normal text-ink-muted tabular-nums">
+                    <dd class="text-[12px] font-normal text-ink-muted tabular-nums">
                       {{ formatCurrency(option.anualBruto) }}/ano
                       @if (option.detalhe) {
                         <span> · {{ option.detalhe }}</span>
                       }
-                    </p>
+                    </dd>
                   </div>
                 }
               </dl>
