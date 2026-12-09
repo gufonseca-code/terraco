@@ -6,12 +6,14 @@ import {
   computed,
   inject,
   linkedSignal,
+  signal,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   FavoritesService,
   LancamentosService,
+  LiveAnnouncerService,
   type Lancamento,
   UtmService,
   formatPriceOrConsult,
@@ -78,6 +80,15 @@ import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialo
       (pointerup)="onDialogPointerUp($event)"
       class="terraco-modal-dialog m-0 mt-auto max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-lg border border-border-subtle bg-elevated p-0 text-ink shadow-floating open:flex sm:m-auto sm:rounded-lg"
     >
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        data-testid="favorites-dialog-status"
+        class="sr-only"
+      >
+        {{ dialogStatusMessage() }}
+      </div>
       @if (isOpen() && savedLaunches().length > 0) {
         <header
           class="flex items-start justify-between gap-4 border-b border-border-subtle px-5 py-4 sm:px-6 sm:py-5"
@@ -385,6 +396,9 @@ export class FavoritesTrayComponent {
   private readonly favoritesService = inject(FavoritesService);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly utmService = inject(UtmService);
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
+
+  readonly dialogStatusMessage = signal('');
 
   readonly isOpen = linkedSignal<number, boolean>({
     source: () => this.savedLaunches().length,
@@ -469,27 +483,49 @@ export class FavoritesTrayComponent {
 
   open(): void {
     if (this.savedLaunches().length > 0) {
+      this.dialogStatusMessage.set('');
       this.isOpen.set(true);
     }
   }
 
   close(): void {
+    this.dialogStatusMessage.set('');
     this.isOpen.set(false);
   }
 
   removeLaunch(slug: string): void {
+    const launchName =
+      this.savedLaunches().find((launch) => launch.slug === slug)?.nome ?? 'Lançamento';
     this.favoritesService.toggle(slug);
+
+    const remaining = this.savedLaunches().length;
+    if (remaining > 0) {
+      const countLabel = remaining === 1 ? '1 lançamento salvo' : `${remaining} lançamentos salvos`;
+      this.dialogStatusMessage.set(`${launchName} removido dos salvos. ${countLabel}.`);
+      return;
+    }
+
+    const dialog = this.dialogRef()?.nativeElement;
+    if (dialog?.open) {
+      dialog.close();
+    }
+    this.dialogStatusMessage.set('');
+    this.liveAnnouncer.announce(`${launchName} removido dos salvos. Nenhum lançamento salvo.`);
   }
 
   clearAll(): void {
-    const slugs = this.savedLaunches().map((launch) => launch.slug);
-    for (const slug of slugs) {
-      this.favoritesService.toggle(slug);
+    this.favoritesService.clear();
+    const dialog = this.dialogRef()?.nativeElement;
+    if (dialog?.open) {
+      dialog.close();
     }
+    this.dialogStatusMessage.set('');
     this.isOpen.set(false);
+    this.liveAnnouncer.announce('Todos os lançamentos salvos foram removidos.');
   }
 
   onDialogClose(): void {
+    this.dialogStatusMessage.set('');
     if (this.isOpen()) {
       this.isOpen.set(false);
     }

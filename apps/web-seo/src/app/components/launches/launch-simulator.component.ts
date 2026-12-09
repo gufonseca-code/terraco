@@ -7,6 +7,7 @@ import {
   linkedSignal,
 } from '@angular/core';
 import {
+  LiveAnnouncerService,
   UtmService,
   formatCurrencyBRL,
   type Lancamento,
@@ -820,6 +821,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
 })
 export class LaunchSimulatorComponent {
   private readonly utmService = inject(UtmService);
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
 
   readonly item = input.required<Lancamento>();
 
@@ -1119,22 +1121,35 @@ export class LaunchSimulatorComponent {
     if (!Number.isFinite(parsed)) return;
     const clamped = Math.min(MAX_PROPERTY_VALUE, Math.max(MIN_PROPERTY_VALUE, parsed));
     this.propertyValue.set(clamped);
+    this.liveAnnouncer.announceDebounced(this.buildStandardFinancingAnnouncement());
   }
 
   selectDownPaymentPercent(percent: number): void {
     this.downPaymentPercent.set(percent);
+    this.liveAnnouncer.announce(this.buildStandardFinancingAnnouncement());
   }
 
   selectFgtsAmount(amount: number): void {
     this.fgtsAmount.set(Math.min(Math.max(0, amount), this.maxFgts()));
+    this.liveAnnouncer.announce(this.buildStandardFinancingAnnouncement());
   }
 
   selectTermYears(years: number): void {
     this.termYears.set(years);
+    this.liveAnnouncer.announce(this.buildStandardFinancingAnnouncement());
   }
 
   setSimulatorMode(mode: SimulatorMode): void {
     this.simulatorMode.set(mode);
+    if (mode === 'rental' && this.rentalStudy()) {
+      if (this.rentalStudy()?.curtaDuracao) {
+        this.liveAnnouncer.announce(`Modo locação e renda. ${this.buildRentalAnnouncement()}`);
+      } else {
+        this.liveAnnouncer.announce('Modo locação e renda selecionado.');
+      }
+      return;
+    }
+    this.liveAnnouncer.announce(`Modo fluxo direto. ${this.buildDirectFlowAnnouncement()}`);
   }
 
   onDirectValueInput(event: Event): void {
@@ -1145,30 +1160,50 @@ export class LaunchSimulatorComponent {
     if (!Number.isFinite(parsed)) return;
     const clamped = Math.min(fluxo.valorMaximo, Math.max(fluxo.valorMinimo, parsed));
     this.directPropertyValue.set(clamped);
+    this.liveAnnouncer.announceDebounced(this.buildDirectFlowAnnouncement());
   }
 
   selectDirectPlan(plan: DirectPlanType): void {
     this.directPlanType.set(plan);
+    this.liveAnnouncer.announce(this.buildDirectFlowAnnouncement());
   }
 
   selectDirectTermMonths(months: number): void {
     this.directTermMonths.set(months);
+    this.liveAnnouncer.announce(this.buildDirectFlowAnnouncement());
   }
 
   selectDirectInccRate(rate: number): void {
     this.directInccRate.set(rate);
+    this.liveAnnouncer.announce(this.buildDirectFlowAnnouncement());
   }
 
   selectRentalAcquisitionValue(value: number): void {
     this.rentalAcquisitionValue.set(value);
+    this.liveAnnouncer.announce(this.buildRentalAnnouncement());
   }
 
   selectRentalAdr(adr: number): void {
     this.rentalAdr.set(adr);
+    this.liveAnnouncer.announce(this.buildRentalAnnouncement());
   }
 
   selectRentalOccupancy(occupancyPct: number): void {
     this.rentalOccupancyPct.set(occupancyPct);
+    this.liveAnnouncer.announce(this.buildRentalAnnouncement());
+  }
+
+  private buildStandardFinancingAnnouncement(): string {
+    return `Parcela estimada de ${this.formattedMonthlyPayment()} por mês. Valor financiado de ${this.formattedFinancedAmount()}, entrada total de ${this.formattedDownPaymentTotal()}.`;
+  }
+
+  private buildDirectFlowAnnouncement(): string {
+    const totalLabel = this.directInccRate() > 0 ? 'Total projetado com INCC' : 'Total nominal';
+    return `Parcela mensal base de ${this.formattedDirectMonthlyBase()} em ${this.directTermMonths()} meses. ${totalLabel} de ${this.formattedDirectTotal()}.`;
+  }
+
+  private buildRentalAnnouncement(): string {
+    return `Receita líquida estimada de ${this.formattedRentalMonthlyNet()} por mês, retorno anual indicativo de ${this.formattedRentalYieldPct()}.`;
   }
 
   formatCurrency(value: number): string {

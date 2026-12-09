@@ -20,6 +20,7 @@ import {
 import { FavoritesTrayComponent } from './components/launches/favorites-tray.component';
 import { ConsentBannerComponent } from './components/layout/consent-banner.component';
 import { FavoritesService } from './core/favorites.service';
+import { LiveAnnouncerService } from './core/live-announcer.service';
 
 @Component({
   selector: 'app-root',
@@ -39,6 +40,15 @@ import { FavoritesService } from './core/favorites.service';
       <app-favorites-tray />
     }
     <app-consent-banner />
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      data-testid="live-announcer-status"
+      class="sr-only"
+    >
+      {{ liveAnnouncer.message() }}
+    </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -47,6 +57,7 @@ export class AppComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly favoritesService = inject(FavoritesService);
+  protected readonly liveAnnouncer = inject(LiveAnnouncerService);
 
   readonly isNavigating = signal(false);
   readonly hasFavorites = computed(() => this.favoritesService.favorites().length > 0);
