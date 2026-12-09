@@ -2,12 +2,19 @@ import type { RequestHandler } from 'express';
 import type { IncomingHttpHeaders } from 'node:http';
 
 export const DEFAULT_CANONICAL_ORIGIN = 'https://meuterraco.com.br';
+export const DEFAULT_REDIRECT_CACHE_CONTROL =
+  'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
 
 export interface CanonicalRedirectOptions {
   /**
    * Canonical origin without trailing slash (e.g. `https://meuterraco.com.br`).
    */
   canonicalOrigin?: string;
+  /**
+   * `Cache-Control` header applied to HTTP 301 redirect responses so Cloud CDN
+   * caches canonical redirects without hitting Cloud Run on every request.
+   */
+  cacheControl?: string;
 }
 
 export interface CanonicalRedirectRequest {
@@ -101,9 +108,13 @@ export function resolveCanonicalRedirect(
 export function createCanonicalRedirectMiddleware(
   options: CanonicalRedirectOptions = {},
 ): RequestHandler {
+  const cacheControl = options.cacheControl ?? DEFAULT_REDIRECT_CACHE_CONTROL;
   return (req, res, next) => {
     const redirectTarget = resolveCanonicalRedirect(req, options);
     if (redirectTarget) {
+      if (cacheControl) {
+        res.setHeader('Cache-Control', cacheControl);
+      }
       res.redirect(301, redirectTarget);
       return;
     }

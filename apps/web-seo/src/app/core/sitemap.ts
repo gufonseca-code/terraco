@@ -22,6 +22,7 @@ export interface GenerateSitemapOptions {
   serverLaunchesReader?: ServerLaunchesReader;
   serverBairrosReader?: ServerBairrosReader;
   firebaseConfig?: FirebaseEnvironmentConfig;
+  defaultLastMod?: string;
 }
 
 /**
@@ -72,7 +73,12 @@ export async function generateSitemapXml(
       lancamentosService.loadLancamentos(),
       bairrosService.loadBairros(),
     ]);
-    return buildSitemapXml(siteUrl, lancamentos, bairros);
+    return buildSitemapXml(
+      siteUrl,
+      lancamentos,
+      bairros,
+      options?.defaultLastMod ? { defaultLastMod: options.defaultLastMod } : undefined,
+    );
   } finally {
     (injector as { destroy?: () => void }).destroy?.();
   }
