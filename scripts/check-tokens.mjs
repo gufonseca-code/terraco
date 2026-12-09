@@ -18,6 +18,7 @@ import {
   TOKENS_JSON_PATH,
   generateTokensCss,
   getOwnedTokenCssVars,
+  resolveTokenPrimitiveValue,
 } from './build-tokens.mjs';
 
 const WEB_SRC_DIR = path.join(ROOT_DIR, 'apps/web-seo/src');
@@ -108,10 +109,13 @@ async function main() {
   }
 
   // 2. Verify apps/web-seo/src/index.html theme-color matches color.canvas
-  const canonicalCanvas = tokens?.color?.canvas?.value;
-  if (typeof canonicalCanvas !== 'string') {
-    errors.push('branding/tokens.json is missing color.canvas.value');
-  } else {
+  let canonicalCanvas;
+  try {
+    canonicalCanvas = resolveTokenPrimitiveValue(tokens, 'color.canvas');
+  } catch (err) {
+    errors.push(`branding/tokens.json invalid color.canvas: ${err.message}`);
+  }
+  if (typeof canonicalCanvas === 'string') {
     const themeColorMatch = indexHtmlRaw.match(
       /<meta\s+[^>]*name=["']theme-color["'][^>]*content=["']([^"']+)["'][^>]*\/?>/i,
     );

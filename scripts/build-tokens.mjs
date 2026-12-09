@@ -18,7 +18,18 @@ export const TOKENS_CSS_PATH = path.join(ROOT_DIR, 'branding/tokens.css');
 
 const ROOT_TOKEN_SECTIONS = [
   {
-    comment: 'Paleta base — Bairro Arborizado & Warm Tech',
+    comment: 'Escala tonal Material 3 (5 degraus — Bairro Arborizado & Warm Tech)',
+    entries: [
+      ['--terraco-surface-container-lowest', 'color.surfaceContainer.lowest'],
+      ['--terraco-surface-container-low', 'color.surfaceContainer.low'],
+      ['--terraco-surface-container', 'color.surfaceContainer.default'],
+      ['--terraco-surface-container-high', 'color.surfaceContainer.high'],
+      ['--terraco-surface-container-highest', 'color.surfaceContainer.highest'],
+      ['--terraco-surface-hover-on-tonal', 'color.surfaceHoverOnTonal'],
+    ],
+  },
+  {
+    comment: 'Paleta base — aliases legados mapeados para a escala tonal M3',
     entries: [
       ['--terraco-canvas', 'color.canvas'],
       ['--terraco-surface', 'color.surface'],
@@ -49,6 +60,7 @@ const ROOT_TOKEN_SECTIONS = [
     entries: [
       ['--terraco-border-subtle', 'color.border.subtle'],
       ['--terraco-border-strong', 'color.border.strong'],
+      ['--terraco-border-brand-subtle', 'color.border.brandSubtle'],
     ],
   },
   {
@@ -134,6 +146,19 @@ function getTokenValue(tokens, tokenPath) {
     throw new Error(`Token "${tokenPath}" must be an object with a string "value" property`);
   }
   return current.value;
+}
+
+export function resolveTokenPrimitiveValue(tokens, tokenPath, visited = new Set()) {
+  if (visited.has(tokenPath)) {
+    throw new Error(`Circular token alias detected involving "${tokenPath}"`);
+  }
+  visited.add(tokenPath);
+  const rawValue = getTokenValue(tokens, tokenPath);
+  const aliasMatch = rawValue.match(/^\{([a-zA-Z0-9_.]+)\}$/);
+  if (!aliasMatch) {
+    return rawValue;
+  }
+  return resolveTokenPrimitiveValue(tokens, aliasMatch[1], visited);
 }
 
 function resolveCssValue(rawValue, tokenPath) {

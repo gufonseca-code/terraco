@@ -224,3 +224,27 @@ export function formatDecimalPtBr(value: number, digits = 1): string {
     maximumFractionDigits: digits,
   });
 }
+
+export function formatBankFinancingAnnouncement(result: BankFinancingResult): string {
+  const monthlyPayment = formatCurrencyBRL(Math.round(result.estimatedMonthlyPayment));
+  const financedAmount = formatCurrencyBRL(result.financedAmount);
+  const downPaymentTotal = formatCurrencyBRL(result.downPaymentTotal);
+  return `Parcela estimada de ${monthlyPayment} por mês. Valor financiado de ${financedAmount}, entrada total de ${downPaymentTotal}.`;
+}
+
+export function formatDirectFlowAnnouncement(
+  result: DirectFlowResult,
+  termMonths: number,
+  inccRate: number,
+): string {
+  const monthlyBase = formatCurrencyBRL(Math.round(result.monthlyBase));
+  const total = formatCurrencyBRL(result.projectedTotal);
+  const totalLabel = inccRate > 0 ? 'Total projetado com INCC' : 'Total nominal';
+  return `Parcela mensal base de ${monthlyBase} em ${termMonths} meses. ${totalLabel} de ${total}.`;
+}
+
+export function formatShortStayRentalAnnouncement(result: ShortStayResult): string {
+  const monthlyNet = formatCurrencyBRL(Math.round(result.monthlyNet));
+  const yieldPct = `${formatDecimalPtBr(result.annualYieldPct, 1)}%`;
+  return `Receita líquida estimada de ${monthlyNet} por mês, retorno anual indicativo de ${yieldPct}.`;
+}
