@@ -17,6 +17,7 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   BairrosService,
+  FocusNavigationService,
   LancamentosService,
   UtmService,
   ViewportInsetsService,
@@ -1368,9 +1369,9 @@ export class PrimeViewLandingComponent {
   private readonly sectionNavWrapper = viewChild<ElementRef<HTMLElement>>('sectionNavWrapper');
   private readonly sectionNav = viewChild<ElementRef<HTMLElement>>('sectionNav');
   private readonly sectionNavLinks = viewChildren<ElementRef<HTMLAnchorElement>>('sectionNavLink');
+  private readonly focusNavigation = inject(FocusNavigationService);
 
   private ignoreScrollSpyUntil = 0;
-  private pendingScrollSettleTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly bairroGuideSlug = computed<string | null>(() => {
     const currentBairro = this.item().bairro;
@@ -1472,10 +1473,6 @@ export class PrimeViewLandingComponent {
 
       this.destroyRef.onDestroy(() => {
         observer.disconnect();
-        if (this.pendingScrollSettleTimer !== null) {
-          clearTimeout(this.pendingScrollSettleTimer);
-          this.pendingScrollSettleTimer = null;
-        }
       });
     });
 
@@ -1544,17 +1541,10 @@ export class PrimeViewLandingComponent {
       return;
     }
 
-    const target = this.document.getElementById(sectionId);
-    if (!target) {
-      return;
-    }
-
     if (typeof performance !== 'undefined') {
       this.ignoreScrollSpyUntil = performance.now() + 900;
     }
 
-    const win = this.document.defaultView;
-    const reducedMotion = Boolean(win?.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const getStickyOffset = (): number => {
       const sharedTopInset = this.viewportInsets.topInset();
       return sharedTopInset > 0
@@ -1562,38 +1552,9 @@ export class PrimeViewLandingComponent {
         : (this.sectionNav()?.nativeElement.getBoundingClientRect().height ?? 50) + 92;
     };
 
-    const scrollToTarget = (smooth: boolean) => {
-      const freshTarget = this.document.getElementById(sectionId);
-      if (!freshTarget || !win) return;
-      const top = freshTarget.getBoundingClientRect().top + win.scrollY - getStickyOffset();
-      win.scrollTo({
-        top: Math.max(0, top),
-        behavior: smooth && !reducedMotion ? 'smooth' : 'auto',
-      });
-    };
-
-    scrollToTarget(true);
-
-    if (this.pendingScrollSettleTimer !== null) {
-      clearTimeout(this.pendingScrollSettleTimer);
-    }
-
-    const scheduleSettleCheck = (remainingChecks: number, delayMs: number): void => {
-      this.pendingScrollSettleTimer = setTimeout(() => {
-        this.pendingScrollSettleTimer = null;
-        const freshTarget = this.document.getElementById(sectionId);
-        if (!freshTarget) return;
-        const currentTop = freshTarget.getBoundingClientRect().top;
-        const expectedTop = getStickyOffset();
-        if (Math.abs(currentTop - expectedTop) > 12) {
-          scrollToTarget(false);
-        }
-        if (remainingChecks > 1) {
-          scheduleSettleCheck(remainingChecks - 1, 250);
-        }
-      }, delayMs);
-    };
-
-    scheduleSettleCheck(2, 300);
+    this.focusNavigation.jumpToTarget(sectionId, {
+      offset: getStickyOffset,
+      settleDelayMs: 300,
+    });
   }
 }
