@@ -19,13 +19,10 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
       >
         <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div class="max-w-xl space-y-1.5">
-            <h2
-              id="pilares-heading"
-              class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-            >
+            <h2 id="pilares-heading" class="type-display-lg text-ink">
               O que o condomínio e o apartamento oferecem
             </h2>
-            <p class="text-[14px] font-normal text-ink-muted sm:text-[15px]">
+            <p class="type-ui-label font-normal text-ink-muted sm:text-body-md">
               Explore por dimensão para ver os itens completos sem poluir a tela.
             </p>
           </div>
@@ -44,7 +41,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
                 [active]="active"
                 (click)="selectPilar(pilar.id)"
                 [attr.aria-pressed]="active"
-                class="inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 text-[13px] sm:min-h-[40px] sm:text-[14px]"
+                class="inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 text-ui-meta sm:min-h-[40px] sm:text-ui-label"
               >
                 <span>{{ pilar.label }}</span>
               </button>
@@ -59,15 +56,13 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
                 @for (sub of pilar.subgrupos ?? []; track sub.titulo) {
                   <div class="space-y-3">
                     <h3
-                      class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                      class="font-display text-lg font-medium not-italic leading-snug tracking-tight text-ink"
                     >
                       {{ sub.titulo }}
                     </h3>
                     <ul class="space-y-2.5">
                       @for (entry of sub.itens; track entry) {
-                        <li
-                          class="flex items-start gap-2.5 text-[15px] font-normal leading-[1.5] text-ink"
-                        >
+                        <li class="flex items-start gap-2.5 type-body-md text-ink">
                           <svg
                             aria-hidden="true"
                             viewBox="0 0 20 20"
@@ -90,9 +85,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
             } @else {
               <ul class="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                 @for (entry of pilar.itens; track entry) {
-                  <li
-                    class="flex items-start gap-2.5 text-[15px] font-normal leading-[1.5] text-ink"
-                  >
+                  <li class="flex items-start gap-2.5 type-body-md text-ink">
                     <svg
                       aria-hidden="true"
                       viewBox="0 0 20 20"
@@ -124,13 +117,10 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
       >
         <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div class="space-y-2">
-            <h2
-              id="entorno-heading"
-              class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-            >
+            <h2 id="entorno-heading" class="type-display-lg text-ink">
               Entorno &amp; Deslocamentos
             </h2>
-            <p class="text-[14px] font-normal text-ink-muted sm:text-[15px]">
+            <p class="type-ui-label font-normal text-ink-muted sm:text-body-md">
               {{ item().endereco }} · {{ item().bairro }}, {{ item().cidade }} -
               {{ item().uf }}
             </p>
@@ -146,7 +136,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
                   [active]="entornoMode() === 'a-pe'"
                   (click)="setEntornoMode('a-pe')"
                   [attr.aria-pressed]="entornoMode() === 'a-pe'"
-                  class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-[13px] sm:min-h-[38px]"
+                  class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-ui-meta sm:min-h-[38px]"
                 >
                   A pé
                 </button>
@@ -157,7 +147,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
                   [active]="entornoMode() === 'carro'"
                   (click)="setEntornoMode('carro')"
                   [attr.aria-pressed]="entornoMode() === 'carro'"
-                  class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-[13px] sm:min-h-[38px]"
+                  class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-ui-meta sm:min-h-[38px]"
                 >
                   De carro
                 </button>
@@ -168,7 +158,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
               [href]="googleMapsHref()"
               target="_blank"
               rel="noopener noreferrer"
-              class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1 text-[14px] font-medium text-brand hover:text-brand-hover sm:min-h-[38px]"
+              class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1 type-ui-label text-brand hover:text-brand-hover sm:min-h-[38px]"
             >
               <span>Abrir rotas no Google Maps</span>
               <span aria-hidden="true" class="terraco-link-arrow">↗</span>
@@ -180,9 +170,11 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
           class="mt-6 grid grid-cols-1 gap-x-10 divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
         >
           @for (place of visibleEntornoItems(); track place.local + place.tempo) {
-            <li class="flex items-baseline justify-between gap-4 py-3.5 text-[14px] sm:text-[15px]">
+            <li
+              class="flex items-baseline justify-between gap-4 py-3.5 text-ui-label sm:text-body-md"
+            >
               <span class="font-normal text-ink">{{ place.local }}</span>
-              <span class="shrink-0 font-medium text-[#1F6F50] tabular-nums">
+              <span class="shrink-0 font-medium text-[#1F6F50] type-numeric">
                 {{ place.tempo }}
               </span>
             </li>
@@ -192,12 +184,10 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
         @if (item().contextoBairro; as ctx) {
           <div class="mt-8 border-t border-border-subtle pt-8">
             <div class="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between">
-              <h3
-                class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
-              >
+              <h3 class="type-heading-md text-ink">
                 {{ ctx.titulo }}
               </h3>
-              <p class="text-[12px] font-normal text-ink-muted">
+              <p class="type-ui-meta font-normal text-ink-muted">
                 {{ ctx.fonte }}
               </p>
             </div>
@@ -207,19 +197,17 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
             >
               @for (stat of ctx.indicadores; track stat.rotulo) {
                 <div class="flex flex-col-reverse justify-end gap-1">
-                  <dt class="text-[13px] font-normal leading-[1.4] text-ink-muted">
+                  <dt class="type-ui-meta font-normal text-ink-muted">
                     {{ stat.rotulo }}
                   </dt>
-                  <dd
-                    class="font-display text-[clamp(1.25rem,2.2vw,1.625rem)] font-medium leading-[1.1] tracking-[-0.02em] text-ink tabular-nums"
-                  >
+                  <dd class="type-heading-md type-numeric text-ink">
                     {{ stat.valor }}
                   </dd>
                 </div>
               }
             </dl>
 
-            <p class="mt-4 max-w-[70ch] text-[14px] font-normal leading-[1.6] text-ink-muted">
+            <p class="mt-4 max-w-[70ch] type-ui-label font-normal leading-relaxed text-ink-muted">
               {{ ctx.resumoDemanda }}
             </p>
           </div>

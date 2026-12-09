@@ -18,7 +18,7 @@ const CHIP_TONE_CLASSES: Record<
       'border border-border-control bg-canvas text-[#1C1B19] font-normal hover:border-ink-muted hover:bg-elevated',
   },
   dark: {
-    active: 'border border-transparent bg-[#F3EFE6] text-[#1C1B19] font-semibold shadow-chip',
+    active: 'border border-transparent bg-[#F3EFE6] text-[#1C1B19] font-medium shadow-chip',
     inactive:
       'border border-transparent bg-white/[0.08] text-[#FAF8F4]/85 font-normal hover:bg-white/[0.14] hover:text-[#FAF8F4]',
   },

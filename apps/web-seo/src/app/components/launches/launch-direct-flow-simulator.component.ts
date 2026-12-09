@@ -34,12 +34,12 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
       <div class="space-y-5 lg:col-span-7">
         <div class="space-y-2.5">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <label for="simulator-direct-value" class="text-[14px] font-normal text-ink">
+            <label for="simulator-direct-value" class="type-ui-label font-normal text-ink">
               Valor de referência do studio
             </label>
             <span
               data-testid="simulator-property-value-display"
-              class="text-[18px] font-medium leading-[1.2] tracking-[-0.01em] text-ink tabular-nums"
+              class="type-numeric text-lg font-medium leading-tight tracking-tight text-ink"
             >
               {{ formattedDirectValue() }}
             </span>
@@ -58,16 +58,16 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
           />
 
           <div
-            class="flex items-center justify-between gap-2 text-[13px] font-normal text-ink-muted"
+            class="type-ui-meta type-numeric flex items-center justify-between gap-2 text-ink-muted"
           >
-            <span class="tabular-nums">{{ formattedDirectMin() }}</span>
+            <span>{{ formattedDirectMin() }}</span>
             <span>Padrão do estudo: R$ 298 mil</span>
-            <span class="tabular-nums">{{ formattedDirectMax() }}</span>
+            <span>{{ formattedDirectMax() }}</span>
           </div>
         </div>
 
         <div class="space-y-2">
-          <span class="block text-[14px] font-normal text-ink">
+          <span class="type-ui-label type-numeric block font-normal text-ink">
             Modelo de pagamento do saldo (70%)
           </span>
           <div role="group" aria-label="Modelo de pagamento do saldo" class="flex flex-wrap gap-2">
@@ -79,7 +79,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
               [active]="directPlanType() === 'equal'"
               (click)="selectDirectPlan('equal')"
               [attr.aria-pressed]="directPlanType() === 'equal'"
-              class="flex min-h-[44px] flex-1 items-center justify-center border px-3.5 py-1.5 text-center text-[13px] leading-[1.3] sm:min-h-[42px]"
+              class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center border px-3.5 py-1.5 text-center sm:min-h-[42px]"
             >
               Mensais iguais (70%)
             </button>
@@ -91,7 +91,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
               [active]="directPlanType() === 'hybrid'"
               (click)="selectDirectPlan('hybrid')"
               [attr.aria-pressed]="directPlanType() === 'hybrid'"
-              class="flex min-h-[44px] flex-1 items-center justify-center border px-3.5 py-1.5 text-center text-[13px] leading-[1.3] sm:min-h-[42px]"
+              class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center border px-3.5 py-1.5 text-center sm:min-h-[42px]"
             >
               Mensais (40%) + 2 anuais + chaves
             </button>
@@ -100,7 +100,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
         <div class="grid gap-5 sm:grid-cols-2">
           <div class="space-y-2">
-            <span class="block text-[14px] font-normal text-ink"> Prazo das mensais </span>
+            <span class="type-ui-label block font-normal text-ink"> Prazo das mensais </span>
             <div role="group" aria-label="Prazo das mensais em meses" class="flex flex-wrap gap-2">
               @for (months of fluxo().prazosMeses; track months) {
                 <button
@@ -111,7 +111,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
                   [active]="directTermMonths() === months"
                   (click)="selectDirectTermMonths(months)"
                   [attr.aria-pressed]="directTermMonths() === months"
-                  class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
+                  class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 sm:min-h-[42px]"
                 >
                   {{ months }} meses
                 </button>
@@ -120,7 +120,9 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
           </div>
 
           <div class="space-y-2">
-            <span class="block text-[14px] font-normal text-ink"> Cenário de correção (INCC) </span>
+            <span class="type-ui-label block font-normal text-ink">
+              Cenário de correção (INCC)
+            </span>
             <div
               role="group"
               aria-label="Cenário de correção pelo INCC"
@@ -134,7 +136,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
                 [active]="directInccRate() === 0"
                 (click)="selectDirectInccRate(0)"
                 [attr.aria-pressed]="directInccRate() === 0"
-                class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 sm:min-h-[42px]"
               >
                 Nominal (0%)
               </button>
@@ -146,7 +148,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
                 [active]="directInccRate() > 0"
                 (click)="selectDirectInccRate(fluxo().inccSimuladoAnual)"
                 [attr.aria-pressed]="directInccRate() > 0"
-                class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 sm:min-h-[42px]"
               >
                 5% a.a. (simulado)
               </button>
@@ -161,41 +163,41 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
       >
         <div class="space-y-4">
           <div class="space-y-1">
-            <p class="text-[13px] font-normal text-ink-muted">
+            <p class="type-ui-meta type-numeric text-ink-muted">
               Parcela mensal base ({{ directTermMonths() }}×)
             </p>
             <p
               data-testid="simulator-monthly-payment"
-              class="font-display text-[clamp(1.75rem,3vw,2.125rem)] font-medium not-italic leading-[1.1] tracking-[-0.02em] text-brand tabular-nums"
+              class="type-display-lg type-numeric text-brand"
             >
               {{ formattedDirectMonthlyBase() }}
-              <span class="font-sans text-[14px] font-normal text-ink-muted">/mês</span>
+              <span class="type-ui-label font-normal text-ink-muted">/mês</span>
             </p>
           </div>
 
           <dl class="space-y-2.5 border-t border-border-subtle pt-4">
             <div class="flex items-baseline justify-between gap-3">
-              <dt class="text-[13px] font-normal text-ink-muted">
+              <dt class="type-ui-meta type-numeric text-ink-muted">
                 Sinal ({{ fluxo().sinalPercentual }}% em {{ fluxo().sinalParcelas }}×)
               </dt>
-              <dd class="text-right text-[14px] font-medium text-ink tabular-nums">
+              <dd class="type-ui-label type-numeric text-right text-ink">
                 {{ fluxo().sinalParcelas }}× {{ formattedDirectSinalInstallment() }}
               </dd>
             </div>
 
             @if (directPlanType() === 'hybrid') {
               <div class="flex items-baseline justify-between gap-3">
-                <dt class="text-[13px] font-normal text-ink-muted">2 anuais (meses 12 e 24)</dt>
-                <dd class="text-right text-[14px] font-normal text-ink tabular-nums">
+                <dt class="type-ui-meta type-numeric text-ink-muted">2 anuais (meses 12 e 24)</dt>
+                <dd class="type-ui-label type-numeric text-right font-normal text-ink">
                   2× {{ formattedDirectAnnualBalloon() }}
                 </dd>
               </div>
 
               <div class="flex items-baseline justify-between gap-3">
-                <dt class="text-[13px] font-normal text-ink-muted">
+                <dt class="type-ui-meta type-numeric text-ink-muted">
                   Chaves (mês {{ directTermMonths() }})
                 </dt>
-                <dd class="text-right text-[14px] font-normal text-ink tabular-nums">
+                <dd class="type-ui-label type-numeric text-right font-normal text-ink">
                   {{ formattedDirectKeysBalloon() }}
                 </dd>
               </div>
@@ -204,7 +206,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
             <div
               class="flex items-baseline justify-between gap-3 border-t border-border-subtle pt-2.5"
             >
-              <dt class="text-[13px] font-normal text-ink-muted">
+              <dt class="type-ui-meta type-numeric text-ink-muted">
                 @if (directInccRate() > 0) {
                   Total projetado (INCC 5% a.a.)
                 } @else {
@@ -213,7 +215,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
               </dt>
               <dd
                 data-testid="simulator-direct-total"
-                class="text-right text-[14px] font-semibold text-ink tabular-nums"
+                class="type-ui-label type-numeric text-right text-ink"
               >
                 {{ formattedDirectTotal() }}
               </dd>
@@ -229,7 +231,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
             appM3Button
             variant="tonal"
             data-testid="simulator-whatsapp-cta"
-            class="flex min-h-[46px] w-full items-center justify-center px-5 py-2.5 text-center text-[13px] leading-[1.35]"
+            class="type-ui-meta flex min-h-[46px] w-full items-center justify-center px-5 py-2.5 text-center font-medium"
           >
             Enviar fluxo direto no WhatsApp
           </a>
@@ -237,9 +239,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
       </div>
     </div>
 
-    <p
-      class="mt-5 border-t border-border-subtle pt-4 text-[13px] font-normal leading-[1.5] text-ink-muted"
-    >
+    <p class="type-ui-meta mt-5 border-t border-border-subtle pt-4 text-ink-muted">
       {{ fluxo().observacao }}
     </p>
   `,

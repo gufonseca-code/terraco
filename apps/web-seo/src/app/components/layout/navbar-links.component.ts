@@ -56,8 +56,8 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             (click)="closeAllMenus()"
             [class]="
               active
-                ? 'terraco-nav-morph inline-flex min-h-[38px] items-center bg-surface px-3.5 py-1.5 text-[14px] font-semibold leading-[1.35] text-ink'
-                : 'terraco-nav-morph inline-flex min-h-[38px] items-center px-3.5 py-1.5 text-[14px] font-medium leading-[1.35] text-ink-muted hover:bg-surface/65 hover:text-ink'
+                ? 'terraco-nav-morph type-ui-label inline-flex min-h-[38px] items-center bg-surface px-3.5 py-1.5 text-ink'
+                : 'terraco-nav-morph type-ui-label inline-flex min-h-[38px] items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink'
             "
           >
             {{ item.label }}
@@ -69,7 +69,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           target="_blank"
           rel="noopener noreferrer"
           (click)="closeAllMenus()"
-          class="terraco-nav-morph inline-flex min-h-[38px] items-center px-3.5 py-1.5 text-[14px] font-medium leading-[1.35] text-ink-muted hover:bg-surface/65 hover:text-ink"
+          class="terraco-nav-morph type-ui-label inline-flex min-h-[38px] items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink"
         >
           Contato
         </a>
@@ -85,7 +85,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
                 ? '1 lançamento salvo'
                 : favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph inline-flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium leading-[1.35] text-ink-muted tabular-nums hover:bg-surface hover:text-ink"
+            class="terraco-nav-morph type-ui-meta type-numeric inline-flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 font-medium text-ink-muted hover:bg-surface hover:text-ink"
           >
             <svg
               aria-hidden="true"
@@ -112,7 +112,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
                 ? '1 lançamento salvo'
                 : favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph inline-flex h-11 items-center gap-1 px-3 text-[13px] font-medium text-ink tabular-nums hover:bg-surface/80"
+            class="terraco-nav-morph type-ui-meta type-numeric inline-flex h-11 items-center gap-1 px-3 font-medium text-ink hover:bg-surface/80"
           >
             <svg
               aria-hidden="true"
@@ -190,7 +190,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
               [active]="active"
               [attr.aria-current]="active ? 'page' : null"
               (click)="navigateFromMobileSheet($event, [item.route])"
-              class="flex min-h-11 items-center px-3.5 py-2.5 text-[15px]"
+              class="type-ui-label flex min-h-11 items-center px-3.5 py-2.5"
             >
               {{ item.label }}
             </a>
@@ -204,7 +204,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             tone="nav"
             [active]="false"
             (click)="closeAllMenus()"
-            class="flex min-h-11 items-center px-3.5 py-2.5 text-[15px]"
+            class="type-ui-label flex min-h-11 items-center px-3.5 py-2.5"
           >
             Contato
           </a>

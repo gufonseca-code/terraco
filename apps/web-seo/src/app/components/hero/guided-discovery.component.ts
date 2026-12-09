@@ -113,13 +113,10 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
     >
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="max-w-2xl space-y-2 sm:space-y-3">
-          <h2
-            id="guided-discovery-heading"
-            class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink"
-          >
+          <h2 id="guided-discovery-heading" class="type-display-lg text-ink">
             Qual momento combina com você?
           </h2>
-          <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-[16px]">
+          <p class="type-body-md text-ink-muted">
             Combine objetivo, tipologia e região sem cadastro.
           </p>
         </div>
@@ -132,12 +129,7 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
             aria-labelledby="guided-objetivo-label"
             class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8"
           >
-            <span
-              id="guided-objetivo-label"
-              class="text-[14px] font-medium leading-[1.35] text-ink"
-            >
-              Seu objetivo
-            </span>
+            <span id="guided-objetivo-label" class="type-ui-label text-ink"> Seu objetivo </span>
             <div class="flex flex-wrap gap-2">
               @for (option of objetivoOptions; track option) {
                 <button
@@ -157,12 +149,7 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
             aria-labelledby="guided-tipologia-label"
             class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8"
           >
-            <span
-              id="guided-tipologia-label"
-              class="text-[14px] font-medium leading-[1.35] text-ink"
-            >
-              Tipologia
-            </span>
+            <span id="guided-tipologia-label" class="type-ui-label text-ink"> Tipologia </span>
             <div class="flex flex-wrap gap-2">
               @for (option of tipologiaOptions; track option) {
                 <button
@@ -182,9 +169,7 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
             aria-labelledby="guided-regiao-label"
             class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8"
           >
-            <span id="guided-regiao-label" class="text-[14px] font-medium leading-[1.35] text-ink">
-              Região de BH
-            </span>
+            <span id="guided-regiao-label" class="type-ui-label text-ink"> Região de BH </span>
             <div class="flex flex-wrap gap-2">
               @for (option of regiaoOptions; track option) {
                 <button
@@ -203,10 +188,10 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
         <div
           class="mt-6 flex flex-col gap-4 sm:mt-8 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
         >
-          <div class="max-w-xl text-[15px] font-normal leading-[1.55] text-ink-muted">
+          <div class="max-w-xl type-body-md text-ink-muted">
             @if (hasSelection()) {
               @if (matchedLancamentos().length > 0) {
-                <p class="font-medium tabular-nums text-ink">
+                <p class="font-medium type-numeric text-ink">
                   {{ matchedSummary() }}
                 </p>
               } @else {
@@ -225,7 +210,7 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
             <a
               [routerLink]="['/lancamentos']"
               [queryParams]="ctaQueryParams()"
-              class="terraco-btn inline-flex min-h-[44px] w-fit shrink-0 items-center justify-center rounded-pill bg-action px-6 py-2.5 text-[14px] font-medium leading-[1.35] text-white hover:bg-action-hover tabular-nums"
+              class="terraco-btn inline-flex min-h-[44px] w-fit shrink-0 items-center justify-center rounded-pill bg-action px-6 py-2.5 type-ui-label type-numeric text-white hover:bg-action-hover"
             >
               {{ ctaLabel() }}
             </a>
@@ -234,7 +219,7 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
               <button
                 type="button"
                 (click)="clearSelections()"
-                class="terraco-link-nav inline-flex min-h-[44px] cursor-pointer items-center px-3.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink"
+                class="terraco-link-nav inline-flex min-h-[44px] cursor-pointer items-center px-3.5 type-ui-label font-normal text-ink-muted hover:text-ink focus-visible:text-ink"
               >
                 Limpar
               </button>
@@ -254,18 +239,18 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
               >
                 <div class="space-y-1.5">
                   <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <p class="text-[12px] font-medium tracking-[0.02em] text-brand">
+                    <p class="type-ui-meta text-brand">
                       {{ match.item.bairro }}
                     </p>
                     @if (match.priceLabel) {
-                      <p class="text-[13px] font-medium text-ink tabular-nums">
+                      <p class="type-ui-meta type-numeric text-ink">
                         {{ match.priceLabel }}
                       </p>
                     }
                   </div>
 
                   <h3
-                    class="font-display text-[1.125rem] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink"
+                    class="font-display text-lg font-medium not-italic leading-tight tracking-tight text-ink"
                   >
                     <a
                       [routerLink]="['/lancamentos', match.item.slug]"
@@ -275,7 +260,7 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
                     </a>
                   </h3>
 
-                  <p class="text-[14px] font-normal leading-[1.5] text-ink-muted">
+                  <p class="type-ui-label font-normal leading-relaxed text-ink-muted">
                     {{ match.reason }}
                   </p>
                 </div>
@@ -463,7 +448,7 @@ export class GuidedDiscoveryComponent {
 
   segmentClass(selected: boolean): string {
     const base =
-      'terraco-m3-chip inline-flex min-h-[42px] w-auto cursor-pointer items-center justify-center border px-4 py-2 text-center text-[13px] leading-[1.3] sm:min-h-[44px] sm:px-4.5 sm:text-[14px]';
+      'terraco-m3-chip inline-flex min-h-[42px] w-auto cursor-pointer items-center justify-center border px-4 py-2 text-center text-ui-meta leading-ui-meta sm:min-h-[44px] sm:px-4.5 sm:text-ui-label';
     if (selected) {
       return `${base} border-ink bg-ink font-medium text-ink-inverse shadow-chip hover:bg-ink/90`;
     }
