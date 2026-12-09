@@ -481,6 +481,6 @@ export class GuidedDiscoveryComponent {
     if (selected) {
       return `${base} border-ink bg-ink font-medium text-ink-inverse shadow-chip hover:bg-ink/90`;
     }
-    return `${base} border-border-subtle bg-canvas font-normal text-ink hover:border-border-strong hover:bg-elevated`;
+    return `${base} border-border-control bg-canvas font-normal text-ink hover:border-ink-muted hover:bg-elevated`;
   }
 }

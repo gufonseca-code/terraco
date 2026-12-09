@@ -14,7 +14,8 @@ const CHIP_TONE_CLASSES: Record<
   },
   canvas: {
     active: 'border border-transparent bg-[#1C1B19] text-[#FAF8F4] font-medium shadow-chip',
-    inactive: 'border border-transparent bg-canvas text-[#1C1B19] font-normal hover:bg-elevated',
+    inactive:
+      'border border-border-control bg-canvas text-[#1C1B19] font-normal hover:border-ink-muted hover:bg-elevated',
   },
   dark: {
     active: 'border border-transparent bg-[#F3EFE6] text-[#1C1B19] font-semibold shadow-chip',
@@ -24,7 +25,7 @@ const CHIP_TONE_CLASSES: Record<
   brand: {
     active: 'border border-brand/35 bg-[#E5F2EC] text-[#1F6F50] font-medium',
     inactive:
-      'border border-border-subtle bg-surface/80 text-ink font-medium hover:border-border-strong hover:bg-surface',
+      'border border-border-control bg-surface/80 text-ink font-medium hover:border-ink-muted hover:bg-surface',
   },
   nav: {
     active: 'bg-surface font-medium text-ink shadow-chip',
