@@ -2,9 +2,10 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BAIRROS_BH } from './bairros.data';
+import { BAIRROS_BH, type BairroGuide } from './bairros.data';
 import { LANCAMENTOS, type Lancamento } from './lancamentos.data';
 import { SeoService } from './seo.service';
+import { DEFAULT_LAUNCH_OG_IMAGE_URL, SITE_NAME, SITE_URL } from './site.config';
 
 const MIN_TITLE_LENGTH = 30;
 const MAX_TITLE_LENGTH = 60;
@@ -13,8 +14,8 @@ const MAX_DESCRIPTION_LENGTH = 160;
 
 describe('SeoService', () => {
   let service: SeoService;
-  let title: Title;
   let meta: Meta;
+  let title: Title;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -22,12 +23,16 @@ describe('SeoService', () => {
     });
 
     service = TestBed.inject(SeoService);
-    title = TestBed.inject(Title);
     meta = TestBed.inject(Meta);
+    title = TestBed.inject(Title);
   });
 
+  function getMetaContent(selector: string): string | null {
+    return meta.getTag(selector)?.content ?? null;
+  }
+
   function getMetaDescription(): string {
-    return meta.getTag('name="description"')?.content ?? '';
+    return getMetaContent('name="description"') ?? '';
   }
 
   function expectSeoBounds(routeLabel: string): void {
@@ -53,64 +58,186 @@ describe('SeoService', () => {
     ).toBeLessThanOrEqual(MAX_DESCRIPTION_LENGTH);
   }
 
-  it('keeps static sitemap routes within SEO title and description bounds', () => {
-    service.updateHomeMeta();
-    expectSeoBounds('/');
+  describe('SEO title and description length bounds', () => {
+    it('keeps static sitemap routes within SEO title and description bounds', () => {
+      service.updateHomeMeta();
+      expectSeoBounds('/');
 
-    service.updateLancamentosMeta(LANCAMENTOS);
-    expectSeoBounds('/lancamentos');
+      service.updateLancamentosMeta(LANCAMENTOS);
+      expectSeoBounds('/lancamentos');
 
-    service.updateBairrosIndexMeta(BAIRROS_BH);
-    expectSeoBounds('/bairros');
+      service.updateBairrosIndexMeta(BAIRROS_BH);
+      expectSeoBounds('/bairros');
 
-    service.updateLegalMeta('privacidade');
-    expectSeoBounds('/privacidade');
+      service.updateLegalMeta('privacidade');
+      expectSeoBounds('/privacidade');
 
-    service.updateLegalMeta('termos');
-    expectSeoBounds('/termos');
+      service.updateLegalMeta('termos');
+      expectSeoBounds('/termos');
+    });
+
+    it('keeps all launch detail routes within SEO title and description bounds', () => {
+      expect(LANCAMENTOS.length).toBeGreaterThan(0);
+
+      for (const lancamento of LANCAMENTOS) {
+        service.updateLancamentoDetailMeta(lancamento);
+        expectSeoBounds(`/lancamentos/${lancamento.slug}`);
+      }
+    });
+
+    it('keeps dynamic launch descriptions within bounds without mid-word truncation', () => {
+      const baseLaunch = LANCAMENTOS[0];
+      const longLaunch: Lancamento = {
+        ...baseLaunch,
+        slug: 'residencial-mirante-das-alterosas-premium',
+        nome: 'Residencial Mirante das Alterosas Exclusive Collection',
+        bairro: 'Belvedere',
+        tagline:
+          'Apartamentos de alto padrão com vista definitiva para a Serra do Curral e lazer completo',
+        quartos:
+          'Apartamentos amplos de 3 e 4 quartos com suíte master, closet e varanda gourmet integrada',
+        metragem: '148,50 a 295,80 m² privativos com até 4 vagas livres na garagem',
+      };
+
+      service.updateLancamentoDetailMeta(longLaunch);
+      expectSeoBounds(`/lancamentos/${longLaunch.slug}`);
+
+      const description = getMetaDescription();
+      expect(description.endsWith('…')).toBe(true);
+      const beforeEllipsis = description.slice(0, -1);
+      const lastWord = beforeEllipsis.split(/\s+/).at(-1) ?? '';
+      expect(
+        `${longLaunch.nome} (${longLaunch.bairro}, ${longLaunch.cidade}): ${longLaunch.quartos}, ${longLaunch.metragem}.`,
+      ).toMatch(new RegExp(`\\b${lastWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`));
+    });
+
+    it('keeps all neighborhood detail routes within SEO title and description bounds', () => {
+      expect(BAIRROS_BH.length).toBeGreaterThan(0);
+
+      for (const bairro of BAIRROS_BH) {
+        service.updateBairroMeta(bairro);
+        expectSeoBounds(`/bairros/${bairro.slug}`);
+      }
+    });
   });
 
-  it('keeps all launch detail routes within SEO title and description bounds', () => {
-    expect(LANCAMENTOS.length).toBeGreaterThan(0);
+  describe('updateLegalMeta', () => {
+    it('sets complete Open Graph and Twitter tags for /privacidade, overwriting stale homepage defaults', () => {
+      service.updateHomeMeta();
+      service.updateLegalMeta('privacidade');
 
-    for (const lancamento of LANCAMENTOS) {
-      service.updateLancamentoDetailMeta(lancamento);
-      expectSeoBounds(`/lancamentos/${lancamento.slug}`);
-    }
+      const expectedTitle = `Política de Privacidade | ${SITE_NAME}`;
+      const expectedDescription =
+        'Política de Privacidade e tratamento de dados pessoais do Terraço em conformidade com a LGPD.';
+
+      expect(title.getTitle()).toBe(expectedTitle);
+      expect(getMetaContent('name="description"')).toBe(expectedDescription);
+      expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/privacidade`);
+      expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
+      expect(getMetaContent('property="og:description"')).toBe(expectedDescription);
+      expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('property="og:image:width"')).toBe('1024');
+      expect(getMetaContent('property="og:image:height"')).toBe('614');
+      expect(getMetaContent('property="og:image:alt"')).toBe(
+        `Política de Privacidade — ${SITE_NAME}`,
+      );
+      expect(getMetaContent('property="og:image:alt"')).not.toContain('Prime View');
+
+      expect(getMetaContent('name="twitter:card"')).toBe('summary_large_image');
+      expect(getMetaContent('name="twitter:title"')).toBe(expectedTitle);
+      expect(getMetaContent('name="twitter:description"')).toBe(expectedDescription);
+      expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+    });
+
+    it('sets complete Open Graph and Twitter tags for /termos, overwriting stale homepage defaults', () => {
+      service.updateHomeMeta();
+      service.updateLegalMeta('termos');
+
+      const expectedTitle = `Termos de Uso da Plataforma | ${SITE_NAME}`;
+      const expectedDescription =
+        'Termos de Uso e condições gerais de navegação, transparência de informações e atendimento na plataforma Terraço.';
+
+      expect(title.getTitle()).toBe(expectedTitle);
+      expect(getMetaContent('name="description"')).toBe(expectedDescription);
+      expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/termos`);
+      expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
+      expect(getMetaContent('property="og:description"')).toBe(expectedDescription);
+      expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('property="og:image:width"')).toBe('1024');
+      expect(getMetaContent('property="og:image:height"')).toBe('614');
+      expect(getMetaContent('property="og:image:alt"')).toBe(`Termos de Uso — ${SITE_NAME}`);
+      expect(getMetaContent('property="og:image:alt"')).not.toContain('Prime View');
+
+      expect(getMetaContent('name="twitter:card"')).toBe('summary_large_image');
+      expect(getMetaContent('name="twitter:title"')).toBe(expectedTitle);
+      expect(getMetaContent('name="twitter:description"')).toBe(expectedDescription);
+      expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+    });
   });
 
-  it('keeps dynamic launch descriptions within bounds without mid-word truncation', () => {
-    const baseLaunch = LANCAMENTOS[0];
-    const longLaunch: Lancamento = {
-      ...baseLaunch,
-      slug: 'residencial-mirante-das-alterosas-premium',
-      nome: 'Residencial Mirante das Alterosas Exclusive Collection',
-      bairro: 'Belvedere',
-      tagline:
-        'Apartamentos de alto padrão com vista definitiva para a Serra do Curral e lazer completo',
-      quartos:
-        'Apartamentos amplos de 3 e 4 quartos com suíte master, closet e varanda gourmet integrada',
-      metragem: '148,50 a 295,80 m² privativos com até 4 vagas livres na garagem',
-    };
+  describe('updateBairroMeta', () => {
+    it.each(BAIRROS_BH)(
+      'uses neighborhood-specific absolute image URL, dimensions, and alt for /bairros/$slug',
+      (bairro) => {
+        service.updateBairroMeta(bairro);
 
-    service.updateLancamentoDetailMeta(longLaunch);
-    expectSeoBounds(`/lancamentos/${longLaunch.slug}`);
+        const expectedImageUrl = `${SITE_URL}${bairro.media!.url}`;
 
-    const description = getMetaDescription();
-    expect(description.endsWith('…')).toBe(true);
-    const beforeEllipsis = description.slice(0, -1);
-    const lastWord = beforeEllipsis.split(/\s+/).at(-1) ?? '';
-    expect(
-      `${longLaunch.nome} (${longLaunch.bairro}, ${longLaunch.cidade}): ${longLaunch.quartos}, ${longLaunch.metragem}.`,
-    ).toMatch(new RegExp(`\\b${lastWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`));
-  });
+        expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/bairros/${bairro.slug}`);
+        expect(getMetaContent('property="og:title"')).toBe(bairro.tituloSeo);
+        expect(getMetaContent('property="og:description"')).toBe(bairro.descricaoSeo);
+        expect(getMetaContent('property="og:image"')).toBe(expectedImageUrl);
+        expect(getMetaContent('property="og:image:width"')).toBe(String(bairro.media!.width));
+        expect(getMetaContent('property="og:image:height"')).toBe(String(bairro.media!.height));
+        expect(getMetaContent('property="og:image:alt"')).toBe(bairro.media!.alt);
 
-  it('keeps all neighborhood detail routes within SEO title and description bounds', () => {
-    expect(BAIRROS_BH.length).toBeGreaterThan(0);
+        expect(getMetaContent('name="twitter:card"')).toBe('summary_large_image');
+        expect(getMetaContent('name="twitter:title"')).toBe(bairro.tituloSeo);
+        expect(getMetaContent('name="twitter:description"')).toBe(bairro.descricaoSeo);
+        expect(getMetaContent('name="twitter:image"')).toBe(expectedImageUrl);
+        expect(getMetaContent('property="og:image"')).not.toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      },
+    );
 
-    for (const bairro of BAIRROS_BH) {
-      service.updateBairroMeta(bairro);
-      expectSeoBounds(`/bairros/${bairro.slug}`);
-    }
+    it('falls back to default image and neighborhood-specific alt when bairro.media is absent', () => {
+      const bairroWithoutMedia: BairroGuide = {
+        ...BAIRROS_BH[1],
+        media: undefined,
+      };
+
+      service.updateBairroMeta(bairroWithoutMedia);
+
+      expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('property="og:image:width"')).toBe('1024');
+      expect(getMetaContent('property="og:image:height"')).toBe('614');
+      expect(getMetaContent('property="og:image:alt"')).toBe(
+        `Guia do bairro ${bairroWithoutMedia.nome}, ${bairroWithoutMedia.cidade} — ${SITE_NAME}`,
+      );
+      expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+    });
+
+    it('preserves absolute https image URLs and falls back to neighborhood alt when media.alt is blank', () => {
+      const externalImageUrl = 'https://cdn.example.com/bairros/prado-hero.webp';
+      const bairroWithExternalMedia: BairroGuide = {
+        ...BAIRROS_BH[1],
+        media: {
+          url: externalImageUrl,
+          alt: '   ',
+          width: 1200,
+          height: 630,
+          caption: 'Prado',
+        },
+      };
+
+      service.updateBairroMeta(bairroWithExternalMedia);
+
+      expect(getMetaContent('property="og:image"')).toBe(externalImageUrl);
+      expect(getMetaContent('property="og:image:width"')).toBe('1200');
+      expect(getMetaContent('property="og:image:height"')).toBe('630');
+      expect(getMetaContent('property="og:image:alt"')).toBe(
+        `Guia do bairro ${bairroWithExternalMedia.nome}, ${bairroWithExternalMedia.cidade} — ${SITE_NAME}`,
+      );
+      expect(getMetaContent('name="twitter:image"')).toBe(externalImageUrl);
+    });
   });
 });
