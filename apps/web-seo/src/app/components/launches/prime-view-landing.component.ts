@@ -224,6 +224,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                           [alt]="preview.alt"
                           [attr.width]="preview.width ?? null"
                           [attr.height]="preview.height ?? null"
+                          loading="lazy"
                           decoding="async"
                           class="h-full w-full rounded-[18px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
                         />
