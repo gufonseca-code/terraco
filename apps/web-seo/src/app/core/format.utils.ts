@@ -9,7 +9,7 @@ export function normalizeSearchText(value: string): string {
     .trim();
 }
 
-const BRL_CURRENCY_FORMATTER = new Intl.NumberFormat('pt-BR', {
+export const BRL_CURRENCY_FORMATTER = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
   currency: 'BRL',
   maximumFractionDigits: 0,

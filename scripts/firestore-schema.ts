@@ -65,6 +65,9 @@ export interface LaunchDocument {
   imagemWidth: number;
   imagemHeight: number;
   imagemAlt: string;
+  ogImage?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
   diferenciais: string[];
   pilares?: unknown[];
   entorno?: unknown[];
@@ -107,6 +110,9 @@ export interface BairroDocument {
     width: number;
     height: number;
     caption: string;
+    ogImage?: string;
+    ogImageWidth?: number;
+    ogImageHeight?: number;
   };
   published?: boolean;
   order?: number;

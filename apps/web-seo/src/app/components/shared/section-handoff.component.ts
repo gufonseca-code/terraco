@@ -1,5 +1,5 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { SectionJumpDirective } from './section-jump.directive';
 
 /**
  * Quiet, functional intra-page handoff link guiding the reader from the end of
@@ -7,6 +7,7 @@ import { ChangeDetectionStrategy, Component, PLATFORM_ID, inject, input } from '
  */
 @Component({
   selector: 'app-section-handoff',
+  imports: [SectionJumpDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-ink-muted">
@@ -15,7 +16,7 @@ import { ChangeDetectionStrategy, Component, PLATFORM_ID, inject, input } from '
       }
       <a
         [href]="'#' + targetId()"
-        (click)="scrollToTarget($event)"
+        [appSectionJump]="targetId()"
         class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 font-medium text-ink hover:text-action-hover focus-visible:text-action-hover"
       >
         <span>{{ label() }}</span>
@@ -37,28 +38,7 @@ import { ChangeDetectionStrategy, Component, PLATFORM_ID, inject, input } from '
   `,
 })
 export class SectionHandoffComponent {
-  private readonly document = inject(DOCUMENT);
-  private readonly platformId = inject(PLATFORM_ID);
-
   readonly prompt = input<string | null>(null);
   readonly label = input.required<string>();
   readonly targetId = input.required<string>();
-
-  scrollToTarget(event: MouseEvent): void {
-    event.preventDefault();
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    const target = this.document.getElementById(this.targetId());
-    if (!target) {
-      return;
-    }
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'start',
-    });
-  }
 }
