@@ -31,8 +31,31 @@ describe('generateSitemapXml', () => {
 
     expect(serverLaunchesReader.loadList).toHaveBeenCalledTimes(1);
     expect(serverBairrosReader.loadList).toHaveBeenCalledTimes(1);
-    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros</loc>');
-    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros/savassi</loc>');
+    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros</loc>\n  </url>');
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br/bairros/savassi</loc>\n    <lastmod>2026-12-01</lastmod>',
+    );
+  });
+
+  it('forwards explicit defaultLastMod when provided by the caller', async () => {
+    const serverLaunchesReader: ServerLaunchesReader = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi.fn().mockResolvedValue(undefined),
+    };
+    const serverBairrosReader: ServerBairrosReader = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const xml = await generateSitemapXml('https://meuterraco.com.br', {
+      serverLaunchesReader,
+      serverBairrosReader,
+      defaultLastMod: '2026-12-05',
+    });
+
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br</loc>\n    <lastmod>2026-12-05</lastmod>',
+    );
   });
 
   it('falls back to static initialData bairros when serverBairrosReader rejects', async () => {
@@ -53,5 +76,6 @@ describe('generateSitemapXml', () => {
     expect(serverBairrosReader.loadList).toHaveBeenCalledTimes(1);
     expect(xml).toContain('<loc>https://meuterraco.com.br/bairros</loc>');
     expect(xml).toContain('<loc>https://meuterraco.com.br/bairros/estoril</loc>');
+    expect(xml).not.toContain('<lastmod>');
   });
 });
