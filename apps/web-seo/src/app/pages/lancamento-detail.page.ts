@@ -1,43 +1,34 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { LaunchDetailSkeletonComponent } from '../components/launches/launch-skeleton.component';
 import { PrimeViewLandingComponent } from '../components/launches/prime-view-landing.component';
-import { FooterComponent } from '../components/layout/footer.component';
-import { NavbarComponent } from '../components/layout/navbar.component';
+import { PageShellComponent } from '../components/layout/page-shell.component';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
-import { NotFoundPageComponent } from './not-found.page';
+import { NotFoundContentComponent, NotFoundPageComponent } from './not-found.page';
 
 @Component({
   selector: 'app-lancamento-detail-page',
   imports: [
-    NavbarComponent,
+    PageShellComponent,
     PrimeViewLandingComponent,
     LaunchDetailSkeletonComponent,
-    FooterComponent,
+    NotFoundContentComponent,
     NotFoundPageComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isLoading() && !item()) {
-      <div class="flex min-h-dvh flex-col bg-canvas">
-        <app-navbar />
-        <main id="homepage" tabindex="-1" class="flex min-h-dvh flex-1 flex-col">
-          <app-launch-detail-skeleton />
-        </main>
-        <app-footer />
-      </div>
+      <app-page-shell mainClass="flex min-h-dvh flex-1 flex-col">
+        <app-launch-detail-skeleton />
+      </app-page-shell>
     } @else if (item(); as currentItem) {
-      <div class="flex min-h-dvh flex-col bg-canvas">
-        <app-navbar />
-        <main id="homepage" tabindex="-1" class="flex min-h-dvh flex-1 flex-col">
-          @boundary {
-            <app-prime-view-landing [item]="currentItem" />
-          } @error {
-            <app-not-found-page />
-          }
-        </main>
-        <app-footer />
-      </div>
+      <app-page-shell mainClass="flex min-h-dvh flex-1 flex-col">
+        @boundary {
+          <app-prime-view-landing [item]="currentItem" />
+        } @error {
+          <app-not-found-content />
+        }
+      </app-page-shell>
     } @else {
       <app-not-found-page />
     }

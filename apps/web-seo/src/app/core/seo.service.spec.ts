@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BAIRROS_BH, type BairroGuide } from './bairros.data';
 import { LANCAMENTOS, type Lancamento } from './lancamentos.data';
 import { SeoService } from './seo.service';
@@ -19,21 +19,49 @@ const MAX_TITLE_LENGTH = 60;
 const MIN_DESCRIPTION_LENGTH = 70;
 const MAX_DESCRIPTION_LENGTH = 160;
 
+interface JsonLdGraph {
+  '@context': string;
+  '@graph': Record<string, unknown>[];
+}
+
+function readJsonLd(doc: Document, id: string): JsonLdGraph | null {
+  const script = doc.getElementById(id);
+  if (!script?.textContent) {
+    return null;
+  }
+  return JSON.parse(script.textContent) as JsonLdGraph;
+}
+
 describe('SeoService', () => {
   let service: SeoService;
+  let doc: Document;
   let meta: Meta;
   let title: Title;
   let document: Document;
 
   beforeEach(() => {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideZonelessChangeDetection()],
     });
 
     service = TestBed.inject(SeoService);
+    doc = TestBed.inject(DOCUMENT);
     meta = TestBed.inject(Meta);
     title = TestBed.inject(Title);
     document = TestBed.inject(DOCUMENT);
+  });
+
+  afterEach(() => {
+    for (const id of [
+      'terraco-home-jsonld',
+      'terraco-lancamentos-jsonld',
+      'terraco-bairros-jsonld',
+      'launch-jsonld',
+      'terraco-legal-jsonld',
+    ]) {
+      doc.getElementById(id)?.remove();
+    }
   });
 
   function getMetaContent(selector: string): string | null {
@@ -132,13 +160,226 @@ describe('SeoService', () => {
         expectSeoBounds(`/bairros/${bairro.slug}`);
       }
     });
+
+    it('includes Belo Horizonte local keywords across all commercial routes', () => {
+      service.updateHomeMeta();
+      expect(title.getTitle()).toContain('Belo Horizonte');
+      expect(getMetaDescription()).toContain('Belo Horizonte');
+      expect(getMetaContent('property="og:description"')).toContain('Belo Horizonte');
+      expect(getMetaContent('name="twitter:description"')).toContain('Belo Horizonte');
+
+      service.updateLancamentosMeta(LANCAMENTOS);
+      expect(title.getTitle()).toBe(`Lançamentos em Belo Horizonte | ${SITE_NAME}`);
+      expect(getMetaDescription()).toContain('Belo Horizonte');
+      expect(getMetaDescription()).not.toContain('Estoril, Prado, Santa Efigênia e Serrano');
+      expect(getMetaContent('property="og:image:alt"')).not.toContain(
+        'Estoril, Prado, Santa Efigênia e Serrano',
+      );
+
+      service.updateBairrosIndexMeta(BAIRROS_BH);
+      expect(title.getTitle()).toContain('Belo Horizonte');
+      expect(getMetaDescription()).toContain('Belo Horizonte');
+
+      for (const lancamento of LANCAMENTOS) {
+        service.updateLancamentoDetailMeta(lancamento);
+        expect(getMetaDescription()).toContain('Belo Horizonte');
+      }
+
+      for (const bairro of BAIRROS_BH) {
+        service.updateBairroMeta(bairro);
+        expect(title.getTitle()).toContain('Belo Horizonte');
+      }
+
+      const prado = BAIRROS_BH.find((bairro) => bairro.slug === 'prado');
+      expect(prado).toBeDefined();
+      service.updateBairroMeta(prado!);
+      expect(getMetaDescription()).toContain('Belo Horizonte');
+    });
+
+    it('clamps over-long Firestore neighborhood descriptions at a word boundary without trailing punctuation', () => {
+      const baseBairro = BAIRROS_BH[1];
+      const longBairro: BairroGuide = {
+        ...baseBairro,
+        descricaoSeo:
+          'Guia completo do bairro Prado em Belo Horizonte: acesso rápido ao Centro, Av. Francisco Sá, Contorno, Amazonas, hospitais de referência, escolas tradicionais, comércio variado e studios compactos em pré-lançamento.',
+      };
+
+      service.updateBairroMeta(longBairro);
+      expectSeoBounds(`/bairros/${longBairro.slug}`);
+
+      const description = getMetaDescription();
+      expect(description.endsWith('…')).toBe(true);
+      const beforeEllipsis = description.slice(0, -1);
+      expect(beforeEllipsis).not.toMatch(/[\s,;:.—–-]$/);
+      const lastWord = beforeEllipsis.split(/\s+/).at(-1) ?? '';
+      expect(longBairro.descricaoSeo).toMatch(
+        new RegExp(`\\b${lastWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`),
+      );
+      expect(getMetaContent('property="og:description"')).toBe(description);
+      expect(getMetaContent('name="twitter:description"')).toBe(description);
+    });
+  });
+
+  describe('JSON-LD structured data', () => {
+    it('emits valid City containedInPlace without PostalAddress fields on homepage JSON-LD', () => {
+      service.updateHomeMeta();
+
+      const jsonLd = readJsonLd(doc, 'terraco-home-jsonld');
+      expect(jsonLd).not.toBeNull();
+      expect(jsonLd?.['@context']).toBe('https://schema.org');
+
+      const agent = jsonLd?.['@graph'].find((node) => node['@type'] === 'RealEstateAgent');
+      expect(agent).toBeDefined();
+
+      const areaServed = agent?.['areaServed'] as Record<string, unknown>;
+      expect(areaServed['@type']).toBe('City');
+      expect(areaServed['name']).toBe('Belo Horizonte');
+      expect('addressRegion' in areaServed).toBe(false);
+      expect('addressCountry' in areaServed).toBe(false);
+      expect(areaServed['containedInPlace']).toEqual({
+        '@type': 'State',
+        name: 'MG',
+        containedInPlace: {
+          '@type': 'Country',
+          name: 'BR',
+        },
+      });
+    });
+
+    it('omits invalid brand property from ApartmentComplex on launch detail JSON-LD', () => {
+      const launchWithConstrutora: Lancamento = {
+        ...LANCAMENTOS[0],
+        construtora: LANCAMENTOS[0].construtora || 'Construtora Exemplo',
+      };
+
+      service.updateLancamentoDetailMeta(launchWithConstrutora);
+
+      const jsonLd = readJsonLd(doc, 'launch-jsonld');
+      expect(jsonLd).not.toBeNull();
+
+      const listing = jsonLd?.['@graph'].find((node) => node['@type'] === 'RealEstateListing');
+      expect(listing).toBeDefined();
+
+      const apartmentComplex = listing?.['mainEntity'] as Record<string, unknown>;
+      expect(apartmentComplex['@type']).toBe('ApartmentComplex');
+      expect('brand' in apartmentComplex).toBe(false);
+      expect(listing?.['mentions']).toEqual({
+        '@type': 'Organization',
+        name: launchWithConstrutora.construtora,
+      });
+    });
+
+    it('omits mentions on launch detail JSON-LD when construtora is empty', () => {
+      const launchWithoutConstrutora: Lancamento = {
+        ...LANCAMENTOS[0],
+        construtora: '',
+      };
+
+      service.updateLancamentoDetailMeta(launchWithoutConstrutora);
+
+      const jsonLd = readJsonLd(doc, 'launch-jsonld');
+      const listing = jsonLd?.['@graph'].find((node) => node['@type'] === 'RealEstateListing');
+      const apartmentComplex = listing?.['mainEntity'] as Record<string, unknown>;
+
+      expect(apartmentComplex['@type']).toBe('ApartmentComplex');
+      expect('brand' in apartmentComplex).toBe(false);
+      expect('mentions' in (listing ?? {})).toBe(false);
+    });
+
+    it('emits valid WebPage and BreadcrumbList JSON-LD for /privacidade', () => {
+      service.updateHomeMeta();
+      expect(doc.getElementById('terraco-home-jsonld')).not.toBeNull();
+
+      service.updateLegalMeta('privacidade');
+
+      expect(doc.getElementById('terraco-home-jsonld')).toBeNull();
+      const jsonLd = readJsonLd(doc, 'terraco-legal-jsonld');
+      expect(jsonLd).not.toBeNull();
+      expect(jsonLd?.['@context']).toBe('https://schema.org');
+
+      const webPage = jsonLd?.['@graph'].find((node) => node['@type'] === 'WebPage');
+      expect(webPage).toEqual({
+        '@type': 'WebPage',
+        '@id': `${SITE_URL}/privacidade#webpage`,
+        url: `${SITE_URL}/privacidade`,
+        name: `Política de Privacidade | ${SITE_NAME}`,
+        description:
+          'Política de Privacidade e tratamento de dados pessoais do Terraço em conformidade com a LGPD.',
+        inLanguage: 'pt-BR',
+        isPartOf: {
+          '@id': `${SITE_URL}/#website`,
+        },
+      });
+
+      const breadcrumb = jsonLd?.['@graph'].find((node) => node['@type'] === 'BreadcrumbList');
+      expect(breadcrumb).toEqual({
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Início',
+            item: SITE_URL,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Política de Privacidade',
+            item: `${SITE_URL}/privacidade`,
+          },
+        ],
+      });
+    });
+
+    it('emits valid WebPage and BreadcrumbList JSON-LD for /termos and cleans it up on route change', () => {
+      service.updateLegalMeta('termos');
+
+      const jsonLd = readJsonLd(doc, 'terraco-legal-jsonld');
+      expect(jsonLd).not.toBeNull();
+
+      const webPage = jsonLd?.['@graph'].find((node) => node['@type'] === 'WebPage');
+      expect(webPage).toEqual({
+        '@type': 'WebPage',
+        '@id': `${SITE_URL}/termos#webpage`,
+        url: `${SITE_URL}/termos`,
+        name: `Termos de Uso da Plataforma | ${SITE_NAME}`,
+        description:
+          'Termos de Uso e condições gerais de navegação, transparência de informações e atendimento na plataforma Terraço.',
+        inLanguage: 'pt-BR',
+        isPartOf: {
+          '@id': `${SITE_URL}/#website`,
+        },
+      });
+
+      const breadcrumb = jsonLd?.['@graph'].find((node) => node['@type'] === 'BreadcrumbList');
+      expect(breadcrumb).toEqual({
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Início',
+            item: SITE_URL,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Termos de Uso',
+            item: `${SITE_URL}/termos`,
+          },
+        ],
+      });
+
+      service.updateHomeMeta();
+      expect(doc.getElementById('terraco-legal-jsonld')).toBeNull();
+    });
   });
 
   describe('indexable route metadata', () => {
     it('sets complete Open Graph, Twitter, robots, and canonical tags for /', () => {
       service.updateHomeMeta();
 
-      const expectedTitle = `${SITE_NAME} — Seu próximo canto, sem burocracia`;
+      const expectedTitle = `${SITE_NAME} — Lançamentos Imobiliários em Belo Horizonte`;
       expect(title.getTitle()).toBe(expectedTitle);
       expect(getMetaContent('name="robots"')).toBe('index, follow');
       expect(getCanonicalHref()).toBe(`${SITE_URL}/`);
@@ -149,7 +390,7 @@ describe('SeoService', () => {
       expect(getMetaContent('property="og:url"')).toBe(SITE_URL);
       expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
       expect(getMetaContent('property="og:description"')).toBe(
-        'Curadoria de lançamentos imobiliários selecionados, com plantas claras e visita marcada no WhatsApp.',
+        'Curadoria de lançamentos imobiliários em Belo Horizonte, com plantas claras e visita marcada no WhatsApp.',
       );
       expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
       expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
@@ -161,7 +402,7 @@ describe('SeoService', () => {
       expect(getMetaContent('name="twitter:card"')).toBe('summary_large_image');
       expect(getMetaContent('name="twitter:title"')).toBe(expectedTitle);
       expect(getMetaContent('name="twitter:description"')).toBe(
-        'Curadoria de lançamentos imobiliários selecionados, com preço claro e zero enrolação.',
+        'Curadoria de lançamentos imobiliários em Belo Horizonte, com preço claro e zero enrolação.',
       );
       expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
     });
@@ -171,7 +412,7 @@ describe('SeoService', () => {
 
       const expectedTitle = `Lançamentos em Belo Horizonte | ${SITE_NAME}`;
       const expectedDescription =
-        'Lançamentos imobiliários em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano: studios, 1 e 2 quartos com suíte e lazer completo.';
+        'Curadoria de lançamentos imobiliários em Belo Horizonte: studios, 1 e 2 quartos com suíte, plantas claras e atendimento direto no WhatsApp.';
 
       expect(title.getTitle()).toBe(expectedTitle);
       expect(getMetaContent('name="description"')).toBe(expectedDescription);
@@ -184,6 +425,9 @@ describe('SeoService', () => {
       expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
       expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
       expect(getMetaContent('property="og:image:height"')).toBe(String(DEFAULT_OG_IMAGE_HEIGHT));
+      expect(getMetaContent('property="og:image:alt"')).toBe(
+        `Lançamentos imobiliários em Belo Horizonte — ${SITE_NAME}`,
+      );
       expect(getMetaContent('name="twitter:card"')).toBe('summary_large_image');
       expect(getMetaContent('name="twitter:title"')).toBe(expectedTitle);
       expect(getMetaContent('name="twitter:description"')).toBe(expectedDescription);

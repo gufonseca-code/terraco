@@ -3,8 +3,7 @@ import { GuidedDiscoveryComponent } from '../components/hero/guided-discovery.co
 import { HeroSearchComponent } from '../components/hero/hero-search.component';
 import { TrustConciergeComponent } from '../components/hero/trust-concierge.component';
 import { FeaturedLaunchesComponent } from '../components/launches/featured-launches.component';
-import { FooterComponent } from '../components/layout/footer.component';
-import { NavbarComponent } from '../components/layout/navbar.component';
+import { PageShellComponent } from '../components/layout/page-shell.component';
 import {
   type JourneyDestination,
   NextJourneyComponent,
@@ -37,36 +36,31 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
 @Component({
   selector: 'app-home-page',
   imports: [
-    NavbarComponent,
+    PageShellComponent,
     HeroSearchComponent,
     GuidedDiscoveryComponent,
     FeaturedLaunchesComponent,
     TrustConciergeComponent,
     NextJourneyComponent,
-    FooterComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex min-h-dvh flex-col bg-canvas">
-      <app-navbar [animateLogo]="true" />
-      <main id="homepage" tabindex="-1" class="flex flex-1 flex-col">
-        <app-hero-search />
-        <app-featured-launches />
-        @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-          <app-guided-discovery />
-        }
-        @defer (on immediate; hydrate on viewport) {
-          <app-trust-concierge />
-        }
-        <app-next-journey
-          heading="Por onde seguir agora"
-          subtitle="Escolha um dos caminhos abaixo para continuar sua pesquisa em Belo Horizonte."
-          variant="editorial"
-          [destinations]="nextDestinations"
-        />
-      </main>
-      <app-footer />
-    </div>
+    <app-page-shell [animateLogo]="true">
+      <app-hero-search />
+      <app-featured-launches />
+      @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+        <app-guided-discovery />
+      }
+      @defer (on immediate; hydrate on viewport) {
+        <app-trust-concierge />
+      }
+      <app-next-journey
+        heading="Por onde seguir agora"
+        subtitle="Escolha um dos caminhos abaixo para continuar sua pesquisa em Belo Horizonte."
+        variant="editorial"
+        [destinations]="nextDestinations"
+      />
+    </app-page-shell>
   `,
 })
 export class HomePageComponent {

@@ -2,12 +2,22 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { ConsentService, UtmService } from '../../core';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
+import {
+  type NeighborhoodGuideLink,
+  NeighborhoodGuidesNavComponent,
+} from '../shared/neighborhood-guides-nav.component';
 import { FooterCobogoBackdropComponent } from './footer-cobogo-backdrop.component';
 import { TerracoLogoComponent } from './terraco-logo.component';
 
 @Component({
   selector: 'app-footer',
-  imports: [RouterLink, M3ButtonDirective, FooterCobogoBackdropComponent, TerracoLogoComponent],
+  imports: [
+    RouterLink,
+    M3ButtonDirective,
+    NeighborhoodGuidesNavComponent,
+    FooterCobogoBackdropComponent,
+    TerracoLogoComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <footer
@@ -56,20 +66,12 @@ import { TerracoLogoComponent } from './terraco-logo.component';
         <div
           class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 text-sm font-normal text-ink/80 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8"
         >
-          <nav
-            aria-label="Guias de bairros em BH"
-            class="flex flex-wrap items-center gap-x-5 gap-y-1"
-          >
-            <span class="text-ink/75">Bairros em BH</span>
-            @for (guide of neighborhoodGuides; track guide.route) {
-              <a
-                [routerLink]="guide.route"
-                class="terraco-link-nav inline-flex min-h-[44px] items-center px-3 text-ink/85 hover:text-ink focus-visible:text-ink"
-              >
-                {{ guide.label }}
-              </a>
-            }
-          </nav>
+          <app-neighborhood-guides-nav
+            ariaLabel="Guias de bairros no rodapé"
+            heading="Bairros em BH"
+            [guides]="neighborhoodGuides"
+            variant="footer"
+          />
 
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums text-ink/80">
             <a
@@ -103,13 +105,13 @@ export class FooterComponent {
   private readonly consentService = inject(ConsentService);
   private readonly utmService = inject(UtmService);
 
-  readonly neighborhoodGuides = [
+  readonly neighborhoodGuides: readonly NeighborhoodGuideLink[] = [
     { label: 'Estoril', route: '/bairros/estoril' },
     { label: 'Prado', route: '/bairros/prado' },
     { label: 'Santa Efigênia', route: '/bairros/santa-efigenia' },
     { label: 'Serrano', route: '/bairros/serrano' },
     { label: 'Buritis', route: '/bairros/buritis' },
-  ] as const;
+  ];
 
   readonly whatsappHref = computed(() =>
     this.utmService.buildWhatsAppUrl('Oi! Gostaria de conversar sobre um lançamento na Terraço.'),

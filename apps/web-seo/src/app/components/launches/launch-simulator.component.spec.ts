@@ -115,51 +115,167 @@ describe('LaunchSimulatorComponent', () => {
   });
 
   it('announces standard financing updates immediately on chip selection and debounces slider input', async () => {
-    vi.useFakeTimers();
     await fixture.whenStable();
+    vi.useFakeTimers();
 
-    component.selectDownPaymentPercent(30);
-    expect(liveAnnouncer.message()).toContain(component.formattedMonthlyPayment());
-    expect(liveAnnouncer.message()).toContain(component.formattedFinancedAmount());
+    const downPaymentButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('[aria-label="Percentual de entrada"] button'),
+    ) as HTMLButtonElement[];
+    const button30 = downPaymentButtons.find((btn) => btn.textContent?.trim() === '30%');
+    expect(button30).toBeTruthy();
 
-    const sliderEvent1 = { target: { value: '600000' } } as unknown as Event;
-    const sliderEvent2 = { target: { value: '700000' } } as unknown as Event;
+    button30?.click();
+    fixture.detectChanges();
+    expect(liveAnnouncer.message()).toContain('Parcela estimada de');
+    expect(liveAnnouncer.message()).toContain('Valor financiado de');
+
+    const slider = fixture.nativeElement.querySelector(
+      '#simulator-property-value',
+    ) as HTMLInputElement | null;
+    expect(slider).not.toBeNull();
+
     const previousMessage = liveAnnouncer.message();
-
-    component.onPropertyValueInput(sliderEvent1);
-    component.onPropertyValueInput(sliderEvent2);
+    if (slider) {
+      slider.value = '600000';
+      slider.dispatchEvent(new Event('input'));
+      slider.value = '700000';
+      slider.dispatchEvent(new Event('input'));
+    }
     expect(liveAnnouncer.message()).toBe(previousMessage);
 
     vi.advanceTimersByTime(DEFAULT_ANNOUNCE_DEBOUNCE_MS);
-    expect(liveAnnouncer.message()).toContain(component.formattedMonthlyPayment());
-    expect(liveAnnouncer.message()).toContain(component.formattedDownPaymentTotal());
+    fixture.detectChanges();
+    const monthlyText =
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-monthly-payment"]')
+        ?.textContent?.replace('/mês', '')
+        .trim() ?? '';
+    expect(monthlyText).not.toBe('');
+    expect(liveAnnouncer.message()).toContain(monthlyText);
+    expect(liveAnnouncer.message()).toContain('entrada total de');
   });
 
   it('announces direct flow and short-stay rental updates across modes', async () => {
-    vi.useFakeTimers();
     fixture.componentRef.setInput('item', MOCK_DIRECT_AND_RENTAL_LAUNCH);
     await fixture.whenStable();
     expect(liveAnnouncer.message()).toBe('');
 
-    component.selectDirectPlan('hybrid');
-    expect(liveAnnouncer.message()).toContain(component.formattedDirectMonthlyBase());
-    expect(liveAnnouncer.message()).toContain(component.formattedDirectTotal());
+    vi.useFakeTimers();
 
-    const directSliderEvent = { target: { value: '350000' } } as unknown as Event;
+    const hybridBtn = fixture.nativeElement.querySelector(
+      '[data-testid="direct-plan-hybrid"]',
+    ) as HTMLButtonElement | null;
+    expect(hybridBtn).not.toBeNull();
+    hybridBtn?.click();
+    fixture.detectChanges();
+
+    const hybridMonthly =
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-monthly-payment"]')
+        ?.textContent?.replace('/mês', '')
+        .trim() ?? '';
+    const hybridTotal =
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-direct-total"]')
+        ?.textContent?.trim() ?? '';
+    expect(liveAnnouncer.message()).toContain(hybridMonthly);
+    expect(liveAnnouncer.message()).toContain(hybridTotal);
+
+    const directSlider = fixture.nativeElement.querySelector(
+      '#simulator-direct-value',
+    ) as HTMLInputElement | null;
+    expect(directSlider).not.toBeNull();
+
     const beforeSlider = liveAnnouncer.message();
-    component.onDirectValueInput(directSliderEvent);
+    if (directSlider) {
+      directSlider.value = '350000';
+      directSlider.dispatchEvent(new Event('input'));
+    }
     expect(liveAnnouncer.message()).toBe(beforeSlider);
 
     vi.advanceTimersByTime(DEFAULT_ANNOUNCE_DEBOUNCE_MS);
-    expect(liveAnnouncer.message()).toContain(component.formattedDirectMonthlyBase());
-    expect(liveAnnouncer.message()).toContain(component.formattedDirectTotal());
+    fixture.detectChanges();
+    const updatedTotal =
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-direct-total"]')
+        ?.textContent?.trim() ?? '';
+    expect(liveAnnouncer.message()).toContain(updatedTotal);
 
     component.setSimulatorMode('rental');
+    fixture.detectChanges();
+    const initialRentalNet =
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-rental-net"]')
+        ?.textContent?.replace('/mês', '')
+        .trim() ?? '';
     expect(liveAnnouncer.message()).toContain('Modo locação e renda');
-    expect(liveAnnouncer.message()).toContain(component.formattedRentalMonthlyNet());
+    expect(liveAnnouncer.message()).toContain(initialRentalNet);
 
-    component.selectRentalOccupancy(75);
-    expect(liveAnnouncer.message()).toContain(component.formattedRentalMonthlyNet());
-    expect(liveAnnouncer.message()).toContain(component.formattedRentalYieldPct());
+    const occupancy75Btn = fixture.nativeElement.querySelector(
+      '[data-testid="rental-occupancy-75"]',
+    ) as HTMLButtonElement | null;
+    expect(occupancy75Btn).not.toBeNull();
+    occupancy75Btn?.click();
+    fixture.detectChanges();
+
+    const updatedRentalNet =
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-rental-net"]')
+        ?.textContent?.replace('/mês', '')
+        .trim() ?? '';
+    const updatedRentalYield =
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-rental-yield"]')
+        ?.textContent?.replace('a.a.', '')
+        .trim() ?? '';
+    expect(liveAnnouncer.message()).toContain(updatedRentalNet);
+    expect(liveAnnouncer.message()).toContain(updatedRentalYield);
+  });
+
+  it('renders valid <dl> markup without <p> children in long-stay rental mode', async () => {
+    const launchWithRental: Lancamento = {
+      ...MOCK_LAUNCH,
+      fluxoDireto: {
+        modelo: 'Direto com a construtora',
+        valorPadrao: 450_000,
+        valorMinimo: 300_000,
+        valorMaximo: 600_000,
+        passo: 10_000,
+        sinalPercentual: 10,
+        sinalParcelas: 3,
+        prazosMeses: [36],
+        planoHibridoMensalPercentual: 40,
+        planoHibridoAnualPercentual: 20,
+        planoHibridoAnuaisMeses: [12, 24],
+        planoHibridoChavesPercentual: 30,
+        inccSimuladoAnual: 5,
+        observacao: 'Simulação ilustrativa.',
+      },
+      potencialLocacao: {
+        longaDuracao: [
+          {
+            configuracao: 'Studio mobiliado',
+            mensalBruto: 3_200,
+            anualBruto: 38_400,
+            detalhe: 'Referência de mercado',
+          },
+        ],
+        avisoConformidade: 'Valores estimados.',
+      },
+    };
+
+    fixture.componentRef.setInput('item', launchWithRental);
+    await fixture.whenStable();
+    component.setSimulatorMode('rental');
+    await fixture.whenStable();
+
+    const dlElements = Array.from(fixture.nativeElement.querySelectorAll('dl')) as HTMLElement[];
+    expect(dlElements.length).toBeGreaterThan(0);
+    expect(fixture.nativeElement.querySelectorAll('dl > p, dl > div > p').length).toBe(0);
+
+    const longStayGroup = fixture.nativeElement.querySelector('dl > div') as HTMLElement | null;
+    expect(longStayGroup).not.toBeNull();
+    const childTags = Array.from(longStayGroup?.children ?? []).map((el) => el.tagName);
+    expect(childTags).toEqual(['DT', 'DD', 'DD']);
   });
 });
