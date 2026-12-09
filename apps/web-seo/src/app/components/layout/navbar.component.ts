@@ -3,12 +3,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   PLATFORM_ID,
   afterNextRender,
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
+import { ViewportInsetsService } from '../../core';
 import { NavbarLinksComponent } from './navbar-links.component';
 import { TerracoLogoComponent } from './terraco-logo.component';
 
@@ -23,6 +26,7 @@ const SCROLL_THRESHOLD_PX = 12;
   },
   template: `
     <header
+      #headerRef
       data-testid="site-header"
       [attr.data-scrolled]="isScrolled() || mobileMenuOpen()"
       [class]="
@@ -47,6 +51,8 @@ const SCROLL_THRESHOLD_PX = 12;
 export class NavbarComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly viewportInsets = inject(ViewportInsetsService);
+  private readonly headerRef = viewChild<ElementRef<HTMLElement>>('headerRef');
 
   readonly animateLogo = input<boolean>(false);
   readonly mobileMenuOpen = signal<boolean>(false);
@@ -58,6 +64,13 @@ export class NavbarComponent {
         return;
       }
 
+      const headerEl = this.headerRef()?.nativeElement;
+      const stopObservingInset = headerEl
+        ? this.viewportInsets.observeElement('navbar', 'top', headerEl, {
+            fallbackHeightPx: 59,
+          })
+        : null;
+
       const updateScroll = (): void => {
         const next = window.scrollY > SCROLL_THRESHOLD_PX;
         if (next !== this.isScrolled()) {
@@ -68,6 +81,7 @@ export class NavbarComponent {
       updateScroll();
       window.addEventListener('scroll', updateScroll, { passive: true });
       this.destroyRef.onDestroy(() => {
+        stopObservingInset?.();
         window.removeEventListener('scroll', updateScroll);
       });
     });

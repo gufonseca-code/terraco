@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   PLATFORM_ID,
+  afterRenderEffect,
   computed,
   inject,
   output,
@@ -15,6 +16,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { FavoritesService, SITE_CONTACT_CHANNELS, UtmService } from '../../core';
+import { getFocusableElements, restoreFocus, trapFocusOnTab } from '../shared/dialog.utils';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 
 interface PrimaryNavItem {
@@ -35,7 +37,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:click)': 'onDocumentClick($event)',
-    '(document:keydown.escape)': 'closeAllMenus()',
+    '(document:keydown.escape)': 'onDocumentEscape()',
   },
   template: `
     <nav
@@ -171,7 +173,9 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
         #mobileSheetRef
         id="navbar-mobile-sheet"
         role="dialog"
+        aria-modal="true"
         aria-label="Menu de navegação"
+        (keydown)="onMobileSheetKeydown($event)"
         animate.enter="terraco-m3-sheet-enter"
         animate.leave="terraco-m3-sheet-leave"
         class="pointer-events-auto absolute inset-x-4 top-full z-40 mt-2 rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-4 shadow-floating sm:inset-x-6 md:hidden"
@@ -221,6 +225,7 @@ export class NavbarLinksComponent {
   private readonly menuToggleRef = viewChild<ElementRef<HTMLButtonElement>>('menuToggleRef');
 
   private pendingNavTimer: ReturnType<typeof setTimeout> | null = null;
+  private wasMobileMenuOpen = false;
 
   readonly primaryItems = PRIMARY_NAV_ITEMS;
   readonly mobileMenuOpen = signal<boolean>(false);
@@ -233,6 +238,19 @@ export class NavbarLinksComponent {
   );
 
   constructor() {
+    afterRenderEffect(() => {
+      const isOpen = this.mobileMenuOpen();
+      const sheet = this.mobileSheetRef()?.nativeElement;
+
+      if (isOpen && sheet && !this.wasMobileMenuOpen) {
+        this.wasMobileMenuOpen = true;
+        const focusable = getFocusableElements(sheet);
+        (focusable[0] ?? sheet).focus();
+      } else if (!isOpen) {
+        this.wasMobileMenuOpen = false;
+      }
+    });
+
     this.destroyRef.onDestroy(() => {
       if (this.pendingNavTimer !== null) {
         clearTimeout(this.pendingNavTimer);
@@ -262,18 +280,32 @@ export class NavbarLinksComponent {
 
   toggleMobileMenu(event: Event): void {
     event.stopPropagation();
-    const next = !this.mobileMenuOpen();
-    this.mobileMenuOpen.set(next);
-    this.mobileOpenChange.emit(next);
+    if (this.mobileMenuOpen()) {
+      this.closeMobileMenu(true);
+      return;
+    }
+    this.mobileMenuOpen.set(true);
+    this.mobileOpenChange.emit(true);
   }
 
-  closeMobileMenu(restoreFocus = false): void {
+  closeMobileMenu(shouldRestoreFocus = false): void {
     if (!this.mobileMenuOpen()) return;
     this.mobileMenuOpen.set(false);
     this.mobileOpenChange.emit(false);
-    if (restoreFocus) {
-      this.menuToggleRef()?.nativeElement.focus();
+    if (shouldRestoreFocus && isPlatformBrowser(this.platformId)) {
+      restoreFocus(this.menuToggleRef()?.nativeElement);
     }
+  }
+
+  onMobileSheetKeydown(event: KeyboardEvent): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    trapFocusOnTab(event, this.mobileSheetRef()?.nativeElement);
+  }
+
+  onDocumentEscape(): void {
+    this.closeMobileMenu(true);
   }
 
   navigateFromMobileSheet(event: MouseEvent, commands: string[]): void {

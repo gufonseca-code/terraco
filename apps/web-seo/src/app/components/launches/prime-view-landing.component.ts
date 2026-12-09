@@ -20,9 +20,11 @@ import {
   FocusNavigationService,
   LancamentosService,
   UtmService,
+  ViewportInsetsService,
   formatCurrencyBRL,
-  type BairroGuide,
+  type BairroSummary,
   type Lancamento,
+  type LancamentoSummary,
   type LaunchEntornoItem,
   type LaunchMediaItem,
   type LaunchPilarGroup,
@@ -220,14 +222,19 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                         [attr.aria-label]="'Ampliar foto: ' + preview.alt"
                         class="group relative flex-1 overflow-hidden rounded-[18px] bg-surface cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
                       >
-                        <img
-                          [src]="preview.url"
-                          [alt]="preview.alt"
-                          [attr.width]="preview.width ?? null"
-                          [attr.height]="preview.height ?? null"
-                          decoding="async"
-                          class="h-full w-full rounded-[18px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
-                        />
+                        <picture class="block h-full w-full">
+                          <source media="(min-width: 1024px)" [attr.srcset]="preview.url" />
+                          <img
+                            src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                            [alt]="preview.alt"
+                            [attr.width]="preview.width ?? null"
+                            [attr.height]="preview.height ?? null"
+                            loading="lazy"
+                            fetchpriority="low"
+                            decoding="async"
+                            class="h-full w-full rounded-[18px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
+                          />
+                        </picture>
                       </button>
                     }
                   </div>
@@ -316,6 +323,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
 
       <!-- M3E Pill Bar sticky no escopo da página -->
       <div
+        #sectionNavWrapper
         class="sticky top-[72px] z-20 mx-auto w-full max-w-7xl px-4 sm:top-[76px] sm:px-6 lg:px-8"
       >
         <nav
@@ -1130,6 +1138,7 @@ export class PrimeViewLandingComponent {
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly utmService = inject(UtmService);
+  private readonly viewportInsets = inject(ViewportInsetsService);
 
   readonly item = input.required<Lancamento>();
   private readonly itemSlug = computed(() => this.item().slug);
@@ -1149,7 +1158,7 @@ export class PrimeViewLandingComponent {
     computation: () => 'a-pe',
   });
 
-  readonly otherLaunches = computed<readonly Lancamento[]>(() =>
+  readonly otherLaunches = computed<readonly LancamentoSummary[]>(() =>
     this.lancamentosService.lancamentos().filter((launch) => launch.slug !== this.item().slug),
   );
 
@@ -1357,6 +1366,7 @@ export class PrimeViewLandingComponent {
 
   readonly intentOptions = LAUNCH_INTENT_OPTIONS;
 
+  private readonly sectionNavWrapper = viewChild<ElementRef<HTMLElement>>('sectionNavWrapper');
   private readonly sectionNav = viewChild<ElementRef<HTMLElement>>('sectionNav');
   private readonly sectionNavLinks = viewChildren<ElementRef<HTMLAnchorElement>>('sectionNavLink');
   private readonly focusNavigation = inject(FocusNavigationService);
@@ -1367,7 +1377,7 @@ export class PrimeViewLandingComponent {
     const currentBairro = this.item().bairro;
     const match = this.bairrosService
       .bairros()
-      .find((guide: BairroGuide) => guide.matchBairros.includes(currentBairro));
+      .find((guide: BairroSummary) => guide.matchBairros.includes(currentBairro));
     return match?.slug ?? null;
   });
 
@@ -1403,7 +1413,25 @@ export class PrimeViewLandingComponent {
 
   constructor() {
     afterNextRender(() => {
-      if (!isPlatformBrowser(this.platformId) || typeof IntersectionObserver === 'undefined') {
+      if (!isPlatformBrowser(this.platformId)) {
+        return;
+      }
+
+      const sectionNavEl = this.sectionNav()?.nativeElement;
+      const sectionNavWrapperEl = this.sectionNavWrapper()?.nativeElement ?? null;
+      const stopObservingInset = sectionNavEl
+        ? this.viewportInsets.observeElement('section-nav', 'top', sectionNavEl, {
+            fallbackHeightPx: 56,
+            includeStickyTop: true,
+            stickyContainer: sectionNavWrapperEl,
+          })
+        : null;
+
+      this.destroyRef.onDestroy(() => {
+        stopObservingInset?.();
+      });
+
+      if (typeof IntersectionObserver === 'undefined') {
         return;
       }
 
@@ -1517,11 +1545,15 @@ export class PrimeViewLandingComponent {
       this.ignoreScrollSpyUntil = performance.now() + 900;
     }
 
-    const navHeight = this.sectionNav()?.nativeElement.getBoundingClientRect().height ?? 50;
-    const stickyOffset = navHeight + 92;
+    const getStickyOffset = (): number => {
+      const sharedTopInset = this.viewportInsets.topInset();
+      return sharedTopInset > 0
+        ? sharedTopInset + 16
+        : (this.sectionNav()?.nativeElement.getBoundingClientRect().height ?? 50) + 92;
+    };
 
     this.focusNavigation.jumpToTarget(sectionId, {
-      offset: stickyOffset,
+      offset: getStickyOffset,
       settleDelayMs: 300,
     });
   }
