@@ -1,7 +1,7 @@
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { isValidSlug } from './firestore.utils';
-import { Lancamento } from './lancamentos.data';
+import { type Lancamento } from './lancamentos.helpers';
 import { ServerLaunchesReader, normalizeLancamento } from './lancamentos.service';
 import { resolveFirebaseEnvConfig } from './site.config';
 
