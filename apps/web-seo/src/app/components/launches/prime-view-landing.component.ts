@@ -19,6 +19,7 @@ import {
   BairrosService,
   LancamentosService,
   UtmService,
+  ViewportInsetsService,
   formatCurrencyBRL,
   type BairroSummary,
   type Lancamento,
@@ -321,6 +322,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
 
       <!-- M3E Pill Bar sticky no escopo da página -->
       <div
+        #sectionNavWrapper
         class="sticky top-[72px] z-20 mx-auto w-full max-w-7xl px-4 sm:top-[76px] sm:px-6 lg:px-8"
       >
         <nav
@@ -1135,6 +1137,7 @@ export class PrimeViewLandingComponent {
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly utmService = inject(UtmService);
+  private readonly viewportInsets = inject(ViewportInsetsService);
 
   readonly item = input.required<Lancamento>();
   private readonly itemSlug = computed(() => this.item().slug);
@@ -1362,6 +1365,7 @@ export class PrimeViewLandingComponent {
 
   readonly intentOptions = LAUNCH_INTENT_OPTIONS;
 
+  private readonly sectionNavWrapper = viewChild<ElementRef<HTMLElement>>('sectionNavWrapper');
   private readonly sectionNav = viewChild<ElementRef<HTMLElement>>('sectionNav');
   private readonly sectionNavLinks = viewChildren<ElementRef<HTMLAnchorElement>>('sectionNavLink');
 
@@ -1408,7 +1412,25 @@ export class PrimeViewLandingComponent {
 
   constructor() {
     afterNextRender(() => {
-      if (!isPlatformBrowser(this.platformId) || typeof IntersectionObserver === 'undefined') {
+      if (!isPlatformBrowser(this.platformId)) {
+        return;
+      }
+
+      const sectionNavEl = this.sectionNav()?.nativeElement;
+      const sectionNavWrapperEl = this.sectionNavWrapper()?.nativeElement ?? null;
+      const stopObservingInset = sectionNavEl
+        ? this.viewportInsets.observeElement('section-nav', 'top', sectionNavEl, {
+            fallbackHeightPx: 56,
+            includeStickyTop: true,
+            stickyContainer: sectionNavWrapperEl,
+          })
+        : null;
+
+      this.destroyRef.onDestroy(() => {
+        stopObservingInset?.();
+      });
+
+      if (typeof IntersectionObserver === 'undefined') {
         return;
       }
 
@@ -1533,13 +1555,17 @@ export class PrimeViewLandingComponent {
 
     const win = this.document.defaultView;
     const reducedMotion = Boolean(win?.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const navHeight = this.sectionNav()?.nativeElement.getBoundingClientRect().height ?? 50;
-    const stickyOffset = navHeight + 92;
+    const getStickyOffset = (): number => {
+      const sharedTopInset = this.viewportInsets.topInset();
+      return sharedTopInset > 0
+        ? sharedTopInset + 16
+        : (this.sectionNav()?.nativeElement.getBoundingClientRect().height ?? 50) + 92;
+    };
 
     const scrollToTarget = (smooth: boolean) => {
       const freshTarget = this.document.getElementById(sectionId);
       if (!freshTarget || !win) return;
-      const top = freshTarget.getBoundingClientRect().top + win.scrollY - stickyOffset;
+      const top = freshTarget.getBoundingClientRect().top + win.scrollY - getStickyOffset();
       win.scrollTo({
         top: Math.max(0, top),
         behavior: smooth && !reducedMotion ? 'smooth' : 'auto',
@@ -1551,14 +1577,23 @@ export class PrimeViewLandingComponent {
     if (this.pendingScrollSettleTimer !== null) {
       clearTimeout(this.pendingScrollSettleTimer);
     }
-    this.pendingScrollSettleTimer = setTimeout(() => {
-      this.pendingScrollSettleTimer = null;
-      const freshTarget = this.document.getElementById(sectionId);
-      if (!freshTarget) return;
-      const currentTop = freshTarget.getBoundingClientRect().top;
-      if (Math.abs(currentTop - stickyOffset) > 28) {
-        scrollToTarget(false);
-      }
-    }, 300);
+
+    const scheduleSettleCheck = (remainingChecks: number, delayMs: number): void => {
+      this.pendingScrollSettleTimer = setTimeout(() => {
+        this.pendingScrollSettleTimer = null;
+        const freshTarget = this.document.getElementById(sectionId);
+        if (!freshTarget) return;
+        const currentTop = freshTarget.getBoundingClientRect().top;
+        const expectedTop = getStickyOffset();
+        if (Math.abs(currentTop - expectedTop) > 12) {
+          scrollToTarget(false);
+        }
+        if (remainingChecks > 1) {
+          scheduleSettleCheck(remainingChecks - 1, 250);
+        }
+      }, delayMs);
+    };
+
+    scheduleSettleCheck(2, 300);
   }
 }

@@ -209,7 +209,8 @@
 }
 
 html {
-  scroll-padding-top: 5.5rem;
+  scroll-padding-top: calc(var(--terraco-top-inset, 5.5rem) + 1rem);
+  scroll-padding-bottom: calc(var(--terraco-bottom-inset, 0px) + 1rem);
   scrollbar-color: var(--color-border-strong) var(--color-bg-canvas);
 }
 
@@ -237,6 +238,7 @@ body {
   color: var(--color-text-primary);
   font-family: var(--font-sans);
   font-weight: 400;
+  padding-bottom: var(--terraco-bottom-inset, 0px);
   text-rendering: optimizeLegibility;
 }
 
