@@ -727,10 +727,8 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         class="border-y border-border-subtle bg-surface py-12 sm:py-16 lg:py-20"
       >
         <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-16 lg:px-8">
-          @defer (on viewport; prefetch on idle) {
+          @defer (on immediate; hydrate on viewport) {
             <app-launch-floor-plans [item]="item()" />
-          } @placeholder {
-            <div id="plantas" aria-hidden="true" class="min-h-[320px] scroll-mt-24"></div>
           }
 
           @if (hasPrice()) {
@@ -851,14 +849,8 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                 </section>
               }
 
-              @defer (on viewport; prefetch on idle) {
+              @defer (on immediate; hydrate on viewport) {
                 <app-launch-simulator [item]="item()" />
-              } @placeholder {
-                <div
-                  id="simulador"
-                  aria-hidden="true"
-                  class="min-h-[420px] border-t border-border-subtle pt-10 scroll-mt-36"
-                ></div>
               }
 
               @if (item().avisosLegais?.length) {
@@ -1100,16 +1092,12 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         </div>
       </section>
 
-      @defer (on viewport; prefetch on idle) {
-        <app-next-journey
-          heading="Continue sua pesquisa"
-          subtitle="Explore o guia do bairro, compare outros empreendimentos ou filtre pelo seu momento."
-          variant="editorial"
-          [destinations]="nextDestinations()"
-        />
-      } @placeholder {
-        <div aria-hidden="true" class="min-h-[260px] border-t border-border-subtle bg-canvas"></div>
-      }
+      <app-next-journey
+        heading="Continue sua pesquisa"
+        subtitle="Explore o guia do bairro, compare outros empreendimentos ou filtre pelo seu momento."
+        variant="editorial"
+        [destinations]="nextDestinations()"
+      />
 
       @defer (when lightboxOpen()) {
         <app-image-lightbox

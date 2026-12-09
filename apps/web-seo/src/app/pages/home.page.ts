@@ -51,153 +51,19 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
       <app-navbar [animateLogo]="true" />
       <main id="homepage" tabindex="-1" class="flex flex-1 flex-col">
         <app-hero-search />
-        @defer (on viewport; prefetch on idle) {
-          <app-featured-launches />
-        } @placeholder {
-          <section
-            id="featured-launches-placeholder"
-            aria-hidden="true"
-            class="border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-24 scroll-mt-20"
-            style="min-height: 700px;"
-          >
-            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <h2
-                id="featured-launches-placeholder-heading"
-                class="max-w-2xl font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink"
-                style="visibility: hidden;"
-              >
-                Lançamentos selecionados em BH
-              </h2>
-              <div
-                aria-hidden="true"
-                class="mt-6 grid gap-6 sm:mt-8 lg:mt-10 lg:grid-cols-12 lg:items-center lg:gap-10"
-                style="min-height: 400px;"
-              >
-                <div class="lg:col-span-7">
-                  <div
-                    class="terraco-skeleton aspect-[16/10] w-full rounded-[20px]"
-                    style="height: 200px;"
-                  ></div>
-                </div>
-                <div class="flex flex-col gap-4 lg:col-span-5">
-                  <div class="space-y-2.5">
-                    <div class="terraco-skeleton h-3.5 w-36 rounded-sm"></div>
-                    <div class="terraco-skeleton h-8 w-52 rounded-sm"></div>
-                    <div class="terraco-skeleton h-4 w-full rounded-sm"></div>
-                  </div>
-                  <div class="terraco-skeleton h-20 w-full rounded-sm"></div>
-                  <div class="terraco-skeleton h-11 w-44 rounded-pill"></div>
-                </div>
-              </div>
-            </div>
-          </section>
-        }
-        @defer (on viewport; prefetch on idle) {
+        <app-featured-launches />
+        @defer (on immediate; hydrate on viewport) {
           <app-guided-discovery />
-        } @placeholder {
-          <section
-            id="guided-discovery-placeholder"
-            aria-hidden="true"
-            class="border-t border-border-subtle bg-surface py-12 sm:py-16 lg:py-24 scroll-mt-20"
-            style="min-height: 800px;"
-          >
-            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div class="max-w-2xl space-y-2 sm:space-y-3" style="min-height: 150px;">
-                <h2
-                  id="guided-discovery-placeholder-heading"
-                  class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink"
-                  style="visibility: hidden;"
-                >
-                  Qual momento combina com você?
-                </h2>
-                <p
-                  class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-[16px]"
-                  style="visibility: hidden;"
-                >
-                  Combine objetivo, tipologia e região sem cadastro.
-                </p>
-              </div>
-              <div
-                class="mt-7 divide-y divide-border-subtle border-y border-border-subtle sm:mt-9 lg:mt-10"
-                style="min-height: 300px;"
-              >
-                <div class="terraco-skeleton h-32 w-3/4 rounded-sm"></div>
-                <div class="terraco-skeleton h-8 w-full rounded-sm mt-4"></div>
-                <div class="terraco-skeleton h-32 w-2/3 rounded-sm mt-4"></div>
-                <div class="terraco-skeleton h-8 w-full rounded-sm mt-4"></div>
-                <div class="terraco-skeleton h-32 w-1/2 rounded-sm mt-4"></div>
-                <div class="terraco-skeleton h-8 w-full rounded-sm mt-4"></div>
-              </div>
-              <div
-                class="mt-8 flex flex-col gap-2 border-t border-border-subtle pt-5 sm:mt-10 sm:flex-row sm:items-center sm:justify-between lg:mt-12"
-                style="min-height: 150px;"
-              >
-                <div class="terraco-skeleton h-12 w-1/2 rounded-sm"></div>
-                <div class="terraco-skeleton h-8 w-1/3 rounded-sm mt-2"></div>
-                <div class="terraco-skeleton h-8 w-1/4 rounded-sm mt-2"></div>
-              </div>
-            </div>
-          </section>
         }
-        @defer (on viewport; prefetch on idle) {
+        @defer (on immediate; hydrate on viewport) {
           <app-trust-concierge />
-        } @placeholder {
-          <section
-            id="trust-concierge-placeholder"
-            aria-hidden="true"
-            class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-24 scroll-mt-24"
-            style="min-height: 700px;"
-          >
-            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div
-                class="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16"
-                style="min-height: 500px;"
-              >
-                <div class="lg:col-span-5">
-                  <h2
-                    id="trust-concierge-placeholder-heading"
-                    class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink-inverse"
-                    style="visibility: hidden;"
-                  >
-                    Atendimento claro em BH, no seu ritmo
-                  </h2>
-                  <div class="terraco-skeleton h-32 w-full rounded-sm mt-6"></div>
-                  <div class="terraco-skeleton h-8 w-full rounded-sm mt-4"></div>
-                  <div class="terraco-skeleton h-8 w-full rounded-sm mt-4"></div>
-                  <div class="terraco-skeleton h-8 w-full rounded-sm mt-4"></div>
-                </div>
-                <div class="lg:col-span-7">
-                  <div class="terraco-skeleton h-16 w-2/3 rounded-sm mt-2"></div>
-                  <div class="terraco-skeleton h-8 w-3/4 rounded-sm mt-2"></div>
-                  <div class="terraco-skeleton h-8 w-1/2 rounded-sm mt-4"></div>
-                  <div class="terraco-skeleton h-32 w-1/2 rounded-sm mt-4"></div>
-                  <div class="terraco-skeleton h-16 w-1/3 rounded-sm mt-4"></div>
-                </div>
-              </div>
-            </div>
-          </section>
         }
-        @defer (on viewport; prefetch on idle) {
-          <app-next-journey
-            heading="Por onde seguir agora"
-            subtitle="Escolha um dos caminhos abaixo para continuar sua pesquisa em Belo Horizonte."
-            variant="editorial"
-            [destinations]="nextDestinations"
-          />
-        } @placeholder {
-          <section
-            id="next-journey-placeholder"
-            aria-hidden="true"
-            class="bg-canvas py-12 sm:py-16 lg:py-20 scroll-mt-24"
-            style="min-height: 500px;"
-          >
-            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div class="terraco-skeleton h-24 w-full rounded-sm mt-6"></div>
-              <div class="terraco-skeleton h-8 w-1/2 rounded-sm mt-4"></div>
-              <div class="terraco-skeleton h-48 w-full rounded-sm mt-8"></div>
-            </div>
-          </section>
-        }
+        <app-next-journey
+          heading="Por onde seguir agora"
+          subtitle="Escolha um dos caminhos abaixo para continuar sua pesquisa em Belo Horizonte."
+          variant="editorial"
+          [destinations]="nextDestinations"
+        />
       </main>
       <app-footer />
     </div>
