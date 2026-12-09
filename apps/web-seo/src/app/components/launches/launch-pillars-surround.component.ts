@@ -15,7 +15,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
       <section
         id="pilares"
         aria-labelledby="pilares-heading"
-        class="border-t border-border-subtle pt-12 scroll-mt-28"
+        class="border-t border-border-subtle pt-12"
       >
         <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div class="max-w-xl space-y-1.5">
@@ -120,7 +120,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
       <section
         id="entorno"
         aria-labelledby="entorno-heading"
-        class="border-t border-border-subtle pt-12 scroll-mt-28"
+        class="border-t border-border-subtle pt-12"
       >
         <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div class="space-y-2">

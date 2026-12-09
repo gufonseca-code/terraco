@@ -74,7 +74,7 @@ export const LAUNCH_JOURNEY_FAQS: readonly LaunchJourneyFaqItem[] = [
     <section
       id="como-funciona"
       aria-labelledby="launch-journey-heading"
-      class="border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-20 scroll-mt-28"
+      class="border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-20"
     >
       <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="space-y-6 sm:space-y-8">
@@ -85,10 +85,10 @@ export const LAUNCH_JOURNEY_FAQS: readonly LaunchJourneyFaqItem[] = [
             Como funciona
           </h2>
 
-          <ol class="grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-6">
+          <ol class="terraco-mobile-rail md:grid-cols-3 md:gap-4 lg:gap-6">
             @for (step of steps; track step.number) {
               <li
-                class="flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-border-subtle bg-elevated p-5 sm:p-6"
+                class="terraco-mobile-rail-item flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-border-subtle bg-elevated p-5 sm:p-6"
               >
                 <div class="space-y-2.5">
                   <span
@@ -134,7 +134,7 @@ export const LAUNCH_JOURNEY_FAQS: readonly LaunchJourneyFaqItem[] = [
 
         <div
           id="perguntas-frequentes"
-          class="mt-12 border-t border-border-subtle pt-12 sm:mt-14 sm:pt-14 scroll-mt-28"
+          class="mt-12 border-t border-border-subtle pt-12 sm:mt-14 sm:pt-14"
         >
           <div class="max-w-3xl">
             <h2

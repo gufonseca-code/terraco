@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ViewportInsetsService } from '../../core';
+import { NAVBAR_INSET_ID, ViewportInsetsService } from '../../core';
 import { MAIN_CONTENT_ID } from './layout.constants';
 import { NavbarLinksComponent } from './navbar-links.component';
 import { TerracoLogoComponent } from './terraco-logo.component';
@@ -78,7 +78,7 @@ export class NavbarComponent {
 
       const headerEl = this.headerRef()?.nativeElement;
       const stopObservingInset = headerEl
-        ? this.viewportInsets.observeElement('navbar', 'top', headerEl, {
+        ? this.viewportInsets.observeElement(NAVBAR_INSET_ID, 'top', headerEl, {
             fallbackHeightPx: 59,
           })
         : null;

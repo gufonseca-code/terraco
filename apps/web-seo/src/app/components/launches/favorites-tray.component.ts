@@ -42,7 +42,7 @@ import {
         aria-label="Lançamentos salvos"
         animate.enter="terraco-toolbar-enter"
         animate.leave="terraco-toolbar-leave"
-        [style.bottom]="'calc(1rem + var(--terraco-consent-banner-inset, 0px))'"
+        [style.bottom]="'calc(1rem + env(safe-area-inset-bottom, 0px) + var(--terraco-consent-banner-inset, 0px))'"
         class="fixed left-1/2 z-40 flex min-h-[56px] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded-pill border border-border-subtle bg-elevated/95 px-3.5 py-2 shadow-floating backdrop-blur-md sm:gap-3 sm:px-4"
       >
         <div class="flex items-center gap-2 pl-0.5 text-sm font-normal text-ink">
@@ -69,7 +69,7 @@ import {
           #trayTriggerRef
           type="button"
           (click)="open()"
-          class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
+          class="terraco-btn inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-action px-4 text-[13px] font-medium whitespace-nowrap text-white hover:bg-action-hover"
         >
           {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
         </button>
@@ -379,7 +379,7 @@ import {
             [href]="whatsappComparatorHref()"
             target="_blank"
             rel="noopener noreferrer"
-            class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-pill bg-brand px-5 text-[13px] font-medium text-ink-inverse hover:bg-brand-hover"
+            class="terraco-btn inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-pill bg-action px-5 text-[13px] font-medium text-white hover:bg-action-hover"
           >
             <svg
               aria-hidden="true"

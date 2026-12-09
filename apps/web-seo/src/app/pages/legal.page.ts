@@ -172,7 +172,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
               [href]="whatsappHref()"
               target="_blank"
               rel="noopener noreferrer"
-              class="terraco-btn inline-flex min-h-[44px] items-center justify-center rounded-pill bg-brand px-5 py-2.5 text-[14px] font-medium leading-[1.35] text-ink-inverse hover:bg-brand-hover"
+              class="terraco-btn inline-flex min-h-[44px] items-center justify-center rounded-pill bg-action px-5 py-2.5 text-[14px] font-medium leading-[1.35] text-white hover:bg-action-hover"
             >
               Falar no WhatsApp
             </a>

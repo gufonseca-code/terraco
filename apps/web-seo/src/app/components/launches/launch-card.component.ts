@@ -52,10 +52,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
   template: `
     @let item = launch();
     @let spec = thirdSpec();
-    <article
-      [attr.id]="cardId()"
-      class="terraco-reveal-delay group flex h-full flex-col scroll-mt-24"
-    >
+    <article [attr.id]="cardId()" class="terraco-reveal-delay group flex h-full flex-col">
       <div class="relative aspect-[16/10] rounded-[20px] bg-surface">
         <a
           [routerLink]="['/lancamentos', item.slug]"

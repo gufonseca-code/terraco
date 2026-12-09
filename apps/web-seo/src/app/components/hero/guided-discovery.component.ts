@@ -109,7 +109,7 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
     <section
       id="descoberta-guiada"
       aria-labelledby="guided-discovery-heading"
-      class="border-t border-border-subtle bg-surface py-12 sm:py-16 lg:py-24 scroll-mt-20"
+      class="border-t border-border-subtle bg-surface py-12 sm:py-16 lg:py-24"
     >
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="max-w-2xl space-y-2 sm:space-y-3">
