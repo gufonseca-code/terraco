@@ -20,8 +20,9 @@ import {
   LancamentosService,
   UtmService,
   formatCurrencyBRL,
-  type BairroGuide,
+  type BairroSummary,
   type Lancamento,
+  type LancamentoSummary,
   type LaunchEntornoItem,
   type LaunchMediaItem,
   type LaunchPilarGroup,
@@ -1153,7 +1154,7 @@ export class PrimeViewLandingComponent {
     computation: () => 'a-pe',
   });
 
-  readonly otherLaunches = computed<readonly Lancamento[]>(() =>
+  readonly otherLaunches = computed<readonly LancamentoSummary[]>(() =>
     this.lancamentosService.lancamentos().filter((launch) => launch.slug !== this.item().slug),
   );
 
@@ -1371,7 +1372,7 @@ export class PrimeViewLandingComponent {
     const currentBairro = this.item().bairro;
     const match = this.bairrosService
       .bairros()
-      .find((guide: BairroGuide) => guide.matchBairros.includes(currentBairro));
+      .find((guide: BairroSummary) => guide.matchBairros.includes(currentBairro));
     return match?.slug ?? null;
   });
 
