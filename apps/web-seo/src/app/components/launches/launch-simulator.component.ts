@@ -76,7 +76,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
       width: 100%;
       height: 6px;
       border-radius: 9999px;
-      background-color: var(--color-border-subtle);
+      background-color: var(--color-track-bg);
       cursor: pointer;
     }
 
