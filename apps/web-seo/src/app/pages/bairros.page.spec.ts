@@ -1,0 +1,230 @@
+import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { describe, expect, it, vi } from 'vitest';
+import { BAIRROS_BH, type BairroGuide } from '../core/bairros.data';
+import { BairrosService } from '../core/bairros.service';
+import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
+import { LancamentosService } from '../core/lancamentos.service';
+import { SeoService } from '../core/seo.service';
+import { UtmService } from '../core/utm.service';
+import { BairrosPageComponent } from './bairros.page';
+
+function normalizeWhitespace(value: string): string {
+  return value.replace(/\s+/g, ' ').trim();
+}
+
+function getVisibleText(anchor: HTMLAnchorElement): string {
+  const clone = anchor.cloneNode(true) as HTMLAnchorElement;
+  for (const srOnly of clone.querySelectorAll('.sr-only')) {
+    srOnly.remove();
+  }
+  return normalizeWhitespace(clone.textContent ?? '');
+}
+
+function getAccessibleName(anchor: HTMLAnchorElement): string {
+  const ariaLabel = anchor.getAttribute('aria-label');
+  if (ariaLabel !== null) {
+    return normalizeWhitespace(ariaLabel);
+  }
+  const imgAlts = Array.from(anchor.querySelectorAll('img'))
+    .map((img) => img.getAttribute('alt') ?? '')
+    .filter((alt) => alt.trim().length > 0);
+  const textContent = normalizeWhitespace(anchor.textContent ?? '');
+  return normalizeWhitespace([textContent, ...imgAlts].join(' '));
+}
+
+function createBairro(
+  overrides: Partial<BairroGuide> & { slug: string; nome: string },
+): BairroGuide {
+  return {
+    regiao: 'Região Oeste',
+    cidade: 'Belo Horizonte',
+    uf: 'MG',
+    tituloSeo: `Lançamentos no ${overrides.nome} | Terraço`,
+    descricaoSeo: `Guia do bairro ${overrides.nome}.`,
+    resumo: `Resumo do bairro ${overrides.nome}.`,
+    mobilidade: `Mobilidade do bairro ${overrides.nome}.`,
+    servicos: `Serviços do bairro ${overrides.nome}.`,
+    perfilImoveis: `Perfil de imóveis no ${overrides.nome}.`,
+    matchBairros: [overrides.nome],
+    faqs: [],
+    published: true,
+    ...overrides,
+  };
+}
+
+describe('BairrosPageComponent', () => {
+  async function renderWithBairros(
+    bairros: readonly BairroGuide[],
+    lancamentos: readonly Lancamento[] = [],
+  ): Promise<ComponentFixture<BairrosPageComponent>> {
+    const bairrosSignal = signal<readonly BairroGuide[]>(bairros).asReadonly();
+    const lancamentosSignal = signal<readonly Lancamento[]>(lancamentos).asReadonly();
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [BairrosPageComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: BairrosService, useValue: { bairros: bairrosSignal } },
+        { provide: LancamentosService, useValue: { lancamentos: lancamentosSignal } },
+        { provide: SeoService, useValue: { updateBairrosIndexMeta: vi.fn() } },
+        {
+          provide: UtmService,
+          useValue: {
+            buildWhatsAppUrl: (msg: string) => `https://wa.me/test?text=${encodeURIComponent(msg)}`,
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(BairrosPageComponent);
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  function getCardMediaLinks(fixture: ComponentFixture<BairrosPageComponent>): HTMLAnchorElement[] {
+    const articles = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('article'));
+    return articles
+      .map((article) => article.querySelector<HTMLAnchorElement>(':scope > div:first-child a'))
+      .filter((anchor): anchor is HTMLAnchorElement => anchor !== null);
+  }
+
+  it('renders neighborhood-specific accessible names and preserves queryParams on footer editorial links', async () => {
+    const fixture = await renderWithBairros(BAIRROS_BH, LANCAMENTOS);
+    const component = fixture.componentInstance;
+
+    const rows = component.filteredRows();
+    expect(rows.length).toBeGreaterThan(0);
+
+    const articles = Array.from(fixture.nativeElement.querySelectorAll('article')) as HTMLElement[];
+    expect(articles.length).toBe(rows.length);
+
+    rows.forEach((row, idx) => {
+      const links = Array.from(
+        articles[idx].querySelectorAll('app-editorial-link a'),
+      ) as HTMLAnchorElement[];
+
+      const guideLink = links[0];
+      expect(guideLink).toBeDefined();
+      expect(guideLink.getAttribute('href')).toBe(`/bairros/${row.bairro.slug}`);
+      expect(guideLink.textContent?.trim()).toBe(`Ler guia do bairro ${row.bairro.nome}`);
+      expect(guideLink.querySelector('span:not(.sr-only)')?.textContent).toBe('Ler guia do bairro');
+      expect(guideLink.querySelector('span.sr-only')?.textContent).toBe(` ${row.bairro.nome}`);
+      expect(guideLink.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+
+      if (row.launchCount > 0) {
+        const launchesLink = links[1];
+        const expectedSuffix = row.isNearbyOnly
+          ? `próximos de ${row.bairro.nome}`
+          : `em ${row.bairro.nome}`;
+
+        expect(launchesLink).toBeDefined();
+        expect(launchesLink.getAttribute('href')).toBe(
+          `/lancamentos?q=${encodeURIComponent(row.searchQuery).replace(/%20/g, '%20')}`,
+        );
+        expect(launchesLink.textContent?.trim()).toBe(`Ver lançamentos ${expectedSuffix}`);
+        expect(launchesLink.querySelector('span:not(.sr-only)')?.textContent).toBe(
+          'Ver lançamentos',
+        );
+        expect(launchesLink.querySelector('span.sr-only')?.textContent).toBe(` ${expectedSuffix}`);
+        expect(launchesLink.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+      } else {
+        expect(links.length).toBe(1);
+      }
+    });
+  });
+
+  it('computes media card link accessible name from visible caption plus sr-only destination context', async () => {
+    const fixture = await renderWithBairros([
+      createBairro({
+        slug: 'estoril',
+        nome: 'Estoril',
+        media: {
+          url: '/images/lancamentos/prime-view/cover.webp',
+          alt: 'Fachada do Prime View no Estoril',
+          width: 1024,
+          height: 614,
+          caption: 'Prime View · Estoril',
+        },
+      }),
+    ]);
+
+    const [link] = getCardMediaLinks(fixture);
+    expect(link).toBeTruthy();
+    expect(link.hasAttribute('aria-label')).toBe(false);
+
+    const img = link.querySelector('img');
+    expect(img).toBeTruthy();
+    expect(img?.getAttribute('alt')).toBe('');
+
+    const visibleText = getVisibleText(link);
+    const accessibleName = getAccessibleName(link);
+
+    expect(visibleText).toBe('Prime View · Estoril');
+    expect(accessibleName.startsWith(visibleText)).toBe(true);
+    expect(accessibleName).toContain('ler guia do bairro Estoril');
+  });
+
+  it('omits empty caption pill and keeps sr-only accessible name when media caption is empty or whitespace', async () => {
+    const fixture = await renderWithBairros([
+      createBairro({
+        slug: 'prado',
+        nome: 'Prado',
+        media: {
+          url: '/images/lancamentos/brumadinho-165/cover.webp',
+          alt: 'Fachada no Prado',
+          width: 1024,
+          height: 614,
+          caption: '   ',
+        },
+      }),
+      createBairro({
+        slug: 'serrano',
+        nome: 'Serrano',
+        media: {
+          url: '/images/lancamentos/horizon/cover.webp',
+          alt: 'Fachada no Serrano',
+          width: 1024,
+          height: 614,
+          caption: '',
+        },
+      }),
+    ]);
+
+    const links = getCardMediaLinks(fixture);
+    expect(links).toHaveLength(2);
+
+    for (const [index, expectedName] of ['Prado', 'Serrano'].entries()) {
+      const link = links[index];
+      expect(link.hasAttribute('aria-label')).toBe(false);
+      expect(link.querySelector('img')?.getAttribute('alt')).toBe('');
+      expect(getVisibleText(link)).toBe('');
+      expect(getAccessibleName(link)).toBe(`Ler guia do bairro ${expectedName}`);
+    }
+  });
+
+  it('computes @else fallback card link accessible name from visible text plus sr-only destination context', async () => {
+    const fixture = await renderWithBairros([
+      createBairro({
+        slug: 'savassi',
+        nome: 'Savassi',
+        media: undefined,
+      }),
+    ]);
+
+    const [link] = getCardMediaLinks(fixture);
+    expect(link).toBeTruthy();
+    expect(link.hasAttribute('aria-label')).toBe(false);
+    expect(link.querySelector('img')).toBeNull();
+
+    const visibleText = getVisibleText(link);
+    const accessibleName = getAccessibleName(link);
+
+    expect(visibleText).toBe('Pré-lançamento em curadoria · Savassi');
+    expect(accessibleName.startsWith(visibleText)).toBe(true);
+    expect(accessibleName).toContain('ler guia do bairro Savassi');
+  });
+});

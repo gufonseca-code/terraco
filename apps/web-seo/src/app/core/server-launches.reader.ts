@@ -1,32 +1,9 @@
-import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
 import { isValidSlug } from './firestore.utils';
-import { Lancamento } from './lancamentos.data';
+import { type Lancamento } from './lancamentos.helpers';
 import { ServerLaunchesReader, normalizeLancamento } from './lancamentos.service';
-import { resolveFirebaseEnvConfig } from './site.config';
+import { getAdminFirestore } from './server-admin-firestore';
 
 const LAUNCHES_COLLECTION = 'launches';
-const ADMIN_APP_NAME = 'terraco-ssr-admin';
-
-function getAdminFirestore() {
-  const config = resolveFirebaseEnvConfig();
-  const existing = getApps().find((app) => app.name === ADMIN_APP_NAME);
-
-  const app =
-    existing ??
-    initializeApp(
-      {
-        projectId: config.projectId,
-        ...(config.useEmulators ? {} : { credential: applicationDefault() }),
-      },
-      ADMIN_APP_NAME,
-    );
-
-  const databaseId = config.firestoreDatabaseId;
-  return databaseId && databaseId !== '(default)'
-    ? getFirestore(app, databaseId)
-    : getFirestore(app);
-}
 
 /**
  * Server-only Firestore reader powered by `firebase-admin`.

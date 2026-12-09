@@ -21,9 +21,9 @@ import {
 } from '../components/shared/next-journey.component';
 import { SectionHandoffComponent } from '../components/shared/section-handoff.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
-import { type BairroGuide } from '../core/bairros.data';
+import { type BairroGuide, type BairroSummary } from '../core/bairros.types';
 import { BairrosService } from '../core/bairros.service';
-import { type Lancamento } from '../core/lancamentos.data';
+import { type LancamentoSummary } from '../core/lancamentos.helpers';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SITE_NAME, SITE_URL } from '../core/site.config';
 import { SeoService } from '../core/seo.service';
@@ -41,90 +41,94 @@ interface EditorialPillar {
 
 function buildBairroJsonLd(
   bairro: BairroGuide,
-  launches: readonly Lancamento[],
+  launches: readonly LancamentoSummary[],
 ): Record<string, unknown> {
   const pageUrl = `${SITE_URL}/bairros/${bairro.slug}`;
+  const graph: Record<string, unknown>[] = [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Início',
+          item: SITE_URL,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Bairros',
+          item: `${SITE_URL}/bairros`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: bairro.nome,
+          item: pageUrl,
+        },
+      ],
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: bairro.faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.pergunta,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.resposta,
+        },
+      })),
+    },
+  ];
+
+  if (launches.length > 0) {
+    graph.push({
+      '@type': 'ItemList',
+      name: `Lançamentos imobiliários em ${bairro.nome}, ${bairro.cidade}`,
+      url: pageUrl,
+      numberOfItems: launches.length,
+      itemListElement: launches.map((launch, index) => {
+        const launchUrl = `${SITE_URL}/lancamentos/${launch.slug}`;
+        const imageUrl = /^https?:\/\//i.test(launch.imagem)
+          ? launch.imagem
+          : `${SITE_URL}${launch.imagem}`;
+
+        return {
+          '@type': 'ListItem',
+          position: index + 1,
+          name: launch.nome,
+          url: launchUrl,
+          item: {
+            '@type': 'RealEstateListing',
+            name: `${launch.nome} — ${launch.bairro}, ${launch.cidade}`,
+            description: launch.resumo,
+            url: launchUrl,
+            image: imageUrl,
+            ...(typeof launch.precoAPartirDe === 'number'
+              ? {
+                  offers: {
+                    '@type': 'Offer',
+                    price: launch.precoAPartirDe,
+                    priceCurrency: 'BRL',
+                    availability: 'https://schema.org/InStock',
+                    url: launchUrl,
+                  },
+                }
+              : {}),
+            provider: {
+              '@type': 'RealEstateAgent',
+              name: SITE_NAME,
+              url: SITE_URL,
+            },
+          },
+        };
+      }),
+    });
+  }
 
   return {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Início',
-            item: SITE_URL,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Bairros',
-            item: `${SITE_URL}/bairros`,
-          },
-          {
-            '@type': 'ListItem',
-            position: 3,
-            name: bairro.nome,
-            item: pageUrl,
-          },
-        ],
-      },
-      {
-        '@type': 'FAQPage',
-        mainEntity: bairro.faqs.map((faq) => ({
-          '@type': 'Question',
-          name: faq.pergunta,
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: faq.resposta,
-          },
-        })),
-      },
-      {
-        '@type': 'ItemList',
-        name: `Lançamentos imobiliários em ${bairro.nome}, ${bairro.cidade}`,
-        url: pageUrl,
-        numberOfItems: launches.length,
-        itemListElement: launches.map((launch, index) => {
-          const launchUrl = `${SITE_URL}/lancamentos/${launch.slug}`;
-          const imageUrl = /^https?:\/\//i.test(launch.imagem)
-            ? launch.imagem
-            : `${SITE_URL}${launch.imagem}`;
-
-          return {
-            '@type': 'ListItem',
-            position: index + 1,
-            name: launch.nome,
-            url: launchUrl,
-            item: {
-              '@type': 'RealEstateListing',
-              name: `${launch.nome} — ${launch.bairro}, ${launch.cidade}`,
-              description: launch.resumo,
-              url: launchUrl,
-              image: imageUrl,
-              ...(typeof launch.precoAPartirDe === 'number'
-                ? {
-                    offers: {
-                      '@type': 'Offer',
-                      price: launch.precoAPartirDe,
-                      priceCurrency: 'BRL',
-                      availability: 'https://schema.org/InStock',
-                      url: launchUrl,
-                    },
-                  }
-                : {}),
-              provider: {
-                '@type': 'RealEstateAgent',
-                name: SITE_NAME,
-                url: SITE_URL,
-              },
-            },
-          };
-        }),
-      },
-    ],
+    '@graph': graph,
   };
 }
 
@@ -673,7 +677,7 @@ export class BairroDetailPageComponent {
     ];
   });
 
-  readonly matchingLaunches = computed<Lancamento[]>(() => {
+  readonly matchingLaunches = computed<LancamentoSummary[]>(() => {
     const current = this.bairro();
     if (!current) {
       return [];
@@ -684,7 +688,7 @@ export class BairroDetailPageComponent {
       .filter((launch) => allowed.has(normalizeSearchText(launch.bairro)));
   });
 
-  readonly nearbyLaunches = computed<Lancamento[]>(() => {
+  readonly nearbyLaunches = computed<LancamentoSummary[]>(() => {
     const current = this.bairro();
     if (!current?.nearbyBairros?.length) {
       return [];
@@ -695,7 +699,7 @@ export class BairroDetailPageComponent {
       .filter((launch) => nearby.has(normalizeSearchText(launch.bairro)));
   });
 
-  readonly otherBairros = computed<BairroGuide[]>(() => {
+  readonly otherBairros = computed<BairroSummary[]>(() => {
     const current = this.bairro();
     return this.bairrosService.bairros().filter((item) => item.slug !== current?.slug);
   });
@@ -784,7 +788,7 @@ export class BairroDetailPageComponent {
     }
   }
 
-  private upsertJsonLd(bairro: BairroGuide, launches: readonly Lancamento[]): void {
+  private upsertJsonLd(bairro: BairroGuide, launches: readonly LancamentoSummary[]): void {
     const head = this.document?.head;
     if (!head) {
       return;

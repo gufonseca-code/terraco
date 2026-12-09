@@ -20,6 +20,7 @@ import {
 import { FirebaseService } from './firebase.service';
 import {
   type Lancamento,
+  type LancamentoSummary,
   type LaunchDirectFlowConfig,
   type LaunchDocItem,
   type LaunchEntornoItem,
@@ -29,10 +30,10 @@ import {
   type LaunchNeighborhoodContext,
   type LaunchPilarGroup,
   type LaunchRentalStudy,
-  LANCAMENTOS,
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
-} from './lancamentos.data';
+  toLancamentoSummary,
+} from './lancamentos.helpers';
 
 export interface ServerLaunchesReader {
   loadList(): Promise<Lancamento[]>;
@@ -45,7 +46,9 @@ export const SERVER_LAUNCHES_READER = new InjectionToken<ServerLaunchesReader>(
 
 const LAUNCHES_COLLECTION = 'launches';
 
-const LAUNCHES_LIST_STATE_KEY = makeStateKey<Lancamento[]>('terraco:firestore:launches:list');
+const LAUNCHES_LIST_STATE_KEY = makeStateKey<LancamentoSummary[]>(
+  'terraco:firestore:launches:list',
+);
 
 function launchDetailStateKey(slug: string) {
   return makeStateKey<Lancamento | null>(`terraco:firestore:launches:detail:${slug}`);
@@ -95,6 +98,9 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const precoAPartirDe =
     typeof raw['precoAPartirDe'] === 'number' ? raw['precoAPartirDe'] : undefined;
   const entradaMinima = typeof raw['entradaMinima'] === 'number' ? raw['entradaMinima'] : undefined;
+  const ogImage = pickNonEmptyString(raw['ogImage']);
+  const ogImageWidth = typeof raw['ogImageWidth'] === 'number' ? raw['ogImageWidth'] : undefined;
+  const ogImageHeight = typeof raw['ogImageHeight'] === 'number' ? raw['ogImageHeight'] : undefined;
 
   return {
     slug: resolvedSlug,
@@ -124,6 +130,9 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     imagemWidth: typeof raw['imagemWidth'] === 'number' ? raw['imagemWidth'] : 1024,
     imagemHeight: typeof raw['imagemHeight'] === 'number' ? raw['imagemHeight'] : 614,
     imagemAlt: pickNonEmptyString(raw['imagemAlt']),
+    ...(ogImage ? { ogImage } : {}),
+    ...(typeof ogImageWidth === 'number' ? { ogImageWidth } : {}),
+    ...(typeof ogImageHeight === 'number' ? { ogImageHeight } : {}),
     diferenciais: pickNonEmptyArray<string>(raw['diferenciais']).map(String),
     ...(pilares.length > 0 ? { pilares } : {}),
     ...(entorno.length > 0 ? { entorno } : {}),
@@ -154,9 +163,8 @@ export class LancamentosService {
   private readonly serverReader = inject(SERVER_LAUNCHES_READER, {
     optional: true,
   });
-  private readonly initialData: Lancamento[] = LANCAMENTOS.filter((l) => l.published !== false);
 
-  readonly lancamentos = signal<Lancamento[]>([]);
+  readonly lancamentos = signal<LancamentoSummary[]>([]);
   readonly isLoadingList = signal<boolean>(false);
   readonly isLoadingDetail = signal<boolean>(false);
   readonly searchQuery = signal<string>('');
@@ -172,7 +180,7 @@ export class LancamentosService {
     return Array.from(new Set(items.map((item) => item.bairro.trim()).filter(Boolean)));
   });
 
-  readonly filteredLancamentos = computed(() =>
+  readonly filteredLancamentos = computed<LancamentoSummary[]>(() =>
     filterLancamentos(
       this.searchQuery(),
       this.activeFilter(),
@@ -183,20 +191,20 @@ export class LancamentosService {
   );
 
   private listLoaded = false;
-  private listInFlight: Promise<Lancamento[]> | null = null;
+  private listInFlight: Promise<LancamentoSummary[]> | null = null;
+  private staticFallbackPromise: Promise<Lancamento[]> | null = null;
   private readonly detailCache = new Map<string, Lancamento | null>();
+  private readonly detailVersion = signal<number>(0);
   private readonly detailInFlight = new Map<string, Promise<Lancamento | undefined>>();
 
   constructor() {
     // Hydrate immediately from SSR TransferState on browser with 0 Firestore reads.
+    // Summary items stay decoupled from detailCache so loadBySlug always resolves full details.
     if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(LAUNCHES_LIST_STATE_KEY)) {
-      const transferred = this.transferState.get(LAUNCHES_LIST_STATE_KEY, this.initialData);
+      const transferred = this.transferState.get(LAUNCHES_LIST_STATE_KEY, []);
       this.transferState.remove(LAUNCHES_LIST_STATE_KEY);
       if (transferred.length > 0) {
         this.lancamentos.set(transferred);
-        for (const item of transferred) {
-          this.detailCache.set(item.slug, item);
-        }
         this.listLoaded = true;
       }
     }
@@ -207,19 +215,16 @@ export class LancamentosService {
    * (no `onSnapshot` listeners) with Angular TransferState + in-memory cache
    * to guarantee 0 duplicate reads on browser hydration.
    */
-  async loadLancamentos(): Promise<Lancamento[]> {
+  async loadLancamentos(): Promise<LancamentoSummary[]> {
     if (this.listLoaded) {
       return this.lancamentos();
     }
 
     if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(LAUNCHES_LIST_STATE_KEY)) {
-      const transferred = this.transferState.get(LAUNCHES_LIST_STATE_KEY, this.initialData);
+      const transferred = this.transferState.get(LAUNCHES_LIST_STATE_KEY, []);
       this.transferState.remove(LAUNCHES_LIST_STATE_KEY);
       if (transferred.length > 0) {
         this.lancamentos.set(transferred);
-        for (const item of transferred) {
-          this.detailCache.set(item.slug, item);
-        }
         this.listLoaded = true;
         return this.lancamentos();
       }
@@ -250,19 +255,14 @@ export class LancamentosService {
       return this.detailCache.get(slug) ?? undefined;
     }
 
-    if (this.listLoaded) {
-      const fromList = this.lancamentos().find((item) => item.slug === slug);
-      this.detailCache.set(slug, fromList ?? null);
-      return fromList;
-    }
-
     const stateKey = launchDetailStateKey(slug);
     if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(stateKey)) {
       const transferred = this.transferState.get(stateKey, null);
       this.transferState.remove(stateKey);
       this.detailCache.set(slug, transferred);
+      this.detailVersion.update((v) => v + 1);
       if (transferred) {
-        this.upsertIntoSignal(transferred);
+        this.upsertIntoSignal(toLancamentoSummary(transferred));
       }
       return transferred ?? undefined;
     }
@@ -298,39 +298,36 @@ export class LancamentosService {
   }
 
   getBySlug(slug: string): Lancamento | undefined {
+    this.detailVersion();
     if (!isValidSlug(slug)) {
       return undefined;
     }
-    if (this.detailCache.has(slug)) {
-      return this.detailCache.get(slug) ?? undefined;
-    }
-    return this.lancamentos().find((item) => item.slug === slug);
+    return this.detailCache.get(slug) ?? undefined;
   }
 
-  private mergeWithInitialData(items: Lancamento[]): Lancamento[] {
-    const mergedBySlug = new Map<string, Lancamento>();
-    for (const fallbackItem of this.initialData) {
-      if (fallbackItem.published !== false) {
-        mergedBySlug.set(fallbackItem.slug, fallbackItem);
-      }
+  private loadStaticFallback(): Promise<Lancamento[]> {
+    if (!this.staticFallbackPromise) {
+      this.staticFallbackPromise = import('./lancamentos.data').then((module) =>
+        module.LANCAMENTOS.filter((l) => l.published !== false),
+      );
     }
-    for (const remoteItem of items) {
-      mergedBySlug.set(remoteItem.slug, remoteItem);
-    }
-    const merged = Array.from(mergedBySlug.values()).sort(
-      (a, b) => (a.order ?? 999) - (b.order ?? 999),
-    );
-    return merged.length > 0 ? merged : this.initialData;
+    return this.staticFallbackPromise;
   }
 
-  private async fetchLancamentosFromFirestore(): Promise<Lancamento[]> {
+  private sortByOrder<T extends { order?: number }>(items: readonly T[]): T[] {
+    return [...items].sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  }
+
+  private async fetchLancamentosFromFirestore(): Promise<LancamentoSummary[]> {
     if (isPlatformServer(this.platformId) && this.serverReader) {
       this.isLoadingList.set(true);
       try {
         const items = await withTimeout(this.serverReader.loadList(), FIRESTORE_READ_TIMEOUT_MS);
-        return this.commitListResult(this.mergeWithInitialData(items));
+        if (items.length > 0) {
+          return this.commitListResult(this.sortByOrder(items));
+        }
       } catch {
-        // Fall through to Web SDK / initialData fallback if Admin ADC is unavailable locally.
+        // Fall through to Web SDK / lazy static fallback if Admin ADC is unavailable locally.
       } finally {
         this.isLoadingList.set(false);
       }
@@ -338,7 +335,7 @@ export class LancamentosService {
 
     const db = await this.firebase.getFirestore();
     if (!db) {
-      return this.commitListResult(this.initialData);
+      return this.commitListResult(await this.loadStaticFallback());
     }
 
     this.isLoadingList.set(true);
@@ -364,9 +361,12 @@ export class LancamentosService {
           .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
       }
 
-      return this.commitListResult(this.mergeWithInitialData(items));
+      if (items.length > 0) {
+        return this.commitListResult(this.sortByOrder(items));
+      }
+      return this.commitListResult(await this.loadStaticFallback());
     } catch {
-      return this.commitListResult(this.initialData);
+      return this.commitListResult(await this.loadStaticFallback());
     } finally {
       this.isLoadingList.set(false);
     }
@@ -380,15 +380,14 @@ export class LancamentosService {
           this.serverReader.loadBySlug(slug),
           FIRESTORE_READ_TIMEOUT_MS,
         );
-        const resolved =
-          item ??
-          this.initialData.find(
-            (fallback: Lancamento) => fallback.slug === slug && fallback.published !== false,
-          ) ??
-          null;
+        if (item) {
+          return this.commitDetailResult(slug, item);
+        }
+        const staticFallback = await this.loadStaticFallback();
+        const resolved = staticFallback.find((fallback) => fallback.slug === slug) ?? null;
         return this.commitDetailResult(slug, resolved);
       } catch {
-        // Fall through to Web SDK / initialData fallback if Admin ADC is unavailable locally.
+        // Fall through to Web SDK / lazy static fallback if Admin ADC is unavailable locally.
       } finally {
         this.isLoadingDetail.set(false);
       }
@@ -396,7 +395,8 @@ export class LancamentosService {
 
     const db = await this.firebase.getFirestore();
     if (!db) {
-      const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
+      const staticFallback = await this.loadStaticFallback();
+      const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
       return this.commitDetailResult(slug, fallback);
     }
 
@@ -408,9 +408,9 @@ export class LancamentosService {
 
       if (!snap.exists()) {
         // Check static fallback only if the catalog has not been seeded yet for a known static slug.
-        const staticFallback =
-          this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
-        return this.commitDetailResult(slug, staticFallback);
+        const staticFallback = await this.loadStaticFallback();
+        const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, fallback);
       }
 
       const raw = snap.data() as Record<string, unknown>;
@@ -421,33 +421,35 @@ export class LancamentosService {
       const normalized = normalizeLancamento(snap.id, raw);
       return this.commitDetailResult(slug, normalized);
     } catch {
-      const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
+      const staticFallback = await this.loadStaticFallback();
+      const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
       return fallback ? this.commitDetailResult(slug, fallback) : undefined;
     } finally {
       this.isLoadingDetail.set(false);
     }
   }
 
-  private commitListResult(items: Lancamento[]): Lancamento[] {
-    this.lancamentos.set(items);
-    for (const item of items) {
-      this.detailCache.set(item.slug, item);
-    }
+  private commitListResult(
+    items: readonly (Lancamento | LancamentoSummary)[],
+  ): LancamentoSummary[] {
+    const summaries = items.map(toLancamentoSummary);
+    this.lancamentos.set(summaries);
 
-    if (items.length > 0) {
+    if (summaries.length > 0) {
       this.listLoaded = true;
       if (isPlatformServer(this.platformId)) {
-        this.transferState.set(LAUNCHES_LIST_STATE_KEY, items);
+        this.transferState.set(LAUNCHES_LIST_STATE_KEY, summaries);
       }
     }
 
-    return items;
+    return summaries;
   }
 
   private commitDetailResult(slug: string, item: Lancamento | null): Lancamento | undefined {
     this.detailCache.set(slug, item);
+    this.detailVersion.update((v) => v + 1);
     if (item) {
-      this.upsertIntoSignal(item);
+      this.upsertIntoSignal(toLancamentoSummary(item));
     }
 
     if (isPlatformServer(this.platformId)) {
@@ -457,7 +459,7 @@ export class LancamentosService {
     return item ?? undefined;
   }
 
-  private upsertIntoSignal(item: Lancamento): void {
+  private upsertIntoSignal(item: LancamentoSummary): void {
     this.lancamentos.update((current) => {
       const idx = current.findIndex((existing) => existing.slug === item.slug);
       if (idx === -1) {

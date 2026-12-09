@@ -1,36 +1,6 @@
-export interface BairroFaqItem {
-  pergunta: string;
-  resposta: string;
-}
+import type { BairroGuide } from './bairros.types';
 
-export interface BairroMedia {
-  url: string;
-  alt: string;
-  width: number;
-  height: number;
-  caption: string;
-}
-
-export interface BairroGuide {
-  slug: string;
-  nome: string;
-  regiao: string;
-  cidade: string;
-  uf: string;
-  tituloSeo: string;
-  descricaoSeo: string;
-  resumo: string;
-  mobilidade: string;
-  servicos: string;
-  perfilImoveis: string;
-  matchBairros: string[];
-  nearbyBairros?: string[];
-  media?: BairroMedia;
-  faqs: BairroFaqItem[];
-  published?: boolean;
-  order?: number;
-  updatedAt?: string | null;
-}
+export * from './bairros.types';
 
 export const BAIRROS_BH: readonly BairroGuide[] = [
   {
@@ -54,9 +24,12 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     media: {
       url: '/images/lancamentos/prime-view/cover.webp',
       alt: 'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
-      width: 1024,
-      height: 614,
+      width: 800,
+      height: 480,
       caption: 'Prime View · Estoril',
+      ogImage: '/images/og/bairros/estoril.jpg',
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
     },
     published: true,
     order: 0,
@@ -91,7 +64,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     uf: 'MG',
     tituloSeo: 'Lançamentos no Prado, Belo Horizonte | Terraço',
     descricaoSeo:
-      'Guia do bairro Prado em Belo Horizonte: acesso facilitado ao Centro (3,9 km da Praça Sete), Av. Francisco Sá, Av. do Contorno, Av. Amazonas, hospitais e studios compactos.',
+      'Guia do bairro Prado em Belo Horizonte: acesso rápido ao Centro (3,9 km da Praça Sete), Av. Francisco Sá, Contorno, Amazonas, hospitais e studios compactos.',
     resumo:
       'Bairro tradicional em localização estratégica na Região Oeste de Belo Horizonte, a cerca de 3,9 km da Praça Sete, com acesso facilitado ao Centro e forte presença de serviços de saúde, educação e comércio.',
     mobilidade:
@@ -107,6 +80,9 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       width: 1600,
       height: 1139,
       caption: 'Brumadinho 165 · Prado',
+      ogImage: '/images/og/bairros/prado.jpg',
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
     },
     published: true,
     order: 1,
@@ -157,6 +133,9 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       width: 803,
       height: 584,
       caption: 'Upside Square · Santa Efigênia',
+      ogImage: '/images/og/bairros/santa-efigenia.jpg',
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
     },
     published: true,
     order: 2,
@@ -204,9 +183,12 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     media: {
       url: '/images/lancamentos/horizon/cover.webp',
       alt: 'Fachada do residencial Horizon cercado por área verde no Serrano, Belo Horizonte',
-      width: 641,
-      height: 576,
+      width: 640,
+      height: 400,
       caption: 'Horizon · Serrano',
+      ogImage: '/images/og/bairros/serrano.jpg',
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
     },
     published: true,
     order: 3,
@@ -258,6 +240,9 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       width: 800,
       height: 550,
       caption: 'Divisa Buritis / Estoril · Prime View',
+      ogImage: '/images/og/bairros/buritis.jpg',
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
     },
     published: true,
     order: 4,

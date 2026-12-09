@@ -1,0 +1,279 @@
+import { ɵgetDOM, ɵsetRootDomAdapter } from '@angular/common';
+import {
+  Component,
+  InjectionToken,
+  inject,
+  provideZonelessChangeDetection,
+  signal,
+} from '@angular/core';
+import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
+import {
+  bootstrapApplication,
+  provideClientHydration,
+  withEventReplay,
+  withIncrementalHydration,
+} from '@angular/platform-browser';
+import { provideServerRendering, renderApplication } from '@angular/platform-server';
+import { provideRouter } from '@angular/router';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BAIRROS_BH } from '../../core/bairros.data';
+import { BairrosService } from '../../core/bairros.service';
+import { LANCAMENTOS, type Lancamento } from '../../core/lancamentos.data';
+import { LancamentosService } from '../../core/lancamentos.service';
+import { UtmService } from '../../core/utm.service';
+import { PrimeViewLandingComponent } from './prime-view-landing.component';
+
+const TRANSPARENT_PIXEL_GIF =
+  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+const TEST_SSR_LAUNCH = new InjectionToken<Lancamento>('TEST_SSR_LAUNCH');
+
+@Component({
+  selector: 'app-ssr-launch-host',
+  imports: [PrimeViewLandingComponent],
+  template: '<app-prime-view-landing [item]="item" />',
+})
+class SsrLaunchHostComponent {
+  readonly item = inject(TEST_SSR_LAUNCH);
+}
+
+function createMockProviders() {
+  return [
+    provideZonelessChangeDetection(),
+    provideRouter([]),
+    {
+      provide: LancamentosService,
+      useValue: {
+        lancamentos: signal<Lancamento[]>([...LANCAMENTOS]),
+        isLoadingList: signal(false),
+      },
+    },
+    {
+      provide: BairrosService,
+      useValue: {
+        bairros: signal([...BAIRROS_BH]),
+      },
+    },
+    {
+      provide: UtmService,
+      useValue: {
+        buildWhatsAppUrl: (msg: string) => `https://wa.me/test?text=${encodeURIComponent(msg)}`,
+      },
+    },
+  ];
+}
+
+describe('PrimeViewLandingComponent', () => {
+  let fixture: ComponentFixture<PrimeViewLandingComponent>;
+  let component: PrimeViewLandingComponent;
+
+  const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view');
+
+  beforeAll(() => {
+    if (typeof Element.prototype.scrollTo !== 'function') {
+      Element.prototype.scrollTo = () => undefined;
+    }
+  });
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [PrimeViewLandingComponent],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
+      providers: [provideZonelessChangeDetection(), provideRouter([])],
+    });
+    fixture = TestBed.createComponent(PrimeViewLandingComponent);
+    component = fixture.componentInstance;
+
+    if (!primeView) {
+      throw new Error('Expected prime-view launch fixture in LANCAMENTOS');
+    }
+
+    fixture.componentRef.setInput('item', primeView);
+  });
+
+  it('gates secondary hero preview images behind a desktop media query with lazy low-priority fallback', async () => {
+    await fixture.whenStable();
+
+    const secondaryPreviews = component.heroSecondaryImages();
+    expect(secondaryPreviews.length).toBeGreaterThan(0);
+
+    const pictures = Array.from(
+      fixture.nativeElement.querySelectorAll('picture'),
+    ) as HTMLPictureElement[];
+    expect(pictures).toHaveLength(secondaryPreviews.length);
+
+    secondaryPreviews.forEach((preview, index) => {
+      const picture = pictures[index];
+      const source = picture.querySelector('source');
+      const img = picture.querySelector('img');
+
+      expect(source).not.toBeNull();
+      expect(source?.getAttribute('media')).toBe('(min-width: 1024px)');
+      expect(source?.getAttribute('srcset')).toBe(preview.url);
+
+      expect(img).not.toBeNull();
+      expect(img?.getAttribute('src')).toBe(TRANSPARENT_PIXEL_GIF);
+      expect(img?.getAttribute('src')).not.toBe(preview.url);
+      expect(img?.getAttribute('loading')).toBe('lazy');
+      expect(img?.getAttribute('fetchpriority')).toBe('low');
+      expect(img?.getAttribute('decoding')).toBe('async');
+      expect(img?.getAttribute('alt')).toBe(preview.alt);
+    });
+  });
+
+  it('opens the lightbox for the selected secondary preview when clicked', async () => {
+    await fixture.whenStable();
+
+    const secondaryPreviews = component.heroSecondaryImages();
+    const firstPreview = secondaryPreviews[0];
+    const previewButton = fixture.nativeElement.querySelector(
+      `button[aria-label="Ampliar foto: ${firstPreview.alt}"]`,
+    ) as HTMLButtonElement | null;
+
+    expect(previewButton).not.toBeNull();
+    previewButton?.click();
+    await fixture.whenStable();
+
+    expect(component.lightboxOpen()).toBe(true);
+    expect(component.lightboxIndex()).toBe(
+      component.galleryImages().findIndex((media) => media.url === firstPreview.url),
+    );
+  });
+});
+
+describe('PrimeViewLandingComponent SSR and initial content', () => {
+  beforeAll(() => {
+    if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        value: vi.fn(() => ({
+          matches: false,
+          media: '',
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(() => false),
+        })),
+      });
+    }
+    if (
+      typeof HTMLElement !== 'undefined' &&
+      typeof HTMLElement.prototype.scrollTo !== 'function'
+    ) {
+      HTMLElement.prototype.scrollTo = vi.fn();
+    }
+  });
+
+  for (const launch of LANCAMENTOS) {
+    it(`renders floor plans, simulator (when priced), and cross-links for /lancamentos/${launch.slug}`, async () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [PrimeViewLandingComponent],
+        deferBlockBehavior: DeferBlockBehavior.Playthrough,
+        providers: createMockProviders(),
+      });
+
+      const fixture = TestBed.createComponent(PrimeViewLandingComponent);
+      fixture.componentRef.setInput('item', launch);
+      await fixture.whenStable();
+
+      const root = fixture.nativeElement as HTMLElement;
+      const text = root.textContent ?? '';
+
+      expect(text).toContain('Plantas e tipologias');
+      expect(text).toContain('Continue sua pesquisa');
+
+      const floorPlansHost = root.querySelector('app-launch-floor-plans');
+      expect(floorPlansHost?.classList.contains('block')).toBe(true);
+
+      const plantasSection = root.querySelector('#plantas');
+      expect(plantasSection).not.toBeNull();
+      expect(plantasSection?.getAttribute('aria-hidden')).not.toBe('true');
+
+      if (typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0) {
+        const simulatorSection = root.querySelector('#simulador');
+        expect(simulatorSection).not.toBeNull();
+        expect(simulatorSection?.getAttribute('aria-hidden')).not.toBe('true');
+      }
+
+      const hrefs = Array.from(root.querySelectorAll('a[href]')).map((a) => a.getAttribute('href'));
+      expect(hrefs).toContain('/lancamentos');
+    });
+  }
+
+  it('includes floor plans, simulator, and cross-links in initial SSR HTML across all four launch routes', async () => {
+    const previousGlobals = new Map<string, unknown>();
+    for (const key of Object.getOwnPropertyNames(globalThis)) {
+      try {
+        previousGlobals.set(key, Reflect.get(globalThis, key));
+      } catch {
+        // Ignore inaccessible globals
+      }
+    }
+    const previousDomAdapter = ɵgetDOM();
+    try {
+      for (const launch of LANCAMENTOS) {
+        const html = await renderApplication(
+          (context) =>
+            bootstrapApplication(
+              SsrLaunchHostComponent,
+              {
+                providers: [
+                  provideServerRendering(),
+                  provideClientHydration(withEventReplay(), withIncrementalHydration()),
+                  { provide: TEST_SSR_LAUNCH, useValue: launch },
+                  ...createMockProviders(),
+                ],
+              },
+              context,
+            ),
+          {
+            document:
+              '<!doctype html><html><body><app-ssr-launch-host></app-ssr-launch-host></body></html>',
+            url: '/',
+          },
+        );
+
+        expect(html, `SSR HTML for ${launch.slug} should include floor plans`).toContain(
+          'Plantas e tipologias',
+        );
+        expect(html, `SSR HTML for ${launch.slug} should include cross-links`).toContain(
+          'Continue sua pesquisa',
+        );
+        expect(
+          html,
+          `SSR HTML for ${launch.slug} should not have empty plantas placeholder`,
+        ).not.toMatch(/id="plantas"[^>]*aria-hidden="true"/);
+        expect(
+          html,
+          `SSR HTML for ${launch.slug} should not have empty simulador placeholder`,
+        ).not.toMatch(/id="simulador"[^>]*aria-hidden="true"/);
+
+        if (typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0) {
+          expect(html, `SSR HTML for ${launch.slug} should include simulator`).toContain(
+            'id="simulador"',
+          );
+        }
+      }
+    } finally {
+      ɵsetRootDomAdapter(previousDomAdapter);
+      for (const key of Object.getOwnPropertyNames(globalThis)) {
+        if (!previousGlobals.has(key)) {
+          Reflect.deleteProperty(globalThis, key);
+        }
+      }
+      for (const [key, value] of previousGlobals) {
+        try {
+          if (Reflect.get(globalThis, key) !== value) {
+            Reflect.set(globalThis, key, value);
+          }
+        } catch {
+          // Ignore read-only globals
+        }
+      }
+    }
+  });
+});

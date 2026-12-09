@@ -1,194 +1,6 @@
-import { normalizeSearchText } from './format.utils';
-import type { UtmParams } from './utm.service';
+import type { Lancamento } from './lancamentos.helpers';
 
-export interface LaunchMediaItem {
-  url: string;
-  alt: string;
-  width?: number;
-  height?: number;
-}
-
-export interface LaunchDocItem {
-  titulo: string;
-  url: string;
-}
-
-export interface LaunchEntornoItem {
-  local: string;
-  tempo: string;
-  modo?: 'a-pe' | 'carro';
-}
-
-export interface LaunchPilarSubgroup {
-  titulo: string;
-  itens: string[];
-}
-
-export interface LaunchPilarGroup {
-  id: 'lazer' | 'praticidade' | 'seguranca' | 'acabamentos' | 'uso';
-  label: string;
-  itens: string[];
-  subgrupos?: LaunchPilarSubgroup[];
-}
-
-export interface LaunchDirectFlowConfig {
-  readonly modelo: string;
-  readonly valorPadrao: number;
-  readonly valorMinimo: number;
-  readonly valorMaximo: number;
-  readonly passo: number;
-  readonly sinalPercentual: number;
-  readonly sinalParcelas: number;
-  readonly prazosMeses: readonly number[];
-  readonly planoHibridoMensalPercentual: number;
-  readonly planoHibridoAnualPercentual: number;
-  readonly planoHibridoAnuaisMeses: readonly number[];
-  readonly planoHibridoChavesPercentual: number;
-  readonly inccSimuladoAnual: number;
-  readonly observacao: string;
-}
-
-export interface LaunchRentalOption {
-  readonly configuracao: string;
-  readonly mensalBruto: number;
-  readonly anualBruto: number;
-  readonly detalhe?: string;
-}
-
-export interface LaunchShortStayConfig {
-  readonly fonteMercado: string;
-  readonly anunciosAtivosBh: number;
-  readonly crescimentoOfertaAnualPct: number;
-  readonly diariaMediaBh: number;
-  readonly ocupacaoBaseBhPct: number;
-  readonly valorReferenciaPadrao: number;
-  readonly valoresReferenciaOpcoes: readonly number[];
-  readonly diariasOpcoes: readonly number[];
-  readonly ocupacoesOpcoesPct: readonly number[];
-  readonly ocupacaoPadraoPct: number;
-  readonly opexPadraoPct: number;
-  readonly diasPorMes: number;
-}
-
-export interface LaunchRentalStudy {
-  readonly longaDuracao: readonly LaunchRentalOption[];
-  readonly curtaDuracao?: LaunchShortStayConfig;
-  readonly avisoConformidade: string;
-}
-
-export interface LaunchMarketBenchmarkItem {
-  readonly nome: string;
-  readonly bairro: string;
-  readonly areaReferencia: string;
-  readonly precoMetroQuadrado: string;
-  readonly detalhe?: string;
-  readonly destaque?: boolean;
-}
-
-export interface LaunchNeighborhoodStat {
-  readonly valor: string;
-  readonly rotulo: string;
-}
-
-export interface LaunchNeighborhoodContext {
-  readonly titulo: string;
-  readonly fonte: string;
-  readonly indicadores: readonly LaunchNeighborhoodStat[];
-  readonly resumoDemanda: string;
-}
-
-export interface LaunchFloorPlan {
-  id: string;
-  titulo: string;
-  categoria: string;
-  metragem: string;
-  quartos: string;
-  banhos: string;
-  unidades?: string;
-  destaque?: string;
-  precoAPartirDe?: number;
-  entradaExemplo?: number;
-  parcelaExemplo?: string;
-  imagem: string;
-  width: number;
-  height: number;
-  alt: string;
-}
-
-export interface Lancamento {
-  slug: string;
-  nome: string;
-  construtora?: string;
-  tagline: string;
-  bairro: string;
-  cidade: string;
-  uf: string;
-  endereco: string;
-  estrutura?: string;
-  projetos?: string;
-  registro?: string;
-  badge: string;
-  tags: string[];
-  quartos: string;
-  metragem: string;
-  tipologias: string;
-  vagas: string;
-  precoAPartirDe?: number;
-  entradaMinima?: number;
-  precoMetroQuadrado?: string;
-  entrega?: string;
-  resumo: string;
-  corCapa: 'moss' | 'ipe' | 'guava';
-  imagem: string;
-  imagemWidth: number;
-  imagemHeight: number;
-  imagemAlt: string;
-  diferenciais: string[];
-  pilares?: LaunchPilarGroup[];
-  entorno?: LaunchEntornoItem[];
-  condicoesEspeciais?: string[];
-  plantasObservacao?: string;
-  fluxoDireto?: LaunchDirectFlowConfig;
-  potencialLocacao?: LaunchRentalStudy;
-  comparativoMercado?: readonly LaunchMarketBenchmarkItem[];
-  comparativoObservacao?: string;
-  contextoBairro?: LaunchNeighborhoodContext;
-  avisosLegais?: readonly string[];
-  whatsappMensagem: string;
-  galeria?: LaunchMediaItem[];
-  plantas?: LaunchFloorPlan[];
-  bookUrl?: string;
-  plantasUrls?: LaunchDocItem[];
-  published?: boolean;
-  order?: number;
-  updatedAt?: string | null;
-}
-
-export const WHATSAPP_NUMBER = '5531995519487';
-
-export function buildWhatsAppUrl(mensagem: string, utmParams?: UtmParams): string {
-  const params = new URLSearchParams();
-  if (utmParams?.utmSource) {
-    params.set('utm_source', utmParams.utmSource);
-  }
-  if (utmParams?.utmMedium) {
-    params.set('utm_medium', utmParams.utmMedium);
-  }
-  if (utmParams?.utmCampaign) {
-    params.set('utm_campaign', utmParams.utmCampaign);
-  }
-  const utmQuery = params.toString();
-  const base = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
-  return utmQuery ? `${base}&${utmQuery}` : base;
-}
-
-export function formatCurrencyBRL(value: number): string {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    maximumFractionDigits: 0,
-  }).format(value);
-}
+export * from './lancamentos.helpers';
 
 export const LANCAMENTOS: Lancamento[] = [
   {
@@ -219,6 +31,9 @@ export const LANCAMENTOS: Lancamento[] = [
     imagemWidth: 800,
     imagemHeight: 480,
     imagemAlt: 'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
+    ogImage: '/images/og/lancamentos/prime-view.jpg',
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
     diferenciais: [
       'Lazer completo entregue mobiliado e decorado: piscinas adulto e infantil, prainha, solarium, salão de festas, churrasqueira, espaço gourmet, espaço fogo, academia, Crossfit Zone, Praça dos Esportes, espaço kids, playground, espaço piquenique, pet place e Mind Space',
       'Praticidade no dia a dia: coworking, espaço influencer, Novomarket, guarda-entregas, bicicletário com bike wash, horta e pomar compartilhados, ferramentas compartilhadas, app Novolar Conecta e previsão de Wi-Fi nas áreas comuns',
@@ -611,6 +426,9 @@ export const LANCAMENTOS: Lancamento[] = [
     imagemHeight: 400,
     imagemAlt:
       'Fachada contemporânea do residencial Upside Square no bairro Santa Efigênia, Belo Horizonte',
+    ogImage: '/images/og/lancamentos/upside-square.jpg',
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
     diferenciais: [
       'Lazer completo: piscina climatizada, solarium, fitness, fitness externo, espaço grill, espaço gourmet, terraço gourmet, espaço fogo e playground',
       'Praticidade incluída e pay-per-use: I-storage/guarda-entregas, lavanderia compartilhada, coworking/espaço conteúdo, bicicletário, 2 e-bikes e 2 patinetes elétricos compartilhados, tool sharing, pet place, app Meu Patrimar, Grab & Go, manutenção básica e Maid Service',
@@ -1098,6 +916,9 @@ export const LANCAMENTOS: Lancamento[] = [
     imagemHeight: 400,
     imagemAlt:
       'Fachada da torre única do residencial Horizon cercado por área verde no bairro Serrano, Belo Horizonte',
+    ogImage: '/images/og/lancamentos/horizon.jpg',
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
     diferenciais: [
       'Lazer completo: piscinas adulto e infantil, prainha, solarium, salão de festas com varanda, churrasqueira, espaço gourmet com varanda/terraço, espaço kids, playground, sauna e descanso, espaço massagem, spa, ducha e academia',
       'Comodidades inclusas e sob demanda: bicicletário, bike wash, ferramentas compartilhadas, coworking, espaço beauty, espaço massagem, guarda-entregas, app Novolar Conecta, além de Novomarket e lavanderia sob demanda',
@@ -1449,6 +1270,9 @@ export const LANCAMENTOS: Lancamento[] = [
     imagemHeight: 1047,
     imagemAlt:
       'Fachada contemporânea do Brumadinho 165 na esquina da Rua Brumadinho com Rua Chapecó, no Prado, Belo Horizonte',
+    ogImage: '/images/og/lancamentos/brumadinho-165.jpg',
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
     diferenciais: [
       'Pré-lançamento a preço de custo a partir de R$ 10.000/m² (tabela de referência inicial em R$ 10.630/m²), com compra direta em 36 ou 40 meses',
       '31 studios exclusivos de 28,11 a ~29 m² (média comercial de 28,5 m²) com 5 variações ilustrativas de layout e aproveitamento inteligente',
@@ -1748,144 +1572,3 @@ export const LANCAMENTOS: Lancamento[] = [
     order: 4,
   },
 ];
-
-export const QUICK_NEIGHBORHOODS: string[] = ['Estoril', 'Prado', 'Santa Efigênia', 'Serrano'];
-
-export function scoreLancamentoForObjetivo(
-  item: Lancamento,
-  objetivo: string | null | undefined,
-): number {
-  const normalizedObjetivo = normalizeSearchText(objetivo ?? '');
-  if (!normalizedObjetivo) {
-    return 0;
-  }
-
-  const haystack = normalizeSearchText(
-    [
-      item.quartos,
-      item.tipologias,
-      item.resumo,
-      item.bairro,
-      ...item.tags,
-      ...(item.condicoesEspeciais ?? []),
-      ...item.diferenciais,
-    ].join(' '),
-  );
-
-  let score = 0;
-
-  if (normalizedObjetivo.includes('aluguel')) {
-    if (haystack.includes('repasse caixa') || haystack.includes('entrada parcelada')) {
-      score += 3;
-    }
-    if (haystack.includes('itbi') || haystack.includes('fgts') || haystack.includes('bonus')) {
-      score += 2;
-    }
-    if (typeof item.precoAPartirDe === 'number' && item.precoAPartirDe > 0) {
-      if (item.precoAPartirDe <= 450_000) score += 3;
-      else if (item.precoAPartirDe <= 650_000) score += 1;
-    }
-    if (haystack.includes('1 quarto') || haystack.includes('2 quartos')) {
-      score += 1;
-    }
-    return score;
-  }
-
-  if (normalizedObjetivo.includes('upgrade')) {
-    if (haystack.includes('cobertura') || haystack.includes('garden')) score += 3;
-    if (haystack.includes('suite')) score += 2;
-    if (haystack.includes('2 vagas') || haystack.includes('lazer completo')) score += 2;
-    if (haystack.includes('vista panoramica') || haystack.includes('varanda')) score += 1;
-    return score;
-  }
-
-  if (normalizedObjetivo.includes('investir')) {
-    if (haystack.includes('studio') || haystack.includes('1 quarto')) score += 3;
-    if (haystack.includes('coworking') || haystack.includes('novomarket')) score += 2;
-    if (
-      haystack.includes('preco de custo') ||
-      haystack.includes('locacao') ||
-      haystack.includes('short-stay')
-    ) {
-      score += 2;
-    }
-    if (
-      haystack.includes('santa efigenia') ||
-      haystack.includes('estoril') ||
-      haystack.includes('prado')
-    ) {
-      score += 2;
-    }
-    if (haystack.includes('edge') || haystack.includes('patrimar')) score += 1;
-    return score;
-  }
-
-  return 0;
-}
-
-export function rankLancamentosByObjetivo(
-  items: readonly Lancamento[],
-  objetivo: string | null | undefined,
-): Lancamento[] {
-  const normalizedObjetivo = normalizeSearchText(objetivo ?? '');
-  if (!normalizedObjetivo) {
-    return [...items];
-  }
-
-  return [...items]
-    .map((item, index) => ({
-      item,
-      index,
-      score: scoreLancamentoForObjetivo(item, normalizedObjetivo),
-    }))
-    .sort((a, b) => b.score - a.score || a.index - b.index)
-    .map((entry) => entry.item);
-}
-
-export function filterLancamentos(
-  query: string,
-  activeFilter: string,
-  items: readonly Lancamento[] = LANCAMENTOS,
-  tipologiaFilter = 'Todas',
-  objetivoFilter: string | null = null,
-): Lancamento[] {
-  const normalized = normalizeSearchText(query);
-  const normalizedTipologia = normalizeSearchText(tipologiaFilter);
-
-  const filtered = items.filter((item) => {
-    const matchesFilter =
-      activeFilter === 'Todos' ||
-      normalizeSearchText(item.quartos).includes(normalizeSearchText(activeFilter)) ||
-      item.tags.some((tag) => normalizeSearchText(tag) === normalizeSearchText(activeFilter));
-
-    if (!matchesFilter) return false;
-
-    if (normalizedTipologia && normalizedTipologia !== 'todas') {
-      const tipologiaHaystack = normalizeSearchText(
-        `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`,
-      );
-      if (!tipologiaHaystack.includes(normalizedTipologia)) {
-        return false;
-      }
-    }
-
-    if (!normalized) return true;
-
-    const searchable = normalizeSearchText(
-      [
-        item.nome,
-        item.construtora ?? '',
-        item.bairro,
-        item.cidade,
-        item.quartos,
-        item.tipologias,
-        item.resumo,
-        ...item.tags,
-      ].join(' '),
-    );
-
-    return searchable.includes(normalized);
-  });
-
-  return rankLancamentosByObjetivo(filtered, objetivoFilter);
-}

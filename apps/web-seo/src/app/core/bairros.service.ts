@@ -1,6 +1,7 @@
 import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import {
   Injectable,
+  InjectionToken,
   PLATFORM_ID,
   TransferState,
   inject,
@@ -20,21 +21,29 @@ import {
   type BairroFaqItem,
   type BairroGuide,
   type BairroMedia,
-  BAIRROS_BH,
-  getBairroBySlug,
-} from './bairros.data';
+  type BairroSummary,
+  toBairroSummary,
+} from './bairros.types';
+
+export interface ServerBairrosReader {
+  loadList(): Promise<BairroGuide[]>;
+  loadBySlug(slug: string): Promise<BairroGuide | undefined>;
+}
+
+export const SERVER_BAIRROS_READER = new InjectionToken<ServerBairrosReader>(
+  'terraco.server.bairrosReader',
+);
 
 const BAIRROS_COLLECTION = 'bairros';
 
-const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroGuide[]>('terraco:firestore:bairros:list');
+const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroSummary[]>('terraco:firestore:bairros:list');
 
 function bairroDetailStateKey(slug: string) {
   return makeStateKey<BairroGuide | null>(`terraco:firestore:bairros:detail:${slug}`);
 }
 
-function normalizeBairro(slug: string, raw: Record<string, unknown>): BairroGuide {
+export function normalizeBairro(slug: string, raw: Record<string, unknown>): BairroGuide {
   const resolvedSlug = typeof raw['slug'] === 'string' && raw['slug'] ? raw['slug'] : slug;
-  const canonical = getBairroBySlug(resolvedSlug);
 
   const rawMedia = raw['media'];
   const media: BairroMedia | undefined =
@@ -43,38 +52,28 @@ function normalizeBairro(slug: string, raw: Record<string, unknown>): BairroGuid
     typeof (rawMedia as Record<string, unknown>)['url'] === 'string' &&
     ((rawMedia as Record<string, unknown>)['url'] as string).trim().length > 0
       ? (rawMedia as BairroMedia)
-      : canonical?.media;
+      : undefined;
 
-  const nearbyBairros = pickNonEmptyArray<string>(raw['nearbyBairros'], canonical?.nearbyBairros);
+  const nearbyBairros = pickNonEmptyArray<string>(raw['nearbyBairros']);
 
   return {
     slug: resolvedSlug,
-    nome: pickNonEmptyString(raw['nome'], canonical?.nome),
-    regiao: pickNonEmptyString(raw['regiao'], canonical?.regiao),
-    cidade: pickNonEmptyString(raw['cidade'], canonical?.cidade),
-    uf: pickNonEmptyString(raw['uf'], canonical?.uf),
-    tituloSeo: pickNonEmptyString(raw['tituloSeo'], canonical?.tituloSeo),
-    descricaoSeo: pickNonEmptyString(raw['descricaoSeo'], canonical?.descricaoSeo),
-    resumo: pickNonEmptyString(raw['resumo'], canonical?.resumo),
-    mobilidade: pickNonEmptyString(raw['mobilidade'], canonical?.mobilidade),
-    servicos: pickNonEmptyString(raw['servicos'], canonical?.servicos),
-    perfilImoveis: pickNonEmptyString(raw['perfilImoveis'], canonical?.perfilImoveis),
-    matchBairros: pickNonEmptyArray<string>(raw['matchBairros'], canonical?.matchBairros).map(
-      String,
-    ),
+    nome: pickNonEmptyString(raw['nome']),
+    regiao: pickNonEmptyString(raw['regiao']),
+    cidade: pickNonEmptyString(raw['cidade']),
+    uf: pickNonEmptyString(raw['uf']),
+    tituloSeo: pickNonEmptyString(raw['tituloSeo']),
+    descricaoSeo: pickNonEmptyString(raw['descricaoSeo']),
+    resumo: pickNonEmptyString(raw['resumo']),
+    mobilidade: pickNonEmptyString(raw['mobilidade']),
+    servicos: pickNonEmptyString(raw['servicos']),
+    perfilImoveis: pickNonEmptyString(raw['perfilImoveis']),
+    matchBairros: pickNonEmptyArray<string>(raw['matchBairros']).map(String),
     ...(nearbyBairros.length > 0 ? { nearbyBairros } : {}),
     ...(media ? { media } : {}),
-    faqs: pickNonEmptyArray<BairroFaqItem>(raw['faqs'], canonical?.faqs),
-    ...(typeof raw['published'] === 'boolean'
-      ? { published: raw['published'] }
-      : canonical?.published !== undefined
-        ? { published: canonical.published }
-        : {}),
-    ...(typeof raw['order'] === 'number'
-      ? { order: raw['order'] }
-      : canonical?.order !== undefined
-        ? { order: canonical.order }
-        : {}),
+    faqs: pickNonEmptyArray<BairroFaqItem>(raw['faqs']),
+    ...(typeof raw['published'] === 'boolean' ? { published: raw['published'] } : {}),
+    ...(typeof raw['order'] === 'number' ? { order: raw['order'] } : {}),
     ...(raw['updatedAt'] !== undefined ? { updatedAt: serializeTimestamp(raw['updatedAt']) } : {}),
   };
 }
@@ -84,61 +83,61 @@ export class BairrosService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly transferState = inject(TransferState);
   private readonly firebase = inject(FirebaseService);
-  private readonly initialData: BairroGuide[] = BAIRROS_BH.filter((b) => b.published !== false);
+  private readonly serverReader = inject(SERVER_BAIRROS_READER, {
+    optional: true,
+  });
 
-  readonly bairros = signal<BairroGuide[]>([]);
+  readonly bairros = signal<BairroSummary[]>([]);
 
   private listLoaded = false;
-  private listInFlight: Promise<BairroGuide[]> | null = null;
+  private listInFlight: Promise<BairroSummary[]> | null = null;
+  private staticFallbackPromise: Promise<readonly BairroGuide[]> | null = null;
   private readonly detailCache = new Map<string, BairroGuide | null>();
+  private readonly detailVersion = signal<number>(0);
   private readonly detailInFlight = new Map<string, Promise<BairroGuide | undefined>>();
 
   constructor() {
     if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(BAIRROS_LIST_STATE_KEY)) {
-      const transferred = this.transferState.get(BAIRROS_LIST_STATE_KEY, this.initialData);
+      const transferred = this.transferState.get(BAIRROS_LIST_STATE_KEY, []);
       this.transferState.remove(BAIRROS_LIST_STATE_KEY);
       if (transferred.length > 0) {
         this.bairros.set(transferred);
-        for (const item of transferred) {
-          this.detailCache.set(item.slug, item);
-        }
+        this.listLoaded = true;
       }
-      this.listLoaded = true;
     }
   }
 
-  async loadBairros(): Promise<BairroGuide[]> {
+  async loadBairros(): Promise<BairroSummary[]> {
     if (this.listLoaded) {
       return this.bairros();
     }
 
     if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(BAIRROS_LIST_STATE_KEY)) {
-      const transferred = this.transferState.get(BAIRROS_LIST_STATE_KEY, this.initialData);
+      const transferred = this.transferState.get(BAIRROS_LIST_STATE_KEY, []);
       this.transferState.remove(BAIRROS_LIST_STATE_KEY);
       if (transferred.length > 0) {
         this.bairros.set(transferred);
-        for (const item of transferred) {
-          this.detailCache.set(item.slug, item);
-        }
+        this.listLoaded = true;
+        return this.bairros();
       }
-      this.listLoaded = true;
-      return this.bairros();
     }
 
     if (this.listInFlight) {
       return this.listInFlight;
     }
 
-    // On browser navigation, populate immediately with static bairros so /bairros
-    // renders without blocking on a Firestore network round-trip, then refresh
-    // in the background.
-    if (isPlatformBrowser(this.platformId) && this.initialData.length > 0) {
-      this.commitListResult([...this.initialData]);
-      void this.fetchBairrosFromFirestore();
-      return this.bairros();
-    }
-
-    const request = this.fetchBairrosFromFirestore().finally(() => {
+    // On browser navigation, serve lazy-loaded static bairros immediately without
+    // triggering a Firestore/App Check/reCAPTCHA load. Live edits are picked up
+    // on SSR/prerendered loads and subsequent rebuilds.
+    const request = (
+      isPlatformBrowser(this.platformId)
+        ? this.loadStaticFallback().then((staticItems) =>
+            staticItems.length > 0
+              ? this.commitListResult(staticItems)
+              : this.fetchBairrosFromFirestore(),
+          )
+        : this.fetchBairrosFromFirestore()
+    ).finally(() => {
       this.listInFlight = null;
     });
     this.listInFlight = request;
@@ -158,32 +157,16 @@ export class BairrosService {
       return this.detailCache.get(normalized) ?? undefined;
     }
 
-    if (this.listLoaded) {
-      const fromList = this.bairros().find((item) => item.slug === normalized);
-      this.detailCache.set(normalized, fromList ?? null);
-      return fromList;
-    }
-
     const stateKey = bairroDetailStateKey(normalized);
     if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(stateKey)) {
       const transferred = this.transferState.get(stateKey, null);
       this.transferState.remove(stateKey);
       this.detailCache.set(normalized, transferred);
+      this.detailVersion.update((v) => v + 1);
       if (transferred) {
-        this.upsertIntoSignal(transferred);
+        this.upsertIntoSignal(toBairroSummary(transferred));
       }
       return transferred ?? undefined;
-    }
-
-    // On browser navigation, return known static bairro immediately without
-    // blocking route resolution on Firestore, then refresh in the background.
-    if (isPlatformBrowser(this.platformId)) {
-      const staticMatch = this.bairros().find((item) => item.slug === normalized);
-      if (staticMatch) {
-        this.detailCache.set(normalized, staticMatch);
-        void this.fetchBairroBySlugFromFirestore(normalized);
-        return staticMatch;
-      }
     }
 
     const existingInFlight = this.detailInFlight.get(normalized);
@@ -191,7 +174,20 @@ export class BairrosService {
       return existingInFlight;
     }
 
-    const request = this.fetchBairroBySlugFromFirestore(normalized).finally(() => {
+    // On browser navigation, serve known static bairro immediately without
+    // triggering a Firestore/App Check/reCAPTCHA load; unknown slugs still
+    // fall back to Firestore.
+    const request = (
+      isPlatformBrowser(this.platformId)
+        ? this.loadStaticFallback().then((staticItems) => {
+            const staticMatch = staticItems.find((item) => item.slug === normalized);
+            if (staticMatch) {
+              return this.commitDetailResult(normalized, staticMatch);
+            }
+            return this.fetchBairroBySlugFromFirestore(normalized);
+          })
+        : this.fetchBairroBySlugFromFirestore(normalized)
+    ).finally(() => {
       this.detailInFlight.delete(normalized);
     });
     this.detailInFlight.set(normalized, request);
@@ -199,6 +195,7 @@ export class BairrosService {
   }
 
   getBySlug(slug: string): BairroGuide | undefined {
+    this.detailVersion();
     if (typeof slug !== 'string') {
       return undefined;
     }
@@ -206,16 +203,40 @@ export class BairrosService {
     if (!isValidSlug(normalized)) {
       return undefined;
     }
-    if (this.detailCache.has(normalized)) {
-      return this.detailCache.get(normalized) ?? undefined;
-    }
-    return this.bairros().find((item) => item.slug === normalized) ?? getBairroBySlug(normalized);
+    return this.detailCache.get(normalized) ?? undefined;
   }
 
-  private async fetchBairrosFromFirestore(): Promise<BairroGuide[]> {
+  private loadStaticFallback(): Promise<readonly BairroGuide[]> {
+    if (!this.staticFallbackPromise) {
+      this.staticFallbackPromise = import('./bairros.data').then((module) =>
+        module.BAIRROS_BH.filter((b) => b.published !== false),
+      );
+    }
+    return this.staticFallbackPromise;
+  }
+
+  private sortByOrder<T extends { order?: number }>(items: readonly T[]): T[] {
+    return [...items].sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  }
+
+  private async fetchBairrosFromFirestore(): Promise<BairroSummary[]> {
+    if (isPlatformServer(this.platformId)) {
+      if (!this.serverReader) {
+        return this.commitListResult(await this.loadStaticFallback());
+      }
+      try {
+        const items = await withTimeout(this.serverReader.loadList(), FIRESTORE_READ_TIMEOUT_MS);
+        if (items.length > 0) {
+          return this.commitListResult(this.sortByOrder(items));
+        }
+        return this.commitListResult(await this.loadStaticFallback());
+      } catch {
+        return this.commitListResult(await this.loadStaticFallback());
+      }
+    }
     const db = await this.firebase.getFirestore();
     if (!db) {
-      return this.commitListResult(this.initialData);
+      return this.commitListResult(await this.loadStaticFallback());
     }
 
     try {
@@ -237,29 +258,44 @@ export class BairrosService {
           .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
       }
 
-      const mergedBySlug = new Map<string, BairroGuide>();
-      for (const fallbackItem of this.initialData) {
-        if (fallbackItem.published !== false) {
-          mergedBySlug.set(fallbackItem.slug, fallbackItem);
-        }
+      if (items.length > 0) {
+        return this.commitListResult(this.sortByOrder(items));
       }
-      for (const remoteItem of items) {
-        mergedBySlug.set(remoteItem.slug, remoteItem);
-      }
-      const merged = Array.from(mergedBySlug.values()).sort(
-        (a, b) => (a.order ?? 999) - (b.order ?? 999),
-      );
-
-      return this.commitListResult(merged.length > 0 ? merged : this.initialData);
+      return this.commitListResult(await this.loadStaticFallback());
     } catch {
-      return this.commitListResult(this.initialData);
+      return this.commitListResult(await this.loadStaticFallback());
     }
   }
 
   private async fetchBairroBySlugFromFirestore(slug: string): Promise<BairroGuide | undefined> {
+    if (isPlatformServer(this.platformId)) {
+      if (!this.serverReader) {
+        const staticFallback = await this.loadStaticFallback();
+        const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, fallback);
+      }
+      try {
+        const item = await withTimeout(
+          this.serverReader.loadBySlug(slug),
+          FIRESTORE_READ_TIMEOUT_MS,
+        );
+        if (item) {
+          return this.commitDetailResult(slug, item);
+        }
+        const staticFallback = await this.loadStaticFallback();
+        const resolved = staticFallback.find((fallback) => fallback.slug === slug) ?? null;
+        return this.commitDetailResult(slug, resolved);
+      } catch {
+        const staticFallback = await this.loadStaticFallback();
+        const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, fallback);
+      }
+    }
+
     const db = await this.firebase.getFirestore();
     if (!db) {
-      const fallback = this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
+      const staticFallback = await this.loadStaticFallback();
+      const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
       return this.commitDetailResult(slug, fallback);
     }
 
@@ -269,9 +305,9 @@ export class BairrosService {
       const snap = await withTimeout(getDoc(docRef), FIRESTORE_READ_TIMEOUT_MS);
 
       if (!snap.exists()) {
-        const staticFallback =
-          this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
-        return this.commitDetailResult(slug, staticFallback);
+        const staticFallback = await this.loadStaticFallback();
+        const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, fallback);
       }
 
       const raw = snap.data() as Record<string, unknown>;
@@ -282,29 +318,31 @@ export class BairrosService {
       const normalized = normalizeBairro(snap.id, raw);
       return this.commitDetailResult(slug, normalized);
     } catch {
-      const fallback = this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
+      const staticFallback = await this.loadStaticFallback();
+      const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
       return this.commitDetailResult(slug, fallback);
     }
   }
 
-  private commitListResult(items: BairroGuide[]): BairroGuide[] {
-    this.bairros.set(items);
-    for (const item of items) {
-      this.detailCache.set(item.slug, item);
-    }
-    this.listLoaded = true;
+  private commitListResult(items: readonly (BairroGuide | BairroSummary)[]): BairroSummary[] {
+    const summaries = items.map(toBairroSummary);
+    this.bairros.set(summaries);
 
-    if (isPlatformServer(this.platformId)) {
-      this.transferState.set(BAIRROS_LIST_STATE_KEY, items);
+    if (summaries.length > 0) {
+      this.listLoaded = true;
+      if (isPlatformServer(this.platformId)) {
+        this.transferState.set(BAIRROS_LIST_STATE_KEY, summaries);
+      }
     }
 
-    return items;
+    return summaries;
   }
 
   private commitDetailResult(slug: string, item: BairroGuide | null): BairroGuide | undefined {
     this.detailCache.set(slug, item);
+    this.detailVersion.update((v) => v + 1);
     if (item) {
-      this.upsertIntoSignal(item);
+      this.upsertIntoSignal(toBairroSummary(item));
     }
 
     if (isPlatformServer(this.platformId)) {
@@ -314,7 +352,7 @@ export class BairrosService {
     return item ?? undefined;
   }
 
-  private upsertIntoSignal(item: BairroGuide): void {
+  private upsertIntoSignal(item: BairroSummary): void {
     this.bairros.update((current) => {
       const idx = current.findIndex((existing) => existing.slug === item.slug);
       if (idx === -1) {

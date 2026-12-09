@@ -8,8 +8,20 @@ import compression from 'compression';
 import express from 'express';
 import { join } from 'node:path';
 import { generateSitemapXml } from './app/core/sitemap';
+import { createCanonicalRedirectMiddleware } from './server-redirects';
+import {
+  resolveAllowedHosts,
+  resolveCspConnectSrc,
+  TRUSTED_PROXY_HEADERS,
+} from './server-security';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
+
+const SITE_URL = (
+  process.env['NEXT_PUBLIC_SITE_URL'] ??
+  process.env['SITE_URL'] ??
+  'https://meuterraco.com.br'
+).replace(/\/+$/, '');
 
 const app = express();
 app.disable('x-powered-by');
@@ -29,26 +41,11 @@ app.use((req, res, next) => {
   }
   next();
 });
+app.use(createCanonicalRedirectMiddleware({ canonicalOrigin: SITE_URL }));
 const angularApp = new AngularNodeAppEngine({
-  allowedHosts: [
-    'localhost',
-    '127.0.0.1',
-    'meuterraco.com.br',
-    'www.meuterraco.com.br',
-    '*.meuterraco.com.br',
-    '*.web.app',
-    '*.firebaseapp.com',
-    '*.hosted.app',
-    '*.run.app',
-  ],
-  trustProxyHeaders: true,
+  allowedHosts: resolveAllowedHosts(process.env),
+  trustProxyHeaders: TRUSTED_PROXY_HEADERS,
 });
-
-const SITE_URL = (
-  process.env['NEXT_PUBLIC_SITE_URL'] ??
-  process.env['SITE_URL'] ??
-  'https://meuterraco.com.br'
-).replace(/\/+$/, '');
 
 const SSR_HTML_CACHE_CONTROL = 'public, max-age=0, s-maxage=300, stale-while-revalidate=60';
 const SSR_NOT_FOUND_CACHE_CONTROL = 'public, max-age=60, s-maxage=300';
@@ -193,7 +190,7 @@ app.use((req, res, next) => {
             "style-src 'self' 'unsafe-inline' https: fonts.googleapis.com",
             "font-src 'self' https: fonts.gstatic.com data:",
             "img-src 'self' data: https:",
-            "connect-src 'self' https: wss:",
+            resolveCspConnectSrc(process.env),
             "frame-ancestors 'none'",
             "base-uri 'self'",
             "form-action 'self'",

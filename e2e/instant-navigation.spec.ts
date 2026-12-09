@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 
 declare global {
   interface Window {
@@ -192,7 +193,7 @@ test.describe("Instant navigation", () => {
     await page.goto("/lancamentos", { waitUntil: "networkidle" });
     const link = page
       .getByRole("link", {
-        name: "Conhecer lançamento",
+        name: "Conhecer lançamento Prime View",
         exact: true,
       })
       .first();
@@ -297,7 +298,9 @@ test.describe("Instant navigation", () => {
     const homeRes = await request.get("/");
     expect(homeRes.status()).toBe(200);
     const homeHtml = await homeRes.text();
-    expect(homeHtml).toContain("<title>Terraço — Seu próximo canto, sem burocracia</title>");
+    expect(homeHtml).toContain(
+      "<title>Terraço — Lançamentos Imobiliários em Belo Horizonte</title>"
+    );
     expect(homeHtml).toContain('property="og:title"');
     expect(homeHtml).toContain("Seu próximo canto, sem burocracia.");
 
@@ -833,19 +836,18 @@ test.describe("Instant navigation", () => {
     }
   });
 
-  test("renders footer cobogó SVG pattern and Prime View home SEO image", async ({
+  test("renders footer cobogó SVG pattern and 1200x630 JPEG default home SEO image", async ({
     page,
     request,
   }) => {
-    const primeViewOgImage =
-      "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fprime-view.webp?alt=media";
+    const defaultOgImage = "https://meuterraco.com.br/images/og/default.jpg";
 
     const ssrResponse = await request.get("/");
     expect(ssrResponse.status()).toBe(200);
     const ssrHtml = await ssrResponse.text();
     expect(ssrHtml).not.toContain("hero-terraco.webp");
     expect(ssrHtml).not.toContain("Ilustração editorial");
-    expect(ssrHtml).toContain(primeViewOgImage);
+    expect(ssrHtml).toContain(defaultOgImage);
 
     await page.goto("/");
 
@@ -855,15 +857,15 @@ test.describe("Instant navigation", () => {
 
     await expect(page.locator('head meta[property="og:image"]')).toHaveAttribute(
       "content",
-      primeViewOgImage
+      defaultOgImage
     );
     await expect(page.locator('head meta[property="og:image:width"]')).toHaveAttribute(
       "content",
-      "1024"
+      "1200"
     );
     await expect(page.locator('head meta[property="og:image:height"]')).toHaveAttribute(
       "content",
-      "614"
+      "630"
     );
     await expect(page.locator('head meta[property="og:image:alt"]')).toHaveAttribute(
       "content",
@@ -871,7 +873,7 @@ test.describe("Instant navigation", () => {
     );
     await expect(page.locator('head meta[name="twitter:image"]')).toHaveAttribute(
       "content",
-      primeViewOgImage
+      defaultOgImage
     );
 
     const footer = page.locator("footer#contato");
@@ -884,5 +886,174 @@ test.describe("Instant navigation", () => {
     expect(svgBox).not.toBeNull();
     expect(svgBox!.width).toBeGreaterThan(0);
     expect(svgBox!.height).toBeGreaterThan(0);
+  });
+
+  test("prerenders homepage featured launches and hydrates mobile lead card without errors", async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    const ssrResponse = await request.get("/");
+    expect(ssrResponse.status()).toBe(200);
+    const ssrHtml = await ssrResponse.text();
+
+    expect(ssrHtml).toContain('id="lancamentos-selecionados"');
+    expect(ssrHtml).toContain("Lançamentos selecionados em BH");
+    expect(ssrHtml).not.toContain('id="featured-launches-placeholder"');
+    expect(ssrHtml).toMatch(
+      /<app-launch-card\b[\s\S]*?prime-view\/cover\.webp[\s\S]*?<\/app-launch-card>/
+    );
+    expect(ssrHtml).toMatch(
+      /<img\b[^>]*prime-view\/cover\.webp[^>]*fetchpriority="high"[^>]*>|<img\b[^>]*fetchpriority="high"[^>]*prime-view\/cover\.webp[^>]*>/
+    );
+
+    const hydrationWarnings: string[] = [];
+    const onConsole = (msg: { type: () => string; text: () => string }) => {
+      const text = msg.text();
+      if (
+        msg.type() === "error" ||
+        /NG050[0-9]|hydration|mismatch/i.test(text)
+      ) {
+        hydrationWarnings.push(`[${msg.type()}] ${text}`);
+      }
+    };
+    page.on("console", onConsole);
+
+    try {
+      await page.setViewportSize({ width: 375, height: 667 });
+      await instant(
+        page,
+        async () => {
+          await page.goto("/");
+
+          const section = page.locator("#lancamentos-selecionados");
+          await expect(section).toBeVisible();
+          await expect(
+            section.getByRole("heading", {
+              level: 2,
+              name: "Lançamentos selecionados em BH",
+            })
+          ).toBeVisible();
+
+          const leadCard = section.locator("app-launch-card").first();
+          await expect(leadCard).toBeVisible();
+
+          const leadImage = leadCard.locator(
+            'img[data-testid="lancamentos-cover-image"][data-slug="prime-view"]'
+          );
+          await expect(leadImage).toBeVisible();
+          await expect(leadImage).toHaveAttribute("fetchpriority", "high");
+          await expect(leadImage).toHaveAttribute("loading", "eager");
+
+          const imgBox = await leadImage.boundingBox();
+          expect(imgBox).not.toBeNull();
+          expect(imgBox!.width).toBeGreaterThan(200);
+          expect(imgBox!.height).toBeGreaterThan(100);
+
+          await expect(leadCard.locator(".terraco-skeleton")).toHaveCount(0);
+
+          await leadCard
+            .getByRole("link", { name: "Conhecer Prime View" })
+            .click();
+          await page.waitForURL(
+            (url) => url.pathname === "/lancamentos/prime-view"
+          );
+          await expect(
+            page.getByRole("heading", { level: 1, name: "Prime View" })
+          ).toBeVisible();
+        },
+        { baseURL }
+      );
+
+      expect(hydrationWarnings).toEqual([]);
+    } finally {
+      page.off("console", onConsole);
+    }
+  });
+
+  test("emits verified 1200x630 JPEG social previews across all 14 sitemap routes and strips tags on 404", async ({
+    request,
+  }) => {
+    const sitemapRes = await request.get("/sitemap.xml");
+    expect(sitemapRes.status()).toBe(200);
+    const sitemapXml = await sitemapRes.text();
+    const locs = Array.from(sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)).map(
+      (match) => match[1]
+    );
+    expect(locs).toHaveLength(14);
+
+    const extractMeta = (html: string, attr: "name" | "property", key: string): string | null => {
+      const pattern = new RegExp(
+        `<meta[^>]+${attr}="${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]+content="([^"]*)"|<meta[^>]+content="([^"]*)"[^>]+${attr}="${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`,
+        "i"
+      );
+      const match = html.match(pattern);
+      return match ? (match[1] ?? match[2] ?? null) : null;
+    };
+
+    const checkedImageUrls = new Set<string>();
+    const bairroImages = new Set<string>();
+    const bairroAlts = new Set<string>();
+
+    for (const loc of locs) {
+      const pathname = new URL(loc).pathname || "/";
+      const res = await request.get(pathname);
+      expect(res.status(), `Route ${pathname} should return 200`).toBe(200);
+      const html = await res.text();
+
+      const ogImage = extractMeta(html, "property", "og:image");
+      const twitterImage = extractMeta(html, "name", "twitter:image");
+      const ogWidth = extractMeta(html, "property", "og:image:width");
+      const ogHeight = extractMeta(html, "property", "og:image:height");
+      const ogAlt = extractMeta(html, "property", "og:image:alt");
+      const ogTitle = extractMeta(html, "property", "og:title");
+      const twitterTitle = extractMeta(html, "name", "twitter:title");
+
+      expect(ogImage, `${pathname} og:image`).toMatch(/^https:\/\/meuterraco\.com\.br\/images\/og\/.+\.jpg$/);
+      expect(twitterImage, `${pathname} twitter:image`).toBe(ogImage);
+      expect(ogWidth, `${pathname} og:image:width`).toBe("1200");
+      expect(ogHeight, `${pathname} og:image:height`).toBe("630");
+      expect(ogAlt?.trim().length ?? 0, `${pathname} og:image:alt`).toBeGreaterThan(0);
+      expect(ogTitle?.trim().length ?? 0, `${pathname} og:title`).toBeGreaterThan(0);
+      expect(twitterTitle, `${pathname} twitter:title`).toBe(ogTitle);
+
+      if (pathname.startsWith("/bairros/")) {
+        bairroImages.add(ogImage!);
+        bairroAlts.add(ogAlt!);
+      }
+
+      if (pathname === "/privacidade" || pathname === "/termos") {
+        expect(ogTitle).not.toContain("Seu próximo canto");
+        expect(extractMeta(html, "property", "og:description")).not.toContain("visita marcada");
+        expect(extractMeta(html, "name", "twitter:description")).not.toContain("zero enrolação");
+      }
+
+      if (ogImage && !checkedImageUrls.has(ogImage)) {
+        checkedImageUrls.add(ogImage);
+        const imagePath = new URL(ogImage).pathname;
+        const imgRes = await request.get(imagePath);
+        expect(imgRes.status(), `OG image ${imagePath} should return 200`).toBe(200);
+        expect(imgRes.headers()["content-type"], `OG image ${imagePath} content-type`).toContain(
+          "image/jpeg"
+        );
+        const buffer = await imgRes.body();
+        expect(buffer.length, `OG image ${imagePath} size < 200KB`).toBeLessThanOrEqual(200 * 1024);
+        const metadata = await sharp(buffer).metadata();
+        expect(metadata.format).toBe("jpeg");
+        expect(metadata.width).toBe(1200);
+        expect(metadata.height).toBe(630);
+      }
+    }
+
+    expect(bairroImages.size).toBe(5);
+    expect(bairroAlts.size).toBe(5);
+
+    const notFoundRes = await request.get("/rota-inexistente-404");
+    expect(notFoundRes.status()).toBe(404);
+    const notFoundHtml = await notFoundRes.text();
+    expect(extractMeta(notFoundHtml, "name", "robots")).toBe("noindex, nofollow");
+    expect(notFoundHtml).not.toMatch(/property="og:/i);
+    expect(notFoundHtml).not.toMatch(/name="twitter:/i);
+    expect(notFoundHtml).not.toMatch(/rel="canonical"/i);
   });
 });
