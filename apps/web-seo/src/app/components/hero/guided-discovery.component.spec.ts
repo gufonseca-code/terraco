@@ -3,11 +3,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { LancamentosService } from '../../core/lancamentos.service';
+import { LiveAnnouncerService } from '../../core/live-announcer.service';
 import { GuidedDiscoveryComponent } from './guided-discovery.component';
 
 describe('GuidedDiscoveryComponent', () => {
   let fixture: ComponentFixture<GuidedDiscoveryComponent>;
   let component: GuidedDiscoveryComponent;
+  let liveAnnouncer: LiveAnnouncerService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -23,6 +25,61 @@ describe('GuidedDiscoveryComponent', () => {
     });
     fixture = TestBed.createComponent(GuidedDiscoveryComponent);
     component = fixture.componentInstance;
+    liveAnnouncer = TestBed.inject(LiveAnnouncerService);
+  });
+
+  it('does not mount aria-live on the conditional matches grid and announces match counts', async () => {
+    await fixture.whenStable();
+    expect(liveAnnouncer.message()).toBe('');
+
+    component.toggleObjetivo('Investir');
+    await fixture.whenStable();
+
+    expect(component.matchedLancamentos().length).toBeGreaterThan(0);
+    expect(liveAnnouncer.message()).toBe(component.matchedSummary());
+
+    const grid = fixture.nativeElement.querySelector(
+      '[data-testid="guided-discovery-matches"]',
+    ) as HTMLElement | null;
+    expect(grid).not.toBeNull();
+    expect(grid?.getAttribute('aria-live')).toBeNull();
+  });
+
+  it('announces the zero-match message when no launches match the selected filters', async () => {
+    const emptyTestBed = TestBed.resetTestingModule();
+    emptyTestBed.configureTestingModule({
+      imports: [GuidedDiscoveryComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        {
+          provide: LancamentosService,
+          useValue: { lancamentos: signal([]).asReadonly() },
+        },
+      ],
+    });
+    const emptyFixture = emptyTestBed.createComponent(GuidedDiscoveryComponent);
+    const emptyComponent = emptyFixture.componentInstance;
+    const emptyAnnouncer = emptyTestBed.inject(LiveAnnouncerService);
+    await emptyFixture.whenStable();
+
+    emptyComponent.toggleTipologia('Garden ou cobertura');
+    await emptyFixture.whenStable();
+
+    expect(emptyAnnouncer.message()).toBe(
+      'Nenhum lançamento exato com essa combinação. Explore o catálogo completo em BH.',
+    );
+  });
+
+  it('announces the cleared-filter prompt when clearing selections', async () => {
+    await fixture.whenStable();
+
+    component.toggleObjetivo('Sair do aluguel');
+    component.clearSelections();
+
+    expect(liveAnnouncer.message()).toBe(
+      'Filtros limpos. Escolha uma ou mais opções para ver quais lançamentos combinam com o seu momento.',
+    );
   });
 
   it('renders distinct accessible names on inline match editorial links', async () => {

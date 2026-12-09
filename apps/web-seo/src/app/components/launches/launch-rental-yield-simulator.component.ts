@@ -6,7 +6,13 @@ import {
   input,
   linkedSignal,
 } from '@angular/core';
-import { UtmService, formatCurrencyBRL, type Lancamento, type LaunchRentalStudy } from '../../core';
+import {
+  LiveAnnouncerService,
+  UtmService,
+  formatCurrencyBRL,
+  type Lancamento,
+  type LaunchRentalStudy,
+} from '../../core';
 import {
   M3ButtonDirective,
   M3GroupDirective,
@@ -16,6 +22,7 @@ import {
   calculateShortStayRental,
   formatCompactThousandBRL,
   formatDecimalPtBr,
+  formatShortStayRentalAnnouncement,
 } from './launch-simulator.calculations';
 
 @Component({
@@ -230,6 +237,7 @@ import {
 })
 export class LaunchRentalYieldSimulatorComponent {
   private readonly utmService = inject(UtmService);
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
 
   readonly item = input.required<Lancamento>();
   readonly rental = input.required<LaunchRentalStudy>();
@@ -285,14 +293,17 @@ export class LaunchRentalYieldSimulatorComponent {
 
   selectRentalAcquisitionValue(value: number): void {
     this.rentalAcquisitionValue.set(value);
+    this.liveAnnouncer.announce(formatShortStayRentalAnnouncement(this.result()));
   }
 
   selectRentalAdr(adr: number): void {
     this.rentalAdr.set(adr);
+    this.liveAnnouncer.announce(formatShortStayRentalAnnouncement(this.result()));
   }
 
   selectRentalOccupancy(occupancyPct: number): void {
     this.rentalOccupancyPct.set(occupancyPct);
+    this.liveAnnouncer.announce(formatShortStayRentalAnnouncement(this.result()));
   }
 
   formatCurrency(value: number): string {

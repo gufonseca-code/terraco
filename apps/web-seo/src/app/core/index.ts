@@ -11,6 +11,7 @@ export * from './utm.service';
 export * from './consent.service';
 export * from './favorites.service';
 export * from './focus-navigation.service';
+export * from './live-announcer.service';
 export * from './seo.service';
 export * from './viewport-insets.service';
 export * from './card-resize.directive';
