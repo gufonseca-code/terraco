@@ -1,7 +1,10 @@
+import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
+  PLATFORM_ID,
   afterRenderEffect,
   computed,
   inject,
@@ -14,6 +17,7 @@ import {
   LancamentosService,
   type Lancamento,
   UtmService,
+  ViewportInsetsService,
   formatPriceOrConsult,
 } from '../../core';
 import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialog.utils';
@@ -25,10 +29,12 @@ import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialo
   template: `
     @if (savedLaunches().length > 0 && !isOpen()) {
       <aside
+        #trayRef
         aria-label="Lançamentos salvos"
         animate.enter="terraco-toolbar-enter"
         animate.leave="terraco-toolbar-leave"
-        class="fixed bottom-4 left-1/2 z-40 flex min-h-[56px] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded-pill border border-border-subtle bg-elevated/95 px-3.5 py-2 shadow-floating backdrop-blur-md sm:gap-3 sm:px-4"
+        [style.bottom]="'calc(1rem + var(--terraco-consent-banner-inset, 0px))'"
+        class="fixed left-1/2 z-40 flex min-h-[56px] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded-pill border border-border-subtle bg-elevated/95 px-3.5 py-2 shadow-floating backdrop-blur-md sm:gap-3 sm:px-4"
       >
         <div class="flex items-center gap-2 pl-0.5 text-sm font-normal text-ink">
           <svg
@@ -385,6 +391,9 @@ export class FavoritesTrayComponent {
   private readonly favoritesService = inject(FavoritesService);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly utmService = inject(UtmService);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly viewportInsets = inject(ViewportInsetsService);
 
   readonly isOpen = linkedSignal<number, boolean>({
     source: () => this.savedLaunches().length,
@@ -397,6 +406,9 @@ export class FavoritesTrayComponent {
   });
 
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
+  private readonly trayRef = viewChild<ElementRef<HTMLElement>>('trayRef');
+  private stopObservingInset: (() => void) | null = null;
+  private observedTrayElement: HTMLElement | null = null;
 
   readonly savedLaunches = computed<Lancamento[]>(() => {
     const favorites = this.favoritesService.favorites();
@@ -465,6 +477,39 @@ export class FavoritesTrayComponent {
         }
       },
     });
+
+    afterRenderEffect(() => {
+      const isTrayVisible = this.savedLaunches().length > 0 && !this.isOpen();
+      const trayEl = this.trayRef()?.nativeElement ?? null;
+
+      if (isTrayVisible && trayEl && isPlatformBrowser(this.platformId)) {
+        if (this.observedTrayElement !== trayEl) {
+          this.stopObservingInset?.();
+          this.observedTrayElement = trayEl;
+          this.stopObservingInset = this.viewportInsets.observeElement(
+            'favorites-tray',
+            'bottom',
+            trayEl,
+            {
+              fallbackHeightPx: 56,
+              extraMarginPx: 16,
+            },
+          );
+        }
+      } else {
+        this.clearInsetObservation();
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.clearInsetObservation();
+    });
+  }
+
+  private clearInsetObservation(): void {
+    this.stopObservingInset?.();
+    this.stopObservingInset = null;
+    this.observedTrayElement = null;
   }
 
   open(): void {

@@ -1,13 +1,17 @@
+import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
+  PLATFORM_ID,
   afterRenderEffect,
   inject,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ConsentService } from '../../core/consent.service';
+import { CONSENT_BANNER_INSET_ID, ViewportInsetsService } from '../../core/viewport-insets.service';
 
 @Component({
   selector: 'app-consent-banner',
@@ -18,7 +22,7 @@ import { ConsentService } from '../../core/consent.service';
   },
   template: `
     @if (consentService.bannerOpen()) {
-      <div class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4">
+      <div #bannerWrapper class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4">
         <section
           #bannerRef
           role="region"
@@ -98,23 +102,55 @@ import { ConsentService } from '../../core/consent.service';
 })
 export class ConsentBannerComponent {
   protected readonly consentService = inject(ConsentService);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly viewportInsets = inject(ViewportInsetsService);
   private readonly bannerRef = viewChild<ElementRef<HTMLElement>>('bannerRef');
+  private readonly bannerWrapper = viewChild<ElementRef<HTMLElement>>('bannerWrapper');
   private wasOpen = false;
+  private stopObservingInset: (() => void) | null = null;
+  private observedElement: HTMLElement | null = null;
 
   constructor() {
     afterRenderEffect(() => {
       const isOpen = this.consentService.bannerOpen();
-      const element = this.bannerRef()?.nativeElement;
+      const element = this.bannerRef()?.nativeElement ?? null;
+      const wrapper = this.bannerWrapper()?.nativeElement ?? null;
 
       if (isOpen && element) {
         if (!this.wasOpen) {
           element.focus({ preventScroll: true });
           this.wasOpen = true;
         }
-      } else if (!isOpen) {
+
+        if (isPlatformBrowser(this.platformId) && this.observedElement !== element) {
+          this.stopObservingInset?.();
+          this.observedElement = element;
+          this.stopObservingInset = this.viewportInsets.observeElement(
+            CONSENT_BANNER_INSET_ID,
+            'bottom',
+            element,
+            {
+              fallbackHeightPx: 120,
+              marginElement: wrapper,
+            },
+          );
+        }
+      } else {
         this.wasOpen = false;
+        this.clearInsetObservation();
       }
     });
+
+    this.destroyRef.onDestroy(() => {
+      this.clearInsetObservation();
+    });
+  }
+
+  private clearInsetObservation(): void {
+    this.stopObservingInset?.();
+    this.stopObservingInset = null;
+    this.observedElement = null;
   }
 
   protected onAccept(): void {
