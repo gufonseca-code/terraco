@@ -1,10 +1,11 @@
+import { PRODUCTION_HOSTNAMES } from './production-hostnames';
+
 /**
  * Explicit hostnames owned by Terraço. Kept aligned with
  * `projects.web-seo.architect.build.options.security.allowedHosts` in `angular.json`.
  */
 export const BASE_ALLOWED_HOSTS: readonly string[] = [
-  'meuterraco.com.br',
-  'www.meuterraco.com.br',
+  ...PRODUCTION_HOSTNAMES,
   '*.meuterraco.com.br',
   'terraco-a5ff7.web.app',
   'terraco-a5ff7.firebaseapp.com',
