@@ -36,6 +36,13 @@ const PDF_EXTENSION = '.pdf';
 
 const LAUNCH_IMAGES_DIR = path.join(ROOT_DIR, 'apps/web-seo/public/images/lancamentos');
 const SITE_IMAGES_DIR = path.join(ROOT_DIR, 'apps/web-seo/public/images');
+const PUBLIC_DIR = path.join(ROOT_DIR, 'apps/web-seo/public');
+const OG_IMAGES_DIR = path.join(ROOT_DIR, 'apps/web-seo/public/images/og');
+const SEED_BAIRROS_PATH = path.join(ROOT_DIR, 'scripts/seed-bairros.json');
+const DEFAULT_OG_SOURCE_PATH = path.join(LAUNCH_IMAGES_DIR, 'prime-view/cover.webp');
+const OG_IMAGE_WIDTH = 1200;
+const OG_IMAGE_HEIGHT = 630;
+const OG_IMAGE_MAX_BYTES = 200 * 1024;
 const DOCS_SEARCH_DIRS = [
   path.join(ROOT_DIR, 'apps/web-seo/public/docs'),
   path.join(ROOT_DIR, 'assets/docs'),
@@ -139,6 +146,45 @@ async function convertToWebp(sourcePath, quality, maxWidth) {
     originalBytes: inputStat.size,
     webpBytes: data.length,
   };
+}
+
+async function convertToOgJpeg(sourcePath, { quality = 82, maxBytes = OG_IMAGE_MAX_BYTES } = {}) {
+  const inputStat = await stat(sourcePath);
+  let currentQuality = Math.min(90, Math.max(50, quality));
+  let result = null;
+
+  while (currentQuality >= 45) {
+    const { data, info } = await sharp(sourcePath)
+      .rotate()
+      .resize(OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT, {
+        fit: 'cover',
+        position: 'attention',
+      })
+      .jpeg({
+        quality: currentQuality,
+        progressive: true,
+        mozjpeg: true,
+      })
+      .toBuffer({ resolveWithObject: true });
+
+    result = {
+      buffer: data,
+      width: info.width,
+      height: info.height,
+      originalBytes: inputStat.size,
+      jpegBytes: data.length,
+      quality: currentQuality,
+    };
+
+    if (data.length <= maxBytes) {
+      return result;
+    }
+    currentQuality -= 5;
+  }
+
+  throw new Error(
+    `Generated OG JPEG for "${path.relative(ROOT_DIR, sourcePath)}" exceeds ${formatBytes(maxBytes)} (${formatBytes(result.jpegBytes)} at quality ${result.quality}).`
+  );
 }
 
 function inferSlugAndTargetForLaunchImage(filePath) {
@@ -267,6 +313,11 @@ async function main() {
     mode: shouldUpload ? (emulatorHost ? 'emulator' : 'production') : 'local',
     launches: {},
     site: {},
+    og: {
+      default: null,
+      launches: {},
+      bairros: {},
+    },
   };
 
   const ensureLaunchEntry = (slug) => {
@@ -282,7 +333,53 @@ async function main() {
     return manifest.launches[slug];
   };
 
-  // 1. Launch images -> WebP
+  const emitOgJpeg = async ({ sourcePath, outputRelPath, label }) => {
+    const converted = await convertToOgJpeg(sourcePath, { quality: args.quality });
+    const localPath = `/images/og/${outputRelPath}`;
+    const publicFilePath = path.join(OG_IMAGES_DIR, outputRelPath);
+    const storagePath = `og/${outputRelPath}`;
+    const cachePath = path.join(CACHE_DIR, storagePath);
+
+    await mkdir(path.dirname(cachePath), { recursive: true });
+    await writeFile(cachePath, converted.buffer);
+
+    if (!args.dryRun) {
+      await mkdir(path.dirname(publicFilePath), { recursive: true });
+      await writeFile(publicFilePath, converted.buffer);
+    }
+
+    if (storageBucket) {
+      await storageBucket.file(storagePath).save(converted.buffer, {
+        resumable: false,
+        contentType: 'image/jpeg',
+        metadata: {
+          cacheControl: 'public, max-age=31536000, immutable',
+        },
+      });
+    }
+
+    const publicUrl = buildPublicUrl({
+      bucket,
+      storagePath,
+      emulatorHost,
+      useGcsUrl: args.gcsUrl,
+    });
+
+    console.log(
+      `[og:jpg] ${label} (${path.relative(ROOT_DIR, sourcePath)}) -> ${localPath} (${formatBytes(converted.jpegBytes)}, ${converted.width}x${converted.height}, q=${converted.quality})`
+    );
+
+    return {
+      localPath,
+      storagePath,
+      publicUrl,
+      width: converted.width,
+      height: converted.height,
+      jpegBytes: converted.jpegBytes,
+    };
+  };
+
+  // 1. Launch images -> WebP + 1200x630 JPEG Open Graph covers
   const launchFiles = (await walkFiles(LAUNCH_IMAGES_DIR)).filter((f) =>
     IMAGE_EXTENSIONS.has(path.extname(f).toLowerCase())
   );
@@ -329,6 +426,11 @@ async function main() {
 
     if (kind === 'cover' && !entry.cover) {
       entry.cover = record;
+      manifest.og.launches[slug] = await emitOgJpeg({
+        sourcePath: filePath,
+        outputRelPath: `lancamentos/${slug}.jpg`,
+        label: `launch:${slug}`,
+      });
     } else if (kind === 'planta') {
       entry.plantas.push(record);
     } else {
@@ -338,6 +440,40 @@ async function main() {
     console.log(
       `[webp] ${path.relative(ROOT_DIR, filePath)} -> ${storagePath} (${formatBytes(converted.originalBytes)} -> ${formatBytes(converted.webpBytes)}, ${converted.width}x${converted.height})`
     );
+  }
+
+  // 1b. Brand default Open Graph JPEG (1200x630)
+  if (existsSync(DEFAULT_OG_SOURCE_PATH)) {
+    manifest.og.default = await emitOgJpeg({
+      sourcePath: DEFAULT_OG_SOURCE_PATH,
+      outputRelPath: 'default.jpg',
+      label: 'brand:default',
+    });
+  }
+
+  // 1c. Neighborhood Open Graph JPEGs (1200x630) from scripts/seed-bairros.json
+  if (existsSync(SEED_BAIRROS_PATH)) {
+    const bairros = JSON.parse(await readFile(SEED_BAIRROS_PATH, 'utf8'));
+    if (Array.isArray(bairros)) {
+      for (const bairro of bairros) {
+        const slug = String(bairro?.slug || '').trim().toLowerCase();
+        const mediaUrl = typeof bairro?.media?.url === 'string' ? bairro.media.url.trim() : '';
+        if (!slug || !mediaUrl || /^https?:\/\//i.test(mediaUrl)) {
+          continue;
+        }
+        const normalizedRel = mediaUrl.replace(/^\/+/, '');
+        const sourcePath = path.join(PUBLIC_DIR, normalizedRel);
+        if (!existsSync(sourcePath)) {
+          console.warn(`[og:jpg] Skipping bairro "${slug}": source image not found at ${sourcePath}`);
+          continue;
+        }
+        manifest.og.bairros[slug] = await emitOgJpeg({
+          sourcePath,
+          outputRelPath: `bairros/${slug}.jpg`,
+          label: `bairro:${slug}`,
+        });
+      }
+    }
   }
 
   // 2. Site-level images (direct children of apps/web-seo/public/images) -> WebP

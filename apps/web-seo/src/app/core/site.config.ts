@@ -53,8 +53,11 @@ export const SITE_CONTACT_CHANNELS: ContactChannelsConfig = {
   },
 };
 
-export const DEFAULT_LAUNCH_OG_IMAGE_URL =
-  'https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fprime-view.webp?alt=media';
+export const DEFAULT_OG_IMAGE_PATH = '/images/og/default.jpg';
+export const DEFAULT_OG_IMAGE_WIDTH = 1200;
+export const DEFAULT_OG_IMAGE_HEIGHT = 630;
+
+export const DEFAULT_LAUNCH_OG_IMAGE_URL = `${SITE_URL}${DEFAULT_OG_IMAGE_PATH}`;
 
 export interface FirebaseEmulatorEndpoints {
   readonly authHost?: string;

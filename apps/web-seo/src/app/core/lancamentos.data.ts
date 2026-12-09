@@ -31,6 +31,9 @@ export const LANCAMENTOS: Lancamento[] = [
     imagemWidth: 800,
     imagemHeight: 480,
     imagemAlt: 'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
+    ogImage: '/images/og/lancamentos/prime-view.jpg',
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
     diferenciais: [
       'Lazer completo entregue mobiliado e decorado: piscinas adulto e infantil, prainha, solarium, salão de festas, churrasqueira, espaço gourmet, espaço fogo, academia, Crossfit Zone, Praça dos Esportes, espaço kids, playground, espaço piquenique, pet place e Mind Space',
       'Praticidade no dia a dia: coworking, espaço influencer, Novomarket, guarda-entregas, bicicletário com bike wash, horta e pomar compartilhados, ferramentas compartilhadas, app Novolar Conecta e previsão de Wi-Fi nas áreas comuns',
@@ -423,6 +426,9 @@ export const LANCAMENTOS: Lancamento[] = [
     imagemHeight: 400,
     imagemAlt:
       'Fachada contemporânea do residencial Upside Square no bairro Santa Efigênia, Belo Horizonte',
+    ogImage: '/images/og/lancamentos/upside-square.jpg',
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
     diferenciais: [
       'Lazer completo: piscina climatizada, solarium, fitness, fitness externo, espaço grill, espaço gourmet, terraço gourmet, espaço fogo e playground',
       'Praticidade incluída e pay-per-use: I-storage/guarda-entregas, lavanderia compartilhada, coworking/espaço conteúdo, bicicletário, 2 e-bikes e 2 patinetes elétricos compartilhados, tool sharing, pet place, app Meu Patrimar, Grab & Go, manutenção básica e Maid Service',
@@ -910,6 +916,9 @@ export const LANCAMENTOS: Lancamento[] = [
     imagemHeight: 400,
     imagemAlt:
       'Fachada da torre única do residencial Horizon cercado por área verde no bairro Serrano, Belo Horizonte',
+    ogImage: '/images/og/lancamentos/horizon.jpg',
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
     diferenciais: [
       'Lazer completo: piscinas adulto e infantil, prainha, solarium, salão de festas com varanda, churrasqueira, espaço gourmet com varanda/terraço, espaço kids, playground, sauna e descanso, espaço massagem, spa, ducha e academia',
       'Comodidades inclusas e sob demanda: bicicletário, bike wash, ferramentas compartilhadas, coworking, espaço beauty, espaço massagem, guarda-entregas, app Novolar Conecta, além de Novomarket e lavanderia sob demanda',
@@ -1261,6 +1270,9 @@ export const LANCAMENTOS: Lancamento[] = [
     imagemHeight: 1047,
     imagemAlt:
       'Fachada contemporânea do Brumadinho 165 na esquina da Rua Brumadinho com Rua Chapecó, no Prado, Belo Horizonte',
+    ogImage: '/images/og/lancamentos/brumadinho-165.jpg',
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
     diferenciais: [
       'Pré-lançamento a preço de custo a partir de R$ 10.000/m² (tabela de referência inicial em R$ 10.630/m²), com compra direta em 36 ou 40 meses',
       '31 studios exclusivos de 28,11 a ~29 m² (média comercial de 28,5 m²) com 5 variações ilustrativas de layout e aproveitamento inteligente',
