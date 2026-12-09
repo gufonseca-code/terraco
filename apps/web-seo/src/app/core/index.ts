@@ -18,5 +18,4 @@ export * from './focus-navigation.service';
 export * from './live-announcer.service';
 export * from './seo.service';
 export * from './viewport-insets.service';
-export * from './card-resize.directive';
 export * from './scroll-reveal.directive';
