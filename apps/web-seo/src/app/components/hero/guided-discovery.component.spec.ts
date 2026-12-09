@@ -19,7 +19,7 @@ describe('GuidedDiscoveryComponent', () => {
         provideRouter([]),
         {
           provide: LancamentosService,
-          useValue: { lancamentos: signal(LANCAMENTOS) },
+          useValue: { lancamentos: signal(LANCAMENTOS).asReadonly() },
         },
       ],
     });
@@ -54,7 +54,7 @@ describe('GuidedDiscoveryComponent', () => {
         provideRouter([]),
         {
           provide: LancamentosService,
-          useValue: { lancamentos: signal([]) },
+          useValue: { lancamentos: signal([]).asReadonly() },
         },
       ],
     });
@@ -80,5 +80,27 @@ describe('GuidedDiscoveryComponent', () => {
     expect(liveAnnouncer.message()).toBe(
       'Filtros limpos. Escolha uma ou mais opções para ver quais lançamentos combinam com o seu momento.',
     );
+  });
+
+  it('renders distinct accessible names on inline match editorial links', async () => {
+    component.toggleObjetivo('Dar um upgrade');
+    await fixture.whenStable();
+
+    const matches = component.inlineMatches();
+    expect(matches.length).toBeGreaterThan(0);
+
+    const links = Array.from(
+      fixture.nativeElement.querySelectorAll('app-editorial-link a'),
+    ) as HTMLAnchorElement[];
+    expect(links.length).toBe(matches.length);
+
+    links.forEach((link, idx) => {
+      const item = matches[idx].item;
+      expect(link.getAttribute('href')).toBe(`/lancamentos/${item.slug}`);
+      expect(link.textContent?.trim()).toBe(`Conhecer lançamento ${item.nome}`);
+      expect(link.querySelector('span:not(.sr-only)')?.textContent).toBe('Conhecer lançamento');
+      expect(link.querySelector('span.sr-only')?.textContent).toBe(` ${item.nome}`);
+      expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    });
   });
 });

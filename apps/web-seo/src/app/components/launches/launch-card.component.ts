@@ -2,6 +2,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type LancamentoSummary, formatCurrencyBRL } from '../../core';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import {
   ViewTransitionDirective,
@@ -37,6 +38,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
   imports: [
     NgOptimizedImage,
     RouterLink,
+    EditorialLinkComponent,
     ImageLoadedDirective,
     ViewTransitionDirective,
     FavoriteButtonComponent,
@@ -185,25 +187,13 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
         </dl>
 
         <div class="mt-auto pt-1">
-          <a
+          <app-editorial-link
             [routerLink]="['/lancamentos', item.slug]"
-            class="terraco-link-editorial inline-flex min-h-[40px] w-fit items-center gap-1.5 text-[13px] font-medium leading-[1.35] text-brand hover:text-brand-hover focus-visible:text-brand-hover"
-          >
-            <span>Conhecer lançamento</span>
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="terraco-link-arrow h-4 w-4 shrink-0 group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0"
-            >
-              <path d="M4.5 10h11" />
-              <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-            </svg>
-          </a>
+            label="Conhecer lançamento"
+            [contextSuffix]="item.nome"
+            tone="brand"
+            [groupHoverArrow]="true"
+          />
         </div>
       </div>
     </article>

@@ -20,6 +20,7 @@ import {
 import { FavoritesTrayComponent } from './components/launches/favorites-tray.component';
 import { ConsentBannerComponent } from './components/layout/consent-banner.component';
 import { FavoritesService } from './core/favorites.service';
+import { FocusNavigationService } from './core/focus-navigation.service';
 import { LiveAnnouncerService } from './core/live-announcer.service';
 
 @Component({
@@ -35,6 +36,15 @@ import { LiveAnnouncerService } from './core/live-announcer.service';
         class="terraco-skeleton pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 bg-accent"
       ></div>
     }
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      class="sr-only"
+      data-testid="route-announcer"
+    >
+      {{ routeAnnouncement() }}
+    </div>
     <router-outlet />
     @defer (when hasFavorites()) {
       <app-favorites-tray />
@@ -57,10 +67,12 @@ export class AppComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly favoritesService = inject(FavoritesService);
+  private readonly focusNavigation = inject(FocusNavigationService);
   protected readonly liveAnnouncer = inject(LiveAnnouncerService);
 
   readonly isNavigating = signal(false);
   readonly hasFavorites = computed(() => this.favoritesService.favorites().length > 0);
+  readonly routeAnnouncement = this.focusNavigation.routeAnnouncement;
 
   constructor() {
     if (!isPlatformBrowser(this.platformId)) {
