@@ -1,16 +1,23 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { LAUNCH_JOURNEY_FAQS } from '../components/launches/launch-journey.component';
 import { type BairroGuide, type BairroSummary } from './bairros.types';
 import { type Lancamento, type LancamentoSummary } from './lancamentos.helpers';
+import {
+  buildBairroJsonLd,
+  buildBairrosJsonLd,
+  buildHomeJsonLd,
+  buildLancamentosJsonLd,
+  buildLaunchJsonLd,
+  buildLegalJsonLd,
+} from './seo-jsonld.builders';
 import {
   DEFAULT_LAUNCH_OG_IMAGE_URL,
   DEFAULT_OG_IMAGE_HEIGHT,
   DEFAULT_OG_IMAGE_WIDTH,
   SITE_NAME,
-  SITE_URL,
 } from './site.config';
+import { buildCanonicalUrl, toAbsoluteUrl } from './url.utils';
 
 export const JSONLD_SCRIPT_ID = 'terraco-jsonld';
 
@@ -38,7 +45,7 @@ const NOT_FOUND_REMOVED_META_SELECTORS: readonly string[] = [
   'name="twitter:image:alt"',
 ];
 
-interface IndexableRouteMetaConfig {
+interface PageMetaConfig {
   readonly title: string;
   readonly description: string;
   readonly canonicalPath: string;
@@ -67,7 +74,7 @@ export class SeoService {
     const twitterDescription =
       'Curadoria de lançamentos imobiliários em Belo Horizonte, com preço claro e zero enrolação.';
 
-    this.applyIndexableMeta({
+    this.applyPageMeta({
       title: pageTitle,
       description,
       canonicalPath: '/',
@@ -79,7 +86,7 @@ export class SeoService {
       imageAlt: 'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
     });
 
-    this.setHomeJsonLd(description);
+    this.upsertJsonLd(buildHomeJsonLd(description));
   }
 
   updateLancamentosMeta(lancamentos: readonly LancamentoSummary[] = []): void {
@@ -87,7 +94,7 @@ export class SeoService {
     const description =
       'Curadoria de lançamentos imobiliários em Belo Horizonte: studios, 1 e 2 quartos com suíte, plantas claras e atendimento direto no WhatsApp.';
 
-    this.applyIndexableMeta({
+    this.applyPageMeta({
       title: pageTitle,
       description,
       canonicalPath: '/lancamentos',
@@ -97,7 +104,7 @@ export class SeoService {
       imageAlt: `Lançamentos imobiliários em Belo Horizonte — ${SITE_NAME}`,
     });
 
-    this.setLancamentosJsonLd(description, lancamentos);
+    this.upsertJsonLd(buildLancamentosJsonLd(description, lancamentos));
   }
 
   updateBairrosIndexMeta(bairros: readonly BairroSummary[]): void {
@@ -105,7 +112,7 @@ export class SeoService {
     const description =
       'Guias completos de bairros em Belo Horizonte: Estoril, Prado, Santa Efigênia, Serrano e Buritis, com mobilidade, rotina e lançamentos disponíveis.';
 
-    this.applyIndexableMeta({
+    this.applyPageMeta({
       title: pageTitle,
       description,
       canonicalPath: '/bairros',
@@ -115,7 +122,7 @@ export class SeoService {
       imageAlt: `Guias de bairros em Belo Horizonte — ${SITE_NAME}`,
     });
 
-    this.setBairrosJsonLd(description, bairros);
+    this.upsertJsonLd(buildBairrosJsonLd(description, bairros));
   }
 
   updateBairroMeta(bairro: BairroGuide, launches: readonly LancamentoSummary[] = []): void {
@@ -137,7 +144,7 @@ export class SeoService {
     let socialImageHeight = DEFAULT_OG_IMAGE_HEIGHT;
 
     if (ogMediaUrl) {
-      socialImageUrl = this.buildAbsoluteUrl(ogMediaUrl);
+      socialImageUrl = toAbsoluteUrl(ogMediaUrl);
       socialImageWidth =
         bairro.media?.ogImageWidth && bairro.media.ogImageWidth > 0
           ? bairro.media.ogImageWidth
@@ -147,7 +154,7 @@ export class SeoService {
           ? bairro.media.ogImageHeight
           : DEFAULT_OG_IMAGE_HEIGHT;
     } else if (fallbackMediaUrl) {
-      socialImageUrl = this.buildAbsoluteUrl(fallbackMediaUrl);
+      socialImageUrl = toAbsoluteUrl(fallbackMediaUrl);
       socialImageWidth =
         bairro.media?.width && bairro.media.width > 0 ? bairro.media.width : DEFAULT_OG_IMAGE_WIDTH;
       socialImageHeight =
@@ -159,7 +166,7 @@ export class SeoService {
       (hasBairroMedia && bairro.media?.alt?.trim()) ||
       `Guia do bairro ${bairro.nome}, ${bairro.cidade} — ${SITE_NAME}`;
 
-    this.applyIndexableMeta({
+    this.applyPageMeta({
       title: pageTitle,
       description,
       canonicalPath,
@@ -168,7 +175,7 @@ export class SeoService {
       imageHeight: socialImageHeight,
       imageAlt: socialImageAlt,
     });
-    this.setBairroJsonLd(bairro, launches);
+    this.upsertJsonLd(buildBairroJsonLd(bairro, launches));
   }
 
   updateLancamentoDetailMeta(item: Lancamento): void {
@@ -178,7 +185,7 @@ export class SeoService {
     const description = this.buildLaunchMetaDescription(item);
 
     const ogImage = item.ogImage?.trim();
-    const socialImageUrl = this.buildAbsoluteUrl(ogImage || item.imagem);
+    const socialImageUrl = toAbsoluteUrl(ogImage || item.imagem);
     const socialImageWidth = ogImage
       ? item.ogImageWidth && item.ogImageWidth > 0
         ? item.ogImageWidth
@@ -190,7 +197,7 @@ export class SeoService {
         : DEFAULT_OG_IMAGE_HEIGHT
       : item.imagemHeight;
 
-    this.applyIndexableMeta({
+    this.applyPageMeta({
       title: pageTitle,
       description,
       canonicalPath,
@@ -202,7 +209,7 @@ export class SeoService {
       imageAlt: item.imagemAlt,
     });
 
-    this.setLaunchJsonLd(item);
+    this.upsertJsonLd(buildLaunchJsonLd(item));
   }
 
   updateNotFoundMeta(): void {
@@ -237,7 +244,7 @@ export class SeoService {
       ? `Política de Privacidade — ${SITE_NAME}`
       : `Termos de Uso — ${SITE_NAME}`;
 
-    this.applyIndexableMeta({
+    this.applyPageMeta({
       title: pageTitle,
       description,
       canonicalPath,
@@ -247,18 +254,17 @@ export class SeoService {
       imageAlt,
     });
 
-    this.setLegalJsonLd(canonicalPath, pageTitle, breadcrumbLabel, description);
+    this.upsertJsonLd(buildLegalJsonLd(canonicalPath, pageTitle, breadcrumbLabel, description));
   }
 
-  private applyIndexableMeta(config: IndexableRouteMetaConfig): void {
-    const canonicalUrl = this.buildCanonicalUrl(config.canonicalPath);
+  private applyPageMeta(config: PageMetaConfig): void {
+    const canonicalUrl = buildCanonicalUrl(config.canonicalPath);
     const ogTitle = config.ogTitle ?? config.title;
     const ogDescription = config.ogDescription ?? config.description;
     const twitterTitle = config.twitterTitle ?? ogTitle;
     const twitterDescription = config.twitterDescription ?? config.description;
-    const imageUrl = config.imageUrl
-      ? this.buildAbsoluteUrl(config.imageUrl)
-      : DEFAULT_LAUNCH_OG_IMAGE_URL;
+    const imageUrl =
+      (config.imageUrl && toAbsoluteUrl(config.imageUrl)) || DEFAULT_LAUNCH_OG_IMAGE_URL;
     const imageWidth = config.imageWidth ?? DEFAULT_OG_IMAGE_WIDTH;
     const imageHeight = config.imageHeight ?? DEFAULT_OG_IMAGE_HEIGHT;
 
@@ -285,405 +291,6 @@ export class SeoService {
     this.setCanonical(config.canonicalPath);
   }
 
-  private setHomeJsonLd(description: string): void {
-    const jsonLd = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'RealEstateAgent',
-          '@id': `${SITE_URL}/#organization`,
-          name: SITE_NAME,
-          url: SITE_URL,
-          image: DEFAULT_LAUNCH_OG_IMAGE_URL,
-          description,
-          areaServed: {
-            '@type': 'City',
-            name: 'Belo Horizonte',
-            containedInPlace: {
-              '@type': 'State',
-              name: 'Minas Gerais',
-              containedInPlace: {
-                '@type': 'Country',
-                name: 'Brasil',
-              },
-            },
-          },
-          address: {
-            '@type': 'PostalAddress',
-            addressLocality: 'Belo Horizonte',
-            addressRegion: 'MG',
-            addressCountry: 'BR',
-          },
-        },
-        {
-          '@type': 'WebSite',
-          '@id': `${SITE_URL}/#website`,
-          url: SITE_URL,
-          name: SITE_NAME,
-          inLanguage: 'pt-BR',
-          publisher: {
-            '@id': `${SITE_URL}/#organization`,
-          },
-          potentialAction: {
-            '@type': 'SearchAction',
-            target: `${SITE_URL}/lancamentos?q={search_term_string}`,
-            'query-input': 'required name=search_term_string',
-          },
-        },
-      ],
-    };
-
-    this.upsertJsonLd(jsonLd);
-  }
-
-  private setLancamentosJsonLd(
-    description: string,
-    lancamentos: readonly LancamentoSummary[],
-  ): void {
-    const jsonLd = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'CollectionPage',
-          '@id': `${SITE_URL}/lancamentos#collection`,
-          url: `${SITE_URL}/lancamentos`,
-          name: `Lançamentos em Belo Horizonte | ${SITE_NAME}`,
-          description,
-          inLanguage: 'pt-BR',
-          isPartOf: {
-            '@id': `${SITE_URL}/#website`,
-          },
-          ...(lancamentos.length > 0
-            ? {
-                mainEntity: {
-                  '@type': 'ItemList',
-                  numberOfItems: lancamentos.length,
-                  itemListElement: lancamentos.map((item, index) => ({
-                    '@type': 'ListItem',
-                    position: index + 1,
-                    url: `${SITE_URL}/lancamentos/${item.slug}`,
-                    name: `${item.nome} — ${item.bairro}, ${item.cidade}`,
-                  })),
-                },
-              }
-            : {}),
-        },
-        {
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            {
-              '@type': 'ListItem',
-              position: 1,
-              name: 'Início',
-              item: SITE_URL,
-            },
-            {
-              '@type': 'ListItem',
-              position: 2,
-              name: 'Lançamentos',
-              item: `${SITE_URL}/lancamentos`,
-            },
-          ],
-        },
-      ],
-    };
-
-    this.upsertJsonLd(jsonLd);
-  }
-
-  private setBairrosJsonLd(description: string, bairros: readonly BairroSummary[]): void {
-    const jsonLd = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'CollectionPage',
-          '@id': `${SITE_URL}/bairros#collection`,
-          url: `${SITE_URL}/bairros`,
-          name: `Bairros em Belo Horizonte | ${SITE_NAME}`,
-          description,
-          inLanguage: 'pt-BR',
-          isPartOf: {
-            '@id': `${SITE_URL}/#website`,
-          },
-          ...(bairros.length > 0
-            ? {
-                mainEntity: {
-                  '@type': 'ItemList',
-                  numberOfItems: bairros.length,
-                  itemListElement: bairros.map((bairro, index) => ({
-                    '@type': 'ListItem',
-                    position: index + 1,
-                    url: `${SITE_URL}/bairros/${bairro.slug}`,
-                    name: `${bairro.nome} (${bairro.regiao}) — ${bairro.cidade}`,
-                  })),
-                },
-              }
-            : {}),
-        },
-        {
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            {
-              '@type': 'ListItem',
-              position: 1,
-              name: 'Início',
-              item: SITE_URL,
-            },
-            {
-              '@type': 'ListItem',
-              position: 2,
-              name: 'Bairros',
-              item: `${SITE_URL}/bairros`,
-            },
-          ],
-        },
-      ],
-    };
-
-    this.upsertJsonLd(jsonLd);
-  }
-
-  private setBairroJsonLd(bairro: BairroGuide, launches: readonly LancamentoSummary[]): void {
-    const pageUrl = this.buildCanonicalUrl(`/bairros/${bairro.slug}`);
-    const graph: Record<string, unknown>[] = [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Início',
-            item: SITE_URL,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Bairros',
-            item: `${SITE_URL}/bairros`,
-          },
-          {
-            '@type': 'ListItem',
-            position: 3,
-            name: bairro.nome,
-            item: pageUrl,
-          },
-        ],
-      },
-      {
-        '@type': 'FAQPage',
-        mainEntity: bairro.faqs.map((faq) => ({
-          '@type': 'Question',
-          name: faq.pergunta,
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: faq.resposta,
-          },
-        })),
-      },
-    ];
-
-    if (launches.length > 0) {
-      graph.push({
-        '@type': 'ItemList',
-        name: `Lançamentos imobiliários em ${bairro.nome}, ${bairro.cidade}`,
-        url: pageUrl,
-        numberOfItems: launches.length,
-        itemListElement: launches.map((launch, index) => {
-          const launchUrl = this.buildCanonicalUrl(`/lancamentos/${launch.slug}`);
-          const imageUrl = this.buildAbsoluteUrl(launch.imagem);
-
-          return {
-            '@type': 'ListItem',
-            position: index + 1,
-            name: launch.nome,
-            url: launchUrl,
-            item: {
-              '@type': 'RealEstateListing',
-              name: `${launch.nome} — ${launch.bairro}, ${launch.cidade}`,
-              description: launch.resumo,
-              url: launchUrl,
-              image: imageUrl,
-              ...(typeof launch.precoAPartirDe === 'number'
-                ? {
-                    offers: {
-                      '@type': 'Offer',
-                      price: launch.precoAPartirDe,
-                      priceCurrency: 'BRL',
-                      availability: 'https://schema.org/InStock',
-                      url: launchUrl,
-                    },
-                  }
-                : {}),
-              provider: {
-                '@type': 'RealEstateAgent',
-                name: SITE_NAME,
-                url: SITE_URL,
-              },
-            },
-          };
-        }),
-      });
-    }
-
-    this.upsertJsonLd({
-      '@context': 'https://schema.org',
-      '@graph': graph,
-    });
-  }
-
-  private setLegalJsonLd(
-    canonicalPath: string,
-    pageTitle: string,
-    breadcrumbLabel: string,
-    description: string,
-  ): void {
-    const pageUrl = this.buildCanonicalUrl(canonicalPath);
-
-    const jsonLd = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'WebPage',
-          '@id': `${pageUrl}#webpage`,
-          url: pageUrl,
-          name: pageTitle,
-          description,
-          inLanguage: 'pt-BR',
-          isPartOf: {
-            '@id': `${SITE_URL}/#website`,
-          },
-        },
-        {
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            {
-              '@type': 'ListItem',
-              position: 1,
-              name: 'Início',
-              item: SITE_URL,
-            },
-            {
-              '@type': 'ListItem',
-              position: 2,
-              name: breadcrumbLabel,
-              item: pageUrl,
-            },
-          ],
-        },
-      ],
-    };
-
-    this.upsertJsonLd(jsonLd);
-  }
-
-  private setLaunchJsonLd(item: Lancamento): void {
-    const pageUrl = this.buildCanonicalUrl(`/lancamentos/${item.slug}`);
-    const imageUrl = this.buildAbsoluteUrl(item.imagem);
-
-    const jsonLd = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            {
-              '@type': 'ListItem',
-              position: 1,
-              name: 'Início',
-              item: SITE_URL,
-            },
-            {
-              '@type': 'ListItem',
-              position: 2,
-              name: 'Lançamentos',
-              item: `${SITE_URL}/lancamentos`,
-            },
-            {
-              '@type': 'ListItem',
-              position: 3,
-              name: item.nome,
-              item: pageUrl,
-            },
-          ],
-        },
-        {
-          '@type': 'RealEstateListing',
-          name: `${item.nome} — ${item.bairro}, ${item.cidade}`,
-          description: item.resumo,
-          url: pageUrl,
-          image: imageUrl,
-          ...(typeof item.precoAPartirDe === 'number'
-            ? {
-                offers: {
-                  '@type': 'Offer',
-                  priceCurrency: 'BRL',
-                  price: item.precoAPartirDe,
-                  availability: 'https://schema.org/InStock',
-                  url: pageUrl,
-                },
-              }
-            : {}),
-          mainEntity: {
-            '@type': 'ApartmentComplex',
-            name: item.nome,
-            description: `${[item.quartos, `${item.metragem} (${item.tipologias})`, item.vagas].filter(Boolean).join(', ')}. ${item.resumo}`,
-            url: pageUrl,
-            image: imageUrl,
-            ...(item.construtora?.trim()
-              ? {
-                  additionalProperty: [
-                    {
-                      '@type': 'PropertyValue',
-                      name: 'Construtora',
-                      value: item.construtora.trim(),
-                    },
-                  ],
-                }
-              : {}),
-            address: {
-              '@type': 'PostalAddress',
-              streetAddress: item.endereco,
-              addressLocality: item.cidade,
-              addressRegion: item.uf,
-              addressCountry: 'BR',
-            },
-            amenityFeature: item.diferenciais.map((diferencial) => ({
-              '@type': 'LocationFeatureSpecification',
-              name: diferencial,
-              value: true,
-            })),
-          },
-          ...(item.construtora?.trim()
-            ? {
-                mentions: {
-                  '@type': 'Organization',
-                  name: item.construtora.trim(),
-                },
-              }
-            : {}),
-          provider: {
-            '@type': 'RealEstateAgent',
-            name: SITE_NAME,
-            url: SITE_URL,
-          },
-        },
-        {
-          '@type': 'FAQPage',
-          mainEntity: LAUNCH_JOURNEY_FAQS.map((faq) => ({
-            '@type': 'Question',
-            name: faq.question,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: faq.answer,
-            },
-          })),
-        },
-      ],
-    };
-
-    this.upsertJsonLd(jsonLd);
-  }
-
   private upsertJsonLd(payload: unknown): void {
     const head = this.document?.head;
     if (!head) {
@@ -705,20 +312,6 @@ export class SeoService {
     this.document?.getElementById(JSONLD_SCRIPT_ID)?.remove();
   }
 
-  private buildAbsoluteUrl(pathOrUrl: string): string {
-    const trimmed = pathOrUrl.trim();
-    if (/^https?:\/\//i.test(trimmed)) {
-      return trimmed;
-    }
-    const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-    return `${SITE_URL}${normalizedPath}`;
-  }
-
-  private buildCanonicalUrl(path: string): string {
-    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-    return normalizedPath === '/' ? SITE_URL : `${SITE_URL}${normalizedPath}`;
-  }
-
   private setCanonical(path: string): void {
     const head = this.document?.head;
     if (!head) {
@@ -731,7 +324,7 @@ export class SeoService {
       link.setAttribute('rel', 'canonical');
       head.appendChild(link);
     }
-    link.setAttribute('href', this.buildCanonicalUrl(path));
+    link.setAttribute('href', buildCanonicalUrl(path));
   }
 
   private buildLaunchPageTitle(item: Lancamento): string {

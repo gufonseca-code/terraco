@@ -152,7 +152,7 @@ const TIPOLOGIA_FILTERS = [
                           aria-label="Filtrar por bairro"
                           animate.enter="terraco-dropdown-panel-enter"
                           animate.leave="terraco-dropdown-panel-leave"
-                          class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-1.5 shadow-floating focus-visible:outline-none"
+                          class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating focus-visible:outline-none"
                         >
                           <li
                             ngOption
@@ -162,7 +162,9 @@ const TIPOLOGIA_FILTERS = [
                           >
                             <span>Todos os bairros</span>
                             @if (!hasActiveNeighborhood()) {
-                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
+                              <span aria-hidden="true" class="font-semibold text-highlight-text"
+                                >✓</span
+                              >
                             }
                           </li>
                           @for (bairro of quickNeighborhoods(); track bairro) {
@@ -174,7 +176,7 @@ const TIPOLOGIA_FILTERS = [
                             >
                               <span>{{ bairro }}</span>
                               @if (isNeighborhoodActive(bairro)) {
-                                <span aria-hidden="true" class="font-semibold text-[#F06A36]"
+                                <span aria-hidden="true" class="font-semibold text-highlight-text"
                                   >✓</span
                                 >
                               }
@@ -225,7 +227,7 @@ const TIPOLOGIA_FILTERS = [
                         aria-label="Filtrar por tipologia"
                         animate.enter="terraco-dropdown-panel-enter"
                         animate.leave="terraco-dropdown-panel-leave"
-                        class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-1.5 shadow-floating focus-visible:outline-none"
+                        class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating focus-visible:outline-none"
                       >
                         @for (tipologia of tipologiaFilters; track tipologia) {
                           <li
@@ -238,7 +240,9 @@ const TIPOLOGIA_FILTERS = [
                               tipologia === 'Todas' ? 'Todas as tipologias' : tipologia
                             }}</span>
                             @if (isTipologiaActive(tipologia)) {
-                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
+                              <span aria-hidden="true" class="font-semibold text-highlight-text"
+                                >✓</span
+                              >
                             }
                           </li>
                         }
@@ -660,15 +664,15 @@ export class LaunchExplorerComponent {
 
   dropdownOptionClass(selected: boolean): string {
     const base =
-      'terraco-dropdown-option flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-[13px] text-[#1C1B19] transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#1C1B19] focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
+      'terraco-dropdown-option flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-[13px] text-ink transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
     return selected
-      ? `${base} bg-[#F3EFE6] font-medium`
-      : `${base} font-normal hover:bg-[#F3EFE6] data-[active=true]:bg-[#F3EFE6]`;
+      ? `${base} bg-surface-container font-medium hover:bg-surface-container-high`
+      : `${base} font-normal hover:bg-surface-container-high data-[active=true]:bg-surface-container-high`;
   }
 
   chevronClass(active: boolean): string {
     return `terraco-dropdown-chevron h-4 w-4 shrink-0 ${
-      active ? 'text-ink-inverse' : 'text-[#1C1B19]/75'
+      active ? 'text-ink-inverse' : 'text-ink/75'
     }`;
   }
 

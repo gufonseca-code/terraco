@@ -704,6 +704,17 @@ describe('SeoService', () => {
       expect(getJsonLdScripts()).toHaveLength(0);
     });
 
+    it('removes bairro JSON-LD when navigating directly from /bairros/:slug to a 404 state', () => {
+      const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+      const estorilLaunches = LANCAMENTOS.filter((l) => l.bairro === 'Estoril');
+
+      service.updateBairroMeta(estoril, estorilLaunches);
+      expect(getJsonLdScripts()).toHaveLength(1);
+
+      service.updateNotFoundMeta();
+      expect(getJsonLdScripts()).toHaveLength(0);
+    });
+
     it('escapes "<" characters in serialized JSON-LD to prevent script injection', () => {
       const baseLaunch = LANCAMENTOS[0];
       if (!baseLaunch) {
