@@ -1,8 +1,12 @@
 import { provideZonelessChangeDetection } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { type Lancamento } from '../../core';
+import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { PrimeViewLandingComponent } from './prime-view-landing.component';
+
+const TRANSPARENT_PIXEL_GIF =
+  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 const MOCK_LAUNCH_WITH_CONTEXT: Lancamento = {
   slug: 'prime-view',
@@ -63,9 +67,10 @@ class MockIntersectionObserver implements IntersectionObserver {
 }
 
 describe('PrimeViewLandingComponent', () => {
-  let fixture: ComponentFixture<PrimeViewLandingComponent>;
-
-  beforeEach(() => {
+  beforeAll(() => {
+    if (typeof Element.prototype.scrollTo !== 'function') {
+      Element.prototype.scrollTo = () => undefined;
+    }
     if (!window.matchMedia) {
       Object.defineProperty(window, 'matchMedia', {
         writable: true,
@@ -87,36 +92,114 @@ describe('PrimeViewLandingComponent', () => {
         value: MockIntersectionObserver,
       });
     }
-
-    TestBed.configureTestingModule({
-      imports: [PrimeViewLandingComponent],
-      providers: [provideZonelessChangeDetection(), provideRouter([])],
-    });
-    fixture = TestBed.createComponent(PrimeViewLandingComponent);
-    fixture.componentRef.setInput('item', MOCK_LAUNCH_WITH_CONTEXT);
   });
 
-  it('orders <dt> before <dd> inside every <dl> > div while preserving flex-col-reverse for neighborhood stats', async () => {
-    await fixture.whenStable();
+  describe('semantic definition lists', () => {
+    let fixture: ComponentFixture<PrimeViewLandingComponent>;
 
-    const dlGroups = Array.from(
-      fixture.nativeElement.querySelectorAll('dl > div'),
-    ) as HTMLElement[];
-    expect(dlGroups.length).toBeGreaterThan(0);
+    beforeEach(() => {
+      TestBed.configureTestingModule({
+        imports: [PrimeViewLandingComponent],
+        providers: [provideZonelessChangeDetection(), provideRouter([])],
+      });
+      fixture = TestBed.createComponent(PrimeViewLandingComponent);
+      fixture.componentRef.setInput('item', MOCK_LAUNCH_WITH_CONTEXT);
+    });
 
-    for (const group of dlGroups) {
-      const children = Array.from(group.children);
-      const firstDtIndex = children.findIndex((el) => el.tagName === 'DT');
-      const firstDdIndex = children.findIndex((el) => el.tagName === 'DD');
-      expect(firstDtIndex).toBeGreaterThanOrEqual(0);
-      expect(firstDdIndex).toBeGreaterThan(firstDtIndex);
-    }
+    it('orders <dt> before <dd> inside every <dl> > div while preserving flex-col-reverse for neighborhood stats', async () => {
+      await fixture.whenStable();
 
-    const statGroups = dlGroups.filter((group) => group.classList.contains('flex-col-reverse'));
-    expect(statGroups.length).toBe(2);
-    expect(statGroups[0].children[0]?.tagName).toBe('DT');
-    expect(statGroups[0].children[0]?.textContent?.trim()).toBe('Preço médio do m²');
-    expect(statGroups[0].children[1]?.tagName).toBe('DD');
-    expect(statGroups[0].children[1]?.textContent?.trim()).toBe('R$ 12.500');
+      const dlGroups = Array.from(
+        fixture.nativeElement.querySelectorAll('dl > div'),
+      ) as HTMLElement[];
+      expect(dlGroups.length).toBeGreaterThan(0);
+
+      for (const group of dlGroups) {
+        const children = Array.from(group.children);
+        const firstDtIndex = children.findIndex((el) => el.tagName === 'DT');
+        const firstDdIndex = children.findIndex((el) => el.tagName === 'DD');
+        expect(firstDtIndex).toBeGreaterThanOrEqual(0);
+        expect(firstDdIndex).toBeGreaterThan(firstDtIndex);
+      }
+
+      const statGroups = dlGroups.filter((group) => group.classList.contains('flex-col-reverse'));
+      expect(statGroups.length).toBe(2);
+      expect(statGroups[0].children[0]?.tagName).toBe('DT');
+      expect(statGroups[0].children[0]?.textContent?.trim()).toBe('Preço médio do m²');
+      expect(statGroups[0].children[1]?.tagName).toBe('DD');
+      expect(statGroups[0].children[1]?.textContent?.trim()).toBe('R$ 12.500');
+    });
+  });
+
+  describe('secondary hero preview images', () => {
+    let fixture: ComponentFixture<PrimeViewLandingComponent>;
+    let component: PrimeViewLandingComponent;
+
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view');
+
+    beforeEach(() => {
+      TestBed.configureTestingModule({
+        imports: [PrimeViewLandingComponent],
+        deferBlockBehavior: DeferBlockBehavior.Manual,
+        providers: [provideZonelessChangeDetection(), provideRouter([])],
+      });
+      fixture = TestBed.createComponent(PrimeViewLandingComponent);
+      component = fixture.componentInstance;
+
+      if (!primeView) {
+        throw new Error('Expected prime-view launch fixture in LANCAMENTOS');
+      }
+
+      fixture.componentRef.setInput('item', primeView);
+    });
+
+    it('gates secondary hero preview images behind a desktop media query with lazy low-priority fallback', async () => {
+      await fixture.whenStable();
+
+      const secondaryPreviews = component.heroSecondaryImages();
+      expect(secondaryPreviews.length).toBeGreaterThan(0);
+
+      const pictures = Array.from(
+        fixture.nativeElement.querySelectorAll('picture'),
+      ) as HTMLPictureElement[];
+      expect(pictures).toHaveLength(secondaryPreviews.length);
+
+      secondaryPreviews.forEach((preview, index) => {
+        const picture = pictures[index];
+        const source = picture.querySelector('source');
+        const img = picture.querySelector('img');
+
+        expect(source).not.toBeNull();
+        expect(source?.getAttribute('media')).toBe('(min-width: 1024px)');
+        expect(source?.getAttribute('srcset')).toBe(preview.url);
+
+        expect(img).not.toBeNull();
+        expect(img?.getAttribute('src')).toBe(TRANSPARENT_PIXEL_GIF);
+        expect(img?.getAttribute('src')).not.toBe(preview.url);
+        expect(img?.getAttribute('loading')).toBe('lazy');
+        expect(img?.getAttribute('fetchpriority')).toBe('low');
+        expect(img?.getAttribute('decoding')).toBe('async');
+        expect(img?.getAttribute('alt')).toBe(preview.alt);
+      });
+    });
+
+    it('opens the lightbox for the selected secondary preview when clicked', async () => {
+      await fixture.whenStable();
+
+      const secondaryPreviews = component.heroSecondaryImages();
+      const firstPreview = secondaryPreviews[0];
+      const previewButton = fixture.nativeElement.querySelector(
+        `button[aria-label="Ampliar foto: ${firstPreview.alt}"]`,
+      ) as HTMLButtonElement | null;
+
+      expect(previewButton).not.toBeNull();
+      previewButton?.click();
+      await fixture.whenStable();
+
+      expect(component.lightboxOpen()).toBe(true);
+      expect(component.lightboxIndex()).toBe(
+        component.galleryImages().findIndex((media) => media.url === firstPreview.url),
+      );
+    });
   });
 });
