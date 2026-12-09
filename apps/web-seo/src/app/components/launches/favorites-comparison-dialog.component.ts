@@ -29,6 +29,7 @@ export class FavoritesComparisonDialogComponent {
   readonly isOpen = input.required<boolean>();
   readonly savedLaunches = input.required<readonly (Lancamento | LancamentoSummary)[]>();
   readonly whatsappComparatorHref = input.required<string>();
+  readonly statusMessage = input('');
   readonly openerElement = input<HTMLElement | null>(null);
   readonly fallbackFocusTarget = input<HTMLElement | null>(null);
 

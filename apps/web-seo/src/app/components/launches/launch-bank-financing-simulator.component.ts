@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
-import { UtmService, formatCurrencyBRL, type Lancamento } from '../../core';
+import { LiveAnnouncerService, UtmService, formatCurrencyBRL, type Lancamento } from '../../core';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 import {
   DOWN_PAYMENT_PRESETS,
@@ -10,6 +10,7 @@ import {
   TERM_YEAR_PRESETS,
   calculateBankFinancing,
   clampPropertyValue,
+  formatBankFinancingAnnouncement,
 } from './launch-simulator.calculations';
 import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
@@ -25,6 +26,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 })
 export class LaunchBankFinancingSimulatorComponent {
   private readonly utmService = inject(UtmService);
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
 
   readonly item = input.required<Lancamento>();
   readonly propertyValue = model.required<number>();
@@ -97,17 +99,21 @@ export class LaunchBankFinancingSimulatorComponent {
     const parsed = Number(inputEl.value);
     if (!Number.isFinite(parsed)) return;
     this.propertyValue.set(clampPropertyValue(parsed, MIN_PROPERTY_VALUE, MAX_PROPERTY_VALUE));
+    this.liveAnnouncer.announceDebounced(formatBankFinancingAnnouncement(this.result()));
   }
 
   selectDownPaymentPercent(percent: number): void {
     this.downPaymentPercent.set(percent);
+    this.liveAnnouncer.announce(formatBankFinancingAnnouncement(this.result()));
   }
 
   selectFgtsAmount(amount: number): void {
     this.fgtsAmount.set(Math.min(Math.max(0, amount), this.result().maxFgts));
+    this.liveAnnouncer.announce(formatBankFinancingAnnouncement(this.result()));
   }
 
   selectTermYears(years: number): void {
     this.termYears.set(years);
+    this.liveAnnouncer.announce(formatBankFinancingAnnouncement(this.result()));
   }
 }

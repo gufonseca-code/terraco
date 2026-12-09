@@ -7,6 +7,7 @@ import {
   linkedSignal,
 } from '@angular/core';
 import {
+  LiveAnnouncerService,
   UtmService,
   formatCurrencyBRL,
   type Lancamento,
@@ -16,6 +17,7 @@ import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directi
 import {
   calculateDirectFlow,
   clampPropertyValue,
+  formatDirectFlowAnnouncement,
   resolveInitialPropertyValue,
   type DirectPlanType,
 } from './launch-simulator.calculations';
@@ -33,6 +35,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 })
 export class LaunchDirectFlowSimulatorComponent {
   private readonly utmService = inject(UtmService);
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
 
   readonly item = input.required<Lancamento>();
   readonly fluxo = input.required<LaunchDirectFlowConfig>();
@@ -110,17 +113,29 @@ export class LaunchDirectFlowSimulatorComponent {
     this.directPropertyValue.set(
       clampPropertyValue(parsed, config.valorMinimo, config.valorMaximo),
     );
+    this.liveAnnouncer.announceDebounced(
+      formatDirectFlowAnnouncement(this.result(), this.directTermMonths(), this.directInccRate()),
+    );
   }
 
   selectDirectPlan(plan: DirectPlanType): void {
     this.directPlanType.set(plan);
+    this.liveAnnouncer.announce(
+      formatDirectFlowAnnouncement(this.result(), this.directTermMonths(), this.directInccRate()),
+    );
   }
 
   selectDirectTermMonths(months: number): void {
     this.directTermMonths.set(months);
+    this.liveAnnouncer.announce(
+      formatDirectFlowAnnouncement(this.result(), this.directTermMonths(), this.directInccRate()),
+    );
   }
 
   selectDirectInccRate(rate: number): void {
     this.directInccRate.set(rate);
+    this.liveAnnouncer.announce(
+      formatDirectFlowAnnouncement(this.result(), this.directTermMonths(), this.directInccRate()),
+    );
   }
 }

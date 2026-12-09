@@ -15,6 +15,7 @@ import {
 import {
   FavoritesService,
   LancamentosService,
+  LiveAnnouncerService,
   type Lancamento,
   type LancamentoSummary,
   UtmService,
@@ -33,9 +34,12 @@ export class FavoritesTrayComponent {
   private readonly favoritesService = inject(FavoritesService);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly utmService = inject(UtmService);
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly viewportInsets = inject(ViewportInsetsService);
+
+  readonly dialogStatusMessage = signal('');
 
   readonly isOpen = linkedSignal<number, boolean>({
     source: () => this.savedLaunches().length,
@@ -153,6 +157,7 @@ export class FavoritesTrayComponent {
   open(): void {
     const launches = this.savedLaunches();
     if (launches.length > 0) {
+      this.dialogStatusMessage.set('');
       if (isPlatformBrowser(this.platformId)) {
         this.dialogOpener.set(captureActiveElement());
       }
@@ -164,19 +169,31 @@ export class FavoritesTrayComponent {
   }
 
   close(): void {
+    this.dialogStatusMessage.set('');
     this.isOpen.set(false);
   }
 
   removeLaunch(slug: string): void {
+    const launchName =
+      this.savedLaunches().find((launch) => launch.slug === slug)?.nome ?? 'Lançamento';
     this.favoritesService.toggle(slug);
+
+    const remaining = this.savedLaunches().length;
+    if (remaining > 0) {
+      const countLabel = remaining === 1 ? '1 lançamento salvo' : `${remaining} lançamentos salvos`;
+      this.dialogStatusMessage.set(`${launchName} removido dos salvos. ${countLabel}.`);
+      return;
+    }
+
+    this.dialogStatusMessage.set('');
+    this.liveAnnouncer.announce(`${launchName} removido dos salvos. Nenhum lançamento salvo.`);
   }
 
   clearAll(): void {
     this.pendingClearFocus = true;
-    const slugs = this.savedLaunches().map((launch) => launch.slug);
-    for (const slug of slugs) {
-      this.favoritesService.toggle(slug);
-    }
+    this.favoritesService.clear();
+    this.dialogStatusMessage.set('');
     this.isOpen.set(false);
+    this.liveAnnouncer.announce('Todos os lançamentos salvos foram removidos.');
   }
 }
