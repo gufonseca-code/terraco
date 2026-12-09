@@ -8,14 +8,12 @@ const REDUCED_MOTION_EXPECTED = {
   "--scale-active-chip": "1",
   "--duration-ui": "0ms",
   "--duration-spring-default": "0ms",
-  "--resize-dur": "0ms",
 } as const;
 
 const DEFAULT_DURATION_MS_EXPECTED = {
   "--duration-spring-fast": 320,
   "--duration-ui": 200,
   "--duration-spring-default": 420,
-  "--resize-dur": 300,
 } as const;
 
 const DEFAULT_SCALE_EXPECTED = {

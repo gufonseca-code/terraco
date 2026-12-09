@@ -63,19 +63,62 @@
   --shadow-card: 0 8px 24px -6px rgba(30, 29, 27, 0.07);
   --shadow-floating: 0 24px 56px -14px rgba(30, 29, 27, 0.14), 0 4px 12px -2px rgba(30, 29, 27, 0.05);
 
-  /* Movimento (M3 Expressive) */
-  --ease-expressive: cubic-bezier(0.32, 1.48, 0.42, 1);
-  --ease-expressive-return: cubic-bezier(0.2, 0, 0, 1);
+  /* Movimento (M3 Expressive — Spatial & Effects) */
+  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+  --ease-expressive-return: var(--ease-ui);
+  --ease-spring-fast: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring-default: cubic-bezier(0.2, 0, 0, 1);
+  --duration-ui: 200ms;
   --duration-spring-fast: 320ms;
+  --duration-spring-default: 420ms;
   --scale-press: 0.95;
   --scale-press-chip: 0.94;
   --scale-press-icon: 0.94;
   --scale-active-chip: 1.02;
 }
 
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring-fast: linear(
+      0,
+      0.009,
+      0.035 2.1%,
+      0.141 4.4%,
+      0.723 12.9%,
+      0.938 17.6%,
+      1.017 20.6%,
+      1.049 23.8%,
+      1.057 27.6%,
+      1.044 33.4%,
+      1.008 45.2%,
+      0.996 56.1%,
+      1
+    );
+    --ease-spring-default: linear(
+      0,
+      0.006,
+      0.025 2.8%,
+      0.101 6.1%,
+      0.539 18.9%,
+      0.721 25.3%,
+      0.849 31.5%,
+      0.937 38.1%,
+      0.968 41.8%,
+      0.991 45.7%,
+      1.006 50.1%,
+      1.015 55%,
+      1.017 63.9%,
+      1.001 83.4%,
+      1
+    );
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
+    --duration-ui: 0ms;
     --duration-spring-fast: 0ms;
+    --duration-spring-default: 0ms;
     --scale-press: 1;
     --scale-press-chip: 1;
     --scale-press-icon: 1;

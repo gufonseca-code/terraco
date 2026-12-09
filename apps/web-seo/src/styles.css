@@ -79,53 +79,8 @@
   --shadow-card-hover: 0 14px 32px -10px rgba(30, 29, 27, 0.11);
   --shadow-moss: 0 10px 24px -8px rgba(46, 91, 70, 0.3);
 
-  /* Durações & Curvas de Microinteração (app-local; tokens compartilhados vêm de branding/tokens.css) */
-  --duration-ui: 200ms;
-  --duration-spring-default: 420ms;
-
-  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+  /* Curva de entrada editorial (app-local; durações, springs e escalas vêm de branding/tokens.css) */
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
-  --resize-dur: 300ms;
-  --resize-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring-fast: cubic-bezier(0.32, 1.48, 0.42, 1);
-  --ease-spring-default: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@supports (animation-timing-function: linear(0, 1)) {
-  :root {
-    --ease-spring-fast: linear(
-      0,
-      0.009,
-      0.035 2.1%,
-      0.141 4.4%,
-      0.723 12.9%,
-      0.938 17.6%,
-      1.017 20.6%,
-      1.049 23.8%,
-      1.057 27.6%,
-      1.044 33.4%,
-      1.008 45.2%,
-      0.996 56.1%,
-      1
-    );
-    --ease-spring-default: linear(
-      0,
-      0.006,
-      0.025 2.8%,
-      0.101 6.1%,
-      0.539 18.9%,
-      0.721 25.3%,
-      0.849 31.5%,
-      0.937 38.1%,
-      0.968 41.8%,
-      0.991 45.7%,
-      1.006 50.1%,
-      1.015 55%,
-      1.017 63.9%,
-      1.001 83.4%,
-      1
-    );
-  }
 }
 
 @theme inline {
@@ -302,12 +257,12 @@ blockquote {
 .terraco-btn {
   border-radius: var(--radius-morph-pill);
   transition:
-    border-radius var(--duration-spring-fast) var(--ease-expressive),
-    transform var(--duration-spring-fast) var(--ease-expressive),
-    background-color var(--duration-ui) var(--ease-expressive-return),
-    border-color var(--duration-ui) var(--ease-expressive-return),
-    color var(--duration-ui) var(--ease-expressive-return),
-    box-shadow var(--duration-ui) var(--ease-expressive-return);
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -330,12 +285,12 @@ blockquote {
 .terraco-m3-tonal-btn {
   border-radius: var(--radius-morph-pill);
   transition:
-    border-radius var(--duration-spring-fast) var(--ease-expressive),
-    transform var(--duration-spring-fast) var(--ease-expressive),
-    background-color var(--duration-ui) var(--ease-expressive-return),
-    border-color var(--duration-ui) var(--ease-expressive-return),
-    color var(--duration-ui) var(--ease-expressive-return),
-    box-shadow var(--duration-ui) var(--ease-expressive-return);
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -373,12 +328,12 @@ blockquote {
 .terraco-nav-morph {
   border-radius: var(--radius-morph-pill);
   transition:
-    border-radius var(--duration-spring-fast) var(--ease-expressive),
-    transform var(--duration-spring-fast) var(--ease-expressive),
-    background-color var(--duration-ui) var(--ease-expressive-return),
-    border-color var(--duration-ui) var(--ease-expressive-return),
-    color var(--duration-ui) var(--ease-expressive-return),
-    box-shadow var(--duration-ui) var(--ease-expressive-return);
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -412,10 +367,10 @@ blockquote {
   background-color: var(--color-bg-surface);
   color: var(--color-text-primary);
   transition:
-    border-radius var(--duration-spring-fast) var(--ease-expressive),
-    transform var(--duration-spring-fast) var(--ease-expressive),
-    background-color var(--duration-ui) var(--ease-expressive-return),
-    border-color var(--duration-ui) var(--ease-expressive-return);
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -490,12 +445,12 @@ blockquote {
 .terraco-m3-icon-btn {
   border-radius: var(--radius-morph-pill);
   transition:
-    border-radius var(--duration-spring-fast) var(--ease-expressive),
-    transform var(--duration-spring-fast) var(--ease-expressive),
-    background-color var(--duration-ui) var(--ease-expressive-return),
-    border-color var(--duration-ui) var(--ease-expressive-return),
-    color var(--duration-ui) var(--ease-expressive-return),
-    box-shadow var(--duration-ui) var(--ease-expressive-return);
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -516,10 +471,10 @@ blockquote {
 .terraco-link-nav {
   border-radius: var(--radius-morph-pill);
   transition:
-    border-radius var(--duration-spring-fast) var(--ease-expressive),
-    transform var(--duration-spring-fast) var(--ease-expressive),
-    background-color var(--duration-ui) var(--ease-expressive-return),
-    color var(--duration-ui) var(--ease-expressive-return);
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -550,18 +505,18 @@ blockquote {
 
 .terraco-link-editorial {
   transition:
-    color var(--duration-ui) var(--ease-expressive-return),
-    transform 180ms var(--ease-expressive);
+    color var(--duration-ui) var(--ease-ui),
+    transform 180ms var(--ease-spring-fast);
 }
 
 .terraco-link-editorial:active {
   transform: scale(0.97);
   transition-duration: 130ms;
-  transition-timing-function: var(--ease-expressive-return);
+  transition-timing-function: var(--ease-ui);
 }
 
 .terraco-link-editorial .terraco-link-arrow {
-  transition: transform 260ms var(--ease-expressive);
+  transition: transform 260ms var(--ease-spring-fast);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -572,13 +527,6 @@ blockquote {
 
 .terraco-link-editorial:focus-visible .terraco-link-arrow {
   transform: translateX(4px);
-}
-
-.terraco-resize {
-  transition:
-    width var(--resize-dur) var(--resize-ease),
-    height var(--resize-dur) var(--resize-ease);
-  will-change: width, height;
 }
 
 /* M3 Expressive: Card de continuidade de jornada (próximo destino sem beco sem saída) */
@@ -619,14 +567,13 @@ blockquote {
 /* M3 Expressive: Filter / Intent Chip com Shape Morphing (24px -> 14px ativo, 12px press) */
 .terraco-m3-chip {
   border-radius: var(--radius-morph-pill);
-  will-change: transform;
   backface-visibility: hidden;
   transition:
-    border-radius var(--duration-spring-fast) var(--ease-expressive),
-    transform var(--duration-spring-fast) var(--ease-expressive),
-    background-color var(--duration-ui) var(--ease-expressive-return),
-    border-color var(--duration-ui) var(--ease-expressive-return),
-    color var(--duration-ui) var(--ease-expressive-return);
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -663,12 +610,12 @@ blockquote {
 .terraco-m3-icon-toggle {
   border-radius: var(--radius-morph-pill);
   transition:
-    border-radius var(--duration-spring-fast) var(--ease-expressive),
-    transform var(--duration-spring-fast) var(--ease-expressive),
-    background-color var(--duration-ui) var(--ease-expressive-return),
-    border-color var(--duration-ui) var(--ease-expressive-return),
-    color var(--duration-ui) var(--ease-expressive-return),
-    box-shadow var(--duration-ui) var(--ease-expressive-return);
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -784,10 +731,10 @@ blockquote {
 .terraco-m3-search {
   border-radius: 28px;
   transition:
-    border-radius var(--duration-spring-fast) var(--ease-expressive),
-    border-color var(--duration-ui) var(--ease-expressive-return),
-    box-shadow var(--duration-ui) var(--ease-expressive-return),
-    background-color var(--duration-ui) var(--ease-expressive-return);
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    border-color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui),
+    background-color var(--duration-ui) var(--ease-ui);
 }
 
 .terraco-m3-search:focus-within {
@@ -824,8 +771,7 @@ blockquote {
 
 /* M3 Expressive: Dropdown Triggers (física via .terraco-btn; cores via utilitários Tailwind) */
 .terraco-dropdown-chevron {
-  will-change: transform;
-  transition: transform var(--duration-spring-fast) var(--ease-expressive);
+  transition: transform var(--duration-spring-fast) var(--ease-spring-fast);
 }
 
 .terraco-dropdown-trigger[aria-expanded='true'] .terraco-dropdown-chevron {
@@ -836,12 +782,12 @@ blockquote {
 .terraco-dropdown-trigger {
   border-radius: var(--radius-morph-pill);
   transition:
-    border-radius var(--duration-spring-fast) var(--ease-expressive),
-    transform var(--duration-spring-fast) var(--ease-expressive),
-    background-color var(--duration-ui) var(--ease-expressive-return),
-    border-color var(--duration-ui) var(--ease-expressive-return),
-    color var(--duration-ui) var(--ease-expressive-return),
-    box-shadow var(--duration-ui) var(--ease-expressive-return);
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -865,13 +811,20 @@ blockquote {
   box-shadow: var(--shadow-chip);
 }
 
-@keyframes terraco-dropdown-in {
+@keyframes terraco-dropdown-fade-in {
   from {
     opacity: 0;
-    transform: translate3d(0, -6px, 0) scale(0.96);
   }
   to {
     opacity: 1;
+  }
+}
+
+@keyframes terraco-dropdown-slide-in {
+  from {
+    transform: translate3d(0, -6px, 0) scale(0.96);
+  }
+  to {
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
@@ -891,14 +844,16 @@ blockquote {
   transform-origin: top center;
   will-change: transform, opacity;
   backface-visibility: hidden;
-  animation: terraco-dropdown-in var(--duration-spring-fast) var(--ease-expressive) both;
+  animation:
+    terraco-dropdown-fade-in var(--duration-ui) var(--ease-ui) both,
+    terraco-dropdown-slide-in var(--duration-spring-fast) var(--ease-spring-fast) both;
 }
 
 .terraco-dropdown-panel-leave {
   transform-origin: top center;
   will-change: transform, opacity;
   backface-visibility: hidden;
-  animation: terraco-dropdown-out 140ms var(--ease-expressive-return) both;
+  animation: terraco-dropdown-out 140ms var(--ease-ui) both;
 }
 
 /* M3 Expressive: Floating Toolbar (Effects no opacity + Spatial spring no transform) */
@@ -953,15 +908,15 @@ blockquote {
 /* Degraus ascendentes reutilizáveis (60fps, GPU-composited via transform + opacity) */
 .terraco-stairs {
   --stairs-duration: 1050ms;
-  --stairs-ease: var(--ease-expressive);
+  --stairs-ease: var(--ease-spring-fast);
 }
 
 .terraco-stairs-step {
   transform-box: fill-box;
   transform-origin: 100% 50%;
   transition:
-    transform 240ms var(--ease-expressive),
-    opacity 180ms var(--ease-expressive-return);
+    transform 240ms var(--ease-spring-fast),
+    opacity 180ms var(--ease-ui);
 }
 
 .terraco-stairs-step--4 {
@@ -969,14 +924,22 @@ blockquote {
   pointer-events: none;
 }
 
-@keyframes terraco-stair-exit {
+@keyframes terraco-stair-exit-transform {
   0% {
     transform: translate3d(0, 0, 0) scaleX(1);
-    opacity: 1;
   }
   60%,
   100% {
     transform: translate3d(0, -14.5px, 0) scaleX(0.58);
+  }
+}
+
+@keyframes terraco-stair-exit-opacity {
+  0% {
+    opacity: 1;
+  }
+  60%,
+  100% {
     opacity: 0;
   }
 }
@@ -985,12 +948,10 @@ blockquote {
   0%,
   4% {
     transform: translate3d(0, 0, 0) scaleX(1);
-    opacity: 1;
   }
   68%,
   100% {
     transform: translate3d(0, -14.5px, 0) scaleX(0.7027);
-    opacity: 1;
   }
 }
 
@@ -998,24 +959,31 @@ blockquote {
   0%,
   8% {
     transform: translate3d(0, 0, 0) scaleX(1);
-    opacity: 1;
   }
   73%,
   100% {
     transform: translate3d(0, -14.5px, 0) scaleX(0.7708);
-    opacity: 1;
   }
 }
 
-@keyframes terraco-stair-enter {
+@keyframes terraco-stair-enter-transform {
   0%,
   12% {
     transform: translate3d(0, 0, 0) scaleX(1.12);
-    opacity: 0;
   }
   78%,
   100% {
     transform: translate3d(0, -14.5px, 0) scaleX(1);
+  }
+}
+
+@keyframes terraco-stair-enter-opacity {
+  0%,
+  12% {
+    opacity: 0;
+  }
+  78%,
+  100% {
     opacity: 1;
   }
 }
@@ -1029,29 +997,33 @@ blockquote {
 .terraco-stairs:focus-visible .terraco-stairs-step--1,
 .terraco-stairs--active .terraco-stairs-step--1,
 [data-stairs-active='true'] .terraco-stairs-step--1 {
-  animation: terraco-stair-exit var(--stairs-duration, 1050ms) var(--stairs-ease, var(--ease-enter))
-    infinite;
+  animation:
+    terraco-stair-exit-transform var(--stairs-duration, 1050ms)
+      var(--stairs-ease, var(--ease-spring-fast)) infinite,
+    terraco-stair-exit-opacity var(--stairs-duration, 1050ms) var(--ease-ui) infinite;
 }
 
 .terraco-stairs:focus-visible .terraco-stairs-step--2,
 .terraco-stairs--active .terraco-stairs-step--2,
 [data-stairs-active='true'] .terraco-stairs-step--2 {
   animation: terraco-stair-climb-2 var(--stairs-duration, 1050ms)
-    var(--stairs-ease, var(--ease-enter)) infinite;
+    var(--stairs-ease, var(--ease-spring-fast)) infinite;
 }
 
 .terraco-stairs:focus-visible .terraco-stairs-step--3,
 .terraco-stairs--active .terraco-stairs-step--3,
 [data-stairs-active='true'] .terraco-stairs-step--3 {
   animation: terraco-stair-climb-3 var(--stairs-duration, 1050ms)
-    var(--stairs-ease, var(--ease-enter)) infinite;
+    var(--stairs-ease, var(--ease-spring-fast)) infinite;
 }
 
 .terraco-stairs:focus-visible .terraco-stairs-step--4,
 .terraco-stairs--active .terraco-stairs-step--4,
 [data-stairs-active='true'] .terraco-stairs-step--4 {
-  animation: terraco-stair-enter var(--stairs-duration, 1050ms)
-    var(--stairs-ease, var(--ease-enter)) infinite;
+  animation:
+    terraco-stair-enter-transform var(--stairs-duration, 1050ms)
+      var(--stairs-ease, var(--ease-spring-fast)) infinite,
+    terraco-stair-enter-opacity var(--stairs-duration, 1050ms) var(--ease-ui) infinite;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1060,23 +1032,27 @@ blockquote {
   }
 
   .terraco-stairs:hover .terraco-stairs-step--1 {
-    animation: terraco-stair-exit var(--stairs-duration, 1050ms)
-      var(--stairs-ease, var(--ease-enter)) infinite;
+    animation:
+      terraco-stair-exit-transform var(--stairs-duration, 1050ms)
+        var(--stairs-ease, var(--ease-spring-fast)) infinite,
+      terraco-stair-exit-opacity var(--stairs-duration, 1050ms) var(--ease-ui) infinite;
   }
 
   .terraco-stairs:hover .terraco-stairs-step--2 {
     animation: terraco-stair-climb-2 var(--stairs-duration, 1050ms)
-      var(--stairs-ease, var(--ease-enter)) infinite;
+      var(--stairs-ease, var(--ease-spring-fast)) infinite;
   }
 
   .terraco-stairs:hover .terraco-stairs-step--3 {
     animation: terraco-stair-climb-3 var(--stairs-duration, 1050ms)
-      var(--stairs-ease, var(--ease-enter)) infinite;
+      var(--stairs-ease, var(--ease-spring-fast)) infinite;
   }
 
   .terraco-stairs:hover .terraco-stairs-step--4 {
-    animation: terraco-stair-enter var(--stairs-duration, 1050ms)
-      var(--stairs-ease, var(--ease-enter)) infinite;
+    animation:
+      terraco-stair-enter-transform var(--stairs-duration, 1050ms)
+        var(--stairs-ease, var(--ease-spring-fast)) infinite,
+      terraco-stair-enter-opacity var(--stairs-duration, 1050ms) var(--ease-ui) infinite;
   }
 }
 
@@ -1140,7 +1116,7 @@ blockquote {
     [appScrollReveal] {
       animation: terraco-scroll-reveal linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 28%;
+      animation-range: entry var(--terraco-reveal-start, 0%) entry var(--terraco-reveal-end, 28%);
     }
   }
 }
@@ -1269,17 +1245,10 @@ blockquote {
   display: inline-block;
   transform-origin: 50% 80%;
   backface-visibility: hidden;
-  will-change: transform;
   animation: terraco-letter-jump 360ms linear both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --duration-ui: 0ms;
-    --duration-spring-default: 0ms;
-    --resize-dur: 0ms;
-  }
-
   html {
     scroll-behavior: auto;
   }
@@ -1312,7 +1281,6 @@ blockquote {
   .terraco-btn,
   .terraco-btn-moss,
   .terraco-m3-tonal-btn,
-  .terraco-resize,
   .terraco-journey-card,
   .terraco-m3-chip,
   .terraco-m3-icon-toggle,

@@ -126,11 +126,15 @@ export function generateTokensCss(tokens) {
       ],
     },
     {
-      comment: 'Movimento (M3 Expressive)',
+      comment: 'Movimento (M3 Expressive — Spatial & Effects)',
       entries: [
-        ['--ease-expressive', ['motion', 'easing', 'expressive']],
+        ['--ease-ui', ['motion', 'easing', 'ui']],
         ['--ease-expressive-return', ['motion', 'easing', 'expressiveReturn']],
+        ['--ease-spring-fast', ['motion', 'easing', 'springFast']],
+        ['--ease-spring-default', ['motion', 'easing', 'springDefault']],
+        ['--duration-ui', ['motion', 'duration', 'ui']],
         ['--duration-spring-fast', ['motion', 'duration', 'springFast']],
+        ['--duration-spring-default', ['motion', 'duration', 'springDefault']],
         ['--scale-press', ['motion', 'scale', 'press']],
         ['--scale-press-chip', ['motion', 'scale', 'pressChip']],
         ['--scale-press-icon', ['motion', 'scale', 'pressIcon']],
@@ -146,6 +150,7 @@ export function generateTokensCss(tokens) {
     ':root {',
   ];
 
+  const linearSpringEntries = [];
   const reducedMotionEntries = [];
 
   for (let i = 0; i < sections.length; i += 1) {
@@ -157,6 +162,9 @@ export function generateTokensCss(tokens) {
     for (const [cssVar, keyPath] of section.entries) {
       const token = requireToken(tokens, keyPath);
       lines.push(`  ${cssVar}: ${token.value};`);
+      if (Array.isArray(token.linear) && token.linear.length > 0) {
+        linearSpringEntries.push([cssVar, token.linear]);
+      }
       if (typeof token.reducedMotion === 'string') {
         reducedMotionEntries.push([cssVar, token.reducedMotion]);
       }
@@ -164,6 +172,22 @@ export function generateTokensCss(tokens) {
   }
 
   lines.push('}');
+
+  if (linearSpringEntries.length > 0) {
+    lines.push('');
+    lines.push('@supports (animation-timing-function: linear(0, 1)) {');
+    lines.push('  :root {');
+    for (const [cssVar, stops] of linearSpringEntries) {
+      lines.push(`    ${cssVar}: linear(`);
+      for (let i = 0; i < stops.length; i += 1) {
+        const suffix = i < stops.length - 1 ? ',' : '';
+        lines.push(`      ${stops[i]}${suffix}`);
+      }
+      lines.push('    );');
+    }
+    lines.push('  }');
+    lines.push('}');
+  }
 
   if (reducedMotionEntries.length > 0) {
     lines.push('');

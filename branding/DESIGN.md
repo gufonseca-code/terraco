@@ -110,7 +110,7 @@ Para atrair um público jovem adulto e evitar o visual genérico de templates au
   * `shadow.card`: `0 8px 24px -6px rgba(30, 29, 27, 0.07)`
   * `shadow.floating`: `0 24px 56px -14px rgba(30, 29, 27, 0.14), 0 4px 12px -2px rgba(30, 29, 27, 0.05)`
 * **Movimento & Acessibilidade:**
-  * Curva expressiva (`cubic-bezier(0.32, 1.48, 0.42, 1)`) com retorno amortecido (`cubic-bezier(0.2, 0, 0, 1)`) e *shape morphing* sutil entre `pill` e `14px` em chips/toggles ativos.
+  * Separação entre curvas espaciais com mola (`--ease-spring-fast` / `--ease-spring-default` via `linear()`, com fallback `cubic-bezier(0.2, 0, 0, 1)`) e curvas de efeitos/UI (`--ease-ui` / `--ease-expressive-return`: `cubic-bezier(0.2, 0, 0, 1)`), além de *shape morphing* sutil entre `pill` e `14px` em chips/toggles ativos.
   * Respeitar obrigatoriamente `@media (prefers-reduced-motion: reduce)` zerando durações (`0ms`), deslocamentos e escalas de pressão (`1`).
 
 ---
