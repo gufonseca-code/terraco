@@ -94,7 +94,7 @@ interface EditorialPillar {
                       {{ current.regiao }} · {{ current.cidade }}, {{ current.uf }}
                     </p>
                     <span
-                      class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 type-ui-meta text-[#1F6F50] type-numeric"
+                      class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 type-ui-meta text-brand type-numeric"
                     >
                       @if (matchingLaunches().length > 0) {
                         {{ matchingLaunches().length }}

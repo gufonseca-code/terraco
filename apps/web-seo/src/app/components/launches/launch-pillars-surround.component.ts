@@ -174,7 +174,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
               class="flex items-baseline justify-between gap-4 py-3.5 text-ui-label sm:text-body-md"
             >
               <span class="font-normal text-ink">{{ place.local }}</span>
-              <span class="shrink-0 font-medium text-[#1F6F50] type-numeric">
+              <span class="shrink-0 font-medium text-brand type-numeric">
                 {{ place.tempo }}
               </span>
             </li>

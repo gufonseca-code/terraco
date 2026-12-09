@@ -263,7 +263,7 @@ function resolveBairroMedia(
                       </span>
                       <span aria-hidden="true" class="text-ink-muted/50">·</span>
                       <span
-                        class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 type-ui-meta text-[#1F6F50] type-numeric"
+                        class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 type-ui-meta text-brand type-numeric"
                       >
                         @if (row.launchCount > 0) {
                           {{ row.launchCount }}

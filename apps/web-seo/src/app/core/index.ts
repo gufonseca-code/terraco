@@ -1,4 +1,7 @@
 export * from './site.config';
+export * from './url.utils';
+export * from './launch-journey.data';
+export * from './seo-jsonld.builders';
 export * from './firestore.utils';
 export * from './format.utils';
 export * from './firebase.service';
@@ -11,6 +14,7 @@ export * from './utm.service';
 export * from './consent.service';
 export * from './favorites.service';
 export * from './focus-navigation.service';
+export * from './live-announcer.service';
 export * from './seo.service';
 export * from './viewport-insets.service';
 export * from './card-resize.directive';

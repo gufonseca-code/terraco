@@ -185,7 +185,7 @@ interface HeroMetricItem {
                 </p>
                 @if (item().badge) {
                   <span
-                    class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-xs font-medium leading-tight text-[#1F6F50]"
+                    class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 text-xs font-medium leading-tight text-brand"
                   >
                     {{ item().badge }}
                   </span>

@@ -24,10 +24,18 @@
   --font-plus-jakarta:
     'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', system-ui, -apple-system, sans-serif;
 
-  /* Terraço — Paleta Bairro Arborizado & Warm Tech (espelhada de branding/tokens.css) */
-  --color-bg-canvas: var(--terraco-canvas);
-  --color-bg-surface: var(--terraco-surface);
-  --color-bg-elevated: var(--terraco-elevated);
+  /* Escala tonal Material 3 (5 degraus — espelhada de branding/tokens.css) */
+  --color-bg-surface-container-lowest: var(--terraco-surface-container-lowest);
+  --color-bg-surface-container-low: var(--terraco-surface-container-low);
+  --color-bg-surface-container: var(--terraco-surface-container);
+  --color-bg-surface-container-high: var(--terraco-surface-container-high);
+  --color-bg-surface-container-highest: var(--terraco-surface-container-highest);
+  --color-bg-surface-hover-on-tonal: var(--terraco-surface-hover-on-tonal);
+
+  /* Terraço — Paleta Bairro Arborizado & Warm Tech (aliases legados mapeados para a escala M3) */
+  --color-bg-canvas: var(--color-bg-surface-container-low);
+  --color-bg-surface: var(--color-bg-surface-container);
+  --color-bg-elevated: var(--color-bg-surface-container-lowest);
 
   --color-text-primary: var(--terraco-ink);
   --color-text-secondary: var(--terraco-ink-muted);
@@ -35,6 +43,7 @@
 
   --color-brand-primary: var(--terraco-leaf);
   --color-brand-primary-hover: var(--terraco-leaf-hover);
+  --color-brand-primary-soft: var(--terraco-leaf-soft);
   --color-brand-accent: var(--terraco-solar);
   --color-brand-highlight: var(--terraco-highlight);
   --color-brand-leaf-deep: var(--terraco-leaf-deep);
@@ -47,6 +56,7 @@
 
   --color-border-subtle: var(--terraco-border-subtle);
   --color-border-strong: var(--terraco-border-strong);
+  --color-border-brand-subtle: var(--terraco-border-brand-subtle);
   --color-border-control: var(--terraco-border-control);
   --color-border-control-focus: var(--terraco-border-control-focus);
   --color-track-bg: var(--terraco-track-bg);
@@ -163,6 +173,13 @@
 }
 
 @theme inline {
+  --color-surface-container-lowest: var(--color-bg-surface-container-lowest);
+  --color-surface-container-low: var(--color-bg-surface-container-low);
+  --color-surface-container: var(--color-bg-surface-container);
+  --color-surface-container-high: var(--color-bg-surface-container-high);
+  --color-surface-container-highest: var(--color-bg-surface-container-highest);
+  --color-surface-hover-on-tonal: var(--color-bg-surface-hover-on-tonal);
+
   --color-canvas: var(--color-bg-canvas);
   --color-surface: var(--color-bg-surface);
   --color-elevated: var(--color-bg-elevated);
@@ -173,6 +190,7 @@
 
   --color-brand: var(--color-brand-primary);
   --color-brand-hover: var(--color-brand-primary-hover);
+  --color-brand-soft: var(--color-brand-primary-soft);
   --color-accent: var(--color-brand-accent);
   --color-highlight: var(--color-brand-highlight);
   --color-highlight-text: var(--color-highlight-text);
@@ -182,6 +200,7 @@
   --color-border: var(--color-border-subtle);
   --color-border-subtle: var(--color-border-subtle);
   --color-border-strong: var(--color-border-strong);
+  --color-border-brand-subtle: var(--color-border-brand-subtle);
   --color-border-control: var(--color-border-control);
   --color-border-control-focus: var(--color-border-control-focus);
   --color-track-bg: var(--color-track-bg);
@@ -636,7 +655,7 @@ blockquote {
   }
 
   .bg-surface .terraco-link-nav:hover {
-    background-color: color-mix(in srgb, var(--color-bg-elevated) 85%, transparent);
+    background-color: var(--color-bg-surface-hover-on-tonal);
   }
 
   .bg-ink .terraco-link-nav:hover {
@@ -834,7 +853,7 @@ blockquote {
 
 .terraco-m3-accordion-item[data-expanded='true'] {
   border-radius: var(--radius-lg);
-  border-color: color-mix(in srgb, var(--color-brand-primary) 35%, transparent);
+  border-color: var(--color-border-brand-subtle);
   box-shadow: var(--shadow-card);
 }
 

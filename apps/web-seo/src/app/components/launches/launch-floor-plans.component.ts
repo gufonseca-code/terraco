@@ -156,7 +156,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 <span
                   [class]="
                     isSelected
-                      ? 'type-numeric text-xs text-[#FAF8F4]/75'
+                      ? 'type-numeric text-xs text-ink-inverse/75'
                       : 'type-numeric text-xs text-ink-muted'
                   "
                 >
@@ -185,8 +185,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 [label]="plan.titulo"
                 [class]="
                   isSelected
-                    ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent border-l-[3px] border-l-brand bg-[#F3EFE6] p-3.5 text-left text-[#1C1B19]'
-                    : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-transparent p-3.5 text-left text-[#1C1B19] hover:bg-[#F3EFE6]/55'
+                    ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent border-l-[3px] border-l-brand bg-surface-container p-3.5 text-left text-ink'
+                    : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-transparent p-3.5 text-left text-ink hover:bg-surface-container/55'
                 "
               >
                 <div class="flex items-start justify-between gap-3">
@@ -194,8 +194,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                     <p
                       [class]="
                         isSelected
-                          ? 'type-ui-label type-numeric truncate text-[#1C1B19]'
-                          : 'type-ui-label type-numeric truncate text-[#1C1B19]'
+                          ? 'type-ui-label type-numeric truncate text-ink'
+                          : 'type-ui-label type-numeric truncate text-ink'
                       "
                     >
                       {{ plan.titulo }}
@@ -207,8 +207,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                   <span
                     [class]="
                       isSelected
-                        ? 'type-ui-meta type-numeric shrink-0 font-medium text-[#1C1B19]'
-                        : 'type-ui-meta type-numeric shrink-0 font-medium text-[#1C1B19]'
+                        ? 'type-ui-meta type-numeric shrink-0 font-medium text-ink'
+                        : 'type-ui-meta type-numeric shrink-0 font-medium text-ink'
                     "
                   >
                     {{ plan.metragem }}
@@ -222,8 +222,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                     <span
                       [class]="
                         isSelected
-                          ? 'type-numeric font-medium text-[#1C1B19]'
-                          : 'type-numeric font-medium text-[#1C1B19]'
+                          ? 'type-numeric font-medium text-ink'
+                          : 'type-numeric font-medium text-ink'
                       "
                     >
                       A partir de {{ formatPrice(plan.precoAPartirDe) }}
