@@ -6,20 +6,49 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 import {
-  PreloadAllModules,
   provideRouter,
   withComponentInputBinding,
   withInMemoryScrolling,
-  withPreloading,
   withViewTransitions,
 } from '@angular/router';
-import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
+import {
+  provideClientHydration,
+  withEventReplay,
+  withIncrementalHydration,
+} from '@angular/platform-browser';
 import { IMAGE_LOADER, type ImageLoaderConfig } from '@angular/common';
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { routes } from './app.routes';
 import { AnalyticsService } from './core/analytics.service';
 import { MetaPixelService } from './core/meta-pixel.service';
 import { provideTerracoWebMcpTools } from './core/webmcp.providers';
+
+export const TERRACO_IMAGE_WIDTH_VARIANTS: Readonly<Record<string, readonly number[]>> = {
+  '/images/lancamentos/prime-view/cover.webp': [200, 400, 640],
+  '/images/lancamentos/horizon/cover.webp': [200, 400],
+  '/images/lancamentos/upside-square/cover.webp': [200, 400],
+  '/images/lancamentos/brumadinho-165/cover.webp': [200, 400, 640],
+  '/images/lancamentos/brumadinho-165/localizacao-prado.webp': [400, 640, 800],
+  '/images/lancamentos/upside-square/piscina-vista-ampla.webp': [400, 640],
+  '/images/lancamentos/prime-view/piscina.webp': [400, 640],
+};
+
+export function terracoImageLoader(config: ImageLoaderConfig): string {
+  if (
+    typeof config.width === 'number' &&
+    config.width > 0 &&
+    Object.hasOwn(TERRACO_IMAGE_WIDTH_VARIANTS, config.src)
+  ) {
+    const requestedWidth = config.width;
+    const matchedWidth = TERRACO_IMAGE_WIDTH_VARIANTS[config.src].find(
+      (width) => width >= requestedWidth,
+    );
+    if (matchedWidth !== undefined) {
+      return config.src.replace(/\.webp$/, `-${matchedWidth}w.webp`);
+    }
+  }
+  return config.src;
+}
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -45,38 +74,16 @@ export const appConfig: ApplicationConfig = {
         },
       }),
       withComponentInputBinding(),
-      withPreloading(PreloadAllModules),
       withInMemoryScrolling({
         anchorScrolling: 'enabled',
         scrollPositionRestoration: 'enabled',
       }),
     ),
-    provideClientHydration(withEventReplay()),
+    provideClientHydration(withEventReplay(), withIncrementalHydration()),
     provideHttpClient(withFetch()),
     {
       provide: IMAGE_LOADER,
-      useValue: (config: ImageLoaderConfig) => {
-        if (
-          config.width &&
-          /^\/images\/lancamentos\/(prime-view|horizon|upside-square|brumadinho-165)\/cover\.webp$/.test(
-            config.src,
-          )
-        ) {
-          if (config.width <= 200) {
-            return config.src.replace(/\/cover\.webp$/, '/cover-200w.webp');
-          }
-          if (config.width <= 400) {
-            return config.src.replace(/\/cover\.webp$/, '/cover-400w.webp');
-          }
-          if (
-            config.width <= 640 &&
-            /^\/images\/lancamentos\/(prime-view|brumadinho-165)\/cover\.webp$/.test(config.src)
-          ) {
-            return config.src.replace(/\/cover\.webp$/, '/cover-640w.webp');
-          }
-        }
-        return config.src;
-      },
+      useValue: terracoImageLoader,
     },
     provideTerracoWebMcpTools(),
     provideAppInitializer(() => {

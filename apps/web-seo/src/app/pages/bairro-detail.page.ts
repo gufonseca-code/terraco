@@ -21,9 +21,9 @@ import {
 } from '../components/shared/next-journey.component';
 import { SectionHandoffComponent } from '../components/shared/section-handoff.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
-import { type BairroGuide } from '../core/bairros.data';
+import { type BairroGuide, type BairroSummary } from '../core/bairros.types';
 import { BairrosService } from '../core/bairros.service';
-import { type Lancamento } from '../core/lancamentos.data';
+import { type LancamentoSummary } from '../core/lancamentos.helpers';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SITE_NAME, SITE_URL } from '../core/site.config';
 import { SeoService } from '../core/seo.service';
@@ -41,7 +41,7 @@ interface EditorialPillar {
 
 function buildBairroJsonLd(
   bairro: BairroGuide,
-  launches: readonly Lancamento[],
+  launches: readonly LancamentoSummary[],
 ): Record<string, unknown> {
   const pageUrl = `${SITE_URL}/bairros/${bairro.slug}`;
   const graph: Record<string, unknown>[] = [
@@ -677,7 +677,7 @@ export class BairroDetailPageComponent {
     ];
   });
 
-  readonly matchingLaunches = computed<Lancamento[]>(() => {
+  readonly matchingLaunches = computed<LancamentoSummary[]>(() => {
     const current = this.bairro();
     if (!current) {
       return [];
@@ -688,7 +688,7 @@ export class BairroDetailPageComponent {
       .filter((launch) => allowed.has(normalizeSearchText(launch.bairro)));
   });
 
-  readonly nearbyLaunches = computed<Lancamento[]>(() => {
+  readonly nearbyLaunches = computed<LancamentoSummary[]>(() => {
     const current = this.bairro();
     if (!current?.nearbyBairros?.length) {
       return [];
@@ -699,7 +699,7 @@ export class BairroDetailPageComponent {
       .filter((launch) => nearby.has(normalizeSearchText(launch.bairro)));
   });
 
-  readonly otherBairros = computed<BairroGuide[]>(() => {
+  readonly otherBairros = computed<BairroSummary[]>(() => {
     const current = this.bairro();
     return this.bairrosService.bairros().filter((item) => item.slug !== current?.slug);
   });
@@ -788,7 +788,7 @@ export class BairroDetailPageComponent {
     }
   }
 
-  private upsertJsonLd(bairro: BairroGuide, launches: readonly Lancamento[]): void {
+  private upsertJsonLd(bairro: BairroGuide, launches: readonly LancamentoSummary[]): void {
     const head = this.document?.head;
     if (!head) {
       return;

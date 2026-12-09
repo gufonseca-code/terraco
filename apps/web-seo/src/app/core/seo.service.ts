@@ -2,8 +2,8 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { LAUNCH_JOURNEY_FAQS } from '../components/launches/launch-journey.component';
-import { BairroGuide } from './bairros.data';
-import { Lancamento } from './lancamentos.data';
+import { type BairroGuide, type BairroSummary } from './bairros.types';
+import { type Lancamento, type LancamentoSummary } from './lancamentos.helpers';
 import { DEFAULT_LAUNCH_OG_IMAGE_URL, SITE_NAME, SITE_URL } from './site.config';
 
 const HOME_JSONLD_ID = 'terraco-home-jsonld';
@@ -70,7 +70,7 @@ export class SeoService {
     this.setHomeJsonLd(description);
   }
 
-  updateLancamentosMeta(lancamentos: readonly Lancamento[] = []): void {
+  updateLancamentosMeta(lancamentos: readonly LancamentoSummary[] = []): void {
     this.removeHomeJsonLd();
     this.removeBairrosJsonLd();
     this.removeLaunchJsonLd();
@@ -116,7 +116,7 @@ export class SeoService {
     this.setLancamentosJsonLd(description, lancamentos);
   }
 
-  updateBairrosIndexMeta(bairros: readonly BairroGuide[]): void {
+  updateBairrosIndexMeta(bairros: readonly BairroSummary[]): void {
     this.removeHomeJsonLd();
     this.removeLancamentosJsonLd();
     this.removeLaunchJsonLd();
@@ -172,6 +172,20 @@ export class SeoService {
       ? bairro.tituloSeo
       : `${bairro.tituloSeo} | ${SITE_NAME}`;
     const description = bairro.descricaoSeo;
+    const mediaUrl = bairro.media?.url?.trim();
+    const hasBairroMedia = Boolean(mediaUrl);
+    const socialImageUrl = mediaUrl ? this.buildAbsoluteUrl(mediaUrl) : DEFAULT_LAUNCH_OG_IMAGE_URL;
+    const socialImageWidth =
+      hasBairroMedia && bairro.media?.width && bairro.media.width > 0
+        ? String(bairro.media.width)
+        : '1024';
+    const socialImageHeight =
+      hasBairroMedia && bairro.media?.height && bairro.media.height > 0
+        ? String(bairro.media.height)
+        : '614';
+    const socialImageAlt =
+      (hasBairroMedia && bairro.media?.alt?.trim()) ||
+      `Guia do bairro ${bairro.nome}, ${bairro.cidade} — ${SITE_NAME}`;
 
     this.title.setTitle(pageTitle);
     this.meta.updateTag({ name: 'description', content: description });
@@ -185,13 +199,13 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:description', content: description });
     this.meta.updateTag({
       property: 'og:image',
-      content: DEFAULT_LAUNCH_OG_IMAGE_URL,
+      content: socialImageUrl,
     });
-    this.meta.updateTag({ property: 'og:image:width', content: '1024' });
-    this.meta.updateTag({ property: 'og:image:height', content: '614' });
+    this.meta.updateTag({ property: 'og:image:width', content: socialImageWidth });
+    this.meta.updateTag({ property: 'og:image:height', content: socialImageHeight });
     this.meta.updateTag({
       property: 'og:image:alt',
-      content: `Guia do bairro ${bairro.nome}, ${bairro.cidade} — ${SITE_NAME}`,
+      content: socialImageAlt,
     });
 
     this.meta.updateTag({
@@ -202,7 +216,7 @@ export class SeoService {
     this.meta.updateTag({ name: 'twitter:description', content: description });
     this.meta.updateTag({
       name: 'twitter:image',
-      content: DEFAULT_LAUNCH_OG_IMAGE_URL,
+      content: socialImageUrl,
     });
 
     this.setCanonical(canonicalPath);
@@ -278,16 +292,42 @@ export class SeoService {
     const description = isPrivacy
       ? 'Política de Privacidade e tratamento de dados pessoais do Terraço em conformidade com a LGPD.'
       : 'Termos de Uso e condições gerais de navegação na plataforma Terraço.';
+    const imageAlt = isPrivacy
+      ? `Política de Privacidade — ${SITE_NAME}`
+      : `Termos de Uso — ${SITE_NAME}`;
 
     this.title.setTitle(pageTitle);
     this.meta.updateTag({ name: 'description', content: description });
     this.meta.updateTag({ name: 'robots', content: 'index, follow' });
+
+    this.meta.updateTag({ property: 'og:type', content: 'website' });
+    this.meta.updateTag({ property: 'og:locale', content: 'pt_BR' });
+    this.meta.updateTag({ property: 'og:site_name', content: SITE_NAME });
     this.meta.updateTag({
       property: 'og:url',
       content: this.buildCanonicalUrl(canonicalPath),
     });
     this.meta.updateTag({ property: 'og:title', content: pageTitle });
     this.meta.updateTag({ property: 'og:description', content: description });
+    this.meta.updateTag({
+      property: 'og:image',
+      content: DEFAULT_LAUNCH_OG_IMAGE_URL,
+    });
+    this.meta.updateTag({ property: 'og:image:width', content: '1024' });
+    this.meta.updateTag({ property: 'og:image:height', content: '614' });
+    this.meta.updateTag({ property: 'og:image:alt', content: imageAlt });
+
+    this.meta.updateTag({
+      name: 'twitter:card',
+      content: 'summary_large_image',
+    });
+    this.meta.updateTag({ name: 'twitter:title', content: pageTitle });
+    this.meta.updateTag({ name: 'twitter:description', content: description });
+    this.meta.updateTag({
+      name: 'twitter:image',
+      content: DEFAULT_LAUNCH_OG_IMAGE_URL,
+    });
+
     this.setCanonical(canonicalPath);
     this.setLegalJsonLd(canonicalPath, pageTitle, breadcrumbLabel, description);
   }
@@ -343,7 +383,10 @@ export class SeoService {
     this.upsertJsonLd(HOME_JSONLD_ID, jsonLd);
   }
 
-  private setLancamentosJsonLd(description: string, lancamentos: readonly Lancamento[]): void {
+  private setLancamentosJsonLd(
+    description: string,
+    lancamentos: readonly LancamentoSummary[],
+  ): void {
     const jsonLd = {
       '@context': 'https://schema.org',
       '@graph': [
@@ -391,7 +434,7 @@ export class SeoService {
     this.upsertJsonLd(LANCAMENTOS_JSONLD_ID, jsonLd);
   }
 
-  private setBairrosJsonLd(description: string, bairros: readonly BairroGuide[]): void {
+  private setBairrosJsonLd(description: string, bairros: readonly BairroSummary[]): void {
     const jsonLd = {
       '@context': 'https://schema.org',
       '@graph': [

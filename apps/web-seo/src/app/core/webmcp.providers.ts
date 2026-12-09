@@ -4,7 +4,7 @@ import {
   inject,
   provideExperimentalWebMcpTools,
 } from '@angular/core';
-import { filterLancamentos } from './lancamentos.data';
+import { filterLancamentos } from './lancamentos.helpers';
 import { LancamentosService } from './lancamentos.service';
 import { SITE_URL } from './site.config';
 
