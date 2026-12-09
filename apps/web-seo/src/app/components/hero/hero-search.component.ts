@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { LancamentosService, QUICK_NEIGHBORHOODS } from '../../core';
 import { FavoriteButtonComponent } from '../launches/favorite-button.component';
 import { resolveLaunchThirdSpec } from '../launches/launch-card.component';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { HeroSearchFormComponent } from './hero-search-form.component';
@@ -13,6 +14,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
   imports: [
     NgOptimizedImage,
     RouterLink,
+    EditorialLinkComponent,
     ImageLoadedDirective,
     ViewTransitionDirective,
     HeroSearchFormComponent,
@@ -141,25 +143,13 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     }
                   </div>
 
-                  <a
+                  <app-editorial-link
                     [routerLink]="['/lancamentos', lead.slug]"
-                    class="terraco-link-editorial group inline-flex min-h-[36px] items-center gap-1.5 text-[14px] font-medium leading-[1.35] text-ink hover:text-action-hover focus-visible:text-action-hover"
-                  >
-                    <span>Conhecer lançamento</span>
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="terraco-link-arrow h-4 w-4 shrink-0"
-                    >
-                      <path d="M4.5 10h11" />
-                      <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                    </svg>
-                  </a>
+                    label="Conhecer lançamento"
+                    [contextSuffix]="lead.nome"
+                    tone="ink"
+                    size="md"
+                  />
                 </div>
 
                 <h2
