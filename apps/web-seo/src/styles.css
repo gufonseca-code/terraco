@@ -43,9 +43,13 @@
   --color-action-primary: var(--terraco-action-primary);
   --color-action-primary-hover: var(--terraco-action-primary-hover);
   --color-action-primary-soft: var(--terraco-action-primary-soft);
+  --color-highlight-text: var(--terraco-highlight-text);
 
   --color-border-subtle: var(--terraco-border-subtle);
   --color-border-strong: var(--terraco-border-strong);
+  --color-border-control: var(--terraco-border-control);
+  --color-border-control-focus: var(--terraco-border-control-focus);
+  --color-track-bg: var(--terraco-track-bg);
 
   /* Estados Semânticos */
   --color-success-fg: var(--terraco-leaf);
@@ -170,12 +174,16 @@
   --color-brand-hover: var(--color-brand-primary-hover);
   --color-accent: var(--color-brand-accent);
   --color-highlight: var(--color-brand-highlight);
+  --color-highlight-text: var(--color-highlight-text);
   --color-action: var(--color-action-primary);
   --color-action-hover: var(--color-action-primary-hover);
   --color-action-soft: var(--color-action-primary-soft);
   --color-border: var(--color-border-subtle);
   --color-border-subtle: var(--color-border-subtle);
   --color-border-strong: var(--color-border-strong);
+  --color-border-control: var(--color-border-control);
+  --color-border-control-focus: var(--color-border-control-focus);
+  --color-track-bg: var(--color-track-bg);
 
   --color-success-fg: var(--color-success-fg);
   --color-success-bg: var(--color-success-bg);

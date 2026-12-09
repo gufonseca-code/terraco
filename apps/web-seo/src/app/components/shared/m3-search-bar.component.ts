@@ -164,7 +164,7 @@ function splitHighlight(
         <div
           animate.enter="terraco-dropdown-panel-enter"
           animate.leave="terraco-dropdown-panel-leave"
-          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-[24px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-2 shadow-floating"
+          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-[24px] border border-border-control bg-[#FAF8F4] p-2 shadow-floating"
         >
           <p class="rounded-[14px] px-3 pt-1 pb-1.5 text-[13px] font-medium text-[#5C5852]">
             Bairros com lançamentos
@@ -214,7 +214,7 @@ function splitHighlight(
                   <span class="truncate text-[14px] leading-[1.35]">
                     @if (item.match) {
                       <span class="font-normal text-[#1C1B19]">{{ item.prefix }}</span><span
-                        class="font-medium text-[#C84B1B]"
+                        class="font-medium text-highlight-text"
                         >{{ item.match }}</span
                       ><span class="font-normal text-[#1C1B19]">{{ item.suffix }}</span>
                     } @else {
@@ -325,8 +325,8 @@ export class M3SearchBarComponent {
     const isHero = this.size() === 'hero';
     const padding = isHero ? 'p-1.5 pl-2.5' : 'p-1.5 pl-2';
     const openState = open
-      ? 'terraco-m3-search--open border-[#F06A36]/60 ring-2 ring-[#F06A36]/35 shadow-floating'
-      : 'border-[#1C1B19]/10 shadow-chip hover:border-[#1C1B19]/22 focus-within:border-[#F06A36]/60 focus-within:ring-2 focus-within:ring-[#F06A36]/35 focus-within:shadow-card';
+      ? 'terraco-m3-search--open border-border-control-focus ring-2 ring-border-control-focus/35 shadow-floating'
+      : 'border-border-control shadow-chip hover:border-ink-muted focus-within:border-border-control-focus focus-within:ring-2 focus-within:ring-border-control-focus/35 focus-within:shadow-card';
 
     return `terraco-m3-search flex w-full items-center gap-1.5 border bg-[#FAF8F4] ${padding} ${openState}`;
   });
