@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import { type BairroSummary } from '../core/bairros.types';
+import { type LancamentoSummary } from '../core/lancamentos.helpers';
+import {
+  buildBairroIndexRows,
+  computeBairroFilterCounts,
+  filterBairroIndexRows,
+  hasVisibleBairroCaption,
+  resolveBairroMedia,
+} from './bairros-index.helpers';
+
+function makeBairro(
+  overrides: Partial<BairroSummary> & { slug: string; nome: string },
+): BairroSummary {
+  return {
+    regiao: 'Região Oeste',
+    cidade: 'Belo Horizonte',
+    resumo: `Resumo ${overrides.nome}`,
+    mobilidade: `Mobilidade ${overrides.nome}`,
+    matchBairros: [overrides.nome],
+    published: true,
+    ...overrides,
+  };
+}
+
+function makeLaunch(
+  overrides: Partial<LancamentoSummary> & { slug: string; nome: string; bairro: string },
+): LancamentoSummary {
+  return {
+    cidade: 'Belo Horizonte',
+    badge: 'Lançamento',
+    tags: [],
+    quartos: '2 quartos',
+    metragem: '65 m²',
+    tipologias: '2 quartos',
+    vagas: '1 vaga',
+    resumo: '',
+    imagem: `/img/${overrides.slug}.webp`,
+    imagemWidth: 1024,
+    imagemHeight: 614,
+    imagemAlt: overrides.nome,
+    published: true,
+    ...overrides,
+  };
+}
+
+describe('bairros-index.helpers', () => {
+  const estoril = makeBairro({ slug: 'estoril', nome: 'Estoril', regiao: 'Região Oeste' });
+  const buritis = makeBairro({
+    slug: 'buritis',
+    nome: 'Buritis',
+    regiao: 'Região Oeste',
+    nearbyBairros: ['Estoril'],
+  });
+  const santaEfigenia = makeBairro({
+    slug: 'santa-efigenia',
+    nome: 'Santa Efigênia',
+    regiao: 'Centro-Sul / Leste',
+  });
+  const serrano = makeBairro({
+    slug: 'serrano',
+    nome: 'Serrano',
+    regiao: 'Região Noroeste',
+  });
+
+  const launches = [
+    makeLaunch({ slug: 'prime-view', nome: 'Prime View', bairro: 'Estoril' }),
+    makeLaunch({ slug: 'upside-square', nome: 'Upside Square', bairro: 'Santa Efigênia' }),
+  ];
+
+  it('matches direct launches and falls back to nearby launches when none match directly', () => {
+    const rows = buildBairroIndexRows([estoril, buritis, serrano], launches);
+
+    expect(rows[0].launchCount).toBe(1);
+    expect(rows[0].isNearbyOnly).toBe(false);
+    expect(rows[0].searchQuery).toBe('Estoril');
+    expect(rows[0].media?.caption).toBe('Prime View · Estoril');
+
+    expect(rows[1].launchCount).toBe(1);
+    expect(rows[1].isNearbyOnly).toBe(true);
+    expect(rows[1].searchQuery).toBe('Estoril');
+    expect(rows[1].media?.url).toBe('/img/prime-view.webp');
+
+    expect(rows[2].launchCount).toBe(0);
+    expect(rows[2].isNearbyOnly).toBe(false);
+    expect(rows[2].media).toBeNull();
+  });
+
+  it('prefers explicit bairro.media over launch fallback media', () => {
+    const customMedia = {
+      url: '/img/custom.webp',
+      alt: 'Custom',
+      width: 800,
+      height: 500,
+      caption: 'Custom caption',
+    };
+    const media = resolveBairroMedia({ ...estoril, media: customMedia }, [launches[0]], []);
+    expect(media).toEqual(customMedia);
+  });
+
+  it('computes filter counts and filters rows by region and active launches', () => {
+    const rows = buildBairroIndexRows([estoril, buritis, santaEfigenia, serrano], launches);
+
+    expect(computeBairroFilterCounts(rows)).toEqual({
+      todos: 4,
+      oeste: 2,
+      'centro-leste': 1,
+      noroeste: 1,
+      'com-lancamentos': 2,
+    });
+
+    expect(filterBairroIndexRows(rows, 'oeste').map((r) => r.bairro.slug)).toEqual([
+      'estoril',
+      'buritis',
+    ]);
+    expect(filterBairroIndexRows(rows, 'centro-leste').map((r) => r.bairro.slug)).toEqual([
+      'santa-efigenia',
+    ]);
+    expect(filterBairroIndexRows(rows, 'noroeste').map((r) => r.bairro.slug)).toEqual(['serrano']);
+    expect(filterBairroIndexRows(rows, 'com-lancamentos').map((r) => r.bairro.slug)).toEqual([
+      'estoril',
+      'santa-efigenia',
+    ]);
+    expect(filterBairroIndexRows(rows, 'todos')).toHaveLength(4);
+  });
+
+  it('detects visible non-whitespace captions', () => {
+    expect(
+      hasVisibleBairroCaption({ url: '/a.webp', alt: '', width: 100, height: 100, caption: 'Hi' }),
+    ).toBe(true);
+    expect(
+      hasVisibleBairroCaption({ url: '/a.webp', alt: '', width: 100, height: 100, caption: '   ' }),
+    ).toBe(false);
+    expect(
+      hasVisibleBairroCaption({ url: '/a.webp', alt: '', width: 100, height: 100, caption: '' }),
+    ).toBe(false);
+  });
+});

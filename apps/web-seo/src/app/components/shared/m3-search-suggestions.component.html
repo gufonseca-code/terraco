@@ -1,0 +1,78 @@
+<div
+  animate.enter="terraco-dropdown-panel-enter"
+  animate.leave="terraco-dropdown-panel-leave"
+  class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-[24px] border border-border-control bg-[#FAF8F4] p-2 shadow-floating"
+>
+  <p class="rounded-[14px] px-3 pt-1 pb-1.5 text-[13px] font-medium text-[#5C5852]">
+    Bairros com lançamentos
+  </p>
+
+  <ul [id]="listboxId()" role="listbox" aria-label="Bairros sugeridos" class="space-y-1">
+    @for (item of suggestions(); track item.name; let i = $index) {
+      @let isActive = activeIndex() === i;
+      <li
+        [id]="optionId(i)"
+        role="option"
+        tabindex="-1"
+        [attr.aria-selected]="isActive"
+        (mousedown)="$event.preventDefault()"
+        (mouseenter)="activeIndexChange.emit(i)"
+        (click)="suggestionSelected.emit(item.name)"
+        (keydown.enter)="suggestionSelected.emit(item.name)"
+        [class]="
+          isActive
+            ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
+            : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
+        "
+      >
+        <span class="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden="true"
+            [class]="
+              isActive
+                ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FDECE5] text-[#F06A36] transition-colors duration-150 motion-reduce:transition-none'
+                : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E5F2EC] text-[#1F6F50] transition-colors duration-150 motion-reduce:transition-none'
+            "
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="h-4 w-4"
+            >
+              <path
+                d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"
+              />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+          </span>
+
+          <span class="truncate text-[14px] leading-[1.35]">
+            @if (item.match) {
+              <span class="font-normal text-[#1C1B19]">{{ item.prefix }}</span><span
+                class="font-medium text-highlight-text"
+                >{{ item.match }}</span
+              ><span class="font-normal text-[#1C1B19]">{{ item.suffix }}</span>
+            } @else {
+              <span class="font-normal text-[#1C1B19]">{{ item.name }}</span>
+            }
+          </span>
+        </span>
+
+        <span
+          [class]="
+            isActive
+              ? 'shrink-0 rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium text-[#1F6F50] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
+              : 'shrink-0 rounded-pill bg-[#F3EFE6] px-2.5 py-0.5 text-[12px] font-medium text-[#1C1B19] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
+          "
+        >
+          {{ item.count }}
+          {{ item.count === 1 ? 'lançamento' : 'lançamentos' }}
+        </span>
+      </li>
+    }
+  </ul>
+</div>

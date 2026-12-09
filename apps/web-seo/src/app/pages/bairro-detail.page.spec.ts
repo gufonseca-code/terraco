@@ -112,4 +112,48 @@ describe('BairroDetailPageComponent JSON-LD', () => {
 
     fixture.destroy();
   });
+
+  it('toggles FAQ panels and supports ArrowDown, ArrowUp, Home, and End keyboard navigation', async () => {
+    const fixture = await renderBairro('estoril');
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    try {
+      const triggers = Array.from(
+        hostEl.querySelectorAll<HTMLButtonElement>('button[id^="faq-trigger-estoril-"]'),
+      );
+      expect(triggers.length).toBeGreaterThan(1);
+      expect(triggers[0].getAttribute('aria-expanded')).toBe('false');
+
+      triggers[0].click();
+      await fixture.whenStable();
+      expect(triggers[0].getAttribute('aria-expanded')).toBe('true');
+
+      const firstPanel = hostEl.querySelector<HTMLElement>('#faq-panel-estoril-0');
+      expect(firstPanel?.hasAttribute('inert')).toBe(false);
+
+      triggers[0].focus();
+      triggers[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      expect(document.activeElement).toBe(triggers[1]);
+
+      triggers[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+      expect(document.activeElement).toBe(triggers[triggers.length - 1]);
+
+      triggers[triggers.length - 1].dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
+      );
+      expect(document.activeElement).toBe(triggers[0]);
+
+      triggers[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+      expect(document.activeElement).toBe(triggers[triggers.length - 1]);
+    } finally {
+      hostEl.remove();
+      fixture.destroy();
+    }
+  });
+
+  it('renders not-found page when slug does not match any bairro', async () => {
+    const fixture = await renderBairro('bairro-inexistente');
+    expect(fixture.nativeElement.querySelector('app-not-found-page')).not.toBeNull();
+    fixture.destroy();
+  });
 });

@@ -1,0 +1,48 @@
+@if (matches().length > 0) {
+  <div
+    aria-live="polite"
+    data-testid="guided-discovery-matches"
+    class="mt-6 grid gap-4 border-t border-border-subtle pt-6 sm:mt-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6"
+  >
+    @for (match of matches(); track match.item.slug) {
+      <article
+        class="group flex flex-col justify-between gap-3 border-b border-border-subtle pb-4 last:border-b-0 last:pb-0 sm:border-b-0 sm:border-l sm:border-border-subtle sm:pl-5 sm:pb-0 sm:first:border-l-0 sm:first:pl-0"
+      >
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <p class="text-[12px] font-medium tracking-[0.02em] text-brand">
+              {{ match.item.bairro }}
+            </p>
+            @if (match.priceLabel) {
+              <p class="text-[13px] font-medium text-ink tabular-nums">
+                {{ match.priceLabel }}
+              </p>
+            }
+          </div>
+
+          <h3
+            class="font-display text-[1.125rem] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink"
+          >
+            <a
+              [routerLink]="['/lancamentos', match.item.slug]"
+              class="transition-colors duration-150 hover:text-action-hover"
+            >
+              {{ match.item.nome }}
+            </a>
+          </h3>
+
+          <p class="text-[14px] font-normal leading-[1.5] text-ink-muted">
+            {{ match.reason }}
+          </p>
+        </div>
+
+        <app-editorial-link
+          [routerLink]="['/lancamentos', match.item.slug]"
+          label="Conhecer lançamento"
+          [contextSuffix]="match.item.nome"
+          tone="ink"
+        />
+      </article>
+    }
+  </div>
+}

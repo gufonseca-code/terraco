@@ -11,54 +11,18 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { LancamentosService, normalizeSearchText } from '../../core';
-
-interface NeighborhoodSuggestion {
-  readonly name: string;
-  readonly count: number;
-  readonly prefix: string;
-  readonly match: string;
-  readonly suffix: string;
-}
-
-function splitHighlight(
-  text: string,
-  normalizedQuery: string,
-): { prefix: string; match: string; suffix: string } {
-  if (!normalizedQuery) {
-    return { prefix: text, match: '', suffix: '' };
-  }
-
-  // Build accent-stripped index map back to original string positions.
-  const chars = Array.from(text);
-  let normalized = '';
-  const indexMap: number[] = [];
-
-  for (let i = 0; i < chars.length; i++) {
-    const stripped = normalizeSearchText(chars[i]);
-    for (const ch of stripped) {
-      normalized += ch;
-      indexMap.push(i);
-    }
-  }
-
-  const matchStart = normalized.indexOf(normalizedQuery);
-  if (matchStart === -1) {
-    return { prefix: text, match: '', suffix: '' };
-  }
-
-  const origStart = indexMap[matchStart];
-  const origEnd = indexMap[matchStart + normalizedQuery.length - 1] + 1;
-
-  return {
-    prefix: chars.slice(0, origStart).join(''),
-    match: chars.slice(origStart, origEnd).join(''),
-    suffix: chars.slice(origEnd).join(''),
-  };
-}
+import { LancamentosService } from '../../core';
+import {
+  type NeighborhoodCount,
+  type NeighborhoodSuggestion,
+  aggregateNeighborhoods,
+  filterAndSortNeighborhoods,
+} from './m3-search-bar.helpers';
+import { M3SearchSuggestionsComponent } from './m3-search-suggestions.component';
 
 @Component({
   selector: 'app-m3-search-bar',
+  imports: [M3SearchSuggestionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block relative z-20',
@@ -66,182 +30,7 @@ function splitHighlight(
     style: 'view-transition-name: terraco-search-bar',
     '(document:click)': 'onDocumentClick($event)',
   },
-  template: `
-    <div #containerRef class="relative w-full">
-      <form
-        (submit)="handleSubmit($event)"
-        role="search"
-        toolname="search_launches"
-        tooldescription="Busca lançamentos imobiliários em Belo Horizonte por bairro, nome do empreendimento ou tipologia."
-        toolautosubmit
-        [attr.aria-label]="ariaLabel()"
-        [class]="barClasses()"
-      >
-        <label [attr.for]="inputId()" class="sr-only">
-          {{ labelText() }}
-        </label>
-
-        <!-- Leading Search Icon (M3 Expressive) -->
-        <span
-          aria-hidden="true"
-          [class]="
-            isFocused() || query().length > 0
-              ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-brand transition-colors duration-150'
-              : 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors duration-150'
-          "
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.9"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="h-[19px] w-[19px]"
-          >
-            <circle cx="11" cy="11" r="7.5" />
-            <path d="m20 20-3.8-3.8" />
-          </svg>
-        </span>
-
-        <input
-          #inputRef
-          [id]="inputId()"
-          name="q"
-          type="search"
-          toolparamdescription="Nome do bairro em BH (ex: Estoril, Buritis, Santa Efigênia, Serrano), nome do lançamento ou tipologia (ex: 2 quartos)."
-          role="combobox"
-          autocomplete="off"
-          aria-autocomplete="list"
-          [attr.aria-expanded]="isDropdownVisible()"
-          [attr.aria-controls]="isDropdownVisible() ? listboxId() : null"
-          [attr.aria-activedescendant]="activeOptionId()"
-          enterkeyhint="search"
-          [value]="query()"
-          (focus)="onFocus()"
-          (blur)="onBlur()"
-          (input)="onInput($event)"
-          (keydown)="onKeydown($event)"
-          [placeholder]="placeholder()"
-          class="w-full min-w-0 bg-transparent py-2.5 pr-1 text-[15px] font-normal text-[#1C1B19] placeholder:text-[#5C5852] sm:text-base [&::-webkit-search-cancel-button]:hidden"
-        />
-
-        @if (query().length > 0) {
-          <button
-            type="button"
-            (mousedown)="$event.preventDefault()"
-            (click)="handleClear()"
-            aria-label="Limpar busca"
-            animate.enter="terraco-chip-enter"
-            animate.leave="terraco-chip-leave"
-            class="terraco-m3-icon-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F3EFE6] text-[#5C5852] hover:bg-[#EAE3D5] hover:text-[#1C1B19] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-9 sm:w-9"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.85"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="h-4 w-4"
-            >
-              <path d="M15 5 5 15" />
-              <path d="m5 5 10 10" />
-            </svg>
-          </button>
-        }
-
-        <button type="submit" [class]="submitButtonClasses()">
-          <span>{{ submitLabel() }}</span>
-          @if (submitSuffix()) {
-            <span class="hidden sm:inline">&nbsp;{{ submitSuffix() }}</span>
-          }
-        </button>
-      </form>
-
-      @if (isDropdownVisible()) {
-        <div
-          animate.enter="terraco-dropdown-panel-enter"
-          animate.leave="terraco-dropdown-panel-leave"
-          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-[24px] border border-border-control bg-[#FAF8F4] p-2 shadow-floating"
-        >
-          <p class="rounded-[14px] px-3 pt-1 pb-1.5 text-[13px] font-medium text-[#5C5852]">
-            Bairros com lançamentos
-          </p>
-
-          <ul [id]="listboxId()" role="listbox" aria-label="Bairros sugeridos" class="space-y-1">
-            @for (item of matchingNeighborhoods(); track item.name; let i = $index) {
-              @let isActive = activeIndex() === i;
-              <li
-                [id]="optionId(i)"
-                role="option"
-                tabindex="-1"
-                [attr.aria-selected]="isActive"
-                (mousedown)="$event.preventDefault()"
-                (mouseenter)="setActiveIndex(i)"
-                (click)="selectNeighborhood(item.name)"
-                (keydown.enter)="selectNeighborhood(item.name)"
-                [class]="
-                  isActive
-                    ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
-                    : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
-                "
-              >
-                <span class="flex min-w-0 items-center gap-3">
-                  <span
-                    aria-hidden="true"
-                    [class]="
-                      isActive
-                        ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FDECE5] text-[#F06A36] transition-colors duration-150 motion-reduce:transition-none'
-                        : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E5F2EC] text-[#1F6F50] transition-colors duration-150 motion-reduce:transition-none'
-                    "
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="h-4 w-4"
-                    >
-                      <path
-                        d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"
-                      />
-                      <circle cx="12" cy="10" r="3" />
-                    </svg>
-                  </span>
-
-                  <span class="truncate text-[14px] leading-[1.35]">
-                    @if (item.match) {
-                      <span class="font-normal text-[#1C1B19]">{{ item.prefix }}</span><span
-                        class="font-medium text-highlight-text"
-                        >{{ item.match }}</span
-                      ><span class="font-normal text-[#1C1B19]">{{ item.suffix }}</span>
-                    } @else {
-                      <span class="font-normal text-[#1C1B19]">{{ item.name }}</span>
-                    }
-                  </span>
-                </span>
-
-                <span
-                  [class]="
-                    isActive
-                      ? 'shrink-0 rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium text-[#1F6F50] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
-                      : 'shrink-0 rounded-pill bg-[#F3EFE6] px-2.5 py-0.5 text-[12px] font-medium text-[#1C1B19] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
-                  "
-                >
-                  {{ item.count }}
-                  {{ item.count === 1 ? 'lançamento' : 'lançamentos' }}
-                </span>
-              </li>
-            }
-          </ul>
-        </div>
-      }
-    </div>
-  `,
+  templateUrl: './m3-search-bar.component.html',
 })
 export class M3SearchBarComponent {
   private readonly lancamentosService = inject(LancamentosService);
@@ -270,44 +59,13 @@ export class M3SearchBarComponent {
   readonly listboxId = computed(() => `${this.inputId()}-neighborhoods-listbox`);
 
   /** Unique neighborhoods extracted live from available launches with counts. */
-  private readonly availableNeighborhoods = computed<
-    readonly { readonly name: string; readonly count: number }[]
-  >(() => {
-    const counts = new Map<string, { name: string; count: number }>();
-    for (const launch of this.lancamentosService.lancamentos()) {
-      const name = launch.bairro.trim();
-      if (!name) continue;
-      const key = normalizeSearchText(name);
-      const existing = counts.get(key);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        counts.set(key, { name, count: 1 });
-      }
-    }
-    return Array.from(counts.values());
-  });
+  private readonly availableNeighborhoods = computed<readonly NeighborhoodCount[]>(() =>
+    aggregateNeighborhoods(this.lancamentosService.lancamentos()),
+  );
 
-  readonly matchingNeighborhoods = computed<readonly NeighborhoodSuggestion[]>(() => {
-    const normalized = normalizeSearchText(this.query());
-    if (!normalized) {
-      return [];
-    }
-
-    return this.availableNeighborhoods()
-      .filter((entry) => normalizeSearchText(entry.name).includes(normalized))
-      .sort((a, b) => {
-        const aStarts = normalizeSearchText(a.name).startsWith(normalized) ? 0 : 1;
-        const bStarts = normalizeSearchText(b.name).startsWith(normalized) ? 0 : 1;
-        if (aStarts !== bStarts) return aStarts - bStarts;
-        return a.name.localeCompare(b.name, 'pt-BR');
-      })
-      .map((entry) => ({
-        name: entry.name,
-        count: entry.count,
-        ...splitHighlight(entry.name, normalized),
-      }));
-  });
+  readonly matchingNeighborhoods = computed<readonly NeighborhoodSuggestion[]>(() =>
+    filterAndSortNeighborhoods(this.availableNeighborhoods(), this.query()),
+  );
 
   readonly isDropdownVisible = computed(
     () => this.isFocused() && !this.isDismissed() && this.matchingNeighborhoods().length > 0,

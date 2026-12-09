@@ -1,0 +1,181 @@
+@if (hasPlans()) {
+  <section id="plantas" aria-labelledby="floor-plans-heading" class="scroll-mt-24">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div class="space-y-1.5">
+        <h2
+          id="floor-plans-heading"
+          class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink"
+        >
+          Plantas e tipologias
+        </h2>
+        <p class="max-w-2xl text-sm font-normal leading-relaxed text-ink-muted">
+          Explore as opções de {{ item().metragem }} sem cadastro. Selecione uma planta para ampliar
+          os detalhes ou consultar condições.
+        </p>
+      </div>
+
+      <p class="text-[13px] font-normal text-ink-muted tabular-nums">
+        {{ plans().length }}
+        {{ plans().length === 1 ? 'planta disponível' : 'plantas disponíveis' }}
+      </p>
+    </div>
+
+    @if (categories().length > 2) {
+      <div
+        role="group"
+        aria-label="Filtrar plantas por tipologia"
+        class="mt-5 flex flex-wrap items-center gap-2"
+      >
+        @for (category of categories(); track category.name) {
+          @let active = selectedCategory() === category.name;
+          <button
+            type="button"
+            appM3Chip
+            tone="canvas"
+            [active]="active"
+            (click)="selectCategory(category.name)"
+            [attr.aria-pressed]="active"
+            class="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-4 py-1.5 text-[13px] font-medium sm:min-h-[38px]"
+          >
+            <span>{{ category.name }}</span>
+            <span
+              [class]="
+                active
+                  ? 'text-[12px] text-ink-inverse/75 tabular-nums'
+                  : 'text-[12px] text-ink-muted tabular-nums'
+              "
+            >
+              {{ category.count }}
+            </span>
+          </button>
+        }
+      </div>
+    }
+
+    <div class="mt-6 grid gap-5 lg:grid-cols-12 lg:items-start lg:gap-6">
+      <!-- Mobile (< md): Seletor horizontal tátil compacto com scroll suave -->
+      <div
+        role="group"
+        aria-label="Selecionar planta"
+        class="terraco-no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 md:hidden"
+      >
+        @for (plan of filteredPlans(); track plan.id) {
+          @let isSelected = activePlan()?.id === plan.id;
+          <button
+            type="button"
+            appM3Chip
+            tone="canvas"
+            [active]="isSelected"
+            (click)="selectPlan(plan.id)"
+            [attr.aria-pressed]="isSelected"
+            class="inline-flex min-h-[44px] shrink-0 items-center gap-2 px-4 py-1.5 text-[13px] sm:min-h-[40px]"
+          >
+            <span>{{ plan.titulo }}</span>
+            <span
+              [class]="
+                isSelected
+                  ? 'text-[12px] text-[#FAF8F4]/75 tabular-nums'
+                  : 'text-[12px] text-ink-muted tabular-nums'
+              "
+            >
+              {{ plan.metragem }}
+            </span>
+          </button>
+        }
+      </div>
+
+      <!-- Desktop/Tablet (>= md): Lista editorial leve com item ativo em tonal #F3EFE6 -->
+      <div
+        ngListbox
+        [value]="activePlanSelection()"
+        (valueChange)="onPlanSelectionChange($event)"
+        orientation="vertical"
+        [multi]="false"
+        selectionMode="follow"
+        class="hidden rounded-[20px] bg-canvas p-2 md:grid md:grid-cols-2 md:gap-1.5 lg:col-span-5 lg:block lg:max-h-[560px] lg:space-y-1.5 lg:overflow-y-auto"
+        aria-label="Lista de plantas"
+      >
+        @for (plan of filteredPlans(); track plan.id) {
+          @let isSelected = activePlan()?.id === plan.id;
+          <div
+            ngOption
+            [value]="plan.id"
+            [label]="plan.titulo"
+            [class]="
+              isSelected
+                ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-[#F3EFE6] p-3.5 text-left text-[#1C1B19]'
+                : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-transparent p-3.5 text-left text-[#1C1B19] hover:bg-[#F3EFE6]/55'
+            "
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p
+                  [class]="
+                    isSelected
+                      ? 'truncate text-[14px] font-semibold leading-snug text-[#1C1B19]'
+                      : 'truncate text-[14px] font-medium leading-snug text-[#1C1B19]'
+                  "
+                >
+                  {{ plan.titulo }}
+                </p>
+                <p class="mt-0.5 text-[13px] font-normal text-ink-muted">
+                  {{ plan.quartos }} · {{ plan.banhos }}
+                </p>
+              </div>
+              <span
+                [class]="
+                  isSelected
+                    ? 'shrink-0 text-[13px] font-semibold text-[#1C1B19] tabular-nums'
+                    : 'shrink-0 text-[13px] font-medium text-[#1C1B19] tabular-nums'
+                "
+              >
+                {{ plan.metragem }}
+              </span>
+            </div>
+
+            <div
+              class="flex items-center justify-between gap-2 border-t border-border-subtle/70 pt-2 text-[13px]"
+            >
+              @if (plan.precoAPartirDe) {
+                <span
+                  [class]="
+                    isSelected
+                      ? 'font-semibold text-[#1C1B19] tabular-nums'
+                      : 'font-medium text-[#1C1B19] tabular-nums'
+                  "
+                >
+                  A partir de {{ formatPrice(plan.precoAPartirDe) }}
+                </span>
+              } @else {
+                <span class="font-normal text-ink-muted"> Valor sob consulta </span>
+              }
+              @if (plan.unidades) {
+                <span class="truncate text-ink-muted">
+                  {{ plan.unidades }}
+                </span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Active floor plan stage -->
+      @if (activePlan(); as plan) {
+        <app-launch-floor-plan-details
+          [item]="item()"
+          [plan]="plan"
+          (openLightbox)="openActivePlanLightbox()"
+        />
+      }
+    </div>
+  </section>
+
+  @defer (when lightboxOpen()) {
+    <app-image-lightbox
+      [images]="filteredPlanMedia()"
+      [initialIndex]="lightboxIndex()"
+      [isOpen]="lightboxOpen()"
+      (closed)="closeLightbox()"
+    />
+  }
+}
