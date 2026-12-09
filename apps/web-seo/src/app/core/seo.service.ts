@@ -10,6 +10,7 @@ const HOME_JSONLD_ID = 'terraco-home-jsonld';
 const LANCAMENTOS_JSONLD_ID = 'terraco-lancamentos-jsonld';
 const BAIRROS_JSONLD_ID = 'terraco-bairros-jsonld';
 const LAUNCH_JSONLD_ID = 'launch-jsonld';
+const LEGAL_JSONLD_ID = 'terraco-legal-jsonld';
 
 @Injectable({ providedIn: 'root' })
 export class SeoService {
@@ -65,6 +66,7 @@ export class SeoService {
     this.removeLancamentosJsonLd();
     this.removeBairrosJsonLd();
     this.removeLaunchJsonLd();
+    this.removeLegalJsonLd();
     this.setHomeJsonLd(description);
   }
 
@@ -72,6 +74,7 @@ export class SeoService {
     this.removeHomeJsonLd();
     this.removeBairrosJsonLd();
     this.removeLaunchJsonLd();
+    this.removeLegalJsonLd();
     const pageTitle = `Lançamentos | ${SITE_NAME}`;
     const description =
       'Lançamentos imobiliários selecionados em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano: studios, 1 e 2 quartos com suíte e áreas de convivência.';
@@ -117,6 +120,7 @@ export class SeoService {
     this.removeHomeJsonLd();
     this.removeLancamentosJsonLd();
     this.removeLaunchJsonLd();
+    this.removeLegalJsonLd();
     const pageTitle = `Bairros em Belo Horizonte | ${SITE_NAME}`;
     const description =
       'Guias completos de bairros em Belo Horizonte: Estoril, Prado, Santa Efigênia, Serrano e Buritis, com mobilidade, rotina e lançamentos disponíveis.';
@@ -162,6 +166,7 @@ export class SeoService {
     this.removeLancamentosJsonLd();
     this.removeBairrosJsonLd();
     this.removeLaunchJsonLd();
+    this.removeLegalJsonLd();
     const canonicalPath = `/bairros/${bairro.slug}`;
     const pageTitle = bairro.tituloSeo.includes(SITE_NAME)
       ? bairro.tituloSeo
@@ -207,6 +212,7 @@ export class SeoService {
     this.removeHomeJsonLd();
     this.removeLancamentosJsonLd();
     this.removeBairrosJsonLd();
+    this.removeLegalJsonLd();
     const canonicalPath = `/lancamentos/${item.slug}`;
     const pageTitle = `${item.nome}, ${item.bairro}, ${item.cidade} | ${SITE_NAME}`;
     const socialTitle = `${item.nome}, ${item.bairro} | ${SITE_NAME}`;
@@ -254,6 +260,7 @@ export class SeoService {
     this.removeLancamentosJsonLd();
     this.removeBairrosJsonLd();
     this.removeLaunchJsonLd();
+    this.removeLegalJsonLd();
     this.title.setTitle(`Página não encontrada | ${SITE_NAME}`);
     this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
   }
@@ -266,9 +273,8 @@ export class SeoService {
 
     const isPrivacy = kind === 'privacidade';
     const canonicalPath = isPrivacy ? '/privacidade' : '/termos';
-    const pageTitle = isPrivacy
-      ? `Política de Privacidade | ${SITE_NAME}`
-      : `Termos de Uso | ${SITE_NAME}`;
+    const breadcrumbLabel = isPrivacy ? 'Política de Privacidade' : 'Termos de Uso';
+    const pageTitle = `${breadcrumbLabel} | ${SITE_NAME}`;
     const description = isPrivacy
       ? 'Política de Privacidade e tratamento de dados pessoais do Terraço em conformidade com a LGPD.'
       : 'Termos de Uso e condições gerais de navegação na plataforma Terraço.';
@@ -283,6 +289,7 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:title', content: pageTitle });
     this.meta.updateTag({ property: 'og:description', content: description });
     this.setCanonical(canonicalPath);
+    this.setLegalJsonLd(canonicalPath, pageTitle, breadcrumbLabel, description);
   }
 
   private setHomeJsonLd(description: string): void {
@@ -299,8 +306,14 @@ export class SeoService {
           areaServed: {
             '@type': 'City',
             name: 'Belo Horizonte',
-            addressRegion: 'MG',
-            addressCountry: 'BR',
+            containedInPlace: {
+              '@type': 'State',
+              name: 'MG',
+              containedInPlace: {
+                '@type': 'Country',
+                name: 'BR',
+              },
+            },
           },
           address: {
             '@type': 'PostalAddress',
@@ -479,14 +492,6 @@ export class SeoService {
             description: `${[item.quartos, `${item.metragem} (${item.tipologias})`, item.vagas].filter(Boolean).join(', ')}. ${item.resumo}`,
             url: pageUrl,
             image: imageUrl,
-            ...(item.construtora
-              ? {
-                  brand: {
-                    '@type': 'Organization',
-                    name: item.construtora,
-                  },
-                }
-              : {}),
             address: {
               '@type': 'PostalAddress',
               streetAddress: item.endereco,
@@ -500,6 +505,14 @@ export class SeoService {
               value: true,
             })),
           },
+          ...(item.construtora?.trim()
+            ? {
+                mentions: {
+                  '@type': 'Organization',
+                  name: item.construtora.trim(),
+                },
+              }
+            : {}),
           provider: {
             '@type': 'RealEstateAgent',
             name: SITE_NAME,
@@ -521,6 +534,50 @@ export class SeoService {
     };
 
     this.upsertJsonLd(LAUNCH_JSONLD_ID, jsonLd);
+  }
+
+  private setLegalJsonLd(
+    canonicalPath: string,
+    pageTitle: string,
+    breadcrumbLabel: string,
+    description: string,
+  ): void {
+    const pageUrl = this.buildCanonicalUrl(canonicalPath);
+    const jsonLd = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebPage',
+          '@id': `${pageUrl}#webpage`,
+          url: pageUrl,
+          name: pageTitle,
+          description,
+          inLanguage: 'pt-BR',
+          isPartOf: {
+            '@id': `${SITE_URL}/#website`,
+          },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Início',
+              item: SITE_URL,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: breadcrumbLabel,
+              item: pageUrl,
+            },
+          ],
+        },
+      ],
+    };
+
+    this.upsertJsonLd(LEGAL_JSONLD_ID, jsonLd);
   }
 
   private upsertJsonLd(id: string, payload: unknown): void {
@@ -554,6 +611,10 @@ export class SeoService {
 
   private removeLaunchJsonLd(): void {
     this.document?.getElementById(LAUNCH_JSONLD_ID)?.remove();
+  }
+
+  private removeLegalJsonLd(): void {
+    this.document?.getElementById(LEGAL_JSONLD_ID)?.remove();
   }
 
   private buildAbsoluteUrl(pathOrUrl: string): string {
