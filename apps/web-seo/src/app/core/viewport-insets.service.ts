@@ -52,6 +52,9 @@ export class ViewportInsetsService {
 
   private readonly entries = signal<ReadonlyMap<string, ViewportInsetEntry>>(new Map());
   private focusRafId: number | null = null;
+  private lastSyncedTop: number | null = null;
+  private lastSyncedBottom: number | null = null;
+  private lastSyncedConsent: number | null = null;
 
   /** Effective top viewport clearance (px) across all registered top overlays. */
   readonly topInset = computed(() => {
@@ -107,6 +110,22 @@ export class ViewportInsetsService {
     const normalizedHeight = normalizePx(heightPx);
     const normalizedStickyOffset =
       options?.stickyOffsetPx !== undefined ? normalizePx(options.stickyOffsetPx) : undefined;
+    const element = options?.element ?? null;
+
+    const existing = this.entries().get(id);
+    if (normalizedHeight <= 0) {
+      if (!existing) {
+        return;
+      }
+    } else if (
+      existing &&
+      existing.edge === edge &&
+      existing.heightPx === normalizedHeight &&
+      existing.stickyOffsetPx === normalizedStickyOffset &&
+      existing.element === element
+    ) {
+      return;
+    }
 
     this.entries.update((current) => {
       const next = new Map(current);
@@ -118,7 +137,7 @@ export class ViewportInsetsService {
           edge,
           heightPx: normalizedHeight,
           stickyOffsetPx: normalizedStickyOffset,
-          element: options?.element ?? null,
+          element,
         });
       }
       return next;
@@ -243,14 +262,24 @@ export class ViewportInsetsService {
     const bottom = this.bottomInset();
     const consent = this.consentBannerInset();
 
-    if (top > 0) {
-      rootStyle.setProperty(TOP_INSET_CSS_VAR, `${top}px`);
-    } else {
-      rootStyle.removeProperty(TOP_INSET_CSS_VAR);
+    if (top !== this.lastSyncedTop) {
+      this.lastSyncedTop = top;
+      if (top > 0) {
+        rootStyle.setProperty(TOP_INSET_CSS_VAR, `${top}px`);
+      } else {
+        rootStyle.removeProperty(TOP_INSET_CSS_VAR);
+      }
     }
 
-    rootStyle.setProperty(BOTTOM_INSET_CSS_VAR, `${bottom}px`);
-    rootStyle.setProperty(CONSENT_BANNER_INSET_CSS_VAR, `${consent}px`);
+    if (bottom !== this.lastSyncedBottom) {
+      this.lastSyncedBottom = bottom;
+      rootStyle.setProperty(BOTTOM_INSET_CSS_VAR, `${bottom}px`);
+    }
+
+    if (consent !== this.lastSyncedConsent) {
+      this.lastSyncedConsent = consent;
+      rootStyle.setProperty(CONSENT_BANNER_INSET_CSS_VAR, `${consent}px`);
+    }
   }
 
   private setupFocusSafeguard(): void {
