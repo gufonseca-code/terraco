@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { UtmService, formatCurrencyBRL, type Lancamento } from '../../core';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3GroupDirective,
+  M3GroupItemDirective,
+} from '../shared/m3-tactile.directives';
 import {
   DOWN_PAYMENT_PRESETS,
   FGTS_PRESETS,
@@ -15,7 +19,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
 @Component({
   selector: 'app-launch-bank-financing-simulator',
-  imports: [M3ButtonDirective, M3ChipDirective],
+  imports: [M3ButtonDirective, M3GroupDirective, M3GroupItemDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -78,16 +82,16 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
               {{ formattedCashDownPayment() }}
             </span>
           </div>
-          <div role="group" aria-label="Percentual de entrada" class="flex flex-wrap gap-2">
+          <div role="group" aria-label="Percentual de entrada" appM3Group>
             @for (percent of downPaymentPresets; track percent) {
               <button
                 type="button"
-                appM3Chip
+                appM3GroupItem
                 tone="canvas"
                 [active]="downPaymentPercent() === percent"
                 (click)="selectDownPaymentPercent(percent)"
                 [attr.aria-pressed]="downPaymentPercent() === percent"
-                class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
+                class="flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
               >
                 {{ percent }}%
               </button>
@@ -105,17 +109,19 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
           <div
             role="group"
             aria-label="Valor estimado de FGTS"
-            class="grid grid-cols-2 gap-2 sm:grid-cols-4"
+            appM3Group
+            layout="grid"
+            class="grid-cols-2 sm:grid-cols-4"
           >
             @for (preset of fgtsPresets; track preset.value) {
               <button
                 type="button"
-                appM3Chip
+                appM3GroupItem
                 tone="canvas"
                 [active]="result().clampedFgts === preset.value"
                 (click)="selectFgtsAmount(preset.value)"
                 [attr.aria-pressed]="result().clampedFgts === preset.value"
-                class="flex min-h-[44px] items-center justify-center border px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
+                class="flex min-h-[44px] items-center justify-center px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
               >
                 {{ preset.label }}
               </button>
@@ -125,20 +131,16 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
         <div class="space-y-2">
           <span class="block text-[14px] font-normal text-ink">Prazo de financiamento</span>
-          <div
-            role="group"
-            aria-label="Prazo de financiamento em anos"
-            class="flex flex-wrap gap-2"
-          >
+          <div role="group" aria-label="Prazo de financiamento em anos" appM3Group>
             @for (years of termYearPresets; track years) {
               <button
                 type="button"
-                appM3Chip
+                appM3GroupItem
                 tone="canvas"
                 [active]="termYears() === years"
                 (click)="selectTermYears(years)"
                 [attr.aria-pressed]="termYears() === years"
-                class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
+                class="flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
               >
                 {{ years }} anos
               </button>

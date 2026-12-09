@@ -13,10 +13,11 @@ import { RouterLink } from '@angular/router';
 import { ConsentService } from '../../core/consent.service';
 import { CONSENT_BANNER_INSET_ID, ViewportInsetsService } from '../../core/viewport-insets.service';
 import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../shared/dialog.utils';
+import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 
 @Component({
   selector: 'app-consent-banner',
-  imports: [RouterLink],
+  imports: [RouterLink, M3ButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'onDocumentEscape()',
@@ -37,9 +38,11 @@ import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../sha
         >
           <button
             type="button"
+            appM3Button
+            variant="icon"
             (click)="onDismiss()"
             aria-label="Fechar aviso de cookies"
-            class="terraco-m3-icon-btn absolute right-2.5 top-2.5 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
+            class="absolute right-2.5 top-2.5 inline-flex h-8 w-8 shrink-0 items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
           >
             <svg
               aria-hidden="true"
@@ -82,16 +85,20 @@ import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../sha
           <div class="mt-3 flex shrink-0 items-center gap-2 sm:mt-0">
             <button
               type="button"
+              appM3Button
+              variant="outline"
               (click)="onDecline()"
-              class="terraco-m3-tonal-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center border border-border-strong bg-surface px-4 py-2 text-[13px] font-medium leading-[1.3] text-ink hover:bg-elevated sm:flex-none"
+              class="inline-flex min-h-[40px] flex-1 items-center justify-center px-4 py-2 text-[13px] leading-[1.3] hover:bg-elevated sm:flex-none"
             >
               Recusar
             </button>
 
             <button
               type="button"
+              appM3Button
+              variant="primary"
               (click)="onAccept()"
-              class="terraco-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center bg-action px-4 py-2 text-[13px] font-medium leading-[1.3] text-white hover:bg-action-hover sm:flex-none"
+              class="inline-flex min-h-[40px] flex-1 items-center justify-center px-4 py-2 text-[13px] leading-[1.3] sm:flex-none"
             >
               Aceitar
             </button>

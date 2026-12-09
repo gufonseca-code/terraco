@@ -112,4 +112,37 @@ describe('BairroDetailPageComponent JSON-LD', () => {
 
     fixture.destroy();
   });
+
+  it('renders shared app-m3-accordion with ArrowDown, ArrowUp, Home, and End focus cycling', async () => {
+    const fixture = await renderBairro('estoril');
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    try {
+      const accordion = hostEl.querySelector('app-m3-accordion');
+      expect(accordion).not.toBeNull();
+
+      const triggers = Array.from(accordion!.querySelectorAll<HTMLButtonElement>('button'));
+      expect(triggers.length).toBeGreaterThan(2);
+
+      triggers[0].focus();
+      triggers[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      expect(document.activeElement).toBe(triggers[1]);
+
+      triggers[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+      expect(document.activeElement).toBe(triggers[triggers.length - 1]);
+
+      triggers[triggers.length - 1].dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }),
+      );
+      expect(document.activeElement).toBe(triggers[triggers.length - 2]);
+
+      triggers[triggers.length - 2].dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
+      );
+      expect(document.activeElement).toBe(triggers[0]);
+    } finally {
+      hostEl.remove();
+      fixture.destroy();
+    }
+  });
 });

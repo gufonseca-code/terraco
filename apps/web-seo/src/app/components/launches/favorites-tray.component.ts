@@ -30,10 +30,11 @@ import {
   restoreFocus,
   supportsDialogClosedBy,
 } from '../shared/dialog.utils';
+import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 
 @Component({
   selector: 'app-favorites-tray',
-  imports: [RouterLink],
+  imports: [RouterLink, M3ButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (savedLaunches().length > 0 && !isOpen()) {
@@ -68,17 +69,21 @@ import {
         <button
           #trayTriggerRef
           type="button"
+          appM3Button
+          variant="moss"
           (click)="open()"
-          class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
+          class="inline-flex min-h-[38px] shrink-0 items-center justify-center px-4 text-[13px] whitespace-nowrap"
         >
           {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
         </button>
 
         <button
           type="button"
+          appM3Button
+          variant="ghost"
           (click)="clearAll()"
           aria-label="Limpar lançamentos salvos"
-          class="terraco-btn inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink"
+          class="inline-flex min-h-[38px] shrink-0 items-center justify-center px-2.5 text-[13px] whitespace-nowrap"
         >
           Limpar
         </button>
@@ -121,10 +126,12 @@ import {
           <button
             #closeButton
             type="button"
+            appM3Button
+            variant="icon"
             autofocus
             (click)="close()"
             aria-label="Fechar comparador"
-            class="terraco-m3-icon-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink/25 hover:bg-surface"
+            class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink/25 hover:bg-surface"
           >
             <svg
               aria-hidden="true"
@@ -193,9 +200,11 @@ import {
                         <button
                           #removeButton
                           type="button"
+                          appM3Button
+                          variant="ghost"
                           (click)="removeLaunch(launch.slug, $index)"
                           [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
-                          class="terraco-btn inline-flex min-h-[36px] shrink-0 cursor-pointer items-center rounded-pill px-2.5 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+                          class="inline-flex min-h-[36px] shrink-0 items-center px-2.5 text-[13px]"
                         >
                           Remover
                         </button>
@@ -379,7 +388,9 @@ import {
             [href]="whatsappComparatorHref()"
             target="_blank"
             rel="noopener noreferrer"
-            class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-pill bg-brand px-5 text-[13px] font-medium text-ink-inverse hover:bg-brand-hover"
+            appM3Button
+            variant="moss"
+            class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-5 text-[13px]"
           >
             <svg
               aria-hidden="true"

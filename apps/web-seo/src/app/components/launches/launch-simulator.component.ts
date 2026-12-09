@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { type Lancamento, type LaunchDirectFlowConfig, type LaunchRentalStudy } from '../../core';
-import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import { M3GroupDirective, M3GroupItemDirective } from '../shared/m3-tactile.directives';
 import { LaunchBankFinancingSimulatorComponent } from './launch-bank-financing-simulator.component';
 import { LaunchDirectFlowSimulatorComponent } from './launch-direct-flow-simulator.component';
 import { LaunchRentalYieldSimulatorComponent } from './launch-rental-yield-simulator.component';
@@ -14,7 +14,8 @@ import {
 @Component({
   selector: 'app-launch-simulator',
   imports: [
-    M3ChipDirective,
+    M3GroupDirective,
+    M3GroupItemDirective,
     LaunchDirectFlowSimulatorComponent,
     LaunchRentalYieldSimulatorComponent,
     LaunchBankFinancingSimulatorComponent,
@@ -54,32 +55,28 @@ import {
           </div>
 
           @if (rentalStudy()) {
-            <div
-              role="group"
-              aria-label="Modo da simulação"
-              class="flex flex-wrap items-center gap-2"
-            >
+            <div role="group" aria-label="Modo da simulação" appM3Group class="items-center">
               <button
                 type="button"
-                appM3Chip
+                appM3GroupItem
                 tone="canvas"
                 data-testid="simulator-mode-direct"
                 [active]="simulatorMode() === 'direct'"
                 (click)="setSimulatorMode('direct')"
                 [attr.aria-pressed]="simulatorMode() === 'direct'"
-                class="inline-flex min-h-[44px] items-center border px-4 py-1.5 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+                class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-[13px] whitespace-nowrap sm:min-h-[38px]"
               >
                 Fluxo direto
               </button>
               <button
                 type="button"
-                appM3Chip
+                appM3GroupItem
                 tone="canvas"
                 data-testid="simulator-mode-rental"
                 [active]="simulatorMode() === 'rental'"
                 (click)="setSimulatorMode('rental')"
                 [attr.aria-pressed]="simulatorMode() === 'rental'"
-                class="inline-flex min-h-[44px] items-center border px-4 py-1.5 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+                class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-[13px] whitespace-nowrap sm:min-h-[38px]"
               >
                 Locação e renda
               </button>

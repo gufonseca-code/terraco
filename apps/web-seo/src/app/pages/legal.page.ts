@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageShellComponent } from '../components/layout/page-shell.component';
+import { M3ButtonDirective } from '../components/shared/m3-tactile.directives';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 
@@ -103,7 +104,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
 
 @Component({
   selector: 'app-legal-page',
-  imports: [RouterLink, PageShellComponent],
+  imports: [RouterLink, PageShellComponent, M3ButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-shell mainClass="flex-1 bg-canvas">
@@ -172,7 +173,9 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
               [href]="whatsappHref()"
               target="_blank"
               rel="noopener noreferrer"
-              class="terraco-btn inline-flex min-h-[44px] items-center justify-center rounded-pill bg-brand px-5 py-2.5 text-[14px] font-medium leading-[1.35] text-ink-inverse hover:bg-brand-hover"
+              appM3Button
+              variant="moss"
+              class="inline-flex min-h-[44px] items-center justify-center px-5 py-2.5 text-[14px] leading-[1.35]"
             >
               Falar no WhatsApp
             </a>

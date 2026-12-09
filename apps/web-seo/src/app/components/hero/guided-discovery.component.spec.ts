@@ -46,4 +46,16 @@ describe('GuidedDiscoveryComponent', () => {
       expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     });
   });
+
+  it('renders all 3 filter rows as connected M3 button groups', async () => {
+    await fixture.whenStable();
+    const groups = Array.from(
+      fixture.nativeElement.querySelectorAll('.terraco-m3-group'),
+    ) as HTMLElement[];
+    expect(groups).toHaveLength(3);
+    groups.forEach((group) => {
+      const items = group.querySelectorAll('.terraco-m3-group-item');
+      expect(items.length).toBeGreaterThanOrEqual(3);
+    });
+  });
 });

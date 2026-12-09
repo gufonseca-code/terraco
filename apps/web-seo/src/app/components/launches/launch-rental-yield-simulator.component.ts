@@ -7,7 +7,11 @@ import {
   linkedSignal,
 } from '@angular/core';
 import { UtmService, formatCurrencyBRL, type Lancamento, type LaunchRentalStudy } from '../../core';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3GroupDirective,
+  M3GroupItemDirective,
+} from '../shared/m3-tactile.directives';
 import {
   calculateShortStayRental,
   formatCompactThousandBRL,
@@ -16,7 +20,7 @@ import {
 
 @Component({
   selector: 'app-launch-rental-yield-simulator',
-  imports: [M3ButtonDirective, M3ChipDirective],
+  imports: [M3ButtonDirective, M3GroupDirective, M3GroupItemDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -78,20 +82,16 @@ import {
               <span class="block text-[14px] font-normal text-ink">
                 Valor de aquisição considerado
               </span>
-              <div
-                role="group"
-                aria-label="Valor de aquisição considerado na simulação"
-                class="flex flex-wrap gap-2"
-              >
+              <div role="group" aria-label="Valor de aquisição considerado na simulação" appM3Group>
                 @for (val of shortStay.valoresReferenciaOpcoes; track val) {
                   <button
                     type="button"
-                    appM3Chip
+                    appM3GroupItem
                     tone="canvas"
                     [active]="rentalAcquisitionValue() === val"
                     (click)="selectRentalAcquisitionValue(val)"
                     [attr.aria-pressed]="rentalAcquisitionValue() === val"
-                    class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
+                    class="flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
                   >
                     {{ formatCompactPrice(val) }}
                   </button>
@@ -101,16 +101,16 @@ import {
 
             <div class="space-y-2">
               <span class="block text-[14px] font-normal text-ink"> Diária média (ADR) </span>
-              <div role="group" aria-label="Diária média estimada" class="flex flex-wrap gap-2">
+              <div role="group" aria-label="Diária média estimada" appM3Group>
                 @for (adr of shortStay.diariasOpcoes; track adr) {
                   <button
                     type="button"
-                    appM3Chip
+                    appM3GroupItem
                     tone="canvas"
                     [active]="rentalAdr() === adr"
                     (click)="selectRentalAdr(adr)"
                     [attr.aria-pressed]="rentalAdr() === adr"
-                    class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
+                    class="flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
                   >
                     {{ formatCurrency(adr)
                     }}{{ adr === shortStay.diariaMediaBh ? ' (média BH)' : '' }}
@@ -126,18 +126,20 @@ import {
               <div
                 role="group"
                 aria-label="Taxa de ocupação estimada"
-                class="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                appM3Group
+                layout="grid"
+                class="grid-cols-2 sm:grid-cols-4"
               >
                 @for (occ of shortStay.ocupacoesOpcoesPct; track occ) {
                   <button
                     type="button"
-                    appM3Chip
+                    appM3GroupItem
                     tone="canvas"
                     [attr.data-testid]="'rental-occupancy-' + occ"
                     [active]="rentalOccupancyPct() === occ"
                     (click)="selectRentalOccupancy(occ)"
                     [attr.aria-pressed]="rentalOccupancyPct() === occ"
-                    class="flex min-h-[44px] items-center justify-center border px-3 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
+                    class="flex min-h-[44px] items-center justify-center px-3 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
                   >
                     {{ occ }}%{{ occ === shortStay.ocupacaoBaseBhPct ? ' (BH)' : '' }}
                   </button>

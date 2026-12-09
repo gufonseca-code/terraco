@@ -428,8 +428,8 @@ blockquote {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   flex-shrink: 0;
   border-radius: var(--radius-morph-pill);
   border: 1px solid transparent;
@@ -681,6 +681,66 @@ blockquote {
   transform: scale(var(--scale-press-chip)) translateZ(0);
   transition-duration: 130ms;
   transition-timing-function: var(--ease-expressive-return);
+}
+
+/* M3 Expressive: Connected Button Group (gap 3px, pontas 24px, internas 8px) */
+.terraco-m3-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.terraco-m3-group-item {
+  border-radius: var(--radius-sm);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color 160ms var(--ease-ui),
+    border-color 160ms var(--ease-ui),
+    color 160ms var(--ease-ui),
+    box-shadow 180ms var(--ease-ui),
+    transform 220ms var(--ease-enter);
+}
+
+.terraco-m3-group > .terraco-m3-group-item:first-child {
+  border-top-left-radius: var(--radius-morph-pill);
+  border-bottom-left-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group > .terraco-m3-group-item:last-child {
+  border-top-right-radius: var(--radius-morph-pill);
+  border-bottom-right-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group > .terraco-m3-group-item[aria-pressed='true'],
+.terraco-m3-group > .terraco-m3-group-item--active {
+  border-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group-item:active {
+  transform: scale(0.975);
+}
+
+/* Variante de Connected Group que faz wrap em grid 2x2 no mobile e vira linha única em sm+ */
+.terraco-m3-group-grid {
+  display: grid;
+  gap: 3px;
+}
+
+.terraco-m3-group-grid > .terraco-m3-group-item[aria-pressed='true'],
+.terraco-m3-group-grid > .terraco-m3-group-item--active {
+  border-radius: var(--radius-morph-pill);
+}
+
+@media (min-width: 640px) {
+  .terraco-m3-group-grid > .terraco-m3-group-item:first-child {
+    border-top-left-radius: var(--radius-morph-pill);
+    border-bottom-left-radius: var(--radius-morph-pill);
+  }
+
+  .terraco-m3-group-grid > .terraco-m3-group-item:last-child {
+    border-top-right-radius: var(--radius-morph-pill);
+    border-bottom-right-radius: var(--radius-morph-pill);
+  }
 }
 
 /* M3 Expressive: Toggle Icon Button (24px circle -> 14px squircle + scale highlight) */
@@ -1523,6 +1583,7 @@ blockquote {
   .terraco-resize,
   .terraco-journey-card,
   .terraco-m3-chip,
+  .terraco-m3-group-item,
   .terraco-m3-icon-toggle,
   .terraco-m3-search,
   .terraco-dropdown-trigger,

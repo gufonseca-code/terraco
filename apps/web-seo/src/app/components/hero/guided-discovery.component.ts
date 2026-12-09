@@ -9,6 +9,11 @@ import {
 } from '../../core/lancamentos.helpers';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import {
+  M3ButtonDirective,
+  M3GroupDirective,
+  M3GroupItemDirective,
+} from '../shared/m3-tactile.directives';
+import {
   type NeighborhoodGuideLink,
   NeighborhoodGuidesNavComponent,
 } from '../shared/neighborhood-guides-nav.component';
@@ -98,6 +103,9 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
   imports: [
     RouterLink,
     EditorialLinkComponent,
+    M3ButtonDirective,
+    M3GroupDirective,
+    M3GroupItemDirective,
     NeighborhoodGuidesNavComponent,
     SectionHandoffComponent,
   ],
@@ -138,13 +146,16 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
             >
               Seu objetivo
             </span>
-            <div class="flex flex-wrap gap-2">
+            <div appM3Group class="items-center">
               @for (option of objetivoOptions; track option) {
                 <button
                   type="button"
+                  appM3GroupItem
+                  tone="canvas"
+                  [active]="objetivo() === option"
                   [attr.aria-pressed]="objetivo() === option"
                   (click)="toggleObjetivo(option)"
-                  [class]="segmentClass(objetivo() === option)"
+                  class="inline-flex min-h-[42px] w-auto items-center justify-center px-4 py-2 text-center text-[13px] leading-[1.3] sm:min-h-[44px] sm:px-5 sm:text-[14px]"
                 >
                   {{ option }}
                 </button>
@@ -163,13 +174,16 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
             >
               Tipologia
             </span>
-            <div class="flex flex-wrap gap-2">
+            <div appM3Group class="items-center">
               @for (option of tipologiaOptions; track option) {
                 <button
                   type="button"
+                  appM3GroupItem
+                  tone="canvas"
+                  [active]="tipologia() === option"
                   [attr.aria-pressed]="tipologia() === option"
                   (click)="toggleTipologia(option)"
-                  [class]="segmentClass(tipologia() === option)"
+                  class="inline-flex min-h-[42px] w-auto items-center justify-center px-4 py-2 text-center text-[13px] leading-[1.3] sm:min-h-[44px] sm:px-5 sm:text-[14px]"
                 >
                   {{ option }}
                 </button>
@@ -185,13 +199,16 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
             <span id="guided-regiao-label" class="text-[14px] font-medium leading-[1.35] text-ink">
               Região de BH
             </span>
-            <div class="flex flex-wrap gap-2">
+            <div appM3Group class="items-center">
               @for (option of regiaoOptions; track option) {
                 <button
                   type="button"
+                  appM3GroupItem
+                  tone="canvas"
+                  [active]="regiao() === option"
                   [attr.aria-pressed]="regiao() === option"
                   (click)="toggleRegiao(option)"
-                  [class]="segmentClass(regiao() === option)"
+                  class="inline-flex min-h-[42px] w-auto items-center justify-center px-4 py-2 text-center text-[13px] leading-[1.3] sm:min-h-[44px] sm:px-5 sm:text-[14px]"
                 >
                   {{ option }}
                 </button>
@@ -225,7 +242,9 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
             <a
               [routerLink]="['/lancamentos']"
               [queryParams]="ctaQueryParams()"
-              class="terraco-btn inline-flex min-h-[44px] w-fit shrink-0 items-center justify-center rounded-pill bg-action px-6 py-2.5 text-[14px] font-medium leading-[1.35] text-white hover:bg-action-hover tabular-nums"
+              appM3Button
+              variant="primary"
+              class="inline-flex min-h-[44px] w-fit shrink-0 items-center justify-center px-6 py-2.5 text-[14px] leading-[1.35] tabular-nums"
             >
               {{ ctaLabel() }}
             </a>
@@ -459,14 +478,5 @@ export class GuidedDiscoveryComponent {
       return `Perfil de alta liquidez no ${item.bairro}: ${specs}${entrega}.`;
     }
     return `${specs} no ${item.bairro}${entrega}.`;
-  }
-
-  segmentClass(selected: boolean): string {
-    const base =
-      'terraco-m3-chip inline-flex min-h-[42px] w-auto cursor-pointer items-center justify-center border px-4 py-2 text-center text-[13px] leading-[1.3] sm:min-h-[44px] sm:px-4.5 sm:text-[14px]';
-    if (selected) {
-      return `${base} border-ink bg-ink font-medium text-ink-inverse shadow-chip hover:bg-ink/90`;
-    }
-    return `${base} border-border-control bg-canvas font-normal text-ink hover:border-ink-muted hover:bg-elevated`;
   }
 }
