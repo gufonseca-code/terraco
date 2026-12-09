@@ -20,3 +20,179 @@ export function isPointerOutsideElement(event: PointerEvent, element: HTMLElemen
     event.clientY > rect.bottom
   );
 }
+
+export interface RestoreFocusOptions {
+  readonly preventScroll?: boolean;
+}
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'area[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  'iframe',
+  'object',
+  'embed',
+  '[contenteditable]:not([contenteditable="false"])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+function isFocusableTarget(element: HTMLElement | null | undefined): element is HTMLElement {
+  if (!element || typeof document === 'undefined') {
+    return false;
+  }
+  if (!element.isConnected || element === document.body || element === document.documentElement) {
+    return false;
+  }
+  if (element.hasAttribute('disabled') || element.getAttribute('aria-disabled') === 'true') {
+    return false;
+  }
+  if (element.closest('[inert], [hidden]')) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Captures the currently focused HTMLElement in browser environments.
+ */
+export function captureActiveElement(): HTMLElement | null {
+  if (typeof document === 'undefined') {
+    return null;
+  }
+  const active = document.activeElement;
+  return active instanceof HTMLElement ? active : null;
+}
+
+/**
+ * Resolves a safe page-level focus fallback (`<main>` or the skip link) so focus
+ * never drops to `document.body` when an overlay or trigger unmounts.
+ */
+export function getPageFocusFallback(): HTMLElement | null {
+  if (typeof document === 'undefined') {
+    return null;
+  }
+  const main = document.querySelector<HTMLElement>('main');
+  if (main) {
+    if (!main.hasAttribute('tabindex')) {
+      main.setAttribute('tabindex', '-1');
+    }
+    return main;
+  }
+  return document.querySelector<HTMLElement>('.skip-link, a[href^="#"]');
+}
+
+/**
+ * Restores focus to a connected target element, falling back to an optional
+ * fallback element/getter or a safe page landmark (`<main>` or `.skip-link`).
+ */
+export function restoreFocus(
+  target: HTMLElement | null | undefined,
+  fallback?: HTMLElement | null | (() => HTMLElement | null),
+  options?: RestoreFocusOptions,
+): boolean {
+  if (typeof document === 'undefined') {
+    return false;
+  }
+
+  const resolvedFallback = typeof fallback === 'function' ? fallback() : fallback;
+  const candidate = isFocusableTarget(target)
+    ? target
+    : isFocusableTarget(resolvedFallback)
+      ? resolvedFallback
+      : getPageFocusFallback();
+
+  if (!candidate) {
+    return false;
+  }
+
+  candidate.focus({ preventScroll: options?.preventScroll ?? false });
+  return true;
+}
+
+/**
+ * Returns visible, tabbable elements inside `container` in DOM order.
+ */
+export function getFocusableElements(container: HTMLElement | null | undefined): HTMLElement[] {
+  if (!container || typeof document === 'undefined') {
+    return [];
+  }
+
+  const candidates = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+  return candidates.filter((element) => {
+    if (!isFocusableTarget(element)) {
+      return false;
+    }
+    if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+      const style = window.getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden') {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
+/**
+ * Cycles Tab and Shift+Tab focus within `container` without trapping Escape or
+ * other keys (WCAG 2.2 SC 2.1.2 / Technique G21).
+ */
+export function trapFocusOnTab(
+  event: KeyboardEvent,
+  container: HTMLElement | null | undefined,
+): boolean {
+  if (event.key !== 'Tab' || !container || typeof document === 'undefined') {
+    return false;
+  }
+
+  const focusable = getFocusableElements(container);
+  if (focusable.length === 0) {
+    event.preventDefault();
+    container.focus();
+    return true;
+  }
+
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+  if (event.shiftKey) {
+    if (!active || active === first || !container.contains(active)) {
+      event.preventDefault();
+      last.focus();
+      return true;
+    }
+  } else if (!active || active === last || !container.contains(active)) {
+    event.preventDefault();
+    first.focus();
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Moves focus to the adjacent remaining element after an item at `removedIndex`
+ * is removed from a list, or delegates to `restoreFocus` with `fallback`.
+ */
+export function focusAdjacentOrFallback(
+  elements: readonly HTMLElement[],
+  removedIndex: number,
+  fallback?: HTMLElement | null | (() => HTMLElement | null),
+  options?: RestoreFocusOptions,
+): boolean {
+  if (typeof document === 'undefined') {
+    return false;
+  }
+
+  const connected = elements.filter((element) => isFocusableTarget(element));
+  if (connected.length > 0) {
+    const safeIndex = Math.min(Math.max(removedIndex, 0), connected.length - 1);
+    connected[safeIndex].focus({ preventScroll: options?.preventScroll ?? false });
+    return true;
+  }
+
+  return restoreFocus(null, fallback, options);
+}
