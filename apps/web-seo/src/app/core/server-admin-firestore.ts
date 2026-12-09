@@ -1,7 +1,7 @@
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import type { ServerCatalogReader } from './catalog-store';
-import { isValidSlug } from './firestore.utils';
+import type { ServerCatalogReader } from './firestore-catalog.repository';
+import { isPublishedDocument, normalizeSlug } from './firestore.utils';
 import { resolveFirebaseEnvConfig } from './site.config';
 
 const ADMIN_APP_NAME = 'terraco-ssr-admin';
@@ -34,7 +34,6 @@ export interface ServerCollectionReaderOptions<T extends { published?: boolean; 
   collection: string;
   normalize: (slug: string, raw: Record<string, unknown>) => T;
   getDb?: () => ReturnType<typeof getAdminFirestore>;
-  normalizeSlug?: (slug: string) => string;
   /**
    * When true (default), falls back to a full-collection scan + in-memory
    * filter/sort if the composite-indexed query rejects (e.g. while an index is
@@ -45,8 +44,8 @@ export interface ServerCollectionReaderOptions<T extends { published?: boolean; 
 
 /**
  * Factory for server-only Admin Firestore collection readers with consistent
- * slug validation, `published === true` enforcement, and optional index-fallback
- * collection scans.
+ * slug validation, `isPublishedDocument` enforcement, and optional
+ * index-fallback collection scans.
  */
 export function createServerCollectionReader<T extends { published?: boolean; order?: number }>(
   options: ServerCollectionReaderOptions<T>,
@@ -70,20 +69,17 @@ export function createServerCollectionReader<T extends { published?: boolean; or
         }
         const snap = await colRef.get();
         return snap.docs
-          .map((docSnap) =>
-            options.normalize(docSnap.id, docSnap.data() as Record<string, unknown>),
-          )
-          .filter((item) => item.published !== false)
+          .flatMap((docSnap) => {
+            const raw = docSnap.data() as Record<string, unknown>;
+            return isPublishedDocument(raw) ? [options.normalize(docSnap.id, raw)] : [];
+          })
           .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
       }
     },
 
     async loadBySlug(slug: string): Promise<T | undefined> {
-      if (typeof slug !== 'string') {
-        return undefined;
-      }
-      const normalized = options.normalizeSlug ? options.normalizeSlug(slug) : slug;
-      if (!isValidSlug(normalized)) {
+      const normalized = normalizeSlug(slug);
+      if (!normalized) {
         return undefined;
       }
 
@@ -94,7 +90,7 @@ export function createServerCollectionReader<T extends { published?: boolean; or
       }
 
       const raw = snap.data() as Record<string, unknown>;
-      if (raw['published'] !== true) {
+      if (!isPublishedDocument(raw)) {
         return undefined;
       }
 
