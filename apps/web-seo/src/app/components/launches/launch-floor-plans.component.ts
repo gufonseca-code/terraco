@@ -47,6 +47,9 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
   selector: 'app-launch-floor-plans',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Listbox, Option, M3ButtonDirective, M3ChipDirective, ImageLightboxComponent],
+  host: {
+    class: 'block',
+  },
   styles: `
     .m3e-plan-item {
       border-radius: 20px;

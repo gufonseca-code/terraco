@@ -1,11 +1,12 @@
 import { Injector, PLATFORM_ID, TransferState, runInInjectionContext } from '@angular/core';
-import { BairrosService } from './bairros.service';
+import { BairrosService, SERVER_BAIRROS_READER, type ServerBairrosReader } from './bairros.service';
 import { FirebaseService } from './firebase.service';
 import {
   LancamentosService,
   SERVER_LAUNCHES_READER,
   type ServerLaunchesReader,
 } from './lancamentos.service';
+import { createServerBairrosReader } from './server-bairros.reader';
 import { createServerLaunchesReader } from './server-launches.reader';
 import {
   DEFAULT_FIREBASE_CONFIG,
@@ -19,6 +20,7 @@ export { buildSitemapXml, formatLastMod } from './sitemap-builder';
 
 export interface GenerateSitemapOptions {
   serverLaunchesReader?: ServerLaunchesReader;
+  serverBairrosReader?: ServerBairrosReader;
   firebaseConfig?: FirebaseEnvironmentConfig;
 }
 
@@ -43,6 +45,10 @@ export async function generateSitemapXml(
       {
         provide: SERVER_LAUNCHES_READER,
         useFactory: () => options?.serverLaunchesReader ?? createServerLaunchesReader(),
+      },
+      {
+        provide: SERVER_BAIRROS_READER,
+        useFactory: () => options?.serverBairrosReader ?? createServerBairrosReader(),
       },
       {
         provide: FirebaseService,
