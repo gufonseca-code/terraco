@@ -28,7 +28,6 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
       data-surface="dark"
       [attr.aria-label]="dialogAriaLabel()"
       (close)="onDialogClose()"
-      (click)="onDialogClick($event)"
       (pointerdown)="onDialogPointerDown($event)"
       (pointerup)="onDialogPointerUp($event)"
       class="terraco-lightbox-dialog m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0 text-ink-inverse open:flex open:flex-col open:items-center open:justify-between open:p-4 sm:open:p-6"
@@ -202,19 +201,19 @@ export class ImageLightboxComponent {
   }
 
   onDialogPointerDown(event: PointerEvent): void {
-    if (supportsDialogClosedBy()) {
-      return;
-    }
     const dialog = this.dialogRef()?.nativeElement;
-    this.pressedOutsideDialog = !!dialog && isPointerOutsideElement(event, dialog);
+    this.pressedOutsideDialog =
+      this.isBackdropTarget(event.target, dialog) ||
+      (!supportsDialogClosedBy() && !!dialog && isPointerOutsideElement(event, dialog));
   }
 
   onDialogPointerUp(event: PointerEvent): void {
-    if (supportsDialogClosedBy()) {
-      return;
-    }
     const dialog = this.dialogRef()?.nativeElement;
-    if (this.pressedOutsideDialog && dialog && isPointerOutsideElement(event, dialog)) {
+    if (
+      this.pressedOutsideDialog &&
+      (this.isBackdropTarget(event.target, dialog) ||
+        (!supportsDialogClosedBy() && !!dialog && isPointerOutsideElement(event, dialog)))
+    ) {
       this.close();
     }
     this.pressedOutsideDialog = false;
@@ -226,11 +225,11 @@ export class ImageLightboxComponent {
     }
   }
 
-  onDialogClick(event: MouseEvent): void {
-    const target = event.target;
-    if (target === this.dialogRef()?.nativeElement || target === this.stageRef()?.nativeElement) {
-      this.close();
-    }
+  private isBackdropTarget(
+    target: EventTarget | null,
+    dialog: HTMLDialogElement | undefined,
+  ): boolean {
+    return (dialog !== undefined && target === dialog) || target === this.stageRef()?.nativeElement;
   }
 
   previous(): void {

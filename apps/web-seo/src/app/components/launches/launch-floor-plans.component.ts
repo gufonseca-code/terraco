@@ -186,7 +186,6 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 ngOption
                 [value]="plan.id"
                 [label]="plan.titulo"
-                (click)="selectPlan(plan.id)"
                 [class]="
                   isSelected
                     ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-[#F3EFE6] p-3.5 text-left text-[#1C1B19]'
