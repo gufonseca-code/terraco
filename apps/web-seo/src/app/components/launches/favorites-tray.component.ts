@@ -58,7 +58,7 @@ import {
               d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
             />
           </svg>
-          <span class="whitespace-nowrap tabular-nums">
+          <span class="type-numeric whitespace-nowrap">
             @if (savedCount() === 1) {
               1 lançamento salvo
             } @else {
@@ -71,7 +71,7 @@ import {
           #trayTriggerRef
           type="button"
           (click)="open()"
-          class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
+          class="terraco-btn terraco-btn-moss type-ui-meta inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
         >
           {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
         </button>
@@ -80,7 +80,7 @@ import {
           type="button"
           (click)="clearAll()"
           aria-label="Limpar lançamentos salvos"
-          class="terraco-btn inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink"
+          class="terraco-btn type-ui-meta inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 font-medium whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink"
         >
           Limpar
         </button>
@@ -110,17 +110,14 @@ import {
           class="flex items-start justify-between gap-4 border-b border-border-subtle px-5 py-4 sm:px-6 sm:py-5"
         >
           <div class="min-w-0">
-            <h2
-              id="favorites-dialog-title"
-              class="font-display text-xl leading-[1.2] font-medium tracking-[-0.02em] text-ink sm:text-2xl"
-            >
+            <h2 id="favorites-dialog-title" class="type-heading-md text-ink">
               @if (savedCount() >= 2) {
                 Comparar lançamentos
               } @else {
                 Lançamento salvo
               }
             </h2>
-            <p class="mt-1 text-sm font-normal text-ink-muted tabular-nums">
+            <p class="type-ui-label type-numeric mt-1 font-normal text-ink-muted">
               @if (savedCount() === 1) {
                 1 imóvel salvo para consulta rápida.
               } @else {
@@ -164,7 +161,7 @@ import {
               <tr class="border-b border-border-subtle">
                 <th
                   scope="col"
-                  class="sticky left-0 z-10 w-36 bg-elevated px-4 py-4 align-bottom text-[13px] font-medium text-ink-muted sm:w-44 sm:px-6"
+                  class="type-ui-meta sticky left-0 z-10 w-36 bg-elevated px-4 py-4 align-bottom font-medium text-ink-muted sm:w-44 sm:px-6"
                 >
                   Comparativo
                 </th>
@@ -192,11 +189,11 @@ import {
                           <a
                             [routerLink]="['/lancamentos', launch.slug]"
                             (click)="close()"
-                            class="font-display block text-base leading-[1.25] font-medium tracking-[-0.01em] text-ink hover:text-brand"
+                            class="font-display block text-base leading-snug font-medium tracking-tight text-ink hover:text-brand"
                           >
                             {{ launch.nome }}
                           </a>
-                          <p class="mt-0.5 text-[13px] font-normal text-ink-muted">
+                          <p class="type-ui-meta mt-0.5 text-ink-muted">
                             {{ launch.bairro }}
                           </p>
                         </div>
@@ -206,7 +203,7 @@ import {
                           type="button"
                           (click)="removeLaunch(launch.slug, $index)"
                           [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
-                          class="terraco-btn inline-flex min-h-[36px] shrink-0 cursor-pointer items-center rounded-pill px-2.5 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+                          class="terraco-btn type-ui-meta inline-flex min-h-[36px] shrink-0 cursor-pointer items-center rounded-pill px-2.5 font-medium text-ink-muted hover:bg-surface hover:text-ink"
                         >
                           Remover
                         </button>
@@ -217,7 +214,7 @@ import {
               </tr>
             </thead>
 
-            <tbody class="divide-y divide-border-subtle text-[13px] leading-[1.5] text-ink">
+            <tbody class="type-ui-meta divide-y divide-border-subtle text-ink">
               <tr>
                 <th
                   scope="row"
@@ -226,7 +223,7 @@ import {
                   Dormitórios
                 </th>
                 @for (launch of savedLaunches(); track launch.slug) {
-                  <td class="px-4 py-3.5 align-top font-normal sm:px-5">
+                  <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
                     {{ formatValue(launch.quartos) }}
                   </td>
                 }
@@ -240,7 +237,7 @@ import {
                   Metragem
                 </th>
                 @for (launch of savedLaunches(); track launch.slug) {
-                  <td class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5">
+                  <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
                     {{ formatValue(launch.metragem) }}
                   </td>
                 }
@@ -382,7 +379,7 @@ import {
         <footer
           class="flex flex-col items-stretch justify-between gap-3 border-t border-border-subtle bg-canvas px-5 py-4 sm:flex-row sm:items-center sm:px-6"
         >
-          <p class="text-[13px] font-normal text-ink-muted">
+          <p class="type-ui-meta text-ink-muted">
             Sem compromisso. Enviamos plantas, tabela e condições direto no seu WhatsApp.
           </p>
 
@@ -390,7 +387,7 @@ import {
             [href]="whatsappComparatorHref()"
             target="_blank"
             rel="noopener noreferrer"
-            class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-pill bg-brand px-5 text-[13px] font-medium text-ink-inverse hover:bg-brand-hover"
+            class="terraco-btn terraco-btn-moss type-ui-meta inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-pill bg-brand px-5 font-medium text-ink-inverse hover:bg-brand-hover"
           >
             <svg
               aria-hidden="true"

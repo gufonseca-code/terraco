@@ -49,7 +49,7 @@ const OBSERVED_SECTION_IDS = [
         [active]="activeSection() === 'sobre'"
         (click)="scrollToSection($event, 'sobre')"
         [attr.aria-current]="activeSection() === 'sobre' ? 'true' : null"
-        class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+        class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-ui-meta whitespace-nowrap sm:min-h-[38px]"
       >
         Sobre
       </a>
@@ -63,7 +63,7 @@ const OBSERVED_SECTION_IDS = [
           [active]="activeSection() === 'pilares'"
           (click)="scrollToSection($event, 'pilares')"
           [attr.aria-current]="activeSection() === 'pilares' ? 'true' : null"
-          class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+          class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-ui-meta whitespace-nowrap sm:min-h-[38px]"
         >
           Estrutura &amp; Lazer
         </a>
@@ -78,7 +78,7 @@ const OBSERVED_SECTION_IDS = [
           [active]="activeSection() === 'entorno'"
           (click)="scrollToSection($event, 'entorno')"
           [attr.aria-current]="activeSection() === 'entorno' ? 'true' : null"
-          class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+          class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-ui-meta whitespace-nowrap sm:min-h-[38px]"
         >
           Entorno
         </a>
@@ -93,7 +93,7 @@ const OBSERVED_SECTION_IDS = [
           [active]="activeSection() === 'plantas'"
           (click)="scrollToSection($event, 'plantas')"
           [attr.aria-current]="activeSection() === 'plantas' ? 'true' : null"
-          class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+          class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-ui-meta whitespace-nowrap sm:min-h-[38px]"
         >
           Plantas
         </a>
@@ -107,7 +107,7 @@ const OBSERVED_SECTION_IDS = [
         [active]="activeSection() === 'condicoes'"
         (click)="scrollToSection($event, 'condicoes')"
         [attr.aria-current]="activeSection() === 'condicoes' ? 'true' : null"
-        class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+        class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-ui-meta whitespace-nowrap sm:min-h-[38px]"
       >
         {{ hasPrice() ? 'Simulador' : 'Tabela' }}
       </a>
@@ -121,7 +121,7 @@ const OBSERVED_SECTION_IDS = [
           [active]="activeSection() === 'galeria'"
           (click)="scrollToSection($event, 'galeria')"
           [attr.aria-current]="activeSection() === 'galeria' ? 'true' : null"
-          class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+          class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-ui-meta whitespace-nowrap sm:min-h-[38px]"
         >
           Galeria
         </a>
@@ -136,7 +136,7 @@ const OBSERVED_SECTION_IDS = [
           [active]="activeSection() === 'outros-lancamentos'"
           (click)="scrollToSection($event, 'outros-lancamentos')"
           [attr.aria-current]="activeSection() === 'outros-lancamentos' ? 'true' : null"
-          class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+          class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-ui-meta whitespace-nowrap sm:min-h-[38px]"
         >
           Comparar em BH
         </a>

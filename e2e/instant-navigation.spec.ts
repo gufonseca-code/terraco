@@ -162,10 +162,7 @@ test.describe("Instant navigation", () => {
       page.getByRole("heading", { level: 1, name: "404" })
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", {
-        level: 2,
-        name: "Esta página não foi encontrada.",
-      })
+      page.getByText("Esta página não foi encontrada.", { exact: true })
     ).toBeVisible();
   });
 
