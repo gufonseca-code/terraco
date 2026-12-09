@@ -164,7 +164,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 <span
                   [class]="
                     isSelected
-                      ? 'text-[12px] text-[#FAF8F4]/75 tabular-nums'
+                      ? 'text-[12px] text-ink-inverse/75 tabular-nums'
                       : 'text-[12px] text-ink-muted tabular-nums'
                   "
                 >
@@ -193,8 +193,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 [label]="plan.titulo"
                 [class]="
                   isSelected
-                    ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 bg-ink/[0.06] px-4 py-4 text-left text-ink'
-                    : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 bg-transparent px-4 py-4 text-left text-ink hover:bg-ink/[0.035]'
+                    ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 bg-surface-container-high px-4 py-4 text-left text-ink'
+                    : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 bg-transparent px-4 py-4 text-left text-ink hover:bg-surface-container-high/55'
                 "
               >
                 <div class="flex items-start justify-between gap-3">
@@ -202,8 +202,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                     <p
                       [class]="
                         isSelected
-                          ? 'truncate text-[14px] font-semibold leading-snug text-[#1C1B19]'
-                          : 'truncate text-[14px] font-medium leading-snug text-[#1C1B19]'
+                          ? 'truncate text-[14px] font-semibold leading-snug text-ink'
+                          : 'truncate text-[14px] font-medium leading-snug text-ink'
                       "
                     >
                       {{ plan.titulo }}
@@ -215,8 +215,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                   <span
                     [class]="
                       isSelected
-                        ? 'shrink-0 text-[13px] font-semibold text-[#1C1B19] tabular-nums'
-                        : 'shrink-0 text-[13px] font-medium text-[#1C1B19] tabular-nums'
+                        ? 'shrink-0 text-[13px] font-semibold text-ink tabular-nums'
+                        : 'shrink-0 text-[13px] font-medium text-ink tabular-nums'
                     "
                   >
                     {{ plan.metragem }}
@@ -230,8 +230,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                     <span
                       [class]="
                         isSelected
-                          ? 'font-semibold text-[#1C1B19] tabular-nums'
-                          : 'font-medium text-[#1C1B19] tabular-nums'
+                          ? 'font-semibold text-ink tabular-nums'
+                          : 'font-medium text-ink tabular-nums'
                       "
                     >
                       A partir de {{ formatPrice(plan.precoAPartirDe) }}

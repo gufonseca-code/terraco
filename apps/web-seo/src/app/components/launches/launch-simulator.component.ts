@@ -1,12 +1,28 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
-import { type Lancamento, type LaunchDirectFlowConfig, type LaunchRentalStudy } from '../../core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+} from '@angular/core';
+import {
+  LiveAnnouncerService,
+  type Lancamento,
+  type LaunchDirectFlowConfig,
+  type LaunchRentalStudy,
+} from '../../core';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 import { LaunchBankFinancingSimulatorComponent } from './launch-bank-financing-simulator.component';
 import { LaunchDirectFlowSimulatorComponent } from './launch-direct-flow-simulator.component';
 import { LaunchRentalYieldSimulatorComponent } from './launch-rental-yield-simulator.component';
 import {
   calculateBankFinancing,
+  calculateDirectFlow,
+  calculateShortStayRental,
+  formatDirectFlowAnnouncement,
   formatDirectTermSummary,
+  formatShortStayRentalAnnouncement,
   resolveInitialPropertyValue,
   type SimulatorMode,
 } from './launch-simulator.calculations';
@@ -105,6 +121,8 @@ import {
   `,
 })
 export class LaunchSimulatorComponent {
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
+
   readonly item = input.required<Lancamento>();
 
   private readonly itemSlug = computed(() => this.item().slug);
@@ -157,5 +175,38 @@ export class LaunchSimulatorComponent {
 
   setSimulatorMode(mode: SimulatorMode): void {
     this.simulatorMode.set(mode);
+    if (mode === 'rental' && this.rentalStudy()) {
+      const shortStay = this.rentalStudy()?.curtaDuracao;
+      if (shortStay) {
+        const result = calculateShortStayRental({
+          acquisitionValue: shortStay.valorReferenciaPadrao ?? 319_000,
+          adr: shortStay.diariaMediaBh ?? 344,
+          occupancyPct: shortStay.ocupacaoPadraoPct ?? 56,
+          opexPct: shortStay.opexPadraoPct ?? 30,
+          daysPerMonth: shortStay.diasPorMes ?? 30.4,
+        });
+        this.liveAnnouncer.announce(
+          `Modo locação e renda. ${formatShortStayRentalAnnouncement(result)}`,
+        );
+      } else {
+        this.liveAnnouncer.announce('Modo locação e renda selecionado.');
+      }
+      return;
+    }
+
+    const fluxo = this.directFlow();
+    if (fluxo) {
+      const termMonths = fluxo.prazosMeses[0] ?? 36;
+      const result = calculateDirectFlow({
+        propertyValue: fluxo.valorPadrao ?? resolveInitialPropertyValue(this.item().precoAPartirDe),
+        planType: 'equal',
+        termMonths,
+        inccRate: 0,
+        config: fluxo,
+      });
+      this.liveAnnouncer.announce(
+        `Modo fluxo direto. ${formatDirectFlowAnnouncement(result, termMonths, 0)}`,
+      );
+    }
   }
 }
