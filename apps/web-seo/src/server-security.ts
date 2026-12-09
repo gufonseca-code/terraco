@@ -40,3 +40,31 @@ export function resolveAllowedHosts(
 
   return [...hosts];
 }
+
+const LOOPBACK_HOST_PORT_PATTERN = /^(?:127\.0\.0\.1|localhost):(\d{1,5})$/;
+
+export function resolveCspConnectSrc(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const sources = ["'self'", 'https:', 'wss:'];
+
+  if (env['NODE_ENV'] !== 'production') {
+    const useEmulatorsRaw = env['NG_APP_FIREBASE_USE_EMULATORS'];
+    const rawHost = (
+      env['FIRESTORE_EMULATOR_HOST'] ??
+      env['NG_APP_FIRESTORE_EMULATOR_HOST'] ??
+      (useEmulatorsRaw === 'true' || useEmulatorsRaw === '1' ? '127.0.0.1:8080' : '')
+    )
+      .trim()
+      .replace(/^https?:\/\//i, '');
+    const match = LOOPBACK_HOST_PORT_PATTERN.exec(rawHost);
+    if (match) {
+      const port = Number.parseInt(match[1], 10);
+      if (port >= 1 && port <= 65535) {
+        sources.push(`http://${rawHost}`);
+      }
+    }
+  }
+
+  return `connect-src ${sources.join(' ')}`;
+}

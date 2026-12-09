@@ -1,3 +1,4 @@
+import { ɵgetDOM, ɵsetRootDomAdapter } from '@angular/common';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import {
@@ -96,24 +97,52 @@ describe('HomePageComponent SSR and initial content', () => {
   });
 
   it('includes primary sections, headings, and internal cross-links in initial SSR HTML', async () => {
-    const html = await renderApplication(
-      (context) =>
-        bootstrapApplication(
-          HomePageComponent,
-          {
-            providers: [
-              provideServerRendering(),
-              provideClientHydration(withEventReplay()),
-              ...createMockProviders(),
-            ],
-          },
-          context,
-        ),
-      {
-        document: '<!doctype html><html><body><app-home-page></app-home-page></body></html>',
-        url: '/',
-      },
-    );
+    const previousGlobals = new Map<string, unknown>();
+    for (const key of Object.getOwnPropertyNames(globalThis)) {
+      try {
+        previousGlobals.set(key, Reflect.get(globalThis, key));
+      } catch {
+        // Ignore inaccessible globals
+      }
+    }
+    const previousDomAdapter = ɵgetDOM();
+    let html: string;
+    try {
+      html = await renderApplication(
+        (context) =>
+          bootstrapApplication(
+            HomePageComponent,
+            {
+              providers: [
+                provideServerRendering(),
+                provideClientHydration(withEventReplay()),
+                ...createMockProviders(),
+              ],
+            },
+            context,
+          ),
+        {
+          document: '<!doctype html><html><body><app-home-page></app-home-page></body></html>',
+          url: '/',
+        },
+      );
+    } finally {
+      ɵsetRootDomAdapter(previousDomAdapter);
+      for (const key of Object.getOwnPropertyNames(globalThis)) {
+        if (!previousGlobals.has(key)) {
+          Reflect.deleteProperty(globalThis, key);
+        }
+      }
+      for (const [key, value] of previousGlobals) {
+        try {
+          if (Reflect.get(globalThis, key) !== value) {
+            Reflect.set(globalThis, key, value);
+          }
+        } catch {
+          // Ignore read-only globals
+        }
+      }
+    }
 
     expect(html).toContain('Lançamentos selecionados em BH');
     expect(html).toContain('Qual momento combina com você?');

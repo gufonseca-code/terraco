@@ -1,3 +1,4 @@
+import { ɵgetDOM, ɵsetRootDomAdapter } from '@angular/common';
 import {
   Component,
   InjectionToken,
@@ -200,47 +201,74 @@ describe('PrimeViewLandingComponent SSR and initial content', () => {
   }
 
   it('includes floor plans, simulator, and cross-links in initial SSR HTML across all four launch routes', async () => {
-    for (const launch of LANCAMENTOS) {
-      const html = await renderApplication(
-        (context) =>
-          bootstrapApplication(
-            SsrLaunchHostComponent,
-            {
-              providers: [
-                provideServerRendering(),
-                provideClientHydration(withEventReplay()),
-                { provide: TEST_SSR_LAUNCH, useValue: launch },
-                ...createMockProviders(),
-              ],
-            },
-            context,
-          ),
-        {
-          document:
-            '<!doctype html><html><body><app-ssr-launch-host></app-ssr-launch-host></body></html>',
-          url: '/',
-        },
-      );
-
-      expect(html, `SSR HTML for ${launch.slug} should include floor plans`).toContain(
-        'Plantas e tipologias',
-      );
-      expect(html, `SSR HTML for ${launch.slug} should include cross-links`).toContain(
-        'Continue sua pesquisa',
-      );
-      expect(
-        html,
-        `SSR HTML for ${launch.slug} should not have empty plantas placeholder`,
-      ).not.toMatch(/id="plantas"[^>]*aria-hidden="true"/);
-      expect(
-        html,
-        `SSR HTML for ${launch.slug} should not have empty simulador placeholder`,
-      ).not.toMatch(/id="simulador"[^>]*aria-hidden="true"/);
-
-      if (typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0) {
-        expect(html, `SSR HTML for ${launch.slug} should include simulator`).toContain(
-          'id="simulador"',
+    const previousGlobals = new Map<string, unknown>();
+    for (const key of Object.getOwnPropertyNames(globalThis)) {
+      try {
+        previousGlobals.set(key, Reflect.get(globalThis, key));
+      } catch {
+        // Ignore inaccessible globals
+      }
+    }
+    const previousDomAdapter = ɵgetDOM();
+    try {
+      for (const launch of LANCAMENTOS) {
+        const html = await renderApplication(
+          (context) =>
+            bootstrapApplication(
+              SsrLaunchHostComponent,
+              {
+                providers: [
+                  provideServerRendering(),
+                  provideClientHydration(withEventReplay()),
+                  { provide: TEST_SSR_LAUNCH, useValue: launch },
+                  ...createMockProviders(),
+                ],
+              },
+              context,
+            ),
+          {
+            document:
+              '<!doctype html><html><body><app-ssr-launch-host></app-ssr-launch-host></body></html>',
+            url: '/',
+          },
         );
+
+        expect(html, `SSR HTML for ${launch.slug} should include floor plans`).toContain(
+          'Plantas e tipologias',
+        );
+        expect(html, `SSR HTML for ${launch.slug} should include cross-links`).toContain(
+          'Continue sua pesquisa',
+        );
+        expect(
+          html,
+          `SSR HTML for ${launch.slug} should not have empty plantas placeholder`,
+        ).not.toMatch(/id="plantas"[^>]*aria-hidden="true"/);
+        expect(
+          html,
+          `SSR HTML for ${launch.slug} should not have empty simulador placeholder`,
+        ).not.toMatch(/id="simulador"[^>]*aria-hidden="true"/);
+
+        if (typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0) {
+          expect(html, `SSR HTML for ${launch.slug} should include simulator`).toContain(
+            'id="simulador"',
+          );
+        }
+      }
+    } finally {
+      ɵsetRootDomAdapter(previousDomAdapter);
+      for (const key of Object.getOwnPropertyNames(globalThis)) {
+        if (!previousGlobals.has(key)) {
+          Reflect.deleteProperty(globalThis, key);
+        }
+      }
+      for (const [key, value] of previousGlobals) {
+        try {
+          if (Reflect.get(globalThis, key) !== value) {
+            Reflect.set(globalThis, key, value);
+          }
+        } catch {
+          // Ignore read-only globals
+        }
       }
     }
   });
