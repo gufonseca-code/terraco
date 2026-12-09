@@ -12,13 +12,13 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadLancamentos } from './catalog-loader.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
 const BROWSER_DIST_DIR = path.join(ROOT_DIR, 'apps/web-seo/dist/web-seo/browser');
-const SEED_LAUNCHES_PATH = path.join(ROOT_DIR, 'scripts/seed-launches.json');
 
 function slugify(value) {
   return value
@@ -64,7 +64,7 @@ async function readPrerenderedRoute(relativePath, errors) {
 
 async function main() {
   const errors = [];
-  const launches = JSON.parse(await readFile(SEED_LAUNCHES_PATH, 'utf8'));
+  const launches = await loadLancamentos();
 
   // 1. Verify homepage `/`
   const homeHtml = await readPrerenderedRoute('index.html', errors);

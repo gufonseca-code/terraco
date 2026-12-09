@@ -77,7 +77,7 @@ export interface JourneyDestination {
                         stroke-width="1.8"
                         stroke-linecap="round"
                         stroke-linejoin="round"
-                        class="h-4 w-4 shrink-0 transition-transform duration-[260ms] ease-[var(--ease-expressive)] motion-reduce:transition-none group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0"
+                        class="h-4 w-4 shrink-0 transition-transform duration-[260ms] ease-[var(--ease-spring-fast)] motion-reduce:transition-none group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0"
                       >
                         <path d="M4.5 10h11" />
                         <path d="m11 5.5 4.5 4.5-4.5 4.5" />
@@ -140,7 +140,7 @@ export interface JourneyDestination {
                       stroke-width="1.8"
                       stroke-linecap="round"
                       stroke-linejoin="round"
-                      class="h-4 w-4 shrink-0 transition-transform duration-[260ms] ease-[var(--ease-expressive)] motion-reduce:transition-none group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0"
+                      class="h-4 w-4 shrink-0 transition-transform duration-[260ms] ease-[var(--ease-spring-fast)] motion-reduce:transition-none group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0"
                     >
                       <path d="M4.5 10h11" />
                       <path d="m11 5.5 4.5 4.5-4.5 4.5" />

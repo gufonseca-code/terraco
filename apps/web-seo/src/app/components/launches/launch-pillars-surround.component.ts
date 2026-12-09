@@ -182,7 +182,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
           @for (place of visibleEntornoItems(); track place.local + place.tempo) {
             <li class="flex items-baseline justify-between gap-4 py-3.5 text-[14px] sm:text-[15px]">
               <span class="font-normal text-ink">{{ place.local }}</span>
-              <span class="shrink-0 font-medium text-[#1F6F50] tabular-nums">
+              <span class="shrink-0 font-medium text-brand tabular-nums">
                 {{ place.tempo }}
               </span>
             </li>
