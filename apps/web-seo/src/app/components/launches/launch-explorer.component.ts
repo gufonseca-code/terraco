@@ -153,7 +153,6 @@ const TIPOLOGIA_FILTERS = [
                             ngOption
                             value="Todos"
                             label="Todos os bairros"
-                            (click)="selectNeighborhoodOption('Todos')"
                             [class]="dropdownOptionClass(!hasActiveNeighborhood())"
                           >
                             <span>Todos os bairros</span>
@@ -166,7 +165,6 @@ const TIPOLOGIA_FILTERS = [
                               ngOption
                               [value]="bairro"
                               [label]="bairro"
-                              (click)="selectNeighborhoodOption(bairro)"
                               [class]="dropdownOptionClass(isNeighborhoodActive(bairro))"
                             >
                               <span>{{ bairro }}</span>
@@ -229,7 +227,6 @@ const TIPOLOGIA_FILTERS = [
                             ngOption
                             [value]="tipologia"
                             [label]="tipologia === 'Todas' ? 'Todas as tipologias' : tipologia"
-                            (click)="selectTipologiaOption(tipologia)"
                             [class]="dropdownOptionClass(isTipologiaActive(tipologia))"
                           >
                             <span>{{
@@ -785,6 +782,11 @@ export class LaunchExplorerComponent {
     const next = values[0];
     if (next) {
       this.selectNeighborhoodOption(next);
+      return;
+    }
+    this.closeMenus();
+    if (isPlatformBrowser(this.platformId)) {
+      restoreFocus(this.neighborhoodTriggerRef()?.nativeElement);
     }
   }
 
@@ -792,6 +794,11 @@ export class LaunchExplorerComponent {
     const next = values[0];
     if (next) {
       this.selectTipologiaOption(next);
+      return;
+    }
+    this.closeMenus();
+    if (isPlatformBrowser(this.platformId)) {
+      restoreFocus(this.tipologiaTriggerRef()?.nativeElement);
     }
   }
 
