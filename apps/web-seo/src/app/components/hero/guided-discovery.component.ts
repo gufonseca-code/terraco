@@ -98,6 +98,9 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
   selector: 'app-guided-discovery',
   imports: [RouterLink, EditorialLinkComponent, SectionHandoffComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'block',
+  },
   template: `
     <section
       id="descoberta-guiada"

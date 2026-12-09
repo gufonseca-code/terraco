@@ -117,6 +117,46 @@ test.describe("Sitemap generation", () => {
     );
   });
 
+  test("omits <lastmod> on entries without updatedAt when defaultLastMod is not provided", () => {
+    const lancamentos: Lancamento[] = [
+      {
+        ...LANCAMENTOS[0],
+        slug: "com-data",
+        published: true,
+        updatedAt: "2026-11-20T18:45:00.000Z",
+      },
+      {
+        ...LANCAMENTOS[0],
+        slug: "sem-data",
+        published: true,
+        updatedAt: undefined,
+      },
+    ];
+    const bairros: BairroGuide[] = [
+      {
+        ...BAIRROS_BH[0],
+        slug: "estoril",
+        published: true,
+        updatedAt: undefined,
+      },
+    ];
+
+    const xml = buildSitemapXml(siteUrl, lancamentos, bairros);
+
+    expect(xml).toContain(
+      "<loc>https://meuterraco.com.br/lancamentos/com-data</loc>\n    <lastmod>2026-11-20</lastmod>"
+    );
+    expect(xml).toContain("<loc>https://meuterraco.com.br</loc>\n  </url>");
+    expect(xml).toContain("<loc>https://meuterraco.com.br/bairros/estoril</loc>\n  </url>");
+    expect(xml).toContain(
+      "<loc>https://meuterraco.com.br/lancamentos/sem-data</loc>\n    <image:image>"
+    );
+    const lastmods = Array.from(xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)).map(
+      (match) => match[1]
+    );
+    expect(lastmods).toEqual(["2026-11-20"]);
+  });
+
   test("excludes unpublished launches and neighborhoods", () => {
     const lancamentos: Lancamento[] = [
       { ...LANCAMENTOS[0], slug: "publicado", published: true },
@@ -172,10 +212,46 @@ test.describe("Sitemap generation", () => {
     ]);
     expect(locs).toHaveLength(14);
 
-    const lastmods = Array.from(
-      xml.matchAll(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g)
+    const urlBlocks = Array.from(xml.matchAll(/<url>([\s\S]*?)<\/url>/g)).map((match) => match[1]);
+    expect(urlBlocks).toHaveLength(14);
+
+    const staticLocs = new Set([
+      "https://meuterraco.com.br",
+      "https://meuterraco.com.br/lancamentos",
+      "https://meuterraco.com.br/bairros",
+      "https://meuterraco.com.br/privacidade",
+      "https://meuterraco.com.br/termos",
+    ]);
+
+    for (const block of urlBlocks) {
+      const locMatch = /<loc>([^<]+)<\/loc>/.exec(block);
+      expect(locMatch).not.toBeNull();
+      const loc = locMatch![1];
+      if (staticLocs.has(loc)) {
+        expect(block).not.toContain("<lastmod>");
+      }
+    }
+
+    const lastmods = Array.from(xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)).map(
+      (match) => match[1]
     );
-    expect(lastmods).toHaveLength(14);
+    for (const date of lastmods) {
+      expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    if (process.env.FIRESTORE_EMULATOR_HOST) {
+      for (const launchPath of [
+        "/lancamentos/prime-view",
+        "/lancamentos/upside-square",
+        "/lancamentos/horizon",
+        "/lancamentos/brumadinho-165",
+      ]) {
+        const block = urlBlocks.find((entry) =>
+          entry.includes(`<loc>https://meuterraco.com.br${launchPath}</loc>`)
+        );
+        expect(block).toBeDefined();
+        expect(block).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+      }
+    }
 
     const imageLocs = Array.from(
       xml.matchAll(/<image:loc>(https:\/\/[^<]+)<\/image:loc>/g)

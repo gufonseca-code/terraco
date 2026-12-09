@@ -11,6 +11,7 @@ import {
   bootstrapApplication,
   provideClientHydration,
   withEventReplay,
+  withIncrementalHydration,
 } from '@angular/platform-browser';
 import { provideServerRendering, renderApplication } from '@angular/platform-server';
 import { provideRouter } from '@angular/router';
@@ -222,7 +223,7 @@ describe('PrimeViewLandingComponent SSR and initial content', () => {
               {
                 providers: [
                   provideServerRendering(),
-                  provideClientHydration(withEventReplay()),
+                  provideClientHydration(withEventReplay(), withIncrementalHydration()),
                   { provide: TEST_SSR_LAUNCH, useValue: launch },
                   ...createMockProviders(),
                 ],
