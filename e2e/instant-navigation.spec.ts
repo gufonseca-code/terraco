@@ -1,10 +1,73 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { LANCAMENTOS } from "../apps/web-seo/src/app/core/lancamentos.data";
+import {
+  formatCurrencyBRL,
+  type Lancamento,
+} from "../apps/web-seo/src/app/core/lancamentos.helpers";
+import { findJsonLdNode } from "./helpers";
 
-declare global {
-  interface Window {
-    __terracoSpaMarker?: boolean;
+function getLaunchBySlug(slug: string): Lancamento {
+  const launch = LANCAMENTOS.find((item) => item.slug === slug);
+  if (!launch) {
+    throw new Error(`Launch "${slug}" not found in LANCAMENTOS`);
   }
+  return launch;
+}
+
+function buildExpectedHeroMetrics(launch: Lancamento): {
+  slug: string;
+  labels: string[];
+  values: Record<string, string>;
+} {
+  const tablePlaceholder = "Conforme tabela da construtora";
+  const entries: Array<[string, string]> = [];
+
+  const rawQuartos = launch.quartos.trim();
+  if (rawQuartos) {
+    entries.push([
+      "Dormitórios",
+      rawQuartos === "1 e 2 quartos com suíte"
+        ? "1 e 2 quartos · suíte nos de 2 quartos"
+        : rawQuartos,
+    ]);
+  }
+  if (launch.metragem.trim()) {
+    entries.push(["Metragem", launch.metragem]);
+  }
+  if (typeof launch.precoAPartirDe === "number" && launch.precoAPartirDe > 0) {
+    entries.push(["A partir de", formatCurrencyBRL(launch.precoAPartirDe)]);
+  }
+  if (launch.precoMetroQuadrado?.trim()) {
+    entries.push(["Valor por m²", launch.precoMetroQuadrado]);
+  }
+  if (typeof launch.entradaMinima === "number" && launch.entradaMinima > 0) {
+    const label = launch.fluxoDireto
+      ? `Sinal (${launch.fluxoDireto.sinalPercentual}% em ${launch.fluxoDireto.sinalParcelas}×)`
+      : "Entrada inicial";
+    entries.push([label, formatCurrencyBRL(launch.entradaMinima)]);
+  }
+  const entrega = launch.entrega?.trim();
+  const prazos = launch.fluxoDireto?.prazosMeses;
+  if (entrega) {
+    entries.push(["Entrega", entrega]);
+  } else if (prazos && prazos.length > 0) {
+    entries.push(["Entrega", `Chaves no mês ${prazos.join(" ou ")}`]);
+  }
+  if (launch.vagas.trim()) {
+    entries.push(["Vagas", launch.vagas]);
+  }
+  entries.push(
+    ["Condomínio", tablePlaceholder],
+    ["ITBI", tablePlaceholder],
+    ["Cartório", tablePlaceholder]
+  );
+
+  return {
+    slug: launch.slug,
+    labels: entries.map(([label]) => label),
+    values: Object.fromEntries(entries),
+  };
 }
 
 /**
@@ -100,7 +163,7 @@ test.describe("Instant navigation", () => {
         ).toHaveAttribute("aria-current", "page");
         await expect(
           page.getByTestId("lancamentos-cover-image")
-        ).toHaveCount(4);
+        ).toHaveCount(LANCAMENTOS.length);
         await expect(
           page.getByTestId("lancamentos-cover-image").first()
         ).toBeVisible();
@@ -187,91 +250,46 @@ test.describe("Instant navigation", () => {
     });
   });
 
-  test("prefetches product title when navigating from /lancamentos CTA link to /lancamentos/prime-view", async ({
-    page,
-  }) => {
-    await page.goto("/lancamentos", { waitUntil: "networkidle" });
-    const link = page
-      .getByRole("link", {
-        name: "Conhecer lançamento Prime View",
+  const prefetchLinkCases = [
+    {
+      label: "CTA link",
+      linkName: "Conhecer lançamento Prime View",
+      useFirst: true,
+    },
+    { label: "title link", linkName: "Prime View", useFirst: false },
+    { label: "image link", linkName: "Conhecer Prime View", useFirst: false },
+  ] as const;
+
+  for (const { label, linkName, useFirst } of prefetchLinkCases) {
+    test(`prefetches product title when navigating from /lancamentos ${label} to /lancamentos/prime-view`, async ({
+      page,
+    }) => {
+      await page.goto("/lancamentos", { waitUntil: "networkidle" });
+      const baseLink = page.getByRole("link", {
+        name: linkName,
         exact: true,
-      })
-      .first();
-    await expect(link).toBeVisible();
+      });
+      const link = useFirst ? baseLink.first() : baseLink;
+      await expect(link).toBeVisible();
 
-    await instant(page, async () => {
-      await link.click();
-      await page.waitForURL(
-        (url) => url.pathname === "/lancamentos/prime-view"
-      );
-      await expect(
-        page.getByRole("link", { name: "Terraço, página inicial" }).first()
-      ).toBeVisible();
-      await expect(
-        page.getByRole("contentinfo").getByText("Belo Horizonte, MG")
-      ).toBeVisible();
-      await expect(
-        page.getByRole("heading", { level: 1, name: "Prime View" })
-      ).toBeVisible();
-      await expect(page.getByLabel("Carregando lançamento")).toHaveCount(0);
+      await instant(page, async () => {
+        await link.click();
+        await page.waitForURL(
+          (url) => url.pathname === "/lancamentos/prime-view"
+        );
+        await expect(
+          page.getByRole("link", { name: "Terraço, página inicial" }).first()
+        ).toBeVisible();
+        await expect(
+          page.getByRole("contentinfo").getByText("Belo Horizonte, MG")
+        ).toBeVisible();
+        await expect(
+          page.getByRole("heading", { level: 1, name: "Prime View" })
+        ).toBeVisible();
+        await expect(page.getByLabel("Carregando lançamento")).toHaveCount(0);
+      });
     });
-  });
-
-  test("prefetches product title when navigating from /lancamentos title link to /lancamentos/prime-view", async ({
-    page,
-  }) => {
-    await page.goto("/lancamentos", { waitUntil: "networkidle" });
-    const link = page.getByRole("link", {
-      name: "Prime View",
-      exact: true,
-    });
-    await expect(link).toBeVisible();
-
-    await instant(page, async () => {
-      await link.click();
-      await page.waitForURL(
-        (url) => url.pathname === "/lancamentos/prime-view"
-      );
-      await expect(
-        page.getByRole("link", { name: "Terraço, página inicial" }).first()
-      ).toBeVisible();
-      await expect(
-        page.getByRole("contentinfo").getByText("Belo Horizonte, MG")
-      ).toBeVisible();
-      await expect(
-        page.getByRole("heading", { level: 1, name: "Prime View" })
-      ).toBeVisible();
-      await expect(page.getByLabel("Carregando lançamento")).toHaveCount(0);
-    });
-  });
-
-  test("prefetches product title when navigating from /lancamentos image link to /lancamentos/prime-view", async ({
-    page,
-  }) => {
-    await page.goto("/lancamentos", { waitUntil: "networkidle" });
-    const link = page.getByRole("link", {
-      name: "Conhecer Prime View",
-      exact: true,
-    });
-    await expect(link).toBeVisible();
-
-    await instant(page, async () => {
-      await link.click();
-      await page.waitForURL(
-        (url) => url.pathname === "/lancamentos/prime-view"
-      );
-      await expect(
-        page.getByRole("link", { name: "Terraço, página inicial" }).first()
-      ).toBeVisible();
-      await expect(
-        page.getByRole("contentinfo").getByText("Belo Horizonte, MG")
-      ).toBeVisible();
-      await expect(
-        page.getByRole("heading", { level: 1, name: "Prime View" })
-      ).toBeVisible();
-      await expect(page.getByLabel("Carregando lançamento")).toHaveCount(0);
-    });
-  });
+  }
 
   test("navigates instantly from /lancamentos/prime-view back to /lancamentos", async ({
     page,
@@ -334,32 +352,34 @@ test.describe("Instant navigation", () => {
     expect(sitemapXml).toContain("/lancamentos/prime-view");
   });
 
-  test("shows Ver plantas e condições button above the fold on mobile for /lancamentos/prime-view", async ({
-    page,
-    baseURL,
-  }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-    await instant(
+  for (const slug of ["prime-view", "brumadinho-165"]) {
+    test(`shows Ver plantas e condições button above the fold on mobile for /lancamentos/${slug}`, async ({
       page,
-      async () => {
-        await page.goto("/lancamentos/prime-view");
-        const exploreBtn = page
-          .locator("#main-content")
-          .getByRole("link", {
-            name: "Ver plantas e condições",
-          });
-        await expect(exploreBtn).toBeVisible();
-        const box = await exploreBtn.boundingBox();
-        expect(box).not.toBeNull();
-        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(667);
+      baseURL,
+    }) => {
+      await page.setViewportSize({ width: 375, height: 667 });
+      await instant(
+        page,
+        async () => {
+          await page.goto(`/lancamentos/${slug}`);
+          const exploreBtn = page
+            .locator("#main-content")
+            .getByRole("link", {
+              name: "Ver plantas e condições",
+            });
+          await expect(exploreBtn).toBeVisible();
+          const box = await exploreBtn.boundingBox();
+          expect(box).not.toBeNull();
+          expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(667);
 
-        const footerBox = await page.locator("#contato").boundingBox();
-        expect(footerBox).not.toBeNull();
-        expect(footerBox?.y ?? 0).toBeGreaterThanOrEqual(667);
-      },
-      { baseURL }
-    );
-  });
+          const footerBox = await page.locator("#contato").boundingBox();
+          expect(footerBox).not.toBeNull();
+          expect(footerBox?.y ?? 0).toBeGreaterThanOrEqual(667);
+        },
+        { baseURL }
+      );
+    });
+  }
 
   test("keeps footer below the fold without scrolling on desktop and mobile", async ({
     page,
@@ -427,33 +447,6 @@ test.describe("Instant navigation", () => {
     );
   });
 
-  test("shows Ver plantas e condições button above the fold on mobile for /lancamentos/brumadinho-165", async ({
-    page,
-    baseURL,
-  }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-    await instant(
-      page,
-      async () => {
-        await page.goto("/lancamentos/brumadinho-165");
-        const exploreBtn = page
-          .locator("#main-content")
-          .getByRole("link", {
-            name: "Ver plantas e condições",
-          });
-        await expect(exploreBtn).toBeVisible();
-        const box = await exploreBtn.boundingBox();
-        expect(box).not.toBeNull();
-        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(667);
-
-        const footerBox = await page.locator("#contato").boundingBox();
-        expect(footerBox).not.toBeNull();
-        expect(footerBox?.y ?? 0).toBeGreaterThanOrEqual(667);
-      },
-      { baseURL }
-    );
-  });
-
   test("opens and dismisses native dialog lightbox on /lancamentos/prime-view", async ({
     page,
     baseURL,
@@ -483,107 +476,87 @@ test.describe("Instant navigation", () => {
     page,
     baseURL,
   }) => {
+    const pricedLaunches = LANCAMENTOS.filter(
+      (launch): launch is Lancamento & { precoAPartirDe: number } =>
+        typeof launch.precoAPartirDe === "number" && launch.precoAPartirDe > 0
+    );
+
     await instant(
       page,
       async () => {
         await page.goto("/lancamentos");
 
-        await expect(page.getByText("R$ 484.676").first()).toBeVisible();
-        await expect(page.getByText("R$ 596.403").first()).toBeVisible();
-        await expect(page.getByText("R$ 451.315").first()).toBeVisible();
-        await expect(page.getByText("R$ 298.000").first()).toBeVisible();
+        for (const launch of pricedLaunches) {
+          await expect(
+            page.getByText(formatCurrencyBRL(launch.precoAPartirDe)).first()
+          ).toBeVisible();
+        }
       },
       { baseURL }
     );
   });
 
-  test("renders Horizon floor price, RealEstateListing JSON-LD price, and direct-flow simulator", async ({
-    page,
-    baseURL,
-  }) => {
-    await instant(
+  for (const slug of ["horizon", "prime-view"] as const) {
+    const launch = getLaunchBySlug(slug);
+    const expectedPrice = launch.precoAPartirDe!;
+    const formattedPrice = formatCurrencyBRL(expectedPrice);
+
+    test(`renders ${launch.nome} floor price, RealEstateListing JSON-LD price, and direct-flow simulator`, async ({
       page,
-      async () => {
-        await page.goto("/lancamentos/horizon");
-        await expect(
-          page.getByRole("heading", { level: 1, name: "Horizon" })
-        ).toBeVisible();
-        await expect(page.getByText("A partir de").first()).toBeVisible();
-        await expect(page.getByText("R$ 451.315").first()).toBeVisible();
+      baseURL,
+    }) => {
+      await instant(
+        page,
+        async () => {
+          await page.goto(`/lancamentos/${launch.slug}`);
+          await expect(
+            page.getByRole("heading", { level: 1, name: launch.nome })
+          ).toBeVisible();
+          await expect(page.getByText("A partir de").first()).toBeVisible();
+          await expect(page.getByText(formattedPrice).first()).toBeVisible();
 
-        const jsonLdText = await page.locator("#terraco-jsonld").textContent();
-        expect(jsonLdText).toBeTruthy();
-        const jsonLd = JSON.parse(jsonLdText ?? "{}");
-        const listing = (jsonLd["@graph"] ?? []).find(
-          (node: { "@type"?: string }) => node["@type"] === "RealEstateListing"
-        );
-        expect(listing?.offers?.price).toBe(451315);
+          const listing = await findJsonLdNode<{ offers?: { price?: number } }>(
+            page,
+            "RealEstateListing"
+          );
+          expect(listing?.offers?.price).toBe(expectedPrice);
 
-        const simulator = page.locator("#simulador");
-        await simulator.scrollIntoViewIfNeeded();
-        await expect(
-          page.getByTestId("simulator-property-value-display")
-        ).toHaveText("R$ 451.315");
-      },
-      { baseURL }
-    );
-  });
-
-  test("renders Prime View floor price, RealEstateListing JSON-LD price, and direct-flow simulator", async ({
-    page,
-    baseURL,
-  }) => {
-    await instant(
-      page,
-      async () => {
-        await page.goto("/lancamentos/prime-view");
-        await expect(
-          page.getByRole("heading", { level: 1, name: "Prime View" })
-        ).toBeVisible();
-        await expect(page.getByText("A partir de").first()).toBeVisible();
-        await expect(page.getByText("R$ 484.676").first()).toBeVisible();
-
-        const jsonLdText = await page.locator("#terraco-jsonld").textContent();
-        expect(jsonLdText).toBeTruthy();
-        const jsonLd = JSON.parse(jsonLdText ?? "{}");
-        const listing = (jsonLd["@graph"] ?? []).find(
-          (node: { "@type"?: string }) => node["@type"] === "RealEstateListing"
-        );
-        expect(listing?.offers?.price).toBe(484676);
-
-        const simulator = page.locator("#simulador");
-        await simulator.scrollIntoViewIfNeeded();
-        await expect(
-          page.getByTestId("simulator-property-value-display")
-        ).toHaveText("R$ 484.676");
-      },
-      { baseURL }
-    );
-  });
+          const simulator = page.locator("#simulador");
+          await simulator.scrollIntoViewIfNeeded();
+          await expect(
+            page.getByTestId("simulator-property-value-display")
+          ).toHaveText(formattedPrice);
+        },
+        { baseURL }
+      );
+    });
+  }
 
   test("renders Upside Square floor price, RealEstateListing JSON-LD price, and direct-flow simulator", async ({
     page,
     baseURL,
   }) => {
+    const upsideSquare = getLaunchBySlug("upside-square");
+    const expectedPrice = upsideSquare.precoAPartirDe!;
+    const formattedPrice = formatCurrencyBRL(expectedPrice);
+
     await instant(
       page,
       async () => {
-        await page.goto("/lancamentos/upside-square");
+        await page.goto(`/lancamentos/${upsideSquare.slug}`);
         await expect(
-          page.getByRole("heading", { level: 1, name: "Upside Square" })
+          page.getByRole("heading", { level: 1, name: upsideSquare.nome })
         ).toBeVisible();
         await expect(page.getByText("A partir de").first()).toBeVisible();
-        await expect(page.getByText("R$ 596.403").first()).toBeVisible();
+        await expect(page.getByText(formattedPrice).first()).toBeVisible();
         await expect(page.getByText("Sinal (8% em 1×)").first()).toBeVisible();
         await expect(page.getByText("Sinal (30% em 3×)")).toHaveCount(0);
 
-        const jsonLdText = await page.locator("#terraco-jsonld").textContent();
-        expect(jsonLdText).toBeTruthy();
-        const jsonLd = JSON.parse(jsonLdText ?? "{}");
-        const listing = (jsonLd["@graph"] ?? []).find(
-          (node: { "@type"?: string }) => node["@type"] === "RealEstateListing"
+        const listing = await findJsonLdNode<{ offers?: { price?: number } }>(
+          page,
+          "RealEstateListing"
         );
-        expect(listing?.offers?.price).toBe(596403);
+        expect(listing?.offers?.price).toBe(expectedPrice);
 
         const simulator = page.locator("#simulador");
         await simulator.scrollIntoViewIfNeeded();
@@ -591,7 +564,7 @@ test.describe("Instant navigation", () => {
         await expect(simulator).not.toContainText("36 ou 40 meses");
         await expect(
           page.getByTestId("simulator-property-value-display")
-        ).toHaveText("R$ 596.403");
+        ).toHaveText(formattedPrice);
         await expect(simulator).toContainText("Sinal (8% em 1×)");
         await expect(simulator).toContainText("1× R$ 47.712");
       },
@@ -604,7 +577,7 @@ test.describe("Instant navigation", () => {
     request,
     baseURL,
   }) => {
-    const slugs = ["prime-view", "horizon", "upside-square", "brumadinho-165"];
+    const slugs = LANCAMENTOS.map((launch) => launch.slug);
     const stepTitles = [
       "Chame no WhatsApp",
       "Receba a tabela e tire as dúvidas",
@@ -678,11 +651,9 @@ test.describe("Instant navigation", () => {
             )
           ).toBeVisible();
 
-          const jsonLdText = await page.locator("#terraco-jsonld").textContent();
-          expect(jsonLdText).toBeTruthy();
-          const jsonLd = JSON.parse(jsonLdText ?? "{}");
-          const faqPage = (jsonLd["@graph"] ?? []).find(
-            (node: { "@type"?: string }) => node["@type"] === "FAQPage"
+          const faqPage = await findJsonLdNode<{ mainEntity?: unknown[] }>(
+            page,
+            "FAQPage"
           );
           expect(faqPage?.mainEntity).toHaveLength(5);
         },
@@ -696,101 +667,7 @@ test.describe("Instant navigation", () => {
     request,
     baseURL,
   }) => {
-    const fixedLabels = [
-      "Dormitórios",
-      "Metragem",
-      "A partir de",
-      "Entrega",
-      "Vagas",
-      "Condomínio",
-      "ITBI",
-      "Cartório",
-    ];
-
-    const expectations: ReadonlyArray<{
-      slug: string;
-      labels: readonly string[];
-      values: Record<string, string>;
-    }> = [
-      {
-        slug: "prime-view",
-        labels: [
-          "Dormitórios",
-          "Metragem",
-          "A partir de",
-          "Sinal (8% em 1×)",
-          "Entrega",
-          "Vagas",
-          "Condomínio",
-          "ITBI",
-          "Cartório",
-        ],
-        values: {
-          Dormitórios: "1 e 2 quartos · suíte nos de 2 quartos",
-          Metragem: "49,38 a 103,54 m²",
-          "A partir de": "R$ 484.676",
-          "Sinal (8% em 1×)": "R$ 38.774",
-          Entrega: "abril/2028",
-          Vagas: "1 e 2 vagas",
-          Condomínio: "Conforme tabela da construtora",
-          ITBI: "Conforme tabela da construtora",
-          Cartório: "Conforme tabela da construtora",
-        },
-      },
-      {
-        slug: "horizon",
-        labels: [
-          "Dormitórios",
-          "Metragem",
-          "A partir de",
-          "Sinal (5% em 1×)",
-          "Entrega",
-          "Vagas",
-          "Condomínio",
-          "ITBI",
-          "Cartório",
-        ],
-        values: {
-          Dormitórios: "1 e 2 quartos · suíte nos de 2 quartos",
-          Metragem: "52,36 a 83,34 m²",
-          "A partir de": "R$ 451.315",
-          "Sinal (5% em 1×)": "R$ 22.566",
-          Entrega: "novembro/2028",
-          Vagas: "1 vaga (2 nas garden; PNE sem vaga)",
-          Condomínio: "Conforme tabela da construtora",
-          ITBI: "Conforme tabela da construtora",
-          Cartório: "Conforme tabela da construtora",
-        },
-      },
-      {
-        slug: "upside-square",
-        labels: fixedLabels,
-        values: {
-          Dormitórios: "Studios, 1 quarto e 2 suítes",
-          Metragem: "30,10 a 122,25 m²",
-          "A partir de": "R$ 596.403",
-          Entrega: "Março/2030",
-          Vagas: "Sob consulta conforme tipologia",
-          Condomínio: "Conforme tabela da construtora",
-          ITBI: "Conforme tabela da construtora",
-          Cartório: "Conforme tabela da construtora",
-        },
-      },
-      {
-        slug: "brumadinho-165",
-        labels: fixedLabels,
-        values: {
-          Dormitórios: "Studios compactos",
-          Metragem: "28,11 a ~29 m²",
-          "A partir de": "R$ 298.000",
-          Entrega: "Chaves no mês 36 ou 40",
-          Vagas: "12 carro e 18 moto (opcionais)",
-          Condomínio: "Conforme tabela da construtora",
-          ITBI: "Conforme tabela da construtora",
-          Cartório: "Conforme tabela da construtora",
-        },
-      },
-    ];
+    const expectations = LANCAMENTOS.map(buildExpectedHeroMetrics);
 
     for (const entry of expectations) {
       const ssrResponse = await request.get(`/lancamentos/${entry.slug}`);
