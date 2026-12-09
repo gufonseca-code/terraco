@@ -107,12 +107,7 @@
 
   /* Durações & Curvas de Microinteração (M3 Expressive Spatial & Effects) */
   --duration-ui: 200ms;
-  --duration-spring-fast: 320ms;
   --duration-spring-default: 420ms;
-  --scale-press: 0.95;
-  --scale-press-chip: 0.94;
-  --scale-press-icon: 0.94;
-  --scale-active-chip: 1.02;
 
   --ease-ui: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
@@ -1221,12 +1216,15 @@ blockquote {
   content: '';
   position: absolute;
   inset: 0;
+  transform: translate3d(-100%, 0, 0);
   background: linear-gradient(
     90deg,
     transparent 0%,
     rgba(255, 253, 249, 0.72) 50%,
     transparent 100%
   );
+  animation: terraco-skeleton-shimmer 1.4s var(--ease-ui) infinite;
+  will-change: transform;
 }
 
 /* Transições suaves do Angular Router (View Transitions API) */
@@ -1486,8 +1484,20 @@ blockquote {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-ui: 0ms;
+    --duration-spring-default: 0ms;
+    --resize-dur: 0ms;
+  }
+
   html {
     scroll-behavior: auto;
+  }
+
+  .terraco-skeleton::after {
+    animation: none !important;
+    display: none;
+    will-change: auto !important;
   }
 
   .animate-letter-jump,

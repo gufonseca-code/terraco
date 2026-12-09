@@ -1,0 +1,64 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FavoritesService } from '../../core';
+import { FavoriteButtonComponent } from './favorite-button.component';
+
+describe('FavoriteButtonComponent', () => {
+  let fixture: ComponentFixture<FavoriteButtonComponent>;
+  let favoritesService: FavoritesService;
+
+  beforeEach(async () => {
+    window.localStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [FavoriteButtonComponent],
+      providers: [provideZonelessChangeDetection()],
+    });
+
+    favoritesService = TestBed.inject(FavoritesService);
+    fixture = TestBed.createComponent(FavoriteButtonComponent);
+    fixture.componentRef.setInput('slug', 'prime-view');
+    fixture.componentRef.setInput('nome', 'Prime View');
+    await fixture.whenStable();
+  });
+
+  it('uses neutral scale and reduced-motion guards when not favorited', () => {
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    const svg = fixture.nativeElement.querySelector('svg') as SVGElement;
+    const classes = (svg.getAttribute('class') ?? '').split(/\s+/);
+
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(classes).toContain('scale-100');
+    expect(classes).not.toContain('scale-110');
+    expect(classes).toContain('motion-reduce:transition-none');
+    expect(classes).toContain('motion-reduce:group-active:scale-100');
+  });
+
+  it('adds motion-reduce:scale-100 alongside scale-110 when favorited', async () => {
+    favoritesService.toggle('prime-view');
+    await fixture.whenStable();
+
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    const svg = fixture.nativeElement.querySelector('svg') as SVGElement;
+    const classes = (svg.getAttribute('class') ?? '').split(/\s+/);
+
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(classes).toContain('scale-110');
+    expect(classes).toContain('motion-reduce:scale-100');
+    expect(classes).toContain('fill-current');
+    expect(classes).toContain('motion-reduce:transition-none');
+    expect(classes).toContain('motion-reduce:group-active:scale-100');
+  });
+
+  it('toggles favorite state on click and stops propagation', async () => {
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    const stopPropagationSpy = vi.spyOn(event, 'stopPropagation');
+
+    button.dispatchEvent(event);
+    await fixture.whenStable();
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(stopPropagationSpy).toHaveBeenCalledTimes(1);
+    expect(favoritesService.isFavorited('prime-view')).toBe(true);
+  });
+});
