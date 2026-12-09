@@ -7,17 +7,16 @@ import {
   formatCurrencyBRL,
   rankLancamentosByObjetivo,
 } from '../../core/lancamentos.data';
+import {
+  type NeighborhoodGuideLink,
+  NeighborhoodGuidesNavComponent,
+} from '../shared/neighborhood-guides-nav.component';
 import { SectionHandoffComponent } from '../shared/section-handoff.component';
 
 type ObjetivoOption = 'Sair do aluguel' | 'Dar um upgrade' | 'Investir';
 type TipologiaOption = 'Studio ou 1 quarto' | '2 quartos com suíte' | 'Garden ou cobertura';
 type RegiaoOption =
   'Estoril / Buritis' | 'Santa Efigênia' | 'Serrano / Castelo' | 'Qualquer região';
-
-interface NeighborhoodGuideLink {
-  readonly label: string;
-  readonly route: string;
-}
 
 interface GuidedMatchPreview {
   readonly item: Lancamento;
@@ -95,7 +94,7 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
 
 @Component({
   selector: 'app-guided-discovery',
-  imports: [RouterLink, SectionHandoffComponent],
+  imports: [RouterLink, NeighborhoodGuidesNavComponent, SectionHandoffComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -299,20 +298,11 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
         <div
           class="mt-8 flex flex-col gap-2 border-t border-border-subtle pt-5 sm:mt-10 sm:flex-row sm:items-center sm:justify-between sm:gap-3 lg:mt-12"
         >
-          <nav
-            aria-label="Guias de bairros em BH"
-            class="flex flex-wrap items-center gap-x-6 gap-y-1 text-[14px]"
-          >
-            <span class="font-medium text-ink">Guias de bairros em BH</span>
-            @for (guide of neighborhoodGuides; track guide.route) {
-              <a
-                [routerLink]="guide.route"
-                class="terraco-link-nav inline-flex min-h-[44px] items-center px-3 font-normal text-ink-muted hover:text-ink focus-visible:text-ink"
-              >
-                {{ guide.label }}
-              </a>
-            }
-          </nav>
+          <app-neighborhood-guides-nav
+            ariaLabel="Guias de bairros na descoberta"
+            [guides]="neighborhoodGuides"
+            variant="discovery"
+          />
 
           <app-section-handoff label="Como funciona o atendimento" targetId="como-funciona" />
         </div>
