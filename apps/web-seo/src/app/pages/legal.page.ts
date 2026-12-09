@@ -160,7 +160,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
           </div>
 
           <div
-            class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-border-subtle bg-surface p-6"
+            class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-md border border-border-subtle bg-surface p-6"
           >
             <div class="space-y-1">
               <p class="text-[15px] font-medium text-ink">Dúvidas sobre seus dados ou condições?</p>

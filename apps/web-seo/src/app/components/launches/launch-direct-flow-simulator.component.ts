@@ -157,7 +157,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
       <!-- Resumo do fluxo direto -->
       <div
-        class="flex flex-col justify-between gap-5 rounded-[20px] border border-border-subtle bg-canvas p-5 sm:p-6 lg:col-span-5"
+        class="flex flex-col justify-between gap-5 rounded-lg border border-border-subtle bg-canvas p-5 sm:p-6 lg:col-span-5"
       >
         <div class="space-y-4">
           <div class="space-y-1">

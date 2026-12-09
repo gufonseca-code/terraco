@@ -164,9 +164,9 @@ function splitHighlight(
         <div
           animate.enter="terraco-dropdown-panel-enter"
           animate.leave="terraco-dropdown-panel-leave"
-          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-[24px] border border-border-control bg-[#FAF8F4] p-2 shadow-floating"
+          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-lg border border-border-control bg-[#FAF8F4] p-2 shadow-floating"
         >
-          <p class="rounded-[14px] px-3 pt-1 pb-1.5 text-[13px] font-medium text-[#5C5852]">
+          <p class="rounded-m3-md px-3 pt-1 pb-1.5 text-[13px] font-medium text-[#5C5852]">
             Bairros com lançamentos
           </p>
 
@@ -184,8 +184,8 @@ function splitHighlight(
                 (keydown.enter)="selectNeighborhood(item.name)"
                 [class]="
                   isActive
-                    ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
-                    : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
+                    ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-m3-md bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
+                    : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-m3-md px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
                 "
               >
                 <span class="flex min-w-0 items-center gap-3">

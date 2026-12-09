@@ -103,11 +103,11 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
             <article class="hidden lg:col-span-6 lg:block">
               <div
                 [class.terraco-skeleton]="!heroLeadImg.loaded()"
-                class="group relative aspect-[16/10] overflow-hidden rounded-[24px] bg-surface"
+                class="group relative aspect-[16/10] overflow-hidden rounded-lg bg-surface"
               >
                 <a
                   [routerLink]="['/lancamentos', lead.slug]"
-                  class="relative z-[1] block h-full w-full overflow-hidden rounded-[24px]"
+                  class="relative z-[1] block h-full w-full overflow-hidden rounded-lg"
                   [attr.aria-label]="'Conhecer ' + lead.nome"
                 >
                   <img
@@ -122,7 +122,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     fill
                     priority
                     fetchpriority="high"
-                    class="h-full w-full rounded-[24px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+                    class="h-full w-full rounded-lg object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                   />
                 </a>
 

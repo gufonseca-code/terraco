@@ -56,15 +56,15 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
       [attr.id]="cardId()"
       class="terraco-reveal-delay group flex h-full flex-col scroll-mt-24"
     >
-      <div class="relative aspect-[16/10] rounded-[20px] bg-surface">
+      <div class="relative aspect-[16/10] rounded-lg bg-surface">
         <a
           [routerLink]="['/lancamentos', item.slug]"
-          class="relative z-[1] block h-full w-full rounded-[20px]"
+          class="relative z-[1] block h-full w-full rounded-lg"
           [attr.aria-label]="'Conhecer ' + item.nome"
         >
           <span
             [class.terraco-skeleton]="!coverImg.loaded()"
-            class="relative block h-full w-full overflow-hidden rounded-[20px]"
+            class="relative block h-full w-full overflow-hidden rounded-lg"
           >
             <img
               #coverImg="appImageLoaded"
