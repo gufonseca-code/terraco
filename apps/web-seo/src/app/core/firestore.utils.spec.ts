@@ -1,4 +1,7 @@
 import {
+  MAX_SLUG_LENGTH,
+  SAFE_SLUG_PATTERN,
+  isValidSlug,
   pickNonEmptyArray,
   pickNonEmptyString,
   serializeTimestamp,
@@ -6,6 +9,41 @@ import {
 } from './firestore.utils';
 
 describe('firestore.utils', () => {
+  describe('isValidSlug', () => {
+    it('accepts valid lowercase kebab-case slugs', () => {
+      expect(SAFE_SLUG_PATTERN.test('prime-view')).toBe(true);
+      expect(isValidSlug('prime-view')).toBe(true);
+      expect(isValidSlug('brumadinho-165')).toBe(true);
+      expect(isValidSlug('estoril')).toBe(true);
+      expect(isValidSlug('a')).toBe(true);
+      expect(isValidSlug('a'.repeat(MAX_SLUG_LENGTH))).toBe(true);
+    });
+
+    it('rejects empty strings, overly long strings, slashes, encoded slashes, dots, spaces, and uppercase', () => {
+      const invalidSlugs = [
+        '',
+        'a'.repeat(MAX_SLUG_LENGTH + 1),
+        'prime-view/internal/canary-doc',
+        'prime-view%2Finternal%2Fcanary-doc',
+        'prime-view%2finternal%2fcanary-doc',
+        '.',
+        '..',
+        '../leads/secret',
+        'prime.view',
+        ' prime-view',
+        'prime-view ',
+        'prime view',
+        'Prime-View',
+        'PRIME-VIEW',
+        'prime_view',
+      ];
+
+      for (const slug of invalidSlugs) {
+        expect(isValidSlug(slug), `expected "${slug}" to be rejected`).toBe(false);
+      }
+    });
+  });
+
   describe('pickNonEmptyString', () => {
     it('returns remote string when non-empty after trim', () => {
       expect(pickNonEmptyString('Estoril', 'Fallback')).toBe('Estoril');

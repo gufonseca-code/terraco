@@ -1,5 +1,17 @@
 export const FIRESTORE_READ_TIMEOUT_MS = 3500;
 
+export const SAFE_SLUG_PATTERN = /^[a-z0-9-]+$/;
+export const MAX_SLUG_LENGTH = 128;
+
+export function isValidSlug(slug: string): boolean {
+  return (
+    typeof slug === 'string' &&
+    slug.length > 0 &&
+    slug.length <= MAX_SLUG_LENGTH &&
+    SAFE_SLUG_PATTERN.test(slug)
+  );
+}
+
 export function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
