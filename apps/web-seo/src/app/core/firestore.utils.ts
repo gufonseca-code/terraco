@@ -12,6 +12,30 @@ export function isValidSlug(slug: string): boolean {
   );
 }
 
+export function normalizeSlug(slug: unknown): string | null {
+  if (typeof slug !== 'string') {
+    return null;
+  }
+  const normalized = slug.toLowerCase();
+  return isValidSlug(normalized) ? normalized : null;
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+export function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+export function isPublishedDocument(raw: unknown): boolean {
+  return isRecord(raw) && raw['published'] === true;
+}
+
 export function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -33,7 +57,7 @@ export function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<
 
 export function serializeTimestamp(value: unknown): string | null | undefined {
   if (value === null || value === undefined) {
-    return value as null | undefined;
+    return value;
   }
   if (typeof value === 'string') {
     return value;
@@ -49,9 +73,19 @@ export function serializeTimestamp(value: unknown): string | null | undefined {
 }
 
 export function pickNonEmptyString(remote: unknown, fallback?: string): string {
-  return typeof remote === 'string' && remote.trim().length > 0 ? remote : (fallback ?? '');
+  return isNonEmptyString(remote) ? remote : (fallback ?? '');
 }
 
-export function pickNonEmptyArray<T>(remote: unknown, fallback?: T[]): T[] {
-  return Array.isArray(remote) && remote.length > 0 ? (remote as T[]) : (fallback ?? []);
+export function pickValidArray<T>(
+  remote: unknown,
+  guard: (item: unknown) => item is T,
+  fallback?: readonly T[],
+): T[] {
+  if (Array.isArray(remote)) {
+    const valid = remote.filter(guard);
+    if (valid.length > 0) {
+      return valid;
+    }
+  }
+  return fallback ? [...fallback] : [];
 }

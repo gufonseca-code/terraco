@@ -77,7 +77,7 @@ describe('createServerLaunchesReader', () => {
       ' prime-view',
       'prime-view ',
       'prime view',
-      'Prime-View',
+      'prime_view',
     ];
 
     for (const slug of invalidSlugs) {
@@ -90,7 +90,7 @@ describe('createServerLaunchesReader', () => {
     expect(getMock).not.toHaveBeenCalled();
   });
 
-  it('resolves a valid published launch slug from Firestore', async () => {
+  it('resolves a valid published launch slug case-insensitively and shares cache key', async () => {
     getMock.mockResolvedValueOnce({
       exists: true,
       id: 'prime-view',
@@ -102,12 +102,37 @@ describe('createServerLaunchesReader', () => {
     });
 
     const reader = createServerLaunchesReader();
-    const result = await reader.loadBySlug('prime-view');
+    const result = await reader.loadBySlug('Prime-View');
+    const cached = await reader.loadBySlug('prime-view');
 
     expect(collectionMock).toHaveBeenCalledWith('launches');
     expect(docMock).toHaveBeenCalledWith('prime-view');
+    expect(getMock).toHaveBeenCalledTimes(1);
     expect(result?.slug).toBe('prime-view');
     expect(result?.nome).toBe('Prime View');
+    expect(cached?.nome).toBe('Prime View');
+  });
+
+  it('filters out published: false and missing published documents during composite-index fallback', async () => {
+    orderedGetMock.mockRejectedValueOnce(new Error('FAILED_PRECONDITION: index building'));
+    collectionGetMock.mockResolvedValueOnce({
+      docs: [
+        makeDocSnapshot('horizon', { slug: 'horizon', nome: 'Horizon', published: true, order: 2 }),
+        makeDocSnapshot('draft', { slug: 'draft', nome: 'Draft', published: false, order: 0 }),
+        makeDocSnapshot('missing-flag', { slug: 'missing-flag', nome: 'Missing', order: 0 }),
+        makeDocSnapshot('prime-view', {
+          slug: 'prime-view',
+          nome: 'Prime View',
+          published: true,
+          order: 1,
+        }),
+      ],
+    });
+
+    const reader = createServerLaunchesReader();
+    const items = await reader.loadList();
+
+    expect(items.map((item) => item.slug)).toEqual(['prime-view', 'horizon']);
   });
 
   it('returns undefined when document is unpublished or omits published', async () => {

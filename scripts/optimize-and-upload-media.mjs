@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { getStorage } from 'firebase-admin/storage';
+import { loadBairros } from './catalog-loader.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,7 +39,6 @@ const LAUNCH_IMAGES_DIR = path.join(ROOT_DIR, 'apps/web-seo/public/images/lancam
 const SITE_IMAGES_DIR = path.join(ROOT_DIR, 'apps/web-seo/public/images');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'apps/web-seo/public');
 const OG_IMAGES_DIR = path.join(ROOT_DIR, 'apps/web-seo/public/images/og');
-const SEED_BAIRROS_PATH = path.join(ROOT_DIR, 'scripts/seed-bairros.json');
 const DEFAULT_OG_SOURCE_PATH = path.join(LAUNCH_IMAGES_DIR, 'prime-view/cover.webp');
 const OG_IMAGE_WIDTH = 1200;
 const OG_IMAGE_HEIGHT = 630;
@@ -461,33 +461,27 @@ async function main() {
     });
   }
 
-  // 1c. Neighborhood Open Graph JPEGs (1200x630) from scripts/seed-bairros.json
-  if (existsSync(SEED_BAIRROS_PATH)) {
-    const bairros = JSON.parse(await readFile(SEED_BAIRROS_PATH, 'utf8'));
-    if (Array.isArray(bairros)) {
-      for (const bairro of bairros) {
-        const slug = String(bairro?.slug || '')
-          .trim()
-          .toLowerCase();
-        const mediaUrl = typeof bairro?.media?.url === 'string' ? bairro.media.url.trim() : '';
-        if (!slug || !mediaUrl || /^https?:\/\//i.test(mediaUrl)) {
-          continue;
-        }
-        const normalizedRel = mediaUrl.replace(/^\/+/, '');
-        const sourcePath = path.join(PUBLIC_DIR, normalizedRel);
-        if (!existsSync(sourcePath)) {
-          console.warn(
-            `[og:jpg] Skipping bairro "${slug}": source image not found at ${sourcePath}`,
-          );
-          continue;
-        }
-        manifest.og.bairros[slug] = await emitOgJpeg({
-          sourcePath,
-          outputRelPath: `bairros/${slug}.jpg`,
-          label: `bairro:${slug}`,
-        });
-      }
+  // 1c. Neighborhood Open Graph JPEGs (1200x630) from apps/web-seo/src/app/core/bairros.data.ts
+  const bairros = await loadBairros();
+  for (const bairro of bairros) {
+    const slug = String(bairro?.slug || '')
+      .trim()
+      .toLowerCase();
+    const mediaUrl = typeof bairro?.media?.url === 'string' ? bairro.media.url.trim() : '';
+    if (!slug || !mediaUrl || /^https?:\/\//i.test(mediaUrl)) {
+      continue;
     }
+    const normalizedRel = mediaUrl.replace(/^\/+/, '');
+    const sourcePath = path.join(PUBLIC_DIR, normalizedRel);
+    if (!existsSync(sourcePath)) {
+      console.warn(`[og:jpg] Skipping bairro "${slug}": source image not found at ${sourcePath}`);
+      continue;
+    }
+    manifest.og.bairros[slug] = await emitOgJpeg({
+      sourcePath,
+      outputRelPath: `bairros/${slug}.jpg`,
+      label: `bairro:${slug}`,
+    });
   }
 
   // 2. Site-level images (direct children of apps/web-seo/public/images) -> WebP

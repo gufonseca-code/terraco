@@ -56,14 +56,35 @@ describe('createServerBairrosReader', () => {
     expect(items[0]?.nome).toBe('Estoril (Live)');
   });
 
-  it('does not fall back to a full-collection scan when the indexed query rejects', async () => {
+  it('falls back to a filtered and sorted collection scan when the composite-indexed query rejects', async () => {
     queryGetMock.mockRejectedValueOnce(new Error('FAILED_PRECONDITION: missing index'));
+    collectionGetMock.mockResolvedValueOnce({
+      docs: [
+        {
+          id: 'buritis',
+          data: () => ({ slug: 'buritis', nome: 'Buritis', published: true, order: 2 }),
+        },
+        {
+          id: 'draft-bairro',
+          data: () => ({ slug: 'draft-bairro', nome: 'Draft', published: false, order: 0 }),
+        },
+        {
+          id: 'missing-published',
+          data: () => ({ slug: 'missing-published', nome: 'Missing', order: 0 }),
+        },
+        {
+          id: 'estoril',
+          data: () => ({ slug: 'estoril', nome: 'Estoril', published: true, order: 1 }),
+        },
+      ],
+    });
 
     const reader = createServerBairrosReader(getDbMock);
-    await expect(reader.loadList()).rejects.toThrow('FAILED_PRECONDITION');
+    const items = await reader.loadList();
 
     expect(queryGetMock).toHaveBeenCalledTimes(1);
-    expect(collectionGetMock).not.toHaveBeenCalled();
+    expect(collectionGetMock).toHaveBeenCalledTimes(1);
+    expect(items.map((item) => item.slug)).toEqual(['estoril', 'buritis']);
   });
 
   it('rejects malformed slugs in loadBySlug() without touching Firestore', async () => {

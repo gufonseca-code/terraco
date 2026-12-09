@@ -2,10 +2,12 @@
 /**
  * Terraço Static Catalog -> Cloud Firestore Migration & Seed Script
  *
- * Reads the seed catalog from `scripts/seed-launches.json`,
+ * Reads the catalog directly from `apps/web-seo/src/app/core/lancamentos.data.ts`
+ * and `apps/web-seo/src/app/core/bairros.data.ts`,
  * merges public WebP & PDF URLs from `scripts/media-manifest.json` (when enabled
  * or uploaded), validates that ONLY texts, metadata, and public URLs are stored
- * (never base64/binary blobs), and idempotently upserts `launches/{slug}`.
+ * (never base64/binary blobs), and idempotently upserts `launches/{slug}` and
+ * `bairros/{slug}`.
  *
  * Usage:
  *   node scripts/migrate-launches-to-firestore.mjs --dry-run
@@ -20,13 +22,17 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import {
+  BAIRROS_DATA_PATH,
+  LANCAMENTOS_DATA_PATH,
+  loadBairros,
+  loadLancamentos,
+} from './catalog-loader.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
-const CATALOG_PATH = path.join(ROOT_DIR, 'scripts/seed-launches.json');
-const BAIRROS_PATH = path.join(ROOT_DIR, 'scripts/seed-bairros.json');
 const MANIFEST_PATH = path.join(ROOT_DIR, 'scripts/media-manifest.json');
 const COLLECTION_NAME = 'launches';
 const BAIRROS_COLLECTION_NAME = 'bairros';
@@ -361,9 +367,9 @@ async function main() {
     process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
   }
 
-  const launches = JSON.parse(await readFile(CATALOG_PATH, 'utf8'));
+  const launches = await loadLancamentos();
   if (!Array.isArray(launches) || launches.length === 0) {
-    throw new Error(`No launches found in ${CATALOG_PATH}`);
+    throw new Error(`No launches found in ${LANCAMENTOS_DATA_PATH}`);
   }
 
   const manifest = await loadMediaManifest();
@@ -376,14 +382,13 @@ async function main() {
     return buildLaunchDocument(item, idx, mediaEntry, manifestIndex, shouldUseStorageUrls);
   });
 
-  const bairrosRaw = existsSync(BAIRROS_PATH)
-    ? JSON.parse(await readFile(BAIRROS_PATH, 'utf8'))
-    : [];
-  const bairroDocs = Array.isArray(bairrosRaw)
-    ? bairrosRaw.map((item, idx) =>
-        buildBairroDocument(item, idx, manifestIndex, shouldUseStorageUrls),
-      )
-    : [];
+  const bairrosRaw = await loadBairros();
+  if (!Array.isArray(bairrosRaw) || bairrosRaw.length === 0) {
+    throw new Error(`No bairros found in ${BAIRROS_DATA_PATH}`);
+  }
+  const bairroDocs = bairrosRaw.map((item, idx) =>
+    buildBairroDocument(item, idx, manifestIndex, shouldUseStorageUrls),
+  );
 
   console.log(
     `[firestore:seed] Prepared ${docs.length} launch doc(s) and ${bairroDocs.length} bairro doc(s) for project "${projectId}" (database: ${args.databaseId}, storageUrls: ${Boolean(shouldUseStorageUrls)}, bucket: ${bucket}).`,
@@ -393,12 +398,15 @@ async function main() {
     console.log('[firestore:seed] DRY-RUN mode — no writes performed. Payloads:');
     for (const doc of docs) {
       console.log(
-        `  -> ${COLLECTION_NAME}/${doc.slug} (imagem: ${doc.imagem}, galeria: ${doc.galeria?.length ?? 0}, plantas: ${doc.plantas?.length ?? 0})`,
+        `  -> ${COLLECTION_NAME}/${doc.slug} (imagem: ${doc.imagem} [${doc.imagemWidth}x${doc.imagemHeight}], galeria: ${doc.galeria?.length ?? 0}, plantas: ${doc.plantas?.length ?? 0})`,
       );
     }
     for (const doc of bairroDocs) {
+      const mediaSummary = doc.media
+        ? `${doc.media.url} [${doc.media.width}x${doc.media.height}]`
+        : 'none';
       console.log(
-        `  -> ${BAIRROS_COLLECTION_NAME}/${doc.slug} (media: ${doc.media?.url ?? 'none'})`,
+        `  -> ${BAIRROS_COLLECTION_NAME}/${doc.slug} (tituloSeo: "${doc.tituloSeo}", media: ${mediaSummary})`,
       );
     }
     return;
