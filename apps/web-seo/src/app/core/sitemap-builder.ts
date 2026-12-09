@@ -1,5 +1,5 @@
-import type { BairroGuide } from './bairros.data';
-import type { Lancamento } from './lancamentos.data';
+import type { BairroSummary } from './bairros.types';
+import type { LancamentoSummary } from './lancamentos.helpers';
 
 interface SitemapEntry {
   loc: string;
@@ -75,8 +75,8 @@ export function formatLastMod(updatedAt: string | null | undefined): string | un
  */
 export function buildSitemapXml(
   siteUrl: string,
-  lancamentos: readonly Lancamento[],
-  bairros: readonly BairroGuide[],
+  lancamentos: readonly LancamentoSummary[],
+  bairros: readonly BairroSummary[],
   options?: BuildSitemapOptions,
 ): string {
   const baseUrl = siteUrl.replace(/\/+$/, '');
