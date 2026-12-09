@@ -247,6 +247,8 @@ function resolveBairroMedia(
                             [ngSrc]="media.url"
                             [alt]="media.alt"
                             fill
+                            sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 480px"
+                            ngSrcset="400w, 640w, 800w"
                             [priority]="idx === 0"
                             class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                           />
