@@ -17,6 +17,7 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   BairrosService,
+  FocusNavigationService,
   LancamentosService,
   UtmService,
   formatCurrencyBRL,
@@ -1358,9 +1359,9 @@ export class PrimeViewLandingComponent {
 
   private readonly sectionNav = viewChild<ElementRef<HTMLElement>>('sectionNav');
   private readonly sectionNavLinks = viewChildren<ElementRef<HTMLAnchorElement>>('sectionNavLink');
+  private readonly focusNavigation = inject(FocusNavigationService);
 
   private ignoreScrollSpyUntil = 0;
-  private pendingScrollSettleTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly bairroGuideSlug = computed<string | null>(() => {
     const currentBairro = this.item().bairro;
@@ -1444,10 +1445,6 @@ export class PrimeViewLandingComponent {
 
       this.destroyRef.onDestroy(() => {
         observer.disconnect();
-        if (this.pendingScrollSettleTimer !== null) {
-          clearTimeout(this.pendingScrollSettleTimer);
-          this.pendingScrollSettleTimer = null;
-        }
       });
     });
 
@@ -1516,43 +1513,16 @@ export class PrimeViewLandingComponent {
       return;
     }
 
-    const target = this.document.getElementById(sectionId);
-    if (!target) {
-      return;
-    }
-
     if (typeof performance !== 'undefined') {
       this.ignoreScrollSpyUntil = performance.now() + 900;
     }
 
-    const win = this.document.defaultView;
-    const reducedMotion = Boolean(win?.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const navHeight = this.sectionNav()?.nativeElement.getBoundingClientRect().height ?? 50;
     const stickyOffset = navHeight + 92;
 
-    const scrollToTarget = (smooth: boolean) => {
-      const freshTarget = this.document.getElementById(sectionId);
-      if (!freshTarget || !win) return;
-      const top = freshTarget.getBoundingClientRect().top + win.scrollY - stickyOffset;
-      win.scrollTo({
-        top: Math.max(0, top),
-        behavior: smooth && !reducedMotion ? 'smooth' : 'auto',
-      });
-    };
-
-    scrollToTarget(true);
-
-    if (this.pendingScrollSettleTimer !== null) {
-      clearTimeout(this.pendingScrollSettleTimer);
-    }
-    this.pendingScrollSettleTimer = setTimeout(() => {
-      this.pendingScrollSettleTimer = null;
-      const freshTarget = this.document.getElementById(sectionId);
-      if (!freshTarget) return;
-      const currentTop = freshTarget.getBoundingClientRect().top;
-      if (Math.abs(currentTop - stickyOffset) > 28) {
-        scrollToTarget(false);
-      }
-    }, 300);
+    this.focusNavigation.jumpToTarget(sectionId, {
+      offset: stickyOffset,
+      settleDelayMs: 300,
+    });
   }
 }

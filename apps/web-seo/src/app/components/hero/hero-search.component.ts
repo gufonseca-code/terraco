@@ -1,10 +1,11 @@
-import { DOCUMENT, NgOptimizedImage, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { NgOptimizedImage } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LancamentosService, QUICK_NEIGHBORHOODS } from '../../core';
 import { FavoriteButtonComponent } from '../launches/favorite-button.component';
 import { resolveLaunchThirdSpec } from '../launches/launch-card.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
+import { SectionJumpDirective } from '../shared/section-jump.directive';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { HeroSearchFormComponent } from './hero-search-form.component';
 
@@ -14,6 +15,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
     NgOptimizedImage,
     RouterLink,
     ImageLoadedDirective,
+    SectionJumpDirective,
     ViewTransitionDirective,
     HeroSearchFormComponent,
     FavoriteButtonComponent,
@@ -71,7 +73,8 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 </a>
                 <a
                   href="#lancamentos-selecionados"
-                  (click)="scrollToFeatured($event)"
+                  appSectionJump="lancamentos-selecionados"
+                  [appSectionJumpFallback]="['/lancamentos']"
                   class="terraco-link-editorial hidden min-h-[36px] items-center gap-1 px-1.5 text-[13px] font-medium text-ink hover:text-action-hover focus-visible:text-action-hover sm:inline-flex"
                 >
                   <span>Ver lançamentos</span>
@@ -213,9 +216,6 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeroSearchComponent {
-  private readonly document = inject(DOCUMENT);
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly router = inject(Router);
   private readonly lancamentosService = inject(LancamentosService);
 
   readonly quickNeighborhoods = QUICK_NEIGHBORHOODS;
@@ -225,23 +225,4 @@ export class HeroSearchComponent {
     const lead = this.leadLaunch();
     return lead ? resolveLaunchThirdSpec(lead) : null;
   });
-
-  scrollToFeatured(event: MouseEvent): void {
-    event.preventDefault();
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    const target = this.document.getElementById('lancamentos-selecionados');
-    if (!target) {
-      void this.router.navigate(['/lancamentos']);
-      return;
-    }
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'start',
-    });
-  }
 }
