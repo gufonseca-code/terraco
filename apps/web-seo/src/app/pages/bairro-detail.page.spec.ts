@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { terracoImageLoader } from '../app.config';
+import { MAIN_CONTENT_ID } from '../components/layout/page-shell.component';
 import { BAIRROS_BH, type BairroGuide } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
@@ -114,7 +115,7 @@ describe('BairroDetailPageComponent', () => {
     const fixture = await renderBairro('estoril');
 
     const root = fixture.nativeElement as HTMLElement;
-    const main = root.querySelector('main#bairro-detail');
+    const main = root.querySelector(`main#${MAIN_CONTENT_ID}`);
     const heading = root.querySelector('h1');
     const heroImg = root.querySelector('figure img');
 

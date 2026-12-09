@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FooterComponent } from '../components/layout/footer.component';
-import { NavbarComponent } from '../components/layout/navbar.component';
+import { PageShellComponent } from '../components/layout/page-shell.component';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 
@@ -104,91 +103,83 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
 
 @Component({
   selector: 'app-legal-page',
-  imports: [RouterLink, NavbarComponent, FooterComponent],
+  imports: [RouterLink, PageShellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex min-h-dvh flex-col bg-canvas">
-      <app-navbar />
-
-      <main id="legal-content" tabindex="-1" class="flex-1 bg-canvas">
-        <section class="py-12 sm:py-16 lg:py-20">
-          <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8">
-            <nav aria-label="Navegação estrutural" class="mb-6">
-              <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
-                <li>
-                  <a
-                    routerLink="/"
-                    class="transition-colors duration-150 motion-reduce:transition-none hover:text-ink"
-                  >
-                    Início
-                  </a>
-                </li>
-                <li aria-hidden="true" class="text-ink-muted/60">/</li>
-                <li aria-current="page" class="text-ink">
-                  {{ content().title }}
-                </li>
-              </ol>
-            </nav>
-
-            <header class="space-y-3 border-b border-border-subtle pb-8">
-              <p class="text-[13px] font-normal text-ink-muted">
-                {{ content().updatedAt }}
-              </p>
-              <h1
-                class="font-display text-[clamp(2rem,4vw,2.75rem)] font-medium not-italic leading-[1.08] tracking-[-0.03em] text-ink"
-              >
+    <app-page-shell mainClass="flex-1 bg-canvas">
+      <section class="py-12 sm:py-16 lg:py-20">
+        <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8">
+          <nav aria-label="Navegação estrutural" class="mb-6">
+            <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
+              <li>
+                <a
+                  routerLink="/"
+                  class="transition-colors duration-150 motion-reduce:transition-none hover:text-ink"
+                >
+                  Início
+                </a>
+              </li>
+              <li aria-hidden="true" class="text-ink-muted/60">/</li>
+              <li aria-current="page" class="text-ink">
                 {{ content().title }}
-              </h1>
-              <p
-                class="max-w-[60ch] text-[15px] font-normal leading-[1.6] text-ink-muted sm:text-base"
-              >
-                {{ content().subtitle }}
-              </p>
-            </header>
+              </li>
+            </ol>
+          </nav>
 
-            <div class="divide-y divide-border-subtle">
-              @for (section of content().sections; track section.title) {
-                <section class="space-y-3 py-7">
-                  <h2
-                    class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
-                  >
-                    {{ section.title }}
-                  </h2>
-                  @for (paragraph of section.paragraphs; track paragraph) {
-                    <p class="text-[15px] font-normal leading-[1.65] text-ink-muted">
-                      {{ paragraph }}
-                    </p>
-                  }
-                </section>
-              }
-            </div>
-
-            <div
-              class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-border-subtle bg-surface p-6"
+          <header class="space-y-3 border-b border-border-subtle pb-8">
+            <p class="text-[13px] font-normal text-ink-muted">
+              {{ content().updatedAt }}
+            </p>
+            <h1
+              class="font-display text-[clamp(2rem,4vw,2.75rem)] font-medium not-italic leading-[1.08] tracking-[-0.03em] text-ink"
             >
-              <div class="space-y-1">
-                <p class="text-[15px] font-medium text-ink">
-                  Dúvidas sobre seus dados ou condições?
-                </p>
-                <p class="text-[14px] font-normal text-ink-muted">
-                  Fale diretamente com nossa equipe pelo WhatsApp.
-                </p>
-              </div>
-              <a
-                [href]="whatsappHref()"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="terraco-btn inline-flex min-h-[44px] items-center justify-center rounded-pill bg-brand px-5 py-2.5 text-[14px] font-medium leading-[1.35] text-ink-inverse hover:bg-brand-hover"
-              >
-                Falar no WhatsApp
-              </a>
-            </div>
-          </div>
-        </section>
-      </main>
+              {{ content().title }}
+            </h1>
+            <p
+              class="max-w-[60ch] text-[15px] font-normal leading-[1.6] text-ink-muted sm:text-base"
+            >
+              {{ content().subtitle }}
+            </p>
+          </header>
 
-      <app-footer />
-    </div>
+          <div class="divide-y divide-border-subtle">
+            @for (section of content().sections; track section.title) {
+              <section class="space-y-3 py-7">
+                <h2
+                  class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                >
+                  {{ section.title }}
+                </h2>
+                @for (paragraph of section.paragraphs; track paragraph) {
+                  <p class="text-[15px] font-normal leading-[1.65] text-ink-muted">
+                    {{ paragraph }}
+                  </p>
+                }
+              </section>
+            }
+          </div>
+
+          <div
+            class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-border-subtle bg-surface p-6"
+          >
+            <div class="space-y-1">
+              <p class="text-[15px] font-medium text-ink">Dúvidas sobre seus dados ou condições?</p>
+              <p class="text-[14px] font-normal text-ink-muted">
+                Fale diretamente com nossa equipe pelo WhatsApp.
+              </p>
+            </div>
+            <a
+              [href]="whatsappHref()"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="terraco-btn inline-flex min-h-[44px] items-center justify-center rounded-pill bg-brand px-5 py-2.5 text-[14px] font-medium leading-[1.35] text-ink-inverse hover:bg-brand-hover"
+            >
+              Falar no WhatsApp
+            </a>
+          </div>
+        </div>
+      </section>
+    </app-page-shell>
   `,
 })
 export class LegalPageComponent {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BASE_ALLOWED_HOSTS,
+  BASE_CSP_CONNECT_SRC,
   DEV_ALLOWED_HOSTS,
   TRUSTED_PROXY_HEADERS,
   resolveAllowedHosts,
@@ -63,36 +64,41 @@ describe('server-security', () => {
   });
 
   it('keeps connect-src strict when emulator env vars are absent or NODE_ENV is production', () => {
-    expect(resolveCspConnectSrc({})).toBe("connect-src 'self' https: wss:");
+    const baseConnectSrc = `connect-src ${BASE_CSP_CONNECT_SRC.join(' ')}`;
+
+    expect(resolveCspConnectSrc({})).toBe(baseConnectSrc);
+    expect(resolveCspConnectSrc({})).not.toMatch(/\b(?:https|wss):(?=\s|;|$)/);
     expect(
       resolveCspConnectSrc({
         NODE_ENV: 'production',
         FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',
       }),
-    ).toBe("connect-src 'self' https: wss:");
+    ).toBe(baseConnectSrc);
   });
 
   it('allows loopback Firestore emulator origin in connect-src outside production', () => {
+    const baseConnectSrc = `connect-src ${BASE_CSP_CONNECT_SRC.join(' ')}`;
+
     expect(resolveCspConnectSrc({ FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080' })).toBe(
-      "connect-src 'self' https: wss: http://127.0.0.1:8080",
+      `${baseConnectSrc} http://127.0.0.1:8080`,
     );
     expect(resolveCspConnectSrc({ NG_APP_FIREBASE_USE_EMULATORS: 'true' })).toBe(
-      "connect-src 'self' https: wss: http://127.0.0.1:8080",
+      `${baseConnectSrc} http://127.0.0.1:8080`,
     );
     expect(resolveCspConnectSrc({ NG_APP_FIRESTORE_EMULATOR_HOST: 'http://localhost:8085' })).toBe(
-      "connect-src 'self' https: wss: http://localhost:8085",
+      `${baseConnectSrc} http://localhost:8085`,
     );
   });
 
   it('rejects non-loopback hosts and invalid ports in resolveCspConnectSrc', () => {
+    const baseConnectSrc = `connect-src ${BASE_CSP_CONNECT_SRC.join(' ')}`;
+
     expect(resolveCspConnectSrc({ FIRESTORE_EMULATOR_HOST: 'evil.example.com:8080' })).toBe(
-      "connect-src 'self' https: wss:",
+      baseConnectSrc,
     );
     expect(resolveCspConnectSrc({ FIRESTORE_EMULATOR_HOST: '127.0.0.1:99999' })).toBe(
-      "connect-src 'self' https: wss:",
+      baseConnectSrc,
     );
-    expect(resolveCspConnectSrc({ FIRESTORE_EMULATOR_HOST: '127.0.0.1:0' })).toBe(
-      "connect-src 'self' https: wss:",
-    );
+    expect(resolveCspConnectSrc({ FIRESTORE_EMULATOR_HOST: '127.0.0.1:0' })).toBe(baseConnectSrc);
   });
 });
