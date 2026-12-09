@@ -4,13 +4,53 @@ import { Meta, Title } from '@angular/platform-browser';
 import { LAUNCH_JOURNEY_FAQS } from '../components/launches/launch-journey.component';
 import { type BairroGuide, type BairroSummary } from './bairros.types';
 import { type Lancamento, type LancamentoSummary } from './lancamentos.helpers';
-import { DEFAULT_LAUNCH_OG_IMAGE_URL, SITE_NAME, SITE_URL } from './site.config';
+import {
+  DEFAULT_LAUNCH_OG_IMAGE_URL,
+  DEFAULT_OG_IMAGE_HEIGHT,
+  DEFAULT_OG_IMAGE_WIDTH,
+  SITE_NAME,
+  SITE_URL,
+} from './site.config';
 
 export const JSONLD_SCRIPT_ID = 'terraco-jsonld';
 
 const MAX_SEO_TITLE_LENGTH = 60;
 const MIN_SEO_DESCRIPTION_LENGTH = 70;
 const MAX_SEO_DESCRIPTION_LENGTH = 160;
+
+const NOT_FOUND_REMOVED_META_SELECTORS: readonly string[] = [
+  'name="description"',
+  'property="og:type"',
+  'property="og:locale"',
+  'property="og:site_name"',
+  'property="og:url"',
+  'property="og:title"',
+  'property="og:description"',
+  'property="og:image"',
+  'property="og:image:type"',
+  'property="og:image:width"',
+  'property="og:image:height"',
+  'property="og:image:alt"',
+  'name="twitter:card"',
+  'name="twitter:title"',
+  'name="twitter:description"',
+  'name="twitter:image"',
+  'name="twitter:image:alt"',
+];
+
+interface IndexableRouteMetaConfig {
+  readonly title: string;
+  readonly description: string;
+  readonly canonicalPath: string;
+  readonly ogTitle?: string;
+  readonly ogDescription?: string;
+  readonly twitterTitle?: string;
+  readonly twitterDescription?: string;
+  readonly imageUrl?: string;
+  readonly imageWidth?: number;
+  readonly imageHeight?: number;
+  readonly imageAlt: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class SeoService {
@@ -27,42 +67,18 @@ export class SeoService {
     const twitterDescription =
       'Curadoria de lançamentos imobiliários selecionados, com preço claro e zero enrolação.';
 
-    this.title.setTitle(pageTitle);
-    this.meta.updateTag({ name: 'description', content: description });
-    this.meta.updateTag({ name: 'robots', content: 'index, follow' });
-
-    this.meta.updateTag({ property: 'og:type', content: 'website' });
-    this.meta.updateTag({ property: 'og:locale', content: 'pt_BR' });
-    this.meta.updateTag({ property: 'og:site_name', content: SITE_NAME });
-    this.meta.updateTag({ property: 'og:url', content: this.buildCanonicalUrl('/') });
-    this.meta.updateTag({ property: 'og:title', content: pageTitle });
-    this.meta.updateTag({ property: 'og:description', content: ogDescription });
-    this.meta.updateTag({
-      property: 'og:image',
-      content: DEFAULT_LAUNCH_OG_IMAGE_URL,
-    });
-    this.meta.updateTag({ property: 'og:image:width', content: '1024' });
-    this.meta.updateTag({ property: 'og:image:height', content: '614' });
-    this.meta.updateTag({
-      property: 'og:image:alt',
-      content: 'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
+    this.applyIndexableMeta({
+      title: pageTitle,
+      description,
+      canonicalPath: '/',
+      ogDescription,
+      twitterDescription,
+      imageUrl: DEFAULT_LAUNCH_OG_IMAGE_URL,
+      imageWidth: DEFAULT_OG_IMAGE_WIDTH,
+      imageHeight: DEFAULT_OG_IMAGE_HEIGHT,
+      imageAlt: 'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
     });
 
-    this.meta.updateTag({
-      name: 'twitter:card',
-      content: 'summary_large_image',
-    });
-    this.meta.updateTag({ name: 'twitter:title', content: pageTitle });
-    this.meta.updateTag({
-      name: 'twitter:description',
-      content: twitterDescription,
-    });
-    this.meta.updateTag({
-      name: 'twitter:image',
-      content: DEFAULT_LAUNCH_OG_IMAGE_URL,
-    });
-
-    this.setCanonical('/');
     this.setHomeJsonLd(description);
   }
 
@@ -71,40 +87,17 @@ export class SeoService {
     const description =
       'Lançamentos imobiliários em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano: studios, 1 e 2 quartos com suíte e lazer completo.';
 
-    this.title.setTitle(pageTitle);
-    this.meta.updateTag({ name: 'description', content: description });
-    this.meta.updateTag({ name: 'robots', content: 'index, follow' });
-
-    this.meta.updateTag({ property: 'og:type', content: 'website' });
-    this.meta.updateTag({ property: 'og:locale', content: 'pt_BR' });
-    this.meta.updateTag({ property: 'og:site_name', content: SITE_NAME });
-    this.meta.updateTag({ property: 'og:url', content: this.buildCanonicalUrl('/lancamentos') });
-    this.meta.updateTag({ property: 'og:title', content: pageTitle });
-    this.meta.updateTag({ property: 'og:description', content: description });
-    this.meta.updateTag({
-      property: 'og:image',
-      content: DEFAULT_LAUNCH_OG_IMAGE_URL,
-    });
-    this.meta.updateTag({ property: 'og:image:width', content: '1024' });
-    this.meta.updateTag({ property: 'og:image:height', content: '614' });
-    this.meta.updateTag({
-      property: 'og:image:alt',
-      content:
+    this.applyIndexableMeta({
+      title: pageTitle,
+      description,
+      canonicalPath: '/lancamentos',
+      imageUrl: DEFAULT_LAUNCH_OG_IMAGE_URL,
+      imageWidth: DEFAULT_OG_IMAGE_WIDTH,
+      imageHeight: DEFAULT_OG_IMAGE_HEIGHT,
+      imageAlt:
         'Lançamentos imobiliários em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano',
     });
 
-    this.meta.updateTag({
-      name: 'twitter:card',
-      content: 'summary_large_image',
-    });
-    this.meta.updateTag({ name: 'twitter:title', content: pageTitle });
-    this.meta.updateTag({ name: 'twitter:description', content: description });
-    this.meta.updateTag({
-      name: 'twitter:image',
-      content: DEFAULT_LAUNCH_OG_IMAGE_URL,
-    });
-
-    this.setCanonical('/lancamentos');
     this.setLancamentosJsonLd(description, lancamentos);
   }
 
@@ -113,39 +106,16 @@ export class SeoService {
     const description =
       'Guias completos de bairros em Belo Horizonte: Estoril, Prado, Santa Efigênia, Serrano e Buritis, com mobilidade, rotina e lançamentos disponíveis.';
 
-    this.title.setTitle(pageTitle);
-    this.meta.updateTag({ name: 'description', content: description });
-    this.meta.updateTag({ name: 'robots', content: 'index, follow' });
-
-    this.meta.updateTag({ property: 'og:type', content: 'website' });
-    this.meta.updateTag({ property: 'og:locale', content: 'pt_BR' });
-    this.meta.updateTag({ property: 'og:site_name', content: SITE_NAME });
-    this.meta.updateTag({ property: 'og:url', content: this.buildCanonicalUrl('/bairros') });
-    this.meta.updateTag({ property: 'og:title', content: pageTitle });
-    this.meta.updateTag({ property: 'og:description', content: description });
-    this.meta.updateTag({
-      property: 'og:image',
-      content: DEFAULT_LAUNCH_OG_IMAGE_URL,
-    });
-    this.meta.updateTag({ property: 'og:image:width', content: '1024' });
-    this.meta.updateTag({ property: 'og:image:height', content: '614' });
-    this.meta.updateTag({
-      property: 'og:image:alt',
-      content: `Guias de bairros em Belo Horizonte — ${SITE_NAME}`,
+    this.applyIndexableMeta({
+      title: pageTitle,
+      description,
+      canonicalPath: '/bairros',
+      imageUrl: DEFAULT_LAUNCH_OG_IMAGE_URL,
+      imageWidth: DEFAULT_OG_IMAGE_WIDTH,
+      imageHeight: DEFAULT_OG_IMAGE_HEIGHT,
+      imageAlt: `Guias de bairros em Belo Horizonte — ${SITE_NAME}`,
     });
 
-    this.meta.updateTag({
-      name: 'twitter:card',
-      content: 'summary_large_image',
-    });
-    this.meta.updateTag({ name: 'twitter:title', content: pageTitle });
-    this.meta.updateTag({ name: 'twitter:description', content: description });
-    this.meta.updateTag({
-      name: 'twitter:image',
-      content: DEFAULT_LAUNCH_OG_IMAGE_URL,
-    });
-
-    this.setCanonical('/bairros');
     this.setBairrosJsonLd(description, bairros);
   }
 
@@ -155,54 +125,48 @@ export class SeoService {
       ? bairro.tituloSeo
       : `${bairro.tituloSeo} | ${SITE_NAME}`;
     const description = bairro.descricaoSeo;
-    const mediaUrl = bairro.media?.url?.trim();
-    const hasBairroMedia = Boolean(mediaUrl);
-    const socialImageUrl = mediaUrl ? this.buildAbsoluteUrl(mediaUrl) : DEFAULT_LAUNCH_OG_IMAGE_URL;
-    const socialImageWidth =
-      hasBairroMedia && bairro.media?.width && bairro.media.width > 0
-        ? String(bairro.media.width)
-        : '1024';
-    const socialImageHeight =
-      hasBairroMedia && bairro.media?.height && bairro.media.height > 0
-        ? String(bairro.media.height)
-        : '614';
+
+    const ogMediaUrl = bairro.media?.ogImage?.trim();
+    const fallbackMediaUrl = bairro.media?.url?.trim();
+    const hasBairroMedia = Boolean(ogMediaUrl || fallbackMediaUrl);
+
+    let socialImageUrl = DEFAULT_LAUNCH_OG_IMAGE_URL;
+    let socialImageWidth = DEFAULT_OG_IMAGE_WIDTH;
+    let socialImageHeight = DEFAULT_OG_IMAGE_HEIGHT;
+
+    if (ogMediaUrl) {
+      socialImageUrl = this.buildAbsoluteUrl(ogMediaUrl);
+      socialImageWidth =
+        bairro.media?.ogImageWidth && bairro.media.ogImageWidth > 0
+          ? bairro.media.ogImageWidth
+          : DEFAULT_OG_IMAGE_WIDTH;
+      socialImageHeight =
+        bairro.media?.ogImageHeight && bairro.media.ogImageHeight > 0
+          ? bairro.media.ogImageHeight
+          : DEFAULT_OG_IMAGE_HEIGHT;
+    } else if (fallbackMediaUrl) {
+      socialImageUrl = this.buildAbsoluteUrl(fallbackMediaUrl);
+      socialImageWidth =
+        bairro.media?.width && bairro.media.width > 0 ? bairro.media.width : DEFAULT_OG_IMAGE_WIDTH;
+      socialImageHeight =
+        bairro.media?.height && bairro.media.height > 0
+          ? bairro.media.height
+          : DEFAULT_OG_IMAGE_HEIGHT;
+    }
+
     const socialImageAlt =
       (hasBairroMedia && bairro.media?.alt?.trim()) ||
       `Guia do bairro ${bairro.nome}, ${bairro.cidade} — ${SITE_NAME}`;
 
-    this.title.setTitle(pageTitle);
-    this.meta.updateTag({ name: 'description', content: description });
-    this.meta.updateTag({ name: 'robots', content: 'index, follow' });
-
-    this.meta.updateTag({ property: 'og:type', content: 'website' });
-    this.meta.updateTag({ property: 'og:locale', content: 'pt_BR' });
-    this.meta.updateTag({ property: 'og:site_name', content: SITE_NAME });
-    this.meta.updateTag({ property: 'og:url', content: this.buildCanonicalUrl(canonicalPath) });
-    this.meta.updateTag({ property: 'og:title', content: pageTitle });
-    this.meta.updateTag({ property: 'og:description', content: description });
-    this.meta.updateTag({
-      property: 'og:image',
-      content: socialImageUrl,
+    this.applyIndexableMeta({
+      title: pageTitle,
+      description,
+      canonicalPath,
+      imageUrl: socialImageUrl,
+      imageWidth: socialImageWidth,
+      imageHeight: socialImageHeight,
+      imageAlt: socialImageAlt,
     });
-    this.meta.updateTag({ property: 'og:image:width', content: socialImageWidth });
-    this.meta.updateTag({ property: 'og:image:height', content: socialImageHeight });
-    this.meta.updateTag({
-      property: 'og:image:alt',
-      content: socialImageAlt,
-    });
-
-    this.meta.updateTag({
-      name: 'twitter:card',
-      content: 'summary_large_image',
-    });
-    this.meta.updateTag({ name: 'twitter:title', content: pageTitle });
-    this.meta.updateTag({ name: 'twitter:description', content: description });
-    this.meta.updateTag({
-      name: 'twitter:image',
-      content: socialImageUrl,
-    });
-
-    this.setCanonical(canonicalPath);
     this.setBairroJsonLd(bairro, launches);
   }
 
@@ -211,45 +175,51 @@ export class SeoService {
     const pageTitle = this.buildLaunchPageTitle(item);
     const socialTitle = `${item.nome}, ${item.bairro} | ${SITE_NAME}`;
     const description = this.buildLaunchMetaDescription(item);
-    const socialImageUrl = this.buildAbsoluteUrl(item.imagem);
 
-    this.title.setTitle(pageTitle);
-    this.meta.updateTag({ name: 'description', content: description });
-    this.meta.updateTag({ name: 'robots', content: 'index, follow' });
+    const ogImage = item.ogImage?.trim();
+    const socialImageUrl = this.buildAbsoluteUrl(ogImage || item.imagem);
+    const socialImageWidth = ogImage
+      ? item.ogImageWidth && item.ogImageWidth > 0
+        ? item.ogImageWidth
+        : DEFAULT_OG_IMAGE_WIDTH
+      : item.imagemWidth;
+    const socialImageHeight = ogImage
+      ? item.ogImageHeight && item.ogImageHeight > 0
+        ? item.ogImageHeight
+        : DEFAULT_OG_IMAGE_HEIGHT
+      : item.imagemHeight;
 
-    this.meta.updateTag({ property: 'og:type', content: 'website' });
-    this.meta.updateTag({ property: 'og:locale', content: 'pt_BR' });
-    this.meta.updateTag({ property: 'og:site_name', content: SITE_NAME });
-    this.meta.updateTag({ property: 'og:url', content: this.buildCanonicalUrl(canonicalPath) });
-    this.meta.updateTag({ property: 'og:title', content: socialTitle });
-    this.meta.updateTag({ property: 'og:description', content: description });
-    this.meta.updateTag({ property: 'og:image', content: socialImageUrl });
-    this.meta.updateTag({
-      property: 'og:image:width',
-      content: String(item.imagemWidth),
+    this.applyIndexableMeta({
+      title: pageTitle,
+      description,
+      canonicalPath,
+      ogTitle: socialTitle,
+      twitterTitle: socialTitle,
+      imageUrl: socialImageUrl,
+      imageWidth: socialImageWidth,
+      imageHeight: socialImageHeight,
+      imageAlt: item.imagemAlt,
     });
-    this.meta.updateTag({
-      property: 'og:image:height',
-      content: String(item.imagemHeight),
-    });
-    this.meta.updateTag({ property: 'og:image:alt', content: item.imagemAlt });
 
-    this.meta.updateTag({
-      name: 'twitter:card',
-      content: 'summary_large_image',
-    });
-    this.meta.updateTag({ name: 'twitter:title', content: socialTitle });
-    this.meta.updateTag({ name: 'twitter:description', content: description });
-    this.meta.updateTag({ name: 'twitter:image', content: socialImageUrl });
-
-    this.setCanonical(canonicalPath);
     this.setLaunchJsonLd(item);
   }
 
   updateNotFoundMeta(): void {
     this.clearJsonLd();
+
     this.title.setTitle(`Página não encontrada | ${SITE_NAME}`);
     this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+
+    for (const selector of NOT_FOUND_REMOVED_META_SELECTORS) {
+      this.meta.removeTag(selector);
+    }
+
+    const head = this.document?.head;
+    if (head) {
+      head
+        .querySelectorAll('link[rel="canonical"], meta[property^="og:"], meta[name^="twitter:"]')
+        .forEach((node) => node.remove());
+    }
   }
 
   updateLegalMeta(kind: 'privacidade' | 'termos'): void {
@@ -265,40 +235,52 @@ export class SeoService {
       ? `Política de Privacidade — ${SITE_NAME}`
       : `Termos de Uso — ${SITE_NAME}`;
 
-    this.title.setTitle(pageTitle);
-    this.meta.updateTag({ name: 'description', content: description });
+    this.applyIndexableMeta({
+      title: pageTitle,
+      description,
+      canonicalPath,
+      imageUrl: DEFAULT_LAUNCH_OG_IMAGE_URL,
+      imageWidth: DEFAULT_OG_IMAGE_WIDTH,
+      imageHeight: DEFAULT_OG_IMAGE_HEIGHT,
+      imageAlt,
+    });
+
+    this.setLegalJsonLd(kind, pageTitle, description, canonicalPath);
+  }
+
+  private applyIndexableMeta(config: IndexableRouteMetaConfig): void {
+    const canonicalUrl = this.buildCanonicalUrl(config.canonicalPath);
+    const ogTitle = config.ogTitle ?? config.title;
+    const ogDescription = config.ogDescription ?? config.description;
+    const twitterTitle = config.twitterTitle ?? ogTitle;
+    const twitterDescription = config.twitterDescription ?? config.description;
+    const imageUrl = config.imageUrl
+      ? this.buildAbsoluteUrl(config.imageUrl)
+      : DEFAULT_LAUNCH_OG_IMAGE_URL;
+    const imageWidth = config.imageWidth ?? DEFAULT_OG_IMAGE_WIDTH;
+    const imageHeight = config.imageHeight ?? DEFAULT_OG_IMAGE_HEIGHT;
+
+    this.title.setTitle(config.title);
+    this.meta.updateTag({ name: 'description', content: config.description });
     this.meta.updateTag({ name: 'robots', content: 'index, follow' });
 
     this.meta.updateTag({ property: 'og:type', content: 'website' });
     this.meta.updateTag({ property: 'og:locale', content: 'pt_BR' });
     this.meta.updateTag({ property: 'og:site_name', content: SITE_NAME });
-    this.meta.updateTag({
-      property: 'og:url',
-      content: this.buildCanonicalUrl(canonicalPath),
-    });
-    this.meta.updateTag({ property: 'og:title', content: pageTitle });
-    this.meta.updateTag({ property: 'og:description', content: description });
-    this.meta.updateTag({
-      property: 'og:image',
-      content: DEFAULT_LAUNCH_OG_IMAGE_URL,
-    });
-    this.meta.updateTag({ property: 'og:image:width', content: '1024' });
-    this.meta.updateTag({ property: 'og:image:height', content: '614' });
-    this.meta.updateTag({ property: 'og:image:alt', content: imageAlt });
+    this.meta.updateTag({ property: 'og:url', content: canonicalUrl });
+    this.meta.updateTag({ property: 'og:title', content: ogTitle });
+    this.meta.updateTag({ property: 'og:description', content: ogDescription });
+    this.meta.updateTag({ property: 'og:image', content: imageUrl });
+    this.meta.updateTag({ property: 'og:image:width', content: String(imageWidth) });
+    this.meta.updateTag({ property: 'og:image:height', content: String(imageHeight) });
+    this.meta.updateTag({ property: 'og:image:alt', content: config.imageAlt });
 
-    this.meta.updateTag({
-      name: 'twitter:card',
-      content: 'summary_large_image',
-    });
-    this.meta.updateTag({ name: 'twitter:title', content: pageTitle });
-    this.meta.updateTag({ name: 'twitter:description', content: description });
-    this.meta.updateTag({
-      name: 'twitter:image',
-      content: DEFAULT_LAUNCH_OG_IMAGE_URL,
-    });
+    this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
+    this.meta.updateTag({ name: 'twitter:title', content: twitterTitle });
+    this.meta.updateTag({ name: 'twitter:description', content: twitterDescription });
+    this.meta.updateTag({ name: 'twitter:image', content: imageUrl });
 
-    this.setCanonical(canonicalPath);
-    this.setLegalJsonLd(kind, pageTitle, description, canonicalPath);
+    this.setCanonical(config.canonicalPath);
   }
 
   private setHomeJsonLd(description: string): void {

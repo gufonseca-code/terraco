@@ -3,15 +3,13 @@ import type { LancamentoSummary } from './lancamentos.helpers';
 
 interface SitemapEntry {
   loc: string;
-  lastmod: string;
+  lastmod?: string;
   image?: string;
 }
 
 export interface BuildSitemapOptions {
   defaultLastMod?: string;
 }
-
-const BUILD_DATE = new Date().toISOString().slice(0, 10);
 
 const STATIC_PATHS: readonly string[] = ['', '/lancamentos', '/bairros', '/privacidade', '/termos'];
 
@@ -70,8 +68,9 @@ export function formatLastMod(updatedAt: string | null | undefined): string | un
 
 /**
  * Builds valid Sitemaps.org XML from published launches, published bairros,
- * and static routes, including `<lastmod>` on every URL (using `updatedAt` when
- * available or the build date fallback) and `<image:image>` on launch pages.
+ * and static routes, emitting `<lastmod>` only when a verified `updatedAt`
+ * (or explicitly provided `defaultLastMod`) is valid, and `<image:image>` on
+ * launch pages.
  */
 export function buildSitemapXml(
   siteUrl: string,
@@ -80,7 +79,7 @@ export function buildSitemapXml(
   options?: BuildSitemapOptions,
 ): string {
   const baseUrl = siteUrl.replace(/\/+$/, '');
-  const fallbackLastMod = formatLastMod(options?.defaultLastMod) ?? BUILD_DATE;
+  const fallbackLastMod = formatLastMod(options?.defaultLastMod);
   const entries: SitemapEntry[] = [];
 
   for (const path of STATIC_PATHS) {
@@ -120,11 +119,10 @@ export function buildSitemapXml(
 
   const urls = entries
     .map(({ loc, lastmod, image }) => {
-      const lines = [
-        `  <url>`,
-        `    <loc>${escapeXml(loc)}</loc>`,
-        `    <lastmod>${lastmod}</lastmod>`,
-      ];
+      const lines = [`  <url>`, `    <loc>${escapeXml(loc)}</loc>`];
+      if (lastmod) {
+        lines.push(`    <lastmod>${lastmod}</lastmod>`);
+      }
       if (image) {
         lines.push(`    <image:image>`);
         lines.push(`      <image:loc>${escapeXml(image)}</image:loc>`);

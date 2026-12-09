@@ -1,57 +1,1261 @@
 {
-  "generatedAt": "2026-11-22T19:30:51.295Z",
+  "generatedAt": "2026-12-09T21:44:21.024Z",
   "projectId": "terraco-a5ff7",
   "bucket": "terraco-a5ff7.firebasestorage.app",
-  "mode": "production",
+  "mode": "local",
   "launches": {
-    "prime-view": {
+    "brumadinho-165": {
       "cover": {
-        "storagePath": "launches/prime-view/images/prime-view.webp",
-        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fprime-view.webp?alt=media",
+        "localPath": "/images/lancamentos/brumadinho-165/cover.webp",
+        "storagePath": "launches/brumadinho-165/images/cover.webp",
+        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Fcover.webp?alt=media",
         "width": 800,
-        "height": 480,
-        "originalBytes": 62658,
-        "webpBytes": 33910
+        "height": 1047,
+        "originalBytes": 62392,
+        "webpBytes": 62026
       },
-      "gallery": [],
-      "bookUrl": null,
-      "plantasUrls": []
-    },
-    "upside-square": {
-      "cover": {
-        "storagePath": "launches/upside-square/images/upside-square.webp",
-        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fupside-square.webp?alt=media",
-        "width": 640,
-        "height": 400,
-        "originalBytes": 317893,
-        "webpBytes": 20302
-      },
-      "gallery": [],
+      "gallery": [
+        {
+          "localPath": "/images/lancamentos/brumadinho-165/cover-200w.webp",
+          "storagePath": "launches/brumadinho-165/images/cover-200w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Fcover-200w.webp?alt=media",
+          "width": 200,
+          "height": 262,
+          "originalBytes": 9406,
+          "webpBytes": 9384
+        },
+        {
+          "localPath": "/images/lancamentos/brumadinho-165/cover-400w.webp",
+          "storagePath": "launches/brumadinho-165/images/cover-400w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Fcover-400w.webp?alt=media",
+          "width": 400,
+          "height": 524,
+          "originalBytes": 24948,
+          "webpBytes": 24728
+        },
+        {
+          "localPath": "/images/lancamentos/brumadinho-165/cover-640w.webp",
+          "storagePath": "launches/brumadinho-165/images/cover-640w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Fcover-640w.webp?alt=media",
+          "width": 640,
+          "height": 838,
+          "originalBytes": 42194,
+          "webpBytes": 42010
+        },
+        {
+          "localPath": "/images/lancamentos/brumadinho-165/localizacao-prado-400w.webp",
+          "storagePath": "launches/brumadinho-165/images/localizacao-prado-400w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Flocalizacao-prado-400w.webp?alt=media",
+          "width": 400,
+          "height": 285,
+          "originalBytes": 42440,
+          "webpBytes": 41164
+        },
+        {
+          "localPath": "/images/lancamentos/brumadinho-165/localizacao-prado-640w.webp",
+          "storagePath": "launches/brumadinho-165/images/localizacao-prado-640w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Flocalizacao-prado-640w.webp?alt=media",
+          "width": 640,
+          "height": 456,
+          "originalBytes": 84128,
+          "webpBytes": 82238
+        },
+        {
+          "localPath": "/images/lancamentos/brumadinho-165/localizacao-prado-800w.webp",
+          "storagePath": "launches/brumadinho-165/images/localizacao-prado-800w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Flocalizacao-prado-800w.webp?alt=media",
+          "width": 800,
+          "height": 570,
+          "originalBytes": 116024,
+          "webpBytes": 113286
+        },
+        {
+          "localPath": "/images/lancamentos/brumadinho-165/localizacao-prado.webp",
+          "storagePath": "launches/brumadinho-165/images/localizacao-prado.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Flocalizacao-prado.webp?alt=media",
+          "width": 1600,
+          "height": 1139,
+          "originalBytes": 377146,
+          "webpBytes": 266224
+        },
+        {
+          "localPath": "/images/lancamentos/brumadinho-165/rooftop-convivencia.webp",
+          "storagePath": "launches/brumadinho-165/images/rooftop-convivencia.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Frooftop-convivencia.webp?alt=media",
+          "width": 1526,
+          "height": 674,
+          "originalBytes": 123334,
+          "webpBytes": 86558
+        },
+        {
+          "localPath": "/images/lancamentos/brumadinho-165/rooftop-perspectiva-3d.webp",
+          "storagePath": "launches/brumadinho-165/images/rooftop-perspectiva-3d.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Frooftop-perspectiva-3d.webp?alt=media",
+          "width": 1600,
+          "height": 897,
+          "originalBytes": 181074,
+          "webpBytes": 125348
+        }
+      ],
+      "plantas": [
+        {
+          "localPath": "/images/lancamentos/brumadinho-165/layout-01.webp",
+          "storagePath": "launches/brumadinho-165/images/layout-01.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Flayout-01.webp?alt=media",
+          "width": 340,
+          "height": 400,
+          "originalBytes": 11336,
+          "webpBytes": 7928
+        },
+        {
+          "localPath": "/images/lancamentos/brumadinho-165/layout-02.webp",
+          "storagePath": "launches/brumadinho-165/images/layout-02.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Flayout-02.webp?alt=media",
+          "width": 635,
+          "height": 282,
+          "originalBytes": 9996,
+          "webpBytes": 7032
+        },
+        {
+          "localPath": "/images/lancamentos/brumadinho-165/layout-03.webp",
+          "storagePath": "launches/brumadinho-165/images/layout-03.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Flayout-03.webp?alt=media",
+          "width": 340,
+          "height": 475,
+          "originalBytes": 7648,
+          "webpBytes": 5522
+        },
+        {
+          "localPath": "/images/lancamentos/brumadinho-165/layout-04.webp",
+          "storagePath": "launches/brumadinho-165/images/layout-04.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Flayout-04.webp?alt=media",
+          "width": 1175,
+          "height": 885,
+          "originalBytes": 50668,
+          "webpBytes": 34052
+        },
+        {
+          "localPath": "/images/lancamentos/brumadinho-165/layout-05.webp",
+          "storagePath": "launches/brumadinho-165/images/layout-05.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Flayout-05.webp?alt=media",
+          "width": 385,
+          "height": 447,
+          "originalBytes": 11624,
+          "webpBytes": 8664
+        }
+      ],
       "bookUrl": null,
       "plantasUrls": []
     },
     "horizon": {
       "cover": {
-        "storagePath": "launches/horizon/images/horizon.webp",
-        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fhorizon.webp?alt=media",
+        "localPath": "/images/lancamentos/horizon/cover.webp",
+        "storagePath": "launches/horizon/images/cover.webp",
+        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fcover.webp?alt=media",
         "width": 640,
         "height": 400,
-        "originalBytes": 78614,
-        "webpBytes": 24494
+        "originalBytes": 24494,
+        "webpBytes": 25980
       },
-      "gallery": [],
+      "gallery": [
+        {
+          "localPath": "/images/lancamentos/horizon/bicicletario.webp",
+          "storagePath": "launches/horizon/images/bicicletario.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fbicicletario.webp?alt=media",
+          "width": 575,
+          "height": 243,
+          "originalBytes": 27152,
+          "webpBytes": 24478
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/bike-wash.webp",
+          "storagePath": "launches/horizon/images/bike-wash.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fbike-wash.webp?alt=media",
+          "width": 481,
+          "height": 464,
+          "originalBytes": 17940,
+          "webpBytes": 16178
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/churrasqueira.webp",
+          "storagePath": "launches/horizon/images/churrasqueira.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fchurrasqueira.webp?alt=media",
+          "width": 466,
+          "height": 242,
+          "originalBytes": 16326,
+          "webpBytes": 14562
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/cover-200w.webp",
+          "storagePath": "launches/horizon/images/cover-200w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fcover-200w.webp?alt=media",
+          "width": 200,
+          "height": 125,
+          "originalBytes": 4892,
+          "webpBytes": 4906
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/cover-400w.webp",
+          "storagePath": "launches/horizon/images/cover-400w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fcover-400w.webp?alt=media",
+          "width": 400,
+          "height": 250,
+          "originalBytes": 13570,
+          "webpBytes": 13564
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/coworking.webp",
+          "storagePath": "launches/horizon/images/coworking.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fcoworking.webp?alt=media",
+          "width": 550,
+          "height": 407,
+          "originalBytes": 21574,
+          "webpBytes": 19056
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/espaco-beauty.webp",
+          "storagePath": "launches/horizon/images/espaco-beauty.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fespaco-beauty.webp?alt=media",
+          "width": 596,
+          "height": 382,
+          "originalBytes": 20098,
+          "webpBytes": 17906
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/espaco-gourmet.webp",
+          "storagePath": "launches/horizon/images/espaco-gourmet.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fespaco-gourmet.webp?alt=media",
+          "width": 467,
+          "height": 242,
+          "originalBytes": 19770,
+          "webpBytes": 19892
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/espaco-kids.webp",
+          "storagePath": "launches/horizon/images/espaco-kids.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fespaco-kids.webp?alt=media",
+          "width": 524,
+          "height": 286,
+          "originalBytes": 14654,
+          "webpBytes": 13494
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/espaco-massagem.webp",
+          "storagePath": "launches/horizon/images/espaco-massagem.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fespaco-massagem.webp?alt=media",
+          "width": 524,
+          "height": 366,
+          "originalBytes": 15468,
+          "webpBytes": 13486
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/ferramentas-compartilhadas.webp",
+          "storagePath": "launches/horizon/images/ferramentas-compartilhadas.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fferramentas-compartilhadas.webp?alt=media",
+          "width": 596,
+          "height": 422,
+          "originalBytes": 43048,
+          "webpBytes": 39830
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/fitness.webp",
+          "storagePath": "launches/horizon/images/fitness.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Ffitness.webp?alt=media",
+          "width": 596,
+          "height": 238,
+          "originalBytes": 21560,
+          "webpBytes": 18448
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/implantacao.webp",
+          "storagePath": "launches/horizon/images/implantacao.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fimplantacao.webp?alt=media",
+          "width": 584,
+          "height": 737,
+          "originalBytes": 41720,
+          "webpBytes": 39526
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/lavanderia.webp",
+          "storagePath": "launches/horizon/images/lavanderia.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Flavanderia.webp?alt=media",
+          "width": 450,
+          "height": 397,
+          "originalBytes": 17838,
+          "webpBytes": 15076
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/lazer-perspectiva.webp",
+          "storagePath": "launches/horizon/images/lazer-perspectiva.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Flazer-perspectiva.webp?alt=media",
+          "width": 596,
+          "height": 436,
+          "originalBytes": 66994,
+          "webpBytes": 61644
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/living-integrado.webp",
+          "storagePath": "launches/horizon/images/living-integrado.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fliving-integrado.webp?alt=media",
+          "width": 596,
+          "height": 440,
+          "originalBytes": 27400,
+          "webpBytes": 27276
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/piscina-solarium.webp",
+          "storagePath": "launches/horizon/images/piscina-solarium.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fpiscina-solarium.webp?alt=media",
+          "width": 596,
+          "height": 476,
+          "originalBytes": 35716,
+          "webpBytes": 32656
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/piscina-vista.webp",
+          "storagePath": "launches/horizon/images/piscina-vista.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fpiscina-vista.webp?alt=media",
+          "width": 596,
+          "height": 476,
+          "originalBytes": 30330,
+          "webpBytes": 29738
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/playground.webp",
+          "storagePath": "launches/horizon/images/playground.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fplayground.webp?alt=media",
+          "width": 595,
+          "height": 244,
+          "originalBytes": 30774,
+          "webpBytes": 28602
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/portaria-fachada.webp",
+          "storagePath": "launches/horizon/images/portaria-fachada.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fportaria-fachada.webp?alt=media",
+          "width": 596,
+          "height": 436,
+          "originalBytes": 50232,
+          "webpBytes": 44866
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/quarto.webp",
+          "storagePath": "launches/horizon/images/quarto.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fquarto.webp?alt=media",
+          "width": 592,
+          "height": 594,
+          "originalBytes": 40104,
+          "webpBytes": 36368
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/salao-festas.webp",
+          "storagePath": "launches/horizon/images/salao-festas.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fsalao-festas.webp?alt=media",
+          "width": 467,
+          "height": 242,
+          "originalBytes": 22756,
+          "webpBytes": 20980
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/sauna-descanso.webp",
+          "storagePath": "launches/horizon/images/sauna-descanso.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fsauna-descanso.webp?alt=media",
+          "width": 596,
+          "height": 381,
+          "originalBytes": 15738,
+          "webpBytes": 14134
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/suite.webp",
+          "storagePath": "launches/horizon/images/suite.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fsuite.webp?alt=media",
+          "width": 596,
+          "height": 356,
+          "originalBytes": 20928,
+          "webpBytes": 18300
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/varanda.webp",
+          "storagePath": "launches/horizon/images/varanda.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fvaranda.webp?alt=media",
+          "width": 595,
+          "height": 490,
+          "originalBytes": 30174,
+          "webpBytes": 29956
+        }
+      ],
+      "plantas": [
+        {
+          "localPath": "/images/lancamentos/horizon/planta-garden-52m2.webp",
+          "storagePath": "launches/horizon/images/planta-garden-52m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fplanta-garden-52m2.webp?alt=media",
+          "width": 409,
+          "height": 324,
+          "originalBytes": 14410,
+          "webpBytes": 13182
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/planta-garden-76m2.webp",
+          "storagePath": "launches/horizon/images/planta-garden-76m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fplanta-garden-76m2.webp?alt=media",
+          "width": 409,
+          "height": 559,
+          "originalBytes": 20856,
+          "webpBytes": 18946
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/planta-garden-83m2.webp",
+          "storagePath": "launches/horizon/images/planta-garden-83m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fplanta-garden-83m2.webp?alt=media",
+          "width": 476,
+          "height": 458,
+          "originalBytes": 19992,
+          "webpBytes": 18038
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/planta-tipo-54m2-03.webp",
+          "storagePath": "launches/horizon/images/planta-tipo-54m2-03.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fplanta-tipo-54m2-03.webp?alt=media",
+          "width": 409,
+          "height": 456,
+          "originalBytes": 15436,
+          "webpBytes": 14288
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/planta-tipo-54m2-08.webp",
+          "storagePath": "launches/horizon/images/planta-tipo-54m2-08.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fplanta-tipo-54m2-08.webp?alt=media",
+          "width": 409,
+          "height": 324,
+          "originalBytes": 16028,
+          "webpBytes": 14878
+        },
+        {
+          "localPath": "/images/lancamentos/horizon/planta-tipo-56m2.webp",
+          "storagePath": "launches/horizon/images/planta-tipo-56m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fplanta-tipo-56m2.webp?alt=media",
+          "width": 540,
+          "height": 381,
+          "originalBytes": 12418,
+          "webpBytes": 12436
+        }
+      ],
+      "bookUrl": null,
+      "plantasUrls": []
+    },
+    "prime-view": {
+      "cover": {
+        "localPath": "/images/lancamentos/prime-view/cover.webp",
+        "storagePath": "launches/prime-view/images/cover.webp",
+        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fcover.webp?alt=media",
+        "width": 800,
+        "height": 480,
+        "originalBytes": 33910,
+        "webpBytes": 36562
+      },
+      "gallery": [
+        {
+          "localPath": "/images/lancamentos/prime-view/academia.webp",
+          "storagePath": "launches/prime-view/images/academia.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Facademia.webp?alt=media",
+          "width": 1400,
+          "height": 1030,
+          "originalBytes": 119980,
+          "webpBytes": 118138
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/churrasqueira.webp",
+          "storagePath": "launches/prime-view/images/churrasqueira.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fchurrasqueira.webp?alt=media",
+          "width": 800,
+          "height": 1280,
+          "originalBytes": 87682,
+          "webpBytes": 68348
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/cover-200w.webp",
+          "storagePath": "launches/prime-view/images/cover-200w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fcover-200w.webp?alt=media",
+          "width": 200,
+          "height": 120,
+          "originalBytes": 5350,
+          "webpBytes": 5276
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/cover-400w.webp",
+          "storagePath": "launches/prime-view/images/cover-400w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fcover-400w.webp?alt=media",
+          "width": 400,
+          "height": 240,
+          "originalBytes": 14948,
+          "webpBytes": 14982
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/cover-640w.webp",
+          "storagePath": "launches/prime-view/images/cover-640w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fcover-640w.webp?alt=media",
+          "width": 640,
+          "height": 384,
+          "originalBytes": 25350,
+          "webpBytes": 25396
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/coworking.webp",
+          "storagePath": "launches/prime-view/images/coworking.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fcoworking.webp?alt=media",
+          "width": 800,
+          "height": 640,
+          "originalBytes": 48958,
+          "webpBytes": 39432
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/cozinha.webp",
+          "storagePath": "launches/prime-view/images/cozinha.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fcozinha.webp?alt=media",
+          "width": 1400,
+          "height": 2038,
+          "originalBytes": 70056,
+          "webpBytes": 69474
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/crossfit-zone.webp",
+          "storagePath": "launches/prime-view/images/crossfit-zone.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fcrossfit-zone.webp?alt=media",
+          "width": 800,
+          "height": 1280,
+          "originalBytes": 329702,
+          "webpBytes": 293642
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/deck-piscina.webp",
+          "storagePath": "launches/prime-view/images/deck-piscina.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fdeck-piscina.webp?alt=media",
+          "width": 800,
+          "height": 1280,
+          "originalBytes": 168208,
+          "webpBytes": 147850
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/espaco-beauty.webp",
+          "storagePath": "launches/prime-view/images/espaco-beauty.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fespaco-beauty.webp?alt=media",
+          "width": 800,
+          "height": 1278,
+          "originalBytes": 42236,
+          "webpBytes": 33340
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/espaco-fogo.webp",
+          "storagePath": "launches/prime-view/images/espaco-fogo.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fespaco-fogo.webp?alt=media",
+          "width": 800,
+          "height": 1280,
+          "originalBytes": 216444,
+          "webpBytes": 190210
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/espaco-gourmet.webp",
+          "storagePath": "launches/prime-view/images/espaco-gourmet.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fespaco-gourmet.webp?alt=media",
+          "width": 800,
+          "height": 1050,
+          "originalBytes": 74490,
+          "webpBytes": 73760
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/espaco-influencer.webp",
+          "storagePath": "launches/prime-view/images/espaco-influencer.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fespaco-influencer.webp?alt=media",
+          "width": 800,
+          "height": 1280,
+          "originalBytes": 52152,
+          "webpBytes": 42346
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/espaco-kids.webp",
+          "storagePath": "launches/prime-view/images/espaco-kids.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fespaco-kids.webp?alt=media",
+          "width": 800,
+          "height": 607,
+          "originalBytes": 42444,
+          "webpBytes": 34374
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/ferramentas-compartilhadas.webp",
+          "storagePath": "launches/prime-view/images/ferramentas-compartilhadas.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fferramentas-compartilhadas.webp?alt=media",
+          "width": 800,
+          "height": 640,
+          "originalBytes": 46926,
+          "webpBytes": 38420
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/garden.webp",
+          "storagePath": "launches/prime-view/images/garden.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fgarden.webp?alt=media",
+          "width": 800,
+          "height": 1277,
+          "originalBytes": 107824,
+          "webpBytes": 103286
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/implantacao.webp",
+          "storagePath": "launches/prime-view/images/implantacao.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fimplantacao.webp?alt=media",
+          "width": 801,
+          "height": 565,
+          "originalBytes": 36600,
+          "webpBytes": 31994
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/living-integrado.webp",
+          "storagePath": "launches/prime-view/images/living-integrado.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fliving-integrado.webp?alt=media",
+          "width": 802,
+          "height": 1283,
+          "originalBytes": 73368,
+          "webpBytes": 69234
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/minimercado.webp",
+          "storagePath": "launches/prime-view/images/minimercado.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fminimercado.webp?alt=media",
+          "width": 800,
+          "height": 1280,
+          "originalBytes": 119780,
+          "webpBytes": 100762
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/pet-place.webp",
+          "storagePath": "launches/prime-view/images/pet-place.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fpet-place.webp?alt=media",
+          "width": 1400,
+          "height": 2038,
+          "originalBytes": 347178,
+          "webpBytes": 341946
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/piscina-400w.webp",
+          "storagePath": "launches/prime-view/images/piscina-400w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fpiscina-400w.webp?alt=media",
+          "width": 400,
+          "height": 275,
+          "originalBytes": 24242,
+          "webpBytes": 23354
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/piscina-640w.webp",
+          "storagePath": "launches/prime-view/images/piscina-640w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fpiscina-640w.webp?alt=media",
+          "width": 640,
+          "height": 440,
+          "originalBytes": 43380,
+          "webpBytes": 41794
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/piscina-infantil.webp",
+          "storagePath": "launches/prime-view/images/piscina-infantil.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fpiscina-infantil.webp?alt=media",
+          "width": 800,
+          "height": 1280,
+          "originalBytes": 114522,
+          "webpBytes": 96930
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/piscina.webp",
+          "storagePath": "launches/prime-view/images/piscina.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fpiscina.webp?alt=media",
+          "width": 800,
+          "height": 550,
+          "originalBytes": 71180,
+          "webpBytes": 69650
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/playground.webp",
+          "storagePath": "launches/prime-view/images/playground.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fplayground.webp?alt=media",
+          "width": 800,
+          "height": 673,
+          "originalBytes": 106524,
+          "webpBytes": 90970
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/portaria.webp",
+          "storagePath": "launches/prime-view/images/portaria.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fportaria.webp?alt=media",
+          "width": 800,
+          "height": 539,
+          "originalBytes": 53804,
+          "webpBytes": 45236
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/praca-esportes.webp",
+          "storagePath": "launches/prime-view/images/praca-esportes.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fpraca-esportes.webp?alt=media",
+          "width": 800,
+          "height": 652,
+          "originalBytes": 158928,
+          "webpBytes": 139968
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/quarto-decorado.webp",
+          "storagePath": "launches/prime-view/images/quarto-decorado.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fquarto-decorado.webp?alt=media",
+          "width": 800,
+          "height": 1280,
+          "originalBytes": 114538,
+          "webpBytes": 92830
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/salao-festas.webp",
+          "storagePath": "launches/prime-view/images/salao-festas.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fsalao-festas.webp?alt=media",
+          "width": 1400,
+          "height": 2016,
+          "originalBytes": 162242,
+          "webpBytes": 159644
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/suite.webp",
+          "storagePath": "launches/prime-view/images/suite.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fsuite.webp?alt=media",
+          "width": 1400,
+          "height": 2038,
+          "originalBytes": 108506,
+          "webpBytes": 103654
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/vista-aerea.webp",
+          "storagePath": "launches/prime-view/images/vista-aerea.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fvista-aerea.webp?alt=media",
+          "width": 800,
+          "height": 1280,
+          "originalBytes": 313442,
+          "webpBytes": 283926
+        }
+      ],
+      "plantas": [
+        {
+          "localPath": "/images/lancamentos/prime-view/planta-cobertura-103m2.webp",
+          "storagePath": "launches/prime-view/images/planta-cobertura-103m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fplanta-cobertura-103m2.webp?alt=media",
+          "width": 1400,
+          "height": 726,
+          "originalBytes": 23034,
+          "webpBytes": 22626
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/planta-garden-56m2.webp",
+          "storagePath": "launches/prime-view/images/planta-garden-56m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fplanta-garden-56m2.webp?alt=media",
+          "width": 491,
+          "height": 465,
+          "originalBytes": 22814,
+          "webpBytes": 19582
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/planta-garden-57m2.webp",
+          "storagePath": "launches/prime-view/images/planta-garden-57m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fplanta-garden-57m2.webp?alt=media",
+          "width": 1220,
+          "height": 1200,
+          "originalBytes": 39564,
+          "webpBytes": 39038
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/planta-garden-72m2.webp",
+          "storagePath": "launches/prime-view/images/planta-garden-72m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fplanta-garden-72m2.webp?alt=media",
+          "width": 1400,
+          "height": 992,
+          "originalBytes": 36148,
+          "webpBytes": 35750
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/planta-pcd-49m2.webp",
+          "storagePath": "launches/prime-view/images/planta-pcd-49m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fplanta-pcd-49m2.webp?alt=media",
+          "width": 1220,
+          "height": 1158,
+          "originalBytes": 33944,
+          "webpBytes": 33712
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/planta-tipo-49m2.webp",
+          "storagePath": "launches/prime-view/images/planta-tipo-49m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fplanta-tipo-49m2.webp?alt=media",
+          "width": 491,
+          "height": 489,
+          "originalBytes": 16126,
+          "webpBytes": 15874
+        },
+        {
+          "localPath": "/images/lancamentos/prime-view/planta-tipo-51m2.webp",
+          "storagePath": "launches/prime-view/images/planta-tipo-51m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fplanta-tipo-51m2.webp?alt=media",
+          "width": 1400,
+          "height": 896,
+          "originalBytes": 27926,
+          "webpBytes": 27634
+        }
+      ],
+      "bookUrl": null,
+      "plantasUrls": []
+    },
+    "upside-square": {
+      "cover": {
+        "localPath": "/images/lancamentos/upside-square/cover.webp",
+        "storagePath": "launches/upside-square/images/cover.webp",
+        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fcover.webp?alt=media",
+        "width": 640,
+        "height": 400,
+        "originalBytes": 20302,
+        "webpBytes": 21760
+      },
+      "gallery": [
+        {
+          "localPath": "/images/lancamentos/upside-square/apartamento-decorado.webp",
+          "storagePath": "launches/upside-square/images/apartamento-decorado.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fapartamento-decorado.webp?alt=media",
+          "width": 803,
+          "height": 1282,
+          "originalBytes": 134118,
+          "webpBytes": 98390
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/bicicletario.webp",
+          "storagePath": "launches/upside-square/images/bicicletario.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fbicicletario.webp?alt=media",
+          "width": 752,
+          "height": 512,
+          "originalBytes": 45730,
+          "webpBytes": 36740
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/cover-200w.webp",
+          "storagePath": "launches/upside-square/images/cover-200w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fcover-200w.webp?alt=media",
+          "width": 200,
+          "height": 125,
+          "originalBytes": 3880,
+          "webpBytes": 3910
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/cover-400w.webp",
+          "storagePath": "launches/upside-square/images/cover-400w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fcover-400w.webp?alt=media",
+          "width": 400,
+          "height": 250,
+          "originalBytes": 10738,
+          "webpBytes": 10766
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/coworking.webp",
+          "storagePath": "launches/upside-square/images/coworking.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fcoworking.webp?alt=media",
+          "width": 802,
+          "height": 422,
+          "originalBytes": 42604,
+          "webpBytes": 30490
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/espaco-gourmet.webp",
+          "storagePath": "launches/upside-square/images/espaco-gourmet.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fespaco-gourmet.webp?alt=media",
+          "width": 803,
+          "height": 331,
+          "originalBytes": 44492,
+          "webpBytes": 36234
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/espaco-grill.webp",
+          "storagePath": "launches/upside-square/images/espaco-grill.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fespaco-grill.webp?alt=media",
+          "width": 802,
+          "height": 812,
+          "originalBytes": 55888,
+          "webpBytes": 53166
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/fachada-tarde.webp",
+          "storagePath": "launches/upside-square/images/fachada-tarde.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Ffachada-tarde.webp?alt=media",
+          "width": 803,
+          "height": 1282,
+          "originalBytes": 120858,
+          "webpBytes": 99426
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/fitness-externo.webp",
+          "storagePath": "launches/upside-square/images/fitness-externo.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Ffitness-externo.webp?alt=media",
+          "width": 801,
+          "height": 534,
+          "originalBytes": 131436,
+          "webpBytes": 110110
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/fitness.webp",
+          "storagePath": "launches/upside-square/images/fitness.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Ffitness.webp?alt=media",
+          "width": 803,
+          "height": 1281,
+          "originalBytes": 243352,
+          "webpBytes": 203596
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/grab-and-go.webp",
+          "storagePath": "launches/upside-square/images/grab-and-go.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fgrab-and-go.webp?alt=media",
+          "width": 387,
+          "height": 410,
+          "originalBytes": 29110,
+          "webpBytes": 24678
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/hall-entrada.webp",
+          "storagePath": "launches/upside-square/images/hall-entrada.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fhall-entrada.webp?alt=media",
+          "width": 801,
+          "height": 528,
+          "originalBytes": 42210,
+          "webpBytes": 33614
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/home-office-decorado.webp",
+          "storagePath": "launches/upside-square/images/home-office-decorado.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fhome-office-decorado.webp?alt=media",
+          "width": 671,
+          "height": 313,
+          "originalBytes": 26634,
+          "webpBytes": 22812
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/lavanderia.webp",
+          "storagePath": "launches/upside-square/images/lavanderia.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Flavanderia.webp?alt=media",
+          "width": 388,
+          "height": 408,
+          "originalBytes": 20720,
+          "webpBytes": 17710
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/living-2-suites.webp",
+          "storagePath": "launches/upside-square/images/living-2-suites.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fliving-2-suites.webp?alt=media",
+          "width": 671,
+          "height": 452,
+          "originalBytes": 42974,
+          "webpBytes": 34898
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/living-studio.webp",
+          "storagePath": "launches/upside-square/images/living-studio.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fliving-studio.webp?alt=media",
+          "width": 803,
+          "height": 1065,
+          "originalBytes": 128426,
+          "webpBytes": 105874
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/pet-place.webp",
+          "storagePath": "launches/upside-square/images/pet-place.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fpet-place.webp?alt=media",
+          "width": 427,
+          "height": 285,
+          "originalBytes": 36526,
+          "webpBytes": 30498
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/piscina-climatizada.webp",
+          "storagePath": "launches/upside-square/images/piscina-climatizada.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fpiscina-climatizada.webp?alt=media",
+          "width": 800,
+          "height": 467,
+          "originalBytes": 45452,
+          "webpBytes": 45022
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/piscina-vista-ampla-400w.webp",
+          "storagePath": "launches/upside-square/images/piscina-vista-ampla-400w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fpiscina-vista-ampla-400w.webp?alt=media",
+          "width": 400,
+          "height": 291,
+          "originalBytes": 18578,
+          "webpBytes": 17624
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/piscina-vista-ampla-640w.webp",
+          "storagePath": "launches/upside-square/images/piscina-vista-ampla-640w.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fpiscina-vista-ampla-640w.webp?alt=media",
+          "width": 640,
+          "height": 465,
+          "originalBytes": 36936,
+          "webpBytes": 34888
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/piscina-vista-ampla.webp",
+          "storagePath": "launches/upside-square/images/piscina-vista-ampla.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fpiscina-vista-ampla.webp?alt=media",
+          "width": 803,
+          "height": 584,
+          "originalBytes": 82208,
+          "webpBytes": 68268
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/playground.webp",
+          "storagePath": "launches/upside-square/images/playground.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fplayground.webp?alt=media",
+          "width": 505,
+          "height": 501,
+          "originalBytes": 87924,
+          "webpBytes": 74262
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/studio-decorado.webp",
+          "storagePath": "launches/upside-square/images/studio-decorado.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fstudio-decorado.webp?alt=media",
+          "width": 800,
+          "height": 452,
+          "originalBytes": 34518,
+          "webpBytes": 32872
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/suite-decorado.webp",
+          "storagePath": "launches/upside-square/images/suite-decorado.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fsuite-decorado.webp?alt=media",
+          "width": 673,
+          "height": 450,
+          "originalBytes": 47484,
+          "webpBytes": 39396
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/terraco-gourmet.webp",
+          "storagePath": "launches/upside-square/images/terraco-gourmet.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fterraco-gourmet.webp?alt=media",
+          "width": 800,
+          "height": 426,
+          "originalBytes": 40860,
+          "webpBytes": 40508
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/terraco-high-garden.webp",
+          "storagePath": "launches/upside-square/images/terraco-high-garden.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fterraco-high-garden.webp?alt=media",
+          "width": 803,
+          "height": 1280,
+          "originalBytes": 192076,
+          "webpBytes": 158012
+        }
+      ],
+      "plantas": [
+        {
+          "localPath": "/images/lancamentos/upside-square/planta-1-quarto-40m2.webp",
+          "storagePath": "launches/upside-square/images/planta-1-quarto-40m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fplanta-1-quarto-40m2.webp?alt=media",
+          "width": 328,
+          "height": 834,
+          "originalBytes": 14610,
+          "webpBytes": 11830
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/planta-2-suites-58m2.webp",
+          "storagePath": "launches/upside-square/images/planta-2-suites-58m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fplanta-2-suites-58m2.webp?alt=media",
+          "width": 660,
+          "height": 401,
+          "originalBytes": 18786,
+          "webpBytes": 18364
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/planta-garden-1-quarto-58m2.webp",
+          "storagePath": "launches/upside-square/images/planta-garden-1-quarto-58m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fplanta-garden-1-quarto-58m2.webp?alt=media",
+          "width": 496,
+          "height": 717,
+          "originalBytes": 21180,
+          "webpBytes": 18470
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/planta-garden-2-suites-62m2.webp",
+          "storagePath": "launches/upside-square/images/planta-garden-2-suites-62m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fplanta-garden-2-suites-62m2.webp?alt=media",
+          "width": 713,
+          "height": 427,
+          "originalBytes": 26860,
+          "webpBytes": 22524
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/planta-garden-2-suites-66m2.webp",
+          "storagePath": "launches/upside-square/images/planta-garden-2-suites-66m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fplanta-garden-2-suites-66m2.webp?alt=media",
+          "width": 340,
+          "height": 625,
+          "originalBytes": 20026,
+          "webpBytes": 17216
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/planta-high-garden-1-quarto-62m2.webp",
+          "storagePath": "launches/upside-square/images/planta-high-garden-1-quarto-62m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fplanta-high-garden-1-quarto-62m2.webp?alt=media",
+          "width": 355,
+          "height": 629,
+          "originalBytes": 19374,
+          "webpBytes": 16828
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/planta-high-garden-1-suite-109m2.webp",
+          "storagePath": "launches/upside-square/images/planta-high-garden-1-suite-109m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fplanta-high-garden-1-suite-109m2.webp?alt=media",
+          "width": 440,
+          "height": 601,
+          "originalBytes": 20976,
+          "webpBytes": 17602
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/planta-high-garden-2-suites-122m2.webp",
+          "storagePath": "launches/upside-square/images/planta-high-garden-2-suites-122m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fplanta-high-garden-2-suites-122m2.webp?alt=media",
+          "width": 508,
+          "height": 782,
+          "originalBytes": 27634,
+          "webpBytes": 23212
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/planta-studio-30m2.webp",
+          "storagePath": "launches/upside-square/images/planta-studio-30m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fplanta-studio-30m2.webp?alt=media",
+          "width": 600,
+          "height": 654,
+          "originalBytes": 22828,
+          "webpBytes": 19246
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/planta-studio-32m2.webp",
+          "storagePath": "launches/upside-square/images/planta-studio-32m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fplanta-studio-32m2.webp?alt=media",
+          "width": 640,
+          "height": 438,
+          "originalBytes": 23844,
+          "webpBytes": 20252
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/planta-studio-33m2.webp",
+          "storagePath": "launches/upside-square/images/planta-studio-33m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fplanta-studio-33m2.webp?alt=media",
+          "width": 679,
+          "height": 440,
+          "originalBytes": 15594,
+          "webpBytes": 12550
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/planta-studio-garden-39m2.webp",
+          "storagePath": "launches/upside-square/images/planta-studio-garden-39m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fplanta-studio-garden-39m2.webp?alt=media",
+          "width": 542,
+          "height": 630,
+          "originalBytes": 24614,
+          "webpBytes": 20708
+        },
+        {
+          "localPath": "/images/lancamentos/upside-square/planta-studio-garden-40m2.webp",
+          "storagePath": "launches/upside-square/images/planta-studio-garden-40m2.webp",
+          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fplanta-studio-garden-40m2.webp?alt=media",
+          "width": 716,
+          "height": 418,
+          "originalBytes": 20008,
+          "webpBytes": 15954
+        }
+      ],
       "bookUrl": null,
       "plantasUrls": []
     }
   },
-  "site": {
-    "hero-terraco": {
-      "storagePath": "site/images/hero-terraco.webp",
-      "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/site%2Fimages%2Fhero-terraco.webp?alt=media",
-      "width": 1142,
-      "height": 2048,
-      "originalBytes": 1036632,
-      "webpBytes": 301442
+  "site": {},
+  "og": {
+    "default": {
+      "localPath": "/images/og/default.jpg",
+      "storagePath": "og/default.jpg",
+      "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/og%2Fdefault.jpg?alt=media",
+      "width": 1200,
+      "height": 630,
+      "jpegBytes": 73648
+    },
+    "launches": {
+      "brumadinho-165": {
+        "localPath": "/images/og/lancamentos/brumadinho-165.jpg",
+        "storagePath": "og/lancamentos/brumadinho-165.jpg",
+        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/og%2Flancamentos%2Fbrumadinho-165.jpg?alt=media",
+        "width": 1200,
+        "height": 630,
+        "jpegBytes": 64709
+      },
+      "horizon": {
+        "localPath": "/images/og/lancamentos/horizon.jpg",
+        "storagePath": "og/lancamentos/horizon.jpg",
+        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/og%2Flancamentos%2Fhorizon.jpg?alt=media",
+        "width": 1200,
+        "height": 630,
+        "jpegBytes": 72787
+      },
+      "prime-view": {
+        "localPath": "/images/og/lancamentos/prime-view.jpg",
+        "storagePath": "og/lancamentos/prime-view.jpg",
+        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/og%2Flancamentos%2Fprime-view.jpg?alt=media",
+        "width": 1200,
+        "height": 630,
+        "jpegBytes": 73648
+      },
+      "upside-square": {
+        "localPath": "/images/og/lancamentos/upside-square.jpg",
+        "storagePath": "og/lancamentos/upside-square.jpg",
+        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/og%2Flancamentos%2Fupside-square.jpg?alt=media",
+        "width": 1200,
+        "height": 630,
+        "jpegBytes": 60621
+      }
+    },
+    "bairros": {
+      "estoril": {
+        "localPath": "/images/og/bairros/estoril.jpg",
+        "storagePath": "og/bairros/estoril.jpg",
+        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/og%2Fbairros%2Festoril.jpg?alt=media",
+        "width": 1200,
+        "height": 630,
+        "jpegBytes": 73648
+      },
+      "prado": {
+        "localPath": "/images/og/bairros/prado.jpg",
+        "storagePath": "og/bairros/prado.jpg",
+        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/og%2Fbairros%2Fprado.jpg?alt=media",
+        "width": 1200,
+        "height": 630,
+        "jpegBytes": 148977
+      },
+      "santa-efigenia": {
+        "localPath": "/images/og/bairros/santa-efigenia.jpg",
+        "storagePath": "og/bairros/santa-efigenia.jpg",
+        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/og%2Fbairros%2Fsanta-efigenia.jpg?alt=media",
+        "width": 1200,
+        "height": 630,
+        "jpegBytes": 79681
+      },
+      "serrano": {
+        "localPath": "/images/og/bairros/serrano.jpg",
+        "storagePath": "og/bairros/serrano.jpg",
+        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/og%2Fbairros%2Fserrano.jpg?alt=media",
+        "width": 1200,
+        "height": 630,
+        "jpegBytes": 72787
+      },
+      "buritis": {
+        "localPath": "/images/og/bairros/buritis.jpg",
+        "storagePath": "og/bairros/buritis.jpg",
+        "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/og%2Fbairros%2Fburitis.jpg?alt=media",
+        "width": 1200,
+        "height": 630,
+        "jpegBytes": 98787
+      }
     }
   }
 }
