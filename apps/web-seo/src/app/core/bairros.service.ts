@@ -129,13 +129,11 @@ export class BairrosService {
       return this.listInFlight;
     }
 
-    // On browser navigation, populate immediately with static bairros so /bairros
-    // renders without blocking on a Firestore network round-trip, then refresh
-    // in the background.
+    // On browser navigation, serve bundled static bairros immediately without
+    // triggering a background Firestore/App Check/reCAPTCHA load. Live edits
+    // are picked up on SSR/prerendered loads and subsequent rebuilds.
     if (isPlatformBrowser(this.platformId) && this.initialData.length > 0) {
-      this.commitListResult([...this.initialData]);
-      void this.fetchBairrosFromFirestore();
-      return this.bairros();
+      return this.commitListResult([...this.initialData]);
     }
 
     const request = this.fetchBairrosFromFirestore().finally(() => {
@@ -175,14 +173,12 @@ export class BairrosService {
       return transferred ?? undefined;
     }
 
-    // On browser navigation, return known static bairro immediately without
-    // blocking route resolution on Firestore, then refresh in the background.
+    // On browser navigation, serve known bundled bairro immediately without
+    // triggering a Firestore/App Check/reCAPTCHA load.
     if (isPlatformBrowser(this.platformId)) {
-      const staticMatch = this.bairros().find((item) => item.slug === normalized);
+      const staticMatch = this.initialData.find((item) => item.slug === normalized);
       if (staticMatch) {
-        this.detailCache.set(normalized, staticMatch);
-        void this.fetchBairroBySlugFromFirestore(normalized);
-        return staticMatch;
+        return this.commitDetailResult(normalized, staticMatch);
       }
     }
 
