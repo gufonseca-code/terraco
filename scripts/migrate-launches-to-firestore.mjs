@@ -118,25 +118,52 @@ function ensureWebpUrl(url, slug) {
   return url;
 }
 
+function ensureJpegUrl(url, slug) {
+  if (!url || typeof url !== 'string') {
+    throw new Error(`Entity "${slug}" is missing a valid "ogImage" URL.`);
+  }
+  const pathname = url.split('?')[0];
+  const decodedPathname = decodeURIComponent(pathname);
+  if (!/\.jpe?g$/i.test(decodedPathname)) {
+    throw new Error(
+      `Entity "${slug}" Open Graph image "${url}" is not .jpg/.jpeg. Run "npm run media:optimize" first.`
+    );
+  }
+  return url;
+}
+
 function buildFirebaseStoragePublicUrl(bucket, storagePath) {
   return `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(storagePath)}?alt=media`;
 }
 
 function buildManifestLocalPathIndex(manifest) {
   const index = new Map();
-  if (!manifest?.launches) return index;
-  for (const [slug, entry] of Object.entries(manifest.launches)) {
-    const records = [
-      entry?.cover,
-      ...(Array.isArray(entry?.gallery) ? entry.gallery : []),
-      ...(Array.isArray(entry?.plantas) ? entry.plantas : []),
+  if (manifest?.launches) {
+    for (const [slug, entry] of Object.entries(manifest.launches)) {
+      const records = [
+        entry?.cover,
+        ...(Array.isArray(entry?.gallery) ? entry.gallery : []),
+        ...(Array.isArray(entry?.plantas) ? entry.plantas : []),
+      ].filter(Boolean);
+      for (const rec of records) {
+        if (rec.localPath && rec.publicUrl) {
+          index.set(rec.localPath, rec);
+        } else if (rec.storagePath && rec.publicUrl) {
+          const filename = path.posix.basename(rec.storagePath);
+          index.set(`/images/lancamentos/${slug}/${filename}`, rec);
+        }
+      }
+    }
+  }
+  if (manifest?.og) {
+    const ogRecords = [
+      manifest.og.default,
+      ...Object.values(manifest.og.launches ?? {}),
+      ...Object.values(manifest.og.bairros ?? {}),
     ].filter(Boolean);
-    for (const rec of records) {
+    for (const rec of ogRecords) {
       if (rec.localPath && rec.publicUrl) {
         index.set(rec.localPath, rec);
-      } else if (rec.storagePath && rec.publicUrl) {
-        const filename = path.posix.basename(rec.storagePath);
-        index.set(`/images/lancamentos/${slug}/${filename}`, rec);
       }
     }
   }
@@ -174,6 +201,13 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
   );
   const imagemWidth = coverFromManifest?.width ?? raw.imagemWidth;
   const imagemHeight = coverFromManifest?.height ?? raw.imagemHeight;
+
+  const resolvedOg = raw.ogImage
+    ? resolveMediaUrl(raw.ogImage, manifestIndex, useStorageUrls)
+    : { url: undefined, record: null };
+  const ogImage = resolvedOg.url ? ensureJpegUrl(resolvedOg.url, slug) : undefined;
+  const ogImageWidth = resolvedOg.record?.width ?? raw.ogImageWidth;
+  const ogImageHeight = resolvedOg.record?.height ?? raw.ogImageHeight;
 
   const galeria = Array.isArray(raw.galeria)
     ? raw.galeria.map((g) => {
@@ -243,6 +277,9 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
     imagemWidth,
     imagemHeight,
     imagemAlt: raw.imagemAlt,
+    ogImage,
+    ogImageWidth,
+    ogImageHeight,
     diferenciais: Array.isArray(raw.diferenciais) ? raw.diferenciais : [],
     pilares: Array.isArray(raw.pilares) && raw.pilares.length > 0 ? raw.pilares : undefined,
     entorno: Array.isArray(raw.entorno) && raw.entorno.length > 0 ? raw.entorno : undefined,
@@ -276,11 +313,17 @@ function buildBairroDocument(raw, index, manifestIndex, useStorageUrls) {
   let media = raw.media;
   if (media?.url) {
     const resolved = resolveMediaUrl(media.url, manifestIndex, useStorageUrls);
+    const resolvedOg = media.ogImage
+      ? resolveMediaUrl(media.ogImage, manifestIndex, useStorageUrls)
+      : { url: undefined, record: null };
     media = stripUndefined({
       ...media,
       url: ensureWebpUrl(resolved.url, slug),
       width: resolved.record?.width ?? media.width,
       height: resolved.record?.height ?? media.height,
+      ogImage: resolvedOg.url ? ensureJpegUrl(resolvedOg.url, slug) : undefined,
+      ogImageWidth: resolvedOg.record?.width ?? media.ogImageWidth,
+      ogImageHeight: resolvedOg.record?.height ?? media.ogImageHeight,
     });
   }
 

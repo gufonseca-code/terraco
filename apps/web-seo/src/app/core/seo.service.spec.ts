@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
@@ -5,7 +6,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { BAIRROS_BH, type BairroGuide } from './bairros.data';
 import { LANCAMENTOS, type Lancamento } from './lancamentos.data';
 import { SeoService } from './seo.service';
-import { DEFAULT_LAUNCH_OG_IMAGE_URL, SITE_NAME, SITE_URL } from './site.config';
+import {
+  DEFAULT_LAUNCH_OG_IMAGE_URL,
+  DEFAULT_OG_IMAGE_HEIGHT,
+  DEFAULT_OG_IMAGE_WIDTH,
+  SITE_NAME,
+  SITE_URL,
+} from './site.config';
 
 const MIN_TITLE_LENGTH = 30;
 const MAX_TITLE_LENGTH = 60;
@@ -16,6 +23,7 @@ describe('SeoService', () => {
   let service: SeoService;
   let meta: Meta;
   let title: Title;
+  let document: Document;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -25,6 +33,7 @@ describe('SeoService', () => {
     service = TestBed.inject(SeoService);
     meta = TestBed.inject(Meta);
     title = TestBed.inject(Title);
+    document = TestBed.inject(DOCUMENT);
   });
 
   function getMetaContent(selector: string): string | null {
@@ -33,6 +42,10 @@ describe('SeoService', () => {
 
   function getMetaDescription(): string {
     return getMetaContent('name="description"') ?? '';
+  }
+
+  function getCanonicalHref(): string | null {
+    return document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? null;
   }
 
   function expectSeoBounds(routeLabel: string): void {
@@ -179,6 +192,120 @@ describe('SeoService', () => {
     });
   });
 
+  describe('indexable route metadata', () => {
+    it('sets complete Open Graph, Twitter, robots, and canonical tags for /', () => {
+      service.updateHomeMeta();
+
+      const expectedTitle = `${SITE_NAME} — Lançamentos Imobiliários em Belo Horizonte`;
+      expect(title.getTitle()).toBe(expectedTitle);
+      expect(getMetaContent('name="robots"')).toBe('index, follow');
+      expect(getCanonicalHref()).toBe(`${SITE_URL}/`);
+
+      expect(getMetaContent('property="og:type"')).toBe('website');
+      expect(getMetaContent('property="og:locale"')).toBe('pt_BR');
+      expect(getMetaContent('property="og:site_name"')).toBe(SITE_NAME);
+      expect(getMetaContent('property="og:url"')).toBe(SITE_URL);
+      expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
+      expect(getMetaContent('property="og:description"')).toBe(
+        'Curadoria de lançamentos imobiliários em Belo Horizonte, com plantas claras e visita marcada no WhatsApp.',
+      );
+      expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
+      expect(getMetaContent('property="og:image:height"')).toBe(String(DEFAULT_OG_IMAGE_HEIGHT));
+      expect(getMetaContent('property="og:image:alt"')).toBe(
+        'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
+      );
+
+      expect(getMetaContent('name="twitter:card"')).toBe('summary_large_image');
+      expect(getMetaContent('name="twitter:title"')).toBe(expectedTitle);
+      expect(getMetaContent('name="twitter:description"')).toBe(
+        'Curadoria de lançamentos imobiliários em Belo Horizonte, com preço claro e zero enrolação.',
+      );
+      expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+    });
+
+    it('sets complete Open Graph, Twitter, robots, and canonical tags for /lancamentos', () => {
+      service.updateLancamentosMeta(LANCAMENTOS);
+
+      const expectedTitle = `Lançamentos em Belo Horizonte | ${SITE_NAME}`;
+      const expectedDescription =
+        'Curadoria de lançamentos imobiliários em Belo Horizonte: studios, 1 e 2 quartos com suíte, plantas claras e atendimento direto no WhatsApp.';
+
+      expect(title.getTitle()).toBe(expectedTitle);
+      expect(getMetaContent('name="description"')).toBe(expectedDescription);
+      expect(getMetaContent('name="robots"')).toBe('index, follow');
+      expect(getCanonicalHref()).toBe(`${SITE_URL}/lancamentos`);
+
+      expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/lancamentos`);
+      expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
+      expect(getMetaContent('property="og:description"')).toBe(expectedDescription);
+      expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
+      expect(getMetaContent('property="og:image:height"')).toBe(String(DEFAULT_OG_IMAGE_HEIGHT));
+      expect(getMetaContent('property="og:image:alt"')).toBe(
+        `Lançamentos imobiliários em Belo Horizonte — ${SITE_NAME}`,
+      );
+      expect(getMetaContent('name="twitter:card"')).toBe('summary_large_image');
+      expect(getMetaContent('name="twitter:title"')).toBe(expectedTitle);
+      expect(getMetaContent('name="twitter:description"')).toBe(expectedDescription);
+      expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+    });
+
+    it('sets complete Open Graph, Twitter, robots, and canonical tags for /bairros', () => {
+      service.updateBairrosIndexMeta(BAIRROS_BH);
+
+      const expectedTitle = `Bairros em Belo Horizonte | ${SITE_NAME}`;
+      const expectedDescription =
+        'Guias completos de bairros em Belo Horizonte: Estoril, Prado, Santa Efigênia, Serrano e Buritis, com mobilidade, rotina e lançamentos disponíveis.';
+
+      expect(title.getTitle()).toBe(expectedTitle);
+      expect(getMetaContent('name="description"')).toBe(expectedDescription);
+      expect(getMetaContent('name="robots"')).toBe('index, follow');
+      expect(getCanonicalHref()).toBe(`${SITE_URL}/bairros`);
+
+      expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/bairros`);
+      expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
+      expect(getMetaContent('property="og:description"')).toBe(expectedDescription);
+      expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
+      expect(getMetaContent('property="og:image:height"')).toBe(String(DEFAULT_OG_IMAGE_HEIGHT));
+      expect(getMetaContent('property="og:image:alt"')).toBe(
+        `Guias de bairros em Belo Horizonte — ${SITE_NAME}`,
+      );
+      expect(getMetaContent('name="twitter:card"')).toBe('summary_large_image');
+      expect(getMetaContent('name="twitter:title"')).toBe(expectedTitle);
+      expect(getMetaContent('name="twitter:description"')).toBe(expectedDescription);
+      expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+    });
+
+    it.each(LANCAMENTOS)(
+      'sets 1200x630 JPEG Open Graph and Twitter tags for /lancamentos/$slug',
+      (lancamento) => {
+        service.updateLancamentoDetailMeta(lancamento);
+
+        const expectedSocialTitle = `${lancamento.nome}, ${lancamento.bairro} | ${SITE_NAME}`;
+        const expectedOgImageUrl = `${SITE_URL}${lancamento.ogImage!}`;
+
+        expect(getMetaContent('name="robots"')).toBe('index, follow');
+        expect(getCanonicalHref()).toBe(`${SITE_URL}/lancamentos/${lancamento.slug}`);
+        expect(getMetaContent('property="og:url"')).toBe(
+          `${SITE_URL}/lancamentos/${lancamento.slug}`,
+        );
+        expect(getMetaContent('property="og:title"')).toBe(expectedSocialTitle);
+        expect(getMetaContent('property="og:image"')).toBe(expectedOgImageUrl);
+        expect(getMetaContent('property="og:image"')).toMatch(/\.jpg$/);
+        expect(getMetaContent('property="og:image:width"')).toBe('1200');
+        expect(getMetaContent('property="og:image:height"')).toBe('630');
+        expect(getMetaContent('property="og:image:alt"')).toBe(lancamento.imagemAlt);
+
+        expect(getMetaContent('name="twitter:card"')).toBe('summary_large_image');
+        expect(getMetaContent('name="twitter:title"')).toBe(expectedSocialTitle);
+        expect(getMetaContent('name="twitter:description"')).toBe(getMetaDescription());
+        expect(getMetaContent('name="twitter:image"')).toBe(expectedOgImageUrl);
+      },
+    );
+  });
+
   describe('updateLegalMeta', () => {
     it('sets complete Open Graph and Twitter tags for /privacidade, overwriting stale homepage defaults', () => {
       service.updateHomeMeta();
@@ -190,12 +317,14 @@ describe('SeoService', () => {
 
       expect(title.getTitle()).toBe(expectedTitle);
       expect(getMetaContent('name="description"')).toBe(expectedDescription);
+      expect(getMetaContent('name="robots"')).toBe('index, follow');
+      expect(getCanonicalHref()).toBe(`${SITE_URL}/privacidade`);
       expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/privacidade`);
       expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
       expect(getMetaContent('property="og:description"')).toBe(expectedDescription);
       expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
-      expect(getMetaContent('property="og:image:width"')).toBe('1024');
-      expect(getMetaContent('property="og:image:height"')).toBe('614');
+      expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
+      expect(getMetaContent('property="og:image:height"')).toBe(String(DEFAULT_OG_IMAGE_HEIGHT));
       expect(getMetaContent('property="og:image:alt"')).toBe(
         `Política de Privacidade — ${SITE_NAME}`,
       );
@@ -217,12 +346,14 @@ describe('SeoService', () => {
 
       expect(title.getTitle()).toBe(expectedTitle);
       expect(getMetaContent('name="description"')).toBe(expectedDescription);
+      expect(getMetaContent('name="robots"')).toBe('index, follow');
+      expect(getCanonicalHref()).toBe(`${SITE_URL}/termos`);
       expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/termos`);
       expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
       expect(getMetaContent('property="og:description"')).toBe(expectedDescription);
       expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
-      expect(getMetaContent('property="og:image:width"')).toBe('1024');
-      expect(getMetaContent('property="og:image:height"')).toBe('614');
+      expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
+      expect(getMetaContent('property="og:image:height"')).toBe(String(DEFAULT_OG_IMAGE_HEIGHT));
       expect(getMetaContent('property="og:image:alt"')).toBe(`Termos de Uso — ${SITE_NAME}`);
       expect(getMetaContent('property="og:image:alt"')).not.toContain('Prime View');
 
@@ -235,18 +366,21 @@ describe('SeoService', () => {
 
   describe('updateBairroMeta', () => {
     it.each(BAIRROS_BH)(
-      'uses neighborhood-specific absolute image URL, dimensions, and alt for /bairros/$slug',
+      'uses neighborhood-specific 1200x630 JPEG URL, dimensions, and alt for /bairros/$slug',
       (bairro) => {
         service.updateBairroMeta(bairro);
 
-        const expectedImageUrl = `${SITE_URL}${bairro.media!.url}`;
+        const expectedImageUrl = `${SITE_URL}${bairro.media!.ogImage!}`;
 
+        expect(getMetaContent('name="robots"')).toBe('index, follow');
+        expect(getCanonicalHref()).toBe(`${SITE_URL}/bairros/${bairro.slug}`);
         expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/bairros/${bairro.slug}`);
         expect(getMetaContent('property="og:title"')).toBe(bairro.tituloSeo);
         expect(getMetaContent('property="og:description"')).toBe(bairro.descricaoSeo);
         expect(getMetaContent('property="og:image"')).toBe(expectedImageUrl);
-        expect(getMetaContent('property="og:image:width"')).toBe(String(bairro.media!.width));
-        expect(getMetaContent('property="og:image:height"')).toBe(String(bairro.media!.height));
+        expect(getMetaContent('property="og:image"')).toMatch(/\.jpg$/);
+        expect(getMetaContent('property="og:image:width"')).toBe('1200');
+        expect(getMetaContent('property="og:image:height"')).toBe('630');
         expect(getMetaContent('property="og:image:alt"')).toBe(bairro.media!.alt);
 
         expect(getMetaContent('name="twitter:card"')).toBe('summary_large_image');
@@ -257,7 +391,7 @@ describe('SeoService', () => {
       },
     );
 
-    it('falls back to default image and neighborhood-specific alt when bairro.media is absent', () => {
+    it('falls back to brand default 1200x630 JPEG and neighborhood-specific alt when bairro.media is absent', () => {
       const bairroWithoutMedia: BairroGuide = {
         ...BAIRROS_BH[1],
         media: undefined,
@@ -266,8 +400,8 @@ describe('SeoService', () => {
       service.updateBairroMeta(bairroWithoutMedia);
 
       expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
-      expect(getMetaContent('property="og:image:width"')).toBe('1024');
-      expect(getMetaContent('property="og:image:height"')).toBe('614');
+      expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
+      expect(getMetaContent('property="og:image:height"')).toBe(String(DEFAULT_OG_IMAGE_HEIGHT));
       expect(getMetaContent('property="og:image:alt"')).toBe(
         `Guia do bairro ${bairroWithoutMedia.nome}, ${bairroWithoutMedia.cidade} — ${SITE_NAME}`,
       );
@@ -275,7 +409,7 @@ describe('SeoService', () => {
     });
 
     it('preserves absolute https image URLs and falls back to neighborhood alt when media.alt is blank', () => {
-      const externalImageUrl = 'https://cdn.example.com/bairros/prado-hero.webp';
+      const externalImageUrl = 'https://cdn.example.com/bairros/prado-hero.jpg';
       const bairroWithExternalMedia: BairroGuide = {
         ...BAIRROS_BH[1],
         media: {
@@ -296,6 +430,25 @@ describe('SeoService', () => {
         `Guia do bairro ${bairroWithExternalMedia.nome}, ${bairroWithExternalMedia.cidade} — ${SITE_NAME}`,
       );
       expect(getMetaContent('name="twitter:image"')).toBe(externalImageUrl);
+    });
+  });
+
+  describe('updateNotFoundMeta', () => {
+    it('sets noindex, nofollow and removes stale og:*, twitter:*, description, and canonical tags', () => {
+      service.updateHomeMeta();
+      expect(getMetaContent('property="og:title"')).not.toBeNull();
+      expect(getMetaContent('name="twitter:card"')).not.toBeNull();
+      expect(getCanonicalHref()).not.toBeNull();
+
+      service.updateNotFoundMeta();
+
+      expect(title.getTitle()).toBe(`Página não encontrada | ${SITE_NAME}`);
+      expect(getMetaContent('name="robots"')).toBe('noindex, nofollow');
+      expect(getMetaContent('name="description"')).toBeNull();
+      expect(getCanonicalHref()).toBeNull();
+      expect(document.head.querySelectorAll('meta[property^="og:"]')).toHaveLength(0);
+      expect(document.head.querySelectorAll('meta[name^="twitter:"]')).toHaveLength(0);
+      expect(document.head.querySelectorAll('link[rel="canonical"]')).toHaveLength(0);
     });
   });
 });

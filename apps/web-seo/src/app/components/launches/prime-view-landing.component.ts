@@ -736,7 +736,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         class="border-y border-border-subtle bg-surface py-12 sm:py-16 lg:py-20"
       >
         <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-16 lg:px-8">
-          @defer (on immediate; hydrate on viewport) {
+          @defer (on immediate; hydrate on viewport; hydrate on interaction) {
             <app-launch-floor-plans [item]="item()" />
           }
 
@@ -858,7 +858,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                 </section>
               }
 
-              @defer (on immediate; hydrate on viewport) {
+              @defer (on immediate; hydrate on viewport; hydrate on interaction) {
                 <app-launch-simulator [item]="item()" />
               }
 

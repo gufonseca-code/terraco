@@ -9,6 +9,9 @@ export interface BairroMedia {
   width: number;
   height: number;
   caption: string;
+  ogImage?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
 }
 
 /**

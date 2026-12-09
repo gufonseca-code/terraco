@@ -66,6 +66,9 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
   selector: 'app-trust-concierge',
   imports: [M3ButtonDirective, M3ChipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'block',
+  },
   template: `
     <section
       id="como-funciona"

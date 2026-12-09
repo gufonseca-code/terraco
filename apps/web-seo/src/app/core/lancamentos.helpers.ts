@@ -140,6 +140,9 @@ export interface LancamentoSummary {
   imagemWidth: number;
   imagemHeight: number;
   imagemAlt: string;
+  ogImage?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
   order?: number;
   published?: boolean;
   updatedAt?: string | null;

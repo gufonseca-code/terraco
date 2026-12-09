@@ -2,6 +2,7 @@ import express from 'express';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  DEFAULT_REDIRECT_CACHE_CONTROL,
   createCanonicalRedirectMiddleware,
   extractEffectiveHostname,
   resolveCanonicalRedirect,
@@ -132,6 +133,46 @@ describe('server-redirects', () => {
           originalUrl: '/bairros',
         }),
       ).toBeNull();
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/images/lancamentos/prime-view/cover.webp',
+        }),
+      ).toBeNull();
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/.well-known/ard.json',
+        }),
+      ).toBeNull();
+    });
+
+    it('does not trigger host redirects on Firebase preview hostnames', () => {
+      for (const previewHost of [
+        'terraco-a5ff7.web.app',
+        'terraco-a5ff7.firebaseapp.com',
+        'terraco--terraco-a5ff7.us-east4.hosted.app',
+      ]) {
+        expect(
+          resolveCanonicalRedirect({
+            method: 'GET',
+            headers: { 'x-forwarded-host': previewHost },
+            originalUrl: '/',
+          }),
+        ).toBeNull();
+
+        expect(
+          resolveCanonicalRedirect({
+            method: 'GET',
+            headers: { 'x-forwarded-host': previewHost },
+            originalUrl: '/lancamentos',
+          }),
+        ).toBeNull();
+      }
     });
 
     it('strips trailing slashes relatively on localhost without forcing production host', () => {
@@ -219,26 +260,45 @@ describe('server-redirects', () => {
       expect(await canonicalRes.text()).toBe('OK:/bairros?ordem=nome');
     });
 
-    it('returns 301 for www.meuterraco.com.br -> apex', async () => {
-      const res = await fetch(`${baseUrl}/`, {
+    it('returns 301 with Cache-Control for www.meuterraco.com.br -> apex', async () => {
+      const rootRes = await fetch(`${baseUrl}/`, {
         redirect: 'manual',
         headers: { 'x-forwarded-host': 'www.meuterraco.com.br' },
       });
 
-      expect(res.status).toBe(301);
-      expect(res.headers.get('location')).toBe('https://meuterraco.com.br/');
-    });
+      expect(rootRes.status).toBe(301);
+      expect(rootRes.headers.get('location')).toBe('https://meuterraco.com.br/');
+      expect(rootRes.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
 
-    it('returns 301 for trailing-slash paths with query strings preserved', async () => {
-      const res = await fetch(`${baseUrl}/bairros/estoril/?utm_source=test&page=2`, {
+      const pathRes = await fetch(`${baseUrl}/lancamentos`, {
         redirect: 'manual',
+        headers: { 'x-forwarded-host': 'www.meuterraco.com.br' },
       });
 
-      expect(res.status).toBe(301);
-      expect(res.headers.get('location')).toBe('/bairros/estoril?utm_source=test&page=2');
+      expect(pathRes.status).toBe(301);
+      expect(pathRes.headers.get('location')).toBe('https://meuterraco.com.br/lancamentos');
+      expect(pathRes.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
     });
 
-    it('returns a single-hop 301 for www.meuterraco.com.br + trailing slash + query string', async () => {
+    it('returns 301 with Cache-Control for all trailing-slash routes with query strings preserved', async () => {
+      for (const [input, expected] of [
+        ['/lancamentos/', '/lancamentos'],
+        ['/bairros/', '/bairros'],
+        ['/bairros/estoril/', '/bairros/estoril'],
+        ['/lancamentos/prime-view/', '/lancamentos/prime-view'],
+        ['/privacidade/', '/privacidade'],
+        ['/termos/', '/termos'],
+        ['/lancamentos/?utm_source=google', '/lancamentos?utm_source=google'],
+        ['/bairros/estoril/?utm_source=test&page=2', '/bairros/estoril?utm_source=test&page=2'],
+      ] as const) {
+        const res = await fetch(`${baseUrl}${input}`, { redirect: 'manual' });
+        expect(res.status).toBe(301);
+        expect(res.headers.get('location')).toBe(expected);
+        expect(res.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+      }
+    });
+
+    it('returns a single-hop 301 with Cache-Control for www.meuterraco.com.br + trailing slash + query string', async () => {
       const res = await fetch(`${baseUrl}/lancamentos/?utm_source=ads`, {
         redirect: 'manual',
         headers: { 'x-forwarded-host': 'www.meuterraco.com.br' },
@@ -248,6 +308,7 @@ describe('server-redirects', () => {
       expect(res.headers.get('location')).toBe(
         'https://meuterraco.com.br/lancamentos?utm_source=ads',
       );
+      expect(res.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
     });
   });
 });
