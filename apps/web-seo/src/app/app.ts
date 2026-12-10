@@ -25,6 +25,7 @@ import { COMPARISON_QUERY_PARAM, FavoritesService } from './core/favorites.servi
 import { FocusNavigationService } from './core/focus-navigation.service';
 import { LancamentosService } from './core/lancamentos.service';
 import { LiveAnnouncerService } from './core/live-announcer.service';
+import { isCompararRoute, isCompararUrlTree } from './core/route.utils';
 
 @Component({
   selector: 'app-root',
@@ -49,7 +50,7 @@ import { LiveAnnouncerService } from './core/live-announcer.service';
       {{ routeAnnouncement() }}
     </div>
     <router-outlet />
-    @defer (when hasFavorites()) {
+    @defer (when shouldMountFavoritesTray()) {
       <app-favorites-tray />
     }
     @defer (when consentBannerOpen()) {
@@ -78,15 +79,28 @@ export class AppComponent {
   private readonly lancamentosService = inject(LancamentosService);
   protected readonly liveAnnouncer = inject(LiveAnnouncerService);
 
+  private readonly currentUrl = signal<string>(this.router.url);
+
   readonly isNavigating = signal(false);
   readonly consentBannerOpen = this.consentService.bannerOpen.asReadonly();
   readonly hasFavorites = computed(() => this.favoritesService.resolvedFavorites().length > 0);
+  readonly isCompararRoute = computed(() => isCompararRoute(this.router, this.currentUrl()));
+  readonly shouldMountFavoritesTray = computed(
+    () => this.hasFavorites() && !this.isCompararRoute(),
+  );
   readonly routeAnnouncement = this.focusNavigation.routeAnnouncement;
 
   private lastProcessedComparisonParam: string | null = null;
   private comparisonHydrationRunId = 0;
 
   constructor() {
+    this.currentUrl.set(this.router.url);
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (event instanceof NavigationEnd) {
+        this.currentUrl.set(event.urlAfterRedirects || event.url);
+      }
+    });
+
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
@@ -124,9 +138,9 @@ export class AppComponent {
 
   private handleComparisonQueryParam(url: string): void {
     const urlTree = this.router.parseUrl(url);
-    const primarySegments = urlTree.root.children['primary']?.segments ?? [];
-    if (primarySegments[0]?.path === 'comparar') {
+    if (isCompararUrlTree(urlTree)) {
       this.lastProcessedComparisonParam = null;
+      ++this.comparisonHydrationRunId;
       return;
     }
 

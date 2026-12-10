@@ -1,6 +1,6 @@
-import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import {
   CONSENT_BANNER_INSET_ID,
@@ -895,5 +895,126 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
     expect(decodeURIComponent(component.whatsappComparatorHref())).toContain(
       'Pode me enviar esse comparativo no meu WhatsApp?',
     );
+  });
+});
+
+@Component({ template: '' })
+class DummyCompararRouteComponent {}
+
+describe('FavoritesTrayComponent /comparar route suppression', () => {
+  let fixture: ComponentFixture<FavoritesTrayComponent>;
+  let component: FavoritesTrayComponent;
+  let router: Router;
+  let favoritesService: FavoritesService;
+  let viewportInsets: ViewportInsetsService;
+
+  beforeEach(async () => {
+    window.localStorage.removeItem(STORAGE_KEY);
+    TestBed.configureTestingModule({
+      imports: [FavoritesTrayComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([
+          { path: 'lancamentos', component: DummyCompararRouteComponent },
+          { path: 'comparar', component: DummyCompararRouteComponent },
+        ]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal<Lancamento[]>([...MOCK_LAUNCHES]),
+            getBySlug: (slug: string) => MOCK_LAUNCHES.find((l) => l.slug === slug),
+            loadBySlug: vi.fn(() => Promise.resolve(undefined)),
+            loadBySlugs: vi.fn(() => Promise.resolve([])),
+          },
+        },
+      ],
+    });
+
+    router = TestBed.inject(Router);
+    favoritesService = TestBed.inject(FavoritesService);
+    viewportInsets = TestBed.inject(ViewportInsetsService);
+    fixture = TestBed.createComponent(FavoritesTrayComponent);
+    component = fixture.componentInstance;
+
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
+    dialog.close = vi.fn(() => dialog.removeAttribute('open'));
+
+    await router.navigateByUrl('/lancamentos');
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    window.localStorage.removeItem(STORAGE_KEY);
+    vi.restoreAllMocks();
+  });
+
+  it('hides the floating tray and clears bottom viewport inset when navigating to /comparar, then restores on /lancamentos', async () => {
+    favoritesService.addMany(['prime-view', 'horizon']);
+    await fixture.whenStable();
+    await new Promise<void>((resolve) => {
+      window.requestAnimationFrame(() => resolve());
+    });
+
+    expect(component.showFloatingTray()).toBe(true);
+    expect(
+      fixture.nativeElement.querySelector('aside[aria-label="Lançamentos salvos"]'),
+    ).not.toBeNull();
+    expect(viewportInsets.bottomInset()).toBeGreaterThan(0);
+
+    await router.navigateByUrl('/comparar?comparar=prime-view,horizon');
+    await fixture.whenStable();
+
+    expect(component.isCompararRoute()).toBe(true);
+    expect(component.showFloatingTray()).toBe(false);
+    expect(
+      fixture.nativeElement.querySelector('aside[aria-label="Lançamentos salvos"]'),
+    ).toBeNull();
+    expect(viewportInsets.bottomInset()).toBe(0);
+
+    await router.navigateByUrl('/lancamentos');
+    await fixture.whenStable();
+
+    expect(component.isCompararRoute()).toBe(false);
+    expect(component.showFloatingTray()).toBe(true);
+    expect(
+      fixture.nativeElement.querySelector('aside[aria-label="Lançamentos salvos"]'),
+    ).not.toBeNull();
+  });
+
+  it('closes an already-open comparison dialog when navigating to /comparar', async () => {
+    favoritesService.addMany(['prime-view', 'horizon']);
+    await fixture.whenStable();
+
+    component.open();
+    await fixture.whenStable();
+    expect(component.isOpen()).toBe(true);
+
+    await router.navigateByUrl('/comparar');
+    await fixture.whenStable();
+
+    expect(component.isCompararRoute()).toBe(true);
+    expect(component.isOpen()).toBe(false);
+    expect(fixture.nativeElement.querySelector('aside')).toBeNull();
+  });
+
+  it('clears pendingComparisonOpen and pendingComparisonOpener without opening the modal while on /comparar', async () => {
+    favoritesService.addMany(['prime-view', 'horizon']);
+    await router.navigateByUrl('/comparar?comparar=prime-view,horizon');
+    await fixture.whenStable();
+
+    const opener = document.createElement('button');
+    favoritesService.pendingComparisonOpener.set(opener);
+    favoritesService.pendingComparisonOpen.set(true);
+    await fixture.whenStable();
+
+    expect(favoritesService.pendingComparisonOpen()).toBe(false);
+    expect(favoritesService.pendingComparisonOpener()).toBeNull();
+    expect(component.isOpen()).toBe(false);
+
+    // Direct open() call is also suppressed on /comparar
+    component.open();
+    await fixture.whenStable();
+    expect(component.isOpen()).toBe(false);
   });
 });

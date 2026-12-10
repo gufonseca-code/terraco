@@ -1,5 +1,6 @@
 export * from './site.config';
 export * from './url.utils';
+export * from './route.utils';
 export * from './seo-jsonld.builders';
 export * from './firestore.utils';
 export * from './format.utils';

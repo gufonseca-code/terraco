@@ -14,12 +14,16 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs/operators';
 import {
   FavoritesService,
   LancamentosService,
   LiveAnnouncerService,
   UtmService,
   ViewportInsetsService,
+  isCompararRoute,
 } from '../../core';
 import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../shared/dialog.utils';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
@@ -41,6 +45,7 @@ const MOBILE_VIEWPORT_QUERY = '(max-width: 639.98px)';
   templateUrl: './favorites-tray.component.html',
 })
 export class FavoritesTrayComponent {
+  private readonly router = inject(Router);
   private readonly favoritesService = inject(FavoritesService);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly utmService = inject(UtmService);
@@ -50,14 +55,21 @@ export class FavoritesTrayComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly viewportInsets = inject(ViewportInsetsService);
 
+  private readonly currentUrl = signal<string>(this.router.url);
+
+  readonly isCompararRoute = computed(() => isCompararRoute(this.router, this.currentUrl()));
+
   readonly dialogStatusMessage = signal('');
   readonly hydratingSlugs = signal<ReadonlySet<string>>(new Set());
   readonly isMobileViewport = signal(false);
 
-  readonly isOpen = linkedSignal<number, boolean>({
-    source: () => this.savedLaunches().length,
-    computation: (count, previous) => {
-      if (count === 0) {
+  readonly isOpen = linkedSignal<{ count: number; isComparar: boolean }, boolean>({
+    source: () => ({
+      count: this.savedLaunches().length,
+      isComparar: this.isCompararRoute(),
+    }),
+    computation: ({ count, isComparar }, previous) => {
+      if (count === 0 || isComparar) {
         return false;
       }
       return previous?.value ?? false;
@@ -86,7 +98,11 @@ export class FavoritesTrayComponent {
   );
 
   readonly showFloatingTray = computed(
-    () => this.savedLaunches().length > 0 && !this.isOpen() && !this.isTrayDeferredByConsent(),
+    () =>
+      this.savedLaunches().length > 0 &&
+      !this.isOpen() &&
+      !this.isTrayDeferredByConsent() &&
+      !this.isCompararRoute(),
   );
 
   readonly comparisonShareUrl = computed(() =>
@@ -140,7 +156,34 @@ export class FavoritesTrayComponent {
   constructor() {
     this.setupMobileViewportListener();
 
+    this.currentUrl.set(this.router.url);
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe((event) => {
+        const nextUrl = event.urlAfterRedirects || event.url;
+        this.currentUrl.set(nextUrl);
+        if (isCompararRoute(this.router, nextUrl)) {
+          this.dialogOpener.set(null);
+          this.close();
+        }
+      });
+
     effect(() => {
+      if (this.isCompararRoute()) {
+        if (untracked(() => this.isOpen())) {
+          this.dialogOpener.set(null);
+          this.close();
+        }
+        if (this.favoritesService.pendingComparisonOpen()) {
+          this.favoritesService.pendingComparisonOpen.set(false);
+          this.favoritesService.pendingComparisonOpener.set(null);
+        }
+        return;
+      }
+
       if (!this.favoritesService.pendingComparisonOpen()) {
         return;
       }
@@ -263,6 +306,10 @@ export class FavoritesTrayComponent {
   }
 
   open(explicitOpener?: HTMLElement | null): void {
+    if (this.isCompararRoute()) {
+      return;
+    }
+
     const launches = this.savedLaunches();
     if (launches.length === 0) {
       return;

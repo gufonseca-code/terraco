@@ -486,8 +486,8 @@ test.describe('Navbar comparison trigger & resolved favorites', () => {
     await expectMinTouchTarget(mobileCompareBtn, 'Mobile navbar comparison button', {
       minWidth: 44,
     });
-    await expect(mobileCompareBtn).toHaveAttribute('aria-label', 'Comparar 1 lançamento salvo');
-    await expect(mobileCompareBtn).toContainText('Comparar');
+    await expect(mobileCompareBtn).toHaveAttribute('aria-label', 'Ver 1 lançamento salvo');
+    await expect(mobileCompareBtn).toContainText('Ver salvo');
     await expect(mobileCompareBtn).toContainText('1');
 
     // Tapping opens the comparison dialog directly without leaving /lancamentos
@@ -528,7 +528,8 @@ test.describe('Navbar comparison trigger & resolved favorites', () => {
           minWidth: 44,
         },
       );
-      await expect(desktopCompareBtn).toHaveAttribute('aria-label', 'Comparar 1 lançamento salvo');
+      await expect(desktopCompareBtn).toHaveAttribute('aria-label', 'Ver 1 lançamento salvo');
+      await expect(desktopCompareBtn).toContainText('Ver salvo');
       await expect(desktopCompareBtn).toContainText('1');
 
       await desktopCompareBtn.click();
