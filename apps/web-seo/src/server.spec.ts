@@ -30,9 +30,32 @@ vi.mock('@angular/ssr/node', () => ({
   }),
 }));
 
+import { clearAiDiscoveryCache, getCachedAiDiscovery } from './app/core/ai-discovery';
+import { BAIRROS_BH } from './app/core/bairros.data';
+import { LANCAMENTOS } from './app/core/lancamentos.data';
+import { resolveSiteUrl, type FirebaseEnvironmentConfig } from './app/core/site.config';
+import { clearSitemapCache, getCachedSitemapXml } from './app/core/sitemap';
 import { CSP_SCRIPT_HASHES } from './csp-script-hashes';
 import { CONTENT_SECURITY_POLICY, app } from './server';
 import { SECURITY_HEADERS, STRICT_TRANSPORT_SECURITY } from './server-security';
+
+const UNCONFIGURED_FIREBASE: FirebaseEnvironmentConfig = {
+  apiKey: '',
+  authDomain: '',
+  projectId: '',
+  storageBucket: '',
+  messagingSenderId: '',
+  appId: '',
+  measurementId: '',
+  metaPixelId: '',
+  firestoreDatabaseId: '(default)',
+  recaptchaEnterpriseSiteKey: '',
+  useEmulators: false,
+  emulators: {
+    firestoreHost: '127.0.0.1:8080',
+    storageHost: '127.0.0.1:9199',
+  },
+};
 
 interface FirebaseHostingHeader {
   key: string;
@@ -68,6 +91,30 @@ describe('Express server security headers & CSP parity', () => {
   let baseUrl: string;
 
   beforeAll(async () => {
+    const siteUrl = resolveSiteUrl();
+    const serverLaunchesReader = {
+      loadList: vi.fn().mockResolvedValue(LANCAMENTOS),
+      loadBySlug: vi.fn().mockResolvedValue(undefined),
+    };
+    const serverBairrosReader = {
+      loadList: vi.fn().mockResolvedValue(BAIRROS_BH),
+      loadBySlug: vi.fn().mockResolvedValue(undefined),
+    };
+    clearAiDiscoveryCache();
+    clearSitemapCache();
+    await Promise.all([
+      getCachedAiDiscovery(siteUrl, {
+        serverLaunchesReader,
+        serverBairrosReader,
+        firebaseConfig: UNCONFIGURED_FIREBASE,
+      }),
+      getCachedSitemapXml(siteUrl, {
+        serverLaunchesReader,
+        serverBairrosReader,
+        firebaseConfig: UNCONFIGURED_FIREBASE,
+      }),
+    ]);
+
     await new Promise<void>((resolveListen) => {
       server = app.listen(0, '127.0.0.1', () => {
         const address = server.address() as AddressInfo;
@@ -78,6 +125,8 @@ describe('Express server security headers & CSP parity', () => {
   });
 
   afterAll(async () => {
+    clearAiDiscoveryCache();
+    clearSitemapCache();
     await new Promise<void>((resolveClose, rejectClose) => {
       server.close((err) => (err ? rejectClose(err) : resolveClose()));
     });
@@ -305,5 +354,93 @@ describe('Express server security headers & CSP parity', () => {
     expect(headRes.headers.get('location')).toBe('/comparar?comparar=prime-view,horizon');
 
     expect(plainRes.status).toBe(200);
+  });
+
+  it('serves dynamic ARD v1.0 manifests and sets Access-Control-Allow-Origin: * on all discovery routes', async () => {
+    const [rootRes, robotsRes, llmsRes, ardRes, aiCatalogRes, sitemapRes] = await Promise.all([
+      fetch(`${baseUrl}/`),
+      fetch(`${baseUrl}/robots.txt`),
+      fetch(`${baseUrl}/llms.txt`),
+      fetch(`${baseUrl}/.well-known/ard.json`),
+      fetch(`${baseUrl}/.well-known/ai-catalog.json`),
+      fetch(`${baseUrl}/sitemap.xml`),
+    ]);
+
+    expect(rootRes.headers.get('access-control-allow-origin')).toBeNull();
+    expect(rootRes.headers.get('link')).toContain('</.well-known/ard.json>; rel="ard"');
+
+    for (const [label, res] of [
+      ['/robots.txt', robotsRes],
+      ['/llms.txt', llmsRes],
+      ['/.well-known/ard.json', ardRes],
+      ['/.well-known/ai-catalog.json', aiCatalogRes],
+      ['/sitemap.xml', sitemapRes],
+    ] as const) {
+      expect(res.status, label).toBe(200);
+      expect(res.headers.get('access-control-allow-origin'), label).toBe('*');
+    }
+
+    const [llmsBody, ardBody, aiCatalogBody] = await Promise.all([
+      llmsRes.text(),
+      ardRes.text(),
+      aiCatalogRes.text(),
+    ]);
+
+    expect(llmsBody).toContain('ARD v1.0');
+    expect(ardBody).toBe(aiCatalogBody);
+
+    const parsedArd = JSON.parse(ardBody) as {
+      specVersion: string;
+      entries: {
+        identifier: string;
+        capabilities?: string[];
+        data?: {
+          launches?: {
+            slug: string;
+            name: string;
+            neighborhood: string;
+            bedrooms: string;
+            area: string;
+            parking: string;
+            delivery: string | null;
+            startingPrice: number | null;
+            url: string;
+          }[];
+        };
+      }[];
+    };
+
+    expect(parsedArd.specVersion).toBe('1.0');
+    const launchesEntry = parsedArd.entries.find(
+      (entry) => entry.identifier === 'urn:air:meuterraco.com.br:web:launches-catalog',
+    );
+    expect(launchesEntry?.capabilities).toEqual(['list_launches', 'get_launch_details']);
+    expect(launchesEntry?.data?.launches?.length).toBeGreaterThan(0);
+    for (const launch of launchesEntry?.data?.launches ?? []) {
+      expect(typeof launch.slug).toBe('string');
+      expect(typeof launch.name).toBe('string');
+      expect(typeof launch.neighborhood).toBe('string');
+      expect(typeof launch.bedrooms).toBe('string');
+      expect(typeof launch.area).toBe('string');
+      expect(typeof launch.parking).toBe('string');
+      expect(launch.delivery === null || typeof launch.delivery === 'string').toBe(true);
+      expect(launch.startingPrice === null || typeof launch.startingPrice === 'number').toBe(true);
+      expect(launch.url).toContain(`/lancamentos/${launch.slug}`);
+    }
+  });
+
+  it('matches firebase.json Access-Control-Allow-Origin: * headers on ARD and llms.txt rules', () => {
+    const firebaseJsonPath = resolve(import.meta.dirname, '../../../firebase.json');
+    const firebaseConfig = JSON.parse(readFileSync(firebaseJsonPath, 'utf-8')) as FirebaseConfig;
+    const rules = firebaseConfig.hosting[0]?.headers ?? [];
+
+    for (const source of ['/.well-known/@(ard|ai-catalog).json', '/llms.txt']) {
+      const rule = rules.find((candidate) => candidate.source === source);
+      expect(rule, source).toBeDefined();
+      const corsHeader = rule?.headers.find(
+        (header) => header.key === 'Access-Control-Allow-Origin',
+      );
+      expect(corsHeader?.value, source).toBe('*');
+    }
   });
 });
