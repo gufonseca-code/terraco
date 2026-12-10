@@ -46,7 +46,6 @@
   --color-brand-primary-soft: var(--terraco-leaf-soft);
   --color-brand-accent: var(--terraco-solar);
   --color-brand-highlight: var(--terraco-highlight);
-  --color-brand-leaf-deep: var(--terraco-leaf-deep);
 
   /* Ação principal Terracota Ação com contraste AA para texto branco */
   --color-action-primary: var(--terraco-action-primary);
@@ -287,7 +286,7 @@ blockquote {
 
 /* Superfície base do footer atrás do backdrop SVG risograph de cobogó e folhagens */
 .terraco-cobogo-surface {
-  background-color: var(--color-brand-leaf-deep);
+  background-color: var(--color-bg-canvas);
 }
 
 /* Anel de foco consistente e imediato (em @layer base para permitir override por utilitários) */
@@ -297,7 +296,7 @@ blockquote {
     outline-offset: var(--focus-ring-offset);
   }
 
-  :is(.bg-ink, .terraco-lightbox-dialog, .terraco-cobogo-surface, [data-surface='dark'])
+  :is(.bg-ink, .terraco-lightbox-dialog, [data-surface='dark'])
     :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline-color: var(--focus-ring-color-inverse);
   }
