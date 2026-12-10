@@ -555,6 +555,7 @@ blockquote {
   /* Trilho horizontal mobile com snap (~82% da largura do card para insinuar o próximo);
      retorna para grade multi-coluna a partir do breakpoint md (768px). */
   .terraco-mobile-rail {
+    position: relative;
     display: flex;
     gap: 1.25rem;
     margin-inline: -1rem;
@@ -572,6 +573,7 @@ blockquote {
   }
 
   .terraco-mobile-rail-item {
+    position: relative;
     width: 82vw;
     max-width: 332px;
     flex-shrink: 0;
