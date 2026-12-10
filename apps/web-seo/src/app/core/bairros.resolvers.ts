@@ -16,5 +16,9 @@ export const bairrosListResolver: ResolveFn<BairroSummary[]> = () => {
 export const bairroDetailResolver: ResolveFn<BairroGuide | undefined> = (route) => {
   const service = inject(BairrosService);
   const slug = route.paramMap.get('slug') ?? '';
-  return service.loadBySlug(slug);
+  if (isPlatformServer(inject(PLATFORM_ID))) {
+    return service.loadBySlug(slug);
+  }
+  void service.loadBySlug(slug);
+  return service.getBySlug(slug);
 };
