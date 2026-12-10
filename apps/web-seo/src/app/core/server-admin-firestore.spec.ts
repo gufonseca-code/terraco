@@ -1,7 +1,11 @@
 import { type Firestore } from 'firebase-admin/firestore';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FIRESTORE_LIST_LIMIT } from './firestore.utils';
-import { createServerCollectionReader } from './server-admin-firestore';
+import {
+  createCachedServerCollectionReader,
+  createServerCollectionCacheStore,
+  createServerCollectionReader,
+} from './server-admin-firestore';
 
 interface TestDoc {
   slug: string;
@@ -162,5 +166,97 @@ describe('createServerCollectionReader', () => {
     await expect(reader.loadBySlug('invalid_slug')).resolves.toBeUndefined();
     await expect(reader.loadBySlug('../escape')).resolves.toBeUndefined();
     expect(getDbMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('createCachedServerCollectionReader', () => {
+  it('isolates cache stores between collections and prevents stale in-flight slug writes after clear()', async () => {
+    let resolveInFlightSlug!: (value: {
+      exists: boolean;
+      id: string;
+      data: () => Record<string, unknown>;
+    }) => void;
+    const docGetA = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveInFlightSlug = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({
+        exists: true,
+        id: 'alpha',
+        data: () => ({ title: 'Alpha Fresh', published: true }),
+      });
+    const docGetB = vi.fn().mockResolvedValueOnce({
+      exists: true,
+      id: 'alpha',
+      data: () => ({ title: 'Collection B Alpha', published: true }),
+    });
+
+    const getDbA = vi.fn(
+      () =>
+        ({
+          collection: vi.fn(() => ({
+            doc: vi.fn(() => ({ get: docGetA })),
+            where: vi.fn(() => ({ orderBy: vi.fn(() => ({ get: vi.fn() })) })),
+            get: vi.fn(),
+          })),
+        }) as unknown as Firestore,
+    );
+    const getDbB = vi.fn(
+      () =>
+        ({
+          collection: vi.fn(() => ({
+            doc: vi.fn(() => ({ get: docGetB })),
+            where: vi.fn(() => ({ orderBy: vi.fn(() => ({ get: vi.fn() })) })),
+            get: vi.fn(),
+          })),
+        }) as unknown as Firestore,
+    );
+
+    const storeA = createServerCollectionCacheStore<TestDoc>();
+    const storeB = createServerCollectionCacheStore<TestDoc>();
+
+    const readerA = createCachedServerCollectionReader<TestDoc>({
+      collection: 'widgets-a',
+      normalize: normalizeTestDoc,
+      cacheStore: storeA,
+      getDb: getDbA,
+    });
+    const readerB = createCachedServerCollectionReader<TestDoc>({
+      collection: 'widgets-b',
+      normalize: normalizeTestDoc,
+      cacheStore: storeB,
+      getDb: getDbB,
+    });
+
+    // Populate storeB first.
+    const itemB1 = await readerB.loadBySlug('alpha');
+    expect(itemB1?.title).toBe('Collection B Alpha');
+    expect(docGetB).toHaveBeenCalledTimes(1);
+
+    // Start in-flight read on storeA, then clear storeA before resolution.
+    const stalePromise = readerA.loadBySlug('alpha');
+    storeA.clear();
+
+    resolveInFlightSlug({
+      exists: true,
+      id: 'alpha',
+      data: () => ({ title: 'Alpha Stale', published: true }),
+    });
+    const stale = await stalePromise;
+    expect(stale?.title).toBe('Alpha Stale');
+
+    // Subsequent read on storeA must fetch fresh value (stale result was not cached).
+    const fresh = await readerA.loadBySlug('alpha');
+    expect(fresh?.title).toBe('Alpha Fresh');
+    expect(docGetA).toHaveBeenCalledTimes(2);
+
+    // storeB remains cached and unaffected by storeA.clear().
+    const itemB2 = await readerB.loadBySlug('alpha');
+    expect(itemB2?.title).toBe('Collection B Alpha');
+    expect(docGetB).toHaveBeenCalledTimes(1);
   });
 });
