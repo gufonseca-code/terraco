@@ -87,10 +87,10 @@ export function resolveCspConnectSrc(
 export const BASE_CSP_SCRIPT_SRC: readonly string[] = [
   "'self'",
   ...CSP_SCRIPT_HASHES,
-  'https://www.googletagmanager.com',
+  'https://www.googletagmanager.com/gtag/js',
   'https://connect.facebook.net',
-  'https://www.google.com',
-  'https://www.gstatic.com',
+  'https://www.google.com/recaptcha/',
+  'https://www.gstatic.com/recaptcha/',
 ];
 
 export const STRICT_TRANSPORT_SECURITY = 'max-age=31536000; includeSubDomains';

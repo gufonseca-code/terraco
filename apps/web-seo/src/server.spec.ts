@@ -171,10 +171,14 @@ describe('Express server security headers & CSP parity', () => {
       expect(hash).toMatch(/^'sha256-[A-Za-z0-9+/]+={0,2}'$/);
       expect(scriptSrc).toContain(hash);
     }
-    expect(scriptSrc).toContain('https://www.googletagmanager.com');
-    expect(scriptSrc).toContain('https://connect.facebook.net');
-    expect(scriptSrc).toContain('https://www.google.com');
-    expect(scriptSrc).toContain('https://www.gstatic.com');
+    const scriptSrcTokens = scriptSrc!.split(/\s+/).slice(1);
+    expect(scriptSrcTokens).toContain('https://www.googletagmanager.com/gtag/js');
+    expect(scriptSrcTokens).toContain('https://connect.facebook.net');
+    expect(scriptSrcTokens).toContain('https://www.google.com/recaptcha/');
+    expect(scriptSrcTokens).toContain('https://www.gstatic.com/recaptcha/');
+    expect(scriptSrcTokens).not.toContain('https://www.googletagmanager.com');
+    expect(scriptSrcTokens).not.toContain('https://www.google.com');
+    expect(scriptSrcTokens).not.toContain('https://www.gstatic.com');
   });
 
   it('matches firebase.json security headers and Strict-Transport-Security verbatim', () => {
