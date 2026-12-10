@@ -168,7 +168,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
               target="_blank"
               rel="noopener noreferrer"
               appM3Button
-              variant="moss"
+              variant="primary"
               class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-5 py-2.5"
             >
               Falar no WhatsApp

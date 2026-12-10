@@ -15,7 +15,7 @@ import {
 } from '@angular/platform-browser';
 import { provideServerRendering, renderApplication } from '@angular/platform-server';
 import { provideRouter } from '@angular/router';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BAIRROS_BH } from '../../core/bairros.data';
 import { BairrosService } from '../../core/bairros.service';
 import { LANCAMENTOS, type Lancamento } from '../../core/lancamentos.data';
@@ -123,24 +123,6 @@ function createMockProviders() {
 
 describe('PrimeViewLandingComponent', () => {
   beforeAll(() => {
-    if (typeof Element.prototype.scrollTo !== 'function') {
-      Element.prototype.scrollTo = () => undefined;
-    }
-    if (!window.matchMedia) {
-      Object.defineProperty(window, 'matchMedia', {
-        writable: true,
-        value: () => ({
-          matches: false,
-          media: '',
-          onchange: null,
-          addListener: () => undefined,
-          removeListener: () => undefined,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
-          dispatchEvent: () => false,
-        }),
-      });
-    }
     if (!('IntersectionObserver' in globalThis)) {
       Object.defineProperty(globalThis, 'IntersectionObserver', {
         writable: true,
@@ -266,30 +248,6 @@ describe('PrimeViewLandingComponent', () => {
 });
 
 describe('PrimeViewLandingComponent SSR and initial content', () => {
-  beforeAll(() => {
-    if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
-      Object.defineProperty(window, 'matchMedia', {
-        writable: true,
-        value: vi.fn(() => ({
-          matches: false,
-          media: '',
-          onchange: null,
-          addListener: vi.fn(),
-          removeListener: vi.fn(),
-          addEventListener: vi.fn(),
-          removeEventListener: vi.fn(),
-          dispatchEvent: vi.fn(() => false),
-        })),
-      });
-    }
-    if (
-      typeof HTMLElement !== 'undefined' &&
-      typeof HTMLElement.prototype.scrollTo !== 'function'
-    ) {
-      HTMLElement.prototype.scrollTo = vi.fn();
-    }
-  });
-
   for (const launch of LANCAMENTOS) {
     it(`renders floor plans, simulator (when priced), and cross-links for /lancamentos/${launch.slug}`, async () => {
       TestBed.resetTestingModule();

@@ -15,9 +15,15 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
-import { FavoritesService, SITE_CONTACT_CHANNELS, UtmService } from '../../core';
+import {
+  FavoritesService,
+  SITE_CONTACT_CHANNELS,
+  UtmService,
+  prefersReducedMotion,
+} from '../../core';
 import { getFocusableElements, restoreFocus, trapFocusOnTab } from '../shared/dialog.utils';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import { OutsideClickDirective } from '../shared/outside-click.directive';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 interface PrimaryNavItem {
@@ -34,15 +40,16 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
 
 @Component({
   selector: 'app-navbar-links',
-  imports: [RouterLink, M3ChipDirective, TerracoIconComponent],
+  imports: [RouterLink, M3ChipDirective, OutsideClickDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:click)': 'onDocumentClick($event)',
     '(document:keydown.escape)': 'onDocumentEscape()',
   },
   template: `
     <nav
       #navRef
+      (appOutsideClick)="closeMobileMenu(false)"
+      [outsideClickContainers]="outsideClickContainers()"
       data-testid="site-navbar"
       aria-label="Navegação principal"
       class="flex w-full items-center justify-end gap-3 md:justify-between md:pl-8"
@@ -313,9 +320,7 @@ export class NavbarLinksComponent {
       this.pendingNavTimer = null;
     }
 
-    const reducedMotion =
-      isPlatformBrowser(this.platformId) &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = isPlatformBrowser(this.platformId) && prefersReducedMotion();
 
     if (reducedMotion || !isPlatformBrowser(this.platformId)) {
       void this.router.navigate(commands);
@@ -328,21 +333,12 @@ export class NavbarLinksComponent {
     }, 180);
   }
 
+  protected readonly outsideClickContainers = computed(() => [
+    this.navRef()?.nativeElement,
+    this.mobileSheetRef()?.nativeElement,
+  ]);
+
   closeAllMenus(): void {
     this.closeMobileMenu(false);
-  }
-
-  onDocumentClick(event: Event): void {
-    const target = event.target as Node | null;
-    if (!target) return;
-
-    const navEl = this.navRef()?.nativeElement;
-    const sheetEl = this.mobileSheetRef()?.nativeElement;
-    const insideNav = Boolean(navEl?.contains(target));
-    const insideSheet = Boolean(sheetEl?.contains(target));
-
-    if (!insideNav && !insideSheet) {
-      this.closeMobileMenu(false);
-    }
   }
 }

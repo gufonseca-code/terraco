@@ -1,11 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  input,
-  linkedSignal,
-  viewChildren,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, linkedSignal } from '@angular/core';
+import { FaqRovingFocusDirective } from './faq-roving-focus.directive';
 import { TerracoIconComponent } from './terraco-icon.component';
 
 export interface FaqAccordionItem {
@@ -19,25 +13,23 @@ export interface FaqAccordionItem {
  */
 @Component({
   selector: 'app-faq-accordion',
-  imports: [TerracoIconComponent],
+  imports: [FaqRovingFocusDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
   },
   template: `
-    <div class="terraco-m3-accordion-group">
+    <div appFaqRovingFocus class="terraco-m3-accordion-group">
       @for (item of items(); track $index + '-' + item.question; let i = $index) {
         @let isOpen = expandedIndex() === i;
         <div class="terraco-m3-accordion-item" [attr.data-expanded]="isOpen">
           <h3 class="font-sans">
             <button
-              #faqTrigger
               type="button"
               [id]="idPrefix() + '-trigger-' + i"
               [attr.aria-expanded]="isOpen"
               [attr.aria-controls]="idPrefix() + '-panel-' + i"
               (click)="toggle(i)"
-              (keydown)="onKeydown($event, i, items().length)"
               class="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left type-body-md font-medium text-ink transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-offset-[-2px]"
             >
               <span>{{ item.question }}</span>
@@ -79,27 +71,7 @@ export class FaqAccordionComponent {
     computation: () => null,
   });
 
-  private readonly faqTriggers = viewChildren<ElementRef<HTMLButtonElement>>('faqTrigger');
-
   toggle(index: number): void {
     this.expandedIndex.update((current) => (current === index ? null : index));
-  }
-
-  onKeydown(event: KeyboardEvent, index: number, total: number): void {
-    if (total <= 1) return;
-    let nextIndex: number | null = null;
-    if (event.key === 'ArrowDown') {
-      nextIndex = (index + 1) % total;
-    } else if (event.key === 'ArrowUp') {
-      nextIndex = (index - 1 + total) % total;
-    } else if (event.key === 'Home') {
-      nextIndex = 0;
-    } else if (event.key === 'End') {
-      nextIndex = total - 1;
-    }
-    if (nextIndex !== null) {
-      event.preventDefault();
-      this.faqTriggers()[nextIndex]?.nativeElement.focus();
-    }
   }
 }

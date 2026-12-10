@@ -646,6 +646,59 @@ blockquote {
   display: none;
 }
 
+@layer components {
+  /* Trilho horizontal mobile com snap (~82% da largura do card para insinuar o próximo);
+     retorna para grade multi-coluna a partir do breakpoint md (768px). */
+  .terraco-mobile-rail {
+    display: flex;
+    gap: 1.25rem;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    padding-bottom: 0.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1rem;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .terraco-mobile-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .terraco-mobile-rail-item {
+    width: 82vw;
+    max-width: 332px;
+    flex-shrink: 0;
+    scroll-snap-align: start;
+  }
+
+  @media (min-width: 640px) {
+    .terraco-mobile-rail {
+      margin-inline: -1.5rem;
+      padding-inline: 1.5rem;
+      scroll-padding-inline: 1.5rem;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .terraco-mobile-rail {
+      display: grid;
+      margin-inline: 0;
+      padding-inline: 0;
+      padding-bottom: 0;
+      overflow-x: visible;
+      scroll-snap-type: none;
+      scroll-padding-inline: 0;
+    }
+
+    .terraco-mobile-rail-item {
+      width: auto;
+      max-width: none;
+    }
+  }
+}
+
 /* M3 Expressive: Filter / Intent Chip com Shape Morphing (24px -> 14px ativo, 12px press) */
 .terraco-m3-chip {
   border-radius: var(--radius-morph-pill);
@@ -1405,7 +1458,8 @@ blockquote {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
+  html,
+  .terraco-mobile-rail {
     scroll-behavior: auto;
   }
 

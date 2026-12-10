@@ -1,4 +1,5 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { prefersReducedMotion } from './motion.utils';
 import { DestroyRef, Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 
 export type ViewportInsetEdge = 'top' | 'bottom';
@@ -32,7 +33,9 @@ export interface ObserveInsetOptions {
 export const TOP_INSET_CSS_VAR = '--terraco-top-inset';
 export const BOTTOM_INSET_CSS_VAR = '--terraco-bottom-inset';
 export const CONSENT_BANNER_INSET_CSS_VAR = '--terraco-consent-banner-inset';
+export const NAVBAR_HEIGHT_CSS_VAR = '--terraco-navbar-height';
 export const CONSENT_BANNER_INSET_ID = 'consent-banner';
+export const NAVBAR_INSET_ID = 'navbar';
 
 const FOCUS_CLEARANCE_BUFFER_PX = 16;
 
@@ -55,6 +58,7 @@ export class ViewportInsetsService {
   private lastSyncedTop: number | null = null;
   private lastSyncedBottom: number | null = null;
   private lastSyncedConsent: number | null = null;
+  private lastSyncedNavbar: number | null = null;
 
   /** Effective top viewport clearance (px) across all registered top overlays. */
   readonly topInset = computed(() => {
@@ -90,6 +94,9 @@ export class ViewportInsetsService {
   readonly consentBannerInset = computed(
     () => this.entries().get(CONSENT_BANNER_INSET_ID)?.heightPx ?? 0,
   );
+
+  /** Live height (px) of the top navbar, used to dock secondary sticky bars flush beneath it. */
+  readonly navbarHeight = computed(() => this.entries().get(NAVBAR_INSET_ID)?.heightPx ?? 0);
 
   constructor() {
     if (!this.isBrowser) {
@@ -261,6 +268,7 @@ export class ViewportInsetsService {
     const top = this.topInset();
     const bottom = this.bottomInset();
     const consent = this.consentBannerInset();
+    const navbar = this.navbarHeight();
 
     if (top !== this.lastSyncedTop) {
       this.lastSyncedTop = top;
@@ -268,6 +276,15 @@ export class ViewportInsetsService {
         rootStyle.setProperty(TOP_INSET_CSS_VAR, `${top}px`);
       } else {
         rootStyle.removeProperty(TOP_INSET_CSS_VAR);
+      }
+    }
+
+    if (navbar !== this.lastSyncedNavbar) {
+      this.lastSyncedNavbar = navbar;
+      if (navbar > 0) {
+        rootStyle.setProperty(NAVBAR_HEIGHT_CSS_VAR, `${navbar}px`);
+      } else {
+        rootStyle.removeProperty(NAVBAR_HEIGHT_CSS_VAR);
       }
     }
 
@@ -401,8 +418,8 @@ export class ViewportInsetsService {
       return;
     }
 
-    const reducedMotion = Boolean(win.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-    const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'auto';
+    const reducedMotion = prefersReducedMotion(win);
+    const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
     win.scrollBy({
       top: deltaY,
       behavior,

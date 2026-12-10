@@ -1,0 +1,49 @@
+<button
+  #triggerRef
+  type="button"
+  appM3Button
+  variant="dropdown"
+  [active]="active()"
+  (click)="toggleMenu($event)"
+  (keydown)="onTriggerKeydown($event)"
+  [attr.aria-expanded]="open()"
+  aria-haspopup="listbox"
+  [attr.aria-controls]="listboxId()"
+  class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 sm:min-h-[42px]"
+>
+  <span>{{ triggerLabel() }}</span>
+  <app-icon name="chevron-down" strokeWidth="1.75" [svgClass]="chevronClass()" />
+</button>
+
+@if (open()) {
+  <ul
+    #listboxRef
+    [id]="listboxId()"
+    ngListbox
+    selectionMode="explicit"
+    tabindex="-1"
+    [value]="listboxValue()"
+    (valueChange)="onListboxChange($event)"
+    [multi]="false"
+    orientation="vertical"
+    [attr.aria-label]="ariaLabel()"
+    animate.enter="terraco-dropdown-panel-enter"
+    animate.leave="terraco-dropdown-panel-leave"
+    class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-lg border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating focus-visible:outline-none"
+  >
+    @for (option of options(); track option.value) {
+      @let selected = isOptionSelected(option.value);
+      <li
+        ngOption
+        [value]="option.value"
+        [label]="option.label"
+        [class]="dropdownOptionClass(selected)"
+      >
+        <span>{{ option.label }}</span>
+        @if (selected) {
+          <span aria-hidden="true" class="font-medium text-highlight-text">✓</span>
+        }
+      </li>
+    }
+  </ul>
+}

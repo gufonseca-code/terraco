@@ -6,6 +6,8 @@ import {
   BOTTOM_INSET_CSS_VAR,
   CONSENT_BANNER_INSET_CSS_VAR,
   CONSENT_BANNER_INSET_ID,
+  NAVBAR_HEIGHT_CSS_VAR,
+  NAVBAR_INSET_ID,
   TOP_INSET_CSS_VAR,
   ViewportInsetsService,
 } from './viewport-insets.service';
@@ -26,6 +28,7 @@ describe('ViewportInsetsService', () => {
     doc.documentElement.style.removeProperty(TOP_INSET_CSS_VAR);
     doc.documentElement.style.removeProperty(BOTTOM_INSET_CSS_VAR);
     doc.documentElement.style.removeProperty(CONSENT_BANNER_INSET_CSS_VAR);
+    doc.documentElement.style.removeProperty(NAVBAR_HEIGHT_CSS_VAR);
     vi.restoreAllMocks();
   });
 
@@ -33,28 +36,36 @@ describe('ViewportInsetsService', () => {
     expect(service.topInset()).toBe(0);
     expect(service.bottomInset()).toBe(0);
     expect(service.consentBannerInset()).toBe(0);
+    expect(service.navbarHeight()).toBe(0);
     expect(doc.documentElement.style.getPropertyValue(TOP_INSET_CSS_VAR)).toBe('');
+    expect(doc.documentElement.style.getPropertyValue(NAVBAR_HEIGHT_CSS_VAR)).toBe('');
     expect(doc.documentElement.style.getPropertyValue(BOTTOM_INSET_CSS_VAR)).toBe('0px');
     expect(doc.documentElement.style.getPropertyValue(CONSENT_BANNER_INSET_CSS_VAR)).toBe('0px');
   });
 
   it('stacks top overlays and accounts for secondary sticky bar top offset', () => {
-    service.register('navbar', 'top', 59);
+    service.register(NAVBAR_INSET_ID, 'top', 59);
     expect(service.topInset()).toBe(59);
+    expect(service.navbarHeight()).toBe(59);
     expect(doc.documentElement.style.getPropertyValue(TOP_INSET_CSS_VAR)).toBe('59px');
+    expect(doc.documentElement.style.getPropertyValue(NAVBAR_HEIGHT_CSS_VAR)).toBe('59px');
 
-    // Sticky section nav sits at top: 76px with height 52px => bottom edge at 128px.
-    service.register('section-nav', 'top', 52, { stickyOffsetPx: 76 });
-    expect(service.topInset()).toBe(128);
-    expect(doc.documentElement.style.getPropertyValue(TOP_INSET_CSS_VAR)).toBe('128px');
+    // Sticky section nav sits flush at top: 59px with height 72px => bottom edge at 131px.
+    service.register('section-nav', 'top', 72, { stickyOffsetPx: 59 });
+    expect(service.topInset()).toBe(131);
+    expect(service.navbarHeight()).toBe(59);
+    expect(doc.documentElement.style.getPropertyValue(TOP_INSET_CSS_VAR)).toBe('131px');
+    expect(doc.documentElement.style.getPropertyValue(NAVBAR_HEIGHT_CSS_VAR)).toBe('59px');
 
     service.unregister('section-nav');
     expect(service.topInset()).toBe(59);
     expect(doc.documentElement.style.getPropertyValue(TOP_INSET_CSS_VAR)).toBe('59px');
 
-    service.unregister('navbar');
+    service.unregister(NAVBAR_INSET_ID);
     expect(service.topInset()).toBe(0);
+    expect(service.navbarHeight()).toBe(0);
     expect(doc.documentElement.style.getPropertyValue(TOP_INSET_CSS_VAR)).toBe('');
+    expect(doc.documentElement.style.getPropertyValue(NAVBAR_HEIGHT_CSS_VAR)).toBe('');
   });
 
   it('stacks bottom overlays and resets --terraco-bottom-inset to 0px when dismissed', () => {
@@ -173,11 +184,70 @@ describe('ViewportInsetsService', () => {
     });
     pageBtn.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 
-    // 744 - (680 - 16) = 80px scroll down with behavior: 'auto'.
-    expect(scrollBySpy).toHaveBeenCalledWith({ top: 80, behavior: 'auto' });
+    // 744 - (680 - 16) = 80px scroll down with behavior: 'smooth' when reduced motion is off.
+    expect(scrollBySpy).toHaveBeenCalledWith({ top: 80, behavior: 'smooth' });
 
     bannerEl.remove();
     pageBtn.remove();
+  });
+
+  it('uses auto scroll behavior in the focusin safeguard when prefers-reduced-motion is enabled', () => {
+    const win = doc.defaultView!;
+    const originalMatchMedia = win.matchMedia;
+    Object.defineProperty(win, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockReturnValue({ matches: true }),
+    });
+
+    const scrollBySpy = vi.spyOn(win, 'scrollBy').mockImplementation(() => undefined);
+    vi.spyOn(win, 'requestAnimationFrame').mockImplementation((cb) => {
+      cb(0);
+      return 1;
+    });
+    Object.defineProperty(win, 'innerHeight', { value: 800, configurable: true });
+
+    const bannerEl = doc.createElement('section');
+    doc.body.appendChild(bannerEl);
+    vi.spyOn(bannerEl, 'getBoundingClientRect').mockReturnValue({
+      top: 680,
+      bottom: 784,
+      left: 0,
+      right: 500,
+      width: 500,
+      height: 104,
+      x: 0,
+      y: 680,
+      toJSON: () => ({}),
+    });
+    service.register(CONSENT_BANNER_INSET_ID, 'bottom', 120, { element: bannerEl });
+
+    const pageBtn = doc.createElement('button');
+    doc.body.appendChild(pageBtn);
+    vi.spyOn(pageBtn, 'getBoundingClientRect').mockReturnValue({
+      top: 700,
+      bottom: 744,
+      left: 20,
+      right: 180,
+      width: 160,
+      height: 44,
+      x: 20,
+      y: 700,
+      toJSON: () => ({}),
+    });
+
+    try {
+      pageBtn.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(scrollBySpy).toHaveBeenCalledWith({ top: 80, behavior: 'auto' });
+    } finally {
+      Object.defineProperty(win, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+      bannerEl.remove();
+      pageBtn.remove();
+    }
   });
 
   it('is SSR-safe when PLATFORM_ID is server', () => {

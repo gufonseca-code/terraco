@@ -4,6 +4,7 @@ export * from './launch-journey.data';
 export * from './seo-jsonld.builders';
 export * from './firestore.utils';
 export * from './format.utils';
+export * from './motion.utils';
 export * from './firebase.service';
 export * from './firestore-catalog.repository';
 export * from './catalog-store';

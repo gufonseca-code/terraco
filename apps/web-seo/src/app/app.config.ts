@@ -22,6 +22,7 @@ import { routes } from './app.routes';
 import { AnalyticsService } from './core/analytics.service';
 import { FocusNavigationService } from './core/focus-navigation.service';
 import { MetaPixelService } from './core/meta-pixel.service';
+import { prefersReducedMotion } from './core/motion.utils';
 import { provideTerracoWebMcpTools } from './core/webmcp.providers';
 
 export const TERRACO_IMAGE_WIDTH_VARIANTS: Readonly<Record<string, readonly number[]>> = {
@@ -60,10 +61,7 @@ export const appConfig: ApplicationConfig = {
             transition.skipTransition();
             return;
           }
-          if (
-            typeof window !== 'undefined' &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches
-          ) {
+          if (prefersReducedMotion()) {
             transition.skipTransition();
             return;
           }

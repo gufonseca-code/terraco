@@ -11,236 +11,33 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { LancamentosService, normalizeSearchText } from '../../core';
+import { LancamentosService } from '../../core';
+import {
+  type NeighborhoodCount,
+  type NeighborhoodSuggestion,
+  aggregateNeighborhoods,
+  filterAndSortNeighborhoods,
+} from './m3-search-bar.helpers';
+import { M3SearchSuggestionsComponent } from './m3-search-suggestions.component';
 import { M3ButtonDirective } from './m3-tactile.directives';
+import { OutsideClickDirective } from './outside-click.directive';
 import { TerracoIconComponent } from './terraco-icon.component';
-
-interface NeighborhoodSuggestion {
-  readonly name: string;
-  readonly count: number;
-  readonly prefix: string;
-  readonly match: string;
-  readonly suffix: string;
-}
-
-function splitHighlight(
-  text: string,
-  normalizedQuery: string,
-): { prefix: string; match: string; suffix: string } {
-  if (!normalizedQuery) {
-    return { prefix: text, match: '', suffix: '' };
-  }
-
-  // Build accent-stripped index map back to original string positions.
-  const chars = Array.from(text);
-  let normalized = '';
-  const indexMap: number[] = [];
-
-  for (let i = 0; i < chars.length; i++) {
-    const char = chars[i];
-    if (char === undefined) continue;
-    const stripped = normalizeSearchText(char);
-    for (const ch of stripped) {
-      normalized += ch;
-      indexMap.push(i);
-    }
-  }
-
-  const matchStart = normalized.indexOf(normalizedQuery);
-  if (matchStart === -1) {
-    return { prefix: text, match: '', suffix: '' };
-  }
-
-  const origStart = indexMap[matchStart];
-  const origEndIndex = indexMap[matchStart + normalizedQuery.length - 1];
-  if (origStart === undefined || origEndIndex === undefined) {
-    return { prefix: text, match: '', suffix: '' };
-  }
-  const origEnd = origEndIndex + 1;
-
-  return {
-    prefix: chars.slice(0, origStart).join(''),
-    match: chars.slice(origStart, origEnd).join(''),
-    suffix: chars.slice(origEnd).join(''),
-  };
-}
 
 @Component({
   selector: 'app-m3-search-bar',
-  imports: [M3ButtonDirective, TerracoIconComponent],
+  imports: [
+    M3ButtonDirective,
+    M3SearchSuggestionsComponent,
+    OutsideClickDirective,
+    TerracoIconComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block relative z-20',
     '[class.z-40]': 'isDropdownVisible()',
     style: 'view-transition-name: terraco-search-bar',
-    '(document:click)': 'onDocumentClick($event)',
   },
-  template: `
-    <div #containerRef class="relative w-full">
-      <form
-        (submit)="handleSubmit($event)"
-        role="search"
-        toolname="search_launches"
-        tooldescription="Busca lançamentos imobiliários em Belo Horizonte por bairro, nome do empreendimento ou tipologia."
-        toolautosubmit
-        [attr.aria-label]="ariaLabel()"
-        [class]="barClasses()"
-      >
-        <label [attr.for]="inputId()" class="sr-only">
-          {{ labelText() }}
-        </label>
-
-        <!-- Leading Search Icon (M3 Expressive) -->
-        <span
-          aria-hidden="true"
-          [class]="
-            isFocused() || query().length > 0
-              ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-brand transition-colors duration-150'
-              : 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors duration-150'
-          "
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.9"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="h-[19px] w-[19px]"
-          >
-            <circle cx="11" cy="11" r="7.5" />
-            <path d="m20 20-3.8-3.8" />
-          </svg>
-        </span>
-
-        <input
-          #inputRef
-          [id]="inputId()"
-          name="q"
-          type="search"
-          toolparamdescription="Nome do bairro em BH (ex: Estoril, Buritis, Santa Efigênia, Serrano), nome do lançamento ou tipologia (ex: 2 quartos)."
-          role="combobox"
-          autocomplete="off"
-          aria-autocomplete="list"
-          [attr.aria-expanded]="isDropdownVisible()"
-          [attr.aria-controls]="isDropdownVisible() ? listboxId() : null"
-          [attr.aria-activedescendant]="activeOptionId()"
-          enterkeyhint="search"
-          [value]="query()"
-          (focus)="onFocus()"
-          (blur)="onBlur()"
-          (input)="onInput($event)"
-          (keydown)="onKeydown($event)"
-          [placeholder]="placeholder()"
-          class="w-full min-w-0 bg-transparent py-2.5 pr-1 type-body-md text-ink placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
-        />
-
-        @if (query().length > 0) {
-          <button
-            type="button"
-            appM3Button
-            variant="icon"
-            (mousedown)="$event.preventDefault()"
-            (click)="handleClear()"
-            aria-label="Limpar busca"
-            animate.enter="terraco-chip-enter"
-            animate.leave="terraco-chip-leave"
-            class="inline-flex h-11 w-11 shrink-0 items-center justify-center bg-surface-container text-ink-muted hover:bg-surface-container-high hover:text-ink"
-          >
-            <app-icon name="close" svgClass="h-4 w-4" strokeWidth="1.85" />
-          </button>
-        }
-
-        <button type="submit" appM3Button variant="primary" [class]="submitButtonClasses()">
-          <span>{{ submitLabel() }}</span>
-          @if (submitSuffix()) {
-            <span class="hidden sm:inline">&nbsp;{{ submitSuffix() }}</span>
-          }
-        </button>
-      </form>
-
-      @if (isDropdownVisible()) {
-        <div
-          animate.enter="terraco-dropdown-panel-enter"
-          animate.leave="terraco-dropdown-panel-leave"
-          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-lg border border-border-control bg-surface-container-lowest p-2 shadow-floating"
-        >
-          <p class="rounded-m3-md px-3 pt-1 pb-1.5 type-ui-meta text-ink-muted">
-            Bairros com lançamentos
-          </p>
-
-          <ul [id]="listboxId()" role="listbox" aria-label="Bairros sugeridos" class="space-y-1">
-            @for (item of matchingNeighborhoods(); track item.name; let i = $index) {
-              @let isActive = activeIndex() === i;
-              <li
-                [id]="optionId(i)"
-                role="option"
-                tabindex="-1"
-                [attr.aria-selected]="isActive"
-                (mousedown)="$event.preventDefault()"
-                (mouseenter)="setActiveIndex(i)"
-                (click)="selectNeighborhood(item.name)"
-                (keydown.enter)="selectNeighborhood(item.name)"
-                [class]="
-                  isActive
-                    ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-m3-md bg-surface-container px-3 py-2 text-ink transition-colors duration-150 motion-reduce:transition-none'
-                    : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-m3-md px-3 py-2 text-ink transition-colors duration-150 hover:bg-surface-container-high motion-reduce:transition-none'
-                "
-              >
-                <span class="flex min-w-0 items-center gap-3">
-                  <span
-                    aria-hidden="true"
-                    [class]="
-                      isActive
-                        ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-action-soft text-highlight-text transition-colors duration-150 motion-reduce:transition-none'
-                        : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand transition-colors duration-150 motion-reduce:transition-none'
-                    "
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="h-4 w-4"
-                    >
-                      <path
-                        d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"
-                      />
-                      <circle cx="12" cy="10" r="3" />
-                    </svg>
-                  </span>
-
-                  <span class="truncate text-ui-label leading-ui-label">
-                    @if (item.match) {
-                      <span class="font-normal text-ink">{{ item.prefix }}</span><span
-                        class="font-medium text-highlight-text"
-                        >{{ item.match }}</span
-                      ><span class="font-normal text-ink">{{ item.suffix }}</span>
-                    } @else {
-                      <span class="font-normal text-ink">{{ item.name }}</span>
-                    }
-                  </span>
-                </span>
-
-                <span
-                  [class]="
-                    isActive
-                      ? 'shrink-0 rounded-pill bg-brand-soft px-2.5 py-0.5 type-ui-meta text-brand type-numeric transition-colors duration-150 motion-reduce:transition-none'
-                      : 'shrink-0 rounded-pill bg-surface-container px-2.5 py-0.5 type-ui-meta text-ink type-numeric transition-colors duration-150 motion-reduce:transition-none'
-                  "
-                >
-                  {{ item.count }}
-                  {{ item.count === 1 ? 'lançamento' : 'lançamentos' }}
-                </span>
-              </li>
-            }
-          </ul>
-        </div>
-      }
-    </div>
-  `,
+  templateUrl: './m3-search-bar.component.html',
 })
 export class M3SearchBarComponent {
   private readonly lancamentosService = inject(LancamentosService);
@@ -258,7 +55,6 @@ export class M3SearchBarComponent {
   readonly neighborhoodSelected = output<string>();
   readonly cleared = output<void>();
 
-  private readonly containerRef = viewChild<ElementRef<HTMLElement>>('containerRef');
   private readonly inputRef = viewChild<ElementRef<HTMLInputElement>>('inputRef');
 
   readonly query = linkedSignal(() => this.value());
@@ -269,44 +65,13 @@ export class M3SearchBarComponent {
   readonly listboxId = computed(() => `${this.inputId()}-neighborhoods-listbox`);
 
   /** Unique neighborhoods extracted live from available launches with counts. */
-  private readonly availableNeighborhoods = computed<
-    readonly { readonly name: string; readonly count: number }[]
-  >(() => {
-    const counts = new Map<string, { name: string; count: number }>();
-    for (const launch of this.lancamentosService.lancamentos()) {
-      const name = launch.bairro.trim();
-      if (!name) continue;
-      const key = normalizeSearchText(name);
-      const existing = counts.get(key);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        counts.set(key, { name, count: 1 });
-      }
-    }
-    return Array.from(counts.values());
-  });
+  private readonly availableNeighborhoods = computed<readonly NeighborhoodCount[]>(() =>
+    aggregateNeighborhoods(this.lancamentosService.lancamentos()),
+  );
 
-  readonly matchingNeighborhoods = computed<readonly NeighborhoodSuggestion[]>(() => {
-    const normalized = normalizeSearchText(this.query());
-    if (!normalized) {
-      return [];
-    }
-
-    return this.availableNeighborhoods()
-      .filter((entry) => normalizeSearchText(entry.name).includes(normalized))
-      .sort((a, b) => {
-        const aStarts = normalizeSearchText(a.name).startsWith(normalized) ? 0 : 1;
-        const bStarts = normalizeSearchText(b.name).startsWith(normalized) ? 0 : 1;
-        if (aStarts !== bStarts) return aStarts - bStarts;
-        return a.name.localeCompare(b.name, 'pt-BR');
-      })
-      .map((entry) => ({
-        name: entry.name,
-        count: entry.count,
-        ...splitHighlight(entry.name, normalized),
-      }));
-  });
+  readonly matchingNeighborhoods = computed<readonly NeighborhoodSuggestion[]>(() =>
+    filterAndSortNeighborhoods(this.availableNeighborhoods(), this.query()),
+  );
 
   readonly isDropdownVisible = computed(
     () => this.isFocused() && !this.isDismissed() && this.matchingNeighborhoods().length > 0,
@@ -446,12 +211,8 @@ export class M3SearchBarComponent {
     this.focusInput();
   }
 
-  onDocumentClick(event: Event): void {
-    const container = this.containerRef()?.nativeElement;
-    const target = event.target as Node | null;
-    if (container && target && !container.contains(target)) {
-      this.isFocused.set(false);
-      this.activeIndex.set(-1);
-    }
+  onOutsideClick(): void {
+    this.isFocused.set(false);
+    this.activeIndex.set(-1);
   }
 }
