@@ -4,15 +4,20 @@ import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-const { handleMock } = vi.hoisted(() => ({
-  handleMock: vi.fn(
-    async () =>
-      new Response('<!doctype html><html><body>SSR OK</body></html>', {
-        status: 200,
-        headers: { 'Content-Type': 'text/html; charset=utf-8' },
-      }),
-  ),
-}));
+const { handleMock, previousAllowedHosts } = vi.hoisted(() => {
+  const savedAllowedHosts = process.env['ALLOWED_HOSTS'];
+  process.env['ALLOWED_HOSTS'] = 'terraco--terraco-a5ff7.us-east4.hosted.app';
+  return {
+    previousAllowedHosts: savedAllowedHosts,
+    handleMock: vi.fn(
+      async () =>
+        new Response('<!doctype html><html><body>SSR OK</body></html>', {
+          status: 200,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        }),
+    ),
+  };
+});
 
 vi.mock('@angular/ssr/node', () => ({
   AngularNodeAppEngine: class {
@@ -119,6 +124,11 @@ describe('Express server security headers & CSP parity', () => {
   });
 
   afterAll(async () => {
+    if (previousAllowedHosts === undefined) {
+      delete process.env['ALLOWED_HOSTS'];
+    } else {
+      process.env['ALLOWED_HOSTS'] = previousAllowedHosts;
+    }
     clearAiDiscoveryCache();
     clearSitemapCache();
     await new Promise<void>((resolveClose, rejectClose) => {
@@ -462,6 +472,19 @@ describe('Express server security headers & CSP parity', () => {
     expect(res404.status).toBe(404);
     expect(res404.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=300');
     expect(res404.headers.get('retry-after')).toBeNull();
+  });
+
+  it('rejects untrusted X-Forwarded-Host with HTTP 400 plain-text and no Cache-Control before redirects or pre-SSR routes', async () => {
+    for (const path of ['/', '/robots.txt', '/bairros/']) {
+      const res = await fetch(`${baseUrl}${path}`, {
+        redirect: 'manual',
+        headers: { 'x-forwarded-host': 'untrusted.example' },
+      });
+      expect(res.status, path).toBe(400);
+      expect(res.headers.get('content-type')).toContain('text/plain');
+      expect(res.headers.get('cache-control')).toBeNull();
+      expect(res.headers.get('location')).toBeNull();
+    }
   });
 
   it('serves dynamic ARD v1.0 manifests and sets Access-Control-Allow-Origin: * on all discovery routes', async () => {
