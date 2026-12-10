@@ -35,6 +35,30 @@ const VALID_COR_CAPA = new Set(['moss', 'ipe', 'guava']);
 const VALID_DIRECT_PLANS = new Set(['equal', 'hybrid']);
 const MS_PER_DAY = 86_400_000;
 const PERCENT_TOLERANCE = 1e-6;
+const PRICE_PER_SQM_ROUNDING_TOLERANCE = 0.02;
+const BRL_AMOUNT_REGEX = /R\$\s*(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+(?:,\d+)?)/gi;
+
+function extractBrlAmounts(text) {
+  if (!isNonEmptyString(text)) return [];
+  const amounts = [];
+  for (const match of text.matchAll(BRL_AMOUNT_REGEX)) {
+    const parsed = Number.parseFloat(match[1].replace(/\./g, '').replace(',', '.'));
+    if (Number.isFinite(parsed) && parsed > 0) {
+      amounts.push(parsed);
+    }
+  }
+  return amounts;
+}
+
+function parseMaxArea(metragem) {
+  if (!isNonEmptyString(metragem)) return null;
+  const matches = metragem.match(/\d+(?:[.,]\d+)?/g);
+  if (!matches || matches.length === 0) return null;
+  const values = matches
+    .map((token) => Number.parseFloat(token.replace(',', '.')))
+    .filter((value) => Number.isFinite(value) && value > 0);
+  return values.length > 0 ? Math.max(...values) : null;
+}
 
 function isNonEmptyString(value) {
   return typeof value === 'string' && value.trim().length > 0;
@@ -530,6 +554,26 @@ async function main() {
         errors.push(
           `${label}: fluxoDireto.valorMaximo (${valorMaximo}) cannot be lower than valorPadrao (${valorPadrao})`,
         );
+      }
+    }
+
+    if (
+      isNonEmptyString(launch?.precoMetroQuadrado) &&
+      isFiniteNumber(launch?.precoAPartirDe) &&
+      launch.precoAPartirDe > 0 &&
+      isNonEmptyString(launch?.metragem)
+    ) {
+      const claimedRates = extractBrlAmounts(launch.precoMetroQuadrado);
+      const maxArea = parseMaxArea(launch.metragem);
+      if (claimedRates.length > 0 && maxArea !== null) {
+        const minClaimedRate = Math.min(...claimedRates);
+        const maxImpliedFloor = minClaimedRate * maxArea;
+        const minAllowedFloor = launch.precoAPartirDe * (1 - PRICE_PER_SQM_ROUNDING_TOLERANCE);
+        if (maxImpliedFloor < minAllowedFloor) {
+          errors.push(
+            `${label}: precoMetroQuadrado ("${launch.precoMetroQuadrado}") implies at most R$ ${Math.round(maxImpliedFloor)} over ${maxArea} m², below precoAPartirDe (${launch.precoAPartirDe}) beyond ${Math.round(PRICE_PER_SQM_ROUNDING_TOLERANCE * 100)}% rounding tolerance`,
+          );
+        }
       }
     }
 

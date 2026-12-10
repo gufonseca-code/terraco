@@ -842,6 +842,44 @@ describe('lancamentos.data helpers', () => {
       const brumadinho = bySlug('brumadinho-165');
       expect(brumadinho?.planosDisponiveis).toEqual(['equal', 'hybrid']);
       expect(brumadinho?.planoPadrao).toBe('equal');
+    it('ensures precoMetroQuadrado is compatible with precoAPartirDe and metragem', () => {
+      const brlAmountPattern = /R\$\s*(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+(?:,\d+)?)/gi;
+      const roundingTolerance = 0.02;
+      let checkedCount = 0;
+
+      for (const launch of LANCAMENTOS) {
+        if (
+          !launch.precoMetroQuadrado ||
+          typeof launch.precoAPartirDe !== 'number' ||
+          launch.precoAPartirDe <= 0
+        ) {
+          continue;
+        }
+
+        const { maxArea } = parseAreaRange(launch.metragem);
+        if (maxArea === null) {
+          continue;
+        }
+
+        const rates = Array.from(launch.precoMetroQuadrado.matchAll(brlAmountPattern))
+          .map((match) => Number.parseFloat(match[1]!.replace(/\./g, '').replace(',', '.')))
+          .filter((value) => Number.isFinite(value) && value > 0);
+        if (rates.length === 0) {
+          continue;
+        }
+
+        checkedCount += 1;
+        const minClaimedRate = Math.min(...rates);
+        const maxImpliedFloor = minClaimedRate * maxArea;
+        const minAllowedFloor = launch.precoAPartirDe * (1 - roundingTolerance);
+
+        expect(
+          maxImpliedFloor,
+          `${launch.slug} precoMetroQuadrado ("${launch.precoMetroQuadrado}") implies at most R$ ${Math.round(maxImpliedFloor)} over ${maxArea} m², below precoAPartirDe (${launch.precoAPartirDe})`,
+        ).toBeGreaterThanOrEqual(minAllowedFloor);
+      }
+
+      expect(checkedCount).toBeGreaterThan(0);
     });
 
     it('aligns floor plan entradaExemplo and parcelaExemplo with calculateDirectFlow for prazosMeses[0]', () => {

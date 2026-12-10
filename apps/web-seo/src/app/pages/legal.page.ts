@@ -43,7 +43,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
           'O Terraço não usa formulários de cadastro e não pede nome, e-mail ou telefone no site.',
           'Para entender como as pessoas usam o site, medir a divulgação dos lançamentos e melhorar o conteúdo, usamos ferramentas opcionais de medição e marketing: Google Analytics 4 (Google), que registra páginas visitadas, tempo de navegação, tipo de dispositivo e navegador, cidade/região aproximada e origem da visita, por meio de cookies (_ga e relacionados); e Meta Pixel (Meta Platforms), que registra visualizações de página e cliques nos botões de WhatsApp, para medir quantas conversas os anúncios geram, por meio de cookies (_fbp, _fbc).',
           'Essas ferramentas opcionais só são carregadas depois que você aceita os cookies de medição e marketing no banner exibido na sua primeira visita. Se você recusar, o site continua funcionando normalmente, sem esses rastreadores.',
-          'Para o funcionamento técnico essencial do site, antes mesmo da sua escolha de consentimento, carregamos Google Fonts (para exibição da tipografia) e Firebase App Check com reCAPTCHA Enterprise (para proteção contra abusos e acessos automatizados ao catálogo).',
+          'Para o funcionamento técnico essencial do site, antes mesmo da sua escolha de consentimento, carregamos Google Fonts (para exibição da tipografia), Firebase App Check com reCAPTCHA Enterprise (para proteção contra abusos e acessos automatizados ao catálogo) e OpenStreetMap (para exibição dos mapas interativos nas páginas de lançamentos, bairros e catálogo).',
         ],
       },
       {
@@ -64,7 +64,8 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
         paragraphs: [
           'Quando você aceita os cookies opcionais descritos na seção 1, os dados de medição e atribuição de campanhas são compartilhados com o Google (Google Analytics 4) e com a Meta (Meta Pixel), empresas que podem processar dados fora do Brasil (art. 33 da LGPD).',
           'Independentemente do consentimento para medição e marketing, solicitações técnicas essenciais são enviadas ao Google para carregamento de fontes (Google Fonts) e proteção do catálogo contra abusos (Firebase App Check com reCAPTCHA Enterprise). Ao clicar em um botão de WhatsApp, o redirecionamento e os parâmetros de campanha da sessão são enviados ao WhatsApp (Meta).',
-          'Não vendemos, alugamos ou compartilhamos seus dados com nenhum outro terceiro, e não os usamos para nenhuma finalidade além das descritas aqui.',
+          'Quando um mapa interativo é exibido nas páginas de lançamentos, bairros ou catálogo, o navegador envia solicitações técnicas de imagem ao OpenStreetMap (tile.openstreetmap.org), provedor internacional (art. 33 da LGPD). Essas requisições transmitem metadados técnicos padrão de rede (endereço IP, cabeçalho User-Agent do navegador e origem da página, conforme a política Referrer-Policy strict-origin-when-cross-origin), não definem cookies de rastreamento e são usadas exclusivamente para renderizar os blocos geográficos do mapa.',
+          'Não vendemos nem alugamos seus dados, e não os utilizamos para finalidades além das descritas nesta política.',
         ],
       },
       {
