@@ -79,20 +79,16 @@
   --radius-pill: 9999px;
 
   /* Sombras suaves e quentes */
-  --shadow-chip: 0 2px 8px rgba(28, 27, 25, 0.06);
-  --shadow-card: 0 8px 24px rgba(28, 27, 25, 0.05);
-  --shadow-floating: 0 16px 40px rgba(28, 27, 25, 0.08);
+  --shadow-chip: 0 2px 8px -2px rgba(30, 29, 27, 0.08);
+  --shadow-card: 0 8px 24px -6px rgba(30, 29, 27, 0.07);
+  --shadow-floating: 0 24px 56px -14px rgba(30, 29, 27, 0.14), 0 4px 12px -2px rgba(30, 29, 27, 0.05);
 
   /* Movimento (M3 Expressive — Spatial & Effects) */
   --ease-ui: cubic-bezier(0.2, 0, 0, 1);
   --ease-expressive-return: var(--ease-ui);
-  --ease-emphasized: cubic-bezier(0.3, 0, 0.2, 1);
   --ease-spring-fast: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring-default: cubic-bezier(0.2, 0, 0, 1);
-  --duration-fast: 150ms;
   --duration-ui: 200ms;
-  --duration-normal: 250ms;
-  --duration-slow: 400ms;
   --duration-spring-fast: 320ms;
   --duration-spring-default: 420ms;
   --scale-press: 0.95;
@@ -140,10 +136,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --duration-fast: 0ms;
     --duration-ui: 0ms;
-    --duration-normal: 0ms;
-    --duration-slow: 0ms;
     --duration-spring-fast: 0ms;
     --duration-spring-default: 0ms;
     --scale-press: 1;

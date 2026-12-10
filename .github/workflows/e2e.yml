@@ -47,6 +47,9 @@ jobs:
       - name: Check design token parity
         run: npm run check-tokens
 
+      - name: Check CSS hygiene
+        run: npm run check-css-hygiene
+
       - name: Typecheck Angular app
         run: npx tsc -p apps/web-seo/tsconfig.app.json --noEmit
 
