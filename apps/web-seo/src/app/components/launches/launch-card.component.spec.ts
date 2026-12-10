@@ -1,6 +1,8 @@
+import { IMAGE_LOADER } from '@angular/common';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { terracoImageLoader } from '../../app.config';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { LaunchCardComponent } from './launch-card.component';
 
@@ -10,7 +12,11 @@ describe('LaunchCardComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [LaunchCardComponent],
-      providers: [provideZonelessChangeDetection(), provideRouter([])],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+      ],
     });
     fixture = TestBed.createComponent(LaunchCardComponent);
   });
@@ -38,5 +44,36 @@ describe('LaunchCardComponent', () => {
     expect(srOnlySpan.textContent).toBe(` ${launch.nome}`);
     expect(svg.getAttribute('aria-hidden')).toBe('true');
     expect(svg.getAttribute('class')).toContain('group-hover:translate-x-1');
+  });
+
+  it('renders responsive srcset and mobile-rail default sizes, and supports custom sizes overrides', async () => {
+    const launch = LANCAMENTOS[0];
+    if (!launch) {
+      throw new Error('Expected LANCAMENTOS[0] fixture');
+    }
+    fixture.componentRef.setInput('launch', launch);
+    await fixture.whenStable();
+
+    const coverImg = fixture.nativeElement.querySelector(
+      '[data-testid="lancamentos-cover-image"]',
+    ) as HTMLImageElement | null;
+    expect(coverImg).not.toBeNull();
+    expect(coverImg?.getAttribute('sizes')).toContain(
+      '(max-width: 405px) 82vw, (max-width: 767px) 332px, (max-width: 1023px) 50vw, 33vw',
+    );
+    expect(coverImg?.getAttribute('srcset')).toContain('400w');
+    expect(coverImg?.getAttribute('srcset')).toContain('640w');
+
+    const customFixture = TestBed.createComponent(LaunchCardComponent);
+    customFixture.componentRef.setInput('launch', launch);
+    customFixture.componentRef.setInput('sizes', '(max-width: 639px) calc(100vw - 32px), 588px');
+    await customFixture.whenStable();
+
+    const customCoverImg = customFixture.nativeElement.querySelector(
+      '[data-testid="lancamentos-cover-image"]',
+    ) as HTMLImageElement | null;
+    expect(customCoverImg?.getAttribute('sizes')).toContain(
+      '(max-width: 639px) calc(100vw - 32px), 588px',
+    );
   });
 });

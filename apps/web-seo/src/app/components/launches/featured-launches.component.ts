@@ -84,7 +84,12 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
 
           @if (leadLaunch(); as lead) {
             <div class="mt-5 sm:mt-8 lg:hidden">
-              <app-launch-card [launch]="lead" headingLevel="h3" [priority]="true" />
+              <app-launch-card
+                [launch]="lead"
+                headingLevel="h3"
+                [priority]="true"
+                sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 588px"
+              />
             </div>
           }
 

@@ -1,10 +1,11 @@
+import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { type LaunchMediaItem } from '../../core';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 
 @Component({
   selector: 'app-launch-gallery-grid',
-  imports: [M3ButtonDirective],
+  imports: [NgOptimizedImage, M3ButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',

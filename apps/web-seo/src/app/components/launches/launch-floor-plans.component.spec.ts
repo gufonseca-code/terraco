@@ -119,6 +119,7 @@ describe('LaunchFloorPlansComponent', () => {
       '[data-testid="active-floor-plan-image"]',
     ) as HTMLImageElement | null;
     expect(img?.getAttribute('src')).toBe('/images/plantas/2q-64.webp');
+    expect(img?.getAttribute('loading')).toBe('lazy');
   });
 
   it('updates WhatsApp CTA URL across all three progressive intents for the active plan', async () => {

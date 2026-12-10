@@ -101,11 +101,10 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     data-testid="hero-lead-cover-image"
                     [attr.data-slug]="lead.slug"
                     [ngSrc]="lead.imagem"
-                    sizes="(max-width: 767px) 100vw, 50vw"
+                    ngSrcset="400w, 640w, 800w, 1200w"
+                    sizes="(min-width: 1024px) 588px, calc(100vw - 32px)"
                     [alt]="lead.imagemAlt"
                     fill
-                    priority
-                    fetchpriority="high"
                     class="h-full w-full rounded-lg object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                   />
                 </a>

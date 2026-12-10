@@ -1,6 +1,10 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { IMAGE_LOADER } from '@angular/common';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { terracoImageLoader } from '../../app.config';
+import { LancamentosService } from '../../core';
+import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { LaunchExplorerComponent } from './launch-explorer.component';
 
 describe('LaunchExplorerComponent', () => {
@@ -10,7 +14,11 @@ describe('LaunchExplorerComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [LaunchExplorerComponent],
-      providers: [provideZonelessChangeDetection(), provideRouter([])],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+      ],
     });
     fixture = TestBed.createComponent(LaunchExplorerComponent);
     component = fixture.componentInstance;
@@ -204,6 +212,53 @@ describe('LaunchExplorerComponent', () => {
       expect(component.tipologiaFilter()).toBe('Studio');
     } finally {
       hostEl.remove();
+    }
+  });
+
+  it('marks only the first catalog launch card as priority and keeps subsequent cards lazy', async () => {
+    TestBed.resetTestingModule();
+    const lancamentosSignal = signal([...LANCAMENTOS]).asReadonly();
+    TestBed.configureTestingModule({
+      imports: [LaunchExplorerComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: lancamentosSignal,
+            filteredLancamentos: lancamentosSignal,
+            quickNeighborhoods: signal(['Estoril', 'Prado']).asReadonly(),
+            searchQuery: signal('').asReadonly(),
+            activeFilter: signal('Todos').asReadonly(),
+            tipologiaFilter: signal('Todas').asReadonly(),
+            objetivoFilter: signal<string | null>(null).asReadonly(),
+            isLoadingList: signal(false).asReadonly(),
+            setSearchQuery: () => undefined,
+            setActiveFilter: () => undefined,
+            setTipologiaFilter: () => undefined,
+            setObjetivoFilter: () => undefined,
+            clearFilters: () => undefined,
+          },
+        },
+      ],
+    });
+
+    const priorityFixture = TestBed.createComponent(LaunchExplorerComponent);
+    await priorityFixture.whenStable();
+
+    const imgs = Array.from(
+      priorityFixture.nativeElement.querySelectorAll('[data-testid="lancamentos-cover-image"]'),
+    ) as HTMLImageElement[];
+    expect(imgs.length).toBeGreaterThan(1);
+
+    expect(imgs[0]?.getAttribute('fetchpriority')).toBe('high');
+    expect(imgs[0]?.getAttribute('loading')).toBe('eager');
+
+    for (const img of imgs.slice(1)) {
+      expect(img.getAttribute('fetchpriority')).not.toBe('high');
+      expect(img.getAttribute('loading')).toBe('lazy');
     }
   });
 });

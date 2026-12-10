@@ -1,4 +1,4 @@
-import { ɵgetDOM, ɵsetRootDomAdapter } from '@angular/common';
+import { IMAGE_LOADER, ɵgetDOM, ɵsetRootDomAdapter } from '@angular/common';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import {
@@ -10,6 +10,7 @@ import {
 import { provideServerRendering, renderApplication } from '@angular/platform-server';
 import { provideRouter } from '@angular/router';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { terracoImageLoader } from '../app.config';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
@@ -40,6 +41,7 @@ describe('HomePageComponent SSR and initial content', () => {
     return [
       provideZonelessChangeDetection(),
       provideRouter([]),
+      { provide: IMAGE_LOADER, useValue: terracoImageLoader },
       {
         provide: LancamentosService,
         useValue: {
@@ -161,6 +163,17 @@ describe('HomePageComponent SSR and initial content', () => {
     expect(html).not.toContain('guided-discovery-placeholder');
     expect(html).not.toContain('trust-concierge-placeholder');
     expect(html).not.toContain('next-journey-placeholder');
+
+    const preloadMatches =
+      html.match(
+        /<link\b[^>]*rel="preload"[^>]*as="image"[^>]*>|<link\b[^>]*as="image"[^>]*rel="preload"[^>]*>/gi,
+      ) ?? [];
+    expect(preloadMatches.length).toBeLessThanOrEqual(1);
+
+    const highPriorityImgs = html.match(/<img\b[^>]*fetchpriority="high"[^>]*>/gi) ?? [];
+    expect(highPriorityImgs).toHaveLength(1);
+    expect(highPriorityImgs[0]).toContain('data-testid="lancamentos-cover-image"');
+    expect(highPriorityImgs[0]).not.toContain('data-testid="hero-lead-cover-image"');
 
     // Footer + cobogo backdrop + guided discovery + trust concierge + next journey
     const deferData = extractNghDeferData(html);

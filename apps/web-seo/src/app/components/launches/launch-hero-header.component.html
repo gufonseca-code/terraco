@@ -57,7 +57,8 @@
               [appImageLoadedKey]="item().slug"
               data-testid="launch-hero-image"
               [ngSrc]="item().imagem"
-              sizes="(max-width: 1023px) 100vw, 50vw"
+              ngSrcset="400w, 640w, 800w, 1200w"
+              sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 50vw"
               [alt]="item().imagemAlt"
               fill
               priority

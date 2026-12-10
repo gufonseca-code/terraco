@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { type EnvironmentProviders, type Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -8,7 +8,27 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { appConfig, TERRACO_IMAGE_WIDTH_VARIANTS, terracoImageLoader } from './app.config';
 
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
+const LAUNCH_IMAGES_DIR = path.join(PUBLIC_DIR, 'images/lancamentos');
+const VARIANT_SUFFIX_RE = /-\d+w\.webp$/i;
 const APP_CONFIG_FILE = path.resolve(process.cwd(), 'src/app/app.config.ts');
+
+function listOriginalLaunchWebps(dir: string): string[] {
+  const results: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...listOriginalLaunchWebps(fullPath));
+    } else if (
+      entry.isFile() &&
+      entry.name.endsWith('.webp') &&
+      !VARIANT_SUFFIX_RE.test(entry.name)
+    ) {
+      const relPath = `/${path.relative(PUBLIC_DIR, fullPath).split(path.sep).join('/')}`;
+      results.push(relPath);
+    }
+  }
+  return results.sort();
+}
 
 function flattenProviders(entries: readonly (Provider | EnvironmentProviders)[]): unknown[] {
   const result: unknown[] = [];
@@ -96,7 +116,7 @@ describe('terracoImageLoader', () => {
         src: '/images/lancamentos/prime-view/cover.webp',
         width: 180,
       }),
-    ).toBe('/images/lancamentos/prime-view/cover-200w.webp');
+    ).toBe('/images/lancamentos/prime-view/cover-400w.webp');
 
     expect(
       terracoImageLoader({
@@ -134,7 +154,7 @@ describe('terracoImageLoader', () => {
     ).toBe('/images/lancamentos/brumadinho-165/cover-640w.webp');
   });
 
-  it('selects width-matched variants for neighborhood gallery images', () => {
+  it('selects width-matched variants for neighborhood and gallery images', () => {
     expect(
       terracoImageLoader({
         src: '/images/lancamentos/brumadinho-165/localizacao-prado.webp',
@@ -155,6 +175,13 @@ describe('terracoImageLoader', () => {
         width: 800,
       }),
     ).toBe('/images/lancamentos/brumadinho-165/localizacao-prado-800w.webp');
+
+    expect(
+      terracoImageLoader({
+        src: '/images/lancamentos/brumadinho-165/localizacao-prado.webp',
+        width: 1200,
+      }),
+    ).toBe('/images/lancamentos/brumadinho-165/localizacao-prado-1200w.webp');
 
     expect(
       terracoImageLoader({
@@ -192,12 +219,12 @@ describe('terracoImageLoader', () => {
     expect(terracoImageLoader({ src: pradoSrc, width: -100 })).toBe(pradoSrc);
     expect(terracoImageLoader({ src: pradoSrc, width: 1216 })).toBe(pradoSrc);
 
-    const piscinaSrc = '/images/lancamentos/upside-square/piscina-vista-ampla.webp';
+    const piscinaSrc = '/images/lancamentos/prime-view/piscina.webp';
     expect(terracoImageLoader({ src: piscinaSrc, width: 800 })).toBe(piscinaSrc);
   });
 
   it('falls back to original src for unmapped local paths and remote URLs', () => {
-    const unmappedLocal = '/images/lancamentos/prime-view/garden.webp';
+    const unmappedLocal = '/images/lancamentos/unknown/missing.webp';
     expect(terracoImageLoader({ src: unmappedLocal, width: 400 })).toBe(unmappedLocal);
 
     const remoteUrl = 'https://firebasestorage.googleapis.com/v0/b/terraco/o/gallery.webp';
@@ -206,7 +233,17 @@ describe('terracoImageLoader', () => {
     expect(terracoImageLoader({ src: 'toString', width: 400 })).toBe('toString');
   });
 
-  it('has every mapped source and variant image present on disk', () => {
+  it('registers 100% of original WebP assets in public/images/lancamentos/ and keeps every variant on disk', () => {
+    const originalWebps = listOriginalLaunchWebps(LAUNCH_IMAGES_DIR);
+    expect(originalWebps.length).toBeGreaterThan(0);
+
+    for (const src of originalWebps) {
+      expect(
+        Object.hasOwn(TERRACO_IMAGE_WIDTH_VARIANTS, src),
+        `Missing manifest entry for original WebP: ${src}`,
+      ).toBe(true);
+    }
+
     for (const [src, widths] of Object.entries(TERRACO_IMAGE_WIDTH_VARIANTS)) {
       const sourceFile = path.join(PUBLIC_DIR, src.replace(/^\//, ''));
       expect(existsSync(sourceFile), `Missing source image: ${sourceFile}`).toBe(true);

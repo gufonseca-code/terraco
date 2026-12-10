@@ -136,7 +136,20 @@ describe('BairroDetailPageComponent', () => {
     expect(main).not.toBeNull();
     expect(heading?.textContent).toContain('Morar em Estoril, Belo Horizonte');
     expect(root.querySelector('app-not-found-page')).toBeNull();
-    expect(heroImg?.getAttribute('sizes')).toBe('100vw');
+    expect(heroImg?.getAttribute('sizes')).toBe(
+      '(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), (max-width: 1280px) calc(100vw - 64px), 1216px',
+    );
+    expect(heroImg?.getAttribute('srcset')).toContain('400w');
+    expect(heroImg?.getAttribute('fetchpriority')).toBe('high');
+
+    const cardImgs = Array.from(
+      root.querySelectorAll('[data-testid="lancamentos-cover-image"]'),
+    ) as HTMLImageElement[];
+    expect(cardImgs.length).toBeGreaterThan(0);
+    for (const cardImg of cardImgs) {
+      expect(cardImg.getAttribute('fetchpriority')).not.toBe('high');
+      expect(cardImg.getAttribute('loading')).toBe('lazy');
+    }
 
     const { mains, headers, footers } = getTopLevelLandmarks(root);
     expect(mains).toHaveLength(1);

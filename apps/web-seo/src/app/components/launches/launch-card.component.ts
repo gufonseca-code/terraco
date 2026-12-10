@@ -70,7 +70,8 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
               data-testid="lancamentos-cover-image"
               [attr.data-slug]="item.slug"
               [ngSrc]="item.imagem"
-              sizes="(max-width: 767px) 100vw, 50vw"
+              ngSrcset="400w, 640w, 800w, 1200w"
+              [sizes]="sizes()"
               [alt]="item.imagemAlt"
               fill
               [priority]="priority()"
@@ -198,6 +199,9 @@ export class LaunchCardComponent {
   readonly launch = input.required<LancamentoSummary>();
   readonly headingLevel = input<'h2' | 'h3' | 'h4'>('h2');
   readonly priority = input<boolean>(false);
+  readonly sizes = input<string>(
+    '(max-width: 405px) 82vw, (max-width: 767px) 332px, (max-width: 1023px) 50vw, 33vw',
+  );
   readonly cardId = input<string | null>(null);
 
   readonly thirdSpec = computed(() => resolveLaunchThirdSpec(this.launch()));

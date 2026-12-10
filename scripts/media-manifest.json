@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T22:49:03.583Z",
+  "generatedAt": "2026-12-10T03:55:53.088Z",
   "projectId": "terraco-a5ff7",
   "bucket": "terraco-a5ff7.firebasestorage.app",
   "mode": "local",
@@ -12,63 +12,13 @@
         "width": 800,
         "height": 1047,
         "originalBytes": 62392,
-        "webpBytes": 62026
+        "webpBytes": 62026,
+        "variants": [
+          400,
+          640
+        ]
       },
       "gallery": [
-        {
-          "localPath": "/images/lancamentos/brumadinho-165/cover-200w.webp",
-          "storagePath": "launches/brumadinho-165/images/cover-200w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Fcover-200w.webp?alt=media",
-          "width": 200,
-          "height": 262,
-          "originalBytes": 9406,
-          "webpBytes": 9384
-        },
-        {
-          "localPath": "/images/lancamentos/brumadinho-165/cover-400w.webp",
-          "storagePath": "launches/brumadinho-165/images/cover-400w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Fcover-400w.webp?alt=media",
-          "width": 400,
-          "height": 524,
-          "originalBytes": 24948,
-          "webpBytes": 24728
-        },
-        {
-          "localPath": "/images/lancamentos/brumadinho-165/cover-640w.webp",
-          "storagePath": "launches/brumadinho-165/images/cover-640w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Fcover-640w.webp?alt=media",
-          "width": 640,
-          "height": 838,
-          "originalBytes": 42194,
-          "webpBytes": 42010
-        },
-        {
-          "localPath": "/images/lancamentos/brumadinho-165/localizacao-prado-400w.webp",
-          "storagePath": "launches/brumadinho-165/images/localizacao-prado-400w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Flocalizacao-prado-400w.webp?alt=media",
-          "width": 400,
-          "height": 285,
-          "originalBytes": 42440,
-          "webpBytes": 41164
-        },
-        {
-          "localPath": "/images/lancamentos/brumadinho-165/localizacao-prado-640w.webp",
-          "storagePath": "launches/brumadinho-165/images/localizacao-prado-640w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Flocalizacao-prado-640w.webp?alt=media",
-          "width": 640,
-          "height": 456,
-          "originalBytes": 84128,
-          "webpBytes": 82238
-        },
-        {
-          "localPath": "/images/lancamentos/brumadinho-165/localizacao-prado-800w.webp",
-          "storagePath": "launches/brumadinho-165/images/localizacao-prado-800w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fbrumadinho-165%2Fimages%2Flocalizacao-prado-800w.webp?alt=media",
-          "width": 800,
-          "height": 570,
-          "originalBytes": 116024,
-          "webpBytes": 113286
-        },
         {
           "localPath": "/images/lancamentos/brumadinho-165/localizacao-prado.webp",
           "storagePath": "launches/brumadinho-165/images/localizacao-prado.webp",
@@ -76,7 +26,13 @@
           "width": 1600,
           "height": 1139,
           "originalBytes": 377146,
-          "webpBytes": 266224
+          "webpBytes": 266224,
+          "variants": [
+            400,
+            640,
+            800,
+            1200
+          ]
         },
         {
           "localPath": "/images/lancamentos/brumadinho-165/rooftop-convivencia.webp",
@@ -85,7 +41,13 @@
           "width": 1526,
           "height": 674,
           "originalBytes": 123334,
-          "webpBytes": 86558
+          "webpBytes": 86558,
+          "variants": [
+            400,
+            640,
+            800,
+            1200
+          ]
         },
         {
           "localPath": "/images/lancamentos/brumadinho-165/rooftop-perspectiva-3d.webp",
@@ -94,7 +56,13 @@
           "width": 1600,
           "height": 897,
           "originalBytes": 181074,
-          "webpBytes": 125348
+          "webpBytes": 125348,
+          "variants": [
+            400,
+            640,
+            800,
+            1200
+          ]
         }
       ],
       "plantas": [
@@ -105,7 +73,8 @@
           "width": 340,
           "height": 400,
           "originalBytes": 11336,
-          "webpBytes": 7928
+          "webpBytes": 7928,
+          "variants": []
         },
         {
           "localPath": "/images/lancamentos/brumadinho-165/layout-02.webp",
@@ -114,7 +83,10 @@
           "width": 635,
           "height": 282,
           "originalBytes": 9996,
-          "webpBytes": 7032
+          "webpBytes": 7032,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/brumadinho-165/layout-03.webp",
@@ -123,7 +95,8 @@
           "width": 340,
           "height": 475,
           "originalBytes": 7648,
-          "webpBytes": 5522
+          "webpBytes": 5522,
+          "variants": []
         },
         {
           "localPath": "/images/lancamentos/brumadinho-165/layout-04.webp",
@@ -132,7 +105,12 @@
           "width": 1175,
           "height": 885,
           "originalBytes": 50668,
-          "webpBytes": 34052
+          "webpBytes": 34052,
+          "variants": [
+            400,
+            640,
+            800
+          ]
         },
         {
           "localPath": "/images/lancamentos/brumadinho-165/layout-05.webp",
@@ -141,7 +119,8 @@
           "width": 385,
           "height": 447,
           "originalBytes": 11624,
-          "webpBytes": 8664
+          "webpBytes": 8664,
+          "variants": []
         }
       ],
       "bookUrl": null,
@@ -155,7 +134,10 @@
         "width": 640,
         "height": 400,
         "originalBytes": 24494,
-        "webpBytes": 25980
+        "webpBytes": 25980,
+        "variants": [
+          400
+        ]
       },
       "gallery": [
         {
@@ -165,7 +147,10 @@
           "width": 575,
           "height": 243,
           "originalBytes": 27152,
-          "webpBytes": 24478
+          "webpBytes": 24478,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/bike-wash.webp",
@@ -174,7 +159,10 @@
           "width": 481,
           "height": 464,
           "originalBytes": 17940,
-          "webpBytes": 16178
+          "webpBytes": 16178,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/churrasqueira.webp",
@@ -183,25 +171,10 @@
           "width": 466,
           "height": 242,
           "originalBytes": 16326,
-          "webpBytes": 14562
-        },
-        {
-          "localPath": "/images/lancamentos/horizon/cover-200w.webp",
-          "storagePath": "launches/horizon/images/cover-200w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fcover-200w.webp?alt=media",
-          "width": 200,
-          "height": 125,
-          "originalBytes": 4892,
-          "webpBytes": 4906
-        },
-        {
-          "localPath": "/images/lancamentos/horizon/cover-400w.webp",
-          "storagePath": "launches/horizon/images/cover-400w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fhorizon%2Fimages%2Fcover-400w.webp?alt=media",
-          "width": 400,
-          "height": 250,
-          "originalBytes": 13570,
-          "webpBytes": 13564
+          "webpBytes": 14562,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/coworking.webp",
@@ -210,7 +183,10 @@
           "width": 550,
           "height": 407,
           "originalBytes": 21574,
-          "webpBytes": 19056
+          "webpBytes": 19056,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/espaco-beauty.webp",
@@ -219,7 +195,10 @@
           "width": 596,
           "height": 382,
           "originalBytes": 20098,
-          "webpBytes": 17906
+          "webpBytes": 17906,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/espaco-gourmet.webp",
@@ -228,7 +207,10 @@
           "width": 467,
           "height": 242,
           "originalBytes": 19770,
-          "webpBytes": 19892
+          "webpBytes": 19892,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/espaco-kids.webp",
@@ -237,7 +219,10 @@
           "width": 524,
           "height": 286,
           "originalBytes": 14654,
-          "webpBytes": 13494
+          "webpBytes": 13494,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/espaco-massagem.webp",
@@ -246,7 +231,10 @@
           "width": 524,
           "height": 366,
           "originalBytes": 15468,
-          "webpBytes": 13486
+          "webpBytes": 13486,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/ferramentas-compartilhadas.webp",
@@ -255,7 +243,10 @@
           "width": 596,
           "height": 422,
           "originalBytes": 43048,
-          "webpBytes": 39830
+          "webpBytes": 39830,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/fitness.webp",
@@ -264,7 +255,10 @@
           "width": 596,
           "height": 238,
           "originalBytes": 21560,
-          "webpBytes": 18448
+          "webpBytes": 18448,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/implantacao.webp",
@@ -273,7 +267,10 @@
           "width": 584,
           "height": 737,
           "originalBytes": 41720,
-          "webpBytes": 39526
+          "webpBytes": 39526,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/lavanderia.webp",
@@ -282,7 +279,10 @@
           "width": 450,
           "height": 397,
           "originalBytes": 17838,
-          "webpBytes": 15076
+          "webpBytes": 15076,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/lazer-perspectiva.webp",
@@ -291,7 +291,10 @@
           "width": 596,
           "height": 436,
           "originalBytes": 66994,
-          "webpBytes": 61644
+          "webpBytes": 61644,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/living-integrado.webp",
@@ -300,7 +303,10 @@
           "width": 596,
           "height": 440,
           "originalBytes": 27400,
-          "webpBytes": 27276
+          "webpBytes": 27276,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/piscina-solarium.webp",
@@ -309,7 +315,10 @@
           "width": 596,
           "height": 476,
           "originalBytes": 35716,
-          "webpBytes": 32656
+          "webpBytes": 32656,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/piscina-vista.webp",
@@ -318,7 +327,10 @@
           "width": 596,
           "height": 476,
           "originalBytes": 30330,
-          "webpBytes": 29738
+          "webpBytes": 29738,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/playground.webp",
@@ -327,7 +339,10 @@
           "width": 595,
           "height": 244,
           "originalBytes": 30774,
-          "webpBytes": 28602
+          "webpBytes": 28602,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/portaria-fachada.webp",
@@ -336,7 +351,10 @@
           "width": 596,
           "height": 436,
           "originalBytes": 50232,
-          "webpBytes": 44866
+          "webpBytes": 44866,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/quarto.webp",
@@ -345,7 +363,10 @@
           "width": 592,
           "height": 594,
           "originalBytes": 40104,
-          "webpBytes": 36368
+          "webpBytes": 36368,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/salao-festas.webp",
@@ -354,7 +375,10 @@
           "width": 467,
           "height": 242,
           "originalBytes": 22756,
-          "webpBytes": 20980
+          "webpBytes": 20980,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/sauna-descanso.webp",
@@ -363,7 +387,10 @@
           "width": 596,
           "height": 381,
           "originalBytes": 15738,
-          "webpBytes": 14134
+          "webpBytes": 14134,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/suite.webp",
@@ -372,7 +399,10 @@
           "width": 596,
           "height": 356,
           "originalBytes": 20928,
-          "webpBytes": 18300
+          "webpBytes": 18300,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/varanda.webp",
@@ -381,7 +411,10 @@
           "width": 595,
           "height": 490,
           "originalBytes": 30174,
-          "webpBytes": 29956
+          "webpBytes": 29956,
+          "variants": [
+            400
+          ]
         }
       ],
       "plantas": [
@@ -392,7 +425,10 @@
           "width": 409,
           "height": 324,
           "originalBytes": 14410,
-          "webpBytes": 13182
+          "webpBytes": 13182,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/planta-garden-76m2.webp",
@@ -401,7 +437,10 @@
           "width": 409,
           "height": 559,
           "originalBytes": 20856,
-          "webpBytes": 18946
+          "webpBytes": 18946,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/planta-garden-83m2.webp",
@@ -410,7 +449,10 @@
           "width": 476,
           "height": 458,
           "originalBytes": 19992,
-          "webpBytes": 18038
+          "webpBytes": 18038,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/planta-tipo-54m2-03.webp",
@@ -419,7 +461,10 @@
           "width": 409,
           "height": 456,
           "originalBytes": 15436,
-          "webpBytes": 14288
+          "webpBytes": 14288,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/planta-tipo-54m2-08.webp",
@@ -428,7 +473,10 @@
           "width": 409,
           "height": 324,
           "originalBytes": 16028,
-          "webpBytes": 14878
+          "webpBytes": 14878,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/horizon/planta-tipo-56m2.webp",
@@ -437,7 +485,10 @@
           "width": 540,
           "height": 381,
           "originalBytes": 12418,
-          "webpBytes": 12436
+          "webpBytes": 12436,
+          "variants": [
+            400
+          ]
         }
       ],
       "bookUrl": null,
@@ -451,7 +502,11 @@
         "width": 800,
         "height": 480,
         "originalBytes": 33910,
-        "webpBytes": 36562
+        "webpBytes": 36562,
+        "variants": [
+          400,
+          640
+        ]
       },
       "gallery": [
         {
@@ -461,7 +516,13 @@
           "width": 1400,
           "height": 1030,
           "originalBytes": 119980,
-          "webpBytes": 118138
+          "webpBytes": 118138,
+          "variants": [
+            400,
+            640,
+            800,
+            1200
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/churrasqueira.webp",
@@ -470,34 +531,11 @@
           "width": 800,
           "height": 1280,
           "originalBytes": 87682,
-          "webpBytes": 68348
-        },
-        {
-          "localPath": "/images/lancamentos/prime-view/cover-200w.webp",
-          "storagePath": "launches/prime-view/images/cover-200w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fcover-200w.webp?alt=media",
-          "width": 200,
-          "height": 120,
-          "originalBytes": 5350,
-          "webpBytes": 5276
-        },
-        {
-          "localPath": "/images/lancamentos/prime-view/cover-400w.webp",
-          "storagePath": "launches/prime-view/images/cover-400w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fcover-400w.webp?alt=media",
-          "width": 400,
-          "height": 240,
-          "originalBytes": 14948,
-          "webpBytes": 14982
-        },
-        {
-          "localPath": "/images/lancamentos/prime-view/cover-640w.webp",
-          "storagePath": "launches/prime-view/images/cover-640w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fcover-640w.webp?alt=media",
-          "width": 640,
-          "height": 384,
-          "originalBytes": 25350,
-          "webpBytes": 25396
+          "webpBytes": 68348,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/coworking.webp",
@@ -506,7 +544,11 @@
           "width": 800,
           "height": 640,
           "originalBytes": 48958,
-          "webpBytes": 39432
+          "webpBytes": 39432,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/cozinha.webp",
@@ -515,7 +557,13 @@
           "width": 1400,
           "height": 2038,
           "originalBytes": 70056,
-          "webpBytes": 69474
+          "webpBytes": 69474,
+          "variants": [
+            400,
+            640,
+            800,
+            1200
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/crossfit-zone.webp",
@@ -524,7 +572,11 @@
           "width": 800,
           "height": 1280,
           "originalBytes": 329702,
-          "webpBytes": 293642
+          "webpBytes": 293642,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/deck-piscina.webp",
@@ -533,7 +585,11 @@
           "width": 800,
           "height": 1280,
           "originalBytes": 168208,
-          "webpBytes": 147850
+          "webpBytes": 147850,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/espaco-beauty.webp",
@@ -542,7 +598,11 @@
           "width": 800,
           "height": 1278,
           "originalBytes": 42236,
-          "webpBytes": 33340
+          "webpBytes": 33340,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/espaco-fogo.webp",
@@ -551,7 +611,11 @@
           "width": 800,
           "height": 1280,
           "originalBytes": 216444,
-          "webpBytes": 190210
+          "webpBytes": 190210,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/espaco-gourmet.webp",
@@ -560,7 +624,11 @@
           "width": 800,
           "height": 1050,
           "originalBytes": 74490,
-          "webpBytes": 73760
+          "webpBytes": 73760,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/espaco-influencer.webp",
@@ -569,7 +637,11 @@
           "width": 800,
           "height": 1280,
           "originalBytes": 52152,
-          "webpBytes": 42346
+          "webpBytes": 42346,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/espaco-kids.webp",
@@ -578,7 +650,11 @@
           "width": 800,
           "height": 607,
           "originalBytes": 42444,
-          "webpBytes": 34374
+          "webpBytes": 34374,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/ferramentas-compartilhadas.webp",
@@ -587,7 +663,11 @@
           "width": 800,
           "height": 640,
           "originalBytes": 46926,
-          "webpBytes": 38420
+          "webpBytes": 38420,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/garden.webp",
@@ -596,7 +676,11 @@
           "width": 800,
           "height": 1277,
           "originalBytes": 107824,
-          "webpBytes": 103286
+          "webpBytes": 103286,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/implantacao.webp",
@@ -605,7 +689,12 @@
           "width": 801,
           "height": 565,
           "originalBytes": 36600,
-          "webpBytes": 31994
+          "webpBytes": 31994,
+          "variants": [
+            400,
+            640,
+            800
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/living-integrado.webp",
@@ -614,7 +703,12 @@
           "width": 802,
           "height": 1283,
           "originalBytes": 73368,
-          "webpBytes": 69234
+          "webpBytes": 69234,
+          "variants": [
+            400,
+            640,
+            800
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/minimercado.webp",
@@ -623,7 +717,11 @@
           "width": 800,
           "height": 1280,
           "originalBytes": 119780,
-          "webpBytes": 100762
+          "webpBytes": 100762,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/pet-place.webp",
@@ -632,25 +730,13 @@
           "width": 1400,
           "height": 2038,
           "originalBytes": 347178,
-          "webpBytes": 341946
-        },
-        {
-          "localPath": "/images/lancamentos/prime-view/piscina-400w.webp",
-          "storagePath": "launches/prime-view/images/piscina-400w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fpiscina-400w.webp?alt=media",
-          "width": 400,
-          "height": 275,
-          "originalBytes": 24242,
-          "webpBytes": 23354
-        },
-        {
-          "localPath": "/images/lancamentos/prime-view/piscina-640w.webp",
-          "storagePath": "launches/prime-view/images/piscina-640w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fpiscina-640w.webp?alt=media",
-          "width": 640,
-          "height": 440,
-          "originalBytes": 43380,
-          "webpBytes": 41794
+          "webpBytes": 341946,
+          "variants": [
+            400,
+            640,
+            800,
+            1200
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/piscina-infantil.webp",
@@ -659,7 +745,11 @@
           "width": 800,
           "height": 1280,
           "originalBytes": 114522,
-          "webpBytes": 96930
+          "webpBytes": 96930,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/piscina.webp",
@@ -668,7 +758,11 @@
           "width": 800,
           "height": 550,
           "originalBytes": 71180,
-          "webpBytes": 69650
+          "webpBytes": 69650,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/playground.webp",
@@ -677,7 +771,11 @@
           "width": 800,
           "height": 673,
           "originalBytes": 106524,
-          "webpBytes": 90970
+          "webpBytes": 90970,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/portaria.webp",
@@ -686,7 +784,11 @@
           "width": 800,
           "height": 539,
           "originalBytes": 53804,
-          "webpBytes": 45236
+          "webpBytes": 45236,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/praca-esportes.webp",
@@ -695,7 +797,11 @@
           "width": 800,
           "height": 652,
           "originalBytes": 158928,
-          "webpBytes": 139968
+          "webpBytes": 139968,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/quarto-decorado.webp",
@@ -704,7 +810,11 @@
           "width": 800,
           "height": 1280,
           "originalBytes": 114538,
-          "webpBytes": 92830
+          "webpBytes": 92830,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/salao-festas.webp",
@@ -713,7 +823,13 @@
           "width": 1400,
           "height": 2016,
           "originalBytes": 162242,
-          "webpBytes": 159644
+          "webpBytes": 159644,
+          "variants": [
+            400,
+            640,
+            800,
+            1200
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/suite.webp",
@@ -722,7 +838,13 @@
           "width": 1400,
           "height": 2038,
           "originalBytes": 108506,
-          "webpBytes": 103654
+          "webpBytes": 103654,
+          "variants": [
+            400,
+            640,
+            800,
+            1200
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/vista-aerea.webp",
@@ -731,7 +853,11 @@
           "width": 800,
           "height": 1280,
           "originalBytes": 313442,
-          "webpBytes": 283926
+          "webpBytes": 283926,
+          "variants": [
+            400,
+            640
+          ]
         }
       ],
       "plantas": [
@@ -742,7 +868,13 @@
           "width": 1400,
           "height": 726,
           "originalBytes": 23034,
-          "webpBytes": 22626
+          "webpBytes": 22626,
+          "variants": [
+            400,
+            640,
+            800,
+            1200
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/planta-garden-56m2.webp",
@@ -751,7 +883,10 @@
           "width": 491,
           "height": 465,
           "originalBytes": 22814,
-          "webpBytes": 19582
+          "webpBytes": 19582,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/planta-garden-57m2.webp",
@@ -760,7 +895,13 @@
           "width": 1220,
           "height": 1200,
           "originalBytes": 39564,
-          "webpBytes": 39038
+          "webpBytes": 39038,
+          "variants": [
+            400,
+            640,
+            800,
+            1200
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/planta-garden-72m2.webp",
@@ -769,7 +910,13 @@
           "width": 1400,
           "height": 992,
           "originalBytes": 36148,
-          "webpBytes": 35750
+          "webpBytes": 35750,
+          "variants": [
+            400,
+            640,
+            800,
+            1200
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/planta-pcd-49m2.webp",
@@ -778,7 +925,13 @@
           "width": 1220,
           "height": 1158,
           "originalBytes": 33944,
-          "webpBytes": 33712
+          "webpBytes": 33712,
+          "variants": [
+            400,
+            640,
+            800,
+            1200
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/planta-tipo-49m2.webp",
@@ -787,7 +940,10 @@
           "width": 491,
           "height": 489,
           "originalBytes": 16126,
-          "webpBytes": 15874
+          "webpBytes": 15874,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/prime-view/planta-tipo-51m2.webp",
@@ -796,7 +952,13 @@
           "width": 1400,
           "height": 896,
           "originalBytes": 27926,
-          "webpBytes": 27634
+          "webpBytes": 27634,
+          "variants": [
+            400,
+            640,
+            800,
+            1200
+          ]
         }
       ],
       "bookUrl": null,
@@ -810,7 +972,10 @@
         "width": 640,
         "height": 400,
         "originalBytes": 20302,
-        "webpBytes": 21760
+        "webpBytes": 21760,
+        "variants": [
+          400
+        ]
       },
       "gallery": [
         {
@@ -820,7 +985,12 @@
           "width": 803,
           "height": 1282,
           "originalBytes": 134118,
-          "webpBytes": 98390
+          "webpBytes": 98390,
+          "variants": [
+            400,
+            640,
+            800
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/bicicletario.webp",
@@ -829,25 +999,11 @@
           "width": 752,
           "height": 512,
           "originalBytes": 45730,
-          "webpBytes": 36740
-        },
-        {
-          "localPath": "/images/lancamentos/upside-square/cover-200w.webp",
-          "storagePath": "launches/upside-square/images/cover-200w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fcover-200w.webp?alt=media",
-          "width": 200,
-          "height": 125,
-          "originalBytes": 3880,
-          "webpBytes": 3910
-        },
-        {
-          "localPath": "/images/lancamentos/upside-square/cover-400w.webp",
-          "storagePath": "launches/upside-square/images/cover-400w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fcover-400w.webp?alt=media",
-          "width": 400,
-          "height": 250,
-          "originalBytes": 10738,
-          "webpBytes": 10766
+          "webpBytes": 36740,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/coworking.webp",
@@ -856,7 +1012,12 @@
           "width": 802,
           "height": 422,
           "originalBytes": 42604,
-          "webpBytes": 30490
+          "webpBytes": 30490,
+          "variants": [
+            400,
+            640,
+            800
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/espaco-gourmet.webp",
@@ -865,7 +1026,12 @@
           "width": 803,
           "height": 331,
           "originalBytes": 44492,
-          "webpBytes": 36234
+          "webpBytes": 36234,
+          "variants": [
+            400,
+            640,
+            800
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/espaco-grill.webp",
@@ -874,7 +1040,12 @@
           "width": 802,
           "height": 812,
           "originalBytes": 55888,
-          "webpBytes": 53166
+          "webpBytes": 53166,
+          "variants": [
+            400,
+            640,
+            800
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/fachada-tarde.webp",
@@ -883,7 +1054,12 @@
           "width": 803,
           "height": 1282,
           "originalBytes": 120858,
-          "webpBytes": 99426
+          "webpBytes": 99426,
+          "variants": [
+            400,
+            640,
+            800
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/fitness-externo.webp",
@@ -892,7 +1068,12 @@
           "width": 801,
           "height": 534,
           "originalBytes": 131436,
-          "webpBytes": 110110
+          "webpBytes": 110110,
+          "variants": [
+            400,
+            640,
+            800
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/fitness.webp",
@@ -901,7 +1082,12 @@
           "width": 803,
           "height": 1281,
           "originalBytes": 243352,
-          "webpBytes": 203596
+          "webpBytes": 203596,
+          "variants": [
+            400,
+            640,
+            800
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/grab-and-go.webp",
@@ -910,7 +1096,8 @@
           "width": 387,
           "height": 410,
           "originalBytes": 29110,
-          "webpBytes": 24678
+          "webpBytes": 24678,
+          "variants": []
         },
         {
           "localPath": "/images/lancamentos/upside-square/hall-entrada.webp",
@@ -919,7 +1106,12 @@
           "width": 801,
           "height": 528,
           "originalBytes": 42210,
-          "webpBytes": 33614
+          "webpBytes": 33614,
+          "variants": [
+            400,
+            640,
+            800
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/home-office-decorado.webp",
@@ -928,7 +1120,11 @@
           "width": 671,
           "height": 313,
           "originalBytes": 26634,
-          "webpBytes": 22812
+          "webpBytes": 22812,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/lavanderia.webp",
@@ -937,7 +1133,8 @@
           "width": 388,
           "height": 408,
           "originalBytes": 20720,
-          "webpBytes": 17710
+          "webpBytes": 17710,
+          "variants": []
         },
         {
           "localPath": "/images/lancamentos/upside-square/living-2-suites.webp",
@@ -946,7 +1143,11 @@
           "width": 671,
           "height": 452,
           "originalBytes": 42974,
-          "webpBytes": 34898
+          "webpBytes": 34898,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/living-studio.webp",
@@ -955,7 +1156,12 @@
           "width": 803,
           "height": 1065,
           "originalBytes": 128426,
-          "webpBytes": 105874
+          "webpBytes": 105874,
+          "variants": [
+            400,
+            640,
+            800
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/pet-place.webp",
@@ -964,7 +1170,10 @@
           "width": 427,
           "height": 285,
           "originalBytes": 36526,
-          "webpBytes": 30498
+          "webpBytes": 30498,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/piscina-climatizada.webp",
@@ -973,25 +1182,11 @@
           "width": 800,
           "height": 467,
           "originalBytes": 45452,
-          "webpBytes": 45022
-        },
-        {
-          "localPath": "/images/lancamentos/upside-square/piscina-vista-ampla-400w.webp",
-          "storagePath": "launches/upside-square/images/piscina-vista-ampla-400w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fpiscina-vista-ampla-400w.webp?alt=media",
-          "width": 400,
-          "height": 291,
-          "originalBytes": 18578,
-          "webpBytes": 17624
-        },
-        {
-          "localPath": "/images/lancamentos/upside-square/piscina-vista-ampla-640w.webp",
-          "storagePath": "launches/upside-square/images/piscina-vista-ampla-640w.webp",
-          "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fupside-square%2Fimages%2Fpiscina-vista-ampla-640w.webp?alt=media",
-          "width": 640,
-          "height": 465,
-          "originalBytes": 36936,
-          "webpBytes": 34888
+          "webpBytes": 45022,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/piscina-vista-ampla.webp",
@@ -1000,7 +1195,12 @@
           "width": 803,
           "height": 584,
           "originalBytes": 82208,
-          "webpBytes": 68268
+          "webpBytes": 68268,
+          "variants": [
+            400,
+            640,
+            800
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/playground.webp",
@@ -1009,7 +1209,10 @@
           "width": 505,
           "height": 501,
           "originalBytes": 87924,
-          "webpBytes": 74262
+          "webpBytes": 74262,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/studio-decorado.webp",
@@ -1018,7 +1221,11 @@
           "width": 800,
           "height": 452,
           "originalBytes": 34518,
-          "webpBytes": 32872
+          "webpBytes": 32872,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/suite-decorado.webp",
@@ -1027,7 +1234,11 @@
           "width": 673,
           "height": 450,
           "originalBytes": 47484,
-          "webpBytes": 39396
+          "webpBytes": 39396,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/terraco-gourmet.webp",
@@ -1036,7 +1247,11 @@
           "width": 800,
           "height": 426,
           "originalBytes": 40860,
-          "webpBytes": 40508
+          "webpBytes": 40508,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/terraco-high-garden.webp",
@@ -1045,7 +1260,12 @@
           "width": 803,
           "height": 1280,
           "originalBytes": 192076,
-          "webpBytes": 158012
+          "webpBytes": 158012,
+          "variants": [
+            400,
+            640,
+            800
+          ]
         }
       ],
       "plantas": [
@@ -1056,7 +1276,8 @@
           "width": 328,
           "height": 834,
           "originalBytes": 14610,
-          "webpBytes": 11830
+          "webpBytes": 11830,
+          "variants": []
         },
         {
           "localPath": "/images/lancamentos/upside-square/planta-2-suites-58m2.webp",
@@ -1065,7 +1286,11 @@
           "width": 660,
           "height": 401,
           "originalBytes": 18786,
-          "webpBytes": 18364
+          "webpBytes": 18364,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/planta-garden-1-quarto-58m2.webp",
@@ -1074,7 +1299,10 @@
           "width": 496,
           "height": 717,
           "originalBytes": 21180,
-          "webpBytes": 18470
+          "webpBytes": 18470,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/planta-garden-2-suites-62m2.webp",
@@ -1083,7 +1311,11 @@
           "width": 713,
           "height": 427,
           "originalBytes": 26860,
-          "webpBytes": 22524
+          "webpBytes": 22524,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/planta-garden-2-suites-66m2.webp",
@@ -1092,7 +1324,8 @@
           "width": 340,
           "height": 625,
           "originalBytes": 20026,
-          "webpBytes": 17216
+          "webpBytes": 17216,
+          "variants": []
         },
         {
           "localPath": "/images/lancamentos/upside-square/planta-high-garden-1-quarto-62m2.webp",
@@ -1101,7 +1334,8 @@
           "width": 355,
           "height": 629,
           "originalBytes": 19374,
-          "webpBytes": 16828
+          "webpBytes": 16828,
+          "variants": []
         },
         {
           "localPath": "/images/lancamentos/upside-square/planta-high-garden-1-suite-109m2.webp",
@@ -1110,7 +1344,10 @@
           "width": 440,
           "height": 601,
           "originalBytes": 20976,
-          "webpBytes": 17602
+          "webpBytes": 17602,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/planta-high-garden-2-suites-122m2.webp",
@@ -1119,7 +1356,10 @@
           "width": 508,
           "height": 782,
           "originalBytes": 27634,
-          "webpBytes": 23212
+          "webpBytes": 23212,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/planta-studio-30m2.webp",
@@ -1128,7 +1368,10 @@
           "width": 600,
           "height": 654,
           "originalBytes": 22828,
-          "webpBytes": 19246
+          "webpBytes": 19246,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/planta-studio-32m2.webp",
@@ -1137,7 +1380,10 @@
           "width": 640,
           "height": 438,
           "originalBytes": 23844,
-          "webpBytes": 20252
+          "webpBytes": 20252,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/planta-studio-33m2.webp",
@@ -1146,7 +1392,11 @@
           "width": 679,
           "height": 440,
           "originalBytes": 15594,
-          "webpBytes": 12550
+          "webpBytes": 12550,
+          "variants": [
+            400,
+            640
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/planta-studio-garden-39m2.webp",
@@ -1155,7 +1405,10 @@
           "width": 542,
           "height": 630,
           "originalBytes": 24614,
-          "webpBytes": 20708
+          "webpBytes": 20708,
+          "variants": [
+            400
+          ]
         },
         {
           "localPath": "/images/lancamentos/upside-square/planta-studio-garden-40m2.webp",
@@ -1164,7 +1417,11 @@
           "width": 716,
           "height": 418,
           "originalBytes": 20008,
-          "webpBytes": 15954
+          "webpBytes": 15954,
+          "variants": [
+            400,
+            640
+          ]
         }
       ],
       "bookUrl": null,
