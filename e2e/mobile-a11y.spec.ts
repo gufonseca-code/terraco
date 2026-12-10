@@ -241,10 +241,13 @@ test.describe("Mobile (390x844) 44px touch targets & ARIA tabs", () => {
     await expect(directTab).toHaveAttribute("aria-selected", "true");
     await expect(rentalTab).toHaveAttribute("aria-selected", "false");
 
-    await directTab.focus();
-    await page.keyboard.press("ArrowRight");
-
-    await expect(rentalTab).toBeFocused();
+    // <app-launch-simulator> uses @defer (on immediate; hydrate on viewport; hydrate on interaction);
+    // retry focus + ArrowRight briefly so incremental hydration finishes attaching tablist listeners.
+    await expect(async () => {
+      await directTab.focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(rentalTab).toBeFocused({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
     await expect(rentalTab).toHaveAttribute("aria-selected", "true");
 
     const directPanelId = await directTab.getAttribute("aria-controls");

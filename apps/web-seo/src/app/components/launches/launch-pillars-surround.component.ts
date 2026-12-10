@@ -2,10 +2,19 @@ import { Tab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { type Lancamento, type LaunchEntornoItem, type LaunchPilarGroup } from '../../core';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import { NonFocusableTabPanelDirective } from '../shared/non-focusable-tab-panel.directive';
 
 @Component({
   selector: 'app-launch-pillars-surround',
-  imports: [Tabs, TabList, Tab, TabPanel, TabContent, M3ChipDirective],
+  imports: [
+    Tabs,
+    TabList,
+    Tab,
+    TabPanel,
+    TabContent,
+    M3ChipDirective,
+    NonFocusableTabPanelDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block space-y-12 sm:space-y-14',
@@ -58,6 +67,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
         @for (pilar of pilaresList(); track pilar.id) {
           <div
             ngTabPanel
+            appNonFocusableTabPanel
             [value]="pilar.id"
             [hidden]="activePilar()?.id !== pilar.id"
             class="mt-6 border-t border-border-subtle pt-5 sm:mt-7 sm:pt-6"
@@ -190,7 +200,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
         </div>
 
         @if (hasEntornoModes()) {
-          <div ngTabPanel value="a-pe" [hidden]="entornoMode() !== 'a-pe'">
+          <div ngTabPanel appNonFocusableTabPanel value="a-pe" [hidden]="entornoMode() !== 'a-pe'">
             <ng-template ngTabContent />
             <ul
               class="mt-6 grid grid-cols-1 gap-x-10 divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
@@ -207,7 +217,12 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
               }
             </ul>
           </div>
-          <div ngTabPanel value="carro" [hidden]="entornoMode() !== 'carro'">
+          <div
+            ngTabPanel
+            appNonFocusableTabPanel
+            value="carro"
+            [hidden]="entornoMode() !== 'carro'"
+          >
             <ng-template ngTabContent />
             <ul
               class="mt-6 grid grid-cols-1 gap-x-10 divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-2 lg:grid-cols-3"

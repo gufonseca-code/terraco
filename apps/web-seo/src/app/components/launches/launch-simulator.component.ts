@@ -14,6 +14,7 @@ import {
   type LaunchRentalStudy,
 } from '../../core';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import { NonFocusableTabPanelDirective } from '../shared/non-focusable-tab-panel.directive';
 import { LaunchBankFinancingSimulatorComponent } from './launch-bank-financing-simulator.component';
 import { LaunchDirectFlowSimulatorComponent } from './launch-direct-flow-simulator.component';
 import { LaunchRentalYieldSimulatorComponent } from './launch-rental-yield-simulator.component';
@@ -37,6 +38,7 @@ import {
     TabPanel,
     TabContent,
     M3ChipDirective,
+    NonFocusableTabPanelDirective,
     LaunchDirectFlowSimulatorComponent,
     LaunchRentalYieldSimulatorComponent,
     LaunchBankFinancingSimulatorComponent,
@@ -112,13 +114,23 @@ import {
           </div>
 
           @if (rentalStudy(); as rental) {
-            <div ngTabPanel value="direct" [hidden]="simulatorMode() !== 'direct'">
+            <div
+              ngTabPanel
+              appNonFocusableTabPanel
+              value="direct"
+              [hidden]="simulatorMode() !== 'direct'"
+            >
               <ng-template ngTabContent />
               @if (simulatorMode() === 'direct') {
                 <app-launch-direct-flow-simulator [item]="item()" [fluxo]="fluxo" />
               }
             </div>
-            <div ngTabPanel value="rental" [hidden]="simulatorMode() !== 'rental'">
+            <div
+              ngTabPanel
+              appNonFocusableTabPanel
+              value="rental"
+              [hidden]="simulatorMode() !== 'rental'"
+            >
               <ng-template ngTabContent />
               @if (simulatorMode() === 'rental') {
                 <app-launch-rental-yield-simulator [item]="item()" [rental]="rental" />
