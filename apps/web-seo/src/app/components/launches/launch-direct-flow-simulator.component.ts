@@ -95,7 +95,7 @@ export class LaunchDirectFlowSimulatorComponent {
     formatCurrencyBRL(this.result().annualBalloon),
   );
   readonly formattedDirectKeysBalloon = computed(() =>
-    formatCurrencyBRL(this.result().keysBalloon),
+    formatCurrencyBRL(this.result().projectedKeysBalloon),
   );
   readonly formattedDirectTotal = computed(() => formatCurrencyBRL(this.result().projectedTotal));
   readonly defaultValueHint = computed(() => formatDirectDefaultValueHint(this.fluxo()));
