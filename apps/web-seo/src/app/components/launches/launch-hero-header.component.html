@@ -172,13 +172,18 @@
 
         <div class="space-y-2.5">
           <a
-            href="#plantas"
-            (click)="navigateToSection.emit({ event: $event, sectionId: 'plantas' })"
+            [href]="hasPlantas() ? '#plantas' : '#condicoes'"
+            (click)="
+              navigateToSection.emit({
+                event: $event,
+                sectionId: hasPlantas() ? 'plantas' : 'condicoes',
+              })
+            "
             appM3Button
             variant="primary"
             class="type-ui-label flex min-h-[44px] w-full items-center justify-center px-6 py-2 sm:min-h-[48px] sm:py-2.5"
           >
-            Ver plantas e condições
+            {{ hasPlantas() ? 'Ver plantas e condições' : 'Ver condições e tabela' }}
           </a>
         </div>
       </div>

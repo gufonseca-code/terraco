@@ -1,4 +1,4 @@
-<div class="relative">
+<div class="space-y-3">
   <button
     type="button"
     appM3MediaTile
@@ -29,18 +29,22 @@
     </span>
   </button>
 
-  <a
-    [href]="plan().imagem"
-    [attr.download]="planDownloadFilename()"
-    target="_blank"
-    rel="noopener noreferrer"
-    data-testid="floor-plan-download-action"
-    [attr.aria-label]="'Baixar planta ' + plan().titulo"
-    class="type-ui-meta absolute bottom-3 left-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-control bg-surface-container px-3.5 py-1.5 font-medium text-ink shadow-xs transition-colors motion-reduce:transition-none hover:border-ink-muted hover:bg-surface-container-high lg:min-h-[38px]"
-  >
-    <app-icon name="download" svgClass="h-3.5 w-3.5 shrink-0" />
-    <span>Baixar planta</span>
-  </a>
+  <div class="flex flex-wrap items-center gap-2">
+    <a
+      [href]="plan().imagem"
+      [attr.download]="planDownloadFilename()"
+      target="_blank"
+      rel="noopener noreferrer"
+      data-testid="floor-plan-download-action"
+      [attr.aria-label]="'Baixar planta ' + plan().titulo"
+      appM3Button
+      variant="outline"
+      class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-4 py-2 font-medium lg:min-h-[38px]"
+    >
+      <app-icon name="download" svgClass="h-3.5 w-3.5 shrink-0" />
+      <span>Baixar planta</span>
+    </a>
+  </div>
 </div>
 
 <div class="mt-5 space-y-4">
@@ -160,7 +164,7 @@
         (click)="onInquirePlan($event)"
         data-testid="floor-plan-inquire-action"
         appM3Button
-        variant="tonal"
+        variant="moss"
         class="type-ui-meta inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 px-5 py-2.5 font-medium"
       >
         <span>Consultar esta planta no WhatsApp</span>

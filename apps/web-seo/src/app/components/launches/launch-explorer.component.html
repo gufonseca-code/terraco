@@ -30,6 +30,7 @@
               labelText="Filtrar por bairro ou lançamento"
               placeholder="Bairro ou lançamento"
               size="compact"
+              submitVariant="tonal"
               [value]="searchInput()"
               (valueChange)="onSearchInputChange($event)"
               (submitted)="onSearchSubmitted($event)"
@@ -454,7 +455,7 @@
             <button
               type="button"
               appM3Button
-              variant="primary"
+              variant="tonal"
               (click)="clearFilters()"
               class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-5 py-2"
             >

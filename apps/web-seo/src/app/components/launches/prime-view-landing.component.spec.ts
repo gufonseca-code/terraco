@@ -333,6 +333,27 @@ describe('PrimeViewLandingComponent SSR and initial content', () => {
     expect(root.querySelector('[data-testid="launch-whatsapp-selected-plan"]')).toBeNull();
   });
 
+  it('routes hero CTA to #condicoes when a launch has no floor plans', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [PrimeViewLandingComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
+      providers: createMockProviders(),
+    });
+
+    const fixture = TestBed.createComponent(PrimeViewLandingComponent);
+    fixture.componentRef.setInput('item', { ...MOCK_LAUNCH_WITH_CONTEXT, plantas: [] });
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const heroCta = root.querySelector<HTMLAnchorElement>('app-launch-hero-header a.terraco-btn');
+    expect(heroCta).not.toBeNull();
+    expect(heroCta?.getAttribute('href')).toBe('#condicoes');
+    expect(heroCta?.textContent?.trim()).toBe('Ver condições e tabela');
+    expect(root.querySelector('#plantas')).toBeNull();
+    expect(root.querySelector('#condicoes')).not.toBeNull();
+  });
+
   it('includes floor plans, simulator, and cross-links in initial SSR HTML across all four launch routes', async () => {
     const previousGlobals = new Map<string, unknown>();
     for (const key of Object.getOwnPropertyNames(globalThis)) {

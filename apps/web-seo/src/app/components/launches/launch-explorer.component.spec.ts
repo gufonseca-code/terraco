@@ -276,7 +276,7 @@ describe('LaunchExplorerComponent', () => {
     }
   });
 
-  it('renders Limpar filtros as ghost appM3Button with app-icon and empty-state CTA as primary appM3Button', async () => {
+  it('renders Limpar filtros as ghost appM3Button, compact search submit and empty-state CTA as tonal appM3Button', async () => {
     await fixture.whenStable();
     component.onSearchInputChange('BairroInexistenteXYZ');
     await fixture.whenStable();
@@ -284,6 +284,13 @@ describe('LaunchExplorerComponent', () => {
     const buttons = Array.from(
       fixture.nativeElement.querySelectorAll('button'),
     ) as HTMLButtonElement[];
+
+    const searchSubmitButton = fixture.nativeElement.querySelector(
+      'app-m3-search-bar button[type="submit"]',
+    ) as HTMLButtonElement | null;
+    expect(searchSubmitButton).not.toBeNull();
+    expect(searchSubmitButton?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(searchSubmitButton?.classList.contains('bg-action')).toBe(false);
 
     const resetButton = buttons.find((btn) => btn.textContent?.includes('Limpar filtros'));
     expect(resetButton).toBeDefined();
@@ -298,8 +305,8 @@ describe('LaunchExplorerComponent', () => {
       btn.textContent?.includes('Ver todos os lançamentos'),
     );
     expect(emptyStateCta).toBeDefined();
-    expect(emptyStateCta?.classList.contains('terraco-btn')).toBe(true);
-    expect(emptyStateCta?.classList.contains('bg-action')).toBe(true);
+    expect(emptyStateCta?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(emptyStateCta?.classList.contains('bg-action')).toBe(false);
     expect(emptyStateCta?.classList.contains('terraco-m3-chip')).toBe(false);
   });
 
