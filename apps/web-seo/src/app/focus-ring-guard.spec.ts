@@ -67,7 +67,8 @@ describe('Focus ring static guard', () => {
     const cobogoSurfaceBody = findRuleBlockBySelector(stylesCss, /^\.terraco-cobogo-surface$/);
 
     expect(cobogoSurfaceBody).toBeDefined();
-    expect(cobogoSurfaceBody).toMatch(/background-color\s*:\s*var\(--color-bg-canvas\)/);
+    expect(cobogoSurfaceBody).toMatch(/background-color\s*:\s*var\(--terraco-canvas\)/);
+    expect(cobogoSurfaceBody).not.toContain('--terraco-leaf-deep');
     expect(cobogoSurfaceBody).not.toContain('--color-brand-leaf-deep');
   });
 });

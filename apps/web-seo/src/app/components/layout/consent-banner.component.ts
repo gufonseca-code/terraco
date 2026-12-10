@@ -114,13 +114,6 @@ export class ConsentBannerComponent {
       const wrapper = this.bannerWrapper()?.nativeElement ?? null;
 
       if (isOpen && element) {
-        if (!this.wasOpen) {
-          const active = captureActiveElement();
-          this.previousFocus = active && !element.contains(active) ? active : null;
-          element.focus({ preventScroll: true });
-          this.wasOpen = true;
-        }
-
         if (isPlatformBrowser(this.platformId) && this.observedElement !== element) {
           this.stopObservingInset?.();
           this.observedElement = element;
@@ -133,6 +126,13 @@ export class ConsentBannerComponent {
               marginElement: wrapper,
             },
           );
+        }
+
+        if (!this.wasOpen) {
+          const active = captureActiveElement();
+          this.previousFocus = active && !element.contains(active) ? active : null;
+          element.focus({ preventScroll: true });
+          this.wasOpen = true;
         }
       } else {
         this.wasOpen = false;

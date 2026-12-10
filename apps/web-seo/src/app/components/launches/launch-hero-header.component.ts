@@ -2,6 +2,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatCurrencyBRL, type Lancamento, type LaunchMediaItem } from '../../core';
+import { BreadcrumbComponent, type BreadcrumbItem } from '../shared/breadcrumb.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { M3ButtonDirective, M3MediaTileDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
@@ -20,6 +21,7 @@ interface HeroMetricItem {
   imports: [
     NgOptimizedImage,
     RouterLink,
+    BreadcrumbComponent,
     M3ButtonDirective,
     M3MediaTileDirective,
     ImageLoadedDirective,
@@ -42,6 +44,12 @@ export class LaunchHeroHeaderComponent {
   readonly openGallery = output<number>();
   readonly openMedia = output<LaunchMediaItem>();
   readonly navigateToSection = output<{ event: MouseEvent; sectionId: string }>();
+
+  readonly breadcrumbs = computed<readonly BreadcrumbItem[]>(() => [
+    { label: 'Início', route: '/' },
+    { label: 'Lançamentos', route: '/lancamentos' },
+    { label: this.item().nome },
+  ]);
 
   readonly formattedPrice = computed<string | null>(() => {
     const price = this.item().precoAPartirDe;

@@ -3,20 +3,7 @@
   class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-16 lg:pt-14 lg:pb-20"
 >
   <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-    <nav aria-label="Navegação estrutural" class="mb-5">
-      <ol class="type-ui-meta flex flex-wrap items-center gap-2 text-ink-muted">
-        <li>
-          <a
-            routerLink="/"
-            class="transition-colors duration-150 motion-reduce:transition-none hover:text-ink"
-          >
-            Início
-          </a>
-        </li>
-        <li aria-hidden="true" class="text-ink-muted/60">/</li>
-        <li aria-current="page" class="text-ink">Lançamentos</li>
-      </ol>
-    </nav>
+    <app-breadcrumb [items]="breadcrumbs" navClass="mb-5" />
 
     <div class="space-y-6">
       <header class="max-w-2xl space-y-3">
@@ -89,7 +76,7 @@
                   [active]="true"
                   (click)="clearObjetivo()"
                   [attr.aria-label]="'Remover filtro de objetivo ' + objetivo"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-4 py-1.5 sm:min-h-[40px]"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-4 py-1.5 lg:min-h-[40px]"
                 >
                   <span>Objetivo: {{ objetivo }}</span>
                   <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
@@ -102,7 +89,7 @@
                   appM3Button
                   variant="ghost"
                   (click)="clearFilters()"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 sm:min-h-[40px]"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[40px]"
                 >
                   <span>Limpar filtros</span>
                   <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />

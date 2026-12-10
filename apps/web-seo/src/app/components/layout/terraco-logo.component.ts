@@ -122,7 +122,7 @@ export class TerracoLogoComponent {
 
   readonly linkClasses = computed(() =>
     [
-      'terraco-logo group terraco-stairs inline-flex items-center gap-1.5 rounded-sm py-0.5 shrink-0 transition-transform duration-[var(--duration-press)] ease-[var(--ease-expressive-return)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100',
+      'terraco-logo group terraco-stairs inline-flex min-h-[44px] items-center gap-1.5 rounded-sm py-0.5 shrink-0 transition-transform duration-[var(--duration-press)] ease-[var(--ease-expressive-return)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100',
       this.className(),
     ]
       .filter(Boolean)

@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /**
- * Compiles `branding/tokens.json` into `branding/tokens.css`.
+ * Compiles `branding/tokens.json` into:
+ *   1. `branding/tokens.css` (`@font-face` fallbacks + `:root` tokens + `@supports` + reduced-motion)
+ *   2. `apps/web-seo/src/generated/theme.css` (Tailwind v4 `@theme inline` utility bridge)
  *
  * Uses only Node.js built-in ESM modules (zero external dependencies).
  * Run: `node scripts/build-tokens.mjs` or `npm run build:tokens`
  */
 
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,6 +17,15 @@ const __dirname = path.dirname(__filename);
 export const ROOT_DIR = path.resolve(__dirname, '..');
 export const TOKENS_JSON_PATH = path.join(ROOT_DIR, 'branding/tokens.json');
 export const TOKENS_CSS_PATH = path.join(ROOT_DIR, 'branding/tokens.css');
+export const THEME_CSS_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/generated/theme.css');
+
+/**
+ * Intentionally reserved Material 3 tonal tokens retained in `branding/tokens.css`
+ * for palette completeness even when not currently referenced by a template utility.
+ */
+export const RESERVED_TOKEN_ALLOWLIST = new Set(['--terraco-surface-container-highest']);
+
+const FONT_FALLBACK_KEYS = ['display', 'sans'];
 
 const ROOT_TOKEN_SECTIONS = [
   {
@@ -52,6 +63,7 @@ const ROOT_TOKEN_SECTIONS = [
       ['--terraco-leaf-soft', 'color.brand.leafSoft'],
       ['--terraco-solar', 'color.brand.solar'],
       ['--terraco-solar-soft', 'color.brand.solarSoft'],
+      ['--terraco-error-fg', 'color.status.errorFg'],
     ],
   },
   {
@@ -67,7 +79,6 @@ const ROOT_TOKEN_SECTIONS = [
     entries: [
       ['--terraco-border-control', 'color.border.control'],
       ['--terraco-border-control-focus', 'color.border.controlFocus'],
-      ['--terraco-track-bg', 'color.control.trackBg'],
     ],
   },
   {
@@ -115,8 +126,11 @@ const ROOT_TOKEN_SECTIONS = [
     comment: 'Raios (menos "caixa pesada", mais orgânico e preciso)',
     entries: [
       ['--radius-sm', 'radius.sm'],
+      ['--radius-m3-md', 'radius.m3Md'],
+      ['--radius-morph-active', 'radius.morphActive'],
       ['--radius-md', 'radius.md'],
       ['--radius-lg', 'radius.lg'],
+      ['--radius-morph-pill', 'radius.morphPill'],
       ['--radius-xl', 'radius.xl'],
       ['--radius-pill', 'radius.pill'],
     ],
@@ -126,7 +140,9 @@ const ROOT_TOKEN_SECTIONS = [
     entries: [
       ['--shadow-chip', 'shadow.chip'],
       ['--shadow-card', 'shadow.card'],
+      ['--shadow-card-hover', 'shadow.cardHover'],
       ['--shadow-floating', 'shadow.floating'],
+      ['--shadow-moss', 'shadow.moss'],
     ],
   },
   {
@@ -166,6 +182,73 @@ const REDUCED_MOTION_ENTRIES = [
   ['--scale-active-chip', 'motion.reducedMotion.scale.activeChip'],
 ];
 
+/**
+ * Active Tailwind v4 `@theme inline` utility mappings derived from canonical
+ * `branding/tokens.json` paths. Unused utilities are intentionally omitted and
+ * enforced by `scripts/check-css-hygiene.mjs`.
+ */
+const THEME_INLINE_SECTIONS = [
+  [
+    ['--color-surface-container-lowest', 'color.surfaceContainer.lowest'],
+    ['--color-surface-container-low', 'color.surfaceContainer.low'],
+    ['--color-surface-container', 'color.surfaceContainer.default'],
+    ['--color-surface-container-high', 'color.surfaceContainer.high'],
+  ],
+  [
+    ['--color-canvas', 'color.canvas'],
+    ['--color-surface', 'color.surface'],
+    ['--color-elevated', 'color.elevated'],
+  ],
+  [
+    ['--color-ink', 'color.ink.primary'],
+    ['--color-ink-muted', 'color.ink.muted'],
+    ['--color-ink-inverse', 'color.ink.inverse'],
+  ],
+  [
+    ['--color-brand', 'color.brand.leaf'],
+    ['--color-brand-hover', 'color.brand.leafHover'],
+    ['--color-brand-soft', 'color.brand.leafSoft'],
+    ['--color-accent', 'color.brand.solar'],
+    ['--color-highlight', 'color.brand.highlight'],
+    ['--color-highlight-text', 'color.brand.highlightText'],
+    ['--color-action', 'color.action.primary'],
+    ['--color-action-hover', 'color.action.primaryHover'],
+    ['--color-action-soft', 'color.action.primarySoft'],
+    ['--color-border-subtle', 'color.border.subtle'],
+    ['--color-border-strong', 'color.border.strong'],
+    ['--color-border-control', 'color.border.control'],
+    ['--color-border-control-focus', 'color.border.controlFocus'],
+  ],
+  [
+    ['--color-success-fg', 'color.brand.leaf'],
+    ['--color-success-bg', 'color.brand.leafSoft'],
+    ['--color-error-fg', 'color.status.errorFg'],
+  ],
+  [['--font-sans', 'typography.fontFamily.sans']],
+  [
+    ['--text-body-md', 'typography.scale.body-md.fontSize'],
+    ['--text-ui-label', 'typography.scale.ui-label.fontSize'],
+    ['--text-ui-meta', 'typography.scale.ui-meta.fontSize'],
+  ],
+  [
+    ['--leading-ui-label', 'typography.scale.ui-label.lineHeight'],
+    ['--leading-ui-meta', 'typography.scale.ui-meta.lineHeight'],
+  ],
+  [
+    ['--radius-sm', 'radius.sm'],
+    ['--radius-m3-md', 'radius.m3Md'],
+    ['--radius-md', 'radius.md'],
+    ['--radius-lg', 'radius.lg'],
+    ['--radius-xl', 'radius.xl'],
+    ['--radius-pill', 'radius.pill'],
+  ],
+  [
+    ['--shadow-chip', 'shadow.chip'],
+    ['--shadow-card', 'shadow.card'],
+    ['--shadow-floating', 'shadow.floating'],
+  ],
+];
+
 const PATH_TO_CSS_VAR = new Map(
   ROOT_TOKEN_SECTIONS.flatMap((section) =>
     section.entries.map(([cssVar, tokenPath]) => [tokenPath, cssVar]),
@@ -193,7 +276,7 @@ export function resolveTokenPrimitiveValue(tokens, tokenPath, visited = new Set(
   }
   visited.add(tokenPath);
   const rawValue = getTokenValue(tokens, tokenPath);
-  const aliasMatch = rawValue.match(/^\{([a-zA-Z0-9_.]+)\}$/);
+  const aliasMatch = rawValue.match(/^\{([a-zA-Z0-9_.-]+)\}$/);
   if (!aliasMatch) {
     return rawValue;
   }
@@ -201,18 +284,15 @@ export function resolveTokenPrimitiveValue(tokens, tokenPath, visited = new Set(
 }
 
 function resolveCssValue(rawValue, tokenPath) {
-  const aliasMatch = rawValue.match(/^\{([a-zA-Z0-9_.]+)\}$/);
-  if (!aliasMatch) {
-    return rawValue;
-  }
-  const targetPath = aliasMatch[1];
-  const targetCssVar = PATH_TO_CSS_VAR.get(targetPath);
-  if (!targetCssVar) {
-    throw new Error(
-      `Token "${tokenPath}" references unknown alias "${targetPath}" with no CSS variable mapping`,
-    );
-  }
-  return `var(${targetCssVar})`;
+  return rawValue.replace(/\{([a-zA-Z0-9_.-]+)\}/g, (_match, targetPath) => {
+    const targetCssVar = PATH_TO_CSS_VAR.get(targetPath);
+    if (!targetCssVar) {
+      throw new Error(
+        `Token "${tokenPath}" references unknown alias "${targetPath}" with no CSS variable mapping`,
+      );
+    }
+    return `var(${targetCssVar})`;
+  });
 }
 
 function formatLinearEasing(cssVar, cssValue) {
@@ -231,6 +311,39 @@ function formatLinearEasing(cssVar, cssValue) {
   ];
 }
 
+function formatFontFallbackFaces(tokens) {
+  const fallbacks = tokens?.typography?.fontFallback;
+  if (!fallbacks || typeof fallbacks !== 'object') {
+    throw new Error('Missing "typography.fontFallback" definitions in branding/tokens.json');
+  }
+
+  const lines = [];
+  for (const key of FONT_FALLBACK_KEYS) {
+    const face = fallbacks[key];
+    if (
+      !face ||
+      typeof face.fontFamily !== 'string' ||
+      !Array.isArray(face.src) ||
+      face.src.length === 0
+    ) {
+      throw new Error(
+        `Invalid "typography.fontFallback.${key}" definition in branding/tokens.json`,
+      );
+    }
+    const srcList = face.src.map((localName) => `local('${localName}')`).join(', ');
+    lines.push('@font-face {');
+    lines.push(`  font-family: '${face.fontFamily}';`);
+    lines.push(`  src: ${srcList};`);
+    lines.push(`  size-adjust: ${face.sizeAdjust};`);
+    lines.push(`  ascent-override: ${face.ascentOverride};`);
+    lines.push(`  descent-override: ${face.descentOverride};`);
+    lines.push(`  line-gap-override: ${face.lineGapOverride};`);
+    lines.push('}');
+    lines.push('');
+  }
+  return lines;
+}
+
 export function generateTokensCss(tokens) {
   const lines = [
     '/*',
@@ -239,6 +352,7 @@ export function generateTokensCss(tokens) {
     ' * Run `npm run build:tokens` (or `node scripts/build-tokens.mjs`) to regenerate.',
     ' */',
     '',
+    ...formatFontFallbackFaces(tokens),
     ':root {',
   ];
 
@@ -280,17 +394,62 @@ export function generateTokensCss(tokens) {
   return lines.join('\n');
 }
 
+export function generateThemeCss(tokens) {
+  const lines = [
+    '/*',
+    ' * AUTO-GENERATED FILE — DO NOT EDIT DIRECTLY.',
+    ' * Source: branding/tokens.json',
+    ' * Run `npm run build:tokens` (or `node scripts/build-tokens.mjs`) to regenerate.',
+    ' */',
+    '',
+    '@theme inline {',
+  ];
+
+  THEME_INLINE_SECTIONS.forEach((section, index) => {
+    if (index > 0) {
+      lines.push('');
+    }
+    for (const [themeVar, tokenPath] of section) {
+      // Validate token path exists in branding/tokens.json
+      getTokenValue(tokens, tokenPath);
+      const rootCssVar = PATH_TO_CSS_VAR.get(tokenPath);
+      if (!rootCssVar) {
+        throw new Error(
+          `Theme mapping "${themeVar}" references "${tokenPath}" with no :root CSS variable`,
+        );
+      }
+      lines.push(`  ${themeVar}: var(${rootCssVar});`);
+    }
+  });
+
+  lines.push('}');
+  lines.push('');
+
+  return lines.join('\n');
+}
+
 export function getOwnedTokenCssVars() {
   return ROOT_TOKEN_SECTIONS.flatMap((section) => section.entries.map(([cssVar]) => cssVar));
+}
+
+export function getThemeInlineMappings() {
+  return THEME_INLINE_SECTIONS.flatMap((section) =>
+    section.map(([themeVar, tokenPath]) => [themeVar, PATH_TO_CSS_VAR.get(tokenPath)]),
+  );
 }
 
 async function main() {
   const rawJson = await readFile(TOKENS_JSON_PATH, 'utf8');
   const tokens = JSON.parse(rawJson);
-  const generatedCss = generateTokensCss(tokens);
-  await writeFile(TOKENS_CSS_PATH, generatedCss, 'utf8');
+  const generatedTokensCss = generateTokensCss(tokens);
+  const generatedThemeCss = generateThemeCss(tokens);
+
+  await writeFile(TOKENS_CSS_PATH, generatedTokensCss, 'utf8');
+  await mkdir(path.dirname(THEME_CSS_PATH), { recursive: true });
+  await writeFile(THEME_CSS_PATH, generatedThemeCss, 'utf8');
+
   console.log(
-    `Generated branding/tokens.css (${getOwnedTokenCssVars().length} root tokens, ${REDUCED_MOTION_ENTRIES.length} reduced-motion overrides).`,
+    `Generated branding/tokens.css (${getOwnedTokenCssVars().length} root tokens, ${REDUCED_MOTION_ENTRIES.length} reduced-motion overrides) and apps/web-seo/src/generated/theme.css (${getThemeInlineMappings().length} @theme inline mappings).`,
   );
 }
 

@@ -3,6 +3,10 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { RouterLink } from '@angular/router';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { PageShellComponent } from '../components/layout/page-shell.component';
+import {
+  BreadcrumbComponent,
+  type BreadcrumbItem,
+} from '../components/shared/breadcrumb.component';
 import { EditorialLinkComponent } from '../components/shared/editorial-link.component';
 import {
   FaqAccordionComponent,
@@ -37,6 +41,7 @@ interface EditorialPillar {
     PageShellComponent,
     NotFoundPageComponent,
     LaunchCardComponent,
+    BreadcrumbComponent,
     EditorialLinkComponent,
     FaqAccordionComponent,
     M3ButtonDirective,
@@ -58,6 +63,15 @@ export class BairroDetailPageComponent {
   readonly slug = input<string>('');
 
   readonly bairro = computed(() => this.bairrosService.getBySlug(this.slug()));
+
+  readonly breadcrumbs = computed<readonly BreadcrumbItem[]>(() => {
+    const current = this.bairro();
+    return [
+      { label: 'Início', route: '/' },
+      { label: 'Bairros', route: '/bairros' },
+      { label: current?.nome ?? '' },
+    ];
+  });
 
   readonly editorialPillars = computed<readonly EditorialPillar[]>(() => {
     const current = this.bairro();

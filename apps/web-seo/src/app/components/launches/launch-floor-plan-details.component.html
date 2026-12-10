@@ -20,7 +20,7 @@
     variant="tonal"
     (click)="openLightbox.emit()"
     aria-label="Ampliar planta em tela cheia"
-    class="type-ui-meta absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 shadow-xs backdrop-blur-xs sm:min-h-[38px]"
+    class="type-ui-meta absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 shadow-xs backdrop-blur-xs lg:min-h-[38px]"
   >
     <app-icon name="expand" svgClass="h-3.5 w-3.5 shrink-0" />
     <span>Ampliar planta</span>
@@ -109,7 +109,7 @@
           [active]="selectedIntent() === intent.key"
           (click)="selectIntent(intent.key)"
           [attr.aria-pressed]="selectedIntent() === intent.key"
-          class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-1.5 sm:min-h-[38px]"
+          class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-1.5 lg:min-h-[38px]"
         >
           {{ intent.label }}
         </button>

@@ -1,162 +1,6 @@
 @import 'tailwindcss';
 @import '../../../branding/tokens.css';
-
-@font-face {
-  font-family: 'Fraunces Fallback';
-  src: local('Georgia'), local('Times New Roman'), local('Liberation Serif'), local('Noto Serif');
-  size-adjust: 94%;
-  ascent-override: 96%;
-  descent-override: 25%;
-  line-gap-override: 0%;
-}
-
-@font-face {
-  font-family: 'Plus Jakarta Sans Fallback';
-  src: local('Arial'), local('Liberation Sans'), local('Noto Sans'), local('DejaVu Sans');
-  size-adjust: 103.5%;
-  ascent-override: 101%;
-  descent-override: 22%;
-  line-gap-override: 0%;
-}
-
-:root {
-  --font-fraunces: 'Fraunces', 'Fraunces Fallback', Georgia, serif;
-  --font-plus-jakarta:
-    'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', system-ui, -apple-system, sans-serif;
-
-  /* Escala tonal Material 3 (5 degraus — espelhada de branding/tokens.css) */
-  --color-bg-surface-container-lowest: var(--terraco-surface-container-lowest);
-  --color-bg-surface-container-low: var(--terraco-surface-container-low);
-  --color-bg-surface-container: var(--terraco-surface-container);
-  --color-bg-surface-container-high: var(--terraco-surface-container-high);
-  --color-bg-surface-container-highest: var(--terraco-surface-container-highest);
-  --color-bg-surface-hover-on-tonal: var(--terraco-surface-hover-on-tonal);
-
-  /* Terraço — Paleta Bairro Arborizado & Warm Tech (aliases legados mapeados para a escala M3 via branding/tokens.css) */
-  --color-bg-canvas: var(--terraco-canvas);
-  --color-bg-surface: var(--terraco-surface);
-  --color-bg-elevated: var(--terraco-elevated);
-
-  --color-text-primary: var(--terraco-ink);
-  --color-text-secondary: var(--terraco-ink-muted);
-  --color-text-inverse: var(--terraco-ink-inverse);
-
-  --color-brand-primary: var(--terraco-leaf);
-  --color-brand-primary-hover: var(--terraco-leaf-hover);
-  --color-brand-primary-soft: var(--terraco-leaf-soft);
-  --color-brand-accent: var(--terraco-solar);
-  --color-brand-highlight: var(--terraco-highlight);
-
-  /* Ação principal Terracota Ação com contraste AA para texto branco */
-  --color-action-primary: var(--terraco-action-primary);
-  --color-action-primary-hover: var(--terraco-action-primary-hover);
-  --color-action-primary-soft: var(--terraco-action-primary-soft);
-  --color-highlight-text: var(--terraco-highlight-text);
-
-  --color-border-subtle: var(--terraco-border-subtle);
-  --color-border-strong: var(--terraco-border-strong);
-  --color-border-brand-subtle: var(--terraco-border-brand-subtle);
-  --color-border-control: var(--terraco-border-control);
-  --color-border-control-focus: var(--terraco-border-control-focus);
-  --color-track-bg: var(--terraco-track-bg);
-
-  /* Estados Semânticos */
-  --color-success-fg: var(--terraco-leaf);
-  --color-success-bg: var(--terraco-leaf-soft);
-  --color-warning-fg: #8a6500;
-  --color-warning-bg: var(--terraco-solar-soft);
-  --color-error-fg: #b9382e;
-  --color-error-bg: #fde8e6;
-
-  /* Raios de Borda locais (Escala M3 Expressive; tokens compartilhados vêm de branding/tokens.css) */
-  --radius-xs: 4px;
-  --radius-m3-md: 12px;
-  --radius-morph-active: 14px;
-  --radius-morph-pill: 24px;
-
-  /* Sombras complementares (tokens base vêm de branding/tokens.css) */
-  --shadow-card-hover: 0 14px 32px -10px color-mix(in srgb, var(--terraco-ink) 11%, transparent);
-  --shadow-moss: 0 10px 24px -8px color-mix(in srgb, var(--terraco-leaf) 30%, transparent);
-}
-
-@theme inline {
-  --color-surface-container-lowest: var(--color-bg-surface-container-lowest);
-  --color-surface-container-low: var(--color-bg-surface-container-low);
-  --color-surface-container: var(--color-bg-surface-container);
-  --color-surface-container-high: var(--color-bg-surface-container-high);
-  --color-surface-container-highest: var(--color-bg-surface-container-highest);
-  --color-surface-hover-on-tonal: var(--color-bg-surface-hover-on-tonal);
-
-  --color-canvas: var(--color-bg-canvas);
-  --color-surface: var(--color-bg-surface);
-  --color-elevated: var(--color-bg-elevated);
-
-  --color-ink: var(--color-text-primary);
-  --color-ink-muted: var(--color-text-secondary);
-  --color-ink-inverse: var(--color-text-inverse);
-
-  --color-brand: var(--color-brand-primary);
-  --color-brand-hover: var(--color-brand-primary-hover);
-  --color-brand-soft: var(--color-brand-primary-soft);
-  --color-accent: var(--color-brand-accent);
-  --color-highlight: var(--color-brand-highlight);
-  --color-highlight-text: var(--color-highlight-text);
-  --color-action: var(--color-action-primary);
-  --color-action-hover: var(--color-action-primary-hover);
-  --color-action-soft: var(--color-action-primary-soft);
-  --color-border: var(--color-border-subtle);
-  --color-border-subtle: var(--color-border-subtle);
-  --color-border-strong: var(--color-border-strong);
-  --color-border-brand-subtle: var(--color-border-brand-subtle);
-  --color-border-control: var(--color-border-control);
-  --color-border-control-focus: var(--color-border-control-focus);
-  --color-track-bg: var(--color-track-bg);
-
-  --color-success-fg: var(--color-success-fg);
-  --color-success-bg: var(--color-success-bg);
-  --color-warning-fg: var(--color-warning-fg);
-  --color-warning-bg: var(--color-warning-bg);
-  --color-error-fg: var(--color-error-fg);
-  --color-error-bg: var(--color-error-bg);
-
-  --font-display: var(--font-fraunces);
-  --font-sans: var(--font-plus-jakarta);
-
-  --text-display-xl: var(--text-display-xl);
-  --text-display-lg: var(--text-display-lg);
-  --text-heading-md: var(--text-heading-md);
-  --text-heading-sm: var(--text-heading-sm);
-  --text-body-md: var(--text-body-md);
-  --text-ui-label: var(--text-ui-label);
-  --text-ui-meta: var(--text-ui-meta);
-  --text-ui-micro: var(--text-ui-micro);
-
-  --leading-display-xl: var(--leading-display-xl);
-  --leading-display-lg: var(--leading-display-lg);
-  --leading-heading-md: var(--leading-heading-md);
-  --leading-heading-sm: var(--leading-heading-sm);
-  --leading-body-md: var(--leading-body-md);
-  --leading-ui-label: var(--leading-ui-label);
-  --leading-ui-meta: var(--leading-ui-meta);
-  --leading-ui-micro: var(--leading-ui-micro);
-
-  --tracking-display-xl: var(--tracking-display-xl);
-  --tracking-display-lg: var(--tracking-display-lg);
-  --tracking-heading-md: var(--tracking-heading-md);
-  --tracking-heading-sm: var(--tracking-heading-sm);
-
-  --radius-xs: var(--radius-xs);
-  --radius-sm: var(--radius-sm);
-  --radius-m3-md: var(--radius-m3-md);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
-  --radius-xl: var(--radius-xl);
-  --radius-pill: var(--radius-pill);
-
-  --shadow-chip: var(--shadow-chip);
-  --shadow-card: var(--shadow-card);
-  --shadow-floating: var(--shadow-floating);
-}
+@import './generated/theme.css';
 
 @utility type-display-xl {
   font-family: var(--font-display);
@@ -245,7 +89,7 @@
 html {
   scroll-padding-top: calc(var(--terraco-top-inset, 5.5rem) + 1rem);
   scroll-padding-bottom: calc(var(--terraco-bottom-inset, 0px) + 1rem);
-  scrollbar-color: var(--color-border-strong) var(--color-bg-canvas);
+  scrollbar-color: var(--terraco-border-strong) var(--terraco-canvas);
 }
 
 dialog:modal {
@@ -350,8 +194,8 @@ dialog::backdrop {
 }
 
 body {
-  background-color: var(--color-bg-canvas);
-  color: var(--color-text-primary);
+  background-color: var(--terraco-canvas);
+  color: var(--terraco-ink);
   font-family: var(--font-sans);
   font-weight: 400;
   padding-bottom: var(--terraco-bottom-inset, 0px);
@@ -377,13 +221,13 @@ blockquote {
 }
 
 ::selection {
-  background-color: var(--color-warning-bg);
-  color: var(--color-text-primary);
+  background-color: var(--terraco-solar-soft);
+  color: var(--terraco-ink);
 }
 
 /* Superfície base do footer atrás do backdrop SVG risograph de cobogó e folhagens */
 .terraco-cobogo-surface {
-  background-color: var(--color-bg-canvas);
+  background-color: var(--terraco-canvas);
 }
 
 /* Anel de foco consistente e imediato (em @layer base para permitir override por utilitários) */
@@ -423,8 +267,8 @@ blockquote {
   display: inline-flex;
   align-items: center;
   border-radius: var(--radius-pill);
-  background-color: var(--color-brand-primary);
-  color: var(--color-text-inverse);
+  background-color: var(--terraco-leaf);
+  color: var(--terraco-ink-inverse);
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1;
@@ -542,8 +386,8 @@ blockquote {
   flex-shrink: 0;
   border-radius: var(--radius-morph-pill);
   border: 1px solid transparent;
-  background-color: var(--color-bg-surface);
-  color: var(--color-text-primary);
+  background-color: var(--terraco-surface);
+  color: var(--terraco-ink);
   transition:
     border-radius var(--duration-spring-fast) var(--ease-spring-fast),
     transform var(--duration-spring-fast) var(--ease-spring-fast),
@@ -559,7 +403,7 @@ blockquote {
 
 .terraco-nav-menu-trigger[aria-expanded='true'] {
   border-radius: var(--radius-m3-md);
-  border-color: var(--color-border-subtle);
+  border-color: var(--terraco-border-subtle);
 }
 
 .terraco-nav-menu-trigger:active {
@@ -584,39 +428,25 @@ blockquote {
   transform: translateY(-4px) rotate(-45deg);
 }
 
-/* Folha flutuante mobile da navbar (entrada/saída suave só com transform + opacity) */
-@keyframes terraco-m3-sheet-in {
+/* Gaveta modal lateral de navegação mobile (<dialog> na top layer) */
+@keyframes terraco-nav-drawer-in {
   from {
     opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.985);
+    transform: translate3d(100%, 0, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-@keyframes terraco-m3-sheet-out {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(0, -8px, 0) scale(0.985);
-  }
+.terraco-nav-drawer[open] {
+  animation: terraco-nav-drawer-in var(--duration-spring-fast) var(--ease-spring-fast) both;
 }
 
-.terraco-m3-sheet-enter {
-  transform-origin: top center;
-  will-change: transform, opacity;
-  animation: terraco-m3-sheet-in var(--duration-spring-fast) var(--ease-spring-fast) both;
-}
-
-.terraco-m3-sheet-leave {
-  transform-origin: top center;
-  will-change: transform, opacity;
-  animation: terraco-m3-sheet-out var(--duration-exit) var(--ease-ui) both;
+.terraco-nav-drawer::backdrop {
+  background-color: rgba(28, 27, 25, 0.45);
+  backdrop-filter: blur(1px);
 }
 
 /* M3 Expressive: Icon Action Button (circle -> 14px/12px squircle on hover/press) */
@@ -658,11 +488,11 @@ blockquote {
 @media (hover: hover) and (pointer: fine) {
   .terraco-link-nav:hover {
     border-radius: var(--radius-m3-md);
-    background-color: var(--color-bg-surface);
+    background-color: var(--terraco-surface);
   }
 
   .bg-surface .terraco-link-nav:hover {
-    background-color: var(--color-bg-surface-hover-on-tonal);
+    background-color: var(--terraco-surface-hover-on-tonal);
   }
 
   .bg-ink .terraco-link-nav:hover {
@@ -710,7 +540,7 @@ blockquote {
 /* M3 Expressive: Card de continuidade de jornada (próximo destino sem beco sem saída) */
 .terraco-journey-card {
   border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--terraco-border-subtle);
   box-shadow: var(--shadow-card);
   transition:
     border-radius var(--duration-spring-fast) var(--ease-spring-fast),
@@ -721,7 +551,7 @@ blockquote {
 
 @media (hover: hover) and (pointer: fine) {
   .terraco-journey-card:hover {
-    border-color: color-mix(in srgb, var(--color-brand-primary) 36%, transparent);
+    border-color: color-mix(in srgb, var(--terraco-leaf) 36%, transparent);
     box-shadow: var(--shadow-card-hover);
     transform: translateY(-2px);
   }
@@ -938,8 +768,8 @@ blockquote {
 }
 
 .terraco-m3-accordion-item {
-  border: 1px solid var(--color-border-subtle);
-  background-color: var(--color-bg-elevated);
+  border: 1px solid var(--terraco-border-subtle);
+  background-color: var(--terraco-elevated);
   border-radius: var(--radius-sm);
   overflow: hidden;
   transition:
@@ -961,13 +791,13 @@ blockquote {
 
 @media (hover: hover) and (pointer: fine) {
   .terraco-m3-accordion-item:hover {
-    border-color: var(--color-border-strong);
+    border-color: var(--terraco-border-strong);
   }
 }
 
 .terraco-m3-accordion-item[data-expanded='true'] {
   border-radius: var(--radius-lg);
-  border-color: var(--color-border-brand-subtle);
+  border-color: var(--terraco-border-brand-subtle);
   box-shadow: var(--shadow-card);
 }
 
@@ -979,8 +809,8 @@ blockquote {
   height: 2rem;
   flex-shrink: 0;
   border-radius: var(--radius-md);
-  background-color: var(--color-bg-surface);
-  color: var(--color-text-secondary);
+  background-color: var(--terraco-surface);
+  color: var(--terraco-ink-muted);
   transition:
     border-radius var(--duration-spring-fast) var(--ease-spring-fast),
     background-color var(--duration-ui) var(--ease-ui),
@@ -989,8 +819,8 @@ blockquote {
 
 [aria-expanded='true'] .terraco-m3-accordion-icon {
   border-radius: var(--radius-sm);
-  background-color: var(--color-brand-primary);
-  color: var(--color-text-inverse);
+  background-color: var(--terraco-leaf);
+  color: var(--terraco-ink-inverse);
 }
 
 .terraco-m3-accordion-chevron {
@@ -1189,7 +1019,7 @@ blockquote {
 
 .terraco-m3-media-tile:active {
   transform: scale(0.98);
-  background-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  background-color: color-mix(in srgb, var(--terraco-ink) 8%, transparent);
   transition-duration: var(--duration-press);
   transition-timing-function: var(--ease-expressive-return);
 }
@@ -1499,7 +1329,7 @@ blockquote {
 .terraco-skeleton {
   position: relative;
   overflow: hidden;
-  background-color: var(--color-bg-surface);
+  background-color: var(--terraco-surface);
 }
 
 .terraco-skeleton::after {
@@ -1618,8 +1448,7 @@ blockquote {
   .terraco-toolbar-leave,
   .terraco-dropdown-panel-enter,
   .terraco-dropdown-panel-leave,
-  .terraco-m3-sheet-enter,
-  .terraco-m3-sheet-leave {
+  .terraco-nav-drawer[open] {
     animation: none !important;
     transform: none !important;
     opacity: 1 !important;

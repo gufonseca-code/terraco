@@ -9,7 +9,7 @@
   [attr.aria-expanded]="open()"
   aria-haspopup="listbox"
   [attr.aria-controls]="listboxId()"
-  class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 sm:min-h-[42px]"
+  class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 lg:min-h-[42px]"
 >
   <span>{{ triggerLabel() }}</span>
   <app-icon name="chevron-down" strokeWidth="1.75" [svgClass]="chevronClass()" />
@@ -39,7 +39,7 @@
         [active]="selected"
         [value]="option.value"
         [label]="option.label"
-        class="type-ui-meta flex min-h-[44px] w-full items-center justify-between gap-3 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] sm:min-h-[38px]"
+        class="type-ui-meta flex min-h-[44px] w-full items-center justify-between gap-3 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] lg:min-h-[38px]"
       >
         <span>{{ option.label }}</span>
         @if (selected) {
