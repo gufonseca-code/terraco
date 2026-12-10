@@ -19,10 +19,18 @@ import {
   M3GroupItemDirective,
 } from '../shared/m3-tactile.directives';
 import {
+  buildDirectFlowWhatsAppMessage,
   calculateDirectFlow,
   calculateSliderProgressPercent,
   clampPropertyValue,
+  formatDirectDefaultValueHint,
+  formatDirectEqualPlanLabel,
   formatDirectFlowAnnouncement,
+  formatDirectHybridPlanLabel,
+  formatDirectInccRateLabel,
+  formatDirectIntermediateRowLabel,
+  formatPercentPtBr,
+  getDirectBalancePercent,
   resolveInitialPropertyValue,
   type DirectPlanType,
 } from './launch-simulator.calculations';
@@ -100,20 +108,31 @@ export class LaunchDirectFlowSimulatorComponent {
     formatCurrencyBRL(this.result().keysBalloon),
   );
   readonly formattedDirectTotal = computed(() => formatCurrencyBRL(this.result().projectedTotal));
+  readonly defaultValueHint = computed(() => formatDirectDefaultValueHint(this.fluxo()));
+  readonly balancePercentLabel = computed(() =>
+    formatPercentPtBr(getDirectBalancePercent(this.fluxo())),
+  );
+  readonly equalPlanLabel = computed(() => formatDirectEqualPlanLabel(this.fluxo()));
+  readonly hybridPlanLabel = computed(() => formatDirectHybridPlanLabel(this.fluxo()));
+  readonly inccRateLabel = computed(() =>
+    formatDirectInccRateLabel(this.fluxo().inccSimuladoAnual),
+  );
+  readonly intermediateCount = computed(() => this.fluxo().planoHibridoAnuaisMeses.length);
+  readonly intermediateRowLabel = computed(() =>
+    formatDirectIntermediateRowLabel(this.fluxo().planoHibridoAnuaisMeses),
+  );
 
   readonly whatsappDirectFlowHref = computed(() => {
-    const currentItem = this.item();
-    const sinalParcelas = this.fluxo().sinalParcelas;
-    const planLabel =
-      this.directPlanType() === 'equal'
-        ? 'mensais iguais (70%)'
-        : 'mensais (40%) + 2 anuais + chaves';
-    const inccLabel = this.directInccRate() > 0 ? 'INCC simulado 5% a.a.' : 'valores nominais';
-    const message =
-      `Oi! Simulei o fluxo direto do ${currentItem.nome} (${currentItem.bairro}): ` +
-      `referência de ${this.formattedDirectValue()}, sinal em ${sinalParcelas}× de ${this.formattedDirectSinalInstallment()}, ` +
-      `plano ${planLabel} em ${this.directTermMonths()} meses (${this.formattedDirectMonthlyBase()}/mês, ${inccLabel}). ` +
-      `Gostaria de conferir a tabela oficial de pré-lançamento a preço de custo.`;
+    const message = buildDirectFlowWhatsAppMessage({
+      item: this.item(),
+      config: this.fluxo(),
+      planType: this.directPlanType(),
+      termMonths: this.directTermMonths(),
+      inccRate: this.directInccRate(),
+      formattedValue: this.formattedDirectValue(),
+      formattedSinalInstallment: this.formattedDirectSinalInstallment(),
+      formattedMonthlyBase: this.formattedDirectMonthlyBase(),
+    });
     return this.utmService.buildWhatsAppUrl(message);
   });
 

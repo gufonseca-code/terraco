@@ -1,9 +1,11 @@
-<div class="space-y-1.5">
-  <h2 id="simulator-heading" class="type-heading-md text-ink">Simule entrada e parcela</h2>
-  <p class="type-ui-label font-normal leading-relaxed text-ink-muted">
-    Ajuste valor, entrada, FGTS e prazo para estimar o financiamento do {{ item().nome }}.
-  </p>
-</div>
+@if (showHeader()) {
+  <div class="space-y-1.5">
+    <h2 id="simulator-heading" class="type-heading-md text-ink">Simule entrada e parcela</h2>
+    <p class="type-ui-label font-normal leading-relaxed text-ink-muted">
+      Ajuste valor, entrada, FGTS e prazo para estimar o financiamento do {{ item().nome }}.
+    </p>
+  </div>
+}
 
 <div class="mt-6 grid gap-6 lg:grid-cols-12 lg:gap-8">
   <!-- Controles da simulação -->
