@@ -32,7 +32,7 @@ const OBSERVED_SECTION_IDS = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
-      'sticky top-[72px] z-20 mx-auto block w-full max-w-7xl px-4 sm:top-[76px] sm:px-6 lg:px-8',
+      'sticky top-[var(--terraco-navbar-height,59px)] z-20 block w-full border-b border-border-subtle bg-canvas/95 py-2 backdrop-blur-md sm:py-2.5',
   },
   templateUrl: './launch-section-nav.component.html',
 })
@@ -68,14 +68,12 @@ export class LaunchSectionNavComponent {
         return;
       }
 
-      const sectionNavEl = this.sectionNav()?.nativeElement;
-      const stopObservingInset = sectionNavEl
-        ? this.viewportInsets.observeElement('section-nav', 'top', sectionNavEl, {
-            fallbackHeightPx: 56,
-            includeStickyTop: true,
-            stickyContainer: this.hostRef.nativeElement,
-          })
-        : null;
+      const hostEl = this.hostRef.nativeElement;
+      const stopObservingInset = this.viewportInsets.observeElement('section-nav', 'top', hostEl, {
+        fallbackHeightPx: 72,
+        includeStickyTop: true,
+        stickyContainer: hostEl,
+      });
 
       this.destroyRef.onDestroy(() => {
         stopObservingInset?.();
@@ -165,13 +163,13 @@ export class LaunchSectionNavComponent {
     const getStickyOffset = (): number => {
       const sharedTopInset = this.viewportInsets.topInset();
       return sharedTopInset > 0
-        ? sharedTopInset + 16
+        ? sharedTopInset + 24
         : (this.sectionNav()?.nativeElement.getBoundingClientRect().height ?? 50) + 92;
     };
 
     this.focusNavigation.jumpToTarget(sectionId, {
       offset: getStickyOffset,
-      settleDelayMs: 300,
+      settleDelayMs: 550,
     });
   }
 }

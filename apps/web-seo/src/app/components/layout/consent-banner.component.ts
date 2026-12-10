@@ -25,7 +25,10 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
   },
   template: `
     @if (consentService.bannerOpen()) {
-      <div #bannerWrapper class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4">
+      <div
+        #bannerWrapper
+        class="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:pt-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
+      >
         <section
           #bannerRef
           role="region"
@@ -84,10 +87,8 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
             <button
               type="button"
-              appM3Button
-              variant="primary"
               (click)="onAccept()"
-              class="type-ui-meta inline-flex min-h-[40px] flex-1 items-center justify-center px-4 py-2 sm:flex-none"
+              class="terraco-btn type-ui-meta inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center bg-ink px-4 py-2 font-medium text-ink-inverse hover:bg-ink/90 sm:flex-none"
             >
               Aceitar
             </button>

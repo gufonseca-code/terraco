@@ -6,6 +6,8 @@ import {
   BOTTOM_INSET_CSS_VAR,
   CONSENT_BANNER_INSET_CSS_VAR,
   CONSENT_BANNER_INSET_ID,
+  NAVBAR_HEIGHT_CSS_VAR,
+  NAVBAR_INSET_ID,
   TOP_INSET_CSS_VAR,
   ViewportInsetsService,
 } from './viewport-insets.service';
@@ -26,6 +28,7 @@ describe('ViewportInsetsService', () => {
     doc.documentElement.style.removeProperty(TOP_INSET_CSS_VAR);
     doc.documentElement.style.removeProperty(BOTTOM_INSET_CSS_VAR);
     doc.documentElement.style.removeProperty(CONSENT_BANNER_INSET_CSS_VAR);
+    doc.documentElement.style.removeProperty(NAVBAR_HEIGHT_CSS_VAR);
     vi.restoreAllMocks();
   });
 
@@ -33,28 +36,36 @@ describe('ViewportInsetsService', () => {
     expect(service.topInset()).toBe(0);
     expect(service.bottomInset()).toBe(0);
     expect(service.consentBannerInset()).toBe(0);
+    expect(service.navbarHeight()).toBe(0);
     expect(doc.documentElement.style.getPropertyValue(TOP_INSET_CSS_VAR)).toBe('');
+    expect(doc.documentElement.style.getPropertyValue(NAVBAR_HEIGHT_CSS_VAR)).toBe('');
     expect(doc.documentElement.style.getPropertyValue(BOTTOM_INSET_CSS_VAR)).toBe('0px');
     expect(doc.documentElement.style.getPropertyValue(CONSENT_BANNER_INSET_CSS_VAR)).toBe('0px');
   });
 
   it('stacks top overlays and accounts for secondary sticky bar top offset', () => {
-    service.register('navbar', 'top', 59);
+    service.register(NAVBAR_INSET_ID, 'top', 59);
     expect(service.topInset()).toBe(59);
+    expect(service.navbarHeight()).toBe(59);
     expect(doc.documentElement.style.getPropertyValue(TOP_INSET_CSS_VAR)).toBe('59px');
+    expect(doc.documentElement.style.getPropertyValue(NAVBAR_HEIGHT_CSS_VAR)).toBe('59px');
 
-    // Sticky section nav sits at top: 76px with height 52px => bottom edge at 128px.
-    service.register('section-nav', 'top', 52, { stickyOffsetPx: 76 });
-    expect(service.topInset()).toBe(128);
-    expect(doc.documentElement.style.getPropertyValue(TOP_INSET_CSS_VAR)).toBe('128px');
+    // Sticky section nav sits flush at top: 59px with height 72px => bottom edge at 131px.
+    service.register('section-nav', 'top', 72, { stickyOffsetPx: 59 });
+    expect(service.topInset()).toBe(131);
+    expect(service.navbarHeight()).toBe(59);
+    expect(doc.documentElement.style.getPropertyValue(TOP_INSET_CSS_VAR)).toBe('131px');
+    expect(doc.documentElement.style.getPropertyValue(NAVBAR_HEIGHT_CSS_VAR)).toBe('59px');
 
     service.unregister('section-nav');
     expect(service.topInset()).toBe(59);
     expect(doc.documentElement.style.getPropertyValue(TOP_INSET_CSS_VAR)).toBe('59px');
 
-    service.unregister('navbar');
+    service.unregister(NAVBAR_INSET_ID);
     expect(service.topInset()).toBe(0);
+    expect(service.navbarHeight()).toBe(0);
     expect(doc.documentElement.style.getPropertyValue(TOP_INSET_CSS_VAR)).toBe('');
+    expect(doc.documentElement.style.getPropertyValue(NAVBAR_HEIGHT_CSS_VAR)).toBe('');
   });
 
   it('stacks bottom overlays and resets --terraco-bottom-inset to 0px when dismissed', () => {

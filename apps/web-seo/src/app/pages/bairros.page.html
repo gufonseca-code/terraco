@@ -73,11 +73,13 @@
         </p>
       </div>
 
-      <div class="mt-6 divide-y divide-border-subtle border-y border-border-subtle sm:mt-8">
+      <div
+        class="terraco-mobile-rail mt-6 sm:mt-8 md:grid-cols-1 md:gap-0 md:divide-y md:divide-border-subtle md:border-y md:border-border-subtle"
+      >
         @boundary {
           @for (row of filteredRows(); track row.bairro.slug; let idx = $index) {
             <article
-              class="grid gap-6 py-8 sm:py-10 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-12"
+              class="terraco-mobile-rail-item flex flex-col gap-4 md:grid md:gap-6 md:py-10 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-12"
             >
               <div class="lg:col-span-5">
                 @if (row.media; as media) {

@@ -100,4 +100,16 @@ describe('ConsentBannerComponent focus lifecycle', () => {
     expect(consentService.bannerOpen()).toBe(false);
     expect(document.activeElement).toBe(footerCookiesBtn);
   });
+
+  it('styles Aceitar in dark graphite and applies safe-area-inset-bottom clearance', () => {
+    const wrapper = hostEl.querySelector<HTMLElement>('.fixed.inset-x-0.bottom-0');
+    expect(wrapper?.className).toContain('env(safe-area-inset-bottom');
+
+    const acceptBtn = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button')).find(
+      (btn) => btn.textContent?.trim() === 'Aceitar',
+    )!;
+    expect(acceptBtn.classList.contains('bg-ink')).toBe(true);
+    expect(acceptBtn.classList.contains('text-ink-inverse')).toBe(true);
+    expect(acceptBtn.classList.contains('bg-action')).toBe(false);
+  });
 });

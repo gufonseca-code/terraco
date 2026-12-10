@@ -24,7 +24,5 @@ export class PageShellComponent {
   readonly mainClass = input<string>('flex flex-1 flex-col');
   readonly mainContentId = MAIN_CONTENT_ID;
 
-  protected readonly resolvedMainClass = computed(() =>
-    ['scroll-mt-20', this.mainClass().trim()].filter(Boolean).join(' '),
-  );
+  protected readonly resolvedMainClass = computed(() => this.mainClass().trim());
 }
