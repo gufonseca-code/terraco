@@ -16,25 +16,35 @@
                 <p class="type-ui-meta font-normal text-ink-muted sm:text-ui-label">
                   {{ current.regiao }} · {{ current.cidade }}, {{ current.uf }}
                 </p>
-                <span
-                  class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 type-ui-meta text-brand type-numeric"
-                >
-                  @if (matchingLaunches().length > 0) {
-                    {{ matchingLaunches().length }}
-                    {{
-                      matchingLaunches().length === 1 ? 'lançamento ativo' : 'lançamentos ativos'
-                    }}
-                  } @else if (nearbyLaunches().length > 0) {
-                    {{ nearbyLaunches().length }}
-                    {{
-                      nearbyLaunches().length === 1
-                        ? 'lançamento nas proximidades'
-                        : 'lançamentos nas proximidades'
-                    }}
-                  } @else {
-                    Pré-lançamento · Guia do bairro
-                  }
-                </span>
+                @if (isLoadingLaunches()) {
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 type-ui-meta font-normal text-ink-muted"
+                  >
+                    Carregando lançamentos…
+                  </span>
+                } @else {
+                  <span
+                    class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 type-ui-meta text-brand type-numeric"
+                  >
+                    @if (matchingLaunches().length > 0) {
+                      {{ matchingLaunches().length }}
+                      {{
+                        matchingLaunches().length === 1 ? 'lançamento ativo' : 'lançamentos ativos'
+                      }}
+                    } @else if (nearbyLaunches().length > 0) {
+                      {{ nearbyLaunches().length }}
+                      {{
+                        nearbyLaunches().length === 1
+                          ? 'lançamento nas proximidades'
+                          : 'lançamentos nas proximidades'
+                      }}
+                    } @else {
+                      Pré-lançamento · Guia do bairro
+                    }
+                  </span>
+                }
               </div>
 
               <h1
@@ -51,23 +61,30 @@
                 {{ current.resumo }}
               </p>
 
-              <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
-                <app-section-handoff
-                  [label]="
-                    matchingLaunches().length > 0
-                      ? 'Ver lançamentos em ' + current.nome
-                      : 'Ver opções próximas ao ' + current.nome
-                  "
-                  targetId="bairro-lancamentos"
-                />
-                <app-editorial-link
-                  label="Abrir no catálogo completo"
-                  routerLink="/lancamentos"
-                  [queryParams]="{ q: current.nome }"
-                  tone="muted"
-                  size="md"
-                  weight="normal"
-                />
+              <div class="space-y-1.5 pt-1">
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+                  <app-section-handoff
+                    [label]="
+                      isLoadingLaunches() || matchingLaunches().length > 0
+                        ? 'Ver lançamentos em ' + current.nome
+                        : 'Ver opções próximas ao ' + current.nome
+                    "
+                    targetId="bairro-lancamentos"
+                  />
+                  <app-editorial-link
+                    [label]="headerCatalogLink().label"
+                    routerLink="/lancamentos"
+                    [queryParams]="headerCatalogLink().queryParams"
+                    tone="muted"
+                    size="md"
+                    weight="normal"
+                  />
+                </div>
+                @if (nearbyFallbackCaption(); as caption) {
+                  <p class="type-ui-meta font-normal text-ink-muted">
+                    {{ caption }}
+                  </p>
+                }
               </div>
             </div>
           </header>
@@ -140,7 +157,7 @@
               <h2 id="bairro-lancamentos-heading" class="type-display-lg text-ink">
                 Lançamentos em {{ current.nome }}
               </h2>
-              @if (matchingLaunches().length === 0) {
+              @if (!isLoadingLaunches() && matchingLaunches().length === 0) {
                 <p class="type-body-md text-ink-muted">
                   No momento não temos um lançamento aberto dentro do
                   {{ current.nome }}, mas você pode ser avisado primeiro no WhatsApp ou conhecer
@@ -149,7 +166,7 @@
               }
             </div>
 
-            @if (matchingLaunches().length > 0) {
+            @if (!isLoadingLaunches() && matchingLaunches().length > 0) {
               <app-editorial-link
                 label="Ver no catálogo"
                 routerLink="/lancamentos"
@@ -161,7 +178,33 @@
             }
           </div>
 
-          @if (matchingLaunches().length > 0) {
+          @if (isLoadingLaunches()) {
+            <div
+              role="status"
+              aria-busy="true"
+              aria-label="Carregando lançamentos do bairro"
+              class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8"
+            >
+              @for (placeholder of [0, 1]; track placeholder) {
+                <div
+                  aria-hidden="true"
+                  class="flex flex-col gap-3.5"
+                  [class.hidden]="placeholder === 1"
+                  [class.md:flex]="placeholder === 1"
+                >
+                  <div class="terraco-skeleton aspect-[16/10] w-full rounded-lg"></div>
+                  <div class="space-y-2">
+                    <div class="terraco-skeleton h-3.5 w-28 rounded-sm"></div>
+                    <div class="terraco-skeleton h-6 w-40 rounded-sm"></div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-x-5 gap-y-2 border-t border-border-subtle pt-3">
+                    <div class="terraco-skeleton h-4 w-20 rounded-sm"></div>
+                    <div class="terraco-skeleton h-4 w-20 rounded-sm"></div>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else if (matchingLaunches().length > 0) {
             @defer (on immediate; hydrate on viewport; hydrate on interaction) {
               <div class="terraco-mobile-rail mt-8 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8">
                 @for (launch of matchingLaunches(); track launch.slug) {
