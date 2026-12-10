@@ -66,6 +66,7 @@ export class LaunchSectionNavComponent {
   private readonly sectionNavLinks = viewChildren<ElementRef<HTMLAnchorElement>>('sectionNavLink');
 
   private ignoreScrollSpyUntil = 0;
+  private lastSyncedSection: string | null = null;
 
   constructor() {
     afterNextRender(() => {
@@ -123,6 +124,13 @@ export class LaunchSectionNavComponent {
     afterRenderEffect({
       earlyRead: () => {
         const currentSection = this.activeSection();
+        if (this.lastSyncedSection === null && currentSection === 'sobre') {
+          this.lastSyncedSection = currentSection;
+          return null;
+        }
+        if (currentSection === this.lastSyncedSection) {
+          return null;
+        }
         const navEl = this.sectionNav()?.nativeElement;
         const activeEl = this.sectionNavLinks().find(
           (ref) => ref.nativeElement.dataset['sectionId'] === currentSection,
@@ -130,6 +138,7 @@ export class LaunchSectionNavComponent {
         if (!navEl || !activeEl) {
           return null;
         }
+        this.lastSyncedSection = currentSection;
         const reducedMotion = prefersReducedMotion();
         const targetLeft = activeEl.offsetLeft - navEl.clientWidth / 2 + activeEl.offsetWidth / 2;
         return {
