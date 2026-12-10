@@ -200,6 +200,20 @@ describe('FavoritesTrayComponent', () => {
     expect(loadBySlugsMock).toHaveBeenCalledWith(['prime-view', 'horizon']);
     expect(loadBySlugMock).not.toHaveBeenCalled();
   });
+
+  it('renders the tray action CTA with the moss variant instead of Terracotta primary', async () => {
+    favoritesService.toggle('prime-view');
+    await fixture.whenStable();
+
+    const trayButton = fixture.nativeElement.querySelector(
+      'aside button',
+    ) as HTMLButtonElement | null;
+    expect(trayButton).not.toBeNull();
+    expect(trayButton?.textContent?.trim()).toBe('Ver salvo');
+    expect(trayButton?.classList.contains('bg-brand')).toBe(true);
+    expect(trayButton?.classList.contains('terraco-btn-moss')).toBe(true);
+    expect(trayButton?.classList.contains('bg-action')).toBe(false);
+  });
 });
 
 describe('FavoritesTrayComponent focus lifecycle and scrollable table', () => {

@@ -113,7 +113,7 @@ export class TerracoLogoComponent {
 
   readonly stepClasses = computed(
     () =>
-      `h-7 w-7 transition-colors duration-200 ease-[var(--ease-expressive-return)] ${
+      `h-7 w-7 transition-colors duration-200 ease-[var(--ease-expressive-return)] motion-reduce:transition-none ${
         this.inverted()
           ? 'text-ink-inverse'
           : 'text-ink group-hover:text-highlight group-focus-visible:text-highlight'

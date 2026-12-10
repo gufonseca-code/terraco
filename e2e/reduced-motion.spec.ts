@@ -93,3 +93,125 @@ test.describe('Reduced-motion root custom properties', () => {
     }
   });
 });
+
+test.describe('Reduced-motion state icons and interactive controls', () => {
+  test('renders mobile menu X transform immediately with 0s transition under prefers-reduced-motion: reduce', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const trigger = page.locator('.terraco-nav-menu-trigger');
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+    const lines = await page.evaluate(() => {
+      const top = document.querySelector('.terraco-m3-burger-line--top');
+      const bottom = document.querySelector('.terraco-m3-burger-line--bottom');
+      if (!top || !bottom) {
+        return null;
+      }
+      const topStyle = window.getComputedStyle(top);
+      const bottomStyle = window.getComputedStyle(bottom);
+      return {
+        topTransform: topStyle.transform,
+        topDuration: topStyle.transitionDuration,
+        bottomTransform: bottomStyle.transform,
+        bottomDuration: bottomStyle.transitionDuration,
+      };
+    });
+
+    expect(lines).not.toBeNull();
+    expect(lines!.topTransform).not.toBe('none');
+    expect(lines!.bottomTransform).not.toBe('none');
+    expect(lines!.topDuration).toBe('0s');
+    expect(lines!.bottomDuration).toBe('0s');
+  });
+
+  test('rotates FAQ accordion chevron immediately with 0s transition under prefers-reduced-motion: reduce', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/lancamentos/prime-view', { waitUntil: 'networkidle' });
+
+    const faqTrigger = page.locator('app-faq-accordion button[aria-expanded]').first();
+    await faqTrigger.scrollIntoViewIfNeeded();
+    await faqTrigger.click();
+    await expect(faqTrigger).toHaveAttribute('aria-expanded', 'true');
+
+    const chevron = await faqTrigger.locator('.terraco-m3-accordion-chevron').evaluate((el) => {
+      const style = window.getComputedStyle(el);
+      return {
+        transform: style.transform,
+        transitionDuration: style.transitionDuration,
+      };
+    });
+
+    expect(chevron.transform).not.toBe('none');
+    expect(chevron.transitionDuration).toBe('0s');
+  });
+
+  test('rotates filter dropdown chevron and disables transitions on options under prefers-reduced-motion: reduce', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/lancamentos', { waitUntil: 'networkidle' });
+
+    const trigger = page.locator('.terraco-dropdown-trigger').first();
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+    const chevron = await trigger.locator('.terraco-dropdown-chevron').evaluate((el) => {
+      const style = window.getComputedStyle(el);
+      return {
+        transform: style.transform,
+        transitionDuration: style.transitionDuration,
+      };
+    });
+
+    expect(chevron.transform).not.toBe('none');
+    expect(chevron.transitionDuration).toBe('0s');
+
+    const option = page.locator('.terraco-dropdown-option').first();
+    await expect(option).toBeVisible();
+    const optionTransitionProperty = await option.evaluate(
+      (el) => window.getComputedStyle(el).transitionProperty,
+    );
+    expect(optionTransitionProperty).toBe('none');
+  });
+
+  test('disables transitions on guarded Tailwind controls under prefers-reduced-motion: reduce', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const controls = await page.evaluate(() => {
+      const selectors = [
+        'nav[aria-label="Atalhos de busca em BH"] a',
+        '.terraco-logo svg',
+        'app-m3-search-bar form > span[aria-hidden="true"]',
+        'app-launch-card h2 a, app-launch-card h3 a, app-launch-card h4 a',
+      ];
+      return selectors.map((selector) => {
+        const el = document.querySelector(selector);
+        return {
+          selector,
+          found: Boolean(el),
+          transitionProperty: el ? window.getComputedStyle(el).transitionProperty : null,
+        };
+      });
+    });
+
+    for (const item of controls) {
+      expect(item.found, `Expected element matching ${item.selector} to exist`).toBe(true);
+      expect(
+        item.transitionProperty,
+        `Expected ${item.selector} to have transitionProperty: none under reduced motion`,
+      ).toBe('none');
+    }
+  });
+});
