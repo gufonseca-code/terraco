@@ -36,6 +36,61 @@ function isRemoteUrl(url) {
   return /^https?:\/\//i.test(url);
 }
 
+function normalizeText(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function collectDeclaredPlanUnitNumbers(plantas) {
+  const units = new Set();
+  for (const planta of plantas ?? []) {
+    if (!isNonEmptyString(planta?.unidades)) continue;
+    const normalized = normalizeText(planta.unidades);
+    for (const rangeMatch of normalized.matchAll(/\b(\d{3,4})\s+a\s+(\d{3,4})\b/g)) {
+      const start = Number.parseInt(rangeMatch[1], 10);
+      const end = Number.parseInt(rangeMatch[2], 10);
+      if (Number.isFinite(start) && Number.isFinite(end) && end >= start) {
+        units.add(String(start));
+        units.add(String(end));
+        if (end - start <= 20) {
+          for (let n = start; n <= end; n += 1) {
+            units.add(String(n));
+          }
+        }
+      }
+    }
+    for (const tokenMatch of normalized.matchAll(/\b(\d{3,4})\b/g)) {
+      units.add(tokenMatch[1]);
+    }
+  }
+  return units;
+}
+
+function collectLaunchCopyTexts(launch) {
+  const texts = [];
+  if (isNonEmptyString(launch?.resumo)) texts.push(launch.resumo);
+  if (Array.isArray(launch?.diferenciais)) texts.push(...launch.diferenciais);
+  if (Array.isArray(launch?.pilares)) {
+    for (const pilar of launch.pilares) {
+      if (Array.isArray(pilar?.itens)) texts.push(...pilar.itens);
+      if (Array.isArray(pilar?.subgrupos)) {
+        for (const subgrupo of pilar.subgrupos) {
+          if (Array.isArray(subgrupo?.itens)) texts.push(...subgrupo.itens);
+        }
+      }
+    }
+  }
+  if (Array.isArray(launch?.faqs)) {
+    for (const faq of launch.faqs) {
+      if (isNonEmptyString(faq?.pergunta)) texts.push(faq.pergunta);
+      if (isNonEmptyString(faq?.resposta)) texts.push(faq.resposta);
+    }
+  }
+  return texts;
+}
+
 function assertNoBinaryOrBase64(value, fieldPath, errors) {
   if (value === null || value === undefined) return;
   if (Buffer.isBuffer(value) || value instanceof Uint8Array) {
@@ -188,6 +243,78 @@ async function main() {
     for (const field of requiredLaunchStringFields) {
       if (!isNonEmptyString(launch?.[field])) {
         errors.push(`${label}: missing required string field "${field}"`);
+      }
+    }
+
+    if (launch?.published !== false) {
+      if (!isNonEmptyString(launch?.construtora)) {
+        errors.push(`${label}: published launch missing non-empty "construtora"`);
+      }
+      if (!isNonEmptyString(launch?.entrega)) {
+        errors.push(`${label}: published launch missing non-empty "entrega"`);
+      }
+    }
+
+    if (launch?.fluxoDireto && typeof launch.fluxoDireto === 'object') {
+      const { valorMinimo, valorPadrao, valorMaximo } = launch.fluxoDireto;
+      if (
+        typeof launch.precoAPartirDe === 'number' &&
+        typeof valorMinimo === 'number' &&
+        valorMinimo < launch.precoAPartirDe
+      ) {
+        errors.push(
+          `${label}: fluxoDireto.valorMinimo (${valorMinimo}) cannot be lower than precoAPartirDe (${launch.precoAPartirDe})`,
+        );
+      }
+      if (
+        typeof valorMinimo === 'number' &&
+        typeof valorPadrao === 'number' &&
+        valorPadrao < valorMinimo
+      ) {
+        errors.push(
+          `${label}: fluxoDireto.valorPadrao (${valorPadrao}) cannot be lower than valorMinimo (${valorMinimo})`,
+        );
+      }
+      if (
+        typeof valorPadrao === 'number' &&
+        typeof valorMaximo === 'number' &&
+        valorMaximo < valorPadrao
+      ) {
+        errors.push(
+          `${label}: fluxoDireto.valorMaximo (${valorMaximo}) cannot be lower than valorPadrao (${valorPadrao})`,
+        );
+      }
+    }
+
+    if (Array.isArray(launch?.plantas) && launch.plantas.length > 0) {
+      const copyTexts = collectLaunchCopyTexts(launch);
+      const declaredUnits = collectDeclaredPlanUnitNumbers(launch.plantas);
+      if (declaredUnits.size > 0) {
+        const unitRefPattern = /\b(?:apto?\.?|apartamento|unidade)\s+(\d{3,4})\b/gi;
+        for (const text of copyTexts) {
+          for (const match of text.matchAll(unitRefPattern)) {
+            if (!declaredUnits.has(match[1])) {
+              errors.push(`${label}: copy cites "${match[0]}" which is not declared in plantas`);
+            }
+          }
+        }
+      }
+
+      const allPlansMentionBalcony = launch.plantas.every((planta) =>
+        normalizeText(
+          `${planta?.titulo ?? ''} ${planta?.quartos ?? ''} ${planta?.destaque ?? ''}`,
+        ).includes('varanda'),
+      );
+      if (!allPlansMentionBalcony) {
+        const blanketBalconyPattern =
+          /\b(?:varandas?\s+em\s+todas\s+as\s+unidades|todas\s+com\s+varanda)\b/i;
+        for (const text of copyTexts) {
+          if (blanketBalconyPattern.test(normalizeText(text))) {
+            errors.push(
+              `${label}: copy claims balconies in all units, but at least one floor plan omits balconies`,
+            );
+          }
+        }
       }
     }
 
@@ -346,6 +473,77 @@ async function main() {
         if (!isNonEmptyString(faq?.pergunta) || !isNonEmptyString(faq?.resposta)) {
           errors.push(`${label}.faqs[${fIdx}]: pergunta and resposta must be non-empty strings`);
         }
+      }
+    }
+
+    const publishedLaunches = launches.filter((item) => item?.published !== false);
+    const directMatches = publishedLaunches.filter((item) =>
+      (bairro?.matchBairros ?? []).some(
+        (name) => normalizeText(name) === normalizeText(item?.bairro),
+      ),
+    );
+    const nearbyMatches = publishedLaunches.filter((item) =>
+      (bairro?.nearbyBairros ?? []).some(
+        (name) => normalizeText(name) === normalizeText(item?.bairro),
+      ),
+    );
+    const relevantLaunches = directMatches.length > 0 ? directMatches : nearbyMatches;
+
+    if (relevantLaunches.length > 0) {
+      const guideText = normalizeText(
+        [
+          bairro?.perfilImoveis ?? '',
+          ...(bairro?.faqs ?? []).map((faq) => faq?.resposta ?? ''),
+        ].join(' '),
+      );
+
+      const launchesMentionBalcony = relevantLaunches.some((item) => {
+        const planText = (item?.plantas ?? [])
+          .map((p) => `${p?.titulo ?? ''} ${p?.quartos ?? ''} ${p?.destaque ?? ''}`)
+          .join(' ');
+        return normalizeText(`${item?.tipologias ?? ''} ${planText}`).includes('varanda');
+      });
+      if (!launchesMentionBalcony && /\bvarandas?\b/.test(guideText)) {
+        errors.push(
+          `${label}: guide copy mentions balconies ("varanda"), but matched/nearby launches do not`,
+        );
+      }
+
+      const launchesClaimFurnishedLeisure = relevantLaunches.some((item) =>
+        /\b(?:mobiliad[oa]s?|decorad[oa]s?)\b/.test(
+          normalizeText(
+            [
+              item?.resumo ?? '',
+              ...(item?.diferenciais ?? []),
+              ...(item?.pilares ?? []).flatMap((p) => p?.itens ?? []),
+            ].join(' '),
+          ),
+        ),
+      );
+      if (
+        !launchesClaimFurnishedLeisure &&
+        /\blazer\s+completo\s+entregue\s+(?:mobiliad[oa]|decorad[oa])\b/.test(guideText)
+      ) {
+        errors.push(
+          `${label}: guide copy claims furnished/decorated leisure not declared by matched/nearby launches`,
+        );
+      }
+
+      const launchesOfferThreeBedrooms = relevantLaunches.some((item) =>
+        /\b3\s+(?:quartos|suites)\b/.test(
+          normalizeText(
+            [
+              item?.quartos ?? '',
+              item?.tipologias ?? '',
+              ...(item?.plantas ?? []).map((p) => `${p?.categoria ?? ''} ${p?.quartos ?? ''}`),
+            ].join(' '),
+          ),
+        ),
+      );
+      if (!launchesOfferThreeBedrooms && /\b3\s+quartos\b/.test(guideText)) {
+        errors.push(
+          `${label}: guide copy advertises 3-bedroom apartments not offered by matched/nearby launches`,
+        );
       }
     }
 

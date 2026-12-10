@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
-import { BRL_CURRENCY_FORMATTER } from './format.utils';
+import { BAIRROS_BH } from './bairros.data';
+import { BRL_CURRENCY_FORMATTER, normalizeSearchText } from './format.utils';
 import {
   buildWhatsAppUrl,
   filterLancamentos,
@@ -421,6 +422,215 @@ describe('lancamentos.data helpers', () => {
         expect(summary['bairro']).toBe(launch.bairro);
         expect(summary['cidade']).toBe(launch.cidade);
         expect(summary['imagem']).toBe(launch.imagem);
+      }
+    });
+  });
+
+  describe('catalog and neighborhood guide spec integrity', () => {
+    function collectDeclaredPlanUnitNumbers(
+      plantas: readonly { readonly unidades?: string }[],
+    ): Set<string> {
+      const units = new Set<string>();
+      for (const planta of plantas) {
+        if (!planta.unidades) {
+          continue;
+        }
+        const normalized = normalizeSearchText(planta.unidades);
+        // Handle explicit ranges like "apts 401 a 404" or "apts 612 a 1412"
+        for (const rangeMatch of normalized.matchAll(/\b(\d{3,4})\s+a\s+(\d{3,4})\b/g)) {
+          const start = Number.parseInt(rangeMatch[1] ?? '', 10);
+          const end = Number.parseInt(rangeMatch[2] ?? '', 10);
+          if (Number.isFinite(start) && Number.isFinite(end) && end >= start) {
+            units.add(String(start));
+            units.add(String(end));
+            // Same-floor contiguous range (e.g. 401 a 404)
+            if (end - start <= 20) {
+              for (let n = start; n <= end; n++) {
+                units.add(String(n));
+              }
+            }
+          }
+        }
+        // Individual 3- or 4-digit unit numbers (e.g. "Unidade 106", "Apt 1502")
+        for (const tokenMatch of normalized.matchAll(/\b(\d{3,4})\b/g)) {
+          if (tokenMatch[1]) {
+            units.add(tokenMatch[1]);
+          }
+        }
+      }
+      return units;
+    }
+
+    function collectLaunchCopyTexts(launch: (typeof LANCAMENTOS)[number]): string[] {
+      const texts: string[] = [launch.resumo, ...launch.diferenciais];
+      for (const pilar of launch.pilares ?? []) {
+        texts.push(...pilar.itens);
+        for (const subgrupo of pilar.subgrupos ?? []) {
+          texts.push(...subgrupo.itens);
+        }
+      }
+      for (const faq of launch.faqs ?? []) {
+        texts.push(faq.pergunta, faq.resposta);
+      }
+      return texts;
+    }
+
+    it('ensures published launches declare non-empty construtora and entrega metadata', () => {
+      const publishedLaunches = LANCAMENTOS.filter((launch) => launch.published !== false);
+      expect(publishedLaunches.length).toBeGreaterThan(0);
+
+      for (const launch of publishedLaunches) {
+        expect(
+          launch.construtora?.trim().length ?? 0,
+          `${launch.slug} construtora`,
+        ).toBeGreaterThan(0);
+        expect(launch.entrega?.trim().length ?? 0, `${launch.slug} entrega`).toBeGreaterThan(0);
+      }
+    });
+
+    it('ensures fluxoDireto.valorMinimo respects precoAPartirDe and valid simulator bounds', () => {
+      for (const launch of LANCAMENTOS) {
+        if (!launch.fluxoDireto) {
+          continue;
+        }
+        const { valorMinimo, valorPadrao, valorMaximo } = launch.fluxoDireto;
+        if (typeof launch.precoAPartirDe === 'number') {
+          expect(
+            valorMinimo,
+            `${launch.slug} fluxoDireto.valorMinimo must be >= precoAPartirDe`,
+          ).toBeGreaterThanOrEqual(launch.precoAPartirDe);
+        }
+        expect(valorPadrao, `${launch.slug} valorPadrao >= valorMinimo`).toBeGreaterThanOrEqual(
+          valorMinimo,
+        );
+        expect(valorMaximo, `${launch.slug} valorMaximo >= valorPadrao`).toBeGreaterThanOrEqual(
+          valorPadrao,
+        );
+      }
+    });
+
+    it('ensures unit numbers cited in launch copy exist in declared floor plans', () => {
+      const unitReferencePattern = /\b(?:apto?\.?|apartamento|unidade)\s+(\d{3,4})\b/gi;
+
+      for (const launch of LANCAMENTOS) {
+        if (!launch.plantas || launch.plantas.length === 0) {
+          continue;
+        }
+        const declaredUnits = collectDeclaredPlanUnitNumbers(launch.plantas);
+        if (declaredUnits.size === 0) {
+          continue;
+        }
+
+        for (const text of collectLaunchCopyTexts(launch)) {
+          for (const match of text.matchAll(unitReferencePattern)) {
+            const citedUnit = match[1];
+            if (citedUnit) {
+              expect(
+                declaredUnits.has(citedUnit),
+                `${launch.slug} cites unit "${match[0]}" not found in declared floor plans`,
+              ).toBe(true);
+            }
+          }
+        }
+      }
+    });
+
+    it('prevents blanket all-units balcony claims when floor plans include non-balcony units', () => {
+      const blanketBalconyPattern =
+        /\b(?:varandas?\s+em\s+todas\s+as\s+unidades|todas\s+com\s+varanda)\b/i;
+
+      for (const launch of LANCAMENTOS) {
+        if (!launch.plantas || launch.plantas.length === 0) {
+          continue;
+        }
+        const allPlansMentionBalcony = launch.plantas.every((planta) =>
+          normalizeSearchText(
+            `${planta.titulo} ${planta.quartos} ${planta.destaque ?? ''}`,
+          ).includes('varanda'),
+        );
+        if (allPlansMentionBalcony) {
+          continue;
+        }
+
+        for (const text of collectLaunchCopyTexts(launch)) {
+          expect(
+            blanketBalconyPattern.test(normalizeSearchText(text)),
+            `${launch.slug} must not claim balconies in all units when some floor plans omit balconies`,
+          ).toBe(false);
+        }
+      }
+    });
+
+    it('keeps neighborhood guide claims consistent with matched or nearby launches', () => {
+      const publishedLaunches = LANCAMENTOS.filter((launch) => launch.published !== false);
+
+      for (const bairro of BAIRROS_BH) {
+        const directMatches = publishedLaunches.filter((launch) =>
+          bairro.matchBairros.some(
+            (name) => normalizeSearchText(name) === normalizeSearchText(launch.bairro),
+          ),
+        );
+        const nearbyMatches = publishedLaunches.filter((launch) =>
+          (bairro.nearbyBairros ?? []).some(
+            (name) => normalizeSearchText(name) === normalizeSearchText(launch.bairro),
+          ),
+        );
+        const relevantLaunches = directMatches.length > 0 ? directMatches : nearbyMatches;
+        if (relevantLaunches.length === 0) {
+          continue;
+        }
+
+        const guideText = normalizeSearchText(
+          [bairro.perfilImoveis, ...bairro.faqs.map((faq) => faq.resposta)].join(' '),
+        );
+
+        const launchesMentionBalcony = relevantLaunches.some((launch) => {
+          const planText = (launch.plantas ?? [])
+            .map((p) => `${p.titulo} ${p.quartos} ${p.destaque ?? ''}`)
+            .join(' ');
+          return normalizeSearchText(`${launch.tipologias} ${planText}`).includes('varanda');
+        });
+        if (!launchesMentionBalcony) {
+          expect(
+            /\bvarandas?\b/.test(guideText),
+            `bairro:${bairro.slug} claims balconies not present in matched/nearby launches`,
+          ).toBe(false);
+        }
+
+        const launchesClaimFurnishedLeisure = relevantLaunches.some((launch) =>
+          /\b(?:mobiliad[oa]s?|decorad[oa]s?)\b/.test(
+            normalizeSearchText(
+              [
+                launch.resumo,
+                ...launch.diferenciais,
+                ...(launch.pilares ?? []).flatMap((p) => p.itens),
+              ].join(' '),
+            ),
+          ),
+        );
+        if (!launchesClaimFurnishedLeisure) {
+          expect(
+            /\blazer\s+completo\s+entregue\s+(?:mobiliad[oa]|decorad[oa])\b/.test(guideText),
+            `bairro:${bairro.slug} claims furnished/decorated leisure not declared by matched/nearby launches`,
+          ).toBe(false);
+        }
+
+        const launchesOfferThreeBedrooms = relevantLaunches.some((launch) => {
+          const bedroomText = normalizeSearchText(
+            [
+              launch.quartos,
+              launch.tipologias,
+              ...(launch.plantas ?? []).map((p) => `${p.categoria} ${p.quartos}`),
+            ].join(' '),
+          );
+          return /\b3\s+(?:quartos|suites)\b/.test(bedroomText);
+        });
+        if (!launchesOfferThreeBedrooms) {
+          expect(
+            /\b3\s+quartos\b/.test(guideText),
+            `bairro:${bairro.slug} advertises 3-bedroom inventory not offered by matched/nearby launches`,
+          ).toBe(false);
+        }
       }
     });
   });
