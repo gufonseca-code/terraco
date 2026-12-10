@@ -28,6 +28,7 @@
         [max]="maxPropertyValue"
         [step]="propertyValueStep"
         [value]="propertyValue()"
+        [style.--slider-progress]="propertyValueProgress()"
         (input)="onPropertyValueInput($event)"
         aria-label="Valor do imóvel para simulação"
         class="simulator-range"

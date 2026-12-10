@@ -144,7 +144,7 @@ describe('LaunchFloorPlansComponent', () => {
     expect(decodeURIComponent(getCta().href)).toContain('agendar uma visita');
   });
 
-  it('opens and closes the lightbox at the active plan index', async () => {
+  it('opens and closes the lightbox at the active plan index and captures opener focus target', async () => {
     const fixture = setup();
     const component = fixture.componentInstance;
     await fixture.whenStable();
@@ -155,15 +155,22 @@ describe('LaunchFloorPlansComponent', () => {
     const zoomBtn = fixture.nativeElement.querySelector(
       'button[aria-label="Ampliar planta em tela cheia"]',
     ) as HTMLButtonElement;
-    zoomBtn.click();
-    await fixture.whenStable();
+    document.body.appendChild(fixture.nativeElement);
+    try {
+      zoomBtn.focus();
+      zoomBtn.click();
+      await fixture.whenStable();
 
-    expect(component.lightboxOpen()).toBe(true);
-    expect(component.lightboxIndex()).toBe(1);
+      expect(component.lightboxOpen()).toBe(true);
+      expect(component.lightboxIndex()).toBe(1);
+      expect(component.lightboxOpener()).toBe(zoomBtn);
 
-    component.closeLightbox();
-    await fixture.whenStable();
-    expect(component.lightboxOpen()).toBe(false);
+      component.closeLightbox();
+      await fixture.whenStable();
+      expect(component.lightboxOpen()).toBe(false);
+    } finally {
+      fixture.nativeElement.remove();
+    }
   });
 
   it('renders floor plan items and guards .m3e-plan-item:active under prefers-reduced-motion', async () => {

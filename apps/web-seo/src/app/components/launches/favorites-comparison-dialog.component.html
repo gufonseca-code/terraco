@@ -3,6 +3,7 @@
   closedby="any"
   aria-labelledby="favorites-dialog-title"
   (close)="onDialogClose()"
+  (transitionend)="onDialogTransitionEnd($event)"
   (appDialogBackdropDismiss)="close()"
   class="terraco-modal-dialog m-0 mt-auto max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-lg border border-border-subtle bg-elevated p-0 text-ink shadow-floating open:flex sm:m-auto sm:rounded-lg"
 >
@@ -15,7 +16,7 @@
   >
     {{ statusMessage() }}
   </div>
-  @if (isOpen() && savedLaunches().length > 0) {
+  @if (showContent() && savedLaunches().length > 0) {
     <header
       class="flex items-start justify-between gap-4 border-b border-border-subtle px-5 py-4 sm:px-6 sm:py-5"
     >
