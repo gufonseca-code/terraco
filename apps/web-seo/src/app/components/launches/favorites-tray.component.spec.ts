@@ -217,6 +217,57 @@ describe('FavoritesTrayComponent', () => {
     expect(trayButton?.classList.contains('terraco-btn-moss')).toBe(true);
     expect(trayButton?.classList.contains('bg-action')).toBe(false);
   });
+
+  it('renders share buttons in both the floating tray and comparison dialog footer with ?comparar= URL', async () => {
+    favoritesService.addMany(['prime-view', 'horizon']);
+    await fixture.whenStable();
+
+    const trayShareButton = fixture.nativeElement.querySelector(
+      'aside app-share-button button',
+    ) as HTMLButtonElement | null;
+    expect(trayShareButton).not.toBeNull();
+    expect(trayShareButton?.getAttribute('aria-label')).toBe('Compartilhar lançamentos salvos');
+    expect(component.comparisonShareUrl()).toContain('/lancamentos?comparar=prime-view,horizon');
+
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn(() => {
+      dialog.setAttribute('open', '');
+    });
+    component.open();
+    await fixture.whenStable();
+
+    const footerShareButton = dialog.querySelector(
+      'footer app-share-button button',
+    ) as HTMLButtonElement | null;
+    expect(footerShareButton).not.toBeNull();
+    expect(footerShareButton?.getAttribute('aria-label')).toBe('Compartilhar link do comparativo');
+  });
+
+  it('opens the comparison dialog once when pendingComparisonOpen is set and clears the flag', async () => {
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn(() => {
+      dialog.setAttribute('open', '');
+    });
+    dialog.close = vi.fn(() => {
+      dialog.removeAttribute('open');
+    });
+
+    // Existing favorite is preserved when merging parsed ?comparar= slugs (unknown slugs ignored in savedLaunches)
+    favoritesService.toggle('upside-square');
+    const parsed = favoritesService.parseComparisonParam('prime-view,unknown-slug,horizon');
+    favoritesService.addMany(parsed);
+    favoritesService.pendingComparisonOpen.set(true);
+    await fixture.whenStable();
+
+    expect(favoritesService.pendingComparisonOpen()).toBe(false);
+    expect(component.isOpen()).toBe(true);
+    expect(component.savedLaunches().map((launch) => launch.slug)).toEqual([
+      'upside-square',
+      'prime-view',
+      'horizon',
+    ]);
+    expect(loadBySlugMock).toHaveBeenCalledWith('unknown-slug');
+  });
 });
 
 describe('FavoritesTrayComponent focus lifecycle and scrollable table', () => {

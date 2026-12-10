@@ -46,6 +46,7 @@ describe('TerracoIconComponent', () => {
     ['map-pin', 2],
     ['gallery', 3],
     ['expand', 4],
+    ['share', 5],
     ['whatsapp', 1],
   ])(
     'renders %s icon with 24x24 viewBox, 1.75 stroke width, and %d path(s)',
