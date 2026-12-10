@@ -2,7 +2,10 @@ import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import { TransferState, makeStateKey, signal, type StateKey } from '@angular/core';
 import { FirebaseService } from './firebase.service';
 import {
+  FIRESTORE_LIST_LIMIT,
   FIRESTORE_READ_TIMEOUT_MS,
+  FirestoreTimeoutError,
+  isMissingIndexError,
   isPublishedDocument,
   normalizeSlug,
   withTimeout,
@@ -35,6 +38,7 @@ export interface FirestoreCatalogRepositoryConfig<
   toSummary: (item: TFull | TSummary) => TSummary;
   loadStaticFallback: () => Promise<readonly TFull[]>;
   browserReadPolicy: BrowserReadPolicy;
+  maxListItems?: number;
 }
 
 const FIRESTORE_IN_QUERY_MAX_ITEMS = 30;
@@ -54,6 +58,7 @@ export class FirestoreCatalogRepository<
 
   private readonly stateKeyPrefix: string;
   private readonly listStateKey: StateKey<TSummary[]>;
+  private readonly maxListItems: number;
 
   private listLoaded = false;
   private listInFlight: Promise<TSummary[]> | null = null;
@@ -66,6 +71,7 @@ export class FirestoreCatalogRepository<
   constructor(private readonly config: FirestoreCatalogRepositoryConfig<TFull, TSummary>) {
     this.stateKeyPrefix = config.stateKeyPrefix ?? config.collection;
     this.listStateKey = makeStateKey<TSummary[]>(`terraco:firestore:${this.stateKeyPrefix}:list`);
+    this.maxListItems = config.maxListItems ?? FIRESTORE_LIST_LIMIT;
 
     // Hydrate immediately from SSR TransferState on browser with 0 Firestore reads.
     // Summary items stay decoupled from detailCache so loadBySlug always resolves full details.
@@ -402,20 +408,38 @@ export class FirestoreCatalogRepository<
 
     this.isLoadingList.set(true);
     try {
-      const { collection, getDocs, orderBy, query, where } = await import('firebase/firestore');
+      const { collection, getDocs, limit, orderBy, query, where } =
+        await import('firebase/firestore');
       const colRef = collection(db, this.config.collection);
       let items: TFull[];
+      const startedAt = Date.now();
 
       try {
-        const orderedQuery = query(colRef, where('published', '==', true), orderBy('order', 'asc'));
+        const orderedQuery = query(
+          colRef,
+          where('published', '==', true),
+          orderBy('order', 'asc'),
+          limit(this.maxListItems),
+        );
         const snap = await withTimeout(getDocs(orderedQuery), FIRESTORE_READ_TIMEOUT_MS);
         items = snap.docs.map((docSnap) =>
           this.config.normalize(docSnap.id, docSnap.data() as Record<string, unknown>),
         );
-      } catch {
-        // Fallback when composite index is still building: filtered collection read + in-memory sort.
-        const fallbackQuery = query(colRef, where('published', '==', true));
-        const snap = await withTimeout(getDocs(fallbackQuery), FIRESTORE_READ_TIMEOUT_MS);
+      } catch (error) {
+        if (!isMissingIndexError(error)) {
+          throw error;
+        }
+        const remainingMs = FIRESTORE_READ_TIMEOUT_MS - (Date.now() - startedAt);
+        if (remainingMs <= 0) {
+          throw new FirestoreTimeoutError(FIRESTORE_READ_TIMEOUT_MS);
+        }
+        // Fallback when composite index is still building: bounded published-only read + in-memory sort.
+        const fallbackQuery = query(
+          colRef,
+          where('published', '==', true),
+          limit(this.maxListItems),
+        );
+        const snap = await withTimeout(getDocs(fallbackQuery), remainingMs);
         items = snap.docs
           .flatMap((docSnap) => {
             const raw = docSnap.data() as Record<string, unknown>;

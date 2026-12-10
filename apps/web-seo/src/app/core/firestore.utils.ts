@@ -1,4 +1,15 @@
 export const FIRESTORE_READ_TIMEOUT_MS = 3500;
+export const FIRESTORE_LIST_LIMIT = 200;
+
+export class FirestoreTimeoutError extends Error {
+  readonly timeoutMs: number;
+
+  constructor(timeoutMs: number) {
+    super(`Firestore read timed out after ${timeoutMs}ms`);
+    this.name = 'FirestoreTimeoutError';
+    this.timeoutMs = timeoutMs;
+  }
+}
 
 export const SAFE_SLUG_PATTERN = /^[a-z0-9-]+$/;
 export const MAX_SLUG_LENGTH = 128;
@@ -36,10 +47,24 @@ export function isPublishedDocument(raw: unknown): boolean {
   return isRecord(raw) && raw['published'] === true;
 }
 
+export function isMissingIndexError(error: unknown): boolean {
+  if (!isRecord(error)) {
+    return false;
+  }
+
+  const code = error['code'];
+  if (code === 'failed-precondition' || code === 'FAILED_PRECONDITION' || code === 9) {
+    return true;
+  }
+
+  const message = error['message'];
+  return typeof message === 'string' && message.includes('FAILED_PRECONDITION');
+}
+
 export function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
-      reject(new Error(`Firestore read timed out after ${timeoutMs}ms`));
+      reject(new FirestoreTimeoutError(timeoutMs));
     }, timeoutMs);
 
     promise.then(
