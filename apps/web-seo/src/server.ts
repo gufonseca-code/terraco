@@ -38,6 +38,9 @@ app.set('trust proxy', 1);
 app.use(compression());
 
 app.use((req, res, next) => {
+  res.vary('Host');
+  res.vary('X-Forwarded-Host');
+  res.vary('X-Forwarded-Proto');
   for (const [header, value] of Object.entries(
     buildSecurityHeaders({ isHttps: isHttpsRequest(req), env: process.env }),
   )) {
@@ -67,7 +70,12 @@ app.get('/robots.txt', (req, res) => {
     ? 'User-Agent: *\nDisallow: /\n'
     : `User-Agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
 
-  res.setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL).type('text/plain').send(body);
+  res
+    .vary('Host')
+    .vary('X-Forwarded-Host')
+    .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+    .type('text/plain')
+    .send(body);
 });
 
 app.get('/llms.txt', async (_req, res, next) => {
@@ -151,6 +159,16 @@ app.use((req, res, next) => {
       }
       if (response.status >= 200 && response.status < 300) {
         headers.append('Link', '</.well-known/ard.json>; rel="ard"');
+      }
+      const responseVary = headers.get('vary');
+      if (responseVary) {
+        for (const field of responseVary.split(',')) {
+          const trimmed = field.trim();
+          if (trimmed) {
+            res.vary(trimmed);
+          }
+        }
+        headers.delete('vary');
       }
 
       const cachedResponse = new Response(response.body, {
