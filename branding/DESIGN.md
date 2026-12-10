@@ -74,7 +74,7 @@ O contraste entre uma **serifa orgânica e acolhedora** nos títulos e uma **san
 | `type.body.md` | `16px` (`1rem`) | `1.55` | `400` | Texto corrido e descrições principais |
 | `type.ui.label` | `14px` (`0.875rem`) | `1.35` | `500` | Botões, chips de filtro e controles |
 | `type.ui.meta` | `13px` (`0.8125rem`) | `1.40` | `400` | Rótulos técnicos, bairro, entrega e metadados |
-| `type.ui.micro` | `12px` (`0.75rem`) | `1.35` | `400` | Badges compactos, contadores e micro-rótulos técnicos |
+| `type.ui.micro` | `12px` (`0.75rem`) | `1.25` | `400` | Badges compactos, contadores e micro-rótulos técnicos |
 
 ---
 
