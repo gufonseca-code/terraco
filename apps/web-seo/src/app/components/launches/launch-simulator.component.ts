@@ -125,6 +125,16 @@ export class LaunchSimulatorComponent {
     source: this.item,
     computation: (currentItem) => resolveInitialPropertyValue(currentItem.precoAPartirDe),
   });
+  private readonly lastSyncedDirectPrice = linkedSignal({
+    source: this.item,
+    computation: (currentItem) =>
+      currentItem.fluxoDireto?.valorPadrao ??
+      resolveInitialPropertyValue(currentItem.precoAPartirDe),
+  });
+  private readonly lastSyncedBankPrice = linkedSignal({
+    source: this.item,
+    computation: (currentItem) => resolveInitialPropertyValue(currentItem.precoAPartirDe),
+  });
   readonly downPaymentPercent = linkedSignal({
     source: this.itemSlug,
     computation: () => 20,
@@ -162,6 +172,36 @@ export class LaunchSimulatorComponent {
   readonly estimatedMonthlyPayment = computed(() => this.bankFinancing().estimatedMonthlyPayment);
 
   setSimulatorMode(mode: SimulatorMode): void {
+    if (mode === 'financing') {
+      const currentDirectPrice = this.directPropertyValue();
+      if (currentDirectPrice !== this.lastSyncedDirectPrice()) {
+        const clampedBankPrice = clampPropertyValue(
+          currentDirectPrice,
+          MIN_PROPERTY_VALUE,
+          Math.max(MAX_PROPERTY_VALUE, currentDirectPrice),
+        );
+        this.propertyValue.set(clampedBankPrice);
+        if (this.fgtsAmount() > this.bankFinancing().maxFgts) {
+          this.fgtsAmount.set(this.bankFinancing().maxFgts);
+        }
+        this.lastSyncedDirectPrice.set(currentDirectPrice);
+        this.lastSyncedBankPrice.set(clampedBankPrice);
+      }
+    } else if (mode === 'direct') {
+      const fluxo = this.directFlow();
+      const currentBankPrice = this.propertyValue();
+      if (fluxo && currentBankPrice !== this.lastSyncedBankPrice()) {
+        const clampedDirectPrice = clampPropertyValue(
+          currentBankPrice,
+          fluxo.valorMinimo,
+          fluxo.valorMaximo,
+        );
+        this.directPropertyValue.set(clampedDirectPrice);
+        this.lastSyncedBankPrice.set(currentBankPrice);
+        this.lastSyncedDirectPrice.set(clampedDirectPrice);
+      }
+    }
+
     this.simulatorMode.set(mode);
     if (mode === 'financing') {
       this.liveAnnouncer.announce(
@@ -216,6 +256,8 @@ export class LaunchSimulatorComponent {
     const clampedNominal = clampPropertyValue(event.nominalPropertyValue);
 
     this.propertyValue.set(clampedValue);
+    this.lastSyncedBankPrice.set(clampedValue);
+    this.lastSyncedDirectPrice.set(this.directPropertyValue());
     this.downPaymentPercent.set(clampedDownPayment);
     this.handoffContext.set({
       propertyValue: clampedValue,

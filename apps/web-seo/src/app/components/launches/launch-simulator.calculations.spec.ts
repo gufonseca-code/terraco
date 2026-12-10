@@ -463,9 +463,17 @@ describe('launch-simulator.calculations', () => {
       expect(quartilePresets.at(-1)?.value).toBe(primeView.fluxoDireto!.valorMaximo);
     });
 
-    it('parses BRL currency digits and formats compact preset prices', () => {
+    it('parses BRL currency digits including Brazilian comma cents and formats compact preset prices', () => {
       expect(parseCurrencyDigits('R$ 895.839')).toBe(895_839);
       expect(parseCurrencyDigits('596403')).toBe(596_403);
+      expect(parseCurrencyDigits('500.000,00')).toBe(500_000);
+      expect(parseCurrencyDigits('R$ 500.000,00')).toBe(500_000);
+      expect(parseCurrencyDigits('500.000,75')).toBe(500_001);
+      expect(parseCurrencyDigits('500.000,25')).toBe(500_000);
+      expect(parseCurrencyDigits('500.000,5')).toBe(500_001);
+      expect(parseCurrencyDigits('500.000,')).toBe(500_000);
+      expect(parseCurrencyDigits('500,000')).toBe(500_000);
+      expect(parseCurrencyDigits(',')).toBeNull();
       expect(parseCurrencyDigits('abc')).toBeNull();
       expect(formatCompactPresetPrice(596_403)).toBe('R$ 596 mil');
       expect(formatCompactPresetPrice(1_097_902)).toBe('R$ 1,10 mi');

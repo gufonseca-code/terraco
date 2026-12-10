@@ -8,6 +8,7 @@
       sliderId="simulator-direct-value"
       sliderAriaLabel="Valor de referência da unidade para simulação direta"
       [centerHint]="defaultValueHint()"
+      inputHint="Aceita centavos (ex.: 500.000,00) · Mantido ao trocar de aba"
       [plantas]="item().plantas"
       (valueDebouncedChange)="onDirectPriceDebouncedChange()"
       (valueImmediateChange)="onDirectPriceImmediateChange()"

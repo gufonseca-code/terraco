@@ -362,9 +362,8 @@ test.describe('Instant navigation', () => {
 
         await page.locator('#simulador').scrollIntoViewIfNeeded();
         const monthlyPayment = page.getByTestId('simulator-monthly-payment');
-        await expect(monthlyPayment).toContainText('R$ 5.794');
+        await expect(monthlyPayment).toContainText('R$ 3.311');
 
-        await page.getByTestId('direct-plan-hybrid').click();
         await page.getByTestId('direct-term-40').click();
         await expect(monthlyPayment).toContainText('R$ 2.980');
 

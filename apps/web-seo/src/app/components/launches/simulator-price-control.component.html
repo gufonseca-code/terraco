@@ -1,28 +1,47 @@
 <div class="min-w-0 space-y-3">
-  <div class="flex items-center justify-between gap-3">
-    <label [for]="numericInputId()" class="type-ui-label font-normal text-ink">
-      {{ label() }}
-    </label>
+  <div class="space-y-1.5">
+    <div class="flex items-center justify-between gap-3">
+      <label [for]="numericInputId()" class="type-ui-label font-normal text-ink">
+        {{ label() }}
+      </label>
 
-    <div class="shrink-0">
-      <input
-        [id]="numericInputId()"
-        type="text"
-        inputmode="numeric"
-        autocomplete="off"
-        data-testid="simulator-property-value-input"
-        [value]="displayedInputValue()"
-        (focus)="onNumericFocus()"
-        (input)="onNumericInput($event)"
-        (blur)="onNumericCommit($event)"
-        (keydown.enter)="onNumericCommit($event)"
-        [attr.aria-label]="label()"
-        class="type-ui-label type-numeric min-h-[44px] w-[150px] rounded-md border border-border-control bg-surface-container-lowest px-3 py-1.5 text-right font-medium text-ink shadow-chip transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 motion-reduce:transition-none sm:w-[164px] lg:min-h-[40px]"
-      />
-      <span class="sr-only" aria-hidden="true" data-testid="simulator-property-value-display">
-        {{ formattedValue() }}
-      </span>
+      <div class="shrink-0">
+        <input
+          [id]="numericInputId()"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          data-testid="simulator-property-value-input"
+          [value]="displayedInputValue()"
+          (focus)="onNumericFocus()"
+          (input)="onNumericInput($event)"
+          (blur)="onNumericCommit($event)"
+          (keydown.enter)="onNumericCommit($event)"
+          [attr.aria-label]="label()"
+          [attr.aria-describedby]="clampNotice() ? clampNoticeId() : null"
+          class="type-ui-label type-numeric min-h-[44px] w-[150px] rounded-md border border-border-control bg-surface-container-lowest px-3 py-1.5 text-right font-medium text-ink shadow-chip transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 motion-reduce:transition-none sm:w-[164px] lg:min-h-[40px]"
+        />
+        <span class="sr-only" aria-hidden="true" data-testid="simulator-property-value-display">
+          {{ formattedValue() }}
+        </span>
+      </div>
     </div>
+
+    @if (clampNotice(); as notice) {
+      <p
+        [id]="clampNoticeId()"
+        role="status"
+        aria-live="polite"
+        data-testid="simulator-price-clamp-notice"
+        class="type-ui-micro type-numeric text-right text-ink-muted"
+      >
+        {{ notice }}
+      </p>
+    } @else if (inputHint()) {
+      <p class="type-ui-micro text-right text-ink-muted">
+        {{ inputHint() }}
+      </p>
+    }
   </div>
 
   @if (presets().length > 1) {

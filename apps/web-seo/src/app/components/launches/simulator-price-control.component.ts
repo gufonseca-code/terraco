@@ -45,6 +45,7 @@ export class SimulatorPriceControlComponent {
   readonly sliderId = input.required<string>();
   readonly sliderAriaLabel = input.required<string>();
   readonly centerHint = input<string>('');
+  readonly inputHint = input<string>('');
   readonly plantas = input<readonly LaunchFloorPlan[] | undefined>(undefined);
 
   /** Emitted on slider drag or live numeric typing (parent should debounce announcements). */
@@ -55,6 +56,7 @@ export class SimulatorPriceControlComponent {
   private readonly isEditing = signal(false);
 
   readonly numericInputId = computed(() => `${this.sliderId()}-input`);
+  readonly clampNoticeId = computed(() => `${this.numericInputId()}-status`);
   readonly formattedValue = computed(() => formatCurrencyBRL(this.value()));
   readonly formattedMin = computed(() => formatCurrencyBRL(this.min()));
   readonly formattedMax = computed(() => formatCurrencyBRL(this.max()));
@@ -65,6 +67,11 @@ export class SimulatorPriceControlComponent {
   readonly sliderProgress = computed(
     () => `${calculateSliderProgressPercent(this.value(), this.min(), this.max())}%`,
   );
+
+  readonly clampNotice = linkedSignal<string, string | null>({
+    source: () => `${this.min()}-${this.max()}`,
+    computation: () => null,
+  });
 
   readonly draftInputValue = linkedSignal({
     source: this.value,
@@ -91,6 +98,7 @@ export class SimulatorPriceControlComponent {
     if (parsed === null) return;
 
     if (parsed >= this.min() && parsed <= this.max()) {
+      this.clampNotice.set(null);
       this.value.set(parsed);
       this.draftInputValue.set(inputEl.value);
       this.valueDebouncedChange.emit(parsed);
@@ -106,6 +114,7 @@ export class SimulatorPriceControlComponent {
 
     if (parsed === null) {
       const current = this.value();
+      this.clampNotice.set(null);
       this.draftInputValue.set(formatCurrencyBRL(current));
       if (inputEl) {
         inputEl.value = formatCurrencyBRL(current);
@@ -113,9 +122,19 @@ export class SimulatorPriceControlComponent {
       return;
     }
 
-    const clamped = clampPropertyValue(parsed, this.min(), this.max());
+    const minBound = this.min();
+    const maxBound = this.max();
+    const clamped = clampPropertyValue(parsed, minBound, maxBound);
     const formatted = formatCurrencyBRL(clamped);
     const changed = clamped !== this.value();
+
+    if (parsed < minBound) {
+      this.clampNotice.set(`Valor ajustado para o mínimo de ${formatCurrencyBRL(minBound)}.`);
+    } else if (parsed > maxBound) {
+      this.clampNotice.set(`Valor ajustado para o máximo de ${formatCurrencyBRL(maxBound)}.`);
+    } else {
+      this.clampNotice.set(null);
+    }
 
     this.value.set(clamped);
     this.draftInputValue.set(formatted);
@@ -136,6 +155,7 @@ export class SimulatorPriceControlComponent {
 
     const clamped = clampPropertyValue(parsed, this.min(), this.max());
     this.isEditing.set(false);
+    this.clampNotice.set(null);
     this.value.set(clamped);
     this.draftInputValue.set(formatCurrencyBRL(clamped));
     this.valueDebouncedChange.emit(clamped);
@@ -144,6 +164,7 @@ export class SimulatorPriceControlComponent {
   selectPreset(presetValue: number): void {
     const clamped = clampPropertyValue(presetValue, this.min(), this.max());
     this.isEditing.set(false);
+    this.clampNotice.set(null);
     this.value.set(clamped);
     this.draftInputValue.set(formatCurrencyBRL(clamped));
     this.valueImmediateChange.emit(clamped);

@@ -37,10 +37,29 @@ export function computeAdaptiveSliderStep(
 }
 
 /**
- * Parses a BRL currency input string (e.g. "R$ 895.839" or "895839") into an integer amount.
+ * Parses a BRL currency input string (e.g. "R$ 895.839", "500.000,00", or "895839") into an integer amount.
  */
 export function parseCurrencyDigits(raw: string): number | null {
-  const digits = raw.replace(/\D+/g, '');
+  const trimmed = raw.trim();
+  const commaDecimalMatch = /^(.*),(\d{0,2})$/.exec(trimmed);
+  if (commaDecimalMatch) {
+    const integerDigits = (commaDecimalMatch[1] ?? '').replace(/\D+/g, '');
+    const fractionDigits = commaDecimalMatch[2] ?? '';
+    if (!integerDigits && !fractionDigits) {
+      return null;
+    }
+    const integerPart = integerDigits ? Number.parseInt(integerDigits, 10) : 0;
+    if (!Number.isFinite(integerPart)) {
+      return null;
+    }
+    if (!fractionDigits) {
+      return integerPart;
+    }
+    const fractionValue = Number.parseFloat(`0.${fractionDigits}`);
+    return Math.round(integerPart + fractionValue);
+  }
+
+  const digits = trimmed.replace(/\D+/g, '');
   if (!digits) return null;
   const parsed = Number.parseInt(digits, 10);
   return Number.isFinite(parsed) ? parsed : null;

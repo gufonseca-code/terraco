@@ -43,6 +43,11 @@
       sliderId="simulator-property-value"
       sliderAriaLabel="Valor do imóvel para simulação"
       [centerHint]="propertyValueHint()"
+      [inputHint]="
+        showHeader()
+          ? 'Aceita centavos (ex.: 500.000,00)'
+          : 'Aceita centavos (ex.: 500.000,00) · Mantido ao trocar de aba'
+      "
       [plantas]="item().plantas"
       (valueDebouncedChange)="onPropertyPriceDebouncedChange()"
       (valueImmediateChange)="onPropertyPriceImmediateChange()"

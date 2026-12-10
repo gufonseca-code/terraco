@@ -399,7 +399,7 @@ describe('LaunchSimulatorComponent', () => {
         defaultHint: 'Padrão da tabela: R$ 298 mil',
         balance: 'Modelo de pagamento do saldo (70%)',
         isDualPlan: true,
-        initialMonthly: 'R$ 5.794',
+        initialMonthly: 'R$ 3.311',
         equalLabel: 'Mensais iguais (70%)',
         hybridLabel: 'Mensais (40%) + 2 anuais + chaves (10%)',
         intermediateLabel: '2 anuais (meses 12 e 24)',
@@ -452,15 +452,13 @@ describe('LaunchSimulatorComponent', () => {
           ),
         ).toBe(testCase.hybridLabel);
         expect(
+          fixture.nativeElement
+            .querySelector('[data-testid="direct-plan-hybrid"]')
+            ?.getAttribute('aria-pressed'),
+        ).toBe('true');
+        expect(
           fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]'),
-        ).toBeNull();
-
-        // Switch to hybrid mode and check intermediate row + WhatsApp URL
-        const hybridBtn = fixture.nativeElement.querySelector(
-          '[data-testid="direct-plan-hybrid"]',
-        ) as HTMLButtonElement;
-        hybridBtn.click();
-        await fixture.whenStable();
+        ).not.toBeNull();
       } else {
         expect(fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]')).toBeNull();
         expect(
@@ -1283,11 +1281,11 @@ describe('LaunchSimulatorComponent', () => {
     await fixture.whenStable();
 
     expect(liveAnnouncer.message()).toContain('Modo fluxo direto.');
-    expect(liveAnnouncer.message()).toContain('5.794');
+    expect(liveAnnouncer.message()).toContain('3.311');
 
-    // After switching to hybrid plan and 5% INCC, returning to direct announces the persisted values
+    // After switching to equal plan and 5% INCC, returning to direct announces the persisted values
     (
-      fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]') as HTMLButtonElement
+      fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]') as HTMLButtonElement
     ).click();
     await fixture.whenStable();
 
@@ -1302,9 +1300,9 @@ describe('LaunchSimulatorComponent', () => {
     await fixture.whenStable();
 
     expect(liveAnnouncer.message()).toContain('Modo fluxo direto.');
-    expect(liveAnnouncer.message()).toContain('3.311');
+    expect(liveAnnouncer.message()).toContain('5.794');
     expect(liveAnnouncer.message()).toContain('Total projetado com INCC');
-    expect(liveAnnouncer.message()).not.toContain('5.794');
+    expect(liveAnnouncer.message()).not.toContain('3.311');
   });
 
   it('disables ineligible FGTS presets with cap notice on Brumadinho 165 (90%) and restores nominal value and FGTS on standard preset', async () => {
@@ -1405,6 +1403,8 @@ describe('LaunchSimulatorComponent', () => {
     expect(
       rentalPanel?.querySelector('[data-testid="simulator-rental-yield"]')?.textContent,
     ).toBeTruthy();
+  });
+
   it('preserves all 4 direct flow inputs and calculated total across tab switches without duplicate testids', async () => {
     const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
     fixture.componentRef.setInput('item', brumadinho);
@@ -1670,5 +1670,119 @@ describe('LaunchSimulatorComponent', () => {
     expect(component.rentalAcquisitionValue()).toBe(319_000);
     expect(component.rentalAdr()).toBe(344);
     expect(component.rentalOccupancyPct()).toBe(56);
+  });
+
+  it('synchronizes edited unit price across Direct Flow and Bank Financing on direct tab switches', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    // Edit unit price in Direct Flow to R$ 600.000 and activate 5% INCC
+    const directInput = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-property-value-input"]',
+    ) as HTMLInputElement;
+    directInput.value = '600.000,00';
+    directInput.dispatchEvent(new Event('input'));
+    directInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await fixture.whenStable();
+
+    expect(component.directPropertyValue()).toBe(600_000);
+
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    // Click Bank Financing tab directly -> carries R$ 600.000 into Bank Financing
+    component.onSimulatorTabChange('financing');
+    await fixture.whenStable();
+
+    expect(component.simulatorMode()).toBe('financing');
+    expect(component.propertyValue()).toBe(600_000);
+    expect(liveAnnouncer.message()).toContain('Modo financiamento bancário.');
+
+    // Return to Direct Flow -> preserves R$ 600.000, hybrid plan, and 5% INCC
+    component.onSimulatorTabChange('direct');
+    await fixture.whenStable();
+
+    expect(component.directPropertyValue()).toBe(600_000);
+    expect(component.directPlanType()).toBe('hybrid');
+    expect(component.directInccRate()).toBe(primeView.fluxoDireto!.inccSimuladoAnual);
+
+    // Edit Bank Financing price above Direct Flow max -> clamps to Direct Flow max on return
+    component.onSimulatorTabChange('financing');
+    await fixture.whenStable();
+    component.propertyValue.set(1_500_000);
+    await fixture.whenStable();
+
+    component.onSimulatorTabChange('direct');
+    await fixture.whenStable();
+    expect(component.directPropertyValue()).toBe(primeView.fluxoDireto!.valorMaximo);
+  });
+
+  it('parses Brazilian cents on Enter without clamping and shows accessible role="status" notice when clamping out-of-range values', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    const numericInput = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-property-value-input"]',
+    ) as HTMLInputElement;
+
+    // Quiet caption shown initially without clamp status
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-price-clamp-notice"]'),
+    ).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Aceita centavos (ex.: 500.000,00)');
+
+    // Typing 500.000,00 and pressing Enter commits R$ 500.000 without clamping to table max
+    numericInput.value = '500.000,00';
+    numericInput.dispatchEvent(new Event('input'));
+    numericInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await fixture.whenStable();
+
+    expect(component.directPropertyValue()).toBe(500_000);
+    expect(numericInput.value).toContain('500.000');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-price-clamp-notice"]'),
+    ).toBeNull();
+
+    // Typing below min (50.000) clamps to min and displays polite role="status" notice
+    numericInput.value = '50.000';
+    numericInput.dispatchEvent(new Event('input'));
+    numericInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await fixture.whenStable();
+
+    expect(component.directPropertyValue()).toBe(primeView.fluxoDireto!.valorMinimo);
+    const minNotice = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-price-clamp-notice"]',
+    ) as HTMLElement | null;
+    expect(minNotice).not.toBeNull();
+    expect(minNotice?.getAttribute('role')).toBe('status');
+    expect(minNotice?.getAttribute('aria-live')).toBe('polite');
+    expect(minNotice?.textContent).toContain('mínimo');
+    expect(minNotice?.textContent).toContain('484.676');
+
+    // Typing above max (9.000.000) clamps to max and updates the status notice
+    numericInput.value = '9.000.000';
+    numericInput.dispatchEvent(new Event('input'));
+    numericInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(component.directPropertyValue()).toBe(primeView.fluxoDireto!.valorMaximo);
+    const maxNotice = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-price-clamp-notice"]',
+    ) as HTMLElement | null;
+    expect(maxNotice).not.toBeNull();
+    expect(maxNotice?.textContent).toContain('máximo');
+    expect(maxNotice?.textContent).toContain('1.114.288');
+
+    // Next valid edit clears the clamp notice
+    numericInput.value = '600.000';
+    numericInput.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-price-clamp-notice"]'),
+    ).toBeNull();
   });
 });

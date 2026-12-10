@@ -1471,7 +1471,7 @@ export const LANCAMENTOS: Lancamento[] = [
       sinalParcelas: 3,
       prazosMeses: [36, 40],
       planosDisponiveis: ['equal', 'hybrid'],
-      planoPadrao: 'equal',
+      planoPadrao: 'hybrid',
       planoHibridoMensalPercentual: 40,
       planoHibridoAnualPercentual: 10,
       planoHibridoAnuaisMeses: [12, 24],
