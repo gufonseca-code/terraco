@@ -1,4 +1,4 @@
-import { type WritableSignal } from '@angular/core';
+import { type WritableSignal, signal } from '@angular/core';
 import { type ActivatedRoute, type ParamMap, type Router } from '@angular/router';
 import { focusAdjacentOrFallback } from '../shared/dialog.utils';
 import {
@@ -10,6 +10,7 @@ import {
   buildMergedExplorerQueryParams,
   parseExplorerQueryParams,
 } from './launch-explorer.helpers';
+import { promoteNeighborhoodQueryParam } from './launch-explorer-neighborhood.helpers';
 import { resolveExplorerFocusFallback } from './launch-explorer-presets.helpers';
 
 export interface DebouncedTask {
@@ -47,23 +48,30 @@ export function applyExplorerQueryParamSync(
     currentInput: string;
     pendingSyncedQ: string | null;
     hasPendingDebounce: boolean;
+    knownNeighborhoods?: readonly string[];
+    suppressInboundPromotion?: boolean;
   },
 ): {
   parsed: ParsedExplorerQueryParams;
   nextPendingSyncedQ: string | null;
   shouldOverwriteInput: boolean;
+  promoted: boolean;
 } {
-  const parsed = parseExplorerQueryParams(map);
+  const rawParsed = parseExplorerQueryParams(map);
+  const { params: parsed, promoted } =
+    !state.suppressInboundPromotion && state.knownNeighborhoods?.length
+      ? promoteNeighborhoodQueryParam(rawParsed, state.knownNeighborhoods)
+      : { params: rawParsed, promoted: false };
   const isEcho = state.pendingSyncedQ !== null && parsed.q === state.pendingSyncedQ;
   const nextPendingSyncedQ = isEcho ? null : state.pendingSyncedQ;
   const preserveInput =
-    (isEcho && state.hasPendingDebounce) || state.currentInput.trim() === parsed.q;
+    !promoted && ((isEcho && state.hasPendingDebounce) || state.currentInput.trim() === parsed.q);
 
   applyExplorerParamsToService(
     service,
     preserveInput ? { ...parsed, q: service.searchQuery() } : parsed,
   );
-  return { parsed, nextPendingSyncedQ, shouldOverwriteInput: !preserveInput };
+  return { parsed, nextPendingSyncedQ, shouldOverwriteInput: !preserveInput, promoted };
 }
 
 export function closeDropdownStates<K extends string>(
@@ -95,10 +103,12 @@ export function navigateExplorerQueryParams(
   updates: ExplorerQueryParamUpdates,
   setPendingQ: (q: string | null) => void,
   getPendingQ: () => string | null,
+  setSuppressInboundPromotion?: (suppress: boolean) => void,
 ): void {
   const queryParams = buildMergedExplorerQueryParams(snapshot, searchInput, viewMode, updates);
   const syncedQ = queryParams['q'] ?? '';
   setPendingQ(syncedQ);
+  setSuppressInboundPromotion?.(true);
   void router
     .navigate([], {
       relativeTo: route,
@@ -108,5 +118,115 @@ export function navigateExplorerQueryParams(
     })
     .finally(() => {
       if (getPendingQ() === syncedQ) setPendingQ(null);
+      setSuppressInboundPromotion?.(false);
     });
+}
+
+export interface ExplorerSyncController {
+  cancel(): void;
+  scheduleSearchSync(callback: () => void, delayMs: number): void;
+  applyRouteParams(
+    map: ParamMap,
+    service: Parameters<typeof applyExplorerQueryParamSync>[1],
+    currentInput: string,
+    knownNeighborhoods: readonly string[],
+  ): ReturnType<typeof applyExplorerQueryParamSync>;
+  navigate(
+    snapshot: ExplorerFilterSnapshot,
+    searchInput: string,
+    viewMode: ExplorerViewMode,
+    updates: ExplorerQueryParamUpdates,
+  ): void;
+}
+
+export function createExplorerSyncController(
+  router: Router,
+  route: ActivatedRoute,
+): ExplorerSyncController {
+  const searchUrlSync = createDebouncedTask();
+  let pendingUrlSearchSync: string | null = null;
+  let pendingNavigationCount = 0;
+
+  return {
+    cancel: () => searchUrlSync.cancel(),
+    scheduleSearchSync: (callback, delayMs) => searchUrlSync.schedule(callback, delayMs),
+    applyRouteParams(map, service, currentInput, knownNeighborhoods) {
+      const result = applyExplorerQueryParamSync(map, service, {
+        currentInput,
+        pendingSyncedQ: pendingUrlSearchSync,
+        hasPendingDebounce: searchUrlSync.isPending(),
+        knownNeighborhoods,
+        suppressInboundPromotion: pendingNavigationCount > 0,
+      });
+      pendingUrlSearchSync = result.nextPendingSyncedQ;
+      if (result.shouldOverwriteInput) {
+        searchUrlSync.cancel();
+      }
+      return result;
+    },
+    navigate(snapshot, searchInput, viewMode, updates) {
+      searchUrlSync.cancel();
+      navigateExplorerQueryParams(
+        router,
+        route,
+        snapshot,
+        searchInput,
+        viewMode,
+        updates,
+        (q) => (pendingUrlSearchSync = q),
+        () => pendingUrlSearchSync,
+        (suppress) => {
+          pendingNavigationCount = Math.max(0, pendingNavigationCount + (suppress ? 1 : -1));
+        },
+      );
+    },
+  };
+}
+
+export type ExplorerDropdownKey =
+  'neighborhood' | 'tipologia' | 'price' | 'area' | 'parking' | 'delivery' | 'sort';
+
+export function createExplorerDropdownMenus(): Readonly<
+  Record<ExplorerDropdownKey, WritableSignal<boolean>>
+> {
+  return {
+    neighborhood: signal(false),
+    tipologia: signal(false),
+    price: signal(false),
+    area: signal(false),
+    parking: signal(false),
+    delivery: signal(false),
+    sort: signal(false),
+  };
+}
+
+export function buildSelectNeighborhoodUpdates(
+  bairro: string,
+  activeQuery: string,
+  knownNeighborhoods: readonly string[],
+  launches: readonly Pick<
+    import('../../core/lancamentos.helpers').LancamentoSummary,
+    'nome' | 'slug' | 'bairro'
+  >[],
+  doesConflict: (
+    query: string,
+    targetBairro: string,
+    known: readonly string[],
+    items: readonly Pick<
+      import('../../core/lancamentos.helpers').LancamentoSummary,
+      'nome' | 'slug' | 'bairro'
+    >[],
+  ) => boolean,
+): {
+  readonly trimmed: string;
+  readonly clearQuery: boolean;
+  readonly updates: ExplorerQueryParamUpdates;
+} {
+  const trimmed = bairro.trim();
+  const clearQuery = doesConflict(activeQuery, trimmed, knownNeighborhoods, launches);
+  return {
+    trimmed,
+    clearQuery,
+    updates: clearQuery ? { bairro: trimmed, q: '' } : { bairro: trimmed },
+  };
 }

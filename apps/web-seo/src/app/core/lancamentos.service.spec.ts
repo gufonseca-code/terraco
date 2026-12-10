@@ -687,6 +687,7 @@ describe('LancamentosService', () => {
       expect(merged?.ogImage).toBe(staticPrimeView.ogImage);
       expect(merged?.ogImageWidth).toBe(staticPrimeView.ogImageWidth);
       expect(merged?.ogImageHeight).toBe(staticPrimeView.ogImageHeight);
+      expect(merged?.faqs).toEqual(staticPrimeView.faqs);
 
       const preserved = await service.loadBySlug('horizon');
       expect(preserved?.nome).toBe('Horizon (Live)');

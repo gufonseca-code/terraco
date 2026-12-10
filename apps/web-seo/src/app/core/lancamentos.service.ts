@@ -456,6 +456,10 @@ function mergeStaticLaunchDefaults(item: Lancamento, staticFallback: Lancamento)
   };
 }
 
+function mergeLaunchStaticFallback(remote: Lancamento, fallback: Lancamento): Lancamento {
+  return mergeStaticLaunchDefaults(mergeLaunchStaticOgDefaults(remote, fallback), fallback);
+}
+
 @Injectable({ providedIn: 'root' })
 export class LancamentosService {
   // On browser navigation, serve lazy-loaded static launches immediately without
@@ -470,8 +474,7 @@ export class LancamentosService {
     normalize: normalizeLancamento,
     toSummary: toLancamentoSummary,
     projectTransferDetail: stripUnusedLaunchTransferFields,
-    mergeStaticFallback: mergeLaunchStaticOgDefaults,
-    mergeStaticDefaults: mergeStaticLaunchDefaults,
+    mergeStaticFallback: mergeLaunchStaticFallback,
     loadStaticFallback: () =>
       import('./lancamentos.data').then((module) =>
         module.LANCAMENTOS.filter((l) => isPublishedDocument(l)),

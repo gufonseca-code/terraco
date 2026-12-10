@@ -1008,28 +1008,6 @@ describe('FirestoreCatalogRepository', () => {
       collection: 'widgets',
       platformId: 'server' as unknown as object,
       transferState,
-  it('invokes optional mergeStaticDefaults on SSR and browser detail reads while leaving opt-out callers untouched', async () => {
-    const staticWithDefaults: RepoItem[] = [
-      { slug: 'alpha', name: 'Alpha Static', tags: ['static-tag'], published: true, order: 1 },
-    ];
-    const mergeStaticDefaults = vi.fn((item: RepoItem, staticItem: RepoItem): RepoItem => ({
-      ...item,
-      tags: item.tags?.length ? item.tags : staticItem.tags,
-    }));
-
-    // 1. SSR detail read merges missing defaults when hook is configured.
-    const serverReader: ServerCatalogReader<RepoItem> = {
-      loadList: vi.fn().mockResolvedValue([]),
-      loadBySlug: vi.fn().mockResolvedValue({
-        slug: 'alpha',
-        name: 'Alpha Live SSR',
-        published: true,
-      }),
-    };
-    const ssrRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
-      collection: 'widgets',
-      platformId: 'server' as unknown as object,
-      transferState: new TransferState(),
       firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
       serverReader,
       normalize,
@@ -1073,7 +1051,35 @@ describe('FirestoreCatalogRepository', () => {
     });
 
     expect(loadStaticFallback).toHaveBeenCalledTimes(1);
-      mergeStaticDefaults,
+  });
+
+  it('invokes optional mergeStaticFallback on SSR and browser detail reads while leaving opt-out callers untouched', async () => {
+    const staticWithDefaults: RepoItem[] = [
+      { slug: 'alpha', name: 'Alpha Static', tags: ['static-tag'], published: true, order: 1 },
+    ];
+    const mergeStaticFallback = vi.fn((item: RepoItem, staticItem: RepoItem): RepoItem => ({
+      ...item,
+      tags: item.tags?.length ? item.tags : staticItem.tags,
+    }));
+
+    // 1. SSR detail read merges missing defaults when hook is configured.
+    const serverReader: ServerCatalogReader<RepoItem> = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi.fn().mockResolvedValue({
+        slug: 'alpha',
+        name: 'Alpha Live SSR',
+        published: true,
+      }),
+    };
+    const ssrRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'server' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
+      serverReader,
+      normalize,
+      toSummary,
+      mergeStaticFallback,
       loadStaticFallback: async () => staticWithDefaults,
       browserReadPolicy: 'static-first',
     });
@@ -1084,7 +1090,7 @@ describe('FirestoreCatalogRepository', () => {
       name: 'Alpha Live SSR',
       tags: ['static-tag'],
     });
-    expect(mergeStaticDefaults).toHaveBeenCalledTimes(1);
+    expect(mergeStaticFallback).toHaveBeenCalledTimes(1);
 
     // 2. Opt-out callers do not load static fallback on SSR detail hit.
     const optOutLoadStatic = vi.fn().mockResolvedValue(staticWithDefaults);
@@ -1104,7 +1110,7 @@ describe('FirestoreCatalogRepository', () => {
     expect(optOutItem?.tags).toBeUndefined();
     expect(optOutLoadStatic).not.toHaveBeenCalled();
 
-    // 3. Browser single-doc and batch Firestore reads invoke mergeStaticDefaults.
+    // 3. Browser single-doc and batch Firestore reads invoke mergeStaticFallback once per item.
     getDocMock.mockResolvedValueOnce({
       exists: () => true,
       id: 'alpha',
@@ -1118,7 +1124,7 @@ describe('FirestoreCatalogRepository', () => {
       serverReader: null,
       normalize,
       toSummary,
-      mergeStaticDefaults,
+      mergeStaticFallback,
       loadStaticFallback: async () => staticWithDefaults,
       browserReadPolicy: 'firestore-first',
     });
@@ -1146,7 +1152,7 @@ describe('FirestoreCatalogRepository', () => {
       serverReader: null,
       normalize,
       toSummary,
-      mergeStaticDefaults,
+      mergeStaticFallback,
       loadStaticFallback: async () => staticWithDefaults,
       browserReadPolicy: 'firestore-first',
     });
@@ -1159,7 +1165,7 @@ describe('FirestoreCatalogRepository', () => {
         tags: ['static-tag'],
       }),
     ]);
-    expect(mergeStaticDefaults).toHaveBeenCalledTimes(3);
+    expect(mergeStaticFallback).toHaveBeenCalledTimes(3);
   });
 
   it('returns the Firestore item unchanged if static fallback fails while merging defaults', async () => {
@@ -1180,7 +1186,7 @@ describe('FirestoreCatalogRepository', () => {
       serverReader,
       normalize,
       toSummary,
-      mergeStaticDefaults: (item, staticItem) => ({ ...item, tags: staticItem.tags }),
+      mergeStaticFallback: (item, staticItem) => ({ ...item, tags: staticItem.tags }),
       loadStaticFallback: async () => {
         throw new Error('Static chunk unavailable');
       },
