@@ -4,7 +4,7 @@ import {
   computed,
   inject,
   input,
-  linkedSignal,
+  model,
   output,
 } from '@angular/core';
 import {
@@ -34,7 +34,6 @@ import {
   getDirectBalancePercent,
   getPreKeysEquityPercent,
   resolveDirectPlanConfig,
-  resolveInitialPropertyValue,
   type DirectPlanType,
   type KeysBalanceHandoff,
 } from './launch-simulator.calculations';
@@ -66,29 +65,14 @@ export class LaunchDirectFlowSimulatorComponent {
   readonly fluxo = input.required<LaunchDirectFlowConfig>();
   readonly keysBalanceHandoff = output<KeysBalanceHandoff>();
 
-  private readonly itemSlug = computed(() => this.item().slug);
+  readonly directPropertyValue = model.required<number>();
+  readonly directPlanType = model.required<DirectPlanType>();
+  readonly directTermMonths = model.required<number>();
+  readonly directInccRate = model.required<number>();
 
-  readonly directPropertyValue = linkedSignal({
-    source: this.item,
-    computation: (currentItem) =>
-      currentItem.fluxoDireto?.valorPadrao ??
-      resolveInitialPropertyValue(currentItem.precoAPartirDe),
-  });
   readonly resolvedPlanConfig = computed(() => resolveDirectPlanConfig(this.fluxo()));
   readonly availablePlans = computed(() => this.resolvedPlanConfig().availablePlans);
   readonly hasMultiplePlans = computed(() => this.availablePlans().length > 1);
-  readonly directPlanType = linkedSignal<LaunchDirectFlowConfig, DirectPlanType>({
-    source: this.fluxo,
-    computation: (config) => resolveDirectPlanConfig(config).defaultPlan,
-  });
-  readonly directTermMonths = linkedSignal({
-    source: this.item,
-    computation: (currentItem) => currentItem.fluxoDireto?.prazosMeses[0] ?? 36,
-  });
-  readonly directInccRate = linkedSignal<string, number>({
-    source: this.itemSlug,
-    computation: () => 0,
-  });
 
   readonly result = computed(() =>
     calculateDirectFlow({
