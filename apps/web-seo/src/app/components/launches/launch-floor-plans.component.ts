@@ -27,10 +27,10 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
     .m3e-plan-item {
       border-radius: 20px;
       transition:
-        border-radius var(--duration-spring-fast) var(--ease-expressive),
+        border-radius var(--duration-spring-fast) var(--ease-spring-fast),
         background-color var(--duration-ui) var(--ease-ui),
         color var(--duration-ui) var(--ease-ui),
-        transform 180ms var(--ease-expressive);
+        transform 180ms var(--ease-spring-fast);
     }
 
     @media (hover: hover) and (pointer: fine) {

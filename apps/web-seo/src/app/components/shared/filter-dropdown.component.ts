@@ -80,15 +80,15 @@ export class FilterDropdownComponent {
 
   dropdownOptionClass(selected: boolean): string {
     const base =
-      'terraco-dropdown-option flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-[13px] text-[#1C1B19] transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#1C1B19] focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
+      'terraco-dropdown-option flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-[13px] text-ink transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
     return selected
-      ? `${base} bg-[#F3EFE6] font-medium`
-      : `${base} font-normal hover:bg-[#F3EFE6] data-[active=true]:bg-[#F3EFE6]`;
+      ? `${base} bg-surface-container font-medium hover:bg-surface-container-high`
+      : `${base} font-normal hover:bg-surface-container-high data-[active=true]:bg-surface-container-high`;
   }
 
   chevronClass(): string {
     return `terraco-dropdown-chevron h-4 w-4 shrink-0 ${
-      this.active() ? 'text-ink-inverse' : 'text-[#1C1B19]/75'
+      this.active() ? 'text-ink-inverse' : 'text-ink/75'
     }`;
   }
 

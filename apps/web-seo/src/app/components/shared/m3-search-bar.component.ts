@@ -88,7 +88,7 @@ export class M3SearchBarComponent {
       ? 'terraco-m3-search--open border-border-control-focus shadow-floating'
       : 'border-border-control shadow-chip hover:border-ink-muted focus-within:border-border-control-focus focus-within:shadow-card';
 
-    return `terraco-m3-search flex w-full items-center gap-1.5 border bg-[#FAF8F4] ${padding} ${openState}`;
+    return `terraco-m3-search flex w-full items-center gap-1.5 border bg-surface-container-low ${padding} ${openState}`;
   });
 
   readonly submitButtonClasses = computed(() => {

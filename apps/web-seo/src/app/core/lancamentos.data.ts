@@ -1474,8 +1474,8 @@ export const LANCAMENTOS: Lancamento[] = [
       {
         url: '/images/lancamentos/brumadinho-165/cover.webp',
         alt: 'Perspectiva da fachada do Brumadinho 165 na esquina da Rua Brumadinho com Rua Chapecó, no Prado',
-        width: 1400,
-        height: 1833,
+        width: 800,
+        height: 1047,
       },
       {
         url: '/images/lancamentos/brumadinho-165/rooftop-convivencia.webp',

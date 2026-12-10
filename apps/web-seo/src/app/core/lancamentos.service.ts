@@ -7,9 +7,20 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { CatalogStore, type ServerCatalogReader } from './catalog-store';
-import { pickNonEmptyArray, pickNonEmptyString, serializeTimestamp } from './firestore.utils';
 import { FirebaseService } from './firebase.service';
+import {
+  FirestoreCatalogRepository,
+  type ServerCatalogReader,
+} from './firestore-catalog.repository';
+import {
+  isFiniteNumber,
+  isNonEmptyString,
+  isPublishedDocument,
+  isRecord,
+  pickNonEmptyString,
+  pickValidArray,
+  serializeTimestamp,
+} from './firestore.utils';
 import {
   type Lancamento,
   type LancamentoSummary,
@@ -20,8 +31,12 @@ import {
   type LaunchMarketBenchmarkItem,
   type LaunchMediaItem,
   type LaunchNeighborhoodContext,
+  type LaunchNeighborhoodStat,
   type LaunchPilarGroup,
+  type LaunchPilarSubgroup,
+  type LaunchRentalOption,
   type LaunchRentalStudy,
+  type LaunchShortStayConfig,
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
   toLancamentoSummary,
@@ -35,8 +50,176 @@ export const SERVER_LAUNCHES_READER = new InjectionToken<ServerLaunchesReader>(
 
 const LAUNCHES_COLLECTION = 'launches';
 
+function isFiniteNumberArray(value: unknown): value is number[] {
+  return Array.isArray(value) && value.every(isFiniteNumber);
+}
+
+function isLaunchPilarId(value: unknown): value is LaunchPilarGroup['id'] {
+  return (
+    value === 'lazer' ||
+    value === 'praticidade' ||
+    value === 'seguranca' ||
+    value === 'acabamentos' ||
+    value === 'uso'
+  );
+}
+
+function isLaunchPilarSubgroup(value: unknown): value is LaunchPilarSubgroup {
+  return (
+    isRecord(value) &&
+    isNonEmptyString(value['titulo']) &&
+    Array.isArray(value['itens']) &&
+    value['itens'].every(isNonEmptyString)
+  );
+}
+
+function isLaunchPilarGroup(value: unknown): value is LaunchPilarGroup {
+  return (
+    isRecord(value) &&
+    isLaunchPilarId(value['id']) &&
+    isNonEmptyString(value['label']) &&
+    Array.isArray(value['itens']) &&
+    value['itens'].every(isNonEmptyString) &&
+    (value['subgrupos'] === undefined ||
+      (Array.isArray(value['subgrupos']) && value['subgrupos'].every(isLaunchPilarSubgroup)))
+  );
+}
+
+function isLaunchEntornoItem(value: unknown): value is LaunchEntornoItem {
+  return (
+    isRecord(value) &&
+    isNonEmptyString(value['local']) &&
+    isNonEmptyString(value['tempo']) &&
+    (value['modo'] === undefined || value['modo'] === 'a-pe' || value['modo'] === 'carro')
+  );
+}
+
+function isLaunchMarketBenchmarkItem(value: unknown): value is LaunchMarketBenchmarkItem {
+  return (
+    isRecord(value) &&
+    isNonEmptyString(value['nome']) &&
+    isNonEmptyString(value['bairro']) &&
+    isNonEmptyString(value['areaReferencia']) &&
+    isNonEmptyString(value['precoMetroQuadrado']) &&
+    (value['detalhe'] === undefined || typeof value['detalhe'] === 'string') &&
+    (value['destaque'] === undefined || typeof value['destaque'] === 'boolean')
+  );
+}
+
+function isLaunchMediaItem(value: unknown): value is LaunchMediaItem {
+  return (
+    isRecord(value) &&
+    isNonEmptyString(value['url']) &&
+    typeof value['alt'] === 'string' &&
+    (value['width'] === undefined || isFiniteNumber(value['width'])) &&
+    (value['height'] === undefined || isFiniteNumber(value['height']))
+  );
+}
+
+function isLaunchFloorPlan(value: unknown): value is LaunchFloorPlan {
+  return (
+    isRecord(value) &&
+    isNonEmptyString(value['id']) &&
+    isNonEmptyString(value['titulo']) &&
+    isNonEmptyString(value['categoria']) &&
+    isNonEmptyString(value['metragem']) &&
+    isNonEmptyString(value['quartos']) &&
+    isNonEmptyString(value['banhos']) &&
+    (value['unidades'] === undefined || typeof value['unidades'] === 'string') &&
+    (value['destaque'] === undefined || typeof value['destaque'] === 'string') &&
+    (value['precoAPartirDe'] === undefined || isFiniteNumber(value['precoAPartirDe'])) &&
+    (value['entradaExemplo'] === undefined || isFiniteNumber(value['entradaExemplo'])) &&
+    (value['parcelaExemplo'] === undefined || typeof value['parcelaExemplo'] === 'string') &&
+    isNonEmptyString(value['imagem']) &&
+    isFiniteNumber(value['width']) &&
+    isFiniteNumber(value['height']) &&
+    typeof value['alt'] === 'string'
+  );
+}
+
+function isLaunchDocItem(value: unknown): value is LaunchDocItem {
+  return isRecord(value) && isNonEmptyString(value['titulo']) && isNonEmptyString(value['url']);
+}
+
+function isLaunchDirectFlowConfig(value: unknown): value is LaunchDirectFlowConfig {
+  return (
+    isRecord(value) &&
+    isNonEmptyString(value['modelo']) &&
+    isFiniteNumber(value['valorPadrao']) &&
+    isFiniteNumber(value['valorMinimo']) &&
+    isFiniteNumber(value['valorMaximo']) &&
+    isFiniteNumber(value['passo']) &&
+    isFiniteNumber(value['sinalPercentual']) &&
+    isFiniteNumber(value['sinalParcelas']) &&
+    isFiniteNumberArray(value['prazosMeses']) &&
+    value['prazosMeses'].length > 0 &&
+    isFiniteNumber(value['planoHibridoMensalPercentual']) &&
+    isFiniteNumber(value['planoHibridoAnualPercentual']) &&
+    isFiniteNumberArray(value['planoHibridoAnuaisMeses']) &&
+    isFiniteNumber(value['planoHibridoChavesPercentual']) &&
+    isFiniteNumber(value['inccSimuladoAnual']) &&
+    typeof value['observacao'] === 'string'
+  );
+}
+
+function isLaunchRentalOption(value: unknown): value is LaunchRentalOption {
+  return (
+    isRecord(value) &&
+    isNonEmptyString(value['configuracao']) &&
+    isFiniteNumber(value['mensalBruto']) &&
+    isFiniteNumber(value['anualBruto']) &&
+    (value['detalhe'] === undefined || typeof value['detalhe'] === 'string')
+  );
+}
+
+function isLaunchShortStayConfig(value: unknown): value is LaunchShortStayConfig {
+  return (
+    isRecord(value) &&
+    isNonEmptyString(value['fonteMercado']) &&
+    isFiniteNumber(value['anunciosAtivosBh']) &&
+    isFiniteNumber(value['crescimentoOfertaAnualPct']) &&
+    isFiniteNumber(value['diariaMediaBh']) &&
+    isFiniteNumber(value['ocupacaoBaseBhPct']) &&
+    isFiniteNumber(value['valorReferenciaPadrao']) &&
+    isFiniteNumberArray(value['valoresReferenciaOpcoes']) &&
+    value['valoresReferenciaOpcoes'].length > 0 &&
+    isFiniteNumberArray(value['diariasOpcoes']) &&
+    value['diariasOpcoes'].length > 0 &&
+    isFiniteNumberArray(value['ocupacoesOpcoesPct']) &&
+    value['ocupacoesOpcoesPct'].length > 0 &&
+    isFiniteNumber(value['ocupacaoPadraoPct']) &&
+    isFiniteNumber(value['opexPadraoPct']) &&
+    isFiniteNumber(value['diasPorMes'])
+  );
+}
+
+function isLaunchRentalStudy(value: unknown): value is LaunchRentalStudy {
+  return (
+    isRecord(value) &&
+    Array.isArray(value['longaDuracao']) &&
+    value['longaDuracao'].every(isLaunchRentalOption) &&
+    (value['curtaDuracao'] === undefined || isLaunchShortStayConfig(value['curtaDuracao'])) &&
+    typeof value['avisoConformidade'] === 'string'
+  );
+}
+
+function isLaunchNeighborhoodStat(value: unknown): value is LaunchNeighborhoodStat {
+  return isRecord(value) && isNonEmptyString(value['valor']) && isNonEmptyString(value['rotulo']);
+}
+
+function isLaunchNeighborhoodContext(value: unknown): value is LaunchNeighborhoodContext {
+  return (
+    isRecord(value) &&
+    isNonEmptyString(value['titulo']) &&
+    isNonEmptyString(value['fonte']) &&
+    Array.isArray(value['indicadores']) &&
+    value['indicadores'].every(isLaunchNeighborhoodStat) &&
+    typeof value['resumoDemanda'] === 'string'
+  );
+}
+
 export function normalizeLancamento(slug: string, raw: Record<string, unknown>): Lancamento {
-  const resolvedSlug = typeof raw['slug'] === 'string' && raw['slug'] ? raw['slug'] : slug;
+  const resolvedSlug = isNonEmptyString(raw['slug']) ? raw['slug'] : slug;
 
   const corCapaRaw = raw['corCapa'];
   const corCapa: Lancamento['corCapa'] =
@@ -52,36 +235,28 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const comparativoObservacao = pickNonEmptyString(raw['comparativoObservacao']);
   const bookUrl = pickNonEmptyString(raw['bookUrl']);
 
-  const pilares = pickNonEmptyArray<LaunchPilarGroup>(raw['pilares']);
-  const entorno = pickNonEmptyArray<LaunchEntornoItem>(raw['entorno']);
-  const condicoesEspeciais = pickNonEmptyArray<string>(raw['condicoesEspeciais']);
-  const comparativoMercado = pickNonEmptyArray<LaunchMarketBenchmarkItem>(
-    raw['comparativoMercado'],
-  );
-  const avisosLegais = pickNonEmptyArray<string>(raw['avisosLegais']).map(String);
-  const galeria = pickNonEmptyArray<LaunchMediaItem>(raw['galeria']);
-  const plantas = pickNonEmptyArray<LaunchFloorPlan>(raw['plantas']);
-  const plantasUrls = pickNonEmptyArray<LaunchDocItem>(raw['plantasUrls']);
+  const pilares = pickValidArray(raw['pilares'], isLaunchPilarGroup);
+  const entorno = pickValidArray(raw['entorno'], isLaunchEntornoItem);
+  const condicoesEspeciais = pickValidArray(raw['condicoesEspeciais'], isNonEmptyString);
+  const comparativoMercado = pickValidArray(raw['comparativoMercado'], isLaunchMarketBenchmarkItem);
+  const avisosLegais = pickValidArray(raw['avisosLegais'], isNonEmptyString);
+  const galeria = pickValidArray(raw['galeria'], isLaunchMediaItem);
+  const plantas = pickValidArray(raw['plantas'], isLaunchFloorPlan);
+  const plantasUrls = pickValidArray(raw['plantasUrls'], isLaunchDocItem);
 
-  const fluxoDireto =
-    raw['fluxoDireto'] && typeof raw['fluxoDireto'] === 'object'
-      ? (raw['fluxoDireto'] as LaunchDirectFlowConfig)
-      : undefined;
-  const potencialLocacao =
-    raw['potencialLocacao'] && typeof raw['potencialLocacao'] === 'object'
-      ? (raw['potencialLocacao'] as LaunchRentalStudy)
-      : undefined;
-  const contextoBairro =
-    raw['contextoBairro'] && typeof raw['contextoBairro'] === 'object'
-      ? (raw['contextoBairro'] as LaunchNeighborhoodContext)
-      : undefined;
+  const fluxoDireto = isLaunchDirectFlowConfig(raw['fluxoDireto']) ? raw['fluxoDireto'] : undefined;
+  const potencialLocacao = isLaunchRentalStudy(raw['potencialLocacao'])
+    ? raw['potencialLocacao']
+    : undefined;
+  const contextoBairro = isLaunchNeighborhoodContext(raw['contextoBairro'])
+    ? raw['contextoBairro']
+    : undefined;
 
-  const precoAPartirDe =
-    typeof raw['precoAPartirDe'] === 'number' ? raw['precoAPartirDe'] : undefined;
-  const entradaMinima = typeof raw['entradaMinima'] === 'number' ? raw['entradaMinima'] : undefined;
+  const precoAPartirDe = isFiniteNumber(raw['precoAPartirDe']) ? raw['precoAPartirDe'] : undefined;
+  const entradaMinima = isFiniteNumber(raw['entradaMinima']) ? raw['entradaMinima'] : undefined;
   const ogImage = pickNonEmptyString(raw['ogImage']);
-  const ogImageWidth = typeof raw['ogImageWidth'] === 'number' ? raw['ogImageWidth'] : undefined;
-  const ogImageHeight = typeof raw['ogImageHeight'] === 'number' ? raw['ogImageHeight'] : undefined;
+  const ogImageWidth = isFiniteNumber(raw['ogImageWidth']) ? raw['ogImageWidth'] : undefined;
+  const ogImageHeight = isFiniteNumber(raw['ogImageHeight']) ? raw['ogImageHeight'] : undefined;
 
   return {
     slug: resolvedSlug,
@@ -96,25 +271,25 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     ...(projetos ? { projetos } : {}),
     ...(registro ? { registro } : {}),
     badge: pickNonEmptyString(raw['badge']) || 'Lançamento',
-    tags: pickNonEmptyArray<string>(raw['tags']).map(String),
+    tags: pickValidArray(raw['tags'], isNonEmptyString),
     quartos: pickNonEmptyString(raw['quartos']),
     metragem: pickNonEmptyString(raw['metragem']),
     tipologias: pickNonEmptyString(raw['tipologias']),
     vagas: pickNonEmptyString(raw['vagas']),
-    ...(typeof precoAPartirDe === 'number' ? { precoAPartirDe } : {}),
-    ...(typeof entradaMinima === 'number' ? { entradaMinima } : {}),
+    ...(precoAPartirDe !== undefined ? { precoAPartirDe } : {}),
+    ...(entradaMinima !== undefined ? { entradaMinima } : {}),
     ...(precoMetroQuadrado ? { precoMetroQuadrado } : {}),
     ...(entrega ? { entrega } : {}),
     resumo: pickNonEmptyString(raw['resumo']),
     corCapa,
     imagem: pickNonEmptyString(raw['imagem']),
-    imagemWidth: typeof raw['imagemWidth'] === 'number' ? raw['imagemWidth'] : 1024,
-    imagemHeight: typeof raw['imagemHeight'] === 'number' ? raw['imagemHeight'] : 614,
+    imagemWidth: isFiniteNumber(raw['imagemWidth']) ? raw['imagemWidth'] : 1024,
+    imagemHeight: isFiniteNumber(raw['imagemHeight']) ? raw['imagemHeight'] : 614,
     imagemAlt: pickNonEmptyString(raw['imagemAlt']),
     ...(ogImage ? { ogImage } : {}),
-    ...(typeof ogImageWidth === 'number' ? { ogImageWidth } : {}),
-    ...(typeof ogImageHeight === 'number' ? { ogImageHeight } : {}),
-    diferenciais: pickNonEmptyArray<string>(raw['diferenciais']).map(String),
+    ...(ogImageWidth !== undefined ? { ogImageWidth } : {}),
+    ...(ogImageHeight !== undefined ? { ogImageHeight } : {}),
+    diferenciais: pickValidArray(raw['diferenciais'], isNonEmptyString),
     ...(pilares.length > 0 ? { pilares } : {}),
     ...(entorno.length > 0 ? { entorno } : {}),
     ...(condicoesEspeciais.length > 0 ? { condicoesEspeciais } : {}),
@@ -131,14 +306,14 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     ...(bookUrl ? { bookUrl } : {}),
     ...(plantasUrls.length > 0 ? { plantasUrls } : {}),
     ...(typeof raw['published'] === 'boolean' ? { published: raw['published'] } : {}),
-    ...(typeof raw['order'] === 'number' ? { order: raw['order'] } : {}),
+    ...(isFiniteNumber(raw['order']) ? { order: raw['order'] } : {}),
     ...(raw['updatedAt'] !== undefined ? { updatedAt: serializeTimestamp(raw['updatedAt']) } : {}),
   };
 }
 
 @Injectable({ providedIn: 'root' })
 export class LancamentosService {
-  private readonly store = new CatalogStore<Lancamento, LancamentoSummary>({
+  private readonly repository = new FirestoreCatalogRepository<Lancamento, LancamentoSummary>({
     collection: LAUNCHES_COLLECTION,
     platformId: inject(PLATFORM_ID),
     transferState: inject(TransferState),
@@ -148,14 +323,14 @@ export class LancamentosService {
     toSummary: toLancamentoSummary,
     loadStaticFallback: () =>
       import('./lancamentos.data').then((module) =>
-        module.LANCAMENTOS.filter((l) => l.published !== false),
+        module.LANCAMENTOS.filter((l) => isPublishedDocument(l)),
       ),
-    browserStrategy: 'firestore-first',
+    browserReadPolicy: 'firestore-first',
   });
 
-  readonly lancamentos = this.store.items;
-  readonly isLoadingList = this.store.isLoadingList;
-  readonly isLoadingDetail = this.store.isLoadingDetail;
+  readonly lancamentos = this.repository.items;
+  readonly isLoadingList = this.repository.isLoadingList;
+  readonly isLoadingDetail = this.repository.isLoadingDetail;
   readonly searchQuery = signal<string>('');
   readonly activeFilter = signal<string>('Todos');
   readonly tipologiaFilter = signal<string>('Todas');
@@ -185,7 +360,7 @@ export class LancamentosService {
    * to guarantee 0 duplicate reads on browser hydration.
    */
   loadLancamentos(): Promise<LancamentoSummary[]> {
-    return this.store.loadList();
+    return this.repository.loadList();
   }
 
   /**
@@ -194,7 +369,7 @@ export class LancamentosService {
    * browser hydration performs 0 Firestore reads.
    */
   loadBySlug(slug: string): Promise<Lancamento | undefined> {
-    return this.store.loadBySlug(slug);
+    return this.repository.loadBySlug(slug);
   }
 
   setSearchQuery(q: string): void {
@@ -216,6 +391,6 @@ export class LancamentosService {
   }
 
   getBySlug(slug: string): Lancamento | undefined {
-    return this.store.getBySlug(slug);
+    return this.repository.getBySlug(slug);
   }
 }
