@@ -5,6 +5,19 @@ import { buildSitemapXml, formatLastMod } from '../apps/web-seo/src/app/core/sit
 
 test.describe('Sitemap generation', () => {
   const siteUrl = 'https://meuterraco.com.br';
+  const publishedLaunches = LANCAMENTOS.filter((item) => item.published !== false);
+  const publishedBairros = BAIRROS_BH.filter((item) => item.published !== false);
+  const expectedLocs = [
+    siteUrl,
+    `${siteUrl}/lancamentos`,
+    ...publishedLaunches.map((item) => `${siteUrl}/lancamentos/${item.slug}`),
+    `${siteUrl}/bairros`,
+    ...publishedBairros.map((item) => `${siteUrl}/bairros/${item.slug}`),
+    `${siteUrl}/privacidade`,
+    `${siteUrl}/termos`,
+  ];
+  const expectedImageLocs = publishedLaunches.map((item) => `${siteUrl}${item.imagem}`);
+  const expectedLaunchPaths = publishedLaunches.map((item) => `/lancamentos/${item.slug}`);
 
   test('formats valid updatedAt values as YYYY-MM-DD and omits invalid or empty values', () => {
     expect(formatLastMod('2026-12-04T15:30:00.000Z')).toBe('2026-12-04');
@@ -26,39 +39,19 @@ test.describe('Sitemap generation', () => {
     );
 
     const locs = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g)).map((match) => match[1]);
-    expect(locs).toEqual([
-      'https://meuterraco.com.br',
-      'https://meuterraco.com.br/lancamentos',
-      'https://meuterraco.com.br/lancamentos/prime-view',
-      'https://meuterraco.com.br/lancamentos/upside-square',
-      'https://meuterraco.com.br/lancamentos/horizon',
-      'https://meuterraco.com.br/lancamentos/brumadinho-165',
-      'https://meuterraco.com.br/bairros',
-      'https://meuterraco.com.br/bairros/estoril',
-      'https://meuterraco.com.br/bairros/prado',
-      'https://meuterraco.com.br/bairros/santa-efigenia',
-      'https://meuterraco.com.br/bairros/serrano',
-      'https://meuterraco.com.br/bairros/buritis',
-      'https://meuterraco.com.br/privacidade',
-      'https://meuterraco.com.br/termos',
-    ]);
-    expect(locs).toHaveLength(14);
+    expect(locs).toEqual(expectedLocs);
+    expect(locs).toHaveLength(expectedLocs.length);
 
     const lastmods = Array.from(xml.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)).map(
       (match) => match[1],
     );
-    expect(lastmods).toHaveLength(14);
+    expect(lastmods).toHaveLength(expectedLocs.length);
     expect(lastmods.every((d) => d === '2026-12-05')).toBe(true);
 
     const imageLocs = Array.from(xml.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)).map(
       (match) => match[1],
     );
-    expect(imageLocs).toEqual([
-      'https://meuterraco.com.br/images/lancamentos/prime-view/cover.webp',
-      'https://meuterraco.com.br/images/lancamentos/upside-square/cover.webp',
-      'https://meuterraco.com.br/images/lancamentos/horizon/cover.webp',
-      'https://meuterraco.com.br/images/lancamentos/brumadinho-165/cover.webp',
-    ]);
+    expect(imageLocs).toEqual(expectedImageLocs);
 
     expect(xml).not.toContain('<changefreq>');
     expect(xml).not.toContain('<priority>');
@@ -202,28 +195,13 @@ test.describe('Sitemap generation', () => {
     );
 
     const locs = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g)).map((match) => match[1]);
-    expect(locs).toEqual([
-      'https://meuterraco.com.br',
-      'https://meuterraco.com.br/lancamentos',
-      'https://meuterraco.com.br/lancamentos/prime-view',
-      'https://meuterraco.com.br/lancamentos/upside-square',
-      'https://meuterraco.com.br/lancamentos/horizon',
-      'https://meuterraco.com.br/lancamentos/brumadinho-165',
-      'https://meuterraco.com.br/bairros',
-      'https://meuterraco.com.br/bairros/estoril',
-      'https://meuterraco.com.br/bairros/prado',
-      'https://meuterraco.com.br/bairros/santa-efigenia',
-      'https://meuterraco.com.br/bairros/serrano',
-      'https://meuterraco.com.br/bairros/buritis',
-      'https://meuterraco.com.br/privacidade',
-      'https://meuterraco.com.br/termos',
-    ]);
-    expect(locs).toHaveLength(14);
+    expect(locs).toEqual(expectedLocs);
+    expect(locs).toHaveLength(expectedLocs.length);
 
     const urlBlocks = Array.from(xml.matchAll(/<url>([\s\S]*?)<\/url>/g))
       .map((match) => match[1])
       .filter((block): block is string => block !== undefined);
-    expect(urlBlocks).toHaveLength(14);
+    expect(urlBlocks).toHaveLength(expectedLocs.length);
 
     const staticLocs = new Set([
       'https://meuterraco.com.br',
@@ -250,14 +228,9 @@ test.describe('Sitemap generation', () => {
       expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
     if (process.env.FIRESTORE_EMULATOR_HOST) {
-      for (const launchPath of [
-        '/lancamentos/prime-view',
-        '/lancamentos/upside-square',
-        '/lancamentos/horizon',
-        '/lancamentos/brumadinho-165',
-      ]) {
+      for (const launchPath of expectedLaunchPaths) {
         const block = urlBlocks.find((entry) =>
-          entry.includes(`<loc>https://meuterraco.com.br${launchPath}</loc>`),
+          entry.includes(`<loc>${siteUrl}${launchPath}</loc>`),
         );
         expect(block).toBeDefined();
         expect(block).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
@@ -267,12 +240,7 @@ test.describe('Sitemap generation', () => {
     const imageLocs = Array.from(xml.matchAll(/<image:loc>(https:\/\/[^<]+)<\/image:loc>/g)).map(
       (match) => match[1],
     );
-    expect(imageLocs).toEqual([
-      'https://meuterraco.com.br/images/lancamentos/prime-view/cover.webp',
-      'https://meuterraco.com.br/images/lancamentos/upside-square/cover.webp',
-      'https://meuterraco.com.br/images/lancamentos/horizon/cover.webp',
-      'https://meuterraco.com.br/images/lancamentos/brumadinho-165/cover.webp',
-    ]);
+    expect(imageLocs).toEqual(expectedImageLocs);
     expect(xml).not.toContain('<changefreq>');
     expect(xml).not.toContain('<priority>');
   });

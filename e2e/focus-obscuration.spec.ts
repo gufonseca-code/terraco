@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openStackedOverlays, waitForTwoAnimationFrames } from './helpers';
 
 interface ObscurationViolation {
   readonly step: number;
@@ -105,12 +106,7 @@ async function runKeyboardSweep(
   for (let step = 1; step <= maxSteps; step++) {
     await page.keyboard.press(key);
     // Wait two animation frames so native focus-scroll and ViewportInsetsService rAF safeguard settle.
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
-    );
+    await waitForTwoAnimationFrames(page);
 
     const violation = await measureActiveElementObscuration(page);
     if (violation) {
@@ -134,20 +130,8 @@ test.describe('Dynamic scroll-padding & focus-not-obscured (WCAG 2.4.11 / 2.4.12
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/lancamentos/prime-view');
 
-      // Wait for consent banner to open on first visit.
-      const consentBanner = page.getByRole('region', {
-        name: 'Seus dados, sua escolha',
-      });
-      await expect(consentBanner).toBeVisible();
-
-      // Save the launch so FavoritesTrayComponent is ALSO open simultaneously.
-      const saveButton = page
-        .getByRole('button', { name: /Salvar .* nos favoritos|Salvar/i })
-        .first();
-      await saveButton.click();
-
-      const favoritesTray = page.locator('aside[aria-label="Lançamentos salvos"]');
-      await expect(favoritesTray).toBeVisible();
+      // Open both consent banner and favorites tray simultaneously.
+      const { consentBanner, favoritesTray } = await openStackedOverlays(page);
 
       // Verify stacked bottom overlays do not overlap each other.
       const [bannerBox, trayBox] = await Promise.all([
@@ -179,12 +163,7 @@ test.describe('Dynamic scroll-padding & focus-not-obscured (WCAG 2.4.11 / 2.4.12
       await expect(page.getByRole('heading', { name: 'Continue sua pesquisa' })).toBeVisible();
       await lastFooterControl.scrollIntoViewIfNeeded();
       await lastFooterControl.focus();
-      await page.evaluate(
-        () =>
-          new Promise<void>((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-          ),
-      );
+      await waitForTwoAnimationFrames(page);
 
       const footerStartViolation = await measureActiveElementObscuration(page);
       expect(footerStartViolation).toBeNull();
@@ -203,18 +182,7 @@ test.describe('Dynamic scroll-padding & focus-not-obscured (WCAG 2.4.11 / 2.4.12
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/lancamentos/prime-view');
 
-    const consentBanner = page.getByRole('region', {
-      name: 'Seus dados, sua escolha',
-    });
-    await expect(consentBanner).toBeVisible();
-
-    const saveButton = page
-      .getByRole('button', { name: /Salvar .* nos favoritos|Salvar/i })
-      .first();
-    await saveButton.click();
-
-    const favoritesTray = page.locator('aside[aria-label="Lançamentos salvos"]');
-    await expect(favoritesTray).toBeVisible();
+    const { consentBanner, favoritesTray } = await openStackedOverlays(page);
 
     // 1. Clicking sticky section chips scrolls target section headings cleanly below stacked top bars.
     const sectionNav = page.locator('nav[aria-label="Seções do empreendimento"]');
@@ -250,12 +218,7 @@ test.describe('Dynamic scroll-padding & focus-not-obscured (WCAG 2.4.11 / 2.4.12
         .locator(`a:has-text("${label}"), button:has-text("${label}")`)
         .first();
       await control.focus();
-      await page.evaluate(
-        () =>
-          new Promise<void>((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-          ),
-      );
+      await waitForTwoAnimationFrames(page);
       const violation = await measureActiveElementObscuration(page);
       expect(violation, `Footer control "${label}" was obscured`).toBeNull();
     }

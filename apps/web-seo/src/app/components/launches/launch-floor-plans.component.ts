@@ -76,7 +76,8 @@ const PLAN_INTENT_OPTIONS: readonly [PlanIntentOption, ...PlanIntentOption[]] = 
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .m3e-plan-item {
+      .m3e-plan-item,
+      .m3e-plan-item:active {
         transition: none;
         transform: none;
       }

@@ -1,4 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import {
+  acceptConsentBanner,
+  declineConsentBanner,
+  getConsentBanner,
+  reopenConsentBannerFromFooter,
+} from './helpers';
 
 const BLOCKED_MEASUREMENT_PATTERNS = [
   'google-analytics.com',
@@ -21,7 +27,7 @@ test.describe('LGPD consent banner & privacy policy', () => {
 
     await page.goto('/');
 
-    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
+    const banner = getConsentBanner(page);
     await expect(banner).toBeVisible();
     await expect(banner.getByRole('heading', { name: 'Seus dados, sua escolha' })).toBeVisible();
     await expect(banner.getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute(
@@ -37,11 +43,8 @@ test.describe('LGPD consent banner & privacy policy', () => {
   test('Accept persists consent in localStorage and hides banner on reload', async ({ page }) => {
     await page.goto('/');
 
-    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
-    await expect(banner).toBeVisible();
-
-    await banner.getByRole('button', { name: 'Aceitar' }).click();
-    await expect(banner).toBeHidden();
+    const banner = getConsentBanner(page);
+    await acceptConsentBanner(page);
 
     const stored = await page.evaluate(() => {
       const raw = window.localStorage.getItem('terraco-consent');
@@ -57,11 +60,8 @@ test.describe('LGPD consent banner & privacy policy', () => {
   test('Refuse persists consent in localStorage and hides banner on reload', async ({ page }) => {
     await page.goto('/');
 
-    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
-    await expect(banner).toBeVisible();
-
-    await banner.getByRole('button', { name: 'Recusar' }).click();
-    await expect(banner).toBeHidden();
+    const banner = getConsentBanner(page);
+    await declineConsentBanner(page);
 
     const stored = await page.evaluate(() => {
       const raw = window.localStorage.getItem('terraco-consent');
@@ -79,7 +79,7 @@ test.describe('LGPD consent banner & privacy policy', () => {
   }) => {
     await page.goto('/');
 
-    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
+    const banner = getConsentBanner(page);
     await expect(banner).toBeVisible();
 
     await banner.getByRole('button', { name: 'Fechar aviso de cookies' }).click();
@@ -105,19 +105,9 @@ test.describe('LGPD consent banner & privacy policy', () => {
   test('Footer Cookies link reopens the banner after a choice was made', async ({ page }) => {
     await page.goto('/');
 
-    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
-    await expect(banner).toBeVisible();
-
-    await banner.getByRole('button', { name: 'Recusar' }).click();
-    await expect(banner).toBeHidden();
-
-    const cookiesButton = page.locator('footer').getByRole('button', { name: 'Cookies' });
-    await cookiesButton.scrollIntoViewIfNeeded();
-    await cookiesButton.click();
-
-    await expect(banner).toBeVisible();
-    await banner.getByRole('button', { name: 'Aceitar' }).click();
-    await expect(banner).toBeHidden();
+    await declineConsentBanner(page);
+    await reopenConsentBannerFromFooter(page);
+    await acceptConsentBanner(page);
 
     const stored = await page.evaluate(() => {
       const raw = window.localStorage.getItem('terraco-consent');
@@ -147,14 +137,12 @@ interface DataLayerPageView {
   page_title?: string;
 }
 
-async function setupStubbedAnalytics(page: import('@playwright/test').Page) {
+async function setupStubbedAnalytics(page: Page) {
   const gtagScriptRequests: string[] = [];
   const gaCollectRequests: string[] = [];
 
   await page.addInitScript(() => {
-    (
-      window as unknown as { __TERRACO_ENABLE_ANALYTICS_FOR_TEST__?: boolean }
-    ).__TERRACO_ENABLE_ANALYTICS_FOR_TEST__ = true;
+    window.__TERRACO_ENABLE_ANALYTICS_FOR_TEST__ = true;
   });
 
   await page.route('**/*googletagmanager.com/**', async (route) => {
@@ -174,11 +162,9 @@ async function setupStubbedAnalytics(page: import('@playwright/test').Page) {
   return { gtagScriptRequests, gaCollectRequests };
 }
 
-async function getDataLayerEntries(
-  page: import('@playwright/test').Page,
-): Promise<unknown[][] | null> {
+async function getDataLayerEntries(page: Page): Promise<unknown[][] | null> {
   return page.evaluate(() => {
-    const dl = (window as unknown as { dataLayer?: unknown[] }).dataLayer;
+    const dl = window.dataLayer;
     if (!Array.isArray(dl)) {
       return null;
     }
@@ -203,7 +189,7 @@ test.describe('Consent-gated GA4 analytics', () => {
 
     await page.goto('/');
 
-    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
+    const banner = getConsentBanner(page);
     await expect(banner).toBeVisible();
 
     expect(gtagScriptRequests).toEqual([]);
@@ -211,8 +197,7 @@ test.describe('Consent-gated GA4 analytics', () => {
     await expect(page.locator('script[src*="googletagmanager.com"]')).toHaveCount(0);
     expect(await getDataLayerEntries(page)).toBeNull();
 
-    await banner.getByRole('button', { name: 'Recusar' }).click();
-    await expect(banner).toBeHidden();
+    await declineConsentBanner(page);
 
     await page.locator('header').getByRole('link', { name: 'Lançamentos' }).first().click();
     await expect(page).toHaveURL(/\/lancamentos$/);
@@ -233,10 +218,7 @@ test.describe('Consent-gated GA4 analytics', () => {
 
     await page.goto('/');
 
-    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
-    await expect(banner).toBeVisible();
-    await banner.getByRole('button', { name: 'Aceitar' }).click();
-    await expect(banner).toBeHidden();
+    await acceptConsentBanner(page);
 
     await expect.poll(() => gtagScriptRequests.length).toBe(1);
     expect(gtagScriptRequests[0]).toBe('https://www.googletagmanager.com/gtag/js?id=G-TM99M0DRMF');
@@ -314,19 +296,12 @@ test.describe('Consent-gated GA4 analytics', () => {
 
     await page.goto('/');
 
-    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
-    await banner.getByRole('button', { name: 'Aceitar' }).click();
-    await expect(banner).toBeHidden();
+    await acceptConsentBanner(page);
 
     await expect.poll(async () => getPageViews(await getDataLayerEntries(page)).length).toBe(1);
 
-    const cookiesButton = page.locator('footer').getByRole('button', { name: 'Cookies' });
-    await cookiesButton.scrollIntoViewIfNeeded();
-    await cookiesButton.click();
-
-    await expect(banner).toBeVisible();
-    await banner.getByRole('button', { name: 'Recusar' }).click();
-    await expect(banner).toBeHidden();
+    await reopenConsentBannerFromFooter(page);
+    await declineConsentBanner(page);
 
     const entriesAfterRevoke = await getDataLayerEntries(page);
     const lastConsentUpdate = [...(entriesAfterRevoke ?? [])]
@@ -358,9 +333,7 @@ test.describe('Consent-gated GA4 analytics', () => {
 
     await page.goto('/');
 
-    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
-    await banner.getByRole('button', { name: 'Aceitar' }).click();
-    await expect(banner).toBeHidden();
+    await acceptConsentBanner(page);
 
     await page.locator('header').getByRole('link', { name: 'Lançamentos' }).first().click();
     await expect(page).toHaveURL(/\/lancamentos$/);
