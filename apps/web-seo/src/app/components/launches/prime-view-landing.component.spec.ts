@@ -354,6 +354,38 @@ describe('PrimeViewLandingComponent SSR and initial content', () => {
     expect(root.querySelector('#condicoes')).not.toBeNull();
   });
 
+  it('shows Dúvidas in sticky navigation when launch has FAQs and hides it when FAQs are absent', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view');
+    if (!primeView || !primeView.faqs?.length) {
+      throw new Error('Expected prime-view launch fixture with FAQs');
+    }
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [PrimeViewLandingComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
+      providers: createMockProviders(),
+    });
+
+    const fixture = TestBed.createComponent(PrimeViewLandingComponent);
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(fixture.componentInstance.hasFaqs()).toBe(true);
+    expect(
+      root.querySelector('app-launch-section-nav a[href="#perguntas-frequentes"]'),
+    ).not.toBeNull();
+    expect(root.querySelector('#perguntas-frequentes')).not.toBeNull();
+
+    fixture.componentRef.setInput('item', { ...primeView, faqs: [] });
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.hasFaqs()).toBe(false);
+    expect(root.querySelector('app-launch-section-nav a[href="#perguntas-frequentes"]')).toBeNull();
+    expect(root.querySelector('#perguntas-frequentes')).toBeNull();
+  });
+
   it('includes floor plans, simulator, and cross-links in initial SSR HTML across all four launch routes', async () => {
     const previousGlobals = new Map<string, unknown>();
     for (const key of Object.getOwnPropertyNames(globalThis)) {

@@ -14,6 +14,8 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadCatalog } from './catalog-loader.mjs';
 import { pathToFileURL } from 'node:url';
 import { loadBairros, loadLancamentos } from './catalog-loader.mjs';
 import { ROOT_DIR } from './lib/script-utils.mjs';
@@ -140,6 +142,41 @@ function hasHref(html, targetPath) {
   return new RegExp(`href=["']${escaped}(?:[?#][^"']*)?["']`).test(html);
 }
 
+function hasElementId(html, id) {
+  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`\\bid=["']${escaped}["']`).test(html);
+}
+
+function containsValidFaqPageNode(node) {
+  if (!node || typeof node !== 'object') {
+    return false;
+  }
+  if (Array.isArray(node)) {
+    return node.some((item) => containsValidFaqPageNode(item));
+  }
+  const type = node['@type'];
+  const isFaqPage = type === 'FAQPage' || (Array.isArray(type) && type.includes('FAQPage'));
+  if (isFaqPage && Array.isArray(node.mainEntity) && node.mainEntity.length > 0) {
+    return true;
+  }
+  return Object.values(node).some(
+    (value) => value && typeof value === 'object' && containsValidFaqPageNode(value),
+  );
+}
+
+function hasFaqPageJsonLd(html) {
+  const scriptRegex =
+    /<script\b[^>]*\btype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/gi;
+  for (const match of html.matchAll(scriptRegex)) {
+    const raw = match[1].trim();
+    if (!raw) continue;
+    try {
+      const parsed = JSON.parse(raw);
+      if (containsValidFaqPageNode(parsed)) {
+        return true;
+      }
+    } catch {
+      // Ignore malformed JSON-LD blocks here; other checks cover them
 export function extractMainHtml(html) {
   const match = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
   return match ? match[1] : null;
@@ -176,6 +213,49 @@ function hasAnchorWithHrefAndText(html, targetPath, expectedText) {
   return false;
 }
 
+export function extractStickyNavAnchors(html) {
+  const navMatch = html.match(
+    /<app-launch-section-nav\b[^>]*>([\s\S]*?)<\/app-launch-section-nav>/i,
+  );
+  if (!navMatch) {
+    return null;
+  }
+  const anchors = [];
+  for (const match of navMatch[1].matchAll(/<a\b[^>]*\bhref=["']#([^"']+)["'][^>]*>/gi)) {
+    anchors.push(match[1]);
+  }
+  return anchors;
+}
+
+export function verifyLaunchFaqAndStickyNav(slug, html, expectedFaqs, errors) {
+  if (Array.isArray(expectedFaqs) && expectedFaqs.length > 0) {
+    if (!hasElementId(html, 'perguntas-frequentes')) {
+      errors.push(`/lancamentos/${slug}: missing FAQ section target id="perguntas-frequentes"`);
+    }
+    if (/<[^>]*id="perguntas-frequentes"[^>]*aria-hidden="true"/i.test(html)) {
+      errors.push(
+        `/lancamentos/${slug}: id="perguntas-frequentes" is hidden with aria-hidden="true"`,
+      );
+    }
+    if (!hasFaqPageJsonLd(html)) {
+      errors.push(`/lancamentos/${slug}: missing valid FAQPage JSON-LD node in prerendered HTML`);
+    }
+  }
+
+  const stickyNavAnchors = extractStickyNavAnchors(html);
+  if (!stickyNavAnchors || stickyNavAnchors.length === 0) {
+    errors.push(
+      `/lancamentos/${slug}: missing <app-launch-section-nav> anchor links in prerendered HTML`,
+    );
+  } else {
+    for (const anchorId of stickyNavAnchors) {
+      if (!hasElementId(html, anchorId)) {
+        errors.push(
+          `/lancamentos/${slug}: sticky navigation link href="#${anchorId}" has no matching id="${anchorId}" target in prerendered HTML`,
+        );
+      }
+    }
+  }
 function findMatchingBairroGuide(launch, bairros) {
   const byMatchList = bairros.find(
     (guide) => Array.isArray(guide.matchBairros) && guide.matchBairros.includes(launch.bairro),
@@ -509,6 +589,8 @@ export async function main() {
       errors.push(`/lancamentos/${launch.slug}: found aria-hidden="true" <section> placeholder`);
     }
 
+    verifyLaunchFaqAndStickyNav(launch.slug, html, launch.faqs, errors);
+
     const bairroSlug = slugify(launch.bairro);
     const bairroHref = `/bairros/${bairroSlug}`;
     if (!hasHref(html, bairroHref)) {
@@ -799,6 +881,7 @@ export async function main() {
   );
 }
 
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 const isMainModule =
   typeof process.argv[1] === 'string' && import.meta.url === pathToFileURL(process.argv[1]).href;
 

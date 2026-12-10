@@ -122,4 +122,19 @@ describe('LaunchSectionNavComponent', () => {
       expect(activeLink?.getAttribute('aria-current')).toBe('true');
     }
   });
+
+  it('defaults hasFaqs to false and omits the Dúvidas anchor unless explicitly enabled', async () => {
+    TestBed.configureTestingModule({
+      imports: [LaunchSectionNavComponent],
+      providers: [provideZonelessChangeDetection(), { provide: PLATFORM_ID, useValue: 'browser' }],
+    });
+
+    const fixture = TestBed.createComponent(LaunchSectionNavComponent);
+    fixture.componentRef.setInput('itemSlug', 'prime-view');
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(fixture.componentInstance.hasFaqs()).toBe(false);
+    expect(root.querySelector('a[href="#perguntas-frequentes"]')).toBeNull();
+  });
 });
