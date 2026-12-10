@@ -38,6 +38,7 @@
     "test:hosting-redirects": "node --test scripts/test-verify-hosting-redirects.mjs",
     "test:www-redirects": "node --test scripts/test-verify-www-redirects.mjs",
     "test:live-production": "node --test scripts/test-verify-live-production.mjs",
+    "test:prerender": "node --test scripts/test-verify-prerender-html.mjs",
     "test:e2e": "playwright test",
     "media:optimize": "node scripts/optimize-and-upload-media.mjs --local-only",
     "media:upload": "node scripts/optimize-and-upload-media.mjs",
