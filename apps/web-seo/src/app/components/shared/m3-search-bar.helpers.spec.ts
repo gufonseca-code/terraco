@@ -26,6 +26,43 @@ describe('m3-search-bar.helpers', () => {
         ['name', 'count'],
       ]);
     });
+
+    it('appends published zero-inventory guides with nearby launch counts and skips duplicates, unpublished, or zero-nearby guides', () => {
+      const result = aggregateNeighborhoods(
+        [{ bairro: 'Estoril' }, { bairro: 'Prado' }, { bairro: 'Estoril' }],
+        [
+          {
+            nome: 'Estoril',
+            matchBairros: ['Estoril'],
+            published: true,
+          },
+          {
+            nome: 'Buritis',
+            matchBairros: ['Buritis'],
+            nearbyBairros: ['Estoril', 'estoril', 'Savassi'],
+            published: true,
+          },
+          {
+            nome: 'Rascunho',
+            matchBairros: ['Rascunho'],
+            nearbyBairros: ['Estoril'],
+            published: false,
+          },
+          {
+            nome: 'Sem Vizinhos Ativos',
+            matchBairros: ['Sem Vizinhos Ativos'],
+            nearbyBairros: ['Savassi'],
+            published: true,
+          },
+        ],
+      );
+
+      expect(result).toEqual([
+        { name: 'Estoril', count: 2 },
+        { name: 'Prado', count: 1 },
+        { name: 'Buritis', count: 0, nearbyBairros: ['Estoril'], nearbyCount: 2 },
+      ]);
+    });
   });
 
   describe('splitHighlight', () => {
@@ -64,8 +101,46 @@ describe('m3-search-bar.helpers', () => {
       { name: 'Serrano', count: 1 },
     ];
 
-    it('returns empty array for empty or whitespace query', () => {
-      expect(filterAndSortNeighborhoods(entries, '   ')).toEqual([]);
+    it('returns active neighborhoods first and nearby-inventory guides next for empty or whitespace query', () => {
+      const mixed = [
+        { name: 'Buritis', count: 0, nearbyBairros: ['Estoril'], nearbyCount: 1 },
+        { name: 'Santa Efigênia', count: 2 },
+        { name: 'Estoril', count: 1 },
+        { name: 'Sem Estoque', count: 0 },
+      ];
+
+      expect(filterAndSortNeighborhoods(mixed, '   ')).toEqual([
+        { name: 'Estoril', count: 1, prefix: 'Estoril', match: '', suffix: '' },
+        { name: 'Santa Efigênia', count: 2, prefix: 'Santa Efigênia', match: '', suffix: '' },
+        {
+          name: 'Buritis',
+          count: 0,
+          nearbyBairros: ['Estoril'],
+          nearbyCount: 1,
+          prefix: 'Buritis',
+          match: '',
+          suffix: '',
+        },
+      ]);
+    });
+
+    it('preserves nearby metadata when matching a zero-inventory guide', () => {
+      const mixed = [
+        { name: 'Estoril', count: 1 },
+        { name: 'Buritis', count: 0, nearbyBairros: ['Estoril'], nearbyCount: 1 },
+      ];
+
+      expect(filterAndSortNeighborhoods(mixed, 'buri')).toEqual([
+        {
+          name: 'Buritis',
+          count: 0,
+          nearbyBairros: ['Estoril'],
+          nearbyCount: 1,
+          prefix: '',
+          match: 'Buri',
+          suffix: 'tis',
+        },
+      ]);
     });
 
     it('ranks prefix matches ahead of substring matches and sorts alphabetically in pt-BR', () => {
@@ -186,6 +261,43 @@ describe('m3-search-bar.helpers', () => {
       ]);
       expect(filterAndSortLaunches(entries, '   ')).toEqual([]);
       expect(filterAndSortLaunches(entries, 'Savassi')).toEqual([]);
+    });
+
+    it('includes nearby-neighborhood launches when query matches a zero-inventory guide such as Buritis', () => {
+      const launches = [
+        {
+          slug: 'prime-view',
+          nome: 'Prime View',
+          bairro: 'Estoril',
+          quartos: '1 e 2 quartos com suíte',
+        },
+        {
+          slug: 'brumadinho-165',
+          nome: 'Brumadinho 165',
+          bairro: 'Prado',
+          quartos: 'Studios compactos',
+        },
+      ];
+      const entries = extractLaunchSearchEntries(launches);
+      const neighborhoods = aggregateNeighborhoods(launches, [
+        {
+          nome: 'Buritis',
+          matchBairros: ['Buritis'],
+          nearbyBairros: ['Estoril'],
+          published: true,
+        },
+      ]);
+
+      const buritisMatches = filterAndSortLaunches(entries, 'Buritis', neighborhoods);
+      expect(buritisMatches.map((m) => m.slug)).toEqual(['prime-view']);
+      expect(buritisMatches[0]?.bairro).toBe('Estoril');
+
+      // Direct name matches still rank ahead of nearby-neighborhood matches
+      const prefixBMatches = filterAndSortLaunches(entries, 'b', neighborhoods);
+      expect(prefixBMatches.map((m) => m.slug)).toEqual(['brumadinho-165', 'prime-view']);
+
+      // Unknown neighborhood without a published guide still returns empty
+      expect(filterAndSortLaunches(entries, 'Savassi', neighborhoods)).toEqual([]);
     });
 
     it('matches quartos, tipologias, and canonical typology aliases as rank 3 with quartosHighlight', () => {

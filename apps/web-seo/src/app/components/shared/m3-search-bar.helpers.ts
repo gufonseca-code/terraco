@@ -1,19 +1,31 @@
-import { buildCanonicalTipologiaHaystack, normalizeSearchText } from '../../core';
+import {
+  type BairroSummary,
+  buildCanonicalTipologiaHaystack,
+  normalizeSearchText,
+} from '../../core';
+import {
+  type HighlightIndex,
+  type HighlightSegments,
+  buildHighlightIndex,
+  buildPhraseHighlightIndex,
+  splitHighlight,
+  splitHighlightFromIndex,
+} from './m3-search-bar-highlight.helpers';
+
+export { type HighlightSegments, splitHighlight };
 
 export interface NeighborhoodCount {
   readonly name: string;
   readonly count: number;
-}
-
-export interface HighlightSegments {
-  readonly prefix: string;
-  readonly match: string;
-  readonly suffix: string;
+  readonly nearbyBairros?: readonly string[];
+  readonly nearbyCount?: number;
 }
 
 export interface NeighborhoodSuggestion extends HighlightSegments {
   readonly name: string;
   readonly count: number;
+  readonly nearbyBairros?: readonly string[];
+  readonly nearbyCount?: number;
 }
 
 export interface LaunchSearchEntry {
@@ -38,14 +50,9 @@ export type SearchSuggestionItem =
 
 const PT_BR_COLLATOR = new Intl.Collator('pt-BR');
 
-interface HighlightIndex {
-  readonly chars: readonly string[];
-  readonly normalized: string;
-  readonly indexMap: readonly number[];
-}
-
 interface NormalizedNeighborhoodEntry {
   readonly normalizedName: string;
+  normalizedNearbyBairros?: readonly string[];
   highlightIndex?: HighlightIndex;
 }
 
@@ -60,52 +67,6 @@ interface NormalizedLaunchEntry {
 const normalizedNeighborhoodCache = new WeakMap<NeighborhoodCount, NormalizedNeighborhoodEntry>();
 const normalizedLaunchCache = new WeakMap<LaunchSearchEntry, NormalizedLaunchEntry>();
 
-function buildHighlightIndex(text: string): HighlightIndex {
-  const chars = Array.from(text);
-  let normalized = '';
-  const indexMap: number[] = [];
-
-  for (let i = 0; i < chars.length; i++) {
-    const char = chars[i];
-    if (char === undefined) continue;
-    const stripped = normalizeSearchText(char);
-    for (const ch of stripped) {
-      normalized += ch;
-      indexMap.push(i);
-    }
-  }
-
-  return { chars, normalized, indexMap };
-}
-
-function splitHighlightFromIndex(
-  text: string,
-  index: HighlightIndex,
-  normalizedQuery: string,
-): HighlightSegments {
-  if (!normalizedQuery) {
-    return { prefix: text, match: '', suffix: '' };
-  }
-
-  const matchStart = index.normalized.indexOf(normalizedQuery);
-  if (matchStart === -1) {
-    return { prefix: text, match: '', suffix: '' };
-  }
-
-  const origStart = index.indexMap[matchStart];
-  const origEndIndex = index.indexMap[matchStart + normalizedQuery.length - 1];
-  if (origStart === undefined || origEndIndex === undefined) {
-    return { prefix: text, match: '', suffix: '' };
-  }
-  const origEnd = origEndIndex + 1;
-
-  return {
-    prefix: index.chars.slice(0, origStart).join(''),
-    match: index.chars.slice(origStart, origEnd).join(''),
-    suffix: index.chars.slice(origEnd).join(''),
-  };
-}
-
 function getNormalizedNeighborhoodEntry(entry: NeighborhoodCount): NormalizedNeighborhoodEntry {
   let cached = normalizedNeighborhoodCache.get(entry);
   if (!cached) {
@@ -115,16 +76,42 @@ function getNormalizedNeighborhoodEntry(entry: NeighborhoodCount): NormalizedNei
   return cached;
 }
 
-export function splitHighlight(text: string, normalizedQuery: string): HighlightSegments {
-  if (!normalizedQuery) {
-    return { prefix: text, match: '', suffix: '' };
+function getNormalizedNearbyBairros(
+  entry: NeighborhoodCount,
+  cached: NormalizedNeighborhoodEntry,
+): readonly string[] {
+  if (!entry.nearbyBairros || entry.nearbyBairros.length === 0) {
+    return [];
   }
-
-  return splitHighlightFromIndex(text, buildHighlightIndex(text), normalizedQuery);
+  cached.normalizedNearbyBairros ??= entry.nearbyBairros
+    .map((name) => normalizeSearchText(name))
+    .filter((key) => key.length > 0);
+  return cached.normalizedNearbyBairros;
 }
+
+function toNeighborhoodSuggestion(
+  entry: NeighborhoodCount,
+  highlight: HighlightSegments,
+): NeighborhoodSuggestion {
+  return {
+    name: entry.name,
+    count: entry.count,
+    ...(entry.nearbyBairros && entry.nearbyBairros.length > 0
+      ? { nearbyBairros: entry.nearbyBairros }
+      : {}),
+    ...(entry.nearbyCount !== undefined ? { nearbyCount: entry.nearbyCount } : {}),
+    ...highlight,
+  };
+}
+
+export type NeighborhoodGuideEntry = Pick<
+  BairroSummary,
+  'nome' | 'matchBairros' | 'nearbyBairros' | 'published'
+>;
 
 export function aggregateNeighborhoods(
   launches: readonly { readonly bairro: string }[],
+  bairros: readonly NeighborhoodGuideEntry[] = [],
 ): readonly NeighborhoodCount[] {
   const counts = new Map<string, { name: string; count: number }>();
   for (const launch of launches) {
@@ -140,7 +127,62 @@ export function aggregateNeighborhoods(
       normalizedNeighborhoodCache.set(entry, { normalizedName: key });
     }
   }
-  return Array.from(counts.values());
+
+  const results: NeighborhoodCount[] = Array.from(counts.values());
+  if (bairros.length === 0) {
+    return results;
+  }
+
+  const seenKeys = new Set<string>(counts.keys());
+  for (const bairro of bairros) {
+    if (bairro.published === false) continue;
+    const name = bairro.nome.trim();
+    if (!name) continue;
+    const key = normalizeSearchText(name);
+    if (!key || seenKeys.has(key)) continue;
+
+    const hasDirectMatch = bairro.matchBairros.some((match) =>
+      counts.has(normalizeSearchText(match)),
+    );
+    if (hasDirectMatch) {
+      seenKeys.add(key);
+      continue;
+    }
+
+    const nearbyNames: string[] = [];
+    const normalizedNearby: string[] = [];
+    const seenNearby = new Set<string>();
+    let nearbyCount = 0;
+
+    for (const rawNearby of bairro.nearbyBairros ?? []) {
+      const nearbyKey = normalizeSearchText(rawNearby);
+      if (!nearbyKey || seenNearby.has(nearbyKey)) continue;
+      seenNearby.add(nearbyKey);
+      const nearbyEntry = counts.get(nearbyKey);
+      if (nearbyEntry && nearbyEntry.count > 0) {
+        nearbyNames.push(nearbyEntry.name);
+        normalizedNearby.push(nearbyKey);
+        nearbyCount += nearbyEntry.count;
+      }
+    }
+
+    if (nearbyCount === 0) continue;
+
+    const entry: NeighborhoodCount = {
+      name,
+      count: 0,
+      nearbyBairros: nearbyNames,
+      nearbyCount,
+    };
+    seenKeys.add(key);
+    normalizedNeighborhoodCache.set(entry, {
+      normalizedName: key,
+      normalizedNearbyBairros: normalizedNearby,
+    });
+    results.push(entry);
+  }
+
+  return results;
 }
 
 export function filterAndSortNeighborhoods(
@@ -149,7 +191,21 @@ export function filterAndSortNeighborhoods(
 ): readonly NeighborhoodSuggestion[] {
   const normalized = normalizeSearchText(rawQuery);
   if (!normalized) {
-    return [];
+    const active: NeighborhoodCount[] = [];
+    const nearby: NeighborhoodCount[] = [];
+    for (const entry of neighborhoods) {
+      if (entry.count > 0) {
+        active.push(entry);
+      } else if ((entry.nearbyCount ?? 0) > 0) {
+        nearby.push(entry);
+      }
+    }
+    active.sort((a, b) => PT_BR_COLLATOR.compare(a.name, b.name));
+    nearby.sort((a, b) => PT_BR_COLLATOR.compare(a.name, b.name));
+
+    return [...active, ...nearby].map((entry) =>
+      toNeighborhoodSuggestion(entry, { prefix: entry.name, match: '', suffix: '' }),
+    );
   }
 
   const matched: {
@@ -176,33 +232,11 @@ export function filterAndSortNeighborhoods(
 
   return matched.map(({ entry, cached }) => {
     cached.highlightIndex ??= buildHighlightIndex(entry.name);
-    return {
-      name: entry.name,
-      count: entry.count,
-      ...splitHighlightFromIndex(entry.name, cached.highlightIndex, normalized),
-    };
+    return toNeighborhoodSuggestion(
+      entry,
+      splitHighlightFromIndex(entry.name, cached.highlightIndex, normalized),
+    );
   });
-}
-
-function buildPhraseHighlightIndex(text: string): HighlightIndex {
-  const chars = Array.from(text);
-  let normalized = '';
-  const indexMap: number[] = [];
-
-  for (let i = 0; i < chars.length; i++) {
-    const char = chars[i];
-    if (char === undefined) continue;
-    const stripped = char
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase();
-    for (const ch of stripped) {
-      normalized += ch;
-      indexMap.push(i);
-    }
-  }
-
-  return { chars, normalized, indexMap };
 }
 
 function normalizeLaunchTypology(quartos: string, tipologias?: string): string {
@@ -253,10 +287,24 @@ export function extractLaunchSearchEntries(
 export function filterAndSortLaunches(
   entries: readonly LaunchSearchEntry[],
   rawQuery: string,
+  neighborhoods: readonly NeighborhoodCount[] = [],
 ): readonly LaunchSuggestion[] {
   const normalized = normalizeSearchText(rawQuery);
   if (!normalized) {
     return [];
+  }
+
+  const nearbyBairroKeys = new Set<string>();
+  for (const neighborhood of neighborhoods) {
+    if (neighborhood.count > 0 || !neighborhood.nearbyBairros?.length) {
+      continue;
+    }
+    const cachedNeighborhood = getNormalizedNeighborhoodEntry(neighborhood);
+    if (cachedNeighborhood.normalizedName.includes(normalized)) {
+      for (const nearbyKey of getNormalizedNearbyBairros(neighborhood, cachedNeighborhood)) {
+        nearbyBairroKeys.add(nearbyKey);
+      }
+    }
   }
 
   const matched: {
@@ -275,6 +323,8 @@ export function filterAndSortLaunches(
       matched.push({ entry, cached, rank: 2 });
     } else if (cached.normalizedTypology.includes(normalized)) {
       matched.push({ entry, cached, rank: 3 });
+    } else if (nearbyBairroKeys.size > 0 && nearbyBairroKeys.has(cached.normalizedBairro)) {
+      matched.push({ entry, cached, rank: 4 });
     }
   }
 
