@@ -13,7 +13,11 @@ import {
   type Lancamento,
   type LaunchFloorPlan,
 } from '../../core';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3ChipDirective,
+  M3MediaTileDirective,
+} from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 export type PlanIntentKey = 'tabela_planta' | 'simular_entrada' | 'agendar_visita';
@@ -44,7 +48,7 @@ const PLAN_INTENT_OPTIONS: readonly [PlanIntentOption, ...PlanIntentOption[]] = 
 
 @Component({
   selector: 'app-launch-floor-plan-details',
-  imports: [M3ButtonDirective, M3ChipDirective, TerracoIconComponent],
+  imports: [M3ButtonDirective, M3ChipDirective, M3MediaTileDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block lg:col-span-7',
