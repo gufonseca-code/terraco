@@ -6,6 +6,7 @@ import { FavoriteButtonComponent } from '../launches/favorite-button.component';
 import { resolveLaunchThirdSpec } from '../launches/launch-card.component';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
+import { M3ChipDirective } from '../shared/m3-tactile.directives';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { HeroSearchFormComponent } from './hero-search-form.component';
 
@@ -16,6 +17,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
     RouterLink,
     EditorialLinkComponent,
     ImageLoadedDirective,
+    M3ChipDirective,
     ViewTransitionDirective,
     HeroSearchFormComponent,
     FavoriteButtonComponent,
@@ -54,18 +56,22 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
               >
                 @for (bairro of quickNeighborhoods; track bairro) {
                   <a
+                    appM3Chip
+                    tone="light"
                     [routerLink]="['/lancamentos']"
                     [queryParams]="{ q: bairro }"
                     [attr.aria-label]="'Buscar lançamentos em ' + bairro"
-                    class="inline-flex min-h-[44px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 type-ui-meta font-normal text-ink transition-colors duration-150 motion-reduce:transition-none hover:border-border-strong hover:bg-surface"
+                    class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 type-ui-meta"
                   >
                     {{ bairro }}
                   </a>
                 }
                 <a
+                  appM3Chip
+                  tone="light"
                   [routerLink]="['/lancamentos']"
                   [queryParams]="{ tipologia: '2 quartos' }"
-                  class="inline-flex min-h-[44px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 type-ui-meta font-normal text-ink transition-colors duration-150 motion-reduce:transition-none hover:border-border-strong hover:bg-surface"
+                  class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 type-ui-meta"
                 >
                   2 quartos
                 </a>
@@ -105,7 +111,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     sizes="(min-width: 1024px) 588px, calc(100vw - 32px)"
                     [alt]="lead.imagemAlt"
                     fill
-                    class="h-full w-full rounded-lg object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+                    class="terraco-media-zoom h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                   />
                 </a>
 

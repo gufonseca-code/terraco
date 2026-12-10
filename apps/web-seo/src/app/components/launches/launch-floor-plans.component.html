@@ -36,8 +36,8 @@
             <span
               [class]="
                 active
-                  ? 'type-numeric text-xs text-ink-inverse/75'
-                  : 'type-numeric text-xs text-ink-muted'
+                  ? 'type-ui-micro type-numeric text-ink-inverse/75'
+                  : 'type-ui-micro type-numeric text-ink-muted'
               "
             >
               {{ category.count }}
@@ -69,8 +69,8 @@
             <span
               [class]="
                 isSelected
-                  ? 'type-numeric text-xs text-ink-inverse/75'
-                  : 'type-numeric text-xs text-ink-muted'
+                  ? 'type-ui-micro type-numeric text-ink-inverse/75'
+                  : 'type-ui-micro type-numeric text-ink-muted'
               "
             >
               {{ plan.metragem }}
@@ -152,6 +152,7 @@
       [images]="filteredPlanMedia()"
       [initialIndex]="lightboxIndex()"
       [isOpen]="lightboxOpen()"
+      [openerElement]="lightboxOpener()"
       (closed)="closeLightbox()"
     />
   }

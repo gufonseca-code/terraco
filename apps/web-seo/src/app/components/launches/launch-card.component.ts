@@ -77,7 +77,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
               [priority]="priority()"
               appViewTransition="launch-image"
               [vtSlug]="item.slug"
-              class="h-full w-full object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+              class="terraco-media-zoom h-full w-full object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
             />
           </span>
         </a>
@@ -93,7 +93,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
             <p class="type-ui-meta text-ink-muted">{{ item.bairro }}, {{ item.cidade }}</p>
             @if (item.badge) {
               <span
-                class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-xs font-medium leading-tight text-success-fg"
+                class="type-ui-micro inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 font-medium text-success-fg"
               >
                 {{ item.badge }}
               </span>

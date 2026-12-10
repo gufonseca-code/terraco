@@ -6,6 +6,7 @@ import {
   type LaunchFloorPlan,
   type LaunchMediaItem,
 } from '../../core';
+import { captureActiveElement } from '../shared/dialog.utils';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 import { ImageLightboxComponent } from './image-lightbox.component';
 import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.component';
@@ -32,7 +33,7 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
         background-color var(--duration-ui) var(--ease-ui),
         border-color var(--duration-ui) var(--ease-ui),
         color var(--duration-ui) var(--ease-ui),
-        transform 180ms var(--ease-spring-fast);
+        transform var(--duration-spring-fast) var(--ease-spring-fast);
     }
 
     .m3e-plan-item:not([aria-selected='true']):not(:last-child)::after {
@@ -83,6 +84,10 @@ export class LaunchFloorPlansComponent {
   readonly lightboxIndex = linkedSignal({
     source: this.itemSlug,
     computation: () => 0,
+  });
+  readonly lightboxOpener = linkedSignal<string, HTMLElement | null>({
+    source: this.itemSlug,
+    computation: () => null,
   });
 
   readonly plans = computed<readonly LaunchFloorPlan[]>(() => this.item().plantas ?? []);
@@ -155,6 +160,7 @@ export class LaunchFloorPlansComponent {
   openActivePlanLightbox(): void {
     const current = this.activePlan();
     if (!current) return;
+    this.lightboxOpener.set(captureActiveElement());
     const index = this.filteredPlans().findIndex((p) => p.id === current.id);
     this.lightboxIndex.set(index >= 0 ? index : 0);
     this.lightboxOpen.set(true);

@@ -7,7 +7,7 @@
         </label>
         <span
           data-testid="simulator-property-value-display"
-          class="type-numeric text-lg font-medium leading-tight tracking-tight text-ink"
+          class="type-heading-sm type-numeric font-sans text-ink"
         >
           {{ formattedDirectValue() }}
         </span>
@@ -20,6 +20,7 @@
         [max]="fluxo().valorMaximo"
         [step]="fluxo().passo"
         [value]="directPropertyValue()"
+        [style.--slider-progress]="directValueProgress()"
         (input)="onDirectValueInput($event)"
         aria-label="Valor de referência do studio para simulação direta"
         class="simulator-range"

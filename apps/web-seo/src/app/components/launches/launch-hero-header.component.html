@@ -41,15 +41,17 @@
               appViewTransition="launch-image"
               [vtSlug]="item().slug"
               [vtActive]="true"
-              class="relative z-[1] h-full w-full rounded-lg object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+              class="terraco-media-zoom relative z-[1] h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
             />
 
             @if (galleryCount() > 0) {
               <button
                 type="button"
+                appM3MediaTile
+                cursor="zoom-in"
                 (click)="openGallery.emit(0)"
                 [attr.aria-label]="'Abrir galeria de imagens de ' + item().nome"
-                class="absolute inset-0 z-[2] cursor-zoom-in focus-visible:outline-offset-[-2px]"
+                class="absolute inset-0 z-[2] focus-visible:outline-offset-[-2px]"
               ></button>
 
               <button
@@ -59,20 +61,7 @@
                 (click)="openGallery.emit(0)"
                 class="type-ui-meta absolute right-3 bottom-3 z-10 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 font-medium text-ink shadow-chip backdrop-blur-xs hover:border-border-strong hover:bg-elevated lg:min-h-[38px]"
               >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.75"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  class="h-3.5 w-3.5"
-                >
-                  <rect x="3" y="3" width="18" height="18" rx="3" />
-                  <circle cx="9" cy="9" r="1.5" />
-                  <path d="m21 15-4.5-4.5L7 20" />
-                </svg>
+                <app-icon name="gallery" svgClass="h-3.5 w-3.5 shrink-0" />
                 <span class="type-numeric"> {{ galleryCount() }} fotos </span>
               </button>
             }
@@ -87,9 +76,10 @@
               @for (preview of heroSecondaryImages(); track preview.url) {
                 <button
                   type="button"
+                  appM3MediaTile
                   (click)="openMedia.emit(preview)"
                   [attr.aria-label]="'Ampliar foto: ' + preview.alt"
-                  class="group relative flex-1 overflow-hidden rounded-md bg-surface cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+                  class="group relative flex-1 overflow-hidden rounded-md bg-surface"
                 >
                   <picture class="block h-full w-full">
                     <source media="(min-width: 1024px)" [attr.srcset]="preview.url" />
@@ -101,7 +91,7 @@
                       loading="lazy"
                       fetchpriority="low"
                       decoding="async"
-                      class="h-full w-full rounded-md object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
+                      class="terraco-media-zoom h-full w-full rounded-md object-cover object-center group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
                     />
                   </picture>
                 </button>
@@ -129,7 +119,7 @@
             </p>
             @if (item().badge) {
               <span
-                class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 text-xs font-medium leading-tight text-brand"
+                class="type-ui-micro inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 font-medium text-brand"
               >
                 {{ item().badge }}
               </span>
@@ -157,14 +147,14 @@
         >
           @for (metric of heroMetrics(); track metric.label) {
             <div class="sm:space-y-0.5">
-              <dt class="text-xs font-normal leading-tight text-ink-muted sm:type-ui-meta">
+              <dt class="type-ui-micro text-ink-muted sm:type-ui-meta">
                 {{ metric.label }}
               </dt>
               <dd
                 [class]="
                   metric.highlight
-                    ? 'text-xs font-medium leading-tight text-brand sm:type-ui-label'
-                    : 'text-xs font-medium leading-tight text-ink sm:type-ui-label'
+                    ? 'type-ui-micro font-medium text-brand sm:type-ui-label'
+                    : 'type-ui-micro font-medium text-ink sm:type-ui-label'
                 "
                 [class.type-numeric]="metric.tabular"
               >

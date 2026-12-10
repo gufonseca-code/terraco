@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { DEFAULT_ANNOUNCE_DEBOUNCE_MS, LiveAnnouncerService, type Lancamento } from '../../core';
 import { LaunchSimulatorComponent } from './launch-simulator.component';
+import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
 const MOCK_LAUNCH: Lancamento = {
   slug: 'prime-view',
@@ -288,5 +289,55 @@ describe('LaunchSimulatorComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('.terraco-m3-group-item').length).toBeGreaterThan(
       0,
     );
+  });
+
+  it('binds and updates --slider-progress on both bank financing and direct flow sliders', async () => {
+    await fixture.whenStable();
+
+    const bankSlider = fixture.nativeElement.querySelector(
+      '#simulator-property-value',
+    ) as HTMLInputElement | null;
+    expect(bankSlider).not.toBeNull();
+    // (500_000 - 250_000) / (2_000_000 - 250_000) * 100 = 14.2857...%
+    const initialBankProgress = Number.parseFloat(
+      bankSlider?.style.getPropertyValue('--slider-progress') ?? '',
+    );
+    expect(initialBankProgress).toBeCloseTo((250_000 / 1_750_000) * 100, 3);
+
+    if (bankSlider) {
+      bankSlider.value = '1125000';
+      bankSlider.dispatchEvent(new Event('input'));
+    }
+    await fixture.whenStable();
+    expect(bankSlider?.style.getPropertyValue('--slider-progress')).toBe('50%');
+
+    fixture.componentRef.setInput('item', MOCK_DIRECT_AND_RENTAL_LAUNCH);
+    await fixture.whenStable();
+
+    const directSlider = fixture.nativeElement.querySelector(
+      '#simulator-direct-value',
+    ) as HTMLInputElement | null;
+    expect(directSlider).not.toBeNull();
+    // (298_000 - 280_000) / (420_000 - 280_000) * 100 = 12.8571...%
+    const initialDirectProgress = Number.parseFloat(
+      directSlider?.style.getPropertyValue('--slider-progress') ?? '',
+    );
+    expect(initialDirectProgress).toBeCloseTo((18_000 / 140_000) * 100, 3);
+
+    if (directSlider) {
+      directSlider.value = '350000';
+      directSlider.dispatchEvent(new Event('input'));
+    }
+    await fixture.whenStable();
+    expect(directSlider?.style.getPropertyValue('--slider-progress')).toBe('50%');
+  });
+
+  it('defines M3 Expressive slider progress, focus tokens, and reduced-motion rules', () => {
+    expect(SIMULATOR_RANGE_STYLES).toContain('--slider-progress');
+    expect(SIMULATOR_RANGE_STYLES).toContain('::-moz-range-progress');
+    expect(SIMULATOR_RANGE_STYLES).toContain('--focus-ring-color');
+    expect(SIMULATOR_RANGE_STYLES).toContain('--focus-ring-width');
+    expect(SIMULATOR_RANGE_STYLES).toContain('--focus-ring-offset');
+    expect(SIMULATOR_RANGE_STYLES).toContain('prefers-reduced-motion: reduce');
   });
 });

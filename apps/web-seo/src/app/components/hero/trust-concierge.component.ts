@@ -94,9 +94,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
                     <span class="type-ui-meta type-numeric text-accent">
                       {{ pillar.index }}
                     </span>
-                    <h3
-                      class="font-display text-lg font-medium not-italic leading-snug tracking-tight text-ink-inverse"
-                    >
+                    <h3 class="type-heading-sm text-ink-inverse">
                       {{ pillar.title }}
                     </h3>
                   </div>

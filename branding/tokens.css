@@ -57,18 +57,23 @@
   --text-display-xl: clamp(2rem, 4.2vw, 3.25rem);
   --text-display-lg: clamp(1.625rem, 2.8vw, 2.25rem);
   --text-heading-md: clamp(1.25rem, 2vw, 1.5rem);
+  --text-heading-sm: 1.125rem;
   --text-body-md: 1rem;
   --text-ui-label: 0.875rem;
   --text-ui-meta: 0.8125rem;
+  --text-ui-micro: 0.75rem;
   --leading-display-xl: 1.04;
   --leading-display-lg: 1.1;
   --leading-heading-md: 1.2;
+  --leading-heading-sm: 1.25;
   --leading-body-md: 1.55;
   --leading-ui-label: 1.35;
   --leading-ui-meta: 1.4;
+  --leading-ui-micro: 1.25;
   --tracking-display-xl: -0.03em;
   --tracking-display-lg: -0.025em;
   --tracking-heading-md: -0.015em;
+  --tracking-heading-sm: -0.015em;
 
   /* Raios (menos "caixa pesada", mais orgânico e preciso) */
   --radius-sm: 8px;
@@ -87,6 +92,8 @@
   --ease-expressive-return: var(--ease-ui);
   --ease-spring-fast: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring-default: cubic-bezier(0.2, 0, 0, 1);
+  --duration-press: 130ms;
+  --duration-exit: 140ms;
   --duration-ui: 200ms;
   --duration-spring-fast: 320ms;
   --duration-spring-default: 420ms;
@@ -135,6 +142,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root {
+    --duration-press: 0ms;
+    --duration-exit: 0ms;
     --duration-ui: 0ms;
     --duration-spring-fast: 0ms;
     --duration-spring-default: 0ms;

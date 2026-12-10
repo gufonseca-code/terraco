@@ -15,7 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { restoreFocus } from './dialog.utils';
-import { M3ButtonDirective } from './m3-tactile.directives';
+import { M3ButtonDirective, M3OptionDirective } from './m3-tactile.directives';
 import { OutsideClickDirective } from './outside-click.directive';
 import { TerracoIconComponent } from './terraco-icon.component';
 
@@ -26,7 +26,7 @@ export interface FilterDropdownOption {
 
 @Component({
   selector: 'app-filter-dropdown',
-  imports: [Listbox, Option, M3ButtonDirective, TerracoIconComponent],
+  imports: [Listbox, Option, M3ButtonDirective, M3OptionDirective, TerracoIconComponent],
   hostDirectives: [OutsideClickDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -79,14 +79,6 @@ export class FilterDropdownComponent {
         listbox.querySelector<HTMLElement>('[role="option"]');
       (selectedOption ?? listbox).focus();
     });
-  }
-
-  dropdownOptionClass(selected: boolean): string {
-    const base =
-      'terraco-dropdown-option type-ui-meta flex min-h-[44px] w-full items-center justify-between gap-3 rounded-m3-md px-3 py-2 text-left text-ink transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer lg:min-h-[38px]';
-    return selected
-      ? `${base} bg-surface-container font-medium hover:bg-surface-container-high`
-      : `${base} font-normal hover:bg-surface-container-high data-[active=true]:bg-surface-container-high`;
   }
 
   chevronClass(): string {

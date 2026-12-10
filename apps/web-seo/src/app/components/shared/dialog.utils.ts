@@ -7,6 +7,23 @@ export function supportsDialogClosedBy(): boolean {
 }
 
 /**
+ * Returns true when an element currently has a non-zero CSS transition duration
+ * and the browser supports discrete transitions (`transition-behavior: allow-discrete`).
+ * Used to keep dialog inner content mounted during CSS exit transitions while
+ * unmounting synchronously under `prefers-reduced-motion: reduce` or jsdom.
+ */
+export function hasActiveCssTransition(element: HTMLElement | null | undefined): boolean {
+  if (!element || typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+    return false;
+  }
+  if (typeof CSS === 'undefined' || !CSS.supports('transition-behavior', 'allow-discrete')) {
+    return false;
+  }
+  const durations = window.getComputedStyle(element).transitionDuration.split(',');
+  return durations.some((value) => Number.parseFloat(value) > 0);
+}
+
+/**
  * Returns true when a pointer event occurred outside the element's bounding box.
  * Used as a fallback for `<dialog closedby="any">` where padding/gap clicks
  * still target the `<dialog>` element itself.

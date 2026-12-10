@@ -79,21 +79,20 @@
                   class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-4 py-1.5 lg:min-h-[40px]"
                 >
                   <span>Objetivo: {{ objetivo }}</span>
-                  <span aria-hidden="true">×</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
                 </button>
               }
 
               @if (hasActiveFilters()) {
                 <button
                   type="button"
-                  appM3Chip
-                  tone="brand"
-                  [active]="false"
+                  appM3Button
+                  variant="ghost"
                   (click)="clearFilters()"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 text-ink-muted hover:text-ink lg:min-h-[40px]"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[40px]"
                 >
                   <span>Limpar filtros</span>
-                  <span aria-hidden="true">×</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
                 </button>
               }
             </div>
@@ -169,11 +168,10 @@
           <div class="flex flex-wrap items-center gap-4 pt-2">
             <button
               type="button"
-              appM3Chip
-              tone="light"
-              [active]="true"
+              appM3Button
+              variant="primary"
               (click)="clearFilters()"
-              class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-5 py-2 hover:bg-ink/90"
+              class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-5 py-2"
             >
               Ver todos os lançamentos
             </button>

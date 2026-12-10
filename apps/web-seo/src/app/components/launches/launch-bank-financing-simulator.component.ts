@@ -13,6 +13,7 @@ import {
   PROPERTY_VALUE_STEP,
   TERM_YEAR_PRESETS,
   calculateBankFinancing,
+  calculateSliderProgressPercent,
   clampPropertyValue,
   formatBankFinancingAnnouncement,
 } from './launch-simulator.calculations';
@@ -65,6 +66,14 @@ export class LaunchBankFinancingSimulatorComponent {
   );
 
   readonly formattedPropertyValue = computed(() => formatCurrencyBRL(this.propertyValue()));
+  readonly propertyValueProgress = computed(
+    () =>
+      `${calculateSliderProgressPercent(
+        this.propertyValue(),
+        this.minPropertyValue,
+        this.maxPropertyValue,
+      )}%`,
+  );
   readonly formattedCashDownPayment = computed(() =>
     formatCurrencyBRL(this.result().cashDownPayment),
   );
