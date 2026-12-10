@@ -1,0 +1,71 @@
+<section
+  id="simulador"
+  aria-labelledby="simulator-heading"
+  data-testid="launch-simulator"
+  class="border-t border-border-subtle pt-10"
+>
+  @if (directFlow(); as fluxo) {
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div class="space-y-1.5">
+        <h2 id="simulator-heading" class="type-heading-md text-ink">
+          @if (simulatorMode() === 'rental' && rentalStudy()) {
+            Simule potencial de locação
+          } @else {
+            Simule fluxo direto com a incorporadora
+          }
+        </h2>
+        <p class="type-ui-label type-numeric font-normal leading-relaxed text-ink-muted">
+          @if (simulatorMode() === 'rental' && rentalStudy()) {
+            Referências brutas de locação tradicional e curta duração no {{ item().bairro }}.
+          } @else {
+            Sinal de {{ fluxo.sinalPercentual }}% em {{ fluxo.sinalParcelas }}× sem correção e saldo
+            em {{ directTermSummary() }} para o {{ item().nome }}.
+          }
+        </p>
+      </div>
+
+      @if (rentalStudy()) {
+        <div role="group" aria-label="Modo da simulação" appM3Group class="items-center">
+          <button
+            type="button"
+            appM3GroupItem
+            tone="canvas"
+            data-testid="simulator-mode-direct"
+            [active]="simulatorMode() === 'direct'"
+            (click)="setSimulatorMode('direct')"
+            [attr.aria-pressed]="simulatorMode() === 'direct'"
+            class="type-ui-meta inline-flex min-h-[44px] items-center px-4 py-1.5 whitespace-nowrap sm:min-h-[38px]"
+          >
+            Fluxo direto
+          </button>
+          <button
+            type="button"
+            appM3GroupItem
+            tone="canvas"
+            data-testid="simulator-mode-rental"
+            [active]="simulatorMode() === 'rental'"
+            (click)="setSimulatorMode('rental')"
+            [attr.aria-pressed]="simulatorMode() === 'rental'"
+            class="type-ui-meta inline-flex min-h-[44px] items-center px-4 py-1.5 whitespace-nowrap sm:min-h-[38px]"
+          >
+            Locação e renda
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (simulatorMode() === 'direct') {
+      <app-launch-direct-flow-simulator [item]="item()" [fluxo]="fluxo" />
+    } @else if (rentalStudy(); as rental) {
+      <app-launch-rental-yield-simulator [item]="item()" [rental]="rental" />
+    }
+  } @else {
+    <app-launch-bank-financing-simulator
+      [item]="item()"
+      [(propertyValue)]="propertyValue"
+      [(downPaymentPercent)]="downPaymentPercent"
+      [(fgtsAmount)]="fgtsAmount"
+      [(termYears)]="termYears"
+    />
+  }
+</section>

@@ -149,6 +149,13 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/app/components/**/*.ts', 'src/app/pages/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'max-lines': ['warn', { max: 350, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [
       ...angular.configs.templateRecommended,

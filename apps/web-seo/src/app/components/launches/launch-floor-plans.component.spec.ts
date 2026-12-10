@@ -1,6 +1,8 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import postcss, { type AtRule, type Rule } from 'postcss';
+import { describe, expect, it } from 'vitest';
+import { type Lancamento, type LaunchFloorPlan, UtmService } from '../../core';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
 
@@ -10,26 +12,168 @@ function collectComponentCss(): string {
     .join('\n');
 }
 
-describe('LaunchFloorPlansComponent', () => {
-  let fixture: ComponentFixture<LaunchFloorPlansComponent>;
+const MOCK_PLANS: readonly LaunchFloorPlan[] = [
+  {
+    id: 'studio-32',
+    categoria: 'Studio',
+    titulo: 'Studio 32 m²',
+    metragem: '32 m²',
+    quartos: 'Studio',
+    banhos: '1 banho',
+    unidades: '12 unidades',
+    precoAPartirDe: 380000,
+    imagem: '/images/plantas/studio-32.webp',
+    alt: 'Planta Studio 32 m²',
+    width: 1200,
+    height: 900,
+  },
+  {
+    id: '2q-64',
+    categoria: '2 quartos',
+    titulo: '2 quartos com suíte',
+    metragem: '64 m²',
+    quartos: '2 quartos',
+    banhos: '2 banhos',
+    unidades: '24 unidades',
+    precoAPartirDe: 690000,
+    imagem: '/images/plantas/2q-64.webp',
+    alt: 'Planta 2 quartos 64 m²',
+    width: 1200,
+    height: 900,
+  },
+];
 
-  beforeEach(async () => {
+const MOCK_LAUNCH: Lancamento = {
+  slug: 'prime-view',
+  nome: 'Prime View',
+  tagline: 'Estoril',
+  bairro: 'Estoril',
+  cidade: 'Belo Horizonte',
+  uf: 'MG',
+  endereco: 'Rua X, 100',
+  badge: 'Lançamento',
+  tags: [],
+  quartos: '1 e 2 quartos',
+  metragem: '32 a 64 m²',
+  tipologias: 'Studio e 2 quartos',
+  vagas: '1 vaga',
+  resumo: 'Resumo',
+  corCapa: 'moss',
+  imagem: '/images/cover.webp',
+  imagemWidth: 1024,
+  imagemHeight: 614,
+  imagemAlt: 'Prime View',
+  diferenciais: [],
+  whatsappMensagem: 'Oi!',
+  published: true,
+  plantas: [...MOCK_PLANS],
+};
+
+describe('LaunchFloorPlansComponent', () => {
+  function setup(launch: Lancamento = MOCK_LAUNCH): ComponentFixture<LaunchFloorPlansComponent> {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [LaunchFloorPlansComponent],
-      providers: [provideZonelessChangeDetection()],
+      providers: [
+        provideZonelessChangeDetection(),
+        {
+          provide: UtmService,
+          useValue: {
+            buildWhatsAppUrl: (msg: string) => `https://wa.me/test?text=${encodeURIComponent(msg)}`,
+          },
+        },
+      ],
     });
 
+    const fixture = TestBed.createComponent(LaunchFloorPlansComponent);
+    fixture.componentRef.setInput('item', launch);
+    return fixture;
+  }
+
+  it('renders nothing when launch has no floor plans', async () => {
+    const fixture = setup({ ...MOCK_LAUNCH, plantas: [] });
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('#plantas')).toBeNull();
+  });
+
+  it('filters floor plans by category and resets active plan to first matching item', async () => {
+    const fixture = setup();
+    const component = fixture.componentInstance;
+    await fixture.whenStable();
+
+    expect(component.categories()).toEqual([
+      { name: 'Todas', count: 2 },
+      { name: 'Studio', count: 1 },
+      { name: '2 quartos', count: 1 },
+    ]);
+    expect(component.activePlan()?.id).toBe('studio-32');
+
+    component.selectCategory('2 quartos');
+    await fixture.whenStable();
+
+    expect(component.filteredPlans()).toHaveLength(1);
+    expect(component.activePlan()?.id).toBe('2q-64');
+
+    const img = fixture.nativeElement.querySelector(
+      '[data-testid="active-floor-plan-image"]',
+    ) as HTMLImageElement | null;
+    expect(img?.getAttribute('src')).toBe('/images/plantas/2q-64.webp');
+  });
+
+  it('updates WhatsApp CTA URL across all three progressive intents for the active plan', async () => {
+    const fixture = setup();
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const getCta = () => host.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/test"]')!;
+
+    expect(decodeURIComponent(getCta().href)).toContain('tabela completa e disponibilidade');
+    expect(decodeURIComponent(getCta().href)).toContain('Studio 32 m²');
+
+    const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('button'));
+    const simularBtn = buttons.find((b) => b.textContent?.includes('Simular entrada'))!;
+    simularBtn.click();
+    await fixture.whenStable();
+    expect(decodeURIComponent(getCta().href)).toContain('simular entrada e fluxo de pagamento');
+
+    const visitaBtn = buttons.find((b) => b.textContent?.includes('Agendar visita'))!;
+    visitaBtn.click();
+    await fixture.whenStable();
+    expect(decodeURIComponent(getCta().href)).toContain('agendar uma visita');
+  });
+
+  it('opens and closes the lightbox at the active plan index', async () => {
+    const fixture = setup();
+    const component = fixture.componentInstance;
+    await fixture.whenStable();
+
+    component.selectPlan('2q-64');
+    await fixture.whenStable();
+
+    const zoomBtn = fixture.nativeElement.querySelector(
+      'button[aria-label="Ampliar planta em tela cheia"]',
+    ) as HTMLButtonElement;
+    zoomBtn.click();
+    await fixture.whenStable();
+
+    expect(component.lightboxOpen()).toBe(true);
+    expect(component.lightboxIndex()).toBe(1);
+
+    component.closeLightbox();
+    await fixture.whenStable();
+    expect(component.lightboxOpen()).toBe(false);
+  });
+
+  it('renders floor plan items and guards .m3e-plan-item:active under prefers-reduced-motion', async () => {
     const launchWithPlans = LANCAMENTOS.find((item) => (item.plantas?.length ?? 0) > 0);
     if (!launchWithPlans) {
       throw new Error('Expected at least one launch fixture with floor plans');
     }
 
-    fixture = TestBed.createComponent(LaunchFloorPlansComponent);
-    fixture.componentRef.setInput('item', launchWithPlans);
+    const fixture = setup(launchWithPlans);
     await fixture.whenStable();
-  });
 
-  it('renders floor plan items and guards .m3e-plan-item:active under prefers-reduced-motion', () => {
     const planItems = fixture.nativeElement.querySelectorAll('.m3e-plan-item');
     expect(planItems.length).toBeGreaterThan(0);
 
