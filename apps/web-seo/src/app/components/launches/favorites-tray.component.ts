@@ -125,7 +125,7 @@ export class FavoritesTrayComponent {
 
     if (formattedItems.length === 1) {
       return this.utmService.buildWhatsAppUrl(
-        `Oi! Salvei o lançamento ${formattedItems[0]} na Terraço e gostaria de receber o comparativo com plantas e condições no meu WhatsApp.`,
+        `Oi! Salvei o lançamento ${formattedItems[0]} na Terraço e gostaria de receber as plantas, tabela e condições no meu WhatsApp.`,
       );
     }
 
