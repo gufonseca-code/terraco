@@ -46,7 +46,7 @@ export class FavoriteButtonComponent {
   readonly iconClasses = computed(
     () =>
       `h-4 w-4 transition-transform duration-200 ease-[var(--ease-spring-fast)] group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100 ${
-        this.isFavorited() ? 'scale-110 fill-current' : 'scale-100'
+        this.isFavorited() ? 'scale-110 motion-reduce:scale-100 fill-current' : 'scale-100'
       }`,
   );
 
