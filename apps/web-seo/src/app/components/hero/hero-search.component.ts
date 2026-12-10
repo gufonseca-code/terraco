@@ -37,14 +37,12 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
               <h1
                 id="hero-heading"
                 appViewTransition="page-heading"
-                class="max-w-[29rem] font-display text-[clamp(2rem,4.2vw,3.125rem)] font-medium leading-[1.05] tracking-[-0.03em] text-ink text-balance"
+                class="max-w-[29rem] type-display-xl text-ink"
               >
                 Seu próximo canto, sem burocracia.
               </h1>
 
-              <p
-                class="max-w-[44ch] text-[15px] font-normal leading-[1.5] text-ink-muted sm:text-base"
-              >
+              <p class="max-w-[44ch] type-body-md text-ink-muted">
                 Plantas, valores e bairros de BH abertos para você comparar com calma.
               </p>
             </div>
@@ -61,7 +59,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     [routerLink]="['/lancamentos']"
                     [queryParams]="{ q: bairro }"
                     [attr.aria-label]="'Buscar lançamentos em ' + bairro"
-                    class="inline-flex min-h-[36px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
+                    class="inline-flex min-h-[36px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 type-ui-meta font-normal text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
                   >
                     {{ bairro }}
                   </a>
@@ -69,7 +67,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 <a
                   [routerLink]="['/lancamentos']"
                   [queryParams]="{ tipologia: '2 quartos' }"
-                  class="inline-flex min-h-[36px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
+                  class="inline-flex min-h-[36px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 type-ui-meta font-normal text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
                 >
                   2 quartos
                 </a>
@@ -77,7 +75,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                   href="#lancamentos-selecionados"
                   appSectionJump="lancamentos-selecionados"
                   [appSectionJumpFallback]="['/lancamentos']"
-                  class="terraco-link-editorial hidden min-h-[36px] items-center gap-1 px-1.5 text-[13px] font-medium text-ink hover:text-action-hover focus-visible:text-action-hover sm:inline-flex"
+                  class="terraco-link-editorial hidden min-h-[36px] items-center gap-1 px-1.5 type-ui-meta text-ink hover:text-action-hover focus-visible:text-action-hover sm:inline-flex"
                 >
                   <span>Ver lançamentos</span>
                   <svg
@@ -134,12 +132,12 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
               <div class="mt-4 flex flex-col gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex flex-wrap items-center gap-2">
-                    <p class="text-[13px] font-normal text-ink-muted">
+                    <p class="type-ui-meta font-normal text-ink-muted">
                       {{ lead.bairro }}, {{ lead.cidade }}
                     </p>
                     @if (lead.badge) {
                       <span
-                        class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-success-fg"
+                        class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 type-ui-meta text-success-fg"
                       >
                         {{ lead.badge }}
                       </span>
@@ -155,9 +153,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                   />
                 </div>
 
-                <h2
-                  class="font-display text-[1.5rem] font-medium not-italic leading-[1.16] tracking-[-0.02em] text-ink"
-                >
+                <h2 class="type-heading-md text-ink">
                   <a
                     [routerLink]="['/lancamentos', lead.slug]"
                     class="transition-colors duration-150 hover:text-action-hover"
@@ -168,27 +164,27 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
 
                 <dl class="grid grid-cols-3 gap-4 border-t border-border-subtle pt-3">
                   <div class="space-y-0.5">
-                    <dt class="text-[13px] font-normal text-ink-muted">Dormitórios</dt>
-                    <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
+                    <dt class="type-ui-meta font-normal text-ink-muted">Dormitórios</dt>
+                    <dd class="type-ui-label type-numeric text-ink">
                       {{ lead.quartos }}
                     </dd>
                   </div>
                   <div class="space-y-0.5">
-                    <dt class="text-[13px] font-normal text-ink-muted">Metragem</dt>
-                    <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
+                    <dt class="type-ui-meta font-normal text-ink-muted">Metragem</dt>
+                    <dd class="type-ui-label type-numeric text-ink">
                       {{ lead.metragem }}
                     </dd>
                   </div>
                   @if (leadSpec) {
                     <div class="space-y-0.5">
-                      <dt class="text-[13px] font-normal text-ink-muted">
+                      <dt class="type-ui-meta font-normal text-ink-muted">
                         {{ leadSpec.label }}
                       </dt>
                       <dd
                         [class]="
                           leadSpec.tabular
-                            ? 'text-[14px] font-medium leading-[1.4] text-ink tabular-nums'
-                            : 'text-[14px] font-medium leading-[1.4] text-ink'
+                            ? 'type-ui-label type-numeric text-ink'
+                            : 'type-ui-label text-ink'
                         "
                       >
                         {{ leadSpec.value }}

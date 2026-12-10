@@ -108,6 +108,26 @@ export function generateTokensCss(tokens) {
       ],
     },
     {
+      comment: 'Escala tipográfica fluida (DESIGN.md)',
+      entries: [
+        ['--text-display-xl', ['typography', 'scale', 'display-xl', 'fontSize']],
+        ['--text-display-lg', ['typography', 'scale', 'display-lg', 'fontSize']],
+        ['--text-heading-md', ['typography', 'scale', 'heading-md', 'fontSize']],
+        ['--text-body-md', ['typography', 'scale', 'body-md', 'fontSize']],
+        ['--text-ui-label', ['typography', 'scale', 'ui-label', 'fontSize']],
+        ['--text-ui-meta', ['typography', 'scale', 'ui-meta', 'fontSize']],
+        ['--leading-display-xl', ['typography', 'scale', 'display-xl', 'lineHeight']],
+        ['--leading-display-lg', ['typography', 'scale', 'display-lg', 'lineHeight']],
+        ['--leading-heading-md', ['typography', 'scale', 'heading-md', 'lineHeight']],
+        ['--leading-body-md', ['typography', 'scale', 'body-md', 'lineHeight']],
+        ['--leading-ui-label', ['typography', 'scale', 'ui-label', 'lineHeight']],
+        ['--leading-ui-meta', ['typography', 'scale', 'ui-meta', 'lineHeight']],
+        ['--tracking-display-xl', ['typography', 'scale', 'display-xl', 'letterSpacing']],
+        ['--tracking-display-lg', ['typography', 'scale', 'display-lg', 'letterSpacing']],
+        ['--tracking-heading-md', ['typography', 'scale', 'heading-md', 'letterSpacing']],
+      ],
+    },
+    {
       comment: 'Raios (menos "caixa pesada", mais orgânico e preciso)',
       entries: [
         ['--radius-sm', ['radius', 'sm']],

@@ -92,12 +92,10 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
       <div class="mt-3.5 flex flex-1 flex-col gap-3">
         <div class="space-y-0.5">
           <div class="flex flex-wrap items-center gap-2">
-            <p class="text-[13px] font-normal text-ink-muted">
-              {{ item.bairro }}, {{ item.cidade }}
-            </p>
+            <p class="type-ui-meta text-ink-muted">{{ item.bairro }}, {{ item.cidade }}</p>
             @if (item.badge) {
               <span
-                class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-success-fg"
+                class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-xs font-medium leading-tight text-success-fg"
               >
                 {{ item.badge }}
               </span>
@@ -108,7 +106,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
             <h3
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
-              class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
+              class="type-heading-md text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
@@ -121,7 +119,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
             <h4
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
-              class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
+              class="type-heading-md text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
@@ -134,7 +132,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
             <h2
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
-              class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
+              class="type-heading-md text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
@@ -150,27 +148,25 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
           class="grid grid-cols-1 gap-x-5 gap-y-2.5 border-t border-border-subtle pt-3 @[260px]:grid-cols-2"
         >
           <div class="space-y-0.5">
-            <dt class="text-[13px] font-normal text-ink-muted">Dormitórios</dt>
-            <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
+            <dt class="type-ui-meta text-ink-muted">Dormitórios</dt>
+            <dd class="type-ui-label type-numeric text-ink">
               {{ item.quartos }}
             </dd>
           </div>
           <div class="space-y-0.5">
-            <dt class="text-[13px] font-normal text-ink-muted">Metragem</dt>
-            <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
+            <dt class="type-ui-meta text-ink-muted">Metragem</dt>
+            <dd class="type-ui-label type-numeric text-ink">
               {{ item.metragem }}
             </dd>
           </div>
           @let entrega = item.entrega?.trim();
           <div [class]="entrega ? 'space-y-0.5' : '@[260px]:col-span-2 space-y-0.5'">
-            <dt class="text-[13px] font-normal text-ink-muted">
+            <dt class="type-ui-meta text-ink-muted">
               {{ spec.label }}
             </dt>
             <dd
               [class]="
-                spec.tabular
-                  ? 'text-[14px] font-medium leading-[1.4] text-ink tabular-nums'
-                  : 'text-[14px] font-medium leading-[1.4] text-ink'
+                spec.tabular ? 'type-ui-label type-numeric text-ink' : 'type-ui-label text-ink'
               "
             >
               {{ spec.value }}
@@ -178,8 +174,8 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
           </div>
           @if (entrega) {
             <div class="space-y-0.5">
-              <dt class="text-[13px] font-normal text-ink-muted">Entrega</dt>
-              <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
+              <dt class="type-ui-meta text-ink-muted">Entrega</dt>
+              <dd class="type-ui-label type-numeric text-ink">
                 {{ entrega }}
               </dd>
             </div>

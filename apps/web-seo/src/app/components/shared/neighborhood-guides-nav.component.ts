@@ -35,12 +35,12 @@ export class NeighborhoodGuidesNavComponent {
   readonly navClasses = computed(() => {
     switch (this.variant()) {
       case 'catalog':
-        return 'mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border-subtle pt-6 text-[14px]';
+        return 'mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border-subtle pt-6 text-ui-label';
       case 'footer':
         return 'flex flex-wrap items-center gap-x-5 gap-y-1';
       case 'discovery':
       default:
-        return 'flex flex-wrap items-center gap-x-6 gap-y-1 text-[14px]';
+        return 'flex flex-wrap items-center gap-x-6 gap-y-1 text-ui-label';
     }
   });
 
