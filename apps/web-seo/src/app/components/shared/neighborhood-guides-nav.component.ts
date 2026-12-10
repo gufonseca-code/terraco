@@ -53,7 +53,7 @@ export class NeighborhoodGuidesNavComponent {
       case 'footer':
         return 'terraco-link-nav inline-flex min-h-[44px] items-center px-3 text-ink/85 hover:text-ink focus-visible:text-ink';
       case 'catalog':
-        return 'terraco-link-nav inline-flex min-h-[44px] items-center px-3 font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]';
+        return 'terraco-link-nav inline-flex min-h-[44px] items-center px-3 font-normal text-ink-muted hover:text-ink focus-visible:text-ink lg:min-h-[40px]';
       case 'discovery':
       default:
         return 'terraco-link-nav inline-flex min-h-[44px] items-center px-3 font-normal text-ink-muted hover:text-ink focus-visible:text-ink';

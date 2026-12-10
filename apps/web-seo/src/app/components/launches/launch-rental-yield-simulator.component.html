@@ -51,7 +51,7 @@
                 [active]="rentalAcquisitionValue() === val"
                 (click)="selectRentalAcquisitionValue(val)"
                 [attr.aria-pressed]="rentalAcquisitionValue() === val"
-                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 sm:min-h-[40px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 lg:min-h-[40px]"
               >
                 {{ formatCompactPrice(val) }}
               </button>
@@ -70,7 +70,7 @@
                 [active]="rentalAdr() === adr"
                 (click)="selectRentalAdr(adr)"
                 [attr.aria-pressed]="rentalAdr() === adr"
-                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 sm:min-h-[40px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 lg:min-h-[40px]"
               >
                 {{ formatCurrency(adr) }}{{ adr === shortStay.diariaMediaBh ? ' (média BH)' : '' }}
               </button>
@@ -96,7 +96,7 @@
                 [active]="rentalOccupancyPct() === occ"
                 (click)="selectRentalOccupancy(occ)"
                 [attr.aria-pressed]="rentalOccupancyPct() === occ"
-                class="type-ui-meta type-numeric flex min-h-[44px] items-center justify-center px-3 py-1.5 sm:min-h-[40px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] items-center justify-center px-3 py-1.5 lg:min-h-[40px]"
               >
                 {{ occ }}%{{ occ === shortStay.ocupacaoBaseBhPct ? ' (BH)' : '' }}
               </button>

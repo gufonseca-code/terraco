@@ -428,39 +428,25 @@ blockquote {
   transform: translateY(-4px) rotate(-45deg);
 }
 
-/* Folha flutuante mobile da navbar (entrada/saída suave só com transform + opacity) */
-@keyframes terraco-m3-sheet-in {
+/* Gaveta modal lateral de navegação mobile (<dialog> na top layer) */
+@keyframes terraco-nav-drawer-in {
   from {
     opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.985);
+    transform: translate3d(100%, 0, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-@keyframes terraco-m3-sheet-out {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(0, -8px, 0) scale(0.985);
-  }
+.terraco-nav-drawer[open] {
+  animation: terraco-nav-drawer-in var(--duration-spring-fast) var(--ease-spring-fast) both;
 }
 
-.terraco-m3-sheet-enter {
-  transform-origin: top center;
-  will-change: transform, opacity;
-  animation: terraco-m3-sheet-in var(--duration-spring-fast) var(--ease-spring-fast) both;
-}
-
-.terraco-m3-sheet-leave {
-  transform-origin: top center;
-  will-change: transform, opacity;
-  animation: terraco-m3-sheet-out var(--duration-exit) var(--ease-ui) both;
+.terraco-nav-drawer::backdrop {
+  background-color: rgba(28, 27, 25, 0.45);
+  backdrop-filter: blur(1px);
 }
 
 /* M3 Expressive: Icon Action Button (circle -> 14px/12px squircle on hover/press) */
@@ -1462,8 +1448,7 @@ blockquote {
   .terraco-toolbar-leave,
   .terraco-dropdown-panel-enter,
   .terraco-dropdown-panel-leave,
-  .terraco-m3-sheet-enter,
-  .terraco-m3-sheet-leave {
+  .terraco-nav-drawer[open] {
     animation: none !important;
     transform: none !important;
     opacity: 1 !important;

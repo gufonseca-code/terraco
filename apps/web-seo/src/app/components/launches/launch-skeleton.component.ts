@@ -55,7 +55,7 @@ export class LaunchCardSkeletonComponent {}
       <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div
           aria-hidden="true"
-          class="mb-2.5 flex flex-wrap items-center justify-between gap-3 sm:mb-5"
+          class="mb-2.5 flex min-h-[44px] flex-wrap items-center justify-between gap-3 sm:mb-5"
         >
           <div class="terraco-skeleton h-3.5 w-48 rounded-pill"></div>
           <div class="terraco-skeleton hidden h-3.5 w-28 rounded-pill sm:block"></div>

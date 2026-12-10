@@ -101,7 +101,7 @@ export class M3SearchBarComponent {
     const isHero = this.size() === 'hero';
     return isHero
       ? 'type-ui-label inline-flex min-h-[44px] shrink-0 items-center justify-center px-5 py-2.5 sm:px-6'
-      : 'type-ui-label inline-flex min-h-[44px] shrink-0 items-center justify-center px-5 py-2 sm:min-h-[40px]';
+      : 'type-ui-label inline-flex min-h-[44px] shrink-0 items-center justify-center px-5 py-2 lg:min-h-[40px]';
   });
 
   optionId(index: number): string {

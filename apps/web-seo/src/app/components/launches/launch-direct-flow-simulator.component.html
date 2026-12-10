@@ -46,7 +46,7 @@
           [active]="directPlanType() === 'equal'"
           (click)="selectDirectPlan('equal')"
           [attr.aria-pressed]="directPlanType() === 'equal'"
-          class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3.5 py-1.5 text-center sm:min-h-[42px]"
+          class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3.5 py-1.5 text-center lg:min-h-[42px]"
         >
           Mensais iguais (70%)
         </button>
@@ -58,7 +58,7 @@
           [active]="directPlanType() === 'hybrid'"
           (click)="selectDirectPlan('hybrid')"
           [attr.aria-pressed]="directPlanType() === 'hybrid'"
-          class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3.5 py-1.5 text-center sm:min-h-[42px]"
+          class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3.5 py-1.5 text-center lg:min-h-[42px]"
         >
           Mensais (40%) + 2 anuais + chaves
         </button>
@@ -78,7 +78,7 @@
               [active]="directTermMonths() === months"
               (click)="selectDirectTermMonths(months)"
               [attr.aria-pressed]="directTermMonths() === months"
-              class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 sm:min-h-[42px]"
+              class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 lg:min-h-[42px]"
             >
               {{ months }} meses
             </button>
@@ -97,7 +97,7 @@
             [active]="directInccRate() === 0"
             (click)="selectDirectInccRate(0)"
             [attr.aria-pressed]="directInccRate() === 0"
-            class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 sm:min-h-[42px]"
+            class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 lg:min-h-[42px]"
           >
             Nominal (0%)
           </button>
@@ -109,7 +109,7 @@
             [active]="directInccRate() > 0"
             (click)="selectDirectInccRate(fluxo().inccSimuladoAnual)"
             [attr.aria-pressed]="directInccRate() > 0"
-            class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 sm:min-h-[42px]"
+            class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 lg:min-h-[42px]"
           >
             5% a.a. (simulado)
           </button>

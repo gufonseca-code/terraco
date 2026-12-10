@@ -2,7 +2,6 @@ import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
   PLATFORM_ID,
   afterRenderEffect,
@@ -15,16 +14,12 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
-import {
-  FavoritesService,
-  SITE_CONTACT_CHANNELS,
-  UtmService,
-  prefersReducedMotion,
-} from '../../core';
+import { FavoritesService, SITE_CONTACT_CHANNELS, UtmService } from '../../core';
+import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
 import { getFocusableElements, restoreFocus, trapFocusOnTab } from '../shared/dialog.utils';
-import { M3ChipDirective } from '../shared/m3-tactile.directives';
-import { OutsideClickDirective } from '../shared/outside-click.directive';
+import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
+import { TerracoStairsMarkComponent } from './terraco-logo.component';
 
 interface PrimaryNavItem {
   readonly label: string;
@@ -40,21 +35,25 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
 
 @Component({
   selector: 'app-navbar-links',
-  imports: [RouterLink, M3ChipDirective, OutsideClickDirective, TerracoIconComponent],
+  imports: [
+    RouterLink,
+    DialogBackdropDismissDirective,
+    M3ButtonDirective,
+    M3ChipDirective,
+    TerracoIconComponent,
+    TerracoStairsMarkComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'onDocumentEscape()',
   },
   template: `
     <nav
-      #navRef
-      (appOutsideClick)="closeMobileMenu(false)"
-      [outsideClickContainers]="outsideClickContainers()"
       data-testid="site-navbar"
       aria-label="Navegação principal"
       class="flex w-full items-center justify-end gap-3 md:justify-between md:pl-8"
     >
-      <!-- Desktop (md+): Clean flat links + integrated Contato link with M3 Expressive shape morphing -->
+      <!-- Desktop / Tablet (md+): Clean flat links + integrated Contato link with M3 Expressive shape morphing -->
       <div class="hidden items-center gap-2 md:flex">
         @for (item of primaryItems; track item.route) {
           @let active = isRouteActive(item);
@@ -64,8 +63,8 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             (click)="closeAllMenus()"
             [class]="
               active
-                ? 'terraco-nav-morph type-ui-label inline-flex min-h-[38px] items-center bg-surface px-3.5 py-1.5 text-ink'
-                : 'terraco-nav-morph type-ui-label inline-flex min-h-[38px] items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink'
+                ? 'terraco-nav-morph type-ui-label inline-flex min-h-[44px] items-center bg-surface px-3.5 py-1.5 text-ink lg:min-h-[38px]'
+                : 'terraco-nav-morph type-ui-label inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink lg:min-h-[38px]'
             "
           >
             {{ item.label }}
@@ -77,13 +76,13 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           target="_blank"
           rel="noopener noreferrer"
           (click)="closeAllMenus()"
-          class="terraco-nav-morph type-ui-label inline-flex min-h-[38px] items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink"
+          class="terraco-nav-morph type-ui-label inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink lg:min-h-[38px]"
         >
           Contato
         </a>
       </div>
 
-      <!-- Desktop (md+): Live saved signal (only when > 0) -->
+      <!-- Desktop / Tablet (md+): Live saved signal (only when > 0) -->
       <div class="hidden items-center gap-3 md:flex">
         @if (favoritesCount() > 0) {
           <a
@@ -93,7 +92,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
                 ? '1 lançamento salvo'
                 : favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph type-ui-meta type-numeric inline-flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 font-medium text-ink-muted hover:bg-surface hover:text-ink"
+            class="terraco-nav-morph type-ui-meta type-numeric inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 font-medium text-ink-muted hover:bg-surface hover:text-ink lg:min-h-[38px]"
           >
             <app-icon
               name="heart"
@@ -131,7 +130,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           type="button"
           (click)="toggleMobileMenu($event)"
           [attr.aria-expanded]="mobileMenuOpen()"
-          aria-controls="navbar-mobile-sheet"
+          [attr.aria-controls]="mobileMenuOpen() ? 'navbar-mobile-sheet' : null"
           [attr.aria-label]="
             mobileMenuOpen() ? 'Fechar menu de navegação' : 'Abrir menu de navegação'
           "
@@ -165,20 +164,42 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
       </div>
     </nav>
 
-    <!-- Mobile (< md): Expressive 24px floating drawer -->
-    @if (mobileMenuOpen()) {
-      <div
-        #mobileSheetRef
-        id="navbar-mobile-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Menu de navegação"
-        (keydown)="onMobileSheetKeydown($event)"
-        animate.enter="terraco-m3-sheet-enter"
-        animate.leave="terraco-m3-sheet-leave"
-        class="pointer-events-auto absolute inset-x-4 top-full z-40 mt-2 rounded-lg border border-border-subtle bg-surface-container-lowest p-4 shadow-floating sm:inset-x-6 md:hidden"
-      >
-        <div class="space-y-1">
+    <!-- Mobile (< md): Native top-layer modal navigation drawer -->
+    <dialog
+      #mobileSheetRef
+      id="navbar-mobile-sheet"
+      tabindex="-1"
+      closedby="any"
+      aria-label="Menu de navegação"
+      appDialogBackdropDismiss
+      (appDialogBackdropDismiss)="closeMobileMenu(true)"
+      (close)="onMobileDialogClose()"
+      (keydown)="onMobileSheetKeydown($event)"
+      class="terraco-nav-drawer m-0 ml-auto h-dvh max-h-none w-[82vw] max-w-[320px] flex-col overflow-y-auto rounded-l-[24px] border-0 bg-elevated p-0 text-ink shadow-floating open:flex"
+    >
+      @if (mobileMenuOpen()) {
+        <header class="flex items-center justify-between border-b border-border-subtle px-5 py-4">
+          <div class="flex items-center gap-2.5">
+            <app-terraco-stairs-mark className="h-6 w-6 text-ink" />
+            <span class="font-display text-2xl font-medium leading-snug tracking-tight text-ink">
+              Terraço
+            </span>
+          </div>
+
+          <button
+            #closeButtonRef
+            type="button"
+            appM3Button
+            variant="icon"
+            (click)="closeMobileMenu(true)"
+            aria-label="Fechar menu"
+            class="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-surface text-ink hover:bg-surface-container-high"
+          >
+            <app-icon name="close" strokeWidth="2.1" svgClass="h-[18px] w-[18px]" />
+          </button>
+        </header>
+
+        <nav aria-label="Navegação principal" class="flex flex-col gap-1.5 px-4 py-6">
           @for (item of primaryItems; track item.route) {
             @let active = isRouteActive(item);
             <a
@@ -188,7 +209,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
               [active]="active"
               [attr.aria-current]="active ? 'page' : null"
               (click)="navigateFromMobileSheet($event, [item.route])"
-              class="type-ui-label flex min-h-11 items-center px-3.5 py-2.5"
+              class="flex min-h-[48px] items-center rounded-xl px-4 text-base"
             >
               {{ item.label }}
             </a>
@@ -202,28 +223,26 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             tone="nav"
             [active]="false"
             (click)="closeAllMenus()"
-            class="type-ui-label flex min-h-11 items-center px-3.5 py-2.5"
+            class="flex min-h-[48px] items-center rounded-xl px-4 text-base"
           >
             Contato
           </a>
-        </div>
-      </div>
-    }
+        </nav>
+      }
+    </dialog>
   `,
 })
 export class NavbarLinksComponent {
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly favoritesService = inject(FavoritesService);
   private readonly utmService = inject(UtmService);
   private readonly currentUrl = signal<string>(this.router.url);
-  private readonly navRef = viewChild<ElementRef<HTMLElement>>('navRef');
-  private readonly mobileSheetRef = viewChild<ElementRef<HTMLElement>>('mobileSheetRef');
+  private readonly mobileSheetRef = viewChild<ElementRef<HTMLDialogElement>>('mobileSheetRef');
   private readonly menuToggleRef = viewChild<ElementRef<HTMLButtonElement>>('menuToggleRef');
 
-  private pendingNavTimer: ReturnType<typeof setTimeout> | null = null;
   private wasMobileMenuOpen = false;
+  private shouldRestoreFocusOnClose = false;
 
   readonly primaryItems = PRIMARY_NAV_ITEMS;
   readonly mobileMenuOpen = signal<boolean>(false);
@@ -236,24 +255,47 @@ export class NavbarLinksComponent {
   );
 
   constructor() {
-    afterRenderEffect(() => {
-      const isOpen = this.mobileMenuOpen();
-      const sheet = this.mobileSheetRef()?.nativeElement;
+    afterRenderEffect({
+      write: () => {
+        const isOpen = this.mobileMenuOpen();
+        const dialog = this.mobileSheetRef()?.nativeElement;
+        if (!dialog) {
+          return;
+        }
 
-      if (isOpen && sheet && !this.wasMobileMenuOpen) {
-        this.wasMobileMenuOpen = true;
-        const focusable = getFocusableElements(sheet);
-        (focusable[0] ?? sheet).focus();
-      } else if (!isOpen) {
-        this.wasMobileMenuOpen = false;
-      }
-    });
+        if (isOpen) {
+          if (!dialog.open) {
+            if (typeof dialog.showModal === 'function') {
+              dialog.showModal();
+            } else {
+              dialog.setAttribute('open', '');
+            }
+          }
+          if (!this.wasMobileMenuOpen) {
+            this.wasMobileMenuOpen = true;
+            const focusable = getFocusableElements(dialog);
+            (focusable[0] ?? dialog).focus();
+          }
+          return;
+        }
 
-    this.destroyRef.onDestroy(() => {
-      if (this.pendingNavTimer !== null) {
-        clearTimeout(this.pendingNavTimer);
-        this.pendingNavTimer = null;
-      }
+        if (dialog.open) {
+          if (typeof dialog.close === 'function') {
+            dialog.close();
+          } else {
+            dialog.removeAttribute('open');
+          }
+        }
+
+        if (this.wasMobileMenuOpen) {
+          this.wasMobileMenuOpen = false;
+          const shouldRestore = this.shouldRestoreFocusOnClose;
+          this.shouldRestoreFocusOnClose = false;
+          if (shouldRestore && isPlatformBrowser(this.platformId)) {
+            restoreFocus(this.menuToggleRef()?.nativeElement);
+          }
+        }
+      },
     });
 
     this.currentUrl.set(this.router.url);
@@ -282,16 +324,21 @@ export class NavbarLinksComponent {
       this.closeMobileMenu(true);
       return;
     }
+    this.shouldRestoreFocusOnClose = false;
     this.mobileMenuOpen.set(true);
     this.mobileOpenChange.emit(true);
   }
 
   closeMobileMenu(shouldRestoreFocus = false): void {
     if (!this.mobileMenuOpen()) return;
+    this.shouldRestoreFocusOnClose = shouldRestoreFocus;
     this.mobileMenuOpen.set(false);
     this.mobileOpenChange.emit(false);
-    if (shouldRestoreFocus && isPlatformBrowser(this.platformId)) {
-      restoreFocus(this.menuToggleRef()?.nativeElement);
+  }
+
+  onMobileDialogClose(): void {
+    if (this.mobileMenuOpen()) {
+      this.closeMobileMenu(true);
     }
   }
 
@@ -314,29 +361,8 @@ export class NavbarLinksComponent {
 
     event.preventDefault();
     this.closeMobileMenu(false);
-
-    if (this.pendingNavTimer !== null) {
-      clearTimeout(this.pendingNavTimer);
-      this.pendingNavTimer = null;
-    }
-
-    const reducedMotion = isPlatformBrowser(this.platformId) && prefersReducedMotion();
-
-    if (reducedMotion || !isPlatformBrowser(this.platformId)) {
-      void this.router.navigate(commands);
-      return;
-    }
-
-    this.pendingNavTimer = setTimeout(() => {
-      this.pendingNavTimer = null;
-      void this.router.navigate(commands);
-    }, 180);
+    void this.router.navigate(commands);
   }
-
-  protected readonly outsideClickContainers = computed(() => [
-    this.navRef()?.nativeElement,
-    this.mobileSheetRef()?.nativeElement,
-  ]);
 
   closeAllMenus(): void {
     this.closeMobileMenu(false);
