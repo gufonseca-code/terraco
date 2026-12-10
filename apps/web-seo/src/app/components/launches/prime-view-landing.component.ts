@@ -7,7 +7,6 @@ import {
   linkedSignal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import {
   BairrosService,
   LancamentosService,
@@ -23,6 +22,7 @@ import { type JourneyDestination, NextJourneyComponent } from '../shared/next-jo
 import { ImageLightboxComponent } from './image-lightbox.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
+import { LaunchGalleryGridComponent } from './launch-gallery-grid.component';
 import { LaunchHeroHeaderComponent } from './launch-hero-header.component';
 import { LaunchJourneyComponent } from './launch-journey.component';
 import { LaunchPaymentConditionsComponent } from './launch-payment-conditions.component';
@@ -36,12 +36,12 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
 @Component({
   selector: 'app-prime-view-landing',
   imports: [
-    RouterLink,
     EditorialLinkComponent,
     M3ButtonDirective,
     ImageLightboxComponent,
     LaunchCardComponent,
     LaunchFloorPlansComponent,
+    LaunchGalleryGridComponent,
     LaunchHeroHeaderComponent,
     LaunchJourneyComponent,
     LaunchPaymentConditionsComponent,
@@ -52,272 +52,7 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
     NextJourneyComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="flex flex-1 flex-col bg-canvas">
-      <!-- Primeira dobra limpa e protagonista sobre #FAF8F4 -->
-      <app-launch-hero-header
-        [item]="item()"
-        [bairroGuideSlug]="bairroGuideSlug()"
-        [galleryCount]="galleryImages().length"
-        [heroSecondaryImages]="heroSecondaryImages()"
-        (openGallery)="openLightbox($event)"
-        (openMedia)="openLightboxForMedia($event)"
-        (navigateToSection)="scrollToSection($event.event, $event.sectionId)"
-      />
-
-      <!-- M3E Pill Bar sticky no escopo da página -->
-      <app-launch-section-nav
-        #sectionNav
-        [itemSlug]="itemSlug()"
-        [hasPilares]="hasPilares()"
-        [hasEntorno]="hasEntorno()"
-        [hasPlantas]="hasPlantas()"
-        [hasPrice]="hasPrice()"
-        [hasGallery]="hasGallery()"
-        [hasOtherLaunches]="otherLaunches().length > 0"
-      />
-
-      <!-- Sobre, Pilares (Abas/Chips M3E) e Entorno sobre #FAF8F4 -->
-      <section
-        aria-label="Detalhes, pilares e entorno"
-        class="bg-canvas pt-10 pb-12 sm:pt-12 sm:pb-16 lg:pb-20"
-      >
-        <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-14 lg:px-8">
-          <!-- Sobre & Ficha Estrutural -->
-          <section id="sobre" aria-labelledby="about-heading" class="scroll-mt-28">
-            <div class="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-12">
-              <div class="space-y-2 lg:col-span-4">
-                <h2 id="about-heading" class="type-display-lg text-ink">Sobre o empreendimento</h2>
-                @if (item().tagline) {
-                  <p class="type-ui-label font-normal text-ink-muted">
-                    {{ item().tagline }}
-                  </p>
-                }
-              </div>
-
-              <div class="space-y-5 lg:col-span-8">
-                <p class="type-body-md max-w-[64ch] text-ink">
-                  {{ item().resumo }}
-                </p>
-
-                <dl class="grid gap-4 border-t border-border-subtle pt-5 sm:grid-cols-2">
-                  @if (item().estrutura) {
-                    <div class="space-y-1">
-                      <dt class="type-ui-meta text-ink-muted">Estrutura e implantação</dt>
-                      <dd class="type-ui-label type-numeric leading-relaxed text-ink">
-                        {{ item().estrutura }}
-                      </dd>
-                    </div>
-                  }
-
-                  @if (item().projetos) {
-                    <div class="space-y-1">
-                      <dt class="type-ui-meta text-ink-muted">Projetos assinados</dt>
-                      <dd class="type-ui-label leading-relaxed text-ink">
-                        {{ item().projetos }}
-                      </dd>
-                    </div>
-                  }
-
-                  @if (item().registro) {
-                    <div class="space-y-1 sm:col-span-2">
-                      <dt class="type-ui-meta text-ink-muted">Incorporação e registro</dt>
-                      <dd class="type-ui-meta type-numeric text-ink-muted">
-                        {{ item().registro }}
-                      </dd>
-                    </div>
-                  }
-                </dl>
-              </div>
-            </div>
-          </section>
-
-          @if (hasPilares() || hasEntorno()) {
-            <app-launch-pillars-surround [item]="item()" />
-          }
-        </div>
-      </section>
-
-      <!-- Faixa tonal Areia Clara (#F3EFE6): Plantas e Condições / Simulador -->
-      <section
-        aria-label="Plantas e simulação financeira"
-        class="border-y border-border-subtle bg-surface py-12 sm:py-16 lg:py-20"
-      >
-        <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-16 lg:px-8">
-          @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-            <app-launch-floor-plans [item]="item()" />
-          }
-
-          @if (hasPrice()) {
-            <div id="condicoes" class="space-y-10 border-t border-border-subtle pt-12 scroll-mt-28">
-              @if (item().condicoesEspeciais?.length || item().comparativoMercado?.length) {
-                <app-launch-payment-conditions [item]="item()" />
-              }
-
-              @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-                <app-launch-simulator [item]="item()" />
-              }
-
-              @if (item().avisosLegais?.length) {
-                <div
-                  class="type-ui-meta space-y-1.5 border-t border-border-subtle pt-5 text-ink-muted"
-                >
-                  @for (aviso of item().avisosLegais ?? []; track aviso) {
-                    <p>{{ aviso }}</p>
-                  }
-                </div>
-              }
-            </div>
-          } @else {
-            <section
-              id="condicoes"
-              aria-labelledby="table-invite-heading"
-              class="border-t border-border-subtle pt-12 scroll-mt-28"
-            >
-              <div class="grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-12">
-                <div class="space-y-2 lg:col-span-7">
-                  <h2 id="table-invite-heading" class="type-display-lg text-ink">
-                    Tabela atualizada e condições sob consulta
-                  </h2>
-                  <p class="type-body-md max-w-[58ch] text-ink-muted">
-                    Os valores do {{ item().nome }} variam conforme tipologia, andar e posição.
-                    Receba a tabela vigente direto no WhatsApp, sem cadastro nem compromisso.
-                  </p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-4 lg:col-span-5 lg:justify-end">
-                  <a
-                    [href]="specialConditionsWhatsappHref()"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    appM3Button
-                    variant="tonal"
-                    class="type-ui-label inline-flex min-h-[44px] items-center justify-center border border-border-strong/40 bg-canvas px-6 py-2.5 hover:bg-elevated"
-                  >
-                    Solicitar tabela atualizada no WhatsApp
-                  </a>
-                </div>
-              </div>
-            </section>
-          }
-        </div>
-      </section>
-
-      <!-- Galeria Curada e Comparação sobre #FAF8F4 -->
-      @if (hasGallery() || otherLaunches().length > 0) {
-        <section
-          aria-label="Galeria e outros lançamentos"
-          class="bg-canvas py-12 sm:py-16 lg:py-20"
-        >
-          <div class="mx-auto w-full max-w-7xl space-y-14 px-4 sm:px-6 lg:space-y-16 lg:px-8">
-            @if (hasGallery()) {
-              <section id="galeria" aria-labelledby="gallery-heading" class="scroll-mt-28">
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                  <div class="space-y-1">
-                    <h2 id="gallery-heading" class="type-display-lg text-ink">
-                      Galeria do empreendimento
-                    </h2>
-                    <p class="type-ui-label font-normal text-ink-muted">
-                      Destaques das áreas comuns, apartamentos e implantação.
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    appM3Button
-                    variant="outline"
-                    (click)="openLightbox(0)"
-                    class="type-ui-meta type-numeric inline-flex min-h-[44px] w-fit shrink-0 items-center gap-2 px-4 py-1.5 font-medium sm:min-h-[40px]"
-                  >
-                    Ver todas as {{ galleryImages().length }} fotos
-                  </button>
-                </div>
-
-                <!-- Carrossel horizontal fluido no mobile; grade curada de 6 fotos no desktop -->
-                <div
-                  class="terraco-no-scrollbar -mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
-                >
-                  @for (media of featuredGalleryImages(); track media.url; let i = $index) {
-                    <button
-                      type="button"
-                      (click)="openLightbox(i)"
-                      [attr.aria-label]="'Ampliar imagem ' + (i + 1) + ': ' + media.alt"
-                      class="group relative aspect-[4/3] w-[82vw] max-w-[320px] shrink-0 snap-start overflow-hidden rounded-lg bg-surface text-left cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 md:w-auto md:max-w-none"
-                    >
-                      <img
-                        [src]="media.url"
-                        [alt]="media.alt"
-                        [attr.width]="media.width ?? null"
-                        [attr.height]="media.height ?? null"
-                        loading="lazy"
-                        decoding="async"
-                        class="h-full w-full rounded-lg object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
-                      />
-                    </button>
-                  }
-                </div>
-              </section>
-            }
-
-            @if (otherLaunches().length > 0) {
-              <section
-                id="outros-lancamentos"
-                aria-labelledby="other-launches-heading"
-                [class]="
-                  hasGallery() ? 'border-t border-border-subtle pt-12 scroll-mt-28' : 'scroll-mt-28'
-                "
-              >
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                  <div class="space-y-1">
-                    <h2 id="other-launches-heading" class="type-display-lg text-ink">
-                      Outros lançamentos em BH para comparar
-                    </h2>
-                    <p class="type-ui-label font-normal text-ink-muted">
-                      Compare plantas, bairros e condições antes de decidir.
-                    </p>
-                  </div>
-
-                  <app-editorial-link
-                    label="Ver catálogo completo"
-                    routerLink="/lancamentos"
-                    tone="brand"
-                    size="md"
-                  />
-                </div>
-
-                <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
-                  @for (other of otherLaunches(); track other.slug) {
-                    <app-launch-card [launch]="other" headingLevel="h3" />
-                  }
-                </div>
-              </section>
-            }
-          </div>
-        </section>
-      }
-
-      <app-launch-journey [slug]="item().slug" [whatsappHref]="primaryWhatsappHref()" />
-
-      <!-- Faixa de contraste Grafite Quente (#1C1B19) com chips em 1 toque -->
-      <app-launch-whatsapp-intent-strip [item]="item()" />
-
-      <app-next-journey
-        heading="Continue sua pesquisa"
-        subtitle="Explore o guia do bairro, compare outros empreendimentos ou filtre pelo seu momento."
-        variant="editorial"
-        [destinations]="nextDestinations()"
-      />
-
-      @defer (when lightboxOpen()) {
-        <app-image-lightbox
-          [images]="galleryImages()"
-          [initialIndex]="lightboxIndex()"
-          [isOpen]="lightboxOpen()"
-          (closed)="closeLightbox()"
-        />
-      }
-    </div>
-  `,
+  templateUrl: './prime-view-landing.component.html',
 })
 export class PrimeViewLandingComponent {
   private readonly lancamentosService = inject(LancamentosService);

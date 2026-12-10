@@ -1,0 +1,151 @@
+<div
+  class="relative flex items-center justify-center overflow-hidden rounded-lg bg-elevated p-4 sm:p-6"
+>
+  @for (currentPlan of [plan()]; track currentPlan.id) {
+    <img
+      data-testid="active-floor-plan-image"
+      [src]="currentPlan.imagem"
+      [alt]="currentPlan.alt"
+      [attr.width]="currentPlan.width"
+      [attr.height]="currentPlan.height"
+      decoding="async"
+      class="max-h-[340px] w-auto object-contain sm:max-h-[400px]"
+    />
+  }
+
+  <button
+    type="button"
+    appM3Button
+    variant="tonal"
+    (click)="openLightbox.emit()"
+    aria-label="Ampliar planta em tela cheia"
+    class="type-ui-meta absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1.5 font-medium text-ink shadow-xs backdrop-blur-xs hover:border-ink/35 hover:bg-elevated sm:min-h-[38px]"
+  >
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      class="h-3.5 w-3.5"
+    >
+      <path d="M15 3h6v6" />
+      <path d="M9 21H3v-6" />
+      <path d="M21 3l-7 7" />
+      <path d="M3 21l7-7" />
+    </svg>
+    <span>Ampliar planta</span>
+  </button>
+</div>
+
+<div class="mt-5 space-y-4">
+  <div class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
+    <div>
+      <h3 class="type-heading-md type-numeric text-ink">
+        {{ plan().titulo }}
+      </h3>
+      @if (plan().destaque || plan().unidades) {
+        <p class="type-ui-meta type-numeric mt-0.5 text-ink-muted">
+          {{ plan().destaque }}
+          @if (plan().destaque && plan().unidades) {
+            <span> · </span>
+          }
+          @if (plan().unidades) {
+            <span>{{ plan().unidades }}</span>
+          }
+        </p>
+      }
+    </div>
+
+    @if (plan().precoAPartirDe; as preco) {
+      <div class="sm:text-right">
+        <p class="type-ui-meta text-ink-muted">A partir de</p>
+        <p class="type-heading-md type-numeric text-ink">
+          {{ formatPrice(preco) }}
+        </p>
+      </div>
+    }
+  </div>
+
+  <!-- Transparent specs row -->
+  <dl class="grid grid-cols-2 gap-3 border-y border-border-subtle py-3.5 sm:grid-cols-3">
+    <div>
+      <dt class="type-ui-meta text-ink-muted">Área privativa</dt>
+      <dd class="type-ui-label type-numeric mt-0.5 text-ink">
+        {{ plan().metragem }}
+      </dd>
+    </div>
+    <div>
+      <dt class="type-ui-meta text-ink-muted">Configuração</dt>
+      <dd class="type-ui-label type-numeric mt-0.5 text-ink">
+        {{ plan().quartos }}
+      </dd>
+    </div>
+    <div>
+      <dt class="type-ui-meta text-ink-muted">Banhos</dt>
+      <dd class="type-ui-label type-numeric mt-0.5 text-ink">
+        {{ plan().banhos }}
+      </dd>
+    </div>
+  </dl>
+
+  @if (plan().entradaExemplo || plan().parcelaExemplo) {
+    <div
+      class="type-ui-meta flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3.5"
+    >
+      <span class="font-normal text-ink-muted"> Referência de fluxo na obra: </span>
+      <span class="type-numeric font-medium text-ink">
+        @if (plan().entradaExemplo; as entrada) {
+          Entrada {{ formatPrice(entrada) }}
+        }
+        @if (plan().entradaExemplo && plan().parcelaExemplo) {
+          <span> · </span>
+        }
+        @if (plan().parcelaExemplo) {
+          {{ plan().parcelaExemplo }}
+        }
+      </span>
+    </div>
+  }
+
+  <!-- Progressive intent + contextual WhatsApp CTA -->
+  <div class="space-y-3 pt-1">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="type-ui-meta text-ink-muted"> O que você precisa agora: </span>
+      @for (intent of intentOptions; track intent.key) {
+        <button
+          type="button"
+          appM3Chip
+          tone="light"
+          [active]="selectedIntent() === intent.key"
+          (click)="selectIntent(intent.key)"
+          [attr.aria-pressed]="selectedIntent() === intent.key"
+          class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-1.5 sm:min-h-[38px]"
+        >
+          {{ intent.label }}
+        </button>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+      <a
+        [href]="activePlanWhatsappHref()"
+        target="_blank"
+        rel="noopener noreferrer"
+        appM3Button
+        variant="tonal"
+        class="type-ui-meta inline-flex min-h-[44px] flex-1 items-center justify-center px-5 py-2.5 font-medium"
+      >
+        {{ activeIntentOption().ctaLabel }}
+      </a>
+    </div>
+
+    @if (item().plantasObservacao) {
+      <p class="type-ui-meta pt-1 text-ink-muted">
+        {{ item().plantasObservacao }}
+      </p>
+    }
+  </div>
+</div>

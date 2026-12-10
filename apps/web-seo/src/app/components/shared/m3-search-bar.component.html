@@ -1,0 +1,94 @@
+<div (appOutsideClick)="onOutsideClick()" class="relative w-full">
+  <form
+    (submit)="handleSubmit($event)"
+    role="search"
+    toolname="search_launches"
+    tooldescription="Busca lançamentos imobiliários em Belo Horizonte por bairro, nome do empreendimento ou tipologia."
+    toolautosubmit
+    [attr.aria-label]="ariaLabel()"
+    [class]="barClasses()"
+  >
+    <label [attr.for]="inputId()" class="sr-only">
+      {{ labelText() }}
+    </label>
+
+    <!-- Leading Search Icon (M3 Expressive) -->
+    <span
+      aria-hidden="true"
+      [class]="
+        isFocused() || query().length > 0
+          ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-brand transition-colors duration-150'
+          : 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors duration-150'
+      "
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.9"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="h-[19px] w-[19px]"
+      >
+        <circle cx="11" cy="11" r="7.5" />
+        <path d="m20 20-3.8-3.8" />
+      </svg>
+    </span>
+
+    <input
+      #inputRef
+      [id]="inputId()"
+      name="q"
+      type="search"
+      toolparamdescription="Nome do bairro em BH (ex: Estoril, Buritis, Santa Efigênia, Serrano), nome do lançamento ou tipologia (ex: 2 quartos)."
+      role="combobox"
+      autocomplete="off"
+      aria-autocomplete="list"
+      [attr.aria-expanded]="isDropdownVisible()"
+      [attr.aria-controls]="isDropdownVisible() ? listboxId() : null"
+      [attr.aria-activedescendant]="activeOptionId()"
+      enterkeyhint="search"
+      [value]="query()"
+      (focus)="onFocus()"
+      (blur)="onBlur()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+      [placeholder]="placeholder()"
+      class="w-full min-w-0 bg-transparent py-2.5 pr-1 type-body-md text-ink placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
+    />
+
+    @if (query().length > 0) {
+      <button
+        type="button"
+        appM3Button
+        variant="icon"
+        (mousedown)="$event.preventDefault()"
+        (click)="handleClear()"
+        aria-label="Limpar busca"
+        animate.enter="terraco-chip-enter"
+        animate.leave="terraco-chip-leave"
+        class="inline-flex h-10 w-10 shrink-0 items-center justify-center bg-surface-container text-ink-muted hover:bg-surface-container-high hover:text-ink sm:h-9 sm:w-9"
+      >
+        <app-icon name="close" svgClass="h-4 w-4" strokeWidth="1.85" />
+      </button>
+    }
+
+    <button type="submit" appM3Button variant="primary" [class]="submitButtonClasses()">
+      <span>{{ submitLabel() }}</span>
+      @if (submitSuffix()) {
+        <span class="hidden sm:inline">&nbsp;{{ submitSuffix() }}</span>
+      }
+    </button>
+  </form>
+
+  @if (isDropdownVisible()) {
+    <app-m3-search-suggestions
+      [listboxId]="listboxId()"
+      [inputId]="inputId()"
+      [suggestions]="matchingNeighborhoods()"
+      [activeIndex]="activeIndex()"
+      (activeIndexChange)="setActiveIndex($event)"
+      (suggestionSelected)="selectNeighborhood($event)"
+    />
+  }
+</div>

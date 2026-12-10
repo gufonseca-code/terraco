@@ -73,7 +73,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
     <section
       id="como-funciona"
       aria-labelledby="trust-concierge-heading"
-      class="terraco-defer-render bg-ink py-12 text-ink-inverse sm:py-16 lg:py-24 scroll-mt-24"
+      class="terraco-defer-render bg-ink py-12 text-ink-inverse sm:py-16 lg:py-24"
     >
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">

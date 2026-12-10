@@ -64,4 +64,69 @@ describe('M3SearchBarComponent', () => {
     expect(input.getAttribute('aria-controls')).toBeNull();
     expect(fixture.nativeElement.querySelector('[role="listbox"]')).toBeNull();
   });
+
+  it('navigates suggestions with ArrowDown, ArrowUp, Home, End and selects on Enter', async () => {
+    await fixture.whenStable();
+    const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
+    const selected: string[] = [];
+    component.neighborhoodSelected.subscribe((name) => selected.push(name));
+
+    component.onFocus();
+    input.value = 's';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(component.matchingNeighborhoods().map((n) => n.name)).toEqual([
+      'Santa Efigênia',
+      'Buritis',
+      'Estoril',
+    ]);
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    await fixture.whenStable();
+    expect(component.activeIndex()).toBe(0);
+    expect(input.getAttribute('aria-activedescendant')).toBe(component.optionId(0));
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    await fixture.whenStable();
+    expect(component.activeIndex()).toBe(2);
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    await fixture.whenStable();
+    expect(component.activeIndex()).toBe(1);
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
+    await fixture.whenStable();
+    expect(component.activeIndex()).toBe(0);
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await fixture.whenStable();
+
+    expect(selected).toEqual(['Santa Efigênia']);
+    expect(component.query()).toBe('Santa Efigênia');
+    expect(component.isDropdownVisible()).toBe(false);
+  });
+
+  it('emits cleared and resets query when clear button is clicked', async () => {
+    await fixture.whenStable();
+    let clearedCount = 0;
+    component.cleared.subscribe(() => {
+      clearedCount += 1;
+    });
+
+    const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
+    input.value = 'Estoril';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    const clearBtn = fixture.nativeElement.querySelector(
+      'button[aria-label="Limpar busca"]',
+    ) as HTMLButtonElement | null;
+    expect(clearBtn).not.toBeNull();
+    clearBtn?.click();
+    await fixture.whenStable();
+
+    expect(component.query()).toBe('');
+    expect(clearedCount).toBe(1);
+  });
 });

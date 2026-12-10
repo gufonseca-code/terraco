@@ -1,0 +1,19 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { type LaunchMediaItem } from '../../core';
+import { M3ButtonDirective } from '../shared/m3-tactile.directives';
+
+@Component({
+  selector: 'app-launch-gallery-grid',
+  imports: [M3ButtonDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'block',
+  },
+  templateUrl: './launch-gallery-grid.component.html',
+})
+export class LaunchGalleryGridComponent {
+  readonly featuredImages = input.required<readonly LaunchMediaItem[]>();
+  readonly totalCount = input.required<number>();
+
+  readonly openLightbox = output<number>();
+}
