@@ -6,10 +6,11 @@ import {
 } from '../components/shared/breadcrumb.component';
 import { M3ButtonDirective } from '../components/shared/m3-tactile.directives';
 import { ConsentService, type ConsentStatus } from '../core/consent.service';
+import { LEGAL_REVISIONS, type LegalDocumentKind } from '../core/legal.data';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 
-export type LegalDocumentKind = 'privacidade' | 'termos';
+export type { LegalDocumentKind } from '../core/legal.data';
 
 interface LegalSection {
   readonly id?: string;
@@ -35,7 +36,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
     title: 'Política de Privacidade',
     subtitle:
       'Transparência sobre navegação, medição de acesso, armazenamento local no navegador e atendimento externo via WhatsApp no Terraço.',
-    updatedAt: 'Atualizada em dezembro de 2026',
+    updatedAt: LEGAL_REVISIONS.privacidade.updatedLabel,
     sections: [
       {
         title: '1. O que coletamos e para quê',
@@ -88,7 +89,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
     title: 'Termos de Uso',
     subtitle:
       'Condições gerais para navegação e consulta de informações sobre lançamentos imobiliários no Terraço.',
-    updatedAt: 'Atualizado em novembro de 2026',
+    updatedAt: LEGAL_REVISIONS.termos.updatedLabel,
     sections: [
       {
         title: '1. Finalidade do site',

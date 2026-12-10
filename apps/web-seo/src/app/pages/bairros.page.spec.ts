@@ -158,7 +158,7 @@ describe('BairrosPageComponent', () => {
     });
   });
 
-  it('computes media card link accessible name from visible caption plus sr-only destination context', async () => {
+  it('renders descriptive media alt text while preserving visible caption and sr-only destination context on card links', async () => {
     const fixture = await renderWithBairros([
       createBairro({
         slug: 'estoril',
@@ -180,17 +180,18 @@ describe('BairrosPageComponent', () => {
 
     const img = link.querySelector('img');
     expect(img).toBeTruthy();
-    expect(img?.getAttribute('alt')).toBe('');
+    expect(img?.getAttribute('alt')).toBe('Fachada do Prime View no Estoril');
 
     const visibleText = getVisibleText(link);
     const accessibleName = getAccessibleName(link);
 
     expect(visibleText).toBe('Prime View · Estoril');
-    expect(accessibleName.startsWith(visibleText)).toBe(true);
+    expect(accessibleName).toContain(visibleText);
+    expect(accessibleName).toContain('Fachada do Prime View no Estoril');
     expect(accessibleName).toContain('ler guia do bairro Estoril');
   });
 
-  it('omits empty caption pill and keeps sr-only accessible name when media caption is empty or whitespace', async () => {
+  it('omits empty caption pill and keeps image alt plus sr-only destination label when media caption is empty or whitespace', async () => {
     const fixture = await renderWithBairros([
       createBairro({
         slug: 'prado',
@@ -219,15 +220,52 @@ describe('BairrosPageComponent', () => {
     const links = getCardMediaLinks(fixture);
     expect(links).toHaveLength(2);
 
-    for (const [index, expectedName] of ['Prado', 'Serrano'].entries()) {
+    for (const [index, expected] of [
+      { nome: 'Prado', alt: 'Fachada no Prado' },
+      { nome: 'Serrano', alt: 'Fachada no Serrano' },
+    ].entries()) {
       const link = links[index];
       expect(link).toBeDefined();
       if (!link) continue;
       expect(link.hasAttribute('aria-label')).toBe(false);
-      expect(link.querySelector('img')?.getAttribute('alt')).toBe('');
+      expect(link.querySelector('img')?.getAttribute('alt')).toBe(expected.alt);
       expect(getVisibleText(link)).toBe('');
-      expect(getAccessibleName(link)).toBe(`Ler guia do bairro ${expectedName}`);
+      const accessibleName = getAccessibleName(link);
+      expect(accessibleName).toContain(expected.alt);
+      expect(accessibleName).toContain(`Ler guia do bairro ${expected.nome}`);
     }
+  });
+
+  it('falls back to the neighborhood name for img alt when media.alt is empty or whitespace', async () => {
+    const fixture = await renderWithBairros([
+      createBairro({
+        slug: 'estoril',
+        nome: 'Estoril',
+        media: {
+          url: '/images/lancamentos/prime-view/cover.webp',
+          alt: '',
+          width: 1024,
+          height: 614,
+          caption: 'Prime View · Estoril',
+        },
+      }),
+      createBairro({
+        slug: 'prado',
+        nome: 'Prado',
+        media: {
+          url: '/images/lancamentos/brumadinho-165/cover.webp',
+          alt: '   ',
+          width: 1024,
+          height: 614,
+          caption: '',
+        },
+      }),
+    ]);
+
+    const links = getCardMediaLinks(fixture);
+    expect(links).toHaveLength(2);
+    expect(links[0]?.querySelector('img')?.getAttribute('alt')).toBe('Estoril');
+    expect(links[1]?.querySelector('img')?.getAttribute('alt')).toBe('Prado');
   });
 
   it('computes @else fallback card link accessible name from visible text plus sr-only destination context', async () => {

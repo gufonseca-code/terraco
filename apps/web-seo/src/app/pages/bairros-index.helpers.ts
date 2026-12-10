@@ -163,3 +163,8 @@ export function filterBairroIndexRows(
 export function hasVisibleBairroCaption(media: BairroMedia): boolean {
   return typeof media.caption === 'string' && media.caption.trim().length > 0;
 }
+
+export function resolveBairroMediaAlt(media: BairroMedia, fallbackName: string): string {
+  const trimmedAlt = typeof media.alt === 'string' ? media.alt.trim() : '';
+  return trimmedAlt.length > 0 ? trimmedAlt : fallbackName.trim();
+}

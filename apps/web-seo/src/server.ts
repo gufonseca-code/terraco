@@ -12,9 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { getCachedAiDiscovery } from './app/core/ai-discovery';
 import { getCachedLlmsArtifacts } from './app/core/llms';
 import { resolveSiteUrl } from './app/core/site.config';
-import { getCachedSitemapXml } from './app/core/sitemap';
-import { createCatalogQueryNormalizationMiddleware } from './server-catalog-query';
 import { formatLastMod, getCachedSitemapXml } from './app/core/sitemap';
+import { createCatalogQueryNormalizationMiddleware } from './server-catalog-query';
 import {
   appendVaryHeader,
   isMarkdownNegotiablePath,
@@ -249,6 +248,8 @@ app.use(async (req, res, next) => {
     next(error);
   }
 });
+
+/**
  * Normalize `/lancamentos` query parameters ahead of Angular SSR so unknown
  * tracking keys never fragment SSR output and oversized/free-text queries get
  * bounded or `private, no-store` Cache-Control policies.

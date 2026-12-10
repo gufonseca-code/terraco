@@ -454,7 +454,6 @@ describe('BairroDetailPageComponent', () => {
     fixture.destroy();
   });
 
-  it('routes Estoril header and section catalog links to bairro=Estoril with default label and no nearby caption', async () => {
   it('matches primaryNearbyBairro accent-insensitively and prevents self-links', async () => {
     const buritis = BAIRROS_BH.find((item) => item.slug === 'buritis')!;
     const santaEfigenia = BAIRROS_BH.find((item) => item.slug === 'santa-efigenia')!;
@@ -606,6 +605,8 @@ describe('BairroDetailPageComponent', () => {
     const soloRoot = soloFixture.nativeElement as HTMLElement;
     expect(soloRoot.querySelector('#outros-bairros-heading')).toBeNull();
     soloFixture.destroy();
+  });
+
   it('renders all four sibling neighborhood chips under Outros bairros em Belo Horizonte when bairros list is populated', async () => {
     const fixture = await renderBairro('estoril');
     const root = fixture.nativeElement as HTMLElement;

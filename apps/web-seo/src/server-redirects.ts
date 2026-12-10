@@ -98,6 +98,26 @@ function isValidOriginFormPath(rawPath: string): boolean {
   return rawPath.startsWith('/') && !rawPath.includes('\\') && !hasControlCharacter(rawPath);
 }
 
+const STATIC_ASSET_PREFIXES = ['/images/', '/.well-known/'] as const;
+const FILE_EXTENSION_PATTERN = /^[A-Za-z0-9]+$/;
+
+function isStaticAssetPath(path: string): boolean {
+  if (STATIC_ASSET_PREFIXES.some((prefix) => path.startsWith(prefix))) {
+    return true;
+  }
+
+  const lastSlashIndex = path.lastIndexOf('/');
+  const lastSegment = lastSlashIndex === -1 ? path : path.slice(lastSlashIndex + 1);
+  const dotIndex = lastSegment.lastIndexOf('.');
+  return dotIndex > 0 && FILE_EXTENSION_PATTERN.test(lastSegment.slice(dotIndex + 1));
+}
+
+function lowercasePathPreservingPercentEncoding(path: string): string {
+  return path.replace(/%[0-9A-Fa-f]{2}|[A-Z]+/g, (match) =>
+    match.startsWith('%') ? match : match.toLowerCase(),
+  );
+}
+
 /**
  * Extracts the effective client-facing hostname from `x-forwarded-host` (when set by
  * the Firebase App Hosting / Cloud Run reverse proxy) or falls back to `host`.
@@ -128,7 +148,10 @@ export function isNonCanonicalHost(effectiveHost: string, canonicalHost: string)
  *    `terraco-a5ff7.firebaseapp.com`) -> `<canonicalOrigin><normalizedPath><query>` (single-hop 301)
  * 2. Non-root paths ending with `/` -> `<normalizedPath><query>` (relative 301 so
  *    local development on `localhost`/`127.0.0.1` stays on the local origin)
- * 3. Root `/` is never redirected for trailing slashes.
+ * 3. Non-asset page paths containing uppercase ASCII letters outside `%XX`
+ *    percent-encoded sequences -> lowercased `<normalizedPath><query>` (single-hop 301)
+ * 4. Root `/` is never redirected for trailing slashes, and static asset paths
+ *    (file extensions, `/images/`, `/.well-known/`) preserve their original casing.
  */
 export function resolveCanonicalRedirect(
   req: CanonicalRedirectRequest,
@@ -160,17 +183,21 @@ export function resolveCanonicalRedirect(
   }
 
   const needsTrailingSlashRedirect = rawPath.length > 1 && rawPath.endsWith('/');
-
-  if (!needsHostRedirect && !needsTrailingSlashRedirect) {
-    return null;
-  }
-
   const strippedPath = needsTrailingSlashRedirect ? rawPath.replace(/\/+$/, '') || '/' : rawPath;
   // Collapse leading slashes so relative redirect targets can never become protocol-relative URLs.
   const safePath = strippedPath.replace(/^\/+/, '/');
+  const normalizedPath = isStaticAssetPath(safePath)
+    ? safePath
+    : lowercasePathPreservingPercentEncoding(safePath);
+  const needsLowercaseRedirect = normalizedPath !== safePath;
+
+  if (!needsHostRedirect && !needsTrailingSlashRedirect && !needsLowercaseRedirect) {
+    return null;
+  }
+
   const candidate = needsHostRedirect
-    ? `${canonicalOrigin}${safePath}${query}`
-    : `${safePath}${query}`;
+    ? `${canonicalOrigin}${normalizedPath}${query}`
+    : `${normalizedPath}${query}`;
 
   if (
     !needsHostRedirect &&

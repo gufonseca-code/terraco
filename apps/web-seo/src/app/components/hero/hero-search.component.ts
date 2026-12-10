@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { LancamentosService, QUICK_NEIGHBORHOODS } from '../../core';
 import { FavoriteButtonComponent } from '../launches/favorite-button.component';
-import { resolveLaunchThirdSpec } from '../launches/launch-card.component';
+import { HOME_LEAD_IMAGE_SIZES, resolveLaunchThirdSpec } from '../launches/launch-card.component';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
@@ -108,9 +108,10 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     [attr.data-slug]="lead.slug"
                     [ngSrc]="lead.imagem"
                     ngSrcset="400w, 640w, 800w, 1200w"
-                    sizes="(min-width: 1024px) 588px, calc(100vw - 32px)"
+                    [sizes]="leadImageSizes"
                     [alt]="lead.imagemAlt"
                     fill
+                    priority
                     class="terraco-media-zoom h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                   />
                 </a>
@@ -196,6 +197,7 @@ export class HeroSearchComponent {
   private readonly lancamentosService = inject(LancamentosService);
 
   readonly quickNeighborhoods = QUICK_NEIGHBORHOODS;
+  readonly leadImageSizes = HOME_LEAD_IMAGE_SIZES;
 
   readonly leadLaunch = computed(() => this.lancamentosService.lancamentos()[0] ?? null);
   readonly leadThirdSpec = computed(() => {

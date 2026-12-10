@@ -11,6 +11,7 @@ import { provideServerRendering, renderApplication } from '@angular/platform-ser
 import { provideRouter } from '@angular/router';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { terracoImageLoader } from '../app.config';
+import { HOME_LEAD_IMAGE_SIZES } from '../components/launches/launch-card.component';
 import { BAIRROS_BH, type BairroGuide } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
@@ -181,9 +182,25 @@ describe('HomePageComponent SSR and initial content', () => {
     expect(preloadMatches.length).toBeLessThanOrEqual(1);
 
     const highPriorityImgs = html.match(/<img\b[^>]*fetchpriority="high"[^>]*>/gi) ?? [];
-    expect(highPriorityImgs).toHaveLength(1);
-    expect(highPriorityImgs[0]).toContain('data-testid="lancamentos-cover-image"');
-    expect(highPriorityImgs[0]).not.toContain('data-testid="hero-lead-cover-image"');
+    expect(highPriorityImgs).toHaveLength(2);
+    expect(
+      highPriorityImgs.some((img) => img.includes('data-testid="hero-lead-cover-image"')),
+    ).toBe(true);
+    expect(
+      highPriorityImgs.some((img) => img.includes('data-testid="lancamentos-cover-image"')),
+    ).toBe(true);
+    for (const img of highPriorityImgs) {
+      expect(img).toContain('loading="eager"');
+      expect(img).toContain(`sizes="${HOME_LEAD_IMAGE_SIZES}"`);
+    }
+
+    const launchCoverImgs =
+      html.match(/<img\b[^>]*data-testid="lancamentos-cover-image"[^>]*>/gi) ?? [];
+    expect(launchCoverImgs.length).toBeGreaterThan(1);
+    for (const secondaryImg of launchCoverImgs.slice(1)) {
+      expect(secondaryImg).toContain('loading="lazy"');
+      expect(secondaryImg).not.toContain('fetchpriority="high"');
+    }
 
     // Footer + cobogo backdrop + guided discovery + trust concierge
     const deferData = extractNghDeferData(html);

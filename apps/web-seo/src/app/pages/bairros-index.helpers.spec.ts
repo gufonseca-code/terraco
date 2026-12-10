@@ -8,6 +8,7 @@ import {
   hasVisibleBairroCaption,
   resolveBairroInventory,
   resolveBairroMedia,
+  resolveBairroMediaAlt,
 } from './bairros-index.helpers';
 
 function makeBairro(
@@ -138,6 +139,33 @@ describe('bairros-index.helpers', () => {
     expect(
       hasVisibleBairroCaption({ url: '/a.webp', alt: '', width: 100, height: 100, caption: '' }),
     ).toBe(false);
+  });
+
+  it('resolves trimmed media alt text and falls back to the neighborhood name when empty', () => {
+    expect(
+      resolveBairroMediaAlt(
+        {
+          url: '/a.webp',
+          alt: '  Fachada contemporânea no Estoril  ',
+          width: 100,
+          height: 100,
+          caption: '',
+        },
+        'Estoril',
+      ),
+    ).toBe('Fachada contemporânea no Estoril');
+    expect(
+      resolveBairroMediaAlt(
+        { url: '/a.webp', alt: '   ', width: 100, height: 100, caption: '' },
+        'Prado',
+      ),
+    ).toBe('Prado');
+    expect(
+      resolveBairroMediaAlt(
+        { url: '/a.webp', alt: '', width: 100, height: 100, caption: '' },
+        '  Santa Efigênia  ',
+      ),
+    ).toBe('Santa Efigênia');
   });
 
   it('resolves direct, nearby-only, and zero-match catalog queries and labels', () => {
