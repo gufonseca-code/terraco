@@ -3,7 +3,7 @@
     <div class="space-y-2.5">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <label for="simulator-direct-value" class="type-ui-label font-normal text-ink">
-          Valor de referência do studio
+          Valor de referência da unidade
         </label>
         <span
           data-testid="simulator-property-value-display"
@@ -22,20 +22,20 @@
         [value]="directPropertyValue()"
         [style.--slider-progress]="directValueProgress()"
         (input)="onDirectValueInput($event)"
-        aria-label="Valor de referência do studio para simulação direta"
+        aria-label="Valor de referência da unidade para simulação direta"
         class="simulator-range"
       />
 
       <div class="type-ui-meta type-numeric flex items-center justify-between gap-2 text-ink-muted">
         <span>{{ formattedDirectMin() }}</span>
-        <span>Padrão do estudo: R$ 298 mil</span>
+        <span>{{ defaultValueHint() }}</span>
         <span>{{ formattedDirectMax() }}</span>
       </div>
     </div>
 
     <div class="space-y-2">
       <span class="type-ui-label type-numeric block font-normal text-ink">
-        Modelo de pagamento do saldo (70%)
+        Modelo de pagamento do saldo ({{ balancePercentLabel() }})
       </span>
       <div role="group" aria-label="Modelo de pagamento do saldo" appM3Group>
         <button
@@ -48,7 +48,7 @@
           [attr.aria-pressed]="directPlanType() === 'equal'"
           class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3.5 py-1.5 text-center sm:min-h-[42px]"
         >
-          Mensais iguais (70%)
+          {{ equalPlanLabel() }}
         </button>
         <button
           type="button"
@@ -60,7 +60,7 @@
           [attr.aria-pressed]="directPlanType() === 'hybrid'"
           class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3.5 py-1.5 text-center sm:min-h-[42px]"
         >
-          Mensais (40%) + 2 anuais + chaves
+          {{ hybridPlanLabel() }}
         </button>
       </div>
     </div>
@@ -111,7 +111,7 @@
             [attr.aria-pressed]="directInccRate() > 0"
             class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 sm:min-h-[42px]"
           >
-            5% a.a. (simulado)
+            {{ inccRateLabel() }} (simulado)
           </button>
         </div>
       </div>
@@ -144,27 +144,31 @@
         </div>
 
         @if (directPlanType() === 'hybrid') {
-          <div class="flex items-baseline justify-between gap-3">
-            <dt class="type-ui-meta type-numeric text-ink-muted">2 anuais (meses 12 e 24)</dt>
-            <dd class="type-ui-label type-numeric text-right font-normal text-ink">
-              2× {{ formattedDirectAnnualBalloon() }}
-            </dd>
-          </div>
+          @if (intermediateCount() > 0) {
+            <div class="flex items-baseline justify-between gap-3">
+              <dt class="type-ui-meta type-numeric text-ink-muted">{{ intermediateRowLabel() }}</dt>
+              <dd class="type-ui-label type-numeric text-right font-normal text-ink">
+                {{ intermediateCount() }}× {{ formattedDirectAnnualBalloon() }}
+              </dd>
+            </div>
+          }
 
-          <div class="flex items-baseline justify-between gap-3">
-            <dt class="type-ui-meta type-numeric text-ink-muted">
-              Chaves (mês {{ directTermMonths() }})
-            </dt>
-            <dd class="type-ui-label type-numeric text-right font-normal text-ink">
-              {{ formattedDirectKeysBalloon() }}
-            </dd>
-          </div>
+          @if (fluxo().planoHibridoChavesPercentual > 0) {
+            <div class="flex items-baseline justify-between gap-3">
+              <dt class="type-ui-meta type-numeric text-ink-muted">
+                Chaves (mês {{ directTermMonths() }})
+              </dt>
+              <dd class="type-ui-label type-numeric text-right font-normal text-ink">
+                {{ formattedDirectKeysBalloon() }}
+              </dd>
+            </div>
+          }
         }
 
         <div class="flex items-baseline justify-between gap-3 border-t border-border-subtle pt-2.5">
           <dt class="type-ui-meta type-numeric text-ink-muted">
             @if (directInccRate() > 0) {
-              Total projetado (INCC 5% a.a.)
+              Total projetado (INCC {{ inccRateLabel() }})
             } @else {
               Total nominal (0% INCC)
             }

@@ -161,21 +161,28 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
     await expect(firstPilarTab).toHaveAttribute('aria-selected', 'true');
     await expect(secondPilarTab).toHaveAttribute('aria-selected', 'false');
 
-    const firstPilarPanelId = await firstPilarTab.getAttribute('aria-controls');
-    const secondPilarPanelId = await secondPilarTab.getAttribute('aria-controls');
-    expect(firstPilarPanelId).toBeTruthy();
-    expect(secondPilarPanelId).toBeTruthy();
+    await expect(async () => {
+      const firstPilarPanelId = await firstPilarTab.getAttribute('aria-controls');
+      const secondPilarPanelId = await secondPilarTab.getAttribute('aria-controls');
+      expect(firstPilarPanelId).toBeTruthy();
+      expect(secondPilarPanelId).toBeTruthy();
+      await expect(page.locator(`#${firstPilarPanelId}`)).toHaveAttribute('role', 'tabpanel', {
+        timeout: 500,
+      });
+      await expect(page.locator(`#${firstPilarPanelId}`)).toBeVisible({ timeout: 500 });
+      await expect(page.locator(`#${secondPilarPanelId}`)).toBeHidden({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
 
-    await expect(page.locator(`#${firstPilarPanelId}`)).toHaveAttribute('role', 'tabpanel');
-    await expect(page.locator(`#${firstPilarPanelId}`)).toBeVisible();
-    await expect(page.locator(`#${secondPilarPanelId}`)).toBeHidden();
+    await expect(async () => {
+      await firstPilarTab.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(secondPilarTab).toBeFocused({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
 
-    await firstPilarTab.focus();
-    await page.keyboard.press('ArrowRight');
-
-    await expect(secondPilarTab).toBeFocused();
     await expect(secondPilarTab).toHaveAttribute('aria-selected', 'true');
     await expect(firstPilarTab).toHaveAttribute('aria-selected', 'false');
+    const firstPilarPanelId = await firstPilarTab.getAttribute('aria-controls');
+    const secondPilarPanelId = await secondPilarTab.getAttribute('aria-controls');
     await expect(page.locator(`#${secondPilarPanelId}`)).toBeVisible();
     await expect(page.locator(`#${firstPilarPanelId}`)).toBeHidden();
 
@@ -217,8 +224,10 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
     await expect(simTablist).toBeVisible();
 
     const directTab = simTablist.getByRole('tab', { name: 'Fluxo direto' });
+    const financingTab = simTablist.getByRole('tab', { name: 'Financiamento bancário' });
     const rentalTab = simTablist.getByRole('tab', { name: 'Locação e renda' });
     await expect(directTab).toHaveAttribute('aria-selected', 'true');
+    await expect(financingTab).toHaveAttribute('aria-selected', 'false');
     await expect(rentalTab).toHaveAttribute('aria-selected', 'false');
 
     // <app-launch-simulator> uses @defer (on immediate; hydrate on viewport; hydrate on interaction);
@@ -226,17 +235,24 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
     await expect(async () => {
       await directTab.focus();
       await page.keyboard.press('ArrowRight');
-      await expect(rentalTab).toBeFocused({ timeout: 500 });
+      await expect(financingTab).toBeFocused({ timeout: 500 });
     }).toPass({ timeout: 10_000 });
+    await expect(financingTab).toHaveAttribute('aria-selected', 'true');
+
+    await page.keyboard.press('ArrowRight');
+    await expect(rentalTab).toBeFocused();
     await expect(rentalTab).toHaveAttribute('aria-selected', 'true');
 
     const directPanelId = await directTab.getAttribute('aria-controls');
+    const financingPanelId = await financingTab.getAttribute('aria-controls');
     const rentalPanelId = await rentalTab.getAttribute('aria-controls');
     expect(directPanelId).toBeTruthy();
+    expect(financingPanelId).toBeTruthy();
     expect(rentalPanelId).toBeTruthy();
 
     await expect(page.locator(`#${rentalPanelId}`)).toHaveAttribute('role', 'tabpanel');
     await expect(page.locator(`#${rentalPanelId}`)).toBeVisible();
+    await expect(page.locator(`#${financingPanelId}`)).toBeHidden();
     await expect(page.locator(`#${directPanelId}`)).toBeHidden();
   });
 });

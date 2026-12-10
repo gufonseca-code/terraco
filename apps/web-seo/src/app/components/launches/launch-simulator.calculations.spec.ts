@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { type LaunchDirectFlowConfig } from '../../core';
+import { LANCAMENTOS } from '../../core/lancamentos.data';
 import {
   DEFAULT_PROPERTY_VALUE,
   MAX_PROPERTY_VALUE,
   MIN_PROPERTY_VALUE,
+  buildDirectFlowWhatsAppMessage,
   calculateBankFinancing,
   calculateDirectFlow,
   calculateShortStayRental,
@@ -11,7 +13,16 @@ import {
   clampPropertyValue,
   formatCompactThousandBRL,
   formatDecimalPtBr,
+  formatDirectDefaultValueHint,
+  formatDirectEqualPlanLabel,
+  formatDirectHybridPlanLabel,
+  formatDirectInccRateLabel,
+  formatDirectIntermediateCountLabel,
+  formatDirectIntermediateRowLabel,
+  formatDirectMonthList,
   formatDirectTermSummary,
+  formatPercentPtBr,
+  getDirectBalancePercent,
   resolveInitialPropertyValue,
 } from './launch-simulator.calculations';
 
@@ -241,6 +252,115 @@ describe('launch-simulator.calculations', () => {
     it('formats exact thousands compactly and non-exact values as BRL currency', () => {
       expect(formatCompactThousandBRL(319_000)).toBe('R$ 319 mil');
       expect(formatCompactThousandBRL(298_500)).toContain('298.500');
+    });
+
+    it('formats percentages and INCC rates in pt-BR', () => {
+      expect(formatPercentPtBr(92)).toBe('92%');
+      expect(formatPercentPtBr(2.8)).toBe('2,8%');
+      expect(formatDirectInccRateLabel(0.05)).toBe('5% a.a.');
+      expect(formatDirectInccRateLabel(0.055)).toBe('5,5% a.a.');
+    });
+
+    it('derives direct-flow labels accurately for all four published launches', () => {
+      const bySlug = (slug: string) => {
+        const found = LANCAMENTOS.find((item) => item.slug === slug);
+        if (!found?.fluxoDireto) {
+          throw new Error(`Missing launch or fluxoDireto for ${slug}`);
+        }
+        return { item: found, fluxo: found.fluxoDireto };
+      };
+
+      const primeView = bySlug('prime-view');
+      expect(getDirectBalancePercent(primeView.fluxo)).toBe(92);
+      expect(formatDirectDefaultValueHint(primeView.fluxo)).toMatch(
+        /^Padrão da tabela: R\$\s484\.676$/,
+      );
+      expect(formatDirectEqualPlanLabel(primeView.fluxo)).toBe('Mensais iguais (92%)');
+      expect(formatDirectHybridPlanLabel(primeView.fluxo)).toBe(
+        'Mensais (24%) + 1 intermediária + chaves (65%)',
+      );
+      expect(formatDirectIntermediateRowLabel(primeView.fluxo.planoHibridoAnuaisMeses)).toBe(
+        '1 intermediária (mês 10)',
+      );
+
+      const upside = bySlug('upside-square');
+      expect(getDirectBalancePercent(upside.fluxo)).toBe(92);
+      expect(formatDirectEqualPlanLabel(upside.fluxo)).toBe('Mensais iguais (92%)');
+      expect(formatDirectHybridPlanLabel(upside.fluxo)).toBe(
+        'Mensais (10%) + 5 intermediárias + chaves (68%)',
+      );
+      expect(formatDirectIntermediateRowLabel(upside.fluxo.planoHibridoAnuaisMeses)).toBe(
+        '5 intermediárias (meses 6, 12, 18, 24 e 30)',
+      );
+
+      const horizon = bySlug('horizon');
+      expect(getDirectBalancePercent(horizon.fluxo)).toBe(95);
+      expect(formatDirectEqualPlanLabel(horizon.fluxo)).toBe('Mensais iguais (95%)');
+      expect(formatDirectHybridPlanLabel(horizon.fluxo)).toBe(
+        'Mensais (21%) + 3 intermediárias + chaves (65%)',
+      );
+      expect(formatDirectIntermediateRowLabel(horizon.fluxo.planoHibridoAnuaisMeses)).toBe(
+        '3 intermediárias (meses 6, 12 e 18)',
+      );
+
+      const brumadinho = bySlug('brumadinho-165');
+      expect(getDirectBalancePercent(brumadinho.fluxo)).toBe(70);
+      expect(formatDirectDefaultValueHint(brumadinho.fluxo)).toBe('Padrão da tabela: R$ 298 mil');
+      expect(formatDirectEqualPlanLabel(brumadinho.fluxo)).toBe('Mensais iguais (70%)');
+      expect(formatDirectHybridPlanLabel(brumadinho.fluxo)).toBe(
+        'Mensais (40%) + 2 anuais + chaves (10%)',
+      );
+      expect(formatDirectIntermediateRowLabel(brumadinho.fluxo.planoHibridoAnuaisMeses)).toBe(
+        '2 anuais (meses 12 e 24)',
+      );
+    });
+
+    it('handles empty and single annual month lists cleanly', () => {
+      expect(formatDirectIntermediateCountLabel([])).toBe('');
+      expect(formatDirectMonthList([])).toBe('');
+      expect(formatDirectIntermediateRowLabel([])).toBe('');
+      expect(formatDirectIntermediateCountLabel([12])).toBe('1 anual');
+      expect(formatDirectIntermediateRowLabel([12])).toBe('1 anual (mês 12)');
+      expect(
+        formatDirectHybridPlanLabel({
+          ...DIRECT_FLOW_CONFIG,
+          planoHibridoAnuaisMeses: [],
+          planoHibridoChavesPercentual: 30,
+        }),
+      ).toBe('Mensais (40%) + chaves (30%)');
+    });
+
+    it('builds WhatsApp messages with dynamic plan terms, INCC rate, and launch-appropriate closing copy', () => {
+      const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const primeMessage = buildDirectFlowWhatsAppMessage({
+        item: primeView,
+        config: primeView.fluxoDireto!,
+        planType: 'hybrid',
+        termMonths: 19,
+        inccRate: 0.05,
+        formattedValue: 'R$ 484.676',
+        formattedSinalInstallment: 'R$ 38.774',
+        formattedMonthlyBase: 'R$ 6.122',
+      });
+      expect(primeMessage).toContain('mensais (24%) + 1 intermediária + chaves (65%)');
+      expect(primeMessage).toContain('INCC simulado 5% a.a.');
+      expect(primeMessage).toContain('tabela atualizada e as condições comerciais');
+      expect(primeMessage).not.toContain('pré-lançamento a preço de custo');
+
+      const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+      const brumadinhoMessage = buildDirectFlowWhatsAppMessage({
+        item: brumadinho,
+        config: brumadinho.fluxoDireto!,
+        planType: 'equal',
+        termMonths: 36,
+        inccRate: 0,
+        formattedValue: 'R$ 298.000',
+        formattedSinalInstallment: 'R$ 29.800',
+        formattedMonthlyBase: 'R$ 5.794',
+      });
+      expect(brumadinhoMessage).toContain('mensais iguais (70%)');
+      expect(brumadinhoMessage).toContain('valores nominais');
+      expect(brumadinhoMessage).toContain('pré-lançamento a preço de custo');
     });
   });
 });

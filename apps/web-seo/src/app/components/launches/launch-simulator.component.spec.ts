@@ -2,6 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { DEFAULT_ANNOUNCE_DEBOUNCE_MS, LiveAnnouncerService, type Lancamento } from '../../core';
+import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { LaunchSimulatorComponent } from './launch-simulator.component';
 import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
@@ -339,5 +340,161 @@ describe('LaunchSimulatorComponent', () => {
     expect(SIMULATOR_RANGE_STYLES).toContain('--focus-ring-width');
     expect(SIMULATOR_RANGE_STYLES).toContain('--focus-ring-offset');
     expect(SIMULATOR_RANGE_STYLES).toContain('prefers-reduced-motion: reduce');
+  });
+
+  it('derives direct-flow labels, hybrid rows, and WhatsApp URLs for all four published launches', async () => {
+    const normalize = (value: string | null | undefined) =>
+      (value ?? '').replace(/\s+/g, ' ').trim();
+
+    const cases = [
+      {
+        slug: 'prime-view',
+        defaultHint: 'Padrão da tabela: R$ 484.676',
+        balance: 'Modelo de pagamento do saldo (92%)',
+        equalLabel: 'Mensais iguais (92%)',
+        hybridLabel: 'Mensais (24%) + 1 intermediária + chaves (65%)',
+        intermediateLabel: '1 intermediária (mês 10)',
+        intermediatePrefix: '1×',
+        hasRentalTab: false,
+        expectPreLaunchCopy: false,
+      },
+      {
+        slug: 'upside-square',
+        defaultHint: 'Padrão da tabela: R$ 596.403',
+        balance: 'Modelo de pagamento do saldo (92%)',
+        equalLabel: 'Mensais iguais (92%)',
+        hybridLabel: 'Mensais (10%) + 5 intermediárias + chaves (68%)',
+        intermediateLabel: '5 intermediárias (meses 6, 12, 18, 24 e 30)',
+        intermediatePrefix: '5×',
+        hasRentalTab: false,
+        expectPreLaunchCopy: false,
+      },
+      {
+        slug: 'horizon',
+        defaultHint: 'Padrão da tabela: R$ 451.315',
+        balance: 'Modelo de pagamento do saldo (95%)',
+        equalLabel: 'Mensais iguais (95%)',
+        hybridLabel: 'Mensais (21%) + 3 intermediárias + chaves (65%)',
+        intermediateLabel: '3 intermediárias (meses 6, 12 e 18)',
+        intermediatePrefix: '3×',
+        hasRentalTab: false,
+        expectPreLaunchCopy: false,
+      },
+      {
+        slug: 'brumadinho-165',
+        defaultHint: 'Padrão da tabela: R$ 298 mil',
+        balance: 'Modelo de pagamento do saldo (70%)',
+        equalLabel: 'Mensais iguais (70%)',
+        hybridLabel: 'Mensais (40%) + 2 anuais + chaves (10%)',
+        intermediateLabel: '2 anuais (meses 12 e 24)',
+        intermediatePrefix: '2×',
+        hasRentalTab: true,
+        expectPreLaunchCopy: true,
+      },
+    ];
+
+    for (const testCase of cases) {
+      const launch = LANCAMENTOS.find((item) => item.slug === testCase.slug);
+      expect(launch).toBeDefined();
+      fixture.componentRef.setInput('item', launch!);
+      await fixture.whenStable();
+
+      const text = normalize(fixture.nativeElement.textContent);
+      expect(text).toContain('Valor de referência da unidade');
+      expect(text).toContain(testCase.defaultHint);
+      expect(text).toContain(testCase.balance);
+      expect(
+        normalize(
+          fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]')?.textContent,
+        ),
+      ).toBe(testCase.equalLabel);
+      expect(
+        normalize(
+          fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]')?.textContent,
+        ),
+      ).toBe(testCase.hybridLabel);
+
+      // Verify tabs: direct + financing always, rental conditional
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="simulator-mode-direct"]'),
+      ).not.toBeNull();
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="simulator-mode-financing"]'),
+      ).not.toBeNull();
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="simulator-mode-rental"]') !== null,
+      ).toBe(testCase.hasRentalTab);
+
+      // Switch to hybrid mode and check intermediate row + WhatsApp URL
+      const hybridBtn = fixture.nativeElement.querySelector(
+        '[data-testid="direct-plan-hybrid"]',
+      ) as HTMLButtonElement;
+      hybridBtn.click();
+      await fixture.whenStable();
+
+      const hybridText = normalize(fixture.nativeElement.textContent);
+      expect(hybridText).toContain(testCase.intermediateLabel);
+      expect(hybridText).toContain(testCase.intermediatePrefix);
+
+      const waLink = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-whatsapp-cta"]',
+      ) as HTMLAnchorElement | null;
+      const decodedHref = decodeURIComponent(waLink?.getAttribute('href') ?? '');
+      expect(decodedHref).toContain(
+        testCase.hybridLabel.charAt(0).toLowerCase() + testCase.hybridLabel.slice(1),
+      );
+      if (testCase.expectPreLaunchCopy) {
+        expect(decodedHref).toContain('pré-lançamento a preço de custo');
+      } else {
+        expect(decodedHref).not.toContain('pré-lançamento a preço de custo');
+        expect(decodedHref).toContain('tabela atualizada');
+      }
+    }
+  });
+
+  it('hides intermediate row in hybrid summary when planoHibridoAnuaisMeses is empty', async () => {
+    const launchWithoutIntermediates: Lancamento = {
+      ...MOCK_DIRECT_AND_RENTAL_LAUNCH,
+      slug: 'no-intermediates',
+      fluxoDireto: {
+        ...MOCK_DIRECT_AND_RENTAL_LAUNCH.fluxoDireto!,
+        planoHibridoAnuaisMeses: [],
+      },
+    };
+    fixture.componentRef.setInput('item', launchWithoutIntermediates);
+    await fixture.whenStable();
+
+    const hybridBtn = fixture.nativeElement.querySelector(
+      '[data-testid="direct-plan-hybrid"]',
+    ) as HTMLButtonElement;
+    hybridBtn.click();
+    await fixture.whenStable();
+
+    const dts = Array.from(fixture.nativeElement.querySelectorAll('dl dt')).map((el) =>
+      (el as HTMLElement).textContent?.trim(),
+    );
+    expect(dts.some((dt) => dt?.includes('intermediária') || dt?.includes('anual'))).toBe(false);
+    expect(dts.some((dt) => dt?.includes('Chaves'))).toBe(true);
+  });
+
+  it('switches to Financiamento bancário tab with one <h2> heading and announces the mode change', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    const financingTab = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-mode-financing"]',
+    ) as HTMLButtonElement | null;
+    expect(financingTab).not.toBeNull();
+
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+
+    const headings = fixture.nativeElement.querySelectorAll('h2');
+    expect(headings.length).toBe(1);
+    expect(headings[0]?.textContent?.trim()).toBe('Simule entrada e parcela');
+    expect(fixture.nativeElement.querySelector('#simulator-property-value')).not.toBeNull();
+    expect(liveAnnouncer.message()).toContain('Modo financiamento bancário.');
+    expect(liveAnnouncer.message()).toContain('Parcela estimada de');
   });
 });
