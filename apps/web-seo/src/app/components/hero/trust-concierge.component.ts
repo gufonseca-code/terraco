@@ -102,13 +102,22 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
               }
             </div>
 
-            @if (isVisitIntent()) {
-              <app-visit-schedule-picker
-                class="mt-5"
-                tone="dark"
-                (scheduleChange)="onVisitScheduleChange($event)"
-              />
-            }
+            <div
+              data-testid="home-visit-disclosure"
+              [attr.data-expanded]="isVisitIntent()"
+              [attr.inert]="isVisitIntent() ? null : true"
+              class="terraco-m3-disclosure-panel"
+            >
+              <div class="terraco-m3-disclosure-body">
+                <div class="pt-5">
+                  <app-visit-schedule-picker
+                    tone="dark"
+                    [schedule]="visitSchedule()"
+                    (scheduleChange)="onVisitScheduleChange($event)"
+                  />
+                </div>
+              </div>
+            </div>
 
             <div class="mt-6 border-t border-ink-inverse/15 pt-5 sm:mt-7 sm:pt-6">
               <p

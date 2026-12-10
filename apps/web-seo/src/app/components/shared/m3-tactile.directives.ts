@@ -2,8 +2,7 @@ import { Directive, computed, input } from '@angular/core';
 
 export type M3ChipTone = 'light' | 'canvas' | 'dark' | 'brand' | 'nav';
 export type M3ButtonVariant =
-  'primary' | 'moss' | 'ink' | 'tonal' | 'outline' | 'ghost' | 'icon' | 'dropdown';
-  'primary' | 'moss' | 'tonal' | 'outline' | 'ghost' | 'icon' | 'inverse' | 'dropdown';
+  'primary' | 'moss' | 'ink' | 'tonal' | 'outline' | 'ghost' | 'icon' | 'inverse' | 'dropdown';
 export type M3GroupLayout = 'flex' | 'grid' | 'stack-sm';
 export type M3MediaTileCursor = 'pointer' | 'zoom-in';
 
@@ -125,12 +124,10 @@ export class M3GroupItemDirective {
 }
 
 const BUTTON_VARIANT_CLASSES: Record<Exclude<M3ButtonVariant, 'dropdown'>, string> = {
-  primary: 'terraco-btn cursor-pointer bg-action text-white font-medium hover:bg-action-hover',
-  moss: 'terraco-btn terraco-btn-moss cursor-pointer bg-brand text-ink-inverse font-medium hover:bg-brand-hover',
-  ink: 'terraco-btn cursor-pointer bg-ink text-ink-inverse font-medium hover:bg-ink/90',
   primary:
     'terraco-btn cursor-pointer disabled:cursor-not-allowed bg-action text-white font-medium hover:bg-action-hover',
   moss: 'terraco-btn terraco-btn-moss cursor-pointer disabled:cursor-not-allowed bg-brand text-ink-inverse font-medium hover:bg-brand-hover',
+  ink: 'terraco-btn cursor-pointer disabled:cursor-not-allowed bg-ink text-ink-inverse font-medium hover:bg-ink/90',
   tonal:
     'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-border-control bg-surface-container text-ink font-medium hover:border-ink-muted hover:bg-surface-container-high',
   outline:
@@ -143,8 +140,7 @@ const BUTTON_VARIANT_CLASSES: Record<Exclude<M3ButtonVariant, 'dropdown'>, strin
 
 /**
  * Reusable Material 3 Expressive (M3E) action button directive.
- * Centralizes primary Terracota, moss, ink, tonal, outline, ghost, icon, and dropdown trigger physics.
- * Centralizes primary Terracota, moss, tonal, outline, ghost, icon, inverse, and dropdown trigger physics.
+ * Centralizes primary Terracota, moss, ink, tonal, outline, ghost, icon, inverse, and dropdown trigger physics.
  */
 @Directive({
   selector: '[appM3Button]',
@@ -162,6 +158,9 @@ export class M3ButtonDirective {
       return this.active()
         ? 'terraco-dropdown-trigger cursor-pointer disabled:cursor-not-allowed border border-brand bg-brand font-medium text-ink-inverse'
         : 'terraco-dropdown-trigger cursor-pointer disabled:cursor-not-allowed border border-border-subtle bg-elevated font-medium text-ink hover:border-ink/25 hover:bg-surface/60';
+    }
+    if (variant === 'outline' && this.active()) {
+      return 'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-ink-muted bg-surface-container text-ink font-medium hover:bg-surface-container-high';
     }
     return BUTTON_VARIANT_CLASSES[variant];
   });

@@ -1,7 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import postcss, { type AtRule, type Rule } from 'postcss';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type Lancamento, type LaunchFloorPlan, UtmService } from '../../core';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
@@ -129,7 +129,10 @@ describe('LaunchFloorPlansComponent', () => {
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('a[href^="https://wa.me"]')).toBeNull();
+    const directWaLinksOutsideDisclosure = Array.from(
+      host.querySelectorAll('a[href^="https://wa.me"]'),
+    ).filter((el) => !el.closest('[data-testid="floor-plan-visit-panel"][inert]'));
+    expect(directWaLinksOutsideDisclosure).toHaveLength(0);
     expect(host.textContent).not.toContain('O que você precisa agora:');
 
     const inquireLink = host.querySelector<HTMLAnchorElement>(
@@ -154,7 +157,7 @@ describe('LaunchFloorPlansComponent', () => {
     expect(emitted[1]?.id).toBe('2q-64');
   });
 
-  it('expands light-tone inline visit picker on Agendar visita and builds structured WhatsApp URL with floor plan details', async () => {
+  it('expands light-tone inline visit disclosure on Agendar visita with clean ARIA and preserves selection across close and reopen', async () => {
     const fixture = setup();
     await fixture.whenStable();
 
@@ -165,16 +168,38 @@ describe('LaunchFloorPlansComponent', () => {
     const toggleBtn = host.querySelector<HTMLButtonElement>(
       '[data-testid="floor-plan-schedule-visit-toggle"]',
     );
+    const panel = host.querySelector<HTMLElement>('[data-testid="floor-plan-visit-panel"]');
     expect(toggleBtn).not.toBeNull();
-    expect(host.querySelector('[data-testid="floor-plan-visit-panel"]')).toBeNull();
+    expect(panel).not.toBeNull();
+
+    // Clean disclosure button semantics and M3 outline button styling (not chip)
+    expect(toggleBtn?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(toggleBtn?.classList.contains('terraco-m3-chip')).toBe(false);
+    expect(toggleBtn?.getAttribute('aria-expanded')).toBe('false');
+    expect(toggleBtn?.hasAttribute('aria-pressed')).toBe(false);
+    expect(toggleBtn?.getAttribute('aria-controls')).toBe(panel?.id);
+    expect(panel?.id).toBeTruthy();
+
+    // Collapsed disclosure state with inert
+    expect(panel?.classList.contains('terraco-m3-disclosure-panel')).toBe(true);
+    expect(panel?.getAttribute('data-expanded')).toBe('false');
+    expect(panel?.hasAttribute('inert')).toBe(true);
 
     toggleBtn!.click();
     await fixture.whenStable();
 
-    expect(host.querySelector('[data-testid="floor-plan-visit-panel"]')).not.toBeNull();
+    expect(toggleBtn?.getAttribute('aria-expanded')).toBe('true');
+    expect(toggleBtn?.classList.contains('bg-surface-container')).toBe(true);
+    expect(panel?.getAttribute('data-expanded')).toBe('true');
+    expect(panel?.hasAttribute('inert')).toBe(false);
     expect(host.querySelector('[data-testid="floor-plan-visit-ics"]')).not.toBeNull();
 
+    const dateButtons = Array.from(host.querySelectorAll<HTMLButtonElement>('[data-visit-date]'));
+    const chosenDateIso = dateButtons[1]?.getAttribute('data-visit-date') ?? '';
+    expect(chosenDateIso).not.toBe('');
+
     host.querySelector<HTMLButtonElement>('[data-visit-format="videochamada"]')?.click();
+    dateButtons[1]?.click();
     host.querySelector<HTMLButtonElement>('[data-visit-window="tarde"]')?.click();
     await fixture.whenStable();
 
@@ -193,6 +218,59 @@ describe('LaunchFloorPlansComponent', () => {
     expect(decodedHref).toContain('2 quartos com suíte');
     expect(decodedHref).toContain('por videochamada');
     expect(decodedHref).toContain('da tarde (14h–17h)');
+
+    // Close and reopen: active controls, WhatsApp URL, and ICS payload remain synchronized
+    toggleBtn!.click();
+    await fixture.whenStable();
+    expect(toggleBtn?.getAttribute('aria-expanded')).toBe('false');
+    expect(panel?.getAttribute('data-expanded')).toBe('false');
+    expect(panel?.hasAttribute('inert')).toBe(true);
+
+    toggleBtn!.click();
+    await fixture.whenStable();
+    expect(toggleBtn?.getAttribute('aria-expanded')).toBe('true');
+    expect(panel?.getAttribute('data-expanded')).toBe('true');
+    expect(panel?.hasAttribute('inert')).toBe(false);
+    expect(
+      host.querySelector('[data-visit-format="videochamada"]')?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(
+      host.querySelector(`[data-visit-date="${chosenDateIso}"]`)?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(host.querySelector('[data-visit-window="tarde"]')?.getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+
+    let capturedBlob: Blob | null = null;
+    const createObjectUrlSpy = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockImplementation((obj: Blob | MediaSource) => {
+        if (obj instanceof Blob) capturedBlob = obj;
+        return 'blob:test-plan-ics';
+      });
+    const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    try {
+      host.querySelector<HTMLButtonElement>('[data-testid="floor-plan-visit-ics"]')?.click();
+      await fixture.whenStable();
+      expect(capturedBlob).not.toBeNull();
+      const icsText = await (capturedBlob as Blob | null)!.text();
+      expect(icsText).toContain('Visita por videochamada');
+      expect(icsText).toContain(chosenDateIso);
+      expect(icsText).toContain('Tarde (14h–17h)');
+    } finally {
+      createObjectUrlSpy.mockRestore();
+      revokeObjectUrlSpy.mockRestore();
+    }
+
+    // Clicking back to default format updates active button and preview immediately
+    host.querySelector<HTMLButtonElement>('[data-visit-format="presencial"]')?.click();
+    await fixture.whenStable();
+    expect(
+      host.querySelector('[data-visit-format="presencial"]')?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(host.querySelector('[data-testid="floor-plan-visit-preview"]')?.textContent).toContain(
+      'presencial no decorado',
+    );
   });
 
   it('opens and closes the lightbox at the active plan index and captures opener focus target', async () => {
