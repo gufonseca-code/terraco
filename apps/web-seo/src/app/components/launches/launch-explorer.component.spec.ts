@@ -682,4 +682,78 @@ describe('LaunchExplorerComponent', () => {
     expect(nearbyComponent.filteredLancamentos()).toHaveLength(0);
     expect(hostEl.querySelector('[data-testid="nearby-recovery-section"]')).toBeNull();
   });
+
+  it('uses M3 connected group for view-mode-toggle and horizontal rail for map-launch-list', async () => {
+    TestBed.resetTestingModule();
+    const lancamentosSignal = signal([...LANCAMENTOS]).asReadonly();
+    TestBed.configureTestingModule({
+      imports: [LaunchExplorerComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: lancamentosSignal,
+            filteredLancamentos: lancamentosSignal,
+            quickNeighborhoods: signal(['Estoril', 'Prado']).asReadonly(),
+            searchQuery: signal('').asReadonly(),
+            bairroFilter: signal('').asReadonly(),
+            activeFilter: signal('Todos').asReadonly(),
+            tipologiaFilter: signal('Todas').asReadonly(),
+            objetivoFilter: signal<string | null>(null).asReadonly(),
+            maxPriceFilter: signal<number | null>(null).asReadonly(),
+            minAreaFilter: signal<number | null>(null).asReadonly(),
+            parkingFilter: signal<'todas'>('todas').asReadonly(),
+            deliveryYearFilter: signal<number | null>(null).asReadonly(),
+            sortBy: signal<'relevancia'>('relevancia').asReadonly(),
+            isLoadingList: signal(false).asReadonly(),
+            setSearchQuery: () => undefined,
+            setBairroFilter: () => undefined,
+            setActiveFilter: () => undefined,
+            setTipologiaFilter: () => undefined,
+            setObjetivoFilter: () => undefined,
+            setMaxPriceFilter: () => undefined,
+            setMinAreaFilter: () => undefined,
+            setParkingFilter: () => undefined,
+            setDeliveryYearFilter: () => undefined,
+            setSortBy: () => undefined,
+          },
+        },
+      ],
+    });
+
+    const mapFixture = TestBed.createComponent(LaunchExplorerComponent);
+    const mapComponent = mapFixture.componentInstance;
+    await mapFixture.whenStable();
+
+    const hostEl = mapFixture.nativeElement as HTMLElement;
+    const toggleGroup = hostEl.querySelector<HTMLElement>('[data-testid="view-mode-toggle"]')!;
+    const listaBtn = hostEl.querySelector<HTMLButtonElement>('[data-testid="view-mode-lista"]')!;
+    const mapaBtn = hostEl.querySelector<HTMLButtonElement>('[data-testid="view-mode-mapa"]')!;
+
+    expect(toggleGroup.classList.contains('terraco-m3-group')).toBe(true);
+    expect(listaBtn.classList.contains('terraco-m3-group-item')).toBe(true);
+    expect(listaBtn.classList.contains('terraco-m3-group-item--active')).toBe(true);
+    expect(mapaBtn.classList.contains('terraco-m3-group-item')).toBe(true);
+    expect(mapaBtn.classList.contains('terraco-m3-group-item--active')).toBe(false);
+
+    mapComponent.setViewMode('mapa');
+    await mapFixture.whenStable();
+
+    expect(listaBtn.classList.contains('terraco-m3-group-item--active')).toBe(false);
+    expect(mapaBtn.classList.contains('terraco-m3-group-item--active')).toBe(true);
+
+    const mapList = hostEl.querySelector<HTMLElement>('[data-testid="map-launch-list"]')!;
+    expect(mapList).not.toBeNull();
+    expect(mapList.classList.contains('terraco-mobile-rail')).toBe(true);
+    expect(mapList.classList.contains('lg:w-[45%]')).toBe(true);
+
+    const cards = Array.from(mapList.querySelectorAll('app-launch-map-list-card'));
+    expect(cards).toHaveLength(LANCAMENTOS.length);
+    for (const card of cards) {
+      expect(card.classList.contains('terraco-mobile-rail-item')).toBe(true);
+    }
+  });
 });
