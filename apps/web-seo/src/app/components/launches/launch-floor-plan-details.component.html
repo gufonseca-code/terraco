@@ -152,7 +152,7 @@
     </div>
   }
 
-  <!-- Contextual action routing to unified WhatsApp strip -->
+  <!-- Contextual action routing to unified WhatsApp strip + inline visit scheduling -->
   <div class="space-y-3 pt-1">
     <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
       <a
@@ -166,7 +166,66 @@
         <span>Consultar esta planta no WhatsApp</span>
         <app-icon name="arrow-down" svgClass="h-3.5 w-3.5 shrink-0" />
       </a>
+
+      <button
+        type="button"
+        appM3Chip
+        tone="light"
+        [active]="visitSchedulingOpen()"
+        (click)="toggleVisitScheduling()"
+        [attr.aria-expanded]="visitSchedulingOpen()"
+        [attr.aria-pressed]="visitSchedulingOpen()"
+        data-testid="floor-plan-schedule-visit-toggle"
+        class="type-ui-meta inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-2.5 font-medium"
+      >
+        <app-icon name="calendar" svgClass="h-3.5 w-3.5 shrink-0" />
+        <span>Agendar visita</span>
+      </button>
     </div>
+
+    @if (visitSchedulingOpen()) {
+      <div
+        data-testid="floor-plan-visit-panel"
+        class="space-y-4 rounded-lg border border-border-subtle bg-elevated p-4 sm:p-5"
+      >
+        <app-visit-schedule-picker tone="light" (scheduleChange)="onVisitScheduleChange($event)" />
+
+        <div class="space-y-3 border-t border-border-subtle pt-4">
+          <p
+            data-testid="floor-plan-visit-preview"
+            class="border-l-2 border-brand pl-3.5 type-body-md text-ink"
+          >
+            “{{ visitMessage() }}”
+          </p>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <a
+              [href]="visitWhatsappHref()"
+              target="_blank"
+              rel="noopener noreferrer"
+              appM3Button
+              variant="primary"
+              data-testid="floor-plan-visit-whatsapp"
+              class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-5 py-2.5 font-medium"
+            >
+              Abrir WhatsApp com esta mensagem
+            </a>
+
+            <button
+              type="button"
+              appM3Button
+              variant="outline"
+              (click)="onDownloadIcs()"
+              data-testid="floor-plan-visit-ics"
+              class="type-ui-meta inline-flex min-h-[44px] items-center justify-center gap-2 px-4 py-2.5 font-medium"
+            >
+              <app-icon name="calendar" svgClass="h-4 w-4 shrink-0" />
+              <span>Baixar lembrete (.ics)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
 
     @if (item().plantasObservacao) {
       <p class="type-ui-meta pt-1 text-ink-muted">
