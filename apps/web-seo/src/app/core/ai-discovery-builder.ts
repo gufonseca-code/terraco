@@ -29,6 +29,11 @@ export interface ArdLaunchesCatalogEntry {
       readonly slug: string;
       readonly name: string;
       readonly neighborhood: string;
+      readonly bedrooms: string;
+      readonly area: string;
+      readonly parking: string;
+      readonly delivery: string | null;
+      readonly startingPrice: number | null;
       readonly url: string;
     }[];
   };
@@ -223,10 +228,20 @@ export function buildArdManifest(
           state: 'MG',
           launches: publishedLaunches.map((item) => {
             const slug = item.slug.trim();
+            const delivery = item.entrega?.trim() || null;
+            const startingPrice =
+              typeof item.precoAPartirDe === 'number' && Number.isFinite(item.precoAPartirDe)
+                ? item.precoAPartirDe
+                : null;
             return {
               slug,
               name: item.nome,
               neighborhood: item.bairro,
+              bedrooms: item.quartos,
+              area: item.metragem,
+              parking: item.vagas,
+              delivery,
+              startingPrice,
               url: `${baseUrl}/lancamentos/${encodeURIComponent(slug)}`,
             };
           }),

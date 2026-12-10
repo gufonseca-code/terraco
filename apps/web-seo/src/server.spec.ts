@@ -34,7 +34,8 @@ import { clearAiDiscoveryCache, getCachedAiDiscovery } from './app/core/ai-disco
 import { BAIRROS_BH } from './app/core/bairros.data';
 import { LANCAMENTOS } from './app/core/lancamentos.data';
 import { clearLlmsCache, getCachedLlmsArtifacts } from './app/core/llms';
-import { resolveSiteUrl } from './app/core/site.config';
+import { resolveSiteUrl, type FirebaseEnvironmentConfig } from './app/core/site.config';
+import { clearSitemapCache, getCachedSitemapXml } from './app/core/sitemap';
 import { CSP_SCRIPT_HASHES } from './csp-script-hashes';
 import { CONTENT_SECURITY_POLICY, app } from './server';
 import {
@@ -44,6 +45,24 @@ import {
   prefersMarkdownAccept,
 } from './server-markdown';
 import { SECURITY_HEADERS, STRICT_TRANSPORT_SECURITY } from './server-security';
+
+const UNCONFIGURED_FIREBASE: FirebaseEnvironmentConfig = {
+  apiKey: '',
+  authDomain: '',
+  projectId: '',
+  storageBucket: '',
+  messagingSenderId: '',
+  appId: '',
+  measurementId: '',
+  metaPixelId: '',
+  firestoreDatabaseId: '(default)',
+  recaptchaEnterpriseSiteKey: '',
+  useEmulators: false,
+  emulators: {
+    firestoreHost: '127.0.0.1:8080',
+    storageHost: '127.0.0.1:9199',
+  },
+};
 
 interface FirebaseHostingHeader {
   key: string;
@@ -91,9 +110,19 @@ describe('Express server security headers & CSP parity', () => {
 
     clearLlmsCache();
     clearAiDiscoveryCache();
+    clearSitemapCache();
     await Promise.all([
       getCachedLlmsArtifacts(siteUrl, { serverLaunchesReader, serverBairrosReader }),
-      getCachedAiDiscovery(siteUrl, { serverLaunchesReader, serverBairrosReader }),
+      getCachedAiDiscovery(siteUrl, {
+        serverLaunchesReader,
+        serverBairrosReader,
+        firebaseConfig: UNCONFIGURED_FIREBASE,
+      }),
+      getCachedSitemapXml(siteUrl, {
+        serverLaunchesReader,
+        serverBairrosReader,
+        firebaseConfig: UNCONFIGURED_FIREBASE,
+      }),
     ]);
 
     await new Promise<void>((resolveListen) => {
@@ -108,6 +137,7 @@ describe('Express server security headers & CSP parity', () => {
   afterAll(async () => {
     clearLlmsCache();
     clearAiDiscoveryCache();
+    clearSitemapCache();
     await new Promise<void>((resolveClose, rejectClose) => {
       server.close((err) => (err ? rejectClose(err) : resolveClose()));
     });
@@ -329,6 +359,7 @@ describe('Express server security headers & CSP parity', () => {
     expect(llmsRes.headers.get('content-type')).toContain('text/plain');
     expect(llmsRes.headers.get('content-type')).toContain('charset=utf-8');
     expect(llmsRes.headers.get('cache-control')).toContain('s-maxage=300');
+    expect(llmsRes.headers.get('access-control-allow-origin')).toBe('*');
 
     const lastModified = llmsRes.headers.get('last-modified');
     expect(lastModified).toBeTruthy();
@@ -347,6 +378,7 @@ describe('Express server security headers & CSP parity', () => {
 
     expect(fullRes.status).toBe(200);
     expect(fullRes.headers.get('content-type')).toContain('text/markdown');
+    expect(fullRes.headers.get('access-control-allow-origin')).toBe('*');
     expect(fullRes.headers.get('last-modified')).toBeTruthy();
     const fullBody = await fullRes.text();
     expect(fullBody).toContain('# Terraço — Catálogo Completo em Markdown');
@@ -408,6 +440,97 @@ describe('Express server security headers & CSP parity', () => {
 
     expect(notFoundSuffixRes.status).toBe(404);
     expect(notFoundSuffixRes.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=300');
+  });
+
+  it('serves dynamic ARD v1.0 manifests and sets Access-Control-Allow-Origin: * on all discovery routes', async () => {
+    const [rootRes, robotsRes, llmsRes, llmsFullRes, ardRes, aiCatalogRes, sitemapRes] =
+      await Promise.all([
+        fetch(`${baseUrl}/`),
+        fetch(`${baseUrl}/robots.txt`),
+        fetch(`${baseUrl}/llms.txt`),
+        fetch(`${baseUrl}/llms-full.txt`),
+        fetch(`${baseUrl}/.well-known/ard.json`),
+        fetch(`${baseUrl}/.well-known/ai-catalog.json`),
+        fetch(`${baseUrl}/sitemap.xml`),
+      ]);
+
+    expect(rootRes.headers.get('access-control-allow-origin')).toBeNull();
+    expect(rootRes.headers.get('link')).toContain('</.well-known/ard.json>; rel="ard"');
+
+    for (const [label, res] of [
+      ['/robots.txt', robotsRes],
+      ['/llms.txt', llmsRes],
+      ['/llms-full.txt', llmsFullRes],
+      ['/.well-known/ard.json', ardRes],
+      ['/.well-known/ai-catalog.json', aiCatalogRes],
+      ['/sitemap.xml', sitemapRes],
+    ] as const) {
+      expect(res.status, label).toBe(200);
+      expect(res.headers.get('access-control-allow-origin'), label).toBe('*');
+    }
+
+    const [llmsBody, ardBody, aiCatalogBody] = await Promise.all([
+      llmsRes.text(),
+      ardRes.text(),
+      aiCatalogRes.text(),
+    ]);
+
+    expect(llmsBody).toContain('ARD v1.0');
+    expect(ardBody).toBe(aiCatalogBody);
+
+    const parsedArd = JSON.parse(ardBody) as {
+      specVersion: string;
+      entries: {
+        identifier: string;
+        capabilities?: string[];
+        data?: {
+          launches?: {
+            slug: string;
+            name: string;
+            neighborhood: string;
+            bedrooms: string;
+            area: string;
+            parking: string;
+            delivery: string | null;
+            startingPrice: number | null;
+            url: string;
+          }[];
+        };
+      }[];
+    };
+
+    expect(parsedArd.specVersion).toBe('1.0');
+    const launchesEntry = parsedArd.entries.find(
+      (entry) => entry.identifier === 'urn:air:meuterraco.com.br:web:launches-catalog',
+    );
+    expect(launchesEntry?.capabilities).toEqual(['list_launches', 'get_launch_details']);
+    expect(launchesEntry?.data?.launches?.length).toBeGreaterThan(0);
+    for (const launch of launchesEntry?.data?.launches ?? []) {
+      expect(typeof launch.slug).toBe('string');
+      expect(typeof launch.name).toBe('string');
+      expect(typeof launch.neighborhood).toBe('string');
+      expect(typeof launch.bedrooms).toBe('string');
+      expect(typeof launch.area).toBe('string');
+      expect(typeof launch.parking).toBe('string');
+      expect(launch.delivery === null || typeof launch.delivery === 'string').toBe(true);
+      expect(launch.startingPrice === null || typeof launch.startingPrice === 'number').toBe(true);
+      expect(launch.url).toContain(`/lancamentos/${launch.slug}`);
+    }
+  });
+
+  it('matches firebase.json Access-Control-Allow-Origin: * headers on ARD and llms.txt rules', () => {
+    const firebaseJsonPath = resolve(import.meta.dirname, '../../../firebase.json');
+    const firebaseConfig = JSON.parse(readFileSync(firebaseJsonPath, 'utf-8')) as FirebaseConfig;
+    const rules = firebaseConfig.hosting[0]?.headers ?? [];
+
+    for (const source of ['/.well-known/@(ard|ai-catalog).json', '/llms.txt']) {
+      const rule = rules.find((candidate) => candidate.source === source);
+      expect(rule, source).toBeDefined();
+      const corsHeader = rule?.headers.find(
+        (header) => header.key === 'Access-Control-Allow-Origin',
+      );
+      expect(corsHeader?.value, source).toBe('*');
+    }
   });
 });
 
