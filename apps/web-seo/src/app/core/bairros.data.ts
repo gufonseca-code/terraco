@@ -107,7 +107,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       {
         pergunta: 'Qual é o perfil do lançamento disponível no Prado?',
         resposta:
-          'O Brumadinho 165 (Rua Brumadinho, 165, esquina com Rua Chapecó) está em pré-lançamento a preço de custo a partir de R$ 10.000/m² (compra direta em 36 ou 40 meses). Reúne 31 studios de 28,11 a ~29 m² com 5 layouts ilustrativos, elevador, rooftop com lazer, academia, espaço gourmet e lavanderia compartilhada, condomínio econômico e vagas opcionais de carro e moto.',
+          'O Brumadinho 165 (Rua Brumadinho, 165, esquina com Rua Chapecó) está em pré-lançamento a preço de custo a partir de R$ 298.000 (referência de R$ 10.630/m², compra direta em 36 ou 40 meses). Reúne 31 studios de 28,11 a ~29 m² com 5 layouts ilustrativos, elevador, rooftop com lazer, academia, espaço gourmet e lavanderia compartilhada, condomínio econômico e vagas opcionais de carro e moto.',
       },
     ],
   },
