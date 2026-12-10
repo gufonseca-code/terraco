@@ -8,8 +8,15 @@ import compression from 'compression';
 import express from 'express';
 import { join } from 'node:path';
 import { getCachedAiDiscovery } from './app/core/ai-discovery';
+import { getCachedLlmsArtifacts } from './app/core/llms';
 import { resolveSiteUrl } from './app/core/site.config';
 import { getCachedSitemapXml } from './app/core/sitemap';
+import {
+  appendVaryHeader,
+  isMarkdownNegotiablePath,
+  parseMarkdownNegotiableRoute,
+  prefersMarkdownAccept,
+} from './server-markdown';
 import {
   createCanonicalRedirectMiddleware,
   extractEffectiveHostname,
@@ -58,6 +65,7 @@ const SSR_HTML_CACHE_CONTROL = 'public, max-age=0, s-maxage=300, stale-while-rev
 const SSR_NOT_FOUND_CACHE_CONTROL = 'public, max-age=60, s-maxage=300';
 const SSR_SERVER_ERROR_CACHE_CONTROL = 'no-store, no-cache, must-revalidate';
 const SSR_SERVER_ERROR_RETRY_AFTER = '30';
+const LLMS_CACHE_CONTROL = 'public, max-age=300, s-maxage=300, stale-while-revalidate=60';
 const SEO_STATIC_CACHE_CONTROL =
   'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
 
@@ -72,11 +80,25 @@ app.get('/robots.txt', (req, res) => {
 
 app.get('/llms.txt', async (_req, res, next) => {
   try {
-    const { llmsTxt } = await getCachedAiDiscovery(SITE_URL);
+    const artifacts = await getCachedLlmsArtifacts(SITE_URL);
     res
-      .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+      .setHeader('Cache-Control', LLMS_CACHE_CONTROL)
+      .setHeader('Last-Modified', artifacts.lastModifiedHeader)
       .type('text/plain; charset=utf-8')
-      .send(llmsTxt);
+      .send(artifacts.llmsTxt);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/llms-full.txt', async (_req, res, next) => {
+  try {
+    const artifacts = await getCachedLlmsArtifacts(SITE_URL);
+    res
+      .setHeader('Cache-Control', LLMS_CACHE_CONTROL)
+      .setHeader('Last-Modified', artifacts.lastModifiedHeader)
+      .type('text/markdown; charset=utf-8')
+      .send(artifacts.llmsFullTxt);
   } catch (error) {
     next(error);
   }
@@ -125,6 +147,51 @@ app.use(
 );
 
 /**
+ * Negotiate markdown for launch and neighborhood routes when the client
+ * explicitly requests `.md` or prefers `text/markdown` over `text/html`.
+ */
+app.use(async (req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return next();
+  }
+
+  const parsedRoute = parseMarkdownNegotiableRoute(req.path);
+  if (!parsedRoute) {
+    return next();
+  }
+
+  if (!parsedRoute.explicitMd && !prefersMarkdownAccept(req.headers.accept)) {
+    return next();
+  }
+
+  try {
+    const artifacts = await getCachedLlmsArtifacts(SITE_URL);
+    const markdown =
+      parsedRoute.kind === 'launch'
+        ? artifacts.launchesBySlug.get(parsedRoute.slug)
+        : artifacts.bairrosBySlug.get(parsedRoute.slug);
+
+    res.vary('Accept');
+    if (!markdown) {
+      res
+        .status(404)
+        .setHeader('Cache-Control', SSR_NOT_FOUND_CACHE_CONTROL)
+        .type('text/plain; charset=utf-8')
+        .send('Not Found\n');
+      return;
+    }
+
+    res
+      .setHeader('Cache-Control', SSR_HTML_CACHE_CONTROL)
+      .setHeader('Last-Modified', artifacts.lastModifiedHeader)
+      .type('text/markdown; charset=utf-8')
+      .send(markdown);
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
  * Handle all other requests by rendering the Angular application.
  * Sets Blaze free-tier CDN Cache-Control headers on SSR HTML responses so
  * Firebase Hosting / Cloud CDN absorbs traffic and prevents repeated Firestore reads.
@@ -137,6 +204,9 @@ app.use((req, res, next) => {
         return next();
       }
       const headers = new Headers(response.headers);
+      if (isMarkdownNegotiablePath(req.path)) {
+        appendVaryHeader(headers, 'Accept');
+      }
       if (response.status >= 500) {
         headers.set('Cache-Control', SSR_SERVER_ERROR_CACHE_CONTROL);
         if (!headers.has('retry-after')) {
