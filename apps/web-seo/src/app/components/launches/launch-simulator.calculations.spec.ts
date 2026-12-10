@@ -16,6 +16,7 @@ import {
   formatDecimalPtBr,
   formatDirectDefaultValueHint,
   formatDirectEqualPlanLabel,
+  formatDirectFlowAnnouncement,
   formatDirectHybridPlanLabel,
   formatDirectInccRateLabel,
   formatDirectIntermediateCountLabel,
@@ -127,13 +128,30 @@ describe('launch-simulator.calculations', () => {
 
       expect(result.sinalTotal).toBe(89_400);
       expect(Math.round(result.monthlyBase)).toBe(3_311);
+      expect(Math.round(result.projectedMonthlyFinal)).toBe(3_833);
       expect(result.annualBalloon).toBe(29_800);
       expect(result.keysBalloon).toBe(29_800);
+      expect(result.projectedPreKeysTotal).toBe(282_171);
       expect(result.projectedKeysBalloon).toBe(34_497);
-      expect(result.projectedTotal).toBeGreaterThan(298_000);
+      expect(result.projectedTotal).toBe(316_668);
     });
 
-    it('exposes INCC-compounded projectedKeysBalloon matching bank financing handoff across all four launches', () => {
+    it('exposes INCC-compounded projectedKeysBalloon and projectedPreKeysTotal matching bank financing handoff across all four launches', () => {
+      const prime = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const primeTerm = prime.fluxoDireto!.prazosMeses[0] ?? 19;
+      const primeDirect = calculateDirectFlow({
+        propertyValue: prime.fluxoDireto!.valorPadrao,
+        planType: 'hybrid',
+        termMonths: primeTerm,
+        inccRate: prime.fluxoDireto!.inccSimuladoAnual,
+        config: prime.fluxoDireto!,
+      });
+      expect(Math.round(primeDirect.monthlyBase)).toBe(6_122);
+      expect(Math.round(primeDirect.projectedMonthlyFinal)).toBe(6_614);
+      expect(primeDirect.projectedPreKeysTotal).toBe(175_097);
+      expect(primeDirect.projectedKeysBalloon).toBe(340_341);
+      expect(primeDirect.projectedTotal).toBe(515_438);
+
       const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
       const upsideTerm = upside.fluxoDireto!.prazosMeses[0] ?? 37;
       const upsideDirect = calculateDirectFlow({
@@ -143,8 +161,12 @@ describe('launch-simulator.calculations', () => {
         inccRate: upside.fluxoDireto!.inccSimuladoAnual,
         config: upside.fluxoDireto!,
       });
+      expect(Math.round(upsideDirect.monthlyBase)).toBe(1_612);
+      expect(Math.round(upsideDirect.projectedMonthlyFinal)).toBe(1_874);
       expect(upsideDirect.keysBalloon).toBe(405_554);
+      expect(upsideDirect.projectedPreKeysTotal).toBe(202_093);
       expect(upsideDirect.projectedKeysBalloon).toBe(471_392);
+      expect(upsideDirect.projectedTotal).toBe(673_485);
 
       const upsideNominal = calculateDirectFlow({
         propertyValue: upside.fluxoDireto!.valorPadrao,
@@ -154,6 +176,10 @@ describe('launch-simulator.calculations', () => {
         config: upside.fluxoDireto!,
       });
       expect(upsideNominal.projectedKeysBalloon).toBe(upsideNominal.keysBalloon);
+      expect(upsideNominal.projectedMonthlyFinal).toBe(upsideNominal.monthlyBase);
+      expect(upsideNominal.projectedPreKeysTotal + upsideNominal.projectedKeysBalloon).toBe(
+        upsideNominal.projectedTotal,
+      );
 
       expect(calculateInccFactor(0, 36)).toBe(1);
       expect(calculateInccFactor(0.05, 0)).toBe(1);
@@ -170,15 +196,20 @@ describe('launch-simulator.calculations', () => {
           inccRate,
           config: launch.fluxoDireto,
         });
-        const adjustedPropertyValue = Math.round(
-          launch.fluxoDireto.valorPadrao * calculateInccFactor(inccRate, termMonths),
-        );
+        expect(
+          Math.abs(
+            direct.projectedPreKeysTotal + direct.projectedKeysBalloon - direct.projectedTotal,
+          ),
+        ).toBeLessThanOrEqual(1);
+
         const bank = calculateBankFinancing({
-          propertyValue: adjustedPropertyValue,
+          propertyValue: direct.projectedTotal,
           downPaymentPercent: getPreKeysEquityPercent(launch.fluxoDireto),
+          fixedCashDownPayment: direct.projectedPreKeysTotal,
           fgtsAmount: 0,
           termYears: 30,
         });
+        expect(bank.cashDownPayment).toBe(direct.projectedPreKeysTotal);
         expect(Math.abs(bank.financedAmount - direct.projectedKeysBalloon)).toBeLessThanOrEqual(1);
       }
     });
@@ -259,6 +290,32 @@ describe('launch-simulator.calculations', () => {
       expect(fullDown.clampedFgts).toBe(0);
       expect(fullDown.financedAmount).toBe(0);
       expect(fullDown.estimatedMonthlyPayment).toBe(0);
+    });
+
+    it('uses fixedCashDownPayment when provided while enforcing MAX_ENTRY_RATIO FGTS clamping', () => {
+      const primeHandoff = calculateBankFinancing({
+        propertyValue: 515_438,
+        downPaymentPercent: 33.97,
+        fixedCashDownPayment: 175_097,
+        fgtsAmount: 300_000,
+        termYears: 30,
+      });
+      expect(primeHandoff.cashDownPayment).toBe(175_097);
+      expect(primeHandoff.maxFgts).toBe(Math.round(515_438 * 0.8) - 175_097);
+      expect(primeHandoff.clampedFgts).toBe(primeHandoff.maxFgts);
+      expect(primeHandoff.financedAmount).toBe(515_438 - 175_097 - primeHandoff.clampedFgts);
+
+      const highEquityHandoff = calculateBankFinancing({
+        propertyValue: 316_668,
+        downPaymentPercent: 89.11,
+        fixedCashDownPayment: 282_171,
+        fgtsAmount: 30_000,
+        termYears: 30,
+      });
+      expect(highEquityHandoff.cashDownPayment).toBe(282_171);
+      expect(highEquityHandoff.maxFgts).toBe(0);
+      expect(highEquityHandoff.clampedFgts).toBe(0);
+      expect(highEquityHandoff.financedAmount).toBe(34_497);
     });
   });
 
@@ -403,11 +460,25 @@ describe('launch-simulator.calculations', () => {
         formattedValue: 'R$ 484.676',
         formattedSinalInstallment: 'R$ 38.774',
         formattedMonthlyBase: 'R$ 6.122',
+        formattedMonthlyFinal: 'R$ 6.614',
       });
       expect(primeMessage).toContain('mensais (24%) + 1 intermediária + chaves (65%)');
+      expect(primeMessage).toContain('R$ 6.122 a R$ 6.614/mês');
       expect(primeMessage).toContain('INCC simulado 5% a.a.');
       expect(primeMessage).toContain('tabela atualizada e as condições comerciais');
       expect(primeMessage).not.toContain('pré-lançamento a preço de custo');
+
+      const primeDirect = calculateDirectFlow({
+        propertyValue: primeView.fluxoDireto!.valorPadrao,
+        planType: 'hybrid',
+        termMonths: 19,
+        inccRate: 0.05,
+        config: primeView.fluxoDireto!,
+      });
+      const inccAnnouncement = formatDirectFlowAnnouncement(primeDirect, 19, 0.05);
+      expect(inccAnnouncement).toContain('6.122');
+      expect(inccAnnouncement).toContain('6.614');
+      expect(inccAnnouncement).toContain('Total projetado com INCC');
 
       const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
       const brumadinhoMessage = buildDirectFlowWhatsAppMessage({
@@ -419,8 +490,10 @@ describe('launch-simulator.calculations', () => {
         formattedValue: 'R$ 298.000',
         formattedSinalInstallment: 'R$ 29.800',
         formattedMonthlyBase: 'R$ 5.794',
+        formattedMonthlyFinal: 'R$ 5.794',
       });
       expect(brumadinhoMessage).toContain('mensais iguais (70%)');
+      expect(brumadinhoMessage).toContain('(R$ 5.794/mês, valores nominais)');
       expect(brumadinhoMessage).toContain('valores nominais');
       expect(brumadinhoMessage).toContain('pré-lançamento a preço de custo');
     });

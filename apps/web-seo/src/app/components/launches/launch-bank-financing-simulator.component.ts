@@ -27,6 +27,7 @@ import {
   formatBankFinancingAnnouncement,
   formatDirectInccRateLabel,
   formatPercentPtBr,
+  resolveActiveHandoff,
   type KeysBalanceHandoff,
 } from './launch-simulator.calculations';
 import { GlossaryTermComponent } from './glossary-term.component';
@@ -62,7 +63,7 @@ export class LaunchBankFinancingSimulatorComponent {
   readonly item = input.required<Lancamento>();
   readonly showHeader = input(true);
   readonly handoffDownPaymentPercent = input<number | null>(null);
-  readonly handoffContext = input<KeysBalanceHandoff | null>(null);
+  readonly handoffContext = model<KeysBalanceHandoff | null>(null);
   readonly maxPropertyValue = input(MAX_PROPERTY_VALUE);
   readonly propertyValue = model.required<number>();
   readonly downPaymentPercent = model.required<number>();
@@ -85,7 +86,7 @@ export class LaunchBankFinancingSimulatorComponent {
       isCustom: false,
     }));
 
-    const handoff = this.handoffDownPaymentPercent();
+    const handoff = this.handoffContext()?.downPaymentPercent ?? this.handoffDownPaymentPercent();
     const current = this.downPaymentPercent();
     const isStandardPreset = (value: number) =>
       this.downPaymentPresets.some((preset) => preset === value);
@@ -117,6 +118,10 @@ export class LaunchBankFinancingSimulatorComponent {
     return options;
   });
 
+  readonly activeHandoff = computed(() =>
+    resolveActiveHandoff(this.handoffContext(), this.propertyValue(), this.downPaymentPercent()),
+  );
+
   readonly handoffNotice = computed(() => {
     const context = this.handoffContext();
     const handoffPercent = context?.downPaymentPercent ?? this.handoffDownPaymentPercent();
@@ -125,6 +130,9 @@ export class LaunchBankFinancingSimulatorComponent {
     }
     const clampedPercent = Math.min(100, Math.max(0, handoffPercent));
     if (this.downPaymentPercent() !== clampedPercent) {
+      return null;
+    }
+    if (context && this.propertyValue() !== context.propertyValue) {
       return null;
     }
     const inccRate = context && context.inccRate > 0 ? context.inccRate : 0;
@@ -174,6 +182,7 @@ export class LaunchBankFinancingSimulatorComponent {
     calculateBankFinancing({
       propertyValue: this.propertyValue(),
       downPaymentPercent: this.downPaymentPercent(),
+      fixedCashDownPayment: this.activeHandoff()?.paidConstructionAmount,
       fgtsAmount: this.fgtsAmount(),
       termYears: this.termYears(),
     }),
@@ -221,11 +230,19 @@ export class LaunchBankFinancingSimulatorComponent {
     return amount > 0 && amount > this.result().maxFgts;
   }
 
+  private clearHandoffContext(): void {
+    if (this.handoffContext() !== null) {
+      this.handoffContext.set(null);
+    }
+  }
+
   onPropertyPriceDebouncedChange(): void {
+    this.clearHandoffContext();
     this.liveAnnouncer.announceDebounced(formatBankFinancingAnnouncement(this.result()));
   }
 
   onPropertyPriceImmediateChange(): void {
+    this.clearHandoffContext();
     this.liveAnnouncer.announce(formatBankFinancingAnnouncement(this.result()));
   }
 

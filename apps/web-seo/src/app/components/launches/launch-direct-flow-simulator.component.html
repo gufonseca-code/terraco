@@ -123,11 +123,22 @@
     <div class="space-y-4">
       <div class="space-y-1">
         <p class="type-ui-meta type-numeric text-ink-muted">
-          Parcela mensal base ({{ directTermMonths() }}×)
+          @if (directInccRate() > 0) {
+            Parcela mensal estimada ({{ directTermMonths() }}× com INCC)
+          } @else {
+            Parcela mensal base ({{ directTermMonths() }}×)
+          }
         </p>
         <p data-testid="simulator-monthly-payment" class="type-display-lg type-numeric text-brand">
-          {{ formattedDirectMonthlyBase() }}
-          <span class="type-ui-label font-normal text-ink-muted">/mês</span>
+          @if (directInccRate() > 0) {
+            {{ formattedDirectMonthlyBase() }}
+            <span class="type-ui-label font-normal text-ink-muted">
+              até {{ formattedDirectMonthlyFinal() }}/mês
+            </span>
+          } @else {
+            {{ formattedDirectMonthlyBase() }}
+            <span class="type-ui-label font-normal text-ink-muted">/mês</span>
+          }
         </p>
       </div>
 

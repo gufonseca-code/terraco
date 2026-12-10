@@ -1081,10 +1081,28 @@ describe('LaunchSimulatorComponent', () => {
       (value ?? '').replace(/\s+/g, ' ').trim();
 
     const expectedCases = [
-      { slug: 'upside-square', termMonths: 37, expectedFinanced: 471_392 },
-      { slug: 'prime-view', termMonths: 19 },
+      {
+        slug: 'upside-square',
+        termMonths: 37,
+        expectedTotal: 673_485,
+        expectedPaidEquity: 202_093,
+        expectedFinanced: 471_392,
+      },
+      {
+        slug: 'prime-view',
+        termMonths: 19,
+        expectedTotal: 515_438,
+        expectedPaidEquity: 175_097,
+        expectedFinanced: 340_341,
+      },
       { slug: 'horizon', termMonths: 20 },
-      { slug: 'brumadinho-165', termMonths: 36, expectedFinanced: 34_497 },
+      {
+        slug: 'brumadinho-165',
+        termMonths: 36,
+        expectedTotal: 316_668,
+        expectedPaidEquity: 282_171,
+        expectedFinanced: 34_497,
+      },
     ];
 
     for (const testCase of expectedCases) {
@@ -1170,6 +1188,17 @@ describe('LaunchSimulatorComponent', () => {
       await fixture.whenStable();
 
       expect(component.simulatorMode()).toBe('financing');
+      expect(component.propertyValue()).toBe(projectedFlow.projectedTotal);
+      expect(component.cashDownPayment()).toBe(projectedFlow.projectedPreKeysTotal);
+      expect(
+        Math.abs(component.financedAmount() - projectedFlow.projectedKeysBalloon),
+      ).toBeLessThanOrEqual(1);
+      if (testCase.expectedTotal !== undefined) {
+        expect(component.propertyValue()).toBe(testCase.expectedTotal);
+      }
+      if (testCase.expectedPaidEquity !== undefined) {
+        expect(component.cashDownPayment()).toBe(testCase.expectedPaidEquity);
+      }
       if (testCase.expectedFinanced !== undefined) {
         expect(component.financedAmount()).toBe(testCase.expectedFinanced);
       }
@@ -1222,16 +1251,22 @@ describe('LaunchSimulatorComponent', () => {
     ).click();
     await fixture.whenStable();
 
-    const expectedCompounded = Math.round(
-      upside.fluxoDireto!.valorMaximo * Math.pow(1.05, 37 / 12),
-    );
-    expect(expectedCompounded).toBeGreaterThan(2_000_000);
-    expect(component.propertyValue()).toBe(expectedCompounded);
+    const expectedProjectedFlow = calculateDirectFlow({
+      propertyValue: upside.fluxoDireto!.valorMaximo,
+      planType: 'hybrid',
+      termMonths: 37,
+      inccRate: upside.fluxoDireto!.inccSimuladoAnual,
+      config: upside.fluxoDireto!,
+    });
+    expect(expectedProjectedFlow.projectedTotal).toBeGreaterThan(2_000_000);
+    expect(component.propertyValue()).toBe(expectedProjectedFlow.projectedTotal);
+    expect(component.cashDownPayment()).toBe(expectedProjectedFlow.projectedPreKeysTotal);
+    expect(component.financedAmount()).toBe(expectedProjectedFlow.projectedKeysBalloon);
 
     const bankSlider = fixture.nativeElement.querySelector(
       '#simulator-property-value',
     ) as HTMLInputElement | null;
-    expect(Number(bankSlider?.max)).toBe(expectedCompounded);
+    expect(Number(bankSlider?.max)).toBe(expectedProjectedFlow.projectedTotal);
   });
 
   it('defaults safely to hybrid-only read-only mode when planosDisponiveis and planoPadrao are omitted', async () => {
@@ -1329,8 +1364,8 @@ describe('LaunchSimulatorComponent', () => {
     ).click();
     await fixture.whenStable();
 
-    expect(component.propertyValue()).toBe(344_972);
-    expect(component.cashDownPayment()).toBe(310_475);
+    expect(component.propertyValue()).toBe(316_668);
+    expect(component.cashDownPayment()).toBe(282_171);
     expect(component.financedAmount()).toBe(34_497);
 
     const fgts0 = fixture.nativeElement.querySelector(
@@ -1361,7 +1396,7 @@ describe('LaunchSimulatorComponent', () => {
     ) as HTMLElement | null;
     expect(capNotice).not.toBeNull();
     expect(capNotice?.textContent?.trim()).toBe(
-      'FGTS indisponível: a entrada de 90% na obra já supera o limite combinado de 80%.',
+      'FGTS indisponível: a entrada de 89,11% na obra já supera o limite combinado de 80%.',
     );
 
     // Switching back to standard 20% preset clears handoff notice, restores nominal value, and re-enables FGTS buttons
@@ -1405,6 +1440,135 @@ describe('LaunchSimulatorComponent', () => {
     expect(
       rentalPanel?.querySelector('[data-testid="simulator-rental-yield"]')?.textContent,
     ).toBeTruthy();
+  });
+
+  it('updates direct-flow hero monthly display, announcement, and WhatsApp message when toggling 5% INCC', async () => {
+    const normalize = (value: string | null | undefined) =>
+      (value ?? '').replace(/\s+/g, ' ').trim();
+
+    const cases = [
+      { slug: 'prime-view', base: 'R$ 6.122', final: 'R$ 6.614' },
+      { slug: 'upside-square', base: 'R$ 1.612', final: 'R$ 1.874' },
+    ];
+
+    for (const testCase of cases) {
+      const launch = LANCAMENTOS.find((item) => item.slug === testCase.slug)!;
+      fixture.componentRef.setInput('item', launch);
+      await fixture.whenStable();
+
+      const getMonthlyHero = () =>
+        normalize(
+          fixture.nativeElement.querySelector('[data-testid="simulator-monthly-payment"]')
+            ?.textContent,
+        );
+
+      expect(getMonthlyHero()).toContain(testCase.base);
+      expect(getMonthlyHero()).not.toContain(testCase.final);
+
+      (
+        fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
+      ).click();
+      await fixture.whenStable();
+
+      expect(getMonthlyHero()).toContain(testCase.base);
+      expect(getMonthlyHero()).toContain(testCase.final);
+      expect(liveAnnouncer.message()).toContain(testCase.base.replace('R$ ', ''));
+      expect(liveAnnouncer.message()).toContain(testCase.final.replace('R$ ', ''));
+
+      const waLink = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-whatsapp-cta"]',
+      ) as HTMLAnchorElement | null;
+      const decodedHref = decodeURIComponent(waLink?.getAttribute('href') ?? '');
+      expect(decodedHref).toContain(testCase.base.replace('R$ ', ''));
+      expect(decodedHref).toContain(testCase.final.replace('R$ ', ''));
+      expect(decodedHref).toContain('INCC simulado 5% a.a.');
+
+      // Toggling back to 0% INCC restores nominal display
+      (
+        fixture.nativeElement.querySelector('[data-testid="direct-incc-0"]') as HTMLButtonElement
+      ).click();
+      await fixture.whenStable();
+      expect(getMonthlyHero()).toContain(testCase.base);
+      expect(getMonthlyHero()).not.toContain(testCase.final);
+    }
+  });
+
+  it('clears handoffContext, removes keys-handoff-notice, and strips INCC claim from WhatsApp on slider, numeric input, or preset price edits', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+
+    const triggerInccHandoff = async () => {
+      fixture.componentRef.setInput('item', { ...primeView });
+      component.setSimulatorMode('direct');
+      await fixture.whenStable();
+      (
+        fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
+      ).click();
+      await fixture.whenStable();
+      (
+        fixture.nativeElement.querySelector(
+          '[data-testid="direct-keys-handoff"]',
+        ) as HTMLButtonElement
+      ).click();
+      await fixture.whenStable();
+
+      expect(component.handoffContext()).not.toBeNull();
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="keys-handoff-notice"]'),
+      ).not.toBeNull();
+      const initialWa = decodeURIComponent(
+        (
+          fixture.nativeElement.querySelector(
+            '[data-testid="simulator-whatsapp-cta"]',
+          ) as HTMLAnchorElement
+        ).getAttribute('href') ?? '',
+      );
+      expect(initialWa).toContain('INCC simulado');
+    };
+
+    const assertHandoffCleared = () => {
+      expect(component.handoffContext()).toBeNull();
+      expect(fixture.nativeElement.querySelector('[data-testid="keys-handoff-notice"]')).toBeNull();
+      const updatedWa = decodeURIComponent(
+        (
+          fixture.nativeElement.querySelector(
+            '[data-testid="simulator-whatsapp-cta"]',
+          ) as HTMLAnchorElement
+        ).getAttribute('href') ?? '',
+      );
+      expect(updatedWa).not.toContain('INCC simulado');
+    };
+
+    // 1. Slider edit
+    await triggerInccHandoff();
+    const slider = fixture.nativeElement.querySelector(
+      '#simulator-property-value',
+    ) as HTMLInputElement;
+    slider.value = '600000';
+    slider.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    assertHandoffCleared();
+
+    // 2. Numeric input edit
+    await triggerInccHandoff();
+    const numericInput = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-property-value-input"]',
+    ) as HTMLInputElement;
+    numericInput.value = '650000';
+    numericInput.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    assertHandoffCleared();
+
+    // 3. Price preset chip click
+    await triggerInccHandoff();
+    const presetBtn = fixture.nativeElement.querySelector(
+      '[data-testid^="simulator-price-preset-"]',
+    ) as HTMLButtonElement | null;
+    expect(presetBtn).not.toBeNull();
+    presetBtn?.click();
+    await fixture.whenStable();
+    assertHandoffCleared();
+  });
+
   it('preserves all 4 direct flow inputs and calculated total across tab switches without duplicate testids', async () => {
     const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
     fixture.componentRef.setInput('item', brumadinho);

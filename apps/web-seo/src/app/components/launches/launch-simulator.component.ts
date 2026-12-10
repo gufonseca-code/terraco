@@ -34,6 +34,7 @@ import {
   formatDirectTermSummary,
   formatPercentPtBr,
   formatShortStayRentalAnnouncement,
+  resolveActiveHandoff,
   resolveDirectPlanConfig,
   resolveInitialPropertyValue,
   type DirectPlanType,
@@ -148,14 +149,22 @@ export class LaunchSimulatorComponent {
     computation: () => 30,
   });
 
-  private readonly bankFinancing = computed(() =>
-    calculateBankFinancing({
-      propertyValue: this.propertyValue(),
-      downPaymentPercent: this.downPaymentPercent(),
+  private readonly bankFinancing = computed(() => {
+    const propertyValue = this.propertyValue();
+    const downPaymentPercent = this.downPaymentPercent();
+    const activeHandoff = resolveActiveHandoff(
+      this.handoffContext(),
+      propertyValue,
+      downPaymentPercent,
+    );
+    return calculateBankFinancing({
+      propertyValue,
+      downPaymentPercent,
+      fixedCashDownPayment: activeHandoff?.paidConstructionAmount,
       fgtsAmount: this.fgtsAmount(),
       termYears: this.termYears(),
-    }),
-  );
+    });
+  });
 
   readonly cashDownPayment = computed(() => this.bankFinancing().cashDownPayment);
   readonly financedAmount = computed(() => this.bankFinancing().financedAmount);
@@ -214,6 +223,12 @@ export class LaunchSimulatorComponent {
     const safeTermMonths =
       event.termMonths > 0 && Number.isFinite(event.termMonths) ? event.termMonths : 0;
     const clampedNominal = clampPropertyValue(event.nominalPropertyValue);
+    const safePaidConstruction = Number.isFinite(event.paidConstructionAmount)
+      ? Math.min(clampedValue, Math.max(0, Math.round(event.paidConstructionAmount)))
+      : Math.round(clampedValue * (clampedDownPayment / 100));
+    const safeProjectedKeys = Number.isFinite(event.projectedKeysBalloon)
+      ? Math.max(0, Math.round(event.projectedKeysBalloon))
+      : Math.max(0, clampedValue - safePaidConstruction);
 
     this.propertyValue.set(clampedValue);
     this.downPaymentPercent.set(clampedDownPayment);
@@ -221,6 +236,8 @@ export class LaunchSimulatorComponent {
       propertyValue: clampedValue,
       nominalPropertyValue: clampedNominal,
       downPaymentPercent: clampedDownPayment,
+      paidConstructionAmount: safePaidConstruction,
+      projectedKeysBalloon: safeProjectedKeys,
       inccRate: safeInccRate,
       termMonths: safeTermMonths,
     });

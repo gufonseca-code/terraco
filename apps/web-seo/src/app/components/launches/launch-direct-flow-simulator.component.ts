@@ -23,7 +23,6 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import {
   buildDirectFlowWhatsAppMessage,
   calculateDirectFlow,
-  calculateInccFactor,
   formatDirectDefaultValueHint,
   formatDirectEqualPlanLabel,
   formatDirectFlowAnnouncement,
@@ -88,6 +87,9 @@ export class LaunchDirectFlowSimulatorComponent {
   readonly formattedDirectMonthlyBase = computed(() =>
     formatCurrencyBRL(Math.round(this.result().monthlyBase)),
   );
+  readonly formattedDirectMonthlyFinal = computed(() =>
+    formatCurrencyBRL(Math.round(this.result().projectedMonthlyFinal)),
+  );
   readonly formattedDirectSinalInstallment = computed(() =>
     formatCurrencyBRL(this.result().sinalInstallment),
   );
@@ -128,6 +130,7 @@ export class LaunchDirectFlowSimulatorComponent {
       formattedValue: this.formattedDirectValue(),
       formattedSinalInstallment: this.formattedDirectSinalInstallment(),
       formattedMonthlyBase: this.formattedDirectMonthlyBase(),
+      formattedMonthlyFinal: this.formattedDirectMonthlyFinal(),
     });
     return this.utmService.buildWhatsAppUrl(message);
   });
@@ -169,21 +172,27 @@ export class LaunchDirectFlowSimulatorComponent {
   }
 
   handoffKeysBalance(): void {
-    if (this.directPlanType() !== 'hybrid' || this.result().keysBalloon <= 0) {
+    const result = this.result();
+    if (this.directPlanType() !== 'hybrid' || result.keysBalloon <= 0) {
       return;
     }
     const nominalPropertyValue = this.directPropertyValue();
     const inccRate = this.directInccRate();
     const termMonths = this.directTermMonths();
-    const adjustedPropertyValue =
-      inccRate > 0
-        ? Math.round(nominalPropertyValue * calculateInccFactor(inccRate, termMonths))
-        : nominalPropertyValue;
+    const propertyValue = result.projectedTotal;
+    const paidConstructionAmount = result.projectedPreKeysTotal;
+    const projectedKeysBalloon = result.projectedKeysBalloon;
+    const effectiveEquityPercent =
+      inccRate > 0 && propertyValue > 0
+        ? Math.round((paidConstructionAmount / propertyValue) * 10_000) / 100
+        : getPreKeysEquityPercent(this.fluxo());
 
     this.keysBalanceHandoff.emit({
-      propertyValue: adjustedPropertyValue,
+      propertyValue,
       nominalPropertyValue,
-      downPaymentPercent: getPreKeysEquityPercent(this.fluxo()),
+      downPaymentPercent: effectiveEquityPercent,
+      paidConstructionAmount,
+      projectedKeysBalloon,
       inccRate,
       termMonths,
     });
