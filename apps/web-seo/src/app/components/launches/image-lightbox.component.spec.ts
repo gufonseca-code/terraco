@@ -185,15 +185,22 @@ describe('ImageLightboxComponent', () => {
     expect(fixture.componentInstance.currentIndex()).toBe(0);
 
     // Zoom in, reset, and zoom out controls
+    expect(buttons[2]?.disabled).toBe(true);
+    expect(buttons[2]?.textContent?.trim()).toBe('100%');
+    expect(buttons[2]?.getAttribute('aria-live')).toBe('polite');
+    expect(buttons[2]?.getAttribute('aria-atomic')).toBe('true');
+
     buttons[3]?.click();
     await fixture.whenStable();
     expect(fixture.componentInstance.scale()).toBe(1.5);
-    expect(buttons[2]?.textContent?.trim()).toBe('1.5x');
+    expect(buttons[2]?.disabled).toBe(false);
+    expect(buttons[2]?.textContent?.trim()).toBe('150%');
 
     buttons[2]?.click();
     await fixture.whenStable();
     expect(fixture.componentInstance.scale()).toBe(1);
-    expect(buttons[2]?.textContent?.trim()).toBe('1x');
+    expect(buttons[2]?.disabled).toBe(true);
+    expect(buttons[2]?.textContent?.trim()).toBe('100%');
   });
 
   it('supports double-tap zoom toggle (1x <-> 2.25x), bounded drag-to-pan, and resets transform on slide change or close', async () => {
@@ -353,6 +360,8 @@ describe('ImageLightboxComponent', () => {
     expect(resetBtn.disabled).toBe(true);
     expect(zoomInBtn.disabled).toBe(false);
     expect(readout.textContent?.trim()).toBe('100%');
+    expect(readout.getAttribute('aria-live')).toBe('polite');
+    expect(readout.getAttribute('aria-atomic')).toBe('true');
 
     // Click zoom in up to max bound (300%)
     for (let step = 0; step < 5; step += 1) {
@@ -378,20 +387,149 @@ describe('ImageLightboxComponent', () => {
     expect(zoomOutBtn.disabled).toBe(true);
     expect(resetBtn.disabled).toBe(true);
 
-    // Wheel up zooms in, wheel down zooms out
-    const wheelUp = new WheelEvent('wheel', { deltaY: -120, cancelable: true });
+    // Wheel up zooms in incrementally (not a 50% jump), wheel down zooms back out
+    const wheelUp = new WheelEvent('wheel', { deltaY: -120, deltaMode: 0, cancelable: true });
     stage.dispatchEvent(wheelUp);
     await fixture.whenStable();
     expect(wheelUp.defaultPrevented).toBe(true);
-    expect(component.scale()).toBe(1.5);
-    expect(readout.textContent?.trim()).toBe('150%');
+    expect(component.scale()).toBe(1.24);
+    expect(readout.textContent?.trim()).toBe('124%');
 
-    const wheelDown = new WheelEvent('wheel', { deltaY: 120, cancelable: true });
-    stage.dispatchEvent(wheelDown);
+    // Small trackpad pixel delta scales proportionally
+    const trackpadPinch = new WheelEvent('wheel', { deltaY: -10, deltaMode: 0, cancelable: true });
+    stage.dispatchEvent(trackpadPinch);
     await fixture.whenStable();
-    expect(wheelDown.defaultPrevented).toBe(true);
+    expect(component.scale()).toBe(1.26);
+    expect(readout.textContent?.trim()).toBe('126%');
+
+    // DOM_DELTA_LINE mouse wheel normalizes line units
+    const lineWheel = new WheelEvent('wheel', { deltaY: -3, deltaMode: 1, cancelable: true });
+    stage.dispatchEvent(lineWheel);
+    await fixture.whenStable();
+    expect(component.scale()).toBe(1.404);
+
+    // Large wheel spikes are clamped per event
+    const hugeWheel = new WheelEvent('wheel', { deltaY: -5000, deltaMode: 0, cancelable: true });
+    stage.dispatchEvent(hugeWheel);
+    await fixture.whenStable();
+    expect(component.scale()).toBe(1.654);
+
+    // Wheel down zooms back out cleanly
+    for (let i = 0; i < 4; i += 1) {
+      const wheelDown = new WheelEvent('wheel', { deltaY: 120, deltaMode: 0, cancelable: true });
+      stage.dispatchEvent(wheelDown);
+      await fixture.whenStable();
+      expect(wheelDown.defaultPrevented).toBe(true);
+    }
     expect(component.scale()).toBe(1);
     expect(readout.textContent?.trim()).toBe('100%');
+  });
+
+  it('applies M3 inverse pill classes, disabled cursor guards, and spring media transitions', async () => {
+    await fixture.whenStable();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    stubDialogMethods(dialog);
+
+    fixture.componentRef.setInput('downloadLabel', 'Baixar planta');
+    fixture.componentRef.setInput('isOpen', true);
+    await fixture.whenStable();
+
+    const resetBtn = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-desktop-zoom-reset"]',
+    ) as HTMLButtonElement;
+    const downloadLink = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-download-action"]',
+    ) as HTMLAnchorElement;
+    const zoomOutBtn = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-desktop-zoom-out"]',
+    ) as HTMLButtonElement;
+    const activeImage = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-active-image"]',
+    ) as HTMLImageElement;
+    const stage = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-media-stage"]',
+    ) as HTMLElement;
+
+    expect(resetBtn.classList.contains('terraco-btn')).toBe(true);
+    expect(resetBtn.classList.contains('terraco-m3-icon-btn')).toBe(false);
+    expect(resetBtn.classList.contains('rounded-full')).toBe(false);
+    expect(resetBtn.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+
+    expect(downloadLink.classList.contains('terraco-btn')).toBe(true);
+    expect(downloadLink.classList.contains('terraco-m3-icon-btn')).toBe(false);
+    expect(downloadLink.classList.contains('rounded-full')).toBe(false);
+
+    expect(zoomOutBtn.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+
+    // Idle image uses M3 spring class instead of duration-200
+    expect(activeImage.classList.contains('terraco-lightbox-media')).toBe(true);
+    expect(activeImage.classList.contains('motion-reduce:transition-none')).toBe(true);
+    expect(activeImage.classList.contains('duration-200')).toBe(false);
+
+    // Active pointer gesture disables transitions for lag-free tracking
+    stage.dispatchEvent(
+      createPointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 }),
+    );
+    await fixture.whenStable();
+    expect(activeImage.classList.contains('transition-none')).toBe(true);
+    expect(activeImage.classList.contains('terraco-lightbox-media')).toBe(false);
+
+    stage.dispatchEvent(
+      createPointerEvent('pointerup', { pointerId: 1, clientX: 100, clientY: 100 }),
+    );
+    await fixture.whenStable();
+    expect(activeImage.classList.contains('terraco-lightbox-media')).toBe(true);
+  });
+
+  it('pans with arrow keys while zoomed and switches slides on ArrowLeft/ArrowRight at 1x', async () => {
+    await fixture.whenStable();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    stubDialogMethods(dialog);
+
+    fixture.componentRef.setInput('isOpen', true);
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+
+    // At 1x, ArrowRight/ArrowLeft switch slides
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.currentIndex()).toBe(1);
+
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowLeft', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.currentIndex()).toBe(0);
+
+    // Zoom in to 2x and verify all four arrow keys pan without switching slides
+    component.zoomIn();
+    component.zoomIn();
+    await fixture.whenStable();
+    expect(component.scale()).toBe(2);
+
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.currentIndex()).toBe(0);
+    expect(component.translateX()).toBe(-48);
+
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowLeft', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.currentIndex()).toBe(0);
+    expect(component.translateX()).toBe(0);
+
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.translateY()).toBe(-48);
+
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowUp', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.translateY()).toBe(0);
+
+    // Repeated panning clamps to image bounds (fallback 360px at 2x => max 180px)
+    for (let step = 0; step < 10; step += 1) {
+      component.onKeydown(new KeyboardEvent('keydown', { key: 'ArrowLeft', cancelable: true }));
+    }
+    await fixture.whenStable();
+    expect(component.translateX()).toBe(180);
   });
 
   it('renders a download link for the active image with slugified filename and safe external attributes', async () => {

@@ -1,4 +1,4 @@
-<!-- Pilares do Empreendimento por Abas/Chips M3E -->
+<!-- Pilares do Empreendimento por Abas M3E -->
 @if (pilaresList().length > 0) {
   <section
     id="pilares"
@@ -6,16 +6,16 @@
     aria-labelledby="pilares-heading"
     class="border-t border-border-subtle pt-12"
   >
-    <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-      <div class="max-w-xl space-y-1.5">
-        <h2 id="pilares-heading" class="type-display-lg text-ink">
-          O que o condomínio e o apartamento oferecem
-        </h2>
-        <p class="type-ui-label font-normal text-ink-muted sm:text-body-md">
-          Veja os diferenciais de lazer, segurança, acabamento e áreas comuns por categoria.
-        </p>
-      </div>
+    <div class="max-w-xl space-y-1.5">
+      <h2 id="pilares-heading" class="type-display-lg text-ink">
+        O que o condomínio e o apartamento oferecem
+      </h2>
+      <p class="type-ui-label font-normal text-ink-muted sm:text-body-md">
+        Veja os diferenciais de lazer, segurança, acabamento e áreas comuns por categoria.
+      </p>
+    </div>
 
+    <div class="mt-6 border-b border-border-subtle">
       <div
         ngTabList
         aria-label="Dimensões do empreendimento"
@@ -23,7 +23,7 @@
         selectionMode="follow"
         [selectedTab]="activePilar()?.id"
         (selectedTabChange)="onPilarTabChange($event)"
-        class="flex flex-wrap items-center gap-2"
+        class="terraco-scroll-strip flex items-center gap-6 sm:gap-8"
       >
         @for (pilar of pilaresList(); track pilar.id) {
           @let active = activePilar()?.id === pilar.id;
@@ -31,10 +31,9 @@
             type="button"
             ngTab
             [value]="pilar.id"
-            appM3Chip
-            tone="light"
+            appM3Tab
             [active]="active"
-            class="inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 text-ui-meta lg:min-h-[40px] sm:text-ui-label"
+            class="inline-flex min-h-[44px] shrink-0 items-center pb-2.5 text-ui-meta whitespace-nowrap sm:text-ui-label"
           >
             <span>{{ pilar.label }}</span>
           </button>
@@ -48,7 +47,7 @@
         appNonFocusableTabPanel
         [value]="pilar.id"
         [hidden]="activePilar()?.id !== pilar.id"
-        class="mt-6 border-t border-border-subtle pt-5 sm:mt-7 sm:pt-6"
+        class="mt-6 sm:mt-7"
       >
         <ng-template ngTabContent />
         @if (pilar.subgrupos?.length) {
@@ -105,18 +104,19 @@
         @if (hasEntornoModes()) {
           <div
             ngTabList
+            appM3Group
             aria-label="Modo de deslocamento"
             orientation="horizontal"
             selectionMode="follow"
             [selectedTab]="entornoMode()"
             (selectedTabChange)="onEntornoTabChange($event)"
-            class="flex items-center gap-2"
+            class="items-center"
           >
             <button
               type="button"
               ngTab
               value="a-pe"
-              appM3Chip
+              appM3GroupItem
               tone="light"
               [active]="entornoMode() === 'a-pe'"
               class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-ui-meta lg:min-h-[38px]"
@@ -127,7 +127,7 @@
               type="button"
               ngTab
               value="carro"
-              appM3Chip
+              appM3GroupItem
               tone="light"
               [active]="entornoMode() === 'carro'"
               class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-ui-meta lg:min-h-[38px]"
@@ -172,11 +172,11 @@
       <div ngTabPanel appNonFocusableTabPanel value="a-pe" [hidden]="entornoMode() !== 'a-pe'">
         <ng-template ngTabContent />
         <ul
-          class="mt-6 grid grid-cols-1 gap-x-10 divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
+          class="mt-6 grid grid-cols-1 gap-x-10 border-t border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
         >
           @for (place of aPeEntornoItems(); track place.local + place.tempo) {
             <li
-              class="flex items-baseline justify-between gap-4 py-3.5 text-ui-label sm:text-body-md"
+              class="flex items-baseline justify-between gap-4 border-b border-border-subtle py-3.5 text-ui-label sm:text-body-md"
             >
               <span class="font-normal text-ink">{{ place.local }}</span>
               <span class="shrink-0 font-medium text-brand type-numeric">
@@ -189,11 +189,11 @@
       <div ngTabPanel appNonFocusableTabPanel value="carro" [hidden]="entornoMode() !== 'carro'">
         <ng-template ngTabContent />
         <ul
-          class="mt-6 grid grid-cols-1 gap-x-10 divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
+          class="mt-6 grid grid-cols-1 gap-x-10 border-t border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
         >
           @for (place of carroEntornoItems(); track place.local + place.tempo) {
             <li
-              class="flex items-baseline justify-between gap-4 py-3.5 text-ui-label sm:text-body-md"
+              class="flex items-baseline justify-between gap-4 border-b border-border-subtle py-3.5 text-ui-label sm:text-body-md"
             >
               <span class="font-normal text-ink">{{ place.local }}</span>
               <span class="shrink-0 font-medium text-brand type-numeric">
@@ -205,11 +205,11 @@
       </div>
     } @else {
       <ul
-        class="mt-6 grid grid-cols-1 gap-x-10 divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
+        class="mt-6 grid grid-cols-1 gap-x-10 border-t border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
       >
         @for (place of visibleEntornoItems(); track place.local + place.tempo) {
           <li
-            class="flex items-baseline justify-between gap-4 py-3.5 text-ui-label sm:text-body-md"
+            class="flex items-baseline justify-between gap-4 border-b border-border-subtle py-3.5 text-ui-label sm:text-body-md"
           >
             <span class="font-normal text-ink">{{ place.local }}</span>
             <span class="shrink-0 font-medium text-brand type-numeric">

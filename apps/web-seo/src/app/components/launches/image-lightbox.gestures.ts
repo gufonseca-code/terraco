@@ -10,6 +10,10 @@ const DOUBLE_TAP_MAX_DISTANCE_PX = 36;
 const SWIPE_THRESHOLD_PX = 48;
 const TAP_MAX_MOVEMENT_PX = 12;
 const FALLBACK_STAGE_DIMENSION_PX = 360;
+const WHEEL_LINE_HEIGHT_PX = 24;
+const WHEEL_PAGE_HEIGHT_PX = 360;
+const WHEEL_ZOOM_SENSITIVITY = 0.002;
+const MAX_WHEEL_SCALE_DELTA = 0.25;
 
 interface PointerPoint {
   readonly x: number;
@@ -71,6 +75,33 @@ export class LightboxGestureController {
 
   zoomOut(): void {
     this.setZoom(this.scale() - LIGHTBOX_ZOOM_STEP);
+  }
+
+  zoomByWheelDelta(deltaY: number, deltaMode = 0): void {
+    if (!Number.isFinite(deltaY) || deltaY === 0) return;
+
+    let normalizedPixels = deltaY;
+    if (deltaMode === 1) {
+      normalizedPixels = deltaY * WHEEL_LINE_HEIGHT_PX;
+    } else if (deltaMode === 2) {
+      normalizedPixels = deltaY * WHEEL_PAGE_HEIGHT_PX;
+    }
+
+    const rawScaleDelta = -normalizedPixels * WHEEL_ZOOM_SENSITIVITY;
+    const clampedDelta = Math.min(
+      MAX_WHEEL_SCALE_DELTA,
+      Math.max(-MAX_WHEEL_SCALE_DELTA, rawScaleDelta),
+    );
+    const nextScale = Math.round((this.scale() + clampedDelta) * 1000) / 1000;
+    this.setZoom(nextScale);
+  }
+
+  panBy(dx: number, dy: number): void {
+    if (!this.isZoomed()) return;
+    if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+    const clamped = this.clampPan(this.translateX() + dx, this.translateY() + dy, this.scale());
+    this.translateX.set(clamped.x);
+    this.translateY.set(clamped.y);
   }
 
   reset(): void {

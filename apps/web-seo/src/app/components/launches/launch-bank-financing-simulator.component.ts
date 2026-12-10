@@ -1,10 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  model,
+  viewChild,
+} from '@angular/core';
 import { LiveAnnouncerService, UtmService, formatCurrencyBRL, type Lancamento } from '../../core';
 import {
   M3ButtonDirective,
   M3GroupDirective,
   M3GroupItemDirective,
 } from '../shared/m3-tactile.directives';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import {
   DOWN_PAYMENT_PRESETS,
   FGTS_PRESETS,
@@ -30,6 +40,7 @@ export interface DownPaymentOption {
     M3ButtonDirective,
     M3GroupDirective,
     M3GroupItemDirective,
+    TerracoIconComponent,
     SimulatorPriceControlComponent,
     GlossaryTermComponent,
   ],
@@ -42,6 +53,7 @@ export interface DownPaymentOption {
 export class LaunchBankFinancingSimulatorComponent {
   private readonly utmService = inject(UtmService);
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
+  private readonly handoffNoticeRef = viewChild<ElementRef<HTMLElement>>('handoffNotice');
 
   readonly item = input.required<Lancamento>();
   readonly showHeader = input(true);
@@ -95,6 +107,21 @@ export class LaunchBankFinancingSimulatorComponent {
     }
 
     return options;
+  });
+
+  readonly handoffNotice = computed(() => {
+    const handoffPercent = this.handoffDownPaymentPercent();
+    if (handoffPercent === null || !Number.isFinite(handoffPercent)) {
+      return null;
+    }
+    const clampedPercent = Math.min(100, Math.max(0, handoffPercent));
+    const paidDuringConstruction = Math.round(this.propertyValue() * (clampedPercent / 100));
+    const keysBalance = Math.max(0, this.propertyValue() - paidDuringConstruction);
+    return {
+      percentLabel: formatPercentPtBr(clampedPercent),
+      paidAmount: formatCurrencyBRL(paidDuringConstruction),
+      financedAmount: formatCurrencyBRL(keysBalance),
+    };
   });
 
   readonly propertyValueHint = computed(() => {
@@ -167,5 +194,9 @@ export class LaunchBankFinancingSimulatorComponent {
   selectTermYears(years: number): void {
     this.termYears.set(years);
     this.liveAnnouncer.announce(formatBankFinancingAnnouncement(this.result()));
+  }
+
+  focusHandoffNotice(): void {
+    this.handoffNoticeRef()?.nativeElement.focus();
   }
 }

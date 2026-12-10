@@ -410,7 +410,7 @@
       <div
         id="resultados-lancamentos"
         animate.enter="terraco-reveal"
-        class="mt-8 flex flex-col gap-6 rounded-lg border border-border-subtle bg-surface p-6 sm:p-8 md:flex-row md:items-center md:justify-between lg:p-10"
+        class="mt-8 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-4 rounded-lg border border-border-subtle bg-surface p-6 sm:p-8 md:items-center md:gap-x-6 lg:p-10"
       >
         <div class="max-w-2xl space-y-3">
           <h2 class="type-heading-md text-ink">
@@ -425,56 +425,14 @@
             Você pode limpar os filtros para ver todo o catálogo ou chamar direto no WhatsApp para
             saber o que está entrando na região.
           </p>
-
-          @if (relaxationOptions().length > 0) {
-            <div class="pt-1" data-testid="empty-state-relaxation-row">
-              <p class="type-ui-meta font-medium uppercase tracking-wide text-ink-muted">
-                Flexibilize um filtro para ver resultados:
-              </p>
-              <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
-                @for (option of relaxationOptions(); track option.key) {
-                  <button
-                    type="button"
-                    appM3Chip
-                    tone="brand"
-                    [active]="true"
-                    (click)="applyRelaxation(option.key)"
-                    [attr.data-testid]="'relax-filter-' + option.key"
-                    class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-3.5 py-1.5 sm:text-ui-label"
-                  >
-                    <span>{{ option.label }} ({{ option.countLabel }})</span>
-                    <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
-                  </button>
-                }
-              </div>
-            </div>
-          }
-
-          <div class="flex flex-wrap items-center gap-4 pt-2">
-            <button
-              type="button"
-              appM3Button
-              variant="primary"
-              (click)="clearFilters()"
-              class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-5 py-2"
-            >
-              Ver todos os lançamentos
-            </button>
-            <app-editorial-link
-              label="Perguntar no WhatsApp"
-              [href]="whatsappConciergeHref()"
-              [external]="true"
-              tone="brand"
-              size="md"
-            />
-          </div>
         </div>
 
         <svg
           aria-hidden="true"
           viewBox="0 0 180 140"
           fill="none"
-          class="hidden h-32 w-40 shrink-0 md:block"
+          data-testid="empty-state-botanical-arch"
+          class="block h-20 w-24 shrink-0 self-start md:row-span-2 md:h-32 md:w-40 md:self-center"
         >
           <path
             d="M36 128V68C36 38.177 60.177 14 90 14C119.823 14 144 38.177 144 68V128H36Z"
@@ -513,6 +471,49 @@
             fill-opacity="0.18"
           />
         </svg>
+
+        <div class="col-span-2 max-w-2xl space-y-3 md:col-span-1">
+          @if (relaxationOptions().length > 0) {
+            <div class="pt-1" data-testid="empty-state-relaxation-row">
+              <p class="type-ui-meta text-ink-muted">Flexibilize um filtro para ver resultados:</p>
+              <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
+                @for (option of relaxationOptions(); track option.key) {
+                  <button
+                    type="button"
+                    appM3Chip
+                    tone="brand"
+                    [active]="false"
+                    (click)="applyRelaxation(option.key)"
+                    [attr.data-testid]="'relax-filter-' + option.key"
+                    class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-3.5 py-1.5 sm:text-ui-label"
+                  >
+                    <span>{{ option.label }} ({{ option.countLabel }})</span>
+                    <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="flex flex-wrap items-center gap-4 pt-2">
+            <button
+              type="button"
+              appM3Button
+              variant="primary"
+              (click)="clearFilters()"
+              class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-5 py-2"
+            >
+              Ver todos os lançamentos
+            </button>
+            <app-editorial-link
+              label="Perguntar no WhatsApp"
+              [href]="whatsappConciergeHref()"
+              [external]="true"
+              tone="brand"
+              size="md"
+            />
+          </div>
+        </div>
       </div>
 
       @if (nearbyRecoveryLaunches().length > 0) {
@@ -524,9 +525,14 @@
           <h2 id="nearby-recovery-heading" class="type-display-lg text-ink">
             Lançamentos em bairros próximos
           </h2>
-          <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+          <div class="terraco-mobile-rail mt-6 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8">
             @for (launch of nearbyRecoveryLaunches(); track launch.slug) {
-              <app-launch-card [launch]="launch" headingLevel="h3" [priority]="false" />
+              <app-launch-card
+                class="terraco-mobile-rail-item"
+                [launch]="launch"
+                headingLevel="h3"
+                [priority]="false"
+              />
             }
           </div>
         </section>

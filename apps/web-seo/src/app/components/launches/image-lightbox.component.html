@@ -31,13 +31,15 @@
           [disabled]="!canZoomOut()"
           aria-label="Diminuir zoom"
           data-testid="lightbox-desktop-zoom-out"
-          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 hover:bg-ink-inverse/10 hover:text-ink-inverse disabled:opacity-40 lg:min-h-[36px] lg:min-w-[36px]"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 enabled:hover:bg-ink-inverse/10 enabled:hover:text-ink-inverse disabled:opacity-40 lg:min-h-[36px] lg:min-w-[36px]"
         >
           <app-icon name="minus" svgClass="h-4 w-4 shrink-0" />
         </button>
 
         <span
           data-testid="lightbox-zoom-readout"
+          aria-live="polite"
+          aria-atomic="true"
           class="type-ui-meta type-numeric min-w-[3.5rem] text-center font-medium text-ink-inverse"
         >
           {{ zoomPercentLabel() }}
@@ -51,7 +53,7 @@
           [disabled]="!canZoomIn()"
           aria-label="Aumentar zoom"
           data-testid="lightbox-desktop-zoom-in"
-          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 hover:bg-ink-inverse/10 hover:text-ink-inverse disabled:opacity-40 lg:min-h-[36px] lg:min-w-[36px]"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 enabled:hover:bg-ink-inverse/10 enabled:hover:text-ink-inverse disabled:opacity-40 lg:min-h-[36px] lg:min-w-[36px]"
         >
           <app-icon name="plus" svgClass="h-4 w-4 shrink-0" />
         </button>
@@ -61,12 +63,12 @@
         <button
           type="button"
           appM3Button
-          variant="icon"
+          variant="inverse"
           (click)="resetZoom()"
           [disabled]="!isZoomed()"
           aria-label="Redefinir zoom"
           data-testid="lightbox-desktop-zoom-reset"
-          class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-2.5 font-medium text-ink-inverse/80 hover:bg-ink-inverse/10 hover:text-ink-inverse disabled:opacity-40 lg:min-h-[36px]"
+          class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-2.5 font-medium text-ink-inverse/80 enabled:hover:bg-ink-inverse/10 enabled:hover:text-ink-inverse disabled:opacity-40 lg:min-h-[36px]"
         >
           Resetar
         </button>
@@ -81,8 +83,8 @@
           data-testid="lightbox-download-action"
           [attr.aria-label]="downloadLabel()"
           appM3Button
-          variant="icon"
-          class="type-ui-meta inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border border-ink-inverse/20 bg-ink/70 px-3 text-ink-inverse hover:border-ink-inverse/40 hover:bg-ink sm:px-4"
+          variant="inverse"
+          class="type-ui-meta inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 border border-ink-inverse/20 bg-ink/70 px-3 text-ink-inverse hover:border-ink-inverse/40 hover:bg-ink sm:px-4"
         >
           <app-icon name="download" svgClass="h-4 w-4 shrink-0" />
           <span class="hidden sm:inline">{{ downloadLabel() }}</span>
@@ -192,7 +194,7 @@
           (click)="zoomOut()"
           [disabled]="!canZoomOut()"
           aria-label="Diminuir zoom"
-          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 hover:bg-ink-inverse/10 hover:text-ink-inverse disabled:opacity-40"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 enabled:hover:bg-ink-inverse/10 enabled:hover:text-ink-inverse disabled:opacity-40"
         >
           <app-icon name="minus" svgClass="h-5 w-5 shrink-0" />
         </button>
@@ -202,11 +204,14 @@
           appM3Button
           variant="icon"
           (click)="resetZoom()"
+          [disabled]="!isZoomed()"
           aria-label="Redefinir zoom"
+          aria-live="polite"
+          aria-atomic="true"
           data-testid="lightbox-zoom-reset"
-          class="type-ui-meta type-numeric inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 font-medium text-ink-inverse hover:bg-ink-inverse/10"
+          class="type-ui-meta type-numeric inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 font-medium text-ink-inverse enabled:hover:bg-ink-inverse/10"
         >
-          {{ zoomLabel() }}
+          {{ zoomPercentLabel() }}
         </button>
 
         <button
@@ -216,7 +221,7 @@
           (click)="zoomIn()"
           [disabled]="!canZoomIn()"
           aria-label="Aumentar zoom"
-          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 hover:bg-ink-inverse/10 hover:text-ink-inverse disabled:opacity-40"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 enabled:hover:bg-ink-inverse/10 enabled:hover:text-ink-inverse disabled:opacity-40"
         >
           <app-icon name="plus" svgClass="h-5 w-5 shrink-0" />
         </button>

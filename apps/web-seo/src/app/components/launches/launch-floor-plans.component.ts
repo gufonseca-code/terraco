@@ -34,7 +34,7 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
   styles: `
     .m3e-plan-item {
       position: relative;
-      border-radius: var(--radius-md);
+      border-radius: var(--radius-morph-pill);
       transition:
         border-radius var(--duration-spring-fast) var(--ease-spring-fast),
         background-color var(--duration-ui) var(--ease-ui),
@@ -54,7 +54,7 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
     }
 
     .m3e-plan-item[aria-selected='true'] {
-      border-radius: var(--radius-morph-pill);
+      border-radius: var(--radius-morph-active);
     }
 
     .m3e-plan-item:active {

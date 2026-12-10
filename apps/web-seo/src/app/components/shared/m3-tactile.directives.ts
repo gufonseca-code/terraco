@@ -3,6 +3,7 @@ import { Directive, computed, input } from '@angular/core';
 export type M3ChipTone = 'light' | 'canvas' | 'dark' | 'brand' | 'nav';
 export type M3ButtonVariant =
   'primary' | 'moss' | 'ink' | 'tonal' | 'outline' | 'ghost' | 'icon' | 'dropdown';
+  'primary' | 'moss' | 'tonal' | 'outline' | 'ghost' | 'icon' | 'inverse' | 'dropdown';
 export type M3GroupLayout = 'flex' | 'grid' | 'stack-sm';
 export type M3MediaTileCursor = 'pointer' | 'zoom-in';
 
@@ -60,6 +61,26 @@ export class M3ChipDirective {
 }
 
 /**
+ * Reusable Material 3 Expressive (M3E) tab and section-nav indicator directive.
+ * Renders an underline active indicator at scale 1.0 without chip scaling.
+ */
+@Directive({
+  selector: '[appM3Tab]',
+  host: {
+    '[class]': 'hostClasses()',
+  },
+})
+export class M3TabDirective {
+  readonly active = input<boolean>(false);
+
+  protected readonly hostClasses = computed(() =>
+    this.active()
+      ? 'terraco-m3-tab terraco-m3-tab--active cursor-pointer font-medium text-ink'
+      : 'terraco-m3-tab cursor-pointer font-normal text-ink-muted hover:text-ink',
+  );
+}
+
+/**
  * Reusable Material 3 Expressive (M3E) connected button group container directive.
  * Applies pill outer caps, 3px inner seams, and responsive flex or grid layout.
  */
@@ -107,17 +128,23 @@ const BUTTON_VARIANT_CLASSES: Record<Exclude<M3ButtonVariant, 'dropdown'>, strin
   primary: 'terraco-btn cursor-pointer bg-action text-white font-medium hover:bg-action-hover',
   moss: 'terraco-btn terraco-btn-moss cursor-pointer bg-brand text-ink-inverse font-medium hover:bg-brand-hover',
   ink: 'terraco-btn cursor-pointer bg-ink text-ink-inverse font-medium hover:bg-ink/90',
+  primary:
+    'terraco-btn cursor-pointer disabled:cursor-not-allowed bg-action text-white font-medium hover:bg-action-hover',
+  moss: 'terraco-btn terraco-btn-moss cursor-pointer disabled:cursor-not-allowed bg-brand text-ink-inverse font-medium hover:bg-brand-hover',
   tonal:
-    'terraco-m3-tonal-btn cursor-pointer border border-border-control bg-surface-container text-ink font-medium hover:border-ink-muted hover:bg-surface-container-high',
+    'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-border-control bg-surface-container text-ink font-medium hover:border-ink-muted hover:bg-surface-container-high',
   outline:
-    'terraco-m3-tonal-btn cursor-pointer border border-border-strong/70 bg-surface/80 text-ink font-medium hover:bg-surface',
-  ghost: 'terraco-btn cursor-pointer font-medium text-ink-muted hover:bg-surface hover:text-ink',
-  icon: 'terraco-m3-icon-btn cursor-pointer',
+    'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-border-strong/70 bg-surface/80 text-ink font-medium hover:bg-surface',
+  ghost:
+    'terraco-btn cursor-pointer disabled:cursor-not-allowed font-medium text-ink-muted hover:bg-surface hover:text-ink',
+  icon: 'terraco-m3-icon-btn cursor-pointer disabled:cursor-not-allowed',
+  inverse: 'terraco-btn cursor-pointer disabled:cursor-not-allowed',
 };
 
 /**
  * Reusable Material 3 Expressive (M3E) action button directive.
  * Centralizes primary Terracota, moss, ink, tonal, outline, ghost, icon, and dropdown trigger physics.
+ * Centralizes primary Terracota, moss, tonal, outline, ghost, icon, inverse, and dropdown trigger physics.
  */
 @Directive({
   selector: '[appM3Button]',
@@ -133,8 +160,8 @@ export class M3ButtonDirective {
     const variant = this.variant();
     if (variant === 'dropdown') {
       return this.active()
-        ? 'terraco-dropdown-trigger cursor-pointer border border-brand bg-brand font-medium text-ink-inverse'
-        : 'terraco-dropdown-trigger cursor-pointer border border-border-subtle bg-elevated font-medium text-ink hover:border-ink/25 hover:bg-surface/60';
+        ? 'terraco-dropdown-trigger cursor-pointer disabled:cursor-not-allowed border border-brand bg-brand font-medium text-ink-inverse'
+        : 'terraco-dropdown-trigger cursor-pointer disabled:cursor-not-allowed border border-border-subtle bg-elevated font-medium text-ink hover:border-ink/25 hover:bg-surface/60';
     }
     return BUTTON_VARIANT_CLASSES[variant];
   });
