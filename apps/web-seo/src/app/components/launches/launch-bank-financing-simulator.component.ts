@@ -34,6 +34,7 @@ export class LaunchBankFinancingSimulatorComponent {
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
 
   readonly item = input.required<Lancamento>();
+  readonly showHeader = input(true);
   readonly propertyValue = model.required<number>();
   readonly downPaymentPercent = model.required<number>();
   readonly fgtsAmount = model.required<number>();

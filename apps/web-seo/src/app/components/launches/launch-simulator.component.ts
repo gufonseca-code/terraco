@@ -22,6 +22,7 @@ import {
   calculateBankFinancing,
   calculateDirectFlow,
   calculateShortStayRental,
+  formatBankFinancingAnnouncement,
   formatDirectFlowAnnouncement,
   formatDirectTermSummary,
   formatShortStayRentalAnnouncement,
@@ -105,6 +106,13 @@ export class LaunchSimulatorComponent {
 
   setSimulatorMode(mode: SimulatorMode): void {
     this.simulatorMode.set(mode);
+    if (mode === 'financing') {
+      this.liveAnnouncer.announce(
+        `Modo financiamento bancário. ${formatBankFinancingAnnouncement(this.bankFinancing())}`,
+      );
+      return;
+    }
+
     if (mode === 'rental' && this.rentalStudy()) {
       const shortStay = this.rentalStudy()?.curtaDuracao;
       if (shortStay) {
@@ -141,7 +149,10 @@ export class LaunchSimulatorComponent {
   }
 
   onSimulatorTabChange(value: string | undefined): void {
-    if ((value === 'direct' || value === 'rental') && value !== this.simulatorMode()) {
+    if (
+      (value === 'direct' || value === 'financing' || value === 'rental') &&
+      value !== this.simulatorMode()
+    ) {
       this.setSimulatorMode(value);
     }
   }
