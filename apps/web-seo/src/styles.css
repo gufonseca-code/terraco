@@ -116,15 +116,7 @@
   --shadow-floating:
     0 24px 56px -14px rgba(30, 29, 27, 0.14), 0 4px 12px -2px rgba(30, 29, 27, 0.05);
 
-  /* Durações & Curvas de Microinteração (M3 Expressive Spatial & Effects) */
-  --duration-ui: 200ms;
-  --duration-spring-fast: 320ms;
-  --duration-spring-default: 420ms;
-  --scale-press: 0.95;
-  --scale-press-chip: 0.94;
-  --scale-press-icon: 0.94;
-  --scale-active-chip: 1.02;
-
+  /* Curvas de Microinteração (M3 Expressive Spatial & Effects — durações e escalas vêm de branding/tokens.css) */
   --ease-ui: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-expressive-return: var(--ease-ui);
@@ -1394,12 +1386,15 @@ blockquote {
   content: '';
   position: absolute;
   inset: 0;
+  transform: translate3d(-100%, 0, 0);
   background: linear-gradient(
     90deg,
     transparent 0%,
     rgba(255, 253, 249, 0.72) 50%,
     transparent 100%
   );
+  animation: terraco-skeleton-shimmer 1.4s var(--ease-ui) infinite;
+  will-change: transform;
 }
 
 /* Transições suaves do Angular Router (View Transitions API) */
@@ -1658,19 +1653,15 @@ blockquote {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --duration-ui: 0ms;
-    --duration-spring-fast: 0ms;
-    --duration-spring-default: 0ms;
-    --scale-press: 1;
-    --scale-press-chip: 1;
-    --scale-press-icon: 1;
-    --scale-active-chip: 1;
-  }
-
   html,
   .terraco-mobile-rail {
     scroll-behavior: auto;
+  }
+
+  .terraco-skeleton::after {
+    animation: none !important;
+    display: none;
+    will-change: auto !important;
   }
 
   .animate-letter-jump,

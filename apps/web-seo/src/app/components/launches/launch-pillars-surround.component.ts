@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { type Lancamento, type LaunchEntornoItem, type LaunchPilarGroup } from '../../core';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-launch-pillars-surround',
-  imports: [M3ChipDirective],
+  imports: [M3ChipDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block space-y-12 sm:space-y-14',
@@ -63,18 +64,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
                     <ul class="space-y-2.5">
                       @for (entry of sub.itens; track entry) {
                         <li class="flex items-start gap-2.5 type-body-md text-ink">
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            class="mt-1 h-4 w-4 shrink-0 text-brand"
-                          >
-                            <path d="M4.5 10.5 8 14l7.5-8" />
-                          </svg>
+                          <app-icon name="check" svgClass="mt-1 h-4 w-4 shrink-0 text-brand" />
                           <span>{{ entry }}</span>
                         </li>
                       }
@@ -86,18 +76,7 @@ import { M3ChipDirective } from '../shared/m3-tactile.directives';
               <ul class="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                 @for (entry of pilar.itens; track entry) {
                   <li class="flex items-start gap-2.5 type-body-md text-ink">
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="mt-1 h-4 w-4 shrink-0 text-brand"
-                    >
-                      <path d="M4.5 10.5 8 14l7.5-8" />
-                    </svg>
+                    <app-icon name="check" svgClass="mt-1 h-4 w-4 shrink-0 text-brand" />
                     <span>{{ entry }}</span>
                   </li>
                 }

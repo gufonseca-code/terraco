@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { type Lancamento } from '../../core';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-launch-payment-conditions',
+  imports: [TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block space-y-10',
@@ -24,18 +26,7 @@ import { type Lancamento } from '../../core';
             <ul class="divide-y divide-border-subtle border-y border-border-subtle">
               @for (condicao of item().condicoesEspeciais ?? []; track condicao) {
                 <li class="type-body-md flex items-start gap-3 py-4 text-ink">
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="mt-1 h-4 w-4 shrink-0 text-brand"
-                  >
-                    <path d="M4.5 10.5 8 14l7.5-8" />
-                  </svg>
+                  <app-icon name="check" svgClass="mt-1 h-4 w-4 shrink-0 text-brand" />
                   <span>{{ condicao }}</span>
                 </li>
               }

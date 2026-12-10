@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { type Params, RouterLink } from '@angular/router';
+import { TerracoIconComponent } from './terraco-icon.component';
 
 export type EditorialLinkTone = 'brand' | 'ink';
 export type EditorialLinkSize = 'sm' | 'md';
@@ -13,7 +14,7 @@ export type EditorialLinkWeight = 'medium' | 'normal';
  */
 @Component({
   selector: 'app-editorial-link',
-  imports: [RouterLink],
+  imports: [RouterLink, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'inline-flex w-fit',
@@ -24,19 +25,7 @@ export type EditorialLinkWeight = 'medium' | 'normal';
       @if (normalizedContext(); as context) {
         <span class="sr-only">{{ ' ' + context }}</span>
       }
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        [class]="arrowClasses()"
-      >
-        <path d="M4.5 10h11" />
-        <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-      </svg>
+      <app-icon name="arrow-right" [svgClass]="arrowClasses()" />
     </a>
   `,
 })
