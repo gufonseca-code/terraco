@@ -49,9 +49,7 @@
       },
       "capabilities": [
         "list_launches",
-        "get_launch_details",
-        "search_launches",
-        "filter_launches"
+        "get_launch_details"
       ],
       "representativeQueries": [
         "Buscar apartamentos de 2 quartos na planta no Estoril em BH",

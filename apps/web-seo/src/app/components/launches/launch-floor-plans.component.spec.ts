@@ -51,6 +51,7 @@ const MOCK_LAUNCH: Lancamento = {
   cidade: 'Belo Horizonte',
   uf: 'MG',
   endereco: 'Rua X, 100',
+  visita: { decoradoDisponivel: true },
   badge: 'Lançamento',
   tags: [],
   quartos: '1 e 2 quartos',
@@ -257,6 +258,7 @@ describe('LaunchFloorPlansComponent', () => {
       expect(icsText).toContain('Visita por videochamada');
       expect(icsText).toContain(chosenDateIso);
       expect(icsText).toContain('Tarde (14h–17h)');
+      expect(icsText).not.toContain('Rua X');
     } finally {
       createObjectUrlSpy.mockRestore();
       revokeObjectUrlSpy.mockRestore();
@@ -271,6 +273,35 @@ describe('LaunchFloorPlansComponent', () => {
     expect(host.querySelector('[data-testid="floor-plan-visit-preview"]')?.textContent).toContain(
       'presencial no decorado',
     );
+  });
+
+  it('uses neutral in-person label in inline floor-plan scheduling when launch lacks a model unit', async () => {
+    const preLaunch: Lancamento = {
+      ...MOCK_LAUNCH,
+      slug: 'brumadinho-165',
+      nome: 'Brumadinho 165',
+      bairro: 'Prado',
+      endereco: 'Rua Brumadinho, 165, esquina com Rua Chapecó',
+      badge: 'Pré-lançamento',
+      visita: { decoradoDisponivel: false },
+    };
+
+    const fixture = setup(preLaunch);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    host
+      .querySelector<HTMLButtonElement>('[data-testid="floor-plan-schedule-visit-toggle"]')
+      ?.click();
+    await fixture.whenStable();
+
+    expect(host.querySelector('[data-visit-format="presencial"]')?.textContent?.trim()).toBe(
+      'Atendimento presencial',
+    );
+    const preview =
+      host.querySelector('[data-testid="floor-plan-visit-preview"]')?.textContent ?? '';
+    expect(preview).toContain('Brumadinho 165 (Prado), presencial');
+    expect(preview).not.toContain('no decorado');
   });
 
   it('opens and closes the lightbox at the active plan index and captures opener focus target', async () => {

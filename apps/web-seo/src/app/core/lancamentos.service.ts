@@ -43,6 +43,7 @@ import {
   type LaunchRentalStudy,
   type LaunchShortStayConfig,
   type LaunchSpecBand,
+  type LaunchVisitCapabilities,
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
   isValidGeoCoordinates,
@@ -187,6 +188,7 @@ function isLaunchDirectFlowConfig(value: unknown): value is LaunchDirectFlowConf
     isFiniteNumberArray(value['planoHibridoAnuaisMeses']) &&
     isFiniteNumber(value['planoHibridoChavesPercentual']) &&
     isFiniteNumber(value['inccSimuladoAnual']) &&
+    (value['tabelaValidadeAte'] === undefined || isNonEmptyString(value['tabelaValidadeAte'])) &&
     typeof value['observacao'] === 'string'
   );
 }
@@ -247,6 +249,25 @@ function isLaunchNeighborhoodContext(value: unknown): value is LaunchNeighborhoo
   );
 }
 
+function normalizeLaunchVisitCapabilities(value: unknown): LaunchVisitCapabilities | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+
+  const decoradoDisponivel =
+    typeof value['decoradoDisponivel'] === 'boolean' ? value['decoradoDisponivel'] : undefined;
+  const localPresencial = pickNonEmptyString(value['localPresencial']).trim();
+
+  if (decoradoDisponivel === undefined && !localPresencial) {
+    return undefined;
+  }
+
+  return {
+    ...(decoradoDisponivel !== undefined ? { decoradoDisponivel } : {}),
+    ...(localPresencial ? { localPresencial } : {}),
+  };
+}
+
 export function normalizeLancamento(slug: string, raw: Record<string, unknown>): Lancamento {
   const resolvedSlug = isNonEmptyString(raw['slug']) ? raw['slug'] : slug;
 
@@ -281,6 +302,7 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const contextoBairro = isLaunchNeighborhoodContext(raw['contextoBairro'])
     ? raw['contextoBairro']
     : undefined;
+  const visita = normalizeLaunchVisitCapabilities(raw['visita']);
 
   const precoAPartirDe = isFiniteNumber(raw['precoAPartirDe']) ? raw['precoAPartirDe'] : undefined;
   const entradaMinima = isFiniteNumber(raw['entradaMinima']) ? raw['entradaMinima'] : undefined;
@@ -351,6 +373,7 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     ...(faqs.length > 0 ? { faqs } : {}),
     ...(bookUrl ? { bookUrl } : {}),
     ...(plantasUrls.length > 0 ? { plantasUrls } : {}),
+    ...(visita ? { visita } : {}),
     ...(typeof raw['published'] === 'boolean' ? { published: raw['published'] } : {}),
     ...(isFiniteNumber(raw['order']) ? { order: raw['order'] } : {}),
     ...(raw['updatedAt'] !== undefined ? { updatedAt: serializeTimestamp(raw['updatedAt']) } : {}),

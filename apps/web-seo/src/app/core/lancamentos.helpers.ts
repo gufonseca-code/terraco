@@ -13,6 +13,13 @@ export interface LaunchDocItem {
   url: string;
 }
 
+export interface LaunchVisitCapabilities {
+  /** Whether a decorated model apartment is available for in-person visits. */
+  readonly decoradoDisponivel?: boolean;
+  /** Optional custom in-person venue label (falls back to launch address when omitted). */
+  readonly localPresencial?: string;
+}
+
 export interface LaunchFaqItem {
   readonly pergunta: string;
   readonly resposta: string;
@@ -50,6 +57,7 @@ export interface LaunchDirectFlowConfig {
   readonly planoHibridoAnuaisMeses: readonly number[];
   readonly planoHibridoChavesPercentual: number;
   readonly inccSimuladoAnual: number;
+  readonly tabelaValidadeAte?: string;
   readonly observacao: string;
 }
 
@@ -217,6 +225,7 @@ export interface Lancamento extends LancamentoSummary {
   faqs?: readonly LaunchFaqItem[];
   bookUrl?: string;
   plantasUrls?: LaunchDocItem[];
+  visita?: LaunchVisitCapabilities;
 }
 
 export const WHATSAPP_NUMBER = '5531995519487';

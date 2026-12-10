@@ -12,6 +12,7 @@ const MOCK_LAUNCH: Lancamento = {
   cidade: 'Belo Horizonte',
   uf: 'MG',
   endereco: 'Rua X, 100',
+  visita: { decoradoDisponivel: true },
   badge: 'Lançamento',
   tags: [],
   quartos: '1 e 2 quartos',
@@ -47,6 +48,7 @@ const MOCK_PLAN: LaunchFloorPlan = {
 describe('LaunchWhatsappIntentStripComponent', () => {
   function setup(
     plan: LaunchFloorPlan | null = null,
+    launch: Lancamento = MOCK_LAUNCH,
   ): ComponentFixture<LaunchWhatsappIntentStripComponent> {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -63,7 +65,7 @@ describe('LaunchWhatsappIntentStripComponent', () => {
     });
 
     const fixture = TestBed.createComponent(LaunchWhatsappIntentStripComponent);
-    fixture.componentRef.setInput('item', MOCK_LAUNCH);
+    fixture.componentRef.setInput('item', launch);
     fixture.componentRef.setInput('selectedPlan', plan);
     return fixture;
   }
@@ -211,6 +213,7 @@ describe('LaunchWhatsappIntentStripComponent', () => {
       expect(icsText).toContain('Visita por videochamada');
       expect(icsText).toContain(chosenDateIso);
       expect(icsText).toContain('Tarde (14h–17h)');
+      expect(icsText).not.toContain('Rua X');
     } finally {
       createObjectUrlSpy.mockRestore();
       revokeObjectUrlSpy.mockRestore();
@@ -225,5 +228,32 @@ describe('LaunchWhatsappIntentStripComponent', () => {
     expect(host.querySelector('[data-testid="launch-whatsapp-preview"]')?.textContent).toContain(
       'presencial no decorado',
     );
+  });
+
+  it('uses neutral in-person copy on pre-launch listings without a decorated model unit', async () => {
+    const preLaunch: Lancamento = {
+      ...MOCK_LAUNCH,
+      slug: 'brumadinho-165',
+      nome: 'Brumadinho 165',
+      bairro: 'Prado',
+      endereco: 'Rua Brumadinho, 165, esquina com Rua Chapecó',
+      badge: 'Pré-lançamento',
+      visita: { decoradoDisponivel: false },
+    };
+
+    const fixture = setup(null, preLaunch);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    fixture.componentInstance.selectIntent('agendar_visita');
+    await fixture.whenStable();
+
+    expect(host.querySelector('[data-visit-format="presencial"]')?.textContent?.trim()).toBe(
+      'Atendimento presencial',
+    );
+    const preview =
+      host.querySelector('[data-testid="launch-whatsapp-preview"]')?.textContent ?? '';
+    expect(preview).toContain('visita presencial do Brumadinho 165 (Prado)');
+    expect(preview).not.toContain('no decorado');
   });
 });

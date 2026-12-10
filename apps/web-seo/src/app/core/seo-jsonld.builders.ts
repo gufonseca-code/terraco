@@ -1,7 +1,22 @@
 import { type BairroGuide, type BairroSummary } from './bairros.types';
+import { normalizeSearchText } from './format.utils';
 import { type Lancamento, type LancamentoSummary } from './lancamentos.helpers';
 import { DEFAULT_LAUNCH_OG_IMAGE_URL, SITE_NAME, SITE_URL } from './site.config';
 import { buildCanonicalUrl, toAbsoluteUrl } from './url.utils';
+
+export type LaunchOfferAvailability = 'https://schema.org/InStock' | 'https://schema.org/PreOrder';
+
+const READY_TO_MOVE_PATTERN = /\b(pronto|pronta|imediata|imediato|entregue)\b/;
+
+export function resolveLaunchOfferAvailability(
+  item: Pick<LancamentoSummary, 'badge' | 'entrega'>,
+): LaunchOfferAvailability {
+  const isReadyToMove = [item.badge, item.entrega].some(
+    (value) => typeof value === 'string' && READY_TO_MOVE_PATTERN.test(normalizeSearchText(value)),
+  );
+
+  return isReadyToMove ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder';
+}
 
 export function buildHomeJsonLd(description: string): Record<string, unknown> {
   return {
@@ -231,7 +246,7 @@ export function buildBairroJsonLd(
                     '@type': 'Offer',
                     price: launch.precoAPartirDe,
                     priceCurrency: 'BRL',
-                    availability: 'https://schema.org/InStock',
+                    availability: resolveLaunchOfferAvailability(launch),
                     url: launchUrl,
                   },
                 }
@@ -336,7 +351,7 @@ export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
               '@type': 'Offer',
               priceCurrency: 'BRL',
               price: item.precoAPartirDe,
-              availability: 'https://schema.org/InStock',
+              availability: resolveLaunchOfferAvailability(item),
               url: pageUrl,
             },
           }
