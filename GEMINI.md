@@ -11,11 +11,14 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
 - Update page titles, meta tags, canonicals, and JSON-LD through `SeoService` (`apps/web-seo/src/app/core/seo.service.ts`) and `DOCUMENT`.
 
 ## Verification & Workflow
+- See `AGENTS.md` as the single source of truth for prerequisites (Node.js 24, `npm ci && npm --prefix apps/web-seo ci`) and local CI verification.
 - Run commands from the monorepo root:
-  - Dev: `npm run dev`
-  - Build: `npm run build`
-  - Firebase config & rules tests: `npm run validate:firebase-config && npm run test:rules`
-  - SSR server: `npm run start -- --port 3105`
-  - E2E: `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
+  - Dev / SSR server: `npm run dev` | `npm run start -- --port 3105`
+  - Lint, format, parity & typecheck (`lint` job): `npm run lint`, `npm run format:check` (fix with `npm run format`), `npm run check-data-parity`, `npm run check-tokens`, `npm run check-css-hygiene`, `npm run check-touch-targets`, `npm run check-copy-hygiene`, `npm run check-content-parity`, `npm run typecheck`, `npm run firestore:seed:dry-run`
+  - Build & SSR verification (`build` job): `npm run build`, `npm run verify:prerender`, `npm run verify:ssr-smoke`
+  - Unit tests (`unit` job): `npm test`, `npm run test:hosting-redirects && npm run test:live-production`
+  - Firebase rules & config (`firebase-rules` job; requires Java): `npm run validate:firebase-config && npm run test:rules`
+  - E2E with Firestore Emulator (`e2e` job): `npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules && npm run firestore:seed:emulator && npm run test:e2e"`
+  - Standalone E2E fallback (local debugging without Java/Emulator): `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
 - For UI, SVG, or navigation changes, verify the rendered result (via Playwright/browser/screenshots) rather than relying only on build output.
 - When switching major phases or opening parallel workstreams, write a short handoff note with verified decisions and file paths instead of relying on mid-session compaction.
