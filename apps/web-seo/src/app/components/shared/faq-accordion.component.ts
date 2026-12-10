@@ -38,7 +38,7 @@ export interface FaqAccordionItem {
               [attr.aria-controls]="idPrefix() + '-panel-' + i"
               (click)="toggle(i)"
               (keydown)="onKeydown($event, i, items().length)"
-              class="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-medium leading-[1.45] text-ink transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-offset-[-2px]"
+              class="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left type-body-md font-medium text-ink transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-offset-[-2px]"
             >
               <span>{{ item.question }}</span>
               <span aria-hidden="true" class="terraco-m3-accordion-icon">
@@ -57,7 +57,7 @@ export interface FaqAccordionItem {
             <div class="terraco-m3-accordion-body">
               <div class="px-5 pb-5">
                 <p
-                  class="border-t border-border-subtle/70 pt-3.5 text-[14px] font-normal leading-[1.65] text-ink-muted sm:text-[15px]"
+                  class="border-t border-border-subtle/70 pt-3.5 type-ui-label font-normal leading-relaxed text-ink-muted sm:text-body-md"
                 >
                   {{ item.answer }}
                 </p>

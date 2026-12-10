@@ -34,7 +34,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
     >
       @if (isOpen() && currentImage(); as media) {
         <div class="flex w-full max-w-5xl items-center justify-between gap-4">
-          <p class="text-sm font-normal text-ink-inverse/85 tabular-nums" aria-live="polite">
+          <p class="type-ui-label font-normal type-numeric text-ink-inverse/85" aria-live="polite">
             {{ currentIndex() + 1 }} / {{ totalImages() }}
           </p>
 
@@ -46,7 +46,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
             variant="icon"
             (click)="close()"
             aria-label="Fechar galeria"
-            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-ink-inverse/20 bg-ink/60 px-3 text-[13px] font-medium text-ink-inverse hover:border-ink-inverse/40 hover:bg-ink"
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-ink-inverse/20 bg-ink/60 px-3 type-ui-meta text-ink-inverse hover:border-ink-inverse/40 hover:bg-ink"
           >
             <app-icon name="close" svgClass="h-5 w-5" />
           </button>
@@ -120,7 +120,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
         <div class="w-full max-w-2xl text-center">
           @if (media.alt) {
-            <p class="text-sm font-normal leading-[1.5] text-ink-inverse/90">
+            <p class="type-ui-label font-normal leading-relaxed text-ink-inverse/90">
               {{ media.alt }}
             </p>
           }
