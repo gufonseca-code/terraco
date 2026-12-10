@@ -171,7 +171,8 @@ describe('LaunchExplorerComponent', () => {
       secondOption.click();
       await fixture.whenStable();
       expect(component.neighborhoodMenuOpen()).toBe(false);
-      expect(component.searchQuery()).toBe(expectedBairro);
+      expect(component.bairroFilter()).toBe(expectedBairro);
+      expect(component.searchQuery()).toBe('');
 
       // Reopen and click the same already-selected neighborhood option -> stays selected and closes
       neighborhoodTrigger.click();
@@ -183,7 +184,7 @@ describe('LaunchExplorerComponent', () => {
       selectedOption.click();
       await fixture.whenStable();
       expect(component.neighborhoodMenuOpen()).toBe(false);
-      expect(component.searchQuery()).toBe(expectedBairro);
+      expect(component.bairroFilter()).toBe(expectedBairro);
 
       // Same verification for tipologia dropdown
       const tipologiaTrigger = hostEl.querySelector<HTMLButtonElement>(
@@ -231,11 +232,13 @@ describe('LaunchExplorerComponent', () => {
             filteredLancamentos: lancamentosSignal,
             quickNeighborhoods: signal(['Estoril', 'Prado']).asReadonly(),
             searchQuery: signal('').asReadonly(),
+            bairroFilter: signal('').asReadonly(),
             activeFilter: signal('Todos').asReadonly(),
             tipologiaFilter: signal('Todas').asReadonly(),
             objetivoFilter: signal<string | null>(null).asReadonly(),
             isLoadingList: signal(false).asReadonly(),
             setSearchQuery: () => undefined,
+            setBairroFilter: () => undefined,
             setActiveFilter: () => undefined,
             setTipologiaFilter: () => undefined,
             setObjetivoFilter: () => undefined,
@@ -287,5 +290,47 @@ describe('LaunchExplorerComponent', () => {
     expect(emptyStateCta?.classList.contains('terraco-btn')).toBe(true);
     expect(emptyStateCta?.classList.contains('bg-action')).toBe(true);
     expect(emptyStateCta?.classList.contains('terraco-m3-chip')).toBe(false);
+  });
+
+  it('preserves unsubmitted searchInput when selecting typology or neighborhood and clears only q on clearSearchQuery', async () => {
+    await fixture.whenStable();
+
+    component.onSearchInputChange('Upside');
+    component.selectNeighborhoodOption('Santa Efigênia');
+    component.selectTipologiaOption('2 quartos');
+    await fixture.whenStable();
+
+    expect(component.searchInput()).toBe('Upside');
+    expect(component.searchQuery()).toBe('Upside');
+    expect(component.bairroFilter()).toBe('Santa Efigênia');
+    expect(component.tipologiaFilter()).toBe('2 quartos');
+
+    const chipsRegion = fixture.nativeElement.querySelector(
+      '[data-testid="active-filter-chips"]',
+    ) as HTMLElement | null;
+    expect(chipsRegion).not.toBeNull();
+    expect(chipsRegion?.textContent).toContain('Busca: Upside');
+    expect(chipsRegion?.textContent).toContain('Bairro: Santa Efigênia');
+    expect(chipsRegion?.textContent).toContain('Tipologia: 2 quartos');
+
+    // Clearing search query keeps bairro and tipologia active
+    component.clearSearchQuery();
+    await fixture.whenStable();
+
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(component.bairroFilter()).toBe('Santa Efigênia');
+    expect(component.tipologiaFilter()).toBe('2 quartos');
+    expect(component.hasActiveFilters()).toBe(true);
+
+    // Selecting "Todos" clears only bairro while preserving typology and any typed search
+    component.onSearchInputChange('Prime');
+    component.selectNeighborhoodOption('Todos');
+    await fixture.whenStable();
+
+    expect(component.bairroFilter()).toBe('');
+    expect(component.searchInput()).toBe('Prime');
+    expect(component.searchQuery()).toBe('Prime');
+    expect(component.tipologiaFilter()).toBe('2 quartos');
   });
 });

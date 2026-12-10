@@ -294,12 +294,18 @@ export function formatCurrencyBRL(value: number): string {
 }
 
 interface NormalizedLancamentoIndex {
+  readonly bairro: string;
   readonly quartos: string;
   readonly tags: ReadonlySet<string>;
   readonly tipologiaHaystack: string;
   readonly searchable: string;
   readonly objectiveHaystack: string;
 }
+
+const TIPOLOGIA_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  '1 quarto': ['1 quarto', '1 suite'],
+  '2 quartos': ['2 quartos', '2 suites'],
+};
 
 const normalizedLancamentoCache = new WeakMap<LancamentoSummary, NormalizedLancamentoIndex>();
 
@@ -327,12 +333,26 @@ function getNormalizedLancamentoIndex(
 ): NormalizedLancamentoIndex {
   let cached = normalizedLancamentoCache.get(item);
   if (!cached) {
+    const rawTipologiaHaystack = normalizeSearchText(
+      `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`,
+    );
+    const canonicalTipologiaTokens: string[] = [];
+    if (/\b1\s+suite\b/.test(rawTipologiaHaystack)) {
+      canonicalTipologiaTokens.push('1 quarto');
+    }
+    if (/\b2\s+suites?\b/.test(rawTipologiaHaystack)) {
+      canonicalTipologiaTokens.push('2 quartos');
+    }
+    const tipologiaHaystack =
+      canonicalTipologiaTokens.length > 0
+        ? `${rawTipologiaHaystack} ${canonicalTipologiaTokens.join(' ')}`
+        : rawTipologiaHaystack;
+
     cached = {
+      bairro: normalizeSearchText(item.bairro),
       quartos: normalizeSearchText(item.quartos),
       tags: new Set(item.tags.map((tag) => normalizeSearchText(tag))),
-      tipologiaHaystack: normalizeSearchText(
-        `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`,
-      ),
+      tipologiaHaystack,
       searchable: normalizeSearchText(
         [
           item.nome,
@@ -350,6 +370,14 @@ function getNormalizedLancamentoIndex(
     normalizedLancamentoCache.set(item, cached);
   }
   return cached;
+}
+
+function matchesTipologiaFilter(tipologiaHaystack: string, normalizedTipologia: string): boolean {
+  const aliases = TIPOLOGIA_ALIASES[normalizedTipologia];
+  if (aliases) {
+    return aliases.some((alias) => tipologiaHaystack.includes(alias));
+  }
+  return tipologiaHaystack.includes(normalizedTipologia);
 }
 
 function scoreNormalizedLancamentoForObjetivo(
@@ -450,14 +478,20 @@ export function filterLancamentos<T extends LancamentoSummary>(
   items: readonly T[],
   tipologiaFilter = 'Todas',
   objetivoFilter: string | null = null,
+  bairroFilter = '',
 ): T[] {
   const normalized = normalizeSearchText(query);
   const isAllFilter = activeFilter === 'Todos';
   const normalizedActiveFilter = isAllFilter ? '' : normalizeSearchText(activeFilter);
   const normalizedTipologia = normalizeSearchText(tipologiaFilter);
   const hasTipologiaFilter = Boolean(normalizedTipologia && normalizedTipologia !== 'todas');
+  const trimmedBairro = bairroFilter.trim();
+  const normalizedBairro =
+    trimmedBairro && trimmedBairro.toLowerCase() !== 'todos'
+      ? normalizeSearchText(trimmedBairro)
+      : '';
 
-  if (isAllFilter && !hasTipologiaFilter && !normalized) {
+  if (isAllFilter && !hasTipologiaFilter && !normalizedBairro && !normalized) {
     return rankLancamentosByObjetivo(items, objetivoFilter);
   }
 
@@ -470,7 +504,14 @@ export function filterLancamentos<T extends LancamentoSummary>(
 
     if (!matchesFilter) return false;
 
-    if (hasTipologiaFilter && !index.tipologiaHaystack.includes(normalizedTipologia)) {
+    if (normalizedBairro && index.bairro !== normalizedBairro) {
+      return false;
+    }
+
+    if (
+      hasTipologiaFilter &&
+      !matchesTipologiaFilter(index.tipologiaHaystack, normalizedTipologia)
+    ) {
       return false;
     }
 

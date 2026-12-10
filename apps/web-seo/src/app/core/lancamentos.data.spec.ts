@@ -129,6 +129,52 @@ describe('lancamentos.data helpers', () => {
         normalizeSpy.mockRestore();
       }
     });
+
+    it('matches canonical typology aliases so 2 quartos includes 2 suítes (Upside Square) and 1 quarto includes 1 suíte', () => {
+      const twoBedrooms = filterLancamentos('', 'Todos', LANCAMENTOS, '2 quartos');
+      const slugs = twoBedrooms.map((item) => item.slug);
+      expect(slugs).toContain('upside-square');
+      expect(slugs).toContain('prime-view');
+      expect(slugs).toContain('horizon');
+
+      const baseLaunch = LANCAMENTOS[0];
+      if (!baseLaunch) {
+        throw new Error('Expected LANCAMENTOS[0] fixture');
+      }
+      const oneSuiteFixture = [
+        {
+          ...baseLaunch,
+          slug: 'studio-suite-test',
+          quartos: '1 suíte',
+          tipologias: 'Tipo 1 Suíte',
+          resumo: 'Apartamento de 1 suíte.',
+          tags: ['Lançamento'],
+        },
+      ];
+      expect(filterLancamentos('', 'Todos', oneSuiteFixture, '1 quarto')).toHaveLength(1);
+    });
+
+    it('combines decoupled query, bairroFilter, and tipologiaFilter independently', () => {
+      const result = filterLancamentos(
+        'Upside',
+        'Todos',
+        LANCAMENTOS,
+        '2 quartos',
+        null,
+        'Santa Efigênia',
+      );
+      expect(result.map((item) => item.slug)).toEqual(['upside-square']);
+
+      const mismatchedBairro = filterLancamentos(
+        'Upside',
+        'Todos',
+        LANCAMENTOS,
+        '2 quartos',
+        null,
+        'Estoril',
+      );
+      expect(mismatchedBairro).toHaveLength(0);
+    });
   });
 
   describe('scoreLancamentoForObjetivo and rankLancamentosByObjetivo', () => {

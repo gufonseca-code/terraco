@@ -75,9 +75,12 @@
       [listboxId]="listboxId()"
       [inputId]="inputId()"
       [suggestions]="matchingNeighborhoods()"
+      [launchSuggestions]="matchingLaunches()"
+      [query]="query()"
       [activeIndex]="activeIndex()"
       (activeIndexChange)="setActiveIndex($event)"
       (suggestionSelected)="selectNeighborhood($event)"
+      (launchSelected)="selectLaunch($event)"
     />
   }
 </div>

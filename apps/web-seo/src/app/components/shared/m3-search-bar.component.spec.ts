@@ -152,4 +152,93 @@ describe('M3SearchBarComponent', () => {
     expect(suggestionIconSvg?.getAttribute('viewBox')).toBe('0 0 24 24');
     expect(suggestionIconSvg?.getAttribute('stroke-width')).toBe('1.75');
   });
+
+  it('displays inline zero-match feedback when focused non-empty query matches nothing and closes on Escape', async () => {
+    await fixture.whenStable();
+    const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
+
+    component.onFocus();
+    input.value = 'Savassi';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(component.isDropdownVisible()).toBe(true);
+    expect(component.allSuggestions()).toHaveLength(0);
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+
+    const emptyState = fixture.nativeElement.querySelector(
+      '[data-testid="search-suggestions-empty"]',
+    ) as HTMLElement | null;
+    expect(emptyState).not.toBeNull();
+    expect(emptyState?.textContent).toContain('Savassi');
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+
+    expect(component.isDropdownVisible()).toBe(false);
+  });
+
+  it('groups Bairros and Lançamentos, navigates across groups with keyboard, and emits launchSelected', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [M3SearchBarComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal([
+              {
+                slug: 'prime-view',
+                nome: 'Prime View',
+                bairro: 'Estoril',
+                quartos: '1 e 2 quartos com suíte',
+              },
+              {
+                slug: 'upside-square',
+                nome: 'Upside Square',
+                bairro: 'Santa Efigênia',
+                quartos: 'Studios, 1 quarto e 2 suítes',
+              },
+            ]),
+          },
+        },
+      ],
+    });
+
+    const groupedFixture = TestBed.createComponent(M3SearchBarComponent);
+    const groupedComponent = groupedFixture.componentInstance;
+    await groupedFixture.whenStable();
+
+    const selectedLaunches: string[] = [];
+    groupedComponent.launchSelected.subscribe((launch) => selectedLaunches.push(launch.name));
+
+    const input = groupedFixture.nativeElement.querySelector(
+      'input[role="combobox"]',
+    ) as HTMLInputElement;
+
+    groupedComponent.onFocus();
+    input.value = 'Estoril';
+    input.dispatchEvent(new Event('input'));
+    await groupedFixture.whenStable();
+
+    expect(groupedComponent.matchingNeighborhoods().map((n) => n.name)).toEqual(['Estoril']);
+    expect(groupedComponent.matchingLaunches().map((l) => l.name)).toEqual(['Prime View']);
+    expect(groupedComponent.allSuggestions()).toHaveLength(2);
+
+    // ArrowDown twice moves from Bairros[0] (Estoril) to Lançamentos[0] (Prime View)
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    await groupedFixture.whenStable();
+
+    expect(groupedComponent.activeIndex()).toBe(1);
+    expect(input.getAttribute('aria-activedescendant')).toBe(groupedComponent.optionId(1));
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await groupedFixture.whenStable();
+
+    expect(selectedLaunches).toEqual(['Prime View']);
+    expect(groupedComponent.query()).toBe('Prime View');
+    expect(groupedComponent.isDropdownVisible()).toBe(false);
+  });
 });

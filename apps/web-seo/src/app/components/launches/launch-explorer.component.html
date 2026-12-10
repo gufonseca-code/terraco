@@ -34,8 +34,9 @@
               [value]="searchInput()"
               (valueChange)="onSearchInputChange($event)"
               (submitted)="onSearchSubmitted($event)"
-              (neighborhoodSelected)="selectNeighborhood($event)"
-              (cleared)="clearFilters()"
+              (neighborhoodSelected)="onAutocompleteNeighborhoodSelected($event)"
+              (launchSelected)="onAutocompleteLaunchSelected($event)"
+              (cleared)="clearSearchQuery()"
               class="w-full lg:max-w-md"
             />
 
@@ -67,6 +68,60 @@
                 (opened)="closeNeighborhoodMenu()"
                 (optionSelected)="selectTipologiaOption($event)"
               />
+            </div>
+          </div>
+
+          @if (hasActiveFilters()) {
+            <div
+              class="flex flex-wrap items-center gap-2"
+              role="region"
+              aria-label="Filtros ativos"
+              data-testid="active-filter-chips"
+            >
+              @if (searchQuery().trim(); as activeSearch) {
+                <button
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  [active]="false"
+                  (click)="clearSearchQuery()"
+                  [attr.aria-label]="'Remover filtro de busca ' + activeSearch"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                >
+                  <span>Busca: {{ activeSearch }}</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                </button>
+              }
+
+              @if (bairroFilter().trim(); as activeBairro) {
+                <button
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  [active]="false"
+                  (click)="clearBairro()"
+                  [attr.aria-label]="'Remover filtro de bairro ' + activeBairro"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                >
+                  <span>Bairro: {{ activeBairro }}</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                </button>
+              }
+
+              @if (tipologiaFilter() !== 'Todas') {
+                <button
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  [active]="false"
+                  (click)="selectTipologia('Todas')"
+                  [attr.aria-label]="'Remover filtro de tipologia ' + tipologiaFilter()"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                >
+                  <span>Tipologia: {{ tipologiaFilter() }}</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                </button>
+              }
 
               @if (objetivoFilter(); as objetivo) {
                 <button
@@ -76,27 +131,25 @@
                   [active]="true"
                   (click)="clearObjetivo()"
                   [attr.aria-label]="'Remover filtro de objetivo ' + objetivo"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-4 py-1.5 lg:min-h-[40px]"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
                 >
                   <span>Objetivo: {{ objetivo }}</span>
                   <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
                 </button>
               }
 
-              @if (hasActiveFilters()) {
-                <button
-                  type="button"
-                  appM3Button
-                  variant="ghost"
-                  (click)="clearFilters()"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[40px]"
-                >
-                  <span>Limpar filtros</span>
-                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
-                </button>
-              }
+              <button
+                type="button"
+                appM3Button
+                variant="ghost"
+                (click)="clearFilters()"
+                class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+              >
+                <span>Limpar filtros</span>
+                <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
+              </button>
             </div>
-          </div>
+          }
 
           <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p aria-live="polite" class="type-ui-meta type-numeric text-ink-muted">
