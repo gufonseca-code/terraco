@@ -123,7 +123,7 @@ describe('ai-discovery-builder', () => {
     const llmsTxt = buildLlmsTxt('https://meuterraco.com.br', LANCAMENTOS, BAIRROS_BH);
 
     expect(llmsTxt).toContain(
-      '[Upside Square — Santa Efigênia](https://meuterraco.com.br/lancamentos/upside-square): Studios, 1 quarto e 2 suítes',
+      '[Upside Square — Santa Efigênia](https://meuterraco.com.br/lancamentos/upside-square): Studios, 1 quarto, 2 quartos (1 suíte) e 2 suítes',
     );
     expect(llmsTxt).toContain(
       '[Horizon — Serrano](https://meuterraco.com.br/lancamentos/horizon): 1 e 2 quartos com suíte',

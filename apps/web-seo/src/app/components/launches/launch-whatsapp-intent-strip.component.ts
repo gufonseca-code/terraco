@@ -22,6 +22,7 @@ import {
   type VisitScheduleSelection,
   buildLaunchVisitMessage,
   createDefaultVisitSchedule,
+  createLaunchVisitContext,
   downloadVisitIcs,
 } from '../shared/visit-schedule.helpers';
 
@@ -98,6 +99,8 @@ export class LaunchWhatsappIntentStripComponent {
 
   private readonly itemSlug = computed(() => this.item().slug);
 
+  readonly visitContext = computed(() => createLaunchVisitContext(this.item()));
+
   readonly intentOptions = LAUNCH_INTENT_OPTIONS;
 
   readonly activePlan = linkedSignal<
@@ -113,9 +116,16 @@ export class LaunchWhatsappIntentStripComponent {
     computation: () => 'tabela_condicoes',
   });
 
-  readonly visitSchedule = linkedSignal<string, VisitScheduleSelection>({
-    source: this.itemSlug,
-    computation: () => createDefaultVisitSchedule(),
+  readonly visitSchedule = linkedSignal<
+    { slug: string; decoradoDisponivel?: boolean },
+    VisitScheduleSelection
+  >({
+    source: () => ({
+      slug: this.itemSlug(),
+      decoradoDisponivel: this.visitContext().decoradoDisponivel,
+    }),
+    computation: ({ decoradoDisponivel }) =>
+      createDefaultVisitSchedule(new Date(), { decoradoDisponivel }),
   });
 
   readonly isVisitIntent = computed(() => this.selectedIntent() === 'agendar_visita');
@@ -159,7 +169,7 @@ export class LaunchWhatsappIntentStripComponent {
         launchName: currentItem.nome,
         slug: currentItem.slug,
         neighborhood: currentItem.bairro,
-        address: currentItem.endereco,
+        address: this.visitContext().address ?? currentItem.endereco,
         plan: this.activePlan(),
         schedule: this.visitSchedule(),
       },

@@ -494,11 +494,7 @@
       >
         <div class="max-w-2xl space-y-3">
           <h2 class="type-heading-md text-ink">
-            @if (searchedTerm()) {
-              Ainda não temos lançamentos em "{{ searchedTerm() }}" por aqui
-            } @else {
-              Nenhum lançamento encontrado
-            }
+            {{ emptyStateHeading() }}
           </h2>
 
           <p class="type-body-md text-ink-muted">

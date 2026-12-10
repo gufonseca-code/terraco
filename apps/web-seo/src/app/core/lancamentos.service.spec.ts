@@ -190,6 +190,9 @@ describe('LancamentosService', () => {
 
     expect(serialized['slug']).toBe('prime-view');
     expect(serialized['searchTokens']).toContain('repasse caixa');
+    expect(serialized['parkingPolicy']).toBe('included');
+    expect(serialized['maxIncludedParkingSpots']).toBe(2);
+    expect(serialized['specBands']).toEqual([{ minArea: 49, maxArea: 49 }]);
   });
 
   it('keeps list hydration decoupled from detailCache so loadBySlug fetches full detail records', async () => {
@@ -378,6 +381,8 @@ describe('LancamentosService', () => {
           launch as unknown as Record<string, unknown>,
         );
         expect(normalized.slug).toBe(launch.slug);
+        expect(normalized.parkingPolicy).toBe(launch.parkingPolicy);
+        expect(normalized.maxIncludedParkingSpots).toBe(launch.maxIncludedParkingSpots);
         expect(normalized.pilares?.length ?? 0).toBe(launch.pilares?.length ?? 0);
         expect(normalized.entorno?.length ?? 0).toBe(launch.entorno?.length ?? 0);
         expect(normalized.galeria?.length ?? 0).toBe(launch.galeria?.length ?? 0);
@@ -500,6 +505,40 @@ describe('LancamentosService', () => {
 
       const summary = toLancamentoSummary(normalized);
       expect('faqs' in summary).toBe(false);
+    });
+
+    it('normalizes optional visita metadata and omits invalid or absent visita fields safely', () => {
+      const withModelUnit = normalizeLancamento('prime-view', {
+        ...SAMPLE_FULL_LAUNCH,
+        visita: { decoradoDisponivel: true, localPresencial: '  Stand Estoril, 2160  ' },
+      });
+      expect(withModelUnit.visita).toEqual({
+        decoradoDisponivel: true,
+        localPresencial: 'Stand Estoril, 2160',
+      });
+
+      const withoutModelUnit = normalizeLancamento('brumadinho-165', {
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'brumadinho-165',
+        visita: { decoradoDisponivel: false },
+      });
+      expect(withoutModelUnit.visita).toEqual({ decoradoDisponivel: false });
+
+      const legacyDoc = normalizeLancamento('legacy-launch', {
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'legacy-launch',
+      });
+      expect(legacyDoc.visita).toBeUndefined();
+
+      const malformedDoc = normalizeLancamento('malformed-launch', {
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'malformed-launch',
+        visita: { decoradoDisponivel: 'sim', localPresencial: '   ' },
+      });
+      expect(malformedDoc.visita).toBeUndefined();
+
+      const summary = toLancamentoSummary(withModelUnit);
+      expect('visita' in summary).toBe(false);
     });
   });
 });

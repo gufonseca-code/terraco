@@ -3,7 +3,12 @@ import { computed, provideZonelessChangeDetection, signal } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { terracoImageLoader } from '../../app.config';
-import { BairrosService, LancamentosService, filterLancamentos } from '../../core';
+import {
+  BairrosService,
+  type LancamentoParkingFilter,
+  LancamentosService,
+  filterLancamentos,
+} from '../../core';
 import { BAIRROS_BH } from '../../core/bairros.data';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { LaunchExplorerComponent } from './launch-explorer.component';
@@ -389,12 +394,12 @@ describe('LaunchExplorerComponent', () => {
     expect(component.hasActiveFilters()).toBe(true);
     expect(component.selectedPriceLabel()).toBe('Preço: Até R$ 500 mil');
     expect(component.selectedAreaLabel()).toBe('Metragem: 50 m²+');
-    expect(component.selectedParkingLabel()).toBe('Vagas: Com vaga');
+    expect(component.selectedParkingLabel()).toBe('Vagas: Vaga inclusa');
     expect(component.selectedDeliveryLabel()).toBe('Entrega: Até 2028');
     expect(component.selectedSortLabel()).toBe('Ordenar: Menor preço');
     expect(component.searchedTerm()).toContain('Até R$ 500 mil');
     expect(component.searchedTerm()).toContain('50 m² ou mais');
-    expect(component.searchedTerm()).toContain('Com vaga');
+    expect(component.searchedTerm()).toContain('Vaga inclusa');
     expect(component.searchedTerm()).toContain('Até 2028');
 
     const chipsRegion = fixture.nativeElement.querySelector(
@@ -402,7 +407,7 @@ describe('LaunchExplorerComponent', () => {
     ) as HTMLElement | null;
     expect(chipsRegion?.textContent).toContain('Preço: Até R$ 500 mil');
     expect(chipsRegion?.textContent).toContain('Metragem: 50 m²+');
-    expect(chipsRegion?.textContent).toContain('Vagas: Com vaga');
+    expect(chipsRegion?.textContent).toContain('Vagas: Vaga inclusa');
     expect(chipsRegion?.textContent).toContain('Entrega: Até 2028');
 
     component.clearFilters();
@@ -431,7 +436,7 @@ describe('LaunchExplorerComponent', () => {
     const objetivoFilter = signal<string | null>(null);
     const maxPriceFilter = signal<number | null>(null);
     const minAreaFilter = signal<number | null>(null);
-    const parkingFilter = signal<'todas' | 'com-vaga' | '2-ou-mais'>('todas');
+    const parkingFilter = signal<LancamentoParkingFilter>('todas');
     const deliveryYearFilter = signal<number | null>(null);
     const sortBy = signal<
       'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima'
@@ -495,7 +500,7 @@ describe('LaunchExplorerComponent', () => {
             setObjetivoFilter: (o: string | null) => objetivoFilter.set(o),
             setMaxPriceFilter: (v: number | null) => maxPriceFilter.set(v),
             setMinAreaFilter: (v: number | null) => minAreaFilter.set(v),
-            setParkingFilter: (v: 'todas' | 'com-vaga' | '2-ou-mais') => parkingFilter.set(v),
+            setParkingFilter: (v: LancamentoParkingFilter) => parkingFilter.set(v),
             setDeliveryYearFilter: (v: number | null) => deliveryYearFilter.set(v),
             setSortBy: (
               v:
@@ -565,7 +570,7 @@ describe('LaunchExplorerComponent', () => {
     const objetivoFilter = signal<string | null>(null);
     const maxPriceFilter = signal<number | null>(null);
     const minAreaFilter = signal<number | null>(null);
-    const parkingFilter = signal<'todas' | 'com-vaga' | '2-ou-mais'>('todas');
+    const parkingFilter = signal<LancamentoParkingFilter>('todas');
     const deliveryYearFilter = signal<number | null>(null);
     const sortBy = signal<
       'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima'
@@ -629,7 +634,7 @@ describe('LaunchExplorerComponent', () => {
             setObjetivoFilter: (o: string | null) => objetivoFilter.set(o),
             setMaxPriceFilter: (v: number | null) => maxPriceFilter.set(v),
             setMinAreaFilter: (v: number | null) => minAreaFilter.set(v),
-            setParkingFilter: (v: 'todas' | 'com-vaga' | '2-ou-mais') => parkingFilter.set(v),
+            setParkingFilter: (v: LancamentoParkingFilter) => parkingFilter.set(v),
             setDeliveryYearFilter: (v: number | null) => deliveryYearFilter.set(v),
             setSortBy: (
               v:
@@ -837,5 +842,27 @@ describe('LaunchExplorerComponent', () => {
     for (const card of cards) {
       expect(card.classList.contains('terraco-mobile-rail-item')).toBe(true);
     }
+  });
+
+  it('renders grammatical empty-state headings without interpolating non-location filters into em "..."', async () => {
+    await fixture.whenStable();
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    component.selectPriceOption('500000');
+    component.selectAreaOption('100');
+    await fixture.whenStable();
+
+    expect(component.filteredLancamentos()).toHaveLength(0);
+    const emptyHeading = hostEl.querySelector<HTMLHeadingElement>('#resultados-lancamentos h2');
+    expect(emptyHeading?.textContent?.trim()).toBe(
+      'Nenhum lançamento combina com os filtros selecionados',
+    );
+    expect(emptyHeading?.textContent).not.toContain('em "');
+
+    component.selectNeighborhood('Estoril');
+    await fixture.whenStable();
+    expect(emptyHeading?.textContent?.trim()).toBe(
+      'Nenhum lançamento em "Estoril" com esses filtros',
+    );
   });
 });

@@ -98,6 +98,26 @@ describe('MobileFilterSheetComponent', () => {
       );
       expect(legends).toEqual(['Bairro', 'Tipologia', 'Preço', 'Metragem', 'Vagas', 'Entrega']);
 
+      const parkingFieldset = Array.from(dialog.querySelectorAll('fieldset')).find(
+        (fs) => fs.querySelector('legend')?.textContent?.trim() === 'Vagas',
+      );
+      const parkingLabels = Array.from(
+        parkingFieldset?.querySelectorAll<HTMLButtonElement>('button') ?? [],
+      ).map((btn) => btn.textContent?.trim());
+      expect(parkingLabels).toEqual([
+        'Qualquer vaga',
+        'Vaga inclusa',
+        'Vaga inclusa ou opcional',
+        '2 ou mais vagas',
+      ]);
+
+      const optionalParkingBtn = Array.from(
+        parkingFieldset?.querySelectorAll<HTMLButtonElement>('button') ?? [],
+      ).find((btn) => btn.textContent?.trim() === 'Vaga inclusa ou opcional');
+      optionalParkingBtn?.click();
+      await fixture.whenStable();
+      expect(fixture.componentInstance.selectedParking()).toBe('com-vaga-ou-opcional');
+
       const applyBtn = dialog.querySelector<HTMLButtonElement>(
         '[data-testid="mobile-filters-apply"]',
       )!;

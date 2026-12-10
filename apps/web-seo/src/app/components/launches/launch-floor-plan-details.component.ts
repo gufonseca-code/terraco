@@ -24,6 +24,7 @@ import {
   type VisitScheduleSelection,
   buildLaunchVisitMessage,
   createDefaultVisitSchedule,
+  createLaunchVisitContext,
   downloadVisitIcs,
 } from '../shared/visit-schedule.helpers';
 
@@ -58,14 +59,23 @@ export class LaunchFloorPlanDetailsComponent {
 
   private readonly itemSlug = computed(() => this.item().slug);
 
+  readonly visitContext = computed(() => createLaunchVisitContext(this.item()));
+
   readonly visitSchedulingOpen = linkedSignal<string, boolean>({
     source: this.itemSlug,
     computation: () => false,
   });
 
-  readonly visitSchedule = linkedSignal<string, VisitScheduleSelection>({
-    source: this.itemSlug,
-    computation: () => createDefaultVisitSchedule(),
+  readonly visitSchedule = linkedSignal<
+    { slug: string; decoradoDisponivel?: boolean },
+    VisitScheduleSelection
+  >({
+    source: () => ({
+      slug: this.itemSlug(),
+      decoradoDisponivel: this.visitContext().decoradoDisponivel,
+    }),
+    computation: ({ decoradoDisponivel }) =>
+      createDefaultVisitSchedule(new Date(), { decoradoDisponivel }),
   });
 
   readonly visitMessage = computed(() =>
@@ -136,7 +146,7 @@ export class LaunchFloorPlanDetailsComponent {
         launchName: currentItem.nome,
         slug: currentItem.slug,
         neighborhood: currentItem.bairro,
-        address: currentItem.endereco,
+        address: this.visitContext().address ?? currentItem.endereco,
         plan: this.plan(),
         schedule: this.visitSchedule(),
       },

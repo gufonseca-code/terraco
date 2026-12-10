@@ -70,6 +70,7 @@
         <div class="pt-6">
           <app-visit-schedule-picker
             tone="dark"
+            [visitContext]="visitContext()"
             [schedule]="visitSchedule()"
             (scheduleChange)="onVisitScheduleChange($event)"
           />

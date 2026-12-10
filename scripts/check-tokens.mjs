@@ -7,6 +7,8 @@
  *      runtime variable allowlist and does not re-declare any token owned by `branding/tokens.css`
  *   4. `branding/` and `apps/web-seo/src/` contain no stale color literals
  *      (`rgba(30, 29, 27`, `rgba(46, 91, 70`, `#F8F5EA`)
+ *   5. All backticked `color.*`, `typography.*`, `radius.*`, `shadow.*`, and `motion.*`
+ *      token paths in `branding/DESIGN.md` resolve in `branding/tokens.json`
  *
  * Uses only Node.js built-in ESM modules (zero external dependencies).
  * Exits 1 on any violation.
@@ -26,9 +28,11 @@ import {
 } from './build-tokens.mjs';
 
 const BRANDING_DIR = path.join(ROOT_DIR, 'branding');
+const DESIGN_MD_PATH = path.join(BRANDING_DIR, 'DESIGN.md');
 const WEB_SRC_DIR = path.join(ROOT_DIR, 'apps/web-seo/src');
 const INDEX_HTML_PATH = path.join(WEB_SRC_DIR, 'index.html');
 const STYLES_CSS_PATH = path.join(WEB_SRC_DIR, 'styles.css');
+const DESIGN_TOKEN_PATH_REGEX = /`((?:color|typography|radius|shadow|motion)\.[a-zA-Z0-9_.-]+)`/g;
 
 /**
  * Runtime CSS custom properties that are dynamically mutated or configured in CSS
@@ -188,14 +192,52 @@ async function readOptionalFile(filePath) {
   }
 }
 
+function tokenPathExists(tokens, tokenPath) {
+  const parts = tokenPath.split('.');
+  let current = tokens;
+  for (const part of parts) {
+    if (current == null || typeof current !== 'object' || !Object.hasOwn(current, part)) {
+      return false;
+    }
+    current = current[part];
+  }
+  return current != null && typeof current === 'object';
+}
+
+function findDesignDocTokenReferences(markdown) {
+  const refs = [];
+  const lines = normalizeLineEndings(markdown).split('\n');
+  let inCodeFence = false;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (/^\s*```/.test(line)) {
+      inCodeFence = !inCodeFence;
+      continue;
+    }
+    if (inCodeFence) {
+      continue;
+    }
+
+    DESIGN_TOKEN_PATH_REGEX.lastIndex = 0;
+    for (const match of line.matchAll(DESIGN_TOKEN_PATH_REGEX)) {
+      refs.push({ tokenPath: match[1], line: i + 1 });
+    }
+  }
+
+  return refs;
+}
+
 async function main() {
-  const [tokensJsonRaw, tokensCssRaw, themeCssRaw, indexHtmlRaw, stylesCssRaw] = await Promise.all([
-    readFile(TOKENS_JSON_PATH, 'utf8'),
-    readFile(TOKENS_CSS_PATH, 'utf8'),
-    readOptionalFile(THEME_CSS_PATH),
-    readFile(INDEX_HTML_PATH, 'utf8'),
-    readFile(STYLES_CSS_PATH, 'utf8'),
-  ]);
+  const [tokensJsonRaw, tokensCssRaw, themeCssRaw, indexHtmlRaw, stylesCssRaw, designMdRaw] =
+    await Promise.all([
+      readFile(TOKENS_JSON_PATH, 'utf8'),
+      readFile(TOKENS_CSS_PATH, 'utf8'),
+      readOptionalFile(THEME_CSS_PATH),
+      readFile(INDEX_HTML_PATH, 'utf8'),
+      readFile(STYLES_CSS_PATH, 'utf8'),
+      readFile(DESIGN_MD_PATH, 'utf8'),
+    ]);
 
   const tokens = JSON.parse(tokensJsonRaw);
   const errors = [];
@@ -291,6 +333,16 @@ async function main() {
     }
   }
 
+  // 5. Verify all backticked token paths in branding/DESIGN.md resolve in branding/tokens.json
+  const designTokenRefs = findDesignDocTokenReferences(designMdRaw);
+  for (const { tokenPath, line } of designTokenRefs) {
+    if (!tokenPathExists(tokens, tokenPath)) {
+      errors.push(
+        `branding/DESIGN.md:${line} references token path "${tokenPath}" which does not exist in branding/tokens.json`,
+      );
+    }
+  }
+
   if (errors.length > 0) {
     console.error(`\nToken parity check FAILED with ${errors.length} error(s):`);
     for (const err of errors) {
@@ -300,7 +352,7 @@ async function main() {
   }
 
   console.log(
-    `Token parity check PASSED (${ownedVars.size} tokens verified, ${scannedFiles.length} files scanned across branding/ and apps/web-seo/src/).`,
+    `Token parity check PASSED (${ownedVars.size} tokens verified, ${designTokenRefs.length} DESIGN.md token paths validated, ${scannedFiles.length} files scanned across branding/ and apps/web-seo/src/).`,
   );
 }
 
