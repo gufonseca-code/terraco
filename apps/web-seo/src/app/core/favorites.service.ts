@@ -1,5 +1,16 @@
-import { DestroyRef, Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import {
+  DestroyRef,
+  Injectable,
+  PLATFORM_ID,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { type Lancamento, type LancamentoSummary } from './lancamentos.helpers';
+import { LancamentosService } from './lancamentos.service';
 import { SITE_URL } from './site.config';
 
 export const STORAGE_KEY = 'terraco:favoritos';
@@ -38,11 +49,45 @@ export function parseComparisonParam(
 export class FavoritesService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly lancamentosService = inject(LancamentosService);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
   private readonly internalEvents = new WeakSet<Event>();
 
   readonly favorites = signal<string[]>([]);
   readonly pendingComparisonOpen = signal(false);
+  readonly pendingComparisonOpener = signal<HTMLElement | null>(null);
+
+  readonly resolvedFavorites = computed<readonly (Lancamento | LancamentoSummary)[]>(() => {
+    const rawFavorites = this.favorites();
+    if (rawFavorites.length === 0) {
+      return [];
+    }
+
+    const bySlug = new Map(
+      this.lancamentosService.lancamentos().map((launch) => [launch.slug, launch]),
+    );
+
+    const matched: (Lancamento | LancamentoSummary)[] = [];
+    const seen = new Set<string>();
+    for (const slug of rawFavorites) {
+      if (seen.has(slug)) {
+        continue;
+      }
+      const launch =
+        typeof this.lancamentosService.getBySlug === 'function'
+          ? (this.lancamentosService.getBySlug(slug) ?? bySlug.get(slug))
+          : bySlug.get(slug);
+      if (launch) {
+        seen.add(slug);
+        matched.push(launch);
+      }
+    }
+    return matched;
+  });
+
+  readonly resolvedFavoriteSlugs = computed<readonly string[]>(() =>
+    this.resolvedFavorites().map((launch) => launch.slug),
+  );
 
   constructor() {
     if (!this.isBrowser) {
@@ -50,6 +95,21 @@ export class FavoritesService {
     }
 
     this.favorites.set(this.readSnapshot());
+
+    effect(() => {
+      if (this.favorites().length === 0) {
+        return;
+      }
+
+      untracked(() => {
+        if (
+          this.lancamentosService.lancamentos().length === 0 &&
+          typeof this.lancamentosService.loadLancamentos === 'function'
+        ) {
+          void this.lancamentosService.loadLancamentos().catch(() => undefined);
+        }
+      });
+    });
 
     const handleStorage = (event: StorageEvent): void => {
       if (event.key === null || event.key === STORAGE_KEY) {

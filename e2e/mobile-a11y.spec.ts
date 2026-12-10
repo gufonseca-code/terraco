@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
+import { getConsentBanner } from './helpers';
 
 async function expectMinTouchTarget(
   locator: Locator,
@@ -446,4 +447,107 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
       await expect(filtersBtn).toBeFocused();
     });
   }
+});
+
+test.describe('Navbar comparison trigger & resolved favorites', () => {
+  test('mobile (390x844) opens comparison from navbar on /lancamentos while consent banner stays open and restores focus', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/lancamentos');
+
+    const consentBanner = getConsentBanner(page);
+    await expect(consentBanner).toBeVisible();
+
+    const firstFavoriteBtn = page.locator('app-favorite-button button').first();
+    await expect(firstFavoriteBtn).toBeVisible();
+    await firstFavoriteBtn.click();
+
+    // Floating tray stays deferred on mobile while consent banner is open
+    await expect(page.locator('aside[aria-label="Lançamentos salvos"]')).toBeHidden();
+    await expect(consentBanner).toBeVisible();
+
+    // Navbar pill button is visible with >= 44x44 touch target
+    const mobileCompareBtn = page.getByTestId('navbar-favorites-mobile');
+    await expectMinTouchTarget(mobileCompareBtn, 'Mobile navbar comparison button', {
+      minWidth: 44,
+    });
+    await expect(mobileCompareBtn).toHaveAttribute('aria-label', 'Comparar 1 lançamento salvo');
+    await expect(mobileCompareBtn).toContainText('Comparar');
+    await expect(mobileCompareBtn).toContainText('1');
+
+    // Tapping opens the comparison dialog directly without leaving /lancamentos
+    await mobileCompareBtn.click();
+    const dialog = page.locator('dialog[open]');
+    await expect(dialog).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/lancamentos');
+
+    // Closing restores keyboard focus to the navbar button
+    await dialog.getByRole('button', { name: 'Fechar comparador' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(mobileCompareBtn).toBeFocused();
+  });
+
+  test('opens comparison from / and /bairros without changing route and filters removed slugs', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        'terraco-consent',
+        JSON.stringify({ choice: 'declined', timestamp: new Date().toISOString() }),
+      );
+      window.localStorage.setItem(
+        'terraco:favoritos',
+        JSON.stringify(['prime-view', 'removed-launch-slug']),
+      );
+    });
+
+    for (const route of ['/', '/bairros']) {
+      await page.goto(route);
+
+      const desktopCompareBtn = page.getByTestId('navbar-favorites-desktop');
+      await expectMinTouchTarget(
+        desktopCompareBtn,
+        `Desktop navbar comparison button on ${route}`,
+        {
+          minWidth: 44,
+        },
+      );
+      await expect(desktopCompareBtn).toHaveAttribute('aria-label', 'Comparar 1 lançamento salvo');
+      await expect(desktopCompareBtn).toContainText('1');
+
+      await desktopCompareBtn.click();
+      const dialog = page.locator('dialog[open]');
+      await expect(dialog).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe(route);
+
+      await dialog.getByRole('button', { name: 'Fechar comparador' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(desktopCompareBtn).toBeFocused();
+    }
+  });
+
+  test('hides navbar button and floating tray when all stored slugs are invalid', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        'terraco-consent',
+        JSON.stringify({ choice: 'declined', timestamp: new Date().toISOString() }),
+      );
+      window.localStorage.setItem(
+        'terraco:favoritos',
+        JSON.stringify(['removed-launch-1', 'removed-launch-2']),
+      );
+    });
+
+    await page.goto('/bairros');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    await expect(page.getByTestId('navbar-favorites-desktop')).toBeHidden();
+    await expect(page.getByTestId('navbar-favorites-mobile')).toBeHidden();
+    await expect(page.locator('aside[aria-label="Lançamentos salvos"]')).toBeHidden();
+  });
 });
