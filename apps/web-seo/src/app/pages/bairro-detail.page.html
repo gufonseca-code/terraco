@@ -357,34 +357,36 @@
               }
             </div>
 
-            <div class="mt-12 border-t border-border-subtle pt-10 sm:mt-14">
-              <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h2 id="outros-bairros-heading" class="type-heading-md text-ink">
-                  Outros bairros em Belo Horizonte
-                </h2>
-                <app-editorial-link
-                  label="Ver índice de bairros"
-                  routerLink="/bairros"
-                  tone="muted"
-                  size="md"
-                  weight="normal"
-                />
-              </div>
+            @if (otherBairros().length > 0) {
+              <div class="mt-12 border-t border-border-subtle pt-10 sm:mt-14">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <h2 id="outros-bairros-heading" class="type-heading-md text-ink">
+                    Outros bairros em Belo Horizonte
+                  </h2>
+                  <app-editorial-link
+                    label="Ver índice de bairros"
+                    routerLink="/bairros"
+                    tone="muted"
+                    size="md"
+                    weight="normal"
+                  />
+                </div>
 
-              <div class="mt-4 flex flex-wrap gap-2">
-                @for (other of otherBairros(); track other.slug) {
-                  <a
-                    [routerLink]="['/bairros', other.slug]"
-                    appM3Chip
-                    tone="brand"
-                    [active]="false"
-                    class="type-ui-meta inline-flex min-h-[44px] items-center px-4 py-1.5 sm:text-ui-label"
-                  >
-                    {{ other.nome }}
-                  </a>
-                }
+                <div class="mt-4 flex flex-wrap gap-2">
+                  @for (other of otherBairros(); track other.slug) {
+                    <a
+                      [routerLink]="['/bairros', other.slug]"
+                      appM3Chip
+                      tone="brand"
+                      [active]="false"
+                      class="type-ui-meta inline-flex min-h-[44px] items-center px-4 py-1.5 sm:text-ui-label"
+                    >
+                      {{ other.nome }}
+                    </a>
+                  }
+                </div>
               </div>
-            </div>
+            }
           </div>
         </section>
       </app-page-shell>

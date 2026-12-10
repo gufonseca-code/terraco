@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Verifies prerendered HTML output in `apps/web-seo/dist/web-seo/browser/` for
- * `/` and all `/lancamentos/:slug` routes.
+ * `/`, all `/lancamentos/:slug`, and all `/bairros/:slug` routes.
  *
  * Ensures incremental hydration renders full semantic content in initial SSR/SSG
  * HTML (featured launches, guided discovery, trust concierge, next journey,
@@ -11,7 +11,7 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { loadLancamentos } from './catalog-loader.mjs';
+import { loadBairros, loadLancamentos } from './catalog-loader.mjs';
 import { ROOT_DIR } from './lib/script-utils.mjs';
 import { verifyCspScriptHashes } from './sync-csp-hashes.mjs';
 
@@ -61,7 +61,7 @@ async function readPrerenderedRoute(relativePath, errors) {
 
 async function main() {
   const errors = [];
-  const launches = await loadLancamentos();
+  const [launches, bairros] = await Promise.all([loadLancamentos(), loadBairros()]);
 
   // 1. Verify homepage `/`
   const homeHtml = await readPrerenderedRoute('index.html', errors);
@@ -162,6 +162,21 @@ async function main() {
       errors.push(`/lancamentos/${launch.slug}: missing neighborhood link href="${bairroHref}"`);
     }
 
+    const peerLaunches = launches.filter((other) => other.slug !== launch.slug);
+    if (peerLaunches.length > 0) {
+      if (!html.includes('id="outros-lancamentos"')) {
+        errors.push(
+          `/lancamentos/${launch.slug}: missing peer launches section id="outros-lancamentos"`,
+        );
+      }
+      for (const peer of peerLaunches) {
+        const peerHref = `/lancamentos/${peer.slug}`;
+        if (!hasHref(html, peerHref)) {
+          errors.push(`/lancamentos/${launch.slug}: missing peer launch link href="${peerHref}"`);
+        }
+      }
+    }
+
     const plantas = Array.isArray(launch.plantas) ? launch.plantas : [];
     for (const planta of plantas) {
       if (!htmlContainsText(html, planta.titulo)) {
@@ -185,6 +200,32 @@ async function main() {
     );
   }
 
+  // 3. Verify all `/bairros/:slug` routes
+  for (const bairro of bairros) {
+    const routeRelPath = path.join('bairros', bairro.slug, 'index.html');
+    const html = await readPrerenderedRoute(routeRelPath, errors);
+    if (!html) continue;
+
+    if (/<section\b[^>]*aria-hidden="true"/i.test(html)) {
+      errors.push(`/bairros/${bairro.slug}: found aria-hidden="true" <section> placeholder`);
+    }
+
+    const peerBairros = bairros.filter((other) => other.slug !== bairro.slug);
+    if (peerBairros.length > 0) {
+      if (!html.includes('id="outros-bairros-heading"')) {
+        errors.push(
+          `/bairros/${bairro.slug}: missing peer neighborhoods heading id="outros-bairros-heading"`,
+        );
+      }
+      for (const peer of peerBairros) {
+        const peerHref = `/bairros/${peer.slug}`;
+        if (!hasHref(html, peerHref)) {
+          errors.push(`/bairros/${bairro.slug}: missing peer neighborhood link href="${peerHref}"`);
+        }
+      }
+    }
+  }
+
   const cspCheck = await verifyCspScriptHashes();
   errors.push(...cspCheck.errors);
 
@@ -197,7 +238,7 @@ async function main() {
   }
 
   console.log(
-    `Prerender HTML verification PASSED: / and ${launches.length} launch routes (${totalVerifiedFloorPlans} floor plans) verified.`,
+    `Prerender HTML verification PASSED: /, ${launches.length} launch routes (${totalVerifiedFloorPlans} floor plans), and ${bairros.length} bairro routes verified.`,
   );
 }
 

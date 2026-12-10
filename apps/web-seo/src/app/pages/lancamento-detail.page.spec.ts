@@ -9,8 +9,10 @@ import {
 } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { terracoImageLoader } from '../app.config';
+import { routes } from '../app.routes';
+import { bairrosListResolver } from '../core/bairros.resolvers';
 import { type CatalogLoadStatus } from '../core/firestore-catalog.repository';
-import { lancamentoDetailResolver } from '../core/lancamentos.resolvers';
+import { lancamentoDetailResolver, lancamentosListResolver } from '../core/lancamentos.resolvers';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
@@ -84,6 +86,17 @@ describe('lancamentoDetailResolver', () => {
     await expect(result).resolves.toEqual(SAMPLE_LAUNCH);
     expect(loadBySlug).toHaveBeenCalledWith('prime-view');
     expect(getBySlug).not.toHaveBeenCalled();
+  });
+});
+
+describe('lancamentos/:slug route resolvers', () => {
+  it('registers detail and list resolvers so SSR prerenders cross-links', () => {
+    const detailRoute = routes.find((route) => route.path === 'lancamentos/:slug');
+    expect(detailRoute?.resolve).toEqual({
+      lancamento: lancamentoDetailResolver,
+      lancamentos: lancamentosListResolver,
+      bairros: bairrosListResolver,
+    });
   });
 });
 
