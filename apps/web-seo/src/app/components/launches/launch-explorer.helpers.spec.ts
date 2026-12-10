@@ -7,29 +7,31 @@ describe('launch-explorer.helpers', () => {
     it('returns defaults when query params are empty', () => {
       expect(parseExplorerQueryParams(convertToParamMap({}))).toEqual({
         q: '',
+        bairro: '',
         tipologia: 'Todas',
         objetivo: null,
       });
     });
 
-    it('prefers q over legacy bairro param and trims all values', () => {
+    it('parses q, bairro, tipologia, and objetivo independently and trims all values', () => {
       expect(
         parseExplorerQueryParams(
           convertToParamMap({
-            q: '  Estoril  ',
-            bairro: 'Prado',
+            q: '  Upside  ',
+            bairro: '  Santa Efigênia  ',
             tipologia: ' 2 quartos ',
             objetivo: ' Investir ',
           }),
         ),
       ).toEqual({
-        q: 'Estoril',
+        q: 'Upside',
+        bairro: 'Santa Efigênia',
         tipologia: '2 quartos',
         objetivo: 'Investir',
       });
     });
 
-    it('falls back to legacy bairro param when q is absent', () => {
+    it('supports shared links passing only bairro or only q', () => {
       expect(
         parseExplorerQueryParams(
           convertToParamMap({
@@ -37,7 +39,21 @@ describe('launch-explorer.helpers', () => {
           }),
         ),
       ).toEqual({
-        q: 'Santa Efigênia',
+        q: '',
+        bairro: 'Santa Efigênia',
+        tipologia: 'Todas',
+        objetivo: null,
+      });
+
+      expect(
+        parseExplorerQueryParams(
+          convertToParamMap({
+            q: 'Estoril',
+          }),
+        ),
+      ).toEqual({
+        q: 'Estoril',
+        bairro: '',
         tipologia: 'Todas',
         objetivo: null,
       });
@@ -45,10 +61,13 @@ describe('launch-explorer.helpers', () => {
   });
 
   describe('buildExplorerQueryParamsPatch', () => {
-    it('clears legacy bairro param whenever q is updated', () => {
-      expect(buildExplorerQueryParamsPatch({ q: 'Estoril' })).toEqual({
-        q: 'Estoril',
-        bairro: null,
+    it('updates q without clearing bairro and updates bairro without clearing q', () => {
+      expect(buildExplorerQueryParamsPatch({ q: 'Upside' })).toEqual({
+        q: 'Upside',
+      });
+
+      expect(buildExplorerQueryParamsPatch({ bairro: 'Santa Efigênia' })).toEqual({
+        bairro: 'Santa Efigênia',
       });
     });
 

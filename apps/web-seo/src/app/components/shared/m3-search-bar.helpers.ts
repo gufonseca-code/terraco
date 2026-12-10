@@ -16,6 +16,24 @@ export interface NeighborhoodSuggestion extends HighlightSegments {
   readonly count: number;
 }
 
+export interface LaunchSearchEntry {
+  readonly slug: string;
+  readonly name: string;
+  readonly bairro: string;
+  readonly quartos: string;
+}
+
+export interface LaunchSuggestion extends HighlightSegments {
+  readonly slug: string;
+  readonly name: string;
+  readonly bairro: string;
+  readonly quartos: string;
+}
+
+export type SearchSuggestionItem =
+  | ({ readonly kind: 'neighborhood' } & NeighborhoodSuggestion)
+  | ({ readonly kind: 'launch' } & LaunchSuggestion);
+
 const PT_BR_COLLATOR = new Intl.Collator('pt-BR');
 
 interface HighlightIndex {
@@ -29,7 +47,14 @@ interface NormalizedNeighborhoodEntry {
   highlightIndex?: HighlightIndex;
 }
 
+interface NormalizedLaunchEntry {
+  readonly normalizedName: string;
+  readonly normalizedBairro: string;
+  highlightIndex?: HighlightIndex;
+}
+
 const normalizedNeighborhoodCache = new WeakMap<NeighborhoodCount, NormalizedNeighborhoodEntry>();
+const normalizedLaunchCache = new WeakMap<LaunchSearchEntry, NormalizedLaunchEntry>();
 
 function buildHighlightIndex(text: string): HighlightIndex {
   const chars = Array.from(text);
@@ -150,6 +175,86 @@ export function filterAndSortNeighborhoods(
     return {
       name: entry.name,
       count: entry.count,
+      ...splitHighlightFromIndex(entry.name, cached.highlightIndex, normalized),
+    };
+  });
+}
+
+function getNormalizedLaunchEntry(entry: LaunchSearchEntry): NormalizedLaunchEntry {
+  let cached = normalizedLaunchCache.get(entry);
+  if (!cached) {
+    cached = {
+      normalizedName: normalizeSearchText(entry.name),
+      normalizedBairro: normalizeSearchText(entry.bairro),
+    };
+    normalizedLaunchCache.set(entry, cached);
+  }
+  return cached;
+}
+
+export function extractLaunchSearchEntries(
+  launches: readonly {
+    readonly slug?: string;
+    readonly nome?: string;
+    readonly bairro?: string;
+    readonly quartos?: string;
+  }[],
+): readonly LaunchSearchEntry[] {
+  const entries: LaunchSearchEntry[] = [];
+  for (const launch of launches) {
+    const name = launch.nome?.trim() ?? '';
+    if (!name) continue;
+    const bairro = launch.bairro?.trim() ?? '';
+    const quartos = launch.quartos?.trim() ?? '';
+    const slug = launch.slug?.trim() ?? '';
+    const entry: LaunchSearchEntry = { slug, name, bairro, quartos };
+    normalizedLaunchCache.set(entry, {
+      normalizedName: normalizeSearchText(name),
+      normalizedBairro: normalizeSearchText(bairro),
+    });
+    entries.push(entry);
+  }
+  return entries;
+}
+
+export function filterAndSortLaunches(
+  entries: readonly LaunchSearchEntry[],
+  rawQuery: string,
+): readonly LaunchSuggestion[] {
+  const normalized = normalizeSearchText(rawQuery);
+  if (!normalized) {
+    return [];
+  }
+
+  const matched: {
+    entry: LaunchSearchEntry;
+    cached: NormalizedLaunchEntry;
+    rank: number;
+  }[] = [];
+
+  for (const entry of entries) {
+    const cached = getNormalizedLaunchEntry(entry);
+    if (cached.normalizedName.startsWith(normalized)) {
+      matched.push({ entry, cached, rank: 0 });
+    } else if (cached.normalizedName.includes(normalized)) {
+      matched.push({ entry, cached, rank: 1 });
+    } else if (cached.normalizedBairro.includes(normalized)) {
+      matched.push({ entry, cached, rank: 2 });
+    }
+  }
+
+  matched.sort((a, b) => {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    return PT_BR_COLLATOR.compare(a.entry.name, b.entry.name);
+  });
+
+  return matched.map(({ entry, cached }) => {
+    cached.highlightIndex ??= buildHighlightIndex(entry.name);
+    return {
+      slug: entry.slug,
+      name: entry.name,
+      bairro: entry.bairro,
+      quartos: entry.quartos,
       ...splitHighlightFromIndex(entry.name, cached.highlightIndex, normalized),
     };
   });

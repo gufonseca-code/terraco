@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   aggregateNeighborhoods,
+  extractLaunchSearchEntries,
+  filterAndSortLaunches,
   filterAndSortNeighborhoods,
   splitHighlight,
 } from './m3-search-bar.helpers';
@@ -136,6 +138,54 @@ describe('m3-search-bar.helpers', () => {
         normalizeSpy.mockRestore();
         collatorSpy.mockRestore();
       }
+    });
+  });
+
+  describe('extractLaunchSearchEntries & filterAndSortLaunches', () => {
+    it('extracts valid launches, ignores entries without nome, and ranks name matches ahead of neighborhood matches', () => {
+      const entries = extractLaunchSearchEntries([
+        {
+          slug: 'prime-view',
+          nome: 'Prime View',
+          bairro: 'Estoril',
+          quartos: '1 e 2 quartos com suíte',
+        },
+        {
+          slug: 'upside-square',
+          nome: 'Upside Square',
+          bairro: 'Santa Efigênia',
+          quartos: 'Studios, 1 quarto e 2 suítes',
+        },
+        { bairro: 'Buritis' },
+      ]);
+
+      expect(entries).toHaveLength(2);
+
+      const byName = filterAndSortLaunches(entries, 'prime');
+      expect(byName).toEqual([
+        {
+          slug: 'prime-view',
+          name: 'Prime View',
+          bairro: 'Estoril',
+          quartos: '1 e 2 quartos com suíte',
+          prefix: '',
+          match: 'Prime',
+          suffix: ' View',
+        },
+      ]);
+
+      const byNeighborhood = filterAndSortLaunches(entries, 'santa efigenia');
+      expect(byNeighborhood).toHaveLength(1);
+      expect(byNeighborhood[0]?.name).toBe('Upside Square');
+      expect(byNeighborhood[0]?.match).toBe('');
+    });
+
+    it('returns empty array for empty or unmatched queries', () => {
+      const entries = extractLaunchSearchEntries([
+        { slug: 'prime-view', nome: 'Prime View', bairro: 'Estoril', quartos: '2 quartos' },
+      ]);
+      expect(filterAndSortLaunches(entries, '   ')).toEqual([]);
+      expect(filterAndSortLaunches(entries, 'Savassi')).toEqual([]);
     });
   });
 });

@@ -20,6 +20,7 @@ import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
       [(value)]="query"
       (submitted)="navigateToSearch($event)"
       (neighborhoodSelected)="navigateToSearch($event)"
+      (launchSelected)="navigateToSearch($event.name)"
       (cleared)="query.set('')"
     />
   `,

@@ -16,6 +16,7 @@ import {
   type FilterDropdownOption,
 } from '../shared/filter-dropdown.component';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
+import { type LaunchSuggestion } from '../shared/m3-search-bar.helpers';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 import {
   type NeighborhoodGuideLink,
@@ -83,6 +84,7 @@ export class LaunchExplorerComponent {
   readonly filteredLancamentos = this.lancamentosService.filteredLancamentos;
   readonly quickNeighborhoods = this.lancamentosService.quickNeighborhoods;
   readonly searchQuery = this.lancamentosService.searchQuery;
+  readonly bairroFilter = this.lancamentosService.bairroFilter;
   readonly activeFilter = this.lancamentosService.activeFilter;
   readonly tipologiaFilter = this.lancamentosService.tipologiaFilter;
   readonly objetivoFilter = this.lancamentosService.objetivoFilter;
@@ -158,6 +160,7 @@ export class LaunchExplorerComponent {
   readonly searchedTerm = computed(() => {
     const parts = [
       this.searchQuery().trim(),
+      this.bairroFilter().trim(),
       this.tipologiaFilter() !== 'Todas' ? this.tipologiaFilter() : '',
       this.objetivoFilter() ?? '',
     ].filter((part) => part.length > 0);
@@ -171,6 +174,7 @@ export class LaunchExplorerComponent {
   readonly hasActiveFilters = computed(
     () =>
       this.searchQuery().trim().length > 0 ||
+      this.bairroFilter().trim().length > 0 ||
       this.activeFilter() !== 'Todos' ||
       this.tipologiaFilter() !== 'Todas' ||
       this.objetivoFilter() !== null,
@@ -185,7 +189,7 @@ export class LaunchExplorerComponent {
   });
 
   readonly matchedBairroGuide = computed<BairroSummary | null>(() => {
-    const q = this.searchQuery().trim().toLowerCase();
+    const q = (this.bairroFilter().trim() || this.searchQuery().trim()).toLowerCase();
     if (!q) {
       return null;
     }
@@ -211,6 +215,7 @@ export class LaunchExplorerComponent {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((map) => {
       const parsed = parseExplorerQueryParams(map);
       this.lancamentosService.setSearchQuery(parsed.q);
+      this.lancamentosService.setBairroFilter(parsed.bairro);
       this.lancamentosService.setTipologiaFilter(parsed.tipologia);
       this.lancamentosService.setObjetivoFilter(parsed.objetivo);
       this.searchInput.set(parsed.q);
@@ -238,10 +243,7 @@ export class LaunchExplorerComponent {
   selectNeighborhoodOption(bairro: string): void {
     this.closeMenus();
     if (bairro === 'Todos') {
-      this.searchInput.set('');
-      this.lancamentosService.setActiveFilter('Todos');
-      this.lancamentosService.setSearchQuery('');
-      this.syncQueryParams({ q: '' });
+      this.clearBairro();
     } else {
       this.selectNeighborhood(bairro);
     }
@@ -262,11 +264,52 @@ export class LaunchExplorerComponent {
     this.syncQueryParams({ q: trimmed });
   }
 
-  selectNeighborhood(bairro: string): void {
+  onAutocompleteNeighborhoodSelected(bairro: string): void {
+    const trimmed = bairro.trim();
+    this.searchInput.set('');
     this.lancamentosService.setActiveFilter('Todos');
-    this.lancamentosService.setSearchQuery(bairro);
-    this.searchInput.set(bairro);
-    this.syncQueryParams({ q: bairro });
+    this.lancamentosService.setSearchQuery('');
+    this.lancamentosService.setBairroFilter(trimmed);
+    this.syncQueryParams({ q: '', bairro: trimmed });
+  }
+
+  onAutocompleteLaunchSelected(launch: LaunchSuggestion): void {
+    const trimmedName = launch.name.trim();
+    this.searchInput.set(trimmedName);
+    this.lancamentosService.setActiveFilter('Todos');
+    this.lancamentosService.setSearchQuery(trimmedName);
+
+    const activeBairro = this.bairroFilter().trim();
+    const conflictsWithBairro =
+      activeBairro.length > 0 &&
+      launch.bairro.trim().length > 0 &&
+      activeBairro.toLowerCase() !== launch.bairro.trim().toLowerCase();
+
+    if (conflictsWithBairro) {
+      this.lancamentosService.setBairroFilter('');
+      this.syncQueryParams({ q: trimmedName, bairro: '' });
+      return;
+    }
+
+    this.syncQueryParams({ q: trimmedName });
+  }
+
+  selectNeighborhood(bairro: string): void {
+    const trimmed = bairro.trim();
+    this.lancamentosService.setActiveFilter('Todos');
+    this.lancamentosService.setBairroFilter(trimmed);
+    this.syncQueryParams({ bairro: trimmed });
+  }
+
+  clearBairro(): void {
+    this.lancamentosService.setBairroFilter('');
+    this.syncQueryParams({ bairro: '' });
+  }
+
+  clearSearchQuery(): void {
+    this.searchInput.set('');
+    this.lancamentosService.setSearchQuery('');
+    this.syncQueryParams({ q: '' });
   }
 
   selectTipologia(tipologia: string): void {
@@ -281,12 +324,13 @@ export class LaunchExplorerComponent {
   }
 
   isNeighborhoodActive(bairro: string): boolean {
-    return this.searchQuery().trim().toLowerCase() === bairro.trim().toLowerCase();
+    return this.bairroFilter().trim().toLowerCase() === bairro.trim().toLowerCase();
   }
 
   clearFilters(): void {
     this.searchInput.set('');
     this.lancamentosService.setSearchQuery('');
+    this.lancamentosService.setBairroFilter('');
     this.lancamentosService.setActiveFilter('Todos');
     this.lancamentosService.setTipologiaFilter('Todas');
     this.lancamentosService.setObjetivoFilter(null);
@@ -295,7 +339,15 @@ export class LaunchExplorerComponent {
   }
 
   private syncQueryParams(updates: ExplorerQueryParamUpdates): void {
-    const queryParams = buildExplorerQueryParamsPatch(updates);
+    const currentTipologia = this.tipologiaFilter().trim();
+    const mergedUpdates: ExplorerQueryParamUpdates = {
+      q: this.searchInput().trim(),
+      bairro: this.bairroFilter().trim(),
+      tipologia: currentTipologia && currentTipologia !== 'Todas' ? currentTipologia : '',
+      objetivo: this.objetivoFilter() ?? '',
+      ...updates,
+    };
+    const queryParams = buildExplorerQueryParamsPatch(mergedUpdates);
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams,

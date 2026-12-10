@@ -13,9 +13,14 @@ import {
 } from '@angular/core';
 import { LancamentosService } from '../../core';
 import {
+  type LaunchSearchEntry,
+  type LaunchSuggestion,
   type NeighborhoodCount,
   type NeighborhoodSuggestion,
+  type SearchSuggestionItem,
   aggregateNeighborhoods,
+  extractLaunchSearchEntries,
+  filterAndSortLaunches,
   filterAndSortNeighborhoods,
 } from './m3-search-bar.helpers';
 import { M3SearchSuggestionsComponent } from './m3-search-suggestions.component';
@@ -53,6 +58,7 @@ export class M3SearchBarComponent {
 
   readonly submitted = output<string>();
   readonly neighborhoodSelected = output<string>();
+  readonly launchSelected = output<LaunchSuggestion>();
   readonly cleared = output<void>();
 
   private readonly inputRef = viewChild<ElementRef<HTMLInputElement>>('inputRef');
@@ -69,18 +75,32 @@ export class M3SearchBarComponent {
     aggregateNeighborhoods(this.lancamentosService.lancamentos()),
   );
 
+  /** Available launches extracted live for grouped autocomplete suggestions. */
+  private readonly availableLaunches = computed<readonly LaunchSearchEntry[]>(() =>
+    extractLaunchSearchEntries(this.lancamentosService.lancamentos()),
+  );
+
   readonly matchingNeighborhoods = computed<readonly NeighborhoodSuggestion[]>(() =>
     filterAndSortNeighborhoods(this.availableNeighborhoods(), this.query()),
   );
 
+  readonly matchingLaunches = computed<readonly LaunchSuggestion[]>(() =>
+    filterAndSortLaunches(this.availableLaunches(), this.query()),
+  );
+
+  readonly allSuggestions = computed<readonly SearchSuggestionItem[]>(() => [
+    ...this.matchingNeighborhoods().map((item) => ({ kind: 'neighborhood' as const, ...item })),
+    ...this.matchingLaunches().map((item) => ({ kind: 'launch' as const, ...item })),
+  ]);
+
   readonly isDropdownVisible = computed(
-    () => this.isFocused() && !this.isDismissed() && this.matchingNeighborhoods().length > 0,
+    () => this.isFocused() && !this.isDismissed() && this.query().trim().length > 0,
   );
 
   readonly activeOptionId = computed<string | null>(() => {
     if (!this.isDropdownVisible()) return null;
     const idx = this.activeIndex();
-    if (idx < 0 || idx >= this.matchingNeighborhoods().length) {
+    if (idx < 0 || idx >= this.allSuggestions().length) {
       return null;
     }
     return this.optionId(idx);
@@ -126,13 +146,14 @@ export class M3SearchBarComponent {
     const target = event.target as HTMLInputElement | null;
     const nextValue = target?.value ?? '';
     this.query.set(nextValue);
+    this.isFocused.set(true);
     this.isDismissed.set(false);
     this.activeIndex.set(-1);
     this.value.set(nextValue);
   }
 
   onKeydown(event: KeyboardEvent): void {
-    const options = this.matchingNeighborhoods();
+    const options = this.allSuggestions();
     const open = this.isDropdownVisible();
 
     if (event.key === 'Escape') {
@@ -176,7 +197,11 @@ export class M3SearchBarComponent {
       const selected = options[this.activeIndex()];
       if (selected) {
         event.preventDefault();
-        this.selectNeighborhood(selected.name);
+        if (selected.kind === 'neighborhood') {
+          this.selectNeighborhood(selected.name);
+        } else {
+          this.selectLaunch(selected);
+        }
       }
     }
   }
@@ -191,6 +216,14 @@ export class M3SearchBarComponent {
     this.activeIndex.set(-1);
     this.value.set(name);
     this.neighborhoodSelected.emit(name);
+  }
+
+  selectLaunch(launch: LaunchSuggestion): void {
+    this.query.set(launch.name);
+    this.isDismissed.set(true);
+    this.activeIndex.set(-1);
+    this.value.set(launch.name);
+    this.launchSelected.emit(launch);
   }
 
   handleSubmit(event: Event): void {
