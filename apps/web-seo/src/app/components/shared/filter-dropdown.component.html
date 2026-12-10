@@ -9,18 +9,7 @@
   [class]="dropdownTriggerClass()"
 >
   <span>{{ triggerLabel() }}</span>
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 20 20"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.75"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    [class]="chevronClass()"
-  >
-    <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
-  </svg>
+  <app-icon name="chevron-down" strokeWidth="1.75" [svgClass]="chevronClass()" />
 </button>
 
 @if (open()) {
@@ -49,7 +38,7 @@
       >
         <span>{{ option.label }}</span>
         @if (selected) {
-          <span aria-hidden="true" class="font-semibold text-highlight-text">✓</span>
+          <span aria-hidden="true" class="font-medium text-highlight-text">✓</span>
         }
       </li>
     }

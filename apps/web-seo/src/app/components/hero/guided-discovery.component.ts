@@ -132,7 +132,7 @@ export class GuidedDiscoveryComponent {
 
   segmentClass(selected: boolean): string {
     const base =
-      'terraco-m3-chip inline-flex min-h-[42px] w-auto cursor-pointer items-center justify-center border px-4 py-2 text-center text-[13px] leading-[1.3] sm:min-h-[44px] sm:px-4.5 sm:text-[14px]';
+      'terraco-m3-chip inline-flex min-h-[42px] w-auto cursor-pointer items-center justify-center border px-4 py-2 text-center text-ui-meta leading-ui-meta sm:min-h-[44px] sm:px-4.5 sm:text-ui-label';
     if (selected) {
       return `${base} border-ink bg-ink font-medium text-ink-inverse shadow-chip hover:bg-ink/90`;
     }

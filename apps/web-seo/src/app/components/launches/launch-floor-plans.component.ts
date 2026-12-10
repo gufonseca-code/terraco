@@ -49,7 +49,8 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .m3e-plan-item {
+      .m3e-plan-item,
+      .m3e-plan-item:active {
         transition: none;
         transform: none;
       }

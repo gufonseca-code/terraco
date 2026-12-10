@@ -19,6 +19,7 @@ import {
 } from '../../core';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
@@ -50,6 +51,7 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
     LaunchSimulatorComponent,
     LaunchWhatsappIntentStripComponent,
     NextJourneyComponent,
+    TerracoIconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './prime-view-landing.component.html',

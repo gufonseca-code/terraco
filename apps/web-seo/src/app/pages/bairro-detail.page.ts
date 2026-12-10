@@ -1,23 +1,27 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BairroFaqAccordionComponent } from '../components/bairros/bairro-faq-accordion.component';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { PageShellComponent } from '../components/layout/page-shell.component';
+import {
+  FaqAccordionComponent,
+  type FaqAccordionItem,
+} from '../components/shared/faq-accordion.component';
 import {
   type JourneyDestination,
   NextJourneyComponent,
 } from '../components/shared/next-journey.component';
 import { SectionHandoffComponent } from '../components/shared/section-handoff.component';
+import { TerracoIconComponent } from '../components/shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
-import { BairrosService } from '../core/bairros.service';
 import { type BairroSummary } from '../core/bairros.types';
-import { normalizeSearchText } from '../core/format.utils';
+import { BairrosService } from '../core/bairros.service';
 import { type LancamentoSummary } from '../core/lancamentos.helpers';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
-import { NotFoundContentComponent, NotFoundPageComponent } from './not-found.page';
+import { normalizeSearchText } from '../core/format.utils';
+import { NotFoundPageComponent } from './not-found.page';
 
 interface EditorialPillar {
   readonly index: string;
@@ -30,12 +34,12 @@ interface EditorialPillar {
   imports: [
     NgOptimizedImage,
     PageShellComponent,
-    NotFoundContentComponent,
     NotFoundPageComponent,
-    BairroFaqAccordionComponent,
     LaunchCardComponent,
+    FaqAccordionComponent,
     NextJourneyComponent,
     SectionHandoffComponent,
+    TerracoIconComponent,
     ViewTransitionDirective,
     RouterLink,
   ],
@@ -139,6 +143,17 @@ export class BairroDetailPageComponent {
     }
 
     return list;
+  });
+
+  readonly faqItems = computed<readonly FaqAccordionItem[]>(() => {
+    const current = this.bairro();
+    if (!current) {
+      return [];
+    }
+    return current.faqs.map((faq) => ({
+      question: faq.pergunta,
+      answer: faq.resposta,
+    }));
   });
 
   constructor() {

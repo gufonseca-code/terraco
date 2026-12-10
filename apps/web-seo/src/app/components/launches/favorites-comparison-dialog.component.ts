@@ -18,10 +18,11 @@ import {
   restoreFocus,
   supportsDialogClosedBy,
 } from '../shared/dialog.utils';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-favorites-comparison-dialog',
-  imports: [RouterLink],
+  imports: [RouterLink, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './favorites-comparison-dialog.component.html',
 })
