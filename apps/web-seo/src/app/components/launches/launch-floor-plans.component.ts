@@ -33,7 +33,7 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
         background-color var(--duration-ui) var(--ease-ui),
         border-color var(--duration-ui) var(--ease-ui),
         color var(--duration-ui) var(--ease-ui),
-        transform 180ms var(--ease-spring-fast);
+        transform var(--duration-spring-fast) var(--ease-spring-fast);
     }
 
     .m3e-plan-item:not([aria-selected='true']):not(:last-child)::after {

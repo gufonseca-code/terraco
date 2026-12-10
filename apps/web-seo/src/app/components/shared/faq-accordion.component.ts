@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, linkedSignal } from '@angular/core';
 import { FaqRovingFocusDirective } from './faq-roving-focus.directive';
+import { M3AccordionTriggerDirective } from './m3-tactile.directives';
 import { TerracoIconComponent } from './terraco-icon.component';
 
 export interface FaqAccordionItem {
@@ -13,7 +14,7 @@ export interface FaqAccordionItem {
  */
 @Component({
   selector: 'app-faq-accordion',
-  imports: [FaqRovingFocusDirective, TerracoIconComponent],
+  imports: [FaqRovingFocusDirective, M3AccordionTriggerDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -26,11 +27,12 @@ export interface FaqAccordionItem {
           <h3 class="font-sans">
             <button
               type="button"
+              appM3AccordionTrigger
               [id]="idPrefix() + '-trigger-' + i"
               [attr.aria-expanded]="isOpen"
               [attr.aria-controls]="idPrefix() + '-panel-' + i"
               (click)="toggle(i)"
-              class="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left type-body-md font-medium text-ink transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-offset-[-2px]"
+              class="flex min-h-[56px] w-full items-center justify-between gap-4 px-5 py-4 text-left type-body-md font-medium text-ink focus-visible:outline-offset-[-2px]"
             >
               <span>{{ item.question }}</span>
               <span aria-hidden="true" class="terraco-m3-accordion-icon">

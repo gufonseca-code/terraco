@@ -55,7 +55,7 @@ export const SIMULATOR_RANGE_STYLES = `
     background-color: var(--color-brand-primary);
     box-shadow: 0 0 0 4px var(--color-bg-surface);
     transition:
-      transform var(--duration-ui) var(--ease-spring-fast),
+      transform var(--duration-spring-fast) var(--ease-spring-fast),
       background-color var(--duration-ui) var(--ease-ui),
       box-shadow var(--duration-ui) var(--ease-ui);
   }
@@ -86,7 +86,7 @@ export const SIMULATOR_RANGE_STYLES = `
     background-color: var(--color-brand-primary);
     box-shadow: 0 0 0 4px var(--color-bg-surface);
     transition:
-      transform var(--duration-ui) var(--ease-spring-fast),
+      transform var(--duration-spring-fast) var(--ease-spring-fast),
       background-color var(--duration-ui) var(--ease-ui),
       box-shadow var(--duration-ui) var(--ease-ui);
   }

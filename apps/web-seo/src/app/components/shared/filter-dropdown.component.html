@@ -35,9 +35,11 @@
       @let selected = isOptionSelected(option.value);
       <li
         ngOption
+        appM3Option
+        [active]="selected"
         [value]="option.value"
         [label]="option.label"
-        [class]="dropdownOptionClass(selected)"
+        class="type-ui-meta flex min-h-[44px] w-full items-center justify-between gap-3 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] sm:min-h-[38px]"
       >
         <span>{{ option.label }}</span>
         @if (selected) {

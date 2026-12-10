@@ -69,6 +69,8 @@ describe('Reduced-motion CSS cascade and skeleton shimmer', () => {
   it('imports branding/tokens.css before :root declarations and does not redeclare shared reduced-motion tokens', () => {
     const sharedReducedMotionTokens = collectRootTokens(tokensRoot, true);
     expect(Array.from(sharedReducedMotionTokens.keys())).toEqual([
+      '--duration-press',
+      '--duration-exit',
       '--duration-ui',
       '--duration-spring-fast',
       '--duration-spring-default',
@@ -93,6 +95,8 @@ describe('Reduced-motion CSS cascade and skeleton shimmer', () => {
       ...collectRootTokens(stylesRoot, false),
     ]);
 
+    expect(standardTokens.get('--duration-press')).toBe('130ms');
+    expect(standardTokens.get('--duration-exit')).toBe('140ms');
     expect(standardTokens.get('--duration-ui')).toBe('200ms');
     expect(standardTokens.get('--duration-spring-fast')).toBe('320ms');
     expect(standardTokens.get('--duration-spring-default')).toBe('420ms');
@@ -110,6 +114,8 @@ describe('Reduced-motion CSS cascade and skeleton shimmer', () => {
       ...collectRootTokens(stylesRoot, true),
     ]);
 
+    expect(reducedTokens.get('--duration-press')).toBe('0ms');
+    expect(reducedTokens.get('--duration-exit')).toBe('0ms');
     expect(reducedTokens.get('--duration-ui')).toBe('0ms');
     expect(reducedTokens.get('--duration-spring-fast')).toBe('0ms');
     expect(reducedTokens.get('--duration-spring-default')).toBe('0ms');
@@ -117,6 +123,44 @@ describe('Reduced-motion CSS cascade and skeleton shimmer', () => {
     expect(reducedTokens.get('--scale-press-chip')).toBe('1');
     expect(reducedTokens.get('--scale-press-icon')).toBe('1');
     expect(reducedTokens.get('--scale-active-chip')).toBe('1');
+  });
+
+  it('never sets a non-zero duration inside prefers-reduced-motion: reduce blocks in styles.css', () => {
+    const reducedTokenMap = collectRootTokens(tokensRoot, true);
+    const durationProps = new Set([
+      'transition',
+      'transition-duration',
+      'transition-delay',
+      'animation',
+      'animation-duration',
+      'animation-delay',
+    ]);
+    const timeLiteralRe = /\b(?:\d+(?:\.\d+)?|\.\d+)(?:ms|s)\b/gi;
+
+    stylesRoot.walkRules((rule) => {
+      if (!isInsideReducedMotion(rule)) {
+        return;
+      }
+      rule.walkDecls((decl: Declaration) => {
+        if (!durationProps.has(decl.prop)) {
+          return;
+        }
+        const literals = [...decl.value.matchAll(timeLiteralRe)].map((m) => m[0]);
+        for (const literal of literals) {
+          expect(
+            parseFloat(literal),
+            `Reduced-motion rule "${rule.selector}" sets non-zero ${decl.prop}: ${decl.value}`,
+          ).toBe(0);
+        }
+        for (const varMatch of decl.value.matchAll(/var\((--duration-[a-z0-9-]+)\)/gi)) {
+          const tokenName = varMatch[1] ?? '';
+          expect(
+            reducedTokenMap.get(tokenName),
+            `Reduced-motion token ${tokenName} used by "${rule.selector}" must resolve to 0ms`,
+          ).toBe('0ms');
+        }
+      });
+    });
   });
 
   it('wires terraco-skeleton-shimmer on .terraco-skeleton::after and disables/hides it under reduced motion', () => {
@@ -200,13 +244,14 @@ describe('Reduced-motion CSS cascade and skeleton shimmer', () => {
       ).toBeUndefined();
     }
 
-    // .terraco-dropdown-option handles reduced motion via Tailwind utilities
+    // .terraco-dropdown-option disables transitions and press transforms under reduced motion
     const dropdownOptionReducedDecls = collectSelectorDecls(
       stylesRoot,
       '.terraco-dropdown-option',
       true,
     );
-    expect(dropdownOptionReducedDecls.size).toBe(0);
+    expect(dropdownOptionReducedDecls.get('transition')).toBe('none');
+    expect(dropdownOptionReducedDecls.get('transform')).toBe('none');
 
     // .terraco-stairs-step--4 must stay hidden under reduced motion
     const fourthStepReducedDecls = collectSelectorDecls(

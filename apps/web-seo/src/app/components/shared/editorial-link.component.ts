@@ -33,7 +33,7 @@ export type EditorialLinkArrow = 'right' | 'down' | 'external';
       } @else if (arrow() === 'down') {
         <app-icon
           name="arrow-down"
-          svgClass="h-4 w-4 shrink-0 transition-transform duration-[260ms] ease-[var(--ease-spring-fast)] motion-reduce:transition-none group-hover:translate-y-1 group-focus-visible:translate-y-1 motion-reduce:group-hover:translate-y-0 motion-reduce:group-focus-visible:translate-y-0"
+          svgClass="h-4 w-4 shrink-0 transition-transform duration-[var(--duration-spring-fast)] ease-[var(--ease-spring-fast)] motion-reduce:transition-none group-hover:translate-y-1 group-focus-visible:translate-y-1 motion-reduce:group-hover:translate-y-0 motion-reduce:group-focus-visible:translate-y-0"
         />
       } @else {
         <app-icon name="arrow-right" [svgClass]="arrowClasses()" />

@@ -9,6 +9,8 @@
     @for (item of suggestions(); track item.name; let i = $index) {
       @let isActive = activeIndex() === i;
       <li
+        appM3Option
+        [active]="isActive"
         [id]="optionId(i)"
         role="option"
         tabindex="-1"
@@ -17,11 +19,7 @@
         (mouseenter)="activeIndexChange.emit(i)"
         (click)="suggestionSelected.emit(item.name)"
         (keydown.enter)="suggestionSelected.emit(item.name)"
-        [class]="
-          isActive
-            ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-m3-md bg-surface-container px-3 py-2 text-ink transition-colors duration-150 motion-reduce:transition-none'
-            : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-m3-md px-3 py-2 text-ink transition-colors duration-150 hover:bg-surface-container-high motion-reduce:transition-none'
-        "
+        class="flex min-h-[48px] items-center justify-between gap-3 px-3 py-2"
       >
         <span class="flex min-w-0 items-center gap-3">
           <span

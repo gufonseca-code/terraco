@@ -92,6 +92,8 @@
   --ease-expressive-return: var(--ease-ui);
   --ease-spring-fast: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring-default: cubic-bezier(0.2, 0, 0, 1);
+  --duration-press: 130ms;
+  --duration-exit: 140ms;
   --duration-ui: 200ms;
   --duration-spring-fast: 320ms;
   --duration-spring-default: 420ms;
@@ -140,6 +142,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root {
+    --duration-press: 0ms;
+    --duration-exit: 0ms;
     --duration-ui: 0ms;
     --duration-spring-fast: 0ms;
     --duration-spring-default: 0ms;

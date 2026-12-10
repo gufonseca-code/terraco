@@ -136,6 +136,8 @@ const ROOT_TOKEN_SECTIONS = [
       ['--ease-expressive-return', 'motion.easing.expressiveReturn'],
       ['--ease-spring-fast', 'motion.easing.springFast'],
       ['--ease-spring-default', 'motion.easing.springDefault'],
+      ['--duration-press', 'motion.duration.press'],
+      ['--duration-exit', 'motion.duration.exit'],
       ['--duration-ui', 'motion.duration.ui'],
       ['--duration-spring-fast', 'motion.duration.springFast'],
       ['--duration-spring-default', 'motion.duration.springDefault'],
@@ -153,6 +155,8 @@ const LINEAR_EASING_ENTRIES = [
 ];
 
 const REDUCED_MOTION_ENTRIES = [
+  ['--duration-press', 'motion.reducedMotion.duration.press'],
+  ['--duration-exit', 'motion.reducedMotion.duration.exit'],
   ['--duration-ui', 'motion.reducedMotion.duration.ui'],
   ['--duration-spring-fast', 'motion.reducedMotion.duration.springFast'],
   ['--duration-spring-default', 'motion.reducedMotion.duration.springDefault'],
