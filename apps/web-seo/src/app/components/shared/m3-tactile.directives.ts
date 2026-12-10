@@ -170,8 +170,12 @@ export class M3ButtonDirective {
         ? 'terraco-dropdown-trigger cursor-pointer disabled:cursor-not-allowed border border-brand bg-brand font-medium text-ink-inverse'
         : 'terraco-dropdown-trigger cursor-pointer disabled:cursor-not-allowed border border-border-subtle bg-elevated font-medium text-ink hover:border-ink/25 hover:bg-surface/60';
     }
+    if (variant === 'ghost' && this.active()) {
+      return 'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed bg-action-soft font-medium text-action ring-1 ring-inset ring-action/35 hover:bg-action-soft';
+    }
     if (variant === 'outline' && this.active()) {
       return 'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-ink-muted bg-surface-container text-ink font-medium hover:bg-surface-container-high';
+    }
     if (this.tone() === 'dark') {
       return DARK_BUTTON_VARIANT_CLASSES[variant] ?? BUTTON_VARIANT_CLASSES[variant];
     }

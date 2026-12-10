@@ -25,7 +25,12 @@ import {
 } from '../shared/filter-dropdown.component';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
 import { type LaunchSuggestion } from '../shared/m3-search-bar.helpers';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3ChipDirective,
+  M3GroupDirective,
+  M3GroupItemDirective,
+} from '../shared/m3-tactile.directives';
 import {
   type NeighborhoodGuideLink,
   NeighborhoodGuidesNavComponent,
@@ -55,6 +60,8 @@ type DropdownKey =
     EditorialLinkComponent,
     M3ButtonDirective,
     M3ChipDirective,
+    M3GroupDirective,
+    M3GroupItemDirective,
     M3SearchBarComponent,
     NeighborhoodGuidesNavComponent,
     TerracoIconComponent,
@@ -219,15 +226,11 @@ export class LaunchExplorerComponent {
     if (slug && this.isBrowser) scrollMapCardIntoView(this.document, slug);
   }
 
-  onMapPinHovered(slug: string | null): void {
-    this.hoveredLaunchSlug.set(slug);
-  }
-
   onCardSelected(slug: string): void {
     this.selectedLaunchSlug.set(slug);
   }
 
-  onCardHovered(slug: string | null): void {
+  onLaunchHovered(slug: string | null): void {
     this.hoveredLaunchSlug.set(slug);
   }
 
@@ -246,53 +249,49 @@ export class LaunchExplorerComponent {
     if (except !== 'sort') this.sortMenuOpen.set(false);
   }
 
-  closeMenus(): void {
-    this.closeOtherMenus();
-  }
-
   selectNeighborhoodOption(bairro: string): void {
-    this.closeMenus();
+    this.closeOtherMenus();
     if (bairro === 'Todos') this.clearBairro();
     else this.selectNeighborhood(bairro);
     this.neighborhoodDropdownRef()?.focusTrigger();
   }
 
   selectTipologiaOption(tipologia: string): void {
-    this.closeMenus();
+    this.closeOtherMenus();
     this.selectTipologia(tipologia);
     this.tipologiaDropdownRef()?.focusTrigger();
   }
 
   selectPriceOption(value: string): void {
-    this.closeMenus();
+    this.closeOtherMenus();
     const next = value === 'todos' ? null : h.parseOptionalPresetInt(value);
     this.lancamentosService.setMaxPriceFilter(next);
     this.syncQueryParams({ precoMax: next });
   }
 
   selectAreaOption(value: string): void {
-    this.closeMenus();
+    this.closeOtherMenus();
     const next = value === 'todas' ? null : h.parseOptionalPresetInt(value);
     this.lancamentosService.setMinAreaFilter(next);
     this.syncQueryParams({ metragemMin: next });
   }
 
   selectParkingOption(value: string): void {
-    this.closeMenus();
+    this.closeOtherMenus();
     const next = h.parseParkingOptionValue(value);
     this.lancamentosService.setParkingFilter(next);
     this.syncQueryParams({ vagas: next });
   }
 
   selectDeliveryOption(value: string): void {
-    this.closeMenus();
+    this.closeOtherMenus();
     const next = value === 'todas' ? null : h.parseOptionalPresetInt(value);
     this.lancamentosService.setDeliveryYearFilter(next);
     this.syncQueryParams({ entrega: next });
   }
 
   selectSortOption(value: string): void {
-    this.closeMenus();
+    this.closeOtherMenus();
     const next = h.parseSortOptionValue(value);
     this.lancamentosService.setSortBy(next);
     this.syncQueryParams({ ordenar: next });
@@ -363,7 +362,7 @@ export class LaunchExplorerComponent {
   }
 
   clearFilters(): void {
-    this.closeMenus();
+    this.closeOtherMenus();
     this.searchInput.set('');
     this.lancamentosService.setActiveFilter('Todos');
     h.applyExplorerParamsToService(this.lancamentosService, h.DEFAULT_EXPLORER_PARAMS);
