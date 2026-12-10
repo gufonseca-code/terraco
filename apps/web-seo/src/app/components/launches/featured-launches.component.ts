@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { LancamentosService, ScrollRevealDirective } from '../../core';
 import { SectionJumpDirective } from '../shared/section-jump.directive';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
@@ -19,6 +20,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
     LaunchCardSkeletonComponent,
     ScrollRevealDirective,
     SectionJumpDirective,
+    TerracoIconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -29,10 +31,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
         class="border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-24 scroll-mt-20"
       >
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2
-            id="featured-launches-heading"
-            class="max-w-2xl font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
-          >
+          <h2 id="featured-launches-heading" class="max-w-2xl type-display-lg text-ink">
             Lançamentos selecionados em BH
           </h2>
 
@@ -74,31 +73,16 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
       >
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-            <h2
-              id="featured-launches-heading"
-              class="max-w-2xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
-            >
+            <h2 id="featured-launches-heading" class="max-w-2xl type-display-lg text-ink">
               Lançamentos selecionados em BH
             </h2>
 
             <a
               routerLink="/lancamentos"
-              class="terraco-link-editorial inline-flex min-h-[40px] w-fit shrink-0 items-center gap-1.5 text-[14px] font-medium leading-[1.35] text-ink hover:text-action-hover focus-visible:text-action-hover"
+              class="terraco-link-editorial inline-flex min-h-[40px] w-fit shrink-0 items-center gap-1.5 type-ui-label text-ink hover:text-action-hover focus-visible:text-action-hover"
             >
               <span>Ver catálogo completo</span>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="terraco-link-arrow h-4 w-4 shrink-0"
-              >
-                <path d="M4.5 10h11" />
-                <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-              </svg>
+              <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
             </a>
           </div>
 
@@ -128,7 +112,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
           }
 
           <div
-            class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-ink-muted sm:mt-10 lg:mt-12"
+            class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 type-body-md text-ink-muted sm:mt-10 lg:mt-12"
           >
             <span>Em dúvida por onde começar?</span>
             <a
@@ -137,19 +121,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
               class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover"
             >
               <span>Descubra pelo seu momento</span>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="terraco-link-arrow h-4 w-4 shrink-0"
-              >
-                <path d="M4.5 10h11" />
-                <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-              </svg>
+              <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
             </a>
           </div>
         </div>

@@ -38,7 +38,7 @@ interface HeroMetricItem {
           class="terraco-reveal mb-2.5 flex flex-wrap items-center justify-between gap-3 sm:mb-5"
         >
           <nav aria-label="Navegação estrutural">
-            <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
+            <ol class="type-ui-meta flex flex-wrap items-center gap-2 text-ink-muted">
               <li>
                 <a
                   routerLink="/"
@@ -64,7 +64,7 @@ interface HeroMetricItem {
           </nav>
 
           @if (item().construtora) {
-            <p class="hidden text-[13px] font-normal text-ink-muted sm:block">
+            <p class="type-ui-meta hidden text-ink-muted sm:block">
               {{ item().construtora }}
             </p>
           }
@@ -113,7 +113,7 @@ interface HeroMetricItem {
                     appM3Button
                     variant="tonal"
                     (click)="openGallery.emit(0)"
-                    class="absolute right-3 bottom-3 z-10 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 text-[13px] text-ink shadow-chip backdrop-blur-xs hover:border-border-strong hover:bg-elevated sm:min-h-[38px]"
+                    class="type-ui-meta absolute right-3 bottom-3 z-10 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 font-medium text-ink shadow-chip backdrop-blur-xs hover:border-border-strong hover:bg-elevated sm:min-h-[38px]"
                   >
                     <svg
                       aria-hidden="true"
@@ -129,7 +129,7 @@ interface HeroMetricItem {
                       <circle cx="9" cy="9" r="1.5" />
                       <path d="m21 15-4.5-4.5L7 20" />
                     </svg>
-                    <span class="tabular-nums"> {{ galleryCount() }} fotos </span>
+                    <span class="type-numeric"> {{ galleryCount() }} fotos </span>
                   </button>
                 }
 
@@ -171,7 +171,7 @@ interface HeroMetricItem {
           <div class="flex min-w-0 flex-col gap-2.5 sm:gap-4 lg:col-span-5">
             <div class="space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
-                <p class="text-[13px] font-normal text-ink-muted sm:text-[14px]">
+                <p class="type-ui-meta text-ink-muted sm:text-ui-label">
                   @if (bairroGuideSlug(); as guideSlug) {
                     <a
                       [routerLink]="['/bairros', guideSlug]"
@@ -185,7 +185,7 @@ interface HeroMetricItem {
                 </p>
                 @if (item().badge) {
                   <span
-                    class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-brand"
+                    class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 text-xs font-medium leading-tight text-brand"
                   >
                     {{ item().badge }}
                   </span>
@@ -197,12 +197,12 @@ interface HeroMetricItem {
                 appViewTransition="launch-title"
                 [vtSlug]="item().slug"
                 [vtActive]="true"
-                class="font-display text-[clamp(1.75rem,3.4vw,2.625rem)] font-medium not-italic leading-[1.08] tracking-[-0.025em] text-ink"
+                class="type-display-lg text-ink"
               >
                 {{ item().nome }}
               </h1>
 
-              <p class="text-[13px] font-normal text-ink-muted sm:text-[14px]">
+              <p class="type-ui-meta text-ink-muted sm:text-ui-label">
                 {{ item().endereco }}
               </p>
             </div>
@@ -213,16 +213,16 @@ interface HeroMetricItem {
             >
               @for (metric of heroMetrics(); track metric.label) {
                 <div class="sm:space-y-0.5">
-                  <dt class="text-[11px] font-normal leading-[1.2] text-ink-muted sm:text-[13px]">
+                  <dt class="text-xs font-normal leading-tight text-ink-muted sm:type-ui-meta">
                     {{ metric.label }}
                   </dt>
                   <dd
                     [class]="
                       metric.highlight
-                        ? 'text-[12px] font-medium leading-[1.25] text-brand sm:text-[14px] sm:leading-[1.3]'
-                        : 'text-[12px] font-medium leading-[1.25] text-ink sm:text-[14px] sm:leading-[1.3]'
+                        ? 'text-xs font-medium leading-tight text-brand sm:type-ui-label'
+                        : 'text-xs font-medium leading-tight text-ink sm:type-ui-label'
                     "
-                    [class.tabular-nums]="metric.tabular"
+                    [class.type-numeric]="metric.tabular"
                   >
                     {{ metric.value }}
                   </dd>
@@ -236,7 +236,7 @@ interface HeroMetricItem {
                 (click)="navigateToSection.emit({ event: $event, sectionId: 'plantas' })"
                 appM3Button
                 variant="primary"
-                class="flex min-h-[46px] w-full items-center justify-center px-6 py-2.5 text-[14px] leading-[1.35] sm:min-h-[48px]"
+                class="type-ui-label flex min-h-[46px] w-full items-center justify-center px-6 py-2.5 sm:min-h-[48px]"
               >
                 Ver plantas e condições
               </a>
