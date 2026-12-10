@@ -56,17 +56,14 @@ import {
         <div ngTabs>
           <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div class="space-y-1.5">
-              <h2
-                id="simulator-heading"
-                class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink"
-              >
+              <h2 id="simulator-heading" class="type-heading-md text-ink">
                 @if (simulatorMode() === 'rental' && rentalStudy()) {
                   Simule potencial de locação
                 } @else {
                   Simule fluxo direto com a incorporadora
                 }
               </h2>
-              <p class="text-[14px] font-normal leading-[1.5] text-ink-muted sm:text-[15px]">
+              <p class="type-ui-label type-numeric font-normal leading-relaxed text-ink-muted">
                 @if (simulatorMode() === 'rental' && rentalStudy()) {
                   Referências brutas de locação tradicional e curta duração no {{ item().bairro }}.
                 } @else {
@@ -94,7 +91,7 @@ import {
                   tone="canvas"
                   data-testid="simulator-mode-direct"
                   [active]="simulatorMode() === 'direct'"
-                  class="inline-flex min-h-[44px] items-center border px-4 py-1.5 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center border px-4 py-1.5 whitespace-nowrap sm:min-h-[38px]"
                 >
                   Fluxo direto
                 </button>
@@ -106,7 +103,7 @@ import {
                   tone="canvas"
                   data-testid="simulator-mode-rental"
                   [active]="simulatorMode() === 'rental'"
-                  class="inline-flex min-h-[44px] items-center border px-4 py-1.5 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center border px-4 py-1.5 whitespace-nowrap sm:min-h-[38px]"
                 >
                   Locação e renda
                 </button>

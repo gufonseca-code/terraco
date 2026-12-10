@@ -1,16 +1,13 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { CardResizeDirective } from '../../core';
 
 @Component({
   selector: 'app-launch-card-skeleton',
-  imports: [CardResizeDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block h-full',
   },
   template: `
     <article
-      appCardResize
       role="status"
       aria-busy="true"
       aria-label="Carregando lançamento"
@@ -45,7 +42,6 @@ export class LaunchCardSkeletonComponent {}
 
 @Component({
   selector: 'app-launch-detail-skeleton',
-  imports: [CardResizeDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -62,7 +58,6 @@ export class LaunchCardSkeletonComponent {}
         </div>
 
         <article
-          appCardResize
           aria-hidden="true"
           class="terraco-floating-card overflow-hidden rounded-lg bg-elevated"
         >

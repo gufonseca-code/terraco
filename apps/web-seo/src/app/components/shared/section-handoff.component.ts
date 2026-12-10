@@ -10,7 +10,7 @@ import { SectionJumpDirective } from './section-jump.directive';
   imports: [SectionJumpDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-ink-muted">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-ui-label text-ink-muted">
       @if (prompt(); as promptText) {
         <span>{{ promptText }}</span>
       }
@@ -28,7 +28,7 @@ import { SectionJumpDirective } from './section-jump.directive';
           stroke-width="1.8"
           stroke-linecap="round"
           stroke-linejoin="round"
-          class="h-4 w-4 shrink-0 transition-transform duration-[260ms] ease-[var(--ease-expressive)] motion-reduce:transition-none group-hover:translate-y-1 group-focus-visible:translate-y-1 motion-reduce:group-hover:translate-y-0 motion-reduce:group-focus-visible:translate-y-0"
+          class="h-4 w-4 shrink-0 transition-transform duration-[260ms] ease-[var(--ease-spring-fast)] motion-reduce:transition-none group-hover:translate-y-1 group-focus-visible:translate-y-1 motion-reduce:group-hover:translate-y-0 motion-reduce:group-focus-visible:translate-y-0"
         >
           <path d="M10 4.5v11" />
           <path d="m5.5 11 4.5 4.5 4.5-4.5" />

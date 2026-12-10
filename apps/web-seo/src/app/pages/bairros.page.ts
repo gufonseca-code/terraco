@@ -142,7 +142,7 @@ function resolveBairroMedia(
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <nav
             aria-label="Navegação estrutural"
-            class="mb-5 flex items-center gap-2 text-[13px] font-normal text-ink-muted"
+            class="mb-5 flex items-center gap-2 type-ui-meta font-normal text-ink-muted"
           >
             <a
               routerLink="/"
@@ -161,13 +161,11 @@ function resolveBairroMedia(
               <h1
                 id="bairros-heading"
                 appViewTransition="page-heading"
-                class="font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
+                class="type-display-xl text-ink"
               >
                 Bairros em Belo Horizonte
               </h1>
-              <p
-                class="max-w-[54ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
-              >
+              <p class="max-w-[54ch] type-body-md text-ink-muted">
                 Mobilidade, rotina de serviços e perfil dos lançamentos nas regiões que acompanhamos
                 em BH.
               </p>
@@ -191,14 +189,14 @@ function resolveBairroMedia(
                   [active]="active"
                   (click)="setFilter(filter.id)"
                   [attr.aria-pressed]="active"
-                  class="inline-flex min-h-[44px] w-auto items-center gap-2 px-4 py-1.5 text-[13px] leading-[1.3] sm:min-h-[40px] sm:text-[14px]"
+                  class="inline-flex min-h-[44px] w-auto items-center gap-2 px-4 py-1.5 text-ui-meta leading-ui-meta sm:min-h-[40px] sm:text-ui-label"
                 >
                   <span>{{ filter.label }}</span>
                   <span
                     [class]="
                       active
-                        ? 'text-[12px] font-medium text-ink-inverse/75 tabular-nums'
-                        : 'text-[12px] font-normal text-ink-muted tabular-nums'
+                        ? 'type-ui-meta text-ink-inverse/75 type-numeric'
+                        : 'type-ui-meta font-normal text-ink-muted type-numeric'
                     "
                   >
                     {{ filterCounts()[filter.id] }}
@@ -207,7 +205,7 @@ function resolveBairroMedia(
               }
             </div>
 
-            <p aria-live="polite" class="text-[13px] font-normal text-ink-muted tabular-nums">
+            <p aria-live="polite" class="type-ui-meta font-normal text-ink-muted type-numeric">
               {{ filteredRows().length }}
               {{ filteredRows().length === 1 ? 'bairro listado' : 'bairros listados' }}
             </p>
@@ -236,7 +234,7 @@ function resolveBairroMedia(
                         />
                         @if (hasVisibleCaption(media)) {
                           <span
-                            class="pointer-events-none absolute bottom-3 left-3 inline-flex items-center rounded-pill bg-ink/80 px-3 py-1 text-[12px] font-normal leading-[1.3] text-ink-inverse backdrop-blur-xs"
+                            class="pointer-events-none absolute bottom-3 left-3 inline-flex items-center rounded-pill bg-ink/80 px-3 py-1 type-ui-meta font-normal text-ink-inverse backdrop-blur-xs"
                           >
                             {{ media.caption }}
                           </span>
@@ -250,7 +248,7 @@ function resolveBairroMedia(
                         [routerLink]="['/bairros', row.bairro.slug]"
                         class="group flex aspect-[16/10] flex-col items-center justify-center gap-3 rounded-[20px] border border-border-subtle bg-surface p-6 text-center transition-colors duration-150 motion-reduce:transition-none hover:border-border-strong"
                       >
-                        <span class="text-[13px] font-medium text-ink-muted">
+                        <span class="type-ui-meta text-ink-muted">
                           Pré-lançamento em curadoria · {{ row.bairro.nome }}
                         </span>
                         <span class="sr-only">, ler guia do bairro {{ row.bairro.nome }}</span>
@@ -260,12 +258,12 @@ function resolveBairroMedia(
 
                   <div class="space-y-4 lg:col-span-7">
                     <div class="flex flex-wrap items-center gap-2.5">
-                      <span class="text-[13px] font-normal text-ink-muted">
+                      <span class="type-ui-meta font-normal text-ink-muted">
                         {{ row.bairro.regiao }}
                       </span>
                       <span aria-hidden="true" class="text-ink-muted/50">·</span>
                       <span
-                        class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#1F6F50] tabular-nums"
+                        class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 type-ui-meta text-brand type-numeric"
                       >
                         @if (row.launchCount > 0) {
                           {{ row.launchCount }}
@@ -287,7 +285,7 @@ function resolveBairroMedia(
                     <h2
                       appViewTransition="bairro-title"
                       [vtSlug]="row.bairro.slug"
-                      class="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+                      class="type-heading-md text-ink"
                     >
                       <a
                         [routerLink]="['/bairros', row.bairro.slug]"
@@ -297,14 +295,12 @@ function resolveBairroMedia(
                       </a>
                     </h2>
 
-                    <p
-                      class="max-w-[58ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
-                    >
+                    <p class="max-w-[58ch] type-body-md text-ink-muted">
                       {{ row.bairro.resumo }}
                     </p>
 
                     <p
-                      class="max-w-[58ch] border-l-2 border-border-strong pl-3.5 text-[14px] font-normal leading-[1.5] text-ink"
+                      class="max-w-[58ch] border-l-2 border-border-strong pl-3.5 type-ui-label font-normal leading-relaxed text-ink"
                     >
                       <span class="font-medium">Mobilidade:</span>
                       {{ row.bairro.mobilidade }}
@@ -354,15 +350,10 @@ function resolveBairroMedia(
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
             <div class="space-y-3 lg:col-span-5">
-              <h2
-                id="bairros-decision-heading"
-                class="max-w-md font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
-              >
+              <h2 id="bairros-decision-heading" class="max-w-md type-display-lg text-ink-inverse">
                 Ainda decidindo entre os bairros de BH?
               </h2>
-              <p
-                class="max-w-[46ch] text-[15px] font-normal leading-[1.55] text-ink-inverse/80 sm:text-base"
-              >
+              <p class="max-w-[46ch] type-body-md text-ink-inverse/80">
                 Escolha o ritmo de dia a dia que faz mais sentido para você e converse no WhatsApp
                 sem compromisso.
               </p>
@@ -385,7 +376,7 @@ function resolveBairroMedia(
                     [active]="active"
                     (click)="selectProfile(profile.id)"
                     [attr.aria-pressed]="active"
-                    class="inline-flex min-h-[44px] w-auto items-center px-4 py-2 text-left text-[13px] leading-[1.3] sm:min-h-[42px] sm:text-[14px]"
+                    class="inline-flex min-h-[44px] w-auto items-center px-4 py-2 text-left text-ui-meta leading-ui-meta sm:min-h-[42px] sm:text-ui-label"
                   >
                     <span>{{ profile.label }}</span>
                   </button>
@@ -395,7 +386,7 @@ function resolveBairroMedia(
               <div class="mt-6 border-t border-ink-inverse/15 pt-5 sm:mt-7 sm:pt-6">
                 <p
                   data-testid="bairros-whatsapp-preview"
-                  class="max-w-[56ch] border-l-2 border-highlight pl-4 text-[15px] font-normal leading-[1.55] text-ink-inverse/90"
+                  class="max-w-[56ch] border-l-2 border-highlight pl-4 type-body-md text-ink-inverse/90"
                 >
                   {{ selectedProfile().summary }}
                 </p>
@@ -406,7 +397,7 @@ function resolveBairroMedia(
                   rel="noopener noreferrer"
                   appM3Button
                   variant="primary"
-                  class="mt-5 inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 text-[14px] leading-[1.35]"
+                  class="mt-5 inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 type-ui-label"
                 >
                   Comparar bairros no WhatsApp
                 </a>
