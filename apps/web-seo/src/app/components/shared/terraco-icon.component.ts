@@ -7,6 +7,7 @@ export type TerracoIconName =
   | 'chevron-down'
   | 'chevron-left'
   | 'chevron-right'
+  | 'chevron-up'
   | 'close'
   | 'check'
   | 'heart'

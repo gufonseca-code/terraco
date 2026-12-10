@@ -503,4 +503,149 @@ describe('LaunchMapComponent', () => {
       });
     }
   });
+
+  it('preserves pin DOM button nodes and keyboard focus across hover and selection updates', async () => {
+    TestBed.configureTestingModule({
+      imports: [LaunchMapComponent],
+      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
+    });
+
+    const fixture = TestBed.createComponent(LaunchMapComponent);
+    const summaries = LANCAMENTOS.map(toLancamentoSummary);
+    const first = summaries[0]!;
+    fixture.componentRef.setInput('mode', 'catalog');
+    fixture.componentRef.setInput('launches', summaries);
+    fixture.detectChanges();
+
+    const pinBefore = (await waitForMapReady(
+      fixture,
+      `map-pin-${first.slug}`,
+    )) as HTMLButtonElement;
+    const el = fixture.nativeElement as HTMLElement;
+
+    const visibleLabel = pinBefore.textContent?.trim() ?? '';
+    expect(pinBefore.getAttribute('aria-label')?.startsWith(visibleLabel)).toBe(true);
+
+    pinBefore.focus();
+    expect(document.activeElement).toBe(pinBefore);
+
+    fixture.componentRef.setInput('hoveredSlug', first.slug);
+    fixture.detectChanges();
+    expect(el.querySelector(`[data-testid="map-pin-${first.slug}"]`)).toBe(pinBefore);
+    expect(document.activeElement).toBe(pinBefore);
+
+    pinBefore.click();
+    fixture.componentRef.setInput('selectedSlug', first.slug);
+    fixture.detectChanges();
+    expect(el.querySelector(`[data-testid="map-pin-${first.slug}"]`)).toBe(pinBefore);
+    expect(document.activeElement).toBe(pinBefore);
+  });
+
+  it('renders 4-way directional pan buttons and calls mapInstance.panBy with directional offsets', async () => {
+    TestBed.configureTestingModule({
+      imports: [LaunchMapComponent],
+      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
+    });
+
+    const fixture = TestBed.createComponent(LaunchMapComponent);
+    const summaries = LANCAMENTOS.map(toLancamentoSummary);
+    fixture.componentRef.setInput('mode', 'catalog');
+    fixture.componentRef.setInput('launches', summaries);
+    fixture.detectChanges();
+
+    await waitForMapReady(fixture, `map-pin-${summaries[0]!.slug}`);
+
+    const el = fixture.nativeElement as HTMLElement;
+    const mapInstance = (
+      fixture.componentInstance as unknown as {
+        mapInstance: { panBy: (offset: [number, number]) => void };
+      }
+    ).mapInstance;
+    const panBySpy = vi.spyOn(mapInstance, 'panBy');
+
+    const panGroup = el.querySelector('[data-testid="map-pan-controls"]');
+    expect(panGroup?.getAttribute('role')).toBe('group');
+
+    el.querySelector<HTMLButtonElement>('[data-testid="map-pan-up"]')?.click();
+    el.querySelector<HTMLButtonElement>('[data-testid="map-pan-left"]')?.click();
+    el.querySelector<HTMLButtonElement>('[data-testid="map-pan-right"]')?.click();
+    el.querySelector<HTMLButtonElement>('[data-testid="map-pan-down"]')?.click();
+
+    expect(panBySpy).toHaveBeenNthCalledWith(1, [0, -120]);
+    expect(panBySpy).toHaveBeenNthCalledWith(2, [-120, 0]);
+    expect(panBySpy).toHaveBeenNthCalledWith(3, [120, 0]);
+    expect(panBySpy).toHaveBeenNthCalledWith(4, [0, 120]);
+  });
+
+  it('announces selected launch and dismissal in polite role="status" live region', async () => {
+    TestBed.configureTestingModule({
+      imports: [LaunchMapComponent],
+      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
+    });
+
+    const fixture = TestBed.createComponent(LaunchMapComponent);
+    const summaries = LANCAMENTOS.map(toLancamentoSummary);
+    const first = summaries[0]!;
+    fixture.componentRef.setInput('mode', 'catalog');
+    fixture.componentRef.setInput('launches', summaries);
+    fixture.detectChanges();
+
+    const pin = await waitForMapReady(fixture, `map-pin-${first.slug}`);
+    const el = fixture.nativeElement as HTMLElement;
+    const liveRegion = el.querySelector<HTMLElement>('[data-testid="map-status-live-region"]')!;
+
+    expect(liveRegion.getAttribute('role')).toBe('status');
+    expect(liveRegion.getAttribute('aria-live')).toBe('polite');
+    expect(liveRegion.getAttribute('aria-atomic')).toBe('true');
+    expect(liveRegion.textContent?.trim()).toBe('');
+
+    pin.click();
+    fixture.detectChanges();
+    expect(liveRegion.textContent).toContain(first.nome);
+    expect(liveRegion.textContent).toContain('aberta');
+
+    el.querySelector<HTMLButtonElement>('[data-testid="map-preview-close"]')?.click();
+    fixture.detectChanges();
+    expect(liveRegion.textContent).toContain(first.nome);
+    expect(liveRegion.textContent).toContain('fechada');
+  });
+
+  it('dismisses preview on Escape inside map container and restores focus to active pin button', async () => {
+    TestBed.configureTestingModule({
+      imports: [LaunchMapComponent],
+      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
+    });
+
+    const fixture = TestBed.createComponent(LaunchMapComponent);
+    const summaries = LANCAMENTOS.map(toLancamentoSummary);
+    const first = summaries[0]!;
+    fixture.componentRef.setInput('mode', 'catalog');
+    fixture.componentRef.setInput('launches', summaries);
+    fixture.detectChanges();
+
+    const pin = (await waitForMapReady(fixture, `map-pin-${first.slug}`)) as HTMLButtonElement;
+    const el = fixture.nativeElement as HTMLElement;
+    const container = el.querySelector<HTMLElement>('[data-testid="launch-map-container"]')!;
+
+    pin.click();
+    fixture.detectChanges();
+
+    const closeBtn = el.querySelector<HTMLButtonElement>('[data-testid="map-preview-close"]')!;
+    closeBtn.focus();
+    expect(document.activeElement).toBe(closeBtn);
+
+    container.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="map-preview-card"]')).toBeNull();
+    expect(document.activeElement).toBe(pin);
+
+    // Guard against detached buttons when filters change concurrently
+    pin.click();
+    fixture.detectChanges();
+    pin.remove();
+    expect(() =>
+      container.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+    ).not.toThrow();
+  });
 });

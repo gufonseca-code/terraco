@@ -104,6 +104,26 @@ describe('launch-map.helpers and geo models', () => {
       expect(label).toContain('484.676');
     });
 
+    it('prefixes compact visible price in catalog and neighborhood modes for Label in Name', () => {
+      const prime = toLancamentoSummary(LANCAMENTOS[0]!);
+      const compactPrice = formatCompactPricePin(prime.precoAPartirDe);
+      expect(buildPinAriaLabel(prime, 'catalog').startsWith(compactPrice)).toBe(true);
+      expect(buildPinAriaLabel(prime, 'neighborhood').startsWith(compactPrice)).toBe(true);
+    });
+
+    it('starts with Sob consulta when launch price is missing or zero', () => {
+      const unpriced = { ...toLancamentoSummary(LANCAMENTOS[0]!), precoAPartirDe: undefined };
+      const label = buildPinAriaLabel(unpriced, 'catalog');
+      expect(label.startsWith('Sob consulta')).toBe(true);
+      expect(label).toContain(unpriced.nome);
+      expect(label).toContain(unpriced.bairro);
+    });
+
+    it('keeps launch name first in single mode', () => {
+      const prime = toLancamentoSummary(LANCAMENTOS[0]!);
+      expect(buildPinAriaLabel(prime, 'single').startsWith(prime.nome)).toBe(true);
+    });
+
     it('omits launches without valid coordinates from mappable list', () => {
       const withGeo = toLancamentoSummary(LANCAMENTOS[0]!);
       const withoutGeo = { ...toLancamentoSummary(LANCAMENTOS[1]!), geo: undefined };

@@ -14,6 +14,16 @@ export const OPENSTREETMAP_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y
 
 export const INITIAL_TILE_ERROR_THRESHOLD = 2;
 
+export const MAP_PAN_STEP_PX = 120;
+
+export function buildSelectionAnnouncement(launch: LancamentoSummary): string {
+  const priceSuffix =
+    typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0
+      ? `, a partir de ${formatCurrencyBRL(launch.precoAPartirDe)}`
+      : '';
+  return `Prévia de ${launch.nome} aberta. ${launch.bairro}${priceSuffix}.`;
+}
+
 export function buildGoogleMapsUrl(geo?: GeoCoordinates | null, fallbackQuery?: string): string {
   if (isValidGeoCoordinates(geo)) {
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${geo.lat},${geo.lng}`)}`;
@@ -29,6 +39,8 @@ export function isCoarsePointer(): boolean {
     window.matchMedia('(pointer: coarse)').matches
   );
 }
+
+export type LaunchMapMode = 'catalog' | 'single' | 'neighborhood';
 
 export type MappableLancamento<T extends LancamentoSummary = LancamentoSummary> = T & {
   geo: GeoCoordinates;
@@ -53,8 +65,14 @@ export function formatCompactPricePin(preco?: number): string {
   return formatCurrencyBRL(preco);
 }
 
-export function buildPinAriaLabel(launch: LancamentoSummary): string {
-  const parts = [launch.nome, launch.bairro];
+export function buildPinAriaLabel(
+  launch: LancamentoSummary,
+  mode: LaunchMapMode = 'catalog',
+): string {
+  const parts =
+    mode === 'single'
+      ? [launch.nome, launch.bairro]
+      : [formatCompactPricePin(launch.precoAPartirDe), launch.nome, launch.bairro];
   if (typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0) {
     parts.push(`a partir de ${formatCurrencyBRL(launch.precoAPartirDe)}`);
   }
@@ -75,12 +93,13 @@ export function computeSelectionPanOffsetY(mapHeightPx: number): number {
 
 export function createMapPinElement(
   launch: MappableLancamento,
-  isSingleMode: boolean,
+  mode: LaunchMapMode,
   handlers: {
     readonly onSelect: (slug: string) => void;
     readonly onHover: (slug: string | null) => void;
   },
 ): HTMLElement {
+  const isSingleMode = mode === 'single';
   const element = document.createElement(isSingleMode ? 'span' : 'button');
   element.className = isSingleMode ? 'terraco-map-pin terraco-map-pin--static' : 'terraco-map-pin';
   element.dataset['slug'] = launch.slug;
@@ -94,7 +113,7 @@ export function createMapPinElement(
   if (!isSingleMode) {
     const button = element as HTMLButtonElement;
     button.type = 'button';
-    button.setAttribute('aria-label', buildPinAriaLabel(launch));
+    button.setAttribute('aria-label', buildPinAriaLabel(launch, mode));
     button.setAttribute('aria-pressed', 'false');
     button.addEventListener('click', (event) => {
       event.stopPropagation();

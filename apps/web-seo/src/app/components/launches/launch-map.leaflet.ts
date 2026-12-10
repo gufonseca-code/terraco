@@ -3,13 +3,14 @@ import { type GeoCoordinates, isValidGeoCoordinates } from '../../core';
 import {
   DEFAULT_BH_CENTER,
   INITIAL_TILE_ERROR_THRESHOLD,
+  type LaunchMapMode,
   type MappableLancamento,
   OPENSTREETMAP_TILE_URL,
   computeSelectionPanOffsetY,
   createMapPinElement,
 } from './launch-map.helpers';
 
-export type LaunchMapMode = 'catalog' | 'single' | 'neighborhood';
+export type { LaunchMapMode };
 
 export interface MarkerEntry {
   readonly slug: string;
@@ -31,7 +32,7 @@ export function createLaunchMapMarkers(
   const isSingleMode = mode === 'single';
 
   for (const launch of items) {
-    const element = createMapPinElement(launch, isSingleMode, handlers);
+    const element = createMapPinElement(launch, mode, handlers);
     const icon = L.divIcon({
       html: element,
       className: 'terraco-map-pin-icon',
@@ -85,6 +86,42 @@ export function attachTileLayerListeners(
 
 export function createOpenStreetMapTileLayer(L: typeof Leaflet): Leaflet.TileLayer {
   return L.tileLayer(OPENSTREETMAP_TILE_URL, { maxZoom: 19 });
+}
+
+export function initializeLeafletMap(
+  L: typeof Leaflet,
+  container: HTMLElement,
+  options: {
+    readonly center: GeoCoordinates;
+    readonly zoom: number;
+    readonly coarsePointer: boolean;
+    readonly isDestroyed: () => boolean;
+    readonly onTileLoad: () => void;
+    readonly onTileErrorThreshold: () => void;
+  },
+): {
+  readonly map: Leaflet.Map;
+  readonly tileLayer: Leaflet.TileLayer;
+  readonly tileTracker: { reset: () => void };
+} {
+  const map = L.map(container, {
+    center: [options.center.lat, options.center.lng],
+    zoom: options.zoom,
+    zoomControl: false,
+    attributionControl: false,
+    scrollWheelZoom: false,
+    dragging: !options.coarsePointer,
+  });
+
+  const tileLayer = createOpenStreetMapTileLayer(L);
+  const tileTracker = attachTileLayerListeners(tileLayer, {
+    isDestroyed: options.isDestroyed,
+    onTileLoad: options.onTileLoad,
+    onTileErrorThreshold: options.onTileErrorThreshold,
+  });
+  tileLayer.addTo(map);
+
+  return { map, tileLayer, tileTracker };
 }
 
 export const WHEEL_ZOOM_HINT = 'Use Ctrl + scroll para dar zoom no mapa';
@@ -201,6 +238,23 @@ export function attachCooperativeMapInteractions(
     container.removeEventListener('touchend', onTouchEnd);
     container.removeEventListener('touchcancel', onTouchEnd);
   };
+}
+
+export function observeContainerResize(
+  container: HTMLElement,
+  onResize: () => void,
+): ResizeObserver | null {
+  if (typeof ResizeObserver === 'undefined') return null;
+  const observer = new ResizeObserver(onResize);
+  observer.observe(container);
+  return observer;
+}
+
+export function focusMarkerPinBySlug(entries: readonly MarkerEntry[], slug: string): void {
+  const entry = entries.find((item) => item.slug === slug);
+  if (entry && entry.element.isConnected && entry.element instanceof HTMLButtonElement) {
+    entry.element.focus();
+  }
 }
 
 export function syncMapMarkerStates(

@@ -453,7 +453,7 @@
         <div
           id="resultados-lancamentos"
           data-testid="lancamentos-map-split"
-          class="mt-4 flex flex-col-reverse gap-4 lg:mt-8 lg:flex-row lg:items-start lg:gap-6"
+          class="mt-4 flex flex-col gap-4 lg:mt-8 lg:flex-row lg:items-start lg:gap-6"
         >
           <!-- Horizontal snap rail below lg; scrollable list column on lg+ -->
           <div
@@ -472,7 +472,7 @@
             }
           </div>
 
-          <!-- Interactive Leaflet map (right on desktop, top on mobile) -->
+          <!-- Interactive Leaflet map (right on desktop, below list on mobile) -->
           <div class="w-full lg:sticky lg:top-24 lg:w-[55%]">
             @defer (when isMapView()) {
               <app-launch-map
