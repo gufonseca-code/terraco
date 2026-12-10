@@ -534,7 +534,7 @@ test.describe('Instant navigation', () => {
         await expect(
           homeTrustBand.getByRole('heading', {
             level: 2,
-            name: 'Atendimento claro em BH, no seu ritmo',
+            name: 'Atendimento claro, no seu ritmo',
           }),
         ).toBeVisible();
         await expect(homeTrustBand.locator('ul, ol')).toHaveCount(0);
