@@ -19,6 +19,7 @@ import {
 } from '@angular/router';
 import { FavoritesTrayComponent } from './components/launches/favorites-tray.component';
 import { ConsentBannerComponent } from './components/layout/consent-banner.component';
+import { SnackbarComponent } from './components/shared/snackbar.component';
 import { ConsentService } from './core/consent.service';
 import { COMPARISON_QUERY_PARAM, FavoritesService } from './core/favorites.service';
 import { FocusNavigationService } from './core/focus-navigation.service';
@@ -27,7 +28,7 @@ import { LiveAnnouncerService } from './core/live-announcer.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, FavoritesTrayComponent, ConsentBannerComponent],
+  imports: [RouterOutlet, FavoritesTrayComponent, ConsentBannerComponent, SnackbarComponent],
   template: `
     @if (isNavigating()) {
       <div
@@ -54,6 +55,7 @@ import { LiveAnnouncerService } from './core/live-announcer.service';
     @defer (when consentBannerOpen()) {
       <app-consent-banner />
     }
+    <app-snackbar />
     <div
       role="status"
       aria-live="polite"

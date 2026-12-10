@@ -33,8 +33,8 @@
         [style.--gallery-mobile-ratio]="mobileAspectRatio(media)"
         [class]="
           portrait
-            ? 'group relative h-[320px] w-auto shrink-0 snap-start aspect-[var(--gallery-mobile-ratio)] overflow-hidden rounded-lg bg-surface text-left md:h-auto md:w-full md:aspect-[4/5]'
-            : 'group relative h-[320px] w-auto shrink-0 snap-start aspect-[var(--gallery-mobile-ratio)] overflow-hidden rounded-lg bg-surface text-left md:h-auto md:w-full md:aspect-[4/3]'
+            ? 'group relative h-[240px] w-auto max-w-[82vw] shrink-0 snap-start aspect-[var(--gallery-mobile-ratio)] overflow-hidden rounded-lg bg-surface text-left sm:h-[280px] md:h-auto md:w-full md:max-w-none md:aspect-[4/5]'
+            : 'group relative h-[240px] w-auto max-w-[82vw] shrink-0 snap-start aspect-[var(--gallery-mobile-ratio)] overflow-hidden rounded-lg bg-surface text-left sm:h-[280px] md:h-auto md:w-full md:max-w-none md:aspect-[4/3]'
         "
       >
         <img

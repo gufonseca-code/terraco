@@ -22,8 +22,10 @@ export interface ObserveInsetOptions {
   readonly fallbackHeightPx?: number;
   /** Additional constant margin (px) between the overlay and its viewport edge (e.g. bottom-4 = 16). */
   readonly extraMarginPx?: number;
-  /** Optional wrapper element whose computed bottom padding should be added to the measured height. */
+  /** Optional wrapper element whose computed padding should be added to the measured height. */
   readonly marginElement?: HTMLElement | null;
+  /** CSS padding property to read from `marginElement` (defaults to `paddingBottom`; use `paddingTop` when `paddingBottom` includes `env(safe-area-inset-bottom)`). */
+  readonly marginProperty?: 'paddingBottom' | 'paddingTop';
   /** When true, also reads computed CSS `top` of `stickyContainer` (or `element`) for sticky bars below the navbar. */
   readonly includeStickyTop?: boolean;
   /** Sticky ancestor container whose computed CSS `top` determines where the bar sticks. */
@@ -424,8 +426,9 @@ export class ViewportInsetsService {
 
       let marginPx = target.options.extraMarginPx ?? 0;
       if (target.options.marginElement && win) {
+        const marginProperty = target.options.marginProperty ?? 'paddingBottom';
         const computedMargin = Number.parseFloat(
-          win.getComputedStyle(target.options.marginElement).paddingBottom,
+          win.getComputedStyle(target.options.marginElement)[marginProperty],
         );
         if (Number.isFinite(computedMargin) && computedMargin > 0) {
           marginPx += computedMargin;

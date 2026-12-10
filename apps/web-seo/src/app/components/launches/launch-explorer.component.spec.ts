@@ -520,6 +520,17 @@ describe('LaunchExplorerComponent', () => {
     const relaxRow = hostEl.querySelector('[data-testid="empty-state-relaxation-row"]');
     expect(relaxRow).not.toBeNull();
     expect(relaxRow?.textContent).toContain('Flexibilize um filtro para ver resultados:');
+    const relaxPrompt = relaxRow?.querySelector('p');
+    expect(relaxPrompt?.classList.contains('uppercase')).toBe(false);
+    expect(relaxPrompt?.classList.contains('tracking-wide')).toBe(false);
+
+    const botanicalArch = hostEl.querySelector('[data-testid="empty-state-botanical-arch"]');
+    expect(botanicalArch).not.toBeNull();
+    expect(botanicalArch?.classList.contains('hidden')).toBe(false);
+    expect(botanicalArch?.classList.contains('h-20')).toBe(true);
+    expect(botanicalArch?.classList.contains('w-24')).toBe(true);
+    expect(botanicalArch?.classList.contains('md:h-32')).toBe(true);
+    expect(botanicalArch?.classList.contains('md:w-40')).toBe(true);
 
     const relaxTipologiaBtn = hostEl.querySelector<HTMLButtonElement>(
       '[data-testid="relax-filter-tipologia"]',
@@ -527,6 +538,10 @@ describe('LaunchExplorerComponent', () => {
     const relaxQueryBtn = hostEl.querySelector<HTMLButtonElement>('[data-testid="relax-filter-q"]');
     expect(relaxTipologiaBtn?.textContent).toContain('Remover tipologia: Studio (1 lançamento)');
     expect(relaxQueryBtn?.textContent).toContain('Remover busca: Serrano (2 lançamentos)');
+    expect(relaxTipologiaBtn?.classList.contains('terraco-m3-chip')).toBe(true);
+    expect(relaxTipologiaBtn?.classList.contains('terraco-m3-chip--active')).toBe(false);
+    expect(relaxQueryBtn?.classList.contains('terraco-m3-chip')).toBe(true);
+    expect(relaxQueryBtn?.classList.contains('terraco-m3-chip--active')).toBe(false);
 
     // Serrano has nearbyBairros unset and relaxation chips exist -> omit nearby section cleanly
     expect(hostEl.querySelector('[data-testid="nearby-recovery-section"]')).toBeNull();
@@ -639,6 +654,16 @@ describe('LaunchExplorerComponent', () => {
     expect(nearbySection).not.toBeNull();
     expect(nearbySection?.textContent).toContain('Lançamentos em bairros próximos');
     expect(nearbySection?.textContent).toContain('Prime View');
+
+    const nearbyRail = nearbySection?.querySelector('.terraco-mobile-rail');
+    expect(nearbyRail).not.toBeNull();
+    expect(nearbyRail?.classList.contains('md:grid-cols-2')).toBe(true);
+    expect(nearbyRail?.classList.contains('lg:grid-cols-3')).toBe(true);
+    const nearbyCards = Array.from(nearbySection?.querySelectorAll('app-launch-card') ?? []);
+    expect(nearbyCards.length).toBeGreaterThan(0);
+    for (const card of nearbyCards) {
+      expect(card.classList.contains('terraco-mobile-rail-item')).toBe(true);
+    }
 
     // Preset labels display cleanly in dropdown triggers
     nearbyComponent.selectNeighborhood('Estoril / Buritis');

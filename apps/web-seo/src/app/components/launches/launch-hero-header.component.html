@@ -67,12 +67,6 @@
             }
 
             <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
-              <app-share-button
-                [title]="item().nome + ' — Terraço'"
-                [text]="item().tagline || item().resumo"
-                [url]="shareUrl()"
-                [ariaLabel]="'Compartilhar ' + item().nome"
-              />
               <app-favorite-button [slug]="item().slug" [nome]="item().nome" />
             </div>
           </div>
@@ -185,6 +179,15 @@
           >
             {{ hasPlantas() ? 'Ver plantas e condições' : 'Ver condições e tabela' }}
           </a>
+          <app-share-button
+            class="block w-full"
+            variant="button"
+            [fullWidth]="true"
+            [title]="item().nome + ' — Terraço'"
+            [text]="item().tagline || item().resumo"
+            [url]="shareUrl()"
+            [ariaLabel]="'Compartilhar ' + item().nome"
+          />
         </div>
       </div>
     </div>

@@ -8,6 +8,7 @@ import { FavoritesService, STORAGE_KEY } from './core/favorites.service';
 import { LANCAMENTOS } from './core/lancamentos.data';
 import { LancamentosService } from './core/lancamentos.service';
 import { LiveAnnouncerService } from './core/live-announcer.service';
+import { ToastService } from './core/toast.service';
 
 @Component({ template: '' })
 class DummyRouteComponent {}
@@ -63,6 +64,23 @@ describe('AppComponent', () => {
     expect(statusRegion?.textContent?.trim()).toBe(
       'Prime View salvo nos favoritos. 1 lançamento salvo.',
     );
+  });
+
+  it('renders the root snackbar when ToastService emits a notification', async () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const toastService = TestBed.inject(ToastService);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="snackbar"]')).toBeNull();
+
+    toastService.success('Link copiado');
+    await fixture.whenStable();
+
+    const snackbar = fixture.nativeElement.querySelector(
+      '[data-testid="snackbar"]',
+    ) as HTMLElement | null;
+    expect(snackbar).not.toBeNull();
+    expect(snackbar?.textContent?.trim()).toBe('Link copiado');
   });
 
   it('keeps ConsentBannerComponent unloaded when consent is already stored in localStorage', async () => {
