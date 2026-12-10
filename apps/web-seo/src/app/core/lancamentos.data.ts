@@ -957,7 +957,7 @@ export const LANCAMENTOS: Lancamento[] = [
     entradaMinima: 22566,
     entrega: 'novembro/2028',
     resumo:
-      'Torre única em terreno de 6.673 m² com 4 elevadores e área de preservação permanente no entorno no bairro Serrano. Oferece 6 plantas entre apartamentos Tipo com varanda e Garden de 52,36 a 83,34 m², lazer completo e comodidades integradas a poucos minutos da Av. Abílio Machado. Preço de partida referente ao apto 111 (Garden de 1 quarto, 52,71 m²).',
+      'Torre única em terreno de 6.673 m² com 4 elevadores e área de preservação permanente no entorno no bairro Serrano. Oferece 6 plantas entre apartamentos Tipo com varanda e Garden de 52,36 a 83,34 m², lazer completo e comodidades integradas a poucos minutos da Av. Abílio Machado. Preço de partida referente à Unidade 106 (Garden de 1 quarto, 52,36 m²).',
     corCapa: 'guava',
     imagem: '/images/lancamentos/horizon/cover.webp',
     imagemWidth: 640,
@@ -971,7 +971,7 @@ export const LANCAMENTOS: Lancamento[] = [
       'Lazer completo: piscinas adulto e infantil, prainha, solarium, salão de festas com varanda, churrasqueira, espaço gourmet com varanda/terraço, espaço kids, playground, sauna e descanso, espaço massagem, spa, ducha e academia',
       'Comodidades inclusas e sob demanda: bicicletário, bike wash, ferramentas compartilhadas, coworking, espaço beauty, espaço massagem, guarda-entregas, app Novolar Conecta, além de Novomarket e lavanderia sob demanda',
       'Segurança e sustentabilidade (Selo Sempre Verde): portaria 24h, eclusa de veículos e pedestres, hall enclausurado, câmeras, fechadura eletromagnética, previsão para placas fotovoltaicas, LED com sensor, dual flux, economizadores e previsão de medição individualizada de água e gás',
-      'Acabamento dos apartamentos: salas integradas, varandas em todas as unidades, porcelanato na sala, varanda, cozinha e banheiros, bancadas em granito e previsão para ar-condicionado na sala e suíte',
+      'Acabamento dos apartamentos: salas integradas, varanda nas unidades Tipo e área privativa descoberta nas unidades Garden, porcelanato na sala, varanda, cozinha e banheiros, bancadas em granito e previsão para ar-condicionado na sala e suíte',
     ],
     pilares: [
       {
@@ -1030,7 +1030,7 @@ export const LANCAMENTOS: Lancamento[] = [
         label: 'Apartamento & Acabamentos',
         itens: [
           'Salas integradas',
-          'Varandas em todas as unidades',
+          'Varanda nas unidades Tipo e área privativa descoberta nas unidades Garden',
           'Porcelanato na sala, varanda, cozinha e banheiros',
           'Bancadas em granito',
           'Previsão para ar-condicionado na sala e suíte',
@@ -1297,7 +1297,7 @@ export const LANCAMENTOS: Lancamento[] = [
       {
         pergunta: 'Quais plantas, varandas e vagas estão disponíveis no Horizon?',
         resposta:
-          'São 6 opções de plantas entre 52,36 e 83,34 m², com apartamentos Tipo de 2 quartos com suíte e unidades Garden de 1 e 2 quartos com área privativa descoberta — todas com varanda. O condomínio oferece 1 vaga nas unidades tipo, 2 vagas nas garden e unidades PNE sem vaga.',
+          'São 6 opções de plantas entre 52,36 e 83,34 m², com apartamentos Tipo de 2 quartos com suíte e varanda e unidades Garden de 1 e 2 quartos com área privativa descoberta (com varanda na Unidade 108). O condomínio oferece 1 vaga nas unidades tipo, 2 vagas nas garden e unidades PNE sem vaga.',
       },
       {
         pergunta: 'Quais itens de lazer e comodidades o Horizon entrega?',
@@ -1316,6 +1316,7 @@ export const LANCAMENTOS: Lancamento[] = [
   {
     slug: 'brumadinho-165',
     nome: 'Brumadinho 165',
+    construtora: 'Incorporadora parceira (pré-lançamento sob consulta)',
     tagline: 'Studios compactos a preço de custo, direto com a incorporadora no Prado.',
     bairro: 'Prado',
     cidade: 'Belo Horizonte',
@@ -1333,6 +1334,7 @@ export const LANCAMENTOS: Lancamento[] = [
     precoAPartirDe: 298000,
     entradaMinima: 89400,
     precoMetroQuadrado: 'A partir de R$ 10.000/m²',
+    entrega: 'Pré-lançamento (chaves no mês 36 ou 40)',
     resumo:
       'Empreendimento boutique em esquina estratégica do Prado (Rua Brumadinho, 165 com Rua Chapecó), a 3,9 km da Praça Sete. Reúne 31 studios compactos de 28,11 a ~29 m² em 5 variações ilustrativas de layout, com rooftop de convivência, academia, espaço gourmet e lavanderia compartilhada, elevador e condomínio econômico. Comercializado em pré-lançamento a preço de custo, direto com a incorporadora, com valor promocional a partir de R$ 10.000/m² (tabela de referência inicial em R$ 10.630/m²).',
     corCapa: 'moss',
@@ -1437,7 +1439,7 @@ export const LANCAMENTOS: Lancamento[] = [
     fluxoDireto: {
       modelo: 'Compra direta com a incorporadora',
       valorPadrao: 298000,
-      valorMinimo: 280000,
+      valorMinimo: 298000,
       valorMaximo: 420000,
       passo: 2000,
       sinalPercentual: 30,
