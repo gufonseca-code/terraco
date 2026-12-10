@@ -152,6 +152,47 @@ describe('LaunchFloorPlansComponent', () => {
     expect(emitted[1]?.id).toBe('2q-64');
   });
 
+  it('expands light-tone inline visit picker on Agendar visita and builds structured WhatsApp URL with floor plan details', async () => {
+    const fixture = setup();
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    fixture.componentInstance.selectPlan('2q-64');
+    await fixture.whenStable();
+
+    const toggleBtn = host.querySelector<HTMLButtonElement>(
+      '[data-testid="floor-plan-schedule-visit-toggle"]',
+    );
+    expect(toggleBtn).not.toBeNull();
+    expect(host.querySelector('[data-testid="floor-plan-visit-panel"]')).toBeNull();
+
+    toggleBtn!.click();
+    await fixture.whenStable();
+
+    expect(host.querySelector('[data-testid="floor-plan-visit-panel"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="floor-plan-visit-ics"]')).not.toBeNull();
+
+    host.querySelector<HTMLButtonElement>('[data-visit-format="videochamada"]')?.click();
+    host.querySelector<HTMLButtonElement>('[data-visit-window="tarde"]')?.click();
+    await fixture.whenStable();
+
+    const preview =
+      host.querySelector('[data-testid="floor-plan-visit-preview"]')?.textContent ?? '';
+    const waLink = host.querySelector<HTMLAnchorElement>(
+      '[data-testid="floor-plan-visit-whatsapp"]',
+    );
+    const decodedHref = decodeURIComponent(waLink?.href ?? '');
+
+    expect(preview).toContain('2 quartos com suíte');
+    expect(preview).toContain('64 m²');
+    expect(preview).toContain('Prime View (Estoril)');
+    expect(preview).toContain('por videochamada');
+    expect(preview).toContain('da tarde (14h–17h)');
+    expect(decodedHref).toContain('2 quartos com suíte');
+    expect(decodedHref).toContain('por videochamada');
+    expect(decodedHref).toContain('da tarde (14h–17h)');
+  });
+
   it('opens and closes the lightbox at the active plan index and captures opener focus target', async () => {
     const fixture = setup();
     const component = fixture.componentInstance;

@@ -1,11 +1,43 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { formatPriceOrConsult, type Lancamento, type LaunchFloorPlan } from '../../core';
-import { M3ButtonDirective, M3MediaTileDirective } from '../shared/m3-tactile.directives';
+import { DOCUMENT } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+} from '@angular/core';
+import {
+  LiveAnnouncerService,
+  UtmService,
+  formatPriceOrConsult,
+  type Lancamento,
+  type LaunchFloorPlan,
+} from '../../core';
+import {
+  M3ButtonDirective,
+  M3ChipDirective,
+  M3MediaTileDirective,
+} from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
+import { VisitSchedulePickerComponent } from '../shared/visit-schedule-picker.component';
+import {
+  type VisitScheduleSelection,
+  buildLaunchVisitMessage,
+  createDefaultVisitSchedule,
+  downloadVisitIcs,
+} from '../shared/visit-schedule.helpers';
 
 @Component({
   selector: 'app-launch-floor-plan-details',
-  imports: [M3ButtonDirective, M3MediaTileDirective, TerracoIconComponent],
+  imports: [
+    M3ButtonDirective,
+    M3ChipDirective,
+    M3MediaTileDirective,
+    TerracoIconComponent,
+    VisitSchedulePickerComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block lg:col-span-7',
@@ -13,11 +45,35 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
   templateUrl: './launch-floor-plan-details.component.html',
 })
 export class LaunchFloorPlanDetailsComponent {
+  private readonly document = inject(DOCUMENT);
+  private readonly utmService = inject(UtmService);
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
+
   readonly item = input.required<Lancamento>();
   readonly plan = input.required<LaunchFloorPlan>();
 
   readonly openLightbox = output<void>();
   readonly inquirePlan = output<LaunchFloorPlan>();
+
+  private readonly itemSlug = computed(() => this.item().slug);
+
+  readonly visitSchedulingOpen = linkedSignal<string, boolean>({
+    source: this.itemSlug,
+    computation: () => false,
+  });
+
+  readonly visitSchedule = linkedSignal<string, VisitScheduleSelection>({
+    source: this.itemSlug,
+    computation: () => createDefaultVisitSchedule(),
+  });
+
+  readonly visitMessage = computed(() =>
+    buildLaunchVisitMessage(this.item(), this.visitSchedule(), this.plan()),
+  );
+
+  readonly visitWhatsappHref = computed(() =>
+    this.utmService.buildWhatsAppUrl(this.visitMessage()),
+  );
 
   formatPrice(value: number): string {
     return formatPriceOrConsult(value);
@@ -26,5 +82,38 @@ export class LaunchFloorPlanDetailsComponent {
   onInquirePlan(event: MouseEvent): void {
     event.preventDefault();
     this.inquirePlan.emit(this.plan());
+  }
+
+  toggleVisitScheduling(): void {
+    const next = !this.visitSchedulingOpen();
+    this.visitSchedulingOpen.set(next);
+    if (next) {
+      this.liveAnnouncer.announce(`Agendamento de visita aberto. ${this.visitMessage()}`);
+    }
+  }
+
+  onVisitScheduleChange(schedule: VisitScheduleSelection): void {
+    this.visitSchedule.set(schedule);
+    this.liveAnnouncer.announce(`Mensagem atualizada: ${this.visitMessage()}`);
+  }
+
+  onDownloadIcs(): void {
+    const currentItem = this.item();
+    const downloaded = downloadVisitIcs(
+      {
+        launchName: currentItem.nome,
+        slug: currentItem.slug,
+        neighborhood: currentItem.bairro,
+        address: currentItem.endereco,
+        plan: this.plan(),
+        schedule: this.visitSchedule(),
+      },
+      this.document,
+    );
+    if (downloaded) {
+      this.liveAnnouncer.announce(
+        `Lembrete de visita para ${currentItem.nome} baixado em formato .ics.`,
+      );
+    }
   }
 }

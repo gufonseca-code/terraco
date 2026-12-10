@@ -28,6 +28,8 @@ describe('LaunchJourneyComponent', () => {
     expect(steps).toHaveLength(3);
     expect(steps[0]?.textContent).toContain('01');
     expect(steps[0]?.textContent).toContain('Chame no WhatsApp');
+    expect(steps[2]?.textContent).toContain('03');
+    expect(steps[2]?.textContent).toContain('direto na página');
     expect(hostEl.querySelector('#como-funciona a')).toBeNull();
   });
 

@@ -24,7 +24,7 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
     number: '03',
     title: 'Agende a visita sem compromisso',
     description:
-      'Se quiser conhecer o empreendimento, a visita é agendada com o corretor responsável pelo produto, sem compromisso.',
+      'Escolha o dia, o período e o formato (presencial no decorado ou videochamada) direto na página e confirme pelo WhatsApp com o corretor, sem compromisso.',
   },
 ];
 
