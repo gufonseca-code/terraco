@@ -28,7 +28,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
       <section
         id="lancamentos-selecionados"
         aria-labelledby="featured-launches-heading"
-        class="border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-24 scroll-mt-20"
+        class="border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-24"
       >
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <h2 id="featured-launches-heading" class="max-w-2xl type-display-lg text-ink">
@@ -69,7 +69,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
       <section
         id="lancamentos-selecionados"
         aria-labelledby="featured-launches-heading"
-        class="border-t border-border-subtle bg-canvas pt-6 pb-12 sm:py-14 lg:py-20 scroll-mt-20"
+        class="border-t border-border-subtle bg-canvas pt-6 pb-12 sm:py-14 lg:py-20"
       >
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">

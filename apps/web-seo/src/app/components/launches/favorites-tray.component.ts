@@ -46,7 +46,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
         aria-label="Lançamentos salvos"
         animate.enter="terraco-toolbar-enter"
         animate.leave="terraco-toolbar-leave"
-        [style.bottom]="'calc(1rem + var(--terraco-consent-banner-inset, 0px))'"
+        [style.bottom]="'calc(1rem + env(safe-area-inset-bottom, 0px) + var(--terraco-consent-banner-inset, 0px))'"
         class="fixed left-1/2 z-40 flex min-h-[56px] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded-pill border border-border-subtle bg-elevated/95 px-3.5 py-2 shadow-floating backdrop-blur-md sm:gap-3 sm:px-4"
       >
         <div class="flex items-center gap-2 pl-0.5 text-sm font-normal text-ink">
@@ -64,7 +64,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
           #trayTriggerRef
           type="button"
           appM3Button
-          variant="moss"
+          variant="primary"
           (click)="open()"
           class="type-ui-meta inline-flex min-h-[38px] shrink-0 items-center justify-center px-4 whitespace-nowrap"
         >
@@ -377,7 +377,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
             target="_blank"
             rel="noopener noreferrer"
             appM3Button
-            variant="moss"
+            variant="primary"
             class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-5"
           >
             <svg

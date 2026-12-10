@@ -213,7 +213,7 @@ interface EditorialPillar {
           <section
             id="bairro-lancamentos"
             aria-labelledby="bairro-lancamentos-heading"
-            class="bg-canvas py-12 sm:py-16 lg:py-20 scroll-mt-24"
+            class="bg-canvas py-12 sm:py-16 lg:py-20"
           >
             <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
               <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
@@ -243,9 +243,16 @@ interface EditorialPillar {
               </div>
 
               @if (matchingLaunches().length > 0) {
-                <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+                <div
+                  class="terraco-mobile-rail mt-8 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
+                >
                   @for (launch of matchingLaunches(); track launch.slug) {
-                    <app-launch-card [launch]="launch" headingLevel="h3" [priority]="$index < 3" />
+                    <app-launch-card
+                      class="terraco-mobile-rail-item"
+                      [launch]="launch"
+                      headingLevel="h3"
+                      [priority]="$index < 3"
+                    />
                   }
                 </div>
               } @else {
@@ -256,9 +263,12 @@ interface EditorialPillar {
                         A poucos minutos do {{ current.nome }}
                       </h3>
 
-                      <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+                      <div
+                        class="terraco-mobile-rail md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
+                      >
                         @for (launch of nearbyLaunches(); track launch.slug) {
                           <app-launch-card
+                            class="terraco-mobile-rail-item"
                             [launch]="launch"
                             headingLevel="h4"
                             [priority]="$index < 3"
@@ -343,7 +353,7 @@ interface EditorialPillar {
           <section
             id="bairro-faq"
             aria-labelledby="bairro-faq-heading"
-            class="bg-canvas py-12 sm:py-16 lg:py-20 scroll-mt-24"
+            class="bg-canvas py-12 sm:py-16 lg:py-20"
           >
             <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
               <div class="max-w-3xl">

@@ -17,7 +17,7 @@ class PageShellHostComponent {
 }
 
 describe('PageShellComponent', () => {
-  it('renders navbar, canonical main landmark with scroll margin, projected content, and footer', async () => {
+  it('renders navbar, canonical main landmark without hardcoded scroll-mt, projected content, and footer', async () => {
     TestBed.configureTestingModule({
       imports: [PageShellHostComponent],
       providers: [provideZonelessChangeDetection(), provideRouter([])],
@@ -40,7 +40,7 @@ describe('PageShellComponent', () => {
     const main = mains[0] as HTMLElement;
     expect(main.id).toBe(MAIN_CONTENT_ID);
     expect(main.getAttribute('tabindex')).toBe('-1');
-    expect(main.classList.contains('scroll-mt-20')).toBe(true);
+    expect(main.className).not.toMatch(/scroll-mt-/);
     expect(main.classList.contains('min-h-dvh')).toBe(true);
 
     const skipLink = root.querySelector('a.skip-link') as HTMLAnchorElement | null;

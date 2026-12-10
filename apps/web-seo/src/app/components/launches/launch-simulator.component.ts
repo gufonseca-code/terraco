@@ -45,7 +45,7 @@ import {
       id="simulador"
       aria-labelledby="simulator-heading"
       data-testid="launch-simulator"
-      class="border-t border-border-subtle pt-10 scroll-mt-36"
+      class="border-t border-border-subtle pt-10"
     >
       @if (directFlow(); as fluxo) {
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

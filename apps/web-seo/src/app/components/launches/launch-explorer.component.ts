@@ -313,10 +313,11 @@ const TIPOLOGIA_FILTERS = [
         } @else if (filteredLancamentos().length > 0) {
           <div
             data-testid="lancamentos-grid"
-            class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8"
+            class="terraco-mobile-rail mt-8 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
           >
             @for (launch of filteredLancamentos(); track launch.slug) {
               <app-launch-card
+                class="terraco-mobile-rail-item"
                 [launch]="launch"
                 headingLevel="h2"
                 [priority]="$index < 4"

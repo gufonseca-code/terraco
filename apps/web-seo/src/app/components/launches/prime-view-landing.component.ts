@@ -84,7 +84,7 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
       >
         <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-14 lg:px-8">
           <!-- Sobre & Ficha Estrutural -->
-          <section id="sobre" aria-labelledby="about-heading" class="scroll-mt-28">
+          <section id="sobre" aria-labelledby="about-heading">
             <div class="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-12">
               <div class="space-y-2 lg:col-span-4">
                 <h2 id="about-heading" class="type-display-lg text-ink">Sobre o empreendimento</h2>
@@ -149,7 +149,7 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
           }
 
           @if (hasPrice()) {
-            <div id="condicoes" class="space-y-10 border-t border-border-subtle pt-12 scroll-mt-28">
+            <div id="condicoes" class="space-y-10 border-t border-border-subtle pt-12">
               @if (item().condicoesEspeciais?.length || item().comparativoMercado?.length) {
                 <app-launch-payment-conditions [item]="item()" />
               }
@@ -172,7 +172,7 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
             <section
               id="condicoes"
               aria-labelledby="table-invite-heading"
-              class="border-t border-border-subtle pt-12 scroll-mt-28"
+              class="border-t border-border-subtle pt-12"
             >
               <div class="grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-12">
                 <div class="space-y-2 lg:col-span-7">
@@ -211,7 +211,7 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
         >
           <div class="mx-auto w-full max-w-7xl space-y-14 px-4 sm:px-6 lg:space-y-16 lg:px-8">
             @if (hasGallery()) {
-              <section id="galeria" aria-labelledby="gallery-heading" class="scroll-mt-28">
+              <section id="galeria" aria-labelledby="gallery-heading">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div class="space-y-1">
                     <h2 id="gallery-heading" class="type-display-lg text-ink">
@@ -263,9 +263,7 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
               <section
                 id="outros-lancamentos"
                 aria-labelledby="other-launches-heading"
-                [class]="
-                  hasGallery() ? 'border-t border-border-subtle pt-12 scroll-mt-28' : 'scroll-mt-28'
-                "
+                [class]="hasGallery() ? 'border-t border-border-subtle pt-12' : ''"
               >
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                   <div class="space-y-1">
@@ -286,9 +284,13 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
                   </a>
                 </div>
 
-                <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
+                <div class="terraco-mobile-rail mt-6 md:grid-cols-2 md:gap-6 lg:gap-8">
                   @for (other of otherLaunches(); track other.slug) {
-                    <app-launch-card [launch]="other" headingLevel="h3" />
+                    <app-launch-card
+                      class="terraco-mobile-rail-item"
+                      [launch]="other"
+                      headingLevel="h3"
+                    />
                   }
                 </div>
               </section>
