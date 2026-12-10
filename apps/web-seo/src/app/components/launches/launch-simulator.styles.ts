@@ -22,26 +22,26 @@ export const SIMULATOR_RANGE_STYLES = `
     border-radius: var(--radius-pill);
     background: linear-gradient(
       to right,
-      var(--color-brand-primary) 0%,
-      var(--color-brand-primary) var(--slider-progress, 0%),
-      var(--color-bg-surface-container-highest) var(--slider-progress, 0%),
-      var(--color-bg-surface-container-highest) 100%
+      var(--terraco-leaf) 0%,
+      var(--terraco-leaf) var(--slider-progress, 0%),
+      var(--terraco-surface-container-highest) var(--slider-progress, 0%),
+      var(--terraco-surface-container-highest) 100%
     );
-    box-shadow: inset 0 0 0 1px var(--color-border-control);
+    box-shadow: inset 0 0 0 1px var(--terraco-border-control);
   }
 
   .simulator-range::-moz-range-track {
     height: 16px;
     border: 0;
     border-radius: var(--radius-pill);
-    background-color: var(--color-bg-surface-container-highest);
-    box-shadow: inset 0 0 0 1px var(--color-border-control);
+    background-color: var(--terraco-surface-container-highest);
+    box-shadow: inset 0 0 0 1px var(--terraco-border-control);
   }
 
   .simulator-range::-moz-range-progress {
     height: 16px;
     border-radius: var(--radius-pill) 4px 4px var(--radius-pill);
-    background-color: var(--color-brand-primary);
+    background-color: var(--terraco-leaf);
   }
 
   .simulator-range::-webkit-slider-thumb {
@@ -52,8 +52,8 @@ export const SIMULATOR_RANGE_STYLES = `
     margin-top: -8px;
     border: 0;
     border-radius: var(--radius-pill);
-    background-color: var(--color-brand-primary);
-    box-shadow: 0 0 0 4px var(--color-bg-surface);
+    background-color: var(--terraco-leaf);
+    box-shadow: 0 0 0 4px var(--terraco-surface);
     transition:
       transform var(--duration-spring-fast) var(--ease-spring-fast),
       background-color var(--duration-ui) var(--ease-ui),
@@ -61,19 +61,19 @@ export const SIMULATOR_RANGE_STYLES = `
   }
 
   .simulator-range:hover::-webkit-slider-thumb {
-    background-color: var(--color-brand-primary-hover);
+    background-color: var(--terraco-leaf-hover);
     transform: scaleY(1.06);
   }
 
   .simulator-range:active::-webkit-slider-thumb {
-    background-color: var(--color-brand-primary-hover);
+    background-color: var(--terraco-leaf-hover);
     transform: scaleX(0.8) scaleY(1.12);
   }
 
   .simulator-range:focus-visible::-webkit-slider-thumb {
-    background-color: var(--color-brand-primary-hover);
+    background-color: var(--terraco-leaf-hover);
     box-shadow:
-      0 0 0 calc(var(--focus-ring-offset) + 2px) var(--color-bg-surface),
+      0 0 0 calc(var(--focus-ring-offset) + 2px) var(--terraco-surface),
       0 0 0 calc(var(--focus-ring-offset) + 2px + var(--focus-ring-width)) var(--focus-ring-color);
   }
 
@@ -83,8 +83,8 @@ export const SIMULATOR_RANGE_STYLES = `
     height: 32px;
     border: 0;
     border-radius: var(--radius-pill);
-    background-color: var(--color-brand-primary);
-    box-shadow: 0 0 0 4px var(--color-bg-surface);
+    background-color: var(--terraco-leaf);
+    box-shadow: 0 0 0 4px var(--terraco-surface);
     transition:
       transform var(--duration-spring-fast) var(--ease-spring-fast),
       background-color var(--duration-ui) var(--ease-ui),
@@ -92,19 +92,19 @@ export const SIMULATOR_RANGE_STYLES = `
   }
 
   .simulator-range:hover::-moz-range-thumb {
-    background-color: var(--color-brand-primary-hover);
+    background-color: var(--terraco-leaf-hover);
     transform: scaleY(1.06);
   }
 
   .simulator-range:active::-moz-range-thumb {
-    background-color: var(--color-brand-primary-hover);
+    background-color: var(--terraco-leaf-hover);
     transform: scaleX(0.8) scaleY(1.12);
   }
 
   .simulator-range:focus-visible::-moz-range-thumb {
-    background-color: var(--color-brand-primary-hover);
+    background-color: var(--terraco-leaf-hover);
     box-shadow:
-      0 0 0 calc(var(--focus-ring-offset) + 2px) var(--color-bg-surface),
+      0 0 0 calc(var(--focus-ring-offset) + 2px) var(--terraco-surface),
       0 0 0 calc(var(--focus-ring-offset) + 2px + var(--focus-ring-width)) var(--focus-ring-color);
   }
 
