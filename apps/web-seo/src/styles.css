@@ -1494,6 +1494,16 @@ blockquote {
     animation: none !important;
   }
 
+  /* State-communicating icons: instant state snap without suppressing open-state transforms */
+  .terraco-m3-burger-line,
+  .terraco-m3-accordion-chevron,
+  .terraco-dropdown-chevron {
+    animation: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  /* Decorative & tactile controls: disable transitions and hover/press transforms */
   .terraco-btn,
   .terraco-btn-moss,
   .terraco-m3-tonal-btn,
@@ -1503,23 +1513,18 @@ blockquote {
   .terraco-m3-icon-toggle,
   .terraco-m3-search,
   .terraco-dropdown-trigger,
-  .terraco-dropdown-chevron,
-  .terraco-dropdown-option,
   .terraco-nav-morph,
   .terraco-nav-menu-trigger,
-  .terraco-m3-burger-line,
   .terraco-m3-icon-btn,
   .terraco-m3-accordion-item,
   .terraco-m3-accordion-icon,
-  .terraco-m3-accordion-chevron,
   .terraco-m3-accordion-panel,
   .terraco-link-nav,
   .terraco-link-editorial,
   .terraco-link-editorial .terraco-link-arrow,
   .terraco-stairs-step {
     animation: none !important;
-    transition-property: color, background-color, border-color, opacity !important;
-    transition-duration: 120ms !important;
+    transition: none !important;
     transform: none !important;
     will-change: auto !important;
   }
