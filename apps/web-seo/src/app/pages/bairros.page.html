@@ -207,12 +207,16 @@
     </div>
   </section>
 
-  <app-bairro-decision-profile-cta />
+  @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+    <app-bairro-decision-profile-cta />
+  }
 
-  <app-next-journey
-    heading="Continue explorando BH"
-    subtitle="Acesse o catálogo completo ou veja o lançamento em destaque."
-    variant="editorial"
-    [destinations]="nextDestinations"
-  />
+  @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+    <app-next-journey
+      heading="Continue explorando BH"
+      subtitle="Acesse o catálogo completo ou veja o lançamento em destaque."
+      variant="editorial"
+      [destinations]="nextDestinations"
+    />
+  }
 </app-page-shell>

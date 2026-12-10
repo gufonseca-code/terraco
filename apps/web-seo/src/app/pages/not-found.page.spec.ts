@@ -1,9 +1,11 @@
 import { Component, input, provideZonelessChangeDetection } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PrimeViewLandingComponent } from '../components/launches/prime-view-landing.component';
 import { MAIN_CONTENT_ID, PageShellComponent } from '../components/layout/page-shell.component';
 import { type Lancamento } from '../core/lancamentos.data';
+import { SeoService } from '../core/seo.service';
+import { renderComponentForSsrHydration } from '../testing/ssr-hydration-test.utils';
 import { LancamentoDetailPageComponent } from './lancamento-detail.page';
 import { NotFoundContentComponent, NotFoundPageComponent } from './not-found.page';
 
@@ -33,6 +35,7 @@ describe('NotFoundPageComponent', () => {
   it('renders a single canonical main landmark with header and footer by default', async () => {
     TestBed.configureTestingModule({
       imports: [NotFoundPageComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       providers: [provideZonelessChangeDetection(), provideRouter([])],
     });
 
@@ -59,6 +62,7 @@ describe('NotFoundPageComponent', () => {
   it('does not duplicate header, main, or footer landmarks when embedded in a page shell error fallback', async () => {
     TestBed.configureTestingModule({
       imports: [EmbeddedErrorFallbackHostComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       providers: [provideZonelessChangeDetection(), provideRouter([])],
     });
 
@@ -77,6 +81,7 @@ describe('NotFoundPageComponent', () => {
   it('renders only one main landmark when @error triggers inside LancamentoDetailPageComponent', async () => {
     TestBed.configureTestingModule({
       imports: [LancamentoDetailPageComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       providers: [provideZonelessChangeDetection(), provideRouter([])],
     }).overrideComponent(LancamentoDetailPageComponent, {
       remove: { imports: [PrimeViewLandingComponent] },
@@ -94,5 +99,23 @@ describe('NotFoundPageComponent', () => {
     expect(root.querySelectorAll('header[data-testid="site-header"]').length).toBe(1);
     expect(root.querySelectorAll('footer#contato').length).toBe(1);
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('404');
+  });
+
+  it('preserves footer HTML and deferred hydration boundaries in SSR output', async () => {
+    const { html, deferData } = await renderComponentForSsrHydration(NotFoundPageComponent, {
+      document:
+        '<!doctype html><html><body><app-not-found-page></app-not-found-page></body></html>',
+      url: '/',
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: SeoService, useValue: { updateNotFoundMeta: () => undefined } },
+      ],
+    });
+
+    expect(html).toContain('404');
+    expect(html).toContain('id="contato"');
+    expect(html).toMatch(/<app-footer\b[^>]*ngb="d\d+"/);
+    expect(Object.keys(deferData)).toHaveLength(2);
   });
 });

@@ -187,52 +187,58 @@
           </div>
 
           @if (matchingLaunches().length > 0) {
-            <div class="terraco-mobile-rail mt-8 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8">
-              @for (launch of matchingLaunches(); track launch.slug) {
-                <app-launch-card
-                  class="terraco-mobile-rail-item"
-                  [launch]="launch"
-                  headingLevel="h3"
-                  [priority]="$index < 3"
-                />
-              }
-            </div>
-          } @else {
-            <div class="mt-8 space-y-6">
-              @if (nearbyLaunches().length > 0) {
-                <div class="space-y-5">
-                  <h3 class="type-heading-md text-ink">A poucos minutos do {{ current.nome }}</h3>
-
-                  <div class="terraco-mobile-rail md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8">
-                    @for (launch of nearbyLaunches(); track launch.slug) {
-                      <app-launch-card
-                        class="terraco-mobile-rail-item"
-                        [launch]="launch"
-                        headingLevel="h4"
-                        [priority]="$index < 3"
-                      />
-                    }
-                  </div>
-                </div>
-              }
-
-              <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2">
-                <app-editorial-link
-                  [label]="'Receber aviso no WhatsApp sobre ' + current.nome"
-                  [href]="bairroWhatsappHref()"
-                  [external]="true"
-                  tone="brand"
-                  size="md"
-                />
-                <app-editorial-link
-                  label="Explorar todos os lançamentos em BH"
-                  routerLink="/lancamentos"
-                  tone="muted"
-                  size="md"
-                  weight="normal"
-                />
+            @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+              <div class="terraco-mobile-rail mt-8 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8">
+                @for (launch of matchingLaunches(); track launch.slug) {
+                  <app-launch-card
+                    class="terraco-mobile-rail-item"
+                    [launch]="launch"
+                    headingLevel="h3"
+                    [priority]="$index < 3"
+                  />
+                }
               </div>
-            </div>
+            }
+          } @else {
+            @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+              <div class="mt-8 space-y-6">
+                @if (nearbyLaunches().length > 0) {
+                  <div class="space-y-5">
+                    <h3 class="type-heading-md text-ink">A poucos minutos do {{ current.nome }}</h3>
+
+                    <div
+                      class="terraco-mobile-rail md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
+                    >
+                      @for (launch of nearbyLaunches(); track launch.slug) {
+                        <app-launch-card
+                          class="terraco-mobile-rail-item"
+                          [launch]="launch"
+                          headingLevel="h4"
+                          [priority]="$index < 3"
+                        />
+                      }
+                    </div>
+                  </div>
+                }
+
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2">
+                  <app-editorial-link
+                    [label]="'Receber aviso no WhatsApp sobre ' + current.nome"
+                    [href]="bairroWhatsappHref()"
+                    [external]="true"
+                    tone="brand"
+                    size="md"
+                  />
+                  <app-editorial-link
+                    label="Explorar todos os lançamentos em BH"
+                    routerLink="/lancamentos"
+                    tone="muted"
+                    size="md"
+                    weight="normal"
+                  />
+                </div>
+              </div>
+            }
           }
 
           <div class="mt-8">
@@ -245,43 +251,45 @@
         </div>
       </section>
 
-      <section
-        aria-labelledby="bairro-whatsapp-heading"
-        class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-20"
-      >
-        <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12 xl:gap-16">
-            <div class="space-y-3 lg:col-span-7">
-              <h2 id="bairro-whatsapp-heading" class="max-w-xl type-display-lg text-ink-inverse">
-                Quer tirar dúvidas sobre morar ou investir no
-                {{ current.nome }}?
-              </h2>
-              <p class="max-w-[54ch] type-body-md text-ink-inverse/80">
-                Converse direto no WhatsApp sobre ruas, previsão de entrega, plantas disponíveis e
-                opções de financiamento na região.
-              </p>
-            </div>
+      @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+        <section
+          aria-labelledby="bairro-whatsapp-heading"
+          class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-20"
+        >
+          <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12 xl:gap-16">
+              <div class="space-y-3 lg:col-span-7">
+                <h2 id="bairro-whatsapp-heading" class="max-w-xl type-display-lg text-ink-inverse">
+                  Quer tirar dúvidas sobre morar ou investir no
+                  {{ current.nome }}?
+                </h2>
+                <p class="max-w-[54ch] type-body-md text-ink-inverse/80">
+                  Converse direto no WhatsApp sobre ruas, previsão de entrega, plantas disponíveis e
+                  opções de financiamento na região.
+                </p>
+              </div>
 
-            <div
-              class="flex flex-col items-start gap-3 border-t border-ink-inverse/15 pt-6 lg:col-span-5 lg:items-end lg:border-t-0 lg:pt-0"
-            >
-              <a
-                [href]="bairroWhatsappHref()"
-                target="_blank"
-                rel="noopener noreferrer"
-                appM3Button
-                variant="primary"
-                class="type-ui-label inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5"
+              <div
+                class="flex flex-col items-start gap-3 border-t border-ink-inverse/15 pt-6 lg:col-span-5 lg:items-end lg:border-t-0 lg:pt-0"
               >
-                Tirar dúvidas sobre {{ current.nome }} no WhatsApp
-              </a>
-              <p class="type-ui-meta font-normal text-ink-inverse/70">
-                Sem formulário longo e sem ligações indesejadas.
-              </p>
+                <a
+                  [href]="bairroWhatsappHref()"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  appM3Button
+                  variant="primary"
+                  class="type-ui-label inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5"
+                >
+                  Tirar dúvidas sobre {{ current.nome }} no WhatsApp
+                </a>
+                <p class="type-ui-meta font-normal text-ink-inverse/70">
+                  Sem formulário longo e sem ligações indesejadas.
+                </p>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      }
 
       <section
         id="bairro-faq"
@@ -294,12 +302,14 @@
               Perguntas frequentes sobre {{ current.nome }}
             </h2>
 
-            <app-faq-accordion
-              class="mt-6 sm:mt-8"
-              [items]="faqItems()"
-              [idPrefix]="'bairro-faq-' + current.slug"
-              [resetKey]="slug()"
-            />
+            @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+              <app-faq-accordion
+                class="mt-6 sm:mt-8"
+                [items]="faqItems()"
+                [idPrefix]="'bairro-faq-' + current.slug"
+                [resetKey]="slug()"
+              />
+            }
           </div>
 
           <div class="mt-12 border-t border-border-subtle pt-10 sm:mt-14">
@@ -333,12 +343,14 @@
         </div>
       </section>
 
-      <app-next-journey
-        heading="Continue sua pesquisa em BH"
-        subtitle="Explore o catálogo completo, descubra pelo seu momento ou veja o próximo bairro."
-        variant="editorial"
-        [destinations]="nextDestinations()"
-      />
+      @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+        <app-next-journey
+          heading="Continue sua pesquisa em BH"
+          subtitle="Explore o catálogo completo, descubra pelo seu momento ou veja o próximo bairro."
+          variant="editorial"
+          [destinations]="nextDestinations()"
+        />
+      }
     </app-page-shell>
   } @error {
     <app-not-found-page />

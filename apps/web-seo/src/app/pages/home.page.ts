@@ -54,12 +54,14 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
       @defer (on immediate; hydrate on viewport) {
         <app-trust-concierge />
       }
-      <app-next-journey
-        heading="Por onde seguir agora"
-        subtitle="Escolha um dos caminhos abaixo para continuar sua pesquisa em Belo Horizonte."
-        variant="editorial"
-        [destinations]="nextDestinations"
-      />
+      @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+        <app-next-journey
+          heading="Por onde seguir agora"
+          subtitle="Escolha um dos caminhos abaixo para continuar sua pesquisa em Belo Horizonte."
+          variant="editorial"
+          [destinations]="nextDestinations"
+        />
+      }
     </app-page-shell>
   `,
 })

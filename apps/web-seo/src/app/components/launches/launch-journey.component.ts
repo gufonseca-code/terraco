@@ -35,6 +35,9 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
   selector: 'app-launch-journey',
   imports: [EditorialLinkComponent, FaqAccordionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'block',
+  },
   template: `
     <section
       id="como-funciona"

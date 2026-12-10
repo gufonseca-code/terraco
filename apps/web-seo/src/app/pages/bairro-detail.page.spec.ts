@@ -1,6 +1,6 @@
 import { DOCUMENT, IMAGE_LOADER } from '@angular/common';
-import { provideZonelessChangeDetection, signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
+import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { terracoImageLoader } from '../app.config';
@@ -11,7 +11,15 @@ import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { JSONLD_SCRIPT_ID, SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
+import { renderComponentForSsrHydration } from '../testing/ssr-hydration-test.utils';
 import { BairroDetailPageComponent } from './bairro-detail.page';
+
+@Component({
+  selector: 'app-ssr-bairro-host',
+  imports: [BairroDetailPageComponent],
+  template: '<app-bairro-detail-page slug="estoril" />',
+})
+class SsrBairroDetailHostComponent {}
 
 interface JsonLdGraph {
   '@context': string;
@@ -106,6 +114,7 @@ describe('BairroDetailPageComponent', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [BairroDetailPageComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       providers: createSharedProviders(bairros, lancamentos),
     });
 
@@ -163,6 +172,7 @@ describe('BairroDetailPageComponent', () => {
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
         imports: [BairroDetailPageComponent],
+        deferBlockBehavior: DeferBlockBehavior.Playthrough,
         providers: [
           ...createSharedProviders(),
           {
@@ -215,6 +225,7 @@ describe('BairroDetailPageComponent JSON-LD', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [BairroDetailPageComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       providers: createSharedProviders(bairros, lancamentos, { mockSeo: false }),
     });
 
@@ -292,5 +303,28 @@ describe('BairroDetailPageComponent JSON-LD', () => {
       hostEl.remove();
       fixture.destroy();
     }
+  });
+
+  it('includes below-the-fold sections, anchors, and incremental hydration boundaries in initial SSR HTML', async () => {
+    const { html, deferData } = await renderComponentForSsrHydration(SsrBairroDetailHostComponent, {
+      document:
+        '<!doctype html><html><body><app-ssr-bairro-host></app-ssr-bairro-host></body></html>',
+      url: '/',
+      providers: createSharedProviders(),
+    });
+
+    expect(html).toContain('id="bairro-lancamentos"');
+    expect(html).toContain('id="bairro-whatsapp-heading"');
+    expect(html).toContain('id="bairro-faq"');
+    expect(html).toContain('id="contato"');
+    expect(html).toContain('<app-faq-accordion');
+    expect(html).toContain('<app-next-journey');
+    expect(html).toContain('<app-footer-cobogo-backdrop');
+
+    // Footer + cobogo backdrop + launch rail + WhatsApp CTA + FAQ accordion + next journey
+    expect(Object.keys(deferData)).toHaveLength(6);
+    expect(html).toMatch(/<app-faq-accordion\b[^>]*ngb="d\d+"/);
+    expect(html).toMatch(/<app-next-journey\b[^>]*ngb="d\d+"/);
+    expect(html).toMatch(/<app-footer\b[^>]*ngb="d\d+"/);
   });
 });
