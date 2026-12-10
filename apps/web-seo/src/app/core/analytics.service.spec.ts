@@ -163,8 +163,8 @@ describe('AnalyticsService', () => {
         analytics_storage: 'granted',
       },
     ]);
-    expect(entries[2][0]).toBe('js');
-    expect(entries[2][1]).toBeInstanceOf(Date);
+    expect(entries[2]?.[0]).toBe('js');
+    expect(entries[2]?.[1]).toBeInstanceOf(Date);
     expect(entries[3]).toEqual(['config', 'G-TERRACO123', { send_page_view: false }]);
     expect(entries[4]).toEqual([
       'event',

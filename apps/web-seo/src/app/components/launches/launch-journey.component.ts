@@ -45,10 +45,12 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
         <div class="space-y-6 sm:space-y-8">
           <h2 id="launch-journey-heading" class="type-display-lg text-ink">Como funciona</h2>
 
-          <ol class="grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-6">
+          <ol
+            class="terraco-no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-6 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-0 md:divide-x md:divide-border-subtle md:overflow-visible md:border-y md:border-border-subtle md:px-0 md:pb-0"
+          >
             @for (step of steps; track step.number) {
               <li
-                class="flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-border-subtle bg-elevated p-5 sm:p-6"
+                class="flex w-[82vw] max-w-[320px] shrink-0 snap-start flex-col justify-between gap-4 border-t border-border-subtle pt-5 md:w-auto md:max-w-none md:border-t-0 md:px-6 md:py-6 md:first:pl-0 md:last:pr-0"
               >
                 <div class="space-y-2.5">
                   <span class="inline-block type-ui-meta type-numeric text-brand">

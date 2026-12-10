@@ -158,6 +158,7 @@ describe('LaunchExplorerComponent', () => {
       );
       const secondOption = options[1];
       expect(secondOption).toBeDefined();
+      if (!secondOption) return;
       const expectedBairro = secondOption.textContent?.trim() ?? '';
       secondOption.click();
       await fixture.whenStable();
@@ -187,7 +188,7 @@ describe('LaunchExplorerComponent', () => {
       const tipologiaOptions = Array.from(
         hostEl.querySelectorAll<HTMLElement>('#tipologia-filter-listbox [role="option"]'),
       );
-      tipologiaOptions[0].click();
+      tipologiaOptions[0]?.click();
       await fixture.whenStable();
       expect(component.tipologiaMenuOpen()).toBe(false);
       expect(component.tipologiaFilter()).toBe('Todas');
@@ -197,7 +198,7 @@ describe('LaunchExplorerComponent', () => {
       const reopenedTipologiaOptions = Array.from(
         hostEl.querySelectorAll<HTMLElement>('#tipologia-filter-listbox [role="option"]'),
       );
-      reopenedTipologiaOptions[1].click();
+      reopenedTipologiaOptions[1]?.click();
       await fixture.whenStable();
       expect(component.tipologiaMenuOpen()).toBe(false);
       expect(component.tipologiaFilter()).toBe('Studio');

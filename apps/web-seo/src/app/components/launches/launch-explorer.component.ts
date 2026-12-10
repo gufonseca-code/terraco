@@ -122,13 +122,14 @@ const TIPOLOGIA_FILTERS = [
                         #neighborhoodTriggerRef
                         type="button"
                         appM3Button
-                        [variant]="hasActiveNeighborhood() ? 'brand' : 'outline'"
+                        variant="dropdown"
+                        [active]="hasActiveNeighborhood()"
                         (click)="toggleNeighborhoodMenu($event)"
                         (keydown)="onTriggerKeydown($event, 'neighborhood')"
                         [attr.aria-expanded]="neighborhoodMenuOpen()"
                         aria-haspopup="listbox"
                         aria-controls="bairro-filter-listbox"
-                        [class]="dropdownTriggerClass(hasActiveNeighborhood())"
+                        class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 sm:min-h-[42px]"
                       >
                         <span>{{ selectedNeighborhoodLabel() }}</span>
                         <app-icon
@@ -152,7 +153,7 @@ const TIPOLOGIA_FILTERS = [
                           aria-label="Filtrar por bairro"
                           animate.enter="terraco-dropdown-panel-enter"
                           animate.leave="terraco-dropdown-panel-leave"
-                          class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating focus-visible:outline-none"
+                          class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-lg border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating focus-visible:outline-none"
                         >
                           <li
                             ngOption
@@ -192,13 +193,14 @@ const TIPOLOGIA_FILTERS = [
                       #tipologiaTriggerRef
                       type="button"
                       appM3Button
-                      [variant]="tipologiaFilter() !== 'Todas' ? 'brand' : 'outline'"
+                      variant="dropdown"
+                      [active]="tipologiaFilter() !== 'Todas'"
                       (click)="toggleTipologiaMenu($event)"
                       (keydown)="onTriggerKeydown($event, 'tipologia')"
                       [attr.aria-expanded]="tipologiaMenuOpen()"
                       aria-haspopup="listbox"
                       aria-controls="tipologia-filter-listbox"
-                      [class]="dropdownTriggerClass(tipologiaFilter() !== 'Todas')"
+                      class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 sm:min-h-[42px]"
                     >
                       <span>{{ selectedTipologiaLabel() }}</span>
                       <app-icon
@@ -222,7 +224,7 @@ const TIPOLOGIA_FILTERS = [
                         aria-label="Filtrar por tipologia"
                         animate.enter="terraco-dropdown-panel-enter"
                         animate.leave="terraco-dropdown-panel-leave"
-                        class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating focus-visible:outline-none"
+                        class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-lg border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating focus-visible:outline-none"
                       >
                         @for (tipologia of tipologiaFilters; track tipologia) {
                           <li
@@ -326,7 +328,7 @@ const TIPOLOGIA_FILTERS = [
           <div
             id="resultados-lancamentos"
             animate.enter="terraco-reveal"
-            class="mt-8 flex flex-col gap-6 rounded-[24px] border border-border-subtle bg-surface p-6 sm:p-8 md:flex-row md:items-center md:justify-between lg:p-10"
+            class="mt-8 flex flex-col gap-6 rounded-lg border border-border-subtle bg-surface p-6 sm:p-8 md:flex-row md:items-center md:justify-between lg:p-10"
           >
             <div class="max-w-2xl space-y-3">
               <h2 class="type-heading-md text-ink">
@@ -345,8 +347,11 @@ const TIPOLOGIA_FILTERS = [
               <div class="flex flex-wrap items-center gap-4 pt-2">
                 <button
                   type="button"
+                  appM3Chip
+                  tone="light"
+                  [active]="true"
                   (click)="clearFilters()"
-                  class="terraco-m3-chip type-ui-meta inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-ink bg-ink px-5 py-2 font-medium text-ink-inverse hover:bg-ink/90"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-5 py-2 hover:bg-ink/90"
                 >
                   Ver todos os lançamentos
                 </button>
@@ -613,15 +618,9 @@ export class LaunchExplorerComponent {
     this.lancamentosService.setSearchQuery(term);
   }
 
-  dropdownTriggerClass(active: boolean): string {
-    const base =
-      'terraco-dropdown-trigger type-ui-meta inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 sm:min-h-[42px]';
-    return active ? `${base} border border-brand` : `${base} hover:border-ink/25`;
-  }
-
   dropdownOptionClass(selected: boolean): string {
     const base =
-      'terraco-dropdown-option type-ui-meta flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-ink transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
+      'terraco-dropdown-option type-ui-meta flex min-h-[44px] w-full items-center justify-between gap-3 rounded-m3-md px-3 py-2 text-left text-ink transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
     return selected
       ? `${base} bg-surface-container font-medium hover:bg-surface-container-high`
       : `${base} font-normal hover:bg-surface-container-high data-[active=true]:bg-surface-container-high`;

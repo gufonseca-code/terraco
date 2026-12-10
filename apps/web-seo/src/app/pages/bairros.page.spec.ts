@@ -106,12 +106,16 @@ describe('BairrosPageComponent', () => {
     expect(articles.length).toBe(rows.length);
 
     rows.forEach((row, idx) => {
+      const article = articles[idx];
+      expect(article).toBeDefined();
+      if (!article) return;
       const links = Array.from(
-        articles[idx].querySelectorAll('app-editorial-link a'),
+        article.querySelectorAll('app-editorial-link a'),
       ) as HTMLAnchorElement[];
 
       const guideLink = links[0];
       expect(guideLink).toBeDefined();
+      if (!guideLink) return;
       expect(guideLink.getAttribute('href')).toBe(`/bairros/${row.bairro.slug}`);
       expect(guideLink.textContent?.trim()).toBe(`Ler guia do bairro ${row.bairro.nome}`);
       expect(guideLink.querySelector('span:not(.sr-only)')?.textContent).toBe('Ler guia do bairro');
@@ -125,6 +129,7 @@ describe('BairrosPageComponent', () => {
           : `em ${row.bairro.nome}`;
 
         expect(launchesLink).toBeDefined();
+        if (!launchesLink) return;
         expect(launchesLink.getAttribute('href')).toBe(
           `/lancamentos?q=${encodeURIComponent(row.searchQuery).replace(/%20/g, '%20')}`,
         );
@@ -157,6 +162,7 @@ describe('BairrosPageComponent', () => {
 
     const [link] = getCardMediaLinks(fixture);
     expect(link).toBeTruthy();
+    if (!link) return;
     expect(link.hasAttribute('aria-label')).toBe(false);
 
     const img = link.querySelector('img');
@@ -202,6 +208,8 @@ describe('BairrosPageComponent', () => {
 
     for (const [index, expectedName] of ['Prado', 'Serrano'].entries()) {
       const link = links[index];
+      expect(link).toBeDefined();
+      if (!link) continue;
       expect(link.hasAttribute('aria-label')).toBe(false);
       expect(link.querySelector('img')?.getAttribute('alt')).toBe('');
       expect(getVisibleText(link)).toBe('');
@@ -220,6 +228,7 @@ describe('BairrosPageComponent', () => {
 
     const [link] = getCardMediaLinks(fixture);
     expect(link).toBeTruthy();
+    if (!link) return;
     expect(link.hasAttribute('aria-label')).toBe(false);
     expect(link.querySelector('img')).toBeNull();
 

@@ -155,7 +155,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
           </div>
 
           <div
-            class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-border-subtle bg-surface p-6"
+            class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-md border border-border-subtle bg-surface p-6"
           >
             <div class="space-y-1">
               <p class="type-ui-label text-ink">Dúvidas sobre seus dados ou condições?</p>
@@ -168,8 +168,8 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
               target="_blank"
               rel="noopener noreferrer"
               appM3Button
-              variant="brand"
-              class="type-ui-label inline-flex min-h-[44px] items-center justify-center rounded-pill px-5 py-2.5"
+              variant="moss"
+              class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-5 py-2.5"
             >
               Falar no WhatsApp
             </a>

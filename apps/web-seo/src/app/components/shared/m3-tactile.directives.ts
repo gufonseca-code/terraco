@@ -1,7 +1,9 @@
 import { Directive, computed, input } from '@angular/core';
 
 export type M3ChipTone = 'light' | 'canvas' | 'dark' | 'brand' | 'nav';
-export type M3ButtonVariant = 'primary' | 'brand' | 'tonal' | 'outline' | 'ghost' | 'icon';
+export type M3ButtonVariant =
+  'primary' | 'moss' | 'tonal' | 'outline' | 'ghost' | 'icon' | 'dropdown';
+export type M3GroupLayout = 'flex' | 'grid';
 
 const CHIP_TONE_CLASSES: Record<
   M3ChipTone,
@@ -56,21 +58,61 @@ export class M3ChipDirective {
   });
 }
 
-const BUTTON_VARIANT_CLASSES: Record<M3ButtonVariant, string> = {
+/**
+ * Reusable Material 3 Expressive (M3E) connected button group container directive.
+ * Applies pill outer caps, 3px inner seams, and responsive flex or grid layout.
+ */
+@Directive({
+  selector: '[appM3Group]',
+  host: {
+    '[class]': 'hostClasses()',
+  },
+})
+export class M3GroupDirective {
+  readonly layout = input<M3GroupLayout>('flex');
+
+  protected readonly hostClasses = computed(() =>
+    this.layout() === 'grid' ? 'terraco-m3-group-grid' : 'terraco-m3-group',
+  );
+}
+
+/**
+ * Reusable Material 3 Expressive (M3E) connected button group item directive.
+ * Applies 8px inner corners, full-pill active morphing, and AA contrast tones.
+ */
+@Directive({
+  selector: '[appM3GroupItem]',
+  host: {
+    '[class]': 'hostClasses()',
+  },
+})
+export class M3GroupItemDirective {
+  readonly active = input<boolean>(false);
+  readonly tone = input<M3ChipTone>('canvas');
+
+  protected readonly hostClasses = computed(() => {
+    const palette = CHIP_TONE_CLASSES[this.tone()];
+    const stateClasses = this.active()
+      ? `terraco-m3-group-item--active ${palette.active}`
+      : palette.inactive;
+    return `terraco-m3-group-item cursor-pointer ${stateClasses}`;
+  });
+}
+
+const BUTTON_VARIANT_CLASSES: Record<Exclude<M3ButtonVariant, 'dropdown'>, string> = {
   primary: 'terraco-btn cursor-pointer bg-action text-white font-medium hover:bg-action-hover',
-  brand:
-    'terraco-btn terraco-btn-moss cursor-pointer bg-brand text-ink-inverse font-medium hover:bg-brand-hover',
+  moss: 'terraco-btn terraco-btn-moss cursor-pointer bg-brand text-ink-inverse font-medium hover:bg-brand-hover',
   tonal:
     'terraco-m3-tonal-btn cursor-pointer bg-surface-container text-ink font-medium hover:bg-surface-container-high',
   outline:
     'terraco-m3-tonal-btn cursor-pointer border border-border-strong/70 bg-surface/80 text-ink font-medium hover:bg-surface',
-  ghost: 'terraco-btn cursor-pointer text-ink-muted font-medium hover:bg-surface hover:text-ink',
+  ghost: 'terraco-btn cursor-pointer font-medium text-ink-muted hover:bg-surface hover:text-ink',
   icon: 'terraco-m3-icon-btn cursor-pointer',
 };
 
 /**
  * Reusable Material 3 Expressive (M3E) action button directive.
- * Centralizes primary Terracota, tonal, outline, and icon button tactile physics.
+ * Centralizes primary Terracota, moss, tonal, outline, ghost, icon, and dropdown trigger physics.
  */
 @Directive({
   selector: '[appM3Button]',
@@ -80,6 +122,15 @@ const BUTTON_VARIANT_CLASSES: Record<M3ButtonVariant, string> = {
 })
 export class M3ButtonDirective {
   readonly variant = input<M3ButtonVariant>('primary');
+  readonly active = input<boolean>(false);
 
-  protected readonly hostClasses = computed(() => BUTTON_VARIANT_CLASSES[this.variant()]);
+  protected readonly hostClasses = computed(() => {
+    const variant = this.variant();
+    if (variant === 'dropdown') {
+      return this.active()
+        ? 'terraco-dropdown-trigger cursor-pointer border border-brand bg-brand font-medium text-ink-inverse'
+        : 'terraco-dropdown-trigger cursor-pointer border border-border-subtle bg-elevated font-medium text-ink hover:border-ink/25 hover:bg-surface/60';
+    }
+    return BUTTON_VARIANT_CLASSES[variant];
+  });
 }

@@ -224,7 +224,7 @@ describe('LancamentosService', () => {
     const items = await browserService.loadLancamentos();
 
     expect(items).toHaveLength(1);
-    expect(items[0].slug).toBe('prime-view');
+    expect(items[0]?.slug).toBe('prime-view');
     expect(browserFirestoreMock).not.toHaveBeenCalled();
     expect(browserService.getBySlug('prime-view')).toBeUndefined();
   });

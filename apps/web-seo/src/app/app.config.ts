@@ -36,15 +36,12 @@ export const TERRACO_IMAGE_WIDTH_VARIANTS: Readonly<Record<string, readonly numb
 };
 
 export function terracoImageLoader(config: ImageLoaderConfig): string {
-  if (
-    typeof config.width === 'number' &&
-    config.width > 0 &&
-    Object.hasOwn(TERRACO_IMAGE_WIDTH_VARIANTS, config.src)
-  ) {
+  if (typeof config.width === 'number' && config.width > 0) {
+    const variants = Object.hasOwn(TERRACO_IMAGE_WIDTH_VARIANTS, config.src)
+      ? TERRACO_IMAGE_WIDTH_VARIANTS[config.src]
+      : undefined;
     const requestedWidth = config.width;
-    const matchedWidth = TERRACO_IMAGE_WIDTH_VARIANTS[config.src].find(
-      (width) => width >= requestedWidth,
-    );
+    const matchedWidth = variants?.find((width) => width >= requestedWidth);
     if (matchedWidth !== undefined) {
       return config.src.replace(/\.webp$/, `-${matchedWidth}w.webp`);
     }

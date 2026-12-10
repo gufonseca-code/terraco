@@ -63,9 +63,9 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
           #trayTriggerRef
           type="button"
           appM3Button
-          variant="brand"
+          variant="moss"
           (click)="open()"
-          class="type-ui-meta inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-pill px-4 whitespace-nowrap"
+          class="type-ui-meta inline-flex min-h-[38px] shrink-0 items-center justify-center px-4 whitespace-nowrap"
         >
           {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
         </button>
@@ -76,7 +76,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
           variant="ghost"
           (click)="clearAll()"
           aria-label="Limpar lançamentos salvos"
-          class="type-ui-meta inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-pill px-2.5 whitespace-nowrap"
+          class="type-ui-meta inline-flex min-h-[38px] shrink-0 items-center justify-center px-2.5 whitespace-nowrap"
         >
           Limpar
         </button>
@@ -124,10 +124,12 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
           <button
             #closeButton
             type="button"
+            appM3Button
+            variant="icon"
             autofocus
             (click)="close()"
             aria-label="Fechar comparador"
-            class="terraco-m3-icon-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink/25 hover:bg-surface"
+            class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink/25 hover:bg-surface"
           >
             <app-icon name="close" svgClass="h-5 w-5" />
           </button>
@@ -188,7 +190,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
                           variant="ghost"
                           (click)="removeLaunch(launch.slug, $index)"
                           [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
-                          class="type-ui-meta inline-flex min-h-[36px] shrink-0 items-center rounded-pill px-2.5"
+                          class="type-ui-meta inline-flex min-h-[36px] shrink-0 items-center px-2.5"
                         >
                           Remover
                         </button>
@@ -373,8 +375,8 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
             target="_blank"
             rel="noopener noreferrer"
             appM3Button
-            variant="brand"
-            class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-pill px-5"
+            variant="moss"
+            class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-5"
           >
             <svg
               aria-hidden="true"

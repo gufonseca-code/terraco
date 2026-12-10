@@ -4,11 +4,11 @@ import { RouterLink } from '@angular/router';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { PageShellComponent } from '../components/layout/page-shell.component';
 import { EditorialLinkComponent } from '../components/shared/editorial-link.component';
-import { M3ButtonDirective } from '../components/shared/m3-tactile.directives';
 import {
   FaqAccordionComponent,
   type FaqAccordionItem,
 } from '../components/shared/faq-accordion.component';
+import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
 import {
   type JourneyDestination,
   NextJourneyComponent,
@@ -40,6 +40,7 @@ interface EditorialPillar {
     EditorialLinkComponent,
     FaqAccordionComponent,
     M3ButtonDirective,
+    M3ChipDirective,
     NextJourneyComponent,
     SectionHandoffComponent,
     ViewTransitionDirective,
@@ -152,7 +153,7 @@ interface EditorialPillar {
               @if (current.media; as media) {
                 <figure class="terraco-reveal mt-8 sm:mt-10">
                   <div
-                    class="relative aspect-[16/9] max-h-[460px] w-full overflow-hidden rounded-[20px] border border-border-subtle bg-surface sm:aspect-[21/9]"
+                    class="relative aspect-[16/9] max-h-[460px] w-full overflow-hidden rounded-lg border border-border-subtle bg-surface sm:aspect-[21/9]"
                   >
                     <img
                       [ngSrc]="media.url"
@@ -325,7 +326,7 @@ interface EditorialPillar {
                     rel="noopener noreferrer"
                     appM3Button
                     variant="primary"
-                    class="inline-flex min-h-[46px] w-fit items-center justify-center rounded-pill px-6 py-2.5 type-ui-label"
+                    class="type-ui-label inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5"
                   >
                     Tirar dúvidas sobre {{ current.nome }} no WhatsApp
                   </a>
@@ -374,7 +375,10 @@ interface EditorialPillar {
                   @for (other of otherBairros(); track other.slug) {
                     <a
                       [routerLink]="['/bairros', other.slug]"
-                      class="terraco-m3-chip inline-flex min-h-[40px] items-center border border-border-subtle bg-surface/80 px-4 py-1.5 type-ui-meta text-ink hover:border-border-strong hover:bg-surface sm:text-ui-label"
+                      appM3Chip
+                      tone="brand"
+                      [active]="false"
+                      class="type-ui-meta inline-flex min-h-[40px] items-center px-4 py-1.5 sm:text-ui-label"
                     >
                       {{ other.nome }}
                     </a>

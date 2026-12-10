@@ -52,8 +52,8 @@ const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
           <a
             routerLink="/lancamentos"
             appM3Button
-            variant="brand"
-            class="type-ui-label inline-flex min-h-[44px] items-center justify-center rounded-pill px-6 py-3"
+            variant="moss"
+            class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-6 py-3"
           >
             Ver lançamentos
           </a>
@@ -61,7 +61,11 @@ const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
       </div>
     </div>
 
-    <app-next-journey heading="Continue navegando" [destinations]="destinations" />
+    <app-next-journey
+      heading="Continue navegando"
+      variant="editorial"
+      [destinations]="destinations"
+    />
   `,
 })
 export class NotFoundContentComponent {
