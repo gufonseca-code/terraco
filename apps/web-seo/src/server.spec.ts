@@ -39,6 +39,17 @@ import { clearAiDiscoveryCache, getCachedAiDiscovery } from './app/core/ai-disco
 import { BAIRROS_BH } from './app/core/bairros.data';
 import { BairrosService } from './app/core/bairros.service';
 import { LANCAMENTOS } from './app/core/lancamentos.data';
+import { clearLlmsCache, getCachedLlmsArtifacts } from './app/core/llms';
+import { resolveSiteUrl, type FirebaseEnvironmentConfig } from './app/core/site.config';
+import { clearSitemapCache, getCachedSitemapXml } from './app/core/sitemap';
+import { CSP_SCRIPT_HASHES } from './csp-script-hashes';
+import { CONTENT_SECURITY_POLICY, app } from './server';
+import {
+  appendVaryHeader,
+  isMarkdownNegotiablePath,
+  parseMarkdownNegotiableRoute,
+  prefersMarkdownAccept,
+} from './server-markdown';
 import { LancamentosService, normalizeLancamento } from './app/core/lancamentos.service';
 import { resolveSiteUrl, type FirebaseEnvironmentConfig } from './app/core/site.config';
 import { clearSitemapCache, getCachedSitemapXml } from './app/core/sitemap';
@@ -92,16 +103,19 @@ describe('Express server security headers & CSP parity', () => {
   beforeAll(async () => {
     const siteUrl = resolveSiteUrl();
     const serverLaunchesReader = {
-      loadList: vi.fn().mockResolvedValue(LANCAMENTOS),
-      loadBySlug: vi.fn().mockResolvedValue(undefined),
+      loadList: vi.fn().mockResolvedValue([...LANCAMENTOS]),
+      loadBySlug: vi.fn(async (slug: string) => LANCAMENTOS.find((item) => item.slug === slug)),
     };
     const serverBairrosReader = {
-      loadList: vi.fn().mockResolvedValue(BAIRROS_BH),
-      loadBySlug: vi.fn().mockResolvedValue(undefined),
+      loadList: vi.fn().mockResolvedValue([...BAIRROS_BH]),
+      loadBySlug: vi.fn(async (slug: string) => BAIRROS_BH.find((item) => item.slug === slug)),
     };
+
+    clearLlmsCache();
     clearAiDiscoveryCache();
     clearSitemapCache();
     await Promise.all([
+      getCachedLlmsArtifacts(siteUrl, { serverLaunchesReader, serverBairrosReader }),
       getCachedAiDiscovery(siteUrl, {
         serverLaunchesReader,
         serverBairrosReader,
@@ -124,6 +138,7 @@ describe('Express server security headers & CSP parity', () => {
   });
 
   afterAll(async () => {
+    clearLlmsCache();
     if (previousAllowedHosts === undefined) {
       delete process.env['ALLOWED_HOSTS'];
     } else {
@@ -474,6 +489,8 @@ describe('Express server security headers & CSP parity', () => {
     expect(res404.headers.get('retry-after')).toBeNull();
   });
 
+  it('serves dynamic /llms.txt and /llms-full.txt with valid non-1980 Last-Modified and live catalog data', async () => {
+    const [llmsRes, fullRes, ardRes] = await Promise.all([
   it('normalizes /lancamentos query parameters ahead of Angular SSR and sets appropriate Cache-Control headers', async () => {
     handleMock.mockClear();
 
@@ -528,10 +545,108 @@ describe('Express server security headers & CSP parity', () => {
       fetch(`${baseUrl}/`),
       fetch(`${baseUrl}/robots.txt`),
       fetch(`${baseUrl}/llms.txt`),
+      fetch(`${baseUrl}/llms-full.txt`),
       fetch(`${baseUrl}/.well-known/ard.json`),
-      fetch(`${baseUrl}/.well-known/ai-catalog.json`),
-      fetch(`${baseUrl}/sitemap.xml`),
     ]);
+
+    expect(llmsRes.status).toBe(200);
+    expect(llmsRes.headers.get('content-type')).toContain('text/plain');
+    expect(llmsRes.headers.get('content-type')).toContain('charset=utf-8');
+    expect(llmsRes.headers.get('cache-control')).toContain('s-maxage=300');
+    expect(llmsRes.headers.get('access-control-allow-origin')).toBe('*');
+
+    const lastModified = llmsRes.headers.get('last-modified');
+    expect(lastModified).toBeTruthy();
+    const parsedDate = new Date(lastModified!);
+    expect(Number.isNaN(parsedDate.getTime())).toBe(false);
+    expect(parsedDate.getUTCFullYear()).toBeGreaterThan(1980);
+
+    const llmsBody = await llmsRes.text();
+    expect(llmsBody).toContain('Prime View');
+    expect(llmsBody).toContain('Upside Square');
+    expect(llmsBody).toContain('Horizon');
+    expect(llmsBody).toContain('Brumadinho 165');
+    expect(llmsBody).toContain('R$ 596.403');
+    expect(llmsBody).toContain('Março/2030');
+    expect(llmsBody).toContain('/llms-full.txt');
+
+    expect(fullRes.status).toBe(200);
+    expect(fullRes.headers.get('content-type')).toContain('text/markdown');
+    expect(fullRes.headers.get('access-control-allow-origin')).toBe('*');
+    expect(fullRes.headers.get('last-modified')).toBeTruthy();
+    const fullBody = await fullRes.text();
+    expect(fullBody).toContain('# Terraço — Catálogo Completo em Markdown');
+    expect(fullBody).toContain('### Upside Square — Santa Efigênia');
+    expect(fullBody).toContain('Rua Domingos Vieira, nº 176');
+    expect(fullBody).toContain('Como é morar no bairro Estoril em Belo Horizonte?');
+
+    expect(ardRes.status).toBe(200);
+    const ardBody = await ardRes.text();
+    expect(ardBody).toContain('/llms-full.txt');
+  });
+
+  it('negotiates markdown on /lancamentos/:slug and /bairros/:slug via Accept header or .md suffix and sets Vary: Accept on HTML', async () => {
+    const [launchMdRes, launchMdSuffixRes, bairroMdRes, htmlRes, notFoundMdRes, notFoundSuffixRes] =
+      await Promise.all([
+        fetch(`${baseUrl}/lancamentos/upside-square`, {
+          headers: { accept: 'text/markdown' },
+        }),
+        fetch(`${baseUrl}/lancamentos/upside-square.md`, {
+          headers: { accept: 'text/html' },
+        }),
+        fetch(`${baseUrl}/bairros/estoril`, {
+          headers: { accept: 'text/markdown, text/html;q=0.8' },
+        }),
+        fetch(`${baseUrl}/lancamentos/upside-square`, {
+          headers: { accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
+        }),
+        fetch(`${baseUrl}/lancamentos/non-existent-slug`, {
+          headers: { accept: 'text/markdown' },
+        }),
+        fetch(`${baseUrl}/bairros/non-existent-bairro.md`),
+      ]);
+
+    expect(launchMdRes.status).toBe(200);
+    expect(launchMdRes.headers.get('content-type')).toContain('text/markdown');
+    expect(launchMdRes.headers.get('vary')?.toLowerCase()).toContain('accept');
+    const launchMdBody = await launchMdRes.text();
+    expect(launchMdBody).toContain('Studios, 1 quarto, 2 quartos (1 suíte) e 2 suítes');
+    expect(launchMdBody).toContain('R$ 596.403');
+    expect(launchMdBody).toContain('Março/2030');
+
+    expect(launchMdSuffixRes.status).toBe(200);
+    expect(launchMdSuffixRes.headers.get('content-type')).toContain('text/markdown');
+    expect(await launchMdSuffixRes.text()).toContain('# Upside Square — Santa Efigênia');
+
+    expect(bairroMdRes.status).toBe(200);
+    expect(bairroMdRes.headers.get('content-type')).toContain('text/markdown');
+    expect(bairroMdRes.headers.get('vary')?.toLowerCase()).toContain('accept');
+    expect(await bairroMdRes.text()).toContain('# Estoril — Belo Horizonte (MG)');
+
+    expect(htmlRes.status).toBe(200);
+    expect(htmlRes.headers.get('content-type')).toContain('text/html');
+    expect(htmlRes.headers.get('vary')?.toLowerCase()).toContain('accept');
+    expect(await htmlRes.text()).toContain('SSR OK');
+
+    expect(notFoundMdRes.status).toBe(404);
+    expect(notFoundMdRes.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=300');
+    expect(notFoundMdRes.headers.get('vary')?.toLowerCase()).toContain('accept');
+
+    expect(notFoundSuffixRes.status).toBe(404);
+    expect(notFoundSuffixRes.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=300');
+  });
+
+  it('serves dynamic ARD v1.0 manifests and sets Access-Control-Allow-Origin: * on all discovery routes', async () => {
+    const [rootRes, robotsRes, llmsRes, llmsFullRes, ardRes, aiCatalogRes, sitemapRes] =
+      await Promise.all([
+        fetch(`${baseUrl}/`),
+        fetch(`${baseUrl}/robots.txt`),
+        fetch(`${baseUrl}/llms.txt`),
+        fetch(`${baseUrl}/llms-full.txt`),
+        fetch(`${baseUrl}/.well-known/ard.json`),
+        fetch(`${baseUrl}/.well-known/ai-catalog.json`),
+        fetch(`${baseUrl}/sitemap.xml`),
+      ]);
 
     expect(rootRes.headers.get('access-control-allow-origin')).toBeNull();
     expect(rootRes.headers.get('link')).toContain('</.well-known/ard.json>; rel="ard"');
@@ -539,6 +654,7 @@ describe('Express server security headers & CSP parity', () => {
     for (const [label, res] of [
       ['/robots.txt', robotsRes],
       ['/llms.txt', llmsRes],
+      ['/llms-full.txt', llmsFullRes],
       ['/.well-known/ard.json', ardRes],
       ['/.well-known/ai-catalog.json', aiCatalogRes],
       ['/sitemap.xml', sitemapRes],
@@ -594,5 +710,51 @@ describe('Express server security headers & CSP parity', () => {
       expect(launch.startingPrice === null || typeof launch.startingPrice === 'number').toBe(true);
       expect(launch.url).toContain(`/lancamentos/${launch.slug}`);
     }
+  });
+});
+
+describe('server-markdown negotiation helpers', () => {
+  it('evaluates Accept header quality preferences accurately', () => {
+    expect(prefersMarkdownAccept('text/markdown')).toBe(true);
+    expect(prefersMarkdownAccept('text/markdown, text/html;q=0.9')).toBe(true);
+    expect(prefersMarkdownAccept('text/html;q=0.5, text/markdown;q=0.8')).toBe(true);
+    expect(prefersMarkdownAccept('text/markdown; charset=utf-8, */*;q=0.5')).toBe(true);
+
+    expect(prefersMarkdownAccept(undefined)).toBe(false);
+    expect(prefersMarkdownAccept('*/*')).toBe(false);
+    expect(prefersMarkdownAccept('text/html,application/xhtml+xml,*/*;q=0.8')).toBe(false);
+    expect(prefersMarkdownAccept('text/html, text/markdown')).toBe(false);
+    expect(prefersMarkdownAccept('text/html;q=0.9, text/markdown;q=0.8')).toBe(false);
+    expect(prefersMarkdownAccept('text/markdown;q=0')).toBe(false);
+  });
+
+  it('parses negotiable launch and bairro routes and appends Vary tokens cleanly', () => {
+    expect(parseMarkdownNegotiableRoute('/lancamentos/upside-square')).toEqual({
+      kind: 'launch',
+      slug: 'upside-square',
+      explicitMd: false,
+    });
+    expect(parseMarkdownNegotiableRoute('/lancamentos/upside-square.md')).toEqual({
+      kind: 'launch',
+      slug: 'upside-square',
+      explicitMd: true,
+    });
+    expect(parseMarkdownNegotiableRoute('/bairros/estoril/')).toEqual({
+      kind: 'bairro',
+      slug: 'estoril',
+      explicitMd: false,
+    });
+    expect(parseMarkdownNegotiableRoute('/lancamentos')).toBeNull();
+    expect(parseMarkdownNegotiableRoute('/')).toBeNull();
+
+    expect(isMarkdownNegotiablePath('/lancamentos/upside-square')).toBe(true);
+    expect(isMarkdownNegotiablePath('/lancamentos/upside-square.md')).toBe(false);
+    expect(isMarkdownNegotiablePath('/bairros/estoril')).toBe(true);
+    expect(isMarkdownNegotiablePath('/')).toBe(false);
+
+    const headers = new Headers({ Vary: 'Accept-Encoding' });
+    appendVaryHeader(headers, 'Accept');
+    appendVaryHeader(headers, 'accept');
+    expect(headers.get('vary')).toBe('Accept-Encoding, Accept');
   });
 });

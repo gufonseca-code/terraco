@@ -72,6 +72,14 @@ describe('ai-discovery-builder', () => {
     expect(advertisedCapabilities).not.toContain('filter_launches');
     expect(advertisedCapabilities).not.toContain('search_launches');
 
+    const llmsFullEntry = manifest.entries.find(
+      (entry) => entry.identifier === 'urn:air:meuterraco.com.br:web:llms-full-txt',
+    );
+    expect(llmsFullEntry).toBeDefined();
+    expect(llmsFullEntry && 'url' in llmsFullEntry ? llmsFullEntry.url : '').toBe(
+      'https://meuterraco.com.br/llms-full.txt',
+    );
+
     const launchesEntry = manifest.entries.find(
       (entry) => entry.identifier === 'urn:air:meuterraco.com.br:web:launches-catalog',
     );
