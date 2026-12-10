@@ -43,6 +43,7 @@
   --terraco-action-primary: #C84B1B;
   --terraco-action-primary-hover: #AD3E14;
   --terraco-action-primary-soft: #FDECE5;
+  --terraco-action-on-primary: #FFFFFF;
   --terraco-highlight: #F06A36;
   --terraco-highlight-text: var(--terraco-action-primary-hover);
   --terraco-leaf: #1F6F50;

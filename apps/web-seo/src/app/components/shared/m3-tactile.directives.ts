@@ -126,7 +126,7 @@ export class M3GroupItemDirective {
 
 const BUTTON_VARIANT_CLASSES: Record<Exclude<M3ButtonVariant, 'dropdown'>, string> = {
   primary:
-    'terraco-btn cursor-pointer disabled:cursor-not-allowed bg-action text-white font-medium hover:bg-action-hover',
+    'terraco-btn cursor-pointer disabled:cursor-not-allowed bg-action text-on-action font-medium hover:bg-action-hover',
   moss: 'terraco-btn terraco-btn-moss cursor-pointer disabled:cursor-not-allowed bg-brand text-ink-inverse font-medium hover:bg-brand-hover',
   ink: 'terraco-btn cursor-pointer disabled:cursor-not-allowed bg-ink text-ink-inverse font-medium hover:bg-ink/90',
   tonal:

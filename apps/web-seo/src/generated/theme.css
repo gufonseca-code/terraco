@@ -27,6 +27,7 @@
   --color-action: var(--terraco-action-primary);
   --color-action-hover: var(--terraco-action-primary-hover);
   --color-action-soft: var(--terraco-action-primary-soft);
+  --color-on-action: var(--terraco-action-on-primary);
   --color-border-subtle: var(--terraco-border-subtle);
   --color-border-strong: var(--terraco-border-strong);
   --color-border-control: var(--terraco-border-control);

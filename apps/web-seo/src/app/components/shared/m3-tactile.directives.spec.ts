@@ -30,6 +30,7 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <button type="button" appM3Button variant="primary" data-testid="primary-btn">Primary</button>
     <button type="button" appM3Button variant="moss" data-testid="moss-btn">Moss</button>
     <button type="button" appM3Button variant="ink" data-testid="ink-btn">Ink</button>
     <button type="button" appM3Button variant="tonal" data-testid="tonal-btn">Tonal</button>
@@ -130,7 +131,16 @@ describe('M3 tactile directives', () => {
     await fixture.whenStable();
   });
 
-  it('applies moss, ghost, icon, and inverse button variants with disabled cursor guards', () => {
+  it('applies primary, moss, ghost, icon, and inverse button variants with disabled cursor guards', () => {
+    const primary = hostEl.querySelector('[data-testid="primary-btn"]')!;
+    expect(primary.classList.contains('terraco-btn')).toBe(true);
+    expect(primary.classList.contains('bg-action')).toBe(true);
+    expect(primary.classList.contains('text-on-action')).toBe(true);
+    expect(primary.classList.contains('hover:bg-action-hover')).toBe(true);
+    expect(primary.classList.contains('text-white')).toBe(false);
+    expect(primary.classList.contains('text-ink-inverse')).toBe(false);
+    expect(primary.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+
     const moss = hostEl.querySelector('[data-testid="moss-btn"]')!;
     expect(moss.classList.contains('terraco-btn')).toBe(true);
     expect(moss.classList.contains('terraco-btn-moss')).toBe(true);

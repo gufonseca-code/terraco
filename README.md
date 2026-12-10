@@ -10,7 +10,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 - **Styling & Design System (`branding/`):** Tailwind CSS `4` (`@tailwindcss/postcss`), canonical design tokens (`branding/tokens.json` as single source of truth, `branding/tokens.css` generated via `npm run build:tokens`, and `branding/DESIGN.md`)
 - **Typography:** `Fraunces` (variable display serif) and `Plus Jakarta Sans` (body & geometric UI sans)
 - **Cloud & Hosting (`firebase.json`, `.firebaserc`, `apps/web-seo/apphosting.yaml`):** Firebase project `terraco-a5ff7`, **Firebase App Hosting** (`terraco` backend in `us-east4` at `https://terraco--terraco-a5ff7.us-east4.hosted.app`, connected to `gufonseca-code/terraco`), Firebase Hosting (`web-seo` target), and Firebase Emulator Suite (`auth`, `firestore`, `hosting`, `storage`)
-- **CI & Verification (`.github/workflows/e2e.yml`, `.github/workflows/firebase-deploy.yml`, `e2e/`):** GitHub Actions CI with 6 jobs — `lint` (ESLint, Prettier, data/token/CSS/touch-target/copy/content parity checks, TypeScript typecheck, Firestore seed dry-run, and non-blocking `npm audit`), `build` (Angular SSR/prerender build, prerender verification, and SSR smoke check), `unit` (Angular unit tests and release verification script tests), `firebase-rules` (Firebase JSON config validation and Firestore/Storage security rules unit tests), `e2e` (Firestore rules + emulator-seeded Playwright `@playwright/test` suite across 8 spec files: `consent-banner.spec.ts`, `focus-obscuration.spec.ts`, `instant-navigation.spec.ts`, `meta-pixel.spec.ts`, `mobile-a11y.spec.ts`, `reduced-motion.spec.ts`, `security-headers.spec.ts`, and `sitemap.spec.ts`), and informational `lighthouse` (Lighthouse CI on PRs)
+- **CI & Verification (`.github/workflows/e2e.yml`, `.github/workflows/firebase-deploy.yml`, `e2e/`):** GitHub Actions CI with 6 jobs — `lint` (ESLint, Prettier, data/token/CSS/touch-target/copy/content parity checks, TypeScript typecheck, Firestore seed dry-run, and non-blocking `npm audit`), `build` (Angular SSR/prerender build, prerender verification, and SSR smoke check), `unit` (Angular unit tests and release verification script tests), `firebase-rules` (Firebase JSON config validation and Firestore/Storage security rules unit tests), `e2e` (Firestore rules + emulator-seeded Playwright `@playwright/test` suite across 9 spec files: `consent-banner.spec.ts`, `contrast.spec.ts`, `focus-obscuration.spec.ts`, `instant-navigation.spec.ts`, `meta-pixel.spec.ts`, `mobile-a11y.spec.ts`, `reduced-motion.spec.ts`, `security-headers.spec.ts`, and `sitemap.spec.ts`), and informational `lighthouse` (Lighthouse CI on PRs)
 
 ---
 
@@ -31,6 +31,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 │   └── tokens.json                # Single source of truth for cross-platform design tokens
 ├── e2e/
 │   ├── consent-banner.spec.ts     # Cookie consent banner persistence & keyboard flow E2E tests
+│   ├── contrast.spec.ts           # WCAG 2.2 SC 1.4.3 color contrast regression E2E tests
 │   ├── focus-obscuration.spec.ts  # WCAG 2.2 focus obscuration & sticky chrome E2E tests
 │   ├── instant-navigation.spec.ts # Instant navigation, SSR metadata, SVG, mobile CTA & footer E2E tests
 │   ├── meta-pixel.spec.ts         # Meta Pixel consent-gated tracking E2E tests
