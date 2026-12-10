@@ -12,22 +12,26 @@ import {
   signal,
 } from '@angular/core';
 import { M3ChipDirective, M3GroupDirective, M3GroupItemDirective } from './m3-tactile.directives';
+import { TerracoIconComponent } from './terraco-icon.component';
 import {
   DEFAULT_VISIT_DATE_COUNT,
-  VISIT_FORMAT_OPTIONS,
+  VISIT_CONFIRMATION_NOTICE,
   VISIT_WINDOW_OPTIONS,
   type VisitDateOption,
   type VisitFormatKey,
+  type VisitScheduleContext,
   type VisitScheduleSelection,
   type VisitWindowKey,
   generateUpcomingVisitDates,
+  resolveVisitFormatOptions,
+  resolveVisitVenueHint,
 } from './visit-schedule.helpers';
 
 let nextPickerInstanceId = 0;
 
 @Component({
   selector: 'app-visit-schedule-picker',
-  imports: [M3ChipDirective, M3GroupDirective, M3GroupItemDirective],
+  imports: [M3ChipDirective, M3GroupDirective, M3GroupItemDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -43,7 +47,7 @@ let nextPickerInstanceId = 0;
           data-testid="visit-picker-format-group"
           class="items-center"
         >
-          @for (option of formatOptions; track option.key) {
+          @for (option of formatOptions(); track option.key) {
             @let active = selectedFormatKey() === option.key;
             <button
               type="button"
@@ -114,6 +118,21 @@ let nextPickerInstanceId = 0;
           }
         </div>
       </div>
+
+      <div data-testid="visit-picker-note" class="flex items-start gap-2.5 pt-1">
+        <app-icon
+          [name]="selectedFormatKey() === 'videochamada' ? 'video' : 'map-pin'"
+          [svgClass]="noteIconClass()"
+        />
+        <div class="space-y-0.5 type-ui-meta">
+          <p data-testid="visit-picker-venue-hint" [class]="venueHintClass()">
+            {{ venueHint() }}
+          </p>
+          <p data-testid="visit-picker-confirmation-notice" [class]="confirmationNoticeClass()">
+            {{ confirmationNotice }}
+          </p>
+        </div>
+      </div>
     </div>
   `,
 })
@@ -124,6 +143,7 @@ export class VisitSchedulePickerComponent {
   readonly tone = input<'dark' | 'light'>('dark');
   readonly referenceDate = input<Date | null>(null);
   readonly schedule = input<VisitScheduleSelection | null>(null);
+  readonly visitContext = input<VisitScheduleContext | null>(null);
 
   readonly scheduleChange = output<VisitScheduleSelection>();
 
@@ -131,8 +151,9 @@ export class VisitSchedulePickerComponent {
   readonly dateLabelId = `visit-picker-date-${this.instanceId}`;
   readonly windowLabelId = `visit-picker-window-${this.instanceId}`;
 
-  readonly formatOptions = VISIT_FORMAT_OPTIONS;
+  readonly formatOptions = computed(() => resolveVisitFormatOptions(this.visitContext()));
   readonly windowOptions = VISIT_WINDOW_OPTIONS;
+  readonly confirmationNotice = VISIT_CONFIRMATION_NOTICE;
 
   private readonly browserReferenceDate = signal<Date | null>(null);
 
@@ -156,11 +177,10 @@ export class VisitSchedulePickerComponent {
     computation: (schedule, previous) => schedule?.window.key ?? previous?.value ?? 'manha',
   });
 
-  readonly selectedFormat = computed(
-    () =>
-      this.formatOptions.find((option) => option.key === this.selectedFormatKey()) ??
-      this.formatOptions[0],
-  );
+  readonly selectedFormat = computed(() => {
+    const options = this.formatOptions();
+    return options.find((option) => option.key === this.selectedFormatKey()) ?? options[0];
+  });
 
   readonly selectedDate = computed<VisitDateOption>(() => {
     const dates = this.dateOptions();
@@ -180,10 +200,28 @@ export class VisitSchedulePickerComponent {
     window: this.selectedWindow(),
   }));
 
+  readonly venueHint = computed(() =>
+    resolveVisitVenueHint(this.selectedFormatKey(), this.visitContext()),
+  );
+
   protected readonly groupLabelClass = computed(() =>
     this.tone() === 'dark'
       ? 'mb-1.5 block type-ui-micro font-medium tracking-wide text-ink-inverse/70'
       : 'mb-1.5 block type-ui-micro font-medium tracking-wide text-ink-muted',
+  );
+
+  protected readonly noteIconClass = computed(() =>
+    this.tone() === 'dark'
+      ? 'mt-0.5 h-4 w-4 shrink-0 text-ink-inverse/75'
+      : 'mt-0.5 h-4 w-4 shrink-0 text-ink-muted',
+  );
+
+  protected readonly venueHintClass = computed(() =>
+    this.tone() === 'dark' ? 'text-ink-inverse' : 'text-ink',
+  );
+
+  protected readonly confirmationNoticeClass = computed(() =>
+    this.tone() === 'dark' ? 'text-ink-inverse/70' : 'text-ink-muted',
   );
 
   constructor() {

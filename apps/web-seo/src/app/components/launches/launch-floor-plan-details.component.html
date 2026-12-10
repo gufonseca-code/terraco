@@ -203,6 +203,7 @@
           <div class="space-y-4 rounded-lg border border-border-subtle bg-elevated p-4 sm:p-5">
             <app-visit-schedule-picker
               tone="light"
+              [visitContext]="visitContext()"
               [schedule]="visitSchedule()"
               (scheduleChange)="onVisitScheduleChange($event)"
             />

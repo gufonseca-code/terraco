@@ -12,6 +12,7 @@ export const LANCAMENTOS: Lancamento[] = [
     cidade: 'Belo Horizonte',
     uf: 'MG',
     endereco: 'Rua Paulo Piedade Campos, 2160',
+    visita: { decoradoDisponivel: true },
     geo: { lat: -19.9612, lng: -43.9631 },
     estrutura: 'Terreno de 5.855,90 m² · 2 torres · 2 elevadores por torre',
     registro:
@@ -430,6 +431,7 @@ export const LANCAMENTOS: Lancamento[] = [
     cidade: 'Belo Horizonte',
     uf: 'MG',
     endereco: 'Rua Domingos Vieira, nº 176',
+    visita: { decoradoDisponivel: true },
     geo: { lat: -19.9242, lng: -43.9235 },
     estrutura: 'Torre única · Terreno de 1.453,35 m² · 4º ao 21º pavimento',
     projetos: 'Torres Miranda (Arquitetura), Piacesi (Áreas Comuns) e Forma Garden (Paisagismo)',
@@ -943,6 +945,7 @@ export const LANCAMENTOS: Lancamento[] = [
     cidade: 'Belo Horizonte',
     uf: 'MG',
     endereco: 'Rua Imperial, nº 250',
+    visita: { decoradoDisponivel: true },
     geo: { lat: -19.8935, lng: -44.0068 },
     estrutura:
       'Torre única · Terreno de 6.673 m² · 4 elevadores · Área de preservação permanente no entorno',
@@ -1320,6 +1323,7 @@ export const LANCAMENTOS: Lancamento[] = [
     cidade: 'Belo Horizonte',
     uf: 'MG',
     endereco: 'Rua Brumadinho, 165, esquina com Rua Chapecó',
+    visita: { decoradoDisponivel: false },
     geo: { lat: -19.9209, lng: -43.9615 },
     estrutura:
       '31 studios exclusivos · 28,11 a ~29 m² (média comercial 28,5 m²) · 5 opções de layout · Elevador · Rooftop com lazer e academia · Condomínio econômico',

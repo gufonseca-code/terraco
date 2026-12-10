@@ -179,11 +179,15 @@ describe('TrustConciergeComponent', () => {
     // Clicking back to default format immediately updates active button and preview
     host.querySelector<HTMLButtonElement>('[data-visit-format="presencial"]')?.click();
     await fixture.whenStable();
+    const inPersonBtn = host.querySelector('[data-visit-format="presencial"]');
+    expect(inPersonBtn?.getAttribute('aria-pressed')).toBe('true');
+    expect(inPersonBtn?.textContent?.trim()).toBe('Atendimento presencial');
+    const updatedPreview =
+      host.querySelector('[data-testid="home-whatsapp-preview"]')?.textContent ?? '';
+    expect(updatedPreview).toContain('visita presencial em um lançamento do Terraço em BH');
+    expect(updatedPreview).not.toContain('no decorado');
     expect(
-      host.querySelector('[data-visit-format="presencial"]')?.getAttribute('aria-pressed'),
-    ).toBe('true');
-    expect(host.querySelector('[data-testid="home-whatsapp-preview"]')?.textContent).toContain(
-      'presencial no decorado',
-    );
+      host.querySelector('[data-testid="visit-picker-confirmation-notice"]')?.textContent,
+    ).toContain('confirmação do corretor no WhatsApp');
   });
 });
