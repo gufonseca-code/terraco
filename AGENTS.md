@@ -26,7 +26,7 @@ Git hooks are managed from the monorepo root (never inside `apps/web-seo/package
 
 ## Blocking CI Checks (`.github/workflows/e2e.yml`)
 
-All commands in the `lint`, `build`, `unit`, and `e2e` jobs block pull requests to `main`.
+All commands in the `lint`, `build`, `unit`, `firebase-rules`, and `e2e` jobs block pull requests to `main`.
 
 ### 1. Lint, Format, Parity & Typecheck (`lint` job)
 
@@ -64,7 +64,18 @@ npm test
 npm run test:hosting-redirects && npm run test:live-production
 ```
 
-### 4. Firestore Rules & Playwright E2E (`e2e` job)
+### 4. Firebase Rules & Config (`firebase-rules` job)
+
+Validates `firestore.indexes.json`, `firebase.json`, and `.firebaserc` and runs Firestore + Storage security rules unit tests against the local Firebase Emulator Suite (requires Java):
+
+```bash
+npm run validate:firebase-config
+npm run test:rules
+```
+
+- For changes to `firestore.rules`, `storage.rules`, `firestore.indexes.json`, or `firebase.json`, always run `npm run validate:firebase-config && npm run test:rules` locally to match the blocking `firebase-rules` CI job and `.github/workflows/firebase-deploy.yml`.
+
+### 5. Firestore Rules & Playwright E2E (`e2e` job)
 
 CI installs Playwright Chromium (and its OS dependencies) and runs Firestore rules tests, emulator seeding, and Playwright E2E tests inside the Firebase Firestore Emulator:
 

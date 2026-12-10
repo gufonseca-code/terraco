@@ -144,6 +144,31 @@ jobs:
       - name: Run release verification script unit tests
         run: npm run test:hosting-redirects && npm run test:live-production
 
+  firebase-rules:
+    name: Firebase Rules & Config
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Verify Node.js version
+        run: node -v
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Validate Firebase JSON configuration
+        run: npm run validate:firebase-config
+
+      - name: Run Firestore and Storage security rules tests
+        run: npm run test:rules
+
   e2e:
     name: E2E
     runs-on: ubuntu-latest

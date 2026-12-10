@@ -10,7 +10,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 - **Styling & Design System (`branding/`):** Tailwind CSS `4` (`@tailwindcss/postcss`), canonical design tokens (`branding/tokens.json` as single source of truth, `branding/tokens.css` generated via `npm run build:tokens`, and `branding/DESIGN.md`)
 - **Typography:** `Fraunces` (variable display serif) and `Plus Jakarta Sans` (body & geometric UI sans)
 - **Cloud & Hosting (`firebase.json`, `.firebaserc`, `apps/web-seo/apphosting.yaml`):** Firebase project `terraco-a5ff7`, **Firebase App Hosting** (`terraco` backend in `us-east4` at `https://terraco--terraco-a5ff7.us-east4.hosted.app`, connected to `gufonseca-code/terraco`), Firebase Hosting (`web-seo` target), and Firebase Emulator Suite (`auth`, `firestore`, `hosting`, `storage`)
-- **CI & Verification (`.github/workflows/e2e.yml`, `e2e/`):** GitHub Actions CI with 5 jobs — `lint` (ESLint, Prettier, data/token/CSS/touch-target/copy/content parity checks, TypeScript typecheck, Firestore seed dry-run, and non-blocking `npm audit`), `build` (Angular SSR/prerender build, prerender verification, and SSR smoke check), `unit` (Angular unit tests and release verification script tests), `e2e` (Firestore rules + emulator-seeded Playwright `@playwright/test` suite across 8 spec files: `consent-banner.spec.ts`, `focus-obscuration.spec.ts`, `instant-navigation.spec.ts`, `meta-pixel.spec.ts`, `mobile-a11y.spec.ts`, `reduced-motion.spec.ts`, `security-headers.spec.ts`, and `sitemap.spec.ts`), and informational `lighthouse` (Lighthouse CI on PRs)
+- **CI & Verification (`.github/workflows/e2e.yml`, `.github/workflows/firebase-deploy.yml`, `e2e/`):** GitHub Actions CI with 6 jobs — `lint` (ESLint, Prettier, data/token/CSS/touch-target/copy/content parity checks, TypeScript typecheck, Firestore seed dry-run, and non-blocking `npm audit`), `build` (Angular SSR/prerender build, prerender verification, and SSR smoke check), `unit` (Angular unit tests and release verification script tests), `firebase-rules` (Firebase JSON config validation and Firestore/Storage security rules unit tests), `e2e` (Firestore rules + emulator-seeded Playwright `@playwright/test` suite across 8 spec files: `consent-banner.spec.ts`, `focus-obscuration.spec.ts`, `instant-navigation.spec.ts`, `meta-pixel.spec.ts`, `mobile-a11y.spec.ts`, `reduced-motion.spec.ts`, `security-headers.spec.ts`, and `sitemap.spec.ts`), and informational `lighthouse` (Lighthouse CI on PRs)
 
 ---
 
@@ -20,7 +20,8 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 .
 ├── .github/
 │   └── workflows/
-│       └── e2e.yml                # GitHub Actions CI: lint, build, unit, e2e & informational lighthouse jobs
+│       ├── e2e.yml                # GitHub Actions CI: lint, build, unit, firebase-rules, e2e & informational lighthouse jobs
+│       └── firebase-deploy.yml    # OIDC WIF auto-deploy for Firebase rules, indexes & hosting on main
 ├── firebase.json                  # App Hosting (terraco), Multi-site Hosting & Emulator Suite
 ├── .firebaserc                    # Firebase project (terraco-a5ff7) & hosting targets
 ├── playwright.config.ts           # Builds & launches the Angular SSR server for E2E verification
@@ -121,6 +122,10 @@ npm test
 # Start production Angular SSR Express server on a custom port
 npm run start -- --port 3105
 
+# Run Firebase config validation and Firestore/Storage security rules tests (`firebase-rules` job; requires Java)
+npm run validate:firebase-config
+npm run test:rules
+
 # Run Firestore rules and Playwright E2E tests against the Firestore Emulator (`e2e` job; requires Java)
 npx playwright install --with-deps chromium
 npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules && npm run firestore:seed:emulator && npm run test:e2e"
@@ -128,3 +133,8 @@ npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-
 # Standalone Playwright E2E fallback for local debugging (without Firestore Emulator)
 PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
 ```
+
+### Firebase Security Rules & Automated Deployment
+
+- **Pull Request Gate (`.github/workflows/e2e.yml`):** The `firebase-rules` job validates `firestore.indexes.json`, `firebase.json`, and `.firebaserc` (`npm run validate:firebase-config`) and runs Firestore + Storage rules unit tests (`npm run test:rules`) against the local Firebase Emulator Suite (`firebase-tools@15.38.1`).
+- **Production Auto-Deploy (`.github/workflows/firebase-deploy.yml`):** Pushes to `main` touching `firestore.rules`, `storage.rules`, `firestore.indexes.json`, or `firebase.json` (plus manual `workflow_dispatch` runs with a fixed target choice) re-run rules validation, authenticate to `terraco-a5ff7` via Google Cloud OIDC Workload Identity Federation (`GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_FIREBASE_DEPLOY_SERVICE_ACCOUNT`, zero stored keys), build `apps/web-seo` when `firebase.json` changes, and deploy only the affected Firebase targets.
