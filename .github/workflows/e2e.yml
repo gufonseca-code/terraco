@@ -56,6 +56,9 @@ jobs:
       - name: Check copy hygiene
         run: npm run check-copy-hygiene
 
+      - name: Check content parity
+        run: npm run check-content-parity
+
       - name: Typecheck Angular app, unit tests, and root tools
         run: npm run typecheck
 

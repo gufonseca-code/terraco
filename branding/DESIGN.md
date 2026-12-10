@@ -27,12 +27,12 @@ Adotamos uma base neutra clara e quente que valoriza a fotografia real de arquit
 
 | Token | Hex | Papel na Interface | Proporção |
 | :--- | :--- | :--- | :--- |
-| `color.bg.canvas` | `#FAF8F4` | **Papel Limpo** — Fundo principal da página e do app (calmo e luminoso) | 65% |
-| `color.bg.surface` | `#F3EFE6` | **Areia Clara** — Faixas tonais, superfícies de apoio e barras sutis | 15% |
-| `color.bg.elevated` | `#FFFFFF` | **Branco Puro** — Superfícies elevadas pontuais, popovers e modais | 5% |
-| `color.text.primary` | `#1C1B19` | **Grafite Quente** — Textos principais, títulos e wordmark | 10% |
-| `color.text.secondary` | `#5C5852` | **Grafite Médio** — Subtítulos, metadados e legendas | — |
-| `color.text.inverse` | `#FAF8F4` | **Papel Claro** — Texto sobre superfícies escuras (`#1C1B19` ou `#1F6F50`) | — |
+| `color.canvas` | `#FAF8F4` | **Papel Limpo** — Fundo principal da página e do app (calmo e luminoso) | 65% |
+| `color.surface` | `#F3EFE6` | **Areia Clara** — Faixas tonais, superfícies de apoio e barras sutis | 15% |
+| `color.elevated` | `#FFFFFF` | **Branco Puro** — Superfícies elevadas pontuais, popovers e modais | 5% |
+| `color.ink.primary` | `#1C1B19` | **Grafite Quente** — Textos principais, títulos e wordmark | 10% |
+| `color.ink.muted` | `#5C5852` | **Grafite Médio** — Subtítulos, metadados e legendas | — |
+| `color.ink.inverse` | `#FAF8F4` | **Papel Claro** — Texto sobre superfícies escuras (`#1C1B19` ou `#1F6F50`) | — |
 | `color.action.primary` | `#C84B1B` | **Terracota Ação (Primary Action)** — CTA principal de cada dobra (contraste AA com `#FFFFFF`) | 5% |
 | `color.action.primaryHover` | `#AD3E14` | Estado hover/pressed de botões principais | — |
 | `color.action.primarySoft` | `#FDECE5` | Preenchimento suave de destaque ativo ou seleção | — |
@@ -56,24 +56,24 @@ Adotamos uma base neutra clara e quente que valoriza a fotografia real de arquit
 
 O contraste entre uma **serifa orgânica e acolhedora** nos títulos e uma **sans-serif geométrica limpa** nos dados cria tensão visual contemporânea sem perder legibilidade em dispositivos móveis.
 
-* **Display & Headlines (`font.family.display`):** `'Fraunces', Georgia, serif`
+* **Display & Headlines (`typography.fontFamily.display`):** `'Fraunces', 'Fraunces Fallback', Georgia, serif`
   * *Uso:* Wordmark, títulos de hero, títulos de seção e nomes de empreendimentos (`text-wrap: balance`, peso `400` ou `500`).
   * *Configuração:* `font-variation-settings: "SOFT" 100, "WONK" 1`.
-* **UI, Dados & Corpo (`font.family.sans`):** `'Plus Jakarta Sans', system-ui, -apple-system, sans-serif`
+* **UI, Dados & Corpo (`typography.fontFamily.sans`):** `'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', system-ui, -apple-system, sans-serif`
   * *Uso:* Navegação, filtros interativos, metragens, valores (`R$`), prazos de entrega e botões.
   * *Precisão numérica:* Ativar `font-variant-numeric: tabular-nums` em todos os preços, áreas (`m²`), distâncias e contadores.
 
 ### Escala Tipográfica
 | Token | Tamanho | Line-Height | Peso | Uso |
 | :--- | :--- | :--- | :--- | :--- |
-| `type.display.xl` | `48px–56px` | `1.04` | `500` | Hero principal desktop (tracking `-0.03em`) |
-| `type.display.lg` | `32px–40px` | `1.10` | `500` | Títulos de seção (tracking `-0.025em`) |
-| `type.heading.md` | `20px–24px` | `1.20` | `500` | Títulos de empreendimentos e blocos editoriais |
-| `type.heading.sm` | `18px` (`1.125rem`) | `1.25` | `500` | Subtítulos de cards, pilares e blocos compactos (tracking `-0.015em`) |
-| `type.body.md` | `16px` (`1rem`) | `1.55` | `400` | Texto corrido e descrições principais |
-| `type.ui.label` | `14px` (`0.875rem`) | `1.35` | `500` | Botões, chips de filtro e controles |
-| `type.ui.meta` | `13px` (`0.8125rem`) | `1.40` | `400` | Rótulos técnicos, bairro, entrega e metadados |
-| `type.ui.micro` | `12px` (`0.75rem`) | `1.25` | `400` | Badges compactos, contadores e micro-rótulos técnicos |
+| `typography.scale.display-xl` | `clamp(2rem, 4.2vw, 3.25rem)` | `1.04` | `500` | Hero principal desktop (tracking `-0.03em`) |
+| `typography.scale.display-lg` | `clamp(1.625rem, 2.8vw, 2.25rem)` | `1.1` | `500` | Títulos de seção (tracking `-0.025em`) |
+| `typography.scale.heading-md` | `clamp(1.25rem, 2vw, 1.5rem)` | `1.2` | `500` | Títulos de empreendimentos e blocos editoriais (tracking `-0.015em`) |
+| `typography.scale.heading-sm` | `1.125rem` (`18px`) | `1.25` | `500` | Subtítulos de cards, pilares e blocos compactos (tracking `-0.015em`) |
+| `typography.scale.body-md` | `1rem` (`16px`) | `1.55` | `400` | Texto corrido e descrições principais |
+| `typography.scale.ui-label` | `0.875rem` (`14px`) | `1.35` | `500` | Botões, chips de filtro e controles |
+| `typography.scale.ui-meta` | `0.8125rem` (`13px`) | `1.4` | `400` | Rótulos técnicos, bairro, entrega e metadados |
+| `typography.scale.ui-micro` | `0.75rem` (`12px`) | `1.25` | `400` | Badges compactos, contadores e micro-rótulos técnicos |
 
 ---
 

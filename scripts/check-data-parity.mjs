@@ -6,8 +6,15 @@
  * (`apps/web-seo/src/app/core/lancamentos.data.ts` and
  * `apps/web-seo/src/app/core/bairros.data.ts`) against:
  *   1. Required schema fields, unique slugs, and no binary/base64 payloads.
- *   2. Actual `.webp` and Open Graph `.jpg` image files on disk using `sharp`.
- *   3. `scripts/media-manifest.json` coverage and dimension parity.
+ *   2. Direct-flow simulator math (`fluxoDireto` bounds, `precoAPartirDe` alignment,
+ *      100% hybrid percentage sum) and structured pricing validity dates (`tabelaValidadeAte`).
+ *   3. Actual `.webp` and Open Graph `.jpg` image files on disk using `sharp`.
+ *   4. `scripts/media-manifest.json` coverage and dimension parity.
+ *
+ * Flags / env overrides for pricing expiry handling:
+ *   --warn-expired-pricing       (or CHECK_PRICING_EXPIRY_MODE=warn)
+ *   --expiry-grace-days=<N>      (or CHECK_PRICING_EXPIRY_GRACE_DAYS=<N>, default: 0)
+ *   --reference-date=YYYY-MM-DD  (or CHECK_REFERENCE_DATE=YYYY-MM-DD, default: today UTC)
  *
  * Exits 1 on any error, missing file, dimension mismatch, or stale manifest entry.
  */
@@ -17,12 +24,16 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { loadCatalog } from './catalog-loader.mjs';
-import { ROOT_DIR } from './lib/script-utils.mjs';
+import { parseCliArgs, ROOT_DIR } from './lib/script-utils.mjs';
 
 const PUBLIC_DIR = path.join(ROOT_DIR, 'apps/web-seo/public');
 const MANIFEST_PATH = path.join(ROOT_DIR, 'scripts/media-manifest.json');
 const SLUG_REGEX = /^[a-z0-9-]+$/;
+const ISO_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+const BR_VALIDITY_DATE_REGEX = /v[áa]lida\s+at[ée]\s+(\d{2})\/(\d{2})\/(\d{4})/i;
 const VALID_COR_CAPA = new Set(['moss', 'ipe', 'guava']);
+const MS_PER_DAY = 86_400_000;
+const PERCENT_TOLERANCE = 1e-6;
 
 function isNonEmptyString(value) {
   return typeof value === 'string' && value.trim().length > 0;
@@ -30,6 +41,213 @@ function isNonEmptyString(value) {
 
 function isPositiveInteger(value) {
   return typeof value === 'number' && Number.isInteger(value) && value > 0;
+}
+
+function isFiniteNumber(value) {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function parseIsoCalendarDate(dateStr) {
+  if (typeof dateStr !== 'string') return null;
+  const match = ISO_DATE_REGEX.exec(dateStr.trim());
+  if (!match) return null;
+  const year = Number.parseInt(match[1], 10);
+  const month = Number.parseInt(match[2], 10);
+  const day = Number.parseInt(match[3], 10);
+  const utcMs = Date.UTC(year, month - 1, day);
+  const date = new Date(utcMs);
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() + 1 !== month ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return { iso: dateStr.trim(), utcMs };
+}
+
+function resolvePricingCheckOptions() {
+  const args = parseCliArgs(process.argv.slice(2), {
+    'warn-expired-pricing': { type: 'boolean', default: false },
+    'expiry-grace-days': { type: 'string' },
+    'reference-date': { type: 'string' },
+  });
+
+  const warnExpiredPricing =
+    Boolean(args['warn-expired-pricing']) ||
+    (process.env.CHECK_PRICING_EXPIRY_MODE ?? '').toLowerCase() === 'warn';
+
+  const rawGrace = args['expiry-grace-days'] ?? process.env.CHECK_PRICING_EXPIRY_GRACE_DAYS ?? '0';
+  const graceDays = Number.parseInt(String(rawGrace), 10);
+  if (!Number.isInteger(graceDays) || graceDays < 0) {
+    throw new Error(
+      `Invalid --expiry-grace-days / CHECK_PRICING_EXPIRY_GRACE_DAYS value: "${rawGrace}" (expected non-negative integer)`,
+    );
+  }
+
+  const rawRefDate =
+    args['reference-date'] ??
+    process.env.CHECK_REFERENCE_DATE ??
+    new Date().toISOString().slice(0, 10);
+  const referenceDate = parseIsoCalendarDate(String(rawRefDate));
+  if (!referenceDate) {
+    throw new Error(
+      `Invalid --reference-date / CHECK_REFERENCE_DATE value: "${rawRefDate}" (expected YYYY-MM-DD)`,
+    );
+  }
+
+  return { warnExpiredPricing, graceDays, referenceDate };
+}
+
+function validateDirectFlow(launch, label, options, errors, warnings) {
+  const fluxo = launch?.fluxoDireto;
+  if (fluxo === undefined) {
+    return;
+  }
+  if (fluxo === null || typeof fluxo !== 'object') {
+    errors.push(`${label}.fluxoDireto: must be an object`);
+    return;
+  }
+
+  const field = (name) => `${label}.fluxoDireto.${name}`;
+
+  const {
+    valorMinimo,
+    valorPadrao,
+    valorMaximo,
+    passo,
+    sinalPercentual,
+    sinalParcelas,
+    prazosMeses,
+    planoHibridoMensalPercentual,
+    planoHibridoAnualPercentual,
+    planoHibridoAnuaisMeses,
+    planoHibridoChavesPercentual,
+    tabelaValidadeAte,
+    observacao,
+  } = fluxo;
+
+  const hasValidBounds =
+    isFiniteNumber(valorMinimo) &&
+    valorMinimo > 0 &&
+    isFiniteNumber(valorPadrao) &&
+    valorPadrao > 0 &&
+    isFiniteNumber(valorMaximo) &&
+    valorMaximo > 0;
+
+  if (!hasValidBounds) {
+    errors.push(
+      `${label}.fluxoDireto: valorMinimo (${valorMinimo}), valorPadrao (${valorPadrao}), and valorMaximo (${valorMaximo}) must be positive finite numbers`,
+    );
+  } else {
+    if (valorMinimo > valorPadrao || valorPadrao > valorMaximo) {
+      errors.push(
+        `${field('valorPadrao')}: ${valorPadrao} must satisfy valorMinimo (${valorMinimo}) <= valorPadrao <= valorMaximo (${valorMaximo})`,
+      );
+    }
+    if (isFiniteNumber(launch?.precoAPartirDe)) {
+      if (launch.precoAPartirDe < valorMinimo || launch.precoAPartirDe > valorMaximo) {
+        errors.push(
+          `${label}.precoAPartirDe (${launch.precoAPartirDe}) falls outside fluxoDireto bounds [${valorMinimo}, ${valorMaximo}]`,
+        );
+      }
+    }
+  }
+
+  if (!isFiniteNumber(passo) || passo <= 0) {
+    errors.push(`${field('passo')}: must be a positive finite number (got ${passo})`);
+  }
+
+  if (!isPositiveInteger(sinalParcelas)) {
+    errors.push(`${field('sinalParcelas')}: must be a positive integer (got ${sinalParcelas})`);
+  }
+
+  const validPrazos =
+    Array.isArray(prazosMeses) && prazosMeses.length > 0 && prazosMeses.every(isPositiveInteger);
+  if (!validPrazos) {
+    errors.push(`${field('prazosMeses')}: must be a non-empty array of positive integers`);
+  }
+
+  const validAnnualMonths =
+    Array.isArray(planoHibridoAnuaisMeses) && planoHibridoAnuaisMeses.every(isPositiveInteger);
+  if (!validAnnualMonths) {
+    errors.push(`${field('planoHibridoAnuaisMeses')}: must be an array of positive integers`);
+  } else if (validPrazos) {
+    const maxTerm = Math.max(...prazosMeses);
+    for (const month of planoHibridoAnuaisMeses) {
+      if (month > maxTerm) {
+        errors.push(
+          `${field('planoHibridoAnuaisMeses')}: balloon month ${month} exceeds max term (${maxTerm} meses)`,
+        );
+      }
+    }
+  }
+
+  const pctFields = [
+    ['sinalPercentual', sinalPercentual],
+    ['planoHibridoMensalPercentual', planoHibridoMensalPercentual],
+    ['planoHibridoAnualPercentual', planoHibridoAnualPercentual],
+    ['planoHibridoChavesPercentual', planoHibridoChavesPercentual],
+  ];
+  let allPctValid = true;
+  for (const [pctName, pctVal] of pctFields) {
+    if (!isFiniteNumber(pctVal) || pctVal < 0) {
+      errors.push(`${field(pctName)}: must be a non-negative finite number (got ${pctVal})`);
+      allPctValid = false;
+    }
+  }
+
+  if (allPctValid && validAnnualMonths) {
+    const annualCount = planoHibridoAnuaisMeses.length;
+    const annualTotal = planoHibridoAnualPercentual * annualCount;
+    const sum =
+      sinalPercentual + planoHibridoMensalPercentual + annualTotal + planoHibridoChavesPercentual;
+    if (Math.abs(sum - 100) > PERCENT_TOLERANCE) {
+      errors.push(
+        `${label}.fluxoDireto: hybrid payment percentages must sum to 100%, got ${Number(sum.toFixed(4))}% (sinal=${sinalPercentual}% + mensal=${planoHibridoMensalPercentual}% + anuais=${planoHibridoAnualPercentual}%x${annualCount} + chaves=${planoHibridoChavesPercentual}%)`,
+      );
+    }
+  }
+
+  // Validate structured pricing validity date and alignment with observacao copy
+  const observacaoDateMatch =
+    typeof observacao === 'string' ? BR_VALIDITY_DATE_REGEX.exec(observacao) : null;
+  const observacaoIsoDate = observacaoDateMatch
+    ? `${observacaoDateMatch[3]}-${observacaoDateMatch[2]}-${observacaoDateMatch[1]}`
+    : null;
+
+  if (tabelaValidadeAte !== undefined) {
+    const parsedExpiry = parseIsoCalendarDate(tabelaValidadeAte);
+    if (!parsedExpiry) {
+      errors.push(
+        `${field('tabelaValidadeAte')}: invalid ISO date "${tabelaValidadeAte}" (expected YYYY-MM-DD)`,
+      );
+    } else {
+      if (observacaoIsoDate && observacaoIsoDate !== parsedExpiry.iso) {
+        errors.push(
+          `${field('observacao')}: mentions validity date ${observacaoDateMatch[1]}/${observacaoDateMatch[2]}/${observacaoDateMatch[3]} (${observacaoIsoDate}) which conflicts with tabelaValidadeAte (${parsedExpiry.iso})`,
+        );
+      }
+
+      const daysPast = Math.floor((options.referenceDate.utcMs - parsedExpiry.utcMs) / MS_PER_DAY);
+      if (daysPast > 0) {
+        const message = `${field('tabelaValidadeAte')}: pricing table expired on ${parsedExpiry.iso} (${daysPast} day(s) before ${options.referenceDate.iso})`;
+        if (options.warnExpiredPricing || daysPast <= options.graceDays) {
+          warnings.push(
+            `${message} [allowed via ${options.warnExpiredPricing ? '--warn-expired-pricing' : `--expiry-grace-days=${options.graceDays}`}]`,
+          );
+        } else {
+          errors.push(
+            `${message}. Update pricing table & tabelaValidadeAte, or pass --warn-expired-pricing / --expiry-grace-days=<N> for urgent hotfixes.`,
+          );
+        }
+      }
+    }
+  } else if (observacaoIsoDate) {
+    errors.push(
+      `${field('tabelaValidadeAte')}: observacao embeds validity date ${observacaoDateMatch[1]}/${observacaoDateMatch[2]}/${observacaoDateMatch[3]} without a structured tabelaValidadeAte: '${observacaoIsoDate}' field`,
+    );
+  }
 }
 
 function isRemoteUrl(url) {
@@ -159,7 +377,9 @@ function buildManifestIndex(manifest) {
 }
 
 async function main() {
+  const options = resolvePricingCheckOptions();
   const errors = [];
+  const warnings = [];
   const { launches, bairros } = await loadCatalog();
 
   if (launches.length === 0) {
@@ -352,6 +572,7 @@ async function main() {
     }
 
     assertNoBinaryOrBase64(launch, label, errors);
+    validateDirectFlow(launch, label, options, errors, warnings);
 
     queueImageCheck({
       owner: `${label}.cover`,
@@ -654,6 +875,13 @@ async function main() {
     }
   }
 
+  if (warnings.length > 0) {
+    console.warn(`\nCatalog integrity check WARNINGS (${warnings.length}):`);
+    for (const warning of warnings) {
+      console.warn(`  - ${warning}`);
+    }
+  }
+
   if (errors.length > 0) {
     console.error(`\nCatalog integrity check FAILED with ${errors.length} error(s):`);
     for (const err of errors) {
@@ -662,8 +890,9 @@ async function main() {
     process.exit(1);
   }
 
+  const directFlowCount = launches.filter((launch) => launch?.fluxoDireto).length;
   console.log(
-    `Catalog integrity check PASSED (${launches.length} launches, ${bairros.length} bairros, ${imageChecks.length} image references verified against disk and media-manifest.json).`,
+    `Catalog integrity check PASSED (${launches.length} launches, ${directFlowCount} direct-flow simulators, ${bairros.length} bairros, ${imageChecks.length} image references verified against disk and media-manifest.json).`,
   );
 }
 

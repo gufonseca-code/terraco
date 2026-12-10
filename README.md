@@ -1,6 +1,6 @@
 # Terraço Platform (`terraco-platform`)
 
-Curated residential real estate launches platform for Belo Horizonte, MG, architected as a monorepo combining an **Angular SSR & Prerendered SEO Vitrine** (`apps/web-seo/`), shared **Sunlit Terracotta / Warm Brutalism** design tokens (`branding/`), and **Firebase Hosting & Backend Infrastructure** (`firebase.json`, `.firebaserc`). A mobile app is a future plan, not yet built.
+Curated residential real estate launches platform for Belo Horizonte, MG, architected as a monorepo combining an **Angular SSR & Prerendered SEO Vitrine** (`apps/web-seo/`), shared **Bairro Arborizado & Warm Tech** design tokens (`branding/`), and **Firebase Hosting & Backend Infrastructure** (`firebase.json`, `.firebaserc`). A mobile app is a future plan, not yet built.
 
 ---
 
@@ -10,7 +10,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 - **Styling & Design System (`branding/`):** Tailwind CSS `4` (`@tailwindcss/postcss`), canonical design tokens (`branding/tokens.json` as single source of truth, `branding/tokens.css` generated via `npm run build:tokens`, and `branding/DESIGN.md`)
 - **Typography:** `Fraunces` (variable display serif) and `Plus Jakarta Sans` (body & geometric UI sans)
 - **Cloud & Hosting (`firebase.json`, `.firebaserc`, `apps/web-seo/apphosting.yaml`):** Firebase project `terraco-a5ff7`, **Firebase App Hosting** (`terraco` backend in `us-east4` at `https://terraco--terraco-a5ff7.us-east4.hosted.app`, connected to `gufonseca-code/terraco`), Firebase Hosting (`web-seo` target), and Firebase Emulator Suite (`auth`, `firestore`, `hosting`, `storage`)
-- **CI & Verification (`.github/workflows/e2e.yml`, `e2e/`):** GitHub Actions CI running Angular TypeScript typecheck + Playwright (`@playwright/test`) E2E & Instant Navigation regression suite (21 tests across `e2e/instant-navigation.spec.ts` (15) and `e2e/sitemap.spec.ts` (6), including mobile above-the-fold CTA and below-the-fold footer checks)
+- **CI & Verification (`.github/workflows/e2e.yml`, `e2e/`):** GitHub Actions CI running ESLint, Prettier, data/token/content parity checks, Angular TypeScript typecheck, unit tests, and the Playwright (`@playwright/test`) E2E suite across 8 spec files (`consent-banner.spec.ts`, `focus-obscuration.spec.ts`, `instant-navigation.spec.ts`, `meta-pixel.spec.ts`, `mobile-a11y.spec.ts`, `reduced-motion.spec.ts`, `security-headers.spec.ts`, and `sitemap.spec.ts`)
 
 ---
 
@@ -29,7 +29,13 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 │   ├── tokens.css                 # Auto-generated CSS custom properties from tokens.json (`npm run build:tokens`)
 │   └── tokens.json                # Single source of truth for cross-platform design tokens
 ├── e2e/
+│   ├── consent-banner.spec.ts     # Cookie consent banner persistence & keyboard flow E2E tests
+│   ├── focus-obscuration.spec.ts  # WCAG 2.2 focus obscuration & sticky chrome E2E tests
 │   ├── instant-navigation.spec.ts # Instant navigation, SSR metadata, SVG, mobile CTA & footer E2E tests
+│   ├── meta-pixel.spec.ts         # Meta Pixel consent-gated tracking E2E tests
+│   ├── mobile-a11y.spec.ts        # Mobile accessibility & touch-target E2E tests
+│   ├── reduced-motion.spec.ts     # prefers-reduced-motion compliance E2E tests
+│   ├── security-headers.spec.ts   # CSP & HTTP security headers E2E tests
 │   └── sitemap.spec.ts            # Dynamic sitemap E2E tests
 └── apps/
     └── web-seo/                   # Angular SSR/Prerendered SEO & High-Conversion Vitrine (meuterraco.com.br)
@@ -44,9 +50,9 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
             ├── server.ts          # Express SSR entry point (--port support, /robots.txt & /sitemap.xml routes)
             └── app/
                 ├── app.ts                 # Root AppComponent (<router-outlet />)
-                ├── app.config.ts          # Zoneless, View Transitions, PreloadAllModules & Event Replay
+                ├── app.config.ts          # Zoneless, withViewTransitions, withComponentInputBinding, withInMemoryScrolling & Event Replay
                 ├── app.config.server.ts   # Server rendering providers (provideServerRendering(withRoutes(...)))
-                ├── app.routes.ts          # Client routes (/, /lancamentos, /lancamentos/:slug, **)
+                ├── app.routes.ts          # Client routes (/, /lancamentos, /lancamentos/:slug, /bairros, /privacidade, /termos, **)
                 ├── app.routes.server.ts   # Hybrid ServerRoutes (RenderMode.Prerender + getPrerenderParams)
                 ├── core/                  # Signals-first services (LancamentosService, FavoritesService, SeoService)
                 ├── components/
@@ -68,7 +74,7 @@ All public discovery routes are configured in `apps/web-seo/src/app/app.routes.s
 | `/bairros` | `BairrosPageComponent` | `RenderMode.Prerender` (SSG) | Neighbourhood guides index |
 | `/bairros/:slug` | `BairroDetailPageComponent` | `RenderMode.Prerender` (all 5 guides) | "Morar em [bairro]" guide with nearby launches |
 | `/privacidade`, `/termos` | `LegalPageComponent` | `RenderMode.Prerender` (SSG) | Privacy policy and terms pages |
-| `/**` | `NotFoundPageComponent` | `RenderMode.Server` (SSR) | Custom `404 / This page could not be found.` handling |
+| `/**` | `NotFoundPageComponent` | `RenderMode.Server` (SSR) | Custom `404 / Esta página não foi encontrada.` handling |
 | `/robots.txt` | Static + `server.ts` | Static / Express | Crawler directives and sitemap reference |
 | `/sitemap.xml` | Dynamic Express route (`server.ts` + `sitemap-builder.ts`) | Dynamic | XML sitemap generated from LancamentosService/BairrosService (14 URLs with lastmod; images on launches) |
 
@@ -86,10 +92,12 @@ npm --prefix apps/web-seo install
 # Start Angular development server (http://localhost:4200)
 npm run dev
 
-# Build design tokens (branding/tokens.json -> branding/tokens.css) and verify token parity + CSS hygiene
+# Build design tokens (branding/tokens.json -> branding/tokens.css) and verify data, token, CSS & content parity
 npm run build:tokens
+npm run check-data-parity
 npm run check-tokens
 npm run check-css-hygiene
+npm run check-content-parity
 
 # Typecheck Angular app
 npx tsc -p apps/web-seo/tsconfig.app.json --noEmit
