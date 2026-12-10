@@ -1,11 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   afterRenderEffect,
   computed,
+  inject,
   input,
   output,
+  signal,
   viewChild,
   viewChildren,
 } from '@angular/core';
@@ -14,6 +17,7 @@ import { type Lancamento, type LancamentoSummary, formatPriceOrConsult } from '.
 import {
   focusAdjacentOrFallback,
   getPageFocusFallback,
+  hasActiveCssTransition,
   restoreFocus,
 } from '../shared/dialog.utils';
 import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
@@ -27,6 +31,8 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
   templateUrl: './favorites-comparison-dialog.component.html',
 })
 export class FavoritesComparisonDialogComponent {
+  private readonly destroyRef = inject(DestroyRef);
+
   readonly isOpen = input.required<boolean>();
   readonly savedLaunches = input.required<readonly (Lancamento | LancamentoSummary)[]>();
   readonly whatsappComparatorHref = input.required<string>();
@@ -47,8 +53,12 @@ export class FavoritesComparisonDialogComponent {
     this.savedLaunches().some((launch) => this.getCondicoesEspeciais(launch).length > 0),
   );
 
+  private readonly contentMounted = signal(false);
+  readonly showContent = computed(() => this.isOpen() || this.contentMounted());
+
   private wasDialogOpen = false;
   private pendingRemovalIndex: number | null = null;
+  private exitCleanupTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     afterRenderEffect({
@@ -61,6 +71,8 @@ export class FavoritesComparisonDialogComponent {
         const removeButtons = this.removeButtons().map((ref) => ref.nativeElement);
 
         if (shouldOpen) {
+          this.clearExitCleanupTimer();
+          this.contentMounted.set(true);
           if (dialog && !dialog.open) {
             dialog.showModal();
           }
@@ -92,8 +104,18 @@ export class FavoritesComparisonDialogComponent {
           } else {
             restoreFocus(null, getPageFocusFallback());
           }
+
+          if (savedCount > 0 && hasActiveCssTransition(dialog)) {
+            this.scheduleExitCleanup();
+          } else {
+            this.contentMounted.set(false);
+          }
         }
       },
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.clearExitCleanupTimer();
     });
   }
 
@@ -109,6 +131,32 @@ export class FavoritesComparisonDialogComponent {
   onDialogClose(): void {
     if (this.isOpen()) {
       this.closed.emit();
+    }
+  }
+
+  onDialogTransitionEnd(event: TransitionEvent): void {
+    const dialog = this.dialogRef()?.nativeElement;
+    if (!dialog || event.target !== dialog || dialog.open || this.isOpen()) {
+      return;
+    }
+    this.clearExitCleanupTimer();
+    this.contentMounted.set(false);
+  }
+
+  private scheduleExitCleanup(): void {
+    this.clearExitCleanupTimer();
+    this.exitCleanupTimer = setTimeout(() => {
+      this.exitCleanupTimer = null;
+      if (!this.isOpen()) {
+        this.contentMounted.set(false);
+      }
+    }, 450);
+  }
+
+  private clearExitCleanupTimer(): void {
+    if (this.exitCleanupTimer !== null) {
+      clearTimeout(this.exitCleanupTimer);
+      this.exitCleanupTimer = null;
     }
   }
 

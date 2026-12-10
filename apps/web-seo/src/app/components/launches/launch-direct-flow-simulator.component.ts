@@ -20,6 +20,7 @@ import {
 } from '../shared/m3-tactile.directives';
 import {
   calculateDirectFlow,
+  calculateSliderProgressPercent,
   clampPropertyValue,
   formatDirectFlowAnnouncement,
   resolveInitialPropertyValue,
@@ -76,6 +77,14 @@ export class LaunchDirectFlowSimulatorComponent {
   );
 
   readonly formattedDirectValue = computed(() => formatCurrencyBRL(this.directPropertyValue()));
+  readonly directValueProgress = computed(() => {
+    const config = this.fluxo();
+    return `${calculateSliderProgressPercent(
+      this.directPropertyValue(),
+      config.valorMinimo,
+      config.valorMaximo,
+    )}%`;
+  });
   readonly formattedDirectMin = computed(() => formatCurrencyBRL(this.fluxo().valorMinimo));
   readonly formattedDirectMax = computed(() => formatCurrencyBRL(this.fluxo().valorMaximo));
   readonly formattedDirectMonthlyBase = computed(() =>

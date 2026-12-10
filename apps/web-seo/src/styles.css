@@ -260,14 +260,96 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+.terraco-lightbox-dialog {
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity var(--duration-ui) var(--ease-ui),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    overlay var(--duration-ui) var(--ease-ui) allow-discrete,
+    display var(--duration-ui) var(--ease-ui) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+
+.terraco-lightbox-dialog[open] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@starting-style {
+  .terraco-lightbox-dialog[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
 .terraco-lightbox-dialog::backdrop {
+  background-color: rgba(28, 27, 25, 0);
+  backdrop-filter: blur(0px);
+  transition:
+    background-color var(--duration-ui) var(--ease-ui),
+    backdrop-filter var(--duration-ui) var(--ease-ui),
+    overlay var(--duration-ui) var(--ease-ui) allow-discrete,
+    display var(--duration-ui) var(--ease-ui) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+
+.terraco-lightbox-dialog[open]::backdrop {
   background-color: rgba(28, 27, 25, 0.9);
   backdrop-filter: blur(4px);
 }
 
+@starting-style {
+  .terraco-lightbox-dialog[open]::backdrop {
+    background-color: rgba(28, 27, 25, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+.terraco-modal-dialog {
+  opacity: 0;
+  transform: translateY(16px) scale(0.97);
+  transition:
+    opacity var(--duration-ui) var(--ease-ui),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    overlay var(--duration-ui) var(--ease-ui) allow-discrete,
+    display var(--duration-ui) var(--ease-ui) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+
+.terraco-modal-dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  .terraco-modal-dialog[open] {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
 .terraco-modal-dialog::backdrop {
+  background-color: rgba(28, 27, 25, 0);
+  backdrop-filter: blur(0px);
+  transition:
+    background-color var(--duration-ui) var(--ease-ui),
+    backdrop-filter var(--duration-ui) var(--ease-ui),
+    overlay var(--duration-ui) var(--ease-ui) allow-discrete,
+    display var(--duration-ui) var(--ease-ui) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+
+.terraco-modal-dialog[open]::backdrop {
   background-color: rgba(28, 27, 25, 0.7);
   backdrop-filter: blur(4px);
+}
+
+@starting-style {
+  .terraco-modal-dialog[open]::backdrop {
+    background-color: rgba(28, 27, 25, 0);
+    backdrop-filter: blur(0px);
+  }
 }
 
 body {
@@ -1535,6 +1617,18 @@ blockquote {
     transition: none !important;
     transform: none !important;
     will-change: auto !important;
+  }
+
+  .terraco-modal-dialog,
+  .terraco-lightbox-dialog,
+  .terraco-modal-dialog::backdrop,
+  .terraco-lightbox-dialog::backdrop {
+    transition: none !important;
+  }
+
+  .terraco-modal-dialog,
+  .terraco-lightbox-dialog {
+    transform: none !important;
   }
 
   .terraco-stairs-step--4 {

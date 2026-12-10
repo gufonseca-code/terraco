@@ -141,8 +141,10 @@ function extractClassNamesFromSelector(prelude) {
   return classes;
 }
 
+// Match Tailwind `transition-*` utilities while excluding `transition-none` and
+// standard CSS property names (e.g. `CSS.supports('transition-behavior', ...)`).
 const TAILWIND_TRANSITION_RE =
-  /(?<![a-zA-Z0-9_:-])transition-(?!none(?![a-zA-Z0-9_-]))(?:[a-z]+|\[[^\]]+\])/;
+  /(?<![a-zA-Z0-9_:-])transition-(?!(?:none|behavior|delay|duration|property|timing-function)(?![a-zA-Z0-9_-]))(?:[a-z]+|\[[^\]]+\])/;
 const MOTION_REDUCE_TRANSITION_GUARD_RE =
   /(?<![a-zA-Z0-9_-])motion-reduce:(?:transition-none|duration-0)(?![a-zA-Z0-9_-])/;
 
