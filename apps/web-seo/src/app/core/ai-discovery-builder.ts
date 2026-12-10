@@ -1,5 +1,5 @@
 import type { BairroSummary } from './bairros.types';
-import { normalizeSearchText } from './format.utils';
+import { BRL_CURRENCY_FORMATTER, normalizeSearchText } from './format.utils';
 import type { LancamentoSummary } from './lancamentos.helpers';
 import {
   WEBMCP_LAUNCH_CAPABILITIES,
@@ -29,6 +29,11 @@ export interface ArdLaunchesCatalogEntry {
       readonly slug: string;
       readonly name: string;
       readonly neighborhood: string;
+      readonly bedrooms: string;
+      readonly area: string;
+      readonly parking: string;
+      readonly delivery: string | null;
+      readonly startingPrice: number | null;
       readonly url: string;
     }[];
   };
@@ -89,11 +94,23 @@ function formatLaunchLine(baseUrl: string, item: LancamentoSummary): string {
   if (item.quartos.trim()) {
     specParts.push(item.quartos.trim());
   }
+  if (item.tipologias.trim()) {
+    specParts.push(`tipologias: ${item.tipologias.trim()}`);
+  }
   if (item.metragem.trim()) {
     specParts.push(item.metragem.trim());
   }
   if (item.vagas.trim()) {
     specParts.push(item.vagas.trim());
+  }
+  if (
+    typeof item.precoAPartirDe === 'number' &&
+    Number.isFinite(item.precoAPartirDe) &&
+    item.precoAPartirDe > 0
+  ) {
+    specParts.push(
+      `a partir de ${BRL_CURRENCY_FORMATTER.format(item.precoAPartirDe).replace(/\u00a0/g, ' ')}`,
+    );
   }
   if (item.entrega?.trim()) {
     specParts.push(`entrega prevista para ${item.entrega.trim()}`);
@@ -191,6 +208,17 @@ export function buildArdManifest(
         ],
       },
       {
+        identifier: 'urn:air:meuterraco.com.br:web:llms-full-txt',
+        displayName: 'Terraço — Catálogo Completo em Markdown para LLMs (llms-full.txt)',
+        type: 'text/markdown; profile="urn:air:agent-skills"',
+        url: `${baseUrl}/llms-full.txt`,
+        representativeQueries: [
+          'Plantas, preços, lazer, entorno e endereço completo dos lançamentos do Terraço em BH',
+          'Comparar ficha técnica completa de Prime View, Upside Square, Horizon e Brumadinho 165',
+          'Guias completos e perguntas frequentes dos bairros atendidos pelo Terraço em Belo Horizonte',
+        ],
+      },
+      {
         identifier: 'urn:air:meuterraco.com.br:web:launches-catalog',
         displayName: 'Terraço — Catálogo de Lançamentos em Belo Horizonte',
         type: 'application/ai-catalog+json',
@@ -200,10 +228,20 @@ export function buildArdManifest(
           state: 'MG',
           launches: publishedLaunches.map((item) => {
             const slug = item.slug.trim();
+            const delivery = item.entrega?.trim() || null;
+            const startingPrice =
+              typeof item.precoAPartirDe === 'number' && Number.isFinite(item.precoAPartirDe)
+                ? item.precoAPartirDe
+                : null;
             return {
               slug,
               name: item.nome,
               neighborhood: item.bairro,
+              bedrooms: item.quartos,
+              area: item.metragem,
+              parking: item.vagas,
+              delivery,
+              startingPrice,
               url: `${baseUrl}/lancamentos/${encodeURIComponent(slug)}`,
             };
           }),
@@ -294,6 +332,7 @@ export function buildLlmsTxt(
     '',
     '## Descoberta para Agentes de IA',
     '',
+    `- [Catálogo Completo em Markdown (llms-full.txt)](${baseUrl}/llms-full.txt): Versão completa com endereços, plantas, pilares de lazer, entorno, condições especiais e FAQs de todos os lançamentos e bairros.`,
     `- [ARD Manifest](${baseUrl}/.well-known/ard.json): Catálogo Agentic Resource Discovery (ARD v${ARD_SPEC_VERSION}) com os recursos estruturados do domínio.`,
     `- [AI Catalog](${baseUrl}/.well-known/ai-catalog.json): Espelho estruturado do catálogo ARD v${ARD_SPEC_VERSION} para agentes de IA.`,
     `- [Sitemap XML](${baseUrl}/sitemap.xml): Mapa completo de URLs indexáveis do Terraço.`,

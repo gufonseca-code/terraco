@@ -5,15 +5,28 @@ Canonical local verification guide for developers and coding agents working in `
 ## Prerequisites & Setup
 
 - **Node.js:** `24.x` (see `package.json` `engines.node` and `.nvmrc`). Verify with `node -v`.
-- **Dependencies:** Install both root and Angular workspace lockfiles cleanly:
+- **Dependencies:** Install both root and Angular workspace lockfiles cleanly (or run `npm install` locally to also activate Husky git hooks):
 
 ```bash
 npm ci && npm --prefix apps/web-seo ci
 ```
 
+## Git Hooks (Husky + lint-staged)
+
+Git hooks are managed from the monorepo root (never inside `apps/web-seo/package.json`) and activate automatically when you run `npm install` at the repository root (via the root `prepare` script, which is a no-op in CI environments where `CI` is set or `.git` is absent):
+
+- **`.husky/pre-commit`**: Runs in strict check-only mode (never auto-mutates or auto-stages files):
+  - `npx --no-install lint-staged` (configured in `lint-staged.config.mjs`):
+    - Root `eslint --max-warnings=0` on staged `scripts/**/*.{mjs,ts}`, `e2e/**/*.ts`, and `playwright.config.ts`.
+    - Angular `eslint --max-warnings=0` (via `apps/web-seo/eslint.config.mjs`) on staged `apps/web-seo/src/**/*.{ts,html}`.
+    - `prettier --check` (via `.prettierrc`) on staged `.ts`, `.html`, `.css`, and `.mjs` files in the linted/formatted source paths.
+  - Conditionally runs `npm run check-data-parity`, `npm run check-tokens`, and `npm run check-css-hygiene` when relevant catalog, token, or stylesheet/component paths are staged.
+- **`.husky/pre-push`**: Runs `npm run typecheck` across all three TypeScript configs (`apps/web-seo/tsconfig.app.json`, `apps/web-seo/tsconfig.spec.json`, and `tsconfig.tools.json`).
+- `npm test` and `npm run test:e2e` are intentionally kept out of git hooks to keep commits fast.
+
 ## Blocking CI Checks (`.github/workflows/e2e.yml`)
 
-All commands in the `lint`, `build`, `unit`, and `e2e` jobs block pull requests to `main`.
+All commands in the `lint`, `build`, `unit`, `firebase-rules`, and `e2e` jobs block pull requests to `main`.
 
 ### 1. Lint, Format, Parity & Typecheck (`lint` job)
 
@@ -42,7 +55,7 @@ npm run verify:prerender
 npm run verify:ssr-smoke
 ```
 
-- CI also confirms the expected prerendered HTML files exist under `apps/web-seo/dist/web-seo/browser/` (`/`, `/lancamentos`, `/lancamentos/prime-view`, `/lancamentos/upside-square`, `/lancamentos/horizon`, `/lancamentos/brumadinho-165`) before running `npm run verify:prerender`.
+- `npm run verify:prerender` verifies all prerendered HTML files under `apps/web-seo/dist/web-seo/browser/` (`/`, `/bairros`, `/privacidade`, `/termos`, all published `/lancamentos/:slug` routes, and all published `/bairros/:slug` routes). `/lancamentos` is dynamically server-rendered via `RenderMode.Server`.
 
 ### 3. Unit Tests (`unit` job)
 
@@ -51,7 +64,18 @@ npm test
 npm run test:hosting-redirects && npm run test:live-production
 ```
 
-### 4. Firestore Rules & Playwright E2E (`e2e` job)
+### 4. Firebase Rules & Config (`firebase-rules` job)
+
+Validates `firestore.indexes.json`, `firebase.json`, and `.firebaserc` and runs Firestore + Storage security rules unit tests against the local Firebase Emulator Suite (requires Java):
+
+```bash
+npm run validate:firebase-config
+npm run test:rules
+```
+
+- For changes to `firestore.rules`, `storage.rules`, `firestore.indexes.json`, or `firebase.json`, always run `npm run validate:firebase-config && npm run test:rules` locally to match the blocking `firebase-rules` CI job and `.github/workflows/firebase-deploy.yml`.
+
+### 5. Firestore Rules & Playwright E2E (`e2e` job)
 
 CI installs Playwright Chromium (and its OS dependencies) and runs Firestore rules tests, emulator seeding, and Playwright E2E tests inside the Firebase Firestore Emulator:
 
@@ -68,6 +92,8 @@ npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-
 ```bash
 PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
 ```
+
+- Set `PLAYWRIGHT_SKIP_BUILD=1` to reuse an existing `apps/web-seo/dist` build without rebuilding (used by the CI `e2e` job after downloading the `web-seo-dist` artifact from `build`).
 
 ## Non-Blocking / Informational CI Checks
 

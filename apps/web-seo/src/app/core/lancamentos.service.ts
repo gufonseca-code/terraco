@@ -462,6 +462,20 @@ export class LancamentosService {
     return Array.from(new Set(items.map((item) => item.bairro.trim()).filter(Boolean)));
   });
 
+  readonly hasActiveFilters = computed<boolean>(
+    () =>
+      this.searchQuery().trim().length > 0 ||
+      this.bairroFilter().trim().length > 0 ||
+      this.activeFilter() !== 'Todos' ||
+      this.tipologiaFilter() !== 'Todas' ||
+      this.objetivoFilter() !== null ||
+      this.maxPriceFilter() !== null ||
+      this.minAreaFilter() !== null ||
+      this.parkingFilter() !== 'todas' ||
+      this.deliveryYearFilter() !== null ||
+      this.sortBy() !== 'relevancia',
+  );
+
   readonly filteredLancamentos = computed<LancamentoSummary[]>(() =>
     filterLancamentos(
       this.searchQuery(),

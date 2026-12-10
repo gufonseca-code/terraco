@@ -15,11 +15,12 @@ import {
   getParkingPreset,
   getPricePresetLabel,
 } from './launch-explorer-presets.helpers';
-
 import { type FilterRelaxationKey } from './launch-explorer-recovery.helpers';
 
+export * from './launch-explorer-neighborhood.helpers';
 export * from './launch-explorer-presets.helpers';
 export * from './launch-explorer-recovery.helpers';
+export * from './launch-explorer-sync.helpers';
 
 export type ExplorerViewMode = 'lista' | 'mapa';
 
@@ -255,12 +256,6 @@ export function buildMergedExplorerQueryParams(
     ordenar: snapshot.sortBy,
     ...updates,
   });
-}
-
-export function doesLaunchConflictWithBairro(activeBairro: string, launchBairro: string): boolean {
-  const active = activeBairro.trim();
-  const target = launchBairro.trim();
-  return active.length > 0 && target.length > 0 && active.toLowerCase() !== target.toLowerCase();
 }
 
 export function hasActiveFilterChips(state: ExplorerFilterSnapshot): boolean {

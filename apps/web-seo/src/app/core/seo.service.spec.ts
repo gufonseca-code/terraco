@@ -289,6 +289,27 @@ describe('SeoService', () => {
       expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
     });
 
+    it('sets robots to noindex, follow while preserving canonical /lancamentos and filtered ItemList when catalog is filtered', () => {
+      const estorilLaunches = LANCAMENTOS.filter((item) => item.bairro === 'Estoril');
+      expect(estorilLaunches.length).toBeGreaterThan(0);
+      expect(estorilLaunches.length).toBeLessThan(LANCAMENTOS.length);
+
+      service.updateLancamentosMeta(estorilLaunches, { isFiltered: true });
+
+      expect(getMetaContent('name="robots"')).toBe('noindex, follow');
+      expect(getCanonicalHref()).toBe(`${SITE_URL}/lancamentos`);
+
+      const graph = getSingleJsonLdGraph();
+      const collection = graph.find((node) => node['@type'] === 'CollectionPage');
+      expect(collection?.['mainEntity']).toMatchObject({
+        '@type': 'ItemList',
+        numberOfItems: estorilLaunches.length,
+      });
+
+      service.updateLancamentosMeta(LANCAMENTOS, { isFiltered: false });
+      expect(getMetaContent('name="robots"')).toBe('index, follow');
+    });
+
     it('sets complete Open Graph, Twitter, robots, and canonical tags for /bairros', () => {
       service.updateBairrosIndexMeta(BAIRROS_BH);
 
@@ -495,6 +516,52 @@ describe('SeoService', () => {
       expect(document.head.querySelectorAll('meta[property^="og:"]')).toHaveLength(0);
       expect(document.head.querySelectorAll('meta[name^="twitter:"]')).toHaveLength(0);
       expect(document.head.querySelectorAll('link[rel="canonical"]')).toHaveLength(0);
+    });
+  });
+
+  describe('updateComparisonMeta', () => {
+    it('sets dynamic title, OG/Twitter tags, robots noindex follow, and ItemList JSON-LD for compared launches', () => {
+      const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const horizon = LANCAMENTOS.find((item) => item.slug === 'horizon')!;
+
+      service.updateComparisonMeta([primeView, horizon], ['prime-view', 'horizon']);
+
+      expect(title.getTitle()).toContain(primeView.nome);
+      expect(title.getTitle()).toContain(horizon.nome);
+      expect(getMetaContent('name="robots"')).toBe('noindex, follow');
+      expect(getMetaContent('property="og:title"')).toContain(primeView.nome);
+      expect(getMetaContent('property="og:title"')).toContain(horizon.nome);
+      expect(getMetaContent('property="og:description"')).toContain(primeView.nome);
+      expect(getMetaContent('property="og:url"')).toBe(
+        `${SITE_URL}/comparar?comparar=prime-view,horizon`,
+      );
+      expect(getMetaContent('property="og:image"')).toContain(
+        primeView.ogImage || primeView.imagem,
+      );
+      expect(getMetaContent('name="twitter:card"')).toBe('summary_large_image');
+      expect(getCanonicalHref()).toBe(`${SITE_URL}/comparar?comparar=prime-view,horizon`);
+
+      const graph = getSingleJsonLdGraph();
+      const webPage = graph.find((node) => node['@type'] === 'WebPage');
+      const itemList = graph.find((node) => node['@type'] === 'ItemList');
+      expect(webPage).toBeDefined();
+      expect(itemList).toMatchObject({
+        '@type': 'ItemList',
+        numberOfItems: 2,
+      });
+    });
+
+    it('falls back cleanly to default OG image and omits ItemList when no launches match', () => {
+      service.updateComparisonMeta([], ['unknown-slug']);
+
+      expect(title.getTitle()).toBe(`Comparar lançamentos em Belo Horizonte | ${SITE_NAME}`);
+      expect(getMetaContent('name="robots"')).toBe('noindex, follow');
+      expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/comparar`);
+      expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+
+      const graph = getSingleJsonLdGraph();
+      expect(graph.find((node) => node['@type'] === 'WebPage')).toBeDefined();
+      expect(graph.find((node) => node['@type'] === 'ItemList')).toBeUndefined();
     });
   });
 

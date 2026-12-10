@@ -92,6 +92,10 @@
           <app-launch-direct-flow-simulator
             [item]="item()"
             [fluxo]="fluxo"
+            [(directPropertyValue)]="directPropertyValue"
+            [(directPlanType)]="directPlanType"
+            [(directTermMonths)]="directTermMonths"
+            [(directInccRate)]="directInccRate"
             (keysBalanceHandoff)="onKeysBalanceHandoff($event)"
           />
         }
@@ -126,6 +130,15 @@
         >
           <ng-template ngTabContent />
           <app-launch-rental-yield-simulator [item]="item()" [rental]="rental" />
+          @if (simulatorMode() === 'rental') {
+            <app-launch-rental-yield-simulator
+              [item]="item()"
+              [rental]="rental"
+              [(rentalAcquisitionValue)]="rentalAcquisitionValue"
+              [(rentalAdr)]="rentalAdr"
+              [(rentalOccupancyPct)]="rentalOccupancyPct"
+            />
+          }
         </div>
       }
     </div>

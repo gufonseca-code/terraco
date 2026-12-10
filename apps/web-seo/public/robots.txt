@@ -1,4 +1,0 @@
-User-Agent: *
-Allow: /
-
-Sitemap: https://meuterraco.com.br/sitemap.xml

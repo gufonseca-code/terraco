@@ -12,6 +12,24 @@ export const DEFAULT_BH_CENTER: GeoCoordinates = {
 
 export const OPENSTREETMAP_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
+export const INITIAL_TILE_ERROR_THRESHOLD = 2;
+
+export function buildGoogleMapsUrl(geo?: GeoCoordinates | null, fallbackQuery?: string): string {
+  if (isValidGeoCoordinates(geo)) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${geo.lat},${geo.lng}`)}`;
+  }
+  const query = fallbackQuery?.trim() || `${DEFAULT_BH_CENTER.lat},${DEFAULT_BH_CENTER.lng}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+export function isCoarsePointer(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches
+  );
+}
+
 export type MappableLancamento<T extends LancamentoSummary = LancamentoSummary> = T & {
   geo: GeoCoordinates;
 };

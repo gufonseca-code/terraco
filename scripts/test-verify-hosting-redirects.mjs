@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -192,23 +192,10 @@ describe('verify-hosting-redirects', () => {
     });
   });
 
-  it('decouples firebase.json hosting[0].public from Angular prerendered HTML output', () => {
+  it('uses App Hosting as the sole hosting target in firebase.json without a legacy hosting block', () => {
     const firebaseConfig = JSON.parse(readFileSync(path.join(ROOT_DIR, 'firebase.json'), 'utf8'));
-    const hosting = firebaseConfig.hosting?.[0];
-    assert.ok(hosting, 'firebase.json hosting[0] must be defined');
-    assert.equal(hosting.target, 'web-seo');
-    assert.notEqual(hosting.public, 'apps/web-seo/dist/web-seo/browser');
-
-    const publicDir = path.join(ROOT_DIR, hosting.public);
-    assert.ok(existsSync(publicDir), `hosting[0].public directory must exist: ${hosting.public}`);
-
-    const htmlFiles = readdirSync(publicDir, { recursive: true }).filter((entry) =>
-      String(entry).toLowerCase().endsWith('.html'),
-    );
-    assert.deepEqual(
-      htmlFiles,
-      [],
-      `hosting[0].public (${hosting.public}) must not contain static HTML files`,
-    );
+    assert.equal(firebaseConfig.hosting, undefined, 'firebase.json must not define legacy hosting');
+    assert.equal(firebaseConfig.apphosting?.backendId, 'terraco');
+    assert.equal(firebaseConfig.apphosting?.rootDir, '/apps/web-seo');
   });
 });

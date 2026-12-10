@@ -72,6 +72,14 @@ describe('ai-discovery-builder', () => {
     expect(advertisedCapabilities).not.toContain('filter_launches');
     expect(advertisedCapabilities).not.toContain('search_launches');
 
+    const llmsFullEntry = manifest.entries.find(
+      (entry) => entry.identifier === 'urn:air:meuterraco.com.br:web:llms-full-txt',
+    );
+    expect(llmsFullEntry).toBeDefined();
+    expect(llmsFullEntry && 'url' in llmsFullEntry ? llmsFullEntry.url : '').toBe(
+      'https://meuterraco.com.br/llms-full.txt',
+    );
+
     const launchesEntry = manifest.entries.find(
       (entry) => entry.identifier === 'urn:air:meuterraco.com.br:web:launches-catalog',
     );
@@ -82,6 +90,57 @@ describe('ai-discovery-builder', () => {
         'upside-square',
         'horizon',
         'brumadinho-165',
+      ]);
+
+      const primeView = launchesEntry.data.launches.find((item) => item.slug === 'prime-view');
+      const sourcePrimeView = LANCAMENTOS.find((item) => item.slug === 'prime-view');
+      expect(primeView).toEqual({
+        slug: 'prime-view',
+        name: sourcePrimeView?.nome,
+        neighborhood: sourcePrimeView?.bairro,
+        bedrooms: sourcePrimeView?.quartos,
+        area: sourcePrimeView?.metragem,
+        parking: sourcePrimeView?.vagas,
+        delivery: sourcePrimeView?.entrega ?? null,
+        startingPrice: sourcePrimeView?.precoAPartirDe ?? null,
+        url: 'https://meuterraco.com.br/lancamentos/prime-view',
+      });
+    }
+  });
+
+  it('serializes optional delivery and startingPrice fields cleanly as null when absent', () => {
+    const launchWithoutOptionals = makeLaunch('sem-opcionais', {
+      nome: 'Sem Opcionais',
+      bairro: 'Prado',
+      quartos: '2 quartos',
+      metragem: '55 m²',
+      vagas: '1 vaga',
+      entrega: '   ',
+      precoAPartirDe: undefined,
+    });
+
+    const manifest = buildArdManifest(
+      'https://meuterraco.com.br',
+      [launchWithoutOptionals],
+      BAIRROS_BH,
+    );
+    const launchesEntry = manifest.entries.find(
+      (entry) => entry.identifier === 'urn:air:meuterraco.com.br:web:launches-catalog',
+    );
+    expect(launchesEntry && 'data' in launchesEntry && 'launches' in launchesEntry.data).toBe(true);
+    if (launchesEntry && 'data' in launchesEntry && 'launches' in launchesEntry.data) {
+      expect(launchesEntry.data.launches).toEqual([
+        {
+          slug: 'sem-opcionais',
+          name: 'Sem Opcionais',
+          neighborhood: 'Prado',
+          bedrooms: '2 quartos',
+          area: '55 m²',
+          parking: '1 vaga',
+          delivery: null,
+          startingPrice: null,
+          url: 'https://meuterraco.com.br/lancamentos/sem-opcionais',
+        },
       ]);
     }
   });

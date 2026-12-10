@@ -7,6 +7,7 @@
     "node": "24.x"
   },
   "scripts": {
+    "prepare": "node -e \"process.exit(process.env.CI ? 0 : 1)\" || husky",
     "dev": "npm --prefix apps/web-seo run dev",
     "build": "npm --prefix apps/web-seo run build",
     "start": "node apps/web-seo/dist/web-seo/server/server.mjs",
@@ -29,7 +30,10 @@
     "verify:hosting-redirects": "node scripts/verify-hosting-redirects.mjs",
     "verify:live-production": "node scripts/verify-live-production.mjs",
     "test": "npm --prefix apps/web-seo run test",
+    "validate:firebase-config": "node scripts/validate-firebase-config.mjs",
+    "test:rules": "npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 \"node --test scripts/test-firebase-rules.mjs\"",
     "test:firestore-rules": "node --test scripts/test-firestore-rules.mjs",
+    "test:storage-rules": "node --test scripts/test-storage-rules.mjs",
     "test:hosting-redirects": "node --test scripts/test-verify-hosting-redirects.mjs",
     "test:live-production": "node --test scripts/test-verify-live-production.mjs",
     "test:e2e": "playwright test",
@@ -42,10 +46,13 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@playwright/test": "^1.65.2",
     "@types/node": "^24",
     "eslint": "^10.16.0",
     "firebase-admin": "^14.5.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "prettier": "^3.10.2",
     "sharp": "^0.35.6",
     "typescript": "~6.0.2",
