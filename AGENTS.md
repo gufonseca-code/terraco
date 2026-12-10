@@ -5,11 +5,24 @@ Canonical local verification guide for developers and coding agents working in `
 ## Prerequisites & Setup
 
 - **Node.js:** `24.x` (see `package.json` `engines.node` and `.nvmrc`). Verify with `node -v`.
-- **Dependencies:** Install both root and Angular workspace lockfiles cleanly:
+- **Dependencies:** Install both root and Angular workspace lockfiles cleanly (or run `npm install` locally to also activate Husky git hooks):
 
 ```bash
 npm ci && npm --prefix apps/web-seo ci
 ```
+
+## Git Hooks (Husky + lint-staged)
+
+Git hooks are managed from the monorepo root (never inside `apps/web-seo/package.json`) and activate automatically when you run `npm install` at the repository root (via the root `prepare` script, which is a no-op in CI environments where `CI` is set or `.git` is absent):
+
+- **`.husky/pre-commit`**: Runs in strict check-only mode (never auto-mutates or auto-stages files):
+  - `npx --no-install lint-staged` (configured in `lint-staged.config.mjs`):
+    - Root `eslint --max-warnings=0` on staged `scripts/**/*.{mjs,ts}`, `e2e/**/*.ts`, and `playwright.config.ts`.
+    - Angular `eslint --max-warnings=0` (via `apps/web-seo/eslint.config.mjs`) on staged `apps/web-seo/src/**/*.{ts,html}`.
+    - `prettier --check` (via `.prettierrc`) on staged `.ts`, `.html`, `.css`, and `.mjs` files in the linted/formatted source paths.
+  - Conditionally runs `npm run check-data-parity`, `npm run check-tokens`, and `npm run check-css-hygiene` when relevant catalog, token, or stylesheet/component paths are staged.
+- **`.husky/pre-push`**: Runs `npm run typecheck` across all three TypeScript configs (`apps/web-seo/tsconfig.app.json`, `apps/web-seo/tsconfig.spec.json`, and `tsconfig.tools.json`).
+- `npm test` and `npm run test:e2e` are intentionally kept out of git hooks to keep commits fast.
 
 ## Blocking CI Checks (`.github/workflows/e2e.yml`)
 

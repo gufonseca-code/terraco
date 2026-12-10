@@ -10,11 +10,14 @@ import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/tes
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { terracoImageLoader } from '../app.config';
+import { bairrosRoutes } from '../bairros.routes';
 import { MAIN_CONTENT_ID } from '../components/layout/page-shell.component';
 import { BAIRROS_BH, type BairroGuide } from '../core/bairros.data';
+import { bairroDetailResolver, bairrosListResolver } from '../core/bairros.resolvers';
 import { BairrosService } from '../core/bairros.service';
 import { type CatalogLoadStatus } from '../core/firestore-catalog.repository';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
+import { lancamentosListResolver } from '../core/lancamentos.resolvers';
 import { LancamentosService } from '../core/lancamentos.service';
 import { JSONLD_SCRIPT_ID, SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
@@ -573,6 +576,31 @@ describe('BairroDetailPageComponent', () => {
     fixture.destroy();
   });
 
+  it('registers lancamentos, bairros, and bairro resolvers on the bairros/:slug detail route', () => {
+    const detailRoute = bairrosRoutes.find((route) => route.path === ':slug');
+    expect(detailRoute?.resolve).toEqual({
+      lancamentos: lancamentosListResolver,
+      bairros: bairrosListResolver,
+      bairro: bairroDetailResolver,
+    });
+  });
+
+  it('renders #outros-bairros-heading with peer links when other neighborhoods exist and omits it when otherBairros is empty', async () => {
+    const estoril = BAIRROS_BH.find((item) => item.slug === 'estoril')!;
+    const peerBairros = BAIRROS_BH.filter((item) => item.slug !== 'estoril');
+
+    const populatedFixture = await renderBairro('estoril', BAIRROS_BH);
+    const populatedRoot = populatedFixture.nativeElement as HTMLElement;
+    expect(populatedRoot.querySelector('#outros-bairros-heading')).not.toBeNull();
+    for (const peer of peerBairros) {
+      expect(populatedRoot.querySelector(`a[href="/bairros/${peer.slug}"]`)).not.toBeNull();
+    }
+    populatedFixture.destroy();
+
+    const soloFixture = await renderBairro('estoril', [estoril]);
+    const soloRoot = soloFixture.nativeElement as HTMLElement;
+    expect(soloRoot.querySelector('#outros-bairros-heading')).toBeNull();
+    soloFixture.destroy();
   it('renders all four sibling neighborhood chips under Outros bairros em Belo Horizonte when bairros list is populated', async () => {
     const fixture = await renderBairro('estoril');
     const root = fixture.nativeElement as HTMLElement;

@@ -12,6 +12,9 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
 
 ## Verification & Workflow
 - See `AGENTS.md` as the single source of truth for prerequisites (Node.js 24, `npm ci && npm --prefix apps/web-seo ci`) and local CI verification.
+- Running `npm install` at the monorepo root activates Husky git hooks automatically (skipped when `CI` is set or `.git` is absent):
+  - `.husky/pre-commit`: runs `lint-staged` in strict check-only mode (`eslint --max-warnings=0`, `prettier --check`) plus conditional `check-data-parity`, `check-tokens`, and `check-css-hygiene` checks.
+  - `.husky/pre-push`: runs `npm run typecheck` across all three TypeScript configs.
 - Run commands from the monorepo root:
   - Dev: `npm run dev`
   - Build: `npm run build`

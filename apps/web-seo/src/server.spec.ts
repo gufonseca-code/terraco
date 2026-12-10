@@ -166,10 +166,14 @@ describe('Express server security headers & CSP parity', () => {
       expect(hash).toMatch(/^'sha256-[A-Za-z0-9+/]+={0,2}'$/);
       expect(scriptSrc).toContain(hash);
     }
-    expect(scriptSrc).toContain('https://www.googletagmanager.com');
-    expect(scriptSrc).toContain('https://connect.facebook.net');
-    expect(scriptSrc).toContain('https://www.google.com');
-    expect(scriptSrc).toContain('https://www.gstatic.com');
+    const scriptSrcTokens = scriptSrc!.split(/\s+/).slice(1);
+    expect(scriptSrcTokens).toContain('https://www.googletagmanager.com/gtag/js');
+    expect(scriptSrcTokens).toContain('https://connect.facebook.net');
+    expect(scriptSrcTokens).toContain('https://www.google.com/recaptcha/');
+    expect(scriptSrcTokens).toContain('https://www.gstatic.com/recaptcha/');
+    expect(scriptSrcTokens).not.toContain('https://www.googletagmanager.com');
+    expect(scriptSrcTokens).not.toContain('https://www.google.com');
+    expect(scriptSrcTokens).not.toContain('https://www.gstatic.com');
   });
 
   it('serves /robots.txt with explicit AI search and training directives, sitemap, and llms.txt pointer', async () => {
@@ -315,24 +319,45 @@ describe('Express server security headers & CSP parity', () => {
     expect(existsSync(shadowedRobotsPath)).toBe(false);
   });
 
-  it('emits X-Robots-Tag: noindex, nofollow and Disallow: / on /robots.txt for non-canonical hosts', async () => {
-    const [canonicalRoot, canonicalRobots, loopbackRobots, previewRoot, previewRobots] =
-      await Promise.all([
-        fetch(`${baseUrl}/`, { headers: { 'x-forwarded-host': 'meuterraco.com.br' } }),
-        fetch(`${baseUrl}/robots.txt`, { headers: { 'x-forwarded-host': 'meuterraco.com.br' } }),
-        fetch(`${baseUrl}/robots.txt`),
-        fetch(`${baseUrl}/`, {
-          headers: { 'x-forwarded-host': 'terraco--terraco-a5ff7.us-east4.hosted.app' },
-        }),
-        fetch(`${baseUrl}/robots.txt`, {
-          headers: { 'x-forwarded-host': 'terraco--terraco-a5ff7.us-east4.hosted.app' },
-        }),
-      ]);
+  it('emits X-Robots-Tag: noindex, nofollow and Disallow: / on /robots.txt for non-canonical hosts and ignores spoofed leftmost forwarded hosts', async () => {
+    const [
+      canonicalRoot,
+      canonicalRobots,
+      spoofedCanonicalRobots,
+      loopbackRobots,
+      previewRoot,
+      previewRobots,
+    ] = await Promise.all([
+      fetch(`${baseUrl}/`, { headers: { 'x-forwarded-host': 'meuterraco.com.br' } }),
+      fetch(`${baseUrl}/robots.txt`, { headers: { 'x-forwarded-host': 'meuterraco.com.br' } }),
+      fetch(`${baseUrl}/robots.txt`, {
+        headers: { 'x-forwarded-host': 'preview.example, meuterraco.com.br' },
+      }),
+      fetch(`${baseUrl}/robots.txt`),
+      fetch(`${baseUrl}/`, {
+        headers: { 'x-forwarded-host': 'terraco--terraco-a5ff7.us-east4.hosted.app' },
+      }),
+      fetch(`${baseUrl}/robots.txt`, {
+        headers: { 'x-forwarded-host': 'terraco--terraco-a5ff7.us-east4.hosted.app' },
+      }),
+    ]);
 
     expect(canonicalRoot.status).toBe(200);
     expect(canonicalRoot.headers.get('x-robots-tag')).toBeNull();
+    expect(canonicalRoot.headers.get('vary')).toContain('Host');
+    expect(canonicalRoot.headers.get('vary')).toContain('X-Forwarded-Host');
+    expect(canonicalRoot.headers.get('vary')).toContain('X-Forwarded-Proto');
+
     expect(canonicalRobots.headers.get('x-robots-tag')).toBeNull();
+    expect(canonicalRobots.headers.get('vary')).toContain('Host');
+    expect(canonicalRobots.headers.get('vary')).toContain('X-Forwarded-Host');
     expect(await canonicalRobots.text()).toContain('Allow: /');
+
+    expect(spoofedCanonicalRobots.status).toBe(200);
+    expect(spoofedCanonicalRobots.headers.get('x-robots-tag')).toBeNull();
+    expect(spoofedCanonicalRobots.headers.get('vary')).toContain('Host');
+    expect(spoofedCanonicalRobots.headers.get('vary')).toContain('X-Forwarded-Host');
+    expect(await spoofedCanonicalRobots.text()).toContain('Allow: /');
 
     expect(loopbackRobots.headers.get('x-robots-tag')).toBeNull();
     expect(await loopbackRobots.text()).toContain('Allow: /');
@@ -341,12 +366,14 @@ describe('Express server security headers & CSP parity', () => {
     expect(previewRoot.headers.get('x-robots-tag')).toBe('noindex, nofollow');
     expect(previewRobots.status).toBe(200);
     expect(previewRobots.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(previewRobots.headers.get('vary')).toContain('Host');
+    expect(previewRobots.headers.get('vary')).toContain('X-Forwarded-Host');
     const previewRobotsBody = await previewRobots.text();
     expect(previewRobotsBody).toBe(NON_CANONICAL_ROBOTS_TXT);
     expect(previewRobotsBody).not.toContain('Allow: /');
   });
 
-  it('redirects mirror hosts with 301 and X-Robots-Tag: noindex, nofollow across all paths', async () => {
+  it('redirects mirror hosts with 301, Vary headers, and X-Robots-Tag: noindex, nofollow across all paths', async () => {
     for (const mirrorHost of [
       'terraco-a5ff7.web.app',
       'terraco-a5ff7.firebaseapp.com',
@@ -360,20 +387,44 @@ describe('Express server security headers & CSP parity', () => {
         expect(res.status, `${mirrorHost}${path}`).toBe(301);
         expect(res.headers.get('location')).toBe(`https://meuterraco.com.br${path}`);
         expect(res.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+        expect(res.headers.get('vary')).toContain('Host');
+        expect(res.headers.get('vary')).toContain('X-Forwarded-Host');
       }
     }
   });
 
-  it('configures trust proxy and emits HSTS only for HTTPS or forwarded HTTPS requests', async () => {
+  it('preserves Vary: Accept-Encoding alongside Host, X-Forwarded-Host, and X-Forwarded-Proto on compressed SSR responses', async () => {
+    handleMock.mockResolvedValueOnce(
+      new Response(`<!doctype html><html><body>${'SSR OK '.repeat(300)}</body></html>`, {
+        status: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      }),
+    );
+
+    const res = await fetch(`${baseUrl}/`, {
+      headers: {
+        'accept-encoding': 'gzip',
+        'x-forwarded-host': 'meuterraco.com.br',
+      },
+    });
+    expect(res.status).toBe(200);
+    const vary = res.headers.get('vary') ?? '';
+    expect(vary).toContain('Accept-Encoding');
+    expect(vary).toContain('Host');
+    expect(vary).toContain('X-Forwarded-Host');
+    expect(vary).toContain('X-Forwarded-Proto');
+  });
+
+  it('configures trust proxy and emits HSTS only for HTTPS or rightmost forwarded HTTPS requests', async () => {
     expect(app.get('trust proxy')).toBe(1);
 
     const [httpRes, forwardedHttpsRes, forwardedHttpRes] = await Promise.all([
       fetch(`${baseUrl}/robots.txt`),
       fetch(`${baseUrl}/robots.txt`, {
-        headers: { 'x-forwarded-proto': 'https, http' },
+        headers: { 'x-forwarded-proto': 'http, https' },
       }),
       fetch(`${baseUrl}/robots.txt`, {
-        headers: { 'x-forwarded-proto': 'http, https' },
+        headers: { 'x-forwarded-proto': 'https, http' },
       }),
     ]);
 
@@ -382,6 +433,7 @@ describe('Express server security headers & CSP parity', () => {
     expect(forwardedHttpsRes.headers.get('strict-transport-security')).toBe(
       STRICT_TRANSPORT_SECURITY,
     );
+    expect(forwardedHttpsRes.headers.get('vary')).toContain('X-Forwarded-Proto');
   });
 
   it('sets Cache-Control: no-store, no-cache, must-revalidate and Retry-After: 30 on 503/5xx SSR responses while keeping 404 cache headers', async () => {
