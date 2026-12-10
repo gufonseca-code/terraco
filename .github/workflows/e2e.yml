@@ -188,11 +188,9 @@ jobs:
         run: npx playwright install-deps chromium
 
       - name: Run Firestore & Storage rules and Playwright E2E tests against Firebase Emulators
-        run: npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:firestore-rules && npm run test:storage-rules && npm run firestore:seed:emulator && npm run test:e2e"
-      - name: Run Firestore rules and Playwright E2E tests against Firestore Emulator
         env:
           PLAYWRIGHT_SKIP_BUILD: '1'
-        run: npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules && npm run firestore:seed:emulator && npm run test:e2e"
+        run: npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:firestore-rules && npm run test:storage-rules && npm run firestore:seed:emulator && npm run test:e2e"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
