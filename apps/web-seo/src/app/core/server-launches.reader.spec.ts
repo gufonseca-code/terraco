@@ -4,7 +4,10 @@ const {
   getMock,
   docMock,
   orderedGetMock,
+  orderedLimitMock,
   orderByMock,
+  fallbackGetMock,
+  fallbackLimitMock,
   whereMock,
   collectionGetMock,
   collectionMock,
@@ -15,8 +18,11 @@ const {
   const get = vi.fn();
   const doc = vi.fn(() => ({ get }));
   const orderedGet = vi.fn();
-  const orderBy = vi.fn(() => ({ get: orderedGet }));
-  const where = vi.fn(() => ({ orderBy }));
+  const orderedLimit = vi.fn(() => ({ get: orderedGet }));
+  const orderBy = vi.fn(() => ({ limit: orderedLimit }));
+  const fallbackGet = vi.fn();
+  const fallbackLimit = vi.fn(() => ({ get: fallbackGet }));
+  const where = vi.fn(() => ({ orderBy, limit: fallbackLimit }));
   const collectionGet = vi.fn();
   const collection = vi.fn(() => ({ doc, where, get: collectionGet }));
   const getFirestore = vi.fn(() => ({ collection }));
@@ -26,7 +32,10 @@ const {
     getMock: get,
     docMock: doc,
     orderedGetMock: orderedGet,
+    orderedLimitMock: orderedLimit,
     orderByMock: orderBy,
+    fallbackGetMock: fallbackGet,
+    fallbackLimitMock: fallbackLimit,
     whereMock: where,
     collectionGetMock: collectionGet,
     collectionMock: collection,
@@ -115,7 +124,7 @@ describe('createServerLaunchesReader', () => {
 
   it('filters out published: false and missing published documents during composite-index fallback', async () => {
     orderedGetMock.mockRejectedValueOnce(new Error('FAILED_PRECONDITION: index building'));
-    collectionGetMock.mockResolvedValueOnce({
+    fallbackGetMock.mockResolvedValueOnce({
       docs: [
         makeDocSnapshot('horizon', { slug: 'horizon', nome: 'Horizon', published: true, order: 2 }),
         makeDocSnapshot('draft', { slug: 'draft', nome: 'Draft', published: false, order: 0 }),
@@ -132,6 +141,9 @@ describe('createServerLaunchesReader', () => {
     const reader = createServerLaunchesReader();
     const items = await reader.loadList();
 
+    expect(orderedLimitMock).toHaveBeenCalledWith(200);
+    expect(fallbackLimitMock).toHaveBeenCalledWith(200);
+    expect(collectionGetMock).not.toHaveBeenCalled();
     expect(items.map((item) => item.slug)).toEqual(['prime-view', 'horizon']);
   });
 
@@ -314,8 +326,8 @@ describe('createServerLaunchesReader', () => {
   });
 
   it('clears in-flight promises without caching errors on failed reads', async () => {
-    orderedGetMock.mockRejectedValueOnce(new Error('index missing'));
-    collectionGetMock.mockRejectedValueOnce(new Error('firestore unavailable'));
+    orderedGetMock.mockRejectedValueOnce(new Error('FAILED_PRECONDITION: index missing'));
+    fallbackGetMock.mockRejectedValueOnce(new Error('firestore unavailable'));
 
     const reader = createServerLaunchesReader();
     await expect(reader.loadList()).rejects.toThrow('firestore unavailable');

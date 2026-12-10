@@ -1,7 +1,12 @@
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import type { CatalogItemBase, ServerCatalogReader } from './firestore-catalog.repository';
-import { isPublishedDocument, normalizeSlug } from './firestore.utils';
+import {
+  FIRESTORE_LIST_LIMIT,
+  isMissingIndexError,
+  isPublishedDocument,
+  normalizeSlug,
+} from './firestore.utils';
 import { resolveFirebaseEnvConfig } from './site.config';
 
 const ADMIN_APP_NAME = 'terraco-ssr-admin';
@@ -37,23 +42,26 @@ export interface ServerCollectionReaderOptions<T extends { published?: boolean; 
   normalize: (slug: string, raw: Record<string, unknown>) => T;
   getDb?: () => ReturnType<typeof getAdminFirestore>;
   /**
-   * When true (default), falls back to a full-collection scan + in-memory
-   * filter/sort if the composite-indexed query rejects (e.g. while an index is
-   * still building). When false, indexed query errors propagate to the caller.
+   * When true (default), falls back to a bounded published-only query + in-memory
+   * filter/sort if the composite-indexed query rejects with a missing-index
+   * (`FAILED_PRECONDITION`) error (e.g. while an index is still building).
+   * When false, indexed query errors propagate to the caller.
    */
   fallbackToCollectionScan?: boolean;
+  maxListItems?: number;
 }
 
 /**
  * Factory for server-only Admin Firestore collection readers with consistent
  * slug validation, `isPublishedDocument` enforcement, and optional
- * index-fallback collection scans.
+ * index-fallback bounded reads.
  */
 export function createServerCollectionReader<T extends { published?: boolean; order?: number }>(
   options: ServerCollectionReaderOptions<T>,
 ): ServerCatalogReader<T> {
   const getDb = options.getDb ?? getAdminFirestore;
   const fallbackToCollectionScan = options.fallbackToCollectionScan ?? true;
+  const maxListItems = options.maxListItems ?? FIRESTORE_LIST_LIMIT;
 
   return {
     async loadList(): Promise<T[]> {
@@ -61,15 +69,19 @@ export function createServerCollectionReader<T extends { published?: boolean; or
       const colRef = db.collection(options.collection);
 
       try {
-        const snap = await colRef.where('published', '==', true).orderBy('order', 'asc').get();
+        const snap = await colRef
+          .where('published', '==', true)
+          .orderBy('order', 'asc')
+          .limit(maxListItems)
+          .get();
         return snap.docs.map((docSnap) =>
           options.normalize(docSnap.id, docSnap.data() as Record<string, unknown>),
         );
       } catch (error) {
-        if (!fallbackToCollectionScan) {
+        if (!fallbackToCollectionScan || !isMissingIndexError(error)) {
           throw error;
         }
-        const snap = await colRef.get();
+        const snap = await colRef.where('published', '==', true).limit(maxListItems).get();
         return snap.docs
           .flatMap((docSnap) => {
             const raw = docSnap.data() as Record<string, unknown>;
@@ -186,6 +198,7 @@ export function createCachedServerCollectionReader<T extends CatalogItemBase>(
     collection: options.collection,
     normalize: options.normalize,
     fallbackToCollectionScan: options.fallbackToCollectionScan,
+    maxListItems: options.maxListItems,
     getDb: options.getDb ?? getAdminFirestore,
   });
 

@@ -24,7 +24,10 @@ describe('createServerBairrosReader', () => {
   let docGetMock: ReturnType<typeof vi.fn>;
   let docMock: ReturnType<typeof vi.fn>;
   let queryGetMock: ReturnType<typeof vi.fn>;
+  let orderedLimitMock: ReturnType<typeof vi.fn>;
   let orderByMock: ReturnType<typeof vi.fn>;
+  let fallbackGetMock: ReturnType<typeof vi.fn>;
+  let fallbackLimitMock: ReturnType<typeof vi.fn>;
   let whereMock: ReturnType<typeof vi.fn>;
   let collectionGetMock: ReturnType<typeof vi.fn>;
   let collectionMock: ReturnType<typeof vi.fn>;
@@ -36,8 +39,11 @@ describe('createServerBairrosReader', () => {
     docGetMock = vi.fn();
     docMock = vi.fn(() => ({ get: docGetMock }));
     queryGetMock = vi.fn();
-    orderByMock = vi.fn(() => ({ get: queryGetMock }));
-    whereMock = vi.fn(() => ({ orderBy: orderByMock }));
+    orderedLimitMock = vi.fn(() => ({ get: queryGetMock }));
+    orderByMock = vi.fn(() => ({ limit: orderedLimitMock }));
+    fallbackGetMock = vi.fn();
+    fallbackLimitMock = vi.fn(() => ({ get: fallbackGetMock }));
+    whereMock = vi.fn(() => ({ orderBy: orderByMock, limit: fallbackLimitMock }));
     collectionGetMock = vi.fn();
     collectionMock = vi.fn(() => ({
       doc: docMock,
@@ -69,16 +75,18 @@ describe('createServerBairrosReader', () => {
     expect(collectionMock).toHaveBeenCalledWith('bairros');
     expect(whereMock).toHaveBeenCalledWith('published', '==', true);
     expect(orderByMock).toHaveBeenCalledWith('order', 'asc');
+    expect(orderedLimitMock).toHaveBeenCalledWith(200);
     expect(queryGetMock).toHaveBeenCalledTimes(1);
+    expect(fallbackGetMock).not.toHaveBeenCalled();
     expect(collectionGetMock).not.toHaveBeenCalled();
     expect(items).toHaveLength(1);
     expect(items[0]?.slug).toBe('estoril');
     expect(items[0]?.nome).toBe('Estoril (Live)');
   });
 
-  it('falls back to a filtered and sorted collection scan when the composite-indexed query rejects', async () => {
+  it('falls back to a bounded published-only query when the composite-indexed query rejects with missing index', async () => {
     queryGetMock.mockRejectedValueOnce(new Error('FAILED_PRECONDITION: missing index'));
-    collectionGetMock.mockResolvedValueOnce({
+    fallbackGetMock.mockResolvedValueOnce({
       docs: [
         {
           id: 'buritis',
@@ -103,7 +111,10 @@ describe('createServerBairrosReader', () => {
     const items = await reader.loadList();
 
     expect(queryGetMock).toHaveBeenCalledTimes(1);
-    expect(collectionGetMock).toHaveBeenCalledTimes(1);
+    expect(orderedLimitMock).toHaveBeenCalledWith(200);
+    expect(fallbackLimitMock).toHaveBeenCalledWith(200);
+    expect(fallbackGetMock).toHaveBeenCalledTimes(1);
+    expect(collectionGetMock).not.toHaveBeenCalled();
     expect(items.map((item) => item.slug)).toEqual(['estoril', 'buritis']);
   });
 
@@ -320,8 +331,8 @@ describe('createServerBairrosReader', () => {
   });
 
   it('clears in-flight state without caching errors on failed reads and recovers on the next call', async () => {
-    queryGetMock.mockRejectedValueOnce(new Error('index missing'));
-    collectionGetMock.mockRejectedValueOnce(new Error('firestore unavailable'));
+    queryGetMock.mockRejectedValueOnce(new Error('FAILED_PRECONDITION: index missing'));
+    fallbackGetMock.mockRejectedValueOnce(new Error('firestore unavailable'));
 
     const reader = createServerBairrosReader(getDbMock);
     await expect(reader.loadList()).rejects.toThrow('firestore unavailable');
@@ -380,7 +391,9 @@ describe('createServerBairrosReader', () => {
       () =>
         ({
           collection: vi.fn(() => ({
-            where: vi.fn(() => ({ orderBy: vi.fn(() => ({ get: launchesQueryGetMock })) })),
+            where: vi.fn(() => ({
+              orderBy: vi.fn(() => ({ limit: vi.fn(() => ({ get: launchesQueryGetMock })) })),
+            })),
             doc: vi.fn(() => ({ get: vi.fn() })),
             get: vi.fn(),
           })),
