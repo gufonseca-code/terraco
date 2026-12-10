@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageShellComponent } from '../components/layout/page-shell.component';
+import { M3ButtonDirective } from '../components/shared/m3-tactile.directives';
 import {
   type JourneyDestination,
   NextJourneyComponent,
@@ -37,7 +38,7 @@ const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
 
 @Component({
   selector: 'app-not-found-content',
-  imports: [RouterLink, NextJourneyComponent],
+  imports: [RouterLink, M3ButtonDirective, NextJourneyComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'flex flex-1 flex-col',
@@ -50,7 +51,9 @@ const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
         <div class="pt-4">
           <a
             routerLink="/lancamentos"
-            class="terraco-btn terraco-btn-moss type-ui-label inline-flex min-h-[44px] items-center justify-center rounded-pill bg-brand px-6 py-3 text-ink-inverse hover:bg-brand-hover"
+            appM3Button
+            variant="moss"
+            class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-6 py-3"
           >
             Ver lançamentos
           </a>
@@ -58,7 +61,11 @@ const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
       </div>
     </div>
 
-    <app-next-journey heading="Continue navegando" [destinations]="destinations" />
+    <app-next-journey
+      heading="Continue navegando"
+      variant="editorial"
+      [destinations]="destinations"
+    />
   `,
 })
 export class NotFoundContentComponent {

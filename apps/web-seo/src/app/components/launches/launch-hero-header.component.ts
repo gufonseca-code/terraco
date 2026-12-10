@@ -80,8 +80,8 @@ interface HeroMetricItem {
                 [class.terraco-skeleton]="!heroImg.loaded()"
                 [class]="
                   heroSecondaryImages().length > 0
-                    ? 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-9 lg:rounded-[24px]'
-                    : 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-12 lg:rounded-[24px]'
+                    ? 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-lg bg-surface sm:aspect-[16/10] lg:col-span-9'
+                    : 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-lg bg-surface sm:aspect-[16/10] lg:col-span-12'
                 "
               >
                 <img
@@ -97,7 +97,7 @@ interface HeroMetricItem {
                   appViewTransition="launch-image"
                   [vtSlug]="item().slug"
                   [vtActive]="true"
-                  class="relative z-[1] h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100 lg:rounded-[24px]"
+                  class="relative z-[1] h-full w-full rounded-lg object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                 />
 
                 @if (galleryCount() > 0) {
@@ -145,7 +145,7 @@ interface HeroMetricItem {
                       type="button"
                       (click)="openMedia.emit(preview)"
                       [attr.aria-label]="'Ampliar foto: ' + preview.alt"
-                      class="group relative flex-1 overflow-hidden rounded-[18px] bg-surface cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+                      class="group relative flex-1 overflow-hidden rounded-md bg-surface cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
                     >
                       <picture class="block h-full w-full">
                         <source media="(min-width: 1024px)" [attr.srcset]="preview.url" />
@@ -157,7 +157,7 @@ interface HeroMetricItem {
                           loading="lazy"
                           fetchpriority="low"
                           decoding="async"
-                          class="h-full w-full rounded-[18px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
+                          class="h-full w-full rounded-md object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
                         />
                       </picture>
                     </button>

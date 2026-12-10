@@ -15,13 +15,13 @@ export const SIMULATOR_RANGE_STYLES = `
 
   .simulator-range::-webkit-slider-runnable-track {
     height: 6px;
-    border-radius: 9999px;
+    border-radius: var(--radius-pill);
     background-color: var(--color-track-bg);
   }
 
   .simulator-range::-moz-range-track {
     height: 6px;
-    border-radius: 9999px;
+    border-radius: var(--radius-pill);
     background-color: var(--color-track-bg);
   }
 
@@ -31,10 +31,10 @@ export const SIMULATOR_RANGE_STYLES = `
     width: 28px;
     height: 28px;
     margin-top: -11px;
-    border-radius: 9999px;
+    border-radius: var(--radius-pill);
     background-color: var(--color-brand-primary);
     border: 3px solid var(--color-bg-elevated);
-    box-shadow: 0 2px 8px rgba(30, 29, 27, 0.18);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text-primary) 18%, transparent);
     transition:
       transform 140ms var(--ease-ui),
       background-color 140ms var(--ease-ui);
@@ -49,10 +49,10 @@ export const SIMULATOR_RANGE_STYLES = `
     box-sizing: border-box;
     width: 28px;
     height: 28px;
-    border-radius: 9999px;
+    border-radius: var(--radius-pill);
     background-color: var(--color-brand-primary);
     border: 3px solid var(--color-bg-elevated);
-    box-shadow: 0 2px 8px rgba(30, 29, 27, 0.18);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text-primary) 18%, transparent);
     transition:
       transform 140ms var(--ease-ui),
       background-color 140ms var(--ease-ui);

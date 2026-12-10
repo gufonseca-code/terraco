@@ -32,11 +32,12 @@ import {
   restoreFocus,
   supportsDialogClosedBy,
 } from '../shared/dialog.utils';
+import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-favorites-tray',
-  imports: [RouterLink, TerracoIconComponent],
+  imports: [RouterLink, M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (savedLaunches().length > 0 && !isOpen()) {
@@ -62,17 +63,21 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
         <button
           #trayTriggerRef
           type="button"
+          appM3Button
+          variant="moss"
           (click)="open()"
-          class="terraco-btn terraco-btn-moss type-ui-meta inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
+          class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center justify-center px-4 whitespace-nowrap"
         >
           {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
         </button>
 
         <button
           type="button"
+          appM3Button
+          variant="ghost"
           (click)="clearAll()"
           aria-label="Limpar lançamentos salvos"
-          class="terraco-btn type-ui-meta inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 font-medium whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink"
+          class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center justify-center px-2.5 whitespace-nowrap"
         >
           Limpar
         </button>
@@ -121,10 +126,12 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
           <button
             #closeButton
             type="button"
+            appM3Button
+            variant="icon"
             autofocus
             (click)="close()"
             aria-label="Fechar comparador"
-            class="terraco-m3-icon-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink/25 hover:bg-surface"
+            class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink/25 hover:bg-surface"
           >
             <app-icon name="close" svgClass="h-5 w-5" />
           </button>
@@ -181,9 +188,11 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
                         <button
                           #removeButton
                           type="button"
+                          appM3Button
+                          variant="ghost"
                           (click)="removeLaunch(launch.slug, $index)"
                           [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
-                          class="terraco-btn type-ui-meta inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-pill px-2.5 font-medium text-ink-muted hover:bg-surface hover:text-ink"
+                          class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center px-2.5"
                         >
                           Remover
                         </button>
@@ -367,7 +376,9 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
             [href]="whatsappComparatorHref()"
             target="_blank"
             rel="noopener noreferrer"
-            class="terraco-btn terraco-btn-moss type-ui-meta inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-pill bg-brand px-5 font-medium text-ink-inverse hover:bg-brand-hover"
+            appM3Button
+            variant="moss"
+            class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-5"
           >
             <svg
               aria-hidden="true"

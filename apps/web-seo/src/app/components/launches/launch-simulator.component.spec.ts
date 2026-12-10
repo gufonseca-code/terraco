@@ -278,4 +278,15 @@ describe('LaunchSimulatorComponent', () => {
     const childTags = Array.from(longStayGroup?.children ?? []).map((el) => el.tagName);
     expect(childTags).toEqual(['DT', 'DD', 'DD']);
   });
+
+  it('renders bank financing toggle rows as connected M3 button groups', async () => {
+    await fixture.whenStable();
+    const flexGroups = fixture.nativeElement.querySelectorAll('.terraco-m3-group');
+    const gridGroups = fixture.nativeElement.querySelectorAll('.terraco-m3-group-grid');
+    expect(flexGroups.length).toBe(2);
+    expect(gridGroups.length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('.terraco-m3-group-item').length).toBeGreaterThan(
+      0,
+    );
+  });
 });

@@ -13,7 +13,11 @@ import {
   type Lancamento,
   type LaunchDirectFlowConfig,
 } from '../../core';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3GroupDirective,
+  M3GroupItemDirective,
+} from '../shared/m3-tactile.directives';
 import {
   calculateDirectFlow,
   clampPropertyValue,
@@ -25,7 +29,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
 @Component({
   selector: 'app-launch-direct-flow-simulator',
-  imports: [M3ButtonDirective, M3ChipDirective],
+  imports: [M3ButtonDirective, M3GroupDirective, M3GroupItemDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -72,28 +76,28 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
           <span class="type-ui-label type-numeric block font-normal text-ink">
             Modelo de pagamento do saldo (70%)
           </span>
-          <div role="group" aria-label="Modelo de pagamento do saldo" class="flex flex-wrap gap-2">
+          <div role="group" aria-label="Modelo de pagamento do saldo" appM3Group>
             <button
               type="button"
-              appM3Chip
+              appM3GroupItem
               tone="canvas"
               data-testid="direct-plan-equal"
               [active]="directPlanType() === 'equal'"
               (click)="selectDirectPlan('equal')"
               [attr.aria-pressed]="directPlanType() === 'equal'"
-              class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center border px-3.5 py-1.5 text-center sm:min-h-[42px]"
+              class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3.5 py-1.5 text-center sm:min-h-[42px]"
             >
               Mensais iguais (70%)
             </button>
             <button
               type="button"
-              appM3Chip
+              appM3GroupItem
               tone="canvas"
               data-testid="direct-plan-hybrid"
               [active]="directPlanType() === 'hybrid'"
               (click)="selectDirectPlan('hybrid')"
               [attr.aria-pressed]="directPlanType() === 'hybrid'"
-              class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center border px-3.5 py-1.5 text-center sm:min-h-[42px]"
+              class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3.5 py-1.5 text-center sm:min-h-[42px]"
             >
               Mensais (40%) + 2 anuais + chaves
             </button>
@@ -103,17 +107,17 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
         <div class="grid gap-5 sm:grid-cols-2">
           <div class="space-y-2">
             <span class="type-ui-label block font-normal text-ink"> Prazo das mensais </span>
-            <div role="group" aria-label="Prazo das mensais em meses" class="flex flex-wrap gap-2">
+            <div role="group" aria-label="Prazo das mensais em meses" appM3Group>
               @for (months of fluxo().prazosMeses; track months) {
                 <button
                   type="button"
-                  appM3Chip
+                  appM3GroupItem
                   tone="canvas"
                   [attr.data-testid]="'direct-term-' + months"
                   [active]="directTermMonths() === months"
                   (click)="selectDirectTermMonths(months)"
                   [attr.aria-pressed]="directTermMonths() === months"
-                  class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 sm:min-h-[42px]"
+                  class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 sm:min-h-[42px]"
                 >
                   {{ months }} meses
                 </button>
@@ -125,32 +129,28 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
             <span class="type-ui-label block font-normal text-ink">
               Cenário de correção (INCC)
             </span>
-            <div
-              role="group"
-              aria-label="Cenário de correção pelo INCC"
-              class="flex flex-wrap gap-2"
-            >
+            <div role="group" aria-label="Cenário de correção pelo INCC" appM3Group>
               <button
                 type="button"
-                appM3Chip
+                appM3GroupItem
                 tone="canvas"
                 data-testid="direct-incc-0"
                 [active]="directInccRate() === 0"
                 (click)="selectDirectInccRate(0)"
                 [attr.aria-pressed]="directInccRate() === 0"
-                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 sm:min-h-[42px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 sm:min-h-[42px]"
               >
                 Nominal (0%)
               </button>
               <button
                 type="button"
-                appM3Chip
+                appM3GroupItem
                 tone="canvas"
                 data-testid="direct-incc-5"
                 [active]="directInccRate() > 0"
                 (click)="selectDirectInccRate(fluxo().inccSimuladoAnual)"
                 [attr.aria-pressed]="directInccRate() > 0"
-                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 sm:min-h-[42px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 sm:min-h-[42px]"
               >
                 5% a.a. (simulado)
               </button>
@@ -161,7 +161,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
       <!-- Resumo do fluxo direto -->
       <div
-        class="flex flex-col justify-between gap-5 rounded-[20px] border border-border-subtle bg-canvas p-5 sm:p-6 lg:col-span-5"
+        class="flex flex-col justify-between gap-5 rounded-lg border border-border-subtle bg-canvas p-5 sm:p-6 lg:col-span-5"
       >
         <div class="space-y-4">
           <div class="space-y-1">

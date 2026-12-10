@@ -32,10 +32,10 @@
   --color-bg-surface-container-highest: var(--terraco-surface-container-highest);
   --color-bg-surface-hover-on-tonal: var(--terraco-surface-hover-on-tonal);
 
-  /* Terraço — Paleta Bairro Arborizado & Warm Tech (aliases legados mapeados para a escala M3) */
-  --color-bg-canvas: var(--color-bg-surface-container-low);
-  --color-bg-surface: var(--color-bg-surface-container);
-  --color-bg-elevated: var(--color-bg-surface-container-lowest);
+  /* Terraço — Paleta Bairro Arborizado & Warm Tech (aliases legados mapeados para a escala M3 via branding/tokens.css) */
+  --color-bg-canvas: var(--terraco-canvas);
+  --color-bg-surface: var(--terraco-surface);
+  --color-bg-elevated: var(--terraco-elevated);
 
   --color-text-primary: var(--terraco-ink);
   --color-text-secondary: var(--terraco-ink-muted);
@@ -69,96 +69,18 @@
   --color-error-fg: #b9382e;
   --color-error-bg: #fde8e6;
 
-  /* Tipografia (Escala e Métricas fluidas — espelhadas de branding/tokens.css) */
-  --text-display-xl: clamp(2rem, 4.2vw, 3.25rem); /* 32px–52px */
-  --text-display-lg: clamp(1.625rem, 2.8vw, 2.25rem); /* 26px–36px */
-  --text-heading-md: clamp(1.25rem, 2vw, 1.5rem); /* 20px–24px */
-  --text-body-md: 1rem; /* 16px */
-  --text-ui-label: 0.875rem; /* 14px */
-  --text-ui-meta: 0.8125rem; /* 13px */
-
-  --leading-display-xl: 1.04;
-  --leading-display-lg: 1.1;
-  --leading-heading-md: 1.2;
-  --leading-body-md: 1.55;
-  --leading-ui-label: 1.35;
-  --leading-ui-meta: 1.4;
-
-  --tracking-display-xl: -0.03em;
-  --tracking-display-lg: -0.025em;
-  --tracking-heading-md: -0.015em;
-
-  /* Raios de Borda (Escala M3 Expressive) */
+  /* Raios de Borda locais (Escala M3 Expressive; tokens compartilhados vêm de branding/tokens.css) */
   --radius-xs: 4px;
-  --radius-sm: 8px;
   --radius-m3-md: 12px;
   --radius-morph-active: 14px;
-  --radius-md: 16px;
   --radius-morph-pill: 24px;
-  --radius-lg: 24px;
-  --radius-xl: 28px;
-  --radius-pill: 9999px;
 
-  /* Espaçamento */
-  --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 32px;
-  --space-2xl: 48px;
-  --space-3xl: 64px;
+  /* Sombras complementares (tokens base vêm de branding/tokens.css) */
+  --shadow-card-hover: 0 14px 32px -10px color-mix(in srgb, var(--terraco-ink) 11%, transparent);
+  --shadow-moss: 0 10px 24px -8px color-mix(in srgb, var(--terraco-leaf) 30%, transparent);
 
-  /* Sombras Quentes (nunca cinza frio ou preto puro) */
-  --shadow-chip: 0 2px 8px -2px rgba(30, 29, 27, 0.08);
-  --shadow-card: 0 8px 24px -6px rgba(30, 29, 27, 0.07);
-  --shadow-card-hover: 0 14px 32px -10px rgba(30, 29, 27, 0.11);
-  --shadow-moss: 0 10px 24px -8px rgba(46, 91, 70, 0.3);
-  --shadow-floating:
-    0 24px 56px -14px rgba(30, 29, 27, 0.14), 0 4px 12px -2px rgba(30, 29, 27, 0.05);
-
-  /* Curvas de Microinteração (M3 Expressive Spatial & Effects — durações e escalas vêm de branding/tokens.css) */
-  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+  /* Curva local de entrada (tokens de movimento e reduced-motion vêm de branding/tokens.css) */
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-expressive-return: var(--ease-ui);
-  --ease-spring-fast: cubic-bezier(0.2, 0, 0, 1);
-  --ease-spring-default: cubic-bezier(0.2, 0, 0, 1);
-}
-
-@supports (animation-timing-function: linear(0, 1)) {
-  :root {
-    --ease-spring-fast: linear(
-      0,
-      0.009,
-      0.035 2.1%,
-      0.141 4.4%,
-      0.723 12.9%,
-      0.938 17.6%,
-      1.017 20.6%,
-      1.049 23.8%,
-      1.057 27.6%,
-      1.044 33.4%,
-      1.008 45.2%,
-      0.996 56.1%,
-      1
-    );
-    --ease-spring-default: linear(
-      0,
-      0.006,
-      0.025 2.8%,
-      0.101 6.1%,
-      0.539 18.9%,
-      0.721 25.3%,
-      0.849 31.5%,
-      0.937 38.1%,
-      0.968 41.8%,
-      0.991 45.7%,
-      1.006 50.1%,
-      1.015 55%,
-      1.017 63.9%,
-      1.001 83.4%,
-      1
-    );
-  }
 }
 
 @theme inline {
@@ -519,8 +441,8 @@ blockquote {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   flex-shrink: 0;
   border-radius: var(--radius-morph-pill);
   border: 1px solid transparent;
@@ -691,7 +613,7 @@ blockquote {
 
 /* M3 Expressive: Card de continuidade de jornada (próximo destino sem beco sem saída) */
 .terraco-journey-card {
-  border-radius: 22px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border-subtle);
   box-shadow: var(--shadow-card);
   transition:
@@ -703,7 +625,7 @@ blockquote {
 
 @media (hover: hover) and (pointer: fine) {
   .terraco-journey-card:hover {
-    border-color: rgba(46, 91, 70, 0.36);
+    border-color: color-mix(in srgb, var(--color-brand-primary) 36%, transparent);
     box-shadow: var(--shadow-card-hover);
     transform: translateY(-2px);
   }
@@ -766,6 +688,66 @@ blockquote {
   transform: scale(var(--scale-press-chip)) translateZ(0);
   transition-duration: 130ms;
   transition-timing-function: var(--ease-expressive-return);
+}
+
+/* M3 Expressive: Connected Button Group (gap 3px, pontas 24px, internas 8px) */
+.terraco-m3-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.terraco-m3-group-item {
+  border-radius: var(--radius-sm);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color 160ms var(--ease-ui),
+    border-color 160ms var(--ease-ui),
+    color 160ms var(--ease-ui),
+    box-shadow 180ms var(--ease-ui),
+    transform 220ms var(--ease-enter);
+}
+
+.terraco-m3-group > .terraco-m3-group-item:first-child {
+  border-top-left-radius: var(--radius-morph-pill);
+  border-bottom-left-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group > .terraco-m3-group-item:last-child {
+  border-top-right-radius: var(--radius-morph-pill);
+  border-bottom-right-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group > .terraco-m3-group-item[aria-pressed='true'],
+.terraco-m3-group > .terraco-m3-group-item--active {
+  border-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group-item:active {
+  transform: scale(0.975);
+}
+
+/* Variante de Connected Group que faz wrap em grid 2x2 no mobile e vira linha única em sm+ */
+.terraco-m3-group-grid {
+  display: grid;
+  gap: 3px;
+}
+
+.terraco-m3-group-grid > .terraco-m3-group-item[aria-pressed='true'],
+.terraco-m3-group-grid > .terraco-m3-group-item--active {
+  border-radius: var(--radius-morph-pill);
+}
+
+@media (min-width: 640px) {
+  .terraco-m3-group-grid > .terraco-m3-group-item:first-child {
+    border-top-left-radius: var(--radius-morph-pill);
+    border-bottom-left-radius: var(--radius-morph-pill);
+  }
+
+  .terraco-m3-group-grid > .terraco-m3-group-item:last-child {
+    border-top-right-radius: var(--radius-morph-pill);
+    border-bottom-right-radius: var(--radius-morph-pill);
+  }
 }
 
 /* M3 Expressive: Toggle Icon Button (24px circle -> 14px squircle + scale highlight) */
@@ -847,7 +829,7 @@ blockquote {
   width: 2rem;
   height: 2rem;
   flex-shrink: 0;
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   background-color: var(--color-bg-surface);
   color: var(--color-text-secondary);
   transition:
@@ -857,7 +839,7 @@ blockquote {
 }
 
 [aria-expanded='true'] .terraco-m3-accordion-icon {
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background-color: var(--color-brand-primary);
   color: var(--color-text-inverse);
 }
@@ -889,9 +871,9 @@ blockquote {
   overflow: hidden;
 }
 
-/* M3 Expressive: Search Bar com Shape Morphing (28px pill -> 22px foco -> 24px/14px docked) */
+/* M3 Expressive: Search Bar com Shape Morphing (28px pill -> 24px foco -> 24px/14px docked) */
 .terraco-m3-search {
-  border-radius: 28px;
+  border-radius: var(--radius-xl);
   transition:
     border-radius var(--duration-spring-fast) var(--ease-spring-fast),
     border-color var(--duration-ui) var(--ease-ui),
@@ -900,7 +882,7 @@ blockquote {
 }
 
 .terraco-m3-search:focus-within {
-  border-radius: 22px;
+  border-radius: var(--radius-lg);
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);
 }
@@ -918,10 +900,10 @@ blockquote {
 
 .terraco-m3-search--open,
 .terraco-m3-search--open:focus-within {
-  border-top-left-radius: 24px;
-  border-top-right-radius: 24px;
-  border-bottom-left-radius: 14px;
-  border-bottom-right-radius: 14px;
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+  border-bottom-left-radius: var(--radius-morph-active);
+  border-bottom-right-radius: var(--radius-morph-active);
 }
 
 .terraco-m3-search input,
@@ -1230,13 +1212,11 @@ blockquote {
   }
 }
 
-.terraco-reveal,
-.hero-enter-title {
+.terraco-reveal {
   animation: terraco-rise 420ms var(--ease-enter) both;
 }
 
-.terraco-reveal-delay,
-.hero-enter-form {
+.terraco-reveal-delay {
   animation: terraco-rise 420ms var(--ease-enter) 90ms both;
 }
 
@@ -1315,7 +1295,7 @@ blockquote {
   animation: terraco-chip-out 130ms var(--ease-ui) both;
 }
 
-/* Skeleton loading quente (Areia Suave + brilho Creme Papel, GPU-composited) */
+/* Skeleton loading quente (Areia Suave + brilho Creme Papel) */
 @keyframes terraco-skeleton-shimmer {
   0% {
     transform: translate3d(-100%, 0, 0);
@@ -1424,183 +1404,6 @@ blockquote {
   animation: terraco-letter-jump 360ms linear both;
 }
 
-/* Brisa calma e orgânica para o protótipo SVG em camadas */
-@keyframes terraco-sway-a {
-  0%,
-  100% {
-    transform: rotate(-1.2deg) translateX(-0.5px);
-  }
-  28% {
-    transform: rotate(2deg) translateX(1.5px);
-  }
-  55% {
-    transform: rotate(-0.4deg) translateX(-0.3px);
-  }
-  78% {
-    transform: rotate(1.3deg) translateX(0.9px);
-  }
-}
-
-@keyframes terraco-sway-b {
-  0%,
-  100% {
-    transform: rotate(1.3deg) translateX(0.8px);
-  }
-  34% {
-    transform: rotate(-1.8deg) translateX(-1.3px);
-  }
-  62% {
-    transform: rotate(0.5deg) translateX(0.3px);
-  }
-  82% {
-    transform: rotate(-1deg) translateX(-0.6px);
-  }
-}
-
-@keyframes terraco-vine-sway {
-  0%,
-  100% {
-    transform: rotate(-1.6deg) translateX(-1px);
-  }
-  32% {
-    transform: rotate(2.4deg) translateX(2.5px);
-  }
-  58% {
-    transform: rotate(-0.4deg) translateX(0.3px);
-  }
-  80% {
-    transform: rotate(1.5deg) translateX(1.5px);
-  }
-}
-
-@keyframes terraco-sway-fg {
-  0%,
-  100% {
-    transform: rotate(-1.2deg) translate3d(0.5px, 0px, 0);
-  }
-  32% {
-    transform: rotate(1.9deg) translate3d(-1.8px, -2px, 0);
-  }
-  60% {
-    transform: rotate(-0.3deg) translate3d(0.3px, -0.5px, 0);
-  }
-  82% {
-    transform: rotate(1.1deg) translate3d(-1px, -1.3px, 0);
-  }
-}
-
-/* Brisa suave em 60fps (GPU-composited) para as folhagens e folhas caindo no footer SVG */
-@keyframes terraco-footer-breeze-a {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotate(-0.9deg);
-  }
-  26% {
-    transform: translate3d(2.2px, 0.8px, 0) rotate(1.7deg);
-  }
-  52% {
-    transform: translate3d(0.6px, -0.3px, 0) rotate(0.2deg);
-  }
-  76% {
-    transform: translate3d(1.6px, 0.5px, 0) rotate(1.2deg);
-  }
-}
-
-@keyframes terraco-footer-breeze-b {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0.8deg);
-  }
-  30% {
-    transform: translate3d(1.8px, 1.1px, 0) rotate(-1.5deg);
-  }
-  62% {
-    transform: translate3d(-0.5px, 0.2px, 0) rotate(0.6deg);
-  }
-  84% {
-    transform: translate3d(1.2px, 0.6px, 0) rotate(-0.9deg);
-  }
-}
-
-@keyframes terraco-footer-leaf-drift-a {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, -10px, 0) rotate(-14deg);
-  }
-  10% {
-    opacity: 0.88;
-    transform: translate3d(26px, 28px, 0) rotate(16deg);
-  }
-  35% {
-    opacity: 0.86;
-    transform: translate3d(96px, 108px, 0) rotate(-18deg);
-  }
-  65% {
-    opacity: 0.78;
-    transform: translate3d(172px, 210px, 0) rotate(24deg);
-  }
-  88% {
-    opacity: 0.45;
-    transform: translate3d(232px, 294px, 0) rotate(-8deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(264px, 342px, 0) rotate(18deg);
-  }
-}
-
-@keyframes terraco-footer-leaf-drift-b {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, -8px, 0) rotate(12deg);
-  }
-  12% {
-    opacity: 0.82;
-    transform: translate3d(18px, 34px, 0) rotate(-20deg);
-  }
-  42% {
-    opacity: 0.82;
-    transform: translate3d(84px, 128px, 0) rotate(22deg);
-  }
-  72% {
-    opacity: 0.72;
-    transform: translate3d(138px, 232px, 0) rotate(-16deg);
-  }
-  90% {
-    opacity: 0.35;
-    transform: translate3d(186px, 304px, 0) rotate(14deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(212px, 346px, 0) rotate(-10deg);
-  }
-}
-
-.svg-footer-breeze-a {
-  transform-box: fill-box;
-  transform-origin: 4% 28%;
-}
-
-.svg-footer-breeze-b {
-  transform-box: fill-box;
-  transform-origin: 4% 50%;
-}
-
-.svg-footer-breeze-right {
-  transform-box: fill-box;
-  transform-origin: 96% 35%;
-}
-
-.svg-footer-leaf-fall-a {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.svg-footer-leaf-fall-b {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1624,9 +1427,7 @@ blockquote {
   .terraco-dropdown-panel-enter,
   .terraco-dropdown-panel-leave,
   .terraco-m3-sheet-enter,
-  .terraco-m3-sheet-leave,
-  .hero-enter-title,
-  .hero-enter-form {
+  .terraco-m3-sheet-leave {
     animation: none !important;
     transform: none !important;
     opacity: 1 !important;
@@ -1644,6 +1445,7 @@ blockquote {
   .terraco-m3-tonal-btn,
   .terraco-journey-card,
   .terraco-m3-chip,
+  .terraco-m3-group-item,
   .terraco-m3-icon-toggle,
   .terraco-m3-search,
   .terraco-dropdown-trigger,

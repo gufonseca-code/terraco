@@ -19,27 +19,28 @@ describe('seo-jsonld.builders', () => {
 
     expect(payload['@context']).toBe('https://schema.org');
     expect(graph).toHaveLength(2);
-    expect(graph[0]['@type']).toBe('RealEstateAgent');
-    expect(graph[1]['@type']).toBe('WebSite');
+    expect(graph[0]?.['@type']).toBe('RealEstateAgent');
+    expect(graph[1]?.['@type']).toBe('WebSite');
   });
 
   it('builds launches and bairros collection JSON-LD using canonical URLs', () => {
     const launchesGraph = buildLancamentosJsonLd('Descrição lançamentos', LANCAMENTOS)[
       '@graph'
     ] as Record<string, unknown>[];
-    expect(launchesGraph[0]['url']).toBe(`${SITE_URL}/lancamentos`);
+    expect(launchesGraph[0]?.['url']).toBe(`${SITE_URL}/lancamentos`);
 
     const bairrosGraph = buildBairrosJsonLd('Descrição bairros', BAIRROS_BH)['@graph'] as Record<
       string,
       unknown
     >[];
-    expect(bairrosGraph[0]['url']).toBe(`${SITE_URL}/bairros`);
+    expect(bairrosGraph[0]?.['url']).toBe(`${SITE_URL}/bairros`);
   });
 
   it('builds bairro JSON-LD with absolute launch image URLs and omits ItemList when launches is empty', () => {
     const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+    const firstLaunch = LANCAMENTOS[0]!;
     const externalLaunch = {
-      ...LANCAMENTOS[0],
+      ...firstLaunch,
       imagem: 'https://cdn.example.com/launches/custom.webp',
     };
 
@@ -49,9 +50,9 @@ describe('seo-jsonld.builders', () => {
     >[];
     const itemList = withLaunches.find((node) => node['@type'] === 'ItemList');
     const firstListItem = (itemList?.['itemListElement'] as Record<string, unknown>[])[0];
-    const listing = firstListItem['item'] as Record<string, unknown>;
+    const listing = firstListItem?.['item'] as Record<string, unknown> | undefined;
 
-    expect(listing['image']).toBe('https://cdn.example.com/launches/custom.webp');
+    expect(listing?.['image']).toBe('https://cdn.example.com/launches/custom.webp');
 
     const withoutLaunches = buildBairroJsonLd(estoril)['@graph'] as Record<string, unknown>[];
     expect(withoutLaunches.find((node) => node['@type'] === 'ItemList')).toBeUndefined();
@@ -60,7 +61,7 @@ describe('seo-jsonld.builders', () => {
   });
 
   it('builds launch detail JSON-LD with LAUNCH_JOURNEY_FAQS and normalized image URL', () => {
-    const graph = buildLaunchJsonLd(LANCAMENTOS[0])['@graph'] as Record<string, unknown>[];
+    const graph = buildLaunchJsonLd(LANCAMENTOS[0]!)['@graph'] as Record<string, unknown>[];
     const faq = graph.find((node) => node['@type'] === 'FAQPage');
     const listing = graph.find((node) => node['@type'] === 'RealEstateListing');
 
@@ -76,8 +77,8 @@ describe('seo-jsonld.builders', () => {
       'Descrição privacidade',
     )['@graph'] as Record<string, unknown>[];
 
-    expect(graph[0]['@type']).toBe('WebPage');
-    expect(graph[0]['url']).toBe(`${SITE_URL}/privacidade`);
-    expect(graph[1]['@type']).toBe('BreadcrumbList');
+    expect(graph[0]?.['@type']).toBe('WebPage');
+    expect(graph[0]?.['url']).toBe(`${SITE_URL}/privacidade`);
+    expect(graph[1]?.['@type']).toBe('BreadcrumbList');
   });
 });

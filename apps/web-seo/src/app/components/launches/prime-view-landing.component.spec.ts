@@ -180,10 +180,10 @@ describe('PrimeViewLandingComponent', () => {
 
       const statGroups = dlGroups.filter((group) => group.classList.contains('flex-col-reverse'));
       expect(statGroups.length).toBe(2);
-      expect(statGroups[0].children[0]?.tagName).toBe('DT');
-      expect(statGroups[0].children[0]?.textContent?.trim()).toBe('Preço médio do m²');
-      expect(statGroups[0].children[1]?.tagName).toBe('DD');
-      expect(statGroups[0].children[1]?.textContent?.trim()).toBe('R$ 12.500');
+      expect(statGroups[0]?.children[0]?.tagName).toBe('DT');
+      expect(statGroups[0]?.children[0]?.textContent?.trim()).toBe('Preço médio do m²');
+      expect(statGroups[0]?.children[1]?.tagName).toBe('DD');
+      expect(statGroups[0]?.children[1]?.textContent?.trim()).toBe('R$ 12.500');
     });
   });
 
@@ -223,6 +223,8 @@ describe('PrimeViewLandingComponent', () => {
 
       secondaryPreviews.forEach((preview, index) => {
         const picture = pictures[index];
+        expect(picture).toBeDefined();
+        if (!picture) return;
         const source = picture.querySelector('source');
         const img = picture.querySelector('img');
 
@@ -245,6 +247,8 @@ describe('PrimeViewLandingComponent', () => {
 
       const secondaryPreviews = component.heroSecondaryImages();
       const firstPreview = secondaryPreviews[0];
+      expect(firstPreview).toBeDefined();
+      if (!firstPreview) return;
       const previewButton = fixture.nativeElement.querySelector(
         `button[aria-label="Ampliar foto: ${firstPreview.alt}"]`,
       ) as HTMLButtonElement | null;

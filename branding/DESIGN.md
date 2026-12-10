@@ -106,12 +106,12 @@ Para atrair um público jovem adulto e evitar o visual genérico de templates au
   * `radius.xl`: `28px` (containers principais pontuais)
   * `radius.pill`: `9999px` (CTAs principais, chips em repouso e barras de busca)
 * **Sombras Quentes (uso econômico):**
-  * `shadow.chip`: `0 2px 8px rgba(28, 27, 25, 0.06)`
-  * `shadow.card`: `0 8px 24px rgba(28, 27, 25, 0.05)`
-  * `shadow.floating`: `0 16px 40px rgba(28, 27, 25, 0.08)`
+  * `shadow.chip`: `0 2px 8px -2px rgba(30, 29, 27, 0.08)`
+  * `shadow.card`: `0 8px 24px -6px rgba(30, 29, 27, 0.07)`
+  * `shadow.floating`: `0 24px 56px -14px rgba(30, 29, 27, 0.14), 0 4px 12px -2px rgba(30, 29, 27, 0.05)`
 * **Movimento & Acessibilidade:**
-  * Transições rápidas e responsivas (`150ms–250ms`, `cubic-bezier(0.2, 0, 0, 1)`) com *shape morphing* sutil entre `pill` e `14px` em chips/toggles ativos.
-  * Respeitar obrigatoriamente `@media (prefers-reduced-motion: reduce)` zerando deslocamentos e molas.
+  * Curvas espaciais M3 Expressive (`motion.easing.springFast` em `320ms` e `motion.easing.springDefault` em `420ms`, com aprimoramento progressivo via `linear(...)`) para *shape morphing* sutil entre `pill` e `14px` em chips/toggles ativos, combinadas à curva de efeitos (`motion.easing.ui` / `motion.easing.expressiveReturn`: `cubic-bezier(0.2, 0, 0, 1)` em `200ms`) para transições rápidas de cor, borda e estado.
+  * Respeitar obrigatoriamente `@media (prefers-reduced-motion: reduce)` zerando durações (`0ms`), deslocamentos e escalas de pressão (`1`).
 
 ---
 
@@ -136,5 +136,5 @@ Claro, direto e acolhedor — como conversar com alguém que conhece bem Belo Ho
 ---
 
 ## 8. Arquivos de Tokens
-* [tokens.json](./tokens.json) — Definições estruturadas do Design System.
-* [tokens.css](./tokens.css) — Variáveis CSS aplicadas na aplicação web.
+* [tokens.json](./tokens.json) — Fonte única de verdade (canonical schema) do Design System.
+* [tokens.css](./tokens.css) — Variáveis CSS geradas automaticamente a partir de `tokens.json` via `npm run build:tokens` e validadas no CI por `npm run check-tokens` e `npm run check-css-hygiene`.

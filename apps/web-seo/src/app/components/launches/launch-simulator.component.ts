@@ -13,7 +13,7 @@ import {
   type LaunchDirectFlowConfig,
   type LaunchRentalStudy,
 } from '../../core';
-import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import { M3GroupDirective, M3GroupItemDirective } from '../shared/m3-tactile.directives';
 import { NonFocusableTabPanelDirective } from '../shared/non-focusable-tab-panel.directive';
 import { LaunchBankFinancingSimulatorComponent } from './launch-bank-financing-simulator.component';
 import { LaunchDirectFlowSimulatorComponent } from './launch-direct-flow-simulator.component';
@@ -37,7 +37,8 @@ import {
     Tab,
     TabPanel,
     TabContent,
-    M3ChipDirective,
+    M3GroupDirective,
+    M3GroupItemDirective,
     NonFocusableTabPanelDirective,
     LaunchDirectFlowSimulatorComponent,
     LaunchRentalYieldSimulatorComponent,
@@ -83,17 +84,18 @@ import {
                 selectionMode="follow"
                 [selectedTab]="simulatorMode()"
                 (selectedTabChange)="onSimulatorTabChange($event)"
-                class="flex flex-wrap items-center gap-2"
+                appM3Group
+                class="items-center"
               >
                 <button
                   type="button"
                   ngTab
                   value="direct"
-                  appM3Chip
+                  appM3GroupItem
                   tone="canvas"
                   data-testid="simulator-mode-direct"
                   [active]="simulatorMode() === 'direct'"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center border px-4 py-1.5 whitespace-nowrap sm:min-h-[38px]"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center px-4 py-1.5 whitespace-nowrap sm:min-h-[38px]"
                 >
                   Fluxo direto
                 </button>
@@ -101,11 +103,11 @@ import {
                   type="button"
                   ngTab
                   value="rental"
-                  appM3Chip
+                  appM3GroupItem
                   tone="canvas"
                   data-testid="simulator-mode-rental"
                   [active]="simulatorMode() === 'rental'"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center border px-4 py-1.5 whitespace-nowrap sm:min-h-[38px]"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center px-4 py-1.5 whitespace-nowrap sm:min-h-[38px]"
                 >
                   Locação e renda
                 </button>

@@ -17,6 +17,9 @@ describe('LaunchCardComponent', () => {
 
   it('exposes the development name in the footer editorial link accessible name', async () => {
     const launch = LANCAMENTOS[0];
+    if (!launch) {
+      throw new Error('Expected LANCAMENTOS[0] fixture');
+    }
     fixture.componentRef.setInput('launch', launch);
     await fixture.whenStable();
 
