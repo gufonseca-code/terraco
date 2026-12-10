@@ -889,6 +889,8 @@ describe('lancamentos.data helpers', () => {
       const brumadinho = bySlug('brumadinho-165');
       expect(brumadinho?.planosDisponiveis).toEqual(['equal', 'hybrid']);
       expect(brumadinho?.planoPadrao).toBe('equal');
+    });
+
     it('ensures precoMetroQuadrado is compatible with precoAPartirDe and metragem', () => {
       const brlAmountPattern = /R\$\s*(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+(?:,\d+)?)/gi;
       const roundingTolerance = 0.02;
