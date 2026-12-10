@@ -211,10 +211,42 @@ async function main() {
     if (!bairrosHtml.includes('id="bairros-heading"')) {
       errors.push('/bairros: missing heading target id="bairros-heading"');
     }
+    const articleBlocks = bairrosHtml.match(/<article\b[^>]*>[\s\S]*?<\/article>/gi) ?? [];
     for (const bairro of bairros) {
       const bairroHref = `/bairros/${bairro.slug}`;
       if (!hasHref(bairrosHtml, bairroHref)) {
         errors.push(`/bairros: missing neighborhood link href="${bairroHref}"`);
+      }
+
+      const cardArticle = articleBlocks.find((article) => hasHref(article, bairroHref));
+      if (!cardArticle) {
+        errors.push(`/bairros: missing neighborhood card <article> for "${bairro.slug}"`);
+        continue;
+      }
+
+      const expectedAlt =
+        typeof bairro.media?.alt === 'string' && bairro.media.alt.trim().length > 0
+          ? bairro.media.alt.trim()
+          : bairro.nome;
+      const imgTags = cardArticle.match(/<img\b[^>]*>/gi) ?? [];
+      if (bairro.media?.url) {
+        if (imgTags.length === 0) {
+          errors.push(`/bairros: missing card <img> for neighborhood "${bairro.slug}"`);
+        } else {
+          for (const imgTag of imgTags) {
+            const altMatch = imgTag.match(/\balt=(["'])([\s\S]*?)\1/i);
+            const rawAlt = altMatch?.[2]?.trim() ?? '';
+            if (!rawAlt) {
+              errors.push(
+                `/bairros: neighborhood "${bairro.slug}" card <img> has missing or empty alt attribute`,
+              );
+            } else if (rawAlt !== expectedAlt && rawAlt !== escapeHtml(expectedAlt)) {
+              errors.push(
+                `/bairros: neighborhood "${bairro.slug}" card <img> alt="${rawAlt}" does not match expected "${expectedAlt}"`,
+              );
+            }
+          }
+        }
       }
     }
   }
