@@ -27,6 +27,7 @@ import { SectionHandoffComponent } from '../components/shared/section-handoff.co
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
 import { type BairroSummary } from '../core/bairros.types';
 import { BairrosService } from '../core/bairros.service';
+import { normalizeSearchText } from '../core/format.utils';
 import { type LancamentoSummary, isValidGeoCoordinates } from '../core/lancamentos.helpers';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
@@ -174,6 +175,23 @@ export class BairroDetailPageComponent {
     }
     const optionLabel = inventory.launchCount === 1 ? 'opção vizinha' : 'opções vizinhas';
     return `Sem lançamentos abertos no ${current.nome} no momento · mostrando ${optionLabel} no ${inventory.primaryNearbyBairro}`;
+  });
+
+  readonly primaryNearbyBairroGuide = computed<BairroSummary | null>(() => {
+    const current = this.bairro();
+    const primaryNearby = this.bairroInventory()?.primaryNearbyBairro;
+    if (!current || !primaryNearby) {
+      return null;
+    }
+    const normalizedTarget = normalizeSearchText(primaryNearby);
+    return (
+      this.bairrosService
+        .bairros()
+        .find(
+          (item) =>
+            item.slug !== current.slug && normalizeSearchText(item.nome) === normalizedTarget,
+        ) ?? null
+    );
   });
 
   readonly otherBairros = computed<BairroSummary[]>(() => {

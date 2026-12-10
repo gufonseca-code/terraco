@@ -215,7 +215,7 @@ describe('server-security', () => {
     expect(devEmulatorCsp).toContain("frame-ancestors 'none'");
   });
 
-  it('detects HTTPS requests across req.secure and single, comma-separated, or array x-forwarded-proto headers', () => {
+  it('detects HTTPS requests across req.secure and rightmost single, comma-separated, or array x-forwarded-proto headers', () => {
     expect(isHttpsRequest({ secure: true, headers: {} })).toBe(true);
     expect(isHttpsRequest({ secure: false, headers: {} })).toBe(false);
     expect(isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': 'https' } })).toBe(true);
@@ -223,25 +223,31 @@ describe('server-security', () => {
       true,
     );
     expect(isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': 'http' } })).toBe(false);
-    expect(isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': 'https, http' } })).toBe(
+    expect(isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': 'http, https' } })).toBe(
       true,
     );
-    expect(isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': 'http, https' } })).toBe(
+    expect(isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': 'https, http' } })).toBe(
       false,
     );
     expect(
-      isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': ['https', 'http'] } }),
+      isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': 'http, https,  ' } }),
+    ).toBe(true);
+    expect(
+      isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': ['http', 'https'] } }),
     ).toBe(true);
     expect(
       isHttpsRequest({
         secure: false,
-        headers: { 'x-forwarded-proto': ['  HTTPS , http', 'http'] },
+        headers: { 'x-forwarded-proto': ['http', '  http , HTTPS '] },
       }),
     ).toBe(true);
     expect(
-      isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': ['http', 'https'] } }),
+      isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': ['https', 'http'] } }),
     ).toBe(false);
     expect(isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': [] } })).toBe(false);
+    expect(isHttpsRequest({ secure: true, headers: { 'x-forwarded-proto': 'https, http' } })).toBe(
+      false,
+    );
   });
 
   it('emits unified security headers and includes HSTS only for HTTPS requests', () => {
