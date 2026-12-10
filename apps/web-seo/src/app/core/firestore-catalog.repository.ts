@@ -221,8 +221,9 @@ export class FirestoreCatalogRepository<
           this.config.normalize(docSnap.id, docSnap.data() as Record<string, unknown>),
         );
       } catch {
-        // Fallback when composite index is still building: single collection read + in-memory filter/sort.
-        const snap = await withTimeout(getDocs(colRef), FIRESTORE_READ_TIMEOUT_MS);
+        // Fallback when composite index is still building: filtered collection read + in-memory sort.
+        const fallbackQuery = query(colRef, where('published', '==', true));
+        const snap = await withTimeout(getDocs(fallbackQuery), FIRESTORE_READ_TIMEOUT_MS);
         items = snap.docs
           .flatMap((docSnap) => {
             const raw = docSnap.data() as Record<string, unknown>;

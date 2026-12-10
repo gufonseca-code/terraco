@@ -23,6 +23,7 @@
     "verify:prerender": "node scripts/verify-prerender-html.mjs",
     "verify:ssr-smoke": "node scripts/verify-ssr-smoke.mjs",
     "test": "npm --prefix apps/web-seo run test",
+    "test:firestore-rules": "node --test scripts/test-firestore-rules.mjs",
     "test:e2e": "playwright test",
     "media:optimize": "node scripts/optimize-and-upload-media.mjs --local-only",
     "media:upload": "node scripts/optimize-and-upload-media.mjs",
