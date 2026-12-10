@@ -503,4 +503,92 @@ describe('LaunchMapComponent', () => {
       });
     }
   });
+
+  it('keeps marker DOM nodes mounted, preserves keyboard focus, and preserves zoom on hover and selection', async () => {
+    TestBed.configureTestingModule({
+      imports: [LaunchMapComponent],
+      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
+    });
+
+    const fixture = TestBed.createComponent(LaunchMapComponent);
+    const summaries = LANCAMENTOS.map(toLancamentoSummary);
+    const first = summaries[0]!;
+    const second = summaries[1]!;
+
+    fixture.componentRef.setInput('mode', 'catalog');
+    fixture.componentRef.setInput('launches', summaries);
+    fixture.detectChanges();
+
+    const firstPin = (await waitForMapReady(fixture, `map-pin-${first.slug}`)) as HTMLButtonElement;
+    const el = fixture.nativeElement as HTMLElement;
+    const secondPin = el.querySelector<HTMLButtonElement>(
+      `[data-testid="map-pin-${second.slug}"]`,
+    )!;
+    document.body.appendChild(el);
+
+    try {
+      const mapInstance = (
+        fixture.componentInstance as unknown as {
+          mapInstance: {
+            getZoom: () => number;
+            setZoom: (zoom: number, opts?: { animate?: boolean }) => void;
+            fitBounds: (...args: unknown[]) => unknown;
+            setView: (...args: unknown[]) => unknown;
+            panTo: (...args: unknown[]) => unknown;
+          };
+        }
+      ).mapInstance;
+
+      // Simulate user zooming in
+      const zoomedLevel = mapInstance.getZoom() + 2;
+      mapInstance.setZoom(zoomedLevel, { animate: false });
+      fixture.detectChanges();
+
+      const fitBoundsSpy = vi.spyOn(mapInstance, 'fitBounds');
+      const setViewSpy = vi.spyOn(mapInstance, 'setView');
+      const panToSpy = vi.spyOn(mapInstance, 'panTo');
+
+      // Focusing a pin triggers hover styling in place without detaching the node or dropping focus
+      firstPin.focus();
+      fixture.componentRef.setInput('hoveredSlug', first.slug);
+      fixture.detectChanges();
+
+      expect(firstPin.isConnected).toBe(true);
+      expect(document.activeElement).toBe(firstPin);
+      expect(firstPin.classList.contains('terraco-map-pin--hovered')).toBe(true);
+      expect(firstPin.getAttribute('aria-pressed')).toBe('false');
+      expect(fitBoundsSpy).not.toHaveBeenCalled();
+      expect(setViewSpy).not.toHaveBeenCalled();
+      expect(mapInstance.getZoom()).toBe(zoomedLevel);
+
+      // Selecting the focused pin updates active state in place and opens preview card without resetting zoom
+      firstPin.click();
+      fixture.componentRef.setInput('selectedSlug', first.slug);
+      fixture.detectChanges();
+
+      expect(firstPin.isConnected).toBe(true);
+      expect(secondPin.isConnected).toBe(true);
+      expect(el.querySelector(`[data-testid="map-pin-${first.slug}"]`)).toBe(firstPin);
+      expect(firstPin.classList.contains('terraco-map-pin--active')).toBe(true);
+      expect(firstPin.getAttribute('aria-pressed')).toBe('true');
+      expect(el.querySelector('[data-testid="map-preview-card"]')).toBeTruthy();
+      expect(fitBoundsSpy).not.toHaveBeenCalled();
+      expect(mapInstance.getZoom()).toBe(zoomedLevel);
+
+      // External card selection pans smoothly to the newly selected launch without resetting zoom
+      panToSpy.mockClear();
+      fixture.componentRef.setInput('selectedSlug', second.slug);
+      fixture.detectChanges();
+
+      expect(secondPin.isConnected).toBe(true);
+      expect(secondPin.classList.contains('terraco-map-pin--active')).toBe(true);
+      expect(secondPin.getAttribute('aria-pressed')).toBe('true');
+      expect(firstPin.getAttribute('aria-pressed')).toBe('false');
+      expect(panToSpy).toHaveBeenCalled();
+      expect(fitBoundsSpy).not.toHaveBeenCalled();
+      expect(mapInstance.getZoom()).toBe(zoomedLevel);
+    } finally {
+      el.remove();
+    }
+  });
 });
