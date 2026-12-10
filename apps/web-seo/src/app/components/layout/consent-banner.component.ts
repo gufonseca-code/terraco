@@ -13,11 +13,12 @@ import { RouterLink } from '@angular/router';
 import { ConsentService } from '../../core/consent.service';
 import { CONSENT_BANNER_INSET_ID, ViewportInsetsService } from '../../core/viewport-insets.service';
 import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../shared/dialog.utils';
+import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-consent-banner',
-  imports: [RouterLink, TerracoIconComponent],
+  imports: [RouterLink, M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'onDocumentEscape()',
@@ -41,9 +42,11 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
         >
           <button
             type="button"
+            appM3Button
+            variant="icon"
             (click)="onDismiss()"
             aria-label="Fechar aviso de cookies"
-            class="terraco-m3-icon-btn absolute right-2.5 top-2.5 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
+            class="absolute right-2.5 top-2.5 inline-flex h-8 w-8 shrink-0 items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
           >
             <app-icon name="close" svgClass="h-4 w-4" />
           </button>
@@ -74,8 +77,10 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
           <div class="mt-3 flex shrink-0 items-center gap-2 sm:mt-0">
             <button
               type="button"
+              appM3Button
+              variant="outline"
               (click)="onDecline()"
-              class="terraco-m3-tonal-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center border border-border-strong bg-surface px-4 py-2 type-ui-meta text-ink hover:bg-elevated sm:flex-none"
+              class="type-ui-meta inline-flex min-h-[40px] flex-1 items-center justify-center px-4 py-2 hover:bg-elevated sm:flex-none"
             >
               Recusar
             </button>
@@ -83,7 +88,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
             <button
               type="button"
               (click)="onAccept()"
-              class="terraco-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center bg-ink px-4 py-2 type-ui-meta text-ink-inverse hover:bg-ink/90 sm:flex-none"
+              class="terraco-btn type-ui-meta inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center bg-ink px-4 py-2 font-medium text-ink-inverse hover:bg-ink/90 sm:flex-none"
             >
               Aceitar
             </button>

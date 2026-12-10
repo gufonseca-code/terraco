@@ -156,6 +156,11 @@ export function trapFocusOnTab(
 
   const first = focusable[0];
   const last = focusable[focusable.length - 1];
+  if (!first || !last) {
+    event.preventDefault();
+    container.focus();
+    return true;
+  }
   const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   if (event.shiftKey) {
@@ -190,8 +195,11 @@ export function focusAdjacentOrFallback(
   const connected = elements.filter((element) => isFocusableTarget(element));
   if (connected.length > 0) {
     const safeIndex = Math.min(Math.max(removedIndex, 0), connected.length - 1);
-    connected[safeIndex].focus({ preventScroll: options?.preventScroll ?? false });
-    return true;
+    const target = connected[safeIndex];
+    if (target) {
+      target.focus({ preventScroll: options?.preventScroll ?? false });
+      return true;
+    }
   }
 
   return restoreFocus(null, fallback, options);

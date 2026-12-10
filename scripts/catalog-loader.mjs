@@ -22,10 +22,7 @@ export const LANCAMENTOS_DATA_PATH = path.join(
   ROOT_DIR,
   'apps/web-seo/src/app/core/lancamentos.data.ts',
 );
-export const BAIRROS_DATA_PATH = path.join(
-  ROOT_DIR,
-  'apps/web-seo/src/app/core/bairros.data.ts',
-);
+export const BAIRROS_DATA_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/app/core/bairros.data.ts');
 
 function extractExportedArrayFromTs(filePath, exportName, sourceText) {
   const sourceFile = ts.createSourceFile(filePath, sourceText, ts.ScriptTarget.Latest, true);

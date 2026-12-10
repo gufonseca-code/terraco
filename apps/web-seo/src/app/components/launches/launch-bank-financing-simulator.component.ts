@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { LiveAnnouncerService, UtmService, formatCurrencyBRL, type Lancamento } from '../../core';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3GroupDirective,
+  M3GroupItemDirective,
+} from '../shared/m3-tactile.directives';
 import {
   DOWN_PAYMENT_PRESETS,
   FGTS_PRESETS,
@@ -16,7 +20,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
 @Component({
   selector: 'app-launch-bank-financing-simulator',
-  imports: [M3ButtonDirective, M3ChipDirective],
+  imports: [M3ButtonDirective, M3GroupDirective, M3GroupItemDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -74,16 +78,16 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
               {{ formattedCashDownPayment() }}
             </span>
           </div>
-          <div role="group" aria-label="Percentual de entrada" class="flex flex-wrap gap-2">
+          <div role="group" aria-label="Percentual de entrada" appM3Group>
             @for (percent of downPaymentPresets; track percent) {
               <button
                 type="button"
-                appM3Chip
+                appM3GroupItem
                 tone="canvas"
                 [active]="downPaymentPercent() === percent"
                 (click)="selectDownPaymentPercent(percent)"
                 [attr.aria-pressed]="downPaymentPercent() === percent"
-                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 sm:min-h-[42px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 sm:min-h-[42px]"
               >
                 {{ percent }}%
               </button>
@@ -101,17 +105,19 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
           <div
             role="group"
             aria-label="Valor estimado de FGTS"
-            class="grid grid-cols-2 gap-2 sm:grid-cols-4"
+            appM3Group
+            layout="grid"
+            class="grid-cols-2 sm:grid-cols-4"
           >
             @for (preset of fgtsPresets; track preset.value) {
               <button
                 type="button"
-                appM3Chip
+                appM3GroupItem
                 tone="canvas"
                 [active]="result().clampedFgts === preset.value"
                 (click)="selectFgtsAmount(preset.value)"
                 [attr.aria-pressed]="result().clampedFgts === preset.value"
-                class="type-ui-meta type-numeric flex min-h-[44px] items-center justify-center border px-3 py-1.5 sm:min-h-[42px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] items-center justify-center px-3 py-1.5 sm:min-h-[42px]"
               >
                 {{ preset.label }}
               </button>
@@ -121,20 +127,16 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
         <div class="space-y-2">
           <span class="type-ui-label block font-normal text-ink">Prazo de financiamento</span>
-          <div
-            role="group"
-            aria-label="Prazo de financiamento em anos"
-            class="flex flex-wrap gap-2"
-          >
+          <div role="group" aria-label="Prazo de financiamento em anos" appM3Group>
             @for (years of termYearPresets; track years) {
               <button
                 type="button"
-                appM3Chip
+                appM3GroupItem
                 tone="canvas"
                 [active]="termYears() === years"
                 (click)="selectTermYears(years)"
                 [attr.aria-pressed]="termYears() === years"
-                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 sm:min-h-[42px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 sm:min-h-[42px]"
               >
                 {{ years }} anos
               </button>
@@ -145,7 +147,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
       <!-- Resumo da simulação -->
       <div
-        class="flex flex-col justify-between gap-5 rounded-[20px] border border-border-subtle bg-canvas p-5 sm:p-6 lg:col-span-5"
+        class="flex flex-col justify-between gap-5 rounded-lg border border-border-subtle bg-canvas p-5 sm:p-6 lg:col-span-5"
       >
         <div class="space-y-4">
           <div class="space-y-1">

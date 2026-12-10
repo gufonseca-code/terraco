@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { LancamentosService, normalizeSearchText } from '../../core';
+import { M3ButtonDirective } from './m3-tactile.directives';
 import { TerracoIconComponent } from './terraco-icon.component';
 
 interface NeighborhoodSuggestion {
@@ -36,7 +37,9 @@ function splitHighlight(
   const indexMap: number[] = [];
 
   for (let i = 0; i < chars.length; i++) {
-    const stripped = normalizeSearchText(chars[i]);
+    const char = chars[i];
+    if (char === undefined) continue;
+    const stripped = normalizeSearchText(char);
     for (const ch of stripped) {
       normalized += ch;
       indexMap.push(i);
@@ -49,7 +52,11 @@ function splitHighlight(
   }
 
   const origStart = indexMap[matchStart];
-  const origEnd = indexMap[matchStart + normalizedQuery.length - 1] + 1;
+  const origEndIndex = indexMap[matchStart + normalizedQuery.length - 1];
+  if (origStart === undefined || origEndIndex === undefined) {
+    return { prefix: text, match: '', suffix: '' };
+  }
+  const origEnd = origEndIndex + 1;
 
   return {
     prefix: chars.slice(0, origStart).join(''),
@@ -60,7 +67,7 @@ function splitHighlight(
 
 @Component({
   selector: 'app-m3-search-bar',
-  imports: [TerracoIconComponent],
+  imports: [M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block relative z-20',
@@ -131,18 +138,20 @@ function splitHighlight(
         @if (query().length > 0) {
           <button
             type="button"
+            appM3Button
+            variant="icon"
             (mousedown)="$event.preventDefault()"
             (click)="handleClear()"
             aria-label="Limpar busca"
             animate.enter="terraco-chip-enter"
             animate.leave="terraco-chip-leave"
-            class="terraco-m3-icon-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-container text-ink-muted hover:bg-surface-container-high hover:text-ink active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-9 sm:w-9"
+            class="inline-flex h-10 w-10 shrink-0 items-center justify-center bg-surface-container text-ink-muted hover:bg-surface-container-high hover:text-ink sm:h-9 sm:w-9"
           >
             <app-icon name="close" svgClass="h-4 w-4" strokeWidth="1.85" />
           </button>
         }
 
-        <button type="submit" [class]="submitButtonClasses()">
+        <button type="submit" appM3Button variant="primary" [class]="submitButtonClasses()">
           <span>{{ submitLabel() }}</span>
           @if (submitSuffix()) {
             <span class="hidden sm:inline">&nbsp;{{ submitSuffix() }}</span>
@@ -154,9 +163,9 @@ function splitHighlight(
         <div
           animate.enter="terraco-dropdown-panel-enter"
           animate.leave="terraco-dropdown-panel-leave"
-          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-[24px] border border-border-control bg-surface-container-lowest p-2 shadow-floating"
+          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-lg border border-border-control bg-surface-container-lowest p-2 shadow-floating"
         >
-          <p class="rounded-[14px] px-3 pt-1 pb-1.5 type-ui-meta text-ink-muted">
+          <p class="rounded-m3-md px-3 pt-1 pb-1.5 type-ui-meta text-ink-muted">
             Bairros com lançamentos
           </p>
 
@@ -174,8 +183,8 @@ function splitHighlight(
                 (keydown.enter)="selectNeighborhood(item.name)"
                 [class]="
                   isActive
-                    ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-surface-container px-3 py-2 text-ink transition-colors duration-150 motion-reduce:transition-none'
-                    : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2 text-ink transition-colors duration-150 hover:bg-surface-container-high motion-reduce:transition-none'
+                    ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-m3-md bg-surface-container px-3 py-2 text-ink transition-colors duration-150 motion-reduce:transition-none'
+                    : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-m3-md px-3 py-2 text-ink transition-colors duration-150 hover:bg-surface-container-high motion-reduce:transition-none'
                 "
               >
                 <span class="flex min-w-0 items-center gap-3">
@@ -326,8 +335,8 @@ export class M3SearchBarComponent {
   readonly submitButtonClasses = computed(() => {
     const isHero = this.size() === 'hero';
     return isHero
-      ? 'terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-action px-5 py-2.5 type-ui-label text-white hover:bg-action-hover sm:px-6'
-      : 'terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-action px-5 py-2 type-ui-label text-white hover:bg-action-hover sm:min-h-[40px]';
+      ? 'type-ui-label inline-flex min-h-[44px] shrink-0 items-center justify-center px-5 py-2.5 sm:px-6'
+      : 'type-ui-label inline-flex min-h-[44px] shrink-0 items-center justify-center px-5 py-2 sm:min-h-[40px]';
   });
 
   optionId(index: number): string {

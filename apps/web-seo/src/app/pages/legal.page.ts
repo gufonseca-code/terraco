@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageShellComponent } from '../components/layout/page-shell.component';
+import { M3ButtonDirective } from '../components/shared/m3-tactile.directives';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 
@@ -103,7 +104,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
 
 @Component({
   selector: 'app-legal-page',
-  imports: [RouterLink, PageShellComponent],
+  imports: [RouterLink, PageShellComponent, M3ButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-shell mainClass="flex-1 bg-canvas">
@@ -154,7 +155,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
           </div>
 
           <div
-            class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-border-subtle bg-surface p-6"
+            class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-md border border-border-subtle bg-surface p-6"
           >
             <div class="space-y-1">
               <p class="type-ui-label text-ink">Dúvidas sobre seus dados ou condições?</p>
@@ -166,7 +167,9 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
               [href]="whatsappHref()"
               target="_blank"
               rel="noopener noreferrer"
-              class="terraco-btn type-ui-label inline-flex min-h-[44px] items-center justify-center rounded-pill bg-action px-5 py-2.5 text-white hover:bg-action-hover"
+              appM3Button
+              variant="primary"
+              class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-5 py-2.5"
             >
               Falar no WhatsApp
             </a>

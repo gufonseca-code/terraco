@@ -16,7 +16,8 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
-import { ROOT_DIR, loadCatalog } from './catalog-loader.mjs';
+import { loadCatalog } from './catalog-loader.mjs';
+import { ROOT_DIR } from './lib/script-utils.mjs';
 
 const PUBLIC_DIR = path.join(ROOT_DIR, 'apps/web-seo/public');
 const MANIFEST_PATH = path.join(ROOT_DIR, 'scripts/media-manifest.json');
