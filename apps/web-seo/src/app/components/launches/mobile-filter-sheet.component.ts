@@ -11,6 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { type LancamentoAmenitySlug } from '../../core/lancamentos.helpers';
 import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
 import {
   getPageFocusFallback,
@@ -21,6 +22,15 @@ import {
 import { type FilterDropdownOption } from '../shared/filter-dropdown.component';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
+import {
+  AMENITY_PRESETS,
+  BATHROOMS_DROPDOWN_OPTIONS,
+  OBJETIVO_PRESETS,
+  PRICE_MAX_RANGE_OPTIONS,
+  PRICE_MIN_DROPDOWN_OPTIONS,
+  STAGE_DROPDOWN_OPTIONS,
+  SUITES_DROPDOWN_OPTIONS,
+} from './launch-explorer-presets.helpers';
 
 @Component({
   selector: 'app-mobile-filter-sheet',
@@ -43,24 +53,45 @@ export class MobileFilterSheetComponent {
 
   readonly neighborhoodOptions = input<readonly FilterDropdownOption[]>([]);
   readonly selectedNeighborhoodValue = input<string>('Todos');
+  readonly objetivoOptions = input<readonly FilterDropdownOption[]>(OBJETIVO_PRESETS);
+  readonly selectedObjetivoValue = input<string>('todos');
+  readonly stageOptions = input<readonly FilterDropdownOption[]>(STAGE_DROPDOWN_OPTIONS);
+  readonly selectedStageValue = input<string>('todos');
   readonly tipologiaOptions = input.required<readonly FilterDropdownOption[]>();
   readonly selectedTipologiaValue = input<string>('Todas');
-  readonly priceOptions = input.required<readonly FilterDropdownOption[]>();
+  readonly minPriceOptions = input<readonly FilterDropdownOption[]>(PRICE_MIN_DROPDOWN_OPTIONS);
+  readonly selectedMinPriceValue = input<string>('todos');
+  readonly priceOptions = input<readonly FilterDropdownOption[]>(PRICE_MAX_RANGE_OPTIONS);
   readonly selectedPriceValue = input<string>('todos');
   readonly areaOptions = input.required<readonly FilterDropdownOption[]>();
   readonly selectedAreaValue = input<string>('todas');
+  readonly suitesOptions = input<readonly FilterDropdownOption[]>(SUITES_DROPDOWN_OPTIONS);
+  readonly selectedSuitesValue = input<string>('todas');
+  readonly bathroomsOptions = input<readonly FilterDropdownOption[]>(BATHROOMS_DROPDOWN_OPTIONS);
+  readonly selectedBathroomsValue = input<string>('todos');
   readonly parkingOptions = input.required<readonly FilterDropdownOption[]>();
   readonly selectedParkingValue = input<string>('todas');
   readonly deliveryOptions = input.required<readonly FilterDropdownOption[]>();
   readonly selectedDeliveryValue = input<string>('todas');
+  readonly amenityOptions =
+    input<readonly { readonly value: LancamentoAmenitySlug; readonly label: string }[]>(
+      AMENITY_PRESETS,
+    );
+  readonly selectedAmenities = input<readonly LancamentoAmenitySlug[]>([]);
 
   readonly closed = output<void>();
   readonly neighborhoodSelected = output<string>();
+  readonly objetivoSelected = output<string>();
+  readonly stageSelected = output<string>();
   readonly tipologiaSelected = output<string>();
+  readonly minPriceSelected = output<string>();
   readonly priceSelected = output<string>();
   readonly areaSelected = output<string>();
+  readonly suitesSelected = output<string>();
+  readonly bathroomsSelected = output<string>();
   readonly parkingSelected = output<string>();
   readonly deliverySelected = output<string>();
+  readonly amenityToggled = output<LancamentoAmenitySlug>();
   readonly clearFiltersRequested = output<void>();
 
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
@@ -135,6 +166,10 @@ export class MobileFilterSheetComponent {
 
   isOptionSelected(selected: string, value: string): boolean {
     return selected.trim().toLowerCase() === value.trim().toLowerCase();
+  }
+
+  isAmenitySelected(slug: LancamentoAmenitySlug): boolean {
+    return this.selectedAmenities().includes(slug);
   }
 
   close(): void {

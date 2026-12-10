@@ -1,0 +1,90 @@
+<button
+  #triggerRef
+  type="button"
+  appM3Button
+  variant="dropdown"
+  [active]="active()"
+  (click)="toggleMenu($event)"
+  [attr.aria-expanded]="open()"
+  aria-haspopup="dialog"
+  [attr.aria-controls]="panelId()"
+  data-testid="price-range-trigger"
+  class="type-ui-meta inline-flex min-h-[44px] max-w-full items-center gap-2 px-3 py-1.5 sm:px-4 lg:min-h-[42px]"
+>
+  <span class="min-w-0 truncate">{{ triggerLabel() }}</span>
+  <app-icon name="chevron-down" strokeWidth="1.75" [svgClass]="chevronClass()" />
+</button>
+
+@if (open()) {
+  <div
+    [id]="panelId()"
+    role="dialog"
+    aria-label="Filtrar por faixa de preço"
+    data-testid="price-range-panel"
+    animate.enter="terraco-dropdown-panel-enter"
+    animate.leave="terraco-dropdown-panel-leave"
+    class="origin-top absolute left-0 top-full z-30 mt-2 w-[320px] max-w-[calc(100vw-2rem)] space-y-4 rounded-lg border border-border-subtle bg-surface-container-lowest p-4 shadow-floating"
+  >
+    <fieldset class="space-y-2">
+      <legend class="type-ui-meta font-medium text-ink">Preço mínimo</legend>
+      <div class="flex flex-wrap gap-1.5">
+        @for (option of minOptions(); track option.value) {
+          @let selected = isOptionSelected(selectedMinValue(), option.value);
+          <button
+            type="button"
+            appM3Chip
+            tone="canvas"
+            [active]="selected"
+            [attr.aria-pressed]="selected"
+            (click)="minPriceSelected.emit(option.value)"
+            class="type-ui-meta inline-flex min-h-[44px] items-center px-3 py-1.5 lg:min-h-[36px]"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+    </fieldset>
+
+    <fieldset class="space-y-2">
+      <legend class="type-ui-meta font-medium text-ink">Preço máximo</legend>
+      <div class="flex flex-wrap gap-1.5">
+        @for (option of maxOptions(); track option.value) {
+          @let selected = isOptionSelected(selectedMaxValue(), option.value);
+          <button
+            type="button"
+            appM3Chip
+            tone="canvas"
+            [active]="selected"
+            [attr.aria-pressed]="selected"
+            (click)="maxPriceSelected.emit(option.value)"
+            class="type-ui-meta inline-flex min-h-[44px] items-center px-3 py-1.5 lg:min-h-[36px]"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+    </fieldset>
+
+    <div class="flex items-center justify-between border-t border-border-subtle pt-3">
+      <button
+        type="button"
+        appM3Button
+        variant="ghost"
+        [disabled]="!active()"
+        (click)="clearRequested.emit()"
+        class="type-ui-meta inline-flex min-h-[44px] items-center px-2.5 py-1 disabled:opacity-45 lg:min-h-[36px]"
+      >
+        Limpar preço
+      </button>
+      <button
+        type="button"
+        appM3Button
+        variant="tonal"
+        (click)="open.set(false); focusTrigger()"
+        class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-1 lg:min-h-[36px]"
+      >
+        Fechar
+      </button>
+    </div>
+  </div>
+}

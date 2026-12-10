@@ -25,9 +25,11 @@ import {
 import {
   type DirectPlanType,
   type Lancamento,
+  type LancamentoAmenitySlug,
   type LancamentoParkingFilter,
   type LancamentoParkingPolicy,
   type LancamentoSortBy,
+  type LancamentoStageSlug,
   type LancamentoSummary,
   type LaunchDirectFlowConfig,
   type LaunchDocItem,
@@ -47,6 +49,8 @@ import {
   type LaunchVisitCapabilities,
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
+  isLancamentoAmenitySlug,
+  isLancamentoStageSlug,
   isValidGeoCoordinates,
   toLancamentoSummary,
 } from './lancamentos.helpers';
@@ -442,6 +446,9 @@ function mergeLaunchStaticOgDefaults(remote: Lancamento, fallback: Lancamento): 
     ...(ogImage ? { ogImage } : {}),
     ...(ogImageWidth !== undefined ? { ogImageWidth } : {}),
     ...(ogImageHeight !== undefined ? { ogImageHeight } : {}),
+  };
+}
+
 function mergeStaticLaunchDefaults(item: Lancamento, staticFallback: Lancamento): Lancamento {
   const hasFaqs = Array.isArray(item.faqs) && item.faqs.length > 0;
   if (hasFaqs || !staticFallback.faqs?.length) {
@@ -485,10 +492,15 @@ export class LancamentosService {
   readonly activeFilter = signal<string>('Todos');
   readonly tipologiaFilter = signal<string>('Todas');
   readonly objetivoFilter = signal<string | null>(null);
+  readonly minPriceFilter = signal<number | null>(null);
   readonly maxPriceFilter = signal<number | null>(null);
   readonly minAreaFilter = signal<number | null>(null);
   readonly parkingFilter = signal<LancamentoParkingFilter>('todas');
   readonly deliveryYearFilter = signal<number | null>(null);
+  readonly stageFilter = signal<LancamentoStageSlug | null>(null);
+  readonly amenitiesFilter = signal<readonly LancamentoAmenitySlug[]>([]);
+  readonly minSuitesFilter = signal<number | null>(null);
+  readonly minBathroomsFilter = signal<number | null>(null);
   readonly sortBy = signal<LancamentoSortBy>('relevancia');
 
   readonly quickNeighborhoods = computed<string[]>(() => {
@@ -506,10 +518,15 @@ export class LancamentosService {
       this.activeFilter() !== 'Todos' ||
       this.tipologiaFilter() !== 'Todas' ||
       this.objetivoFilter() !== null ||
+      this.minPriceFilter() !== null ||
       this.maxPriceFilter() !== null ||
       this.minAreaFilter() !== null ||
       this.parkingFilter() !== 'todas' ||
       this.deliveryYearFilter() !== null ||
+      this.stageFilter() !== null ||
+      this.amenitiesFilter().length > 0 ||
+      this.minSuitesFilter() !== null ||
+      this.minBathroomsFilter() !== null ||
       this.sortBy() !== 'relevancia',
   );
 
@@ -522,10 +539,15 @@ export class LancamentosService {
       this.objetivoFilter(),
       this.bairroFilter(),
       {
+        minPrice: this.minPriceFilter(),
         maxPrice: this.maxPriceFilter(),
         minArea: this.minAreaFilter(),
         parking: this.parkingFilter(),
         deliveryYear: this.deliveryYearFilter(),
+        stage: this.stageFilter(),
+        amenities: this.amenitiesFilter(),
+        minSuites: this.minSuitesFilter(),
+        minBathrooms: this.minBathroomsFilter(),
         sortBy: this.sortBy(),
       },
     ),
@@ -580,6 +602,12 @@ export class LancamentosService {
     this.objetivoFilter.set(trimmed.length > 0 ? trimmed : null);
   }
 
+  setMinPriceFilter(minPrice: number | null): void {
+    this.minPriceFilter.set(
+      typeof minPrice === 'number' && Number.isFinite(minPrice) && minPrice > 0 ? minPrice : null,
+    );
+  }
+
   setMaxPriceFilter(maxPrice: number | null): void {
     this.maxPriceFilter.set(
       typeof maxPrice === 'number' && Number.isFinite(maxPrice) && maxPrice > 0 ? maxPrice : null,
@@ -599,6 +627,30 @@ export class LancamentosService {
   setDeliveryYearFilter(year: number | null): void {
     this.deliveryYearFilter.set(
       typeof year === 'number' && Number.isFinite(year) && year > 0 ? year : null,
+    );
+  }
+
+  setStageFilter(stage: LancamentoStageSlug | null): void {
+    this.stageFilter.set(isLancamentoStageSlug(stage) ? stage : null);
+  }
+
+  setAmenitiesFilter(amenities: readonly LancamentoAmenitySlug[]): void {
+    this.amenitiesFilter.set(Array.from(new Set(amenities.filter(isLancamentoAmenitySlug))));
+  }
+
+  setMinSuitesFilter(minSuites: number | null): void {
+    this.minSuitesFilter.set(
+      typeof minSuites === 'number' && Number.isFinite(minSuites) && minSuites > 0
+        ? Math.floor(minSuites)
+        : null,
+    );
+  }
+
+  setMinBathroomsFilter(minBathrooms: number | null): void {
+    this.minBathroomsFilter.set(
+      typeof minBathrooms === 'number' && Number.isFinite(minBathrooms) && minBathrooms > 0
+        ? Math.floor(minBathrooms)
+        : null,
     );
   }
 

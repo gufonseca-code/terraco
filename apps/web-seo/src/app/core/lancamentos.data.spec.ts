@@ -616,6 +616,96 @@ describe('lancamentos.data helpers', () => {
         minPrice: 895839,
       });
     });
+
+    it('derives normalized stageSlug, amenitySlugs, maxSuites, and maxBathrooms on summaries and filters consistently', () => {
+      const summaries = LANCAMENTOS.map(toLancamentoSummary);
+      const bySlug = new Map(summaries.map((item) => [item.slug, item]));
+
+      expect(bySlug.get('prime-view')).toMatchObject({
+        stageSlug: 'lancamento',
+        maxSuites: 1,
+        maxBathrooms: 2,
+      });
+      expect(bySlug.get('prime-view')?.amenitySlugs).toEqual(
+        expect.arrayContaining([
+          'piscina',
+          'academia',
+          'coworking',
+          'pet-place',
+          'espaco-gourmet',
+          'portaria-24h',
+        ]),
+      );
+
+      expect(bySlug.get('upside-square')).toMatchObject({
+        stageSlug: 'lancamento',
+        maxSuites: 2,
+        maxBathrooms: 3,
+      });
+      expect(bySlug.get('upside-square')?.amenitySlugs).toEqual(
+        expect.arrayContaining([
+          'piscina',
+          'academia',
+          'coworking',
+          'pet-place',
+          'espaco-gourmet',
+          'portaria-24h',
+        ]),
+      );
+
+      expect(bySlug.get('brumadinho-165')).toMatchObject({
+        stageSlug: 'pre-lancamento',
+        maxSuites: 0,
+        maxBathrooms: 1,
+      });
+      expect(bySlug.get('brumadinho-165')?.amenitySlugs).toEqual(
+        expect.arrayContaining(['academia', 'espaco-gourmet']),
+      );
+      expect(bySlug.get('brumadinho-165')?.amenitySlugs).not.toContain('piscina');
+
+      // Stage filter
+      expect(
+        filterLancamentos('', 'Todos', summaries, 'Todas', null, '', {
+          stage: 'pre-lancamento',
+        }).map((i) => i.slug),
+      ).toEqual(['brumadinho-165']);
+
+      // Amenities filter uses AND semantics across selected slugs
+      expect(
+        filterLancamentos('', 'Todos', summaries, 'Todas', null, '', {
+          amenities: ['piscina', 'pet-place'],
+        }).map((i) => i.slug),
+      ).toEqual(['prime-view', 'upside-square']);
+
+      // Suites & bathrooms filters
+      expect(
+        filterLancamentos('', 'Todos', summaries, 'Todas', null, '', { minSuites: 2 }).map(
+          (i) => i.slug,
+        ),
+      ).toEqual(['upside-square']);
+      expect(
+        filterLancamentos('', 'Todos', summaries, 'Todas', null, '', { minBathrooms: 2 }).map(
+          (i) => i.slug,
+        ),
+      ).toEqual(['prime-view', 'upside-square', 'horizon']);
+
+      // Min-max price range excludes launches whose max price is below minPrice
+      expect(
+        filterLancamentos('', 'Todos', summaries, 'Todas', null, '', {
+          minPrice: 500_000,
+          maxPrice: 700_000,
+        }).map((i) => i.slug),
+      ).toEqual(['prime-view', 'upside-square', 'horizon']);
+
+      // Combined minPrice + maxPrice + minArea evaluates specBands
+      expect(
+        filterLancamentos('', 'Todos', summaries, 'Todas', null, '', {
+          minPrice: 1_000_000,
+          maxPrice: 1_200_000,
+          minArea: 50,
+        }).map((i) => i.slug),
+      ).toContain('upside-square');
+    });
   });
 
   describe('catalog and neighborhood guide spec integrity', () => {

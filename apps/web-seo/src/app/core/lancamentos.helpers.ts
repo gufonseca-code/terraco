@@ -158,6 +158,28 @@ export function isValidGeoCoordinates(value: unknown): value is GeoCoordinates {
 
 export type LancamentoParkingPolicy = 'included' | 'optional' | 'on-request' | 'none';
 
+export type LancamentoStageSlug =
+  'pre-lancamento' | 'lancamento' | 'em-construcao' | 'pronto-para-morar';
+
+export const CANONICAL_STAGE_SLUGS: readonly LancamentoStageSlug[] = [
+  'pre-lancamento',
+  'lancamento',
+  'em-construcao',
+  'pronto-para-morar',
+] as const;
+
+export type LancamentoAmenitySlug =
+  'piscina' | 'academia' | 'coworking' | 'pet-place' | 'espaco-gourmet' | 'portaria-24h';
+
+export const CANONICAL_AMENITY_SLUGS: readonly LancamentoAmenitySlug[] = [
+  'piscina',
+  'academia',
+  'coworking',
+  'pet-place',
+  'espaco-gourmet',
+  'portaria-24h',
+] as const;
+
 export interface LaunchSpecBand {
   readonly minArea: number;
   readonly maxArea: number;
@@ -178,8 +200,12 @@ export interface LancamentoSummary {
   cidade: string;
   geo?: GeoCoordinates;
   badge: string;
+  stageSlug?: LancamentoStageSlug;
   tags: string[];
+  amenitySlugs?: readonly LancamentoAmenitySlug[];
   quartos: string;
+  maxSuites?: number;
+  maxBathrooms?: number;
   metragem: string;
   tipologias: string;
   vagas: string;
@@ -430,11 +456,190 @@ function estimateUnpricedBandMinPrice(
   return buildingBasePrice * scale;
 }
 
+const STAGE_SLUG_SET = new Set<string>(CANONICAL_STAGE_SLUGS);
+const AMENITY_SLUG_SET = new Set<string>(CANONICAL_AMENITY_SLUGS);
+
+const AMENITY_MATCHERS: readonly {
+  readonly slug: LancamentoAmenitySlug;
+  readonly pattern: RegExp;
+}[] = [
+  { slug: 'piscina', pattern: /\bpiscinas?\b/ },
+  { slug: 'academia', pattern: /\b(?:academia|fitness|crossfit)\b/ },
+  { slug: 'coworking', pattern: /\bcoworking\b/ },
+  { slug: 'pet-place', pattern: /\b(?:pet\s*place|espaco\s*pet|pet\s*care)\b/ },
+  {
+    slug: 'espaco-gourmet',
+    pattern: /\b(?:espaco\s*gourmet|terraco\s*gourmet|area\s*gourmet|gourmet)\b/,
+  },
+  { slug: 'portaria-24h', pattern: /\b(?:portaria|guarita)\s*24\s*h?\b/ },
+] as const;
+
+const AMENITY_PILAR_IDS = new Set<LaunchPilarGroup['id']>(['lazer', 'praticidade', 'seguranca']);
+
+export function isLancamentoStageSlug(value: unknown): value is LancamentoStageSlug {
+  return typeof value === 'string' && STAGE_SLUG_SET.has(value);
+}
+
+export function isLancamentoAmenitySlug(value: unknown): value is LancamentoAmenitySlug {
+  return typeof value === 'string' && AMENITY_SLUG_SET.has(value);
+}
+
+export function parseStageSlug(badge: string | null | undefined): LancamentoStageSlug | undefined {
+  const normalized = normalizeSearchText(badge ?? '');
+  if (!normalized) {
+    return undefined;
+  }
+  if (normalized.includes('pre-lancamento') || normalized.includes('pre lancamento')) {
+    return 'pre-lancamento';
+  }
+  if (
+    normalized.includes('em construcao') ||
+    normalized.includes('em-construcao') ||
+    normalized.includes('em obras') ||
+    normalized.includes('obras')
+  ) {
+    return 'em-construcao';
+  }
+  if (normalized.includes('pronto')) {
+    return 'pronto-para-morar';
+  }
+  if (normalized.includes('lancamento')) {
+    return 'lancamento';
+  }
+  return undefined;
+}
+
+export function extractAmenitySlugs(
+  item: Pick<LancamentoSummary, 'tags' | 'amenitySlugs'> & {
+    pilares?: readonly LaunchPilarGroup[];
+  },
+): LancamentoAmenitySlug[] {
+  const matched = new Set<LancamentoAmenitySlug>();
+
+  if (Array.isArray(item.amenitySlugs)) {
+    for (const slug of item.amenitySlugs) {
+      if (isLancamentoAmenitySlug(slug)) {
+        matched.add(slug);
+      }
+    }
+  }
+
+  const texts: string[] = [...item.tags];
+  if ('pilares' in item && Array.isArray(item.pilares)) {
+    for (const pilar of item.pilares) {
+      if (!AMENITY_PILAR_IDS.has(pilar.id)) {
+        continue;
+      }
+      texts.push(...pilar.itens);
+      if (Array.isArray(pilar.subgrupos)) {
+        for (const subgrupo of pilar.subgrupos) {
+          texts.push(...subgrupo.itens);
+        }
+      }
+    }
+  }
+
+  if (texts.length > 0) {
+    const haystack = normalizeSearchText(texts.join(' '));
+    for (const { slug, pattern } of AMENITY_MATCHERS) {
+      if (pattern.test(haystack)) {
+        matched.add(slug);
+      }
+    }
+  }
+
+  return CANONICAL_AMENITY_SLUGS.filter((slug) => matched.has(slug));
+}
+
+export function parseSuitesCount(raw: string | null | undefined): number {
+  const normalized = normalizeSearchText(raw ?? '');
+  if (!normalized || !/\bsuites?\b/.test(normalized)) {
+    return 0;
+  }
+  let maxCount = 0;
+  for (const match of normalized.matchAll(/\b(\d+)\s*suites?\b/g)) {
+    const count = Number.parseInt(match[1] ?? '', 10);
+    if (Number.isFinite(count) && count > maxCount) {
+      maxCount = count;
+    }
+  }
+  return maxCount > 0 ? maxCount : 1;
+}
+
+export function resolveMaxSuites(
+  item: Pick<LancamentoSummary, 'quartos' | 'maxSuites'> & {
+    plantas?: readonly LaunchFloorPlan[];
+  },
+): number {
+  let maxSuites = parseSuitesCount(item.quartos);
+  if (
+    typeof item.maxSuites === 'number' &&
+    Number.isFinite(item.maxSuites) &&
+    item.maxSuites >= 0
+  ) {
+    maxSuites = Math.max(maxSuites, Math.floor(item.maxSuites));
+  }
+  if ('plantas' in item && Array.isArray(item.plantas)) {
+    for (const planta of item.plantas) {
+      maxSuites = Math.max(maxSuites, parseSuitesCount(planta.quartos));
+    }
+  }
+  return maxSuites;
+}
+
+export function parseBathroomsCount(raw: string | null | undefined): number {
+  const normalized = normalizeSearchText(raw ?? '');
+  if (!normalized) {
+    return 0;
+  }
+  let baseCount = 0;
+  for (const match of normalized.matchAll(/\b(\d+)\s*(?:banhos?|banheiros?)\b/g)) {
+    const count = Number.parseInt(match[1] ?? '', 10);
+    if (Number.isFinite(count) && count > baseCount) {
+      baseCount = count;
+    }
+  }
+  const hasLavabo = /\blavabos?\b/.test(normalized);
+  if (baseCount > 0) {
+    return hasLavabo ? baseCount + 1 : baseCount;
+  }
+  return hasLavabo ? 1 : 0;
+}
+
+export function resolveMaxBathrooms(
+  item: Pick<LancamentoSummary, 'maxBathrooms'> & {
+    plantas?: readonly LaunchFloorPlan[];
+  },
+): number | undefined {
+  let maxBathrooms: number | undefined =
+    typeof item.maxBathrooms === 'number' &&
+    Number.isFinite(item.maxBathrooms) &&
+    item.maxBathrooms >= 0
+      ? Math.floor(item.maxBathrooms)
+      : undefined;
+
+  if ('plantas' in item && Array.isArray(item.plantas) && item.plantas.length > 0) {
+    for (const planta of item.plantas) {
+      const count = parseBathroomsCount(planta.banhos);
+      if (count > 0) {
+        maxBathrooms = maxBathrooms === undefined ? count : Math.max(maxBathrooms, count);
+      }
+    }
+  }
+  return maxBathrooms;
+}
+
 export function toLancamentoSummary(item: Lancamento | LancamentoSummary): LancamentoSummary {
   const searchTokens = buildLancamentoSearchTokens(item);
   const parkingInfo = resolveParkingInfo(item);
   const specBands = buildLaunchSpecBands(item);
   const precoMaximo = resolveLancamentoMaxPrice(item);
+  const stageSlug = isLancamentoStageSlug(item.stageSlug)
+    ? item.stageSlug
+    : parseStageSlug(item.badge);
+  const amenitySlugs = extractAmenitySlugs(item);
+  const maxSuites = resolveMaxSuites(item);
+  const maxBathrooms = resolveMaxBathrooms(item);
   return {
     slug: item.slug,
     nome: item.nome,
@@ -443,8 +648,12 @@ export function toLancamentoSummary(item: Lancamento | LancamentoSummary): Lanca
     cidade: item.cidade,
     ...(isValidGeoCoordinates(item.geo) ? { geo: { lat: item.geo.lat, lng: item.geo.lng } } : {}),
     badge: item.badge,
+    ...(stageSlug ? { stageSlug } : {}),
     tags: [...item.tags],
+    ...(amenitySlugs.length > 0 ? { amenitySlugs } : {}),
     quartos: item.quartos,
+    maxSuites,
+    ...(maxBathrooms !== undefined ? { maxBathrooms } : {}),
     metragem: item.metragem,
     tipologias: item.tipologias,
     vagas: item.vagas,
@@ -494,10 +703,15 @@ export type LancamentoSortBy =
   'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima';
 
 export interface LancamentoFilterOptions {
+  readonly minPrice?: number | null;
   readonly maxPrice?: number | null;
   readonly minArea?: number | null;
   readonly parking?: LancamentoParkingFilter;
   readonly deliveryYear?: number | null;
+  readonly stage?: LancamentoStageSlug | null;
+  readonly amenities?: readonly LancamentoAmenitySlug[];
+  readonly minSuites?: number | null;
+  readonly minBathrooms?: number | null;
   readonly sortBy?: LancamentoSortBy;
 }
 
@@ -702,6 +916,10 @@ interface NormalizedLancamentoIndex {
   readonly hasMultipleParking: boolean;
   readonly deliveryYear: number | null;
   readonly deliverySortKey: number | null;
+  readonly stageSlug: LancamentoStageSlug | undefined;
+  readonly amenitySlugs: ReadonlySet<LancamentoAmenitySlug>;
+  readonly maxSuites: number;
+  readonly maxBathrooms: number | null;
 }
 
 const TIPOLOGIA_ALIASES: Readonly<Record<string, readonly string[]>> = {
@@ -792,6 +1010,12 @@ function getNormalizedLancamentoIndex(
       hasMultipleParking,
     } = resolveParkingInfo(item);
     const { deliveryYear, deliverySortKey } = parseDeliveryInfo(item.entrega);
+    const stageSlug = isLancamentoStageSlug(item.stageSlug)
+      ? item.stageSlug
+      : parseStageSlug(item.badge);
+    const amenitySlugs = new Set<LancamentoAmenitySlug>(extractAmenitySlugs(item));
+    const maxSuites = resolveMaxSuites(item);
+    const maxBathrooms = resolveMaxBathrooms(item) ?? null;
 
     cached = {
       bairro: normalizeSearchText(item.bairro),
@@ -820,6 +1044,10 @@ function getNormalizedLancamentoIndex(
       hasMultipleParking,
       deliveryYear,
       deliverySortKey,
+      stageSlug,
+      amenitySlugs,
+      maxSuites,
+      maxBathrooms,
     };
     normalizedLancamentoCache.set(item, cached);
   }
@@ -1007,6 +1235,12 @@ export function filterLancamentos<T extends LancamentoSummary>(
   const bairroKeywords = expandRegiaoKeywords(bairroFilter);
   const hasBairroFilter = bairroKeywords.length > 0;
 
+  const minPrice =
+    typeof options?.minPrice === 'number' &&
+    Number.isFinite(options.minPrice) &&
+    options.minPrice > 0
+      ? options.minPrice
+      : null;
   const maxPrice =
     typeof options?.maxPrice === 'number' &&
     Number.isFinite(options.maxPrice) &&
@@ -1024,9 +1258,33 @@ export function filterLancamentos<T extends LancamentoSummary>(
     options.deliveryYear > 0
       ? options.deliveryYear
       : null;
+  const stage = isLancamentoStageSlug(options?.stage) ? options.stage : null;
+  const amenities = Array.isArray(options?.amenities)
+    ? Array.from(new Set(options.amenities.filter(isLancamentoAmenitySlug)))
+    : [];
+  const minSuites =
+    typeof options?.minSuites === 'number' &&
+    Number.isFinite(options.minSuites) &&
+    options.minSuites > 0
+      ? Math.floor(options.minSuites)
+      : null;
+  const minBathrooms =
+    typeof options?.minBathrooms === 'number' &&
+    Number.isFinite(options.minBathrooms) &&
+    options.minBathrooms > 0
+      ? Math.floor(options.minBathrooms)
+      : null;
   const sortBy: LancamentoSortBy = options?.sortBy ?? 'relevancia';
   const hasExtraFilters =
-    maxPrice !== null || minArea !== null || parking !== 'todas' || deliveryYear !== null;
+    minPrice !== null ||
+    maxPrice !== null ||
+    minArea !== null ||
+    parking !== 'todas' ||
+    deliveryYear !== null ||
+    stage !== null ||
+    amenities.length > 0 ||
+    minSuites !== null ||
+    minBathrooms !== null;
 
   if (
     isAllFilter &&
@@ -1056,7 +1314,30 @@ export function filterLancamentos<T extends LancamentoSummary>(
       return false;
     }
 
-    if (maxPrice !== null && minArea !== null && index.specBands.length > 0) {
+    if (stage !== null && index.stageSlug !== stage) {
+      return false;
+    }
+
+    if (amenities.length > 0 && !amenities.every((slug) => index.amenitySlugs.has(slug))) {
+      return false;
+    }
+
+    if (minSuites !== null && index.maxSuites < minSuites) {
+      return false;
+    }
+
+    if (
+      minBathrooms !== null &&
+      (index.maxBathrooms === null || index.maxBathrooms < minBathrooms)
+    ) {
+      return false;
+    }
+
+    if (
+      (minPrice !== null || maxPrice !== null) &&
+      minArea !== null &&
+      index.specBands.length > 0
+    ) {
       const buildingBasePrice =
         typeof item.precoAPartirDe === 'number' &&
         Number.isFinite(item.precoAPartirDe) &&
@@ -1064,44 +1345,91 @@ export function filterLancamentos<T extends LancamentoSummary>(
           ? item.precoAPartirDe
           : null;
       const buildingMaxPrice = resolveLancamentoMaxPrice(item) ?? null;
+      if (minPrice !== null && buildingMaxPrice !== null && buildingMaxPrice < minPrice) {
+        return false;
+      }
       const hasMatchingBand = index.specBands.some((band) => {
         if (band.maxArea < minArea) {
           return false;
         }
-        if (
-          typeof band.minPrice === 'number' &&
-          Number.isFinite(band.minPrice) &&
-          band.minPrice > 0
-        ) {
-          return band.minPrice <= maxPrice;
-        }
-        if (buildingMaxPrice !== null && buildingMaxPrice <= maxPrice) {
+        const hasExplicitPrice =
+          typeof band.minPrice === 'number' && Number.isFinite(band.minPrice) && band.minPrice > 0;
+        if (hasExplicitPrice) {
+          const bandPrice = band.minPrice as number;
+          if (maxPrice !== null && bandPrice > maxPrice) {
+            return false;
+          }
+          if (minPrice !== null && bandPrice < minPrice) {
+            return false;
+          }
           return true;
         }
-        if (buildingBasePrice === null || buildingBasePrice > maxPrice) {
-          return false;
-        }
+
         const targetArea = Math.max(band.minArea, minArea);
-        const estimatedPrice = estimateUnpricedBandMinPrice(
-          targetArea,
-          buildingBasePrice,
-          buildingMaxPrice,
-          index.minArea,
-          index.maxArea,
-        );
-        return estimatedPrice !== null && estimatedPrice <= maxPrice;
+        const estimatedMinPrice =
+          buildingBasePrice !== null
+            ? estimateUnpricedBandMinPrice(
+                targetArea,
+                buildingBasePrice,
+                buildingMaxPrice,
+                index.minArea,
+                index.maxArea,
+              )
+            : null;
+        const estimatedMaxPrice =
+          buildingBasePrice !== null
+            ? estimateUnpricedBandMinPrice(
+                band.maxArea,
+                buildingBasePrice,
+                buildingMaxPrice,
+                index.minArea,
+                index.maxArea,
+              )
+            : null;
+
+        if (maxPrice !== null) {
+          const satisfiesMax =
+            (buildingMaxPrice !== null && buildingMaxPrice <= maxPrice) ||
+            (buildingBasePrice !== null &&
+              buildingBasePrice <= maxPrice &&
+              estimatedMinPrice !== null &&
+              estimatedMinPrice <= maxPrice);
+          if (!satisfiesMax) {
+            return false;
+          }
+        }
+
+        if (minPrice !== null) {
+          const bandCeiling =
+            estimatedMaxPrice ?? estimatedMinPrice ?? buildingMaxPrice ?? buildingBasePrice;
+          if (bandCeiling === null || bandCeiling < minPrice) {
+            return false;
+          }
+        }
+
+        return true;
       });
       if (!hasMatchingBand) {
         return false;
       }
     } else {
+      const buildingBasePrice =
+        typeof item.precoAPartirDe === 'number' &&
+        Number.isFinite(item.precoAPartirDe) &&
+        item.precoAPartirDe > 0
+          ? item.precoAPartirDe
+          : null;
+      const buildingMaxPrice = resolveLancamentoMaxPrice(item) ?? null;
+
       if (maxPrice !== null) {
-        if (
-          typeof item.precoAPartirDe !== 'number' ||
-          !Number.isFinite(item.precoAPartirDe) ||
-          item.precoAPartirDe <= 0 ||
-          item.precoAPartirDe > maxPrice
-        ) {
+        if (buildingBasePrice === null || buildingBasePrice > maxPrice) {
+          return false;
+        }
+      }
+
+      if (minPrice !== null) {
+        const effectiveMax = buildingMaxPrice ?? buildingBasePrice;
+        if (effectiveMax === null || effectiveMax < minPrice) {
           return false;
         }
       }

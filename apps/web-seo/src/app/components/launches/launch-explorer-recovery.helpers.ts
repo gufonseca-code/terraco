@@ -1,8 +1,10 @@
 import { type BairroSummary } from '../../core/bairros.types';
 import { normalizeSearchText } from '../../core/format.utils';
 import {
+  type LancamentoAmenitySlug,
   type LancamentoFilterOptions,
   type LancamentoParkingFilter,
+  type LancamentoStageSlug,
   type LancamentoSummary,
   expandRegiaoKeywords,
   filterLancamentos,
@@ -10,10 +12,15 @@ import {
 } from '../../core/lancamentos.helpers';
 import { resolveBairroInventory } from '../../pages/bairros-index.helpers';
 import {
+  getAmenityLabel,
   getAreaPreset,
+  getBathroomsPreset,
   getDeliveryPresetLabel,
+  getMinPricePreset,
   getParkingPreset,
   getPricePresetLabel,
+  getStagePreset,
+  getSuitesPreset,
 } from './launch-explorer-presets.helpers';
 
 export type FilterRelaxationKey =
@@ -21,10 +28,15 @@ export type FilterRelaxationKey =
   | 'bairro'
   | 'q'
   | 'activeFilter'
+  | 'stage'
+  | 'minPrice'
   | 'maxPrice'
   | 'minArea'
+  | 'minSuites'
+  | 'minBathrooms'
   | 'parking'
-  | 'deliveryYear';
+  | 'deliveryYear'
+  | `amenity:${LancamentoAmenitySlug}`;
 
 export interface FilterRelaxationOption {
   readonly key: FilterRelaxationKey;
@@ -46,8 +58,13 @@ export interface RelaxationComputationInput {
   readonly activeFilter: string;
   readonly tipologiaFilter: string;
   readonly objetivoFilter: string | null;
+  readonly stageFilter?: LancamentoStageSlug | null;
+  readonly minPriceFilter?: number | null;
   readonly maxPriceFilter?: number | null;
   readonly minAreaFilter?: number | null;
+  readonly minSuitesFilter?: number | null;
+  readonly minBathroomsFilter?: number | null;
+  readonly amenitiesFilter?: readonly LancamentoAmenitySlug[];
   readonly parkingFilter?: LancamentoParkingFilter;
   readonly deliveryYearFilter?: number | null;
 }
@@ -62,8 +79,13 @@ export function computeFilterRelaxationOptions(
     activeFilter,
     tipologiaFilter,
     objetivoFilter,
+    stageFilter = null,
+    minPriceFilter = null,
     maxPriceFilter = null,
     minAreaFilter = null,
+    minSuitesFilter = null,
+    minBathroomsFilter = null,
+    amenitiesFilter = [],
     parkingFilter = 'todas',
     deliveryYearFilter = null,
   } = input;
@@ -72,8 +94,13 @@ export function computeFilterRelaxationOptions(
   const trimmedTipologia = tipologiaFilter.trim();
   const trimmedActiveFilter = activeFilter.trim();
   const baseOptions: LancamentoFilterOptions = {
+    stage: stageFilter,
+    minPrice: minPriceFilter,
     maxPrice: maxPriceFilter,
     minArea: minAreaFilter,
+    minSuites: minSuitesFilter,
+    minBathrooms: minBathroomsFilter,
+    amenities: amenitiesFilter,
     parking: parkingFilter,
     deliveryYear: deliveryYearFilter,
   };
@@ -85,85 +112,67 @@ export function computeFilterRelaxationOptions(
     }
   };
 
+  const activeFilterValue = trimmedActiveFilter || 'Todos';
+  const tipologiaValue = trimmedTipologia || 'Todas';
+  const countWith = (
+    overrides: Partial<typeof baseOptions> = {},
+    query = trimmedQuery,
+    active = activeFilterValue,
+    tipologia = tipologiaValue,
+    objetivo = objetivoFilter,
+    bairro = trimmedBairro,
+  ): number =>
+    filterLancamentos(query, active, items, tipologia, objetivo, bairro, {
+      ...baseOptions,
+      ...overrides,
+    }).length;
+
   if (trimmedTipologia && normalizeSearchText(trimmedTipologia) !== 'todas') {
     pushIfMatches(
       'tipologia',
       `Remover tipologia: ${trimmedTipologia}`,
-      filterLancamentos(
-        trimmedQuery,
-        trimmedActiveFilter || 'Todos',
-        items,
-        'Todas',
-        objetivoFilter,
-        trimmedBairro,
-        baseOptions,
-      ).length,
+      countWith({}, trimmedQuery, activeFilterValue, 'Todas'),
     );
   }
-
   if (trimmedBairro && normalizeSearchText(trimmedBairro) !== 'todos') {
     pushIfMatches(
       'bairro',
       `Remover bairro: ${trimmedBairro}`,
-      filterLancamentos(
-        trimmedQuery,
-        trimmedActiveFilter || 'Todos',
-        items,
-        trimmedTipologia || 'Todas',
-        objetivoFilter,
-        '',
-        baseOptions,
-      ).length,
+      countWith({}, trimmedQuery, activeFilterValue, tipologiaValue, objetivoFilter, ''),
     );
   }
-
   if (trimmedQuery) {
-    pushIfMatches(
-      'q',
-      `Remover busca: ${trimmedQuery}`,
-      filterLancamentos(
-        '',
-        trimmedActiveFilter || 'Todos',
-        items,
-        trimmedTipologia || 'Todas',
-        objetivoFilter,
-        trimmedBairro,
-        baseOptions,
-      ).length,
-    );
+    pushIfMatches('q', `Remover busca: ${trimmedQuery}`, countWith({}, ''));
   }
-
   if (trimmedActiveFilter && normalizeSearchText(trimmedActiveFilter) !== 'todos') {
     pushIfMatches(
       'activeFilter',
       `Remover filtro: ${trimmedActiveFilter}`,
-      filterLancamentos(
-        trimmedQuery,
-        'Todos',
-        items,
-        trimmedTipologia || 'Todas',
-        objetivoFilter,
-        trimmedBairro,
-        baseOptions,
-      ).length,
+      countWith({}, trimmedQuery, 'Todos'),
+    );
+  }
+
+  const stagePreset = getStagePreset(stageFilter);
+  if (stageFilter !== null && stagePreset) {
+    pushIfMatches(
+      'stage',
+      `Remover estágio: ${stagePreset.shortLabel}`,
+      countWith({ stage: null }),
+    );
+  }
+
+  const minPricePreset = getMinPricePreset(minPriceFilter);
+  if (minPriceFilter !== null && minPricePreset) {
+    pushIfMatches(
+      'minPrice',
+      `Remover preço mín.: ${minPricePreset.shortLabel}`,
+      countWith({ minPrice: null }),
     );
   }
 
   const priceLabel = getPricePresetLabel(maxPriceFilter);
   if (maxPriceFilter !== null && priceLabel) {
-    pushIfMatches(
-      'maxPrice',
-      `Remover preço: ${priceLabel}`,
-      filterLancamentos(
-        trimmedQuery,
-        trimmedActiveFilter || 'Todos',
-        items,
-        trimmedTipologia || 'Todas',
-        objetivoFilter,
-        trimmedBairro,
-        { ...baseOptions, maxPrice: null },
-      ).length,
-    );
+    pushIfMatches('maxPrice', `Remover preço: ${priceLabel}`, countWith({ maxPrice: null }));
   }
 
   const areaPreset = getAreaPreset(minAreaFilter);
@@ -171,15 +180,25 @@ export function computeFilterRelaxationOptions(
     pushIfMatches(
       'minArea',
       `Remover metragem: ${areaPreset.shortLabel}`,
-      filterLancamentos(
-        trimmedQuery,
-        trimmedActiveFilter || 'Todos',
-        items,
-        trimmedTipologia || 'Todas',
-        objetivoFilter,
-        trimmedBairro,
-        { ...baseOptions, minArea: null },
-      ).length,
+      countWith({ minArea: null }),
+    );
+  }
+
+  const suitesPreset = getSuitesPreset(minSuitesFilter);
+  if (minSuitesFilter !== null && suitesPreset) {
+    pushIfMatches(
+      'minSuites',
+      `Remover suítes: ${suitesPreset.shortLabel}`,
+      countWith({ minSuites: null }),
+    );
+  }
+
+  const bathroomsPreset = getBathroomsPreset(minBathroomsFilter);
+  if (minBathroomsFilter !== null && bathroomsPreset) {
+    pushIfMatches(
+      'minBathrooms',
+      `Remover banheiros: ${bathroomsPreset.shortLabel}`,
+      countWith({ minBathrooms: null }),
     );
   }
 
@@ -188,15 +207,7 @@ export function computeFilterRelaxationOptions(
     pushIfMatches(
       'parking',
       `Remover vagas: ${parkingPreset.shortLabel}`,
-      filterLancamentos(
-        trimmedQuery,
-        trimmedActiveFilter || 'Todos',
-        items,
-        trimmedTipologia || 'Todas',
-        objetivoFilter,
-        trimmedBairro,
-        { ...baseOptions, parking: 'todas' },
-      ).length,
+      countWith({ parking: 'todas' }),
     );
   }
 
@@ -205,15 +216,17 @@ export function computeFilterRelaxationOptions(
     pushIfMatches(
       'deliveryYear',
       `Remover entrega: ${deliveryLabel}`,
-      filterLancamentos(
-        trimmedQuery,
-        trimmedActiveFilter || 'Todos',
-        items,
-        trimmedTipologia || 'Todas',
-        objetivoFilter,
-        trimmedBairro,
-        { ...baseOptions, deliveryYear: null },
-      ).length,
+      countWith({ deliveryYear: null }),
+    );
+  }
+
+  for (const amenity of amenitiesFilter) {
+    const amenityLabel = getAmenityLabel(amenity);
+    if (!amenityLabel) continue;
+    pushIfMatches(
+      `amenity:${amenity}`,
+      `Remover comodidade: ${amenityLabel}`,
+      countWith({ amenities: amenitiesFilter.filter((slug) => slug !== amenity) }),
     );
   }
 

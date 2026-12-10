@@ -9,7 +9,7 @@
   (keydown)="onDialogKeydown($event)"
   (transitionend)="onDialogTransitionEnd($event)"
   (appDialogBackdropDismiss)="close()"
-  class="terraco-modal-dialog m-0 mt-auto max-h-[88dvh] w-full max-w-none flex-col overflow-hidden rounded-t-xl border border-border-subtle bg-elevated p-0 text-ink shadow-floating open:flex"
+  class="terraco-modal-dialog terraco-filter-drawer m-0 mt-auto max-h-[88dvh] w-full max-w-none flex-col overflow-hidden rounded-t-xl border border-border-subtle bg-elevated p-0 text-ink shadow-floating open:flex md:mt-0 md:ml-auto md:h-dvh md:max-h-dvh md:max-w-[440px] md:rounded-none md:rounded-l-xl md:border-y-0 md:border-r-0"
 >
   @if (showContent()) {
     <header class="flex items-center justify-between gap-4 border-b border-border-subtle px-5 py-4">
@@ -17,7 +17,7 @@
         <h2 id="mobile-filters-sheet-title" class="type-heading-md text-ink">Filtros</h2>
         <p class="type-ui-meta type-numeric mt-0.5 text-ink-muted">
           @if (activeFilterCount() === 0) {
-            Refine por bairro, tipologia, valor ou entrega
+            Refine por bairro, estágio, valor, plantas ou lazer
           } @else if (activeFilterCount() === 1) {
             1 filtro aplicado
           } @else {
@@ -64,6 +64,46 @@
       }
 
       <fieldset class="space-y-2.5">
+        <legend class="type-ui-label font-medium text-ink">Objetivo</legend>
+        <div class="flex flex-wrap gap-2">
+          @for (option of objetivoOptions(); track option.value) {
+            @let selected = isOptionSelected(selectedObjetivoValue(), option.value);
+            <button
+              type="button"
+              appM3Chip
+              tone="canvas"
+              [active]="selected"
+              [attr.aria-pressed]="selected"
+              (click)="objetivoSelected.emit(option.value)"
+              class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-2"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="space-y-2.5">
+        <legend class="type-ui-label font-medium text-ink">Estágio</legend>
+        <div class="flex flex-wrap gap-2">
+          @for (option of stageOptions(); track option.value) {
+            @let selected = isOptionSelected(selectedStageValue(), option.value);
+            <button
+              type="button"
+              appM3Chip
+              tone="canvas"
+              [active]="selected"
+              [attr.aria-pressed]="selected"
+              (click)="stageSelected.emit(option.value)"
+              class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-2"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="space-y-2.5">
         <legend class="type-ui-label font-medium text-ink">Tipologia</legend>
         <div class="flex flex-wrap gap-2">
           @for (option of tipologiaOptions(); track option.value) {
@@ -83,23 +123,45 @@
         </div>
       </fieldset>
 
-      <fieldset class="space-y-2.5">
+      <fieldset class="space-y-3">
         <legend class="type-ui-label font-medium text-ink">Preço</legend>
-        <div class="flex flex-wrap gap-2">
-          @for (option of priceOptions(); track option.value) {
-            @let selected = isOptionSelected(selectedPriceValue(), option.value);
-            <button
-              type="button"
-              appM3Chip
-              tone="canvas"
-              [active]="selected"
-              [attr.aria-pressed]="selected"
-              (click)="priceSelected.emit(option.value)"
-              class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-2"
-            >
-              {{ option.label }}
-            </button>
-          }
+        <div class="space-y-2">
+          <p class="type-ui-micro text-ink-muted">Mínimo</p>
+          <div class="flex flex-wrap gap-2">
+            @for (option of minPriceOptions(); track option.value) {
+              @let selected = isOptionSelected(selectedMinPriceValue(), option.value);
+              <button
+                type="button"
+                appM3Chip
+                tone="canvas"
+                [active]="selected"
+                [attr.aria-pressed]="selected"
+                (click)="minPriceSelected.emit(option.value)"
+                class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-2"
+              >
+                {{ option.label }}
+              </button>
+            }
+          </div>
+        </div>
+        <div class="space-y-2">
+          <p class="type-ui-micro text-ink-muted">Máximo</p>
+          <div class="flex flex-wrap gap-2">
+            @for (option of priceOptions(); track option.value) {
+              @let selected = isOptionSelected(selectedPriceValue(), option.value);
+              <button
+                type="button"
+                appM3Chip
+                tone="canvas"
+                [active]="selected"
+                [attr.aria-pressed]="selected"
+                (click)="priceSelected.emit(option.value)"
+                class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-2"
+              >
+                {{ option.label }}
+              </button>
+            }
+          </div>
         </div>
       </fieldset>
 
@@ -115,6 +177,46 @@
               [active]="selected"
               [attr.aria-pressed]="selected"
               (click)="areaSelected.emit(option.value)"
+              class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-2"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="space-y-2.5">
+        <legend class="type-ui-label font-medium text-ink">Suítes</legend>
+        <div class="flex flex-wrap gap-2">
+          @for (option of suitesOptions(); track option.value) {
+            @let selected = isOptionSelected(selectedSuitesValue(), option.value);
+            <button
+              type="button"
+              appM3Chip
+              tone="canvas"
+              [active]="selected"
+              [attr.aria-pressed]="selected"
+              (click)="suitesSelected.emit(option.value)"
+              class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-2"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="space-y-2.5">
+        <legend class="type-ui-label font-medium text-ink">Banheiros</legend>
+        <div class="flex flex-wrap gap-2">
+          @for (option of bathroomsOptions(); track option.value) {
+            @let selected = isOptionSelected(selectedBathroomsValue(), option.value);
+            <button
+              type="button"
+              appM3Chip
+              tone="canvas"
+              [active]="selected"
+              [attr.aria-pressed]="selected"
+              (click)="bathroomsSelected.emit(option.value)"
               class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-2"
             >
               {{ option.label }}
@@ -155,6 +257,26 @@
               [active]="selected"
               [attr.aria-pressed]="selected"
               (click)="deliverySelected.emit(option.value)"
+              class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-2"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="space-y-2.5">
+        <legend class="type-ui-label font-medium text-ink">Lazer e comodidades</legend>
+        <div class="flex flex-wrap gap-2">
+          @for (option of amenityOptions(); track option.value) {
+            @let selected = isAmenitySelected(option.value);
+            <button
+              type="button"
+              appM3Chip
+              tone="canvas"
+              [active]="selected"
+              [attr.aria-pressed]="selected"
+              (click)="amenityToggled.emit(option.value)"
               class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-2"
             >
               {{ option.label }}

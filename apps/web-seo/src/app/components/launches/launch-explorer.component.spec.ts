@@ -365,10 +365,10 @@ describe('LaunchExplorerComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
 
     const triggers = [
-      { id: 'preco-filter-listbox', signal: component.priceMenuOpen },
-      { id: 'metragem-filter-listbox', signal: component.areaMenuOpen },
-      { id: 'vagas-filter-listbox', signal: component.parkingMenuOpen },
-      { id: 'entrega-filter-listbox', signal: component.deliveryMenuOpen },
+      { id: 'bairro-filter-listbox', signal: component.neighborhoodMenuOpen },
+      { id: 'tipologia-filter-listbox', signal: component.tipologiaMenuOpen },
+      { id: 'estagio-filter-listbox', signal: component.stageMenuOpen },
+      { id: 'preco-filter-panel', signal: component.priceMenuOpen },
       { id: 'ordenar-filter-listbox', signal: component.sortMenuOpen },
     ];
 
@@ -396,10 +396,8 @@ describe('LaunchExplorerComponent', () => {
 
     expect(component.hasActiveFilters()).toBe(true);
     expect(component.selectedPriceLabel()).toBe('Preço: Até R$ 500 mil');
-    expect(component.selectedAreaLabel()).toBe('Metragem: 50 m²+');
-    expect(component.selectedParkingLabel()).toBe('Vagas: Vaga inclusa');
-    expect(component.selectedDeliveryLabel()).toBe('Entrega: Até 2028');
     expect(component.selectedSortLabel()).toBe('Ordenar: Menor preço');
+    expect(component.activeSecondaryFilterCount()).toBe(3);
     expect(component.searchedTerm()).toContain('Até R$ 500 mil');
     expect(component.searchedTerm()).toContain('50 m² ou mais');
     expect(component.searchedTerm()).toContain('Vaga inclusa');
@@ -423,9 +421,7 @@ describe('LaunchExplorerComponent', () => {
     expect(component.sortBy()).toBe('relevancia');
     expect(component.hasActiveFilters()).toBe(false);
     expect(component.selectedPriceLabel()).toBe('Preço: Todos');
-    expect(component.selectedAreaLabel()).toBe('Metragem: Todas');
-    expect(component.selectedParkingLabel()).toBe('Vagas: Todas');
-    expect(component.selectedDeliveryLabel()).toBe('Entrega: Todas');
+    expect(component.activeSecondaryFilterCount()).toBe(0);
     expect(component.selectedSortLabel()).toBe('Ordenar: Relevância');
   });
 
@@ -729,7 +725,7 @@ describe('LaunchExplorerComponent', () => {
     }
 
     const badge = hostEl.querySelector('[data-testid="mobile-filters-badge"]');
-    expect(badge?.textContent?.trim()).toBe('6');
+    expect(badge?.textContent?.trim()).toBe('7');
   });
 
   it('restores keyboard focus to the adjacent remaining chip and then fallback control on chip dismissal', async () => {
@@ -869,8 +865,6 @@ describe('LaunchExplorerComponent', () => {
     );
   });
 
-  it('shows inline recovery card and unavailable toolbar status instead of empty-filter copy when listError is true, and recovers on retry', async () => {
-    const lancamentos = signal<typeof LANCAMENTOS>([]);
   it('debounces URL sync on live typing with replaceUrl and removes q when backspaced to empty', async () => {
     await fixture.whenStable();
     const router = TestBed.inject(Router);
@@ -1018,15 +1012,6 @@ describe('LaunchExplorerComponent', () => {
     }
   });
 
-  it('guards route.queryParamMap against echoed URL updates while still restoring external Back navigations', async () => {
-    TestBed.resetTestingModule();
-    const queryParamMap$ = new BehaviorSubject(convertToParamMap({ q: 'Estoril' }));
-    const pendingNavResolvers: (() => void)[] = [];
-    const navigateSpy = vi.fn().mockImplementation(
-      () =>
-        new Promise<boolean>((resolve) => {
-          pendingNavResolvers.push(() => resolve(true));
-        }),
   it('promotes inbound ?q=Estoril to bairro=Estoril with replaceUrl and leaves no Busca chip', async () => {
     TestBed.resetTestingModule();
     const queryParamMap$ = new BehaviorSubject(convertToParamMap({ q: 'Estoril' }));
@@ -1084,25 +1069,10 @@ describe('LaunchExplorerComponent', () => {
     const parkingFilter = signal<LancamentoParkingFilter>('todas');
     const deliveryYearFilter = signal<number | null>(null);
     const sortBy = signal<LancamentoSortBy>('relevancia');
-    const isLoadingList = signal(false);
-    const listError = signal(true);
-    let resolveRetry!: (value: typeof LANCAMENTOS) => void;
-
-    const retryList = vi.fn().mockImplementation(() => {
-      isLoadingList.set(true);
-      return new Promise<typeof LANCAMENTOS>((resolve) => {
-        resolveRetry = resolve;
-      });
-    });
-
-    const sortBy = signal<
-      'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima'
-    >('relevancia');
     const filteredLancamentos = computed(() =>
       filterLancamentos(
         searchQuery(),
         activeFilter(),
-        lancamentos(),
         lancamentosSignal(),
         tipologiaFilter(),
         objetivoFilter(),
@@ -1117,7 +1087,6 @@ describe('LaunchExplorerComponent', () => {
       ),
     );
 
-    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [LaunchExplorerComponent],
       providers: [
@@ -1126,88 +1095,11 @@ describe('LaunchExplorerComponent', () => {
         { provide: IMAGE_LOADER, useValue: terracoImageLoader },
         {
           provide: BairrosService,
-          useValue: { bairros: signal(BAIRROS_BH) },
-          provide: ActivatedRoute,
-          useValue: { queryParamMap: queryParamMap$.asObservable() },
-        },
-        {
-          provide: Router,
-          useValue: {
-            navigate: navigateSpy,
-            createUrlTree: () => ({}),
-            serializeUrl: () => '',
-            events: new BehaviorSubject(null).asObservable(),
-          },
-        },
-      ],
-    });
-
-    const guardedFixture = TestBed.createComponent(LaunchExplorerComponent);
-    const guardedComponent = guardedFixture.componentInstance;
-    await guardedFixture.whenStable();
-
-    expect(guardedComponent.searchInput()).toBe('Estoril');
-    expect(guardedComponent.searchQuery()).toBe('Estoril');
-
-    vi.useFakeTimers();
-    try {
-      // 1. Trailing-space echo does not strip the space being typed
-      guardedComponent.onSearchInputChange('2 ');
-      vi.advanceTimersByTime(280);
-      expect(navigateSpy).toHaveBeenCalledTimes(1);
-
-      queryParamMap$.next(convertToParamMap({ q: '2' }));
-      expect(guardedComponent.searchInput()).toBe('2 ');
-      expect(guardedComponent.searchQuery()).toBe('2 ');
-      pendingNavResolvers.shift()?.();
-
-      // 2. Stale in-flight echo does not overwrite continued typing
-      navigateSpy.mockClear();
-      guardedComponent.onSearchInputChange('Pri');
-      vi.advanceTimersByTime(280);
-      expect(navigateSpy).toHaveBeenCalledTimes(1);
-
-      // User continues typing before queryParamMap emits the echo for 'Pri'
-      guardedComponent.onSearchInputChange('Prime');
-      queryParamMap$.next(convertToParamMap({ q: 'Pri' }));
-      expect(guardedComponent.searchInput()).toBe('Prime');
-      expect(guardedComponent.searchQuery()).toBe('Prime');
-      pendingNavResolvers.shift()?.();
-
-      // 3. External Back/Forward navigation still updates searchInput and searchQuery
-      queryParamMap$.next(convertToParamMap({ q: 'Estoril' }));
-      expect(guardedComponent.searchInput()).toBe('Estoril');
-      expect(guardedComponent.searchQuery()).toBe('Estoril');
-
-      // Back to empty URL clears the search
-      queryParamMap$.next(convertToParamMap({}));
-      expect(guardedComponent.searchInput()).toBe('');
-      expect(guardedComponent.searchQuery()).toBe('');
-    } finally {
-      vi.useRealTimers();
-    }
-          provide: BairrosService,
           useValue: { bairros: signal([...BAIRROS_BH]).asReadonly() },
         },
         {
           provide: LancamentosService,
           useValue: {
-            lancamentos,
-            filteredLancamentos,
-            quickNeighborhoods: computed(() => ['Estoril', 'Prado']),
-            searchQuery,
-            bairroFilter,
-            activeFilter,
-            tipologiaFilter,
-            objetivoFilter,
-            maxPriceFilter,
-            minAreaFilter,
-            parkingFilter,
-            deliveryYearFilter,
-            sortBy,
-            isLoadingList,
-            listError,
-            retryList,
             lancamentos: lancamentosSignal,
             filteredLancamentos,
             quickNeighborhoods: signal([
@@ -1237,58 +1129,6 @@ describe('LaunchExplorerComponent', () => {
             setParkingFilter: (p: LancamentoParkingFilter) => parkingFilter.set(p),
             setDeliveryYearFilter: (y: number | null) => deliveryYearFilter.set(y),
             setSortBy: (s: LancamentoSortBy) => sortBy.set(s),
-          },
-        },
-      ],
-    });
-
-    const errorFixture = TestBed.createComponent(LaunchExplorerComponent);
-    await errorFixture.whenStable();
-
-    const hostEl = errorFixture.nativeElement as HTMLElement;
-    expect(hostEl.textContent).toContain('Catálogo temporariamente indisponível');
-    expect(hostEl.textContent).not.toContain('Nenhum lançamento encontrado');
-    expect(hostEl.textContent).not.toContain('Ver todos os lançamentos');
-
-    const alertCard = hostEl.querySelector<HTMLElement>(
-      '[data-testid="lancamentos-error-recovery"]',
-    );
-    expect(alertCard).not.toBeNull();
-    expect(alertCard?.getAttribute('role')).toBe('alert');
-    expect(alertCard?.textContent).toContain('Não foi possível carregar os lançamentos agora');
-    expect(alertCard?.textContent).toContain('Perguntar no WhatsApp');
-
-    const retryButton = alertCard?.querySelector<HTMLButtonElement>('button');
-    expect(retryButton).not.toBeNull();
-    expect(retryButton?.disabled).toBe(false);
-    expect(retryButton?.textContent?.trim()).toBe('Tentar novamente');
-
-    retryButton?.click();
-    await errorFixture.whenStable();
-
-    expect(retryList).toHaveBeenCalledTimes(1);
-    expect(retryButton?.disabled).toBe(true);
-    expect(retryButton?.getAttribute('aria-busy')).toBe('true');
-    expect(retryButton?.textContent?.trim()).toBe('Tentando novamente…');
-
-    lancamentos.set(LANCAMENTOS);
-    listError.set(false);
-    isLoadingList.set(false);
-    resolveRetry(LANCAMENTOS);
-    await errorFixture.whenStable();
-
-    expect(hostEl.querySelector('[data-testid="lancamentos-error-recovery"]')).toBeNull();
-    expect(hostEl.querySelectorAll('app-launch-card').length).toBe(LANCAMENTOS.length);
-
-    errorFixture.destroy();
-            setMaxPriceFilter: (v: number | null) => maxPriceFilter.set(v),
-            setMinAreaFilter: (v: number | null) => minAreaFilter.set(v),
-            setParkingFilter: (v: LancamentoParkingFilter) => parkingFilter.set(v),
-            setDeliveryYearFilter: (v: number | null) => deliveryYearFilter.set(v),
-            setSortBy: (
-              v:
-                'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima',
-            ) => sortBy.set(v),
           },
         },
       ],
@@ -1328,5 +1168,54 @@ describe('LaunchExplorerComponent', () => {
     expect(conflictComponent.bairroFilter()).toBe('Estoril');
     expect(conflictComponent.searchQuery()).toBe('varanda');
     expect(conflictComponent.searchInput()).toBe('varanda');
+  });
+
+  it('renders 4 primary desktop controls plus Mais filtros trigger and updates active chips and badge for new facets', async () => {
+    await fixture.whenStable();
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    expect(hostEl.querySelector('button[aria-controls="bairro-filter-listbox"]')).not.toBeNull();
+    expect(hostEl.querySelector('button[aria-controls="tipologia-filter-listbox"]')).not.toBeNull();
+    expect(hostEl.querySelector('button[aria-controls="estagio-filter-listbox"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="price-range-trigger"]')).not.toBeNull();
+    const desktopTrigger = hostEl.querySelector<HTMLButtonElement>(
+      '[data-testid="desktop-filters-trigger"]',
+    );
+    expect(desktopTrigger).not.toBeNull();
+    expect(desktopTrigger?.textContent).toContain('Mais filtros');
+
+    // Old crowded desktop dropdowns (area, parking, delivery) are no longer inline
+    expect(hostEl.querySelector('button[aria-controls="metragem-filter-listbox"]')).toBeNull();
+    expect(hostEl.querySelector('button[aria-controls="vagas-filter-listbox"]')).toBeNull();
+    expect(hostEl.querySelector('button[aria-controls="entrega-filter-listbox"]')).toBeNull();
+
+    // Apply new facets and verify active chips + badge count
+    component.selectStageOption('pre-lancamento');
+    component.selectMinPriceOption('400000');
+    component.selectPriceOption('700000');
+    component.selectSuitesOption('1');
+    component.selectBathroomsOption('2');
+    component.toggleAmenity('piscina');
+    component.selectObjetivoOption('Dar um upgrade');
+    await fixture.whenStable();
+
+    const badge = hostEl.querySelector('[data-testid="desktop-filters-badge"]');
+    expect(badge?.textContent?.trim()).toBe('6');
+
+    const chipsText =
+      hostEl.querySelector('[data-testid="active-filter-chips"]')?.textContent ?? '';
+    expect(chipsText).toContain('Estágio: Pré-lançamento');
+    expect(chipsText).toContain('Preço mín.: R$ 400 mil');
+    expect(chipsText).toContain('Preço: Até R$ 700 mil');
+    expect(chipsText).toContain('Suítes: 1+ suíte');
+    expect(chipsText).toContain('Banheiros: 2+ banheiros');
+    expect(chipsText).toContain('Piscina');
+    expect(chipsText).toContain('Objetivo: Dar um upgrade');
+
+    // Opening desktop drawer sets opener to desktopTrigger
+    desktopTrigger?.click();
+    await fixture.whenStable();
+    expect(component.mobileFiltersOpen()).toBe(true);
+    expect(component.drawerOpenerElement()).toBe(desktopTrigger);
   });
 });

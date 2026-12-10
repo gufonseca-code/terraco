@@ -30,15 +30,20 @@ describe('launch-explorer.helpers', () => {
         tipologia: 'Todas',
         objetivo: null,
         visao: 'lista',
+        estagio: null,
+        precoMin: null,
         precoMax: null,
         metragemMin: null,
+        suites: null,
+        banhos: null,
+        comodidades: [],
         vagas: 'todas',
         entrega: null,
         ordenar: 'relevancia',
       });
     });
 
-    it('parses q, bairro, tipologia, objetivo, visao, numeric filters, and sort independently', () => {
+    it('parses q, bairro, tipologia, objetivo, visao, numeric filters, new facets, and sort independently', () => {
       expect(
         parseExplorerQueryParams(
           convertToParamMap({
@@ -47,8 +52,13 @@ describe('launch-explorer.helpers', () => {
             tipologia: ' 2 quartos ',
             objetivo: ' Investir ',
             visao: ' MAPA ',
+            estagio: ' pre-lancamento ',
+            precoMin: ' 400000 ',
             precoMax: ' 500000 ',
             metragemMin: ' 50 ',
+            suites: ' 2 ',
+            banhos: ' 2 ',
+            comodidades: ' academia , piscina , invalido ',
             vagas: ' com-vaga ',
             entrega: ' 2028 ',
             ordenar: ' menor-preco ',
@@ -60,12 +70,27 @@ describe('launch-explorer.helpers', () => {
         tipologia: '2 quartos',
         objetivo: 'Investir',
         visao: 'mapa',
+        estagio: 'pre-lancamento',
+        precoMin: 400000,
         precoMax: 500000,
         metragemMin: 50,
+        suites: 2,
+        banhos: 2,
+        comodidades: ['piscina', 'academia'],
         vagas: 'com-vaga',
         entrega: 2028,
         ordenar: 'menor-preco',
       });
+
+      // Inverted precoMin > precoMax clears conflicting precoMax automatically
+      const inverted = parseExplorerQueryParams(
+        convertToParamMap({
+          precoMin: '700000',
+          precoMax: '500000',
+        }),
+      );
+      expect(inverted.precoMin).toBe(700000);
+      expect(inverted.precoMax).toBeNull();
 
       expect(
         parseExplorerQueryParams(
@@ -85,8 +110,13 @@ describe('launch-explorer.helpers', () => {
         parseExplorerQueryParams(
           convertToParamMap({
             visao: 'invalido',
+            estagio: 'invalido',
+            precoMin: '12345',
             precoMax: '999999',
             metragemMin: '-10',
+            suites: '99',
+            banhos: '0',
+            comodidades: 'heliponto',
             vagas: 'invalido',
             entrega: 'amanha',
             ordenar: 'aleatorio',
@@ -98,8 +128,13 @@ describe('launch-explorer.helpers', () => {
         tipologia: 'Todas',
         objetivo: null,
         visao: 'lista',
+        estagio: null,
+        precoMin: null,
         precoMax: null,
         metragemMin: null,
+        suites: null,
+        banhos: null,
+        comodidades: [],
         vagas: 'todas',
         entrega: null,
         ordenar: 'relevancia',
@@ -119,8 +154,13 @@ describe('launch-explorer.helpers', () => {
         tipologia: 'Todas',
         objetivo: null,
         visao: 'lista',
+        estagio: null,
+        precoMin: null,
         precoMax: null,
         metragemMin: null,
+        suites: null,
+        banhos: null,
+        comodidades: [],
         vagas: 'todas',
         entrega: null,
         ordenar: 'relevancia',
@@ -138,8 +178,13 @@ describe('launch-explorer.helpers', () => {
         tipologia: 'Todas',
         objetivo: null,
         visao: 'lista',
+        estagio: null,
+        precoMin: null,
         precoMax: null,
         metragemMin: null,
+        suites: null,
+        banhos: null,
+        comodidades: [],
         vagas: 'todas',
         entrega: null,
         ordenar: 'relevancia',
@@ -161,8 +206,13 @@ describe('launch-explorer.helpers', () => {
         tipologia: 'Studio ou 1 quarto',
         objetivo: 'Investir',
         visao: 'lista',
+        estagio: null,
+        precoMin: null,
         precoMax: null,
         metragemMin: null,
+        suites: null,
+        banhos: null,
+        comodidades: [],
         vagas: 'todas',
         entrega: null,
         ordenar: 'relevancia',
@@ -182,8 +232,13 @@ describe('launch-explorer.helpers', () => {
         tipologia: 'Garden ou cobertura',
         objetivo: null,
         visao: 'lista',
+        estagio: null,
+        precoMin: null,
         precoMax: null,
         metragemMin: null,
+        suites: null,
+        banhos: null,
+        comodidades: [],
         vagas: 'todas',
         entrega: null,
         ordenar: 'relevancia',
@@ -503,20 +558,40 @@ describe('launch-explorer.helpers', () => {
       expect(hasActiveExplorerFilters(sortOnly)).toBe(true);
     });
 
-    it('counts only the 6 filter sheet facets in countActiveSheetFilters', () => {
+    it('includes objetivo and new drawer facets in countActiveSheetFilters', () => {
       const snapshot = {
         ...emptySnapshot,
         searchQuery: 'Prime',
         objetivoFilter: 'Investir',
         bairroFilter: 'Estoril',
+        stageFilter: 'lancamento' as const,
         tipologiaFilter: '2 quartos',
-        maxPriceFilter: 500000,
+        minPriceFilter: 400000,
+        maxPriceFilter: 700000,
         minAreaFilter: 50,
+        minSuitesFilter: 1,
+        minBathroomsFilter: 2,
+        amenitiesFilter: ['piscina', 'academia'] as const,
         parkingFilter: 'com-vaga' as const,
         deliveryYearFilter: 2028,
       };
       expect(hasActiveFilterChips(snapshot)).toBe(true);
-      expect(countActiveSheetFilters(snapshot)).toBe(6);
+      expect(countActiveSheetFilters(snapshot)).toBe(12);
+    });
+
+    it('generates relaxation suggestions for stage, suites, and amenities when combination yields zero results', () => {
+      const options = computeFilterRelaxationOptions({
+        items: LANCAMENTOS,
+        searchQuery: '',
+        bairroFilter: '',
+        activeFilter: 'Todos',
+        tipologiaFilter: 'Todas',
+        objetivoFilter: null,
+        stageFilter: 'pre-lancamento',
+        minSuitesFilter: 2,
+        amenitiesFilter: ['piscina'],
+      });
+      expect(options.map((opt) => opt.key)).toContain('stage');
     });
   });
 

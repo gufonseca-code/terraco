@@ -362,41 +362,22 @@ export interface DirectFlowWhatsAppMessageParams {
 }
 
 export function buildDirectFlowWhatsAppMessage(params: DirectFlowWhatsAppMessageParams): string {
-  const {
-    item,
-    config,
-    planType,
-    termMonths,
-    inccRate,
-    formattedValue,
-    formattedSinalInstallment,
-    formattedMonthlyBase,
-  } = params;
+  const { item, config, planType, termMonths, inccRate } = params;
   const rawPlanLabel =
     planType === 'equal' ? formatDirectEqualPlanLabel(config) : formatDirectHybridPlanLabel(config);
   const planLabel = rawPlanLabel.charAt(0).toLowerCase() + rawPlanLabel.slice(1);
   const inccLabel =
     inccRate > 0 ? `INCC simulado ${formatDirectInccRateLabel(inccRate)}` : 'valores nominais';
   const normalizedContext = normalizeSearchText(`${item.badge} ${config.modelo}`);
-  const isPreLaunchCostPrice =
-    normalizedContext.includes('pre-lancamento') || normalizedContext.includes('preco de custo');
-  const closingCopy = isPreLaunchCostPrice
-    ? 'Gostaria de conferir a tabela oficial de pré-lançamento a preço de custo.'
-    : 'Gostaria de conferir a tabela atualizada e as condições comerciais.';
-
-  return (
-    `Oi! Simulei o fluxo direto do ${item.nome} (${item.bairro}): ` +
-    `referência de ${formattedValue}, sinal em ${config.sinalParcelas}× de ${formattedSinalInstallment}, ` +
-    `plano ${planLabel} em ${termMonths} meses (${formattedMonthlyBase}/mês, ${inccLabel}). ` +
-    closingCopy
-  );
+  const closingCopy =
+    normalizedContext.includes('pre-lancamento') || normalizedContext.includes('preco de custo')
+      ? 'Gostaria de conferir a tabela oficial de pré-lançamento a preço de custo.'
+      : 'Gostaria de conferir a tabela atualizada e as condições comerciais.';
+  return `Oi! Simulei o fluxo direto do ${item.nome} (${item.bairro}): referência de ${params.formattedValue}, sinal em ${config.sinalParcelas}× de ${params.formattedSinalInstallment}, plano ${planLabel} em ${termMonths} meses (${params.formattedMonthlyBase}/mês, ${inccLabel}). ${closingCopy}`;
 }
 
 export function formatBankFinancingAnnouncement(result: BankFinancingResult): string {
-  const monthlyPayment = formatCurrencyBRL(Math.round(result.estimatedMonthlyPayment));
-  const financedAmount = formatCurrencyBRL(result.financedAmount);
-  const downPaymentTotal = formatCurrencyBRL(result.downPaymentTotal);
-  return `Parcela estimada de ${monthlyPayment} por mês. Valor financiado de ${financedAmount}, entrada total de ${downPaymentTotal}.`;
+  return `Parcela estimada de ${formatCurrencyBRL(Math.round(result.estimatedMonthlyPayment))} por mês. Valor financiado de ${formatCurrencyBRL(result.financedAmount)}, entrada total de ${formatCurrencyBRL(result.downPaymentTotal)}.`;
 }
 
 export function formatDirectFlowAnnouncement(
@@ -404,10 +385,8 @@ export function formatDirectFlowAnnouncement(
   termMonths: number,
   inccRate: number,
 ): string {
-  const monthlyBase = formatCurrencyBRL(Math.round(result.monthlyBase));
-  const total = formatCurrencyBRL(result.projectedTotal);
   const totalLabel = inccRate > 0 ? 'Total projetado com INCC' : 'Total nominal';
-  return `Parcela mensal base de ${monthlyBase} em ${termMonths} meses. ${totalLabel} de ${total}.`;
+  return `Parcela mensal base de ${formatCurrencyBRL(Math.round(result.monthlyBase))} em ${termMonths} meses. ${totalLabel} de ${formatCurrencyBRL(result.projectedTotal)}.`;
 }
 
 export function formatShortStayRentalAnnouncement(result: ShortStayResult): string {

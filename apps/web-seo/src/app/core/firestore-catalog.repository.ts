@@ -425,6 +425,8 @@ export class FirestoreCatalogRepository<
       const staticMatch = staticBySlug.get(remoteItem.slug);
       return staticMatch ? merge(remoteItem, staticMatch) : remoteItem;
     });
+  }
+
   private async mergeWithStaticDefaults(slug: string, item: TFull): Promise<TFull> {
     const merge = this.config.mergeStaticDefaults;
     if (!merge) {
@@ -542,12 +544,11 @@ export class FirestoreCatalogRepository<
               preloadedStaticBySlug,
               staticFailed,
             );
-            this.commitDetailResult(slug, merged);
             const staticMatch = mergeStaticBySlug?.get(slug);
             const resolvedItem =
               mergeStaticDefaults && staticMatch
-                ? mergeStaticDefaults(normalized, staticMatch)
-                : normalized;
+                ? mergeStaticDefaults(merged, staticMatch)
+                : merged;
             this.commitDetailResult(slug, resolvedItem);
           }
         }
@@ -755,8 +756,7 @@ export class FirestoreCatalogRepository<
         );
         if (item) {
           const merged = await this.mergeItemWithStaticFallback(slug, item);
-          return this.commitDetailResult(slug, merged);
-          return this.commitDetailResult(slug, await this.mergeWithStaticDefaults(slug, item));
+          return this.commitDetailResult(slug, await this.mergeWithStaticDefaults(slug, merged));
         }
         const staticFallback = await this.tryLoadStaticFallback();
         if (!staticFallback) {
@@ -819,11 +819,8 @@ export class FirestoreCatalogRepository<
         undefined,
         staticState !== 'unloaded',
       );
-      return this.commitDetailResult(slug, merged);
       const resolvedItem =
-        staticState === 'unloaded'
-          ? await this.mergeWithStaticDefaults(slug, normalized)
-          : normalized;
+        staticState === 'unloaded' ? await this.mergeWithStaticDefaults(slug, merged) : merged;
       return this.commitDetailResult(slug, resolvedItem);
     } catch {
       if (staticState !== 'unloaded') {

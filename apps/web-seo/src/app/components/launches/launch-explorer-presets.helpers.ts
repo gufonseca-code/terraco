@@ -1,116 +1,87 @@
 import {
+  type LancamentoAmenitySlug,
   type LancamentoParkingFilter,
   type LancamentoSortBy,
+  type LancamentoStageSlug,
 } from '../../core/lancamentos.helpers';
 import { type FilterDropdownOption } from '../shared/filter-dropdown.component';
+import {
+  AMENITY_PRESETS,
+  AREA_MIN_PRESETS,
+  BATHROOMS_MIN_PRESETS,
+  DELIVERY_YEAR_PRESETS,
+  PARKING_PRESETS,
+  PRICE_MAX_PRESETS,
+  PRICE_MIN_PRESETS,
+  SORT_OPTIONS,
+  STAGE_PRESETS,
+  SUITES_MIN_PRESETS,
+  VALID_PARKING_VALUES,
+  VALID_SORT_VALUES,
+  VALID_STAGE_VALUES,
+} from './launch-explorer-presets.constants';
 
-export const TIPOLOGIA_FILTERS = [
-  'Todas',
-  'Studio',
-  '1 quarto',
-  '2 quartos',
-  'Garden',
-  'Cobertura',
-] as const;
+export * from './launch-explorer-presets.constants';
 
-export const TIPOLOGIA_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = TIPOLOGIA_FILTERS.map(
-  (tipologia) => ({
-    value: tipologia,
-    label: tipologia === 'Todas' ? 'Todas as tipologias' : tipologia,
-  }),
-);
+export function getStagePreset(stage: LancamentoStageSlug | null) {
+  return stage ? (STAGE_PRESETS.find((preset) => preset.value === stage) ?? null) : null;
+}
 
-export const PRICE_MAX_PRESETS = [
-  { value: '350000', numericValue: 350_000, label: 'Até R$ 350 mil' },
-  { value: '500000', numericValue: 500_000, label: 'Até R$ 500 mil' },
-  { value: '700000', numericValue: 700_000, label: 'Até R$ 700 mil' },
-  { value: '1000000', numericValue: 1_000_000, label: 'Até R$ 1 milhão' },
-] as const;
+export function getMinPricePreset(minPrice: number | null) {
+  return PRICE_MIN_PRESETS.find((preset) => preset.numericValue === minPrice) ?? null;
+}
 
-export const AREA_MIN_PRESETS = [
-  { value: '30', numericValue: 30, label: '30 m² ou mais', shortLabel: '30 m²+' },
-  { value: '45', numericValue: 45, label: '45 m² ou mais', shortLabel: '45 m²+' },
-  { value: '50', numericValue: 50, label: '50 m² ou mais', shortLabel: '50 m²+' },
-  { value: '70', numericValue: 70, label: '70 m² ou mais', shortLabel: '70 m²+' },
-  { value: '100', numericValue: 100, label: '100 m² ou mais', shortLabel: '100 m²+' },
-] as const;
-
-export const PARKING_PRESETS: readonly {
-  readonly value: LancamentoParkingFilter;
-  readonly label: string;
-  readonly shortLabel: string;
-}[] = [
-  { value: 'todas', label: 'Qualquer vaga', shortLabel: 'Todas' },
-  { value: 'com-vaga', label: 'Vaga inclusa', shortLabel: 'Vaga inclusa' },
-  {
-    value: 'com-vaga-ou-opcional',
-    label: 'Vaga inclusa ou opcional',
-    shortLabel: 'Inclusa ou opcional',
-  },
-  { value: '2-ou-mais', label: '2 ou mais vagas', shortLabel: '2+ vagas' },
-] as const;
-
-export const DELIVERY_YEAR_PRESETS = [
-  { value: '2028', numericValue: 2028, label: 'Até 2028' },
-  { value: '2029', numericValue: 2029, label: 'Até 2029' },
-  { value: '2030', numericValue: 2030, label: 'Até 2030' },
-] as const;
-
-export const SORT_OPTIONS: readonly {
-  readonly value: LancamentoSortBy;
-  readonly label: string;
-}[] = [
-  { value: 'relevancia', label: 'Relevância' },
-  { value: 'menor-preco', label: 'Menor preço' },
-  { value: 'maior-preco', label: 'Maior preço' },
-  { value: 'maior-metragem', label: 'Maior metragem' },
-  { value: 'entrega-proxima', label: 'Entrega mais próxima' },
-] as const;
-
-export const PRICE_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = [
-  { value: 'todos', label: 'Qualquer preço' },
-  ...PRICE_MAX_PRESETS.map((preset) => ({ value: preset.value, label: preset.label })),
-];
-
-export const AREA_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = [
-  { value: 'todas', label: 'Qualquer metragem' },
-  ...AREA_MIN_PRESETS.map((preset) => ({ value: preset.value, label: preset.label })),
-];
-
-export const PARKING_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = PARKING_PRESETS.map(
-  (preset) => ({ value: preset.value, label: preset.label }),
-);
-
-export const DELIVERY_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = [
-  { value: 'todas', label: 'Qualquer entrega' },
-  ...DELIVERY_YEAR_PRESETS.map((preset) => ({ value: preset.value, label: preset.label })),
-];
-
-export const SORT_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = SORT_OPTIONS.map(
-  (option) => ({
-    value: option.value,
-    label: option.label,
-  }),
-);
-
-export const VALID_PRICE_MAX = new Set<number>(
-  PRICE_MAX_PRESETS.map((preset) => preset.numericValue),
-);
-export const VALID_AREA_MIN = new Set<number>(
-  AREA_MIN_PRESETS.map((preset) => preset.numericValue),
-);
-export const VALID_DELIVERY_YEARS = new Set<number>(
-  DELIVERY_YEAR_PRESETS.map((preset) => preset.numericValue),
-);
-export const VALID_PARKING_VALUES = new Set<string>(PARKING_PRESETS.map((preset) => preset.value));
-export const VALID_SORT_VALUES = new Set<string>(SORT_OPTIONS.map((option) => option.value));
+export function getMaxPricePreset(maxPrice: number | null) {
+  return PRICE_MAX_PRESETS.find((preset) => preset.numericValue === maxPrice) ?? null;
+}
 
 export function getPricePresetLabel(maxPrice: number | null): string | null {
-  return PRICE_MAX_PRESETS.find((preset) => preset.numericValue === maxPrice)?.label ?? null;
+  return getMaxPricePreset(maxPrice)?.label ?? null;
+}
+
+export function formatPriceRangeLabel(
+  minPrice: number | null,
+  maxPrice: number | null,
+): string | null {
+  const minPreset = getMinPricePreset(minPrice);
+  const maxPreset = getMaxPricePreset(maxPrice);
+  if (minPreset && maxPreset) {
+    return `${minPreset.shortLabel} – ${maxPreset.shortLabel}`;
+  }
+  if (minPreset) {
+    return minPreset.label;
+  }
+  if (maxPreset) {
+    return maxPreset.label;
+  }
+  return null;
+}
+
+export function normalizePriceRange(
+  minPrice: number | null,
+  maxPrice: number | null,
+  changed: 'min' | 'max' = 'min',
+): { readonly minPrice: number | null; readonly maxPrice: number | null } {
+  if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+    return changed === 'min' ? { minPrice, maxPrice: null } : { minPrice: null, maxPrice };
+  }
+  return { minPrice, maxPrice };
 }
 
 export function getAreaPreset(minArea: number | null) {
   return AREA_MIN_PRESETS.find((preset) => preset.numericValue === minArea) ?? null;
+}
+
+export function getSuitesPreset(minSuites: number | null) {
+  return SUITES_MIN_PRESETS.find((preset) => preset.numericValue === minSuites) ?? null;
+}
+
+export function getBathroomsPreset(minBathrooms: number | null) {
+  return BATHROOMS_MIN_PRESETS.find((preset) => preset.numericValue === minBathrooms) ?? null;
+}
+
+export function getAmenityLabel(slug: LancamentoAmenitySlug): string | null {
+  return AMENITY_PRESETS.find((preset) => preset.value === slug)?.label ?? null;
 }
 
 export function getParkingPreset(parking: LancamentoParkingFilter) {
@@ -130,16 +101,33 @@ export function getSortOptionLabel(sortBy: LancamentoSortBy): string {
 }
 
 export type ActiveFilterChipKey =
-  'q' | 'bairro' | 'tipologia' | 'price' | 'area' | 'parking' | 'delivery' | 'objetivo';
+  | 'q'
+  | 'bairro'
+  | 'tipologia'
+  | 'stage'
+  | 'minPrice'
+  | 'price'
+  | 'area'
+  | 'suites'
+  | 'bathrooms'
+  | 'parking'
+  | 'delivery'
+  | 'objetivo'
+  | `amenity:${LancamentoAmenitySlug}`;
 
 export interface ActiveFilterChipTarget {
   selectTipologia(tipologia: string): void;
   clearBairro(): void;
   clearSearchQuery(): void;
+  selectStageOption(value: string): void;
+  selectMinPriceOption(value: string): void;
   selectPriceOption(value: string): void;
   selectAreaOption(value: string): void;
+  selectSuitesOption(value: string): void;
+  selectBathroomsOption(value: string): void;
   selectParkingOption(value: string): void;
   selectDeliveryOption(value: string): void;
+  toggleAmenity(slug: LancamentoAmenitySlug): void;
   clearObjetivo(): void;
 }
 
@@ -147,27 +135,30 @@ export function applyActiveFilterChipDismissal(
   key: ActiveFilterChipKey,
   target: ActiveFilterChipTarget,
 ): void {
-  const handlers: Record<ActiveFilterChipKey, () => void> = {
+  if (key.startsWith('amenity:')) {
+    const slug = key.slice('amenity:'.length) as LancamentoAmenitySlug;
+    target.toggleAmenity(slug);
+    return;
+  }
+  const handlers: Record<
+    Exclude<ActiveFilterChipKey, `amenity:${LancamentoAmenitySlug}`>,
+    () => void
+  > = {
     q: () => target.clearSearchQuery(),
     bairro: () => target.clearBairro(),
     tipologia: () => target.selectTipologia('Todas'),
+    stage: () => target.selectStageOption('todos'),
+    minPrice: () => target.selectMinPriceOption('todos'),
     price: () => target.selectPriceOption('todos'),
     area: () => target.selectAreaOption('todas'),
+    suites: () => target.selectSuitesOption('todas'),
+    bathrooms: () => target.selectBathroomsOption('todos'),
     parking: () => target.selectParkingOption('todas'),
     delivery: () => target.selectDeliveryOption('todas'),
     objetivo: () => target.clearObjetivo(),
   };
-  handlers[key]();
+  handlers[key as Exclude<ActiveFilterChipKey, `amenity:${LancamentoAmenitySlug}`>]();
 }
-
-export const EXPLORER_DROPDOWN_OPTIONS = {
-  tipologia: TIPOLOGIA_DROPDOWN_OPTIONS,
-  price: PRICE_DROPDOWN_OPTIONS,
-  area: AREA_DROPDOWN_OPTIONS,
-  parking: PARKING_DROPDOWN_OPTIONS,
-  delivery: DELIVERY_DROPDOWN_OPTIONS,
-  sort: SORT_DROPDOWN_OPTIONS,
-} as const;
 
 export function resolveExplorerFocusFallback(
   doc: Document,
@@ -188,8 +179,14 @@ export function findDismissedChipIndex(event: Event, chips: readonly HTMLButtonE
 export interface ExplorerSelectionSnapshot {
   readonly bairroFilter: string;
   readonly tipologiaFilter: string;
+  readonly objetivoFilter?: string | null;
+  readonly stageFilter?: LancamentoStageSlug | null;
+  readonly minPriceFilter?: number | null;
   readonly maxPriceFilter: number | null;
   readonly minAreaFilter: number | null;
+  readonly minSuitesFilter?: number | null;
+  readonly minBathroomsFilter?: number | null;
+  readonly amenitiesFilter?: readonly LancamentoAmenitySlug[];
   readonly parkingFilter: LancamentoParkingFilter;
   readonly deliveryYearFilter: number | null;
   readonly sortBy: LancamentoSortBy;
@@ -221,8 +218,14 @@ export function buildExplorerSelectedValues(
   return {
     neighborhood: activeNeighborhood ?? (snapshot.bairroFilter.trim() || 'Todos'),
     tipologia: snapshot.tipologiaFilter.trim() || 'Todas',
+    objetivo: snapshot.objetivoFilter?.trim() || 'todos',
+    stage: snapshot.stageFilter ?? 'todos',
+    minPrice: String(snapshot.minPriceFilter ?? 'todos'),
     price: String(snapshot.maxPriceFilter ?? 'todos'),
     area: String(snapshot.minAreaFilter ?? 'todas'),
+    suites: String(snapshot.minSuitesFilter ?? 'todas'),
+    bathrooms: String(snapshot.minBathroomsFilter ?? 'todos'),
+    amenities: snapshot.amenitiesFilter ?? [],
     parking: snapshot.parkingFilter,
     delivery: String(snapshot.deliveryYearFilter ?? 'todas'),
     sort: snapshot.sortBy,
@@ -231,8 +234,19 @@ export function buildExplorerSelectedValues(
 
 export function buildExplorerActivePresets(snapshot: ExplorerSelectionSnapshot) {
   return {
+    stage: getStagePreset(snapshot.stageFilter ?? null),
+    minPrice: getMinPricePreset(snapshot.minPriceFilter ?? null),
+    maxPrice: getMaxPricePreset(snapshot.maxPriceFilter),
+    priceRange: formatPriceRangeLabel(snapshot.minPriceFilter ?? null, snapshot.maxPriceFilter),
     price: getPricePresetLabel(snapshot.maxPriceFilter),
     area: getAreaPreset(snapshot.minAreaFilter),
+    suites: getSuitesPreset(snapshot.minSuitesFilter ?? null),
+    bathrooms: getBathroomsPreset(snapshot.minBathroomsFilter ?? null),
+    amenities: (snapshot.amenitiesFilter ?? [])
+      .map((slug) => ({ slug, label: getAmenityLabel(slug) }))
+      .filter(
+        (item): item is { slug: LancamentoAmenitySlug; label: string } => item.label !== null,
+      ),
     parking: getParkingPreset(snapshot.parkingFilter),
     delivery: getDeliveryPresetLabel(snapshot.deliveryYearFilter),
   };
@@ -241,6 +255,10 @@ export function buildExplorerActivePresets(snapshot: ExplorerSelectionSnapshot) 
 export function parseOptionalPresetInt(value: string): number | null {
   const numeric = Number.parseInt(value, 10);
   return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
+}
+
+export function parseStageOptionValue(value: string): LancamentoStageSlug | null {
+  return VALID_STAGE_VALUES.has(value) ? (value as LancamentoStageSlug) : null;
 }
 
 export function parseParkingOptionValue(value: string): LancamentoParkingFilter {
@@ -256,11 +274,26 @@ export const EXPLORER_BREADCRUMBS = [
   { label: 'Lançamentos' },
 ] as const;
 
-export type ExplorerPresetOptionKind = 'price' | 'area' | 'parking' | 'delivery' | 'sort';
+export type ExplorerPresetOptionKind =
+  | 'stage'
+  | 'minPrice'
+  | 'price'
+  | 'area'
+  | 'suites'
+  | 'bathrooms'
+  | 'parking'
+  | 'delivery'
+  | 'sort';
 
 export interface ExplorerPresetSetterTarget {
+  minPriceFilter?(): number | null;
+  maxPriceFilter?(): number | null;
+  setStageFilter?(value: LancamentoStageSlug | null): void;
+  setMinPriceFilter?(value: number | null): void;
   setMaxPriceFilter(value: number | null): void;
   setMinAreaFilter(value: number | null): void;
+  setMinSuitesFilter?(value: number | null): void;
+  setMinBathroomsFilter?(value: number | null): void;
   setParkingFilter(value: LancamentoParkingFilter): void;
   setDeliveryYearFilter(value: number | null): void;
   setSortBy(value: LancamentoSortBy): void;
@@ -272,15 +305,47 @@ export function applyExplorerPresetOption(
   value: string,
 ) {
   switch (kind) {
+    case 'stage': {
+      const estagio = parseStageOptionValue(value);
+      service.setStageFilter?.(estagio);
+      return { estagio };
+    }
+    case 'minPrice': {
+      const rawMin = value === 'todos' ? null : parseOptionalPresetInt(value);
+      const currentMax = service.maxPriceFilter?.() ?? null;
+      const { minPrice, maxPrice } = normalizePriceRange(rawMin, currentMax, 'min');
+      service.setMinPriceFilter?.(minPrice);
+      if (maxPrice !== currentMax) {
+        service.setMaxPriceFilter(maxPrice);
+        return { precoMin: minPrice, precoMax: maxPrice };
+      }
+      return { precoMin: minPrice };
+    }
     case 'price': {
-      const precoMax = value === 'todos' ? null : parseOptionalPresetInt(value);
-      service.setMaxPriceFilter(precoMax);
-      return { precoMax };
+      const rawMax = value === 'todos' ? null : parseOptionalPresetInt(value);
+      const currentMin = service.minPriceFilter?.() ?? null;
+      const { minPrice, maxPrice } = normalizePriceRange(currentMin, rawMax, 'max');
+      service.setMaxPriceFilter(maxPrice);
+      if (minPrice !== currentMin) {
+        service.setMinPriceFilter?.(minPrice);
+        return { precoMin: minPrice, precoMax: maxPrice };
+      }
+      return { precoMax: maxPrice };
     }
     case 'area': {
       const metragemMin = value === 'todas' ? null : parseOptionalPresetInt(value);
       service.setMinAreaFilter(metragemMin);
       return { metragemMin };
+    }
+    case 'suites': {
+      const suites = value === 'todas' ? null : parseOptionalPresetInt(value);
+      service.setMinSuitesFilter?.(suites);
+      return { suites };
+    }
+    case 'bathrooms': {
+      const banhos = value === 'todos' ? null : parseOptionalPresetInt(value);
+      service.setMinBathroomsFilter?.(banhos);
+      return { banhos };
     }
     case 'parking': {
       const vagas = parseParkingOptionValue(value);

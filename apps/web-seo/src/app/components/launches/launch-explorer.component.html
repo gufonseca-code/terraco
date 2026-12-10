@@ -72,56 +72,56 @@
               />
 
               <app-filter-dropdown
-                #priceDropdownRef
-                listboxId="preco-filter-listbox"
-                ariaLabel="Filtrar por preço"
+                #stageDropdownRef
+                listboxId="estagio-filter-listbox"
+                ariaLabel="Filtrar por estágio"
+                [triggerLabel]="selectedStageLabel()"
+                [active]="stageFilter() !== null"
+                [options]="dropdownOptions.stage"
+                [selectedValue]="selectedValues().stage"
+                [(open)]="stageMenuOpen"
+                (opened)="closeOtherMenus('stage')"
+                (optionSelected)="selectStageOption($event, true)"
+              />
+
+              <app-price-range-dropdown
+                panelId="preco-filter-panel"
                 [triggerLabel]="selectedPriceLabel()"
-                [active]="maxPriceFilter() !== null"
-                [options]="dropdownOptions.price"
-                [selectedValue]="selectedValues().price"
+                [active]="hasActivePriceRange()"
+                [minOptions]="dropdownOptions.minPrice"
+                [maxOptions]="dropdownOptions.maxPrice"
+                [selectedMinValue]="selectedValues().minPrice"
+                [selectedMaxValue]="selectedValues().price"
                 [(open)]="priceMenuOpen"
                 (opened)="closeOtherMenus('price')"
-                (optionSelected)="selectPriceOption($event)"
+                (minPriceSelected)="selectMinPriceOption($event)"
+                (maxPriceSelected)="selectPriceOption($event)"
+                (clearRequested)="clearPriceRange()"
               />
 
-              <app-filter-dropdown
-                #areaDropdownRef
-                listboxId="metragem-filter-listbox"
-                ariaLabel="Filtrar por metragem"
-                [triggerLabel]="selectedAreaLabel()"
-                [active]="minAreaFilter() !== null"
-                [options]="dropdownOptions.area"
-                [selectedValue]="selectedValues().area"
-                [(open)]="areaMenuOpen"
-                (opened)="closeOtherMenus('area')"
-                (optionSelected)="selectAreaOption($event)"
-              />
-
-              <app-filter-dropdown
-                #parkingDropdownRef
-                listboxId="vagas-filter-listbox"
-                ariaLabel="Filtrar por vagas"
-                [triggerLabel]="selectedParkingLabel()"
-                [active]="parkingFilter() !== 'todas'"
-                [options]="dropdownOptions.parking"
-                [selectedValue]="selectedValues().parking"
-                [(open)]="parkingMenuOpen"
-                (opened)="closeOtherMenus('parking')"
-                (optionSelected)="selectParkingOption($event)"
-              />
-
-              <app-filter-dropdown
-                #deliveryDropdownRef
-                listboxId="entrega-filter-listbox"
-                ariaLabel="Filtrar por entrega"
-                [triggerLabel]="selectedDeliveryLabel()"
-                [active]="deliveryYearFilter() !== null"
-                [options]="dropdownOptions.delivery"
-                [selectedValue]="selectedValues().delivery"
-                [(open)]="deliveryMenuOpen"
-                (opened)="closeOtherMenus('delivery')"
-                (optionSelected)="selectDeliveryOption($event)"
-              />
+              <button
+                #desktopFiltersTriggerRef
+                type="button"
+                appM3Button
+                [variant]="activeSecondaryFilterCount() > 0 ? 'ink' : 'outline'"
+                data-testid="desktop-filters-trigger"
+                aria-haspopup="dialog"
+                aria-controls="mobile-filters-sheet"
+                [attr.aria-expanded]="mobileFiltersOpen()"
+                (click)="openMobileFilters(desktopFiltersTriggerRef)"
+                class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center gap-2 px-3.5 py-1.5 lg:min-h-[42px]"
+              >
+                <app-icon name="sliders" svgClass="h-4 w-4 shrink-0" />
+                <span>Mais filtros</span>
+                @if (activeSheetFilterCount() > 0) {
+                  <span
+                    data-testid="desktop-filters-badge"
+                    class="type-ui-micro type-numeric inline-flex min-w-[20px] items-center justify-center rounded-pill bg-action px-1.5 py-0.5 font-medium text-white"
+                  >
+                    {{ activeSheetFilterCount() }}
+                  </span>
+                }
+              </button>
             </div>
           </div>
 
@@ -186,6 +186,42 @@
                 </button>
               }
 
+              @if (activePresets().stage; as activeStage) {
+                <button
+                  #activeFilterChip
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  [active]="true"
+                  animate.enter="terraco-chip-enter"
+                  animate.leave="terraco-chip-leave"
+                  (click)="dismissActiveFilterChip($event, 'stage')"
+                  [attr.aria-label]="'Remover filtro de estágio ' + activeStage.shortLabel"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                >
+                  <span>Estágio: {{ activeStage.shortLabel }}</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
+                </button>
+              }
+
+              @if (activePresets().minPrice; as activeMinPrice) {
+                <button
+                  #activeFilterChip
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  [active]="true"
+                  animate.enter="terraco-chip-enter"
+                  animate.leave="terraco-chip-leave"
+                  (click)="dismissActiveFilterChip($event, 'minPrice')"
+                  [attr.aria-label]="'Remover filtro de preço mínimo ' + activeMinPrice.shortLabel"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                >
+                  <span>Preço mín.: {{ activeMinPrice.shortLabel }}</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
+                </button>
+              }
+
               @if (activePresets().price; as activePrice) {
                 <button
                   #activeFilterChip
@@ -218,6 +254,42 @@
                   class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
                 >
                   <span>Metragem: {{ activeArea.shortLabel }}</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
+                </button>
+              }
+
+              @if (activePresets().suites; as activeSuites) {
+                <button
+                  #activeFilterChip
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  [active]="true"
+                  animate.enter="terraco-chip-enter"
+                  animate.leave="terraco-chip-leave"
+                  (click)="dismissActiveFilterChip($event, 'suites')"
+                  [attr.aria-label]="'Remover filtro de suítes ' + activeSuites.shortLabel"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                >
+                  <span>Suítes: {{ activeSuites.shortLabel }}</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
+                </button>
+              }
+
+              @if (activePresets().bathrooms; as activeBathrooms) {
+                <button
+                  #activeFilterChip
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  [active]="true"
+                  animate.enter="terraco-chip-enter"
+                  animate.leave="terraco-chip-leave"
+                  (click)="dismissActiveFilterChip($event, 'bathrooms')"
+                  [attr.aria-label]="'Remover filtro de banheiros ' + activeBathrooms.shortLabel"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                >
+                  <span>Banheiros: {{ activeBathrooms.shortLabel }}</span>
                   <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
                 </button>
               }
@@ -272,6 +344,24 @@
                   class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
                 >
                   <span>Objetivo: {{ objetivo }}</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
+                </button>
+              }
+
+              @for (amenity of activePresets().amenities; track amenity.slug) {
+                <button
+                  #activeFilterChip
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  [active]="true"
+                  animate.enter="terraco-chip-enter"
+                  animate.leave="terraco-chip-leave"
+                  (click)="dismissAmenityFilterChip($event, amenity.slug)"
+                  [attr.aria-label]="'Remover comodidade ' + amenity.label"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                >
+                  <span>{{ amenity.label }}</span>
                   <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
                 </button>
               }
@@ -331,7 +421,7 @@
               aria-haspopup="dialog"
               aria-controls="mobile-filters-sheet"
               [attr.aria-expanded]="mobileFiltersOpen()"
-              (click)="openMobileFilters()"
+              (click)="openMobileFilters(mobileFiltersTriggerRef)"
               class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-3 py-1.5 md:hidden"
             >
               <app-icon name="sliders" svgClass="h-4 w-4 shrink-0" />
@@ -398,28 +488,46 @@
 
         <app-mobile-filter-sheet
           [isOpen]="mobileFiltersOpen()"
-          [openerElement]="mobileFiltersTriggerRef"
+          [openerElement]="drawerOpenerElement()"
           [resultCount]="filteredLancamentos().length"
           [activeFilterCount]="activeSheetFilterCount()"
           [neighborhoodOptions]="neighborhoodOptions()"
           [selectedNeighborhoodValue]="selectedValues().neighborhood"
+          [objetivoOptions]="dropdownOptions.objetivo"
+          [selectedObjetivoValue]="selectedValues().objetivo"
+          [stageOptions]="dropdownOptions.stage"
+          [selectedStageValue]="selectedValues().stage"
           [tipologiaOptions]="dropdownOptions.tipologia"
           [selectedTipologiaValue]="selectedValues().tipologia"
-          [priceOptions]="dropdownOptions.price"
+          [minPriceOptions]="dropdownOptions.minPrice"
+          [selectedMinPriceValue]="selectedValues().minPrice"
+          [priceOptions]="dropdownOptions.maxPrice"
           [selectedPriceValue]="selectedValues().price"
           [areaOptions]="dropdownOptions.area"
           [selectedAreaValue]="selectedValues().area"
+          [suitesOptions]="dropdownOptions.suites"
+          [selectedSuitesValue]="selectedValues().suites"
+          [bathroomsOptions]="dropdownOptions.bathrooms"
+          [selectedBathroomsValue]="selectedValues().bathrooms"
           [parkingOptions]="dropdownOptions.parking"
           [selectedParkingValue]="selectedValues().parking"
           [deliveryOptions]="dropdownOptions.delivery"
           [selectedDeliveryValue]="selectedValues().delivery"
+          [amenityOptions]="dropdownOptions.amenities"
+          [selectedAmenities]="selectedValues().amenities"
           (closed)="mobileFiltersOpen.set(false)"
           (neighborhoodSelected)="selectNeighborhoodOption($event, false)"
+          (objetivoSelected)="selectObjetivoOption($event)"
+          (stageSelected)="selectStageOption($event)"
           (tipologiaSelected)="selectTipologia($event)"
+          (minPriceSelected)="selectMinPriceOption($event)"
           (priceSelected)="selectPriceOption($event)"
           (areaSelected)="selectAreaOption($event)"
+          (suitesSelected)="selectSuitesOption($event)"
+          (bathroomsSelected)="selectBathroomsOption($event)"
           (parkingSelected)="selectParkingOption($event)"
           (deliverySelected)="selectDeliveryOption($event)"
+          (amenityToggled)="toggleAmenity($event)"
           (clearFiltersRequested)="clearFilters()"
         />
       }
