@@ -14,6 +14,8 @@ export type TerracoIconName =
   | 'map-pin'
   | 'gallery'
   | 'expand'
+  | 'minus'
+  | 'plus'
   | 'whatsapp';
 
 interface IconDefinition {
@@ -121,6 +123,20 @@ const ICON_REGISTRY: Record<TerracoIconName, IconDefinition> = {
   expand: {
     viewBox: '0 0 24 24',
     paths: ['M15 3h6v6', 'M9 21H3v-6', 'M21 3l-7 7', 'M3 21l7-7'],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
+  },
+  minus: {
+    viewBox: '0 0 24 24',
+    paths: ['M5 12h14'],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
+  },
+  plus: {
+    viewBox: '0 0 24 24',
+    paths: ['M12 5v14', 'M5 12h14'],
     defaultFill: 'none',
     defaultStroke: 'currentColor',
     defaultStrokeWidth: 1.75,

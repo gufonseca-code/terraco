@@ -1,9 +1,10 @@
 import { IMAGE_LOADER } from '@angular/common';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { terracoImageLoader } from '../../app.config';
 import { type LaunchMediaItem } from '../../core';
+import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { LaunchGalleryGridComponent } from './launch-gallery-grid.component';
 
 const MOCK_MEDIA: readonly LaunchMediaItem[] = [
@@ -21,10 +22,36 @@ const MOCK_MEDIA: readonly LaunchMediaItem[] = [
   },
 ];
 
+const MIXED_ORIENTATION_MEDIA: readonly LaunchMediaItem[] = [
+  {
+    url: '/images/lancamentos/prime-view/vista-aerea.webp',
+    alt: 'Vista aérea portrait',
+    width: 800,
+    height: 1280,
+  },
+  {
+    url: '/images/lancamentos/prime-view/piscina.webp',
+    alt: 'Piscina landscape',
+    width: 800,
+    height: 550,
+  },
+  {
+    url: '/images/lancamentos/prime-view/espaco-gourmet.webp',
+    alt: 'Espaço gourmet portrait suave',
+    width: 800,
+    height: 1050,
+  },
+  {
+    url: '/images/lancamentos/prime-view/sem-dimensoes.webp',
+    alt: 'Foto sem dimensões explícitas',
+  },
+];
+
 describe('LaunchGalleryGridComponent', () => {
   let fixture: ComponentFixture<LaunchGalleryGridComponent>;
 
-  it('renders lazy gallery thumbnails with responsive srcset width variants and mobile rail sizes', async () => {
+  function createComponent(media: readonly LaunchMediaItem[], totalCount = 12): void {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [LaunchGalleryGridComponent],
       providers: [
@@ -34,8 +61,12 @@ describe('LaunchGalleryGridComponent', () => {
     });
 
     fixture = TestBed.createComponent(LaunchGalleryGridComponent);
-    fixture.componentRef.setInput('featuredImages', MOCK_MEDIA);
-    fixture.componentRef.setInput('totalCount', 12);
+    fixture.componentRef.setInput('featuredImages', media);
+    fixture.componentRef.setInput('totalCount', totalCount);
+  }
+
+  it('renders lazy gallery thumbnails with responsive srcset width variants and mobile rail sizes', async () => {
+    createComponent(MOCK_MEDIA, 12);
     await fixture.whenStable();
 
     const imgs = Array.from(fixture.nativeElement.querySelectorAll('img')) as HTMLImageElement[];
@@ -56,5 +87,63 @@ describe('LaunchGalleryGridComponent', () => {
     expect(imgs[1]?.getAttribute('srcset')).toContain(
       '/images/lancamentos/brumadinho-165/rooftop-convivencia-1200w.webp 1200w',
     );
+  });
+
+  it('classifies portrait vs landscape tiles, applies md:aspect-[4/5] to portraits, and clamps mobile aspect ratios to [3/4, 4/3]', async () => {
+    createComponent(MIXED_ORIENTATION_MEDIA, 26);
+    await fixture.whenStable();
+
+    const tiles = Array.from(
+      fixture.nativeElement.querySelectorAll('button[data-orientation]'),
+    ) as HTMLButtonElement[];
+    expect(tiles).toHaveLength(4);
+
+    // 800x1280 portrait -> clamped to 3/4 (0.7500) on mobile, 4/5 on desktop
+    expect(tiles[0]?.getAttribute('data-orientation')).toBe('portrait');
+    expect(tiles[0]?.classList.contains('md:aspect-[4/5]')).toBe(true);
+    expect(tiles[0]?.classList.contains('h-[320px]')).toBe(true);
+    expect(tiles[0]?.style.getPropertyValue('--gallery-mobile-ratio')).toBe('0.7500');
+
+    // 800x550 landscape -> clamped to 4/3 (1.3333) on mobile, 4/3 on desktop
+    expect(tiles[1]?.getAttribute('data-orientation')).toBe('landscape');
+    expect(tiles[1]?.classList.contains('md:aspect-[4/3]')).toBe(true);
+    expect(tiles[1]?.style.getPropertyValue('--gallery-mobile-ratio')).toBe('1.3333');
+
+    // 800x1050 portrait (0.7619) -> stays within [0.75, 1.3333]
+    expect(tiles[2]?.getAttribute('data-orientation')).toBe('portrait');
+    expect(tiles[2]?.classList.contains('md:aspect-[4/5]')).toBe(true);
+    expect(tiles[2]?.style.getPropertyValue('--gallery-mobile-ratio')).toBe('0.7619');
+
+    // Missing dimensions -> defaults to landscape 4/3
+    expect(tiles[3]?.getAttribute('data-orientation')).toBe('landscape');
+    expect(tiles[3]?.classList.contains('md:aspect-[4/3]')).toBe(true);
+    expect(tiles[3]?.style.getPropertyValue('--gallery-mobile-ratio')).toBe('1.3333');
+
+    const emitSpy = vi.fn();
+    fixture.componentInstance.openLightbox.subscribe(emitSpy);
+    tiles[2]?.click();
+    expect(emitSpy).toHaveBeenCalledWith(2);
+  });
+
+  it('keeps vertical crop loss at or below 30% for all portrait gallery photos across all launches', () => {
+    createComponent(MOCK_MEDIA, 2);
+    const component = fixture.componentInstance;
+
+    const allPortraitPhotos = LANCAMENTOS.flatMap((launch) => launch.galeria ?? []).filter(
+      (media) => component.isPortrait(media),
+    );
+    expect(allPortraitPhotos.length).toBeGreaterThan(0);
+
+    for (const media of allPortraitPhotos) {
+      const naturalRatio = media.width! / media.height!;
+      const desktopRatio = 4 / 5;
+      const mobileRatio = Number.parseFloat(component.mobileAspectRatio(media));
+
+      const desktopVerticalLoss = Math.max(0, 1 - naturalRatio / desktopRatio);
+      const mobileVerticalLoss = Math.max(0, 1 - naturalRatio / mobileRatio);
+
+      expect(desktopVerticalLoss).toBeLessThanOrEqual(0.3);
+      expect(mobileVerticalLoss).toBeLessThanOrEqual(0.3);
+    }
   });
 });

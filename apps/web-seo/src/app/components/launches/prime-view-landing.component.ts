@@ -85,7 +85,7 @@ export class PrimeViewLandingComponent {
   readonly galleryImages = computed<readonly LaunchMediaItem[]>(() => this.item().galeria ?? []);
 
   readonly featuredGalleryImages = computed<readonly LaunchMediaItem[]>(() =>
-    this.galleryImages().slice(0, 6),
+    this.galleryImages().slice(0, 8),
   );
 
   readonly heroSecondaryImages = computed<readonly LaunchMediaItem[]>(() => {
