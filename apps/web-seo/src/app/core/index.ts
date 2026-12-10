@@ -6,7 +6,6 @@ export * from './format.utils';
 export * from './motion.utils';
 export * from './firebase.service';
 export * from './firestore-catalog.repository';
-export * from './catalog-store';
 export * from './lancamentos.helpers';
 export * from './bairros.types';
 export * from './bairros.service';
