@@ -19,6 +19,98 @@ import { ROOT_DIR } from './lib/script-utils.mjs';
 import { verifyCspScriptHashes } from './sync-csp-hashes.mjs';
 
 const BROWSER_DIST_DIR = path.join(ROOT_DIR, 'apps/web-seo/dist/web-seo/browser');
+const SITE_URL = 'https://meuterraco.com.br';
+const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+const WEBSITE_ID = `${SITE_URL}/#website`;
+const SITE_LOGO_URL = `${SITE_URL}/apple-touch-icon.png`;
+
+function extractJsonLdGraph(html, routeLabel, errors) {
+  const match = /<script\b[^>]*\bid=["']terraco-jsonld["'][^>]*>([\s\S]*?)<\/script>/i.exec(html);
+  if (!match) {
+    errors.push(`${routeLabel}: missing <script id="terraco-jsonld" type="application/ld+json">`);
+    return null;
+  }
+
+  const openingTag = match[0].slice(0, match[0].indexOf('>') + 1);
+  if (!/type=["']application\/ld\+json["']/i.test(openingTag)) {
+    errors.push(`${routeLabel}: #terraco-jsonld script missing type="application/ld+json"`);
+    return null;
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(match[1]);
+  } catch (err) {
+    errors.push(`${routeLabel}: invalid JSON-LD payload (${err.message})`);
+    return null;
+  }
+
+  if (payload?.['@context'] !== 'https://schema.org' || !Array.isArray(payload?.['@graph'])) {
+    errors.push(
+      `${routeLabel}: JSON-LD must define @context="https://schema.org" and @graph array`,
+    );
+    return null;
+  }
+
+  return payload['@graph'];
+}
+
+function verifyAbsoluteImageArray(images, label, errors) {
+  if (!Array.isArray(images) || images.length === 0) {
+    errors.push(`${label}: expected non-empty image URL array in JSON-LD`);
+    return;
+  }
+  if (images.length > 12) {
+    errors.push(`${label}: image array length (${images.length}) exceeds cap of 12`);
+  }
+  if (new Set(images).size !== images.length) {
+    errors.push(`${label}: image array contains duplicate URLs`);
+  }
+  for (const url of images) {
+    if (typeof url !== 'string' || !/^https:\/\//.test(url)) {
+      errors.push(`${label}: invalid non-HTTPS image URL "${url}" in JSON-LD`);
+      break;
+    }
+  }
+}
+
+function isValidFloorSize(floorSize) {
+  if (!floorSize || floorSize['@type'] !== 'QuantitativeValue' || floorSize.unitCode !== 'MTK') {
+    return false;
+  }
+  if (
+    typeof floorSize.value === 'number' &&
+    Number.isFinite(floorSize.value) &&
+    floorSize.value > 0
+  ) {
+    return true;
+  }
+  return (
+    typeof floorSize.minValue === 'number' &&
+    Number.isFinite(floorSize.minValue) &&
+    floorSize.minValue > 0 &&
+    typeof floorSize.maxValue === 'number' &&
+    Number.isFinite(floorSize.maxValue) &&
+    floorSize.maxValue >= floorSize.minValue
+  );
+}
+
+function isValidBedrooms(value) {
+  if (typeof value === 'number') {
+    return Number.isInteger(value) && value >= 0;
+  }
+  if (value && typeof value === 'object' && value['@type'] === 'QuantitativeValue') {
+    return (
+      typeof value.minValue === 'number' &&
+      Number.isInteger(value.minValue) &&
+      value.minValue >= 0 &&
+      typeof value.maxValue === 'number' &&
+      Number.isInteger(value.maxValue) &&
+      value.maxValue >= value.minValue
+    );
+  }
+  return false;
+}
 
 function slugify(value) {
   return value
@@ -119,6 +211,40 @@ async function main() {
         errors.push(`Home (/): missing internal link href="${link}"`);
       }
     }
+
+    const homeGraph = extractJsonLdGraph(homeHtml, 'Home (/)', errors);
+    if (homeGraph) {
+      const agent = homeGraph.find((node) => node?.['@type'] === 'RealEstateAgent');
+      const website = homeGraph.find((node) => node?.['@type'] === 'WebSite');
+
+      if (!agent) {
+        errors.push('Home (/): JSON-LD missing RealEstateAgent node');
+      } else {
+        if (agent['@id'] !== ORGANIZATION_ID) {
+          errors.push(`Home (/): RealEstateAgent @id must be ${ORGANIZATION_ID}`);
+        }
+        if (agent.logo !== SITE_LOGO_URL) {
+          errors.push(`Home (/): RealEstateAgent logo must be ${SITE_LOGO_URL}`);
+        }
+        if (typeof agent.telephone !== 'string' || !/^\+\d{10,15}$/.test(agent.telephone)) {
+          errors.push('Home (/): RealEstateAgent missing valid E.164 telephone');
+        }
+        if (agent.contactPoint?.['@type'] !== 'ContactPoint') {
+          errors.push('Home (/): RealEstateAgent missing ContactPoint');
+        }
+      }
+
+      if (!website) {
+        errors.push('Home (/): JSON-LD missing WebSite node');
+      } else {
+        if (website['@id'] !== WEBSITE_ID) {
+          errors.push(`Home (/): WebSite @id must be ${WEBSITE_ID}`);
+        }
+        if (website.publisher?.['@id'] !== ORGANIZATION_ID) {
+          errors.push(`Home (/): WebSite publisher must reference ${ORGANIZATION_ID}`);
+        }
+      }
+    }
   }
 
   // 2. Verify all `/lancamentos/:slug` routes
@@ -192,6 +318,48 @@ async function main() {
         totalVerifiedFloorPlans += 1;
       }
     }
+
+    const launchRouteLabel = `/lancamentos/${launch.slug}`;
+    const launchGraph = extractJsonLdGraph(html, launchRouteLabel, errors);
+    if (launchGraph) {
+      const listing = launchGraph.find((node) => node?.['@type'] === 'RealEstateListing');
+      const breadcrumb = launchGraph.find((node) => node?.['@type'] === 'BreadcrumbList');
+
+      if (!breadcrumb) {
+        errors.push(`${launchRouteLabel}: JSON-LD missing BreadcrumbList node`);
+      }
+      if (!listing) {
+        errors.push(`${launchRouteLabel}: JSON-LD missing RealEstateListing node`);
+      } else {
+        if (listing.provider?.['@id'] !== ORGANIZATION_ID) {
+          errors.push(
+            `${launchRouteLabel}: RealEstateListing provider must reference ${ORGANIZATION_ID}`,
+          );
+        }
+        if (
+          typeof listing.datePosted !== 'string' ||
+          Number.isNaN(Date.parse(listing.datePosted))
+        ) {
+          errors.push(`${launchRouteLabel}: RealEstateListing missing valid ISO datePosted`);
+        }
+        verifyAbsoluteImageArray(listing.image, `${launchRouteLabel} RealEstateListing`, errors);
+
+        const complex = listing.mainEntity;
+        if (complex?.['@type'] !== 'ApartmentComplex') {
+          errors.push(`${launchRouteLabel}: RealEstateListing missing ApartmentComplex mainEntity`);
+        } else {
+          verifyAbsoluteImageArray(complex.image, `${launchRouteLabel} ApartmentComplex`, errors);
+          if (!isValidFloorSize(complex.floorSize)) {
+            errors.push(
+              `${launchRouteLabel}: ApartmentComplex missing valid MTK QuantitativeValue floorSize`,
+            );
+          }
+          if (!isValidBedrooms(complex.numberOfBedrooms)) {
+            errors.push(`${launchRouteLabel}: ApartmentComplex missing valid numberOfBedrooms`);
+          }
+        }
+      }
+    }
   }
 
   const expectedFloorPlans = launches.reduce(
@@ -257,6 +425,67 @@ async function main() {
         const peerHref = `/bairros/${peer.slug}`;
         if (!hasHref(html, peerHref)) {
           errors.push(`/bairros/${bairro.slug}: missing peer neighborhood link href="${peerHref}"`);
+        }
+      }
+    }
+
+    const bairroRouteLabel = `/bairros/${bairro.slug}`;
+    const bairroGraph = extractJsonLdGraph(html, bairroRouteLabel, errors);
+    if (bairroGraph) {
+      const expectedPageUrl = `${SITE_URL}${bairroRouteLabel}`;
+      const webPage = bairroGraph.find((node) => node?.['@type'] === 'WebPage');
+      const place = bairroGraph.find((node) => node?.['@type'] === 'Place');
+      const breadcrumb = bairroGraph.find((node) => node?.['@type'] === 'BreadcrumbList');
+      const faq = bairroGraph.find((node) => node?.['@type'] === 'FAQPage');
+      const itemList = bairroGraph.find((node) => node?.['@type'] === 'ItemList');
+
+      if (!webPage) {
+        errors.push(`${bairroRouteLabel}: JSON-LD missing WebPage node`);
+      } else {
+        if (webPage['@id'] !== `${expectedPageUrl}#webpage`) {
+          errors.push(`${bairroRouteLabel}: WebPage @id must be ${expectedPageUrl}#webpage`);
+        }
+        if (webPage.isPartOf?.['@id'] !== WEBSITE_ID) {
+          errors.push(`${bairroRouteLabel}: WebPage isPartOf must reference ${WEBSITE_ID}`);
+        }
+      }
+
+      if (!place) {
+        errors.push(`${bairroRouteLabel}: JSON-LD missing Place node`);
+      } else {
+        if (place['@id'] !== `${expectedPageUrl}#place`) {
+          errors.push(`${bairroRouteLabel}: Place @id must be ${expectedPageUrl}#place`);
+        }
+        if (place.address?.['@type'] !== 'PostalAddress') {
+          errors.push(`${bairroRouteLabel}: Place missing PostalAddress`);
+        }
+        if (!place.containedInPlace) {
+          errors.push(`${bairroRouteLabel}: Place missing containedInPlace`);
+        }
+        if (
+          bairro.media?.url &&
+          (typeof place.image !== 'string' || !/^https:\/\//.test(place.image))
+        ) {
+          errors.push(`${bairroRouteLabel}: Place missing valid HTTPS image from bairro.media`);
+        }
+      }
+
+      if (!breadcrumb) {
+        errors.push(`${bairroRouteLabel}: JSON-LD missing BreadcrumbList node`);
+      }
+      if (!faq) {
+        errors.push(`${bairroRouteLabel}: JSON-LD missing FAQPage node`);
+      }
+
+      if (itemList) {
+        const listItems = Array.isArray(itemList.itemListElement) ? itemList.itemListElement : [];
+        for (const entry of listItems) {
+          if (entry?.item?.provider?.['@id'] !== ORGANIZATION_ID) {
+            errors.push(
+              `${bairroRouteLabel}: ItemList listing provider must reference ${ORGANIZATION_ID}`,
+            );
+            break;
+          }
         }
       }
     }
