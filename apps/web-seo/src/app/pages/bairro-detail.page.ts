@@ -172,9 +172,10 @@ export class BairroDetailPageComponent {
         route: '/lancamentos',
       },
       {
-        title: 'Descobrir pelo seu momento',
-        description: 'Combine objetivo, tamanho e região de BH em poucos toques, sem cadastro.',
-        actionLabel: 'Usar descoberta guiada',
+        title: 'Explorar por objetivo ou bairro',
+        description:
+          'Escolha seu objetivo em um clique para ordenar os lançamentos ou abra outros guias de bairros em BH.',
+        actionLabel: 'Escolher por objetivo',
         route: '/',
         fragment: 'descoberta-guiada',
       },

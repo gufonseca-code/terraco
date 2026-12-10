@@ -1,137 +1,67 @@
 <section
   id="descoberta-guiada"
   aria-labelledby="guided-discovery-heading"
-  class="border-t border-border-subtle bg-surface py-12 sm:py-16 lg:py-24"
+  class="border-t border-border-subtle bg-surface py-12 sm:py-16 lg:py-20"
 >
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
     <div class="max-w-2xl space-y-2 sm:space-y-3">
       <h2 id="guided-discovery-heading" class="type-display-lg text-ink">
-        Qual momento combina com você?
+        Explore por objetivo ou bairro em BH
       </h2>
-      <p class="type-body-md text-ink-muted">Combine objetivo, tipologia e região sem cadastro.</p>
+      <p class="type-body-md text-ink-muted">{{ catalogSubtitle() }}</p>
     </div>
 
-    <div class="mt-7 divide-y divide-border-subtle border-y border-border-subtle sm:mt-9 lg:mt-10">
+    <div
+      class="mt-7 flex flex-col gap-5 border-y border-border-subtle py-5 sm:mt-9 sm:py-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6"
+    >
       <div
         role="group"
         aria-labelledby="guided-objetivo-label"
-        class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8"
+        class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-3"
       >
-        <span id="guided-objetivo-label" class="type-ui-label text-ink"> Seu objetivo </span>
-        <div appM3Group class="items-center">
+        <span id="guided-objetivo-label" class="type-ui-label whitespace-nowrap text-ink">
+          Comece pelo seu objetivo
+        </span>
+
+        <div class="flex flex-wrap items-center gap-2.5">
           @for (option of objetivoOptions; track option) {
-            <button
-              type="button"
-              appM3GroupItem
+            <a
+              appM3Chip
               tone="canvas"
-              [active]="objetivo() === option"
-              [attr.aria-pressed]="objetivo() === option"
-              (click)="toggleObjetivo(option)"
-              class="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 text-center text-ui-meta leading-ui-meta sm:px-5 sm:text-ui-label"
+              [routerLink]="['/lancamentos']"
+              [queryParams]="{ objetivo: option }"
+              class="group inline-flex min-h-[44px] items-center gap-1.5 px-4 py-2 text-ui-meta leading-ui-meta sm:px-5 sm:text-ui-label"
             >
-              {{ option }}
-            </button>
+              <span>{{ option }}</span>
+              <app-icon
+                name="arrow-right"
+                svgClass="h-3.5 w-3.5 shrink-0 text-ink-muted transition-transform duration-[var(--duration-spring-fast)] ease-[var(--ease-spring-fast)] motion-reduce:transition-none group-hover:translate-x-0.5 group-hover:text-ink motion-reduce:group-hover:translate-x-0"
+              />
+            </a>
           }
         </div>
       </div>
 
-      <div
-        role="group"
-        aria-labelledby="guided-tipologia-label"
-        class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8"
+      <a
+        [routerLink]="['/lancamentos']"
+        appM3Button
+        variant="primary"
+        class="type-ui-label inline-flex min-h-[44px] w-fit shrink-0 items-center justify-center whitespace-nowrap px-6 py-2.5"
       >
-        <span id="guided-tipologia-label" class="type-ui-label text-ink"> Tipologia </span>
-        <div appM3Group class="items-center">
-          @for (option of tipologiaOptions; track option) {
-            <button
-              type="button"
-              appM3GroupItem
-              tone="canvas"
-              [active]="tipologia() === option"
-              [attr.aria-pressed]="tipologia() === option"
-              (click)="toggleTipologia(option)"
-              class="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 text-center text-ui-meta leading-ui-meta sm:px-5 sm:text-ui-label"
-            >
-              {{ option }}
-            </button>
-          }
-        </div>
-      </div>
-
-      <div
-        role="group"
-        aria-labelledby="guided-regiao-label"
-        class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8"
-      >
-        <span id="guided-regiao-label" class="type-ui-label text-ink"> Região de BH </span>
-        <div appM3Group class="items-center">
-          @for (option of regiaoOptions; track option) {
-            <button
-              type="button"
-              appM3GroupItem
-              tone="canvas"
-              [active]="regiao() === option"
-              [attr.aria-pressed]="regiao() === option"
-              (click)="toggleRegiao(option)"
-              class="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 text-center text-ui-meta leading-ui-meta sm:px-5 sm:text-ui-label"
-            >
-              {{ option }}
-            </button>
-          }
-        </div>
-      </div>
+        Explorar catálogo completo
+      </a>
     </div>
 
     <div
-      class="mt-6 flex flex-col gap-4 sm:mt-8 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+      class="flex flex-col gap-2 pt-5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-6"
     >
-      <div class="max-w-xl type-body-md text-ink-muted">
-        @if (hasSelection()) {
-          @if (matchedLancamentos().length > 0) {
-            <p class="font-medium type-numeric text-ink">
-              {{ matchedSummary() }}
-            </p>
-          } @else {
-            <p>Nenhum lançamento exato com essa combinação. Explore o catálogo completo em BH.</p>
-          }
-        } @else {
-          <p>Escolha uma ou mais opções para ver quais lançamentos combinam com o seu momento.</p>
-        }
-      </div>
-
-      <div class="flex flex-wrap items-center gap-4">
-        <a
-          [routerLink]="['/lancamentos']"
-          [queryParams]="ctaQueryParams()"
-          appM3Button
-          variant="primary"
-          class="type-ui-label type-numeric inline-flex min-h-[44px] w-fit shrink-0 items-center justify-center px-6 py-2.5"
-        >
-          {{ ctaLabel() }}
-        </a>
-
-        @if (hasSelection()) {
-          <button
-            type="button"
-            (click)="clearSelections()"
-            class="terraco-link-nav inline-flex min-h-[44px] cursor-pointer items-center px-3.5 type-ui-label font-normal text-ink-muted hover:text-ink focus-visible:text-ink"
-          >
-            Limpar
-          </button>
-        }
-      </div>
-    </div>
-
-    <app-guided-discovery-results [matches]="inlineMatches()" />
-
-    <div
-      class="mt-8 flex flex-col gap-2 border-t border-border-subtle pt-5 sm:mt-10 sm:flex-row sm:items-center sm:justify-between sm:gap-3 lg:mt-12"
-    >
-      <app-neighborhood-guides-nav
-        ariaLabel="Guias de bairros na descoberta"
-        [guides]="neighborhoodGuides"
-        variant="discovery"
-      />
+      @if (neighborhoodGuides().length > 0) {
+        <app-neighborhood-guides-nav
+          ariaLabel="Guias de bairros na descoberta"
+          [guides]="neighborhoodGuides()"
+          variant="discovery"
+        />
+      }
 
       <app-section-handoff label="Como funciona o atendimento" targetId="como-funciona" />
     </div>

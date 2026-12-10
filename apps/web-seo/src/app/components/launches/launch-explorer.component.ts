@@ -100,10 +100,10 @@ export class LaunchExplorerComponent {
 
   readonly catalogNextDestinations: readonly JourneyDestination[] = [
     {
-      title: 'Descobrir pelo seu momento',
+      title: 'Explorar por objetivo ou bairro',
       description:
-        'Combine objetivo, tipologia e região de BH em 3 toques para ver o que mais encaixa.',
-      actionLabel: 'Usar descoberta guiada',
+        'Escolha seu objetivo em um clique para ordenar o catálogo ou abra os guias de bairros em BH.',
+      actionLabel: 'Escolher por objetivo',
       route: '/',
       fragment: 'descoberta-guiada',
     },

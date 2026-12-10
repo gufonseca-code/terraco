@@ -1,24 +1,6 @@
-import { isPlatformServer } from '@angular/common';
-import { PLATFORM_ID, inject } from '@angular/core';
-import { type ResolveFn, type Routes } from '@angular/router';
-import { BairrosService } from './core/bairros.service';
-import { type BairroGuide, type BairroSummary } from './core/bairros.types';
+import { type Routes } from '@angular/router';
+import { bairroDetailResolver, bairrosListResolver } from './core/bairros.resolvers';
 import { lancamentosListResolver } from './core/lancamentos.resolvers';
-
-const bairrosListResolver: ResolveFn<BairroSummary[]> = () => {
-  const service = inject(BairrosService);
-  if (isPlatformServer(inject(PLATFORM_ID))) {
-    return service.loadBairros();
-  }
-  void service.loadBairros();
-  return service.bairros();
-};
-
-const bairroDetailResolver: ResolveFn<BairroGuide | undefined> = (route) => {
-  const service = inject(BairrosService);
-  const slug = route.paramMap.get('slug') ?? '';
-  return service.loadBySlug(slug);
-};
 
 export const bairrosRoutes: Routes = [
   {
