@@ -9,14 +9,23 @@ import {
   isValidGeoCoordinates,
   parseAreaRange,
 } from './lancamentos.helpers';
-import { DEFAULT_LAUNCH_OG_IMAGE_URL, SITE_NAME, SITE_URL } from './site.config';
+import {
+  DEFAULT_LAUNCH_OG_IMAGE_URL,
+  ORGANIZATION_ID,
+  SITE_LOGO_URL,
+  SITE_NAME,
+  SITE_TELEPHONE,
+  SITE_URL,
+  WEBSITE_ID,
+} from './site.config';
 import { buildCanonicalUrl, toAbsoluteUrl } from './url.utils';
 
 export type LaunchOfferAvailability = 'https://schema.org/InStock' | 'https://schema.org/PreOrder';
 
 const READY_TO_MOVE_PATTERN = /\b(pronto|pronta|imediata|imediato|entregue)\b/;
-const ORGANIZATION_ID = `${SITE_URL}/#organization`;
-const WHATSAPP_TELEPHONE = `+${WHATSAPP_NUMBER}`;
+const ISO_DATE_PATTERN =
+  /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/;
+const MAX_LAUNCH_JSONLD_IMAGES = 12;
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
 
 export function resolveLaunchOfferAvailability(
@@ -31,7 +40,88 @@ export function resolveLaunchOfferAvailability(
 
 function normalizeIsoDate(value: string | null | undefined): string | undefined {
   const trimmed = typeof value === 'string' ? value.trim() : '';
-  return trimmed.length > 0 ? trimmed : undefined;
+  if (!trimmed || !ISO_DATE_PATTERN.test(trimmed)) {
+    return undefined;
+  }
+  return Number.isNaN(Date.parse(trimmed)) ? undefined : trimmed;
+}
+
+function parseLaunchBedrooms(
+  quartos: string | undefined,
+): number | Record<string, unknown> | undefined {
+  const normalized = normalizeSearchText(quartos ?? '');
+  if (!normalized) {
+    return undefined;
+  }
+
+  // Strip parenthetical or qualifying en-suite counts (e.g. "3 quartos (1 suite)",
+  // "2 quartos com 1 suite") so en-suite subsets are not mistaken for separate bedroom counts.
+  const cleaned = normalized
+    .replace(/\(\s*\d+\s*suites?\s*\)/g, ' ')
+    .replace(/\b(?:com|sendo)\s+\d+\s*suites?\b/g, ' ');
+
+  const counts = new Set<number>();
+
+  if (/\bstudios?\b/.test(cleaned)) {
+    counts.add(0);
+  }
+
+  const bedroomClausePattern =
+    /\b(\d+(?:\s*(?:,|e|a|ou|-|–)\s*\d+)*)\s*(?:quartos?|dormitorios?|suites?)\b/g;
+  for (const match of cleaned.matchAll(bedroomClausePattern)) {
+    const numberTokens = match[1]?.match(/\d+/g) ?? [];
+    for (const token of numberTokens) {
+      const count = Number.parseInt(token, 10);
+      if (Number.isInteger(count) && count >= 0) {
+        counts.add(count);
+      }
+    }
+  }
+
+  if (counts.size === 0) {
+    return undefined;
+  }
+
+  const minBedrooms = Math.min(...counts);
+  const maxBedrooms = Math.max(...counts);
+
+  if (minBedrooms === maxBedrooms) {
+    return minBedrooms;
+  }
+
+  return {
+    '@type': 'QuantitativeValue',
+    minValue: minBedrooms,
+    maxValue: maxBedrooms,
+  };
+}
+
+function buildLaunchImages(item: Lancamento): string[] {
+  const candidates: (string | undefined)[] = [
+    item.imagem,
+    item.ogImage,
+    ...(Array.isArray(item.galeria) ? item.galeria.map((media) => media.url) : []),
+  ];
+  const seen = new Set<string>();
+  const images: string[] = [];
+
+  for (const candidate of candidates) {
+    const trimmed = typeof candidate === 'string' ? candidate.trim() : '';
+    if (!trimmed) {
+      continue;
+    }
+    const absoluteUrl = toAbsoluteUrl(trimmed);
+    if (!absoluteUrl || seen.has(absoluteUrl)) {
+      continue;
+    }
+    seen.add(absoluteUrl);
+    images.push(absoluteUrl);
+    if (images.length >= MAX_LAUNCH_JSONLD_IMAGES) {
+      break;
+    }
+  }
+
+  return images;
 }
 
 function buildGeoCoordinatesNode(
@@ -245,12 +335,13 @@ export function buildHomeJsonLd(description: string): Record<string, unknown> {
         '@id': ORGANIZATION_ID,
         name: SITE_NAME,
         url: SITE_URL,
+        logo: SITE_LOGO_URL,
         image: DEFAULT_LAUNCH_OG_IMAGE_URL,
         description,
-        telephone: WHATSAPP_TELEPHONE,
+        telephone: SITE_TELEPHONE,
         contactPoint: {
           '@type': 'ContactPoint',
-          telephone: WHATSAPP_TELEPHONE,
+          telephone: SITE_TELEPHONE,
           contactType: 'sales',
           availableLanguage: ['Portuguese'],
           areaServed: 'BR',
@@ -278,7 +369,7 @@ export function buildHomeJsonLd(description: string): Record<string, unknown> {
       },
       {
         '@type': 'WebSite',
-        '@id': `${SITE_URL}/#website`,
+        '@id': WEBSITE_ID,
         url: SITE_URL,
         name: SITE_NAME,
         inLanguage: 'pt-BR',
@@ -312,7 +403,7 @@ export function buildLancamentosJsonLd(
         description,
         inLanguage: 'pt-BR',
         isPartOf: {
-          '@id': `${SITE_URL}/#website`,
+          '@id': WEBSITE_ID,
         },
         ...(lancamentos.length > 0
           ? {
@@ -367,7 +458,7 @@ export function buildBairrosJsonLd(
         description,
         inLanguage: 'pt-BR',
         isPartOf: {
-          '@id': `${SITE_URL}/#website`,
+          '@id': WEBSITE_ID,
         },
         ...(bairros.length > 0
           ? {
@@ -451,7 +542,7 @@ export function buildBairroJsonLd(
       description: bairro.descricaoSeo || bairro.resumo,
       inLanguage: 'pt-BR',
       isPartOf: {
-        '@id': `${SITE_URL}/#website`,
+        '@id': WEBSITE_ID,
       },
       about: {
         '@id': placeId,
@@ -576,7 +667,7 @@ export function buildLegalJsonLd(
         description,
         inLanguage: 'pt-BR',
         isPartOf: {
-          '@id': `${SITE_URL}/#website`,
+          '@id': WEBSITE_ID,
         },
       },
       {
@@ -602,9 +693,11 @@ export function buildLegalJsonLd(
 
 export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
   const pageUrl = buildCanonicalUrl(`/lancamentos/${item.slug}`);
-  const imageUrl = toAbsoluteUrl(item.imagem);
+  const images = buildLaunchImages(item);
   const offers = buildLaunchOfferNode(item, pageUrl);
-  const dateModified = normalizeIsoDate(item.updatedAt);
+  const isoTimestamp = normalizeIsoDate(item.updatedAt);
+  const floorSize = buildFloorPlanSize(item.metragem);
+  const numberOfBedrooms = parseLaunchBedrooms(item.quartos);
   const geoNode = buildGeoCoordinatesNode(item.geo);
   const amenities = extractLaunchAmenities(item);
   const floorPlans =
@@ -641,15 +734,17 @@ export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
       name: `${item.nome} — ${item.bairro}, ${item.cidade}`,
       description: item.resumo,
       url: pageUrl,
-      image: imageUrl,
-      ...(dateModified ? { dateModified } : {}),
+      ...(images.length > 0 ? { image: images } : {}),
+      ...(isoTimestamp ? { datePosted: isoTimestamp, dateModified: isoTimestamp } : {}),
       ...(offers ? { offers } : {}),
       mainEntity: {
         '@type': 'ApartmentComplex',
         name: item.nome,
         description: `${[item.quartos, `${item.metragem} (${item.tipologias})`, item.vagas].filter(Boolean).join(', ')}. ${item.resumo}`,
         url: pageUrl,
-        image: imageUrl,
+        ...(images.length > 0 ? { image: images } : {}),
+        ...(floorSize ? { floorSize } : {}),
+        ...(numberOfBedrooms !== undefined ? { numberOfBedrooms } : {}),
         ...(item.construtora?.trim()
           ? {
               additionalProperty: [
@@ -741,7 +836,7 @@ export function buildComparisonJsonLd(
       description: pageDescription,
       inLanguage: 'pt-BR',
       isPartOf: {
-        '@id': `${SITE_URL}/#website`,
+        '@id': WEBSITE_ID,
       },
       ...(launches.length > 0
         ? {
@@ -810,9 +905,7 @@ export function buildComparisonJsonLd(
                 }
               : {}),
             provider: {
-              '@type': 'RealEstateAgent',
-              name: SITE_NAME,
-              url: SITE_URL,
+              '@id': ORGANIZATION_ID,
             },
           },
         };

@@ -18,7 +18,14 @@ export const DEFAULT_ORIGINS = [
   'https://terraco-a5ff7.firebaseapp.com',
 ];
 
-export const DEFAULT_PATHS = ['/', '/lancamentos', '/privacidade', '/llms.txt'];
+export const DEFAULT_PATHS = [
+  '/',
+  '/lancamentos',
+  '/privacidade',
+  '/llms.txt',
+  '/robots.txt',
+  '/sitemap.xml',
+];
 
 export const DEFAULT_CANONICAL_ORIGIN = 'https://meuterraco.com.br';
 export const EXPECTED_STATUS = 301;

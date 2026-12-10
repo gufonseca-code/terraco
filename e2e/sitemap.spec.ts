@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { BAIRROS_BH, type BairroGuide } from '../apps/web-seo/src/app/core/bairros.data';
 import { LANCAMENTOS, type Lancamento } from '../apps/web-seo/src/app/core/lancamentos.data';
+import { LEGAL_REVISIONS } from '../apps/web-seo/src/app/core/legal.data';
 import { buildSitemapXml, formatLastMod } from '../apps/web-seo/src/app/core/sitemap-builder';
 
 test.describe('Sitemap generation', () => {
@@ -46,7 +47,14 @@ test.describe('Sitemap generation', () => {
       (match) => match[1],
     );
     expect(lastmods).toHaveLength(expectedLocs.length);
-    expect(lastmods.every((d) => d === '2026-12-05')).toBe(true);
+    expect(xml).toContain(
+      `<loc>${siteUrl}/privacidade</loc>\n    <lastmod>${LEGAL_REVISIONS.privacidade.lastMod}</lastmod>`,
+    );
+    expect(xml).toContain(
+      `<loc>${siteUrl}/termos</loc>\n    <lastmod>${LEGAL_REVISIONS.termos.lastMod}</lastmod>`,
+    );
+    const nonLegalLastmods = lastmods.slice(0, -2);
+    expect(nonLegalLastmods.every((d) => d === '2026-12-05')).toBe(true);
 
     const imageLocs = Array.from(xml.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)).map(
       (match) => match[1],
@@ -142,17 +150,35 @@ test.describe('Sitemap generation', () => {
     const xml = buildSitemapXml(siteUrl, lancamentos, bairros);
 
     expect(xml).toContain(
+      '<loc>https://meuterraco.com.br</loc>\n    <lastmod>2026-11-20</lastmod>',
+    );
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br/lancamentos</loc>\n    <lastmod>2026-11-20</lastmod>',
+    );
+    expect(xml).toContain(
       '<loc>https://meuterraco.com.br/lancamentos/com-data</loc>\n    <lastmod>2026-11-20</lastmod>',
     );
-    expect(xml).toContain('<loc>https://meuterraco.com.br</loc>\n  </url>');
+    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros</loc>\n  </url>');
     expect(xml).toContain('<loc>https://meuterraco.com.br/bairros/estoril</loc>\n  </url>');
     expect(xml).toContain(
       '<loc>https://meuterraco.com.br/lancamentos/sem-data</loc>\n    <image:image>',
     );
+    expect(xml).toContain(
+      `<loc>https://meuterraco.com.br/privacidade</loc>\n    <lastmod>${LEGAL_REVISIONS.privacidade.lastMod}</lastmod>`,
+    );
+    expect(xml).toContain(
+      `<loc>https://meuterraco.com.br/termos</loc>\n    <lastmod>${LEGAL_REVISIONS.termos.lastMod}</lastmod>`,
+    );
     const lastmods = Array.from(xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)).map(
       (match) => match[1],
     );
-    expect(lastmods).toEqual(['2026-11-20']);
+    expect(lastmods).toEqual([
+      '2026-11-20',
+      '2026-11-20',
+      '2026-11-20',
+      LEGAL_REVISIONS.privacidade.lastMod,
+      LEGAL_REVISIONS.termos.lastMod,
+    ]);
   });
 
   test('excludes unpublished launches and neighborhoods', () => {
@@ -203,23 +229,26 @@ test.describe('Sitemap generation', () => {
       .filter((block): block is string => block !== undefined);
     expect(urlBlocks).toHaveLength(expectedLocs.length);
 
-    const staticLocs = new Set([
+    const staticLocs = [
       'https://meuterraco.com.br',
       'https://meuterraco.com.br/lancamentos',
       'https://meuterraco.com.br/bairros',
       'https://meuterraco.com.br/privacidade',
       'https://meuterraco.com.br/termos',
-    ]);
+    ];
 
-    for (const block of urlBlocks) {
-      const locMatch = /<loc>([^<]+)<\/loc>/.exec(block);
-      expect(locMatch).not.toBeNull();
-      const loc = locMatch?.[1];
-      expect(loc).toBeDefined();
-      if (loc && staticLocs.has(loc)) {
-        expect(block).not.toContain('<lastmod>');
-      }
+    for (const loc of staticLocs) {
+      const block = urlBlocks.find((entry) => entry.includes(`<loc>${loc}</loc>`));
+      expect(block).toBeDefined();
+      expect(block).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
     }
+
+    expect(xml).toContain(
+      `<loc>${siteUrl}/privacidade</loc>\n    <lastmod>${LEGAL_REVISIONS.privacidade.lastMod}</lastmod>`,
+    );
+    expect(xml).toContain(
+      `<loc>${siteUrl}/termos</loc>\n    <lastmod>${LEGAL_REVISIONS.termos.lastMod}</lastmod>`,
+    );
 
     const lastmods = Array.from(xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)).map(
       (match) => match[1],

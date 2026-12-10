@@ -238,7 +238,7 @@ describe('Express server security headers & CSP parity', () => {
     expect(custom).not.toContain('///');
   });
 
-  it('emits stable build <lastmod> on all five static sitemap routes while preserving Firestore updatedAt dates', async () => {
+  it('emits derived hub and legal <lastmod> dates while preserving Firestore updatedAt and BUILD_LAST_MOD fallback', async () => {
     expect(BUILD_LAST_MOD).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     clearSitemapCache();
 
@@ -287,18 +287,21 @@ describe('Express server security headers & CSP parity', () => {
     const secondXml = await secondRes.text();
     expect(secondXml).toBe(firstXml);
 
-    const staticUrls = [
-      'https://meuterraco.com.br',
-      'https://meuterraco.com.br/lancamentos',
-      'https://meuterraco.com.br/bairros',
-      'https://meuterraco.com.br/privacidade',
-      'https://meuterraco.com.br/termos',
-    ];
-    for (const loc of staticUrls) {
-      expect(firstXml).toContain(
-        `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${BUILD_LAST_MOD}</lastmod>\n  </url>`,
-      );
-    }
+    expect(firstXml).toContain(
+      '  <url>\n    <loc>https://meuterraco.com.br</loc>\n    <lastmod>2026-11-20</lastmod>\n  </url>',
+    );
+    expect(firstXml).toContain(
+      '  <url>\n    <loc>https://meuterraco.com.br/lancamentos</loc>\n    <lastmod>2026-11-15</lastmod>\n  </url>',
+    );
+    expect(firstXml).toContain(
+      '  <url>\n    <loc>https://meuterraco.com.br/bairros</loc>\n    <lastmod>2026-11-20</lastmod>\n  </url>',
+    );
+    expect(firstXml).toContain(
+      '  <url>\n    <loc>https://meuterraco.com.br/privacidade</loc>\n    <lastmod>2026-12-01</lastmod>\n  </url>',
+    );
+    expect(firstXml).toContain(
+      '  <url>\n    <loc>https://meuterraco.com.br/termos</loc>\n    <lastmod>2026-11-01</lastmod>\n  </url>',
+    );
 
     // Dynamic entries with Firestore updatedAt keep their own dates
     expect(firstXml).toContain(

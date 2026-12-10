@@ -1,5 +1,6 @@
 import type { BairroSummary } from './bairros.types';
 import type { LancamentoSummary } from './lancamentos.helpers';
+import { LEGAL_LAST_MOD_BY_PATH } from './legal.data';
 import { toAbsoluteUrl } from './url.utils';
 
 interface SitemapEntry {
@@ -56,11 +57,21 @@ export function formatLastMod(updatedAt: string | null | undefined): string | un
   return parsed.toISOString().slice(0, 10);
 }
 
+function maxLastMod(a: string | undefined, b: string | undefined): string | undefined {
+  if (!a) {
+    return b;
+  }
+  if (!b) {
+    return a;
+  }
+  return a >= b ? a : b;
+}
+
 /**
  * Builds valid Sitemaps.org XML from published launches, published bairros,
- * and static routes, emitting `<lastmod>` only when a verified `updatedAt`
- * (or explicitly provided `defaultLastMod`) is valid, and `<image:image>` on
- * launch pages.
+ * and static routes, deriving hub `<lastmod>` dates from published content,
+ * emitting explicit legal revision dates, falling back to `defaultLastMod`
+ * when explicitly provided, and attaching `<image:image>` on launch pages.
  */
 export function buildSitemapXml(
   siteUrl: string,
@@ -70,40 +81,61 @@ export function buildSitemapXml(
 ): string {
   const baseUrl = siteUrl.replace(/\/+$/, '');
   const fallbackLastMod = formatLastMod(options?.defaultLastMod);
-  const entries: SitemapEntry[] = [];
 
+  let latestLaunchLastMod: string | undefined;
+  const launchEntries: SitemapEntry[] = [];
+  for (const item of lancamentos) {
+    if (item.published === false) {
+      continue;
+    }
+    const slug = item.slug.trim();
+    if (!slug) {
+      continue;
+    }
+    const itemLastMod = formatLastMod(item.updatedAt);
+    latestLaunchLastMod = maxLastMod(latestLaunchLastMod, itemLastMod);
+    launchEntries.push({
+      loc: `${baseUrl}/lancamentos/${encodeURIComponent(slug)}`,
+      lastmod: itemLastMod ?? fallbackLastMod,
+      image: toAbsoluteUrl(item.imagem, baseUrl) || undefined,
+    });
+  }
+
+  let latestBairroLastMod: string | undefined;
+  const bairroEntries: SitemapEntry[] = [];
+  for (const bairro of bairros) {
+    if (bairro.published === false) {
+      continue;
+    }
+    const slug = bairro.slug.trim();
+    if (!slug) {
+      continue;
+    }
+    const bairroLastMod = formatLastMod(bairro.updatedAt);
+    latestBairroLastMod = maxLastMod(latestBairroLastMod, bairroLastMod);
+    bairroEntries.push({
+      loc: `${baseUrl}/bairros/${encodeURIComponent(slug)}`,
+      lastmod: bairroLastMod ?? fallbackLastMod,
+    });
+  }
+
+  const latestHomeLastMod = maxLastMod(latestLaunchLastMod, latestBairroLastMod);
+  const staticLastModByPath: Readonly<Record<string, string | undefined>> = {
+    '': latestHomeLastMod ?? fallbackLastMod,
+    '/lancamentos': latestLaunchLastMod ?? fallbackLastMod,
+    '/bairros': latestBairroLastMod ?? fallbackLastMod,
+    '/privacidade': formatLastMod(LEGAL_LAST_MOD_BY_PATH['/privacidade']) ?? fallbackLastMod,
+    '/termos': formatLastMod(LEGAL_LAST_MOD_BY_PATH['/termos']) ?? fallbackLastMod,
+  };
+
+  const entries: SitemapEntry[] = [];
   for (const path of STATIC_PATHS) {
-    entries.push({ loc: `${baseUrl}${path}`, lastmod: fallbackLastMod });
+    entries.push({ loc: `${baseUrl}${path}`, lastmod: staticLastModByPath[path] });
 
     if (path === '/lancamentos') {
-      for (const item of lancamentos) {
-        if (item.published === false) {
-          continue;
-        }
-        const slug = item.slug.trim();
-        if (!slug) {
-          continue;
-        }
-        entries.push({
-          loc: `${baseUrl}/lancamentos/${encodeURIComponent(slug)}`,
-          lastmod: formatLastMod(item.updatedAt) ?? fallbackLastMod,
-          image: toAbsoluteUrl(item.imagem, baseUrl) || undefined,
-        });
-      }
+      entries.push(...launchEntries);
     } else if (path === '/bairros') {
-      for (const bairro of bairros) {
-        if (bairro.published === false) {
-          continue;
-        }
-        const slug = bairro.slug.trim();
-        if (!slug) {
-          continue;
-        }
-        entries.push({
-          loc: `${baseUrl}/bairros/${encodeURIComponent(slug)}`,
-          lastmod: formatLastMod(bairro.updatedAt) ?? fallbackLastMod,
-        });
-      }
+      entries.push(...bairroEntries);
     }
   }
 
