@@ -1,23 +1,35 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Router, provideRouter } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppComponent } from './app';
 import { CONSENT_STORAGE_KEY, ConsentService } from './core/consent.service';
+import { FavoritesService, STORAGE_KEY } from './core/favorites.service';
+import { LANCAMENTOS } from './core/lancamentos.data';
+import { LancamentosService } from './core/lancamentos.service';
 import { LiveAnnouncerService } from './core/live-announcer.service';
+
+@Component({ template: '' })
+class DummyRouteComponent {}
 
 describe('AppComponent', () => {
   beforeEach(() => {
     window.localStorage.removeItem(CONSENT_STORAGE_KEY);
+    window.localStorage.removeItem(STORAGE_KEY);
     TestBed.configureTestingModule({
       imports: [AppComponent],
-      providers: [provideZonelessChangeDetection(), provideRouter([])],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([{ path: 'lancamentos', component: DummyRouteComponent }]),
+      ],
       deferBlockBehavior: DeferBlockBehavior.Playthrough,
     });
   });
 
   afterEach(() => {
     window.localStorage.removeItem(CONSENT_STORAGE_KEY);
+    window.localStorage.removeItem(STORAGE_KEY);
+    vi.restoreAllMocks();
   });
 
   it('renders a persistent sr-only role="status" live region on initial load', async () => {
@@ -89,5 +101,42 @@ describe('AppComponent', () => {
 
     expect(bannerHost).not.toBeNull();
     expect(bannerTitle?.textContent?.trim()).toBe('Seus dados, sua escolha');
+  });
+
+  it('hydrates valid ?comparar= slugs into favorites, filters unknown slugs, and merges with existing saves', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [AppComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([{ path: 'lancamentos', component: DummyRouteComponent }]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal(LANCAMENTOS),
+            getBySlug: (slug: string) => LANCAMENTOS.find((item) => item.slug === slug),
+            loadBySlug: vi.fn((slug: string) =>
+              Promise.resolve(LANCAMENTOS.find((item) => item.slug === slug)),
+            ),
+            loadBySlugs: vi.fn((slugs: readonly string[]) =>
+              Promise.resolve(LANCAMENTOS.filter((item) => slugs.includes(item.slug))),
+            ),
+          },
+        },
+      ],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
+    });
+
+    const fixture = TestBed.createComponent(AppComponent);
+    const router = TestBed.inject(Router);
+    const favoritesService = TestBed.inject(FavoritesService);
+
+    favoritesService.toggle('upside-square');
+    await router.navigateByUrl('/lancamentos?comparar=prime-view,unknown-slug,horizon');
+    await fixture.whenStable();
+
+    expect(favoritesService.favorites()).toEqual(['upside-square', 'prime-view', 'horizon']);
+    expect(favoritesService.pendingComparisonOpen()).toBe(true);
+    expect(fixture.componentInstance.hasFavorites()).toBe(true);
   });
 });

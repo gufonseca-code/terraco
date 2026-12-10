@@ -1,128 +1,23 @@
 import { type ParamMap } from '@angular/router';
+import { normalizeSearchText } from '../../core/format.utils';
 import {
-  type BairroSummary,
   type LancamentoParkingFilter,
   type LancamentoSortBy,
-} from '../../core';
-import { type FilterDropdownOption } from '../shared/filter-dropdown.component';
-import { type JourneyDestination } from '../shared/next-journey.component';
+} from '../../core/lancamentos.helpers';
+import {
+  VALID_AREA_MIN,
+  VALID_DELIVERY_YEARS,
+  VALID_PARKING_VALUES,
+  VALID_PRICE_MAX,
+  VALID_SORT_VALUES,
+  getAreaPreset,
+  getDeliveryPresetLabel,
+  getParkingPreset,
+  getPricePresetLabel,
+} from './launch-explorer-presets.helpers';
 
-export const TIPOLOGIA_FILTERS = [
-  'Todas',
-  'Studio',
-  '1 quarto',
-  '2 quartos',
-  'Garden',
-  'Cobertura',
-] as const;
-
-export const TIPOLOGIA_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = TIPOLOGIA_FILTERS.map(
-  (tipologia) => ({
-    value: tipologia,
-    label: tipologia === 'Todas' ? 'Todas as tipologias' : tipologia,
-  }),
-);
-
-export const PRICE_MAX_PRESETS = [
-  { value: '350000', numericValue: 350_000, label: 'Até R$ 350 mil' },
-  { value: '500000', numericValue: 500_000, label: 'Até R$ 500 mil' },
-  { value: '700000', numericValue: 700_000, label: 'Até R$ 700 mil' },
-  { value: '1000000', numericValue: 1_000_000, label: 'Até R$ 1 milhão' },
-] as const;
-
-export const AREA_MIN_PRESETS = [
-  { value: '30', numericValue: 30, label: '30 m² ou mais', shortLabel: '30 m²+' },
-  { value: '45', numericValue: 45, label: '45 m² ou mais', shortLabel: '45 m²+' },
-  { value: '50', numericValue: 50, label: '50 m² ou mais', shortLabel: '50 m²+' },
-  { value: '70', numericValue: 70, label: '70 m² ou mais', shortLabel: '70 m²+' },
-  { value: '100', numericValue: 100, label: '100 m² ou mais', shortLabel: '100 m²+' },
-] as const;
-
-export const PARKING_PRESETS: readonly {
-  readonly value: LancamentoParkingFilter;
-  readonly label: string;
-  readonly shortLabel: string;
-}[] = [
-  { value: 'todas', label: 'Qualquer vaga', shortLabel: 'Todas' },
-  { value: 'com-vaga', label: 'Com vaga', shortLabel: 'Com vaga' },
-  { value: '2-ou-mais', label: '2 ou mais vagas', shortLabel: '2+ vagas' },
-] as const;
-
-export const DELIVERY_YEAR_PRESETS = [
-  { value: '2028', numericValue: 2028, label: 'Até 2028' },
-  { value: '2029', numericValue: 2029, label: 'Até 2029' },
-  { value: '2030', numericValue: 2030, label: 'Até 2030' },
-] as const;
-
-export const SORT_OPTIONS: readonly {
-  readonly value: LancamentoSortBy;
-  readonly label: string;
-}[] = [
-  { value: 'relevancia', label: 'Relevância' },
-  { value: 'menor-preco', label: 'Menor preço' },
-  { value: 'maior-preco', label: 'Maior preço' },
-  { value: 'maior-metragem', label: 'Maior metragem' },
-  { value: 'entrega-proxima', label: 'Entrega mais próxima' },
-] as const;
-
-export const PRICE_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = [
-  { value: 'todos', label: 'Qualquer preço' },
-  ...PRICE_MAX_PRESETS.map((preset) => ({ value: preset.value, label: preset.label })),
-];
-
-export const AREA_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = [
-  { value: 'todas', label: 'Qualquer metragem' },
-  ...AREA_MIN_PRESETS.map((preset) => ({ value: preset.value, label: preset.label })),
-];
-
-export const PARKING_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = PARKING_PRESETS.map(
-  (preset) => ({ value: preset.value, label: preset.label }),
-);
-
-export const DELIVERY_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = [
-  { value: 'todas', label: 'Qualquer entrega' },
-  ...DELIVERY_YEAR_PRESETS.map((preset) => ({ value: preset.value, label: preset.label })),
-];
-
-export const SORT_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = SORT_OPTIONS.map(
-  (option) => ({
-    value: option.value,
-    label: option.label,
-  }),
-);
-
-export const CATALOG_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
-  {
-    title: 'Explorar por objetivo ou bairro',
-    description:
-      'Escolha seu objetivo em um clique para ordenar o catálogo ou abra os guias de bairros em BH.',
-    actionLabel: 'Escolher por objetivo',
-    route: '/',
-    fragment: 'descoberta-guiada',
-  },
-  {
-    title: 'Guias de bairros em BH',
-    description:
-      'Compare mobilidade, serviços de rotina e perfil dos lançamentos em Estoril, Prado, Santa Efigênia, Serrano e Buritis.',
-    actionLabel: 'Explorar bairros',
-    route: '/bairros',
-  },
-  {
-    title: 'Guia do bairro Estoril',
-    description:
-      'Mobilidade pela Av. Barão Homem de Melo, proximidade ao Buritis e lançamentos na região.',
-    actionLabel: 'Explorar Estoril',
-    route: ['/bairros', 'estoril'],
-  },
-];
-
-const VALID_PRICE_MAX = new Set<number>(PRICE_MAX_PRESETS.map((preset) => preset.numericValue));
-const VALID_AREA_MIN = new Set<number>(AREA_MIN_PRESETS.map((preset) => preset.numericValue));
-const VALID_DELIVERY_YEARS = new Set<number>(
-  DELIVERY_YEAR_PRESETS.map((preset) => preset.numericValue),
-);
-const VALID_PARKING_VALUES = new Set<string>(PARKING_PRESETS.map((preset) => preset.value));
-const VALID_SORT_VALUES = new Set<string>(SORT_OPTIONS.map((option) => option.value));
+export * from './launch-explorer-presets.helpers';
+export * from './launch-explorer-recovery.helpers';
 
 export interface ParsedExplorerQueryParams {
   readonly q: string;
@@ -157,9 +52,17 @@ function parseAllowedInteger(raw: string | null, allowed: ReadonlySet<number>): 
   return allowed.has(parsed) ? parsed : null;
 }
 
+function normalizeRegionQueryParam(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed || normalizeSearchText(trimmed) === 'qualquer regiao') {
+    return '';
+  }
+  return trimmed;
+}
+
 export function parseExplorerQueryParams(map: ParamMap): ParsedExplorerQueryParams {
-  const q = (map.get('q') ?? '').trim();
-  const bairro = (map.get('bairro') ?? '').trim();
+  const q = normalizeRegionQueryParam(map.get('q') ?? '');
+  const bairro = normalizeRegionQueryParam(map.get('bairro') ?? '');
   const tipologia = (map.get('tipologia') ?? '').trim() || 'Todas';
   const objetivo = (map.get('objetivo') ?? '').trim() || null;
   const precoMax = parseAllowedInteger(map.get('precoMax'), VALID_PRICE_MAX);
@@ -238,6 +141,18 @@ export const EMPTY_EXPLORER_QUERY_UPDATES: ExplorerQueryParamUpdates = {
   ordenar: 'relevancia',
 };
 
+export const DEFAULT_EXPLORER_PARAMS: ParsedExplorerQueryParams = {
+  q: '',
+  bairro: '',
+  tipologia: 'Todas',
+  objetivo: null,
+  precoMax: null,
+  metragemMin: null,
+  vagas: 'todas',
+  entrega: null,
+  ordenar: 'relevancia',
+};
+
 export function parseOptionalPresetInt(value: string): number | null {
   const numeric = Number.parseInt(value, 10);
   return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
@@ -256,58 +171,6 @@ export function formatExplorerConciergeMessage(term: string): string {
     ? `Olá! Estava explorando os lançamentos em BH (${term}) e gostaria de conversar sobre opções com esse perfil.`
     : 'Olá! Estava explorando o catálogo de lançamentos em BH e gostaria de ajuda para encontrar o perfil ideal para mim.';
 }
-
-export function findMatchedBairroGuide(
-  rawQuery: string,
-  bairros: readonly BairroSummary[],
-): BairroSummary | null {
-  const q = rawQuery.trim().toLowerCase();
-  if (!q) return null;
-  return (
-    bairros.find(
-      (bairro) =>
-        bairro.nome.toLowerCase() === q ||
-        bairro.slug === q ||
-        bairro.matchBairros.some((match) => match.toLowerCase() === q),
-    ) ?? null
-  );
-}
-
-export function getPricePresetLabel(maxPrice: number | null): string | null {
-  return PRICE_MAX_PRESETS.find((preset) => preset.numericValue === maxPrice)?.label ?? null;
-}
-
-export function getAreaPreset(minArea: number | null) {
-  return AREA_MIN_PRESETS.find((preset) => preset.numericValue === minArea) ?? null;
-}
-
-export function getParkingPreset(parking: LancamentoParkingFilter) {
-  return parking === 'todas'
-    ? null
-    : (PARKING_PRESETS.find((preset) => preset.value === parking) ?? null);
-}
-
-export function getDeliveryPresetLabel(deliveryYear: number | null): string | null {
-  return (
-    DELIVERY_YEAR_PRESETS.find((preset) => preset.numericValue === deliveryYear)?.label ?? null
-  );
-}
-
-export function getSortOptionLabel(sortBy: LancamentoSortBy): string {
-  return SORT_OPTIONS.find((option) => option.value === sortBy)?.label ?? 'Relevância';
-}
-
-export const DEFAULT_EXPLORER_PARAMS: ParsedExplorerQueryParams = {
-  q: '',
-  bairro: '',
-  tipologia: 'Todas',
-  objetivo: null,
-  precoMax: null,
-  metragemMin: null,
-  vagas: 'todas',
-  entrega: null,
-  ordenar: 'relevancia',
-};
 
 export function applyExplorerParamsToService(
   service: {
@@ -345,6 +208,58 @@ export interface ExplorerFilterSnapshot {
   readonly parkingFilter: LancamentoParkingFilter;
   readonly deliveryYearFilter: number | null;
   readonly sortBy: LancamentoSortBy;
+}
+
+export function readExplorerFilterSnapshot(service: {
+  searchQuery(): string;
+  bairroFilter(): string;
+  activeFilter(): string;
+  tipologiaFilter(): string;
+  objetivoFilter(): string | null;
+  maxPriceFilter(): number | null;
+  minAreaFilter(): number | null;
+  parkingFilter(): LancamentoParkingFilter;
+  deliveryYearFilter(): number | null;
+  sortBy(): LancamentoSortBy;
+}): ExplorerFilterSnapshot {
+  return {
+    searchQuery: service.searchQuery(),
+    bairroFilter: service.bairroFilter(),
+    activeFilter: service.activeFilter(),
+    tipologiaFilter: service.tipologiaFilter(),
+    objetivoFilter: service.objetivoFilter(),
+    maxPriceFilter: service.maxPriceFilter(),
+    minAreaFilter: service.minAreaFilter(),
+    parkingFilter: service.parkingFilter(),
+    deliveryYearFilter: service.deliveryYearFilter(),
+    sortBy: service.sortBy(),
+  };
+}
+
+export function buildMergedExplorerQueryParams(
+  snapshot: ExplorerFilterSnapshot,
+  searchInput: string,
+  updates: ExplorerQueryParamUpdates,
+): Record<string, string | null> {
+  const currentTipologia = snapshot.tipologiaFilter.trim();
+  return buildExplorerQueryParamsPatch({
+    q: searchInput.trim(),
+    bairro: snapshot.bairroFilter.trim(),
+    tipologia: currentTipologia && currentTipologia !== 'Todas' ? currentTipologia : '',
+    objetivo: snapshot.objetivoFilter ?? '',
+    precoMax: snapshot.maxPriceFilter,
+    metragemMin: snapshot.minAreaFilter,
+    vagas: snapshot.parkingFilter,
+    entrega: snapshot.deliveryYearFilter,
+    ordenar: snapshot.sortBy,
+    ...updates,
+  });
+}
+
+export function doesLaunchConflictWithBairro(activeBairro: string, launchBairro: string): boolean {
+  const active = activeBairro.trim();
+  const target = launchBairro.trim();
+  return active.length > 0 && target.length > 0 && active.toLowerCase() !== target.toLowerCase();
 }
 
 export function hasActiveExplorerFilters(state: ExplorerFilterSnapshot): boolean {

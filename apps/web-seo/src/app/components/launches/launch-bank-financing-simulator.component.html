@@ -30,18 +30,28 @@
           {{ formattedCashDownPayment() }}
         </span>
       </div>
-      <div role="group" aria-label="Percentual de entrada" appM3Group>
-        @for (percent of downPaymentPresets; track percent) {
+      <div
+        role="group"
+        aria-label="Percentual de entrada"
+        appM3Group
+        [layout]="downPaymentOptions().length > 3 ? 'grid' : 'flex'"
+        [class.grid-cols-2]="downPaymentOptions().length > 3"
+        [class.sm:grid-cols-4]="downPaymentOptions().length > 3"
+      >
+        @for (option of downPaymentOptions(); track option.value) {
           <button
             type="button"
             appM3GroupItem
             tone="canvas"
-            [active]="downPaymentPercent() === percent"
-            (click)="selectDownPaymentPercent(percent)"
-            [attr.aria-pressed]="downPaymentPercent() === percent"
-            class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 lg:min-h-[42px]"
+            [attr.data-testid]="
+              option.isCustom ? 'down-payment-custom' : 'down-payment-' + option.value
+            "
+            [active]="downPaymentPercent() === option.value"
+            (click)="selectDownPaymentPercent(option.value)"
+            [attr.aria-pressed]="downPaymentPercent() === option.value"
+            class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 whitespace-nowrap lg:min-h-[42px]"
           >
-            {{ percent }}%
+            {{ option.label }}
           </button>
         }
       </div>

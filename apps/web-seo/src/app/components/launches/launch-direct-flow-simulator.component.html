@@ -135,13 +135,26 @@
             </div>
           }
 
-          @if (fluxo().planoHibridoChavesPercentual > 0) {
+          @if (result().keysBalloon > 0) {
             <div class="flex items-baseline justify-between gap-3">
               <dt class="type-ui-meta type-numeric text-ink-muted">
                 Chaves (mês {{ directTermMonths() }})
               </dt>
-              <dd class="type-ui-label type-numeric text-right font-normal text-ink">
-                {{ formattedDirectKeysBalloon() }}
+              <dd class="flex flex-col items-end gap-1.5 text-right">
+                <span class="type-ui-label type-numeric font-normal text-ink">
+                  {{ formattedDirectKeysBalloon() }}
+                </span>
+                <button
+                  type="button"
+                  appM3Button
+                  variant="outline"
+                  data-testid="direct-keys-handoff"
+                  (click)="handoffKeysBalance()"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 lg:min-h-[36px]"
+                >
+                  Simular financiamento das chaves
+                  <span aria-hidden="true">→</span>
+                </button>
               </dd>
             </div>
           }

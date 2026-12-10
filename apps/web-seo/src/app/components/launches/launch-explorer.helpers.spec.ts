@@ -1,6 +1,14 @@
 import { convertToParamMap } from '@angular/router';
 import { describe, expect, it } from 'vitest';
-import { buildExplorerQueryParamsPatch, parseExplorerQueryParams } from './launch-explorer.helpers';
+import { BAIRROS_BH } from '../../core/bairros.data';
+import { LANCAMENTOS } from '../../core/lancamentos.data';
+import {
+  buildExplorerQueryParamsPatch,
+  computeFilterRelaxationOptions,
+  parseExplorerQueryParams,
+  resolveMatchedBairroGuide,
+  resolveNearbyRecoveryLaunches,
+} from './launch-explorer.helpers';
 
 describe('launch-explorer.helpers', () => {
   describe('parseExplorerQueryParams', () => {
@@ -107,6 +115,48 @@ describe('launch-explorer.helpers', () => {
         ordenar: 'relevancia',
       });
     });
+
+    it('preserves guided preset strings and normalizes Qualquer região to empty string', () => {
+      expect(
+        parseExplorerQueryParams(
+          convertToParamMap({
+            q: 'Estoril / Buritis',
+            tipologia: 'Studio ou 1 quarto',
+            objetivo: 'Investir',
+          }),
+        ),
+      ).toEqual({
+        q: 'Estoril / Buritis',
+        bairro: '',
+        tipologia: 'Studio ou 1 quarto',
+        objetivo: 'Investir',
+        precoMax: null,
+        metragemMin: null,
+        vagas: 'todas',
+        entrega: null,
+        ordenar: 'relevancia',
+      });
+
+      expect(
+        parseExplorerQueryParams(
+          convertToParamMap({
+            q: 'Qualquer região',
+            bairro: 'Qualquer região',
+            tipologia: 'Garden ou cobertura',
+          }),
+        ),
+      ).toEqual({
+        q: '',
+        bairro: '',
+        tipologia: 'Garden ou cobertura',
+        objetivo: null,
+        precoMax: null,
+        metragemMin: null,
+        vagas: 'todas',
+        entrega: null,
+        ordenar: 'relevancia',
+      });
+    });
   });
 
   describe('buildExplorerQueryParamsPatch', () => {
@@ -168,6 +218,143 @@ describe('launch-explorer.helpers', () => {
       expect(buildExplorerQueryParamsPatch({ tipologia: 'Studio' })).toEqual({
         tipologia: 'Studio',
       });
+    });
+  });
+
+  describe('computeFilterRelaxationOptions', () => {
+    it('computes live single-filter relaxation counts for Serrano + Studio', () => {
+      const options = computeFilterRelaxationOptions({
+        items: LANCAMENTOS,
+        searchQuery: 'Serrano',
+        bairroFilter: '',
+        activeFilter: 'Todos',
+        tipologiaFilter: 'Studio',
+        objetivoFilter: null,
+      });
+
+      expect(options).toEqual([
+        {
+          key: 'tipologia',
+          label: 'Remover tipologia: Studio',
+          count: 1,
+          countLabel: '1 lançamento',
+        },
+        {
+          key: 'q',
+          label: 'Remover busca: Serrano',
+          count: 2,
+          countLabel: '2 lançamentos',
+        },
+      ]);
+    });
+
+    it('computes bairro relaxation count when bairroFilter and tipologiaFilter conflict', () => {
+      const options = computeFilterRelaxationOptions({
+        items: LANCAMENTOS,
+        searchQuery: '',
+        bairroFilter: 'Serrano',
+        activeFilter: 'Todos',
+        tipologiaFilter: 'Studio',
+        objetivoFilter: null,
+      });
+
+      expect(options).toEqual([
+        {
+          key: 'tipologia',
+          label: 'Remover tipologia: Studio',
+          count: 1,
+          countLabel: '1 lançamento',
+        },
+        {
+          key: 'bairro',
+          label: 'Remover bairro: Serrano',
+          count: 2,
+          countLabel: '2 lançamentos',
+        },
+      ]);
+    });
+
+    it('omits relaxation options that would still yield zero matches', () => {
+      const options = computeFilterRelaxationOptions({
+        items: LANCAMENTOS,
+        searchQuery: 'BairroInexistenteXYZ',
+        bairroFilter: '',
+        activeFilter: 'Todos',
+        tipologiaFilter: 'Cobertura',
+        objetivoFilter: null,
+      });
+
+      // Removing tipologia still leaves BairroInexistenteXYZ (0 matches), so only q is offered.
+      expect(options).toEqual([
+        {
+          key: 'q',
+          label: 'Remover busca: BairroInexistenteXYZ',
+          count: 1,
+          countLabel: '1 lançamento',
+        },
+      ]);
+    });
+  });
+
+  describe('resolveMatchedBairroGuide & resolveNearbyRecoveryLaunches', () => {
+    it('matches neighborhood guides by nome, slug, and guided region presets', () => {
+      expect(resolveMatchedBairroGuide(BAIRROS_BH, '', 'Buritis')?.slug).toBe('buritis');
+      expect(resolveMatchedBairroGuide(BAIRROS_BH, 'Estoril / Buritis', '')?.slug).toBe('estoril');
+      expect(resolveMatchedBairroGuide(BAIRROS_BH, '', 'Serrano / Castelo')?.slug).toBe('serrano');
+      expect(resolveMatchedBairroGuide(BAIRROS_BH, '', 'BairroInexistenteXYZ')).toBeNull();
+    });
+
+    it('returns nearby launches from nearbyBairros for Buritis even when relaxation options exist', () => {
+      const buritis = BAIRROS_BH.find((b) => b.slug === 'buritis') ?? null;
+      const nearby = resolveNearbyRecoveryLaunches({
+        matchedBairro: buritis,
+        bairros: BAIRROS_BH,
+        allLaunches: LANCAMENTOS,
+        objetivoFilter: null,
+        relaxationOptionCount: 1,
+      });
+
+      expect(nearby.map((item) => item.slug)).toEqual(['prime-view']);
+    });
+
+    it('omits nearby launches when nearbyBairros is unset (Serrano) and relaxation chips exist', () => {
+      const serrano = BAIRROS_BH.find((b) => b.slug === 'serrano') ?? null;
+      const nearby = resolveNearbyRecoveryLaunches({
+        matchedBairro: serrano,
+        bairros: BAIRROS_BH,
+        allLaunches: LANCAMENTOS,
+        objetivoFilter: null,
+        relaxationOptionCount: 2,
+      });
+
+      expect(nearby).toEqual([]);
+    });
+
+    it('falls back to up to 3 published launches when nearbyBairros is unset and relaxation chips leave zero options', () => {
+      const serrano = BAIRROS_BH.find((b) => b.slug === 'serrano') ?? null;
+      const nearby = resolveNearbyRecoveryLaunches({
+        matchedBairro: serrano,
+        bairros: BAIRROS_BH,
+        allLaunches: LANCAMENTOS,
+        objetivoFilter: null,
+        relaxationOptionCount: 0,
+      });
+
+      expect(nearby.length).toBeGreaterThan(0);
+      expect(nearby.length).toBeLessThanOrEqual(3);
+      expect(nearby.every((item) => item.bairro !== 'Serrano')).toBe(true);
+    });
+
+    it('returns empty array when no neighborhood guide matches free-text search', () => {
+      const nearby = resolveNearbyRecoveryLaunches({
+        matchedBairro: null,
+        bairros: BAIRROS_BH,
+        allLaunches: LANCAMENTOS,
+        objetivoFilter: null,
+        relaxationOptionCount: 0,
+      });
+
+      expect(nearby).toEqual([]);
     });
   });
 });

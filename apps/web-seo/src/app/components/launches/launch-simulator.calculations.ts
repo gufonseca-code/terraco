@@ -49,6 +49,11 @@ export interface DirectFlowResult {
   readonly projectedTotal: number;
 }
 
+export interface KeysBalanceHandoff {
+  readonly propertyValue: number;
+  readonly downPaymentPercent: number;
+}
+
 export interface BankFinancingInput {
   readonly propertyValue: number;
   readonly downPaymentPercent: number;
@@ -246,6 +251,11 @@ export function formatPercentPtBr(value: number): string {
 export function getDirectBalancePercent(config: LaunchDirectFlowConfig): number {
   const raw = 100 - config.sinalPercentual;
   return Math.max(0, Number.isFinite(raw) ? Math.round(raw * 100) / 100 : 0);
+}
+
+export function getPreKeysEquityPercent(config: LaunchDirectFlowConfig): number {
+  const raw = 100 - config.planoHibridoChavesPercentual;
+  return Math.min(100, Math.max(0, Number.isFinite(raw) ? Math.round(raw * 100) / 100 : 0));
 }
 
 export function formatDirectDefaultValueHint(config: LaunchDirectFlowConfig): string {
