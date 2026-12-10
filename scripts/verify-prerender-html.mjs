@@ -119,6 +119,31 @@ async function main() {
         errors.push(`Home (/): missing internal link href="${link}"`);
       }
     }
+
+    const heroLeadImgMatch = homeHtml.match(
+      /<img\b[^>]*data-testid="hero-lead-cover-image"[^>]*>/i,
+    );
+    if (!heroLeadImgMatch) {
+      errors.push('Home (/): missing data-testid="hero-lead-cover-image" in prerendered HTML');
+    } else {
+      const heroLeadImgTag = heroLeadImgMatch[0];
+      if (!heroLeadImgTag.includes('loading="eager"')) {
+        errors.push('Home (/): hero-lead-cover-image must render with loading="eager"');
+      }
+      if (!heroLeadImgTag.includes('fetchpriority="high"')) {
+        errors.push('Home (/): hero-lead-cover-image must render with fetchpriority="high"');
+      }
+    }
+
+    const homeImagePreloads =
+      homeHtml.match(
+        /<link\b[^>]*rel="preload"[^>]*as="image"[^>]*>|<link\b[^>]*as="image"[^>]*rel="preload"[^>]*>/gi,
+      ) ?? [];
+    if (homeImagePreloads.length > 1) {
+      errors.push(
+        `Home (/): expected at most 1 image preload link, found ${homeImagePreloads.length}`,
+      );
+    }
   }
 
   // 2. Verify all `/lancamentos/:slug` routes

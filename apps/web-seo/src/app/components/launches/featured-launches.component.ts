@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { LancamentosService, ScrollRevealDirective } from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { InlineErrorRecoveryComponent } from '../shared/inline-error-recovery.component';
-import { LaunchCardComponent } from './launch-card.component';
+import { HOME_LEAD_IMAGE_SIZES, LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
 const MAX_HOME_FEATURED_LAUNCHES = 6;
@@ -123,7 +123,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
                 [launch]="lead"
                 headingLevel="h3"
                 [priority]="true"
-                sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 588px"
+                [sizes]="leadImageSizes"
               />
             </div>
           }
@@ -153,6 +153,8 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
 })
 export class FeaturedLaunchesComponent {
   private readonly lancamentosService = inject(LancamentosService);
+
+  readonly leadImageSizes = HOME_LEAD_IMAGE_SIZES;
 
   readonly isLoading = computed<boolean>(() => this.lancamentosService.isLoadingList?.() ?? false);
   readonly listError = computed<boolean>(() => this.lancamentosService.listError?.() ?? false);

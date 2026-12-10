@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { terracoImageLoader } from '../../app.config';
 import { LancamentosService } from '../../core';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
+import { HOME_LEAD_IMAGE_SIZES } from '../launches/launch-card.component';
 import { HeroSearchComponent } from './hero-search.component';
 
 describe('HeroSearchComponent', () => {
@@ -45,17 +46,18 @@ describe('HeroSearchComponent', () => {
     expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('does not mark the desktop-only hero lead image as high priority so mobile never downloads it eagerly', async () => {
+  it('marks the desktop hero lead image as high priority with eager loading and unified responsive sizes', async () => {
     await fixture.whenStable();
 
     const heroImg = fixture.nativeElement.querySelector(
       '[data-testid="hero-lead-cover-image"]',
     ) as HTMLImageElement | null;
     expect(heroImg).not.toBeNull();
-    expect(heroImg?.getAttribute('fetchpriority')).not.toBe('high');
-    expect(heroImg?.getAttribute('loading')).toBe('lazy');
+    expect(heroImg?.getAttribute('fetchpriority')).toBe('high');
+    expect(heroImg?.getAttribute('loading')).toBe('eager');
     expect(heroImg?.getAttribute('srcset')).toBeTruthy();
-    expect(heroImg?.getAttribute('sizes')).toContain('1024px');
+    expect(heroImg?.getAttribute('sizes')).toBe(HOME_LEAD_IMAGE_SIZES);
+    expect(heroImg?.getAttribute('sizes')).not.toContain('auto,');
   });
 
   it('routes QUICK_NEIGHBORHOODS chips with bairro query params while keeping tipologia chip structured', async () => {
