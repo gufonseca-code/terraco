@@ -22,12 +22,15 @@ import { LaunchBankFinancingSimulatorComponent } from './launch-bank-financing-s
 import { LaunchDirectFlowSimulatorComponent } from './launch-direct-flow-simulator.component';
 import { LaunchRentalYieldSimulatorComponent } from './launch-rental-yield-simulator.component';
 import {
+  MAX_PROPERTY_VALUE,
+  MIN_PROPERTY_VALUE,
   calculateBankFinancing,
   calculateDirectFlow,
   calculateShortStayRental,
   clampPropertyValue,
   formatBankFinancingAnnouncement,
   formatDirectFlowAnnouncement,
+  formatDirectInccRateLabel,
   formatDirectTermSummary,
   formatPercentPtBr,
   formatShortStayRentalAnnouncement,
@@ -90,10 +93,16 @@ export class LaunchSimulatorComponent {
     source: this.itemSlug,
     computation: () => 20,
   });
-  readonly handoffDownPaymentPercent = linkedSignal<string, number | null>({
+  readonly handoffContext = linkedSignal<string, KeysBalanceHandoff | null>({
     source: this.itemSlug,
     computation: () => null,
   });
+  readonly handoffDownPaymentPercent = computed(
+    () => this.handoffContext()?.downPaymentPercent ?? null,
+  );
+  readonly bankMaxPropertyValue = computed(() =>
+    Math.max(MAX_PROPERTY_VALUE, this.propertyValue()),
+  );
   readonly fgtsAmount = linkedSignal({
     source: this.itemSlug,
     computation: () => 0,
@@ -161,15 +170,32 @@ export class LaunchSimulatorComponent {
   }
 
   onKeysBalanceHandoff(event: KeysBalanceHandoff): void {
-    const clampedValue = clampPropertyValue(event.propertyValue);
+    const maxBound = Math.max(MAX_PROPERTY_VALUE, event.propertyValue);
+    const clampedValue = clampPropertyValue(event.propertyValue, MIN_PROPERTY_VALUE, maxBound);
     const clampedDownPayment = Math.min(100, Math.max(0, event.downPaymentPercent));
+    const safeInccRate = event.inccRate > 0 && Number.isFinite(event.inccRate) ? event.inccRate : 0;
+    const safeTermMonths =
+      event.termMonths > 0 && Number.isFinite(event.termMonths) ? event.termMonths : 0;
+    const clampedNominal = clampPropertyValue(event.nominalPropertyValue);
+
     this.propertyValue.set(clampedValue);
     this.downPaymentPercent.set(clampedDownPayment);
-    this.handoffDownPaymentPercent.set(clampedDownPayment);
+    this.handoffContext.set({
+      propertyValue: clampedValue,
+      nominalPropertyValue: clampedNominal,
+      downPaymentPercent: clampedDownPayment,
+      inccRate: safeInccRate,
+      termMonths: safeTermMonths,
+    });
     this.fgtsAmount.set(0);
     this.simulatorMode.set('financing');
+
+    const inccAnnouncement =
+      safeInccRate > 0
+        ? ` com INCC de ${formatDirectInccRateLabel(safeInccRate)} em ${safeTermMonths} meses`
+        : ' em valores nominais';
     this.liveAnnouncer.announce(
-      `Saldo das chaves transferido para financiamento bancário com ${formatPercentPtBr(clampedDownPayment)} pago na obra. ${formatBankFinancingAnnouncement(this.bankFinancing())}`,
+      `Saldo das chaves transferido para financiamento bancário${inccAnnouncement}, com ${formatPercentPtBr(clampedDownPayment)} pago na obra. ${formatBankFinancingAnnouncement(this.bankFinancing())}`,
     );
     afterNextRender(
       () => {

@@ -743,7 +743,7 @@ blockquote {
   border-radius: var(--radius-morph-pill);
 }
 
-.terraco-m3-group-item:active {
+.terraco-m3-group-item:not(:disabled):active {
   transform: scale(0.975);
 }
 

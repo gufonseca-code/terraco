@@ -120,7 +120,7 @@ export class M3GroupItemDirective {
     const stateClasses = this.active()
       ? `terraco-m3-group-item--active ${palette.active}`
       : palette.inactive;
-    return `terraco-m3-group-item cursor-pointer ${stateClasses}`;
+    return `terraco-m3-group-item cursor-pointer disabled:cursor-not-allowed disabled:border-border-subtle disabled:bg-surface-container-low/60 disabled:text-ink-muted disabled:opacity-60 disabled:hover:border-border-subtle disabled:hover:bg-surface-container-low/60 ${stateClasses}`;
   });
 }
 

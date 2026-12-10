@@ -193,6 +193,8 @@ describe('M3 tactile directives', () => {
     expect(stackSmGroup.classList.contains('terraco-m3-group-stack-sm')).toBe(true);
     expect(item0.classList.contains('terraco-m3-group-item')).toBe(true);
     expect(item0.classList.contains('terraco-m3-group-item--active')).toBe(true);
+    expect(item0.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+    expect(item0.classList.contains('disabled:opacity-60')).toBe(true);
     expect(item1.classList.contains('terraco-m3-group-item')).toBe(true);
     expect(item1.classList.contains('terraco-m3-group-item--active')).toBe(false);
 

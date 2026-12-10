@@ -17,9 +17,13 @@
   >
     <app-icon name="check" svgClass="h-4 w-4 shrink-0 text-brand" />
     <p class="type-ui-meta type-numeric text-ink">
-      Saldo das chaves transferido do fluxo direto · {{ notice.percentLabel }} pago na obra ({{
-        notice.paidAmount
-      }})
+      @if (notice.inccRate > 0 && notice.inccRateLabel) {
+        Saldo das chaves transferido com INCC de {{ notice.inccRateLabel }} ({{ notice.termMonths }}
+        meses)
+      } @else {
+        Saldo das chaves transferido do fluxo direto (valores nominais)
+      }
+      · {{ notice.percentLabel }} pago na obra ({{ notice.paidAmount }})
       @if (notice.fgtsAmount; as fgts) {
         + {{ fgts }} de FGTS
       }
@@ -34,7 +38,7 @@
     <app-simulator-price-control
       [(value)]="propertyValue"
       [min]="minPropertyValue"
-      [max]="maxPropertyValue"
+      [max]="effectiveMaxPropertyValue()"
       label="Valor do imóvel"
       sliderId="simulator-property-value"
       sliderAriaLabel="Valor do imóvel para simulação"
@@ -91,24 +95,34 @@
       <div
         role="group"
         aria-label="Valor estimado de FGTS"
+        [attr.aria-describedby]="fgtsCapNotice() ? 'fgts-cap-notice' : null"
         appM3Group
         layout="grid"
         class="grid-cols-2 sm:grid-cols-4"
       >
         @for (preset of fgtsPresets; track preset.value) {
+          @let isDisabled = isFgtsPresetDisabled(preset.value);
           <button
             type="button"
             appM3GroupItem
             tone="canvas"
-            [active]="result().clampedFgts === preset.value"
+            [attr.data-testid]="'fgts-preset-' + preset.value"
+            [active]="!isDisabled && result().clampedFgts === preset.value"
+            [disabled]="isDisabled"
+            [attr.aria-disabled]="isDisabled ? 'true' : null"
             (click)="selectFgtsAmount(preset.value)"
-            [attr.aria-pressed]="result().clampedFgts === preset.value"
+            [attr.aria-pressed]="!isDisabled && result().clampedFgts === preset.value"
             class="type-ui-meta type-numeric flex min-h-[44px] items-center justify-center px-3 py-1.5 lg:min-h-[42px]"
           >
             {{ preset.label }}
           </button>
         }
       </div>
+      @if (fgtsCapNotice(); as capNotice) {
+        <p id="fgts-cap-notice" data-testid="fgts-cap-notice" class="type-ui-meta text-ink-muted">
+          {{ capNotice }}
+        </p>
+      }
     </div>
 
     <div class="space-y-2">

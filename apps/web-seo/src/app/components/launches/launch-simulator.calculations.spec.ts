@@ -8,6 +8,7 @@ import {
   buildDirectFlowWhatsAppMessage,
   calculateBankFinancing,
   calculateDirectFlow,
+  calculateInccFactor,
   calculateShortStayRental,
   calculateSliderProgressPercent,
   clampPropertyValue,
@@ -127,7 +128,58 @@ describe('launch-simulator.calculations', () => {
       expect(Math.round(result.monthlyBase)).toBe(3_311);
       expect(result.annualBalloon).toBe(29_800);
       expect(result.keysBalloon).toBe(29_800);
+      expect(result.projectedKeysBalloon).toBe(34_497);
       expect(result.projectedTotal).toBeGreaterThan(298_000);
+    });
+
+    it('exposes INCC-compounded projectedKeysBalloon matching bank financing handoff across all four launches', () => {
+      const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+      const upsideTerm = upside.fluxoDireto!.prazosMeses[0] ?? 37;
+      const upsideDirect = calculateDirectFlow({
+        propertyValue: upside.fluxoDireto!.valorPadrao,
+        planType: 'hybrid',
+        termMonths: upsideTerm,
+        inccRate: upside.fluxoDireto!.inccSimuladoAnual,
+        config: upside.fluxoDireto!,
+      });
+      expect(upsideDirect.keysBalloon).toBe(405_554);
+      expect(upsideDirect.projectedKeysBalloon).toBe(471_392);
+
+      const upsideNominal = calculateDirectFlow({
+        propertyValue: upside.fluxoDireto!.valorPadrao,
+        planType: 'hybrid',
+        termMonths: upsideTerm,
+        inccRate: 0,
+        config: upside.fluxoDireto!,
+      });
+      expect(upsideNominal.projectedKeysBalloon).toBe(upsideNominal.keysBalloon);
+
+      expect(calculateInccFactor(0, 36)).toBe(1);
+      expect(calculateInccFactor(0.05, 0)).toBe(1);
+      expect(calculateInccFactor(0.05, 36)).toBeCloseTo(1.157625, 6);
+
+      for (const launch of LANCAMENTOS) {
+        if (!launch.fluxoDireto) continue;
+        const termMonths = launch.fluxoDireto.prazosMeses[0] ?? 36;
+        const inccRate = launch.fluxoDireto.inccSimuladoAnual;
+        const direct = calculateDirectFlow({
+          propertyValue: launch.fluxoDireto.valorPadrao,
+          planType: 'hybrid',
+          termMonths,
+          inccRate,
+          config: launch.fluxoDireto,
+        });
+        const adjustedPropertyValue = Math.round(
+          launch.fluxoDireto.valorPadrao * calculateInccFactor(inccRate, termMonths),
+        );
+        const bank = calculateBankFinancing({
+          propertyValue: adjustedPropertyValue,
+          downPaymentPercent: getPreKeysEquityPercent(launch.fluxoDireto),
+          fgtsAmount: 0,
+          termYears: 30,
+        });
+        expect(Math.abs(bank.financedAmount - direct.projectedKeysBalloon)).toBeLessThanOrEqual(1);
+      }
     });
 
     it('handles boundary zero term months and zero sinal parcelas without NaN', () => {
