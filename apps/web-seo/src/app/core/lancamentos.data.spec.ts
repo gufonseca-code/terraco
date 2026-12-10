@@ -753,6 +753,11 @@ describe('lancamentos.data helpers', () => {
             /\b3\s+quartos\b/.test(guideText),
             `bairro:${bairro.slug} advertises 3-bedroom inventory not offered by matched/nearby launches`,
           ).toBe(false);
+        }
+      }
+    });
+  });
+
   describe('catalog pricing, installment, and typology consistency', () => {
     it('ensures every fluxoDireto hybrid plan sums to 100% and aligns with entradaMinima', () => {
       for (const launch of LANCAMENTOS) {
