@@ -1,24 +1,34 @@
 import { TransferState, makeStateKey } from '@angular/core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { collectionMock, docMock, getDocMock, getDocsMock, orderByMock, queryMock, whereMock } =
-  vi.hoisted(() => ({
-    collectionMock: vi.fn((_db: unknown, name: string) => ({ __collection: name })),
-    docMock: vi.fn((_db: unknown, name: string, slug: string) => ({ __collection: name, slug })),
-    getDocMock: vi.fn(),
-    getDocsMock: vi.fn(),
-    orderByMock: vi.fn((field: string, dir: string) => ({ __orderBy: [field, dir] })),
-    queryMock: vi.fn((...args: unknown[]) => ({ __query: args })),
-    whereMock: vi.fn((field: string, op: string, value: unknown) => ({
-      __where: [field, op, value],
-    })),
-  }));
+const {
+  collectionMock,
+  docMock,
+  getDocMock,
+  getDocsMock,
+  limitMock,
+  orderByMock,
+  queryMock,
+  whereMock,
+} = vi.hoisted(() => ({
+  collectionMock: vi.fn((_db: unknown, name: string) => ({ __collection: name })),
+  docMock: vi.fn((_db: unknown, name: string, slug: string) => ({ __collection: name, slug })),
+  getDocMock: vi.fn(),
+  getDocsMock: vi.fn(),
+  limitMock: vi.fn((count: number) => ({ __limit: count })),
+  orderByMock: vi.fn((field: string, dir: string) => ({ __orderBy: [field, dir] })),
+  queryMock: vi.fn((...args: unknown[]) => ({ __query: args })),
+  whereMock: vi.fn((field: string, op: string, value: unknown) => ({
+    __where: [field, op, value],
+  })),
+}));
 
 vi.mock('firebase/firestore', () => ({
   collection: collectionMock,
   doc: docMock,
   getDoc: getDocMock,
   getDocs: getDocsMock,
+  limit: limitMock,
   orderBy: orderByMock,
   query: queryMock,
   where: whereMock,
@@ -29,6 +39,7 @@ import {
   FirestoreCatalogRepository,
   type ServerCatalogReader,
 } from './firestore-catalog.repository';
+import { FIRESTORE_LIST_LIMIT, FIRESTORE_READ_TIMEOUT_MS } from './firestore.utils';
 
 interface RepoItem {
   slug: string;
@@ -62,6 +73,10 @@ function normalize(slug: string, raw: Record<string, unknown>): RepoItem {
 describe('FirestoreCatalogRepository', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('applies identical isPublishedDocument filtering in browser detail reads (true, false, missing)', async () => {
@@ -149,12 +164,179 @@ describe('FirestoreCatalogRepository', () => {
         { __collection: 'widgets' },
         { __where: ['published', '==', true] },
         { __orderBy: ['order', 'asc'] },
+        { __limit: FIRESTORE_LIST_LIMIT },
       ],
     });
     expect(getDocsMock).toHaveBeenNthCalledWith(2, {
-      __query: [{ __collection: 'widgets' }, { __where: ['published', '==', true] }],
+      __query: [
+        { __collection: 'widgets' },
+        { __where: ['published', '==', true] },
+        { __limit: FIRESTORE_LIST_LIMIT },
+      ],
     });
     expect(whereMock).toHaveBeenNthCalledWith(2, 'published', '==', true);
+    expect(limitMock).toHaveBeenNthCalledWith(1, FIRESTORE_LIST_LIMIT);
+    expect(limitMock).toHaveBeenNthCalledWith(2, FIRESTORE_LIST_LIMIT);
+  });
+
+  it('respects custom maxListItems on primary and index-fallback queries', async () => {
+    getDocsMock
+      .mockRejectedValueOnce(
+        Object.assign(new Error('index missing'), { code: 'failed-precondition' }),
+      )
+      .mockResolvedValueOnce({
+        docs: [
+          {
+            id: 'first',
+            data: () => ({ slug: 'first', name: 'First', published: true, order: 1 }),
+          },
+        ],
+      });
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'firestore-first',
+      maxListItems: 50,
+    });
+
+    await repo.loadList();
+    expect(limitMock).toHaveBeenNthCalledWith(1, 50);
+    expect(limitMock).toHaveBeenNthCalledWith(2, 50);
+  });
+
+  it('invokes only one query and settles within a single timeout window when Firestore hangs', async () => {
+    vi.useFakeTimers();
+    getDocsMock.mockImplementationOnce(() => new Promise(() => undefined));
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'firestore-first',
+    });
+
+    let settled = false;
+    const loadPromise = repo.loadList().then((result) => {
+      settled = true;
+      return result;
+    });
+
+    await vi.advanceTimersByTimeAsync(FIRESTORE_READ_TIMEOUT_MS - 1);
+    expect(settled).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    const items = await loadPromise;
+
+    expect(settled).toBe(true);
+    expect(items).toEqual([{ slug: 'alpha', name: 'Alpha Static' }]);
+    expect(getDocsMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('invokes only one query on UNAVAILABLE errors without running index fallback', async () => {
+    getDocsMock.mockRejectedValueOnce(
+      Object.assign(new Error('UNAVAILABLE: service down'), { code: 'unavailable' }),
+    );
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'firestore-first',
+    });
+
+    const items = await repo.loadList();
+
+    expect(items).toEqual([{ slug: 'alpha', name: 'Alpha Static' }]);
+    expect(getDocsMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('caps total wait time at one timeout window when index fallback runs after a slow primary failure', async () => {
+    vi.useFakeTimers();
+    getDocsMock
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            setTimeout(() => {
+              reject(Object.assign(new Error('index missing'), { code: 'failed-precondition' }));
+            }, 3000);
+          }),
+      )
+      .mockImplementationOnce(() => new Promise(() => undefined));
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'firestore-first',
+    });
+
+    let settled = false;
+    const loadPromise = repo.loadList().then((result) => {
+      settled = true;
+      return result;
+    });
+
+    // Primary rejects at 3000ms, leaving 500ms budget for fallback.
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(getDocsMock).toHaveBeenCalledTimes(2);
+    expect(settled).toBe(false);
+
+    // Fallback times out at 3500ms total.
+    await vi.advanceTimersByTimeAsync(FIRESTORE_READ_TIMEOUT_MS - 3000);
+    const items = await loadPromise;
+
+    expect(settled).toBe(true);
+    expect(items).toEqual([{ slug: 'alpha', name: 'Alpha Static' }]);
+  });
+
+  it('skips index fallback when FAILED_PRECONDITION arrives with no timeout budget remaining', async () => {
+    vi.useFakeTimers();
+    const start = 10_000;
+    vi.setSystemTime(start);
+
+    getDocsMock.mockImplementationOnce(async () => {
+      vi.setSystemTime(start + FIRESTORE_READ_TIMEOUT_MS);
+      throw Object.assign(new Error('index missing'), { code: 'failed-precondition' });
+    });
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'firestore-first',
+    });
+
+    const items = await repo.loadList();
+
+    expect(items).toEqual([{ slug: 'alpha', name: 'Alpha Static' }]);
+    expect(getDocsMock).toHaveBeenCalledTimes(1);
   });
 
   it('does not cache null in detailCache or TransferState on transient server error for unknown slug', async () => {
