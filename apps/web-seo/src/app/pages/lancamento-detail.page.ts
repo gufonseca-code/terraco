@@ -48,7 +48,7 @@ export class LancamentoDetailPageComponent {
       const current = this.item();
       if (current) {
         this.seoService.updateLancamentoDetailMeta(current);
-      } else {
+      } else if (!this.isLoading()) {
         this.seoService.updateNotFoundMeta();
       }
     });

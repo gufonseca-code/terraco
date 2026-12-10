@@ -229,6 +229,62 @@ describe('LancamentosService', () => {
     expect(browserService.getBySlug('prime-view')).toBeUndefined();
   });
 
+  it('resolves bundled slug on browser via static fallback with 0 calls to FirebaseService.getFirestore()', async () => {
+    TestBed.resetTestingModule();
+    const browserFirestoreMock = vi.fn().mockResolvedValue(null);
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: PLATFORM_ID, useValue: 'browser' },
+        { provide: FirebaseService, useValue: { getFirestore: browserFirestoreMock } },
+      ],
+    });
+
+    const browserService = TestBed.inject(LancamentosService);
+    const detail = await browserService.loadBySlug('prime-view');
+
+    expect(detail?.slug).toBe('prime-view');
+    expect(detail?.diferenciais.length).toBeGreaterThan(0);
+    expect(browserService.getBySlug('prime-view')?.slug).toBe('prime-view');
+    expect(browserFirestoreMock).not.toHaveBeenCalled();
+    expect(browserService.isLoadingDetail()).toBe(false);
+  });
+
+  it('falls back to Firestore for unknown browser slug and sets isLoadingDetail() synchronously while pending', async () => {
+    TestBed.resetTestingModule();
+    let resolveFirestore!: (value: null) => void;
+    const firestorePromise = new Promise<null>((resolve) => {
+      resolveFirestore = resolve;
+    });
+    const browserFirestoreMock = vi.fn().mockReturnValue(firestorePromise);
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: PLATFORM_ID, useValue: 'browser' },
+        { provide: FirebaseService, useValue: { getFirestore: browserFirestoreMock } },
+      ],
+    });
+
+    const browserService = TestBed.inject(LancamentosService);
+    expect(browserService.isLoadingDetail()).toBe(false);
+
+    const pending = browserService.loadBySlug('dynamic-unknown-slug');
+    expect(browserService.isLoadingDetail()).toBe(true);
+
+    // Wait a tick for static fallback import to finish and trigger getFirestore()
+    await Promise.resolve();
+    await vi.waitFor(() => {
+      expect(browserFirestoreMock).toHaveBeenCalledTimes(1);
+    });
+    expect(browserService.isLoadingDetail()).toBe(true);
+
+    resolveFirestore(null);
+    await expect(pending).resolves.toBeUndefined();
+    expect(browserService.isLoadingDetail()).toBe(false);
+  });
+
   it('does not statically import LANCAMENTOS in lancamentos.service.ts', () => {
     const currentDir = dirname(fileURLToPath(import.meta.url));
     const source = readFileSync(resolve(currentDir, 'lancamentos.service.ts'), 'utf8');

@@ -92,9 +92,13 @@ describe('FavoritesTrayComponent', () => {
   let component: FavoritesTrayComponent;
   let favoritesService: FavoritesService;
   let liveAnnouncer: LiveAnnouncerService;
+  let loadBySlugMock: ReturnType<typeof vi.fn>;
+  let loadBySlugsMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     window.localStorage.removeItem(STORAGE_KEY);
+    loadBySlugMock = vi.fn(() => Promise.resolve(undefined));
+    loadBySlugsMock = vi.fn(() => Promise.resolve([]));
     TestBed.configureTestingModule({
       imports: [FavoritesTrayComponent],
       providers: [
@@ -105,7 +109,8 @@ describe('FavoritesTrayComponent', () => {
           useValue: {
             lancamentos: signal(LANCAMENTOS),
             getBySlug: (slug: string) => LANCAMENTOS.find((item) => item.slug === slug),
-            loadBySlug: vi.fn(() => Promise.resolve(undefined)),
+            loadBySlug: loadBySlugMock,
+            loadBySlugs: loadBySlugsMock,
           },
         },
       ],
@@ -177,6 +182,24 @@ describe('FavoritesTrayComponent', () => {
     expect(announceSpy).toHaveBeenCalledTimes(1);
     expect(liveAnnouncer.message()).toBe('Todos os lançamentos salvos foram removidos.');
   });
+
+  it('calls loadBySlugs once with all saved slugs on open() instead of calling loadBySlug in a loop', async () => {
+    favoritesService.toggle('prime-view');
+    favoritesService.toggle('horizon');
+    await fixture.whenStable();
+
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn(() => {
+      dialog.setAttribute('open', '');
+    });
+
+    component.open();
+    await fixture.whenStable();
+
+    expect(loadBySlugsMock).toHaveBeenCalledTimes(1);
+    expect(loadBySlugsMock).toHaveBeenCalledWith(['prime-view', 'horizon']);
+    expect(loadBySlugMock).not.toHaveBeenCalled();
+  });
 });
 
 describe('FavoritesTrayComponent focus lifecycle and scrollable table', () => {
@@ -210,6 +233,7 @@ describe('FavoritesTrayComponent focus lifecycle and scrollable table', () => {
             lancamentos: signal<Lancamento[]>([...MOCK_LAUNCHES]),
             getBySlug: (slug: string) => MOCK_LAUNCHES.find((l) => l.slug === slug),
             loadBySlug: () => Promise.resolve(undefined),
+            loadBySlugs: () => Promise.resolve([]),
           },
         },
       ],

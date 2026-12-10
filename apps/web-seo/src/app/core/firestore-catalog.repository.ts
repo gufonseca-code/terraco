@@ -41,6 +41,8 @@ export interface FirestoreCatalogRepositoryConfig<
   maxListItems?: number;
 }
 
+const FIRESTORE_IN_QUERY_MAX_ITEMS = 30;
+
 /**
  * Reusable SSR-safe Firestore catalog repository encapsulating TransferState
  * hydration, in-memory detail caching, in-flight request deduplication, lazy
@@ -64,6 +66,7 @@ export class FirestoreCatalogRepository<
   private readonly detailCache = new Map<string, TFull | null>();
   private readonly detailVersion = signal<number>(0);
   private readonly detailInFlight = new Map<string, Promise<TFull | undefined>>();
+  private activeDetailLoads = 0;
 
   constructor(private readonly config: FirestoreCatalogRepositoryConfig<TFull, TSummary>) {
     this.stateKeyPrefix = config.stateKeyPrefix ?? config.collection;
@@ -113,16 +116,8 @@ export class FirestoreCatalogRepository<
       return this.detailCache.get(resolved) ?? undefined;
     }
 
-    const stateKey = this.detailStateKey(resolved);
-    if (isPlatformBrowser(this.config.platformId) && this.config.transferState.hasKey(stateKey)) {
-      const transferred = this.config.transferState.get(stateKey, null);
-      this.config.transferState.remove(stateKey);
-      this.detailCache.set(resolved, transferred);
-      this.detailVersion.update((v) => v + 1);
-      if (transferred) {
-        this.upsertIntoSignal(this.config.toSummary(transferred));
-      }
-      return transferred ?? undefined;
+    if (this.hydrateDetailFromTransferState(resolved)) {
+      return this.detailCache.get(resolved) ?? undefined;
     }
 
     const existingInFlight = this.detailInFlight.get(resolved);
@@ -130,6 +125,7 @@ export class FirestoreCatalogRepository<
       return existingInFlight;
     }
 
+    this.beginDetailLoad();
     const request = (
       this.config.browserReadPolicy === 'static-first' && isPlatformBrowser(this.config.platformId)
         ? this.loadStaticFallback().then((staticItems) => {
@@ -142,9 +138,76 @@ export class FirestoreCatalogRepository<
         : this.fetchBySlugFromFirestore(resolved)
     ).finally(() => {
       this.detailInFlight.delete(resolved);
+      this.endDetailLoad();
     });
     this.detailInFlight.set(resolved, request);
     return request;
+  }
+
+  async loadBySlugs(slugs: readonly string[]): Promise<TFull[]> {
+    const uniqueSlugs: string[] = [];
+    const seen = new Set<string>();
+    for (const rawSlug of slugs) {
+      const normalized = normalizeSlug(rawSlug);
+      if (normalized && !seen.has(normalized)) {
+        seen.add(normalized);
+        uniqueSlugs.push(normalized);
+      }
+    }
+
+    if (uniqueSlugs.length === 0) {
+      return [];
+    }
+
+    const inFlightPromises: Promise<TFull | undefined>[] = [];
+    const uncachedSlugs: string[] = [];
+
+    for (const slug of uniqueSlugs) {
+      if (this.detailCache.has(slug)) {
+        continue;
+      }
+      if (this.hydrateDetailFromTransferState(slug)) {
+        continue;
+      }
+      const existing = this.detailInFlight.get(slug);
+      if (existing) {
+        inFlightPromises.push(existing);
+        continue;
+      }
+      uncachedSlugs.push(slug);
+    }
+
+    if (uncachedSlugs.length > 0) {
+      this.beginDetailLoad();
+      const batchRequest = this.resolveUncachedSlugs(uncachedSlugs).finally(() => {
+        for (const slug of uncachedSlugs) {
+          this.detailInFlight.delete(slug);
+        }
+        this.endDetailLoad();
+      });
+
+      for (const slug of uncachedSlugs) {
+        this.detailInFlight.set(
+          slug,
+          batchRequest.then(() => this.detailCache.get(slug) ?? undefined),
+        );
+      }
+
+      inFlightPromises.push(batchRequest.then(() => undefined));
+    }
+
+    if (inFlightPromises.length > 0) {
+      await Promise.all(inFlightPromises);
+    }
+
+    const resolvedItems: TFull[] = [];
+    for (const slug of uniqueSlugs) {
+      const cached = this.detailCache.get(slug);
+      if (cached) {
+        resolvedItems.push(cached);
+      }
+    }
+    return resolvedItems;
   }
 
   getBySlug(slug: string): TFull | undefined {
@@ -156,8 +219,137 @@ export class FirestoreCatalogRepository<
     return this.detailCache.get(resolved) ?? undefined;
   }
 
+  private beginDetailLoad(): void {
+    this.activeDetailLoads += 1;
+    if (this.activeDetailLoads === 1) {
+      this.isLoadingDetail.set(true);
+    }
+  }
+
+  private endDetailLoad(): void {
+    this.activeDetailLoads = Math.max(0, this.activeDetailLoads - 1);
+    if (this.activeDetailLoads === 0) {
+      this.isLoadingDetail.set(false);
+    }
+  }
+
   private detailStateKey(slug: string): StateKey<TFull | null> {
     return makeStateKey<TFull | null>(`terraco:firestore:${this.stateKeyPrefix}:detail:${slug}`);
+  }
+
+  private hydrateDetailFromTransferState(slug: string): boolean {
+    const stateKey = this.detailStateKey(slug);
+    if (isPlatformBrowser(this.config.platformId) && this.config.transferState.hasKey(stateKey)) {
+      const transferred = this.config.transferState.get(stateKey, null);
+      this.config.transferState.remove(stateKey);
+      this.detailCache.set(slug, transferred);
+      this.detailVersion.update((v) => v + 1);
+      if (transferred) {
+        this.upsertIntoSignal(this.config.toSummary(transferred));
+      }
+      return true;
+    }
+    return false;
+  }
+
+  private async getStaticBySlugMap(): Promise<Map<string, TFull>> {
+    const staticItems = await this.loadStaticFallback();
+    return new Map(staticItems.map((item) => [item.slug, item]));
+  }
+
+  private async resolveUncachedSlugs(slugs: readonly string[]): Promise<void> {
+    if (isPlatformServer(this.config.platformId)) {
+      if (!this.config.serverReader) {
+        const staticBySlug = await this.getStaticBySlugMap();
+        for (const slug of slugs) {
+          this.commitDetailResult(slug, staticBySlug.get(slug) ?? null);
+        }
+        return;
+      }
+
+      await Promise.all(slugs.map((slug) => this.fetchBySlugFromFirestore(slug)));
+      return;
+    }
+
+    if (this.config.browserReadPolicy === 'static-first') {
+      const staticBySlug = await this.getStaticBySlugMap();
+      const remainingSlugs: string[] = [];
+      for (const slug of slugs) {
+        const staticMatch = staticBySlug.get(slug);
+        if (staticMatch) {
+          this.commitDetailResult(slug, staticMatch);
+        } else {
+          remainingSlugs.push(slug);
+        }
+      }
+
+      if (remainingSlugs.length > 0) {
+        await this.fetchBySlugsFromFirestore(remainingSlugs, staticBySlug);
+      }
+      return;
+    }
+
+    await this.fetchBySlugsFromFirestore(slugs);
+  }
+
+  private async fetchBySlugsFromFirestore(
+    slugs: readonly string[],
+    preloadedStaticBySlug?: Map<string, TFull>,
+  ): Promise<void> {
+    const db = await this.config.firebase.getFirestore();
+    if (!db) {
+      const staticBySlug = preloadedStaticBySlug ?? (await this.getStaticBySlugMap());
+      for (const slug of slugs) {
+        this.commitDetailResult(slug, staticBySlug.get(slug) ?? null);
+      }
+      return;
+    }
+
+    const { collection, documentId, getDocs, query, where } = await import('firebase/firestore');
+    const colRef = collection(db, this.config.collection);
+
+    for (let i = 0; i < slugs.length; i += FIRESTORE_IN_QUERY_MAX_ITEMS) {
+      const chunk = slugs.slice(i, i + FIRESTORE_IN_QUERY_MAX_ITEMS);
+      try {
+        const batchQuery = query(
+          colRef,
+          where(documentId(), 'in', chunk),
+          where('published', '==', true),
+        );
+        const snap = await withTimeout(getDocs(batchQuery), FIRESTORE_READ_TIMEOUT_MS);
+        const matchedSlugs = new Set<string>();
+
+        for (const docSnap of snap.docs) {
+          const slug = normalizeSlug(docSnap.id);
+          if (!slug) {
+            continue;
+          }
+          matchedSlugs.add(slug);
+          const raw = docSnap.data() as Record<string, unknown>;
+          if (!isPublishedDocument(raw)) {
+            this.commitDetailResult(slug, null);
+          } else {
+            this.commitDetailResult(slug, this.config.normalize(docSnap.id, raw));
+          }
+        }
+
+        const missingSlugs = chunk.filter((slug) => !matchedSlugs.has(slug));
+        if (missingSlugs.length > 0) {
+          const staticBySlug = preloadedStaticBySlug ?? (await this.getStaticBySlugMap());
+          for (const slug of missingSlugs) {
+            this.commitDetailResult(slug, staticBySlug.get(slug) ?? null);
+          }
+        }
+      } catch {
+        const staticBySlug = preloadedStaticBySlug ?? (await this.getStaticBySlugMap());
+        for (const slug of chunk) {
+          const fallback = staticBySlug.get(slug);
+          if (fallback) {
+            this.commitDetailResult(slug, fallback);
+          }
+        }
+      }
+    }
   }
 
   private hydrateListFromTransferState(): boolean {
@@ -274,7 +466,6 @@ export class FirestoreCatalogRepository<
         const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
         return this.commitDetailResult(slug, fallback);
       }
-      this.isLoadingDetail.set(true);
       try {
         const item = await withTimeout(
           this.config.serverReader.loadBySlug(slug),
@@ -290,8 +481,6 @@ export class FirestoreCatalogRepository<
         const staticFallback = await this.loadStaticFallback();
         const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
         return fallback ? this.commitDetailResult(slug, fallback) : undefined;
-      } finally {
-        this.isLoadingDetail.set(false);
       }
     }
 
@@ -302,7 +491,6 @@ export class FirestoreCatalogRepository<
       return this.commitDetailResult(slug, fallback);
     }
 
-    this.isLoadingDetail.set(true);
     try {
       const { doc, getDoc } = await import('firebase/firestore');
       const docRef = doc(db, this.config.collection, slug);
@@ -325,8 +513,6 @@ export class FirestoreCatalogRepository<
       const staticFallback = await this.loadStaticFallback();
       const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
       return fallback ? this.commitDetailResult(slug, fallback) : undefined;
-    } finally {
-      this.isLoadingDetail.set(false);
     }
   }
 

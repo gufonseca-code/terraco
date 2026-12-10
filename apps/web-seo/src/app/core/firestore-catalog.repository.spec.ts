@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const {
   collectionMock,
   docMock,
+  documentIdMock,
   getDocMock,
   getDocsMock,
   limitMock,
@@ -13,6 +14,7 @@ const {
 } = vi.hoisted(() => ({
   collectionMock: vi.fn((_db: unknown, name: string) => ({ __collection: name })),
   docMock: vi.fn((_db: unknown, name: string, slug: string) => ({ __collection: name, slug })),
+  documentIdMock: vi.fn(() => '__documentId__'),
   getDocMock: vi.fn(),
   getDocsMock: vi.fn(),
   limitMock: vi.fn((count: number) => ({ __limit: count })),
@@ -26,6 +28,7 @@ const {
 vi.mock('firebase/firestore', () => ({
   collection: collectionMock,
   doc: docMock,
+  documentId: documentIdMock,
   getDoc: getDocMock,
   getDocs: getDocsMock,
   limit: limitMock,
@@ -398,5 +401,158 @@ describe('FirestoreCatalogRepository', () => {
     const recovered = await repo.loadBySlug('new-slug');
     expect(recovered?.name).toBe('Recovered Browser');
     expect(getDocMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('tracks concurrent loadBySlug calls synchronously so isLoadingDetail stays true until all finish', async () => {
+    let resolveFirst!: (value: unknown) => void;
+    let resolveSecond!: (value: unknown) => void;
+    getDocMock
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSecond = resolve;
+        }),
+      );
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'static-first',
+    });
+
+    expect(repo.isLoadingDetail()).toBe(false);
+
+    const first = repo.loadBySlug('first-dynamic');
+    expect(repo.isLoadingDetail()).toBe(true);
+
+    const second = repo.loadBySlug('second-dynamic');
+    expect(repo.isLoadingDetail()).toBe(true);
+
+    await vi.waitFor(() => {
+      expect(getDocMock).toHaveBeenCalledTimes(2);
+    });
+
+    resolveFirst({
+      exists: () => true,
+      id: 'first-dynamic',
+      data: () => ({ slug: 'first-dynamic', name: 'First Dynamic', published: true }),
+    });
+    await expect(first).resolves.toMatchObject({ slug: 'first-dynamic' });
+    expect(repo.isLoadingDetail()).toBe(true);
+
+    resolveSecond({
+      exists: () => true,
+      id: 'second-dynamic',
+      data: () => ({ slug: 'second-dynamic', name: 'Second Dynamic', published: true }),
+    });
+    await expect(second).resolves.toMatchObject({ slug: 'second-dynamic' });
+    expect(repo.isLoadingDetail()).toBe(false);
+  });
+
+  it('resolves bundled slugs via one static fallback import in loadBySlugs with 0 Firestore calls', async () => {
+    const getFirestoreMock = vi.fn().mockResolvedValue({});
+    const loadStaticFallbackMock = vi.fn().mockResolvedValue([
+      { slug: 'alpha', name: 'Alpha Static', published: true, order: 1 },
+      { slug: 'beta', name: 'Beta Static', published: true, order: 2 },
+    ]);
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: getFirestoreMock } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: loadStaticFallbackMock,
+      browserReadPolicy: 'static-first',
+    });
+
+    const items = await repo.loadBySlugs(['alpha', 'BETA', 'alpha', 'invalid/slug']);
+
+    expect(items.map((item) => item.slug)).toEqual(['alpha', 'beta']);
+    expect(loadStaticFallbackMock).toHaveBeenCalledTimes(1);
+    expect(getFirestoreMock).not.toHaveBeenCalled();
+    expect(getDocMock).not.toHaveBeenCalled();
+    expect(getDocsMock).not.toHaveBeenCalled();
+    expect(repo.isLoadingDetail()).toBe(false);
+  });
+
+  it('batches unknown slugs in loadBySlugs using documentId() in queries (max 30 per chunk) without getDoc calls', async () => {
+    const getFirestoreMock = vi.fn().mockResolvedValue({});
+    const loadStaticFallbackMock = vi.fn().mockResolvedValue(STATIC_ITEMS);
+
+    const dynamicSlugs = Array.from({ length: 32 }, (_, idx) => `dyn-${idx + 1}`);
+    getDocsMock
+      .mockResolvedValueOnce({
+        docs: [
+          {
+            id: 'dyn-1',
+            data: () => ({ slug: 'dyn-1', name: 'Dynamic 1', published: true }),
+          },
+          {
+            id: 'dyn-2',
+            data: () => ({ slug: 'dyn-2', name: 'Dynamic Draft', published: false }),
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        docs: [
+          {
+            id: 'dyn-31',
+            data: () => ({ slug: 'dyn-31', name: 'Dynamic 31', published: true }),
+          },
+          {
+            id: 'dyn-32',
+            data: () => ({ slug: 'dyn-32', name: 'Dynamic 32', published: true }),
+          },
+        ],
+      });
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: getFirestoreMock } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: loadStaticFallbackMock,
+      browserReadPolicy: 'static-first',
+    });
+
+    const items = await repo.loadBySlugs(['alpha', ...dynamicSlugs]);
+
+    expect(items.map((item) => item.slug)).toEqual(['alpha', 'dyn-1', 'dyn-31', 'dyn-32']);
+    expect(loadStaticFallbackMock).toHaveBeenCalledTimes(1);
+    expect(getFirestoreMock).toHaveBeenCalledTimes(1);
+    expect(getDocMock).not.toHaveBeenCalled();
+    expect(getDocsMock).toHaveBeenCalledTimes(2);
+    expect(getDocsMock).toHaveBeenNthCalledWith(1, {
+      __query: [
+        { __collection: 'widgets' },
+        { __where: ['__documentId__', 'in', dynamicSlugs.slice(0, 30)] },
+        { __where: ['published', '==', true] },
+      ],
+    });
+    expect(getDocsMock).toHaveBeenNthCalledWith(2, {
+      __query: [
+        { __collection: 'widgets' },
+        { __where: ['__documentId__', 'in', dynamicSlugs.slice(30)] },
+        { __where: ['published', '==', true] },
+      ],
+    });
+    expect(repo.getBySlug('dyn-2')).toBeUndefined();
+    expect(repo.isLoadingDetail()).toBe(false);
   });
 });
