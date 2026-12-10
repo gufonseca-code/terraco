@@ -24,10 +24,12 @@ import {
   formatDecimalPtBr,
   formatShortStayRentalAnnouncement,
 } from './launch-simulator.calculations';
+import { GlossaryTermComponent } from './glossary-term.component';
+import { extractGlossaryTermsFromText } from './launch-simulator.glossary';
 
 @Component({
   selector: 'app-launch-rental-yield-simulator',
-  imports: [M3ButtonDirective, M3GroupDirective, M3GroupItemDirective],
+  imports: [M3ButtonDirective, M3GroupDirective, M3GroupItemDirective, GlossaryTermComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -78,6 +80,9 @@ export class LaunchRentalYieldSimulatorComponent {
   );
   readonly formattedRentalYieldPct = computed(
     () => `${formatDecimalPtBr(this.result().annualYieldPct, 1)}%`,
+  );
+  readonly complianceGlossaryTerms = computed(() =>
+    extractGlossaryTermsFromText(this.rental().avisoConformidade),
   );
 
   readonly whatsappRentalHref = computed(() => {

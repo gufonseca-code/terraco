@@ -3,7 +3,7 @@ import { Directive, computed, input } from '@angular/core';
 export type M3ChipTone = 'light' | 'canvas' | 'dark' | 'brand' | 'nav';
 export type M3ButtonVariant =
   'primary' | 'moss' | 'tonal' | 'outline' | 'ghost' | 'icon' | 'dropdown';
-export type M3GroupLayout = 'flex' | 'grid';
+export type M3GroupLayout = 'flex' | 'grid' | 'stack-sm';
 export type M3MediaTileCursor = 'pointer' | 'zoom-in';
 
 const CHIP_TONE_CLASSES: Record<
@@ -72,9 +72,12 @@ export class M3ChipDirective {
 export class M3GroupDirective {
   readonly layout = input<M3GroupLayout>('flex');
 
-  protected readonly hostClasses = computed(() =>
-    this.layout() === 'grid' ? 'terraco-m3-group-grid' : 'terraco-m3-group',
-  );
+  protected readonly hostClasses = computed(() => {
+    const layout = this.layout();
+    if (layout === 'grid') return 'terraco-m3-group-grid';
+    if (layout === 'stack-sm') return 'terraco-m3-group-stack-sm';
+    return 'terraco-m3-group';
+  });
 }
 
 /**

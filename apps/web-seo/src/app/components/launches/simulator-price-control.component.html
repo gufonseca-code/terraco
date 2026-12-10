@@ -1,0 +1,73 @@
+<div class="min-w-0 space-y-3">
+  <div class="flex items-center justify-between gap-3">
+    <label [for]="numericInputId()" class="type-ui-label font-normal text-ink">
+      {{ label() }}
+    </label>
+
+    <div class="shrink-0">
+      <input
+        [id]="numericInputId()"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        data-testid="simulator-property-value-input"
+        [value]="displayedInputValue()"
+        (focus)="onNumericFocus()"
+        (input)="onNumericInput($event)"
+        (blur)="onNumericCommit($event)"
+        (keydown.enter)="onNumericCommit($event)"
+        [attr.aria-label]="label()"
+        class="type-ui-label type-numeric min-h-[44px] w-[150px] rounded-md border border-border-control bg-surface-container-lowest px-3 py-1.5 text-right font-medium text-ink shadow-chip transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 motion-reduce:transition-none sm:w-[164px] lg:min-h-[40px]"
+      />
+      <span class="sr-only" aria-hidden="true" data-testid="simulator-property-value-display">
+        {{ formattedValue() }}
+      </span>
+    </div>
+  </div>
+
+  @if (presets().length > 1) {
+    <div
+      role="group"
+      aria-label="Valores de referência rápidos"
+      class="flex items-center gap-1.5 overflow-x-auto pb-1"
+    >
+      @for (preset of presets(); track preset.value) {
+        <button
+          type="button"
+          appM3Chip
+          tone="canvas"
+          [attr.data-testid]="'simulator-price-preset-' + preset.value"
+          [active]="value() === preset.value"
+          [attr.aria-pressed]="value() === preset.value"
+          (click)="selectPreset(preset.value)"
+          class="type-ui-meta type-numeric inline-flex min-h-[44px] shrink-0 items-center justify-center px-3 py-1.5 whitespace-nowrap lg:min-h-[36px]"
+        >
+          {{ preset.label }}
+        </button>
+      }
+    </div>
+  }
+
+  <div class="space-y-1.5">
+    <input
+      [id]="sliderId()"
+      type="range"
+      [min]="min()"
+      [max]="max()"
+      [step]="adaptiveStep()"
+      [value]="value()"
+      [style.--slider-progress]="sliderProgress()"
+      (input)="onSliderInput($event)"
+      [attr.aria-label]="sliderAriaLabel()"
+      class="simulator-range"
+    />
+
+    <div class="type-ui-meta type-numeric flex items-center justify-between gap-2 text-ink-muted">
+      <span>{{ formattedMin() }}</span>
+      @if (centerHint()) {
+        <span class="text-center">{{ centerHint() }}</span>
+      }
+      <span class="text-right">{{ formattedMax() }}</span>
+    </div>
+  </div>
+</div>

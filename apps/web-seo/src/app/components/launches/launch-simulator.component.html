@@ -37,6 +37,7 @@
           [selectedTab]="simulatorMode()"
           (selectedTabChange)="onSimulatorTabChange($event)"
           appM3Group
+          layout="stack-sm"
           class="shrink-0 items-center"
         >
           <button
@@ -47,7 +48,7 @@
             tone="canvas"
             data-testid="simulator-mode-direct"
             [active]="simulatorMode() === 'direct'"
-            class="type-ui-meta inline-flex min-h-[44px] items-center px-4 py-1.5 whitespace-nowrap lg:min-h-[38px]"
+            class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-4 py-1.5 text-center whitespace-nowrap lg:min-h-[38px]"
           >
             Fluxo direto
           </button>
@@ -59,7 +60,7 @@
             tone="canvas"
             data-testid="simulator-mode-financing"
             [active]="simulatorMode() === 'financing'"
-            class="type-ui-meta inline-flex min-h-[44px] items-center px-4 py-1.5 whitespace-nowrap lg:min-h-[38px]"
+            class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-4 py-1.5 text-center whitespace-nowrap lg:min-h-[38px]"
           >
             Financiamento bancário
           </button>
@@ -72,7 +73,7 @@
               tone="canvas"
               data-testid="simulator-mode-rental"
               [active]="simulatorMode() === 'rental'"
-              class="type-ui-meta inline-flex min-h-[44px] items-center px-4 py-1.5 whitespace-nowrap lg:min-h-[38px]"
+              class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-4 py-1.5 text-center whitespace-nowrap lg:min-h-[38px]"
             >
               Locação e renda
             </button>

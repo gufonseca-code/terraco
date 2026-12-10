@@ -9,39 +9,19 @@
 
 <div class="mt-6 grid gap-6 lg:grid-cols-12 lg:gap-8">
   <!-- Controles da simulação -->
-  <div class="space-y-5 lg:col-span-7">
-    <div class="space-y-2.5">
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <label for="simulator-property-value" class="type-ui-label font-normal text-ink">
-          Valor do imóvel
-        </label>
-        <span
-          data-testid="simulator-property-value-display"
-          class="type-heading-sm type-numeric font-sans text-ink"
-        >
-          {{ formattedPropertyValue() }}
-        </span>
-      </div>
-
-      <input
-        id="simulator-property-value"
-        type="range"
-        [min]="minPropertyValue"
-        [max]="maxPropertyValue"
-        [step]="propertyValueStep"
-        [value]="propertyValue()"
-        [style.--slider-progress]="propertyValueProgress()"
-        (input)="onPropertyValueInput($event)"
-        aria-label="Valor do imóvel para simulação"
-        class="simulator-range"
-      />
-
-      <div class="type-ui-meta type-numeric flex items-center justify-between gap-2 text-ink-muted">
-        <span>{{ formattedMinValue }}</span>
-        <span>{{ propertyValueHint() }}</span>
-        <span>{{ formattedMaxValue }}</span>
-      </div>
-    </div>
+  <div class="min-w-0 space-y-5 lg:col-span-7">
+    <app-simulator-price-control
+      [(value)]="propertyValue"
+      [min]="minPropertyValue"
+      [max]="maxPropertyValue"
+      label="Valor do imóvel"
+      sliderId="simulator-property-value"
+      sliderAriaLabel="Valor do imóvel para simulação"
+      [centerHint]="propertyValueHint()"
+      [plantas]="item().plantas"
+      (valueDebouncedChange)="onPropertyPriceDebouncedChange()"
+      (valueImmediateChange)="onPropertyPriceImmediateChange()"
+    />
 
     <div class="space-y-2">
       <div class="flex items-baseline justify-between gap-2">
@@ -171,6 +151,9 @@
 </div>
 
 <p class="type-ui-meta mt-5 border-t border-border-subtle pt-4 text-ink-muted">
-  Simulação estimativa para planejamento inicial. Taxas, correção (INCC/IPCA) e aprovação de crédito
-  variam conforme o banco e a tabela vigente.
+  Simulação estimativa para planejamento inicial. Taxas, correção (<app-glossary-term
+    term="incc"
+    variant="inline"
+  />/<app-glossary-term term="ipca" variant="inline" />) e aprovação de crédito variam conforme o
+  banco e a tabela vigente.
 </p>

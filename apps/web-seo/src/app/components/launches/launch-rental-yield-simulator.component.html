@@ -1,7 +1,7 @@
 <div class="mt-6 space-y-8">
   <div class="space-y-3">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h3 class="type-heading-md text-ink">Locação tradicional (Long-stay)</h3>
+      <h3 class="type-heading-md text-ink">Locação tradicional</h3>
       <span class="type-ui-meta text-ink-muted"> Estimativa comercial bruta mensal e anual </span>
     </div>
 
@@ -27,9 +27,9 @@
 
   @if (rental().curtaDuracao; as shortStay) {
     <div class="grid gap-6 lg:grid-cols-12 lg:gap-8">
-      <div class="space-y-5 lg:col-span-7">
+      <div class="min-w-0 space-y-5 lg:col-span-7">
         <div class="space-y-1">
-          <h3 class="type-heading-md text-ink">Curta duração (Short-stay)</h3>
+          <h3 class="type-heading-md text-ink">Locação por temporada</h3>
           <p class="type-ui-meta type-numeric text-ink-muted">
             Base BH ({{ shortStay.fonteMercado }}): {{ shortStay.anunciosAtivosBh }} anúncios ativos
             (+{{ shortStay.crescimentoOfertaAnualPct }}% a.a.) · diária média
@@ -51,7 +51,7 @@
                 [active]="rentalAcquisitionValue() === val"
                 (click)="selectRentalAcquisitionValue(val)"
                 [attr.aria-pressed]="rentalAcquisitionValue() === val"
-                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 lg:min-h-[40px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 text-center lg:min-h-[40px]"
               >
                 {{ formatCompactPrice(val) }}
               </button>
@@ -60,8 +60,8 @@
         </div>
 
         <div class="space-y-2">
-          <span class="type-ui-label block font-normal text-ink"> Diária média (ADR) </span>
-          <div role="group" aria-label="Diária média estimada" appM3Group>
+          <span class="type-ui-label block font-normal text-ink"> Diária média </span>
+          <div role="group" aria-label="Diária média estimada" appM3Group layout="stack-sm">
             @for (adr of shortStay.diariasOpcoes; track adr) {
               <button
                 type="button"
@@ -70,9 +70,12 @@
                 [active]="rentalAdr() === adr"
                 (click)="selectRentalAdr(adr)"
                 [attr.aria-pressed]="rentalAdr() === adr"
-                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 lg:min-h-[40px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 flex-wrap items-center justify-center gap-x-1 px-3 py-1.5 text-center lg:min-h-[40px]"
               >
-                {{ formatCurrency(adr) }}{{ adr === shortStay.diariaMediaBh ? ' (média BH)' : '' }}
+                <span>{{ formatCurrency(adr) }}</span>
+                @if (adr === shortStay.diariaMediaBh) {
+                  <span class="type-ui-micro opacity-80">(média BH)</span>
+                }
               </button>
             }
           </div>
@@ -96,9 +99,12 @@
                 [active]="rentalOccupancyPct() === occ"
                 (click)="selectRentalOccupancy(occ)"
                 [attr.aria-pressed]="rentalOccupancyPct() === occ"
-                class="type-ui-meta type-numeric flex min-h-[44px] items-center justify-center px-3 py-1.5 lg:min-h-[40px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] flex-wrap items-center justify-center gap-x-1 px-3 py-1.5 text-center lg:min-h-[40px]"
               >
-                {{ occ }}%{{ occ === shortStay.ocupacaoBaseBhPct ? ' (BH)' : '' }}
+                <span>{{ occ }}%</span>
+                @if (occ === shortStay.ocupacaoBaseBhPct) {
+                  <span class="type-ui-micro opacity-80">(BH)</span>
+                }
               </button>
             }
           </div>
@@ -120,8 +126,13 @@
 
           <dl class="space-y-2.5 border-t border-border-subtle pt-4">
             <div class="flex items-baseline justify-between gap-3">
-              <dt class="type-ui-meta text-ink-muted">Retorno anual indicativo (pré-IR)</dt>
-              <dd data-testid="simulator-rental-yield" class="type-ui-label type-numeric text-ink">
+              <dt class="type-ui-meta min-w-0 flex-1 text-ink-muted">
+                Antes do Imposto de Renda<app-glossary-term term="pre-ir" variant="icon" />
+              </dt>
+              <dd
+                data-testid="simulator-rental-yield"
+                class="type-ui-label type-numeric shrink-0 text-ink"
+              >
                 {{ formattedRentalYieldPct() }} a.a.
               </dd>
             </div>
@@ -141,8 +152,10 @@
             </div>
 
             <div class="flex items-baseline justify-between gap-3">
-              <dt class="type-ui-meta text-ink-muted">Despesas operacionais (OpEx)</dt>
-              <dd class="type-ui-label type-numeric font-normal text-ink">
+              <dt class="type-ui-meta min-w-0 flex-1 text-ink-muted">
+                Despesas operacionais<app-glossary-term term="opex" variant="icon" />
+              </dt>
+              <dd class="type-ui-label type-numeric shrink-0 font-normal text-ink">
                 {{ shortStay.opexPadraoPct }}%
               </dd>
             </div>
@@ -164,10 +177,20 @@
     </div>
   }
 
-  <p
-    data-testid="simulator-rental-disclaimer"
-    class="type-ui-meta border-t border-border-subtle pt-4 text-ink-muted"
-  >
-    {{ rental().avisoConformidade }}
-  </p>
+  <div class="space-y-2 border-t border-border-subtle pt-4">
+    <p data-testid="simulator-rental-disclaimer" class="type-ui-meta text-ink-muted">
+      {{ rental().avisoConformidade }}
+    </p>
+    @if (complianceGlossaryTerms().length > 0) {
+      <div class="type-ui-meta leading-relaxed text-ink-muted">
+        <span class="mr-2 font-medium text-ink">Entenda os termos:</span>
+        @for (termId of complianceGlossaryTerms(); track termId; let last = $last) {
+          <app-glossary-term [term]="termId" variant="inline" />
+          @if (!last) {
+            <span aria-hidden="true" class="mx-1.5 text-ink-muted/60">·</span>
+          }
+        }
+      </div>
+    }
+  </div>
 </div>

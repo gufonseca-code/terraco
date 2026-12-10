@@ -10,23 +10,26 @@ import {
   FGTS_PRESETS,
   MAX_PROPERTY_VALUE,
   MIN_PROPERTY_VALUE,
-  PROPERTY_VALUE_STEP,
   TERM_YEAR_PRESETS,
   calculateBankFinancing,
-  calculateSliderProgressPercent,
-  clampPropertyValue,
   formatBankFinancingAnnouncement,
 } from './launch-simulator.calculations';
-import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
+import { GlossaryTermComponent } from './glossary-term.component';
+import { SimulatorPriceControlComponent } from './simulator-price-control.component';
 
 @Component({
   selector: 'app-launch-bank-financing-simulator',
-  imports: [M3ButtonDirective, M3GroupDirective, M3GroupItemDirective],
+  imports: [
+    M3ButtonDirective,
+    M3GroupDirective,
+    M3GroupItemDirective,
+    SimulatorPriceControlComponent,
+    GlossaryTermComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
   },
-  styles: [SIMULATOR_RANGE_STYLES],
   templateUrl: './launch-bank-financing-simulator.component.html',
 })
 export class LaunchBankFinancingSimulatorComponent {
@@ -42,9 +45,6 @@ export class LaunchBankFinancingSimulatorComponent {
 
   readonly minPropertyValue = MIN_PROPERTY_VALUE;
   readonly maxPropertyValue = MAX_PROPERTY_VALUE;
-  readonly propertyValueStep = PROPERTY_VALUE_STEP;
-  readonly formattedMinValue = formatCurrencyBRL(MIN_PROPERTY_VALUE);
-  readonly formattedMaxValue = formatCurrencyBRL(MAX_PROPERTY_VALUE);
 
   readonly downPaymentPresets = DOWN_PAYMENT_PRESETS;
   readonly fgtsPresets = FGTS_PRESETS;
@@ -67,14 +67,6 @@ export class LaunchBankFinancingSimulatorComponent {
   );
 
   readonly formattedPropertyValue = computed(() => formatCurrencyBRL(this.propertyValue()));
-  readonly propertyValueProgress = computed(
-    () =>
-      `${calculateSliderProgressPercent(
-        this.propertyValue(),
-        this.minPropertyValue,
-        this.maxPropertyValue,
-      )}%`,
-  );
   readonly formattedCashDownPayment = computed(() =>
     formatCurrencyBRL(this.result().cashDownPayment),
   );
@@ -107,13 +99,12 @@ export class LaunchBankFinancingSimulatorComponent {
     return this.utmService.buildWhatsAppUrl(message);
   });
 
-  onPropertyValueInput(event: Event): void {
-    const inputEl = event.target as HTMLInputElement | null;
-    if (!inputEl) return;
-    const parsed = Number(inputEl.value);
-    if (!Number.isFinite(parsed)) return;
-    this.propertyValue.set(clampPropertyValue(parsed, MIN_PROPERTY_VALUE, MAX_PROPERTY_VALUE));
+  onPropertyPriceDebouncedChange(): void {
     this.liveAnnouncer.announceDebounced(formatBankFinancingAnnouncement(this.result()));
+  }
+
+  onPropertyPriceImmediateChange(): void {
+    this.liveAnnouncer.announce(formatBankFinancingAnnouncement(this.result()));
   }
 
   selectDownPaymentPercent(percent: number): void {

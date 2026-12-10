@@ -1,43 +1,23 @@
 <div class="mt-6 grid gap-6 lg:grid-cols-12 lg:gap-8">
-  <div class="space-y-5 lg:col-span-7">
-    <div class="space-y-2.5">
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <label for="simulator-direct-value" class="type-ui-label font-normal text-ink">
-          Valor de referência da unidade
-        </label>
-        <span
-          data-testid="simulator-property-value-display"
-          class="type-heading-sm type-numeric font-sans text-ink"
-        >
-          {{ formattedDirectValue() }}
-        </span>
-      </div>
-
-      <input
-        id="simulator-direct-value"
-        type="range"
-        [min]="fluxo().valorMinimo"
-        [max]="fluxo().valorMaximo"
-        [step]="fluxo().passo"
-        [value]="directPropertyValue()"
-        [style.--slider-progress]="directValueProgress()"
-        (input)="onDirectValueInput($event)"
-        aria-label="Valor de referência da unidade para simulação direta"
-        class="simulator-range"
-      />
-
-      <div class="type-ui-meta type-numeric flex items-center justify-between gap-2 text-ink-muted">
-        <span>{{ formattedDirectMin() }}</span>
-        <span>{{ defaultValueHint() }}</span>
-        <span>{{ formattedDirectMax() }}</span>
-      </div>
-    </div>
+  <div class="min-w-0 space-y-5 lg:col-span-7">
+    <app-simulator-price-control
+      [(value)]="directPropertyValue"
+      [min]="fluxo().valorMinimo"
+      [max]="fluxo().valorMaximo"
+      label="Valor de referência da unidade"
+      sliderId="simulator-direct-value"
+      sliderAriaLabel="Valor de referência da unidade para simulação direta"
+      [centerHint]="defaultValueHint()"
+      [plantas]="item().plantas"
+      (valueDebouncedChange)="onDirectPriceDebouncedChange()"
+      (valueImmediateChange)="onDirectPriceImmediateChange()"
+    />
 
     <div class="space-y-2">
       <span class="type-ui-label type-numeric block font-normal text-ink">
         Modelo de pagamento do saldo ({{ balancePercentLabel() }})
       </span>
-      <div role="group" aria-label="Modelo de pagamento do saldo" appM3Group>
+      <div role="group" aria-label="Modelo de pagamento do saldo" appM3Group layout="stack-sm">
         <button
           type="button"
           appM3GroupItem
@@ -78,7 +58,7 @@
               [active]="directTermMonths() === months"
               (click)="selectDirectTermMonths(months)"
               [attr.aria-pressed]="directTermMonths() === months"
-              class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 lg:min-h-[42px]"
+              class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 text-center lg:min-h-[42px]"
             >
               {{ months }} meses
             </button>
@@ -87,8 +67,10 @@
       </div>
 
       <div class="space-y-2">
-        <span class="type-ui-label block font-normal text-ink"> Cenário de correção (INCC) </span>
-        <div role="group" aria-label="Cenário de correção pelo INCC" appM3Group>
+        <app-glossary-term term="incc" variant="heading">
+          <span class="type-ui-label font-normal text-ink">Reajuste na obra (INCC)</span>
+        </app-glossary-term>
+        <div role="group" aria-label="Cenário de reajuste na obra pelo INCC" appM3Group>
           <button
             type="button"
             appM3GroupItem
@@ -97,9 +79,9 @@
             [active]="directInccRate() === 0"
             (click)="selectDirectInccRate(0)"
             [attr.aria-pressed]="directInccRate() === 0"
-            class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 lg:min-h-[42px]"
+            class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 text-center lg:min-h-[42px]"
           >
-            Nominal (0%)
+            Sem correção (0%)
           </button>
           <button
             type="button"
@@ -109,9 +91,9 @@
             [active]="directInccRate() > 0"
             (click)="selectDirectInccRate(fluxo().inccSimuladoAnual)"
             [attr.aria-pressed]="directInccRate() > 0"
-            class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 lg:min-h-[42px]"
+            class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 text-center lg:min-h-[42px]"
           >
-            {{ inccRateLabel() }} (simulado)
+            Simular {{ inccRateLabel() }}
           </button>
         </div>
       </div>
@@ -170,7 +152,7 @@
             @if (directInccRate() > 0) {
               Total projetado (INCC {{ inccRateLabel() }})
             } @else {
-              Total nominal (0% INCC)
+              Total sem correção (0% INCC)
             }
           </dt>
           <dd
@@ -199,6 +181,19 @@
   </div>
 </div>
 
-<p class="type-ui-meta mt-5 border-t border-border-subtle pt-4 text-ink-muted">
-  {{ fluxo().observacao }}
-</p>
+<div class="mt-5 space-y-2 border-t border-border-subtle pt-4">
+  <p class="type-ui-meta text-ink-muted">
+    {{ fluxo().observacao }}
+  </p>
+  @if (complianceGlossaryTerms().length > 0) {
+    <div class="type-ui-meta leading-relaxed text-ink-muted">
+      <span class="mr-2 font-medium text-ink">Entenda os termos:</span>
+      @for (termId of complianceGlossaryTerms(); track termId; let last = $last) {
+        <app-glossary-term [term]="termId" variant="inline" />
+        @if (!last) {
+          <span aria-hidden="true" class="mx-1.5 text-ink-muted/60">·</span>
+        }
+      }
+    </div>
+  }
+</div>
