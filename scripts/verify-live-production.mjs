@@ -4,7 +4,7 @@
  *   1. `/.well-known/ard.json` and `/.well-known/ai-catalog.json`:
  *      - HTTP 200, valid JSON, `specVersion: "1.0"`, identical normalized payload.
  *      - Advertises ONLY registered WebMCP tools (`list_launches`, `get_launch_details`,
- *        `list_neighborhoods`) and zero phantom tools (`search_launches`, `filter_launches`).
+ *        `list_neighborhoods`, `get_neighborhood_details`) and zero phantom tools (`search_launches`, `filter_launches`).
  *      - Contains all published launch and neighborhood slugs with matching URLs.
  *   2. `/llms.txt`:
  *      - HTTP 200, references `ARD v1.0`, links to `/.well-known/ard.json`,
@@ -34,7 +34,12 @@ import { fileURLToPath } from 'node:url';
 export const DEFAULT_ORIGIN = 'https://meuterraco.com.br';
 export const DEFAULT_CANONICAL_ORIGIN = 'https://meuterraco.com.br';
 export const EXPECTED_ARD_SPEC_VERSION = '1.0';
-export const EXPECTED_WEBMCP_TOOLS = ['list_launches', 'get_launch_details', 'list_neighborhoods'];
+export const EXPECTED_WEBMCP_TOOLS = [
+  'list_launches',
+  'get_launch_details',
+  'list_neighborhoods',
+  'get_neighborhood_details',
+];
 export const FORBIDDEN_WEBMCP_TOOLS = ['search_launches', 'filter_launches'];
 export const EXPECTED_LAUNCH_SLUGS = ['prime-view', 'upside-square', 'horizon', 'brumadinho-165'];
 export const EXPECTED_OFF_PLAN_LAUNCH_SLUGS = [
