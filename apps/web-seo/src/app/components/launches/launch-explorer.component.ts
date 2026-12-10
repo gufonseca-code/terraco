@@ -1,6 +1,8 @@
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  PLATFORM_ID,
   computed,
   inject,
   signal,
@@ -32,11 +34,9 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
 import * as h from './launch-explorer.helpers';
-import {
-  type ExplorerQueryParamUpdates,
-  type FilterRelaxationKey,
-  type FilterRelaxationOption,
-} from './launch-explorer.helpers';
+import { LaunchMapListCardComponent } from './launch-map-list-card.component';
+import { LaunchMapComponent } from './launch-map.component';
+import { scrollMapCardIntoView } from './launch-map.helpers';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
 type DropdownKey =
@@ -50,6 +50,8 @@ type DropdownKey =
     FilterDropdownComponent,
     LaunchCardComponent,
     LaunchCardSkeletonComponent,
+    LaunchMapComponent,
+    LaunchMapListCardComponent,
     EditorialLinkComponent,
     M3ButtonDirective,
     M3ChipDirective,
@@ -64,6 +66,8 @@ type DropdownKey =
 export class LaunchExplorerComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly utmService = inject(UtmService);
@@ -106,6 +110,14 @@ export class LaunchExplorerComponent {
   readonly parkingMenuOpen = signal(false);
   readonly deliveryMenuOpen = signal(false);
   readonly sortMenuOpen = signal(false);
+  readonly viewMode = signal<h.ExplorerViewMode>('lista');
+  readonly isMapView = computed(() => this.viewMode() === 'mapa');
+  readonly selectedLaunchSlug = signal<string | null>(null);
+  readonly hoveredLaunchSlug = signal<string | null>(null);
+  readonly activeSelectedSlug = computed<string | null>(() => {
+    const slug = this.selectedLaunchSlug();
+    return slug && this.filteredLancamentos().some((item) => item.slug === slug) ? slug : null;
+  });
 
   readonly neighborhoodOptions = computed<readonly FilterDropdownOption[]>(() => [
     { value: 'Todos', label: 'Todos os bairros' },
@@ -156,14 +168,10 @@ export class LaunchExplorerComponent {
   );
 
   readonly matchedBairroGuide = computed<BairroSummary | null>(() =>
-    h.resolveMatchedBairroGuide(
-      this.bairrosService.bairros(),
-      this.bairroFilter(),
-      this.searchQuery(),
-    ),
+    h.resolveMatchedBairroGuide(this.bairrosGuides(), this.bairroFilter(), this.searchQuery()),
   );
 
-  readonly relaxationOptions = computed<readonly FilterRelaxationOption[]>(() =>
+  readonly relaxationOptions = computed<readonly h.FilterRelaxationOption[]>(() =>
     this.filteredLancamentos().length > 0 || this.isLoading()
       ? []
       : h.computeFilterRelaxationOptions({ items: this.lancamentos(), ...this.filterSnapshot() }),
@@ -174,7 +182,7 @@ export class LaunchExplorerComponent {
       ? []
       : h.resolveNearbyRecoveryLaunches({
           matchedBairro: this.matchedBairroGuide(),
-          bairros: this.bairrosService.bairros(),
+          bairros: this.bairrosGuides(),
           allLaunches: this.lancamentos(),
           objetivoFilter: this.objetivoFilter(),
           relaxationOptionCount: this.relaxationOptions().length,
@@ -192,7 +200,35 @@ export class LaunchExplorerComponent {
       const parsed = h.parseExplorerQueryParams(map);
       h.applyExplorerParamsToService(this.lancamentosService, parsed);
       this.searchInput.set(parsed.q);
+      this.viewMode.set(parsed.visao);
     });
+  }
+
+  setViewMode(mode: h.ExplorerViewMode): void {
+    if (this.viewMode() === mode) return;
+    this.viewMode.set(mode);
+    if (mode === 'lista') {
+      this.selectedLaunchSlug.set(null);
+      this.hoveredLaunchSlug.set(null);
+    }
+    this.syncQueryParams({ visao: mode === 'mapa' ? 'mapa' : '' });
+  }
+
+  onMapPinSelected(slug: string | null): void {
+    this.selectedLaunchSlug.set(slug);
+    if (slug && this.isBrowser) scrollMapCardIntoView(this.document, slug);
+  }
+
+  onMapPinHovered(slug: string | null): void {
+    this.hoveredLaunchSlug.set(slug);
+  }
+
+  onCardSelected(slug: string): void {
+    this.selectedLaunchSlug.set(slug);
+  }
+
+  onCardHovered(slug: string | null): void {
+    this.hoveredLaunchSlug.set(slug);
   }
 
   onSearchInputChange(term: string): void {
@@ -284,12 +320,9 @@ export class LaunchExplorerComponent {
     this.searchInput.set(trimmedName);
     this.lancamentosService.setActiveFilter('Todos');
     this.lancamentosService.setSearchQuery(trimmedName);
-    if (h.doesLaunchConflictWithBairro(this.bairroFilter(), launch.bairro)) {
-      this.lancamentosService.setBairroFilter('');
-      this.syncQueryParams({ q: trimmedName, bairro: '' });
-      return;
-    }
-    this.syncQueryParams({ q: trimmedName });
+    const clearBairro = h.doesLaunchConflictWithBairro(this.bairroFilter(), launch.bairro);
+    if (clearBairro) this.lancamentosService.setBairroFilter('');
+    this.syncQueryParams(clearBairro ? { q: trimmedName, bairro: '' } : { q: trimmedName });
   }
 
   selectNeighborhood(bairro: string): void {
@@ -321,18 +354,8 @@ export class LaunchExplorerComponent {
     this.syncQueryParams({ objetivo: '' });
   }
 
-  applyRelaxation(key: FilterRelaxationKey): void {
-    const handlers: Record<FilterRelaxationKey, () => void> = {
-      tipologia: () => this.selectTipologia('Todas'),
-      bairro: () => this.clearBairro(),
-      q: () => this.clearSearchQuery(),
-      activeFilter: () => this.lancamentosService.setActiveFilter('Todos'),
-      maxPrice: () => this.selectPriceOption('todos'),
-      minArea: () => this.selectAreaOption('todas'),
-      parking: () => this.selectParkingOption('todas'),
-      deliveryYear: () => this.selectDeliveryOption('todas'),
-    };
-    handlers[key]();
+  applyRelaxation(key: h.FilterRelaxationKey): void {
+    h.applyExplorerRelaxation(key, this, () => this.lancamentosService.setActiveFilter('Todos'));
   }
 
   isNeighborhoodActive(bairro: string): boolean {
@@ -348,10 +371,11 @@ export class LaunchExplorerComponent {
     this.searchBarRef()?.focusInput();
   }
 
-  private syncQueryParams(updates: ExplorerQueryParamUpdates): void {
+  private syncQueryParams(updates: h.ExplorerQueryParamUpdates): void {
     const queryParams = h.buildMergedExplorerQueryParams(
       this.filterSnapshot(),
       this.searchInput(),
+      this.viewMode(),
       updates,
     );
     void this.router.navigate([], {

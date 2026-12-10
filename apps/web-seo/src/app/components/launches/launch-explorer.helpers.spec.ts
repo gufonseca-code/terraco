@@ -18,6 +18,7 @@ describe('launch-explorer.helpers', () => {
         bairro: '',
         tipologia: 'Todas',
         objetivo: null,
+        visao: 'lista',
         precoMax: null,
         metragemMin: null,
         vagas: 'todas',
@@ -26,7 +27,7 @@ describe('launch-explorer.helpers', () => {
       });
     });
 
-    it('parses q, bairro, tipologia, objetivo, numeric filters, and sort independently', () => {
+    it('parses q, bairro, tipologia, objetivo, visao, numeric filters, and sort independently', () => {
       expect(
         parseExplorerQueryParams(
           convertToParamMap({
@@ -34,6 +35,7 @@ describe('launch-explorer.helpers', () => {
             bairro: '  Santa Efigênia  ',
             tipologia: ' 2 quartos ',
             objetivo: ' Investir ',
+            visao: ' MAPA ',
             precoMax: ' 500000 ',
             metragemMin: ' 50 ',
             vagas: ' com-vaga ',
@@ -46,6 +48,7 @@ describe('launch-explorer.helpers', () => {
         bairro: 'Santa Efigênia',
         tipologia: '2 quartos',
         objetivo: 'Investir',
+        visao: 'mapa',
         precoMax: 500000,
         metragemMin: 50,
         vagas: 'com-vaga',
@@ -58,6 +61,7 @@ describe('launch-explorer.helpers', () => {
       expect(
         parseExplorerQueryParams(
           convertToParamMap({
+            visao: 'invalido',
             precoMax: '999999',
             metragemMin: '-10',
             vagas: 'invalido',
@@ -70,6 +74,7 @@ describe('launch-explorer.helpers', () => {
         bairro: '',
         tipologia: 'Todas',
         objetivo: null,
+        visao: 'lista',
         precoMax: null,
         metragemMin: null,
         vagas: 'todas',
@@ -90,6 +95,7 @@ describe('launch-explorer.helpers', () => {
         bairro: 'Santa Efigênia',
         tipologia: 'Todas',
         objetivo: null,
+        visao: 'lista',
         precoMax: null,
         metragemMin: null,
         vagas: 'todas',
@@ -108,6 +114,7 @@ describe('launch-explorer.helpers', () => {
         bairro: '',
         tipologia: 'Todas',
         objetivo: null,
+        visao: 'lista',
         precoMax: null,
         metragemMin: null,
         vagas: 'todas',
@@ -130,6 +137,7 @@ describe('launch-explorer.helpers', () => {
         bairro: '',
         tipologia: 'Studio ou 1 quarto',
         objetivo: 'Investir',
+        visao: 'lista',
         precoMax: null,
         metragemMin: null,
         vagas: 'todas',
@@ -150,6 +158,7 @@ describe('launch-explorer.helpers', () => {
         bairro: '',
         tipologia: 'Garden ou cobertura',
         objetivo: null,
+        visao: 'lista',
         precoMax: null,
         metragemMin: null,
         vagas: 'todas',
@@ -177,6 +186,7 @@ describe('launch-explorer.helpers', () => {
           bairro: '',
           tipologia: '',
           objetivo: '',
+          visao: 'lista',
           precoMax: null,
           metragemMin: null,
           vagas: 'todas',
@@ -188,6 +198,7 @@ describe('launch-explorer.helpers', () => {
         bairro: null,
         tipologia: null,
         objetivo: null,
+        visao: null,
         precoMax: null,
         metragemMin: null,
         vagas: null,
@@ -196,9 +207,10 @@ describe('launch-explorer.helpers', () => {
       });
     });
 
-    it('serializes active preset filters and sort options', () => {
+    it('serializes active visao, preset filters, and sort options', () => {
       expect(
         buildExplorerQueryParamsPatch({
+          visao: 'mapa',
           precoMax: 500000,
           metragemMin: 50,
           vagas: 'com-vaga',
@@ -206,6 +218,7 @@ describe('launch-explorer.helpers', () => {
           ordenar: 'menor-preco',
         }),
       ).toEqual({
+        visao: 'mapa',
         precoMax: '500000',
         metragemMin: '50',
         vagas: 'com-vaga',

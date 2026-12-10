@@ -16,14 +16,19 @@ import {
   getPricePresetLabel,
 } from './launch-explorer-presets.helpers';
 
+import { type FilterRelaxationKey } from './launch-explorer-recovery.helpers';
+
 export * from './launch-explorer-presets.helpers';
 export * from './launch-explorer-recovery.helpers';
+
+export type ExplorerViewMode = 'lista' | 'mapa';
 
 export interface ParsedExplorerQueryParams {
   readonly q: string;
   readonly bairro: string;
   readonly tipologia: string;
   readonly objetivo: string | null;
+  readonly visao: ExplorerViewMode;
   readonly precoMax: number | null;
   readonly metragemMin: number | null;
   readonly vagas: LancamentoParkingFilter;
@@ -36,6 +41,7 @@ export interface ExplorerQueryParamUpdates {
   readonly bairro?: string;
   readonly tipologia?: string;
   readonly objetivo?: string;
+  readonly visao?: ExplorerViewMode | '';
   readonly precoMax?: number | null;
   readonly metragemMin?: number | null;
   readonly vagas?: LancamentoParkingFilter;
@@ -65,6 +71,8 @@ export function parseExplorerQueryParams(map: ParamMap): ParsedExplorerQueryPara
   const bairro = normalizeRegionQueryParam(map.get('bairro') ?? '');
   const tipologia = (map.get('tipologia') ?? '').trim() || 'Todas';
   const objetivo = (map.get('objetivo') ?? '').trim() || null;
+  const rawVisao = (map.get('visao') ?? '').trim().toLowerCase();
+  const visao: ExplorerViewMode = rawVisao === 'mapa' ? 'mapa' : 'lista';
   const precoMax = parseAllowedInteger(map.get('precoMax'), VALID_PRICE_MAX);
   const metragemMin = parseAllowedInteger(map.get('metragemMin'), VALID_AREA_MIN);
   const rawVagas = (map.get('vagas') ?? '').trim().toLowerCase();
@@ -77,7 +85,7 @@ export function parseExplorerQueryParams(map: ParamMap): ParsedExplorerQueryPara
     ? (rawOrdenar as LancamentoSortBy)
     : 'relevancia';
 
-  return { q, bairro, tipologia, objetivo, precoMax, metragemMin, vagas, entrega, ordenar };
+  return { q, bairro, tipologia, objetivo, visao, precoMax, metragemMin, vagas, entrega, ordenar };
 }
 
 export function buildExplorerQueryParamsPatch(
@@ -95,6 +103,9 @@ export function buildExplorerQueryParamsPatch(
   }
   if ('objetivo' in updates) {
     queryParams['objetivo'] = updates.objetivo || null;
+  }
+  if ('visao' in updates) {
+    queryParams['visao'] = updates.visao === 'mapa' ? 'mapa' : null;
   }
   if ('precoMax' in updates) {
     queryParams['precoMax'] =
@@ -146,6 +157,7 @@ export const DEFAULT_EXPLORER_PARAMS: ParsedExplorerQueryParams = {
   bairro: '',
   tipologia: 'Todas',
   objetivo: null,
+  visao: 'lista',
   precoMax: null,
   metragemMin: null,
   vagas: 'todas',
@@ -239,6 +251,7 @@ export function readExplorerFilterSnapshot(service: {
 export function buildMergedExplorerQueryParams(
   snapshot: ExplorerFilterSnapshot,
   searchInput: string,
+  viewMode: ExplorerViewMode,
   updates: ExplorerQueryParamUpdates,
 ): Record<string, string | null> {
   const currentTipologia = snapshot.tipologiaFilter.trim();
@@ -247,6 +260,7 @@ export function buildMergedExplorerQueryParams(
     bairro: snapshot.bairroFilter.trim(),
     tipologia: currentTipologia && currentTipologia !== 'Todas' ? currentTipologia : '',
     objetivo: snapshot.objetivoFilter ?? '',
+    visao: viewMode === 'mapa' ? 'mapa' : '',
     precoMax: snapshot.maxPriceFilter,
     metragemMin: snapshot.minAreaFilter,
     vagas: snapshot.parkingFilter,
@@ -293,4 +307,32 @@ export function formatExplorerSearchedTerm(state: ExplorerFilterSnapshot): strin
   }
   const filter = state.activeFilter.trim();
   return filter && filter !== 'Todos' ? filter : '';
+}
+
+export interface ExplorerRelaxationTarget {
+  selectTipologia(tipologia: string): void;
+  clearBairro(): void;
+  clearSearchQuery(): void;
+  selectPriceOption(value: string): void;
+  selectAreaOption(value: string): void;
+  selectParkingOption(value: string): void;
+  selectDeliveryOption(value: string): void;
+}
+
+export function applyExplorerRelaxation(
+  key: FilterRelaxationKey,
+  target: ExplorerRelaxationTarget,
+  clearActiveFilter: () => void,
+): void {
+  const handlers: Record<FilterRelaxationKey, () => void> = {
+    tipologia: () => target.selectTipologia('Todas'),
+    bairro: () => target.clearBairro(),
+    q: () => target.clearSearchQuery(),
+    activeFilter: clearActiveFilter,
+    maxPrice: () => target.selectPriceOption('todos'),
+    minArea: () => target.selectAreaOption('todas'),
+    parking: () => target.selectParkingOption('todas'),
+    deliveryYear: () => target.selectDeliveryOption('todas'),
+  };
+  handlers[key]();
 }

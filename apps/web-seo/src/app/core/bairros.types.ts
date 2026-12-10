@@ -1,3 +1,5 @@
+import { type GeoCoordinates, isValidGeoCoordinates } from './lancamentos.helpers';
+
 export interface BairroFaqItem {
   pergunta: string;
   resposta: string;
@@ -24,6 +26,7 @@ export interface BairroSummary {
   nome: string;
   regiao: string;
   cidade: string;
+  geo?: GeoCoordinates;
   resumo: string;
   mobilidade: string;
   matchBairros: string[];
@@ -49,6 +52,9 @@ export function toBairroSummary(bairro: BairroGuide | BairroSummary): BairroSumm
     nome: bairro.nome,
     regiao: bairro.regiao,
     cidade: bairro.cidade,
+    ...(isValidGeoCoordinates(bairro.geo)
+      ? { geo: { lat: bairro.geo.lat, lng: bairro.geo.lng } }
+      : {}),
     resumo: bairro.resumo,
     mobilidade: bairro.mobilidade,
     matchBairros: [...bairro.matchBairros],

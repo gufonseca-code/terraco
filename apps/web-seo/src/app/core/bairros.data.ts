@@ -9,6 +9,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Oeste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
+    geo: { lat: -19.9615, lng: -43.9645 },
     tituloSeo: 'Lançamentos no Estoril, Belo Horizonte | Terraço',
     descricaoSeo:
       'Guia do bairro Estoril em Belo Horizonte: mobilidade pela Av. Barão Homem de Melo, proximidade ao Buritis e lançamentos de apartamentos novos.',
@@ -62,6 +63,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Oeste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
+    geo: { lat: -19.9218, lng: -43.9612 },
     tituloSeo: 'Lançamentos no Prado, Belo Horizonte | Terraço',
     descricaoSeo:
       'Guia do bairro Prado em Belo Horizonte: acesso rápido ao Centro (3,9 km da Praça Sete), Av. Francisco Sá, Contorno, Amazonas, hospitais e studios compactos.',
@@ -115,6 +117,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Centro-Sul / Leste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
+    geo: { lat: -19.9238, lng: -43.9228 },
     tituloSeo: 'Lançamentos em Santa Efigênia, Belo Horizonte | Terraço',
     descricaoSeo:
       'Guia do bairro Santa Efigênia em BH: polo médico-hospitalar, metrô, Praça Floriano Peixoto, Shopping Boulevard e lançamentos de studios e 2 suítes.',
@@ -168,6 +171,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Noroeste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
+    geo: { lat: -19.8925, lng: -44.0055 },
     tituloSeo: 'Lançamentos no Serrano, Belo Horizonte | Terraço',
     descricaoSeo:
       'Guia do bairro Serrano em BH: continuidade da Av. Abílio Machado ao lado do Castelo, áreas verdes preservadas e lançamentos de 2 quartos com suíte.',
@@ -221,6 +225,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Oeste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
+    geo: { lat: -19.9722, lng: -43.9688 },
     tituloSeo: 'Morar no Buritis, Belo Horizonte | Terraço',
     descricaoSeo:
       'Guia do bairro Buritis em BH: UniBH, Parque Aggeo Pio Sobrinho, gastronomia na Av. Professor Mário Werneck e oportunidades na região Oeste.',

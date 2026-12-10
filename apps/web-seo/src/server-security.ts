@@ -103,7 +103,7 @@ export function buildContentSecurityPolicy(
     `script-src ${BASE_CSP_SCRIPT_SRC.join(' ')}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: https://firebasestorage.googleapis.com https://www.google-analytics.com https://www.facebook.com https://www.google.com",
+    "img-src 'self' data: https://tile.openstreetmap.org https://firebasestorage.googleapis.com https://www.google-analytics.com https://www.facebook.com https://www.google.com",
     resolveCspConnectSrc(env),
     "frame-src 'self' https://www.google.com",
     "object-src 'none'",

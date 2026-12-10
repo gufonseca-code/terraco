@@ -1,10 +1,16 @@
 import { Tab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
-import { type Lancamento, type LaunchEntornoItem, type LaunchPilarGroup } from '../../core';
+import {
+  type Lancamento,
+  type LaunchEntornoItem,
+  type LaunchPilarGroup,
+  isValidGeoCoordinates,
+} from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 import { NonFocusableTabPanelDirective } from '../shared/non-focusable-tab-panel.directive';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
+import { LaunchMapComponent } from './launch-map.component';
 
 @Component({
   selector: 'app-launch-pillars-surround',
@@ -15,6 +21,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
     TabPanel,
     TabContent,
     EditorialLinkComponent,
+    LaunchMapComponent,
     M3ChipDirective,
     NonFocusableTabPanelDirective,
     TerracoIconComponent,
@@ -88,8 +95,15 @@ export class LaunchPillarsSurroundComponent {
     return items.filter((item) => item.modo === mode);
   });
 
+  readonly hasValidGeo = computed(() => isValidGeoCoordinates(this.item().geo));
+
+  readonly mapLaunches = computed(() => (this.hasValidGeo() ? [this.item()] : []));
+
   readonly googleMapsHref = computed(() => {
     const current = this.item();
+    if (isValidGeoCoordinates(current.geo)) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${current.geo.lat},${current.geo.lng}`)}`;
+    }
     const q = `${current.endereco}, ${current.bairro}, ${current.cidade} - ${current.uf}`;
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   });

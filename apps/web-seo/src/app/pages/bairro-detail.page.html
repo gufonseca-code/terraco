@@ -185,6 +185,26 @@
               }
             </div>
 
+            @if (!isLoadingLaunches() && hasNeighborhoodMap()) {
+              <div class="mt-8" data-testid="bairro-detail-map">
+                @defer (on viewport) {
+                  <app-launch-map
+                    mode="neighborhood"
+                    [launches]="mapLaunches()"
+                    [center]="current.geo ?? null"
+                    [zoom]="14"
+                    mapHeightClass="h-[340px] sm:h-[420px]"
+                    [ariaLabel]="'Mapa de lançamentos em ' + current.nome"
+                  />
+                } @placeholder {
+                  <div
+                    class="h-[340px] w-full rounded-lg border border-border-subtle bg-surface sm:h-[420px]"
+                    aria-hidden="true"
+                  ></div>
+                }
+              </div>
+            }
+
             @if (isLoadingLaunches()) {
               <div
                 role="status"
