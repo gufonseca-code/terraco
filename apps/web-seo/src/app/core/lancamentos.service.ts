@@ -305,6 +305,8 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const visita = normalizeLaunchVisitCapabilities(raw['visita']);
 
   const precoAPartirDe = isFiniteNumber(raw['precoAPartirDe']) ? raw['precoAPartirDe'] : undefined;
+  const precoMaximo =
+    isFiniteNumber(raw['precoMaximo']) && raw['precoMaximo'] > 0 ? raw['precoMaximo'] : undefined;
   const entradaMinima = isFiniteNumber(raw['entradaMinima']) ? raw['entradaMinima'] : undefined;
   const parkingPolicy = isLancamentoParkingPolicy(raw['parkingPolicy'])
     ? raw['parkingPolicy']
@@ -344,6 +346,7 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     ...(maxIncludedParkingSpots !== undefined ? { maxIncludedParkingSpots } : {}),
     ...(specBands.length > 0 ? { specBands } : {}),
     ...(precoAPartirDe !== undefined ? { precoAPartirDe } : {}),
+    ...(precoMaximo !== undefined ? { precoMaximo } : {}),
     ...(entradaMinima !== undefined ? { entradaMinima } : {}),
     ...(precoMetroQuadrado ? { precoMetroQuadrado } : {}),
     ...(entrega ? { entrega } : {}),

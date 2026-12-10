@@ -192,6 +192,7 @@ describe('LancamentosService', () => {
     expect(serialized['searchTokens']).toContain('repasse caixa');
     expect(serialized['parkingPolicy']).toBe('included');
     expect(serialized['maxIncludedParkingSpots']).toBe(2);
+    expect(serialized['precoMaximo']).toBe(700000);
     expect(serialized['specBands']).toEqual([{ minArea: 49, maxArea: 49 }]);
   });
 
@@ -372,6 +373,25 @@ describe('LancamentosService', () => {
       expect(normalized.fluxoDireto).toBeUndefined();
       expect(normalized.potencialLocacao).toBeUndefined();
       expect(normalized.contextoBairro).toBeUndefined();
+    });
+
+    it('preserves positive finite precoMaximo and omits invalid values', () => {
+      const withCeiling = normalizeLancamento('horizon', {
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'horizon',
+        precoMaximo: 766440,
+      });
+      expect(withCeiling.precoMaximo).toBe(766440);
+      expect(toLancamentoSummary(withCeiling).precoMaximo).toBe(766440);
+
+      const withInvalidCeiling = normalizeLancamento('invalid-ceiling', {
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'invalid-ceiling',
+        precoMaximo: -100,
+        fluxoDireto: undefined,
+      });
+      expect(withInvalidCeiling.precoMaximo).toBeUndefined();
+      expect(toLancamentoSummary(withInvalidCeiling).precoMaximo).toBeUndefined();
     });
 
     it('preserves all valid nested objects across bundled LANCAMENTOS records', () => {
