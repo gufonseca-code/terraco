@@ -232,10 +232,16 @@ describe('FavoritesTrayComponent', () => {
       'aside app-share-button',
     ) as HTMLElement | null;
     const trayShareButton = trayShareHost?.querySelector('button') as HTMLButtonElement | null;
-    expect(trayShareHost?.classList.contains('hidden')).toBe(true);
-    expect(trayShareHost?.classList.contains('sm:inline-flex')).toBe(true);
+    const trayShareLabel = trayShareButton?.querySelector('span') as HTMLElement | null;
+    expect(trayShareHost?.classList.contains('hidden')).toBe(false);
+    expect(trayShareHost?.classList.contains('inline-flex')).toBe(true);
     expect(trayShareButton).not.toBeNull();
+    expect(trayShareButton?.classList.contains('min-h-[44px]')).toBe(true);
+    expect(trayShareButton?.classList.contains('min-w-[44px]')).toBe(true);
+    expect(trayShareLabel?.classList.contains('hidden')).toBe(true);
+    expect(trayShareLabel?.classList.contains('sm:inline')).toBe(true);
     expect(trayShareButton?.getAttribute('aria-label')).toBe('Compartilhar lançamentos salvos');
+    expect(trayShareButton?.getAttribute('aria-haspopup')).toBe('menu');
     expect(component.comparisonShareUrl()).toContain('/comparar?comparar=prime-view,horizon');
 
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
@@ -544,8 +550,15 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
     const aside = fixture.nativeElement.querySelector('aside') as HTMLElement | null;
     expect(aside).not.toBeNull();
     expect(aside?.classList.contains('min-w-0')).toBe(true);
-    expect(aside?.classList.contains('overflow-hidden')).toBe(true);
+    expect(aside?.classList.contains('overflow-hidden')).toBe(false);
     expect(aside?.textContent).toContain('1 salvo');
+
+    const trayShareHost = aside?.querySelector('app-share-button') as HTMLElement | null;
+    const trayShareBtn = trayShareHost?.querySelector('button') as HTMLButtonElement | null;
+    expect(trayShareHost?.classList.contains('hidden')).toBe(false);
+    expect(trayShareHost?.classList.contains('inline-flex')).toBe(true);
+    expect(trayShareBtn?.classList.contains('min-h-[44px]')).toBe(true);
+    expect(trayShareBtn?.classList.contains('min-w-[44px]')).toBe(true);
 
     const clearBtn = aside?.querySelector<HTMLButtonElement>(
       'button[aria-label="Limpar lançamentos salvos"]',
