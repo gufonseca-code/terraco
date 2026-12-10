@@ -2,18 +2,17 @@
   <nav
     #sectionNav
     aria-label="Seções do empreendimento"
-    class="terraco-no-scrollbar flex items-center gap-1.5 overflow-x-auto py-0.5"
+    class="terraco-scroll-strip flex items-center gap-6 sm:gap-7"
   >
     <a
       #sectionNavLink
       data-section-id="sobre"
       href="#sobre"
-      appM3Chip
-      tone="nav"
+      appM3Tab
       [active]="activeSection() === 'sobre'"
       (click)="scrollToSection($event, 'sobre')"
       [attr.aria-current]="activeSection() === 'sobre' ? 'true' : null"
-      class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-ui-meta whitespace-nowrap lg:min-h-[38px]"
+      class="inline-flex min-h-[44px] shrink-0 items-center py-2.5 text-ui-meta whitespace-nowrap"
     >
       Sobre
     </a>
@@ -22,12 +21,11 @@
         #sectionNavLink
         data-section-id="pilares"
         href="#pilares"
-        appM3Chip
-        tone="nav"
+        appM3Tab
         [active]="activeSection() === 'pilares'"
         (click)="scrollToSection($event, 'pilares')"
         [attr.aria-current]="activeSection() === 'pilares' ? 'true' : null"
-        class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-ui-meta whitespace-nowrap lg:min-h-[38px]"
+        class="inline-flex min-h-[44px] shrink-0 items-center py-2.5 text-ui-meta whitespace-nowrap"
       >
         Estrutura &amp; Lazer
       </a>
@@ -37,12 +35,11 @@
         #sectionNavLink
         data-section-id="entorno"
         href="#entorno"
-        appM3Chip
-        tone="nav"
+        appM3Tab
         [active]="activeSection() === 'entorno'"
         (click)="scrollToSection($event, 'entorno')"
         [attr.aria-current]="activeSection() === 'entorno' ? 'true' : null"
-        class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-ui-meta whitespace-nowrap lg:min-h-[38px]"
+        class="inline-flex min-h-[44px] shrink-0 items-center py-2.5 text-ui-meta whitespace-nowrap"
       >
         Entorno
       </a>
@@ -52,12 +49,11 @@
         #sectionNavLink
         data-section-id="plantas"
         href="#plantas"
-        appM3Chip
-        tone="nav"
+        appM3Tab
         [active]="activeSection() === 'plantas'"
         (click)="scrollToSection($event, 'plantas')"
         [attr.aria-current]="activeSection() === 'plantas' ? 'true' : null"
-        class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-ui-meta whitespace-nowrap lg:min-h-[38px]"
+        class="inline-flex min-h-[44px] shrink-0 items-center py-2.5 text-ui-meta whitespace-nowrap"
       >
         Plantas
       </a>
@@ -66,12 +62,11 @@
       #sectionNavLink
       data-section-id="condicoes"
       href="#condicoes"
-      appM3Chip
-      tone="nav"
+      appM3Tab
       [active]="activeSection() === 'condicoes'"
       (click)="scrollToSection($event, 'condicoes')"
       [attr.aria-current]="activeSection() === 'condicoes' ? 'true' : null"
-      class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-ui-meta whitespace-nowrap lg:min-h-[38px]"
+      class="inline-flex min-h-[44px] shrink-0 items-center py-2.5 text-ui-meta whitespace-nowrap"
     >
       {{ hasPrice() ? 'Simulador' : 'Tabela' }}
     </a>
@@ -80,12 +75,11 @@
         #sectionNavLink
         data-section-id="galeria"
         href="#galeria"
-        appM3Chip
-        tone="nav"
+        appM3Tab
         [active]="activeSection() === 'galeria'"
         (click)="scrollToSection($event, 'galeria')"
         [attr.aria-current]="activeSection() === 'galeria' ? 'true' : null"
-        class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-ui-meta whitespace-nowrap lg:min-h-[38px]"
+        class="inline-flex min-h-[44px] shrink-0 items-center py-2.5 text-ui-meta whitespace-nowrap"
       >
         Galeria
       </a>
@@ -95,15 +89,54 @@
         #sectionNavLink
         data-section-id="outros-lancamentos"
         href="#outros-lancamentos"
-        appM3Chip
-        tone="nav"
+        appM3Tab
         [active]="activeSection() === 'outros-lancamentos'"
         (click)="scrollToSection($event, 'outros-lancamentos')"
         [attr.aria-current]="activeSection() === 'outros-lancamentos' ? 'true' : null"
-        class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-ui-meta whitespace-nowrap lg:min-h-[38px]"
+        class="inline-flex min-h-[44px] shrink-0 items-center py-2.5 text-ui-meta whitespace-nowrap"
       >
         Comparar em BH
       </a>
     }
+    @if (hasHowItWorks()) {
+      <a
+        #sectionNavLink
+        data-section-id="como-funciona"
+        href="#como-funciona"
+        appM3Tab
+        [active]="activeSection() === 'como-funciona'"
+        (click)="scrollToSection($event, 'como-funciona')"
+        [attr.aria-current]="activeSection() === 'como-funciona' ? 'true' : null"
+        class="inline-flex min-h-[44px] shrink-0 items-center py-2.5 text-ui-meta whitespace-nowrap"
+      >
+        Como funciona
+      </a>
+    }
+    @if (hasFaqs()) {
+      <a
+        #sectionNavLink
+        data-section-id="perguntas-frequentes"
+        href="#perguntas-frequentes"
+        appM3Tab
+        [active]="activeSection() === 'perguntas-frequentes'"
+        (click)="scrollToSection($event, 'perguntas-frequentes')"
+        [attr.aria-current]="activeSection() === 'perguntas-frequentes' ? 'true' : null"
+        class="inline-flex min-h-[44px] shrink-0 items-center py-2.5 text-ui-meta whitespace-nowrap"
+      >
+        Dúvidas
+      </a>
+    }
+    <a
+      #sectionNavLink
+      data-section-id="contato-whatsapp"
+      href="#contato-whatsapp"
+      appM3Tab
+      [active]="activeSection() === 'contato-whatsapp'"
+      (click)="scrollToSection($event, 'contato-whatsapp')"
+      [attr.aria-current]="activeSection() === 'contato-whatsapp' ? 'true' : null"
+      class="inline-flex min-h-[44px] shrink-0 items-center py-2.5 text-ui-meta whitespace-nowrap"
+    >
+      WhatsApp
+    </a>
   </nav>
 </div>

@@ -14,6 +14,7 @@ import {
   M3GroupItemDirective,
   M3MediaTileDirective,
   M3OptionDirective,
+  M3TabDirective,
 } from './m3-tactile.directives';
 
 @Component({
@@ -25,6 +26,7 @@ import {
     M3GroupItemDirective,
     M3MediaTileDirective,
     M3OptionDirective,
+    M3TabDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -80,6 +82,7 @@ import {
       Hero
     </button>
     <button type="button" appM3AccordionTrigger data-testid="accordion-trigger">FAQ</button>
+    <a href="#entorno" appM3Tab [active]="tabActive()" data-testid="m3-tab">Entorno</a>
   `,
 })
 class TestHostComponent {
@@ -88,6 +91,7 @@ class TestHostComponent {
   readonly navChipActive = signal(false);
   readonly selected = signal(0);
   readonly optionActive = signal(false);
+  readonly tabActive = signal(false);
 }
 
 describe('M3 tactile directives', () => {
@@ -208,5 +212,20 @@ describe('M3 tactile directives', () => {
     expect(navChip.classList.contains('terraco-m3-chip--active')).toBe(true);
     expect(navChip.classList.contains('bg-ink')).toBe(true);
     expect(navChip.classList.contains('text-ink-inverse')).toBe(true);
+  });
+
+  it('applies M3 underline tab classes without chip scaling', async () => {
+    const tab = hostEl.querySelector('[data-testid="m3-tab"]')!;
+    expect(tab.classList.contains('terraco-m3-tab')).toBe(true);
+    expect(tab.classList.contains('terraco-m3-tab--active')).toBe(false);
+    expect(tab.classList.contains('terraco-m3-chip')).toBe(false);
+    expect(tab.classList.contains('text-ink-muted')).toBe(true);
+
+    fixture.componentInstance.tabActive.set(true);
+    await fixture.whenStable();
+
+    expect(tab.classList.contains('terraco-m3-tab--active')).toBe(true);
+    expect(tab.classList.contains('text-ink')).toBe(true);
+    expect(tab.classList.contains('font-medium')).toBe(true);
   });
 });

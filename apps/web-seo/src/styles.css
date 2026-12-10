@@ -598,6 +598,67 @@ blockquote {
       max-width: none;
     }
   }
+
+  /* Trilho horizontal com scroll-snap tátil e fade de overflow na borda final */
+  .terraco-scroll-strip {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-inline-end: 2rem;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      var(--terraco-ink) 0%,
+      var(--terraco-ink) calc(100% - 2rem),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      var(--terraco-ink) 0%,
+      var(--terraco-ink) calc(100% - 2rem),
+      transparent 100%
+    );
+  }
+
+  .terraco-scroll-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .terraco-scroll-strip > * {
+    scroll-snap-align: start;
+  }
+}
+
+/* M3 Expressive: Underline Tab & Section-Nav Indicator (sem scale ativo) */
+.terraco-m3-tab {
+  position: relative;
+  transition: color var(--duration-ui) var(--ease-ui);
+}
+
+.terraco-m3-tab::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background-color: var(--terraco-ink);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition:
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    opacity var(--duration-ui) var(--ease-ui);
+  pointer-events: none;
+}
+
+.terraco-m3-tab[aria-selected='true']::after,
+.terraco-m3-tab[aria-current='true']::after,
+.terraco-m3-tab[aria-current='page']::after,
+.terraco-m3-tab--active::after {
+  opacity: 1;
+  transform: scaleX(1);
 }
 
 /* M3 Expressive: Filter / Intent Chip com Shape Morphing (24px -> 14px ativo, 12px press) */
@@ -673,6 +734,7 @@ blockquote {
 }
 
 .terraco-m3-group > .terraco-m3-group-item[aria-pressed='true'],
+.terraco-m3-group > .terraco-m3-group-item[aria-selected='true'],
 .terraco-m3-group > .terraco-m3-group-item--active {
   border-radius: var(--radius-morph-pill);
 }
@@ -1456,7 +1518,8 @@ blockquote {
 
 @media (prefers-reduced-motion: reduce) {
   html,
-  .terraco-mobile-rail {
+  .terraco-mobile-rail,
+  .terraco-scroll-strip {
     scroll-behavior: auto;
   }
 
@@ -1490,7 +1553,9 @@ blockquote {
     animation: none !important;
   }
 
-  /* State-communicating icons: instant state snap without suppressing open-state transforms */
+  /* State-communicating icons & underline indicators: instant state snap without suppressing state transforms */
+  .terraco-m3-tab,
+  .terraco-m3-tab::after,
   .terraco-m3-burger-line,
   .terraco-m3-accordion-chevron,
   .terraco-dropdown-chevron {

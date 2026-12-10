@@ -60,6 +60,26 @@ export class M3ChipDirective {
 }
 
 /**
+ * Reusable Material 3 Expressive (M3E) tab and section-nav indicator directive.
+ * Renders an underline active indicator at scale 1.0 without chip scaling.
+ */
+@Directive({
+  selector: '[appM3Tab]',
+  host: {
+    '[class]': 'hostClasses()',
+  },
+})
+export class M3TabDirective {
+  readonly active = input<boolean>(false);
+
+  protected readonly hostClasses = computed(() =>
+    this.active()
+      ? 'terraco-m3-tab terraco-m3-tab--active cursor-pointer font-medium text-ink'
+      : 'terraco-m3-tab cursor-pointer font-normal text-ink-muted hover:text-ink',
+  );
+}
+
+/**
  * Reusable Material 3 Expressive (M3E) connected button group container directive.
  * Applies pill outer caps, 3px inner seams, and responsive flex or grid layout.
  */

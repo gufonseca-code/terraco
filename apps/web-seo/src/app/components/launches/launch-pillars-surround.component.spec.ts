@@ -45,4 +45,49 @@ describe('LaunchPillarsSurroundComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="launch-surround-map"]')).toBeNull();
   });
+
+  it('renders #pilares as M3 underline tabs, #entorno switcher as connected M3 group, and single-border grid rows', () => {
+    TestBed.configureTestingModule({
+      imports: [LaunchPillarsSurroundComponent],
+      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'server' }],
+    });
+
+    const fixture = TestBed.createComponent(LaunchPillarsSurroundComponent);
+    const prime = LANCAMENTOS[0]!;
+    fixture.componentRef.setInput('item', prime);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+
+    const pilaresTabList = el.querySelector('#pilares [ngTabList], #pilares [role="tablist"]');
+    expect(pilaresTabList?.classList.contains('terraco-scroll-strip')).toBe(true);
+    const pilaresTabs = Array.from(el.querySelectorAll('#pilares [role="tab"]'));
+    expect(pilaresTabs.length).toBeGreaterThan(0);
+    for (const tab of pilaresTabs) {
+      expect(tab.classList.contains('terraco-m3-tab')).toBe(true);
+      expect(tab.classList.contains('terraco-m3-chip')).toBe(false);
+    }
+
+    const entornoGroup = el.querySelector('#entorno [role="tablist"]');
+    expect(entornoGroup?.classList.contains('terraco-m3-group')).toBe(true);
+    const entornoButtons = Array.from(el.querySelectorAll('#entorno [role="tab"]'));
+    expect(entornoButtons).toHaveLength(2);
+    for (const button of entornoButtons) {
+      expect(button.classList.contains('terraco-m3-group-item')).toBe(true);
+      expect(button.classList.contains('terraco-m3-chip')).toBe(false);
+    }
+
+    const entornoLists = Array.from(el.querySelectorAll('#entorno ul'));
+    expect(entornoLists.length).toBeGreaterThan(0);
+    for (const list of entornoLists) {
+      expect(list.classList.contains('border-t')).toBe(true);
+      expect(list.classList.contains('divide-y')).toBe(false);
+      expect(list.classList.contains('border-y')).toBe(false);
+      const items = Array.from(list.querySelectorAll('li'));
+      expect(items.length).toBeGreaterThan(0);
+      for (const item of items) {
+        expect(item.classList.contains('border-b')).toBe(true);
+      }
+    }
+  });
 });
