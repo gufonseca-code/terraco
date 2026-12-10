@@ -1,12 +1,13 @@
 import { PLATFORM_ID, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { LiveAnnouncerService } from '../../core';
+import { LiveAnnouncerService, ToastService } from '../../core';
 import { ShareButtonComponent } from './share-button.component';
 
 describe('ShareButtonComponent', () => {
   let fixture: ComponentFixture<ShareButtonComponent>;
   let liveAnnouncer: LiveAnnouncerService;
+  let toastService: ToastService;
   const originalShareDescriptor = Object.getOwnPropertyDescriptor(Navigator.prototype, 'share');
   const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(
     Navigator.prototype,
@@ -36,6 +37,7 @@ describe('ShareButtonComponent', () => {
     });
     fixture = TestBed.createComponent(ShareButtonComponent);
     liveAnnouncer = TestBed.inject(LiveAnnouncerService);
+    toastService = TestBed.inject(ToastService);
     fixture.componentRef.setInput('title', 'Prime View — Terraço');
     fixture.componentRef.setInput('text', 'Apartamentos no Estoril');
     fixture.componentRef.setInput('url', 'https://meuterraco.com.br/lancamentos/prime-view');
@@ -124,6 +126,11 @@ describe('ShareButtonComponent', () => {
       'https://meuterraco.com.br/lancamentos/prime-view',
     );
     expect(announceSpy).toHaveBeenCalledWith('Link copiado');
+    expect(toastService.current()).toEqual({
+      id: 1,
+      message: 'Link copiado',
+      tone: 'success',
+    });
     expect(fixture.componentInstance.copied()).toBe(true);
     expect(button.textContent?.trim()).toBe('Link copiado');
 
@@ -131,6 +138,67 @@ describe('ShareButtonComponent', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.copied()).toBe(false);
     expect(button.textContent?.trim()).toBe('Compartilhar');
+    expect(toastService.current()?.message).toBe('Link copiado');
+
+    vi.advanceTimersByTime(1000);
+    expect(toastService.current()).toBeNull();
+  });
+
+  it('shows error toast and announces failure when navigator.clipboard.writeText is unavailable', async () => {
+    setNavigatorShare(undefined);
+    setNavigatorClipboard(undefined);
+    await fixture.whenStable();
+
+    const announceSpy = vi.spyOn(liveAnnouncer, 'announce');
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    button.click();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(fixture.componentInstance.copied()).toBe(false);
+    expect(toastService.current()).toEqual({
+      id: 1,
+      message: 'Não foi possível copiar o link',
+      tone: 'error',
+    });
+    expect(announceSpy).toHaveBeenCalledWith('Não foi possível copiar o link');
+  });
+
+  it('shows error toast and announces failure when navigator.clipboard.writeText rejects', async () => {
+    setNavigatorShare(undefined);
+    const clipboardWriteMock = vi.fn(() => Promise.reject(new Error('Permission denied')));
+    setNavigatorClipboard(clipboardWriteMock);
+    await fixture.whenStable();
+
+    const announceSpy = vi.spyOn(liveAnnouncer, 'announce');
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    button.click();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(fixture.componentInstance.copied()).toBe(false);
+    expect(toastService.current()).toEqual({
+      id: 1,
+      message: 'Não foi possível copiar o link',
+      tone: 'error',
+    });
+    expect(announceSpy).toHaveBeenCalledWith('Não foi possível copiar o link');
+  });
+
+  it('applies M3ButtonDirective tonal and icon variants without .terraco-m3-icon-toggle or bg-elevated/92', async () => {
+    await fixture.whenStable();
+    const iconButton = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    expect(iconButton.classList.contains('terraco-m3-icon-btn')).toBe(true);
+    expect(iconButton.classList.contains('terraco-m3-icon-toggle')).toBe(false);
+    expect(iconButton.className).not.toContain('bg-elevated/92');
+
+    fixture.componentRef.setInput('variant', 'button');
+    await fixture.whenStable();
+    const tonalButton = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    expect(tonalButton.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(tonalButton.classList.contains('bg-surface-container')).toBe(true);
+    expect(tonalButton.classList.contains('terraco-m3-icon-toggle')).toBe(false);
+    expect(tonalButton.className).not.toContain('bg-elevated/92');
   });
 
   it('falls back to clipboard when navigator.share rejects with a non-AbortError', async () => {

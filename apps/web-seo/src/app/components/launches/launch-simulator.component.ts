@@ -2,10 +2,13 @@ import { Tab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
 import {
   ChangeDetectionStrategy,
   Component,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   input,
   linkedSignal,
+  viewChild,
 } from '@angular/core';
 import {
   LiveAnnouncerService,
@@ -26,6 +29,7 @@ import {
   formatBankFinancingAnnouncement,
   formatDirectFlowAnnouncement,
   formatDirectTermSummary,
+  formatPercentPtBr,
   formatShortStayRentalAnnouncement,
   resolveInitialPropertyValue,
   type KeysBalanceHandoff,
@@ -55,6 +59,8 @@ import {
 })
 export class LaunchSimulatorComponent {
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
+  private readonly injector = inject(Injector);
+  private readonly bankFinancingSimulator = viewChild(LaunchBankFinancingSimulatorComponent);
 
   readonly item = input.required<Lancamento>();
 
@@ -160,7 +166,16 @@ export class LaunchSimulatorComponent {
     this.propertyValue.set(clampedValue);
     this.downPaymentPercent.set(clampedDownPayment);
     this.handoffDownPaymentPercent.set(clampedDownPayment);
-    this.setSimulatorMode('financing');
+    this.simulatorMode.set('financing');
+    this.liveAnnouncer.announce(
+      `Saldo das chaves transferido para financiamento bancário com ${formatPercentPtBr(clampedDownPayment)} pago na obra. ${formatBankFinancingAnnouncement(this.bankFinancing())}`,
+    );
+    afterNextRender(
+      () => {
+        this.bankFinancingSimulator()?.focusHandoffNotice();
+      },
+      { injector: this.injector },
+    );
   }
 
   onSimulatorTabChange(value: string | undefined): void {

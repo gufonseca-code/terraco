@@ -94,7 +94,15 @@ describe('TrustConciergeComponent', () => {
     await fixture.whenStable();
 
     expect(host.querySelector('[data-testid="visit-schedule-picker"]')).not.toBeNull();
-    expect(host.querySelector('[data-testid="home-whatsapp-ics-button"]')).not.toBeNull();
+    const icsButton = host.querySelector<HTMLButtonElement>(
+      '[data-testid="home-whatsapp-ics-button"]',
+    );
+    expect(icsButton).not.toBeNull();
+    expect(icsButton?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(icsButton?.classList.contains('border-ink-inverse/40')).toBe(true);
+    expect(icsButton?.classList.contains('type-ui-label')).toBe(true);
+    expect(icsButton?.classList.contains('type-ui-meta')).toBe(false);
+    expect(icsButton?.classList.contains('focus-visible:outline-highlight')).toBe(false);
 
     host.querySelector<HTMLButtonElement>('[data-visit-format="videochamada"]')?.click();
     host.querySelector<HTMLButtonElement>('[data-visit-window="fim_de_tarde"]')?.click();

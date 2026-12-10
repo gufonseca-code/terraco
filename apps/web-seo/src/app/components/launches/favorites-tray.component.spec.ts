@@ -216,15 +216,24 @@ describe('FavoritesTrayComponent', () => {
     expect(trayButton?.classList.contains('bg-brand')).toBe(true);
     expect(trayButton?.classList.contains('terraco-btn-moss')).toBe(true);
     expect(trayButton?.classList.contains('bg-action')).toBe(false);
+
+    const aside = fixture.nativeElement.querySelector('aside') as HTMLElement | null;
+    expect(aside?.classList.contains('transition-[bottom]')).toBe(true);
+    expect(aside?.classList.contains('duration-[var(--duration-ui)]')).toBe(true);
+    expect(aside?.classList.contains('ease-[var(--ease-ui)]')).toBe(true);
+    expect(aside?.classList.contains('motion-reduce:transition-none')).toBe(true);
   });
 
   it('renders share buttons in both the floating tray and comparison dialog footer with ?comparar= URL', async () => {
     favoritesService.addMany(['prime-view', 'horizon']);
     await fixture.whenStable();
 
-    const trayShareButton = fixture.nativeElement.querySelector(
-      'aside app-share-button button',
-    ) as HTMLButtonElement | null;
+    const trayShareHost = fixture.nativeElement.querySelector(
+      'aside app-share-button',
+    ) as HTMLElement | null;
+    const trayShareButton = trayShareHost?.querySelector('button') as HTMLButtonElement | null;
+    expect(trayShareHost?.classList.contains('hidden')).toBe(true);
+    expect(trayShareHost?.classList.contains('sm:inline-flex')).toBe(true);
     expect(trayShareButton).not.toBeNull();
     expect(trayShareButton?.getAttribute('aria-label')).toBe('Compartilhar lançamentos salvos');
     expect(component.comparisonShareUrl()).toContain('/lancamentos?comparar=prime-view,horizon');

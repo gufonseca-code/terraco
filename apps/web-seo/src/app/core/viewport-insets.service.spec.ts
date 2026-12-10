@@ -390,6 +390,49 @@ describe('ViewportInsetsService', () => {
     wrapperEl.remove();
   });
 
+  it('reads marginProperty: paddingTop to exclude env(safe-area-inset-bottom) from --terraco-consent-banner-inset', () => {
+    const win = doc.defaultView!;
+    const rafQueue = new Map<number, FrameRequestCallback>();
+    let nextRafId = 1;
+    vi.spyOn(win, 'requestAnimationFrame').mockImplementation((cb) => {
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    });
+    const flushRaf = (): void => {
+      const callbacks = Array.from(rafQueue.values());
+      rafQueue.clear();
+      for (const cb of callbacks) {
+        cb(0);
+      }
+    };
+
+    const bannerEl = doc.createElement('section');
+    const wrapperEl = doc.createElement('div');
+    doc.body.append(bannerEl, wrapperEl);
+
+    // Simulate iOS Safari where paddingBottom = 16px + 34px safe-area = 50px while paddingTop = 16px.
+    vi.spyOn(win, 'getComputedStyle').mockReturnValue({
+      paddingTop: '16px',
+      paddingBottom: '50px',
+      top: 'auto',
+    } as CSSStyleDeclaration);
+
+    const stop = service.observeElement(CONSENT_BANNER_INSET_ID, 'bottom', bannerEl, {
+      fallbackHeightPx: 120,
+      marginElement: wrapperEl,
+      marginProperty: 'paddingTop',
+    });
+
+    flushRaf();
+    expect(service.consentBannerInset()).toBe(136); // 120 + 16 (not 120 + 50)
+    expect(doc.documentElement.style.getPropertyValue(CONSENT_BANNER_INSET_CSS_VAR)).toBe('136px');
+
+    stop();
+    bannerEl.remove();
+    wrapperEl.remove();
+  });
+
   it('drops pending measurements if observation stops or a connected element disconnects before rAF runs', () => {
     const win = doc.defaultView!;
     const rafQueue = new Map<number, FrameRequestCallback>();

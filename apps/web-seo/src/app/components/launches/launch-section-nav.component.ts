@@ -14,7 +14,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { FocusNavigationService, ViewportInsetsService, prefersReducedMotion } from '../../core';
-import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import { M3TabDirective } from '../shared/m3-tactile.directives';
 
 const OBSERVED_SECTION_IDS = [
   'sobre',
@@ -24,15 +24,18 @@ const OBSERVED_SECTION_IDS = [
   'condicoes',
   'galeria',
   'outros-lancamentos',
+  'como-funciona',
+  'perguntas-frequentes',
+  'contato-whatsapp',
 ] as const;
 
 @Component({
   selector: 'app-launch-section-nav',
-  imports: [M3ChipDirective],
+  imports: [M3TabDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
-      'sticky top-[var(--terraco-navbar-height,59px)] z-20 block w-full border-b border-border-subtle bg-canvas/95 py-2 backdrop-blur-md sm:py-2.5',
+      'sticky top-[var(--terraco-navbar-height,59px)] z-20 block w-full border-b border-border-subtle bg-canvas/95 backdrop-blur-md',
   },
   templateUrl: './launch-section-nav.component.html',
 })
@@ -51,6 +54,8 @@ export class LaunchSectionNavComponent {
   readonly hasPrice = input<boolean>(false);
   readonly hasGallery = input<boolean>(false);
   readonly hasOtherLaunches = input<boolean>(false);
+  readonly hasHowItWorks = input<boolean>(false);
+  readonly hasFaqs = input<boolean>(true);
 
   readonly activeSection = linkedSignal<string, string>({
     source: this.itemSlug,

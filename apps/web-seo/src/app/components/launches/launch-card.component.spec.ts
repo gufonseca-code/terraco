@@ -77,7 +77,7 @@ describe('LaunchCardComponent', () => {
     );
   });
 
-  it('renders a share button beside the favorite button and stops click propagation', async () => {
+  it('keeps only the favorite button on the cover photo and places the share button in the card footer', async () => {
     const launch = LANCAMENTOS[0];
     if (!launch) {
       throw new Error('Expected LANCAMENTOS[0] fixture');
@@ -85,19 +85,23 @@ describe('LaunchCardComponent', () => {
     fixture.componentRef.setInput('launch', launch);
     await fixture.whenStable();
 
-    const shareButton = fixture.nativeElement.querySelector(
+    const host = fixture.nativeElement as HTMLElement;
+    const topRightOverlay = host.querySelector('.absolute.top-3.right-3');
+    expect(topRightOverlay?.querySelector('app-favorite-button button')).not.toBeNull();
+    expect(topRightOverlay?.querySelector('app-share-button')).toBeNull();
+
+    const editorialLinkHost = host.querySelector('app-editorial-link');
+    const footerRow = editorialLinkHost?.parentElement;
+    const shareButton = footerRow?.querySelector(
       'app-share-button button',
     ) as HTMLButtonElement | null;
-    const favoriteButton = fixture.nativeElement.querySelector(
-      'app-favorite-button button',
-    ) as HTMLButtonElement | null;
     expect(shareButton).not.toBeNull();
-    expect(favoriteButton).not.toBeNull();
     expect(shareButton?.getAttribute('aria-label')).toBe(`Compartilhar ${launch.nome}`);
+    expect(shareButton?.classList.contains('terraco-m3-icon-btn')).toBe(true);
     expect(fixture.componentInstance.shareUrl()).toContain(`/lancamentos/${launch.slug}`);
 
     const cardClickSpy = vi.fn();
-    (fixture.nativeElement as HTMLElement).addEventListener('click', cardClickSpy);
+    host.addEventListener('click', cardClickSpy);
     shareButton?.click();
     expect(cardClickSpy).not.toHaveBeenCalled();
   });

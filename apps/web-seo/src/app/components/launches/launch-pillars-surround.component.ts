@@ -7,7 +7,11 @@ import {
   isValidGeoCoordinates,
 } from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
-import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3GroupDirective,
+  M3GroupItemDirective,
+  M3TabDirective,
+} from '../shared/m3-tactile.directives';
 import { NonFocusableTabPanelDirective } from '../shared/non-focusable-tab-panel.directive';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { LaunchMapComponent } from './launch-map.component';
@@ -22,7 +26,9 @@ import { LaunchMapComponent } from './launch-map.component';
     TabContent,
     EditorialLinkComponent,
     LaunchMapComponent,
-    M3ChipDirective,
+    M3GroupDirective,
+    M3GroupItemDirective,
+    M3TabDirective,
     NonFocusableTabPanelDirective,
     TerracoIconComponent,
   ],

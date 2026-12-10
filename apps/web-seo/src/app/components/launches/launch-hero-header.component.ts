@@ -57,6 +57,7 @@ export class LaunchHeroHeaderComponent {
   readonly bairroGuideSlug = input<string | null>(null);
   readonly galleryCount = input<number>(0);
   readonly heroSecondaryImages = input<readonly LaunchMediaItem[]>([]);
+  readonly hasPlantas = input<boolean>(false);
 
   readonly openGallery = output<number>();
   readonly openMedia = output<LaunchMediaItem>();

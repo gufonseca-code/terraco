@@ -46,10 +46,13 @@
         </p>
         <button
           type="button"
+          appM3Button
+          variant="ghost"
+          tone="dark"
           (click)="onClearPlan()"
           data-testid="launch-whatsapp-clear-plan"
           aria-label="Remover planta selecionada da mensagem"
-          class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 rounded-pill px-3 text-ink-inverse/85 transition-colors hover:bg-ink-inverse/10 hover:text-ink-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight motion-reduce:transition-none lg:min-h-[38px]"
+          class="inline-flex min-h-[44px] items-center gap-1.5 px-3 type-ui-label lg:min-h-[38px]"
         >
           <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
           <span>Limpar</span>
@@ -89,11 +92,14 @@
         @if (isVisitIntent()) {
           <button
             type="button"
+            appM3Button
+            variant="outline"
+            tone="dark"
             (click)="onDownloadIcs()"
             data-testid="launch-whatsapp-ics-button"
-            class="type-ui-meta inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-pill border border-ink-inverse/20 px-5 py-2.5 font-medium text-ink-inverse/90 transition-colors hover:border-ink-inverse/40 hover:bg-ink-inverse/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight motion-reduce:transition-none"
+            class="inline-flex min-h-[46px] items-center justify-center gap-2 px-5 py-2.5 type-ui-label"
           >
-            <app-icon name="calendar" svgClass="h-4 w-4 shrink-0 text-ink-inverse/75" />
+            <app-icon name="calendar" svgClass="h-4 w-4 shrink-0 text-ink-inverse/80" />
             <span>Baixar lembrete (.ics)</span>
           </button>
         }

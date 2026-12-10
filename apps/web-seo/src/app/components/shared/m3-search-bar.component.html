@@ -62,7 +62,7 @@
       </button>
     }
 
-    <button type="submit" appM3Button variant="primary" [class]="submitButtonClasses()">
+    <button type="submit" appM3Button [variant]="submitVariant()" [class]="submitButtonClasses()">
       <span>{{ submitLabel() }}</span>
       @if (submitSuffix()) {
         <span class="hidden sm:inline">&nbsp;{{ submitSuffix() }}</span>

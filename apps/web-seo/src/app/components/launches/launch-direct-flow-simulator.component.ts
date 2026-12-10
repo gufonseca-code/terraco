@@ -19,6 +19,7 @@ import {
   M3GroupDirective,
   M3GroupItemDirective,
 } from '../shared/m3-tactile.directives';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import {
   buildDirectFlowWhatsAppMessage,
   calculateDirectFlow,
@@ -45,6 +46,7 @@ import { SimulatorPriceControlComponent } from './simulator-price-control.compon
     M3ButtonDirective,
     M3GroupDirective,
     M3GroupItemDirective,
+    TerracoIconComponent,
     SimulatorPriceControlComponent,
     GlossaryTermComponent,
   ],

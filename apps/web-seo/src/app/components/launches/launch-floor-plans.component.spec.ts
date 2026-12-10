@@ -137,6 +137,8 @@ describe('LaunchFloorPlansComponent', () => {
     );
     expect(inquireLink).not.toBeNull();
     expect(inquireLink?.getAttribute('href')).toBe('#contato-whatsapp');
+    expect(inquireLink?.classList.contains('terraco-btn-moss')).toBe(true);
+    expect(inquireLink?.classList.contains('bg-brand')).toBe(true);
 
     inquireLink!.click();
     await fixture.whenStable();
@@ -267,6 +269,8 @@ describe('LaunchFloorPlansComponent', () => {
 
     const root = postcss.parse(collectComponentCss());
 
+    let restingBorderRadius: string | undefined;
+    let selectedBorderRadius: string | undefined;
     let activeBorderRadius: string | undefined;
     let activeScaleTransform: string | undefined;
     let reducedMotionActiveTransition: string | undefined;
@@ -281,9 +285,29 @@ describe('LaunchFloorPlansComponent', () => {
         (parent as AtRule).params.includes('prefers-reduced-motion: reduce');
 
       const selectors = rule.selectors;
+      const matchesResting = selectors.some((sel) =>
+        /^\.m3e-plan-item(?:\[_ngcontent-[^\]]+\])?$/.test(sel),
+      );
+      const matchesSelected = selectors.some((sel) =>
+        /\.m3e-plan-item(?:\[_ngcontent-[^\]]+\])?\[aria-selected=['"]?true['"]?\](?:\[_ngcontent-[^\]]+\])?$/.test(
+          sel,
+        ),
+      );
       const matchesActive = selectors.some((sel) =>
         /\.m3e-plan-item(?:\[[^\]]+\])?:active$/.test(sel),
       );
+
+      if (matchesResting && !inReducedMotion) {
+        rule.walkDecls('border-radius', (decl) => {
+          restingBorderRadius = decl.value;
+        });
+      }
+
+      if (matchesSelected && !inReducedMotion) {
+        rule.walkDecls('border-radius', (decl) => {
+          selectedBorderRadius = decl.value;
+        });
+      }
 
       if (!matchesActive) {
         return;
@@ -301,6 +325,13 @@ describe('LaunchFloorPlansComponent', () => {
       });
     });
 
+    const mobileSelector = fixture.nativeElement.querySelector(
+      '[role="group"][aria-label="Selecionar planta"]',
+    ) as HTMLElement | null;
+    expect(mobileSelector?.classList.contains('terraco-scroll-strip')).toBe(true);
+
+    expect(restingBorderRadius).toBe('var(--radius-morph-pill)');
+    expect(selectedBorderRadius).toBe('var(--radius-morph-active)');
     expect(activeBorderRadius).toBe('var(--radius-m3-md)');
     expect(activeScaleTransform).toBe('scale(0.985)');
     expect(reducedMotionActiveTransition).toBe('none');
@@ -318,6 +349,8 @@ describe('LaunchFloorPlansComponent', () => {
     ) as HTMLAnchorElement | null;
     expect(downloadLink).not.toBeNull();
     expect(downloadLink?.closest('button')).toBeNull();
+    expect(downloadLink?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(downloadLink?.classList.contains('absolute')).toBe(false);
     expect(downloadLink?.getAttribute('href')).toBe('/images/plantas/studio-32.webp');
     expect(downloadLink?.getAttribute('download')).toBe('prime-view-studio-32-m2.webp');
     expect(downloadLink?.getAttribute('target')).toBe('_blank');

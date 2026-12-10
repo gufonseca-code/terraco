@@ -14,6 +14,7 @@ import {
   M3GroupItemDirective,
   M3MediaTileDirective,
   M3OptionDirective,
+  M3TabDirective,
 } from './m3-tactile.directives';
 
 @Component({
@@ -25,12 +26,26 @@ import {
     M3GroupItemDirective,
     M3MediaTileDirective,
     M3OptionDirective,
+    M3TabDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" appM3Button variant="moss" data-testid="moss-btn">Moss</button>
+    <button type="button" appM3Button variant="ink" data-testid="ink-btn">Ink</button>
     <button type="button" appM3Button variant="tonal" data-testid="tonal-btn">Tonal</button>
+    <button type="button" appM3Button variant="outline" data-testid="outline-btn">Outline</button>
     <button type="button" appM3Button variant="ghost" data-testid="ghost-btn">Ghost</button>
+    <button type="button" appM3Button variant="outline" tone="dark" data-testid="dark-outline-btn">
+      Dark outline
+    </button>
+    <button type="button" appM3Button variant="tonal" tone="dark" data-testid="dark-tonal-btn">
+      Dark tonal
+    </button>
+    <button type="button" appM3Button variant="ghost" tone="dark" data-testid="dark-ghost-btn">
+      Dark ghost
+    </button>
+    <button type="button" appM3Button variant="icon" disabled data-testid="icon-btn">Icon</button>
+    <button type="button" appM3Button variant="inverse" data-testid="inverse-btn">Inverse</button>
     <button
       type="button"
       appM3Chip
@@ -80,6 +95,7 @@ import {
       Hero
     </button>
     <button type="button" appM3AccordionTrigger data-testid="accordion-trigger">FAQ</button>
+    <a href="#entorno" appM3Tab [active]="tabActive()" data-testid="m3-tab">Entorno</a>
   `,
 })
 class TestHostComponent {
@@ -88,6 +104,7 @@ class TestHostComponent {
   readonly navChipActive = signal(false);
   readonly selected = signal(0);
   readonly optionActive = signal(false);
+  readonly tabActive = signal(false);
 }
 
 describe('M3 tactile directives', () => {
@@ -104,15 +121,33 @@ describe('M3 tactile directives', () => {
     await fixture.whenStable();
   });
 
-  it('applies moss and ghost button variants cleanly', () => {
+  it('applies moss, ghost, icon, and inverse button variants with disabled cursor guards', () => {
     const moss = hostEl.querySelector('[data-testid="moss-btn"]')!;
     expect(moss.classList.contains('terraco-btn')).toBe(true);
     expect(moss.classList.contains('terraco-btn-moss')).toBe(true);
     expect(moss.classList.contains('bg-brand')).toBe(true);
+    expect(moss.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+
+    const ink = hostEl.querySelector('[data-testid="ink-btn"]')!;
+    expect(ink.classList.contains('terraco-btn')).toBe(true);
+    expect(ink.classList.contains('bg-ink')).toBe(true);
+    expect(ink.classList.contains('text-ink-inverse')).toBe(true);
+    expect(ink.classList.contains('bg-action')).toBe(false);
 
     const ghost = hostEl.querySelector('[data-testid="ghost-btn"]')!;
     expect(ghost.classList.contains('terraco-btn')).toBe(true);
     expect(ghost.classList.contains('text-ink-muted')).toBe(true);
+    expect(ghost.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+
+    const icon = hostEl.querySelector('[data-testid="icon-btn"]')!;
+    expect(icon.classList.contains('terraco-m3-icon-btn')).toBe(true);
+    expect(icon.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+
+    const inverse = hostEl.querySelector('[data-testid="inverse-btn"]')!;
+    expect(inverse.classList.contains('terraco-btn')).toBe(true);
+    expect(inverse.classList.contains('terraco-m3-icon-btn')).toBe(false);
+    expect(inverse.classList.contains('cursor-pointer')).toBe(true);
+    expect(inverse.classList.contains('disabled:cursor-not-allowed')).toBe(true);
   });
 
   it('applies dropdown trigger classes without stacking .terraco-btn', async () => {
@@ -208,5 +243,59 @@ describe('M3 tactile directives', () => {
     expect(navChip.classList.contains('terraco-m3-chip--active')).toBe(true);
     expect(navChip.classList.contains('bg-ink')).toBe(true);
     expect(navChip.classList.contains('text-ink-inverse')).toBe(true);
+  });
+
+  it('applies M3 underline tab classes without chip scaling', async () => {
+    const tab = hostEl.querySelector('[data-testid="m3-tab"]')!;
+    expect(tab.classList.contains('terraco-m3-tab')).toBe(true);
+    expect(tab.classList.contains('terraco-m3-tab--active')).toBe(false);
+    expect(tab.classList.contains('terraco-m3-chip')).toBe(false);
+    expect(tab.classList.contains('text-ink-muted')).toBe(true);
+
+    fixture.componentInstance.tabActive.set(true);
+    await fixture.whenStable();
+
+    expect(tab.classList.contains('terraco-m3-tab--active')).toBe(true);
+    expect(tab.classList.contains('text-ink')).toBe(true);
+    expect(tab.classList.contains('font-medium')).toBe(true);
+  });
+
+  it('applies dark-tone classes and M3 expressive motion for outline, tonal, and ghost buttons without altering light defaults', () => {
+    const lightOutline = hostEl.querySelector('[data-testid="outline-btn"]')!;
+    expect(lightOutline.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(lightOutline.classList.contains('border-border-strong/70')).toBe(true);
+    expect(lightOutline.classList.contains('text-ink')).toBe(true);
+    expect(lightOutline.classList.contains('border-ink-inverse/40')).toBe(false);
+
+    const darkOutline = hostEl.querySelector('[data-testid="dark-outline-btn"]')!;
+    expect(darkOutline.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(darkOutline.classList.contains('cursor-pointer')).toBe(true);
+    expect(darkOutline.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+    expect(darkOutline.classList.contains('border')).toBe(true);
+    expect(darkOutline.classList.contains('border-ink-inverse/40')).toBe(true);
+    expect(darkOutline.classList.contains('bg-transparent')).toBe(true);
+    expect(darkOutline.classList.contains('text-ink-inverse/90')).toBe(true);
+    expect(darkOutline.classList.contains('hover:border-ink-inverse/65')).toBe(true);
+    expect(darkOutline.classList.contains('hover:bg-ink-inverse/10')).toBe(true);
+    expect(darkOutline.classList.contains('hover:text-ink-inverse')).toBe(true);
+
+    const darkTonal = hostEl.querySelector('[data-testid="dark-tonal-btn"]')!;
+    expect(darkTonal.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(darkTonal.classList.contains('cursor-pointer')).toBe(true);
+    expect(darkTonal.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+    expect(darkTonal.classList.contains('border')).toBe(true);
+    expect(darkTonal.classList.contains('border-ink-inverse/35')).toBe(true);
+    expect(darkTonal.classList.contains('bg-white/[0.10]')).toBe(true);
+    expect(darkTonal.classList.contains('text-ink-inverse')).toBe(true);
+    expect(darkTonal.classList.contains('hover:bg-white/[0.16]')).toBe(true);
+
+    const darkGhost = hostEl.querySelector('[data-testid="dark-ghost-btn"]')!;
+    expect(darkGhost.classList.contains('terraco-btn')).toBe(true);
+    expect(darkGhost.classList.contains('terraco-m3-tonal-btn')).toBe(false);
+    expect(darkGhost.classList.contains('cursor-pointer')).toBe(true);
+    expect(darkGhost.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+    expect(darkGhost.classList.contains('text-ink-inverse/85')).toBe(true);
+    expect(darkGhost.classList.contains('hover:bg-ink-inverse/10')).toBe(true);
+    expect(darkGhost.classList.contains('hover:text-ink-inverse')).toBe(true);
   });
 });
