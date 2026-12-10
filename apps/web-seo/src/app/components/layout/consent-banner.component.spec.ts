@@ -1,6 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { ConsentService } from '../../core/consent.service';
 import { ConsentBannerComponent } from './consent-banner.component';
 
@@ -111,5 +112,128 @@ describe('ConsentBannerComponent focus lifecycle', () => {
     expect(acceptBtn.classList.contains('bg-ink')).toBe(true);
     expect(acceptBtn.classList.contains('text-ink-inverse')).toBe(true);
     expect(acceptBtn.classList.contains('bg-action')).toBe(false);
+  });
+});
+
+describe('ConsentBannerComponent viewport inset registration', () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('registers the banner overlay before focusing on initial open and reopen without calling window.scrollBy or leaking ResizeObserver', async () => {
+    window.localStorage.clear();
+
+    const rafQueue = new Map<number, FrameRequestCallback>();
+    let nextRafId = 1;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+      rafQueue.delete(id);
+    });
+    const flushRaf = (): void => {
+      const callbacks = Array.from(rafQueue.values());
+      rafQueue.clear();
+      for (const cb of callbacks) {
+        cb(0);
+      }
+    };
+
+    const scrollBySpy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+    Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
+
+    let activeObservers = 0;
+    const observeSpy = vi.fn();
+    const unobserveSpy = vi.fn();
+    const disconnectSpy = vi.fn(() => {
+      activeObservers--;
+    });
+    class MockResizeObserver {
+      constructor() {
+        activeObservers++;
+      }
+      observe = observeSpy;
+      unobserve = unobserveSpy;
+      disconnect = disconnectSpy;
+    }
+    vi.stubGlobal('ResizeObserver', MockResizeObserver);
+
+    // Give the banner section a realistic bottom-viewport rect so any unguarded
+    // focusin safeguard would attempt to scroll the window down.
+    const originalGetBoundingClientRect = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this.getAttribute('aria-labelledby') === 'consent-banner-title') {
+        return {
+          top: 660,
+          bottom: 784,
+          left: 16,
+          right: 592,
+          width: 576,
+          height: 124,
+          x: 16,
+          y: 660,
+          toJSON: () => ({}),
+        };
+      }
+      return originalGetBoundingClientRect.call(this);
+    });
+
+    TestBed.configureTestingModule({
+      imports: [ConsentBannerComponent],
+      providers: [provideZonelessChangeDetection(), provideRouter([])],
+    });
+
+    const consentService = TestBed.inject(ConsentService);
+    const footerCookiesBtn = document.createElement('button');
+    footerCookiesBtn.textContent = 'Cookies';
+    document.body.appendChild(footerCookiesBtn);
+
+    const fixture = TestBed.createComponent(ConsentBannerComponent);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+
+    try {
+      // Initial auto-open
+      await fixture.whenStable();
+      const initialBanner = hostEl.querySelector<HTMLElement>('section[role="region"]');
+      expect(initialBanner).not.toBeNull();
+      expect(document.activeElement).toBe(initialBanner);
+      expect(activeObservers).toBe(1);
+      expect(observeSpy).toHaveBeenCalledWith(initialBanner);
+
+      flushRaf();
+      expect(scrollBySpy).not.toHaveBeenCalled();
+
+      // Dismiss and reopen twice via footer Cookies button
+      for (let cycle = 0; cycle < 2; cycle++) {
+        consentService.dismiss();
+        await fixture.whenStable();
+        expect(activeObservers).toBe(0);
+
+        footerCookiesBtn.focus();
+        consentService.openBanner();
+        await fixture.whenStable();
+
+        const reopenedBanner = hostEl.querySelector<HTMLElement>('section[role="region"]');
+        expect(reopenedBanner).not.toBeNull();
+        expect(document.activeElement).toBe(reopenedBanner);
+        expect(activeObservers).toBe(1);
+
+        flushRaf();
+        expect(scrollBySpy).not.toHaveBeenCalled();
+      }
+
+      fixture.destroy();
+      expect(activeObservers).toBe(0);
+    } finally {
+      hostEl.remove();
+      footerCookiesBtn.remove();
+    }
   });
 });

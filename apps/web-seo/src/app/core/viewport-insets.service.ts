@@ -600,11 +600,20 @@ export class ViewportInsetsService {
         return true;
       }
     }
+    for (const observed of this.observedTargets.values()) {
+      if (observed.element.contains(target)) {
+        return true;
+      }
+    }
     return false;
   }
 
   private ensureFocusedElementUnobscured(target: HTMLElement, win: Window): void {
     if (!target.isConnected) {
+      return;
+    }
+
+    if (this.isInsideRegisteredOverlay(target) || target.closest('dialog[open]')) {
       return;
     }
 
