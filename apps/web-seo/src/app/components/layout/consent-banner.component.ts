@@ -38,7 +38,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
           (keydown.escape)="onDismiss()"
           animate.enter="terraco-toolbar-enter"
           animate.leave="terraco-toolbar-leave"
-          class="pointer-events-auto relative mx-auto w-full max-w-xl rounded-xl border border-border-strong/50 bg-canvas p-3.5 text-ink shadow-floating motion-reduce:animate-none sm:flex sm:items-end sm:justify-between sm:gap-4 sm:p-4"
+          class="pointer-events-auto relative mx-auto w-full max-w-xl rounded-xl border border-border-strong/50 bg-canvas p-3 text-ink shadow-floating motion-reduce:animate-none sm:flex sm:items-end sm:justify-between sm:gap-4 sm:p-4"
         >
           <button
             type="button"
@@ -58,7 +58,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
             <p
               id="consent-banner-description"
-              class="mt-1.5 type-ui-meta font-normal leading-relaxed text-ink-muted sm:mt-1"
+              class="mt-1 type-ui-meta font-normal leading-snug text-ink-muted sm:leading-relaxed"
             >
               Usamos cookies de medição para entender como o site é usado e melhorar os lançamentos
               que mostramos. Nada é carregado antes da sua escolha. Saiba mais na nossa
@@ -71,7 +71,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
             </p>
           </div>
 
-          <div class="mt-3 flex shrink-0 items-center gap-2 sm:mt-0">
+          <div class="mt-2.5 flex shrink-0 items-center gap-2 sm:mt-0">
             <button
               type="button"
               appM3Button

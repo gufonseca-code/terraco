@@ -3,11 +3,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import {
+  CONSENT_BANNER_INSET_ID,
   FavoritesService,
   LancamentosService,
   LiveAnnouncerService,
   STORAGE_KEY,
+  ViewportInsetsService,
   type Lancamento,
+  type LancamentoSummary,
 } from '../../core';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { FavoritesTrayComponent } from './favorites-tray.component';
@@ -360,5 +363,313 @@ describe('FavoritesTrayComponent focus lifecycle and scrollable table', () => {
     expect(component.savedCount()).toBe(0);
     expect(hostEl.querySelector('aside')).toBeNull();
     expect(document.activeElement).toBe(mainEl);
+  });
+});
+
+describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration skeletons', () => {
+  const originalMatchMedia = window.matchMedia;
+
+  function mockMobileMatchMedia(matches: boolean): { trigger: (next: boolean) => void } {
+    const listeners = new Set<(event: MediaQueryListEvent) => void>();
+    const mql = {
+      matches,
+      media: '(max-width: 639.98px)',
+      onchange: null,
+      addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
+        listeners.add(listener);
+      },
+      removeEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
+        listeners.delete(listener);
+      },
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(() => true),
+    };
+
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn(() => mql),
+    });
+
+    return {
+      trigger: (next: boolean) => {
+        mql.matches = next;
+        for (const listener of listeners) {
+          listener({ matches: next, media: mql.media } as MediaQueryListEvent);
+        }
+      },
+    };
+  }
+
+  afterEach(() => {
+    window.localStorage.removeItem(STORAGE_KEY);
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: originalMatchMedia,
+    });
+    vi.restoreAllMocks();
+  });
+
+  it('renders compact mobile tray classes, shortened copy, and 44x44 icon clear button', async () => {
+    mockMobileMatchMedia(true);
+
+    TestBed.configureTestingModule({
+      imports: [FavoritesTrayComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal<Lancamento[]>([...MOCK_LAUNCHES]),
+            getBySlug: (slug: string) => MOCK_LAUNCHES.find((l) => l.slug === slug),
+            loadBySlug: vi.fn(() => Promise.resolve(undefined)),
+            loadBySlugs: vi.fn(() => Promise.resolve([])),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(FavoritesTrayComponent);
+    const favoritesService = TestBed.inject(FavoritesService);
+    favoritesService.toggle('prime-view');
+    await fixture.whenStable();
+
+    const aside = fixture.nativeElement.querySelector('aside') as HTMLElement | null;
+    expect(aside).not.toBeNull();
+    expect(aside?.classList.contains('min-w-0')).toBe(true);
+    expect(aside?.classList.contains('overflow-hidden')).toBe(true);
+    expect(aside?.textContent).toContain('1 salvo');
+
+    const clearBtn = aside?.querySelector<HTMLButtonElement>(
+      'button[aria-label="Limpar lançamentos salvos"]',
+    );
+    expect(clearBtn).not.toBeNull();
+    expect(clearBtn?.classList.contains('min-h-[44px]')).toBe(true);
+    expect(clearBtn?.classList.contains('min-w-[44px]')).toBe(true);
+    expect(clearBtn?.querySelector('svg')).not.toBeNull();
+
+    favoritesService.toggle('upside-square');
+    await fixture.whenStable();
+    expect(aside?.textContent).toContain('2 salvos');
+  });
+
+  it('defers the floating tray on mobile while ConsentBannerComponent inset is active and reveals it once dismissed', async () => {
+    const media = mockMobileMatchMedia(true);
+
+    TestBed.configureTestingModule({
+      imports: [FavoritesTrayComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal<Lancamento[]>([...MOCK_LAUNCHES]),
+            getBySlug: (slug: string) => MOCK_LAUNCHES.find((l) => l.slug === slug),
+            loadBySlug: vi.fn(() => Promise.resolve(undefined)),
+            loadBySlugs: vi.fn(() => Promise.resolve([])),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(FavoritesTrayComponent);
+    const favoritesService = TestBed.inject(FavoritesService);
+    const viewportInsets = TestBed.inject(ViewportInsetsService);
+
+    viewportInsets.register(CONSENT_BANNER_INSET_ID, 'bottom', 168);
+    favoritesService.toggle('prime-view');
+    await fixture.whenStable();
+
+    // Deferred on mobile while consent banner is open
+    expect(fixture.componentInstance.isTrayDeferredByConsent()).toBe(true);
+    expect(fixture.nativeElement.querySelector('aside')).toBeNull();
+
+    // Switching to desktop immediately allows stacking above consent banner
+    media.trigger(false);
+    await fixture.whenStable();
+    expect(fixture.componentInstance.isTrayDeferredByConsent()).toBe(false);
+    expect(fixture.nativeElement.querySelector('aside')).not.toBeNull();
+
+    // Back to mobile -> deferred again until consent banner unregisters
+    media.trigger(true);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('aside')).toBeNull();
+
+    viewportInsets.unregister(CONSENT_BANNER_INSET_ID);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('aside')).not.toBeNull();
+  });
+
+  it('renders adaptive 1-column, 2-column, and paginated 3-launch mobile comparison matrix without a wide table', async () => {
+    mockMobileMatchMedia(true);
+
+    TestBed.configureTestingModule({
+      imports: [FavoritesTrayComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal<Lancamento[]>([...MOCK_LAUNCHES]),
+            getBySlug: (slug: string) => MOCK_LAUNCHES.find((l) => l.slug === slug),
+            loadBySlug: vi.fn(() => Promise.resolve(undefined)),
+            loadBySlugs: vi.fn(() => Promise.resolve([])),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(FavoritesTrayComponent);
+    const component = fixture.componentInstance;
+    const favoritesService = TestBed.inject(FavoritesService);
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
+    dialog.close = vi.fn(() => dialog.removeAttribute('open'));
+
+    // 1 launch -> single full-width column, no table, no pagination
+    favoritesService.toggle('prime-view');
+    await fixture.whenStable();
+    component.open();
+    await fixture.whenStable();
+
+    expect(dialog.querySelector('table')).toBeNull();
+    expect(dialog.querySelector('[data-testid="mobile-comparison-matrix"]')).not.toBeNull();
+    expect(dialog.querySelector('[data-testid="mobile-comparison-pagination"]')).toBeNull();
+    const singleHeaders = dialog.querySelector('[data-testid="mobile-comparison-headers"]');
+    expect(singleHeaders?.classList.contains('grid-cols-1')).toBe(true);
+    expect(singleHeaders?.classList.contains('grid-cols-2')).toBe(false);
+
+    // 2 launches -> two equal columns, no pagination
+    favoritesService.toggle('upside-square');
+    await fixture.whenStable();
+    expect(dialog.querySelector('[data-testid="mobile-comparison-pagination"]')).toBeNull();
+    const pairHeaders = dialog.querySelector('[data-testid="mobile-comparison-headers"]');
+    expect(pairHeaders?.classList.contains('grid-cols-2')).toBe(true);
+    expect(pairHeaders?.textContent).toContain('Prime View');
+    expect(pairHeaders?.textContent).toContain('Upside Square');
+
+    // 3 launches -> pair pagination controls appear and advance to launches 2–3
+    favoritesService.toggle('horizon');
+    await fixture.whenStable();
+    const pagination = dialog.querySelector('[data-testid="mobile-comparison-pagination"]');
+    expect(pagination).not.toBeNull();
+    expect(pagination?.textContent).toContain('1–2 de 3');
+
+    const nextBtn = pagination?.querySelector<HTMLButtonElement>(
+      'button[aria-label="Ver próximo par de lançamentos"]',
+    );
+    expect(nextBtn?.disabled).toBe(false);
+    nextBtn?.click();
+    await fixture.whenStable();
+
+    expect(pagination?.textContent).toContain('2–3 de 3');
+    expect(pairHeaders?.textContent).toContain('Upside Square');
+    expect(pairHeaders?.textContent).toContain('Horizon');
+    expect(pairHeaders?.textContent).not.toContain('Prime View');
+  });
+
+  it('shows hydration skeletons for Condições especiais and Principais diferenciais without flashing Sob consulta before loadBySlugs settles', async () => {
+    mockMobileMatchMedia(true);
+
+    const summaries: LancamentoSummary[] = MOCK_LAUNCHES.slice(0, 2).map((item) => ({
+      slug: item.slug,
+      nome: item.nome,
+      tagline: item.tagline,
+      bairro: item.bairro,
+      cidade: item.cidade,
+      uf: item.uf,
+      badge: item.badge,
+      tags: item.tags,
+      quartos: item.quartos,
+      metragem: item.metragem,
+      tipologias: item.tipologias,
+      vagas: item.vagas,
+      resumo: item.resumo,
+      corCapa: item.corCapa,
+      imagem: item.imagem,
+      imagemWidth: item.imagemWidth,
+      imagemHeight: item.imagemHeight,
+      imagemAlt: item.imagemAlt,
+    }));
+
+    const fullDetails: Lancamento[] = [
+      {
+        ...MOCK_LAUNCHES[0]!,
+        condicoesEspeciais: ['Entrada facilitada em 36x'],
+        diferenciais: ['Varanda gourmet', 'Lazer no rooftop'],
+      },
+      {
+        ...MOCK_LAUNCHES[1]!,
+        condicoesEspeciais: ['Sinal a partir de 5%'],
+        diferenciais: ['Coworking equipado'],
+      },
+    ];
+
+    const detailCache = signal<ReadonlyMap<string, Lancamento>>(new Map());
+    let resolveLoad!: (value: Lancamento[]) => void;
+    const pendingLoad = new Promise<Lancamento[]>((resolve) => {
+      resolveLoad = resolve;
+    });
+
+    TestBed.configureTestingModule({
+      imports: [FavoritesTrayComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal<readonly LancamentoSummary[]>(summaries),
+            getBySlug: (slug: string) => detailCache().get(slug),
+            loadBySlug: vi.fn(() => Promise.resolve(undefined)),
+            loadBySlugs: vi.fn(() => pendingLoad),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(FavoritesTrayComponent);
+    const component = fixture.componentInstance;
+    const favoritesService = TestBed.inject(FavoritesService);
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
+    dialog.close = vi.fn(() => dialog.removeAttribute('open'));
+
+    favoritesService.toggle('prime-view');
+    favoritesService.toggle('upside-square');
+    await fixture.whenStable();
+
+    component.open();
+    await fixture.whenStable();
+
+    // While hydrating: slugs are tracked, skeletons render for both rows, no "Sob consulta" flash
+    expect(component.hydratingSlugs().has('prime-view')).toBe(true);
+    expect(component.hydratingSlugs().has('upside-square')).toBe(true);
+    expect(dialog.querySelectorAll('[data-testid="comparison-skeleton-condicoes"]').length).toBe(2);
+    expect(dialog.querySelectorAll('[data-testid="comparison-skeleton-diferenciais"]').length).toBe(
+      2,
+    );
+    expect(dialog.textContent).toContain('Condições especiais');
+    expect(dialog.textContent).toContain('Principais diferenciais');
+
+    // Resolve details -> skeletons clear and real copy renders
+    detailCache.set(new Map(fullDetails.map((item) => [item.slug, item])));
+    resolveLoad(fullDetails);
+    await pendingLoad;
+    await fixture.whenStable();
+
+    expect(component.hydratingSlugs().size).toBe(0);
+    expect(dialog.querySelectorAll('[data-testid="comparison-skeleton-condicoes"]').length).toBe(0);
+    expect(dialog.querySelectorAll('[data-testid="comparison-skeleton-diferenciais"]').length).toBe(
+      0,
+    );
+    expect(dialog.textContent).toContain('Entrada facilitada em 36x');
+    expect(dialog.textContent).toContain('Varanda gourmet');
+    expect(dialog.textContent).toContain('Coworking equipado');
   });
 });
