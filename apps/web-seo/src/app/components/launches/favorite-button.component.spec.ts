@@ -24,6 +24,7 @@ describe('FavoriteButtonComponent', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     window.localStorage.removeItem(STORAGE_KEY);
   });
 
@@ -79,6 +80,30 @@ describe('FavoriteButtonComponent', () => {
     button.click();
     await fixture.whenStable();
     expect(favoritesService.favorites()).toEqual([]);
+    expect(liveAnnouncer.message()).toBe(
+      'Prime View removido dos favoritos. Nenhum lançamento salvo.',
+    );
+  });
+
+  it('announces saving and keeps pressed state when localStorage.setItem throws', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Storage quota exceeded', 'QuotaExceededError');
+    });
+
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+
+    button.click();
+    await fixture.whenStable();
+
+    expect(favoritesService.favorites()).toEqual(['prime-view']);
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(liveAnnouncer.message()).toBe('Prime View salvo nos favoritos. 1 lançamento salvo.');
+
+    button.click();
+    await fixture.whenStable();
+
+    expect(favoritesService.favorites()).toEqual([]);
+    expect(button.getAttribute('aria-pressed')).toBe('false');
     expect(liveAnnouncer.message()).toBe(
       'Prime View removido dos favoritos. Nenhum lançamento salvo.',
     );
