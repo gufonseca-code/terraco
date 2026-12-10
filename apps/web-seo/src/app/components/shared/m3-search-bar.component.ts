@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { LancamentosService, normalizeSearchText } from '../../core';
+import { TerracoIconComponent } from './terraco-icon.component';
 
 interface NeighborhoodSuggestion {
   readonly name: string;
@@ -59,6 +60,7 @@ function splitHighlight(
 
 @Component({
   selector: 'app-m3-search-bar',
+  imports: [TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block relative z-20',
@@ -136,19 +138,7 @@ function splitHighlight(
             animate.leave="terraco-chip-leave"
             class="terraco-m3-icon-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-container text-ink-muted hover:bg-surface-container-high hover:text-ink active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-9 sm:w-9"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.85"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="h-4 w-4"
-            >
-              <path d="M15 5 5 15" />
-              <path d="m5 5 10 10" />
-            </svg>
+            <app-icon name="close" svgClass="h-4 w-4" strokeWidth="1.85" />
           </button>
         }
 
