@@ -122,26 +122,34 @@ describe('LaunchFloorPlansComponent', () => {
     expect(img?.getAttribute('loading')).toBe('lazy');
   });
 
-  it('updates WhatsApp CTA URL across all three progressive intents for the active plan', async () => {
+  it('renders no intent chip group or direct WhatsApp link and emits active plan when inquiring', async () => {
     const fixture = setup();
+    const emitted: LaunchFloorPlan[] = [];
+    fixture.componentInstance.inquirePlan.subscribe((plan) => emitted.push(plan));
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
-    const getCta = () => host.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/test"]')!;
+    expect(host.querySelector('a[href^="https://wa.me"]')).toBeNull();
+    expect(host.textContent).not.toContain('O que você precisa agora:');
 
-    expect(decodeURIComponent(getCta().href)).toContain('tabela completa e disponibilidade');
-    expect(decodeURIComponent(getCta().href)).toContain('Studio 32 m²');
+    const inquireLink = host.querySelector<HTMLAnchorElement>(
+      '[data-testid="floor-plan-inquire-action"]',
+    );
+    expect(inquireLink).not.toBeNull();
+    expect(inquireLink?.getAttribute('href')).toBe('#contato-whatsapp');
 
-    const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('button'));
-    const simularBtn = buttons.find((b) => b.textContent?.includes('Simular entrada'))!;
-    simularBtn.click();
+    inquireLink!.click();
     await fixture.whenStable();
-    expect(decodeURIComponent(getCta().href)).toContain('simular entrada e fluxo de pagamento');
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0]?.id).toBe('studio-32');
 
-    const visitaBtn = buttons.find((b) => b.textContent?.includes('Agendar visita'))!;
-    visitaBtn.click();
+    fixture.componentInstance.selectPlan('2q-64');
     await fixture.whenStable();
-    expect(decodeURIComponent(getCta().href)).toContain('agendar uma visita');
+
+    inquireLink!.click();
+    await fixture.whenStable();
+    expect(emitted).toHaveLength(2);
+    expect(emitted[1]?.id).toBe('2q-64');
   });
 
   it('opens and closes the lightbox at the active plan index and captures opener focus target', async () => {

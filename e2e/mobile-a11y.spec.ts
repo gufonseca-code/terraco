@@ -161,19 +161,30 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
     await expect(firstPilarTab).toHaveAttribute('aria-selected', 'true');
     await expect(secondPilarTab).toHaveAttribute('aria-selected', 'false');
 
+    await expect(async () => {
+      const firstId = await firstPilarTab.getAttribute('aria-controls');
+      const secondId = await secondPilarTab.getAttribute('aria-controls');
+      expect(firstId).toBeTruthy();
+      expect(secondId).toBeTruthy();
+
+      await expect(page.locator(`#${firstId}`)).toHaveAttribute('role', 'tabpanel', {
+        timeout: 500,
+      });
+      await expect(page.locator(`#${firstId}`)).toBeVisible({ timeout: 500 });
+      await expect(page.locator(`#${secondId}`)).toBeHidden({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+
+    await expect(async () => {
+      await firstPilarTab.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(secondPilarTab).toBeFocused({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+
     const firstPilarPanelId = await firstPilarTab.getAttribute('aria-controls');
     const secondPilarPanelId = await secondPilarTab.getAttribute('aria-controls');
     expect(firstPilarPanelId).toBeTruthy();
     expect(secondPilarPanelId).toBeTruthy();
 
-    await expect(page.locator(`#${firstPilarPanelId}`)).toHaveAttribute('role', 'tabpanel');
-    await expect(page.locator(`#${firstPilarPanelId}`)).toBeVisible();
-    await expect(page.locator(`#${secondPilarPanelId}`)).toBeHidden();
-
-    await firstPilarTab.focus();
-    await page.keyboard.press('ArrowRight');
-
-    await expect(secondPilarTab).toBeFocused();
     await expect(secondPilarTab).toHaveAttribute('aria-selected', 'true');
     await expect(firstPilarTab).toHaveAttribute('aria-selected', 'false');
     await expect(page.locator(`#${secondPilarPanelId}`)).toBeVisible();

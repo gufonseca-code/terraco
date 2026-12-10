@@ -1,5 +1,12 @@
 import { Listbox, Option } from '@angular/aria/listbox';
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  linkedSignal,
+  output,
+} from '@angular/core';
 import {
   formatPriceOrConsult,
   type Lancamento,
@@ -67,6 +74,7 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
 })
 export class LaunchFloorPlansComponent {
   readonly item = input.required<Lancamento>();
+  readonly inquirePlan = output<LaunchFloorPlan>();
   private readonly itemSlug = computed(() => this.item().slug);
 
   readonly selectedCategory = linkedSignal({

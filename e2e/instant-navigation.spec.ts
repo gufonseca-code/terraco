@@ -20,7 +20,6 @@ function buildExpectedHeroMetrics(launch: Lancamento): {
   labels: string[];
   values: Record<string, string>;
 } {
-  const tablePlaceholder = 'Conforme tabela da construtora';
   const entries: [string, string][] = [];
 
   const rawQuartos = launch.quartos.trim();
@@ -57,11 +56,6 @@ function buildExpectedHeroMetrics(launch: Lancamento): {
   if (launch.vagas.trim()) {
     entries.push(['Vagas', launch.vagas]);
   }
-  entries.push(
-    ['Condomínio', tablePlaceholder],
-    ['ITBI', tablePlaceholder],
-    ['Cartório', tablePlaceholder],
-  );
 
   return {
     slug: launch.slug,
@@ -561,11 +555,11 @@ test.describe('Instant navigation', () => {
             await expect(journey.getByRole('heading', { level: 3, name: title })).toBeVisible();
           }
 
-          const stepOneLink = journey.getByRole('link', {
-            name: /Chamar no WhatsApp/i,
-          });
-          await expect(stepOneLink).toBeVisible();
-          await expect(stepOneLink).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+          await expect(journey.locator('a[href^="https://wa.me"]')).toHaveCount(0);
+
+          const whatsappStrip = page.locator('#contato-whatsapp');
+          await whatsappStrip.scrollIntoViewIfNeeded();
+          await expect(whatsappStrip.locator('a[href^="https://wa.me"]')).toBeVisible();
 
           const faqSection = page.locator('#perguntas-frequentes');
           await faqSection.scrollIntoViewIfNeeded();
@@ -597,7 +591,7 @@ test.describe('Instant navigation', () => {
     }
   });
 
-  test('renders full hero metrics including Entrega and cost placeholders in SSR and client on all four launch detail pages', async ({
+  test('renders verified hero metrics without cost placeholders in SSR and client on all four launch detail pages', async ({
     page,
     request,
     baseURL,
@@ -610,7 +604,7 @@ test.describe('Instant navigation', () => {
       const ssrHtml = await ssrResponse.text();
       expect(ssrHtml).not.toContain('id="ficha-imovel"');
       expect(ssrHtml).toContain(entry.values['Entrega']);
-      expect(ssrHtml).toContain('Conforme tabela da construtora');
+      expect(ssrHtml).not.toContain('Conforme tabela da construtora');
       for (const label of entry.labels) {
         expect(ssrHtml).toContain(label);
       }
