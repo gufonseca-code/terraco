@@ -497,4 +497,174 @@ describe('LaunchSimulatorComponent', () => {
     expect(liveAnnouncer.message()).toContain('Modo financiamento bancário.');
     expect(liveAnnouncer.message()).toContain('Parcela estimada de');
   });
+
+  it('updates slider and summary immediately from numeric BRL input and clamps out-of-range values on blur', async () => {
+    const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+    fixture.componentRef.setInput('item', upside);
+    await fixture.whenStable();
+
+    const numericInput = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-property-value-input"]',
+    ) as HTMLInputElement | null;
+    const directSlider = fixture.nativeElement.querySelector(
+      '#simulator-direct-value',
+    ) as HTMLInputElement | null;
+    expect(numericInput).not.toBeNull();
+    expect(directSlider).not.toBeNull();
+    expect(numericInput?.getAttribute('inputmode')).toBe('numeric');
+
+    // Verify adaptive slider uses <= 60 steps on Upside Square
+    const step = Number(directSlider?.step ?? 0);
+    const span = upside.fluxoDireto!.valorMaximo - upside.fluxoDireto!.valorMinimo;
+    expect(Math.ceil(span / step)).toBeLessThanOrEqual(60);
+
+    // Type exact unit price R$ 895.839
+    numericInput!.value = '895839';
+    numericInput!.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-property-value-display"]')
+        ?.textContent?.trim(),
+    ).toContain('895.839');
+
+    // Preset chip matching 895839 becomes active
+    const preset895 = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-price-preset-895839"]',
+    ) as HTMLButtonElement | null;
+    expect(preset895?.getAttribute('aria-pressed')).toBe('true');
+
+    // Enter out-of-range value above max and blur -> clamps to valorMaximo
+    numericInput!.value = '9999999';
+    numericInput!.dispatchEvent(new Event('input'));
+    numericInput!.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(numericInput!.value).toContain('1.979.666');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-property-value-display"]')
+        ?.textContent?.trim(),
+    ).toContain('1.979.666');
+  });
+
+  it('selects exact floor-plan preset price and announces updated estimate immediately', async () => {
+    const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+    fixture.componentRef.setInput('item', upside);
+    await fixture.whenStable();
+
+    const presetBtn = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-price-preset-895839"]',
+    ) as HTMLButtonElement | null;
+    expect(presetBtn).not.toBeNull();
+
+    presetBtn?.click();
+    await fixture.whenStable();
+
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-property-value-display"]')
+        ?.textContent?.trim(),
+    ).toContain('895.839');
+    expect(liveAnnouncer.message()).toContain('Parcela mensal base de');
+    expect(liveAnnouncer.message()).toContain('895.839');
+  });
+
+  it('toggles glossary popovers on click, closes on Escape, outside click, or opening another term', async () => {
+    const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+    fixture.componentRef.setInput('item', upside);
+    await fixture.whenStable();
+
+    const inccTrigger = fixture.nativeElement.querySelector(
+      '[data-testid="glossary-trigger-incc"]',
+    ) as HTMLButtonElement | null;
+    const itbiTrigger = fixture.nativeElement.querySelector(
+      '[data-testid="glossary-trigger-itbi"]',
+    ) as HTMLButtonElement | null;
+    expect(inccTrigger).not.toBeNull();
+    expect(itbiTrigger).not.toBeNull();
+
+    // Open INCC popover
+    inccTrigger?.click();
+    await fixture.whenStable();
+    expect(inccTrigger?.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="glossary-popover-incc"]')?.textContent,
+    ).toContain('construção civil');
+
+    // Opening ITBI closes INCC
+    itbiTrigger?.click();
+    await fixture.whenStable();
+    expect(inccTrigger?.getAttribute('aria-expanded')).toBe('false');
+    expect(itbiTrigger?.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.querySelector('[data-testid="glossary-popover-incc"]')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="glossary-popover-itbi"]')?.textContent,
+    ).toContain('imposto municipal');
+
+    // Escape closes active popover
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(itbiTrigger?.getAttribute('aria-expanded')).toBe('false');
+    expect(fixture.nativeElement.querySelector('[data-testid="glossary-popover-itbi"]')).toBeNull();
+
+    // Re-open and close via outside click
+    inccTrigger?.click();
+    await fixture.whenStable();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="glossary-popover-incc"]'),
+    ).not.toBeNull();
+    document.body.click();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-testid="glossary-popover-incc"]')).toBeNull();
+  });
+
+  it('uses plain-language labels and stack-sm responsive groups across direct flow and rental modes', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    const directText = (fixture.nativeElement.textContent ?? '').replace(/\s+/g, ' ');
+    expect(directText).toContain('Reajuste na obra (INCC)');
+    expect(directText).toContain('Sem correção (0%)');
+    expect(directText).not.toContain('Nominal (0%)');
+
+    // Payment model group uses stack-sm responsive class
+    const paymentGroup = fixture.nativeElement.querySelector(
+      '[aria-label="Modelo de pagamento do saldo"]',
+    );
+    expect(paymentGroup?.classList.contains('terraco-m3-group-stack-sm')).toBe(true);
+
+    // Switch to rental yield mode
+    component.setSimulatorMode('rental');
+    await fixture.whenStable();
+
+    const rentalText = (fixture.nativeElement.textContent ?? '').replace(/\s+/g, ' ');
+    expect(rentalText).toContain('Locação tradicional');
+    expect(rentalText).toContain('Locação por temporada');
+    expect(rentalText).toContain('Diária média');
+    expect(rentalText).not.toContain('Long-stay');
+    expect(rentalText).not.toContain('Short-stay');
+    expect(rentalText).not.toContain('(ADR)');
+    expect(rentalText).toContain('Antes do Imposto de Renda');
+    expect(rentalText).toContain('Despesas operacionais');
+
+    const adrGroup = fixture.nativeElement.querySelector('[aria-label="Diária média estimada"]');
+    expect(adrGroup?.classList.contains('terraco-m3-group-stack-sm')).toBe(true);
+
+    // Glossary triggers for OpEx, pré-IR, CapEx, STJ 2026 are present
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="glossary-trigger-opex"]'),
+    ).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="glossary-trigger-pre-ir"]'),
+    ).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="glossary-trigger-capex"]'),
+    ).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="glossary-trigger-stj-2026"]'),
+    ).not.toBeNull();
+  });
 });

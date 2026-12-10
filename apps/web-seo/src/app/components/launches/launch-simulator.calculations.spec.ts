@@ -25,6 +25,13 @@ import {
   getDirectBalancePercent,
   resolveInitialPropertyValue,
 } from './launch-simulator.calculations';
+import {
+  MAX_ADAPTIVE_SLIDER_STEPS,
+  buildPricePresets,
+  computeAdaptiveSliderStep,
+  formatCompactPresetPrice,
+  parseCurrencyDigits,
+} from './simulator-price-control.helpers';
 
 const DIRECT_FLOW_CONFIG: LaunchDirectFlowConfig = {
   modelo: 'Obra a preço de custo',
@@ -361,6 +368,52 @@ describe('launch-simulator.calculations', () => {
       expect(brumadinhoMessage).toContain('mensais iguais (70%)');
       expect(brumadinhoMessage).toContain('valores nominais');
       expect(brumadinhoMessage).toContain('pré-lançamento a preço de custo');
+    });
+  });
+
+  describe('adaptive slider steps and price presets', () => {
+    it('caps slider step count at <= 60 across every published launch and bank financing', () => {
+      for (const launch of LANCAMENTOS) {
+        if (!launch.fluxoDireto) continue;
+        const { valorMinimo, valorMaximo } = launch.fluxoDireto;
+        const step = computeAdaptiveSliderStep(valorMinimo, valorMaximo);
+        const steps = Math.ceil((valorMaximo - valorMinimo) / step);
+        expect(steps).toBeLessThanOrEqual(MAX_ADAPTIVE_SLIDER_STEPS);
+        expect(steps).toBeGreaterThanOrEqual(40);
+      }
+
+      const bankStep = computeAdaptiveSliderStep(MIN_PROPERTY_VALUE, MAX_PROPERTY_VALUE);
+      const bankSteps = Math.ceil((MAX_PROPERTY_VALUE - MIN_PROPERTY_VALUE) / bankStep);
+      expect(bankSteps).toBeLessThanOrEqual(MAX_ADAPTIVE_SLIDER_STEPS);
+      expect(bankSteps).toBeGreaterThanOrEqual(40);
+    });
+
+    it('derives typology presets from Upside Square floor plans and quartiles when prices are absent', () => {
+      const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+      const upsidePresets = buildPricePresets(
+        upside.plantas,
+        upside.fluxoDireto!.valorMinimo,
+        upside.fluxoDireto!.valorMaximo,
+      );
+      expect(upsidePresets.map((p) => p.value)).toEqual([596_403, 895_839, 1_097_902, 1_979_666]);
+
+      const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const quartilePresets = buildPricePresets(
+        primeView.plantas,
+        primeView.fluxoDireto!.valorMinimo,
+        primeView.fluxoDireto!.valorMaximo,
+      );
+      expect(quartilePresets.length).toBe(4);
+      expect(quartilePresets.at(0)?.value).toBe(primeView.fluxoDireto!.valorMinimo);
+      expect(quartilePresets.at(-1)?.value).toBe(primeView.fluxoDireto!.valorMaximo);
+    });
+
+    it('parses BRL currency digits and formats compact preset prices', () => {
+      expect(parseCurrencyDigits('R$ 895.839')).toBe(895_839);
+      expect(parseCurrencyDigits('596403')).toBe(596_403);
+      expect(parseCurrencyDigits('abc')).toBeNull();
+      expect(formatCompactPresetPrice(596_403)).toBe('R$ 596 mil');
+      expect(formatCompactPresetPrice(1_097_902)).toBe('R$ 1,10 mi');
     });
   });
 });

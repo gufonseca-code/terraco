@@ -21,8 +21,6 @@ import {
 import {
   buildDirectFlowWhatsAppMessage,
   calculateDirectFlow,
-  calculateSliderProgressPercent,
-  clampPropertyValue,
   formatDirectDefaultValueHint,
   formatDirectEqualPlanLabel,
   formatDirectFlowAnnouncement,
@@ -34,16 +32,23 @@ import {
   resolveInitialPropertyValue,
   type DirectPlanType,
 } from './launch-simulator.calculations';
-import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
+import { GlossaryTermComponent } from './glossary-term.component';
+import { extractGlossaryTermsFromText } from './launch-simulator.glossary';
+import { SimulatorPriceControlComponent } from './simulator-price-control.component';
 
 @Component({
   selector: 'app-launch-direct-flow-simulator',
-  imports: [M3ButtonDirective, M3GroupDirective, M3GroupItemDirective],
+  imports: [
+    M3ButtonDirective,
+    M3GroupDirective,
+    M3GroupItemDirective,
+    SimulatorPriceControlComponent,
+    GlossaryTermComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
   },
-  styles: [SIMULATOR_RANGE_STYLES],
   templateUrl: './launch-direct-flow-simulator.component.html',
 })
 export class LaunchDirectFlowSimulatorComponent {
@@ -85,16 +90,6 @@ export class LaunchDirectFlowSimulatorComponent {
   );
 
   readonly formattedDirectValue = computed(() => formatCurrencyBRL(this.directPropertyValue()));
-  readonly directValueProgress = computed(() => {
-    const config = this.fluxo();
-    return `${calculateSliderProgressPercent(
-      this.directPropertyValue(),
-      config.valorMinimo,
-      config.valorMaximo,
-    )}%`;
-  });
-  readonly formattedDirectMin = computed(() => formatCurrencyBRL(this.fluxo().valorMinimo));
-  readonly formattedDirectMax = computed(() => formatCurrencyBRL(this.fluxo().valorMaximo));
   readonly formattedDirectMonthlyBase = computed(() =>
     formatCurrencyBRL(Math.round(this.result().monthlyBase)),
   );
@@ -121,6 +116,9 @@ export class LaunchDirectFlowSimulatorComponent {
   readonly intermediateRowLabel = computed(() =>
     formatDirectIntermediateRowLabel(this.fluxo().planoHibridoAnuaisMeses),
   );
+  readonly complianceGlossaryTerms = computed(() =>
+    extractGlossaryTermsFromText(this.fluxo().observacao),
+  );
 
   readonly whatsappDirectFlowHref = computed(() => {
     const message = buildDirectFlowWhatsAppMessage({
@@ -136,16 +134,14 @@ export class LaunchDirectFlowSimulatorComponent {
     return this.utmService.buildWhatsAppUrl(message);
   });
 
-  onDirectValueInput(event: Event): void {
-    const inputEl = event.target as HTMLInputElement | null;
-    if (!inputEl) return;
-    const parsed = Number(inputEl.value);
-    if (!Number.isFinite(parsed)) return;
-    const config = this.fluxo();
-    this.directPropertyValue.set(
-      clampPropertyValue(parsed, config.valorMinimo, config.valorMaximo),
-    );
+  onDirectPriceDebouncedChange(): void {
     this.liveAnnouncer.announceDebounced(
+      formatDirectFlowAnnouncement(this.result(), this.directTermMonths(), this.directInccRate()),
+    );
+  }
+
+  onDirectPriceImmediateChange(): void {
+    this.liveAnnouncer.announce(
       formatDirectFlowAnnouncement(this.result(), this.directTermMonths(), this.directInccRate()),
     );
   }

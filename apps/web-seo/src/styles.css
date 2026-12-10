@@ -729,6 +729,60 @@ blockquote {
   }
 }
 
+/* Variante de Connected Group que empilha verticalmente no mobile (<640px) e vira linha conectada em sm+ */
+.terraco-m3-group-stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.terraco-m3-group-stack-sm > .terraco-m3-group-item {
+  width: 100%;
+}
+
+.terraco-m3-group-stack-sm > .terraco-m3-group-item:first-child {
+  border-top-left-radius: var(--radius-morph-pill);
+  border-top-right-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group-stack-sm > .terraco-m3-group-item:last-child {
+  border-bottom-left-radius: var(--radius-morph-pill);
+  border-bottom-right-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group-stack-sm > .terraco-m3-group-item[aria-pressed='true'],
+.terraco-m3-group-stack-sm > .terraco-m3-group-item--active {
+  border-radius: var(--radius-morph-pill);
+}
+
+@media (min-width: 640px) {
+  .terraco-m3-group-stack-sm {
+    flex-direction: row;
+  }
+
+  .terraco-m3-group-stack-sm > .terraco-m3-group-item {
+    width: auto;
+    flex: 1 1 0%;
+  }
+
+  .terraco-m3-group-stack-sm > .terraco-m3-group-item:first-child {
+    border-top-left-radius: var(--radius-morph-pill);
+    border-bottom-left-radius: var(--radius-morph-pill);
+    border-top-right-radius: var(--radius-sm);
+  }
+
+  .terraco-m3-group-stack-sm > .terraco-m3-group-item:last-child {
+    border-top-right-radius: var(--radius-morph-pill);
+    border-bottom-right-radius: var(--radius-morph-pill);
+    border-bottom-left-radius: var(--radius-sm);
+  }
+
+  .terraco-m3-group-stack-sm > .terraco-m3-group-item[aria-pressed='true'],
+  .terraco-m3-group-stack-sm > .terraco-m3-group-item--active {
+    border-radius: var(--radius-morph-pill);
+  }
+}
+
 /* M3 Expressive: Toggle Icon Button (24px circle -> 14px squircle + scale highlight) */
 .terraco-m3-icon-toggle {
   border-radius: var(--radius-morph-pill);

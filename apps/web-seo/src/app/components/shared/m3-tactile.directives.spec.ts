@@ -66,6 +66,11 @@ import {
       <button type="button" appM3GroupItem [active]="true">1</button>
     </div>
 
+    <div appM3Group layout="stack-sm" data-testid="stack-sm-group">
+      <button type="button" appM3GroupItem [active]="true">Opção longa 1</button>
+      <button type="button" appM3GroupItem [active]="false">Opção longa 2</button>
+    </div>
+
     <ul>
       <li appM3Option [active]="optionActive()" data-testid="option-item">Savassi</li>
     </ul>
@@ -127,11 +132,13 @@ describe('M3 tactile directives', () => {
   it('applies connected group and group item classes for flex and grid layouts', async () => {
     const flexGroup = hostEl.querySelector('[data-testid="flex-group"]')!;
     const gridGroup = hostEl.querySelector('[data-testid="grid-group"]')!;
+    const stackSmGroup = hostEl.querySelector('[data-testid="stack-sm-group"]')!;
     const item0 = hostEl.querySelector('[data-testid="item-0"]')!;
     const item1 = hostEl.querySelector('[data-testid="item-1"]')!;
 
     expect(flexGroup.classList.contains('terraco-m3-group')).toBe(true);
     expect(gridGroup.classList.contains('terraco-m3-group-grid')).toBe(true);
+    expect(stackSmGroup.classList.contains('terraco-m3-group-stack-sm')).toBe(true);
     expect(item0.classList.contains('terraco-m3-group-item')).toBe(true);
     expect(item0.classList.contains('terraco-m3-group-item--active')).toBe(true);
     expect(item1.classList.contains('terraco-m3-group-item')).toBe(true);
