@@ -92,7 +92,10 @@ export class SeoService {
     this.upsertJsonLd(buildHomeJsonLd(description));
   }
 
-  updateLancamentosMeta(lancamentos: readonly LancamentoSummary[] = []): void {
+  updateLancamentosMeta(
+    lancamentos: readonly LancamentoSummary[] = [],
+    options?: { readonly isFiltered?: boolean },
+  ): void {
     const pageTitle = `Lançamentos em Belo Horizonte | ${SITE_NAME}`;
     const description =
       'Curadoria de lançamentos imobiliários em Belo Horizonte: studios, 1 e 2 quartos com suíte, plantas claras e atendimento direto no WhatsApp.';
@@ -101,6 +104,7 @@ export class SeoService {
       title: pageTitle,
       description,
       canonicalPath: '/lancamentos',
+      robots: options?.isFiltered ? 'noindex, follow' : 'index, follow',
       imageUrl: DEFAULT_LAUNCH_OG_IMAGE_URL,
       imageWidth: DEFAULT_OG_IMAGE_WIDTH,
       imageHeight: DEFAULT_OG_IMAGE_HEIGHT,

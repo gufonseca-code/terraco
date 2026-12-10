@@ -211,4 +211,285 @@ describe('seo-jsonld.builders', () => {
     const bairroListing = firstItem?.['item'] as Record<string, unknown> | undefined;
     expect(bairroListing?.['offers']).toBeUndefined();
   });
+
+  it('exposes WhatsApp telephone, contactPoint, and sameAs on home RealEstateAgent', () => {
+    const graph = buildHomeJsonLd('Descrição teste')['@graph'] as Record<string, unknown>[];
+    const agent = graph.find((node) => node['@type'] === 'RealEstateAgent');
+
+    expect(agent?.['@id']).toBe(`${SITE_URL}/#organization`);
+    expect(agent?.['telephone']).toBe('+5531995519487');
+    expect(agent?.['sameAs']).toEqual(['https://wa.me/5531995519487']);
+    expect(agent?.['contactPoint']).toEqual({
+      '@type': 'ContactPoint',
+      telephone: '+5531995519487',
+      contactType: 'sales',
+      availableLanguage: ['Portuguese'],
+      areaServed: 'BR',
+      url: 'https://wa.me/5531995519487',
+    });
+  });
+
+  it('references #organization by @id for provider in launch and bairro JSON-LD', () => {
+    const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+
+    for (const launch of LANCAMENTOS) {
+      const launchGraph = buildLaunchJsonLd(launch)['@graph'] as Record<string, unknown>[];
+      const listing = launchGraph.find((node) => node['@type'] === 'RealEstateListing');
+      expect(listing?.['provider']).toEqual({ '@id': `${SITE_URL}/#organization` });
+    }
+
+    const bairroGraph = buildBairroJsonLd(estoril, LANCAMENTOS)['@graph'] as Record<
+      string,
+      unknown
+    >[];
+    const itemList = bairroGraph.find((node) => node['@type'] === 'ItemList');
+    const items = (itemList?.['itemListElement'] ?? []) as Record<string, unknown>[];
+    expect(items.length).toBeGreaterThan(0);
+
+    for (const listItem of items) {
+      const listing = listItem['item'] as Record<string, unknown> | undefined;
+      expect(listing?.['provider']).toEqual({ '@id': `${SITE_URL}/#organization` });
+    }
+  });
+
+  it('emits AggregateOffer when price bounds exist and falls back to Offer when only precoAPartirDe is set', () => {
+    for (const launch of LANCAMENTOS) {
+      const graph = buildLaunchJsonLd(launch)['@graph'] as Record<string, unknown>[];
+      const listing = graph.find((node) => node['@type'] === 'RealEstateListing');
+      const offer = listing?.['offers'] as Record<string, unknown>;
+
+      expect(offer['@type']).toBe('AggregateOffer');
+      expect(offer['priceCurrency']).toBe('BRL');
+      expect(offer['lowPrice']).toBe(launch.precoAPartirDe);
+      expect(offer['highPrice']).toBe(launch.fluxoDireto?.valorMaximo);
+      expect(offer['offerCount']).toBe(launch.plantas?.length);
+      expect(offer['availability']).toBe('https://schema.org/PreOrder');
+    }
+
+    // Price bounds sourced only from plantas (without fluxoDireto)
+    const upside = LANCAMENTOS.find((l) => l.slug === 'upside-square')!;
+    const fromPlantasGraph = buildLaunchJsonLd({
+      ...upside,
+      fluxoDireto: undefined,
+      precoMaximo: undefined,
+    })['@graph'] as Record<string, unknown>[];
+    const fromPlantasListing = fromPlantasGraph.find(
+      (node) => node['@type'] === 'RealEstateListing',
+    );
+    expect(fromPlantasListing?.['offers']).toMatchObject({
+      '@type': 'AggregateOffer',
+      priceCurrency: 'BRL',
+      lowPrice: 596403,
+      highPrice: 1979666,
+      offerCount: upside.plantas?.length,
+    });
+
+    // Single Offer fallback when only precoAPartirDe is present
+    const baseLaunch = LANCAMENTOS[0]!;
+    const singlePriceGraph = buildLaunchJsonLd({
+      ...baseLaunch,
+      fluxoDireto: undefined,
+      precoMaximo: undefined,
+      plantas: undefined,
+      precoAPartirDe: 520000,
+    })['@graph'] as Record<string, unknown>[];
+    const singlePriceListing = singlePriceGraph.find(
+      (node) => node['@type'] === 'RealEstateListing',
+    );
+    expect(singlePriceListing?.['offers']).toEqual({
+      '@type': 'Offer',
+      priceCurrency: 'BRL',
+      price: 520000,
+      availability: 'https://schema.org/PreOrder',
+      url: `${SITE_URL}/lancamentos/${baseLaunch.slug}`,
+    });
+  });
+
+  it('maps all catalog floor plans to FloorPlan nodes with QuantitativeValue areas and parsed rooms', () => {
+    let totalFloorPlans = 0;
+
+    for (const launch of LANCAMENTOS) {
+      const graph = buildLaunchJsonLd(launch)['@graph'] as Record<string, unknown>[];
+      const listing = graph.find((node) => node['@type'] === 'RealEstateListing');
+      const complex = listing?.['mainEntity'] as Record<string, unknown>;
+      const floorPlans = (complex['accommodationFloorPlan'] ?? []) as Record<string, unknown>[];
+
+      expect(floorPlans).toHaveLength(launch.plantas?.length ?? 0);
+      totalFloorPlans += floorPlans.length;
+
+      for (const plan of floorPlans) {
+        expect(plan['@type']).toBe('FloorPlan');
+        expect(typeof plan['name']).toBe('string');
+        expect(typeof plan['description']).toBe('string');
+        expect(String(plan['image'])).toMatch(new RegExp(`^${SITE_URL}/`));
+        expect(plan['floorSize']).toMatchObject({
+          '@type': 'QuantitativeValue',
+          unitCode: 'MTK',
+        });
+        expect(typeof plan['numberOfBedrooms']).toBe('number');
+        expect(typeof plan['numberOfBathroomsTotal']).toBe('number');
+      }
+    }
+
+    expect(totalFloorPlans).toBeGreaterThanOrEqual(30);
+
+    // Brazilian decimal single area (49,38 m²), office room (1 quarto e 1 escritório), and standard 2-bed
+    const primeView = LANCAMENTOS.find((l) => l.slug === 'prime-view')!;
+    const primeGraph = buildLaunchJsonLd(primeView)['@graph'] as Record<string, unknown>[];
+    const primeComplex = (
+      primeGraph.find((n) => n['@type'] === 'RealEstateListing') as Record<string, unknown>
+    )['mainEntity'] as Record<string, unknown>;
+    const primePlans = primeComplex['accommodationFloorPlan'] as Record<string, unknown>[];
+
+    const tipo49 = primePlans.find((p) => p['name'] === 'Tipo 49,38 m²');
+    expect(tipo49?.['floorSize']).toEqual({
+      '@type': 'QuantitativeValue',
+      value: 49.38,
+      unitCode: 'MTK',
+    });
+    expect(tipo49?.['numberOfBedrooms']).toBe(2);
+    expect(tipo49?.['numberOfBathroomsTotal']).toBe(2);
+
+    const pcd49 = primePlans.find((p) => p['name'] === 'PCD 49,38 m²');
+    expect(pcd49?.['numberOfBedrooms']).toBe(1);
+    expect(pcd49?.['numberOfBathroomsTotal']).toBe(1);
+
+    // Area ranges, Studio (0 bedrooms), and 2 banhos + lavabo (3 total bathrooms)
+    const upside = LANCAMENTOS.find((l) => l.slug === 'upside-square')!;
+    const upsideGraph = buildLaunchJsonLd(upside)['@graph'] as Record<string, unknown>[];
+    const upsideComplex = (
+      upsideGraph.find((n) => n['@type'] === 'RealEstateListing') as Record<string, unknown>
+    )['mainEntity'] as Record<string, unknown>;
+    const upsidePlans = upsideComplex['accommodationFloorPlan'] as Record<string, unknown>[];
+
+    const studio30 = upsidePlans.find((p) => p['name'] === 'Studio 30 m²');
+    expect(studio30?.['floorSize']).toEqual({
+      '@type': 'QuantitativeValue',
+      minValue: 30.1,
+      maxValue: 35.33,
+      unitCode: 'MTK',
+    });
+    expect(studio30?.['numberOfBedrooms']).toBe(0);
+    expect(studio30?.['numberOfBathroomsTotal']).toBe(1);
+
+    const duasSuites = upsidePlans.find((p) => p['name'] === '2 Suítes 58 m²');
+    expect(duasSuites?.['numberOfBedrooms']).toBe(2);
+    expect(duasSuites?.['numberOfBathroomsTotal']).toBe(3);
+
+    // Omits accommodationFloorPlan when plantas is empty or undefined
+    const noPlansGraph = buildLaunchJsonLd({ ...primeView, plantas: undefined })[
+      '@graph'
+    ] as Record<string, unknown>[];
+    const noPlansComplex = (
+      noPlansGraph.find((n) => n['@type'] === 'RealEstateListing') as Record<string, unknown>
+    )['mainEntity'] as Record<string, unknown>;
+    expect(noPlansComplex['accommodationFloorPlan']).toBeUndefined();
+  });
+
+  it('flattens atomic amenities from pilares and falls back to diferenciais only when pilares is empty', () => {
+    const primeView = LANCAMENTOS.find((l) => l.slug === 'prime-view')!;
+    const primeGraph = buildLaunchJsonLd(primeView)['@graph'] as Record<string, unknown>[];
+    const primeComplex = (
+      primeGraph.find((n) => n['@type'] === 'RealEstateListing') as Record<string, unknown>
+    )['mainEntity'] as Record<string, unknown>;
+    const features = primeComplex['amenityFeature'] as { name: string; value: boolean }[];
+
+    expect(features.length).toBeGreaterThan(primeView.diferenciais.length);
+    const firstPilarItem = primeView.pilares?.[0]?.itens[0];
+    const firstSubgroupItem = primeView.pilares
+      ?.flatMap((p) => p.subgrupos ?? [])
+      .flatMap((s) => s.itens)[0];
+    expect(features.some((f) => f.name === firstPilarItem)).toBe(true);
+    if (firstSubgroupItem) {
+      expect(features.some((f) => f.name === firstSubgroupItem)).toBe(true);
+    }
+    expect(features.some((f) => f.name === primeView.diferenciais[0])).toBe(false);
+
+    // Fallback to diferenciais when pilares is undefined or empty
+    const fallbackGraph = buildLaunchJsonLd({ ...primeView, pilares: [] })['@graph'] as Record<
+      string,
+      unknown
+    >[];
+    const fallbackComplex = (
+      fallbackGraph.find((n) => n['@type'] === 'RealEstateListing') as Record<string, unknown>
+    )['mainEntity'] as Record<string, unknown>;
+    const fallbackFeatures = fallbackComplex['amenityFeature'] as { name: string }[];
+    expect(fallbackFeatures.map((f) => f.name)).toEqual(primeView.diferenciais);
+  });
+
+  it('emits GeoCoordinates and dateModified on launch detail when present and omits them when absent', () => {
+    const primeView = LANCAMENTOS.find((l) => l.slug === 'prime-view')!;
+    const timestamp = '2026-11-15T12:00:00.000Z';
+
+    const enrichedGraph = buildLaunchJsonLd({ ...primeView, updatedAt: timestamp })[
+      '@graph'
+    ] as Record<string, unknown>[];
+    const enrichedListing = enrichedGraph.find((n) => n['@type'] === 'RealEstateListing');
+    const enrichedComplex = enrichedListing?.['mainEntity'] as Record<string, unknown>;
+
+    expect(enrichedListing?.['dateModified']).toBe(timestamp);
+    expect(enrichedComplex['geo']).toEqual({
+      '@type': 'GeoCoordinates',
+      latitude: primeView.geo!.lat,
+      longitude: primeView.geo!.lng,
+    });
+
+    const minimalGraph = buildLaunchJsonLd({
+      ...primeView,
+      geo: undefined,
+      updatedAt: null,
+    })['@graph'] as Record<string, unknown>[];
+    const minimalListing = minimalGraph.find((n) => n['@type'] === 'RealEstateListing');
+    const minimalComplex = minimalListing?.['mainEntity'] as Record<string, unknown>;
+
+    expect(minimalListing?.['dateModified']).toBeUndefined();
+    expect(minimalComplex['geo']).toBeUndefined();
+  });
+
+  it('emits Place and WebPage nodes with GeoCoordinates and optional dateModified for all 5 bairros including buritis', () => {
+    expect(BAIRROS_BH).toHaveLength(5);
+
+    for (const bairro of BAIRROS_BH) {
+      const graph = buildBairroJsonLd(bairro, [])['@graph'] as Record<string, unknown>[];
+      const pageUrl = `${SITE_URL}/bairros/${bairro.slug}`;
+      const webPage = graph.find((node) => node['@type'] === 'WebPage');
+      const place = graph.find((node) => node['@type'] === 'Place');
+
+      expect(webPage).toMatchObject({
+        '@type': 'WebPage',
+        '@id': `${pageUrl}#webpage`,
+        url: pageUrl,
+        inLanguage: 'pt-BR',
+        isPartOf: { '@id': `${SITE_URL}/#website` },
+        about: { '@id': `${pageUrl}#place` },
+      });
+      expect(webPage?.['dateModified']).toBeUndefined();
+
+      expect(place).toMatchObject({
+        '@type': 'Place',
+        '@id': `${pageUrl}#place`,
+        name: `${bairro.nome}, ${bairro.cidade}`,
+        description: bairro.resumo,
+        url: pageUrl,
+        geo: {
+          '@type': 'GeoCoordinates',
+          latitude: bairro.geo!.lat,
+          longitude: bairro.geo!.lng,
+        },
+      });
+    }
+
+    const buritis = BAIRROS_BH.find((b) => b.slug === 'buritis')!;
+    const updatedTimestamp = '2026-12-01T10:30:00.000Z';
+    const buritisGraph = buildBairroJsonLd(
+      { ...buritis, updatedAt: updatedTimestamp, geo: undefined },
+      [],
+    )['@graph'] as Record<string, unknown>[];
+    const buritisWebPage = buritisGraph.find((node) => node['@type'] === 'WebPage');
+    const buritisPlace = buritisGraph.find((node) => node['@type'] === 'Place');
+
+    expect(buritisWebPage?.['dateModified']).toBe(updatedTimestamp);
+    expect(buritisPlace?.['geo']).toBeUndefined();
+    expect(buritisGraph.find((node) => node['@type'] === 'ItemList')).toBeUndefined();
+  });
 });

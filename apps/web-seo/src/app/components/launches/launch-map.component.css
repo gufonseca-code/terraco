@@ -13,6 +13,24 @@
   z-index: 1;
 }
 
+.terraco-map-root--touch-scroll-guarded .leaflet-container {
+  touch-action: pan-y;
+}
+
+@keyframes terraco-map-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.terraco-map-hint,
+.terraco-map-error-overlay {
+  animation: terraco-map-fade-in var(--duration-ui) var(--ease-ui) both;
+}
+
 .terraco-map-root .leaflet-tile-pane {
   filter: saturate(0.42) brightness(1.04) contrast(0.95);
 }
@@ -159,6 +177,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .terraco-map-hint,
+  .terraco-map-error-overlay {
+    animation: none;
+  }
+
   .terraco-map-pin,
   .terraco-map-pin-pill,
   .terraco-map-zoom-btn {

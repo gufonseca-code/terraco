@@ -45,24 +45,43 @@ export interface CanonicalRedirectRequest {
   url?: string;
 }
 
-function parseHostname(rawHeader: string | string[] | undefined): string {
-  const value = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
-  if (!value) {
+function parseHostname(rawHeader: string | readonly string[] | undefined): string {
+  const rawValues = Array.isArray(rawHeader)
+    ? rawHeader
+    : typeof rawHeader === 'string'
+      ? [rawHeader]
+      : [];
+
+  let rightmostEntry = '';
+  for (let i = rawValues.length - 1; i >= 0; i--) {
+    const value = rawValues[i];
+    if (typeof value !== 'string') {
+      continue;
+    }
+    const parts = value.split(',');
+    for (let j = parts.length - 1; j >= 0; j--) {
+      const candidate = parts[j]?.trim().toLowerCase() ?? '';
+      if (candidate) {
+        rightmostEntry = candidate;
+        break;
+      }
+    }
+    if (rightmostEntry) {
+      break;
+    }
+  }
+
+  if (!rightmostEntry) {
     return '';
   }
 
-  const firstEntry = value.split(',')[0]?.trim().toLowerCase() ?? '';
-  if (!firstEntry) {
-    return '';
+  if (rightmostEntry.startsWith('[')) {
+    const closingBracket = rightmostEntry.indexOf(']');
+    return closingBracket !== -1 ? rightmostEntry.slice(0, closingBracket + 1) : rightmostEntry;
   }
 
-  if (firstEntry.startsWith('[')) {
-    const closingBracket = firstEntry.indexOf(']');
-    return closingBracket !== -1 ? firstEntry.slice(0, closingBracket + 1) : firstEntry;
-  }
-
-  const colonIndex = firstEntry.indexOf(':');
-  return colonIndex !== -1 ? firstEntry.slice(0, colonIndex) : firstEntry;
+  const colonIndex = rightmostEntry.indexOf(':');
+  return colonIndex !== -1 ? rightmostEntry.slice(0, colonIndex) : rightmostEntry;
 }
 
 function hasControlCharacter(value: string): boolean {
@@ -181,6 +200,8 @@ export function createCanonicalRedirectMiddleware(
 ): RequestHandler {
   const cacheControl = options.cacheControl ?? DEFAULT_REDIRECT_CACHE_CONTROL;
   return (req, res, next) => {
+    res.vary('Host');
+    res.vary('X-Forwarded-Host');
     const redirectTarget = resolveCanonicalRedirect(req, options);
     if (redirectTarget) {
       if (cacheControl) {

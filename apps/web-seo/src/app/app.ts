@@ -80,7 +80,7 @@ export class AppComponent {
 
   readonly isNavigating = signal(false);
   readonly consentBannerOpen = this.consentService.bannerOpen.asReadonly();
-  readonly hasFavorites = computed(() => this.favoritesService.favorites().length > 0);
+  readonly hasFavorites = computed(() => this.favoritesService.resolvedFavorites().length > 0);
   readonly routeAnnouncement = this.focusNavigation.routeAnnouncement;
 
   private lastProcessedComparisonParam: string | null = null;

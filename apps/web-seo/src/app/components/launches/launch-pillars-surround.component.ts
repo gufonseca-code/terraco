@@ -15,6 +15,7 @@ import {
 import { NonFocusableTabPanelDirective } from '../shared/non-focusable-tab-panel.directive';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { LaunchMapComponent } from './launch-map.component';
+import { buildGoogleMapsUrl } from './launch-map.helpers';
 
 @Component({
   selector: 'app-launch-pillars-surround',
@@ -107,11 +108,8 @@ export class LaunchPillarsSurroundComponent {
 
   readonly googleMapsHref = computed(() => {
     const current = this.item();
-    if (isValidGeoCoordinates(current.geo)) {
-      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${current.geo.lat},${current.geo.lng}`)}`;
-    }
-    const q = `${current.endereco}, ${current.bairro}, ${current.cidade} - ${current.uf}`;
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+    const fallbackQuery = `${current.endereco}, ${current.bairro}, ${current.cidade} - ${current.uf}`;
+    return buildGoogleMapsUrl(current.geo, fallbackQuery);
   });
 
   selectPilar(id: string): void {

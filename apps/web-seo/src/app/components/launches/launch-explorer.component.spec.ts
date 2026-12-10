@@ -1,7 +1,9 @@
 import { IMAGE_LOADER } from '@angular/common';
 import { computed, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
+import { vi } from 'vitest';
 import { terracoImageLoader } from '../../app.config';
 import {
   BairrosService,
@@ -864,5 +866,383 @@ describe('LaunchExplorerComponent', () => {
     expect(emptyHeading?.textContent?.trim()).toBe(
       'Nenhum lançamento em "Estoril" com esses filtros',
     );
+  });
+
+  it('debounces URL sync on live typing with replaceUrl and removes q when backspaced to empty', async () => {
+    await fixture.whenStable();
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    vi.useFakeTimers();
+    try {
+      component.onSearchInputChange('E');
+      vi.advanceTimersByTime(150);
+      component.onSearchInputChange('Es');
+      vi.advanceTimersByTime(150);
+      component.onSearchInputChange('Estoril');
+      expect(navigateSpy).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(280);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ q: 'Estoril' }),
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        }),
+      );
+
+      navigateSpy.mockClear();
+      component.onSearchInputChange('Estori');
+      vi.advanceTimersByTime(100);
+      component.onSearchInputChange('');
+      vi.advanceTimersByTime(280);
+
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ q: null }),
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+      navigateSpy.mockRestore();
+    }
+  });
+
+  it('cancels pending debounced URL sync on immediate actions and component destruction', async () => {
+    await fixture.whenStable();
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    vi.useFakeTimers();
+    try {
+      // 1. onSearchSubmitted cancels pending debounce
+      component.onSearchInputChange('Prime');
+      component.onSearchSubmitted('Prime View');
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(400);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ q: 'Prime View' }),
+          replaceUrl: true,
+        }),
+      );
+
+      // 2. clearSearchQuery cancels pending debounce
+      navigateSpy.mockClear();
+      component.onSearchInputChange('Estoril');
+      component.clearSearchQuery();
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(400);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ q: null }),
+          replaceUrl: true,
+        }),
+      );
+
+      // 3. onAutocompleteNeighborhoodSelected cancels pending debounce
+      navigateSpy.mockClear();
+      component.onSearchInputChange('Est');
+      component.onAutocompleteNeighborhoodSelected('Estoril');
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(400);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ q: null, bairro: 'Estoril' }),
+          replaceUrl: true,
+        }),
+      );
+
+      // 4. onAutocompleteLaunchSelected cancels pending debounce
+      navigateSpy.mockClear();
+      component.onSearchInputChange('Pri');
+      component.onAutocompleteLaunchSelected({
+        slug: 'prime-view',
+        name: 'Prime View',
+        bairro: 'Estoril',
+        quartos: '1 e 2 quartos com suíte',
+        prefix: '',
+        match: 'Pri',
+        suffix: 'me View',
+      });
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(400);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ q: 'Prime View' }),
+          replaceUrl: true,
+        }),
+      );
+
+      // 5. clearFilters cancels pending debounce
+      navigateSpy.mockClear();
+      component.onSearchInputChange('Studio');
+      component.clearFilters();
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(400);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ q: null, bairro: null }),
+          replaceUrl: true,
+        }),
+      );
+
+      // 6. Component destruction cancels pending debounce
+      navigateSpy.mockClear();
+      component.onSearchInputChange('Horizon');
+      fixture.destroy();
+      vi.advanceTimersByTime(400);
+      expect(navigateSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      navigateSpy.mockRestore();
+    }
+  });
+
+  it('guards route.queryParamMap against echoed URL updates while still restoring external Back navigations', async () => {
+    TestBed.resetTestingModule();
+    const queryParamMap$ = new BehaviorSubject(convertToParamMap({ q: 'Estoril' }));
+    const pendingNavResolvers: (() => void)[] = [];
+    const navigateSpy = vi.fn().mockImplementation(
+      () =>
+        new Promise<boolean>((resolve) => {
+          pendingNavResolvers.push(() => resolve(true));
+        }),
+  it('promotes inbound ?q=Estoril to bairro=Estoril with replaceUrl and leaves no Busca chip', async () => {
+    TestBed.resetTestingModule();
+    const queryParamMap$ = new BehaviorSubject(convertToParamMap({ q: 'Estoril' }));
+
+    TestBed.configureTestingModule({
+      imports: [LaunchExplorerComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParamMap: queryParamMap$.asObservable() },
+        },
+      ],
+    });
+
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const promoFixture = TestBed.createComponent(LaunchExplorerComponent);
+    const promoComponent = promoFixture.componentInstance;
+    await promoFixture.whenStable();
+
+    expect(promoComponent.bairroFilter()).toBe('Estoril');
+    expect(promoComponent.searchQuery()).toBe('');
+    expect(promoComponent.searchInput()).toBe('');
+    expect(promoComponent.selectedNeighborhoodLabel()).toBe('Bairro: Estoril');
+    expect(navigateSpy).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({
+        queryParams: expect.objectContaining({ q: null, bairro: 'Estoril' }),
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      }),
+    );
+
+    const chipsRegion = promoFixture.nativeElement.querySelector(
+      '[data-testid="active-filter-chips"]',
+    ) as HTMLElement | null;
+    expect(chipsRegion?.textContent).toContain('Bairro: Estoril');
+    expect(chipsRegion?.textContent).not.toContain('Busca: Estoril');
+  });
+
+  it('clears conflicting q in selectNeighborhood for another neighborhood or outside launch while keeping free-text keywords', async () => {
+    TestBed.resetTestingModule();
+    const lancamentosSignal = signal([...LANCAMENTOS]).asReadonly();
+    const searchQuery = signal('');
+    const bairroFilter = signal('');
+    const activeFilter = signal('Todos');
+    const tipologiaFilter = signal('Todas');
+    const objetivoFilter = signal<string | null>(null);
+    const maxPriceFilter = signal<number | null>(null);
+    const minAreaFilter = signal<number | null>(null);
+    const parkingFilter = signal<LancamentoParkingFilter>('todas');
+    const deliveryYearFilter = signal<number | null>(null);
+    const sortBy = signal<
+      'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima'
+    >('relevancia');
+    const filteredLancamentos = computed(() =>
+      filterLancamentos(
+        searchQuery(),
+        activeFilter(),
+        lancamentosSignal(),
+        tipologiaFilter(),
+        objetivoFilter(),
+        bairroFilter(),
+        {
+          maxPrice: maxPriceFilter(),
+          minArea: minAreaFilter(),
+          parking: parkingFilter(),
+          deliveryYear: deliveryYearFilter(),
+          sortBy: sortBy(),
+        },
+      ),
+    );
+
+    TestBed.configureTestingModule({
+      imports: [LaunchExplorerComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParamMap: queryParamMap$.asObservable() },
+        },
+        {
+          provide: Router,
+          useValue: {
+            navigate: navigateSpy,
+            createUrlTree: () => ({}),
+            serializeUrl: () => '',
+            events: new BehaviorSubject(null).asObservable(),
+          },
+        },
+      ],
+    });
+
+    const guardedFixture = TestBed.createComponent(LaunchExplorerComponent);
+    const guardedComponent = guardedFixture.componentInstance;
+    await guardedFixture.whenStable();
+
+    expect(guardedComponent.searchInput()).toBe('Estoril');
+    expect(guardedComponent.searchQuery()).toBe('Estoril');
+
+    vi.useFakeTimers();
+    try {
+      // 1. Trailing-space echo does not strip the space being typed
+      guardedComponent.onSearchInputChange('2 ');
+      vi.advanceTimersByTime(280);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+
+      queryParamMap$.next(convertToParamMap({ q: '2' }));
+      expect(guardedComponent.searchInput()).toBe('2 ');
+      expect(guardedComponent.searchQuery()).toBe('2 ');
+      pendingNavResolvers.shift()?.();
+
+      // 2. Stale in-flight echo does not overwrite continued typing
+      navigateSpy.mockClear();
+      guardedComponent.onSearchInputChange('Pri');
+      vi.advanceTimersByTime(280);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+
+      // User continues typing before queryParamMap emits the echo for 'Pri'
+      guardedComponent.onSearchInputChange('Prime');
+      queryParamMap$.next(convertToParamMap({ q: 'Pri' }));
+      expect(guardedComponent.searchInput()).toBe('Prime');
+      expect(guardedComponent.searchQuery()).toBe('Prime');
+      pendingNavResolvers.shift()?.();
+
+      // 3. External Back/Forward navigation still updates searchInput and searchQuery
+      queryParamMap$.next(convertToParamMap({ q: 'Estoril' }));
+      expect(guardedComponent.searchInput()).toBe('Estoril');
+      expect(guardedComponent.searchQuery()).toBe('Estoril');
+
+      // Back to empty URL clears the search
+      queryParamMap$.next(convertToParamMap({}));
+      expect(guardedComponent.searchInput()).toBe('');
+      expect(guardedComponent.searchQuery()).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+          provide: BairrosService,
+          useValue: { bairros: signal([...BAIRROS_BH]).asReadonly() },
+        },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: lancamentosSignal,
+            filteredLancamentos,
+            quickNeighborhoods: signal([
+              'Estoril',
+              'Prado',
+              'Santa Efigênia',
+              'Serrano',
+            ]).asReadonly(),
+            searchQuery: searchQuery.asReadonly(),
+            bairroFilter: bairroFilter.asReadonly(),
+            activeFilter: activeFilter.asReadonly(),
+            tipologiaFilter: tipologiaFilter.asReadonly(),
+            objetivoFilter: objetivoFilter.asReadonly(),
+            maxPriceFilter: maxPriceFilter.asReadonly(),
+            minAreaFilter: minAreaFilter.asReadonly(),
+            parkingFilter: parkingFilter.asReadonly(),
+            deliveryYearFilter: deliveryYearFilter.asReadonly(),
+            sortBy: sortBy.asReadonly(),
+            isLoadingList: signal(false).asReadonly(),
+            setSearchQuery: (q: string) => searchQuery.set(q),
+            setBairroFilter: (b: string) => bairroFilter.set(b),
+            setActiveFilter: (f: string) => activeFilter.set(f),
+            setTipologiaFilter: (t: string) => tipologiaFilter.set(t),
+            setObjetivoFilter: (o: string | null) => objetivoFilter.set(o),
+            setMaxPriceFilter: (v: number | null) => maxPriceFilter.set(v),
+            setMinAreaFilter: (v: number | null) => minAreaFilter.set(v),
+            setParkingFilter: (v: LancamentoParkingFilter) => parkingFilter.set(v),
+            setDeliveryYearFilter: (v: number | null) => deliveryYearFilter.set(v),
+            setSortBy: (
+              v:
+                'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima',
+            ) => sortBy.set(v),
+          },
+        },
+      ],
+    });
+
+    const conflictFixture = TestBed.createComponent(LaunchExplorerComponent);
+    const conflictComponent = conflictFixture.componentInstance;
+
+    // Start with Estoril typed in q, then switch to Prado -> clears conflicting q
+    conflictComponent.onSearchInputChange('Estoril');
+    await conflictFixture.whenStable();
+    conflictComponent.selectNeighborhood('Prado');
+    await conflictFixture.whenStable();
+
+    expect(conflictComponent.bairroFilter()).toBe('Prado');
+    expect(conflictComponent.searchQuery()).toBe('');
+    expect(conflictComponent.searchInput()).toBe('');
+    expect(conflictComponent.filteredLancamentos().length).toBeGreaterThan(0);
+    expect(conflictComponent.filteredLancamentos().every((item) => item.bairro === 'Prado')).toBe(
+      true,
+    );
+
+    // Conflicting launch name outside Prado is cleared when selecting Prado
+    conflictComponent.onSearchInputChange('Prime View');
+    conflictComponent.selectNeighborhood('Prado');
+    await conflictFixture.whenStable();
+
+    expect(conflictComponent.bairroFilter()).toBe('Prado');
+    expect(conflictComponent.searchQuery()).toBe('');
+    expect(conflictComponent.searchInput()).toBe('');
+
+    // Non-conflicting free-text keyword is preserved
+    conflictComponent.onSearchInputChange('varanda');
+    conflictComponent.selectNeighborhood('Estoril');
+    await conflictFixture.whenStable();
+
+    expect(conflictComponent.bairroFilter()).toBe('Estoril');
+    expect(conflictComponent.searchQuery()).toBe('varanda');
+    expect(conflictComponent.searchInput()).toBe('varanda');
   });
 });

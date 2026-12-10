@@ -13,13 +13,31 @@ import {
 
 describe('server-redirects', () => {
   describe('extractEffectiveHostname', () => {
-    it('prefers x-forwarded-host over host and strips ports and proxy chains', () => {
+    it('prefers rightmost non-empty x-forwarded-host entry over host and strips ports', () => {
       expect(
         extractEffectiveHostname({
-          'x-forwarded-host': 'WWW.MEUTERRACO.COM.BR:443, proxy.internal',
+          'x-forwarded-host': 'proxy.internal, WWW.MEUTERRACO.COM.BR:443',
           host: 'terraco-abc.a.run.app',
         }),
       ).toBe('www.meuterraco.com.br');
+      expect(
+        extractEffectiveHostname({
+          'x-forwarded-host': 'preview.example, meuterraco.com.br',
+          host: 'meuterraco.com.br',
+        }),
+      ).toBe('meuterraco.com.br');
+      expect(
+        extractEffectiveHostname({
+          'x-forwarded-host': 'preview.example, meuterraco.com.br,   ',
+          host: 'terraco-abc.a.run.app',
+        }),
+      ).toBe('meuterraco.com.br');
+      expect(
+        extractEffectiveHostname({
+          'x-forwarded-host': ['preview.example', 'MEUTERRACO.COM.BR:443'],
+          host: 'terraco-abc.a.run.app',
+        }),
+      ).toBe('meuterraco.com.br');
     });
 
     it('falls back to host when x-forwarded-host is absent or blank', () => {
@@ -415,6 +433,8 @@ describe('server-redirects', () => {
       expect(rootRes.status).toBe(301);
       expect(rootRes.headers.get('location')).toBe('https://meuterraco.com.br/');
       expect(rootRes.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+      expect(rootRes.headers.get('vary')).toContain('Host');
+      expect(rootRes.headers.get('vary')).toContain('X-Forwarded-Host');
 
       const pathRes = await fetch(`${baseUrl}/lancamentos`, {
         redirect: 'manual',
@@ -424,6 +444,8 @@ describe('server-redirects', () => {
       expect(pathRes.status).toBe(301);
       expect(pathRes.headers.get('location')).toBe('https://meuterraco.com.br/lancamentos');
       expect(pathRes.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+      expect(pathRes.headers.get('vary')).toContain('Host');
+      expect(pathRes.headers.get('vary')).toContain('X-Forwarded-Host');
     });
 
     it('returns 301 with Cache-Control for all trailing-slash routes with query strings preserved', async () => {

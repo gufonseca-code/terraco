@@ -12,6 +12,9 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
 
 ## Verification & Workflow
 - See `AGENTS.md` as the single source of truth for prerequisites (Node.js 24, `npm ci && npm --prefix apps/web-seo ci`) and local CI verification.
+- Running `npm install` at the monorepo root activates Husky git hooks automatically (skipped when `CI` is set or `.git` is absent):
+  - `.husky/pre-commit`: runs `lint-staged` in strict check-only mode (`eslint --max-warnings=0`, `prettier --check`) plus conditional `check-data-parity`, `check-tokens`, and `check-css-hygiene` checks.
+  - `.husky/pre-push`: runs `npm run typecheck` across all three TypeScript configs.
 - Run commands from the monorepo root:
   - Dev: `npm run dev`
   - Build: `npm run build`
@@ -23,6 +26,7 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
   - Lint, format, parity & typecheck (`lint` job): `npm run lint`, `npm run format:check` (fix with `npm run format`), `npm run check-data-parity`, `npm run check-tokens`, `npm run check-css-hygiene`, `npm run check-touch-targets`, `npm run check-copy-hygiene`, `npm run check-content-parity`, `npm run typecheck`, `npm run firestore:seed:dry-run`
   - Build & SSR verification (`build` job): `npm run build`, `npm run verify:prerender`, `npm run verify:ssr-smoke`
   - Unit tests (`unit` job): `npm test`, `npm run test:hosting-redirects && npm run test:live-production`
+  - Firebase rules & config (`firebase-rules` job; requires Java): `npm run validate:firebase-config && npm run test:rules`
   - E2E with Firestore Emulator (`e2e` job): `npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules && npm run firestore:seed:emulator && npm run test:e2e"`
   - Standalone E2E fallback (local debugging without Java/Emulator): `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1` (add `PLAYWRIGHT_SKIP_BUILD=1` to reuse an existing local `apps/web-seo/dist` build)
 - For UI, SVG, or navigation changes, verify the rendered result (via Playwright/browser/screenshots) rather than relying only on build output.

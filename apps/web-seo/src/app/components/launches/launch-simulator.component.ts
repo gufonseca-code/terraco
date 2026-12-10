@@ -36,6 +36,7 @@ import {
   formatShortStayRentalAnnouncement,
   resolveDirectPlanConfig,
   resolveInitialPropertyValue,
+  type DirectPlanType,
   type KeysBalanceHandoff,
   type SimulatorMode,
 } from './launch-simulator.calculations';
@@ -85,6 +86,40 @@ export class LaunchSimulatorComponent {
   readonly directTermSummary = computed(() =>
     formatDirectTermSummary(this.directFlow()?.prazosMeses ?? []),
   );
+
+  readonly directPropertyValue = linkedSignal({
+    source: this.item,
+    computation: (currentItem) =>
+      currentItem.fluxoDireto?.valorPadrao ??
+      resolveInitialPropertyValue(currentItem.precoAPartirDe),
+  });
+  readonly directPlanType = linkedSignal<Lancamento, DirectPlanType>({
+    source: this.item,
+    computation: (currentItem) => resolveDirectPlanConfig(currentItem.fluxoDireto).defaultPlan,
+  });
+  readonly directTermMonths = linkedSignal({
+    source: this.item,
+    computation: (currentItem) => currentItem.fluxoDireto?.prazosMeses[0] ?? 36,
+  });
+  readonly directInccRate = linkedSignal<string, number>({
+    source: this.itemSlug,
+    computation: () => 0,
+  });
+
+  readonly rentalAcquisitionValue = linkedSignal({
+    source: this.item,
+    computation: (currentItem) =>
+      currentItem.potencialLocacao?.curtaDuracao?.valorReferenciaPadrao ?? 319_000,
+  });
+  readonly rentalAdr = linkedSignal({
+    source: this.item,
+    computation: (currentItem) => currentItem.potencialLocacao?.curtaDuracao?.diariaMediaBh ?? 344,
+  });
+  readonly rentalOccupancyPct = linkedSignal({
+    source: this.item,
+    computation: (currentItem) =>
+      currentItem.potencialLocacao?.curtaDuracao?.ocupacaoPadraoPct ?? 56,
+  });
 
   readonly propertyValue = linkedSignal({
     source: this.item,
@@ -139,9 +174,9 @@ export class LaunchSimulatorComponent {
       const shortStay = this.rentalStudy()?.curtaDuracao;
       if (shortStay) {
         const result = calculateShortStayRental({
-          acquisitionValue: shortStay.valorReferenciaPadrao ?? 319_000,
-          adr: shortStay.diariaMediaBh ?? 344,
-          occupancyPct: shortStay.ocupacaoPadraoPct ?? 56,
+          acquisitionValue: this.rentalAcquisitionValue(),
+          adr: this.rentalAdr(),
+          occupancyPct: this.rentalOccupancyPct(),
           opexPct: shortStay.opexPadraoPct ?? 30,
           daysPerMonth: shortStay.diasPorMes ?? 30.4,
         });
@@ -156,17 +191,17 @@ export class LaunchSimulatorComponent {
 
     const fluxo = this.directFlow();
     if (fluxo) {
-      const termMonths = fluxo.prazosMeses[0] ?? 36;
-      const { defaultPlan } = resolveDirectPlanConfig(fluxo);
+      const termMonths = this.directTermMonths();
+      const inccRate = this.directInccRate();
       const result = calculateDirectFlow({
-        propertyValue: fluxo.valorPadrao ?? resolveInitialPropertyValue(this.item().precoAPartirDe),
-        planType: defaultPlan,
+        propertyValue: this.directPropertyValue(),
+        planType: this.directPlanType(),
         termMonths,
-        inccRate: 0,
+        inccRate,
         config: fluxo,
       });
       this.liveAnnouncer.announce(
-        `Modo fluxo direto. ${formatDirectFlowAnnouncement(result, termMonths, 0)}`,
+        `Modo fluxo direto. ${formatDirectFlowAnnouncement(result, termMonths, inccRate)}`,
       );
     }
   }
