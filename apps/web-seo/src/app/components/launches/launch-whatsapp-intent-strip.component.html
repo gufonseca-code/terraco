@@ -1,91 +1,86 @@
 <section
   id="contato-whatsapp"
   aria-labelledby="launch-whatsapp-band-heading"
-  class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-20"
+  class="bg-ink py-14 text-ink-inverse sm:py-16 lg:py-24"
 >
-  <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-    <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
-      <div class="space-y-3 lg:col-span-5">
-        <span
-          class="inline-flex items-center rounded-pill bg-accent px-3 py-1 type-ui-meta text-ink"
-        >
-          Atendimento humano em BH
-        </span>
-        <h2 id="launch-whatsapp-band-heading" class="max-w-md type-display-lg text-ink-inverse">
-          Converse direto sobre o {{ item().nome }}
-        </h2>
-        <p class="max-w-[46ch] type-body-md text-ink-inverse/80">
-          Escolha o assunto em 1 toque para abrir o WhatsApp com a mensagem pronta. Atendimento
-          humano em BH, sem robô, sem formulário e sem repasse do seu número.
-        </p>
-      </div>
+  <div class="mx-auto flex w-full max-w-3xl flex-col items-center px-4 text-center sm:px-6 lg:px-8">
+    <span class="inline-flex items-center rounded-pill bg-accent px-3.5 py-1 type-ui-meta text-ink">
+      Atendimento humano em BH
+    </span>
 
+    <h2 id="launch-whatsapp-band-heading" class="mt-5 type-display-lg text-ink-inverse">
+      Converse direto sobre o {{ item().nome }}
+    </h2>
+
+    <p class="mt-3 max-w-[54ch] type-body-md text-ink-inverse/80">
+      Escolha o assunto em 1 toque para abrir o WhatsApp com a mensagem pronta. Sem robô, sem
+      formulário e sem repasse do seu número.
+    </p>
+
+    <div
+      role="group"
+      aria-label="Assunto para conversa no WhatsApp"
+      class="mt-7 flex flex-wrap items-center justify-center gap-2.5 sm:mt-8"
+    >
+      @for (option of intentOptions; track option.key) {
+        @let active = selectedIntent() === option.key;
+        <button
+          type="button"
+          appM3Chip
+          tone="dark"
+          [active]="active"
+          (click)="selectIntent(option.key)"
+          [attr.aria-pressed]="active"
+          class="inline-flex min-h-[44px] w-auto items-center px-4 py-2 text-ui-meta leading-ui-meta lg:min-h-[42px] sm:text-ui-label"
+        >
+          <span>{{ option.label }}</span>
+        </button>
+      }
+    </div>
+
+    @if (activePlan(); as plan) {
       <div
-        class="border-t border-ink-inverse/15 pt-7 lg:col-span-7 lg:border-t-0 lg:border-l lg:border-ink-inverse/15 lg:pt-0 lg:pl-12 xl:pl-16"
+        data-testid="launch-whatsapp-selected-plan"
+        class="mt-6 flex w-full max-w-xl flex-wrap items-center justify-between gap-2 rounded-md border border-ink-inverse/20 bg-ink-inverse/10 px-4 py-2 text-left"
       >
-        <div
-          role="group"
-          aria-label="Assunto para conversa no WhatsApp"
-          class="flex flex-wrap gap-2.5"
+        <p class="type-ui-meta type-numeric text-ink-inverse">
+          <span class="text-ink-inverse/75">Planta selecionada:</span>
+          <span class="ml-1 font-medium">{{ plan.titulo }}</span>
+          <span class="text-ink-inverse/75"> · {{ plan.metragem }}</span>
+        </p>
+        <button
+          type="button"
+          (click)="onClearPlan()"
+          data-testid="launch-whatsapp-clear-plan"
+          aria-label="Remover planta selecionada da mensagem"
+          class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 rounded-pill px-3 text-ink-inverse/85 transition-colors hover:bg-ink-inverse/10 hover:text-ink-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight motion-reduce:transition-none lg:min-h-[38px]"
         >
-          @for (option of intentOptions; track option.key) {
-            @let active = selectedIntent() === option.key;
-            <button
-              type="button"
-              appM3Chip
-              tone="dark"
-              [active]="active"
-              (click)="selectIntent(option.key)"
-              [attr.aria-pressed]="active"
-              class="inline-flex min-h-[44px] w-auto items-center px-4 py-2 text-left text-ui-meta leading-ui-meta lg:min-h-[42px] sm:text-ui-label"
-            >
-              <span>{{ option.label }}</span>
-            </button>
-          }
-        </div>
+          <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
+          <span>Limpar</span>
+        </button>
+      </div>
+    }
 
-        @if (activePlan(); as plan) {
-          <div
-            data-testid="launch-whatsapp-selected-plan"
-            class="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-md border border-ink-inverse/20 bg-ink-inverse/10 px-4 py-2"
-          >
-            <p class="type-ui-meta type-numeric text-ink-inverse">
-              <span class="text-ink-inverse/75">Planta selecionada:</span>
-              <span class="ml-1 font-medium">{{ plan.titulo }}</span>
-              <span class="text-ink-inverse/75"> · {{ plan.metragem }}</span>
-            </p>
-            <button
-              type="button"
-              (click)="onClearPlan()"
-              data-testid="launch-whatsapp-clear-plan"
-              aria-label="Remover planta selecionada da mensagem"
-              class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 rounded-pill px-3 text-ink-inverse/85 transition-colors hover:bg-ink-inverse/10 hover:text-ink-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight motion-reduce:transition-none lg:min-h-[38px]"
-            >
-              <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
-              <span>Limpar</span>
-            </button>
-          </div>
-        }
+    <div class="mt-7 w-full max-w-xl border-t border-ink-inverse/15 pt-6 sm:mt-8 sm:pt-7">
+      <p
+        data-testid="launch-whatsapp-preview"
+        class="border-l-2 border-highlight pl-4 text-left type-body-md text-ink-inverse/90"
+      >
+        “{{ selectedIntentMessage() }}”
+      </p>
 
-        <div class="mt-6 border-t border-ink-inverse/15 pt-5 sm:mt-7 sm:pt-6">
-          <p
-            data-testid="launch-whatsapp-preview"
-            class="max-w-[54ch] border-l-2 border-highlight pl-4 type-body-md text-ink-inverse/90"
-          >
-            “{{ selectedIntentMessage() }}”
-          </p>
-
-          <a
-            [href]="whatsappHref()"
-            target="_blank"
-            rel="noopener noreferrer"
-            appM3Button
-            variant="primary"
-            class="mt-5 inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 type-ui-label"
-          >
-            Abrir WhatsApp com esta mensagem
-          </a>
-        </div>
+      <div class="mt-7 flex justify-center">
+        <a
+          [href]="whatsappHref()"
+          target="_blank"
+          rel="noopener noreferrer"
+          appM3Button
+          variant="primary"
+          class="inline-flex min-h-[46px] w-fit items-center justify-center gap-2 px-7 py-2.5 type-ui-label"
+        >
+          <span>Abrir WhatsApp com esta mensagem</span>
+          <app-icon name="arrow-up-right" svgClass="h-4 w-4 shrink-0" />
+        </a>
       </div>
     </div>
   </div>

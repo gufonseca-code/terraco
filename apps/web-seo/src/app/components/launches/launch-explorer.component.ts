@@ -28,7 +28,6 @@ import {
   type NeighborhoodGuideLink,
   NeighborhoodGuidesNavComponent,
 } from '../shared/neighborhood-guides-nav.component';
-import { NextJourneyComponent } from '../shared/next-journey.component';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
@@ -56,7 +55,6 @@ type DropdownKey =
     M3ChipDirective,
     M3SearchBarComponent,
     NeighborhoodGuidesNavComponent,
-    NextJourneyComponent,
     TerracoIconComponent,
     ViewTransitionDirective,
   ],
@@ -95,7 +93,6 @@ export class LaunchExplorerComponent {
   readonly deliveryOptions = h.DELIVERY_DROPDOWN_OPTIONS;
   readonly sortOptions = h.SORT_DROPDOWN_OPTIONS;
   readonly bairrosGuides = this.bairrosService.bairros;
-  readonly catalogNextDestinations = h.CATALOG_NEXT_DESTINATIONS;
 
   readonly neighborhoodGuideLinks = computed<readonly NeighborhoodGuideLink[]>(() =>
     this.bairrosGuides().map((guide) => ({ label: guide.nome, route: `/bairros/${guide.slug}` })),

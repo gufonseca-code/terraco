@@ -79,7 +79,7 @@ describe('GuidedDiscoveryComponent', () => {
     });
   });
 
-  it('renders the primary catalog CTA and #como-funciona section handoff', async () => {
+  it('renders the primary catalog CTA without a redundant adjacent #como-funciona handoff', async () => {
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
 
@@ -89,8 +89,7 @@ describe('GuidedDiscoveryComponent', () => {
     expect(primaryCta?.getAttribute('href')).toBe('/lancamentos');
 
     const handoffLink = root.querySelector('a[href="#como-funciona"]') as HTMLAnchorElement | null;
-    expect(handoffLink).not.toBeNull();
-    expect(handoffLink?.textContent).toContain('Como funciona o atendimento');
+    expect(handoffLink).toBeNull();
   });
 
   it('sources all published neighborhood guide links dynamically from BairrosService including Prado', async () => {

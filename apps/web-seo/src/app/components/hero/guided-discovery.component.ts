@@ -7,7 +7,6 @@ import {
   type NeighborhoodGuideLink,
   NeighborhoodGuidesNavComponent,
 } from '../shared/neighborhood-guides-nav.component';
-import { SectionHandoffComponent } from '../shared/section-handoff.component';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { OBJETIVO_OPTIONS, buildCatalogEntrySubtitle } from './guided-discovery.helpers';
 
@@ -18,7 +17,6 @@ import { OBJETIVO_OPTIONS, buildCatalogEntrySubtitle } from './guided-discovery.
     M3ButtonDirective,
     M3ChipDirective,
     NeighborhoodGuidesNavComponent,
-    SectionHandoffComponent,
     TerracoIconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

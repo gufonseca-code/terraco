@@ -537,31 +537,6 @@ blockquote {
   transform: translateX(4px);
 }
 
-/* M3 Expressive: Card de continuidade de jornada (próximo destino sem beco sem saída) */
-.terraco-journey-card {
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--terraco-border-subtle);
-  box-shadow: var(--shadow-card);
-  transition:
-    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
-    border-color var(--duration-ui) var(--ease-ui),
-    box-shadow var(--duration-ui) var(--ease-ui),
-    transform var(--duration-spring-fast) var(--ease-spring-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .terraco-journey-card:hover {
-    border-color: color-mix(in srgb, var(--terraco-leaf) 36%, transparent);
-    box-shadow: var(--shadow-card-hover);
-    transform: translateY(-2px);
-  }
-}
-
-.terraco-journey-card:active {
-  border-radius: var(--radius-md);
-  transform: scale(0.99);
-}
-
 /* Ocultar scrollbar visual mantendo rolagem horizontal tátil em trilhas mobile */
 .terraco-no-scrollbar {
   scrollbar-width: none;
@@ -1528,7 +1503,6 @@ blockquote {
   .terraco-btn,
   .terraco-btn-moss,
   .terraco-m3-tonal-btn,
-  .terraco-journey-card,
   .terraco-m3-chip,
   .terraco-m3-group-item,
   .terraco-m3-icon-toggle,
