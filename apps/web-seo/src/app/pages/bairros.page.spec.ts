@@ -277,14 +277,13 @@ describe('BairrosPageComponent', () => {
     });
 
     expect(html).toContain('<app-bairro-decision-profile-cta');
-    expect(html).toContain('<app-next-journey');
+    expect(html).not.toContain('<app-next-journey');
     expect(html).toContain('id="contato"');
     expect(html).toContain('<app-footer-cobogo-backdrop');
 
-    // Footer + cobogo backdrop + decision profile CTA + next journey
-    expect(Object.keys(deferData)).toHaveLength(4);
+    // Footer + cobogo backdrop + decision profile CTA
+    expect(Object.keys(deferData)).toHaveLength(3);
     expect(html).toMatch(/<app-bairro-decision-profile-cta\b[^>]*ngb="d\d+"/);
-    expect(html).toMatch(/<app-next-journey\b[^>]*ngb="d\d+"/);
     expect(html).toMatch(/<app-footer\b[^>]*ngb="d\d+"/);
   });
 

@@ -21,10 +21,6 @@ import {
   type FaqAccordionItem,
 } from '../components/shared/faq-accordion.component';
 import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
-import {
-  type JourneyDestination,
-  NextJourneyComponent,
-} from '../components/shared/next-journey.component';
 import { SectionHandoffComponent } from '../components/shared/section-handoff.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
 import { type BairroSummary } from '../core/bairros.types';
@@ -61,7 +57,6 @@ interface CatalogLinkTarget {
     FaqAccordionComponent,
     M3ButtonDirective,
     M3ChipDirective,
-    NextJourneyComponent,
     SectionHandoffComponent,
     ViewTransitionDirective,
     RouterLink,
@@ -178,37 +173,6 @@ export class BairroDetailPageComponent {
       ? `Olá! Estava lendo o guia do bairro ${current.nome} e gostaria de tirar dúvidas sobre lançamentos e moradia na região.`
       : 'Olá! Gostaria de tirar dúvidas sobre bairros e lançamentos em Belo Horizonte.';
     return this.utmService.buildWhatsAppUrl(message);
-  });
-
-  readonly nextDestinations = computed<readonly JourneyDestination[]>(() => {
-    const nextBairro = this.otherBairros()[0];
-    const list: JourneyDestination[] = [
-      {
-        title: 'Catálogo completo em BH',
-        description: 'Compare todos os lançamentos com plantas, metragens e condições abertas.',
-        actionLabel: 'Ver lançamentos',
-        route: '/lancamentos',
-      },
-      {
-        title: 'Filtrar por objetivo ou bairro',
-        description:
-          'Escolha seu objetivo em um clique para ordenar os lançamentos ou abra outros guias de bairros em BH.',
-        actionLabel: 'Escolher por objetivo',
-        route: '/',
-        fragment: 'descoberta-guiada',
-      },
-    ];
-
-    if (nextBairro) {
-      list.push({
-        title: `Guia do bairro ${nextBairro.nome}`,
-        description: nextBairro.resumo,
-        actionLabel: `Ver ${nextBairro.nome}`,
-        route: ['/bairros', nextBairro.slug],
-      });
-    }
-
-    return list;
   });
 
   readonly faqItems = computed<readonly FaqAccordionItem[]>(() => {

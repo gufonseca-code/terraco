@@ -19,16 +19,9 @@ const MIN_TOUCH_HEIGHT_PX = 44;
 
 /**
  * Documented non-interactive exceptions whose parent interactive element already
- * exceeds 44px height:
- * - `next-journey.component.ts`: decorative `<span>` action label inside the
- *   tall editorial `<a>` row (editorial variant is intentionally unchanged).
+ * exceeds 44px height. Keep empty unless strictly necessary.
  */
-const ALLOWLIST = [
-  {
-    relativePath: 'apps/web-seo/src/app/components/shared/next-journey.component.ts',
-    token: 'min-h-[40px]',
-  },
-];
+const ALLOWLIST = [];
 
 const TOUCH_MIN_H_RE =
   /(?:^|[\s"'`])((?:(?:sm|md):)?min-h-(?:\[(\d+(?:\.\d+)?)(px|rem)\]|(\d+(?:\.\d+)?)))(?=$|[\s"'`])/g;

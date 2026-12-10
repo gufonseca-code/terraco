@@ -20,10 +20,13 @@ export const TOKENS_CSS_PATH = path.join(ROOT_DIR, 'branding/tokens.css');
 export const THEME_CSS_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/generated/theme.css');
 
 /**
- * Intentionally reserved Material 3 tonal tokens retained in `branding/tokens.css`
- * for palette completeness even when not currently referenced by a template utility.
+ * Intentionally reserved design tokens retained in `branding/tokens.css`
+ * for system completeness even when not currently referenced by a template utility.
  */
-export const RESERVED_TOKEN_ALLOWLIST = new Set(['--terraco-surface-container-highest']);
+export const RESERVED_TOKEN_ALLOWLIST = new Set([
+  '--terraco-surface-container-highest',
+  '--shadow-card-hover',
+]);
 
 const FONT_FALLBACK_KEYS = ['display', 'sans'];
 

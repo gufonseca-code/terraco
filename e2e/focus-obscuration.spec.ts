@@ -173,12 +173,12 @@ test.describe('Dynamic scroll-padding & focus-not-obscured (WCAG 2.4.11 / 2.4.12
 
       // Start reverse Shift+Tab sweep from the last footer interactive control.
       // Scrolling directly to the footer triggers @defer (on viewport) hydration of the
-      // "Continue sua pesquisa" section right above <footer>; wait for it to settle so
+      // WhatsApp intent strip right above <footer>; wait for it to settle so
       // its expansion does not shift the focused control after focus().
       const footerControls = page.locator('footer a, footer button');
       const lastFooterControl = footerControls.last();
       await lastFooterControl.scrollIntoViewIfNeeded();
-      await expect(page.getByRole('heading', { name: 'Continue sua pesquisa' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /Converse direto sobre o/i })).toBeVisible();
       await lastFooterControl.scrollIntoViewIfNeeded();
       await lastFooterControl.focus();
       await waitForTwoAnimationFrames(page);

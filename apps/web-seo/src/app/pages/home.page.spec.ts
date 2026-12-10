@@ -91,7 +91,7 @@ describe('HomePageComponent SSR and initial content', () => {
     expect(text).toContain('Lançamentos selecionados em BH');
     expect(text).toContain('Filtrar por objetivo ou bairro em BH');
     expect(text).toContain('Atendimento claro, no seu ritmo');
-    expect(text).toContain('Por onde seguir agora');
+    expect(root.querySelector('app-next-journey')).toBeNull();
 
     const hiddenH2s = Array.from(root.querySelectorAll('h2')).filter((h2) =>
       (h2.getAttribute('style') ?? '').includes('visibility: hidden'),
@@ -101,7 +101,6 @@ describe('HomePageComponent SSR and initial content', () => {
     expect(root.querySelector('#featured-launches-placeholder')).toBeNull();
     expect(root.querySelector('#guided-discovery-placeholder')).toBeNull();
     expect(root.querySelector('#trust-concierge-placeholder')).toBeNull();
-    expect(root.querySelector('#next-journey-placeholder')).toBeNull();
 
     expect(root.querySelector('app-guided-discovery')?.classList.contains('block')).toBe(true);
     expect(root.querySelector('app-trust-concierge')?.classList.contains('block')).toBe(true);
@@ -165,7 +164,7 @@ describe('HomePageComponent SSR and initial content', () => {
     expect(html).toContain('Lançamentos selecionados em BH');
     expect(html).toContain('Filtrar por objetivo ou bairro em BH');
     expect(html).toContain('Atendimento claro, no seu ritmo');
-    expect(html).toContain('Por onde seguir agora');
+    expect(html).not.toContain('<app-next-journey');
     expect(html).toContain('/lancamentos/prime-view');
     expect(html).toContain('/bairros/estoril');
     expect(html).toContain('/bairros/prado');
@@ -174,7 +173,6 @@ describe('HomePageComponent SSR and initial content', () => {
     expect(html).not.toContain('featured-launches-placeholder');
     expect(html).not.toContain('guided-discovery-placeholder');
     expect(html).not.toContain('trust-concierge-placeholder');
-    expect(html).not.toContain('next-journey-placeholder');
 
     const preloadMatches =
       html.match(
@@ -187,10 +185,9 @@ describe('HomePageComponent SSR and initial content', () => {
     expect(highPriorityImgs[0]).toContain('data-testid="lancamentos-cover-image"');
     expect(highPriorityImgs[0]).not.toContain('data-testid="hero-lead-cover-image"');
 
-    // Footer + cobogo backdrop + guided discovery + trust concierge + next journey
+    // Footer + cobogo backdrop + guided discovery + trust concierge
     const deferData = extractNghDeferData(html);
-    expect(Object.keys(deferData)).toHaveLength(5);
-    expect(html).toMatch(/<app-next-journey\b[^>]*ngb="d\d+"/);
+    expect(Object.keys(deferData)).toHaveLength(4);
     expect(html).toMatch(/<app-footer\b[^>]*ngb="d\d+"/);
   });
 });
