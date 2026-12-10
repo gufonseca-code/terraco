@@ -294,7 +294,7 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
           await favoriteButtons.nth(expectedCount - 1).click();
         }
 
-        await expect(tray.locator('app-share-button')).toBeHidden();
+        await expect(tray.locator('app-share-button')).toBeVisible();
 
         const trayMetrics = await tray.evaluate((el) => {
           const rect = el.getBoundingClientRect();
@@ -317,7 +317,7 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
         expect(trayMetrics.scrollWidth).toBeLessThanOrEqual(trayMetrics.clientWidth);
         expect(trayMetrics.left).toBeGreaterThanOrEqual(0);
         expect(trayMetrics.right).toBeLessThanOrEqual(trayMetrics.viewportWidth);
-        expect(trayMetrics.buttons.length).toBeGreaterThanOrEqual(2);
+        expect(trayMetrics.buttons.length).toBeGreaterThanOrEqual(3);
         for (const btn of trayMetrics.buttons) {
           expect(btn.left).toBeGreaterThanOrEqual(0);
           expect(btn.right).toBeLessThanOrEqual(trayMetrics.viewportWidth);
@@ -325,6 +325,20 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
           expect(btn.width).toBeGreaterThanOrEqual(44);
         }
       }
+
+      // Open tray share fallback menu and verify WhatsApp + Copy items render without clipping
+      const trayShareBtn = tray.getByRole('button', { name: 'Compartilhar lançamentos salvos' });
+      await trayShareBtn.click();
+      const shareMenu = tray.getByRole('menu', { name: 'Compartilhar lançamentos salvos' });
+      await expect(shareMenu).toBeVisible();
+      await expect(shareMenu.getByRole('menuitem', { name: 'Enviar no WhatsApp' })).toBeVisible();
+      await expect(shareMenu.getByRole('menuitem', { name: 'Copiar link' })).toBeVisible();
+      const menuBox = await shareMenu.boundingBox();
+      expect(menuBox).not.toBeNull();
+      expect(menuBox!.x).toBeGreaterThanOrEqual(0);
+      expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(vp.width);
+      await page.keyboard.press('Escape');
+      await expect(shareMenu).toBeHidden();
 
       // Open comparison dialog with 3 launches -> verify zero horizontal overflow & pagination
       await tray.getByRole('button', { name: 'Comparar' }).click();
