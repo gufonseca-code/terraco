@@ -3,6 +3,7 @@ import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 const nodeGlobals = {
+  AbortSignal: 'readonly',
   Buffer: 'readonly',
   URL: 'readonly',
   URLSearchParams: 'readonly',

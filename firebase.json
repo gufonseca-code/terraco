@@ -23,7 +23,7 @@
   "hosting": [
     {
       "target": "web-seo",
-      "public": "apps/web-seo/dist/web-seo/browser",
+      "public": "infra/hosting-redirect",
       "cleanUrls": true,
       "trailingSlash": false,
       "ignore": [
@@ -125,6 +125,11 @@
         {
           "regex": "^/((?:[^_]|_[^_]|__[^/]).*|_|)$",
           "destination": "https://meuterraco.com.br/:1",
+          "type": 301
+        },
+        {
+          "source": "/",
+          "destination": "https://meuterraco.com.br/",
           "type": 301
         }
       ]
