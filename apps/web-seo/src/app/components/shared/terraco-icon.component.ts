@@ -14,6 +14,7 @@ export type TerracoIconName =
   | 'map-pin'
   | 'gallery'
   | 'expand'
+  | 'download'
   | 'minus'
   | 'plus'
   | 'refresh'
@@ -124,6 +125,13 @@ const ICON_REGISTRY: Record<TerracoIconName, IconDefinition> = {
   expand: {
     viewBox: '0 0 24 24',
     paths: ['M15 3h6v6', 'M9 21H3v-6', 'M21 3l-7 7', 'M3 21l7-7'],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
+  },
+  download: {
+    viewBox: '0 0 24 24',
+    paths: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'm7 10 5 5 5-5', 'M12 15V3'],
     defaultFill: 'none',
     defaultStroke: 'currentColor',
     defaultStrokeWidth: 1.75,
