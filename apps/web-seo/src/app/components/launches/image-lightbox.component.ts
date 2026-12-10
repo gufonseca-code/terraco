@@ -25,6 +25,8 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { LightboxGestureController } from './image-lightbox.gestures';
 
+const KEYBOARD_PAN_STEP_PX = 48;
+
 @Component({
   selector: 'app-image-lightbox',
   imports: [DialogBackdropDismissDirective, M3ButtonDirective, TerracoIconComponent],
@@ -105,7 +107,7 @@ export class ImageLightboxComponent {
     const cursorClass = this.isZoomed() ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in';
     const transitionClass = this.isGesturing()
       ? 'transition-none'
-      : 'transition-transform duration-200 motion-reduce:transition-none';
+      : 'terraco-lightbox-media motion-reduce:transition-none';
     return `max-h-[72dvh] w-full max-w-full rounded-md object-contain shadow-floating will-change-transform sm:max-h-[78vh] sm:w-auto ${cursorClass} ${transitionClass}`;
   });
 
@@ -184,10 +186,28 @@ export class ImageLightboxComponent {
 
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
-      this.previous();
+      if (this.isZoomed()) {
+        this.gestures.panBy(KEYBOARD_PAN_STEP_PX, 0);
+      } else {
+        this.previous();
+      }
     } else if (event.key === 'ArrowRight') {
       event.preventDefault();
-      this.next();
+      if (this.isZoomed()) {
+        this.gestures.panBy(-KEYBOARD_PAN_STEP_PX, 0);
+      } else {
+        this.next();
+      }
+    } else if (event.key === 'ArrowUp') {
+      if (this.isZoomed()) {
+        event.preventDefault();
+        this.gestures.panBy(0, KEYBOARD_PAN_STEP_PX);
+      }
+    } else if (event.key === 'ArrowDown') {
+      if (this.isZoomed()) {
+        event.preventDefault();
+        this.gestures.panBy(0, -KEYBOARD_PAN_STEP_PX);
+      }
     } else if (event.key === '+' || event.key === '=') {
       event.preventDefault();
       this.zoomIn();
@@ -268,11 +288,7 @@ export class ImageLightboxComponent {
   onStageWheel(event: WheelEvent): void {
     if (event.deltaY === 0) return;
     event.preventDefault();
-    if (event.deltaY < 0) {
-      this.zoomIn();
-    } else {
-      this.zoomOut();
-    }
+    this.gestures.zoomByWheelDelta(event.deltaY, event.deltaMode);
   }
 
   close(): void {
