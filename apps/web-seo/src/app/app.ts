@@ -123,7 +123,14 @@ export class AppComponent {
   }
 
   private handleComparisonQueryParam(url: string): void {
-    const rawParam = this.router.parseUrl(url).queryParamMap.get(COMPARISON_QUERY_PARAM);
+    const urlTree = this.router.parseUrl(url);
+    const primarySegments = urlTree.root.children['primary']?.segments ?? [];
+    if (primarySegments[0]?.path === 'comparar') {
+      this.lastProcessedComparisonParam = null;
+      return;
+    }
+
+    const rawParam = urlTree.queryParamMap.get(COMPARISON_QUERY_PARAM);
     if (!rawParam) {
       this.lastProcessedComparisonParam = null;
       return;

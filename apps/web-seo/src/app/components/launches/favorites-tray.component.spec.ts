@@ -236,7 +236,7 @@ describe('FavoritesTrayComponent', () => {
     expect(trayShareHost?.classList.contains('sm:inline-flex')).toBe(true);
     expect(trayShareButton).not.toBeNull();
     expect(trayShareButton?.getAttribute('aria-label')).toBe('Compartilhar lançamentos salvos');
-    expect(component.comparisonShareUrl()).toContain('/lancamentos?comparar=prime-view,horizon');
+    expect(component.comparisonShareUrl()).toContain('/comparar?comparar=prime-view,horizon');
 
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
     dialog.showModal = vi.fn(() => {

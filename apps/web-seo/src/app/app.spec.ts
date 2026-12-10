@@ -157,4 +157,39 @@ describe('AppComponent', () => {
     expect(favoritesService.pendingComparisonOpen()).toBe(true);
     expect(fixture.componentInstance.hasFavorites()).toBe(true);
   });
+
+  it('does not auto-mutate favorites or open the tray modal when navigating directly to /comparar?comparar=', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [AppComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([{ path: 'comparar', component: DummyRouteComponent }]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal(LANCAMENTOS),
+            getBySlug: (slug: string) => LANCAMENTOS.find((item) => item.slug === slug),
+            loadBySlug: vi.fn((slug: string) =>
+              Promise.resolve(LANCAMENTOS.find((item) => item.slug === slug)),
+            ),
+            loadBySlugs: vi.fn((slugs: readonly string[]) =>
+              Promise.resolve(LANCAMENTOS.filter((item) => slugs.includes(item.slug))),
+            ),
+          },
+        },
+      ],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
+    });
+
+    const fixture = TestBed.createComponent(AppComponent);
+    const router = TestBed.inject(Router);
+    const favoritesService = TestBed.inject(FavoritesService);
+
+    await router.navigateByUrl('/comparar?comparar=prime-view,horizon');
+    await fixture.whenStable();
+
+    expect(favoritesService.favorites()).toEqual([]);
+    expect(favoritesService.pendingComparisonOpen()).toBe(false);
+  });
 });

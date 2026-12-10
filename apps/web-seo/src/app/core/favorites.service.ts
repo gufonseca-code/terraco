@@ -147,7 +147,7 @@ export class FavoritesService {
     }
 
     const encoded = normalized.map((slug) => encodeURIComponent(slug)).join(',');
-    return `${origin}/lancamentos?${COMPARISON_QUERY_PARAM}=${encoded}`;
+    return `${origin}/comparar?${COMPARISON_QUERY_PARAM}=${encoded}`;
   }
 
   clear(): void {

@@ -2,10 +2,12 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { type BairroGuide, type BairroSummary } from './bairros.types';
+import { COMPARISON_QUERY_PARAM } from './favorites.service';
 import { type Lancamento, type LancamentoSummary } from './lancamentos.helpers';
 import {
   buildBairroJsonLd,
   buildBairrosJsonLd,
+  buildComparisonJsonLd,
   buildHomeJsonLd,
   buildLancamentosJsonLd,
   buildLaunchJsonLd,
@@ -49,6 +51,7 @@ interface PageMetaConfig {
   readonly title: string;
   readonly description: string;
   readonly canonicalPath: string;
+  readonly robots?: string;
   readonly ogTitle?: string;
   readonly ogDescription?: string;
   readonly twitterTitle?: string;
@@ -212,6 +215,67 @@ export class SeoService {
     this.upsertJsonLd(buildLaunchJsonLd(item));
   }
 
+  updateComparisonMeta(launches: readonly Lancamento[], slugs: readonly string[] = []): void {
+    const resolvedSlugs =
+      launches.length > 0
+        ? launches.map((launch) => launch.slug)
+        : slugs.map((slug) => slug.trim()).filter(Boolean);
+    const encodedSlugs =
+      launches.length > 0 ? resolvedSlugs.map((slug) => encodeURIComponent(slug)).join(',') : '';
+    const canonicalPath = encodedSlugs
+      ? `/comparar?${COMPARISON_QUERY_PARAM}=${encodedSlugs}`
+      : '/comparar';
+
+    const socialTitle = this.buildComparisonTitle(launches, false);
+    const pageTitle = this.buildComparisonTitle(launches, true);
+    const description = this.buildComparisonDescription(launches);
+
+    const firstLaunch = launches[0];
+    const firstOgImage = firstLaunch?.ogImage?.trim();
+    const socialImageUrl = firstLaunch
+      ? toAbsoluteUrl(firstOgImage || firstLaunch.imagem) || DEFAULT_LAUNCH_OG_IMAGE_URL
+      : DEFAULT_LAUNCH_OG_IMAGE_URL;
+    const socialImageWidth = firstLaunch
+      ? firstOgImage
+        ? firstLaunch.ogImageWidth && firstLaunch.ogImageWidth > 0
+          ? firstLaunch.ogImageWidth
+          : DEFAULT_OG_IMAGE_WIDTH
+        : firstLaunch.imagemWidth
+      : DEFAULT_OG_IMAGE_WIDTH;
+    const socialImageHeight = firstLaunch
+      ? firstOgImage
+        ? firstLaunch.ogImageHeight && firstLaunch.ogImageHeight > 0
+          ? firstLaunch.ogImageHeight
+          : DEFAULT_OG_IMAGE_HEIGHT
+        : firstLaunch.imagemHeight
+      : DEFAULT_OG_IMAGE_HEIGHT;
+    const socialImageAlt =
+      firstLaunch?.imagemAlt?.trim() ||
+      (firstLaunch
+        ? `${firstLaunch.nome}, ${firstLaunch.bairro} — ${SITE_NAME}`
+        : `Comparativo de lançamentos em Belo Horizonte — ${SITE_NAME}`);
+
+    this.applyPageMeta({
+      title: pageTitle,
+      description,
+      canonicalPath,
+      robots: 'noindex, follow',
+      ogTitle: socialTitle,
+      twitterTitle: socialTitle,
+      imageUrl: socialImageUrl,
+      imageWidth: socialImageWidth,
+      imageHeight: socialImageHeight,
+      imageAlt: socialImageAlt,
+    });
+
+    this.upsertJsonLd(
+      buildComparisonJsonLd(launches, buildCanonicalUrl(canonicalPath), {
+        title: socialTitle,
+        description,
+      }),
+    );
+  }
+
   updateNotFoundMeta(): void {
     this.clearJsonLd();
 
@@ -288,7 +352,7 @@ export class SeoService {
 
     this.title.setTitle(config.title);
     this.meta.updateTag({ name: 'description', content: config.description });
-    this.meta.updateTag({ name: 'robots', content: 'index, follow' });
+    this.meta.updateTag({ name: 'robots', content: config.robots ?? 'index, follow' });
 
     this.meta.updateTag({ property: 'og:type', content: 'website' });
     this.meta.updateTag({ property: 'og:locale', content: 'pt_BR' });
@@ -402,6 +466,52 @@ export class SeoService {
     }
 
     return chosen;
+  }
+
+  private buildComparisonTitle(launches: readonly Lancamento[], enforceMaxLength: boolean): string {
+    const suffix = ` | ${SITE_NAME}`;
+    if (launches.length === 0) {
+      return `Comparar lançamentos em Belo Horizonte${suffix}`;
+    }
+
+    if (launches.length === 1 && launches[0]) {
+      const full = `Comparativo: ${launches[0].nome}, ${launches[0].bairro}${suffix}`;
+      if (!enforceMaxLength || full.length <= MAX_SEO_TITLE_LENGTH) {
+        return full;
+      }
+      const compact = `Comparar ${launches[0].nome}${suffix}`;
+      if (compact.length <= MAX_SEO_TITLE_LENGTH) {
+        return compact;
+      }
+      const maxPrefix = Math.max(1, MAX_SEO_TITLE_LENGTH - suffix.length);
+      return `${this.truncateAtWordBoundary(`Comparar ${launches[0].nome}`, maxPrefix)}${suffix}`;
+    }
+
+    const separator = launches.length === 2 ? ' vs ' : ', ';
+    const names = launches.map((launch) => launch.nome).join(separator);
+    const full = `Comparar ${names}${suffix}`;
+    if (!enforceMaxLength || full.length <= MAX_SEO_TITLE_LENGTH) {
+      return full;
+    }
+
+    const maxPrefix = Math.max(1, MAX_SEO_TITLE_LENGTH - suffix.length);
+    return `${this.truncateAtWordBoundary(`Comparar ${names}`, maxPrefix)}${suffix}`;
+  }
+
+  private buildComparisonDescription(launches: readonly Lancamento[]): string {
+    if (launches.length === 0) {
+      return 'Compare lançamentos imobiliários em Belo Horizonte lado a lado: metragem, dormitórios, vagas, previsão de entrega e condições especiais.';
+    }
+
+    if (launches.length === 1 && launches[0]) {
+      const item = launches[0];
+      const text = `Veja ficha técnica, metragem (${item.metragem}), entrega e diferenciais de ${item.nome} no bairro ${item.bairro}, Belo Horizonte.`;
+      return this.truncateAtWordBoundary(text, MAX_SEO_DESCRIPTION_LENGTH);
+    }
+
+    const names = launches.map((launch) => launch.nome).join(', ');
+    const text = `Compare lado a lado ${names} em Belo Horizonte: bairros, metragem, dormitórios, vagas, previsão de entrega, valores e diferenciais.`;
+    return this.truncateAtWordBoundary(text, MAX_SEO_DESCRIPTION_LENGTH);
   }
 
   private truncateAtWordBoundary(text: string, maxLength: number): string {

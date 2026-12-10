@@ -421,3 +421,115 @@ export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
     '@graph': graph,
   };
 }
+
+export function buildComparisonJsonLd(
+  launches: readonly Lancamento[],
+  pageUrl: string,
+  options: { readonly title?: string; readonly description?: string } = {},
+): Record<string, unknown> {
+  const names = launches.map((launch) => launch.nome).join(', ');
+  const pageTitle =
+    options.title?.trim() ||
+    (launches.length > 0
+      ? `Comparativo: ${names} | ${SITE_NAME}`
+      : `Comparar lançamentos em Belo Horizonte | ${SITE_NAME}`);
+  const pageDescription =
+    options.description?.trim() ||
+    (launches.length > 0
+      ? `Comparativo lado a lado de ${names} em Belo Horizonte: bairros, metragem, dormitórios, vagas, entrega e diferenciais.`
+      : 'Compare lançamentos imobiliários em Belo Horizonte lado a lado.');
+
+  const itemListId = `${pageUrl}#itemlist`;
+  const graph: Record<string, unknown>[] = [
+    {
+      '@type': 'WebPage',
+      '@id': `${pageUrl}#webpage`,
+      url: pageUrl,
+      name: pageTitle,
+      description: pageDescription,
+      inLanguage: 'pt-BR',
+      isPartOf: {
+        '@id': `${SITE_URL}/#website`,
+      },
+      ...(launches.length > 0
+        ? {
+            mainEntity: {
+              '@id': itemListId,
+            },
+          }
+        : {}),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Início',
+          item: SITE_URL,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Lançamentos',
+          item: buildCanonicalUrl('/lancamentos'),
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: 'Comparativo',
+          item: pageUrl,
+        },
+      ],
+    },
+  ];
+
+  if (launches.length > 0) {
+    graph.push({
+      '@type': 'ItemList',
+      '@id': itemListId,
+      name: pageTitle,
+      url: pageUrl,
+      numberOfItems: launches.length,
+      itemListElement: launches.map((launch, index) => {
+        const launchUrl = buildCanonicalUrl(`/lancamentos/${launch.slug}`);
+        const imageUrl = toAbsoluteUrl(launch.ogImage?.trim() || launch.imagem);
+
+        return {
+          '@type': 'ListItem',
+          position: index + 1,
+          name: launch.nome,
+          url: launchUrl,
+          item: {
+            '@type': 'RealEstateListing',
+            name: `${launch.nome} — ${launch.bairro}, ${launch.cidade}`,
+            description: launch.resumo,
+            url: launchUrl,
+            image: imageUrl,
+            ...(typeof launch.precoAPartirDe === 'number'
+              ? {
+                  offers: {
+                    '@type': 'Offer',
+                    price: launch.precoAPartirDe,
+                    priceCurrency: 'BRL',
+                    availability: resolveLaunchOfferAvailability(launch),
+                    url: launchUrl,
+                  },
+                }
+              : {}),
+            provider: {
+              '@type': 'RealEstateAgent',
+              name: SITE_NAME,
+              url: SITE_URL,
+            },
+          },
+        };
+      }),
+    });
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  };
+}

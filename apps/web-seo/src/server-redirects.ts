@@ -192,3 +192,85 @@ export function createCanonicalRedirectMiddleware(
     next();
   };
 }
+
+const LEGACY_COMPARISON_PARAM = 'comparar';
+const MAX_LEGACY_COMPARISON_SLUGS = 6;
+
+/**
+ * Resolves the HTTP 302 redirect target for legacy `/lancamentos?comparar=<slugs>`
+ * comparison links, or `null` when the request is not a legacy comparison URL.
+ */
+export function resolveLegacyComparisonRedirect(req: CanonicalRedirectRequest): string | null {
+  const method = (req.method ?? 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') {
+    return null;
+  }
+
+  const rawUrl = req.originalUrl || req.url || '/';
+  const queryIndex = rawUrl.indexOf('?');
+  if (queryIndex === -1) {
+    return null;
+  }
+
+  const rawPath = rawUrl.slice(0, queryIndex) || '/';
+  const rawQuery = rawUrl.slice(queryIndex + 1);
+  if (!isValidOriginFormPath(rawPath) || hasControlCharacter(rawQuery)) {
+    return null;
+  }
+
+  const normalizedPath = rawPath.replace(/^\/+/, '/').replace(/\/+$/, '') || '/';
+  if (normalizedPath !== '/lancamentos') {
+    return null;
+  }
+
+  const params = new URLSearchParams(rawQuery);
+  const rawComparar = params.get(LEGACY_COMPARISON_PARAM);
+  if (!rawComparar) {
+    return null;
+  }
+
+  const seen = new Set<string>();
+  const slugs: string[] = [];
+  for (const part of rawComparar.split(',')) {
+    const slug = part.trim();
+    if (!slug || seen.has(slug)) {
+      continue;
+    }
+    seen.add(slug);
+    slugs.push(slug);
+    if (slugs.length >= MAX_LEGACY_COMPARISON_SLUGS) {
+      break;
+    }
+  }
+
+  if (slugs.length === 0) {
+    return null;
+  }
+
+  const encodedSlugs = slugs.map((slug) => encodeURIComponent(slug)).join(',');
+  const extraParams = new URLSearchParams();
+  for (const [key, value] of params.entries()) {
+    if (key !== LEGACY_COMPARISON_PARAM) {
+      extraParams.append(key, value);
+    }
+  }
+  const extraQuery = extraParams.toString();
+  return extraQuery
+    ? `/comparar?${LEGACY_COMPARISON_PARAM}=${encodedSlugs}&${extraQuery}`
+    : `/comparar?${LEGACY_COMPARISON_PARAM}=${encodedSlugs}`;
+}
+
+/**
+ * Express middleware that redirects legacy `GET`/`HEAD` `/lancamentos?comparar=<slugs>`
+ * requests to the dedicated SSR `/comparar?comparar=<slugs>` route with HTTP 302.
+ */
+export function createLegacyComparisonRedirectMiddleware(): RequestHandler {
+  return (req, res, next) => {
+    const redirectTarget = resolveLegacyComparisonRedirect(req);
+    if (redirectTarget) {
+      res.redirect(302, redirectTarget);
+      return;
+    }
+    next();
+  };
+}

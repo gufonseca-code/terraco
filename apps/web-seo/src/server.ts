@@ -12,6 +12,7 @@ import { resolveSiteUrl } from './app/core/site.config';
 import { getCachedSitemapXml } from './app/core/sitemap';
 import {
   createCanonicalRedirectMiddleware,
+  createLegacyComparisonRedirectMiddleware,
   extractEffectiveHostname,
   isNonCanonicalHost,
 } from './server-redirects';
@@ -49,6 +50,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use(createCanonicalRedirectMiddleware({ canonicalOrigin: SITE_URL }));
+app.use(createLegacyComparisonRedirectMiddleware());
 const angularApp = new AngularNodeAppEngine({
   allowedHosts: resolveAllowedHosts(process.env),
   trustProxyHeaders: TRUSTED_PROXY_HEADERS,

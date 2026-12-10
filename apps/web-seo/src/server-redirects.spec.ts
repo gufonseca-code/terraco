@@ -4,9 +4,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   DEFAULT_REDIRECT_CACHE_CONTROL,
   createCanonicalRedirectMiddleware,
+  createLegacyComparisonRedirectMiddleware,
   extractEffectiveHostname,
   isNonCanonicalHost,
   resolveCanonicalRedirect,
+  resolveLegacyComparisonRedirect,
 } from './server-redirects';
 
 describe('server-redirects', () => {
@@ -485,6 +487,89 @@ describe('server-redirects', () => {
           expect(res.status).toBe(200);
           expect(res.headers['location']).toBeUndefined();
         }
+      }
+    });
+  });
+
+  describe('resolveLegacyComparisonRedirect', () => {
+    it('redirects GET and HEAD /lancamentos?comparar=<slugs> to /comparar?comparar=<slugs>', () => {
+      expect(
+        resolveLegacyComparisonRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/lancamentos?comparar=prime-view,horizon',
+        }),
+      ).toBe('/comparar?comparar=prime-view,horizon');
+
+      expect(
+        resolveLegacyComparisonRedirect({
+          method: 'HEAD',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/lancamentos?comparar=prime-view,horizon',
+        }),
+      ).toBe('/comparar?comparar=prime-view,horizon');
+    });
+
+    it('deduplicates slugs, caps at 6, and preserves additional query params', () => {
+      expect(
+        resolveLegacyComparisonRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl:
+            '/lancamentos?comparar=prime-view,horizon,prime-view,a,b,c,d,e&utm_source=whatsapp',
+        }),
+      ).toBe('/comparar?comparar=prime-view,horizon,a,b,c,d&utm_source=whatsapp');
+    });
+
+    it('returns null for unfiltered /lancamentos, empty comparar, non-GET/HEAD, or other routes', () => {
+      for (const req of [
+        { method: 'GET', headers: {}, originalUrl: '/lancamentos' },
+        { method: 'GET', headers: {}, originalUrl: '/lancamentos?bairro=estoril' },
+        { method: 'GET', headers: {}, originalUrl: '/lancamentos?comparar=' },
+        { method: 'GET', headers: {}, originalUrl: '/lancamentos?comparar=,,' },
+        { method: 'POST', headers: {}, originalUrl: '/lancamentos?comparar=prime-view,horizon' },
+        { method: 'GET', headers: {}, originalUrl: '/comparar?comparar=prime-view,horizon' },
+        { method: 'GET', headers: {}, originalUrl: '/bairros?comparar=prime-view' },
+      ]) {
+        expect(resolveLegacyComparisonRedirect(req)).toBeNull();
+      }
+    });
+
+    it('serves HTTP 302 via createLegacyComparisonRedirectMiddleware', async () => {
+      const legacyApp = express();
+      legacyApp.use(createLegacyComparisonRedirectMiddleware());
+      legacyApp.use((req, res) => res.status(200).send(`OK:${req.originalUrl}`));
+
+      let legacyBaseUrl = '';
+      const server = await new Promise<ReturnType<typeof legacyApp.listen>>((resolve) => {
+        const s = legacyApp.listen(0, '127.0.0.1', () => {
+          const { port } = s.address() as AddressInfo;
+          legacyBaseUrl = `http://127.0.0.1:${port}`;
+          resolve(s);
+        });
+      });
+
+      try {
+        const getRes = await fetch(`${legacyBaseUrl}/lancamentos?comparar=prime-view,horizon`, {
+          redirect: 'manual',
+        });
+        expect(getRes.status).toBe(302);
+        expect(getRes.headers.get('location')).toBe('/comparar?comparar=prime-view,horizon');
+
+        const headRes = await fetch(`${legacyBaseUrl}/lancamentos?comparar=prime-view,horizon`, {
+          method: 'HEAD',
+          redirect: 'manual',
+        });
+        expect(headRes.status).toBe(302);
+        expect(headRes.headers.get('location')).toBe('/comparar?comparar=prime-view,horizon');
+
+        const catalogRes = await fetch(`${legacyBaseUrl}/lancamentos`, { redirect: 'manual' });
+        expect(catalogRes.status).toBe(200);
+        expect(await catalogRes.text()).toBe('OK:/lancamentos');
+      } finally {
+        await new Promise<void>((done, reject) =>
+          server.close((err) => (err ? reject(err) : done())),
+        );
       }
     });
   });
