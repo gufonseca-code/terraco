@@ -26,28 +26,12 @@ import { type JourneyDestination, NextJourneyComponent } from '../shared/next-jo
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
-import {
-  type ExplorerQueryParamUpdates,
-  buildExplorerQueryParamsPatch,
-  parseExplorerQueryParams,
-} from './launch-explorer.helpers';
+import * as explorerHelpers from './launch-explorer.helpers';
+import { type ExplorerQueryParamUpdates } from './launch-explorer.helpers';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
-const TIPOLOGIA_FILTERS = [
-  'Todas',
-  'Studio',
-  '1 quarto',
-  '2 quartos',
-  'Garden',
-  'Cobertura',
-] as const;
-
-const TIPOLOGIA_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = TIPOLOGIA_FILTERS.map(
-  (tipologia) => ({
-    value: tipologia,
-    label: tipologia === 'Todas' ? 'Todas as tipologias' : tipologia,
-  }),
-);
+type ExplorerDropdownKey =
+  'neighborhood' | 'tipologia' | 'price' | 'area' | 'parking' | 'delivery' | 'sort';
 
 @Component({
   selector: 'app-launch-explorer',
@@ -88,9 +72,18 @@ export class LaunchExplorerComponent {
   readonly activeFilter = this.lancamentosService.activeFilter;
   readonly tipologiaFilter = this.lancamentosService.tipologiaFilter;
   readonly objetivoFilter = this.lancamentosService.objetivoFilter;
+  readonly maxPriceFilter = this.lancamentosService.maxPriceFilter;
+  readonly minAreaFilter = this.lancamentosService.minAreaFilter;
+  readonly parkingFilter = this.lancamentosService.parkingFilter;
+  readonly deliveryYearFilter = this.lancamentosService.deliveryYearFilter;
+  readonly sortBy = this.lancamentosService.sortBy;
   readonly isLoading = this.lancamentosService.isLoadingList;
-  readonly tipologiaFilters = TIPOLOGIA_FILTERS;
-  readonly tipologiaOptions = TIPOLOGIA_DROPDOWN_OPTIONS;
+  readonly tipologiaOptions = explorerHelpers.TIPOLOGIA_DROPDOWN_OPTIONS;
+  readonly priceOptions = explorerHelpers.PRICE_DROPDOWN_OPTIONS;
+  readonly areaOptions = explorerHelpers.AREA_DROPDOWN_OPTIONS;
+  readonly parkingOptions = explorerHelpers.PARKING_DROPDOWN_OPTIONS;
+  readonly deliveryOptions = explorerHelpers.DELIVERY_DROPDOWN_OPTIONS;
+  readonly sortOptions = explorerHelpers.SORT_DROPDOWN_OPTIONS;
   readonly bairrosGuides = this.bairrosService.bairros;
 
   readonly neighborhoodGuideLinks = computed<readonly NeighborhoodGuideLink[]>(() =>
@@ -100,34 +93,17 @@ export class LaunchExplorerComponent {
     })),
   );
 
-  readonly catalogNextDestinations: readonly JourneyDestination[] = [
-    {
-      title: 'Explorar por objetivo ou bairro',
-      description:
-        'Escolha seu objetivo em um clique para ordenar o catálogo ou abra os guias de bairros em BH.',
-      actionLabel: 'Escolher por objetivo',
-      route: '/',
-      fragment: 'descoberta-guiada',
-    },
-    {
-      title: 'Guias de bairros em BH',
-      description:
-        'Compare mobilidade, serviços de rotina e perfil dos lançamentos em Estoril, Prado, Santa Efigênia, Serrano e Buritis.',
-      actionLabel: 'Explorar bairros',
-      route: '/bairros',
-    },
-    {
-      title: 'Guia do bairro Estoril',
-      description:
-        'Mobilidade pela Av. Barão Homem de Melo, proximidade ao Buritis e lançamentos na região.',
-      actionLabel: 'Explorar Estoril',
-      route: ['/bairros', 'estoril'],
-    },
-  ];
+  readonly catalogNextDestinations: readonly JourneyDestination[] =
+    explorerHelpers.CATALOG_NEXT_DESTINATIONS;
 
   readonly searchInput = signal<string>('');
   readonly neighborhoodMenuOpen = signal<boolean>(false);
   readonly tipologiaMenuOpen = signal<boolean>(false);
+  readonly priceMenuOpen = signal<boolean>(false);
+  readonly areaMenuOpen = signal<boolean>(false);
+  readonly parkingMenuOpen = signal<boolean>(false);
+  readonly deliveryMenuOpen = signal<boolean>(false);
+  readonly sortMenuOpen = signal<boolean>(false);
 
   readonly neighborhoodOptions = computed<readonly FilterDropdownOption[]>(() => [
     { value: 'Todos', label: 'Todos os bairros' },
@@ -138,72 +114,86 @@ export class LaunchExplorerComponent {
     this.quickNeighborhoods().some((bairro) => this.isNeighborhoodActive(bairro)),
   );
 
-  readonly selectedNeighborhoodValue = computed<string>(() => {
-    const active = this.quickNeighborhoods().find((bairro) => this.isNeighborhoodActive(bairro));
-    return active ?? 'Todos';
-  });
-
+  readonly selectedNeighborhoodValue = computed<string>(
+    () => this.quickNeighborhoods().find((bairro) => this.isNeighborhoodActive(bairro)) ?? 'Todos',
+  );
   readonly selectedTipologiaValue = computed<string>(
     () => this.tipologiaFilter().trim() || 'Todas',
   );
+  readonly selectedPriceValue = computed<string>(() => String(this.maxPriceFilter() ?? 'todos'));
+  readonly selectedAreaValue = computed<string>(() => String(this.minAreaFilter() ?? 'todas'));
+  readonly selectedParkingValue = computed<string>(() => this.parkingFilter());
+  readonly selectedDeliveryValue = computed<string>(() =>
+    String(this.deliveryYearFilter() ?? 'todas'),
+  );
+  readonly selectedSortValue = computed<string>(() => this.sortBy());
 
-  readonly selectedNeighborhoodLabel = computed(() => {
-    const active = this.quickNeighborhoods().find((bairro) => this.isNeighborhoodActive(bairro));
-    return active ? `Bairro: ${active}` : 'Bairro: Todos';
-  });
-
-  readonly selectedTipologiaLabel = computed(() => {
-    const current = this.tipologiaFilter().trim();
-    return current && current !== 'Todas' ? `Tipologia: ${current}` : 'Tipologia: Todas';
-  });
-
-  readonly searchedTerm = computed(() => {
-    const parts = [
-      this.searchQuery().trim(),
-      this.bairroFilter().trim(),
-      this.tipologiaFilter() !== 'Todas' ? this.tipologiaFilter() : '',
-      this.objetivoFilter() ?? '',
-    ].filter((part) => part.length > 0);
-    if (parts.length > 0) {
-      return parts.join(' · ');
-    }
-    const filter = this.activeFilter().trim();
-    return filter && filter !== 'Todos' ? filter : '';
-  });
-
-  readonly hasActiveFilters = computed(
-    () =>
-      this.searchQuery().trim().length > 0 ||
-      this.bairroFilter().trim().length > 0 ||
-      this.activeFilter() !== 'Todos' ||
-      this.tipologiaFilter() !== 'Todas' ||
-      this.objetivoFilter() !== null,
+  readonly selectedNeighborhoodLabel = computed(() =>
+    this.selectedNeighborhoodValue() === 'Todos'
+      ? 'Bairro: Todos'
+      : `Bairro: ${this.selectedNeighborhoodValue()}`,
+  );
+  readonly selectedTipologiaLabel = computed(() =>
+    this.selectedTipologiaValue() === 'Todas'
+      ? 'Tipologia: Todas'
+      : `Tipologia: ${this.selectedTipologiaValue()}`,
+  );
+  readonly activePriceLabel = computed(() =>
+    explorerHelpers.getPricePresetLabel(this.maxPriceFilter()),
+  );
+  readonly selectedPriceLabel = computed(() => `Preço: ${this.activePriceLabel() ?? 'Todos'}`);
+  readonly activeAreaPreset = computed(() => explorerHelpers.getAreaPreset(this.minAreaFilter()));
+  readonly selectedAreaLabel = computed(
+    () => `Metragem: ${this.activeAreaPreset()?.shortLabel ?? 'Todas'}`,
+  );
+  readonly activeParkingPreset = computed(() =>
+    explorerHelpers.getParkingPreset(this.parkingFilter()),
+  );
+  readonly selectedParkingLabel = computed(
+    () => `Vagas: ${this.activeParkingPreset()?.shortLabel ?? 'Todas'}`,
+  );
+  readonly activeDeliveryLabel = computed(() =>
+    explorerHelpers.getDeliveryPresetLabel(this.deliveryYearFilter()),
+  );
+  readonly selectedDeliveryLabel = computed(
+    () => `Entrega: ${this.activeDeliveryLabel() ?? 'Todas'}`,
+  );
+  readonly selectedSortLabel = computed(
+    () => `Ordenar: ${explorerHelpers.getSortOptionLabel(this.sortBy())}`,
   );
 
-  readonly whatsappConciergeHref = computed(() => {
-    const term = this.searchedTerm();
-    const message = term
-      ? `Olá! Estava explorando os lançamentos em BH (${term}) e gostaria de conversar sobre opções com esse perfil.`
-      : 'Olá! Estava explorando o catálogo de lançamentos em BH e gostaria de ajuda para encontrar o perfil ideal para mim.';
-    return this.utmService.buildWhatsAppUrl(message);
-  });
+  private readonly filterSnapshot = computed<explorerHelpers.ExplorerFilterSnapshot>(() => ({
+    searchQuery: this.searchQuery(),
+    bairroFilter: this.bairroFilter(),
+    activeFilter: this.activeFilter(),
+    tipologiaFilter: this.tipologiaFilter(),
+    objetivoFilter: this.objetivoFilter(),
+    maxPriceFilter: this.maxPriceFilter(),
+    minAreaFilter: this.minAreaFilter(),
+    parkingFilter: this.parkingFilter(),
+    deliveryYearFilter: this.deliveryYearFilter(),
+    sortBy: this.sortBy(),
+  }));
 
-  readonly matchedBairroGuide = computed<BairroSummary | null>(() => {
-    const q = (this.bairroFilter().trim() || this.searchQuery().trim()).toLowerCase();
-    if (!q) {
-      return null;
-    }
-    return (
-      this.bairrosService
-        .bairros()
-        .find(
-          (bairro: BairroSummary) =>
-            bairro.nome.toLowerCase() === q ||
-            bairro.slug === q ||
-            bairro.matchBairros.some((match: string) => match.toLowerCase() === q),
-        ) ?? null
-    );
-  });
+  readonly searchedTerm = computed(() =>
+    explorerHelpers.formatExplorerSearchedTerm(this.filterSnapshot()),
+  );
+  readonly hasActiveFilters = computed(() =>
+    explorerHelpers.hasActiveExplorerFilters(this.filterSnapshot()),
+  );
+
+  readonly whatsappConciergeHref = computed(() =>
+    this.utmService.buildWhatsAppUrl(
+      explorerHelpers.formatExplorerConciergeMessage(this.searchedTerm()),
+    ),
+  );
+
+  readonly matchedBairroGuide = computed<BairroSummary | null>(() =>
+    explorerHelpers.findMatchedBairroGuide(
+      this.bairroFilter().trim() || this.searchQuery().trim(),
+      this.bairrosService.bairros(),
+    ),
+  );
 
   private readonly searchBarRef = viewChild<M3SearchBarComponent>('searchBarRef');
   private readonly neighborhoodDropdownRef =
@@ -213,11 +203,8 @@ export class LaunchExplorerComponent {
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((map) => {
-      const parsed = parseExplorerQueryParams(map);
-      this.lancamentosService.setSearchQuery(parsed.q);
-      this.lancamentosService.setBairroFilter(parsed.bairro);
-      this.lancamentosService.setTipologiaFilter(parsed.tipologia);
-      this.lancamentosService.setObjetivoFilter(parsed.objetivo);
+      const parsed = explorerHelpers.parseExplorerQueryParams(map);
+      explorerHelpers.applyExplorerParamsToService(this.lancamentosService, parsed);
       this.searchInput.set(parsed.q);
     });
   }
@@ -227,26 +214,24 @@ export class LaunchExplorerComponent {
     this.lancamentosService.setSearchQuery(term);
   }
 
-  closeNeighborhoodMenu(): void {
-    this.neighborhoodMenuOpen.set(false);
-  }
-
-  closeTipologiaMenu(): void {
-    this.tipologiaMenuOpen.set(false);
+  closeOtherMenus(except?: ExplorerDropdownKey): void {
+    if (except !== 'neighborhood') this.neighborhoodMenuOpen.set(false);
+    if (except !== 'tipologia') this.tipologiaMenuOpen.set(false);
+    if (except !== 'price') this.priceMenuOpen.set(false);
+    if (except !== 'area') this.areaMenuOpen.set(false);
+    if (except !== 'parking') this.parkingMenuOpen.set(false);
+    if (except !== 'delivery') this.deliveryMenuOpen.set(false);
+    if (except !== 'sort') this.sortMenuOpen.set(false);
   }
 
   closeMenus(): void {
-    this.neighborhoodMenuOpen.set(false);
-    this.tipologiaMenuOpen.set(false);
+    this.closeOtherMenus();
   }
 
   selectNeighborhoodOption(bairro: string): void {
     this.closeMenus();
-    if (bairro === 'Todos') {
-      this.clearBairro();
-    } else {
-      this.selectNeighborhood(bairro);
-    }
+    if (bairro === 'Todos') this.clearBairro();
+    else this.selectNeighborhood(bairro);
     this.neighborhoodDropdownRef()?.focusTrigger();
   }
 
@@ -254,6 +239,41 @@ export class LaunchExplorerComponent {
     this.closeMenus();
     this.selectTipologia(tipologia);
     this.tipologiaDropdownRef()?.focusTrigger();
+  }
+
+  selectPriceOption(value: string): void {
+    this.closeMenus();
+    const next = value === 'todos' ? null : explorerHelpers.parseOptionalPresetInt(value);
+    this.lancamentosService.setMaxPriceFilter(next);
+    this.syncQueryParams({ precoMax: next });
+  }
+
+  selectAreaOption(value: string): void {
+    this.closeMenus();
+    const next = value === 'todas' ? null : explorerHelpers.parseOptionalPresetInt(value);
+    this.lancamentosService.setMinAreaFilter(next);
+    this.syncQueryParams({ metragemMin: next });
+  }
+
+  selectParkingOption(value: string): void {
+    this.closeMenus();
+    const next = explorerHelpers.parseParkingOptionValue(value);
+    this.lancamentosService.setParkingFilter(next);
+    this.syncQueryParams({ vagas: next });
+  }
+
+  selectDeliveryOption(value: string): void {
+    this.closeMenus();
+    const next = value === 'todas' ? null : explorerHelpers.parseOptionalPresetInt(value);
+    this.lancamentosService.setDeliveryYearFilter(next);
+    this.syncQueryParams({ entrega: next });
+  }
+
+  selectSortOption(value: string): void {
+    this.closeMenus();
+    const next = explorerHelpers.parseSortOptionValue(value);
+    this.lancamentosService.setSortBy(next);
+    this.syncQueryParams({ ordenar: next });
   }
 
   onSearchSubmitted(term: string): void {
@@ -328,13 +348,14 @@ export class LaunchExplorerComponent {
   }
 
   clearFilters(): void {
+    this.closeMenus();
     this.searchInput.set('');
-    this.lancamentosService.setSearchQuery('');
-    this.lancamentosService.setBairroFilter('');
     this.lancamentosService.setActiveFilter('Todos');
-    this.lancamentosService.setTipologiaFilter('Todas');
-    this.lancamentosService.setObjetivoFilter(null);
-    this.syncQueryParams({ q: '', bairro: '', tipologia: '', objetivo: '' });
+    explorerHelpers.applyExplorerParamsToService(
+      this.lancamentosService,
+      explorerHelpers.DEFAULT_EXPLORER_PARAMS,
+    );
+    this.syncQueryParams(explorerHelpers.EMPTY_EXPLORER_QUERY_UPDATES);
     this.searchBarRef()?.focusInput();
   }
 
@@ -345,9 +366,14 @@ export class LaunchExplorerComponent {
       bairro: this.bairroFilter().trim(),
       tipologia: currentTipologia && currentTipologia !== 'Todas' ? currentTipologia : '',
       objetivo: this.objetivoFilter() ?? '',
+      precoMax: this.maxPriceFilter(),
+      metragemMin: this.minAreaFilter(),
+      vagas: this.parkingFilter(),
+      entrega: this.deliveryYearFilter(),
+      ordenar: this.sortBy(),
       ...updates,
     };
-    const queryParams = buildExplorerQueryParamsPatch(mergedUpdates);
+    const queryParams = explorerHelpers.buildExplorerQueryParamsPatch(mergedUpdates);
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams,

@@ -10,10 +10,15 @@ describe('launch-explorer.helpers', () => {
         bairro: '',
         tipologia: 'Todas',
         objetivo: null,
+        precoMax: null,
+        metragemMin: null,
+        vagas: 'todas',
+        entrega: null,
+        ordenar: 'relevancia',
       });
     });
 
-    it('parses q, bairro, tipologia, and objetivo independently and trims all values', () => {
+    it('parses q, bairro, tipologia, objetivo, numeric filters, and sort independently', () => {
       expect(
         parseExplorerQueryParams(
           convertToParamMap({
@@ -21,6 +26,11 @@ describe('launch-explorer.helpers', () => {
             bairro: '  Santa Efigênia  ',
             tipologia: ' 2 quartos ',
             objetivo: ' Investir ',
+            precoMax: ' 500000 ',
+            metragemMin: ' 50 ',
+            vagas: ' com-vaga ',
+            entrega: ' 2028 ',
+            ordenar: ' menor-preco ',
           }),
         ),
       ).toEqual({
@@ -28,6 +38,35 @@ describe('launch-explorer.helpers', () => {
         bairro: 'Santa Efigênia',
         tipologia: '2 quartos',
         objetivo: 'Investir',
+        precoMax: 500000,
+        metragemMin: 50,
+        vagas: 'com-vaga',
+        entrega: 2028,
+        ordenar: 'menor-preco',
+      });
+    });
+
+    it('falls back safely to defaults for invalid or unsupported filter and sort query values', () => {
+      expect(
+        parseExplorerQueryParams(
+          convertToParamMap({
+            precoMax: '999999',
+            metragemMin: '-10',
+            vagas: 'invalido',
+            entrega: 'amanha',
+            ordenar: 'aleatorio',
+          }),
+        ),
+      ).toEqual({
+        q: '',
+        bairro: '',
+        tipologia: 'Todas',
+        objetivo: null,
+        precoMax: null,
+        metragemMin: null,
+        vagas: 'todas',
+        entrega: null,
+        ordenar: 'relevancia',
       });
     });
 
@@ -43,6 +82,11 @@ describe('launch-explorer.helpers', () => {
         bairro: 'Santa Efigênia',
         tipologia: 'Todas',
         objetivo: null,
+        precoMax: null,
+        metragemMin: null,
+        vagas: 'todas',
+        entrega: null,
+        ordenar: 'relevancia',
       });
 
       expect(
@@ -56,6 +100,11 @@ describe('launch-explorer.helpers', () => {
         bairro: '',
         tipologia: 'Todas',
         objetivo: null,
+        precoMax: null,
+        metragemMin: null,
+        vagas: 'todas',
+        entrega: null,
+        ordenar: 'relevancia',
       });
     });
   });
@@ -71,19 +120,47 @@ describe('launch-explorer.helpers', () => {
       });
     });
 
-    it('converts empty strings to null so Angular Router removes params', () => {
+    it('converts empty strings and default values to null so Angular Router removes params', () => {
       expect(
         buildExplorerQueryParamsPatch({
           q: '',
           bairro: '',
           tipologia: '',
           objetivo: '',
+          precoMax: null,
+          metragemMin: null,
+          vagas: 'todas',
+          entrega: null,
+          ordenar: 'relevancia',
         }),
       ).toEqual({
         q: null,
         bairro: null,
         tipologia: null,
         objetivo: null,
+        precoMax: null,
+        metragemMin: null,
+        vagas: null,
+        entrega: null,
+        ordenar: null,
+      });
+    });
+
+    it('serializes active preset filters and sort options', () => {
+      expect(
+        buildExplorerQueryParamsPatch({
+          precoMax: 500000,
+          metragemMin: 50,
+          vagas: 'com-vaga',
+          entrega: 2028,
+          ordenar: 'menor-preco',
+        }),
+      ).toEqual({
+        precoMax: '500000',
+        metragemMin: '50',
+        vagas: 'com-vaga',
+        entrega: '2028',
+        ordenar: 'menor-preco',
       });
     });
 
