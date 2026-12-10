@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import type { ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
-import type { ServerResponse } from 'node:http';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { handleMock } = vi.hoisted(() => ({
   handleMock: vi.fn(
@@ -30,37 +30,32 @@ vi.mock('@angular/ssr/node', () => ({
   }),
 }));
 
+import { BairrosService } from './app/core/bairros.service';
+import { LancamentosService, normalizeLancamento } from './app/core/lancamentos.service';
+import { clearSitemapCache } from './app/core/sitemap';
 import { CSP_SCRIPT_HASHES } from './csp-script-hashes';
-import { CONTENT_SECURITY_POLICY, app } from './server';
+import { BUILD_LAST_MOD, CONTENT_SECURITY_POLICY, app, resolveBuildLastMod } from './server';
+import {
+  AI_SEARCH_CRAWLERS,
+  AI_TRAINING_CRAWLERS,
+  NON_CANONICAL_ROBOTS_TXT,
+  buildRobotsTxt,
+} from './server-robots';
 import { SECURITY_HEADERS, STRICT_TRANSPORT_SECURITY } from './server-security';
 
-interface FirebaseHostingHeader {
-  key: string;
-  value: string;
-}
-
-interface FirebaseHostingRedirect {
-  source?: string;
-  regex?: string;
-  destination: string;
-  type: number;
-}
-
-interface FirebaseHostingRewrite {
-  source?: string;
-  regex?: string;
-  destination?: string;
-}
-
 interface FirebaseConfig {
-  hosting: {
-    headers: {
-      source: string;
-      headers: FirebaseHostingHeader[];
-    }[];
-    redirects?: FirebaseHostingRedirect[];
-    rewrites?: FirebaseHostingRewrite[];
-  }[];
+  apphosting?: {
+    backendId: string;
+    rootDir: string;
+  };
+  firestore?: {
+    rules: string;
+  };
+  storage?: {
+    rules: string;
+  };
+  emulators?: Record<string, unknown>;
+  hosting?: unknown;
 }
 
 describe('Express server security headers & CSP parity', () => {
@@ -83,7 +78,15 @@ describe('Express server security headers & CSP parity', () => {
     });
   });
 
-  it('returns identical strict allowlist CSP and X-Frame-Options: DENY on / and /robots.txt', async () => {
+  beforeEach(() => {
+    clearSitemapCache();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('returns identical App Hosting security headers, strict CSP, and 2xx HTML Link header', async () => {
     const [rootRes, robotsRes] = await Promise.all([
       fetch(`${baseUrl}/`),
       fetch(`${baseUrl}/robots.txt`),
@@ -92,18 +95,15 @@ describe('Express server security headers & CSP parity', () => {
     expect(rootRes.status).toBe(200);
     expect(robotsRes.status).toBe(200);
 
-    const rootCsp = rootRes.headers.get('content-security-policy');
-    const robotsCsp = robotsRes.headers.get('content-security-policy');
+    for (const [header, value] of Object.entries(SECURITY_HEADERS)) {
+      const normalized = header.toLowerCase();
+      expect(rootRes.headers.get(normalized)).toBe(value);
+      expect(robotsRes.headers.get(normalized)).toBe(value);
+    }
 
-    expect(rootCsp).toBe(CONTENT_SECURITY_POLICY);
-    expect(robotsCsp).toBe(CONTENT_SECURITY_POLICY);
-    expect(rootCsp).toBe(robotsCsp);
-
-    expect(rootRes.headers.get('x-frame-options')).toBe('DENY');
-    expect(robotsRes.headers.get('x-frame-options')).toBe('DENY');
-    expect(rootRes.headers.get('x-content-type-options')).toBe('nosniff');
-    expect(robotsRes.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(rootRes.headers.get('content-security-policy')).toBe(CONTENT_SECURITY_POLICY);
     expect(rootRes.headers.get('cache-control')).toContain('s-maxage=300');
+    expect(rootRes.headers.get('link')).toContain('</.well-known/ard.json>; rel="ard"');
   });
 
   it('forbids unsafe-eval and wildcard https: while enforcing object-src and frame-ancestors none', () => {
@@ -128,67 +128,146 @@ describe('Express server security headers & CSP parity', () => {
     expect(scriptSrc).toContain('https://www.gstatic.com');
   });
 
-  it('matches firebase.json security headers and Strict-Transport-Security verbatim', () => {
-    const firebaseJsonPath = resolve(import.meta.dirname, '../../../firebase.json');
-    const firebaseConfig = JSON.parse(readFileSync(firebaseJsonPath, 'utf-8')) as FirebaseConfig;
+  it('serves /robots.txt with explicit AI search and training directives, sitemap, and llms.txt pointer', async () => {
+    const res = await fetch(`${baseUrl}/robots.txt`, {
+      headers: { 'x-forwarded-host': 'meuterraco.com.br' },
+    });
 
-    const securityBlock = firebaseConfig.hosting[0]?.headers.find(
-      (rule) =>
-        rule.source === '**' && rule.headers.some((h) => h.key === 'Content-Security-Policy'),
-    );
-    expect(securityBlock).toBeDefined();
-
-    const firebaseHeaders = new Map(
-      securityBlock?.headers.map((header) => [header.key, header.value]) ?? [],
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/plain');
+    expect(res.headers.get('cache-control')).toBe(
+      'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
     );
 
-    for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
-      expect(firebaseHeaders.get(key)).toBe(value);
+    const body = await res.text();
+    for (const bot of AI_SEARCH_CRAWLERS) {
+      expect(body).toContain(`User-agent: ${bot}\nAllow: /`);
     }
-
-    expect(firebaseHeaders.get('Strict-Transport-Security')).toBe(STRICT_TRANSPORT_SECURITY);
-    expect(firebaseHeaders.get('X-Robots-Tag')).toBe('noindex, nofollow');
+    for (const bot of AI_TRAINING_CRAWLERS) {
+      expect(body).toContain(`User-agent: ${bot}\nDisallow: /`);
+    }
+    expect(body).toContain('User-agent: *\nAllow: /');
+    expect(body).toContain('Sitemap: https://meuterraco.com.br/sitemap.xml');
+    expect(body).toContain('https://meuterraco.com.br/llms.txt');
   });
 
-  it('configures firebase.json with 301 mirror redirects excluding /__/ and without /index.html catch-all rewrite', () => {
+  it('normalizes trailing slashes and supports custom policies in buildRobotsTxt', () => {
+    const custom = buildRobotsTxt('https://meuterraco.com.br///', {
+      searchCrawlers: ['OAI-SearchBot'],
+      trainingCrawlers: ['GPTBot'],
+      trainingDirective: 'Disallow',
+    });
+
+    expect(custom).toContain('User-agent: OAI-SearchBot\nAllow: /');
+    expect(custom).toContain('User-agent: GPTBot\nDisallow: /');
+    expect(custom).toContain('Sitemap: https://meuterraco.com.br/sitemap.xml');
+    expect(custom).toContain('# llms.txt: https://meuterraco.com.br/llms.txt');
+    expect(custom).not.toContain('///');
+  });
+
+  it('emits stable build <lastmod> on all five static sitemap routes while preserving Firestore updatedAt dates', async () => {
+    expect(BUILD_LAST_MOD).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    vi.spyOn(LancamentosService.prototype, 'loadLancamentos').mockResolvedValue([
+      normalizeLancamento('prime-view', {
+        slug: 'prime-view',
+        nome: 'Prime View',
+        imagem: '/images/lancamentos/prime-view.webp',
+        published: true,
+        updatedAt: '2026-11-15',
+      }),
+      normalizeLancamento('horizon', {
+        slug: 'horizon',
+        nome: 'Horizon',
+        imagem: '/images/lancamentos/horizon.webp',
+        published: true,
+      }),
+    ]);
+    vi.spyOn(BairrosService.prototype, 'loadBairros').mockResolvedValue([
+      {
+        slug: 'buritis',
+        nome: 'Buritis',
+        regiao: 'Oeste',
+        cidade: 'Belo Horizonte',
+        resumo: 'Bairro residencial na região Oeste.',
+        mobilidade: 'Acesso pela Avenida Professor Mário Werneck.',
+        matchBairros: ['Buritis'],
+        published: true,
+        updatedAt: '2026-11-20',
+      },
+    ]);
+
+    const [firstRes, secondRes] = await Promise.all([
+      fetch(`${baseUrl}/sitemap.xml`),
+      fetch(`${baseUrl}/sitemap.xml`),
+    ]);
+
+    expect(firstRes.status).toBe(200);
+    expect(secondRes.status).toBe(200);
+    expect(firstRes.headers.get('content-type')).toContain('application/xml');
+    expect(firstRes.headers.get('cache-control')).toBe(
+      'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+    );
+
+    const firstXml = await firstRes.text();
+    const secondXml = await secondRes.text();
+    expect(secondXml).toBe(firstXml);
+
+    const staticUrls = [
+      'https://meuterraco.com.br',
+      'https://meuterraco.com.br/lancamentos',
+      'https://meuterraco.com.br/bairros',
+      'https://meuterraco.com.br/privacidade',
+      'https://meuterraco.com.br/termos',
+    ];
+    for (const loc of staticUrls) {
+      expect(firstXml).toContain(
+        `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${BUILD_LAST_MOD}</lastmod>\n  </url>`,
+      );
+    }
+
+    // Dynamic entries with Firestore updatedAt keep their own dates
+    expect(firstXml).toContain(
+      `  <url>\n    <loc>https://meuterraco.com.br/lancamentos/prime-view</loc>\n    <lastmod>2026-11-15</lastmod>`,
+    );
+    expect(firstXml).toContain(
+      `  <url>\n    <loc>https://meuterraco.com.br/bairros/buritis</loc>\n    <lastmod>2026-11-20</lastmod>\n  </url>`,
+    );
+    // Dynamic entry without updatedAt falls back to BUILD_LAST_MOD
+    expect(firstXml).toContain(
+      `  <url>\n    <loc>https://meuterraco.com.br/lancamentos/horizon</loc>\n    <lastmod>${BUILD_LAST_MOD}</lastmod>`,
+    );
+  });
+
+  it('resolves deterministic build lastmod from SITE_BUILD_DATE or bundle mtime without inventing dates', () => {
+    expect(resolveBuildLastMod({ SITE_BUILD_DATE: '2026-12-09' }, '/nonexistent/server.mjs')).toBe(
+      '2026-12-09',
+    );
+    expect(
+      resolveBuildLastMod({ SITE_BUILD_DATE: '2026-12-09T18:30:00Z' }, '/nonexistent/server.mjs'),
+    ).toBe('2026-12-09');
+    expect(
+      resolveBuildLastMod(
+        { SITE_BUILD_DATE: 'not-a-date' },
+        resolve(import.meta.dirname, 'server.ts'),
+      ),
+    ).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(resolveBuildLastMod({}, '/nonexistent/path/server.mjs')).toBeUndefined();
+  });
+
+  it('removes legacy Hosting config from firebase.json and deletes shadowed public/robots.txt', () => {
     const firebaseJsonPath = resolve(import.meta.dirname, '../../../firebase.json');
     const firebaseConfig = JSON.parse(readFileSync(firebaseJsonPath, 'utf-8')) as FirebaseConfig;
-    const hosting = firebaseConfig.hosting[0];
 
-    expect(hosting?.rewrites ?? []).not.toContainEqual(
-      expect.objectContaining({ source: '**', destination: '/index.html' }),
-    );
+    expect(firebaseConfig.hosting).toBeUndefined();
+    expect(firebaseConfig.apphosting?.backendId).toBe('terraco');
+    expect(firebaseConfig.apphosting?.rootDir).toBe('/apps/web-seo');
+    expect(firebaseConfig.firestore?.rules).toBe('firestore.rules');
+    expect(firebaseConfig.storage?.rules).toBe('storage.rules');
+    expect(firebaseConfig.emulators).toBeDefined();
 
-    const redirectRule = hosting?.redirects?.find(
-      (rule) => rule.type === 301 && rule.destination.startsWith('https://meuterraco.com.br'),
-    );
-    expect(redirectRule).toBeDefined();
-    expect(redirectRule?.regex).toBeDefined();
-
-    const pattern = new RegExp(redirectRule!.regex!);
-    const resolveTarget = (path: string) => {
-      const match = pattern.exec(path);
-      if (!match) {
-        return null;
-      }
-      return redirectRule!.destination.replace(':1', match[1] ?? '');
-    };
-
-    expect(resolveTarget('/')).toBe('https://meuterraco.com.br/');
-    expect(resolveTarget('/robots.txt')).toBe('https://meuterraco.com.br/robots.txt');
-    expect(resolveTarget('/rota-inexistente-404')).toBe(
-      'https://meuterraco.com.br/rota-inexistente-404',
-    );
-    expect(resolveTarget('/lancamentos/prime-view')).toBe(
-      'https://meuterraco.com.br/lancamentos/prime-view',
-    );
-    expect(resolveTarget('/_custom')).toBe('https://meuterraco.com.br/_custom');
-
-    expect(resolveTarget('/__/auth/handler')).toBeNull();
-    expect(resolveTarget('/__/auth/iframe')).toBeNull();
-    expect(resolveTarget('/__/firebase/init.json')).toBeNull();
-    expect(resolveTarget('/__/')).toBeNull();
-    expect(resolveTarget('/__')).toBeNull();
+    const shadowedRobotsPath = resolve(import.meta.dirname, '../public/robots.txt');
+    expect(existsSync(shadowedRobotsPath)).toBe(false);
   });
 
   it('emits X-Robots-Tag: noindex, nofollow and Disallow: / on /robots.txt for non-canonical hosts', async () => {
@@ -218,7 +297,7 @@ describe('Express server security headers & CSP parity', () => {
     expect(previewRobots.status).toBe(200);
     expect(previewRobots.headers.get('x-robots-tag')).toBe('noindex, nofollow');
     const previewRobotsBody = await previewRobots.text();
-    expect(previewRobotsBody).toBe('User-Agent: *\nDisallow: /\n');
+    expect(previewRobotsBody).toBe(NON_CANONICAL_ROBOTS_TXT);
     expect(previewRobotsBody).not.toContain('Allow: /');
   });
 
@@ -256,7 +335,7 @@ describe('Express server security headers & CSP parity', () => {
     expect(httpRes.headers.get('strict-transport-security')).toBeNull();
     expect(forwardedHttpRes.headers.get('strict-transport-security')).toBeNull();
     expect(forwardedHttpsRes.headers.get('strict-transport-security')).toBe(
-      'max-age=31536000; includeSubDomains',
+      STRICT_TRANSPORT_SECURITY,
     );
   });
 
