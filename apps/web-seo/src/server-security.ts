@@ -1,3 +1,4 @@
+import { CSP_SCRIPT_HASHES } from './csp-script-hashes';
 import { PRODUCTION_HOSTNAMES } from './production-hostnames';
 
 /**
@@ -83,6 +84,15 @@ export function resolveCspConnectSrc(
   return `connect-src ${sources.join(' ')}`;
 }
 
+export const BASE_CSP_SCRIPT_SRC: readonly string[] = [
+  "'self'",
+  ...CSP_SCRIPT_HASHES,
+  'https://www.googletagmanager.com',
+  'https://connect.facebook.net',
+  'https://www.google.com',
+  'https://www.gstatic.com',
+];
+
 export const STRICT_TRANSPORT_SECURITY = 'max-age=31536000; includeSubDomains';
 
 export function buildContentSecurityPolicy(
@@ -90,7 +100,7 @@ export function buildContentSecurityPolicy(
 ): string {
   return [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://www.google.com https://www.gstatic.com",
+    `script-src ${BASE_CSP_SCRIPT_SRC.join(' ')}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: https://firebasestorage.googleapis.com https://www.google-analytics.com https://www.facebook.com https://www.google.com",

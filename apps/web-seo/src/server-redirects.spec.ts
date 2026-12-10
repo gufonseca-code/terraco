@@ -1,5 +1,5 @@
 import express from 'express';
-import type { AddressInfo } from 'node:net';
+import net, { type AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   DEFAULT_REDIRECT_CACHE_CONTROL,
@@ -255,6 +255,61 @@ describe('server-redirects', () => {
       ).toBe('/evil.com');
     });
 
+    it('rejects backslash, absolute-form, and control-character request targets', () => {
+      for (const target of [
+        '/\\example.invalid/',
+        '///\\example.invalid/',
+        'https://example.invalid/',
+        'http://example.invalid/bairros/',
+        '/bairros/\r\n',
+        '/bairros/\u0000/',
+        '/bairros/?next=ok\r\nX-Injected: 1',
+      ]) {
+        expect(
+          resolveCanonicalRedirect({
+            method: 'GET',
+            headers: { host: 'meuterraco.com.br' },
+            originalUrl: target,
+          }),
+        ).toBeNull();
+      }
+    });
+
+    it('rejects malformed request targets even when host is www.meuterraco.com.br', () => {
+      for (const target of [
+        '/\\example.invalid/',
+        '/\\example.invalid',
+        '///\\example.invalid/',
+        'https://example.invalid/',
+      ]) {
+        expect(
+          resolveCanonicalRedirect({
+            method: 'GET',
+            headers: { host: 'www.meuterraco.com.br' },
+            originalUrl: target,
+          }),
+        ).toBeNull();
+      }
+    });
+
+    it('preserves query strings containing // or https:// on valid redirects', () => {
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/bairros/?next=https://example.invalid//foo',
+        }),
+      ).toBe('/bairros?next=https://example.invalid//foo');
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { host: 'www.meuterraco.com.br' },
+          originalUrl: '/bairros/?next=https://example.invalid//foo',
+        }),
+      ).toBe('https://meuterraco.com.br/bairros?next=https://example.invalid//foo');
+    });
+
     it('redirects HEAD requests and skips non-idempotent methods like POST', () => {
       expect(
         resolveCanonicalRedirect({
@@ -276,7 +331,43 @@ describe('server-redirects', () => {
 
   describe('Express middleware HTTP integration', () => {
     let baseUrl = '';
+    let serverPort = 0;
     let closeServer: () => Promise<void>;
+
+    function sendRawRequest(
+      requestTarget: string,
+      host: string,
+    ): Promise<{ status: number; headers: Record<string, string> }> {
+      return new Promise((resolve, reject) => {
+        const socket = net.createConnection({ host: '127.0.0.1', port: serverPort }, () => {
+          socket.write(
+            `GET ${requestTarget} HTTP/1.1\r\nHost: ${host}\r\nConnection: close\r\n\r\n`,
+          );
+        });
+
+        let rawResponse = '';
+        socket.setEncoding('utf8');
+        socket.on('data', (chunk) => {
+          rawResponse += chunk;
+        });
+        socket.on('error', reject);
+        socket.on('end', () => {
+          const headerBlock = rawResponse.split('\r\n\r\n')[0] ?? '';
+          const [statusLine = '', ...headerLines] = headerBlock.split('\r\n');
+          const status = Number(statusLine.split(' ')[1] ?? 0);
+          const headers: Record<string, string> = {};
+          for (const line of headerLines) {
+            const colonIndex = line.indexOf(':');
+            if (colonIndex !== -1) {
+              headers[line.slice(0, colonIndex).trim().toLowerCase()] = line
+                .slice(colonIndex + 1)
+                .trim();
+            }
+          }
+          resolve({ status, headers });
+        });
+      });
+    }
 
     beforeAll(async () => {
       const app = express();
@@ -288,6 +379,7 @@ describe('server-redirects', () => {
       await new Promise<void>((resolve) => {
         const server = app.listen(0, '127.0.0.1', () => {
           const { port } = server.address() as AddressInfo;
+          serverPort = port;
           baseUrl = `http://127.0.0.1:${port}`;
           closeServer = () =>
             new Promise<void>((done, reject) => {
@@ -375,6 +467,24 @@ describe('server-redirects', () => {
           'https://meuterraco.com.br/lancamentos?utm_medium=referral',
         );
         expect(res.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+      }
+    });
+
+    it('does not emit redirects for malformed or absolute-form raw HTTP/1.1 request targets', async () => {
+      const validRes = await sendRawRequest('/bairros/', 'meuterraco.com.br');
+      expect(validRes.status).toBe(301);
+      expect(validRes.headers['location']).toBe('/bairros');
+
+      for (const host of ['meuterraco.com.br', 'www.meuterraco.com.br']) {
+        for (const target of [
+          '/\\example.invalid/',
+          '///\\example.invalid/',
+          'https://example.invalid/',
+        ]) {
+          const res = await sendRawRequest(target, host);
+          expect(res.status).toBe(200);
+          expect(res.headers['location']).toBeUndefined();
+        }
       }
     });
   });

@@ -65,6 +65,20 @@ function parseHostname(rawHeader: string | string[] | undefined): string {
   return colonIndex !== -1 ? firstEntry.slice(0, colonIndex) : firstEntry;
 }
 
+function hasControlCharacter(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isValidOriginFormPath(rawPath: string): boolean {
+  return rawPath.startsWith('/') && !rawPath.includes('\\') && !hasControlCharacter(rawPath);
+}
+
 /**
  * Extracts the effective client-facing hostname from `x-forwarded-host` (when set by
  * the Firebase App Hosting / Cloud Run reverse proxy) or falls back to `host`.
@@ -122,6 +136,10 @@ export function resolveCanonicalRedirect(
   const rawPath = (queryIndex === -1 ? rawUrl : rawUrl.slice(0, queryIndex)) || '/';
   const query = queryIndex === -1 ? '' : rawUrl.slice(queryIndex);
 
+  if (!isValidOriginFormPath(rawPath) || hasControlCharacter(query)) {
+    return null;
+  }
+
   const needsTrailingSlashRedirect = rawPath.length > 1 && rawPath.endsWith('/');
 
   if (!needsHostRedirect && !needsTrailingSlashRedirect) {
@@ -131,12 +149,27 @@ export function resolveCanonicalRedirect(
   const strippedPath = needsTrailingSlashRedirect ? rawPath.replace(/\/+$/, '') || '/' : rawPath;
   // Collapse leading slashes so relative redirect targets can never become protocol-relative URLs.
   const safePath = strippedPath.replace(/^\/+/, '/');
+  const candidate = needsHostRedirect
+    ? `${canonicalOrigin}${safePath}${query}`
+    : `${safePath}${query}`;
 
-  if (needsHostRedirect) {
-    return `${canonicalOrigin}${safePath}${query}`;
+  if (
+    !needsHostRedirect &&
+    (!candidate.startsWith('/') || candidate.startsWith('//') || candidate.startsWith('/\\'))
+  ) {
+    return null;
   }
 
-  return `${safePath}${query}`;
+  try {
+    const parsed = new URL(candidate, canonicalOrigin);
+    if (parsed.origin !== canonicalUrl.origin) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  return candidate;
 }
 
 /**

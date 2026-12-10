@@ -30,7 +30,9 @@ vi.mock('@angular/ssr/node', () => ({
   }),
 }));
 
+import { CSP_SCRIPT_HASHES } from './csp-script-hashes';
 import { CONTENT_SECURITY_POLICY, app } from './server';
+import { SECURITY_HEADERS, STRICT_TRANSPORT_SECURITY } from './server-security';
 
 interface FirebaseHostingHeader {
   key: string;
@@ -114,13 +116,19 @@ describe('Express server security headers & CSP parity', () => {
 
     const scriptSrc = CONTENT_SECURITY_POLICY.split('; ').find((d) => d.startsWith('script-src '));
     expect(scriptSrc).toBeDefined();
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(CSP_SCRIPT_HASHES.length).toBeGreaterThan(0);
+    for (const hash of CSP_SCRIPT_HASHES) {
+      expect(hash).toMatch(/^'sha256-[A-Za-z0-9+/]+={0,2}'$/);
+      expect(scriptSrc).toContain(hash);
+    }
     expect(scriptSrc).toContain('https://www.googletagmanager.com');
     expect(scriptSrc).toContain('https://connect.facebook.net');
     expect(scriptSrc).toContain('https://www.google.com');
     expect(scriptSrc).toContain('https://www.gstatic.com');
   });
 
-  it('matches firebase.json Content-Security-Policy and X-Frame-Options verbatim', () => {
+  it('matches firebase.json security headers and Strict-Transport-Security verbatim', () => {
     const firebaseJsonPath = resolve(import.meta.dirname, '../../../firebase.json');
     const firebaseConfig = JSON.parse(readFileSync(firebaseJsonPath, 'utf-8')) as FirebaseConfig;
 
@@ -130,17 +138,16 @@ describe('Express server security headers & CSP parity', () => {
     );
     expect(securityBlock).toBeDefined();
 
-    const firebaseCsp = securityBlock?.headers.find(
-      (h) => h.key === 'Content-Security-Policy',
-    )?.value;
-    const firebaseFrameOptions = securityBlock?.headers.find(
-      (h) => h.key === 'X-Frame-Options',
-    )?.value;
-    const firebaseRobotsTag = securityBlock?.headers.find((h) => h.key === 'X-Robots-Tag')?.value;
+    const firebaseHeaders = new Map(
+      securityBlock?.headers.map((header) => [header.key, header.value]) ?? [],
+    );
 
-    expect(firebaseCsp).toBe(CONTENT_SECURITY_POLICY);
-    expect(firebaseFrameOptions).toBe('DENY');
-    expect(firebaseRobotsTag).toBe('noindex, nofollow');
+    for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+      expect(firebaseHeaders.get(key)).toBe(value);
+    }
+
+    expect(firebaseHeaders.get('Strict-Transport-Security')).toBe(STRICT_TRANSPORT_SECURITY);
+    expect(firebaseHeaders.get('X-Robots-Tag')).toBe('noindex, nofollow');
   });
 
   it('configures firebase.json with 301 mirror redirects excluding /__/ and without /index.html catch-all rewrite', () => {

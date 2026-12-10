@@ -13,6 +13,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { loadLancamentos } from './catalog-loader.mjs';
 import { ROOT_DIR } from './lib/script-utils.mjs';
+import { verifyCspScriptHashes } from './sync-csp-hashes.mjs';
 
 const BROWSER_DIST_DIR = path.join(ROOT_DIR, 'apps/web-seo/dist/web-seo/browser');
 
@@ -185,6 +186,9 @@ async function main() {
       `Expected ${expectedFloorPlans} floor plans across ${launches.length} launch routes, verified ${totalVerifiedFloorPlans}`,
     );
   }
+
+  const cspCheck = await verifyCspScriptHashes();
+  errors.push(...cspCheck.errors);
 
   if (errors.length > 0) {
     console.error('Prerender HTML verification FAILED:');

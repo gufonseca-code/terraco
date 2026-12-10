@@ -111,6 +111,9 @@ jobs:
           find apps/web-seo/dist/web-seo/browser -name "index.html" | sort
           npm run verify:prerender
 
+      - name: Verify built SSR server host allowlist
+        run: npm run verify:ssr-smoke
+
   unit:
     name: Unit Tests
     runs-on: ubuntu-latest
