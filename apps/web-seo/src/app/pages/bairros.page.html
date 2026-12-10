@@ -183,7 +183,7 @@
                     @if (!isLoadingLaunches() && row.launchCount > 0) {
                       <app-editorial-link
                         [routerLink]="['/lancamentos']"
-                        [queryParams]="{ q: row.searchQuery }"
+                        [queryParams]="{ bairro: row.searchQuery }"
                         label="Ver lançamentos"
                         [contextSuffix]="
                           row.isNearbyOnly

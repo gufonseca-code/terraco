@@ -422,7 +422,7 @@ describe('BairroDetailPageComponent', () => {
     const catalogAnchor = header?.querySelector<HTMLAnchorElement>('a[href^="/lancamentos"]');
 
     expect(header?.textContent).toContain('1 lançamento nas proximidades');
-    expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos?q=Estoril');
+    expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos?bairro=Estoril');
     expect(catalogAnchor?.textContent?.trim()).toBe('Ver opções no Estoril no catálogo');
     expect(header?.textContent).toContain(
       'Sem lançamentos abertos no Buritis no momento · mostrando opção vizinha no Estoril',
@@ -431,14 +431,18 @@ describe('BairroDetailPageComponent', () => {
     fixture.destroy();
   });
 
-  it('routes Estoril header catalog link to Estoril with default label and no nearby caption', async () => {
+  it('routes Estoril header and section catalog links to bairro=Estoril with default label and no nearby caption', async () => {
     const fixture = await renderBairro('estoril');
     const root = fixture.nativeElement as HTMLElement;
     const header = root.querySelector('section[aria-labelledby="bairro-heading"] header');
     const catalogAnchor = header?.querySelector<HTMLAnchorElement>('a[href^="/lancamentos"]');
+    const sectionCatalogAnchor = root.querySelector<HTMLAnchorElement>(
+      '#bairro-lancamentos a[href^="/lancamentos?"]',
+    );
 
-    expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos?q=Estoril');
+    expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos?bairro=Estoril');
     expect(catalogAnchor?.textContent?.trim()).toBe('Abrir no catálogo completo');
+    expect(sectionCatalogAnchor?.getAttribute('href')).toBe('/lancamentos?bairro=Estoril');
     expect(header?.textContent).not.toContain('Sem lançamentos abertos');
 
     fixture.destroy();
