@@ -32,6 +32,7 @@ const SLUG_REGEX = /^[a-z0-9-]+$/;
 const ISO_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 const BR_VALIDITY_DATE_REGEX = /v[áa]lida\s+at[ée]\s+(\d{2})\/(\d{2})\/(\d{4})/i;
 const VALID_COR_CAPA = new Set(['moss', 'ipe', 'guava']);
+const VALID_DIRECT_PLANS = new Set(['equal', 'hybrid']);
 const MS_PER_DAY = 86_400_000;
 const PERCENT_TOLERANCE = 1e-6;
 const PRICE_PER_SQM_ROUNDING_TOLERANCE = 0.02;
@@ -143,6 +144,8 @@ function validateDirectFlow(launch, label, options, errors, warnings) {
     sinalPercentual,
     sinalParcelas,
     prazosMeses,
+    planosDisponiveis,
+    planoPadrao,
     planoHibridoMensalPercentual,
     planoHibridoAnualPercentual,
     planoHibridoAnuaisMeses,
@@ -190,6 +193,30 @@ function validateDirectFlow(launch, label, options, errors, warnings) {
     Array.isArray(prazosMeses) && prazosMeses.length > 0 && prazosMeses.every(isPositiveInteger);
   if (!validPrazos) {
     errors.push(`${field('prazosMeses')}: must be a non-empty array of positive integers`);
+  }
+
+  let validPlanosDisponiveis = false;
+  if (planosDisponiveis !== undefined) {
+    validPlanosDisponiveis =
+      Array.isArray(planosDisponiveis) &&
+      planosDisponiveis.length > 0 &&
+      planosDisponiveis.every((plan) => VALID_DIRECT_PLANS.has(plan)) &&
+      new Set(planosDisponiveis).size === planosDisponiveis.length;
+    if (!validPlanosDisponiveis) {
+      errors.push(
+        `${field('planosDisponiveis')}: must be a non-empty array of unique values in ['equal', 'hybrid']`,
+      );
+    }
+  }
+
+  if (planoPadrao !== undefined) {
+    if (!VALID_DIRECT_PLANS.has(planoPadrao)) {
+      errors.push(`${field('planoPadrao')}: must be 'equal' or 'hybrid' (got ${planoPadrao})`);
+    } else if (validPlanosDisponiveis && !planosDisponiveis.includes(planoPadrao)) {
+      errors.push(
+        `${field('planoPadrao')}: "${planoPadrao}" must be included in planosDisponiveis ([${planosDisponiveis.join(', ')}])`,
+      );
+    }
   }
 
   const validAnnualMonths =

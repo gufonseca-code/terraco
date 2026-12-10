@@ -43,6 +43,8 @@ export interface LaunchPilarGroup {
   subgrupos?: LaunchPilarSubgroup[];
 }
 
+export type DirectPlanType = 'equal' | 'hybrid';
+
 export interface LaunchDirectFlowConfig {
   readonly modelo: string;
   readonly valorPadrao: number;
@@ -52,6 +54,8 @@ export interface LaunchDirectFlowConfig {
   readonly sinalPercentual: number;
   readonly sinalParcelas: number;
   readonly prazosMeses: readonly number[];
+  readonly planosDisponiveis?: readonly DirectPlanType[];
+  readonly planoPadrao?: DirectPlanType;
   readonly planoHibridoMensalPercentual: number;
   readonly planoHibridoAnualPercentual: number;
   readonly planoHibridoAnuaisMeses: readonly number[];
