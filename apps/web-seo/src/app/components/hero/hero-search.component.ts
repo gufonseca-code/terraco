@@ -1,7 +1,8 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LancamentosService, QUICK_NEIGHBORHOODS } from '../../core';
+import { BairrosService, LancamentosService, QUICK_NEIGHBORHOODS } from '../../core';
+import { normalizeSearchText } from '../../core/format.utils';
 import { FavoriteButtonComponent } from '../launches/favorite-button.component';
 import { resolveLaunchThirdSpec } from '../launches/launch-card.component';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
@@ -54,16 +55,17 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 aria-label="Atalhos de busca em BH"
                 class="flex max-w-lg flex-wrap items-center gap-2"
               >
-                @for (bairro of quickNeighborhoods; track bairro) {
+                @for (chip of quickNeighborhoodChips(); track chip.label) {
                   <a
                     appM3Chip
                     tone="light"
-                    [routerLink]="['/lancamentos']"
-                    [queryParams]="{ bairro }"
-                    [attr.aria-label]="'Buscar lançamentos em ' + bairro"
+                    [routerLink]="chip.routerLink"
+                    [queryParams]="chip.queryParams"
+                    [attr.rel]="chip.rel"
+                    [attr.aria-label]="'Buscar lançamentos em ' + chip.label"
                     class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 type-ui-meta"
                   >
-                    {{ bairro }}
+                    {{ chip.label }}
                   </a>
                 }
                 <a
@@ -71,6 +73,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                   tone="light"
                   [routerLink]="['/lancamentos']"
                   [queryParams]="{ tipologia: '2 quartos' }"
+                  rel="nofollow"
                   class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 type-ui-meta"
                 >
                   2 quartos
@@ -194,8 +197,31 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
 })
 export class HeroSearchComponent {
   private readonly lancamentosService = inject(LancamentosService);
+  private readonly bairrosService = inject(BairrosService);
 
   readonly quickNeighborhoods = QUICK_NEIGHBORHOODS;
+
+  readonly quickNeighborhoodChips = computed(() => {
+    const bairros = this.bairrosService.bairros();
+    return this.quickNeighborhoods.map((label) => {
+      const normalized = normalizeSearchText(label);
+      const guide = bairros.find((item) => normalizeSearchText(item.nome) === normalized);
+      if (guide) {
+        return {
+          label,
+          routerLink: ['/bairros', guide.slug] as const,
+          queryParams: null,
+          rel: null,
+        };
+      }
+      return {
+        label,
+        routerLink: ['/lancamentos'] as const,
+        queryParams: { bairro: label },
+        rel: 'nofollow',
+      };
+    });
+  });
 
   readonly leadLaunch = computed(() => this.lancamentosService.lancamentos()[0] ?? null);
   readonly leadThirdSpec = computed(() => {

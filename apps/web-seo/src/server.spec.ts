@@ -39,22 +39,18 @@ import { clearAiDiscoveryCache, getCachedAiDiscovery } from './app/core/ai-disco
 import { BAIRROS_BH } from './app/core/bairros.data';
 import { BairrosService } from './app/core/bairros.service';
 import { LANCAMENTOS } from './app/core/lancamentos.data';
+import { LancamentosService, normalizeLancamento } from './app/core/lancamentos.service';
 import { clearLlmsCache, getCachedLlmsArtifacts } from './app/core/llms';
 import { resolveSiteUrl, type FirebaseEnvironmentConfig } from './app/core/site.config';
 import { clearSitemapCache, getCachedSitemapXml } from './app/core/sitemap';
 import { CSP_SCRIPT_HASHES } from './csp-script-hashes';
-import { CONTENT_SECURITY_POLICY, app } from './server';
+import { BUILD_LAST_MOD, CONTENT_SECURITY_POLICY, app, resolveBuildLastMod } from './server';
 import {
   appendVaryHeader,
   isMarkdownNegotiablePath,
   parseMarkdownNegotiableRoute,
   prefersMarkdownAccept,
 } from './server-markdown';
-import { LancamentosService, normalizeLancamento } from './app/core/lancamentos.service';
-import { resolveSiteUrl, type FirebaseEnvironmentConfig } from './app/core/site.config';
-import { clearSitemapCache, getCachedSitemapXml } from './app/core/sitemap';
-import { CSP_SCRIPT_HASHES } from './csp-script-hashes';
-import { BUILD_LAST_MOD, CONTENT_SECURITY_POLICY, app, resolveBuildLastMod } from './server';
 import {
   AI_SEARCH_CRAWLERS,
   AI_TRAINING_CRAWLERS,
@@ -506,8 +502,58 @@ describe('Express server security headers & CSP parity', () => {
     expect(headRes.headers.get('location')).toBe('/comparar?comparar=prime-view,horizon');
 
     expect(plainRes.status).toBe(200);
-  it('serves dynamic /llms.txt and /llms-full.txt with valid non-1980 Last-Modified and live catalog data', async () => {
-    const [llmsRes, fullRes, ardRes] = await Promise.all([
+  });
+
+  it('sets X-Robots-Tag: noindex, follow on parameterized /lancamentos filter requests while preserving clean /lancamentos and non-canonical noindex, nofollow', async () => {
+    const canonicalHeaders = { 'x-forwarded-host': 'meuterraco.com.br' };
+    const previewHeaders = { 'x-forwarded-host': 'terraco--terraco-a5ff7.us-east4.hosted.app' };
+
+    const [
+      qRes,
+      bairroRes,
+      tipologiaRes,
+      objetivoRes,
+      compararRes,
+      cleanRes,
+      trackingOnlyRes,
+      previewFilteredRes,
+    ] = await Promise.all([
+      fetch(`${baseUrl}/lancamentos?q=Estoril`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos?bairro=Estoril`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos?tipologia=2%20quartos`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos?objetivo=Investir`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos?comparar=prime-view,horizon`, {
+        headers: canonicalHeaders,
+        redirect: 'manual',
+      }),
+      fetch(`${baseUrl}/lancamentos`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos?utm_source=google`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos?q=Estoril`, { headers: previewHeaders }),
+    ]);
+
+    for (const [label, res] of [
+      ['q', qRes],
+      ['bairro', bairroRes],
+      ['tipologia', tipologiaRes],
+      ['objetivo', objetivoRes],
+    ] as const) {
+      expect(res.status, label).toBe(200);
+      expect(res.headers.get('x-robots-tag'), label).toBe('noindex, follow');
+    }
+
+    expect(compararRes.status).toBe(302);
+    expect(compararRes.headers.get('x-robots-tag')).toBe('noindex, follow');
+
+    expect(cleanRes.status).toBe(200);
+    expect(cleanRes.headers.get('x-robots-tag')).toBeNull();
+
+    expect(trackingOnlyRes.status).toBe(200);
+    expect(trackingOnlyRes.headers.get('x-robots-tag')).toBeNull();
+
+    expect(previewFilteredRes.status).toBe(200);
+    expect(previewFilteredRes.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  });
+
   it('normalizes /lancamentos query parameters ahead of Angular SSR and sets appropriate Cache-Control headers', async () => {
     handleMock.mockClear();
 
@@ -544,6 +590,8 @@ describe('Express server security headers & CSP parity', () => {
     )[0];
     expect(thirdReq.url).toBe(`/lancamentos?q=${'e'.repeat(80)}`);
     expect(thirdReq.originalUrl).toBe(`/lancamentos?q=${'e'.repeat(80)}`);
+  });
+
   it('rejects untrusted X-Forwarded-Host with HTTP 400 plain-text and no Cache-Control before redirects or pre-SSR routes', async () => {
     for (const path of ['/', '/robots.txt', '/bairros/']) {
       const res = await fetch(`${baseUrl}${path}`, {
@@ -557,10 +605,8 @@ describe('Express server security headers & CSP parity', () => {
     }
   });
 
-  it('serves dynamic ARD v1.0 manifests and sets Access-Control-Allow-Origin: * on all discovery routes', async () => {
-    const [rootRes, robotsRes, llmsRes, ardRes, aiCatalogRes, sitemapRes] = await Promise.all([
-      fetch(`${baseUrl}/`),
-      fetch(`${baseUrl}/robots.txt`),
+  it('serves dynamic /llms.txt and /llms-full.txt with valid non-1980 Last-Modified and live catalog data', async () => {
+    const [llmsRes, fullRes, ardRes] = await Promise.all([
       fetch(`${baseUrl}/llms.txt`),
       fetch(`${baseUrl}/llms-full.txt`),
       fetch(`${baseUrl}/.well-known/ard.json`),

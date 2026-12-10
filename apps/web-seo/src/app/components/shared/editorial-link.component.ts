@@ -64,6 +64,8 @@ export type EditorialLinkArrow = 'right' | 'down' | 'external';
       <a
         [routerLink]="routerLink()"
         [queryParams]="queryParams()"
+        [fragment]="fragment()"
+        [attr.rel]="rel()"
         [attr.data-testid]="linkTestId()"
         [class]="linkClasses()"
       >
@@ -77,6 +79,8 @@ export class EditorialLinkComponent {
   readonly contextSuffix = input<string>('');
   readonly routerLink = input<string | readonly unknown[] | null>(null);
   readonly queryParams = input<Params | null>(null);
+  readonly fragment = input<string | undefined>(undefined);
+  readonly rel = input<string | null>(null);
   readonly href = input<string | null>(null);
   readonly external = input<boolean>(false);
   readonly sectionJump = input<string | null>(null);

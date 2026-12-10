@@ -426,6 +426,7 @@ describe('BairroDetailPageComponent', () => {
 
     expect(header?.textContent).toContain('1 lançamento nas proximidades');
     expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos?bairro=Estoril');
+    expect(catalogAnchor?.getAttribute('rel')).toBe('nofollow');
     expect(catalogAnchor?.textContent?.trim()).toBe('Ver opções no Estoril no catálogo');
     expect(header?.textContent).toContain(
       'Sem lançamentos abertos no Buritis no momento · mostrando opção vizinha no Estoril',
@@ -454,7 +455,6 @@ describe('BairroDetailPageComponent', () => {
     fixture.destroy();
   });
 
-  it('routes Estoril header and section catalog links to bairro=Estoril with default label and no nearby caption', async () => {
   it('matches primaryNearbyBairro accent-insensitively and prevents self-links', async () => {
     const buritis = BAIRROS_BH.find((item) => item.slug === 'buritis')!;
     const santaEfigenia = BAIRROS_BH.find((item) => item.slug === 'santa-efigenia')!;
@@ -498,8 +498,10 @@ describe('BairroDetailPageComponent', () => {
     );
 
     expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos?bairro=Estoril');
+    expect(catalogAnchor?.getAttribute('rel')).toBe('nofollow');
     expect(catalogAnchor?.textContent?.trim()).toBe('Abrir no catálogo completo');
     expect(sectionCatalogAnchor?.getAttribute('href')).toBe('/lancamentos?bairro=Estoril');
+    expect(sectionCatalogAnchor?.getAttribute('rel')).toBe('nofollow');
     expect(header?.textContent).not.toContain('Sem lançamentos abertos');
 
     fixture.destroy();
@@ -513,7 +515,13 @@ describe('BairroDetailPageComponent', () => {
 
     expect(header?.textContent).toContain('Pré-lançamento · Guia do bairro');
     expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos');
+    expect(catalogAnchor?.getAttribute('rel')).toBeNull();
     expect(catalogAnchor?.textContent?.trim()).toBe('Abrir no catálogo completo');
+
+    const emptyStateCatalogAnchor = root.querySelector<HTMLAnchorElement>(
+      '#bairro-lancamentos a[href="/lancamentos"]',
+    );
+    expect(emptyStateCatalogAnchor?.getAttribute('rel')).toBeNull();
 
     fixture.destroy();
   });
@@ -606,6 +614,8 @@ describe('BairroDetailPageComponent', () => {
     const soloRoot = soloFixture.nativeElement as HTMLElement;
     expect(soloRoot.querySelector('#outros-bairros-heading')).toBeNull();
     soloFixture.destroy();
+  });
+
   it('renders all four sibling neighborhood chips under Outros bairros em Belo Horizonte when bairros list is populated', async () => {
     const fixture = await renderBairro('estoril');
     const root = fixture.nativeElement as HTMLElement;

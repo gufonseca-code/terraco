@@ -12,9 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { getCachedAiDiscovery } from './app/core/ai-discovery';
 import { getCachedLlmsArtifacts } from './app/core/llms';
 import { resolveSiteUrl } from './app/core/site.config';
-import { getCachedSitemapXml } from './app/core/sitemap';
-import { createCatalogQueryNormalizationMiddleware } from './server-catalog-query';
 import { formatLastMod, getCachedSitemapXml } from './app/core/sitemap';
+import { createCatalogQueryNormalizationMiddleware } from './server-catalog-query';
 import {
   appendVaryHeader,
   isMarkdownNegotiablePath,
@@ -75,6 +74,12 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(compression());
 
+const CATALOG_NOINDEX_QUERY_KEYS = ['q', 'bairro', 'tipologia', 'objetivo', 'comparar'] as const;
+
+function hasCatalogFilterQuery(query: express.Request['query']): boolean {
+  return CATALOG_NOINDEX_QUERY_KEYS.some((key) => Object.prototype.hasOwnProperty.call(query, key));
+}
+
 app.use((req, res, next) => {
   res.vary('Host');
   res.vary('X-Forwarded-Host');
@@ -86,6 +91,8 @@ app.use((req, res, next) => {
   }
   if (isNonCanonicalHost(extractEffectiveHostname(req.headers), CANONICAL_HOST)) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  } else if (req.path === '/lancamentos' && hasCatalogFilterQuery(req.query)) {
+    res.setHeader('X-Robots-Tag', 'noindex, follow');
   }
   next();
 });
@@ -249,6 +256,8 @@ app.use(async (req, res, next) => {
     next(error);
   }
 });
+
+/**
  * Normalize `/lancamentos` query parameters ahead of Angular SSR so unknown
  * tracking keys never fragment SSR output and oversized/free-text queries get
  * bounded or `private, no-store` Cache-Control policies.

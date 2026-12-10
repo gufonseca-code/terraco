@@ -109,4 +109,18 @@ describe('EditorialLinkComponent', () => {
     expect(svg?.getAttribute('viewBox')).toBe('0 0 24 24');
     expect(svg?.getAttribute('aria-hidden')).toBe('true');
   });
+
+  it('renders optional rel and fragment attributes on internal router links', async () => {
+    fixture.componentRef.setInput('routerLink', ['/bairros', 'estoril']);
+    fixture.componentRef.setInput('fragment', 'bairro-lancamentos');
+    fixture.componentRef.setInput('rel', 'nofollow');
+    fixture.componentRef.setInput('label', 'Ver lançamentos');
+    fixture.componentRef.setInput('contextSuffix', 'em Estoril');
+    await fixture.whenStable();
+
+    const anchor = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
+    expect(anchor.getAttribute('href')).toBe('/bairros/estoril#bairro-lancamentos');
+    expect(anchor.getAttribute('rel')).toBe('nofollow');
+    expect(anchor.textContent?.trim()).toBe('Ver lançamentos em Estoril');
+  });
 });
