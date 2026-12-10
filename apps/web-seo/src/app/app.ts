@@ -19,6 +19,7 @@ import {
 } from '@angular/router';
 import { FavoritesTrayComponent } from './components/launches/favorites-tray.component';
 import { ConsentBannerComponent } from './components/layout/consent-banner.component';
+import { ConsentService } from './core/consent.service';
 import { FavoritesService } from './core/favorites.service';
 import { FocusNavigationService } from './core/focus-navigation.service';
 import { LiveAnnouncerService } from './core/live-announcer.service';
@@ -49,7 +50,9 @@ import { LiveAnnouncerService } from './core/live-announcer.service';
     @defer (when hasFavorites()) {
       <app-favorites-tray />
     }
-    <app-consent-banner />
+    @defer (when consentBannerOpen()) {
+      <app-consent-banner />
+    }
     <div
       role="status"
       aria-live="polite"
@@ -66,11 +69,13 @@ export class AppComponent {
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly consentService = inject(ConsentService);
   private readonly favoritesService = inject(FavoritesService);
   private readonly focusNavigation = inject(FocusNavigationService);
   protected readonly liveAnnouncer = inject(LiveAnnouncerService);
 
   readonly isNavigating = signal(false);
+  readonly consentBannerOpen = this.consentService.bannerOpen.asReadonly();
   readonly hasFavorites = computed(() => this.favoritesService.favorites().length > 0);
   readonly routeAnnouncement = this.focusNavigation.routeAnnouncement;
 
