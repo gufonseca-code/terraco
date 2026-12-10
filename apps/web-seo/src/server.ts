@@ -6,15 +6,18 @@ import {
 } from '@angular/ssr/node';
 import compression from 'compression';
 import express from 'express';
+import { statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { getCachedAiDiscovery } from './app/core/ai-discovery';
 import { resolveSiteUrl } from './app/core/site.config';
-import { getCachedSitemapXml } from './app/core/sitemap';
+import { formatLastMod, getCachedSitemapXml } from './app/core/sitemap';
 import {
   createCanonicalRedirectMiddleware,
   extractEffectiveHostname,
   isNonCanonicalHost,
 } from './server-redirects';
+import { buildRobotsTxt, NON_CANONICAL_ROBOTS_TXT } from './server-robots';
 import {
   buildContentSecurityPolicy,
   buildSecurityHeaders,
@@ -32,12 +35,39 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const SITE_URL = resolveSiteUrl();
 const CANONICAL_HOST = new URL(SITE_URL).hostname.toLowerCase();
 
+/**
+ * Resolves a deterministic `YYYY-MM-DD` build or release date for sitemap
+ * static routes, preferring an explicit `SITE_BUILD_DATE` environment variable
+ * and falling back to the server bundle modification time.
+ */
+export function resolveBuildLastMod(
+  env: Record<string, string | undefined> = process.env,
+  serverFilePath: string = fileURLToPath(import.meta.url),
+): string | undefined {
+  const envDate = formatLastMod(env['SITE_BUILD_DATE']);
+  if (envDate) {
+    return envDate;
+  }
+
+  try {
+    const { mtime } = statSync(serverFilePath);
+    return formatLastMod(mtime.toISOString());
+  } catch {
+    return undefined;
+  }
+}
+
+export const BUILD_LAST_MOD = resolveBuildLastMod();
+
 export const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(compression());
 
 app.use((req, res, next) => {
+  res.vary('Host');
+  res.vary('X-Forwarded-Host');
+  res.vary('X-Forwarded-Proto');
   for (const [header, value] of Object.entries(
     buildSecurityHeaders({ isHttps: isHttpsRequest(req), env: process.env }),
   )) {
@@ -60,20 +90,28 @@ const SSR_SERVER_ERROR_CACHE_CONTROL = 'no-store, no-cache, must-revalidate';
 const SSR_SERVER_ERROR_RETRY_AFTER = '30';
 const SEO_STATIC_CACHE_CONTROL =
   'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
+const DISCOVERY_CORS_ALLOW_ORIGIN = '*';
 
 app.get('/robots.txt', (req, res) => {
   const effectiveHost = extractEffectiveHostname(req.headers);
   const body = isNonCanonicalHost(effectiveHost, CANONICAL_HOST)
-    ? 'User-Agent: *\nDisallow: /\n'
-    : `User-Agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
+    ? NON_CANONICAL_ROBOTS_TXT
+    : buildRobotsTxt(SITE_URL);
 
-  res.setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL).type('text/plain').send(body);
+  res
+    .vary('Host')
+    .vary('X-Forwarded-Host')
+    .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
+    .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+    .type('text/plain')
+    .send(body);
 });
 
 app.get('/llms.txt', async (_req, res, next) => {
   try {
     const { llmsTxt } = await getCachedAiDiscovery(SITE_URL);
     res
+      .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
       .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
       .type('text/plain; charset=utf-8')
       .send(llmsTxt);
@@ -86,6 +124,7 @@ app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], async (_req, 
   try {
     const { ardJson } = await getCachedAiDiscovery(SITE_URL);
     res
+      .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
       .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
       .type('application/json; charset=utf-8')
       .send(ardJson);
@@ -96,8 +135,15 @@ app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], async (_req, 
 
 app.get('/sitemap.xml', async (_req, res, next) => {
   try {
-    const xml = await getCachedSitemapXml(SITE_URL);
-    res.setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL).type('application/xml').send(xml);
+    const xml = await getCachedSitemapXml(
+      SITE_URL,
+      BUILD_LAST_MOD ? { defaultLastMod: BUILD_LAST_MOD } : undefined,
+    );
+    res
+      .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
+      .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+      .type('application/xml')
+      .send(xml);
   } catch (error) {
     next(error);
   }
@@ -151,6 +197,16 @@ app.use((req, res, next) => {
       }
       if (response.status >= 200 && response.status < 300) {
         headers.append('Link', '</.well-known/ard.json>; rel="ard"');
+      }
+      const responseVary = headers.get('vary');
+      if (responseVary) {
+        for (const field of responseVary.split(',')) {
+          const trimmed = field.trim();
+          if (trimmed) {
+            res.vary(trimmed);
+          }
+        }
+        headers.delete('vary');
       }
 
       const cachedResponse = new Response(response.body, {

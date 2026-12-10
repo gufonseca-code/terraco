@@ -87,10 +87,10 @@ export function resolveCspConnectSrc(
 export const BASE_CSP_SCRIPT_SRC: readonly string[] = [
   "'self'",
   ...CSP_SCRIPT_HASHES,
-  'https://www.googletagmanager.com',
+  'https://www.googletagmanager.com/gtag/js',
   'https://connect.facebook.net',
-  'https://www.google.com',
-  'https://www.gstatic.com',
+  'https://www.google.com/recaptcha/',
+  'https://www.gstatic.com/recaptcha/',
 ];
 
 export const STRICT_TRANSPORT_SECURITY = 'max-age=31536000; includeSubDomains';
@@ -129,18 +129,28 @@ export interface HttpsCheckRequest {
 }
 
 export function isHttpsRequest(req: HttpsCheckRequest): boolean {
-  if (req.secure) {
-    return true;
-  }
-
   const forwardedProto = req.headers?.['x-forwarded-proto'];
-  const rawHeader = Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto;
-  if (typeof rawHeader !== 'string') {
-    return false;
+  const rawValues = Array.isArray(forwardedProto)
+    ? forwardedProto
+    : typeof forwardedProto === 'string'
+      ? [forwardedProto]
+      : [];
+
+  for (let i = rawValues.length - 1; i >= 0; i--) {
+    const value = rawValues[i];
+    if (typeof value !== 'string') {
+      continue;
+    }
+    const parts = value.split(',');
+    for (let j = parts.length - 1; j >= 0; j--) {
+      const candidate = parts[j]?.trim().toLowerCase() ?? '';
+      if (candidate) {
+        return candidate === 'https';
+      }
+    }
   }
 
-  const firstProto = rawHeader.split(',')[0]?.trim().toLowerCase();
-  return firstProto === 'https';
+  return Boolean(req.secure);
 }
 
 export interface BuildSecurityHeadersOptions {

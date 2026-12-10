@@ -1,6 +1,12 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FavoritesService, LiveAnnouncerService, STORAGE_KEY } from '../../core';
+import {
+  FavoritesService,
+  LancamentosService,
+  LiveAnnouncerService,
+  STORAGE_KEY,
+} from '../../core';
+import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { FavoriteButtonComponent } from './favorite-button.component';
 
 describe('FavoriteButtonComponent', () => {
@@ -12,7 +18,17 @@ describe('FavoriteButtonComponent', () => {
     window.localStorage.removeItem(STORAGE_KEY);
     TestBed.configureTestingModule({
       imports: [FavoriteButtonComponent],
-      providers: [provideZonelessChangeDetection()],
+      providers: [
+        provideZonelessChangeDetection(),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal(LANCAMENTOS),
+            getBySlug: (slug: string) => LANCAMENTOS.find((item) => item.slug === slug),
+            loadLancamentos: vi.fn(() => Promise.resolve(LANCAMENTOS)),
+          },
+        },
+      ],
     });
 
     liveAnnouncer = TestBed.inject(LiveAnnouncerService);
@@ -107,5 +123,17 @@ describe('FavoriteButtonComponent', () => {
     expect(liveAnnouncer.message()).toBe(
       'Prime View removido dos favoritos. Nenhum lançamento salvo.',
     );
+  });
+
+  it('announces resolved count excluding removed slugs stored in localStorage', async () => {
+    favoritesService.addMany(['removed-slug']);
+    await fixture.whenStable();
+
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    button.click();
+    await fixture.whenStable();
+
+    expect(favoritesService.favorites()).toEqual(['removed-slug', 'prime-view']);
+    expect(liveAnnouncer.message()).toBe('Prime View salvo nos favoritos. 1 lançamento salvo.');
   });
 });
