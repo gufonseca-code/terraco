@@ -23,7 +23,7 @@ import {
   ROOT_DIR,
   TOKENS_CSS_PATH,
   TOKENS_JSON_PATH,
-} from './sync-tokens.mjs';
+} from './build-tokens.mjs';
 
 const STYLES_CSS_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/styles.css');
 const SRC_DIR = path.join(ROOT_DIR, 'apps/web-seo/src');
@@ -162,7 +162,7 @@ async function main() {
   const expectedTokensCss = generateTokensCss(tokensJson);
   if (tokensCssRaw !== expectedTokensCss) {
     errors.push(
-      'Token parity mismatch: branding/tokens.css does not match branding/tokens.json. Run `npm run tokens:sync`.',
+      'Token parity mismatch: branding/tokens.css does not match branding/tokens.json. Run `npm run build:tokens`.',
     );
   }
 

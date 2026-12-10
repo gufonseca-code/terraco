@@ -19,8 +19,6 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import {
   BAIRROS_DATA_PATH,
@@ -28,44 +26,40 @@ import {
   loadBairros,
   loadLancamentos,
 } from './catalog-loader.mjs';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, '..');
+import {
+  ROOT_DIR,
+  ensureEmulatorHost,
+  ensureFirebaseApp,
+  parseCliArgs,
+  resolveProjectId,
+} from './lib/script-utils.mjs';
 
 const MANIFEST_PATH = path.join(ROOT_DIR, 'scripts/media-manifest.json');
 const COLLECTION_NAME = 'launches';
 const BAIRROS_COLLECTION_NAME = 'bairros';
 
 function parseArgs(argv) {
-  const args = {
-    dryRun: false,
-    emulator: false,
-    useStorageUrls: false,
-    projectId: process.env.FIREBASE_PROJECT_ID || process.env.GCLOUD_PROJECT || '',
-    databaseId: process.env.FIRESTORE_DATABASE_ID || '(default)',
+  const values = parseCliArgs(argv, {
+    'dry-run': { type: 'boolean', default: false },
+    emulator: { type: 'boolean', default: false },
+    'use-storage-urls': { type: 'boolean', default: false },
+    project: { type: 'string' },
+    database: { type: 'string' },
+  });
+
+  return {
+    dryRun: Boolean(values['dry-run']),
+    emulator: Boolean(values.emulator),
+    useStorageUrls: Boolean(values['use-storage-urls']),
+    projectId:
+      typeof values.project === 'string' && values.project
+        ? values.project
+        : process.env.FIREBASE_PROJECT_ID || process.env.GCLOUD_PROJECT || '',
+    databaseId:
+      typeof values.database === 'string' && values.database
+        ? values.database
+        : process.env.FIRESTORE_DATABASE_ID || '(default)',
   };
-
-  for (let i = 0; i < argv.length; i += 1) {
-    const token = argv[i];
-    if (token === '--dry-run') args.dryRun = true;
-    else if (token === '--emulator') args.emulator = true;
-    else if (token === '--use-storage-urls') args.useStorageUrls = true;
-    else if (token === '--project' && argv[i + 1]) args.projectId = argv[++i];
-    else if (token === '--database' && argv[i + 1]) args.databaseId = argv[++i];
-  }
-
-  return args;
-}
-
-async function resolveProjectId(explicitProjectId) {
-  if (explicitProjectId) return explicitProjectId;
-  const firebasercPath = path.join(ROOT_DIR, '.firebaserc');
-  if (existsSync(firebasercPath)) {
-    const rc = JSON.parse(await readFile(firebasercPath, 'utf8'));
-    if (rc?.projects?.default) return rc.projects.default;
-  }
-  throw new Error('Could not resolve Firebase projectId. Pass --project or set FIREBASE_PROJECT_ID.');
 }
 
 async function loadMediaManifest() {
@@ -136,10 +130,6 @@ function ensureJpegUrl(url, slug) {
     );
   }
   return url;
-}
-
-function buildFirebaseStoragePublicUrl(bucket, storagePath) {
-  return `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(storagePath)}?alt=media`;
 }
 
 function buildManifestLocalPathIndex(manifest) {
@@ -364,9 +354,7 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const projectId = await resolveProjectId(args.projectId);
 
-  if (args.emulator && !process.env.FIRESTORE_EMULATOR_HOST) {
-    process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
-  }
+  ensureEmulatorHost('FIRESTORE_EMULATOR_HOST', '127.0.0.1:8080', args.emulator);
 
   const launches = await loadLancamentos();
   if (!Array.isArray(launches) || launches.length === 0) {
@@ -424,12 +412,10 @@ async function main() {
     return;
   }
 
-  if (getApps().length === 0) {
-    initializeApp({
-      projectId,
-      ...(process.env.FIRESTORE_EMULATOR_HOST ? {} : { credential: applicationDefault() }),
-    });
-  }
+  ensureFirebaseApp({
+    projectId,
+    useEmulator: Boolean(process.env.FIRESTORE_EMULATOR_HOST),
+  });
 
   const db =
     args.databaseId && args.databaseId !== '(default)'

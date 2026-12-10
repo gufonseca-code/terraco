@@ -69,17 +69,17 @@
   --color-error-fg: #b9382e;
   --color-error-bg: #fde8e6;
 
-  /* Raios de Borda (app-local; escala base e tipografia vêm de branding/tokens.css) */
+  /* Raios de Borda locais (Escala M3 Expressive; tokens compartilhados vêm de branding/tokens.css) */
   --radius-xs: 4px;
   --radius-m3-md: 12px;
   --radius-morph-active: 14px;
   --radius-morph-pill: 24px;
 
-  /* Sombras Quentes (app-local; chip/card/floating vêm de branding/tokens.css) */
-  --shadow-card-hover: 0 14px 32px -10px rgba(30, 29, 27, 0.11);
-  --shadow-moss: 0 10px 24px -8px rgba(46, 91, 70, 0.3);
+  /* Sombras complementares (tokens base vêm de branding/tokens.css) */
+  --shadow-card-hover: 0 14px 32px -10px color-mix(in srgb, var(--terraco-ink) 11%, transparent);
+  --shadow-moss: 0 10px 24px -8px color-mix(in srgb, var(--terraco-leaf) 30%, transparent);
 
-  /* Curva de entrada editorial (app-local; durações, springs e escalas vêm de branding/tokens.css) */
+  /* Curva local de entrada (tokens de movimento e reduced-motion vêm de branding/tokens.css) */
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -625,7 +625,7 @@ blockquote {
 
 @media (hover: hover) and (pointer: fine) {
   .terraco-journey-card:hover {
-    border-color: rgba(46, 91, 70, 0.36);
+    border-color: color-mix(in srgb, var(--color-brand-primary) 36%, transparent);
     box-shadow: var(--shadow-card-hover);
     transform: translateY(-2px);
   }

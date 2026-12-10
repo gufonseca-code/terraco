@@ -45,7 +45,7 @@ jobs:
         run: npm run check-data-parity
 
       - name: Check design token parity
-        run: npm run tokens:check
+        run: npm run check-tokens
 
       - name: Check CSS hygiene
         run: npm run check-css-hygiene
