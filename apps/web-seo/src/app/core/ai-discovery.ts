@@ -9,6 +9,7 @@ import {
 } from './lancamentos.service';
 import { createServerBairrosReader } from './server-bairros.reader';
 import { createServerLaunchesReader } from './server-launches.reader';
+import { TtlSingleFlightCache } from './server-ttl-cache';
 import {
   DEFAULT_FIREBASE_CONFIG,
   FIREBASE_CONFIG,
@@ -39,19 +40,10 @@ export interface CachedAiDiscoveryOptions extends GenerateAiDiscoveryOptions {
   now?: () => number;
 }
 
-interface CachedAiDiscoveryEntry {
-  artifacts: AiDiscoveryArtifacts;
-  expiresAt: number;
-}
-
-const aiDiscoveryCache = new Map<string, CachedAiDiscoveryEntry>();
-const aiDiscoveryInFlight = new Map<string, Promise<AiDiscoveryArtifacts>>();
-let aiDiscoveryCacheGeneration = 0;
+const aiDiscoveryCache = new TtlSingleFlightCache<AiDiscoveryArtifacts>();
 
 export function clearAiDiscoveryCache(): void {
-  aiDiscoveryCacheGeneration += 1;
   aiDiscoveryCache.clear();
-  aiDiscoveryInFlight.clear();
 }
 
 /**
@@ -119,24 +111,6 @@ export async function getCachedAiDiscovery(
   const ttlMs = options?.ttlMs ?? DEFAULT_AI_DISCOVERY_CACHE_TTL_MS;
   const now = options?.now ?? Date.now;
   const originKey = siteUrl.replace(/\/+$/, '');
-  const currentTime = now();
-
-  if (ttlMs > 0) {
-    const cached = aiDiscoveryCache.get(originKey);
-    if (cached) {
-      if (cached.expiresAt > currentTime) {
-        return cached.artifacts;
-      }
-      aiDiscoveryCache.delete(originKey);
-    }
-  }
-
-  const existingInFlight = aiDiscoveryInFlight.get(originKey);
-  if (existingInFlight) {
-    return existingInFlight;
-  }
-
-  const generation = aiDiscoveryCacheGeneration;
   const generateOptions: GenerateAiDiscoveryOptions | undefined =
     options?.serverLaunchesReader || options?.serverBairrosReader || options?.firebaseConfig
       ? {
@@ -146,22 +120,12 @@ export async function getCachedAiDiscovery(
         }
       : undefined;
 
-  const request = generateAiDiscovery(originKey, generateOptions)
-    .then((artifacts) => {
-      if (ttlMs > 0 && aiDiscoveryCacheGeneration === generation) {
-        aiDiscoveryCache.set(originKey, {
-          artifacts,
-          expiresAt: now() + ttlMs,
-        });
-      }
-      return artifacts;
-    })
-    .finally(() => {
-      if (aiDiscoveryInFlight.get(originKey) === request) {
-        aiDiscoveryInFlight.delete(originKey);
-      }
-    });
-
-  aiDiscoveryInFlight.set(originKey, request);
-  return request;
+  return aiDiscoveryCache.getOrLoad(
+    originKey,
+    () => generateAiDiscovery(originKey, generateOptions),
+    {
+      ttlMs,
+      now,
+    },
+  );
 }

@@ -15,6 +15,7 @@ import {
   resolveFirebaseEnvConfig,
 } from './site.config';
 import { buildSitemapXml } from './sitemap-builder';
+import { TtlSingleFlightCache } from './server-ttl-cache';
 
 export { buildSitemapXml, formatLastMod } from './sitemap-builder';
 
@@ -32,19 +33,10 @@ export interface CachedSitemapOptions extends GenerateSitemapOptions {
   now?: () => number;
 }
 
-interface CachedSitemapEntry {
-  xml: string;
-  expiresAt: number;
-}
-
-const sitemapCache = new Map<string, CachedSitemapEntry>();
-const sitemapInFlight = new Map<string, Promise<string>>();
-let sitemapCacheGeneration = 0;
+const sitemapCache = new TtlSingleFlightCache<string>();
 
 export function clearSitemapCache(): void {
-  sitemapCacheGeneration += 1;
   sitemapCache.clear();
-  sitemapInFlight.clear();
 }
 
 /**
@@ -117,24 +109,6 @@ export async function getCachedSitemapXml(
   const ttlMs = options?.ttlMs ?? DEFAULT_SITEMAP_CACHE_TTL_MS;
   const now = options?.now ?? Date.now;
   const originKey = siteUrl.replace(/\/+$/, '');
-  const currentTime = now();
-
-  if (ttlMs > 0) {
-    const cached = sitemapCache.get(originKey);
-    if (cached) {
-      if (cached.expiresAt > currentTime) {
-        return cached.xml;
-      }
-      sitemapCache.delete(originKey);
-    }
-  }
-
-  const existingInFlight = sitemapInFlight.get(originKey);
-  if (existingInFlight) {
-    return existingInFlight;
-  }
-
-  const generation = sitemapCacheGeneration;
   const generateOptions: GenerateSitemapOptions | undefined =
     options?.serverLaunchesReader ||
     options?.serverBairrosReader ||
@@ -148,22 +122,8 @@ export async function getCachedSitemapXml(
         }
       : undefined;
 
-  const request = generateSitemapXml(originKey, generateOptions)
-    .then((xml) => {
-      if (ttlMs > 0 && sitemapCacheGeneration === generation) {
-        sitemapCache.set(originKey, {
-          xml,
-          expiresAt: now() + ttlMs,
-        });
-      }
-      return xml;
-    })
-    .finally(() => {
-      if (sitemapInFlight.get(originKey) === request) {
-        sitemapInFlight.delete(originKey);
-      }
-    });
-
-  sitemapInFlight.set(originKey, request);
-  return request;
+  return sitemapCache.getOrLoad(originKey, () => generateSitemapXml(originKey, generateOptions), {
+    ttlMs,
+    now,
+  });
 }

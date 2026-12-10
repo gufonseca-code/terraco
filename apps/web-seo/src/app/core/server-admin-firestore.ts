@@ -8,6 +8,7 @@ import {
   normalizeSlug,
 } from './firestore.utils';
 import { resolveFirebaseEnvConfig } from './site.config';
+import { TtlSingleFlightCache } from './server-ttl-cache';
 
 const ADMIN_APP_NAME = 'terraco-ssr-admin';
 export const DEFAULT_SERVER_COLLECTION_CACHE_TTL_MS = 300_000;
@@ -119,17 +120,11 @@ export interface ServerCollectionCacheOptions {
   getDb?: () => ReturnType<typeof getAdminFirestore>;
 }
 
-interface CachedEntry<T> {
-  value: T;
-  expiresAt: number;
-}
+const LIST_CACHE_KEY = 'list';
 
 export interface ServerCollectionCacheStore<T> {
-  listCache: CachedEntry<T[]> | null;
-  listInFlight: Promise<T[]> | null;
-  readonly slugCache: Map<string, CachedEntry<T | undefined>>;
-  readonly slugInFlight: Map<string, Promise<T | undefined>>;
-  generation: number;
+  readonly list: TtlSingleFlightCache<T[]>;
+  readonly slugs: TtlSingleFlightCache<T | undefined>;
   clear(): void;
 }
 
@@ -138,21 +133,16 @@ export interface ServerCollectionCacheStore<T> {
  * single-flight coalescing, and generation-safe invalidation.
  */
 export function createServerCollectionCacheStore<T>(): ServerCollectionCacheStore<T> {
-  const store: ServerCollectionCacheStore<T> = {
-    listCache: null,
-    listInFlight: null,
-    slugCache: new Map<string, CachedEntry<T | undefined>>(),
-    slugInFlight: new Map<string, Promise<T | undefined>>(),
-    generation: 0,
+  const list = new TtlSingleFlightCache<T[]>();
+  const slugs = new TtlSingleFlightCache<T | undefined>({ maxEntries: MAX_SLUG_CACHE_ENTRIES });
+  return {
+    list,
+    slugs,
     clear(): void {
-      store.generation += 1;
-      store.listCache = null;
-      store.listInFlight = null;
-      store.slugCache.clear();
-      store.slugInFlight.clear();
+      list.clear();
+      slugs.clear();
     },
   };
-  return store;
 }
 
 export interface CachedServerCollectionReaderOptions<
@@ -162,24 +152,6 @@ export interface CachedServerCollectionReaderOptions<
   now?: () => number;
   maxSlugEntries?: number;
   cacheStore?: ServerCollectionCacheStore<T>;
-}
-
-function setSlugCacheEntry<T>(
-  slugCache: Map<string, CachedEntry<T | undefined>>,
-  slug: string,
-  value: T | undefined,
-  expiresAt: number,
-  maxSlugEntries: number,
-): void {
-  if (slugCache.has(slug)) {
-    slugCache.delete(slug);
-  } else if (slugCache.size >= maxSlugEntries) {
-    const oldestKey = slugCache.keys().next().value;
-    if (oldestKey !== undefined) {
-      slugCache.delete(oldestKey);
-    }
-  }
-  slugCache.set(slug, { value, expiresAt });
 }
 
 /**
@@ -204,36 +176,16 @@ export function createCachedServerCollectionReader<T extends CatalogItemBase>(
 
   return {
     async loadList(): Promise<T[]> {
-      const currentTime = now();
-      if (ttlMs > 0 && store.listCache && store.listCache.expiresAt > currentTime) {
-        return [...store.listCache.value];
-      }
-
-      if (store.listInFlight) {
-        return store.listInFlight.then((items) => [...items]);
-      }
-
-      const generation = store.generation;
-      const request = baseReader
-        .loadList()
-        .then((items) => {
-          if (ttlMs > 0 && store.generation === generation) {
-            const expiresAt = now() + ttlMs;
-            store.listCache = { value: [...items], expiresAt };
-            for (const item of items) {
-              setSlugCacheEntry(store.slugCache, item.slug, item, expiresAt, maxSlugEntries);
-            }
+      const items = await store.list.getOrLoad(LIST_CACHE_KEY, () => baseReader.loadList(), {
+        ttlMs,
+        now,
+        onCacheWrite: (loadedItems, expiresAt) => {
+          for (const item of loadedItems) {
+            store.slugs.setWithExpiresAt(item.slug, item, expiresAt, maxSlugEntries);
           }
-          return items;
-        })
-        .finally(() => {
-          if (store.listInFlight === request) {
-            store.listInFlight = null;
-          }
-        });
-
-      store.listInFlight = request;
-      return request.then((items) => [...items]);
+        },
+      });
+      return [...items];
     },
 
     async loadBySlug(slug: string): Promise<T | undefined> {
@@ -242,46 +194,21 @@ export function createCachedServerCollectionReader<T extends CatalogItemBase>(
         return undefined;
       }
 
-      const currentTime = now();
-      if (ttlMs > 0 && store.listCache && store.listCache.expiresAt > currentTime) {
-        const fromList = store.listCache.value.find((item) => item.slug === normalized);
-        if (fromList) {
-          return fromList;
-        }
-      }
-
       if (ttlMs > 0) {
-        const cached = store.slugCache.get(normalized);
-        if (cached) {
-          if (cached.expiresAt > currentTime) {
-            return cached.value;
+        const cachedList = store.list.get(LIST_CACHE_KEY, now);
+        if (cachedList) {
+          const fromList = cachedList.find((item) => item.slug === normalized);
+          if (fromList) {
+            return fromList;
           }
-          store.slugCache.delete(normalized);
         }
       }
 
-      const existingInFlight = store.slugInFlight.get(normalized);
-      if (existingInFlight) {
-        return existingInFlight;
-      }
-
-      const generation = store.generation;
-      const request = baseReader
-        .loadBySlug(normalized)
-        .then((item) => {
-          if (ttlMs > 0 && store.generation === generation) {
-            setSlugCacheEntry(store.slugCache, normalized, item, now() + ttlMs, maxSlugEntries);
-          }
-          return item;
-        })
-        .finally(() => {
-          if (store.slugInFlight.get(normalized) === request) {
-            store.slugInFlight.delete(normalized);
-          }
-        });
-
-      store.slugInFlight.set(normalized, request);
-      return request;
+      return store.slugs.getOrLoad(normalized, () => baseReader.loadBySlug(normalized), {
+        ttlMs,
+        now,
+        maxEntries: maxSlugEntries,
+      });
     },
   };
 }

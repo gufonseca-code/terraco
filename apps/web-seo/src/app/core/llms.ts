@@ -6,6 +6,7 @@ import type { ServerLaunchesReader } from './lancamentos.service';
 import { type LlmsArtifacts, buildLlmsArtifacts } from './llms-builder';
 import { createServerBairrosReader } from './server-bairros.reader';
 import { createServerLaunchesReader } from './server-launches.reader';
+import { TtlSingleFlightCache } from './server-ttl-cache';
 
 export {
   buildBairroMarkdown,
@@ -31,19 +32,10 @@ export interface CachedLlmsOptions extends GenerateLlmsOptions {
   readonly ttlMs?: number;
 }
 
-interface CachedLlmsEntry {
-  readonly artifacts: LlmsArtifacts;
-  readonly expiresAt: number;
-}
-
-const llmsCache = new Map<string, CachedLlmsEntry>();
-const llmsInFlight = new Map<string, Promise<LlmsArtifacts>>();
-let llmsCacheGeneration = 0;
+const llmsCache = new TtlSingleFlightCache<LlmsArtifacts>();
 
 export function clearLlmsCache(): void {
-  llmsCacheGeneration += 1;
   llmsCache.clear();
-  llmsInFlight.clear();
 }
 
 async function loadLaunchesWithFallback(
@@ -108,24 +100,6 @@ export async function getCachedLlmsArtifacts(
   const ttlMs = options?.ttlMs ?? DEFAULT_LLMS_CACHE_TTL_MS;
   const now = options?.now ?? Date.now;
   const originKey = siteUrl.replace(/\/+$/, '');
-  const currentTime = now();
-
-  if (ttlMs > 0) {
-    const cached = llmsCache.get(originKey);
-    if (cached) {
-      if (cached.expiresAt > currentTime) {
-        return cached.artifacts;
-      }
-      llmsCache.delete(originKey);
-    }
-  }
-
-  const existingInFlight = llmsInFlight.get(originKey);
-  if (existingInFlight) {
-    return existingInFlight;
-  }
-
-  const generation = llmsCacheGeneration;
   const generateOptions: GenerateLlmsOptions | undefined =
     options?.serverLaunchesReader || options?.serverBairrosReader || options?.now
       ? {
@@ -135,22 +109,8 @@ export async function getCachedLlmsArtifacts(
         }
       : undefined;
 
-  const request = generateLlmsArtifacts(originKey, generateOptions)
-    .then((artifacts) => {
-      if (ttlMs > 0 && llmsCacheGeneration === generation) {
-        llmsCache.set(originKey, {
-          artifacts,
-          expiresAt: now() + ttlMs,
-        });
-      }
-      return artifacts;
-    })
-    .finally(() => {
-      if (llmsInFlight.get(originKey) === request) {
-        llmsInFlight.delete(originKey);
-      }
-    });
-
-  llmsInFlight.set(originKey, request);
-  return request;
+  return llmsCache.getOrLoad(originKey, () => generateLlmsArtifacts(originKey, generateOptions), {
+    ttlMs,
+    now,
+  });
 }
