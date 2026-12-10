@@ -16,7 +16,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type Lancamento, type LancamentoSummary, formatPriceOrConsult } from '../../core';
+import { type Lancamento, type LancamentoSummary } from '../../core';
 import {
   focusAdjacentOrFallback,
   getPageFocusFallback,
@@ -27,6 +27,13 @@ import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismis
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { ShareButtonComponent } from '../shared/share-button.component';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
+import {
+  LaunchComparisonTableComponent,
+  formatComparisonPrice,
+  formatComparisonValue,
+  getLaunchHighlights,
+  getLaunchSpecialConditions,
+} from './launch-comparison-table.component';
 
 const MOBILE_VIEWPORT_QUERY = '(max-width: 639.98px)';
 const EMPTY_HYDRATING_SLUGS: ReadonlySet<string> = new Set();
@@ -36,6 +43,7 @@ const EMPTY_HYDRATING_SLUGS: ReadonlySet<string> = new Set();
   imports: [
     RouterLink,
     DialogBackdropDismissDirective,
+    LaunchComparisonTableComponent,
     M3ButtonDirective,
     ShareButtonComponent,
     TerracoIconComponent,
@@ -65,6 +73,7 @@ export class FavoritesComparisonDialogComponent {
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
   private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
   private readonly removeButtons = viewChildren<ElementRef<HTMLButtonElement>>('removeButton');
+  private readonly comparisonTableRef = viewChild(LaunchComparisonTableComponent);
 
   readonly isMobileViewport = signal(false);
   readonly savedCount = computed(() => this.savedLaunches().length);
@@ -127,7 +136,10 @@ export class FavoritesComparisonDialogComponent {
         const shouldOpen = this.isOpen() && savedCount > 0;
         const fallbackTarget = this.fallbackFocusTarget();
         const closeButton = this.closeButtonRef()?.nativeElement ?? null;
-        const removeButtons = this.removeButtons().map((ref) => ref.nativeElement);
+        const removeButtons = [
+          ...this.removeButtons().map((ref) => ref.nativeElement),
+          ...(this.comparisonTableRef()?.getRemoveButtonElements() ?? []),
+        ];
 
         if (shouldOpen) {
           this.clearExitCleanupTimer();
@@ -259,23 +271,18 @@ export class FavoritesComparisonDialogComponent {
   }
 
   getCondicoesEspeciais(launch: Lancamento | LancamentoSummary): readonly string[] {
-    return 'condicoesEspeciais' in launch && Array.isArray(launch.condicoesEspeciais)
-      ? launch.condicoesEspeciais
-      : [];
+    return getLaunchSpecialConditions(launch);
   }
 
   getDiferenciais(launch: Lancamento | LancamentoSummary): readonly string[] {
-    return 'diferenciais' in launch && Array.isArray(launch.diferenciais)
-      ? launch.diferenciais
-      : [];
+    return getLaunchHighlights(launch);
   }
 
   formatValue(value: string | undefined): string {
-    const trimmed = value?.trim();
-    return trimmed ? trimmed : 'Sob consulta';
+    return formatComparisonValue(value);
   }
 
   formatPrice(value: number | undefined): string {
-    return formatPriceOrConsult(value);
+    return formatComparisonPrice(value);
   }
 }

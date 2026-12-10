@@ -88,7 +88,7 @@ function buildValidArdManifest(canonicalOrigin = DEFAULT_CANONICAL_ORIGIN) {
             url: `${canonicalOrigin}/bairros/${slug}`,
           })),
         },
-        capabilities: ['list_neighborhoods'],
+        capabilities: ['list_neighborhoods', 'get_neighborhood_details'],
       },
     ],
   };

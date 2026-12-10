@@ -407,6 +407,17 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   };
 }
 
+function stripUnusedLaunchTransferFields(item: Lancamento): Lancamento {
+  const detail: Lancamento = { ...item };
+  delete detail.specBands;
+  delete detail.parkingPolicy;
+  delete detail.maxIncludedParkingSpots;
+  delete detail.published;
+  delete detail.order;
+  delete detail.updatedAt;
+  return detail;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LancamentosService {
   // On browser navigation, serve lazy-loaded static launches immediately without
@@ -420,6 +431,7 @@ export class LancamentosService {
     serverReader: inject(SERVER_LAUNCHES_READER, { optional: true }),
     normalize: normalizeLancamento,
     toSummary: toLancamentoSummary,
+    projectTransferDetail: stripUnusedLaunchTransferFields,
     loadStaticFallback: () =>
       import('./lancamentos.data').then((module) =>
         module.LANCAMENTOS.filter((l) => isPublishedDocument(l)),
@@ -449,6 +461,20 @@ export class LancamentosService {
     }
     return Array.from(new Set(items.map((item) => item.bairro.trim()).filter(Boolean)));
   });
+
+  readonly hasActiveFilters = computed<boolean>(
+    () =>
+      this.searchQuery().trim().length > 0 ||
+      this.bairroFilter().trim().length > 0 ||
+      this.activeFilter() !== 'Todos' ||
+      this.tipologiaFilter() !== 'Todas' ||
+      this.objetivoFilter() !== null ||
+      this.maxPriceFilter() !== null ||
+      this.minAreaFilter() !== null ||
+      this.parkingFilter() !== 'todas' ||
+      this.deliveryYearFilter() !== null ||
+      this.sortBy() !== 'relevancia',
+  );
 
   readonly filteredLancamentos = computed<LancamentoSummary[]>(() =>
     filterLancamentos(

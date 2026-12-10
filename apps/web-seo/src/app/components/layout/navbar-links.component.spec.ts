@@ -1,7 +1,9 @@
-import { Component, provideZonelessChangeDetection } from '@angular/core';
+import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
+import { FavoritesService, LancamentosService, STORAGE_KEY } from '../../core';
+import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { NavbarLinksComponent } from './navbar-links.component';
 
 @Component({ template: '' })
@@ -190,5 +192,110 @@ describe('NavbarLinksComponent native modal drawer lifecycle', () => {
     expect(mobileWhatsApp?.getAttribute('target')).toBe('_blank');
     expect(mobileWhatsApp?.getAttribute('rel')).toBe('noopener noreferrer');
     expect(mobileLinks.some((link) => link.textContent?.trim() === 'Contato')).toBe(false);
+  });
+});
+
+describe('NavbarLinksComponent saved comparison buttons', () => {
+  let fixture: ComponentFixture<NavbarLinksComponent>;
+  let component: NavbarLinksComponent;
+  let hostEl: HTMLElement;
+  let favoritesService: FavoritesService;
+
+  beforeEach(async () => {
+    window.localStorage.removeItem(STORAGE_KEY);
+    TestBed.configureTestingModule({
+      imports: [NavbarLinksComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([
+          { path: '', component: DummyRouteComponent },
+          { path: 'lancamentos', component: DummyRouteComponent },
+          { path: 'bairros', component: DummyRouteComponent },
+        ]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal(LANCAMENTOS),
+            getBySlug: (slug: string) => LANCAMENTOS.find((item) => item.slug === slug),
+            loadLancamentos: vi.fn(() => Promise.resolve(LANCAMENTOS)),
+          },
+        },
+      ],
+    });
+    favoritesService = TestBed.inject(FavoritesService);
+    fixture = TestBed.createComponent(NavbarLinksComponent);
+    component = fixture.componentInstance;
+    hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    hostEl.remove();
+    window.localStorage.removeItem(STORAGE_KEY);
+  });
+
+  it('hides saved buttons when all stored slugs are invalid', async () => {
+    favoritesService.addMany(['removed-launch', 'another-removed']);
+    await fixture.whenStable();
+
+    expect(component.favoritesCount()).toBe(0);
+    expect(hostEl.querySelector('[data-testid="navbar-favorites-desktop"]')).toBeNull();
+    expect(hostEl.querySelector('[data-testid="navbar-favorites-mobile"]')).toBeNull();
+  });
+
+  it('renders native desktop and mobile comparison buttons with resolved count excluding removed slugs', async () => {
+    favoritesService.addMany(['prime-view', 'removed-launch']);
+    await fixture.whenStable();
+
+    const desktopBtn = hostEl.querySelector<HTMLButtonElement>(
+      '[data-testid="navbar-favorites-desktop"]',
+    );
+    const mobileBtn = hostEl.querySelector<HTMLButtonElement>(
+      '[data-testid="navbar-favorites-mobile"]',
+    );
+
+    expect(desktopBtn?.tagName).toBe('BUTTON');
+    expect(desktopBtn?.type).toBe('button');
+    expect(desktopBtn?.getAttribute('aria-label')).toBe('Comparar 1 lançamento salvo');
+    expect(desktopBtn?.textContent).toContain('Comparar');
+    expect(desktopBtn?.textContent).toContain('1');
+
+    expect(mobileBtn?.tagName).toBe('BUTTON');
+    expect(mobileBtn?.type).toBe('button');
+    expect(mobileBtn?.getAttribute('aria-label')).toBe('Comparar 1 lançamento salvo');
+    expect(mobileBtn?.textContent).toContain('Comparar');
+    expect(mobileBtn?.textContent).toContain('1');
+    expect(mobileBtn?.classList.contains('min-h-[44px]')).toBe(true);
+    expect(mobileBtn?.classList.contains('min-w-[44px]')).toBe(true);
+    expect(desktopBtn?.classList.contains('min-h-[44px]')).toBe(true);
+    expect(desktopBtn?.classList.contains('min-w-[44px]')).toBe(true);
+  });
+
+  it('closes any open mobile navigation drawer and triggers pendingComparisonOpen with opener ref', async () => {
+    favoritesService.addMany(['prime-view', 'horizon']);
+    await fixture.whenStable();
+
+    const dialogEl = hostEl.querySelector<HTMLDialogElement>('dialog#navbar-mobile-sheet')!;
+    dialogEl.showModal = vi.fn(() => dialogEl.setAttribute('open', ''));
+    dialogEl.close = vi.fn(() => {
+      dialogEl.removeAttribute('open');
+      dialogEl.dispatchEvent(new Event('close'));
+    });
+
+    const menuToggle = hostEl.querySelector<HTMLButtonElement>('button.terraco-nav-menu-trigger')!;
+    menuToggle.click();
+    await fixture.whenStable();
+    expect(component.mobileMenuOpen()).toBe(true);
+
+    const mobileBtn = hostEl.querySelector<HTMLButtonElement>(
+      '[data-testid="navbar-favorites-mobile"]',
+    )!;
+    mobileBtn.click();
+    await fixture.whenStable();
+
+    expect(component.mobileMenuOpen()).toBe(false);
+    expect(favoritesService.pendingComparisonOpen()).toBe(true);
+    expect(favoritesService.pendingComparisonOpener()).toBe(mobileBtn);
   });
 });

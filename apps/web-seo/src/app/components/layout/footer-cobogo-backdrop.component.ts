@@ -4,8 +4,8 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
  * Full-bleed Risograph-style architectural SVG backdrop for the site footer.
  * Combines an 8-petal Brazilian floral cobogó tile grid in terracotta clay,
  * golden-hour backlit glow, overhanging Urban Leaf Green tropical branches,
- * and subtle soy-ink grain — using an external `.svg` template to preserve
- * SVG namespace integrity during Angular SSR/prerendering.
+ * and subtle soy-ink grain — loaded lazily as a static SVG asset so routes do
+ * not inline ~10 KB of decorative SVG markup into every SSR HTML response.
  */
 @Component({
   selector: 'app-footer-cobogo-backdrop',
@@ -14,6 +14,17 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
     class: 'pointer-events-none absolute inset-0 block overflow-hidden select-none',
     'aria-hidden': 'true',
   },
-  templateUrl: './footer-cobogo-backdrop.component.svg',
+  template: `
+    <img
+      src="/images/footer-cobogo-backdrop.svg"
+      alt=""
+      aria-hidden="true"
+      width="1440"
+      height="340"
+      loading="lazy"
+      decoding="async"
+      class="block h-full w-full object-cover object-left"
+    />
+  `,
 })
 export class FooterCobogoBackdropComponent {}

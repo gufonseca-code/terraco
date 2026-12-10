@@ -1,3 +1,5 @@
+import type { RequestHandler } from 'express';
+import type { IncomingHttpHeaders } from 'node:http';
 import { CSP_SCRIPT_HASHES } from './csp-script-hashes';
 import { PRODUCTION_HOSTNAMES } from './production-hostnames';
 
@@ -41,6 +43,162 @@ export function resolveAllowedHosts(
   }
 
   return [...hosts];
+}
+
+const DISALLOWED_HOST_HEADER_CHARS = /[/?#\\@\s]/;
+
+function parseValidatedHostEntry(rawEntry: string): string | null {
+  const trimmed = rawEntry.trim();
+  if (!trimmed || DISALLOWED_HOST_HEADER_CHARS.test(trimmed)) {
+    return null;
+  }
+
+  const candidateUrl = `http://${trimmed}`;
+  if (!URL.canParse(candidateUrl)) {
+    return null;
+  }
+
+  const parsed = new URL(candidateUrl);
+  if (
+    parsed.pathname !== '/' ||
+    parsed.search !== '' ||
+    parsed.hash !== '' ||
+    parsed.username !== '' ||
+    parsed.password !== ''
+  ) {
+    return null;
+  }
+
+  const hostname = parsed.hostname.toLowerCase();
+  return hostname && !hostname.startsWith('.') ? hostname : null;
+}
+
+type ParsedHeaderResult =
+  | { readonly status: 'absent' }
+  | { readonly status: 'invalid' }
+  | { readonly status: 'valid'; readonly hostname: string };
+
+function parseHostHeaderValue(
+  rawHeader: string | readonly string[] | undefined,
+): ParsedHeaderResult {
+  const raw = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+  if (typeof raw !== 'string' || raw.trim() === '') {
+    return { status: 'absent' };
+  }
+
+  const firstEntry = raw.split(',')[0] ?? '';
+  const hostname = parseValidatedHostEntry(firstEntry);
+  if (!hostname) {
+    return { status: 'invalid' };
+  }
+
+  return { status: 'valid', hostname };
+}
+
+/**
+ * Matches a hostname (optionally with port or mixed case) against allowlist entries
+ * returned by `resolveAllowedHosts(env)`, supporting exact matches and leading
+ * wildcard patterns such as `*.meuterraco.com.br`.
+ */
+export function isHostAllowed(hostname: string, allowedHosts: readonly string[]): boolean {
+  const normalizedHost = parseValidatedHostEntry(hostname);
+  if (!normalizedHost) {
+    return false;
+  }
+
+  for (const entry of allowedHosts) {
+    const pattern = entry.trim().toLowerCase();
+    if (!pattern) {
+      continue;
+    }
+
+    if (pattern === normalizedHost) {
+      return true;
+    }
+
+    if (pattern.startsWith('*.')) {
+      const suffix = pattern.slice(1);
+      if (suffix.length > 1 && !suffix.startsWith('..') && normalizedHost.endsWith(suffix)) {
+        const subdomainPrefix = normalizedHost.slice(0, -suffix.length);
+        if (subdomainPrefix.length > 0 && !subdomainPrefix.endsWith('.')) {
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
+}
+
+export interface RequestHostValidationOptions {
+  readonly allowedHosts?: readonly string[];
+  readonly env?: Record<string, string | undefined>;
+  readonly trustProxyHeaders?: readonly string[];
+}
+
+/**
+ * Validates both `x-forwarded-host` (when trusted via `TRUSTED_PROXY_HEADERS` and
+ * present) and `host` against `allowedHosts`, matching `AngularNodeAppEngine` and
+ * `extractEffectiveHostname` precedence so an untrusted `X-Forwarded-Host` cannot
+ * bypass validation even when `Host` is allowed.
+ */
+export function isRequestHostAllowed(
+  headers: IncomingHttpHeaders,
+  options: RequestHostValidationOptions = {},
+): boolean {
+  const allowedHosts = options.allowedHosts ?? resolveAllowedHosts(options.env);
+  const trustProxyHeaders = options.trustProxyHeaders ?? TRUSTED_PROXY_HEADERS;
+  const trustsForwardedHost = trustProxyHeaders.some(
+    (header) => header.trim().toLowerCase() === 'x-forwarded-host',
+  );
+
+  const candidates: ParsedHeaderResult[] = [];
+
+  if (trustsForwardedHost) {
+    const forwardedHost = parseHostHeaderValue(headers['x-forwarded-host']);
+    if (forwardedHost.status === 'invalid') {
+      return false;
+    }
+    if (forwardedHost.status === 'valid') {
+      candidates.push(forwardedHost);
+    }
+  }
+
+  const hostHeader = parseHostHeaderValue(headers['host']);
+  if (hostHeader.status === 'invalid') {
+    return false;
+  }
+  if (hostHeader.status === 'valid') {
+    candidates.push(hostHeader);
+  }
+
+  if (candidates.length === 0) {
+    return false;
+  }
+
+  return candidates.every(
+    (candidate) => candidate.status === 'valid' && isHostAllowed(candidate.hostname, allowedHosts),
+  );
+}
+
+/**
+ * Express middleware that enforces the same host allowlist as `AngularNodeAppEngine`
+ * at the Express entry point, rejecting missing, malformed, or disallowed hosts with
+ * HTTP 400 plain-text responses and no public `Cache-Control` header.
+ */
+export function createHostAllowlistMiddleware(
+  options: RequestHostValidationOptions = {},
+): RequestHandler {
+  const allowedHosts = options.allowedHosts ?? resolveAllowedHosts(options.env);
+  const trustProxyHeaders = options.trustProxyHeaders ?? TRUSTED_PROXY_HEADERS;
+
+  return (req, res, next) => {
+    if (!isRequestHostAllowed(req.headers, { allowedHosts, trustProxyHeaders })) {
+      res.status(400).type('text/plain; charset=utf-8').send('Bad Request: Invalid Host header');
+      return;
+    }
+    next();
+  };
 }
 
 export const BASE_CSP_CONNECT_SRC: readonly string[] = [
@@ -87,10 +245,10 @@ export function resolveCspConnectSrc(
 export const BASE_CSP_SCRIPT_SRC: readonly string[] = [
   "'self'",
   ...CSP_SCRIPT_HASHES,
-  'https://www.googletagmanager.com',
+  'https://www.googletagmanager.com/gtag/js',
   'https://connect.facebook.net',
-  'https://www.google.com',
-  'https://www.gstatic.com',
+  'https://www.google.com/recaptcha/',
+  'https://www.gstatic.com/recaptcha/',
 ];
 
 export const STRICT_TRANSPORT_SECURITY = 'max-age=31536000; includeSubDomains';
@@ -129,18 +287,28 @@ export interface HttpsCheckRequest {
 }
 
 export function isHttpsRequest(req: HttpsCheckRequest): boolean {
-  if (req.secure) {
-    return true;
-  }
-
   const forwardedProto = req.headers?.['x-forwarded-proto'];
-  const rawHeader = Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto;
-  if (typeof rawHeader !== 'string') {
-    return false;
+  const rawValues = Array.isArray(forwardedProto)
+    ? forwardedProto
+    : typeof forwardedProto === 'string'
+      ? [forwardedProto]
+      : [];
+
+  for (let i = rawValues.length - 1; i >= 0; i--) {
+    const value = rawValues[i];
+    if (typeof value !== 'string') {
+      continue;
+    }
+    const parts = value.split(',');
+    for (let j = parts.length - 1; j >= 0; j--) {
+      const candidate = parts[j]?.trim().toLowerCase() ?? '';
+      if (candidate) {
+        return candidate === 'https';
+      }
+    }
   }
 
-  const firstProto = rawHeader.split(',')[0]?.trim().toLowerCase();
-  return firstProto === 'https';
+  return Boolean(req.secure);
 }
 
 export interface BuildSecurityHeadersOptions {

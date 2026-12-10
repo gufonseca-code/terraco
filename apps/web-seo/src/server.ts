@@ -6,19 +6,33 @@ import {
 } from '@angular/ssr/node';
 import compression from 'compression';
 import express from 'express';
+import { statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { getCachedAiDiscovery } from './app/core/ai-discovery';
+import { getCachedLlmsArtifacts } from './app/core/llms';
 import { resolveSiteUrl } from './app/core/site.config';
 import { getCachedSitemapXml } from './app/core/sitemap';
+import { createCatalogQueryNormalizationMiddleware } from './server-catalog-query';
+import { formatLastMod, getCachedSitemapXml } from './app/core/sitemap';
+import {
+  appendVaryHeader,
+  isMarkdownNegotiablePath,
+  parseMarkdownNegotiableRoute,
+  prefersMarkdownAccept,
+} from './server-markdown';
 import {
   createCanonicalRedirectMiddleware,
+  createLegacyComparisonRedirectMiddleware,
   extractEffectiveHostname,
   isNonCanonicalHost,
 } from './server-redirects';
+import { buildRobotsTxt, NON_CANONICAL_ROBOTS_TXT } from './server-robots';
 import {
   buildContentSecurityPolicy,
   buildSecurityHeaders,
   CONTENT_SECURITY_POLICY,
+  createHostAllowlistMiddleware,
   isHttpsRequest,
   resolveAllowedHosts,
   SECURITY_HEADERS,
@@ -32,12 +46,39 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const SITE_URL = resolveSiteUrl();
 const CANONICAL_HOST = new URL(SITE_URL).hostname.toLowerCase();
 
+/**
+ * Resolves a deterministic `YYYY-MM-DD` build or release date for sitemap
+ * static routes, preferring an explicit `SITE_BUILD_DATE` environment variable
+ * and falling back to the server bundle modification time.
+ */
+export function resolveBuildLastMod(
+  env: Record<string, string | undefined> = process.env,
+  serverFilePath: string = fileURLToPath(import.meta.url),
+): string | undefined {
+  const envDate = formatLastMod(env['SITE_BUILD_DATE']);
+  if (envDate) {
+    return envDate;
+  }
+
+  try {
+    const { mtime } = statSync(serverFilePath);
+    return formatLastMod(mtime.toISOString());
+  } catch {
+    return undefined;
+  }
+}
+
+export const BUILD_LAST_MOD = resolveBuildLastMod();
+
 export const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(compression());
 
 app.use((req, res, next) => {
+  res.vary('Host');
+  res.vary('X-Forwarded-Host');
+  res.vary('X-Forwarded-Proto');
   for (const [header, value] of Object.entries(
     buildSecurityHeaders({ isHttps: isHttpsRequest(req), env: process.env }),
   )) {
@@ -48,9 +89,17 @@ app.use((req, res, next) => {
   }
   next();
 });
+const ALLOWED_HOSTS = resolveAllowedHosts(process.env);
+app.use(
+  createHostAllowlistMiddleware({
+    allowedHosts: ALLOWED_HOSTS,
+    trustProxyHeaders: TRUSTED_PROXY_HEADERS,
+  }),
+);
 app.use(createCanonicalRedirectMiddleware({ canonicalOrigin: SITE_URL }));
+app.use(createLegacyComparisonRedirectMiddleware());
 const angularApp = new AngularNodeAppEngine({
-  allowedHosts: resolveAllowedHosts(process.env),
+  allowedHosts: ALLOWED_HOSTS,
   trustProxyHeaders: TRUSTED_PROXY_HEADERS,
 });
 
@@ -58,6 +107,7 @@ const SSR_HTML_CACHE_CONTROL = 'public, max-age=0, s-maxage=300, stale-while-rev
 const SSR_NOT_FOUND_CACHE_CONTROL = 'public, max-age=60, s-maxage=300';
 const SSR_SERVER_ERROR_CACHE_CONTROL = 'no-store, no-cache, must-revalidate';
 const SSR_SERVER_ERROR_RETRY_AFTER = '30';
+const LLMS_CACHE_CONTROL = 'public, max-age=300, s-maxage=300, stale-while-revalidate=60';
 const SEO_STATIC_CACHE_CONTROL =
   'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
 const DISCOVERY_CORS_ALLOW_ORIGIN = '*';
@@ -65,10 +115,12 @@ const DISCOVERY_CORS_ALLOW_ORIGIN = '*';
 app.get('/robots.txt', (req, res) => {
   const effectiveHost = extractEffectiveHostname(req.headers);
   const body = isNonCanonicalHost(effectiveHost, CANONICAL_HOST)
-    ? 'User-Agent: *\nDisallow: /\n'
-    : `User-Agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
+    ? NON_CANONICAL_ROBOTS_TXT
+    : buildRobotsTxt(SITE_URL);
 
   res
+    .vary('Host')
+    .vary('X-Forwarded-Host')
     .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
     .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
     .type('text/plain')
@@ -77,12 +129,27 @@ app.get('/robots.txt', (req, res) => {
 
 app.get('/llms.txt', async (_req, res, next) => {
   try {
-    const { llmsTxt } = await getCachedAiDiscovery(SITE_URL);
+    const artifacts = await getCachedLlmsArtifacts(SITE_URL);
     res
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
-      .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+      .setHeader('Cache-Control', LLMS_CACHE_CONTROL)
+      .setHeader('Last-Modified', artifacts.lastModifiedHeader)
       .type('text/plain; charset=utf-8')
-      .send(llmsTxt);
+      .send(artifacts.llmsTxt);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/llms-full.txt', async (_req, res, next) => {
+  try {
+    const artifacts = await getCachedLlmsArtifacts(SITE_URL);
+    res
+      .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
+      .setHeader('Cache-Control', LLMS_CACHE_CONTROL)
+      .setHeader('Last-Modified', artifacts.lastModifiedHeader)
+      .type('text/markdown; charset=utf-8')
+      .send(artifacts.llmsFullTxt);
   } catch (error) {
     next(error);
   }
@@ -103,7 +170,10 @@ app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], async (_req, 
 
 app.get('/sitemap.xml', async (_req, res, next) => {
   try {
-    const xml = await getCachedSitemapXml(SITE_URL);
+    const xml = await getCachedSitemapXml(
+      SITE_URL,
+      BUILD_LAST_MOD ? { defaultLastMod: BUILD_LAST_MOD } : undefined,
+    );
     res
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
       .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
@@ -136,6 +206,56 @@ app.use(
 );
 
 /**
+ * Negotiate markdown for launch and neighborhood routes when the client
+ * explicitly requests `.md` or prefers `text/markdown` over `text/html`.
+ */
+app.use(async (req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return next();
+  }
+
+  const parsedRoute = parseMarkdownNegotiableRoute(req.path);
+  if (!parsedRoute) {
+    return next();
+  }
+
+  if (!parsedRoute.explicitMd && !prefersMarkdownAccept(req.headers.accept)) {
+    return next();
+  }
+
+  try {
+    const artifacts = await getCachedLlmsArtifacts(SITE_URL);
+    const markdown =
+      parsedRoute.kind === 'launch'
+        ? artifacts.launchesBySlug.get(parsedRoute.slug)
+        : artifacts.bairrosBySlug.get(parsedRoute.slug);
+
+    res.vary('Accept');
+    if (!markdown) {
+      res
+        .status(404)
+        .setHeader('Cache-Control', SSR_NOT_FOUND_CACHE_CONTROL)
+        .type('text/plain; charset=utf-8')
+        .send('Not Found\n');
+      return;
+    }
+
+    res
+      .setHeader('Cache-Control', SSR_HTML_CACHE_CONTROL)
+      .setHeader('Last-Modified', artifacts.lastModifiedHeader)
+      .type('text/markdown; charset=utf-8')
+      .send(markdown);
+  } catch (error) {
+    next(error);
+  }
+});
+ * Normalize `/lancamentos` query parameters ahead of Angular SSR so unknown
+ * tracking keys never fragment SSR output and oversized/free-text queries get
+ * bounded or `private, no-store` Cache-Control policies.
+ */
+app.use(createCatalogQueryNormalizationMiddleware(SSR_HTML_CACHE_CONTROL));
+
+/**
  * Handle all other requests by rendering the Angular application.
  * Sets Blaze free-tier CDN Cache-Control headers on SSR HTML responses so
  * Firebase Hosting / Cloud CDN absorbs traffic and prevents repeated Firestore reads.
@@ -148,6 +268,9 @@ app.use((req, res, next) => {
         return next();
       }
       const headers = new Headers(response.headers);
+      if (isMarkdownNegotiablePath(req.path)) {
+        appendVaryHeader(headers, 'Accept');
+      }
       if (response.status >= 500) {
         headers.set('Cache-Control', SSR_SERVER_ERROR_CACHE_CONTROL);
         if (!headers.has('retry-after')) {
@@ -155,13 +278,27 @@ app.use((req, res, next) => {
         }
       } else if (!headers.has('cache-control')) {
         if (response.status >= 200 && response.status < 300) {
-          headers.set('Cache-Control', SSR_HTML_CACHE_CONTROL);
+          const catalogCacheControl =
+            typeof res.locals['catalogCacheControl'] === 'string'
+              ? res.locals['catalogCacheControl']
+              : SSR_HTML_CACHE_CONTROL;
+          headers.set('Cache-Control', catalogCacheControl);
         } else if (response.status === 404) {
           headers.set('Cache-Control', SSR_NOT_FOUND_CACHE_CONTROL);
         }
       }
       if (response.status >= 200 && response.status < 300) {
         headers.append('Link', '</.well-known/ard.json>; rel="ard"');
+      }
+      const responseVary = headers.get('vary');
+      if (responseVary) {
+        for (const field of responseVary.split(',')) {
+          const trimmed = field.trim();
+          if (trimmed) {
+            res.vary(trimmed);
+          }
+        }
+        headers.delete('vary');
       }
 
       const cachedResponse = new Response(response.body, {

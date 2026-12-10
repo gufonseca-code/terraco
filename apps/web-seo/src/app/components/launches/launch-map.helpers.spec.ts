@@ -9,6 +9,8 @@ import {
 import { BAIRROS_BH } from '../../core/bairros.data';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import {
+  DEFAULT_BH_CENTER,
+  buildGoogleMapsUrl,
   buildPinAriaLabel,
   filterMappableLaunches,
   formatCompactPricePin,
@@ -108,6 +110,26 @@ describe('launch-map.helpers and geo models', () => {
       const result = filterMappableLaunches([withGeo, withoutGeo]);
       expect(result).toHaveLength(1);
       expect(result[0]?.slug).toBe(withGeo.slug);
+    });
+  });
+
+  describe('buildGoogleMapsUrl', () => {
+    it('encodes valid lat,lng coordinates into the Google Maps search URL', () => {
+      expect(buildGoogleMapsUrl({ lat: -19.9612, lng: -43.9631 })).toBe(
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('-19.9612,-43.9631')}`,
+      );
+    });
+
+    it('falls back to a provided address query when coordinates are missing or invalid', () => {
+      expect(buildGoogleMapsUrl(undefined, 'Rua das Flores, Estoril, Belo Horizonte - MG')).toBe(
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Rua das Flores, Estoril, Belo Horizonte - MG')}`,
+      );
+    });
+
+    it('falls back to DEFAULT_BH_CENTER when both coordinates and query are absent', () => {
+      expect(buildGoogleMapsUrl(null, '   ')).toBe(
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${DEFAULT_BH_CENTER.lat},${DEFAULT_BH_CENTER.lng}`)}`,
+      );
     });
   });
 

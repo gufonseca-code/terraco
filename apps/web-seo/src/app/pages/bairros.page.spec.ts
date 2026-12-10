@@ -144,7 +144,7 @@ describe('BairrosPageComponent', () => {
         expect(launchesLink).toBeDefined();
         if (!launchesLink) return;
         expect(launchesLink.getAttribute('href')).toBe(
-          `/lancamentos?q=${encodeURIComponent(row.searchQuery).replace(/%20/g, '%20')}`,
+          `/lancamentos?bairro=${encodeURIComponent(row.searchQuery).replace(/%20/g, '%20')}`,
         );
         expect(launchesLink.textContent?.trim()).toBe(`Ver lançamentos ${expectedSuffix}`);
         expect(launchesLink.querySelector('span:not(.sr-only)')?.textContent).toBe(

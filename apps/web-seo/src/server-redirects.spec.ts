@@ -4,20 +4,40 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   DEFAULT_REDIRECT_CACHE_CONTROL,
   createCanonicalRedirectMiddleware,
+  createLegacyComparisonRedirectMiddleware,
   extractEffectiveHostname,
   isNonCanonicalHost,
   resolveCanonicalRedirect,
+  resolveLegacyComparisonRedirect,
 } from './server-redirects';
 
 describe('server-redirects', () => {
   describe('extractEffectiveHostname', () => {
-    it('prefers x-forwarded-host over host and strips ports and proxy chains', () => {
+    it('prefers rightmost non-empty x-forwarded-host entry over host and strips ports', () => {
       expect(
         extractEffectiveHostname({
-          'x-forwarded-host': 'WWW.MEUTERRACO.COM.BR:443, proxy.internal',
+          'x-forwarded-host': 'proxy.internal, WWW.MEUTERRACO.COM.BR:443',
           host: 'terraco-abc.a.run.app',
         }),
       ).toBe('www.meuterraco.com.br');
+      expect(
+        extractEffectiveHostname({
+          'x-forwarded-host': 'preview.example, meuterraco.com.br',
+          host: 'meuterraco.com.br',
+        }),
+      ).toBe('meuterraco.com.br');
+      expect(
+        extractEffectiveHostname({
+          'x-forwarded-host': 'preview.example, meuterraco.com.br,   ',
+          host: 'terraco-abc.a.run.app',
+        }),
+      ).toBe('meuterraco.com.br');
+      expect(
+        extractEffectiveHostname({
+          'x-forwarded-host': ['preview.example', 'MEUTERRACO.COM.BR:443'],
+          host: 'terraco-abc.a.run.app',
+        }),
+      ).toBe('meuterraco.com.br');
     });
 
     it('falls back to host when x-forwarded-host is absent or blank', () => {
@@ -413,6 +433,8 @@ describe('server-redirects', () => {
       expect(rootRes.status).toBe(301);
       expect(rootRes.headers.get('location')).toBe('https://meuterraco.com.br/');
       expect(rootRes.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+      expect(rootRes.headers.get('vary')).toContain('Host');
+      expect(rootRes.headers.get('vary')).toContain('X-Forwarded-Host');
 
       const pathRes = await fetch(`${baseUrl}/lancamentos`, {
         redirect: 'manual',
@@ -422,6 +444,8 @@ describe('server-redirects', () => {
       expect(pathRes.status).toBe(301);
       expect(pathRes.headers.get('location')).toBe('https://meuterraco.com.br/lancamentos');
       expect(pathRes.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+      expect(pathRes.headers.get('vary')).toContain('Host');
+      expect(pathRes.headers.get('vary')).toContain('X-Forwarded-Host');
     });
 
     it('returns 301 with Cache-Control for all trailing-slash routes with query strings preserved', async () => {
@@ -485,6 +509,89 @@ describe('server-redirects', () => {
           expect(res.status).toBe(200);
           expect(res.headers['location']).toBeUndefined();
         }
+      }
+    });
+  });
+
+  describe('resolveLegacyComparisonRedirect', () => {
+    it('redirects GET and HEAD /lancamentos?comparar=<slugs> to /comparar?comparar=<slugs>', () => {
+      expect(
+        resolveLegacyComparisonRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/lancamentos?comparar=prime-view,horizon',
+        }),
+      ).toBe('/comparar?comparar=prime-view,horizon');
+
+      expect(
+        resolveLegacyComparisonRedirect({
+          method: 'HEAD',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/lancamentos?comparar=prime-view,horizon',
+        }),
+      ).toBe('/comparar?comparar=prime-view,horizon');
+    });
+
+    it('deduplicates slugs, caps at 6, and preserves additional query params', () => {
+      expect(
+        resolveLegacyComparisonRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl:
+            '/lancamentos?comparar=prime-view,horizon,prime-view,a,b,c,d,e&utm_source=whatsapp',
+        }),
+      ).toBe('/comparar?comparar=prime-view,horizon,a,b,c,d&utm_source=whatsapp');
+    });
+
+    it('returns null for unfiltered /lancamentos, empty comparar, non-GET/HEAD, or other routes', () => {
+      for (const req of [
+        { method: 'GET', headers: {}, originalUrl: '/lancamentos' },
+        { method: 'GET', headers: {}, originalUrl: '/lancamentos?bairro=estoril' },
+        { method: 'GET', headers: {}, originalUrl: '/lancamentos?comparar=' },
+        { method: 'GET', headers: {}, originalUrl: '/lancamentos?comparar=,,' },
+        { method: 'POST', headers: {}, originalUrl: '/lancamentos?comparar=prime-view,horizon' },
+        { method: 'GET', headers: {}, originalUrl: '/comparar?comparar=prime-view,horizon' },
+        { method: 'GET', headers: {}, originalUrl: '/bairros?comparar=prime-view' },
+      ]) {
+        expect(resolveLegacyComparisonRedirect(req)).toBeNull();
+      }
+    });
+
+    it('serves HTTP 302 via createLegacyComparisonRedirectMiddleware', async () => {
+      const legacyApp = express();
+      legacyApp.use(createLegacyComparisonRedirectMiddleware());
+      legacyApp.use((req, res) => res.status(200).send(`OK:${req.originalUrl}`));
+
+      let legacyBaseUrl = '';
+      const server = await new Promise<ReturnType<typeof legacyApp.listen>>((resolve) => {
+        const s = legacyApp.listen(0, '127.0.0.1', () => {
+          const { port } = s.address() as AddressInfo;
+          legacyBaseUrl = `http://127.0.0.1:${port}`;
+          resolve(s);
+        });
+      });
+
+      try {
+        const getRes = await fetch(`${legacyBaseUrl}/lancamentos?comparar=prime-view,horizon`, {
+          redirect: 'manual',
+        });
+        expect(getRes.status).toBe(302);
+        expect(getRes.headers.get('location')).toBe('/comparar?comparar=prime-view,horizon');
+
+        const headRes = await fetch(`${legacyBaseUrl}/lancamentos?comparar=prime-view,horizon`, {
+          method: 'HEAD',
+          redirect: 'manual',
+        });
+        expect(headRes.status).toBe(302);
+        expect(headRes.headers.get('location')).toBe('/comparar?comparar=prime-view,horizon');
+
+        const catalogRes = await fetch(`${legacyBaseUrl}/lancamentos`, { redirect: 'manual' });
+        expect(catalogRes.status).toBe(200);
+        expect(await catalogRes.text()).toBe('OK:/lancamentos');
+      } finally {
+        await new Promise<void>((done, reject) =>
+          server.close((err) => (err ? reject(err) : done())),
+        );
       }
     });
   });
