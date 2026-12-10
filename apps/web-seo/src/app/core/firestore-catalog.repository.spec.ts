@@ -143,6 +143,18 @@ describe('FirestoreCatalogRepository', () => {
       { slug: 'first', name: 'First' },
       { slug: 'second', name: 'Second' },
     ]);
+    expect(getDocsMock).toHaveBeenCalledTimes(2);
+    expect(getDocsMock).toHaveBeenNthCalledWith(1, {
+      __query: [
+        { __collection: 'widgets' },
+        { __where: ['published', '==', true] },
+        { __orderBy: ['order', 'asc'] },
+      ],
+    });
+    expect(getDocsMock).toHaveBeenNthCalledWith(2, {
+      __query: [{ __collection: 'widgets' }, { __where: ['published', '==', true] }],
+    });
+    expect(whereMock).toHaveBeenNthCalledWith(2, 'published', '==', true);
   });
 
   it('does not cache null in detailCache or TransferState on transient server error for unknown slug', async () => {

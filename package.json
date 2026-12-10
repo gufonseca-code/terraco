@@ -20,6 +20,7 @@
     "check-css-hygiene": "node scripts/check-css-hygiene.mjs",
     "verify:prerender": "node scripts/verify-prerender-html.mjs",
     "test": "npm --prefix apps/web-seo run test",
+    "test:firestore-rules": "node --test scripts/test-firestore-rules.mjs",
     "test:e2e": "playwright test",
     "media:optimize": "node scripts/optimize-and-upload-media.mjs --local-only",
     "media:upload": "node scripts/optimize-and-upload-media.mjs",
