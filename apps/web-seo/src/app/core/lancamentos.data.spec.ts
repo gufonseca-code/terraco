@@ -814,7 +814,34 @@ describe('lancamentos.data helpers', () => {
             direct.sinalTotal,
           );
         }
+
+        if (fluxo.planosDisponiveis) {
+          expect(
+            fluxo.planosDisponiveis.length,
+            `${launch.slug} planosDisponiveis must be non-empty`,
+          ).toBeGreaterThan(0);
+          if (fluxo.planoPadrao) {
+            expect(
+              fluxo.planosDisponiveis,
+              `${launch.slug} planoPadrao must be included in planosDisponiveis`,
+            ).toContain(fluxo.planoPadrao);
+          }
+        }
       }
+    });
+
+    it('declares explicit published direct plans for all four launches', () => {
+      const bySlug = (slug: string) => LANCAMENTOS.find((item) => item.slug === slug)?.fluxoDireto;
+
+      for (const slug of ['prime-view', 'upside-square', 'horizon']) {
+        const fluxo = bySlug(slug);
+        expect(fluxo?.planosDisponiveis, `${slug} planosDisponiveis`).toEqual(['hybrid']);
+        expect(fluxo?.planoPadrao, `${slug} planoPadrao`).toBe('hybrid');
+      }
+
+      const brumadinho = bySlug('brumadinho-165');
+      expect(brumadinho?.planosDisponiveis).toEqual(['equal', 'hybrid']);
+      expect(brumadinho?.planoPadrao).toBe('equal');
     });
 
     it('aligns floor plan entradaExemplo and parcelaExemplo with calculateDirectFlow for prazosMeses[0]', () => {

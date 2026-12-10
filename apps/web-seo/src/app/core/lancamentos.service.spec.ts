@@ -395,6 +395,65 @@ describe('LancamentosService', () => {
         expect(Boolean(normalized.contextoBairro)).toBe(Boolean(launch.contextoBairro));
       }
     });
+
+    it('accepts unmigrated fluxoDireto without plan fields and validates planosDisponiveis/planoPadrao when set', () => {
+      const baseFluxo = {
+        modelo: 'Compra direta com a incorporadora',
+        valorPadrao: 484676,
+        valorMinimo: 484676,
+        valorMaximo: 1114288,
+        passo: 2000,
+        sinalPercentual: 8,
+        sinalParcelas: 1,
+        prazosMeses: [19],
+        planoHibridoMensalPercentual: 24,
+        planoHibridoAnualPercentual: 3,
+        planoHibridoAnuaisMeses: [10],
+        planoHibridoChavesPercentual: 65,
+        inccSimuladoAnual: 0.05,
+        observacao: 'Simulação ilustrativa.',
+      };
+
+      const omitted = normalizeLancamento('omitted', { fluxoDireto: baseFluxo });
+      expect(omitted.fluxoDireto).toBeDefined();
+      expect(omitted.fluxoDireto?.planosDisponiveis).toBeUndefined();
+      expect(omitted.fluxoDireto?.planoPadrao).toBeUndefined();
+
+      const validDual = normalizeLancamento('dual', {
+        fluxoDireto: {
+          ...baseFluxo,
+          planosDisponiveis: ['equal', 'hybrid'],
+          planoPadrao: 'equal',
+        },
+      });
+      expect(validDual.fluxoDireto?.planosDisponiveis).toEqual(['equal', 'hybrid']);
+      expect(validDual.fluxoDireto?.planoPadrao).toBe('equal');
+
+      const mismatchedDefault = normalizeLancamento('mismatched', {
+        fluxoDireto: {
+          ...baseFluxo,
+          planosDisponiveis: ['hybrid'],
+          planoPadrao: 'equal',
+        },
+      });
+      expect(mismatchedDefault.fluxoDireto).toBeUndefined();
+
+      const emptyPlans = normalizeLancamento('empty', {
+        fluxoDireto: {
+          ...baseFluxo,
+          planosDisponiveis: [],
+        },
+      });
+      expect(emptyPlans.fluxoDireto).toBeUndefined();
+
+      const invalidPlan = normalizeLancamento('invalid', {
+        fluxoDireto: {
+          ...baseFluxo,
+          planosDisponiveis: ['balloon'],
+        },
+      });
+      expect(invalidPlan.fluxoDireto).toBeUndefined();
+    });
   });
 
   describe('guided preset expansion & filterLancamentos', () => {
