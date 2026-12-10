@@ -256,4 +256,24 @@ describe('LaunchWhatsappIntentStripComponent', () => {
     expect(preview).toContain('visita presencial do Brumadinho 165 (Prado)');
     expect(preview).not.toContain('no decorado');
   });
+
+  it('switches to Solicitar no site while keeping selected floor plan and visit schedule attached', async () => {
+    const fixture = setup(MOCK_PLAN);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    fixture.componentInstance.selectIntent('agendar_visita');
+    await fixture.whenStable();
+
+    const onsiteBtn = host.querySelector<HTMLButtonElement>(
+      '[data-testid="launch-channel-onsite"]',
+    );
+    expect(onsiteBtn).not.toBeNull();
+    onsiteBtn!.click();
+    await fixture.whenStable();
+
+    expect(host.querySelector('[data-testid="onsite-lead-form"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="launch-whatsapp-selected-plan"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="launch-whatsapp-preview"]')).toBeNull();
+  });
 });

@@ -161,6 +161,8 @@ describe('visit-schedule.helpers', () => {
       expect(resolveVisitVenueHint('presencial', null)).toContain(
         'Atendimento presencial em Belo Horizonte',
       );
+      expect(resolveVisitVenueHint('presencial', null)).toContain('por e-mail');
+      expect(ONLINE_VISIT_VENUE_HINT).toContain('WhatsApp ou por e-mail');
     });
   });
 

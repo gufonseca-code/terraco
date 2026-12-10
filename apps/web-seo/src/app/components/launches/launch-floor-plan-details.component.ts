@@ -13,11 +13,18 @@ import {
   UtmService,
   buildDownloadFilename,
   formatPriceOrConsult,
+  type ContactChannelMode,
   type Lancamento,
   type LaunchDocItem,
   type LaunchFloorPlan,
 } from '../../core';
-import { M3ButtonDirective, M3MediaTileDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3GroupDirective,
+  M3GroupItemDirective,
+  M3MediaTileDirective,
+} from '../shared/m3-tactile.directives';
+import { OnsiteLeadFormComponent } from '../shared/onsite-lead-form.component';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { VisitSchedulePickerComponent } from '../shared/visit-schedule-picker.component';
 import {
@@ -34,7 +41,10 @@ let nextFloorPlanDetailsId = 0;
   selector: 'app-launch-floor-plan-details',
   imports: [
     M3ButtonDirective,
+    M3GroupDirective,
+    M3GroupItemDirective,
     M3MediaTileDirective,
+    OnsiteLeadFormComponent,
     TerracoIconComponent,
     VisitSchedulePickerComponent,
   ],
@@ -64,6 +74,11 @@ export class LaunchFloorPlanDetailsComponent {
   readonly visitSchedulingOpen = linkedSignal<string, boolean>({
     source: this.itemSlug,
     computation: () => false,
+  });
+
+  readonly contactChannel = linkedSignal<string, ContactChannelMode>({
+    source: this.itemSlug,
+    computation: () => 'whatsapp',
   });
 
   readonly visitSchedule = linkedSignal<
@@ -132,6 +147,18 @@ export class LaunchFloorPlanDetailsComponent {
     if (next) {
       this.liveAnnouncer.announce(`Agendamento de visita aberto. ${this.visitMessage()}`);
     }
+  }
+
+  selectChannel(channel: ContactChannelMode): void {
+    if (this.contactChannel() === channel) {
+      return;
+    }
+    this.contactChannel.set(channel);
+    this.liveAnnouncer.announce(
+      channel === 'onsite'
+        ? 'Canal alterado para solicitar agendamento no site.'
+        : 'Canal alterado para WhatsApp.',
+    );
   }
 
   onVisitScheduleChange(schedule: VisitScheduleSelection): void {

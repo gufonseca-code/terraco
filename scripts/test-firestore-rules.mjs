@@ -158,4 +158,35 @@ describe('Firestore security rules (published flag enforcement)', () => {
       assertPermissionDenied(res, `PATCH ${col}/${PUBLISHED_ID}`);
     });
   }
+
+  it('denies unauthenticated client read, list, and write on server-only leads/{leadId}', async () => {
+    const leadId = '__rules-test-lead';
+    await adminDb.collection('leads').doc(leadId).set({
+      name: 'Teste',
+      preferredChannel: 'email',
+      contactValue: 'teste@exemplo.com.br',
+      launchSlug: 'prime-view',
+      launchName: 'Prime View',
+      source: 'web-seo:test',
+    });
+
+    try {
+      const getRes = await requestJson(`${baseDocumentsUrl}/leads/${leadId}`);
+      assertPermissionDenied(getRes, `GET leads/${leadId}`);
+
+      const listRes = await requestJson(`${baseDocumentsUrl}/leads`);
+      assertPermissionDenied(listRes, 'LIST leads');
+
+      const writeRes = await requestJson(`${baseDocumentsUrl}/leads/${leadId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fields: { name: { stringValue: 'Injected' } },
+        }),
+      });
+      assertPermissionDenied(writeRes, `PATCH leads/${leadId}`);
+    } finally {
+      await adminDb.collection('leads').doc(leadId).delete();
+    }
+  });
 });

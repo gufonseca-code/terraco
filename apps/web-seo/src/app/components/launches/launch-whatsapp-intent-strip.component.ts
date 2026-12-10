@@ -12,10 +12,17 @@ import {
   LiveAnnouncerService,
   UtmService,
   formatPriceOrConsult,
+  type ContactChannelMode,
   type Lancamento,
   type LaunchFloorPlan,
 } from '../../core';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3ChipDirective,
+  M3GroupDirective,
+  M3GroupItemDirective,
+} from '../shared/m3-tactile.directives';
+import { OnsiteLeadFormComponent } from '../shared/onsite-lead-form.component';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { VisitSchedulePickerComponent } from '../shared/visit-schedule-picker.component';
 import {
@@ -81,7 +88,15 @@ const LAUNCH_INTENT_OPTIONS: readonly [LaunchIntentOption, ...LaunchIntentOption
 
 @Component({
   selector: 'app-launch-whatsapp-intent-strip',
-  imports: [M3ButtonDirective, M3ChipDirective, TerracoIconComponent, VisitSchedulePickerComponent],
+  imports: [
+    M3ButtonDirective,
+    M3ChipDirective,
+    M3GroupDirective,
+    M3GroupItemDirective,
+    OnsiteLeadFormComponent,
+    TerracoIconComponent,
+    VisitSchedulePickerComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -114,6 +129,11 @@ export class LaunchWhatsappIntentStripComponent {
   readonly selectedIntent = linkedSignal<string, LaunchIntentKey>({
     source: this.itemSlug,
     computation: () => 'tabela_condicoes',
+  });
+
+  readonly contactChannel = linkedSignal<string, ContactChannelMode>({
+    source: this.itemSlug,
+    computation: () => 'whatsapp',
   });
 
   readonly visitSchedule = linkedSignal<
@@ -155,6 +175,18 @@ export class LaunchWhatsappIntentStripComponent {
         `Agendamento de visita selecionado. ${this.selectedIntentMessage()}`,
       );
     }
+  }
+
+  selectChannel(channel: ContactChannelMode): void {
+    if (this.contactChannel() === channel) {
+      return;
+    }
+    this.contactChannel.set(channel);
+    this.liveAnnouncer.announce(
+      channel === 'onsite'
+        ? 'Canal alterado para solicitar retorno no site.'
+        : 'Canal alterado para WhatsApp.',
+    );
   }
 
   onVisitScheduleChange(schedule: VisitScheduleSelection): void {

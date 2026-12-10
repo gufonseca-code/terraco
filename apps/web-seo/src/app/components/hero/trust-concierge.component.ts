@@ -1,8 +1,15 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import type { ContactChannelMode } from '../../core/lead.types';
 import { LiveAnnouncerService } from '../../core/live-announcer.service';
 import { UtmService } from '../../core/utm.service';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3ChipDirective,
+  M3GroupDirective,
+  M3GroupItemDirective,
+} from '../shared/m3-tactile.directives';
+import { OnsiteLeadFormComponent } from '../shared/onsite-lead-form.component';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { VisitSchedulePickerComponent } from '../shared/visit-schedule-picker.component';
 import {
@@ -47,7 +54,15 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
 
 @Component({
   selector: 'app-trust-concierge',
-  imports: [M3ButtonDirective, M3ChipDirective, TerracoIconComponent, VisitSchedulePickerComponent],
+  imports: [
+    M3ButtonDirective,
+    M3ChipDirective,
+    M3GroupDirective,
+    M3GroupItemDirective,
+    OnsiteLeadFormComponent,
+    TerracoIconComponent,
+    VisitSchedulePickerComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -120,40 +135,91 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
             </div>
 
             <div class="mt-6 border-t border-ink-inverse/15 pt-5 sm:mt-7 sm:pt-6">
-              <p
-                data-testid="home-whatsapp-preview"
-                class="max-w-[54ch] border-l-2 border-highlight pl-4 type-body-md text-ink-inverse/90"
-              >
-                “{{ selectedMessage() }}”
-              </p>
-
-              <div class="mt-5 flex flex-wrap items-center gap-3">
-                <a
-                  [href]="whatsappHref()"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  appM3Button
-                  variant="primary"
-                  class="inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 type-ui-label"
+              <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
+                <span class="type-ui-micro font-medium tracking-wide text-ink-inverse/70">
+                  Canal de atendimento
+                </span>
+                <div
+                  role="group"
+                  appM3Group
+                  aria-label="Canal de atendimento"
+                  data-testid="home-contact-channel-switch"
+                  class="items-center"
                 >
-                  Falar no WhatsApp
-                </a>
-
-                @if (isVisitIntent()) {
                   <button
                     type="button"
-                    appM3Button
-                    variant="outline"
+                    appM3GroupItem
                     tone="dark"
-                    (click)="onDownloadIcs()"
-                    data-testid="home-whatsapp-ics-button"
-                    class="inline-flex min-h-[46px] items-center justify-center gap-2 px-5 py-2.5 type-ui-label"
+                    [active]="contactChannel() === 'whatsapp'"
+                    (click)="selectChannel('whatsapp')"
+                    [attr.aria-pressed]="contactChannel() === 'whatsapp'"
+                    data-testid="home-channel-whatsapp"
+                    class="inline-flex min-h-[44px] w-auto items-center px-3.5 py-2 text-ui-meta leading-ui-meta lg:min-h-[38px]"
                   >
-                    <app-icon name="calendar" svgClass="h-4 w-4 shrink-0 text-ink-inverse/80" />
-                    <span>Baixar lembrete (.ics)</span>
+                    <span>WhatsApp</span>
                   </button>
-                }
+                  <button
+                    type="button"
+                    appM3GroupItem
+                    tone="dark"
+                    [active]="contactChannel() === 'onsite'"
+                    (click)="selectChannel('onsite')"
+                    [attr.aria-pressed]="contactChannel() === 'onsite'"
+                    data-testid="home-channel-onsite"
+                    class="inline-flex min-h-[44px] w-auto items-center px-3.5 py-2 text-ui-meta leading-ui-meta lg:min-h-[38px]"
+                  >
+                    <span>Solicitar no site</span>
+                  </button>
+                </div>
               </div>
+
+              @if (contactChannel() === 'whatsapp') {
+                <p
+                  data-testid="home-whatsapp-preview"
+                  class="max-w-[54ch] border-l-2 border-highlight pl-4 type-body-md text-ink-inverse/90"
+                >
+                  “{{ selectedMessage() }}”
+                </p>
+
+                <div class="mt-5 flex flex-wrap items-center gap-3">
+                  <a
+                    [href]="whatsappHref()"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    appM3Button
+                    variant="primary"
+                    class="inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 type-ui-label"
+                  >
+                    Falar no WhatsApp
+                  </a>
+
+                  @if (isVisitIntent()) {
+                    <button
+                      type="button"
+                      appM3Button
+                      variant="outline"
+                      tone="dark"
+                      (click)="onDownloadIcs()"
+                      data-testid="home-whatsapp-ics-button"
+                      class="inline-flex min-h-[46px] items-center justify-center gap-2 px-5 py-2.5 type-ui-label"
+                    >
+                      <app-icon name="calendar" svgClass="h-4 w-4 shrink-0 text-ink-inverse/80" />
+                      <span>Baixar lembrete (.ics)</span>
+                    </button>
+                  }
+                </div>
+              } @else {
+                <app-onsite-lead-form
+                  tone="dark"
+                  launchSlug="terraco-bh"
+                  launchName="Lançamentos Terraço em BH"
+                  [intent]="selectedIntentId()"
+                  source="web-seo:home-concierge"
+                  [visitSchedule]="isVisitIntent() ? visitSchedule() : null"
+                  [showIcsDownload]="isVisitIntent()"
+                  (downloadIcs)="onDownloadIcs()"
+                />
+              }
             </div>
           </div>
         </div>
@@ -168,6 +234,7 @@ export class TrustConciergeComponent {
 
   readonly intentOptions = WHATSAPP_INTENT_OPTIONS;
   readonly selectedIntentId = signal<WhatsAppIntentId>('plantas');
+  readonly contactChannel = signal<ContactChannelMode>('whatsapp');
   readonly visitSchedule = signal<VisitScheduleSelection>(createDefaultVisitSchedule());
 
   readonly isVisitIntent = computed(() => this.selectedIntentId() === 'visita');
@@ -191,6 +258,18 @@ export class TrustConciergeComponent {
     if (id === 'visita') {
       this.liveAnnouncer.announce(`Agendamento de visita selecionado. ${this.selectedMessage()}`);
     }
+  }
+
+  selectChannel(channel: ContactChannelMode): void {
+    if (this.contactChannel() === channel) {
+      return;
+    }
+    this.contactChannel.set(channel);
+    this.liveAnnouncer.announce(
+      channel === 'onsite'
+        ? 'Canal alterado para solicitar retorno no site.'
+        : 'Canal alterado para WhatsApp.',
+    );
   }
 
   onVisitScheduleChange(schedule: VisitScheduleSelection): void {

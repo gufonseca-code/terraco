@@ -11,6 +11,8 @@ export * from './lancamentos.helpers';
 export * from './bairros.types';
 export * from './bairros.service';
 export * from './lancamentos.service';
+export * from './lead.types';
+export * from './lead.service';
 export * from './utm.service';
 export * from './consent.service';
 export * from './favorites.service';

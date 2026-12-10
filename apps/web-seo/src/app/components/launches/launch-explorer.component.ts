@@ -406,24 +406,18 @@ export class LaunchExplorerComponent {
 
   private syncQueryParams(updates: h.ExplorerQueryParamUpdates): void {
     this.searchUrlSync.cancel();
-    h.navigateExplorerQueryParams(
-      this.router,
-      this.route,
-      this.snapshot(),
-      this.searchInput(),
-      this.viewMode(),
-      updates,
-      (q) => (this.pendingUrlSearchSync = q),
-      () => this.pendingUrlSearchSync,
-    );
     this.suppressInboundPromotion = true;
-    void this.router
-      .navigate([], {
-        relativeTo: this.route,
-        queryParams,
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      })
+    void h
+      .navigateExplorerQueryParams(
+        this.router,
+        this.route,
+        this.snapshot(),
+        this.searchInput(),
+        this.viewMode(),
+        updates,
+        (q) => (this.pendingUrlSearchSync = q),
+        () => this.pendingUrlSearchSync,
+      )
       .finally(() => {
         this.suppressInboundPromotion = false;
       });

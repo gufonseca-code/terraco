@@ -36,10 +36,10 @@ export const SITE_CONTACT_CHANNELS: ContactChannelsConfig = {
       'Olá! Vim pelo site da Terraço e gostaria de conversar sobre os lançamentos em Belo Horizonte.',
   },
   email: {
-    enabled: false,
-    address: '',
+    enabled: true,
+    address: 'contato@meuterraco.com.br',
     label: 'E-mail',
-    description: 'Envie sua mensagem por e-mail',
+    description: 'Receba confirmação e retorno por e-mail',
     defaultSubject: 'Contato via Terraço',
   },
 };

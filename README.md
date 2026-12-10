@@ -10,7 +10,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 - **Styling & Design System (`branding/`):** Tailwind CSS `4` (`@tailwindcss/postcss`), canonical design tokens (`branding/tokens.json` as single source of truth, `branding/tokens.css` generated via `npm run build:tokens`, and `branding/DESIGN.md`)
 - **Typography:** `Fraunces` (variable display serif) and `Plus Jakarta Sans` (body & geometric UI sans)
 - **Cloud & Hosting (`firebase.json`, `.firebaserc`, `apps/web-seo/apphosting.yaml`):** Firebase project `terraco-a5ff7`, **Firebase App Hosting** (`terraco` backend in `us-east4` at `https://terraco--terraco-a5ff7.us-east4.hosted.app`, connected to `gufonseca-code/terraco`), Firebase Hosting (`web-seo` target), and Firebase Emulator Suite (`auth`, `firestore`, `hosting`, `storage`)
-- **CI & Verification (`.github/workflows/e2e.yml`, `.github/workflows/firebase-deploy.yml`, `e2e/`):** GitHub Actions CI with 6 jobs — `lint` (ESLint, Prettier, data/token/CSS/touch-target/copy/content parity checks, TypeScript typecheck, Firestore seed dry-run, and non-blocking `npm audit`), `build` (Angular SSR/prerender build, prerender verification, and SSR smoke check), `unit` (Angular unit tests and release verification script tests), `firebase-rules` (Firebase JSON config validation and Firestore/Storage security rules unit tests), `e2e` (Firestore rules + emulator-seeded Playwright `@playwright/test` suite across 8 spec files: `consent-banner.spec.ts`, `focus-obscuration.spec.ts`, `instant-navigation.spec.ts`, `meta-pixel.spec.ts`, `mobile-a11y.spec.ts`, `reduced-motion.spec.ts`, `security-headers.spec.ts`, and `sitemap.spec.ts`), and informational `lighthouse` (Lighthouse CI on PRs)
+- **CI & Verification (`.github/workflows/e2e.yml`, `.github/workflows/firebase-deploy.yml`, `e2e/`):** GitHub Actions CI with 6 jobs — `lint` (ESLint, Prettier, data/token/CSS/touch-target/copy/content parity checks, TypeScript typecheck, Firestore seed dry-run, and non-blocking `npm audit`), `build` (Angular SSR/prerender build, prerender verification, and SSR smoke check), `unit` (Angular unit tests and release verification script tests), `firebase-rules` (Firebase JSON config validation and Firestore/Storage security rules unit tests), `e2e` (Firestore rules + emulator-seeded Playwright `@playwright/test` suite across 9 spec files: `consent-banner.spec.ts`, `focus-obscuration.spec.ts`, `instant-navigation.spec.ts`, `meta-pixel.spec.ts`, `mobile-a11y.spec.ts`, `onsite-lead-form.spec.ts`, `reduced-motion.spec.ts`, `security-headers.spec.ts`, and `sitemap.spec.ts`), and informational `lighthouse` (Lighthouse CI on PRs)
 
 ---
 
@@ -35,6 +35,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 │   ├── instant-navigation.spec.ts # Instant navigation, SSR metadata, SVG, mobile CTA & footer E2E tests
 │   ├── meta-pixel.spec.ts         # Meta Pixel consent-gated tracking E2E tests
 │   ├── mobile-a11y.spec.ts        # Mobile accessibility & touch-target E2E tests
+│   ├── onsite-lead-form.spec.ts   # On-site visit & callback form + POST /api/leads E2E tests
 │   ├── reduced-motion.spec.ts     # prefers-reduced-motion compliance E2E tests
 │   ├── security-headers.spec.ts   # CSP & HTTP security headers E2E tests
 │   └── sitemap.spec.ts            # Dynamic sitemap E2E tests
@@ -67,19 +68,19 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 
 All public discovery routes are configured in `apps/web-seo/src/app/app.routes.server.ts` to prerender into static HTML at build time (`RenderMode.Prerender`), while dynamic unknown paths fall back to server rendering (`RenderMode.Server`):
 
-| Route | Component | Rendering Mode | Purpose |
-| :--- | :--- | :--- | :--- |
-| `/` | `HomePageComponent` | `RenderMode.Prerender` (SSG) | Editorial hero with neighborhood/launch search and 4-layer animated SVG facade |
-| `/comparar` | `CompararPageComponent` | `RenderMode.Server` (SSR) | Server-rendered side-by-side comparison table (`?comparar=<slugs>`) with dynamic Open Graph metadata, `noindex, follow`, and `ItemList` JSON-LD |
-| `/lancamentos` | `LancamentosPageComponent` | `RenderMode.Prerender` (SSG) | Curated launch catalog with `FavoriteButtonComponent` and instant SPA links |
-| `/lancamentos` | `LancamentosPageComponent` | `RenderMode.Server` (SSR) | Curated launch catalog with query-filtered SSR, `FavoriteButtonComponent`, and instant SPA links |
-| `/lancamentos/:slug` | `LancamentoDetailPageComponent` | `RenderMode.Prerender` (all 4 launches) | Launch detail page with specs `<dl>`, WhatsApp CTA, and `RealEstateListing` JSON-LD |
-| `/bairros` | `BairrosPageComponent` | `RenderMode.Prerender` (SSG) | Neighbourhood guides index |
-| `/bairros/:slug` | `BairroDetailPageComponent` | `RenderMode.Prerender` (all 5 guides) | "Morar em [bairro]" guide with nearby launches |
-| `/privacidade`, `/termos` | `LegalPageComponent` | `RenderMode.Prerender` (SSG) | Privacy policy and terms pages |
-| `/**` | `NotFoundPageComponent` | `RenderMode.Server` (SSR) | Custom `404 / Esta página não foi encontrada.` handling |
-| `/robots.txt` | Static + `server.ts` | Static / Express | Crawler directives and sitemap reference |
-| `/sitemap.xml` | Dynamic Express route (`server.ts` + `sitemap-builder.ts`) | Dynamic | XML sitemap generated from LancamentosService/BairrosService (14 URLs with lastmod; images on launches) |
+| Route                     | Component                                                  | Rendering Mode                          | Purpose                                                                                                                                         |
+| :------------------------ | :--------------------------------------------------------- | :-------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                       | `HomePageComponent`                                        | `RenderMode.Prerender` (SSG)            | Editorial hero with neighborhood/launch search and 4-layer animated SVG facade                                                                  |
+| `/comparar`               | `CompararPageComponent`                                    | `RenderMode.Server` (SSR)               | Server-rendered side-by-side comparison table (`?comparar=<slugs>`) with dynamic Open Graph metadata, `noindex, follow`, and `ItemList` JSON-LD |
+| `/lancamentos`            | `LancamentosPageComponent`                                 | `RenderMode.Prerender` (SSG)            | Curated launch catalog with `FavoriteButtonComponent` and instant SPA links                                                                     |
+| `/lancamentos`            | `LancamentosPageComponent`                                 | `RenderMode.Server` (SSR)               | Curated launch catalog with query-filtered SSR, `FavoriteButtonComponent`, and instant SPA links                                                |
+| `/lancamentos/:slug`      | `LancamentoDetailPageComponent`                            | `RenderMode.Prerender` (all 4 launches) | Launch detail page with specs `<dl>`, WhatsApp CTA, and `RealEstateListing` JSON-LD                                                             |
+| `/bairros`                | `BairrosPageComponent`                                     | `RenderMode.Prerender` (SSG)            | Neighbourhood guides index                                                                                                                      |
+| `/bairros/:slug`          | `BairroDetailPageComponent`                                | `RenderMode.Prerender` (all 5 guides)   | "Morar em [bairro]" guide with nearby launches                                                                                                  |
+| `/privacidade`, `/termos` | `LegalPageComponent`                                       | `RenderMode.Prerender` (SSG)            | Privacy policy and terms pages                                                                                                                  |
+| `/**`                     | `NotFoundPageComponent`                                    | `RenderMode.Server` (SSR)               | Custom `404 / Esta página não foi encontrada.` handling                                                                                         |
+| `/robots.txt`             | Static + `server.ts`                                       | Static / Express                        | Crawler directives and sitemap reference                                                                                                        |
+| `/sitemap.xml`            | Dynamic Express route (`server.ts` + `sitemap-builder.ts`) | Dynamic                                 | XML sitemap generated from LancamentosService/BairrosService (14 URLs with lastmod; images on launches)                                         |
 
 ---
 

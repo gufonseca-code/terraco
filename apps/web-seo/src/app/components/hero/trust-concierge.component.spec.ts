@@ -188,6 +188,24 @@ describe('TrustConciergeComponent', () => {
     expect(updatedPreview).not.toContain('no decorado');
     expect(
       host.querySelector('[data-testid="visit-picker-confirmation-notice"]')?.textContent,
-    ).toContain('confirmação do corretor no WhatsApp');
+    ).toContain('WhatsApp, e-mail ou telefone');
+  });
+
+  it('switches between WhatsApp and Solicitar no site while preserving visit schedule context', async () => {
+    const { fixture } = setup();
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    fixture.componentInstance.selectIntent('visita');
+    await fixture.whenStable();
+
+    const onsiteBtn = host.querySelector<HTMLButtonElement>('[data-testid="home-channel-onsite"]');
+    expect(onsiteBtn).not.toBeNull();
+    onsiteBtn!.click();
+    await fixture.whenStable();
+
+    expect(host.querySelector('[data-testid="onsite-lead-form"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="home-whatsapp-preview"]')).toBeNull();
+    expect(host.querySelector('[data-testid="onsite-lead-pre-ics-button"]')).not.toBeNull();
   });
 });

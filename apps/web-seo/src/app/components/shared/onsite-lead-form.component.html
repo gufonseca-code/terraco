@@ -1,0 +1,216 @@
+@if (submittedResult(); as confirmation) {
+  <div
+    role="status"
+    aria-live="polite"
+    data-testid="onsite-lead-confirmation"
+    [class]="confirmationWrapperClass()"
+  >
+    <div class="flex items-start gap-3">
+      <span [class]="confirmationBadgeClass()" aria-hidden="true">
+        <app-icon name="check" svgClass="h-4 w-4 shrink-0" />
+      </span>
+      <div class="space-y-1.5">
+        <p [class]="confirmationTitleClass()">Solicitação recebida</p>
+        <p [class]="confirmationBodyClass()">
+          Nossa equipe em BH retornará por
+          <span class="font-medium">{{ channelLabel(confirmation.preferredChannel) }}</span>
+          ({{ submittedContactValue() }}) sobre <span class="font-medium">{{ launchName() }}</span>
+          @if (floorPlanTitle(); as planTitle) {
+            <span> · planta {{ planTitle }}</span>
+          }
+          .
+        </p>
+        @if (visitSchedule(); as schedule) {
+          <p [class]="confirmationMetaClass()" data-testid="onsite-lead-confirmation-schedule">
+            Preferência registrada: {{ schedule.format.label }} · {{ schedule.date.label }} ·
+            {{ schedule.window.label }}.
+          </p>
+        }
+      </div>
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center gap-2.5">
+      @if (showIcsDownload()) {
+        <button
+          type="button"
+          appM3Button
+          variant="outline"
+          [tone]="tone()"
+          (click)="downloadIcs.emit()"
+          data-testid="onsite-lead-ics-button"
+          class="inline-flex min-h-[44px] items-center justify-center gap-2 px-4 py-2 type-ui-label"
+        >
+          <app-icon name="calendar" svgClass="h-4 w-4 shrink-0" />
+          <span>Baixar lembrete (.ics)</span>
+        </button>
+      }
+
+      <button
+        type="button"
+        appM3Button
+        variant="ghost"
+        [tone]="tone()"
+        (click)="resetForm()"
+        data-testid="onsite-lead-reset"
+        class="inline-flex min-h-[44px] items-center justify-center px-3.5 py-2 type-ui-label"
+      >
+        Enviar outra solicitação
+      </button>
+    </div>
+  </div>
+} @else {
+  <form novalidate (submit)="onSubmit($event)" data-testid="onsite-lead-form" class="space-y-4">
+    <div class="grid gap-3.5 sm:grid-cols-2">
+      <div class="space-y-1.5">
+        <label [for]="nameInputId" [class]="labelClass()">Nome completo</label>
+        <input
+          [id]="nameInputId"
+          type="text"
+          name="name"
+          autocomplete="name"
+          required
+          maxlength="120"
+          [value]="name()"
+          (input)="onNameInput($event)"
+          [attr.aria-invalid]="fieldErrors().name ? 'true' : null"
+          [attr.aria-describedby]="fieldErrors().name ? nameErrorId : null"
+          placeholder="Seu nome"
+          data-testid="onsite-lead-name"
+          [class]="inputClass(!!fieldErrors().name)"
+        />
+        @if (fieldErrors().name; as error) {
+          <p [id]="nameErrorId" [class]="fieldErrorClass()" data-testid="onsite-lead-name-error">
+            {{ error }}
+          </p>
+        }
+      </div>
+
+      <div class="space-y-1.5">
+        <label [for]="contactInputId" [class]="labelClass()">{{ contactLabel() }}</label>
+        <input
+          [id]="contactInputId"
+          [type]="contactInputType()"
+          name="contactValue"
+          [attr.autocomplete]="contactAutocomplete()"
+          required
+          maxlength="160"
+          [value]="contactValue()"
+          (input)="onContactInput($event)"
+          [attr.aria-invalid]="fieldErrors().contactValue ? 'true' : null"
+          [attr.aria-describedby]="fieldErrors().contactValue ? contactErrorId : null"
+          [placeholder]="contactPlaceholder()"
+          data-testid="onsite-lead-contact"
+          [class]="inputClass(!!fieldErrors().contactValue)"
+        />
+        @if (fieldErrors().contactValue; as error) {
+          <p
+            [id]="contactErrorId"
+            [class]="fieldErrorClass()"
+            data-testid="onsite-lead-contact-error"
+          >
+            {{ error }}
+          </p>
+        }
+      </div>
+    </div>
+
+    <div class="space-y-1.5">
+      <span [id]="channelLabelId" [class]="labelClass()">Como prefere o retorno?</span>
+      <div
+        role="group"
+        appM3Group
+        [attr.aria-labelledby]="channelLabelId"
+        data-testid="onsite-lead-channel-group"
+        class="items-center"
+      >
+        @for (option of channelOptions; track option.key) {
+          @let active = preferredChannel() === option.key;
+          <button
+            type="button"
+            appM3GroupItem
+            [tone]="tone()"
+            [active]="active"
+            (click)="selectPreferredChannel(option.key)"
+            [attr.aria-pressed]="active"
+            [attr.data-lead-channel]="option.key"
+            class="inline-flex min-h-[44px] w-auto items-center px-3.5 py-2 text-ui-meta leading-ui-meta lg:min-h-[38px]"
+          >
+            <span>{{ option.label }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="space-y-1.5">
+      <label [for]="noteInputId" [class]="labelClass()">
+        Observação <span [class]="optionalTagClass()">(opcional)</span>
+      </label>
+      <textarea
+        [id]="noteInputId"
+        name="note"
+        rows="2"
+        [attr.maxlength]="noteMaxLength"
+        [value]="note()"
+        (input)="onNoteInput($event)"
+        [attr.aria-invalid]="fieldErrors().note ? 'true' : null"
+        [attr.aria-describedby]="fieldErrors().note ? noteErrorId : null"
+        placeholder="Preferência de andar, melhor horário ou dúvida pontual"
+        data-testid="onsite-lead-note"
+        [class]="textareaClass(!!fieldErrors().note)"
+      ></textarea>
+      @if (fieldErrors().note; as error) {
+        <p [id]="noteErrorId" [class]="fieldErrorClass()" data-testid="onsite-lead-note-error">
+          {{ error }}
+        </p>
+      }
+    </div>
+
+    @if (submitError(); as errorMessage) {
+      <p role="alert" data-testid="onsite-lead-error" [class]="alertErrorClass()">
+        {{ errorMessage }}
+      </p>
+    }
+
+    <div class="flex flex-wrap items-center gap-3 pt-1">
+      <button
+        type="submit"
+        appM3Button
+        variant="primary"
+        [disabled]="submitting()"
+        data-testid="onsite-lead-submit"
+        class="inline-flex min-h-[46px] w-fit items-center justify-center gap-2 px-6 py-2.5 type-ui-label"
+      >
+        <span>{{ submitting() ? 'Enviando solicitação…' : submitButtonLabel() }}</span>
+      </button>
+
+      @if (showIcsDownload()) {
+        <button
+          type="button"
+          appM3Button
+          variant="outline"
+          [tone]="tone()"
+          (click)="downloadIcs.emit()"
+          data-testid="onsite-lead-pre-ics-button"
+          class="inline-flex min-h-[46px] items-center justify-center gap-2 px-4 py-2.5 type-ui-label"
+        >
+          <app-icon name="calendar" svgClass="h-4 w-4 shrink-0" />
+          <span>Baixar lembrete (.ics)</span>
+        </button>
+      }
+    </div>
+
+    <p [class]="privacyHintClass()">
+      Seus dados são usados apenas para o retorno da equipe Terraço. Consulte a
+      <a
+        href="/privacidade"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-testid="onsite-lead-privacy-link"
+        [class]="privacyLinkClass()"
+      >
+        Política de Privacidade
+      </a>
+      (LGPD).
+    </p>
+  </form>
+}

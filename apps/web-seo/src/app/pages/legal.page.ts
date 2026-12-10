@@ -35,16 +35,16 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
   privacidade: {
     title: 'Política de Privacidade',
     subtitle:
-      'Transparência sobre navegação, medição de acesso, armazenamento local no navegador e atendimento externo via WhatsApp no Terraço.',
+      'Transparência sobre navegação, solicitações opcionais de visita e retorno no site, medição de acesso, armazenamento local no navegador e atendimento via WhatsApp no Terraço.',
     updatedAt: LEGAL_REVISIONS.privacidade.updatedLabel,
     sections: [
       {
         title: '1. O que coletamos e para quê',
         paragraphs: [
-          'O Terraço não usa formulários de cadastro e não pede nome, e-mail ou telefone no site.',
+          'Você pode consultar plantas, metragens, valores disponíveis e documentos dos empreendimentos livremente. De forma opcional, se optar por "Solicitar no site" para agendar uma visita ou pedir retorno sobre um lançamento, coletamos apenas os dados informados por você: nome completo, canal preferido de retorno (e-mail, telefone ou WhatsApp), contato correspondente, observação opcional e o contexto da consulta (empreendimento, planta selecionada, assunto e preferência de dia/período da visita). Esses dados são utilizados exclusivamente para que nossa equipe de corretores em Belo Horizonte confirme a visita ou responda à sua solicitação.',
           'Para entender como as pessoas usam o site, medir a divulgação dos lançamentos e melhorar o conteúdo, usamos ferramentas opcionais de medição e marketing: Google Analytics 4 (Google), que registra páginas visitadas, tempo de navegação, tipo de dispositivo e navegador, cidade/região aproximada e origem da visita, por meio de cookies (_ga e relacionados); e Meta Pixel (Meta Platforms), que registra visualizações de página e cliques nos botões de WhatsApp, para medir quantas conversas os anúncios geram, por meio de cookies (_fbp, _fbc).',
           'Essas ferramentas opcionais só são carregadas depois que você aceita os cookies de medição e marketing no banner exibido na sua primeira visita. Se você recusar, o site continua funcionando normalmente, sem esses rastreadores.',
-          'Para o funcionamento técnico essencial do site, antes mesmo da sua escolha de consentimento, carregamos Google Fonts (para exibição da tipografia), Firebase App Check com reCAPTCHA Enterprise (para proteção contra abusos e acessos automatizados ao catálogo) e OpenStreetMap (para exibição dos mapas interativos nas páginas de lançamentos, bairros e catálogo).',
+          'Para o funcionamento técnico essencial do site, antes mesmo da sua escolha de consentimento, carregamos Google Fonts (para exibição da tipografia), Firebase App Check com reCAPTCHA Enterprise (para proteção contra abusos e acessos automatizados ao catálogo e ao envio de solicitações no site) e OpenStreetMap (para exibição dos mapas interativos nas páginas de lançamentos, bairros e catálogo).',
         ],
       },
       {
@@ -63,8 +63,9 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
       {
         title: '4. Com quem compartilhamos',
         paragraphs: [
+          'Quando você envia uma solicitação opcional de visita ou retorno pelo site, os dados são registrados em servidor seguro no Google Cloud Firestore (Firebase), protegidos por validação antifraude via reCAPTCHA Enterprise (Google), e encaminhados exclusivamente à equipe de atendimento do Terraço para retorno pelo canal escolhido. Os registros são mantidos apenas pelo tempo necessário para concluir o atendimento solicitado ou cumprir obrigações legais.',
           'Quando você aceita os cookies opcionais descritos na seção 1, os dados de medição e atribuição de campanhas são compartilhados com o Google (Google Analytics 4) e com a Meta (Meta Pixel), empresas que podem processar dados fora do Brasil (art. 33 da LGPD).',
-          'Independentemente do consentimento para medição e marketing, solicitações técnicas essenciais são enviadas ao Google para carregamento de fontes (Google Fonts) e proteção do catálogo contra abusos (Firebase App Check com reCAPTCHA Enterprise). Ao clicar em um botão de WhatsApp, o redirecionamento e os parâmetros de campanha da sessão são enviados ao WhatsApp (Meta).',
+          'Independentemente do consentimento para medição e marketing, solicitações técnicas essenciais são enviadas ao Google para carregamento de fontes (Google Fonts) e proteção contra abusos (Firebase App Check com reCAPTCHA Enterprise). Ao clicar em um botão de WhatsApp, o redirecionamento e os parâmetros de campanha da sessão são enviados ao WhatsApp (Meta).',
           'Quando um mapa interativo é exibido nas páginas de lançamentos, bairros ou catálogo, o navegador envia solicitações técnicas de imagem ao OpenStreetMap (tile.openstreetmap.org), provedor internacional (art. 33 da LGPD). Essas requisições transmitem metadados técnicos padrão de rede (endereço IP, cabeçalho User-Agent do navegador e origem da página, conforme a política Referrer-Policy strict-origin-when-cross-origin), não definem cookies de rastreamento e são usadas exclusivamente para renderizar os blocos geográficos do mapa.',
           'Não vendemos nem alugamos seus dados, e não os utilizamos para finalidades além das descritas nesta política.',
         ],
@@ -73,8 +74,8 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
         id: 'direitos',
         title: '5. Seus direitos (LGPD, art. 18)',
         paragraphs: [
-          'Você pode, a qualquer momento: confirmar se tratamos dados seus; acessar, corrigir ou pedir a exclusão deles; pedir anonimização, bloqueio ou portabilidade; ser informado sobre com quem compartilhamos; e revogar o consentimento dado no banner.',
-          'Como sua escolha de consentimento fica salva em localStorage (terraco-consent), apagar apenas os cookies do navegador não revoga o consentimento. Para revisar ou revogar sua escolha a qualquer momento, use o botão "Alterar preferências de cookies" abaixo, o botão "Cookies" no rodapé do site ou a opção de limpeza completa de dados do site (cookies e armazenamento local) nas configurações do seu navegador. Para exercer os demais direitos previstos na LGPD, fale conosco pelo nosso canal oficial no WhatsApp.',
+          'Você pode, a qualquer momento: confirmar se tratamos dados seus; acessar, corrigir ou pedir a exclusão dos registros enviados pelo formulário no site; pedir anonimização, bloqueio ou portabilidade; ser informado sobre com quem compartilhamos; e revogar o consentimento dado no banner.',
+          'Como sua escolha de consentimento fica salva em localStorage (terraco-consent), apagar apenas os cookies do navegador não revoga o consentimento. Para revisar ou revogar sua escolha a qualquer momento, use o botão "Alterar preferências de cookies" abaixo, o botão "Cookies" no rodapé do site ou a opção de limpeza completa de dados do site (cookies e armazenamento local) nas configurações do seu navegador. Para exercer os demais direitos previstos na LGPD, incluindo acesso ou exclusão de solicitações enviadas no site, fale conosco pelo nosso canal oficial no WhatsApp ou pelo e-mail contato@meuterraco.com.br.',
         ],
       },
       {

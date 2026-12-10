@@ -14,6 +14,7 @@ import { getCachedLlmsArtifacts } from './app/core/llms';
 import { resolveSiteUrl } from './app/core/site.config';
 import { formatLastMod, getCachedSitemapXml } from './app/core/sitemap';
 import { createCatalogQueryNormalizationMiddleware } from './server-catalog-query';
+import { createLeadsHandler, leadsJsonErrorHandler } from './server-leads';
 import {
   appendVaryHeader,
   isMarkdownNegotiablePath,
@@ -190,6 +191,13 @@ app.get('/sitemap.xml', async (_req, res, next) => {
     next(error);
   }
 });
+
+app.post(
+  '/api/leads',
+  express.json({ limit: '16kb' }),
+  leadsJsonErrorHandler,
+  createLeadsHandler(),
+);
 
 const HASHED_ASSET_PATTERN = /-[A-Za-z0-9_-]{8}\.(?:js|css|woff2|svg|png|jpe?g|webp|avif)$/i;
 

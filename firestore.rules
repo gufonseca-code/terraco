@@ -81,19 +81,27 @@ rules_version = '2';
 // Collection: leads
 // Document ID: {leadId} (auto-generated Firestore document ID)
 // Access: Strictly server-only (no direct client reads or writes).
-//         Terraço is WhatsApp-only by decision (`POST /api/leads` does not
-//         exist in `server.ts`); this collection is reserved for future
-//         server-side Admin SDK use if lead capture is ever enabled.
+//         Written exclusively by `POST /api/leads` in `server.ts` via Firebase
+//         Admin SDK after input validation, per-IP rate limiting, and reCAPTCHA
+//         Enterprise verification.
 // Fields (managed server-side):
 //   - name: string (required, 2..120 chars) - Lead full name
-//   - phone: string (required, 10..25 chars) - Brazilian phone/WhatsApp
+//   - preferredChannel: string (required, 'email' | 'telefone' | 'whatsapp') - Chosen response channel
+//   - contactValue: string (required) - Email address or Brazilian phone/WhatsApp
+//   - email: string | null (optional) - Normalized email when preferredChannel == 'email'
+//   - phone: string | null (optional, 10..25 chars) - Brazilian phone/WhatsApp when phone/whatsapp
+//   - note: string | null (optional, <= 500 chars) - Optional buyer message
 //   - launchSlug: string (required, 1..100 chars) - Target launch slug
 //   - launchName: string (required, 1..160 chars) - Target launch display name
-//   - source: string (required) - Acquisition source (e.g., "web-seo:launch-card")
+//   - floorPlanTitle: string | null (optional, <= 160 chars) - Selected floor plan title
+//   - intent: string (required, 1..60 chars) - Inquiry intent key
+//   - source: string (required, 1..80 chars) - Acquisition source (e.g., "web-seo:launch-intent-strip")
+//   - visitSchedule: map | null (optional) - Selected visit format, date, and time window
+//   - utm: map | null (optional) - Session UTM attribution parameters
 //   - createdAt: timestamp (required) - Server timestamp via Admin SDK
 //   - createdAtIso: string (required) - Exact ISO-8601 UTC timestamp
 //   - createdAtBrasilia: string (required) - Exact formatted America/Sao_Paulo timestamp
-//   - sheetsSynced: bool (optional) - Whether Google Sheets sync succeeded
+//   - sheetsSynced: bool (optional) - Whether broker webhook / Google Sheets sync succeeded
 //
 // ===============================================================
 
@@ -119,8 +127,8 @@ service cloud.firestore {
     }
 
     // Customer lead submissions (PII-sensitive, strictly server-only):
-    // Terraço is WhatsApp-only by decision (no `POST /api/leads` route in
-    // `server.ts`). Direct client access is denied to prevent PII exposure
+    // Written exclusively by `POST /api/leads` in `server.ts` via Firebase
+    // Admin SDK. Direct client access is denied to prevent PII exposure
     // and unauthorized writes.
     match /leads/{leadId} {
       allow read, write: if false;

@@ -43,6 +43,10 @@ describe('LegalPageComponent', () => {
     expect(pageText).not.toContain('não são enviados a nenhum servidor');
     expect(pageText).not.toContain('Isso interrompe a medição até uma nova visita');
     expect(pageText).not.toContain('nenhum outro terceiro');
+    expect(pageText).not.toContain('O Terraço não usa formulários de cadastro');
+    expect(pageText).toContain('Solicitar no site');
+    expect(pageText).toContain('Google Cloud Firestore');
+    expect(pageText).toContain('contato@meuterraco.com.br');
   });
 
   it('discloses OpenStreetMap tile requests in both Section 1 and Section 4 on /privacidade', () => {

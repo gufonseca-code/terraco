@@ -46,10 +46,10 @@ export interface VisitScheduleContext {
 }
 
 export const VISIT_CONFIRMATION_NOTICE =
-  'Preferência de horário sujeita à confirmação do corretor no WhatsApp.';
+  'Preferência de horário sujeita à confirmação do corretor pelo WhatsApp, e-mail ou telefone escolhido.';
 
 export const ONLINE_VISIT_VENUE_HINT =
-  'Atendimento online: o link da videochamada será enviado pelo WhatsApp.';
+  'Atendimento online: o link da videochamada será enviado pelo WhatsApp ou por e-mail.';
 
 export {
   ONLINE_VISIT_ICS_LOCATION,
@@ -131,12 +131,12 @@ export function resolveVisitVenueHint(
   if (context?.decoradoDisponivel === true) {
     return locationText
       ? `Atendimento no decorado: ${locationText}.`
-      : 'Atendimento presencial no decorado, com endereço confirmado pelo corretor no WhatsApp.';
+      : 'Atendimento presencial no decorado, com endereço confirmado pelo corretor pelo WhatsApp ou por e-mail.';
   }
 
   return locationText
     ? `Atendimento presencial agendado: ${locationText}.`
-    : 'Atendimento presencial em Belo Horizonte, com local confirmado pelo corretor no WhatsApp.';
+    : 'Atendimento presencial em Belo Horizonte, com local confirmado pelo corretor pelo WhatsApp ou por e-mail.';
 }
 
 export const VISIT_WINDOW_OPTIONS: readonly [VisitWindowOption, ...VisitWindowOption[]] = [
