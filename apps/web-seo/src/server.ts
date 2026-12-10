@@ -63,6 +63,7 @@ const SSR_SERVER_ERROR_CACHE_CONTROL = 'no-store, no-cache, must-revalidate';
 const SSR_SERVER_ERROR_RETRY_AFTER = '30';
 const SEO_STATIC_CACHE_CONTROL =
   'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
+const DISCOVERY_CORS_ALLOW_ORIGIN = '*';
 
 app.get('/robots.txt', (req, res) => {
   const effectiveHost = extractEffectiveHostname(req.headers);
@@ -73,6 +74,7 @@ app.get('/robots.txt', (req, res) => {
   res
     .vary('Host')
     .vary('X-Forwarded-Host')
+    .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
     .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
     .type('text/plain')
     .send(body);
@@ -82,6 +84,7 @@ app.get('/llms.txt', async (_req, res, next) => {
   try {
     const { llmsTxt } = await getCachedAiDiscovery(SITE_URL);
     res
+      .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
       .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
       .type('text/plain; charset=utf-8')
       .send(llmsTxt);
@@ -94,6 +97,7 @@ app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], async (_req, 
   try {
     const { ardJson } = await getCachedAiDiscovery(SITE_URL);
     res
+      .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
       .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
       .type('application/json; charset=utf-8')
       .send(ardJson);
@@ -105,7 +109,11 @@ app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], async (_req, 
 app.get('/sitemap.xml', async (_req, res, next) => {
   try {
     const xml = await getCachedSitemapXml(SITE_URL);
-    res.setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL).type('application/xml').send(xml);
+    res
+      .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
+      .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+      .type('application/xml')
+      .send(xml);
   } catch (error) {
     next(error);
   }

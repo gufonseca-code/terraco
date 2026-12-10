@@ -30,7 +30,7 @@ export default tseslint.config(
     ],
   },
   {
-    files: ['scripts/**/*.mjs'],
+    files: ['eslint.config.mjs', 'scripts/**/*.mjs'],
     extends: [eslint.configs.recommended],
     languageOptions: {
       ecmaVersion: 2024,
