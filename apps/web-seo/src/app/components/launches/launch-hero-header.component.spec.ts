@@ -93,21 +93,21 @@ describe('LaunchHeroHeaderComponent', () => {
     expect(labels).not.toContain('Tipologias');
   });
 
-  it('renders a share button beside the favorite button with the launch URL', async () => {
+  it('keeps only the favorite button on the hero photo overlay and places the tonal share button below the primary CTA', async () => {
     const launch = LANCAMENTOS[0]!;
     const fixture = setup(launch);
     await fixture.whenStable();
 
-    const shareButton = fixture.nativeElement.querySelector(
-      'app-share-button button',
-    ) as HTMLButtonElement | null;
-    const favoriteButton = fixture.nativeElement.querySelector(
-      'app-favorite-button button',
-    ) as HTMLButtonElement | null;
+    const host = fixture.nativeElement as HTMLElement;
+    const topRightOverlay = host.querySelector('.absolute.top-3.right-3');
+    expect(topRightOverlay?.querySelector('app-favorite-button button')).not.toBeNull();
+    expect(topRightOverlay?.querySelector('app-share-button')).toBeNull();
 
+    const shareButton = host.querySelector('app-share-button button') as HTMLButtonElement | null;
     expect(shareButton).not.toBeNull();
-    expect(favoriteButton).not.toBeNull();
     expect(shareButton?.getAttribute('aria-label')).toBe(`Compartilhar ${launch.nome}`);
+    expect(shareButton?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(shareButton?.classList.contains('w-full')).toBe(true);
     expect(fixture.componentInstance.shareUrl()).toContain(`/lancamentos/${launch.slug}`);
   });
 });

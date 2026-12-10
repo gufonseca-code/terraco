@@ -92,12 +92,6 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
         </a>
 
         <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
-          <app-share-button
-            [title]="item.nome + ' — Terraço'"
-            [text]="item.resumo"
-            [url]="shareUrl()"
-            [ariaLabel]="'Compartilhar ' + item.nome"
-          />
           <app-favorite-button [slug]="item.slug" [nome]="item.nome" />
         </div>
       </div>
@@ -195,13 +189,20 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
           }
         </dl>
 
-        <div class="mt-auto pt-1">
+        <div class="mt-auto flex items-center justify-between gap-2 pt-1">
           <app-editorial-link
             [routerLink]="['/lancamentos', item.slug]"
             label="Ver detalhes"
             [contextSuffix]="item.nome"
             tone="brand"
             [groupHoverArrow]="true"
+          />
+          <app-share-button
+            class="inline-flex shrink-0"
+            [title]="item.nome + ' — Terraço'"
+            [text]="item.resumo"
+            [url]="shareUrl()"
+            [ariaLabel]="'Compartilhar ' + item.nome"
           />
         </div>
       </div>

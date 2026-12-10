@@ -9,23 +9,28 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { LiveAnnouncerService } from '../../core';
+import { LiveAnnouncerService, ToastService } from '../../core';
+import { M3ButtonDirective, type M3ButtonVariant } from './m3-tactile.directives';
 import { TerracoIconComponent } from './terraco-icon.component';
 
 const COPIED_FEEDBACK_DURATION_MS = 2000;
+const COPY_SUCCESS_MESSAGE = 'Link copiado';
+const COPY_ERROR_MESSAGE = 'Não foi possível copiar o link';
 
 /**
- * Reusable share button supporting circular icon and pill button variants.
+ * Reusable share button supporting M3 Expressive icon and tonal pill variants.
  * Uses the Web Share API when available, falls back to clipboard copy,
- * and announces "Link copiado" via LiveAnnouncerService.
+ * and surfaces feedback through both ToastService (snackbar) and LiveAnnouncerService.
  */
 @Component({
   selector: 'app-share-button',
-  imports: [TerracoIconComponent],
+  imports: [M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button
       type="button"
+      appM3Button
+      [variant]="m3Variant()"
       (click)="onShare($event)"
       [attr.aria-label]="resolvedAriaLabel()"
       [attr.title]="copied() ? 'Link copiado' : label()"
@@ -44,6 +49,7 @@ export class ShareButtonComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
+  private readonly toast = inject(ToastService);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
   readonly title = input.required<string>();
@@ -53,14 +59,19 @@ export class ShareButtonComponent {
   readonly label = input<string>('Compartilhar');
   readonly ariaLabel = input<string>('');
   readonly compactOnMobile = input<boolean>(false);
+  readonly fullWidth = input<boolean>(false);
 
   readonly copied = signal(false);
 
   private resetTimer: ReturnType<typeof setTimeout> | null = null;
 
+  readonly m3Variant = computed<M3ButtonVariant>(() =>
+    this.variant() === 'button' ? 'tonal' : 'icon',
+  );
+
   readonly resolvedAriaLabel = computed(() => {
     if (this.copied()) {
-      return 'Link copiado';
+      return COPY_SUCCESS_MESSAGE;
     }
     const custom = this.ariaLabel().trim();
     if (custom) {
@@ -71,19 +82,21 @@ export class ShareButtonComponent {
 
   readonly buttonClasses = computed(() => {
     if (this.variant() === 'button') {
-      const mobileSizing = this.compactOnMobile()
-        ? 'min-w-[44px] px-0 sm:min-w-0 sm:px-3.5'
-        : 'px-4';
-      const toneClasses = this.copied()
-        ? 'border-brand/35 bg-brand-soft text-brand shadow-chip'
-        : 'border-border-subtle bg-elevated/92 text-ink hover:border-ink/25 hover:bg-surface';
-      return `terraco-m3-tonal-btn type-ui-meta group inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 border font-medium whitespace-nowrap ${mobileSizing} ${toneClasses}`;
+      const sizing = this.fullWidth()
+        ? 'type-ui-label w-full min-h-[44px] px-5 py-2 sm:min-h-[48px] sm:py-2.5'
+        : this.compactOnMobile()
+          ? 'type-ui-meta min-h-[44px] min-w-[44px] px-0 sm:min-w-0 sm:px-3.5'
+          : 'type-ui-meta min-h-[44px] px-4';
+      const copiedClasses = this.copied()
+        ? 'border-brand/35! bg-brand-soft! text-brand! shadow-chip'
+        : '';
+      return `group inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap ${sizing} ${copiedClasses}`.trim();
     }
 
-    return `terraco-m3-icon-toggle group inline-flex h-11 w-11 shrink-0 items-center justify-center border cursor-pointer backdrop-blur-sm ${
+    return `group inline-flex h-11 w-11 shrink-0 items-center justify-center border ${
       this.copied()
         ? 'border-brand/35 bg-brand-soft text-brand shadow-chip'
-        : 'border-border-subtle bg-elevated/92 text-ink hover:border-ink/25 hover:bg-elevated hover:text-brand hover:shadow-card'
+        : 'border-border-subtle bg-surface-container text-ink hover:border-ink/25 hover:bg-surface-container-high hover:text-brand'
     }`;
   });
 
@@ -133,21 +146,30 @@ export class ShareButtonComponent {
 
   private async copyToClipboard(url: string): Promise<void> {
     if (typeof navigator === 'undefined' || typeof navigator.clipboard?.writeText !== 'function') {
+      this.notifyCopyError();
       return;
     }
 
     try {
       await navigator.clipboard.writeText(url);
       this.copied.set(true);
-      this.liveAnnouncer.announce('Link copiado');
+      this.toast.success(COPY_SUCCESS_MESSAGE);
+      this.liveAnnouncer.announce(COPY_SUCCESS_MESSAGE);
       this.clearResetTimer();
       this.resetTimer = setTimeout(() => {
         this.resetTimer = null;
         this.copied.set(false);
       }, COPIED_FEEDBACK_DURATION_MS);
     } catch {
-      // Ignore clipboard permission errors.
+      this.notifyCopyError();
     }
+  }
+
+  private notifyCopyError(): void {
+    this.clearResetTimer();
+    this.copied.set(false);
+    this.toast.error(COPY_ERROR_MESSAGE);
+    this.liveAnnouncer.announce(COPY_ERROR_MESSAGE);
   }
 
   private clearResetTimer(): void {

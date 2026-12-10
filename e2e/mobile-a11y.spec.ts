@@ -293,12 +293,16 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
           await favoriteButtons.nth(expectedCount - 1).click();
         }
 
+        await expect(tray.locator('app-share-button')).toBeHidden();
+
         const trayMetrics = await tray.evaluate((el) => {
           const rect = el.getBoundingClientRect();
-          const buttons = Array.from(el.querySelectorAll('button')).map((btn) => {
-            const b = btn.getBoundingClientRect();
-            return { left: b.left, right: b.right, width: b.width, height: b.height };
-          });
+          const buttons = Array.from(el.querySelectorAll('button'))
+            .filter((btn) => btn.getClientRects().length > 0)
+            .map((btn) => {
+              const b = btn.getBoundingClientRect();
+              return { left: b.left, right: b.right, width: b.width, height: b.height };
+            });
           return {
             scrollWidth: el.scrollWidth,
             clientWidth: el.clientWidth,
@@ -312,6 +316,7 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
         expect(trayMetrics.scrollWidth).toBeLessThanOrEqual(trayMetrics.clientWidth);
         expect(trayMetrics.left).toBeGreaterThanOrEqual(0);
         expect(trayMetrics.right).toBeLessThanOrEqual(trayMetrics.viewportWidth);
+        expect(trayMetrics.buttons.length).toBeGreaterThanOrEqual(2);
         for (const btn of trayMetrics.buttons) {
           expect(btn.left).toBeGreaterThanOrEqual(0);
           expect(btn.right).toBeLessThanOrEqual(trayMetrics.viewportWidth);
