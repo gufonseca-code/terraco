@@ -8,6 +8,7 @@ import {
   buildLancamentosJsonLd,
   buildLaunchJsonLd,
   buildLegalJsonLd,
+  resolveLaunchOfferAvailability,
 } from './seo-jsonld.builders';
 import { SITE_NAME, SITE_URL } from './site.config';
 
@@ -111,5 +112,103 @@ describe('seo-jsonld.builders', () => {
     expect(graph[0]?.['@type']).toBe('WebPage');
     expect(graph[0]?.['url']).toBe(`${SITE_URL}/privacidade`);
     expect(graph[1]?.['@type']).toBe('BreadcrumbList');
+  });
+
+  it('derives PreOrder availability for all catalog launches in launch detail and bairro JSON-LD', () => {
+    const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+
+    expect(LANCAMENTOS).toHaveLength(4);
+
+    for (const launch of LANCAMENTOS) {
+      expect(resolveLaunchOfferAvailability(launch)).toBe('https://schema.org/PreOrder');
+
+      const launchGraph = buildLaunchJsonLd(launch)['@graph'] as Record<string, unknown>[];
+      const listing = launchGraph.find((node) => node['@type'] === 'RealEstateListing');
+      const offer = listing?.['offers'] as Record<string, unknown> | undefined;
+      expect(offer?.['availability']).toBe('https://schema.org/PreOrder');
+    }
+
+    const bairroGraph = buildBairroJsonLd(estoril, LANCAMENTOS)['@graph'] as Record<
+      string,
+      unknown
+    >[];
+    const itemList = bairroGraph.find((node) => node['@type'] === 'ItemList');
+    const items = (itemList?.['itemListElement'] ?? []) as Record<string, unknown>[];
+
+    expect(items).toHaveLength(LANCAMENTOS.length);
+    for (const listItem of items) {
+      const listing = listItem['item'] as Record<string, unknown> | undefined;
+      const offer = listing?.['offers'] as Record<string, unknown> | undefined;
+      expect(offer?.['availability']).toBe('https://schema.org/PreOrder');
+    }
+  });
+
+  it('derives InStock availability for ready-to-move fixtures in both builders', () => {
+    const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+    const baseLaunch = LANCAMENTOS[0]!;
+    const readyFixtures = [
+      { ...baseLaunch, badge: 'Pronto para morar', entrega: undefined },
+      { ...baseLaunch, badge: 'Pronta entrega', entrega: undefined },
+      { ...baseLaunch, badge: 'Oportunidade', entrega: 'Entrega imediata' },
+      { ...baseLaunch, badge: 'Oportunidade', entrega: 'Imediata' },
+      { ...baseLaunch, badge: 'Já entregue', entrega: '2026' },
+      { ...baseLaunch, badge: 'PRÔNTÓ', entrega: undefined },
+    ];
+
+    for (const fixture of readyFixtures) {
+      expect(resolveLaunchOfferAvailability(fixture)).toBe('https://schema.org/InStock');
+
+      const launchGraph = buildLaunchJsonLd(fixture)['@graph'] as Record<string, unknown>[];
+      const launchListing = launchGraph.find((node) => node['@type'] === 'RealEstateListing');
+      const launchOffer = launchListing?.['offers'] as Record<string, unknown> | undefined;
+      expect(launchOffer?.['availability']).toBe('https://schema.org/InStock');
+
+      const bairroGraph = buildBairroJsonLd(estoril, [fixture])['@graph'] as Record<
+        string,
+        unknown
+      >[];
+      const itemList = bairroGraph.find((node) => node['@type'] === 'ItemList');
+      const firstItem = (itemList?.['itemListElement'] as Record<string, unknown>[])[0];
+      const bairroListing = firstItem?.['item'] as Record<string, unknown> | undefined;
+      const bairroOffer = bairroListing?.['offers'] as Record<string, unknown> | undefined;
+      expect(bairroOffer?.['availability']).toBe('https://schema.org/InStock');
+    }
+  });
+
+  it('defaults to PreOrder for empty, accented, or unrecognized status fields', () => {
+    expect(resolveLaunchOfferAvailability({ badge: '', entrega: undefined })).toBe(
+      'https://schema.org/PreOrder',
+    );
+    expect(resolveLaunchOfferAvailability({ badge: '   ', entrega: '   ' })).toBe(
+      'https://schema.org/PreOrder',
+    );
+    expect(resolveLaunchOfferAvailability({ badge: 'Pré-lançamento', entrega: 'Março/2030' })).toBe(
+      'https://schema.org/PreOrder',
+    );
+    expect(resolveLaunchOfferAvailability({ badge: 'Em obras', entrega: 'Previsão 2029' })).toBe(
+      'https://schema.org/PreOrder',
+    );
+  });
+
+  it('omits offers in both builders when precoAPartirDe is undefined', () => {
+    const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+    const unpricedLaunch = {
+      ...LANCAMENTOS[0]!,
+      badge: 'Pronto para morar',
+      precoAPartirDe: undefined,
+    };
+
+    const launchGraph = buildLaunchJsonLd(unpricedLaunch)['@graph'] as Record<string, unknown>[];
+    const launchListing = launchGraph.find((node) => node['@type'] === 'RealEstateListing');
+    expect(launchListing?.['offers']).toBeUndefined();
+
+    const bairroGraph = buildBairroJsonLd(estoril, [unpricedLaunch])['@graph'] as Record<
+      string,
+      unknown
+    >[];
+    const itemList = bairroGraph.find((node) => node['@type'] === 'ItemList');
+    const firstItem = (itemList?.['itemListElement'] as Record<string, unknown>[])[0];
+    const bairroListing = firstItem?.['item'] as Record<string, unknown> | undefined;
+    expect(bairroListing?.['offers']).toBeUndefined();
   });
 });

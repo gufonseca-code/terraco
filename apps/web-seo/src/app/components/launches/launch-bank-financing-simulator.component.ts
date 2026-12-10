@@ -115,12 +115,15 @@ export class LaunchBankFinancingSimulatorComponent {
       return null;
     }
     const clampedPercent = Math.min(100, Math.max(0, handoffPercent));
-    const paidDuringConstruction = Math.round(this.propertyValue() * (clampedPercent / 100));
-    const keysBalance = Math.max(0, this.propertyValue() - paidDuringConstruction);
+    if (this.downPaymentPercent() !== clampedPercent) {
+      return null;
+    }
+    const { cashDownPayment, clampedFgts, financedAmount } = this.result();
     return {
       percentLabel: formatPercentPtBr(clampedPercent),
-      paidAmount: formatCurrencyBRL(paidDuringConstruction),
-      financedAmount: formatCurrencyBRL(keysBalance),
+      paidAmount: formatCurrencyBRL(cashDownPayment),
+      fgtsAmount: clampedFgts > 0 ? formatCurrencyBRL(clampedFgts) : null,
+      financedAmount: formatCurrencyBRL(financedAmount),
     };
   });
 
