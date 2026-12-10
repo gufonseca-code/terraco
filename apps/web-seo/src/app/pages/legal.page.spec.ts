@@ -85,10 +85,21 @@ describe('LegalPageComponent', () => {
     const statusValue = card?.querySelector<HTMLElement>('[data-testid="consent-status-value"]');
     expect(statusValue?.textContent?.trim()).toBe('Não definido');
 
+    consentService.dismiss();
+    await fixture.whenStable();
+    expect(statusValue?.textContent?.trim()).toBe('Não definido');
+
+    consentService.openBanner();
     consentService.accept();
     await fixture.whenStable();
     expect(statusValue?.textContent?.trim()).toBe('Aceito');
 
+    consentService.openBanner();
+    consentService.dismiss();
+    await fixture.whenStable();
+    expect(statusValue?.textContent?.trim()).toBe('Aceito');
+
+    consentService.openBanner();
     consentService.decline();
     await fixture.whenStable();
     expect(statusValue?.textContent?.trim()).toBe('Recusado');
