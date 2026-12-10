@@ -38,6 +38,9 @@ app.set('trust proxy', 1);
 app.use(compression());
 
 app.use((req, res, next) => {
+  res.vary('Host');
+  res.vary('X-Forwarded-Host');
+  res.vary('X-Forwarded-Proto');
   for (const [header, value] of Object.entries(
     buildSecurityHeaders({ isHttps: isHttpsRequest(req), env: process.env }),
   )) {
@@ -69,6 +72,8 @@ app.get('/robots.txt', (req, res) => {
     : `User-Agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
 
   res
+    .vary('Host')
+    .vary('X-Forwarded-Host')
     .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
     .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
     .type('text/plain')
@@ -162,6 +167,16 @@ app.use((req, res, next) => {
       }
       if (response.status >= 200 && response.status < 300) {
         headers.append('Link', '</.well-known/ard.json>; rel="ard"');
+      }
+      const responseVary = headers.get('vary');
+      if (responseVary) {
+        for (const field of responseVary.split(',')) {
+          const trimmed = field.trim();
+          if (trimmed) {
+            res.vary(trimmed);
+          }
+        }
+        headers.delete('vary');
       }
 
       const cachedResponse = new Response(response.body, {
