@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * Verifies prerendered HTML output in `apps/web-seo/dist/web-seo/browser/` for
- * all static routes (`/`, `/lancamentos`, `/bairros`, `/privacidade`, `/termos`),
+ * all static prerendered routes (`/`, `/bairros`, `/privacidade`, `/termos`),
  * all published `/lancamentos/:slug` routes, and all published `/bairros/:slug`
- * routes.
+ * routes. (`/lancamentos` uses dynamic SSR via `RenderMode.Server`.)
  *
  * Ensures incremental hydration renders full semantic content in initial SSR/SSG
- * HTML (featured launches, guided discovery, trust concierge, launch explorer,
+ * HTML (featured launches, guided discovery, trust concierge,
  * neighborhood guides, floor plans, simulator, legal documents, anchor targets,
  * and internal links) without `aria-hidden="true"` section placeholders or
  * `visibility: hidden` headings.
@@ -205,21 +205,7 @@ async function main() {
     );
   }
 
-  // 3. Verify `/lancamentos`
-  const lancamentosHtml = await readPrerenderedRoute('lancamentos/index.html', errors);
-  if (lancamentosHtml) {
-    if (!lancamentosHtml.includes('<app-launch-explorer')) {
-      errors.push('/lancamentos: missing component <app-launch-explorer> in prerendered HTML');
-    }
-    for (const launch of launches) {
-      const launchHref = `/lancamentos/${launch.slug}`;
-      if (!hasHref(lancamentosHtml, launchHref)) {
-        errors.push(`/lancamentos: missing launch link href="${launchHref}"`);
-      }
-    }
-  }
-
-  // 4. Verify `/bairros`
+  // 3. Verify `/bairros` (`/lancamentos` is dynamically rendered via RenderMode.Server)
   const bairrosHtml = await readPrerenderedRoute('bairros/index.html', errors);
   if (bairrosHtml) {
     if (!bairrosHtml.includes('id="bairros-heading"')) {
@@ -233,7 +219,7 @@ async function main() {
     }
   }
 
-  // 5. Verify all `/bairros/:slug` routes
+  // 4. Verify all `/bairros/:slug` routes
   for (const bairro of bairros) {
     const routeRelPath = path.join('bairros', bairro.slug, 'index.html');
     const html = await readPrerenderedRoute(routeRelPath, errors);
@@ -276,7 +262,7 @@ async function main() {
     }
   }
 
-  // 6. Verify `/privacidade` and `/termos`
+  // 5. Verify `/privacidade` and `/termos`
   const legalRoutes = [
     { route: '/privacidade', file: 'privacidade/index.html', heading: 'Política de Privacidade' },
     { route: '/termos', file: 'termos/index.html', heading: 'Termos de Uso' },
@@ -319,7 +305,7 @@ async function main() {
     process.exit(1);
   }
 
-  const staticRouteCount = 3 + legalRoutes.length;
+  const staticRouteCount = 2 + legalRoutes.length;
   const totalVerifiedRoutes = staticRouteCount + launches.length + bairros.length;
   console.log(
     `Prerender HTML verification PASSED: ${totalVerifiedRoutes} routes (${staticRouteCount} static, ${launches.length} launch routes with ${totalVerifiedFloorPlans} floor plans, ${bairros.length} neighborhood routes) verified.`,

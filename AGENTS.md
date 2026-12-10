@@ -55,7 +55,7 @@ npm run verify:prerender
 npm run verify:ssr-smoke
 ```
 
-- CI also confirms the expected prerendered HTML files exist under `apps/web-seo/dist/web-seo/browser/` (`/`, `/lancamentos`, `/lancamentos/prime-view`, `/lancamentos/upside-square`, `/lancamentos/horizon`, `/lancamentos/brumadinho-165`) before running `npm run verify:prerender`.
+- `npm run verify:prerender` verifies all prerendered HTML files under `apps/web-seo/dist/web-seo/browser/` (`/`, `/bairros`, `/privacidade`, `/termos`, all published `/lancamentos/:slug` routes, and all published `/bairros/:slug` routes). `/lancamentos` is dynamically server-rendered via `RenderMode.Server`.
 
 ### 3. Unit Tests (`unit` job)
 

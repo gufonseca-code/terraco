@@ -474,6 +474,42 @@ describe('Express server security headers & CSP parity', () => {
     expect(res404.headers.get('retry-after')).toBeNull();
   });
 
+  it('normalizes /lancamentos query parameters ahead of Angular SSR and sets appropriate Cache-Control headers', async () => {
+    handleMock.mockClear();
+
+    const structuredRes = await fetch(
+      `${baseUrl}/lancamentos?tipologia=2%20quartos&utm_source=partner&fbclid=xyz`,
+    );
+    expect(structuredRes.status).toBe(200);
+    expect(structuredRes.headers.get('cache-control')).toBe(
+      'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+    );
+    const firstReq = (
+      handleMock.mock.calls[0] as unknown as [{ url?: string; originalUrl?: string }]
+    )[0];
+    expect(firstReq.url).toBe('/lancamentos?tipologia=2+quartos');
+    expect(firstReq.originalUrl).toBe('/lancamentos?tipologia=2+quartos');
+
+    const freeTextRes = await fetch(`${baseUrl}/lancamentos?q=%20Estoril%20&utm_medium=cpc`);
+    expect(freeTextRes.status).toBe(200);
+    expect(freeTextRes.headers.get('cache-control')).toBe(
+      'public, max-age=0, s-maxage=60, stale-while-revalidate=30',
+    );
+    const secondReq = (
+      handleMock.mock.calls[1] as unknown as [{ url?: string; originalUrl?: string }]
+    )[0];
+    expect(secondReq.url).toBe('/lancamentos?q=Estoril');
+    expect(secondReq.originalUrl).toBe('/lancamentos?q=Estoril');
+
+    const oversizedTerm = 'e'.repeat(120);
+    const oversizedRes = await fetch(`${baseUrl}/lancamentos?q=${oversizedTerm}`);
+    expect(oversizedRes.status).toBe(200);
+    expect(oversizedRes.headers.get('cache-control')).toBe('private, no-store');
+    const thirdReq = (
+      handleMock.mock.calls[2] as unknown as [{ url?: string; originalUrl?: string }]
+    )[0];
+    expect(thirdReq.url).toBe(`/lancamentos?q=${'e'.repeat(80)}`);
+    expect(thirdReq.originalUrl).toBe(`/lancamentos?q=${'e'.repeat(80)}`);
   it('rejects untrusted X-Forwarded-Host with HTTP 400 plain-text and no Cache-Control before redirects or pre-SSR routes', async () => {
     for (const path of ['/', '/robots.txt', '/bairros/']) {
       const res = await fetch(`${baseUrl}${path}`, {
