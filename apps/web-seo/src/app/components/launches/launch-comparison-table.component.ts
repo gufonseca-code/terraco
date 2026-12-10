@@ -123,6 +123,7 @@ export class LaunchComparisonTableComponent {
   readonly launches = input.required<readonly (Lancamento | LancamentoSummary)[]>();
   readonly hydratingSlugs = input<ReadonlySet<string>>(EMPTY_HYDRATING_SLUGS);
   readonly stickyBgClass = input<string>('bg-canvas');
+  readonly caption = input<string>('Comparativo de lançamentos');
   readonly removeLabel = input<string>('Remover');
   readonly removeAriaSuffix = input<string>('do comparativo');
 
@@ -243,7 +244,17 @@ export class LaunchComparisonTableComponent {
 
   readonly stickyHeaderCellClass = computed(
     () =>
-      `type-ui-meta sticky left-0 z-10 w-36 px-4 py-4 align-bottom font-medium text-ink-muted sm:w-44 sm:px-6 ${this.stickyBgClass()}`,
+      `type-ui-meta sticky top-0 left-0 z-30 w-36 border-b border-border-subtle px-4 py-3 align-bottom font-medium text-ink-muted shadow-[inset_0_-1px_0_var(--color-border-subtle)] sm:w-44 sm:px-6 ${this.stickyBgClass()}`,
+  );
+
+  readonly stickyLaunchHeaderCellClass = computed(
+    () =>
+      `sticky top-0 z-20 min-w-[220px] border-b border-border-subtle px-4 py-3 align-bottom font-normal shadow-[inset_0_-1px_0_var(--color-border-subtle)] sm:px-5 ${this.stickyBgClass()}`,
+  );
+
+  readonly stickyOverviewRowHeaderClass = computed(
+    () =>
+      `sticky left-0 z-10 w-36 px-4 py-3.5 align-top font-medium text-ink-muted sm:w-44 sm:px-6 ${this.stickyBgClass()}`,
   );
 
   readonly stickyRowHeaderClass = computed(

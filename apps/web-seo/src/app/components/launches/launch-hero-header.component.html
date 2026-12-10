@@ -109,7 +109,7 @@
               @if (bairroGuideSlug(); as guideSlug) {
                 <a
                   [routerLink]="['/bairros', guideSlug]"
-                  class="text-ink transition-colors duration-200 ease-[var(--ease-expressive-return)] hover:text-brand focus-visible:text-brand motion-reduce:transition-none"
+                  class="terraco-link-inline text-ink hover:text-brand focus-visible:text-brand"
                   >{{ item().bairro }}</a
                 >
               } @else {

@@ -541,6 +541,26 @@ blockquote {
   transform: translateX(4px);
 }
 
+.terraco-link-inline {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  transition:
+    color var(--duration-ui) var(--ease-ui),
+    text-decoration-thickness var(--duration-ui) var(--ease-ui);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-link-inline:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+.terraco-link-inline:focus-visible {
+  text-decoration-thickness: 2px;
+}
+
 /* Ocultar scrollbar visual mantendo rolagem horizontal tátil em trilhas mobile */
 .terraco-no-scrollbar {
   scrollbar-width: none;
@@ -1618,6 +1638,7 @@ blockquote {
   .terraco-link-nav,
   .terraco-link-editorial,
   .terraco-link-editorial .terraco-link-arrow,
+  .terraco-link-inline,
   .terraco-stairs-step {
     animation: none !important;
     transition: none !important;

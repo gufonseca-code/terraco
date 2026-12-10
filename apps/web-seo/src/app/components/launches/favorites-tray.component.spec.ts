@@ -861,10 +861,19 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
 
     const desktopThumbRow = dialog.querySelector('[data-testid="desktop-comparison-thumbnails"]');
     const desktopHeaderRow = dialog.querySelector('[data-testid="desktop-comparison-headers"]');
+    const desktopCaption = dialog.querySelector('table > caption');
+    expect(desktopCaption?.classList.contains('sr-only')).toBe(true);
+    expect(desktopCaption?.textContent?.trim()).toBe('Comparativo de lançamentos salvos');
     expect(desktopThumbRow).not.toBeNull();
+    expect(desktopThumbRow?.closest('tbody')).not.toBeNull();
+    expect(desktopThumbRow?.querySelector('th[scope="row"] .sr-only')?.textContent?.trim()).toBe(
+      'Visão geral',
+    );
     expect(desktopThumbRow?.querySelectorAll('img').length).toBe(1);
+    expect(desktopThumbRow?.querySelectorAll('button[aria-label^="Remover "]').length).toBe(1);
     expect(desktopHeaderRow).not.toBeNull();
     expect(desktopHeaderRow?.querySelectorAll('img').length).toBe(0);
+    expect(desktopHeaderRow?.querySelectorAll('button').length).toBe(0);
 
     const desktopHeaderCells = desktopHeaderRow?.querySelectorAll('th') ?? [];
     const cornerCell = desktopHeaderCells[0];

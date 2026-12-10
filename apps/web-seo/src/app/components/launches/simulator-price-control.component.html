@@ -59,6 +59,7 @@
       [style.--slider-progress]="sliderProgress()"
       (input)="onSliderInput($event)"
       [attr.aria-label]="sliderAriaLabel()"
+      [attr.aria-valuetext]="formattedValue()"
       class="simulator-range"
     />
 

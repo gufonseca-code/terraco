@@ -140,4 +140,17 @@ describe('LaunchHeroHeaderComponent', () => {
     await fixture.whenStable();
     expect(navigated).toEqual(['condicoes', 'plantas']);
   });
+
+  it('applies .terraco-link-inline to the neighborhood guide link in the hero location line', async () => {
+    const horizon = LANCAMENTOS.find((item) => item.slug === 'horizon') ?? LANCAMENTOS[0]!;
+    const fixture = setup(horizon);
+    fixture.componentRef.setInput('bairroGuideSlug', 'serrano');
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const neighborhoodLink = host.querySelector<HTMLAnchorElement>('a.terraco-link-inline');
+    expect(neighborhoodLink).not.toBeNull();
+    expect(neighborhoodLink?.textContent?.trim()).toBe(horizon.bairro);
+    expect(neighborhoodLink?.getAttribute('href')).toBe('/bairros/serrano');
+  });
 });

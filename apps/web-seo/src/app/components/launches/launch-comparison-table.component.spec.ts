@@ -197,4 +197,45 @@ describe('LaunchComparisonTableComponent', () => {
 
     expect(host.querySelector('[data-testid="comparison-no-differences"]')).not.toBeNull();
   });
+
+  it('renders a visually hidden caption, clean launch-name column headers, and an overview tbody row with images, neighborhoods, and Remover buttons', async () => {
+    const fixture = TestBed.createComponent(LaunchComparisonTableComponent);
+    fixture.componentRef.setInput('launches', [primeView, brumadinho]);
+    fixture.componentRef.setInput('caption', 'Comparativo de lançamentos salvos');
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const caption = host.querySelector('table > caption');
+    expect(caption).not.toBeNull();
+    expect(caption?.classList.contains('sr-only')).toBe(true);
+    expect(caption?.textContent?.trim()).toBe('Comparativo de lançamentos salvos');
+
+    const headerCells = Array.from(host.querySelectorAll('thead th[scope="col"]'));
+    expect(headerCells.length).toBe(3);
+    expect(headerCells[0]?.textContent?.trim()).toBe('Comparativo');
+    expect(headerCells[1]?.textContent?.trim()).toBe(primeView.nome);
+    expect(headerCells[2]?.textContent?.trim()).toBe(brumadinho.nome);
+
+    for (const launchHeader of headerCells.slice(1)) {
+      expect(launchHeader.querySelectorAll('a').length).toBe(1);
+      expect(launchHeader.querySelector('img')).toBeNull();
+      expect(launchHeader.querySelector('button')).toBeNull();
+      expect(launchHeader.querySelector('p')).toBeNull();
+    }
+
+    const firstBodyRow = host.querySelector('tbody > tr');
+    expect(firstBodyRow?.getAttribute('data-testid')).toBe('desktop-comparison-thumbnails');
+    const overviewRowHeader = firstBodyRow?.querySelector('th[scope="row"]');
+    expect(overviewRowHeader?.textContent?.trim()).toBe('Visão geral');
+    expect(overviewRowHeader?.querySelector('.sr-only')?.textContent?.trim()).toBe('Visão geral');
+
+    const overviewCells = Array.from(firstBodyRow?.querySelectorAll('td') ?? []);
+    expect(overviewCells.length).toBe(2);
+    expect(overviewCells[0]?.querySelector('img')).not.toBeNull();
+    expect(overviewCells[0]?.textContent).toContain(primeView.bairro);
+    expect(overviewCells[0]?.querySelector('button[aria-label^="Remover "]')).not.toBeNull();
+    expect(overviewCells[1]?.querySelector('img')).not.toBeNull();
+    expect(overviewCells[1]?.textContent).toContain(brumadinho.bairro);
+    expect(overviewCells[1]?.querySelector('button[aria-label^="Remover "]')).not.toBeNull();
+  });
 });
