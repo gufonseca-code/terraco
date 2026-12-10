@@ -22,6 +22,7 @@ import {
   NeighborhoodGuidesNavComponent,
 } from '../shared/neighborhood-guides-nav.component';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
@@ -48,6 +49,7 @@ const TIPOLOGIA_FILTERS = [
     M3SearchBarComponent,
     NeighborhoodGuidesNavComponent,
     NextJourneyComponent,
+    TerracoIconComponent,
     ViewTransitionDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,18 +126,11 @@ const TIPOLOGIA_FILTERS = [
                         [class]="dropdownTriggerClass(hasActiveNeighborhood())"
                       >
                         <span>{{ selectedNeighborhoodLabel() }}</span>
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 20 20"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="1.75"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          [class]="chevronClass(hasActiveNeighborhood())"
-                        >
-                          <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
-                        </svg>
+                        <app-icon
+                          name="chevron-down"
+                          strokeWidth="1.75"
+                          [svgClass]="chevronClass(hasActiveNeighborhood())"
+                        />
                       </button>
 
                       @if (neighborhoodMenuOpen()) {
@@ -199,18 +194,11 @@ const TIPOLOGIA_FILTERS = [
                       [class]="dropdownTriggerClass(tipologiaFilter() !== 'Todas')"
                     >
                       <span>{{ selectedTipologiaLabel() }}</span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.75"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        [class]="chevronClass(tipologiaFilter() !== 'Todas')"
-                      >
-                        <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
-                      </svg>
+                      <app-icon
+                        name="chevron-down"
+                        strokeWidth="1.75"
+                        [svgClass]="chevronClass(tipologiaFilter() !== 'Todas')"
+                      />
                     </button>
 
                     @if (tipologiaMenuOpen()) {
@@ -300,19 +288,10 @@ const TIPOLOGIA_FILTERS = [
                       class="terraco-link-editorial ml-1 inline-flex items-center gap-1 font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover"
                     >
                       <span>Ver guia completo do {{ bairroGuide.nome }}</span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        class="terraco-link-arrow h-3.5 w-3.5 shrink-0"
-                      >
-                        <path d="M4.5 10h11" />
-                        <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                      </svg>
+                      <app-icon
+                        name="arrow-right"
+                        svgClass="terraco-link-arrow h-3.5 w-3.5 shrink-0"
+                      />
                     </a>
                   </p>
                 }
@@ -374,19 +353,7 @@ const TIPOLOGIA_FILTERS = [
                   class="terraco-link-editorial type-ui-label group inline-flex min-h-[44px] items-center gap-1.5 text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
                 >
                   <span>Perguntar no WhatsApp</span>
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="terraco-link-arrow h-4 w-4 shrink-0"
-                  >
-                    <path d="M4.5 10h11" />
-                    <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                  </svg>
+                  <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
                 </a>
               </div>
             </div>
