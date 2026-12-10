@@ -144,6 +144,14 @@ export function isValidGeoCoordinates(value: unknown): value is GeoCoordinates {
   );
 }
 
+export type LancamentoParkingPolicy = 'included' | 'optional' | 'on-request' | 'none';
+
+export interface LaunchSpecBand {
+  readonly minArea: number;
+  readonly maxArea: number;
+  readonly minPrice?: number;
+}
+
 /**
  * Lightweight list projection serialized into `TransferState` for catalog,
  * home, and neighborhood list routes. Omits detail-only fields (`pilares`,
@@ -163,6 +171,9 @@ export interface LancamentoSummary {
   metragem: string;
   tipologias: string;
   vagas: string;
+  parkingPolicy?: LancamentoParkingPolicy;
+  maxIncludedParkingSpots?: number;
+  specBands?: readonly LaunchSpecBand[];
   precoAPartirDe?: number;
   entrega?: string;
   resumo: string;
@@ -274,8 +285,99 @@ export function buildLancamentoSearchTokens(
   return matched.length > 0 ? matched.join(' ') : undefined;
 }
 
+export function buildLaunchSpecBands(
+  item: Pick<LancamentoSummary, 'specBands'> & { plantas?: readonly LaunchFloorPlan[] },
+): LaunchSpecBand[] | undefined {
+  if ('plantas' in item && Array.isArray(item.plantas) && item.plantas.length > 0) {
+    const byAreaKey = new Map<string, { minArea: number; maxArea: number; minPrice?: number }>();
+    for (const planta of item.plantas) {
+      const { minArea, maxArea } = parseAreaRange(planta.metragem);
+      if (minArea === null || maxArea === null) {
+        continue;
+      }
+      const validPrice =
+        typeof planta.precoAPartirDe === 'number' &&
+        Number.isFinite(planta.precoAPartirDe) &&
+        planta.precoAPartirDe > 0
+          ? planta.precoAPartirDe
+          : undefined;
+      const key = `${minArea}:${maxArea}`;
+      const existing = byAreaKey.get(key);
+      if (!existing) {
+        byAreaKey.set(key, {
+          minArea,
+          maxArea,
+          ...(validPrice !== undefined ? { minPrice: validPrice } : {}),
+        });
+      } else if (
+        validPrice !== undefined &&
+        (existing.minPrice === undefined || validPrice < existing.minPrice)
+      ) {
+        existing.minPrice = validPrice;
+      }
+    }
+    const bands = Array.from(byAreaKey.values());
+    return bands.length > 0 ? bands : undefined;
+  }
+
+  if (Array.isArray(item.specBands) && item.specBands.length > 0) {
+    const bands = item.specBands
+      .filter(
+        (band) =>
+          typeof band.minArea === 'number' &&
+          Number.isFinite(band.minArea) &&
+          band.minArea > 0 &&
+          typeof band.maxArea === 'number' &&
+          Number.isFinite(band.maxArea) &&
+          band.maxArea >= band.minArea,
+      )
+      .map((band) => ({
+        minArea: band.minArea,
+        maxArea: band.maxArea,
+        ...(typeof band.minPrice === 'number' && Number.isFinite(band.minPrice) && band.minPrice > 0
+          ? { minPrice: band.minPrice }
+          : {}),
+      }));
+    return bands.length > 0 ? bands : undefined;
+  }
+
+  return undefined;
+}
+
+export function resolveParkingInfo(
+  item: Pick<LancamentoSummary, 'vagas' | 'parkingPolicy' | 'maxIncludedParkingSpots'>,
+): ParsedParkingInfo {
+  const parsed = parseParkingInfo(item.vagas);
+  const policy: LancamentoParkingPolicy = item.parkingPolicy ?? parsed.policy;
+
+  if (policy !== 'included') {
+    return {
+      policy,
+      maxIncludedParkingSpots: 0,
+      hasParking: false,
+      hasMultipleParking: false,
+    };
+  }
+
+  const maxIncludedParkingSpots =
+    typeof item.maxIncludedParkingSpots === 'number' &&
+    Number.isFinite(item.maxIncludedParkingSpots) &&
+    item.maxIncludedParkingSpots >= 0
+      ? Math.floor(item.maxIncludedParkingSpots)
+      : Math.max(1, parsed.maxIncludedParkingSpots);
+
+  return {
+    policy: 'included',
+    maxIncludedParkingSpots,
+    hasParking: maxIncludedParkingSpots >= 1,
+    hasMultipleParking: maxIncludedParkingSpots >= 2,
+  };
+}
+
 export function toLancamentoSummary(item: Lancamento | LancamentoSummary): LancamentoSummary {
   const searchTokens = buildLancamentoSearchTokens(item);
+  const parkingInfo = resolveParkingInfo(item);
+  const specBands = buildLaunchSpecBands(item);
   return {
     slug: item.slug,
     nome: item.nome,
@@ -289,6 +391,9 @@ export function toLancamentoSummary(item: Lancamento | LancamentoSummary): Lanca
     metragem: item.metragem,
     tipologias: item.tipologias,
     vagas: item.vagas,
+    parkingPolicy: parkingInfo.policy,
+    maxIncludedParkingSpots: parkingInfo.maxIncludedParkingSpots,
+    ...(specBands ? { specBands } : {}),
     ...(typeof item.precoAPartirDe === 'number' ? { precoAPartirDe: item.precoAPartirDe } : {}),
     ...(item.entrega ? { entrega: item.entrega } : {}),
     resumo: item.resumo,
@@ -325,7 +430,7 @@ export function formatCurrencyBRL(value: number): string {
   return BRL_CURRENCY_FORMATTER.format(value);
 }
 
-export type LancamentoParkingFilter = 'todas' | 'com-vaga' | '2-ou-mais';
+export type LancamentoParkingFilter = 'todas' | 'com-vaga' | 'com-vaga-ou-opcional' | '2-ou-mais';
 
 export type LancamentoSortBy =
   'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima';
@@ -344,6 +449,8 @@ export interface ParsedAreaRange {
 }
 
 export interface ParsedParkingInfo {
+  readonly policy: LancamentoParkingPolicy;
+  readonly maxIncludedParkingSpots: number;
   readonly hasParking: boolean;
   readonly hasMultipleParking: boolean;
 }
@@ -402,33 +509,73 @@ export function parseAreaRange(metragem: string | null | undefined): ParsedAreaR
 
 export function parseParkingInfo(vagas: string | null | undefined): ParsedParkingInfo {
   const normalized = normalizeSearchText(vagas ?? '');
+  if (!normalized || /^sem\s+vagas?\b/.test(normalized) || /^0\s+vagas?\b/.test(normalized)) {
+    return {
+      policy: 'none',
+      maxIncludedParkingSpots: 0,
+      hasParking: false,
+      hasMultipleParking: false,
+    };
+  }
+
   if (
-    !normalized ||
     normalized.includes('sob consulta') ||
     normalized.includes('a confirmar') ||
-    normalized.includes('consultar') ||
-    /^sem\s+vagas?\b/.test(normalized) ||
-    /^0\s+vagas?\b/.test(normalized)
+    normalized.includes('consultar')
   ) {
-    return { hasParking: false, hasMultipleParking: false };
+    return {
+      policy: 'on-request',
+      maxIncludedParkingSpots: 0,
+      hasParking: false,
+      hasMultipleParking: false,
+    };
+  }
+
+  const isOptionalParking =
+    /\bopciona(?:l|is)\b/.test(normalized) ||
+    /\b[1-9]\d*\s*(?:carros?|motos?|garagens?)\b/.test(normalized);
+  if (isOptionalParking) {
+    return {
+      policy: 'optional',
+      maxIncludedParkingSpots: 0,
+      hasParking: false,
+      hasMultipleParking: false,
+    };
   }
 
   const hasUnitVaga =
     /\b[1-9]\d*\s*(?:(?:e|a|ou|-)\s*\d+\s*)?vagas?\b/.test(normalized) ||
     /\bcom\s+vagas?\b/.test(normalized);
-  const hasOptionalVehicleSpots = /\b[1-9]\d*\s*(?:carros?|garagens?)\b/.test(normalized);
-  const hasParking = hasUnitVaga || hasOptionalVehicleSpots;
 
-  if (!hasParking) {
-    return { hasParking: false, hasMultipleParking: false };
+  if (!hasUnitVaga) {
+    return {
+      policy: 'none',
+      maxIncludedParkingSpots: 0,
+      hasParking: false,
+      hasMultipleParking: false,
+    };
   }
 
-  const hasMultipleParking =
-    /\b(?:[2-9]|\d{2,})\s*vagas?\b/.test(normalized) ||
-    /\b(?:e|a|ou|-)\s*(?:[2-9]|\d{2,})\s*vagas?\b/.test(normalized) ||
-    /\b(?:[2-9]|\d{2,})\s+nas?\s+/.test(normalized);
+  let maxIncludedParkingSpots = 1;
+  for (const match of normalized.matchAll(/\b(\d+)\s*(?:vagas?|nas?\s+)/g)) {
+    const count = Number.parseInt(match[1] ?? '', 10);
+    if (Number.isFinite(count) && count > maxIncludedParkingSpots) {
+      maxIncludedParkingSpots = count;
+    }
+  }
+  for (const match of normalized.matchAll(/\b(?:e|a|ou|-)\s*(\d+)\s*vagas?\b/g)) {
+    const count = Number.parseInt(match[1] ?? '', 10);
+    if (Number.isFinite(count) && count > maxIncludedParkingSpots) {
+      maxIncludedParkingSpots = count;
+    }
+  }
 
-  return { hasParking, hasMultipleParking };
+  return {
+    policy: 'included',
+    maxIncludedParkingSpots,
+    hasParking: true,
+    hasMultipleParking: maxIncludedParkingSpots >= 2,
+  };
 }
 
 export function parseDeliveryInfo(entrega: string | null | undefined): ParsedDeliveryInfo {
@@ -490,6 +637,9 @@ interface NormalizedLancamentoIndex {
   readonly objectiveHaystack: string;
   readonly minArea: number | null;
   readonly maxArea: number | null;
+  readonly specBands: readonly LaunchSpecBand[];
+  readonly parkingPolicy: LancamentoParkingPolicy;
+  readonly maxIncludedParkingSpots: number;
   readonly hasParking: boolean;
   readonly hasMultipleParking: boolean;
   readonly deliveryYear: number | null;
@@ -578,7 +728,13 @@ function getNormalizedLancamentoIndex(
         : rawTipologiaHaystack;
 
     const { minArea, maxArea } = parseAreaRange(item.metragem);
-    const { hasParking, hasMultipleParking } = parseParkingInfo(item.vagas);
+    const specBands = buildLaunchSpecBands(item) ?? [];
+    const {
+      policy: parkingPolicy,
+      maxIncludedParkingSpots,
+      hasParking,
+      hasMultipleParking,
+    } = resolveParkingInfo(item);
     const { deliveryYear, deliverySortKey } = parseDeliveryInfo(item.entrega);
 
     cached = {
@@ -601,6 +757,9 @@ function getNormalizedLancamentoIndex(
       objectiveHaystack: buildObjectiveHaystack(item),
       minArea,
       maxArea,
+      specBands,
+      parkingPolicy,
+      maxIncludedParkingSpots,
       hasParking,
       hasMultipleParking,
       deliveryYear,
@@ -840,28 +999,59 @@ export function filterLancamentos<T extends LancamentoSummary>(
       return false;
     }
 
-    if (maxPrice !== null) {
-      if (
-        typeof item.precoAPartirDe !== 'number' ||
-        !Number.isFinite(item.precoAPartirDe) ||
-        item.precoAPartirDe <= 0 ||
-        item.precoAPartirDe > maxPrice
-      ) {
+    if (maxPrice !== null && minArea !== null && index.specBands.length > 0) {
+      const buildingBasePrice =
+        typeof item.precoAPartirDe === 'number' &&
+        Number.isFinite(item.precoAPartirDe) &&
+        item.precoAPartirDe > 0
+          ? item.precoAPartirDe
+          : null;
+      const hasMatchingBand = index.specBands.some((band) => {
+        if (band.maxArea < minArea) {
+          return false;
+        }
+        const resolvedPrice =
+          typeof band.minPrice === 'number' && Number.isFinite(band.minPrice) && band.minPrice > 0
+            ? band.minPrice
+            : index.minArea !== null && Math.abs(band.minArea - index.minArea) < 0.01
+              ? buildingBasePrice
+              : null;
+        return resolvedPrice !== null && resolvedPrice <= maxPrice;
+      });
+      if (!hasMatchingBand) {
         return false;
+      }
+    } else {
+      if (maxPrice !== null) {
+        if (
+          typeof item.precoAPartirDe !== 'number' ||
+          !Number.isFinite(item.precoAPartirDe) ||
+          item.precoAPartirDe <= 0 ||
+          item.precoAPartirDe > maxPrice
+        ) {
+          return false;
+        }
+      }
+
+      if (minArea !== null) {
+        if (index.maxArea === null || index.maxArea < minArea) {
+          return false;
+        }
       }
     }
 
-    if (minArea !== null) {
-      if (index.maxArea === null || index.maxArea < minArea) {
-        return false;
-      }
-    }
-
-    if (parking === 'com-vaga' && !index.hasParking) {
+    if (parking === 'com-vaga' && index.parkingPolicy !== 'included') {
       return false;
     }
 
-    if (parking === '2-ou-mais' && !index.hasMultipleParking) {
+    if (parking === 'com-vaga-ou-opcional' && index.parkingPolicy === 'none') {
+      return false;
+    }
+
+    if (
+      parking === '2-ou-mais' &&
+      (index.parkingPolicy !== 'included' || index.maxIncludedParkingSpots < 2)
+    ) {
       return false;
     }
 

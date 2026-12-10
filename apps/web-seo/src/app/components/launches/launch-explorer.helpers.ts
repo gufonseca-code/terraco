@@ -311,6 +311,40 @@ export function formatExplorerSearchedTerm(state: ExplorerFilterSnapshot): strin
   return filter && filter !== 'Todos' ? filter : '';
 }
 
+export function formatExplorerEmptyStateHeading(state: ExplorerFilterSnapshot): string {
+  const bairro = state.bairroFilter.trim();
+  const query = state.searchQuery.trim();
+  const locationParts: string[] = [];
+  if (bairro) {
+    locationParts.push(bairro);
+  }
+  if (query && query.toLowerCase() !== bairro.toLowerCase()) {
+    locationParts.push(query);
+  }
+  const locationTerm = locationParts.join(' · ');
+
+  const activeFilter = state.activeFilter.trim();
+  const hasNonLocationFilters =
+    state.tipologiaFilter !== 'Todas' ||
+    state.objetivoFilter !== null ||
+    state.maxPriceFilter !== null ||
+    state.minAreaFilter !== null ||
+    state.parkingFilter !== 'todas' ||
+    state.deliveryYearFilter !== null ||
+    (activeFilter.length > 0 && activeFilter !== 'Todos');
+
+  if (locationTerm && hasNonLocationFilters) {
+    return `Nenhum lançamento em "${locationTerm}" com esses filtros`;
+  }
+  if (locationTerm) {
+    return `Ainda não temos lançamentos em "${locationTerm}" por aqui`;
+  }
+  if (hasNonLocationFilters) {
+    return 'Nenhum lançamento combina com os filtros selecionados';
+  }
+  return 'Nenhum lançamento encontrado';
+}
+
 export interface ExplorerRelaxationTarget {
   selectTipologia(tipologia: string): void;
   clearBairro(): void;

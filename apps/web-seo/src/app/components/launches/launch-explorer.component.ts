@@ -90,7 +90,7 @@ export class LaunchExplorerComponent {
   readonly isLoading = this.lancamentosService.isLoadingList;
   readonly dropdownOptions = h.EXPLORER_DROPDOWN_OPTIONS;
   readonly neighborhoodGuideLinks = computed(() =>
-    this.bairrosService.bairros().map((g) => ({ label: g.nome, route: `/bairros/${g.slug}` })),
+    h.buildNeighborhoodGuideLinks(this.bairrosService.bairros()),
   );
 
   readonly searchInput = signal('');
@@ -108,22 +108,19 @@ export class LaunchExplorerComponent {
   readonly hoveredLaunchSlug = signal<string | null>(null);
   readonly activeSelectedSlug = computed(() => {
     const slug = this.selectedLaunchSlug();
-    return slug && this.filteredLancamentos().some((item) => item.slug === slug) ? slug : null;
+    return slug && this.filteredLancamentos().some((i) => i.slug === slug) ? slug : null;
   });
 
-  readonly neighborhoodOptions = computed(() => [
-    { value: 'Todos', label: 'Todos os bairros' },
-    ...this.quickNeighborhoods().map((bairro) => ({ value: bairro, label: bairro })),
-  ]);
-
-  private readonly filterSnapshot = computed(() =>
-    h.readExplorerFilterSnapshot(this.lancamentosService),
+  readonly neighborhoodOptions = computed(() =>
+    h.buildNeighborhoodOptions(this.quickNeighborhoods()),
   );
+
+  private readonly snapshot = computed(() => h.readExplorerFilterSnapshot(this.lancamentosService));
   readonly hasActiveNeighborhood = computed(() => this.bairroFilter().trim().length > 0);
   readonly selectedValues = computed(() =>
-    h.buildExplorerSelectedValues(this.quickNeighborhoods(), this.filterSnapshot()),
+    h.buildExplorerSelectedValues(this.quickNeighborhoods(), this.snapshot()),
   );
-  readonly activePresets = computed(() => h.buildExplorerActivePresets(this.filterSnapshot()));
+  readonly activePresets = computed(() => h.buildExplorerActivePresets(this.snapshot()));
 
   readonly selectedNeighborhoodLabel = computed(
     () => `Bairro: ${this.selectedValues().neighborhood}`,
@@ -140,12 +137,11 @@ export class LaunchExplorerComponent {
     () => `Entrega: ${this.activePresets().delivery ?? 'Todas'}`,
   );
   readonly selectedSortLabel = computed(() => `Ordenar: ${h.getSortOptionLabel(this.sortBy())}`);
-  readonly searchedTerm = computed(() => h.formatExplorerSearchedTerm(this.filterSnapshot()));
-  readonly hasActiveFilters = computed(() => h.hasActiveExplorerFilters(this.filterSnapshot()));
-  readonly hasActiveFilterChips = computed(() => h.hasActiveFilterChips(this.filterSnapshot()));
-  readonly activeSheetFilterCount = computed(() =>
-    h.countActiveSheetFilters(this.filterSnapshot()),
-  );
+  readonly searchedTerm = computed(() => h.formatExplorerSearchedTerm(this.snapshot()));
+  readonly emptyStateHeading = computed(() => h.formatExplorerEmptyStateHeading(this.snapshot()));
+  readonly hasActiveFilters = computed(() => h.hasActiveExplorerFilters(this.snapshot()));
+  readonly hasActiveFilterChips = computed(() => h.hasActiveFilterChips(this.snapshot()));
+  readonly activeSheetFilterCount = computed(() => h.countActiveSheetFilters(this.snapshot()));
   readonly whatsappConciergeHref = computed(() =>
     this.utmService.buildWhatsAppUrl(h.formatExplorerConciergeMessage(this.searchedTerm())),
   );
@@ -159,7 +155,7 @@ export class LaunchExplorerComponent {
   readonly relaxationOptions = computed(() =>
     this.filteredLancamentos().length > 0 || this.isLoading()
       ? []
-      : h.computeFilterRelaxationOptions({ items: this.lancamentos(), ...this.filterSnapshot() }),
+      : h.computeFilterRelaxationOptions({ items: this.lancamentos(), ...this.snapshot() }),
   );
   readonly nearbyRecoveryLaunches = computed(() =>
     this.filteredLancamentos().length > 0 || this.isLoading()
@@ -278,19 +274,15 @@ export class LaunchExplorerComponent {
   selectPriceOption(value: string): void {
     this.commitPresetOption('price', value);
   }
-
   selectAreaOption(value: string): void {
     this.commitPresetOption('area', value);
   }
-
   selectParkingOption(value: string): void {
     this.commitPresetOption('parking', value);
   }
-
   selectDeliveryOption(value: string): void {
     this.commitPresetOption('delivery', value);
   }
-
   selectSortOption(value: string): void {
     this.commitPresetOption('sort', value);
   }
@@ -371,7 +363,7 @@ export class LaunchExplorerComponent {
 
   private syncQueryParams(updates: h.ExplorerQueryParamUpdates): void {
     const queryParams = h.buildMergedExplorerQueryParams(
-      this.filterSnapshot(),
+      this.snapshot(),
       this.searchInput(),
       this.viewMode(),
       updates,
