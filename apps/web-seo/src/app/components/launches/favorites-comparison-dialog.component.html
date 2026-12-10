@@ -666,17 +666,30 @@
         Sem compromisso. Enviamos plantas, tabela e condições direto no seu WhatsApp.
       </p>
 
-      <a
-        [href]="whatsappComparatorHref()"
-        target="_blank"
-        rel="noopener noreferrer"
-        appM3Button
-        variant="primary"
-        class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-5"
-      >
-        <app-icon name="whatsapp" svgClass="h-4 w-4 shrink-0" />
-        Receber esse comparativo no meu WhatsApp
-      </a>
+      <div class="flex shrink-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+        @if (comparisonShareUrl()) {
+          <app-share-button
+            variant="button"
+            [title]="comparisonShareTitle()"
+            [text]="comparisonShareText()"
+            [url]="comparisonShareUrl()"
+            label="Compartilhar"
+            ariaLabel="Compartilhar link do comparativo"
+          />
+        }
+
+        <a
+          [href]="whatsappComparatorHref()"
+          target="_blank"
+          rel="noopener noreferrer"
+          appM3Button
+          variant="primary"
+          class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-5"
+        >
+          <app-icon name="whatsapp" svgClass="h-4 w-4 shrink-0" />
+          Receber esse comparativo no meu WhatsApp
+        </a>
+      </div>
     </footer>
   }
 </dialog>

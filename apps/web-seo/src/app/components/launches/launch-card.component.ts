@@ -1,9 +1,17 @@
-import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { NgOptimizedImage, isPlatformBrowser } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PLATFORM_ID,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type LancamentoSummary, formatCurrencyBRL } from '../../core';
+import { type LancamentoSummary, buildLaunchShareUrl, formatCurrencyBRL } from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
+import { ShareButtonComponent } from '../shared/share-button.component';
 import {
   ViewTransitionDirective,
   ViewTransitionStateService,
@@ -42,6 +50,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
     ImageLoadedDirective,
     ViewTransitionDirective,
     FavoriteButtonComponent,
+    ShareButtonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -82,7 +91,13 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
           </span>
         </a>
 
-        <div class="absolute top-3 right-3 z-10">
+        <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
+          <app-share-button
+            [title]="item.nome + ' — Terraço'"
+            [text]="item.resumo"
+            [url]="shareUrl()"
+            [ariaLabel]="'Compartilhar ' + item.nome"
+          />
           <app-favorite-button [slug]="item.slug" [nome]="item.nome" />
         </div>
       </div>
@@ -195,6 +210,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
 })
 export class LaunchCardComponent {
   private readonly viewTransitionState = inject(ViewTransitionStateService);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   readonly launch = input.required<LancamentoSummary>();
   readonly headingLevel = input<'h2' | 'h3' | 'h4'>('h2');
@@ -205,6 +221,7 @@ export class LaunchCardComponent {
   readonly cardId = input<string | null>(null);
 
   readonly thirdSpec = computed(() => resolveLaunchThirdSpec(this.launch()));
+  readonly shareUrl = computed(() => buildLaunchShareUrl(this.launch().slug, this.isBrowser));
 
   activateTransition(): void {
     this.viewTransitionState.activate(this.launch().slug);

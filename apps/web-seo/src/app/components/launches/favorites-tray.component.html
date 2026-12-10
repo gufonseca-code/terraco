@@ -40,6 +40,16 @@
       {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
     </button>
 
+    <app-share-button
+      variant="button"
+      [compactOnMobile]="true"
+      [title]="comparisonShareTitle()"
+      [text]="comparisonShareText()"
+      [url]="comparisonShareUrl()"
+      label="Compartilhar"
+      ariaLabel="Compartilhar lançamentos salvos"
+    />
+
     <button
       type="button"
       appM3Button
@@ -59,6 +69,9 @@
   [savedLaunches]="savedLaunches()"
   [hydratingSlugs]="hydratingSlugs()"
   [whatsappComparatorHref]="whatsappComparatorHref()"
+  [comparisonShareUrl]="comparisonShareUrl()"
+  [comparisonShareTitle]="comparisonShareTitle()"
+  [comparisonShareText]="comparisonShareText()"
   [statusMessage]="dialogStatusMessage()"
   [openerElement]="dialogOpener()"
   [fallbackFocusTarget]="trayTriggerElement()"
