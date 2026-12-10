@@ -1,72 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-
-interface FirebaseHostingHeader {
-  key: string;
-  value: string;
-}
-
-interface FirebaseConfig {
-  hosting: {
-    headers: {
-      source: string;
-      headers: FirebaseHostingHeader[];
-    }[];
-  }[];
-}
-
-function getFirebaseCsp(): string {
-  const firebaseJsonPath = resolve(process.cwd(), 'firebase.json');
-  const config = JSON.parse(readFileSync(firebaseJsonPath, 'utf-8')) as FirebaseConfig;
-  const securityRule = config.hosting[0]?.headers.find(
-    (rule) =>
-      rule.source === '**' &&
-      rule.headers.some((header) => header.key === 'Content-Security-Policy'),
-  );
-  const csp = securityRule?.headers.find(
-    (header) => header.key === 'Content-Security-Policy',
-  )?.value;
-  if (!csp) {
-    throw new Error('Content-Security-Policy not found in firebase.json');
-  }
-  return csp;
-}
-
-const LOOPBACK_HOST_PORT_PATTERN = /^(?:127\.0\.0\.1|localhost):(\d{1,5})$/;
+import { buildContentSecurityPolicy } from '../apps/web-seo/src/server-security';
 
 function getExpectedCsp(): string {
-  const firebaseCsp = getFirebaseCsp();
-  if (process.env.NODE_ENV === 'production') {
-    return firebaseCsp;
-  }
-
-  const useEmulatorsRaw = process.env.NG_APP_FIREBASE_USE_EMULATORS;
-  const rawHost = (
-    process.env.FIRESTORE_EMULATOR_HOST ??
-    process.env.NG_APP_FIRESTORE_EMULATOR_HOST ??
-    (useEmulatorsRaw === 'true' || useEmulatorsRaw === '1' ? '127.0.0.1:8080' : '')
-  )
-    .trim()
-    .replace(/^https?:\/\//i, '');
-
-  const match = LOOPBACK_HOST_PORT_PATTERN.exec(rawHost);
-  const portCapture = match?.[1];
-  if (!portCapture) {
-    return firebaseCsp;
-  }
-
-  const port = Number.parseInt(portCapture, 10);
-  if (port < 1 || port > 65535) {
-    return firebaseCsp;
-  }
-
-  return firebaseCsp
-    .split('; ')
-    .map((directive) =>
-      directive.startsWith('connect-src ') ? `${directive} http://${rawHost}` : directive,
-    )
-    .join('; ');
+  return buildContentSecurityPolicy(process.env);
 }
 
 test.describe('Security headers & unified strict CSP', () => {

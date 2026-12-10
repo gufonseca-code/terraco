@@ -1,0 +1,180 @@
+name: Deploy Firebase Rules, Indexes & Hosting
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - firestore.rules
+      - storage.rules
+      - firestore.indexes.json
+      - firebase.json
+      - .github/workflows/firebase-deploy.yml
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Firebase deploy target scope'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - firestore
+          - firestore:rules
+          - firestore:indexes
+          - storage
+          - hosting:web-seo
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-deploy-terraco-a5ff7
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate Firebase Config & Rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Verify Node.js version
+        run: node -v
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Validate Firebase JSON configuration
+        run: npm run validate:firebase-config
+
+      - name: Run Firestore and Storage security rules tests
+        run: npm run test:rules
+
+  deploy:
+    name: Deploy Firebase Targets (terraco-a5ff7)
+    needs: [validate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/web-seo/package-lock.json
+
+      - name: Resolve Firebase deploy targets
+        id: targets
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TARGET_INPUT: ${{ inputs.target }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          deploy_targets=""
+          needs_web_seo_build="false"
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            case "$TARGET_INPUT" in
+              all)
+                deploy_targets="firestore:rules,firestore:indexes,storage,hosting:web-seo"
+                needs_web_seo_build="true"
+                ;;
+              firestore)
+                deploy_targets="firestore:rules,firestore:indexes"
+                ;;
+              firestore:rules)
+                deploy_targets="firestore:rules"
+                ;;
+              firestore:indexes)
+                deploy_targets="firestore:indexes"
+                ;;
+              storage)
+                deploy_targets="storage"
+                ;;
+              hosting:web-seo)
+                deploy_targets="hosting:web-seo"
+                needs_web_seo_build="true"
+                ;;
+              *)
+                echo "::error::Unsupported deploy target choice: $TARGET_INPUT"
+                exit 1
+                ;;
+            esac
+          else
+            if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+              changed_files=$(git diff --name-only "$BEFORE_SHA" "$AFTER_SHA")
+            else
+              changed_files=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || printf '%s\n' firestore.rules firestore.indexes.json storage.rules firebase.json)
+            fi
+
+            targets_list=()
+            if printf '%s\n' "$changed_files" | grep -qx 'firestore.rules'; then
+              targets_list+=("firestore:rules")
+            fi
+            if printf '%s\n' "$changed_files" | grep -qx 'firestore.indexes.json'; then
+              targets_list+=("firestore:indexes")
+            fi
+            if printf '%s\n' "$changed_files" | grep -qx 'storage.rules'; then
+              targets_list+=("storage")
+            fi
+            if printf '%s\n' "$changed_files" | grep -qx 'firebase.json'; then
+              targets_list+=("hosting:web-seo")
+              needs_web_seo_build="true"
+            fi
+
+            if [ "${#targets_list[@]}" -gt 0 ]; then
+              deploy_targets=$(IFS=,; echo "${targets_list[*]}")
+            fi
+          fi
+
+          echo "deploy_targets=$deploy_targets" >> "$GITHUB_OUTPUT"
+          echo "needs_web_seo_build=$needs_web_seo_build" >> "$GITHUB_OUTPUT"
+          echo "Resolved Firebase deploy targets: ${deploy_targets:-<none>} (build apps/web-seo: $needs_web_seo_build)"
+
+      - name: Verify Workload Identity Federation configuration
+        if: >-
+          ${{
+            steps.targets.outputs.deploy_targets != '' &&
+            (vars.GCP_WORKLOAD_IDENTITY_PROVIDER == '' || vars.GCP_FIREBASE_DEPLOY_SERVICE_ACCOUNT == '')
+          }}
+        run: |
+          echo "::error::Missing Workload Identity Federation variables. Configure GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_FIREBASE_DEPLOY_SERVICE_ACCOUNT scoped to least-privilege IAM roles (roles/firebaserules.admin, roles/datastore.indexAdmin, roles/firebasehosting.admin) on project terraco-a5ff7."
+          exit 1
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        if: ${{ steps.targets.outputs.deploy_targets != '' }}
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+
+      - name: Build apps/web-seo before Hosting deploy
+        if: ${{ steps.targets.outputs.needs_web_seo_build == 'true' }}
+        run: |
+          npm ci && npm --prefix apps/web-seo ci
+          npm run build
+
+      - name: Deploy Firebase targets to terraco-a5ff7
+        if: ${{ steps.targets.outputs.deploy_targets != '' }}
+        env:
+          DEPLOY_TARGETS: ${{ steps.targets.outputs.deploy_targets }}
+        run: npx -y firebase-tools@15.38.1 deploy --only "$DEPLOY_TARGETS" --project terraco-a5ff7 --non-interactive

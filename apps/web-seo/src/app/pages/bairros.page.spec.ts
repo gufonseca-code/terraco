@@ -144,7 +144,7 @@ describe('BairrosPageComponent', () => {
         expect(launchesLink).toBeDefined();
         if (!launchesLink) return;
         expect(launchesLink.getAttribute('href')).toBe(
-          `/lancamentos?q=${encodeURIComponent(row.searchQuery).replace(/%20/g, '%20')}`,
+          `/lancamentos?bairro=${encodeURIComponent(row.searchQuery).replace(/%20/g, '%20')}`,
         );
         expect(launchesLink.textContent?.trim()).toBe(`Ver lançamentos ${expectedSuffix}`);
         expect(launchesLink.querySelector('span:not(.sr-only)')?.textContent).toBe(
@@ -468,5 +468,68 @@ describe('BairrosPageComponent', () => {
     } finally {
       consoleErrorSpy.mockRestore();
     }
+  });
+
+  it('updates inline neighborhood guide links when switching routine profiles in the decision CTA', async () => {
+    const fixture = await renderWithBairros(BAIRROS_BH, LANCAMENTOS);
+    const root = fixture.nativeElement as HTMLElement;
+    const cta = root.querySelector('app-bairro-decision-profile-cta');
+    expect(cta).not.toBeNull();
+
+    const readGuideLinks = () =>
+      Array.from(
+        cta!.querySelectorAll<HTMLAnchorElement>('[data-testid="bairros-recommended-guides"] a'),
+      ).map((anchor) => ({
+        href: anchor.getAttribute('href'),
+        text: normalizeWhitespace(anchor.textContent ?? ''),
+      }));
+
+    expect(readGuideLinks()).toEqual([
+      { href: '/bairros/estoril', text: 'Ler guia · Estoril' },
+      { href: '/bairros/serrano', text: 'Ler guia · Serrano' },
+    ]);
+
+    const profileButtons = Array.from(
+      cta!.querySelectorAll<HTMLButtonElement>('div[role="group"] button'),
+    );
+    expect(profileButtons).toHaveLength(3);
+
+    profileButtons[1]!.click();
+    await fixture.whenStable();
+    expect(readGuideLinks()).toEqual([
+      { href: '/bairros/prado', text: 'Ler guia · Prado' },
+      { href: '/bairros/santa-efigenia', text: 'Ler guia · Santa Efigênia' },
+    ]);
+
+    profileButtons[2]!.click();
+    await fixture.whenStable();
+    expect(readGuideLinks()).toEqual([
+      { href: '/bairros/buritis', text: 'Ler guia · Buritis' },
+      { href: '/bairros/estoril', text: 'Ler guia · Estoril' },
+    ]);
+
+    fixture.destroy();
+  });
+
+  it('omits unloaded or unpublished neighborhood slugs from the decision CTA guide links', async () => {
+    const onlyEstoril = BAIRROS_BH.filter((item) => item.slug === 'estoril');
+    const fixture = await renderWithBairros(onlyEstoril, LANCAMENTOS);
+    const root = fixture.nativeElement as HTMLElement;
+    const cta = root.querySelector('app-bairro-decision-profile-cta');
+    expect(cta).not.toBeNull();
+
+    const links = Array.from(
+      cta!.querySelectorAll<HTMLAnchorElement>('[data-testid="bairros-recommended-guides"] a'),
+    );
+    expect(links.map((anchor) => anchor.getAttribute('href'))).toEqual(['/bairros/estoril']);
+
+    const profileButtons = Array.from(
+      cta!.querySelectorAll<HTMLButtonElement>('div[role="group"] button'),
+    );
+    profileButtons[1]!.click();
+    await fixture.whenStable();
+    expect(cta!.querySelector('[data-testid="bairros-recommended-guides"]')).toBeNull();
+
+    fixture.destroy();
   });
 });

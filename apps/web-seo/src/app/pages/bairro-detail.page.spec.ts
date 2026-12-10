@@ -10,11 +10,14 @@ import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/tes
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { terracoImageLoader } from '../app.config';
+import { bairrosRoutes } from '../bairros.routes';
 import { MAIN_CONTENT_ID } from '../components/layout/page-shell.component';
 import { BAIRROS_BH, type BairroGuide } from '../core/bairros.data';
+import { bairroDetailResolver, bairrosListResolver } from '../core/bairros.resolvers';
 import { BairrosService } from '../core/bairros.service';
 import { type CatalogLoadStatus } from '../core/firestore-catalog.repository';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
+import { lancamentosListResolver } from '../core/lancamentos.resolvers';
 import { LancamentosService } from '../core/lancamentos.service';
 import { JSONLD_SCRIPT_ID, SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
@@ -422,13 +425,67 @@ describe('BairroDetailPageComponent', () => {
     const catalogAnchor = header?.querySelector<HTMLAnchorElement>('a[href^="/lancamentos"]');
 
     expect(header?.textContent).toContain('1 lançamento nas proximidades');
-    expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos?q=Estoril');
+    expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos?bairro=Estoril');
     expect(catalogAnchor?.textContent?.trim()).toBe('Ver opções no Estoril no catálogo');
     expect(header?.textContent).toContain(
       'Sem lançamentos abertos no Buritis no momento · mostrando opção vizinha no Estoril',
     );
 
+    const nearbySection = root.querySelector('section#bairro-lancamentos');
+    const nearbyGuideLink = nearbySection?.querySelector<HTMLAnchorElement>(
+      '[data-testid="bairro-nearby-guide-link"]',
+    );
+    expect(nearbyGuideLink).not.toBeNull();
+    expect(nearbyGuideLink?.getAttribute('href')).toBe('/bairros/estoril');
+    expect(nearbyGuideLink?.textContent?.trim()).toBe('Ler guia do Estoril');
+
     fixture.destroy();
+  });
+
+  it('omits nearby guide link when no published guide matches primaryNearbyBairro', async () => {
+    const buritisOnly = BAIRROS_BH.filter((item) => item.slug === 'buritis');
+    const fixture = await renderBairro('buritis', buritisOnly, LANCAMENTOS);
+    const root = fixture.nativeElement as HTMLElement;
+    const nearbySection = root.querySelector('section#bairro-lancamentos');
+
+    expect(nearbySection?.textContent).toContain('A poucos minutos do Buritis');
+    expect(nearbySection?.querySelector('[data-testid="bairro-nearby-guide-link"]')).toBeNull();
+
+    fixture.destroy();
+  });
+
+  it('routes Estoril header and section catalog links to bairro=Estoril with default label and no nearby caption', async () => {
+  it('matches primaryNearbyBairro accent-insensitively and prevents self-links', async () => {
+    const buritis = BAIRROS_BH.find((item) => item.slug === 'buritis')!;
+    const santaEfigenia = BAIRROS_BH.find((item) => item.slug === 'santa-efigenia')!;
+    const customBuritis: BairroGuide = {
+      ...buritis,
+      nearbyBairros: ['Santa Efigenia'],
+    };
+
+    const fixture = await renderBairro('buritis', [customBuritis, santaEfigenia], LANCAMENTOS);
+    const root = fixture.nativeElement as HTMLElement;
+    const nearbyGuideLink = root.querySelector<HTMLAnchorElement>(
+      '[data-testid="bairro-nearby-guide-link"]',
+    );
+    expect(nearbyGuideLink?.getAttribute('href')).toBe('/bairros/santa-efigenia');
+    expect(nearbyGuideLink?.textContent?.trim()).toBe('Ler guia do Santa Efigênia');
+    fixture.destroy();
+
+    const selfNearbyBuritis: BairroGuide = {
+      ...buritis,
+      matchBairros: ['Bairro Sem Match'],
+      nearbyBairros: ['Buritis'],
+    };
+    const fakeBuritisLaunch: Lancamento = {
+      ...LANCAMENTOS[0]!,
+      slug: 'teste-buritis',
+      bairro: 'Buritis',
+    };
+    const selfFixture = await renderBairro('buritis', [selfNearbyBuritis], [fakeBuritisLaunch]);
+    const selfRoot = selfFixture.nativeElement as HTMLElement;
+    expect(selfRoot.querySelector('[data-testid="bairro-nearby-guide-link"]')).toBeNull();
+    selfFixture.destroy();
   });
 
   it('routes Estoril header catalog link to Estoril with default label and no nearby caption', async () => {
@@ -436,9 +493,13 @@ describe('BairroDetailPageComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     const header = root.querySelector('section[aria-labelledby="bairro-heading"] header');
     const catalogAnchor = header?.querySelector<HTMLAnchorElement>('a[href^="/lancamentos"]');
+    const sectionCatalogAnchor = root.querySelector<HTMLAnchorElement>(
+      '#bairro-lancamentos a[href^="/lancamentos?"]',
+    );
 
-    expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos?q=Estoril');
+    expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos?bairro=Estoril');
     expect(catalogAnchor?.textContent?.trim()).toBe('Abrir no catálogo completo');
+    expect(sectionCatalogAnchor?.getAttribute('href')).toBe('/lancamentos?bairro=Estoril');
     expect(header?.textContent).not.toContain('Sem lançamentos abertos');
 
     fixture.destroy();
@@ -516,6 +577,62 @@ describe('BairroDetailPageComponent', () => {
     expect(root.textContent).not.toContain('Carregando lançamentos…');
     expect(root.textContent).toContain('lançamento ativo');
     expect(root.querySelector('[aria-label="Carregando lançamentos do bairro"]')).toBeNull();
+
+    fixture.destroy();
+  });
+
+  it('registers lancamentos, bairros, and bairro resolvers on the bairros/:slug detail route', () => {
+    const detailRoute = bairrosRoutes.find((route) => route.path === ':slug');
+    expect(detailRoute?.resolve).toEqual({
+      lancamentos: lancamentosListResolver,
+      bairros: bairrosListResolver,
+      bairro: bairroDetailResolver,
+    });
+  });
+
+  it('renders #outros-bairros-heading with peer links when other neighborhoods exist and omits it when otherBairros is empty', async () => {
+    const estoril = BAIRROS_BH.find((item) => item.slug === 'estoril')!;
+    const peerBairros = BAIRROS_BH.filter((item) => item.slug !== 'estoril');
+
+    const populatedFixture = await renderBairro('estoril', BAIRROS_BH);
+    const populatedRoot = populatedFixture.nativeElement as HTMLElement;
+    expect(populatedRoot.querySelector('#outros-bairros-heading')).not.toBeNull();
+    for (const peer of peerBairros) {
+      expect(populatedRoot.querySelector(`a[href="/bairros/${peer.slug}"]`)).not.toBeNull();
+    }
+    populatedFixture.destroy();
+
+    const soloFixture = await renderBairro('estoril', [estoril]);
+    const soloRoot = soloFixture.nativeElement as HTMLElement;
+    expect(soloRoot.querySelector('#outros-bairros-heading')).toBeNull();
+    soloFixture.destroy();
+  it('renders all four sibling neighborhood chips under Outros bairros em Belo Horizonte when bairros list is populated', async () => {
+    const fixture = await renderBairro('estoril');
+    const root = fixture.nativeElement as HTMLElement;
+
+    const heading = root.querySelector('#outros-bairros-heading');
+    expect(heading?.textContent?.trim()).toBe('Outros bairros em Belo Horizonte');
+
+    const section = heading?.closest('div')?.parentElement;
+    const chipLabels = Array.from(
+      section?.querySelectorAll<HTMLAnchorElement>('a[appm3chip]') ?? [],
+    ).map((anchor) => anchor.textContent?.trim());
+    expect(chipLabels).toEqual(['Prado', 'Santa Efigênia', 'Serrano', 'Buritis']);
+
+    const indexLink = section?.querySelector<HTMLAnchorElement>('a[href="/bairros"]');
+    expect(indexLink?.textContent).toContain('Ver índice de bairros');
+
+    fixture.destroy();
+  });
+
+  it('hides the Outros bairros em Belo Horizonte block when otherBairros is empty', async () => {
+    const estorilOnly = BAIRROS_BH.filter((item) => item.slug === 'estoril');
+    const fixture = await renderBairro('estoril', estorilOnly);
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('#outros-bairros-heading')).toBeNull();
+    expect(root.textContent).not.toContain('Outros bairros em Belo Horizonte');
+    expect(root.textContent).not.toContain('Ver índice de bairros');
 
     fixture.destroy();
   });

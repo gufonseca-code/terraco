@@ -167,6 +167,21 @@ async function main() {
       errors.push(`/lancamentos/${launch.slug}: missing neighborhood link href="${bairroHref}"`);
     }
 
+    const peerLaunches = launches.filter((other) => other.slug !== launch.slug);
+    if (peerLaunches.length > 0) {
+      if (!html.includes('id="outros-lancamentos"')) {
+        errors.push(
+          `/lancamentos/${launch.slug}: missing peer launches section id="outros-lancamentos"`,
+        );
+      }
+      for (const peer of peerLaunches) {
+        const peerHref = `/lancamentos/${peer.slug}`;
+        if (!hasHref(html, peerHref)) {
+          errors.push(`/lancamentos/${launch.slug}: missing peer launch link href="${peerHref}"`);
+        }
+      }
+    }
+
     const plantas = Array.isArray(launch.plantas) ? launch.plantas : [];
     for (const planta of plantas) {
       if (!htmlContainsText(html, planta.titulo)) {
@@ -210,6 +225,10 @@ async function main() {
     const html = await readPrerenderedRoute(routeRelPath, errors);
     if (!html) continue;
 
+    if (/<section\b[^>]*aria-hidden="true"/i.test(html)) {
+      errors.push(`/bairros/${bairro.slug}: found aria-hidden="true" <section> placeholder`);
+    }
+
     const requiredIds = [
       'id="bairro-heading"',
       'id="bairro-guia-heading"',
@@ -225,6 +244,21 @@ async function main() {
       errors.push(
         `/bairros/${bairro.slug}: missing neighborhood name "${bairro.nome}" in prerendered HTML`,
       );
+    }
+
+    const peerBairros = bairros.filter((other) => other.slug !== bairro.slug);
+    if (peerBairros.length > 0) {
+      if (!html.includes('id="outros-bairros-heading"')) {
+        errors.push(
+          `/bairros/${bairro.slug}: missing peer neighborhoods heading id="outros-bairros-heading"`,
+        );
+      }
+      for (const peer of peerBairros) {
+        const peerHref = `/bairros/${peer.slug}`;
+        if (!hasHref(html, peerHref)) {
+          errors.push(`/bairros/${bairro.slug}: missing peer neighborhood link href="${peerHref}"`);
+        }
+      }
     }
   }
 

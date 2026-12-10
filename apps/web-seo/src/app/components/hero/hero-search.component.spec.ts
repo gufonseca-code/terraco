@@ -57,4 +57,28 @@ describe('HeroSearchComponent', () => {
     expect(heroImg?.getAttribute('srcset')).toBeTruthy();
     expect(heroImg?.getAttribute('sizes')).toContain('1024px');
   });
+
+  it('routes QUICK_NEIGHBORHOODS chips with bairro query params while keeping tipologia chip structured', async () => {
+    await fixture.whenStable();
+
+    const shortcutsNav = fixture.nativeElement.querySelector(
+      'nav[aria-label="Atalhos de busca em BH"]',
+    ) as HTMLElement | null;
+    expect(shortcutsNav).not.toBeNull();
+
+    const chipLinks = Array.from(
+      shortcutsNav?.querySelectorAll<HTMLAnchorElement>('a[appm3chip], a.terraco-m3-chip') ?? [],
+    );
+    expect(chipLinks).toHaveLength(component.quickNeighborhoods.length + 1);
+
+    component.quickNeighborhoods.forEach((bairro, index) => {
+      const link = chipLinks[index];
+      expect(link?.textContent?.trim()).toBe(bairro);
+      expect(link?.getAttribute('href')).toBe(`/lancamentos?bairro=${encodeURIComponent(bairro)}`);
+    });
+
+    const typologyChip = chipLinks[component.quickNeighborhoods.length];
+    expect(typologyChip?.textContent?.trim()).toBe('2 quartos');
+    expect(typologyChip?.getAttribute('href')).toBe('/lancamentos?tipologia=2%20quartos');
+  });
 });
