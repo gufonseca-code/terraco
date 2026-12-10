@@ -136,8 +136,9 @@ test.describe('Reduced-motion state icons and interactive controls', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/lancamentos/prime-view', { waitUntil: 'networkidle' });
 
-    const faqTrigger = page.locator('app-faq-accordion button[aria-expanded]').first();
+    const faqTrigger = page.locator('app-faq-accordion button[aria-expanded]').nth(1);
     await faqTrigger.scrollIntoViewIfNeeded();
+    await expect(faqTrigger).toHaveAttribute('aria-expanded', 'false');
     await faqTrigger.click();
     await expect(faqTrigger).toHaveAttribute('aria-expanded', 'true');
 
