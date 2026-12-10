@@ -286,6 +286,7 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
       await consentBanner.getByRole('button', { name: 'Recusar' }).click();
       await expect(consentBanner).toBeHidden();
       await expect(tray).toBeVisible();
+      await tray.evaluate((el) => Promise.all(el.getAnimations().map((anim) => anim.finished)));
 
       for (const expectedCount of [1, 2, 3]) {
         if (expectedCount > 1) {

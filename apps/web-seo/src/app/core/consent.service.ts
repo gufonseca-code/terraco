@@ -34,6 +34,9 @@ export class ConsentService {
   /** Controls visibility of the consent banner; starts false for SSR/hydration parity. */
   readonly bannerOpen = signal(false);
 
+  /** Whether the current banner opening was triggered by an explicit user action (e.g. Footer Cookies). */
+  readonly bannerOpenedByUser = signal(false);
+
   constructor() {
     if (!this.isBrowser) {
       return;
@@ -59,6 +62,7 @@ export class ConsentService {
   accept(): void {
     this.persistChoice('accepted');
     this.status.set('accepted');
+    this.bannerOpenedByUser.set(false);
     this.bannerOpen.set(false);
   }
 
@@ -66,17 +70,20 @@ export class ConsentService {
   decline(): void {
     this.persistChoice('declined');
     this.status.set('declined');
+    this.bannerOpenedByUser.set(false);
     this.bannerOpen.set(false);
   }
 
   /** Closes the banner for the current session without persisting a choice. */
   dismiss(): void {
     this.status.set('declined');
+    this.bannerOpenedByUser.set(false);
     this.bannerOpen.set(false);
   }
 
   /** Reopens the consent banner so the visitor can review or change their choice. */
   openBanner(): void {
+    this.bannerOpenedByUser.set(true);
     this.bannerOpen.set(true);
   }
 
@@ -84,9 +91,11 @@ export class ConsentService {
     const stored = this.readStoredConsent();
     if (stored) {
       this.status.set(stored.choice);
+      this.bannerOpenedByUser.set(false);
       this.bannerOpen.set(false);
     } else {
       this.status.set('pending');
+      this.bannerOpenedByUser.set(false);
       this.bannerOpen.set(true);
     }
   }

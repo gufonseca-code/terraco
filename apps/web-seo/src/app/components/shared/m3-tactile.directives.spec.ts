@@ -29,6 +29,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" appM3Button variant="moss" data-testid="moss-btn">Moss</button>
+    <button type="button" appM3Button variant="ink" data-testid="ink-btn">Ink</button>
     <button type="button" appM3Button variant="tonal" data-testid="tonal-btn">Tonal</button>
     <button type="button" appM3Button variant="ghost" data-testid="ghost-btn">Ghost</button>
     <button
@@ -109,6 +110,12 @@ describe('M3 tactile directives', () => {
     expect(moss.classList.contains('terraco-btn')).toBe(true);
     expect(moss.classList.contains('terraco-btn-moss')).toBe(true);
     expect(moss.classList.contains('bg-brand')).toBe(true);
+
+    const ink = hostEl.querySelector('[data-testid="ink-btn"]')!;
+    expect(ink.classList.contains('terraco-btn')).toBe(true);
+    expect(ink.classList.contains('bg-ink')).toBe(true);
+    expect(ink.classList.contains('text-ink-inverse')).toBe(true);
+    expect(ink.classList.contains('bg-action')).toBe(false);
 
     const ghost = hostEl.querySelector('[data-testid="ghost-btn"]')!;
     expect(ghost.classList.contains('terraco-btn')).toBe(true);

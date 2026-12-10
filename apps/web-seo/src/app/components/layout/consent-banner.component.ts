@@ -11,10 +11,13 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ConsentService } from '../../core/consent.service';
+import { prefersReducedMotion } from '../../core/motion.utils';
 import { CONSENT_BANNER_INSET_ID, ViewportInsetsService } from '../../core/viewport-insets.service';
 import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../shared/dialog.utils';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
+
+const BANNER_LEAVE_DURATION_MS = 200;
 
 @Component({
   selector: 'app-consent-banner',
@@ -38,40 +41,40 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
           (keydown.escape)="onDismiss()"
           animate.enter="terraco-toolbar-enter"
           animate.leave="terraco-toolbar-leave"
-          class="pointer-events-auto relative mx-auto w-full max-w-xl rounded-xl border border-border-strong/50 bg-canvas p-3 text-ink shadow-floating motion-reduce:animate-none sm:flex sm:items-end sm:justify-between sm:gap-4 sm:p-4"
+          class="pointer-events-auto mx-auto w-full max-w-2xl rounded-xl border border-border-strong/50 bg-canvas px-3 py-2.5 text-ink shadow-floating motion-reduce:animate-none sm:px-5 sm:py-3"
         >
-          <button
-            type="button"
-            appM3Button
-            variant="icon"
-            (click)="onDismiss()"
-            aria-label="Fechar aviso de cookies"
-            class="absolute right-2.5 top-2.5 inline-flex h-11 w-11 shrink-0 items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
-          >
-            <app-icon name="close" svgClass="h-4 w-4" />
-          </button>
-
-          <div class="min-w-0 flex-1">
-            <h2 id="consent-banner-title" class="type-heading-sm pr-12 text-ink sm:pr-0">
+          <div class="flex items-center justify-between gap-3">
+            <h2 id="consent-banner-title" class="type-heading-sm min-w-0 text-ink">
               Seus dados, sua escolha
             </h2>
 
-            <p
-              id="consent-banner-description"
-              class="mt-1 type-ui-meta font-normal leading-snug text-ink-muted sm:leading-relaxed"
+            <button
+              type="button"
+              appM3Button
+              variant="icon"
+              (click)="onDismiss()"
+              aria-label="Fechar aviso de cookies"
+              class="-mr-2 -my-2 inline-flex h-11 w-11 shrink-0 items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
             >
-              Usamos cookies de medição para entender como o site é usado e melhorar os lançamentos
-              que mostramos. Nada é carregado antes da sua escolha. Saiba mais na nossa
-              <a
-                routerLink="/privacidade"
-                class="font-medium text-brand underline decoration-brand/40 underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand-hover hover:decoration-brand-hover"
-              >
-                Política de Privacidade</a
-              >.
-            </p>
+              <app-icon name="close" svgClass="h-4 w-4" />
+            </button>
           </div>
 
-          <div class="mt-2.5 flex shrink-0 items-center gap-2 sm:mt-0">
+          <p
+            id="consent-banner-description"
+            class="mt-1 type-ui-meta font-normal leading-snug text-ink-muted"
+          >
+            Usamos cookies de medição para entender como o site é usado e melhorar os lançamentos
+            que mostramos. Nada é carregado antes da sua escolha. Saiba mais na nossa
+            <a
+              routerLink="/privacidade"
+              class="font-medium text-brand underline decoration-brand/40 underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand-hover hover:decoration-brand-hover"
+            >
+              Política de Privacidade</a
+            >.
+          </p>
+
+          <div class="mt-2.5 flex items-center gap-2 sm:justify-end">
             <button
               type="button"
               appM3Button
@@ -84,8 +87,10 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
             <button
               type="button"
+              appM3Button
+              variant="ink"
               (click)="onAccept()"
-              class="terraco-btn type-ui-meta inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center bg-ink px-4 py-2 font-medium text-ink-inverse hover:bg-ink/90 sm:flex-none"
+              class="type-ui-meta inline-flex min-h-[44px] flex-1 items-center justify-center px-4 py-2 sm:flex-none"
             >
               Aceitar
             </button>
@@ -102,18 +107,22 @@ export class ConsentBannerComponent {
   private readonly viewportInsets = inject(ViewportInsetsService);
   private readonly bannerRef = viewChild<ElementRef<HTMLElement>>('bannerRef');
   private readonly bannerWrapper = viewChild<ElementRef<HTMLElement>>('bannerWrapper');
-  private wasOpen = false;
+  private shouldRestoreFocusOnClose = false;
   private previousFocus: HTMLElement | null = null;
   private stopObservingInset: (() => void) | null = null;
   private observedElement: HTMLElement | null = null;
+  private cancelPendingInsetTeardown: (() => void) | null = null;
 
   constructor() {
     afterRenderEffect(() => {
       const isOpen = this.consentService.bannerOpen();
+      const openedByUser = this.consentService.bannerOpenedByUser();
       const element = this.bannerRef()?.nativeElement ?? null;
       const wrapper = this.bannerWrapper()?.nativeElement ?? null;
 
       if (isOpen && element) {
+        this.cancelScheduledInsetTeardown();
+
         if (isPlatformBrowser(this.platformId) && this.observedElement !== element) {
           this.stopObservingInset?.();
           this.observedElement = element;
@@ -124,19 +133,20 @@ export class ConsentBannerComponent {
             {
               fallbackHeightPx: 120,
               marginElement: wrapper,
+              marginProperty: 'paddingTop',
             },
           );
         }
 
-        if (!this.wasOpen) {
+        if (openedByUser && !this.shouldRestoreFocusOnClose) {
           const active = captureActiveElement();
           this.previousFocus = active && !element.contains(active) ? active : null;
           element.focus({ preventScroll: true });
-          this.wasOpen = true;
+          this.shouldRestoreFocusOnClose = true;
         }
       } else {
-        this.wasOpen = false;
-        this.clearInsetObservation();
+        this.shouldRestoreFocusOnClose = false;
+        this.scheduleInsetTeardown();
       }
     });
 
@@ -145,25 +155,83 @@ export class ConsentBannerComponent {
     });
   }
 
+  private scheduleInsetTeardown(): void {
+    if (!this.stopObservingInset) {
+      return;
+    }
+
+    if (!isPlatformBrowser(this.platformId) || prefersReducedMotion()) {
+      this.clearInsetObservation();
+      return;
+    }
+
+    if (this.cancelPendingInsetTeardown) {
+      return;
+    }
+
+    const leavingElement = this.observedElement;
+    const finish = (): void => {
+      this.clearInsetObservation();
+    };
+
+    const handleAnimationEnd = (event: Event): void => {
+      if (event.target === leavingElement) {
+        finish();
+      }
+    };
+
+    leavingElement?.addEventListener('animationend', handleAnimationEnd);
+    const timerId = window.setTimeout(finish, BANNER_LEAVE_DURATION_MS);
+
+    this.cancelPendingInsetTeardown = () => {
+      leavingElement?.removeEventListener('animationend', handleAnimationEnd);
+      window.clearTimeout(timerId);
+    };
+  }
+
+  private cancelScheduledInsetTeardown(): void {
+    this.cancelPendingInsetTeardown?.();
+    this.cancelPendingInsetTeardown = null;
+  }
+
   private clearInsetObservation(): void {
+    this.cancelScheduledInsetTeardown();
     this.stopObservingInset?.();
     this.stopObservingInset = null;
     this.observedElement = null;
   }
 
   protected onAccept(): void {
+    const shouldRestore = this.shouldRestoreFocusOnClose;
+    this.shouldRestoreFocusOnClose = false;
     this.consentService.accept();
-    this.restorePreviousFocus();
+    if (shouldRestore) {
+      this.restorePreviousFocus();
+    } else {
+      this.previousFocus = null;
+    }
   }
 
   protected onDecline(): void {
+    const shouldRestore = this.shouldRestoreFocusOnClose;
+    this.shouldRestoreFocusOnClose = false;
     this.consentService.decline();
-    this.restorePreviousFocus();
+    if (shouldRestore) {
+      this.restorePreviousFocus();
+    } else {
+      this.previousFocus = null;
+    }
   }
 
   protected onDismiss(): void {
+    const shouldRestore = this.shouldRestoreFocusOnClose;
+    this.shouldRestoreFocusOnClose = false;
     this.consentService.dismiss();
-    this.restorePreviousFocus();
+    if (shouldRestore) {
+      this.restorePreviousFocus();
+    } else {
+      this.previousFocus = null;
+    }
   }
 
   protected onDocumentEscape(): void {
