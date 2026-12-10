@@ -116,7 +116,10 @@ test.describe('LGPD consent banner & privacy policy', () => {
     expect(stored).toMatchObject({ choice: 'accepted' });
   });
 
-  test('Privacy policy page displays updated LGPD content', async ({ page }) => {
+  test('Privacy policy page displays updated LGPD content and inline consent revocation controls', async ({
+    page,
+  }) => {
+    await setupStubbedAnalytics(page);
     await page.goto('/privacidade');
 
     await expect(
@@ -129,6 +132,28 @@ test.describe('LGPD consent banner & privacy policy', () => {
     await expect(
       page.getByRole('heading', { name: '5. Seus direitos (LGPD, art. 18)' }),
     ).toBeVisible();
+
+    const statusValue = page.getByTestId('consent-status-value');
+    await expect(statusValue).toHaveText('Não definido');
+
+    await acceptConsentBanner(page);
+    await expect(statusValue).toHaveText('Aceito');
+    await expect.poll(async () => getPageViews(await getDataLayerEntries(page)).length).toBe(1);
+
+    const preferencesBtn = page.getByRole('button', { name: 'Alterar preferências de cookies' });
+    await expect(preferencesBtn).toBeVisible();
+    await preferencesBtn.click();
+
+    const banner = getConsentBanner(page);
+    await expect(banner).toBeVisible();
+    await declineConsentBanner(page);
+
+    await expect(statusValue).toHaveText('Recusado');
+    const entriesAfterRevoke = await getDataLayerEntries(page);
+    const lastConsentUpdate = [...(entriesAfterRevoke ?? [])]
+      .reverse()
+      .find((entry) => entry[0] === 'consent' && entry[1] === 'update');
+    expect(lastConsentUpdate?.[2]).toEqual({ analytics_storage: 'denied' });
   });
 
   test('preserves initial document focus, moves visible focus on footer reopen, and enforces 44px touch targets without title overlap on mobile', async ({
