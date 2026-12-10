@@ -166,6 +166,7 @@ export class LaunchSimulatorComponent {
     this.propertyValue.set(clampedValue);
     this.downPaymentPercent.set(clampedDownPayment);
     this.handoffDownPaymentPercent.set(clampedDownPayment);
+    this.fgtsAmount.set(0);
     this.simulatorMode.set('financing');
     this.liveAnnouncer.announce(
       `Saldo das chaves transferido para financiamento bancário com ${formatPercentPtBr(clampedDownPayment)} pago na obra. ${formatBankFinancingAnnouncement(this.bankFinancing())}`,

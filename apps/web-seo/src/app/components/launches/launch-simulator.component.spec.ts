@@ -758,7 +758,7 @@ describe('LaunchSimulatorComponent', () => {
     expect(liveAnnouncer.message()).toContain('35%');
     expect(liveAnnouncer.message()).toContain('390.000');
 
-    // Selecting a standard preset keeps the 35% (obra) option available to re-select
+    // Selecting a standard preset hides the handoff notice while keeping the 35% (obra) option available to re-select
     const btn20 = fixture.nativeElement.querySelector(
       '[data-testid="down-payment-20"]',
     ) as HTMLButtonElement;
@@ -767,18 +767,43 @@ describe('LaunchSimulatorComponent', () => {
     expect(component.downPaymentPercent()).toBe(20);
     expect(btn20.getAttribute('aria-pressed')).toBe('true');
     expect(customBtn?.getAttribute('aria-pressed')).toBe('false');
+    expect(fixture.nativeElement.querySelector('[data-testid="keys-handoff-notice"]')).toBeNull();
 
     customBtn?.click();
     await fixture.whenStable();
     expect(component.downPaymentPercent()).toBe(35);
+    const restoredNotice = fixture.nativeElement.querySelector(
+      '[data-testid="keys-handoff-notice"]',
+    ) as HTMLElement | null;
+    expect(restoredNotice).not.toBeNull();
+    expect(restoredNotice?.textContent).toContain('35% pago na obra');
+    expect(restoredNotice?.textContent).toContain('210.000');
+    expect(restoredNotice?.textContent).toContain('390.000');
+    expect(restoredNotice?.textContent).not.toContain('FGTS');
 
-    // Selecting FGTS includes property value, down payment, FGTS, term, and monthly payment in WhatsApp URL
+    // Selecting FGTS updates the handoff notice to match the live financed amount and includes FGTS in WhatsApp URL
     const fgtsButtons = Array.from(
       fixture.nativeElement.querySelectorAll('[aria-label="Valor estimado de FGTS"] button'),
     ) as HTMLButtonElement[];
     const fgts30k = fgtsButtons.find((btn) => btn.textContent?.trim() === 'R$ 30 mil');
     fgts30k?.click();
     await fixture.whenStable();
+
+    expect(component.financedAmount()).toBe(360_000);
+    const fgtsNotice = fixture.nativeElement.querySelector(
+      '[data-testid="keys-handoff-notice"]',
+    ) as HTMLElement | null;
+    expect(fgtsNotice?.textContent).toContain('35% pago na obra');
+    expect(fgtsNotice?.textContent).toContain('210.000');
+    expect(fgtsNotice?.textContent).toContain('30.000 de FGTS');
+    expect(fgtsNotice?.textContent).toContain('360.000');
+
+    const summaryDdValues = Array.from(
+      fixture.nativeElement.querySelectorAll('dl dd'),
+    ) as HTMLElement[];
+    const financedSummaryText = summaryDdValues[1]?.textContent?.trim() ?? '';
+    expect(financedSummaryText).toContain('360.000');
+    expect(fgtsNotice?.textContent).toContain(financedSummaryText);
 
     const waLink = fixture.nativeElement.querySelector(
       '[data-testid="simulator-whatsapp-cta"]',
@@ -789,6 +814,59 @@ describe('LaunchSimulatorComponent', () => {
     expect(decodedHref).toContain('30.000 de FGTS');
     expect(decodedHref).toContain('30 anos');
     expect(decodedHref).toContain('/mês');
+  });
+
+  it('resets prior FGTS selection to 0 on keys-balance handoff so notice and announcement match direct flow', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    // Pre-select FGTS in bank financing mode
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+    const fgtsButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('[aria-label="Valor estimado de FGTS"] button'),
+    ) as HTMLButtonElement[];
+    const fgts60k = fgtsButtons.find((btn) => btn.textContent?.trim() === 'R$ 60 mil');
+    fgts60k?.click();
+    await fixture.whenStable();
+    expect(component.fgtsAmount()).toBe(60_000);
+
+    // Return to direct flow, pick hybrid plan at R$ 600.000, and hand off keys balance
+    component.setSimulatorMode('direct');
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    const directSlider = fixture.nativeElement.querySelector(
+      '#simulator-direct-value',
+    ) as HTMLInputElement;
+    directSlider.value = '600000';
+    directSlider.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="direct-keys-handoff"]',
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    expect(component.fgtsAmount()).toBe(0);
+    expect(component.financedAmount()).toBe(390_000);
+
+    const handoffNotice = fixture.nativeElement.querySelector(
+      '[data-testid="keys-handoff-notice"]',
+    ) as HTMLElement | null;
+    expect(handoffNotice).not.toBeNull();
+    expect(handoffNotice?.textContent).toContain('210.000');
+    expect(handoffNotice?.textContent).toContain('390.000');
+    expect(handoffNotice?.textContent).not.toContain('FGTS');
+    expect(liveAnnouncer.message()).toContain('390.000');
+    expect(liveAnnouncer.message()).toContain('210.000');
   });
 
   it('shows handoff notice and keeps three flex presets when pre-keys equity matches 10%, 20%, or 30%', async () => {
@@ -842,6 +920,21 @@ describe('LaunchSimulatorComponent', () => {
         `[data-testid="down-payment-${equityPercent}"]`,
       ) as HTMLButtonElement | null;
       expect(activePreset?.getAttribute('aria-pressed')).toBe('true');
+
+      // Switching away hides the handoff notice; clicking the matching preset restores it
+      const otherPercent = equityPercent === 20 ? 10 : 20;
+      const otherPreset = fixture.nativeElement.querySelector(
+        `[data-testid="down-payment-${otherPercent}"]`,
+      ) as HTMLButtonElement;
+      otherPreset.click();
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector('[data-testid="keys-handoff-notice"]')).toBeNull();
+
+      activePreset?.click();
+      await fixture.whenStable();
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="keys-handoff-notice"]')?.textContent,
+      ).toContain(`${equityPercent}% pago na obra`);
     }
 
     // Switching to another launch clears handoff state and hides the notice
@@ -916,6 +1009,18 @@ describe('LaunchSimulatorComponent', () => {
     fgts30k?.click();
     await fixture.whenStable();
     expect(component.fgtsAmount()).toBe(0);
+
+    const brumadinhoNotice = fixture.nativeElement.querySelector(
+      '[data-testid="keys-handoff-notice"]',
+    ) as HTMLElement | null;
+    expect(brumadinhoNotice).not.toBeNull();
+    expect(brumadinhoNotice?.textContent).toContain('90% pago na obra');
+    expect(brumadinhoNotice?.textContent).not.toContain('FGTS');
+    const brumadinhoFinancedDd = (
+      Array.from(fixture.nativeElement.querySelectorAll('dl dd')) as HTMLElement[]
+    )[1]?.textContent?.trim();
+    expect(brumadinhoFinancedDd).toBeTruthy();
+    expect(brumadinhoNotice?.textContent).toContain(brumadinhoFinancedDd!);
   });
 
   it('hides keys-balance handoff button when planoHibridoChavesPercentual is 0', async () => {
