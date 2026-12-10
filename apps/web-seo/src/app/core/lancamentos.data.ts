@@ -917,7 +917,6 @@ export const LANCAMENTOS: Lancamento[] = [
       tabelaValidadeAte: '2026-12-31',
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios), baseada na tabela de referência vigente (válida até 31/12/2026). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura. O mobiliário das áreas comuns (R$ 15.535 em 12 parcelas mensais a partir de 10/08/2028) é cobrado à parte e não compõe o valor total.',
-        'Simulação comercial direta com a incorporadora (sem juros remuneratórios), com valores de referência sujeitos à confirmação na tabela vigente da Patrimar. O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura. O mobiliário das áreas comuns (R$ 15.535 em 12 parcelas mensais a partir de 10/08/2028) é cobrado à parte e não compõe o valor total.',
     },
     faqs: [
       {

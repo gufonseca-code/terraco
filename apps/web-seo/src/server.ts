@@ -7,6 +7,7 @@ import {
 import compression from 'compression';
 import express from 'express';
 import { join } from 'node:path';
+import { getCachedAiDiscovery } from './app/core/ai-discovery';
 import { resolveSiteUrl } from './app/core/site.config';
 import { getCachedSitemapXml } from './app/core/sitemap';
 import {
@@ -69,46 +70,28 @@ app.get('/robots.txt', (req, res) => {
   res.setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL).type('text/plain').send(body);
 });
 
-app.get('/llms.txt', (_req, res) => {
-  res
-    .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
-    .type('text/plain; charset=utf-8')
-    .sendFile(join(browserDistFolder, 'llms.txt'), (err) => {
-      if (err && !res.headersSent) {
-        res
-          .type('text/plain; charset=utf-8')
-          .send(
-            `# Terraço\n\n> Curadoria de lançamentos imobiliários residenciais em Belo Horizonte (MG), com plantas claras e atendimento direto no WhatsApp.\n\n## Páginas Principais\n\n- [Início](${SITE_URL}/)\n- [Catálogo de Lançamentos](${SITE_URL}/lancamentos)\n- [Guia de Bairros](${SITE_URL}/bairros)\n`,
-          );
-      }
-    });
+app.get('/llms.txt', async (_req, res, next) => {
+  try {
+    const { llmsTxt } = await getCachedAiDiscovery(SITE_URL);
+    res
+      .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+      .type('text/plain; charset=utf-8')
+      .send(llmsTxt);
+  } catch (error) {
+    next(error);
+  }
 });
 
-app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], (req, res) => {
-  const manifestFile = req.path.endsWith('ai-catalog.json') ? 'ai-catalog.json' : 'ard.json';
-  const sendArdFallback = () => {
-    const devArdPath = join(process.cwd(), `apps/web-seo/public/.well-known/${manifestFile}`);
+app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], async (_req, res, next) => {
+  try {
+    const { ardJson } = await getCachedAiDiscovery(SITE_URL);
     res
+      .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
       .type('application/json; charset=utf-8')
-      .sendFile(devArdPath, { dotfiles: 'allow' }, (fallbackErr) => {
-        if (fallbackErr && !res.headersSent) {
-          res.status(404).json({ error: 'ARD manifest not found' });
-        }
-      });
-  };
-
-  res
-    .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
-    .type('application/json; charset=utf-8')
-    .sendFile(
-      join(browserDistFolder, `.well-known/${manifestFile}`),
-      { dotfiles: 'allow' },
-      (err) => {
-        if (err && !res.headersSent) {
-          sendArdFallback();
-        }
-      },
-    );
+      .send(ardJson);
+  } catch (error) {
+    next(error);
+  }
 });
 
 app.get('/sitemap.xml', async (_req, res, next) => {

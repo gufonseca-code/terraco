@@ -102,6 +102,28 @@ describe('lancamentos.data helpers', () => {
       expect(filterLancamentos('', 'todos', LANCAMENTOS)).toHaveLength(0);
     });
 
+    it('matches normalized item.bairro via activeFilter case- and accent-insensitively', () => {
+      expect(filterLancamentos('', 'Estoril', LANCAMENTOS).map((item) => item.slug)).toEqual([
+        'prime-view',
+      ]);
+      expect(filterLancamentos('', 'Santa Efigênia', LANCAMENTOS).map((item) => item.slug)).toEqual(
+        ['upside-square'],
+      );
+      expect(filterLancamentos('', 'Santa Efigenia', LANCAMENTOS).map((item) => item.slug)).toEqual(
+        ['upside-square'],
+      );
+      expect(filterLancamentos('', 'santa efigenia', LANCAMENTOS).map((item) => item.slug)).toEqual(
+        ['upside-square'],
+      );
+      expect(filterLancamentos('', 'Serrano', LANCAMENTOS).map((item) => item.slug)).toEqual([
+        'horizon',
+      ]);
+      expect(filterLancamentos('', 'Prado', LANCAMENTOS).map((item) => item.slug)).toEqual([
+        'brumadinho-165',
+      ]);
+      expect(filterLancamentos('', 'Buritis', LANCAMENTOS)).toEqual([]);
+    });
+
     it('caches normalized fields per object reference and reflects fresh object references', () => {
       const baseLaunch = LANCAMENTOS[0];
       if (!baseLaunch) {

@@ -995,6 +995,7 @@ export function filterLancamentos<T extends LancamentoSummary>(
     const index = getNormalizedLancamentoIndex(item);
     const matchesFilter =
       isAllFilter ||
+      index.bairro === normalizedActiveFilter ||
       index.quartos.includes(normalizedActiveFilter) ||
       index.tags.has(normalizedActiveFilter);
 
