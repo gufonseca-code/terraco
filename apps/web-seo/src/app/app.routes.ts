@@ -20,6 +20,7 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/comparar.page').then((m) => m.CompararPageComponent),
     resolve: {
       comparisonLaunches: comparisonLaunchesResolver,
+      lancamentos: lancamentosListResolver,
     },
     runGuardsAndResolvers: 'paramsOrQueryParamsChange',
   },

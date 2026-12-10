@@ -103,9 +103,11 @@ describe('ShareButtonComponent', () => {
     expect(clipboardWriteMock).not.toHaveBeenCalled();
     expect(announceSpy).not.toHaveBeenCalled();
     expect(fixture.componentInstance.copied()).toBe(false);
+    expect(fixture.componentInstance.menuOpen()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[role="menu"]')).toBeNull();
   });
 
-  it('falls back to navigator.clipboard.writeText and announces "Link copiado"', async () => {
+  it('opens fallback menu with WhatsApp link and Copiar link when navigator.share is unavailable', async () => {
     setNavigatorShare(undefined);
     const clipboardWriteMock = vi.fn(() => Promise.resolve());
     setNavigatorClipboard(clipboardWriteMock);
@@ -116,12 +118,42 @@ describe('ShareButtonComponent', () => {
     const announceSpy = vi.spyOn(liveAnnouncer, 'announce');
     const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
     expect(button.textContent?.trim()).toBe('Compartilhar');
+    expect(button.getAttribute('aria-haspopup')).toBe('menu');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
 
     button.click();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.menuOpen()).toBe(true);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+
+    const menu = fixture.nativeElement.querySelector('[role="menu"]') as HTMLElement | null;
+    expect(menu).not.toBeNull();
+    expect(menu?.classList.contains('top-full')).toBe(true);
+
+    const whatsappLink = menu?.querySelector('a[role="menuitem"]') as HTMLAnchorElement | null;
+    expect(whatsappLink).not.toBeNull();
+    expect(whatsappLink?.textContent?.trim()).toBe('Enviar no WhatsApp');
+    expect(whatsappLink?.getAttribute('target')).toBe('_blank');
+    expect(whatsappLink?.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(whatsappLink?.classList.contains('min-h-[44px]')).toBe(true);
+    expect(whatsappLink?.getAttribute('href')).toBe(
+      `https://wa.me/?text=${encodeURIComponent('Apartamentos no Estoril https://meuterraco.com.br/lancamentos/prime-view')}`,
+    );
+
+    const copyItem = menu?.querySelector('button[role="menuitem"]') as HTMLButtonElement | null;
+    expect(copyItem).not.toBeNull();
+    expect(copyItem?.textContent?.trim()).toBe('Copiar link');
+    expect(copyItem?.classList.contains('min-h-[44px]')).toBe(true);
+    expect(clipboardWriteMock).not.toHaveBeenCalled();
+
+    copyItem?.click();
     await Promise.resolve();
     await Promise.resolve();
     fixture.detectChanges();
 
+    expect(fixture.componentInstance.menuOpen()).toBe(false);
     expect(clipboardWriteMock).toHaveBeenCalledWith(
       'https://meuterraco.com.br/lancamentos/prime-view',
     );
@@ -144,7 +176,72 @@ describe('ShareButtonComponent', () => {
     expect(toastService.current()).toBeNull();
   });
 
-  it('shows error toast and announces failure when navigator.clipboard.writeText is unavailable', async () => {
+  it('encodes title into WhatsApp fallback URL when text input is empty', async () => {
+    setNavigatorShare(undefined);
+    fixture.componentRef.setInput('text', '');
+    await fixture.whenStable();
+
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    button.click();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    const whatsappLink = fixture.nativeElement.querySelector(
+      'a[role="menuitem"]',
+    ) as HTMLAnchorElement | null;
+    expect(whatsappLink?.getAttribute('href')).toBe(
+      `https://wa.me/?text=${encodeURIComponent('Prime View — Terraço https://meuterraco.com.br/lancamentos/prime-view')}`,
+    );
+  });
+
+  it('positions fallback menu above the trigger when menuPlacement is top', async () => {
+    setNavigatorShare(undefined);
+    fixture.componentRef.setInput('menuPlacement', 'top');
+    await fixture.whenStable();
+
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    button.click();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    const menu = fixture.nativeElement.querySelector('[role="menu"]') as HTMLElement | null;
+    expect(menu?.classList.contains('bottom-full')).toBe(true);
+    expect(menu?.classList.contains('top-full')).toBe(false);
+  });
+
+  it('closes fallback menu on Escape and outside click and restores trigger focus on Escape', async () => {
+    setNavigatorShare(undefined);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    try {
+      await fixture.whenStable();
+      const button = hostEl.querySelector('button') as HTMLButtonElement;
+
+      button.click();
+      await Promise.resolve();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.menuOpen()).toBe(true);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.menuOpen()).toBe(false);
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(button);
+
+      button.click();
+      await Promise.resolve();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.menuOpen()).toBe(true);
+
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.menuOpen()).toBe(false);
+    } finally {
+      hostEl.remove();
+    }
+  });
+
+  it('shows error toast and announces failure when navigator.clipboard.writeText is unavailable while keeping WhatsApp usable', async () => {
     setNavigatorShare(undefined);
     setNavigatorClipboard(undefined);
     await fixture.whenStable();
@@ -152,6 +249,18 @@ describe('ShareButtonComponent', () => {
     const announceSpy = vi.spyOn(liveAnnouncer, 'announce');
     const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
     button.click();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    const whatsappLink = fixture.nativeElement.querySelector(
+      'a[role="menuitem"]',
+    ) as HTMLAnchorElement | null;
+    expect(whatsappLink?.getAttribute('href')).toContain('https://wa.me/?text=');
+
+    const copyItem = fixture.nativeElement.querySelector(
+      'button[role="menuitem"]',
+    ) as HTMLButtonElement;
+    copyItem.click();
     await Promise.resolve();
     await Promise.resolve();
 
@@ -173,6 +282,13 @@ describe('ShareButtonComponent', () => {
     const announceSpy = vi.spyOn(liveAnnouncer, 'announce');
     const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
     button.click();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    const copyItem = fixture.nativeElement.querySelector(
+      'button[role="menuitem"]',
+    ) as HTMLButtonElement;
+    copyItem.click();
     await Promise.resolve();
     await Promise.resolve();
 
@@ -201,7 +317,7 @@ describe('ShareButtonComponent', () => {
     expect(tonalButton.className).not.toContain('bg-elevated/92');
   });
 
-  it('falls back to clipboard when navigator.share rejects with a non-AbortError', async () => {
+  it('opens fallback menu when navigator.share rejects with a non-AbortError and copies on menu click', async () => {
     const shareMock = vi.fn(() => Promise.reject(new Error('NotAllowedError')));
     const clipboardWriteMock = vi.fn(() => Promise.resolve());
     setNavigatorShare(shareMock);
@@ -212,8 +328,19 @@ describe('ShareButtonComponent', () => {
     button.click();
     await Promise.resolve();
     await Promise.resolve();
+    fixture.detectChanges();
 
     expect(shareMock).toHaveBeenCalledTimes(1);
+    expect(fixture.componentInstance.menuOpen()).toBe(true);
+    expect(clipboardWriteMock).not.toHaveBeenCalled();
+
+    const copyItem = fixture.nativeElement.querySelector(
+      'button[role="menuitem"]',
+    ) as HTMLButtonElement;
+    copyItem.click();
+    await Promise.resolve();
+    await Promise.resolve();
+
     expect(clipboardWriteMock).toHaveBeenCalledWith(
       'https://meuterraco.com.br/lancamentos/prime-view',
     );
@@ -242,5 +369,7 @@ describe('ShareButtonComponent', () => {
 
     expect(shareMock).not.toHaveBeenCalled();
     expect(clipboardWriteMock).not.toHaveBeenCalled();
+    expect(serverFixture.componentInstance.menuOpen()).toBe(false);
+    expect(serverFixture.nativeElement.querySelector('[role="menu"]')).toBeNull();
   });
 });
