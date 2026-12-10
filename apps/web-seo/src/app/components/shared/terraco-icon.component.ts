@@ -1,6 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-export type TerracoIconName = 'arrow-right' | 'chevron-down' | 'close' | 'check' | 'heart';
+export type TerracoIconName =
+  | 'arrow-right'
+  | 'arrow-down'
+  | 'arrow-up-right'
+  | 'chevron-down'
+  | 'chevron-left'
+  | 'chevron-right'
+  | 'close'
+  | 'check'
+  | 'heart'
+  | 'search'
+  | 'map-pin'
+  | 'gallery'
+  | 'expand'
+  | 'whatsapp';
 
 interface IconDefinition {
   readonly viewBox: string;
@@ -12,18 +26,46 @@ interface IconDefinition {
 
 const ICON_REGISTRY: Record<TerracoIconName, IconDefinition> = {
   'arrow-right': {
-    viewBox: '0 0 20 20',
-    paths: ['M4.5 10h11', 'm11 5.5 4.5 4.5-4.5 4.5'],
+    viewBox: '0 0 24 24',
+    paths: ['M5 12h14', 'm12 5 7 7-7 7'],
     defaultFill: 'none',
     defaultStroke: 'currentColor',
-    defaultStrokeWidth: 1.8,
+    defaultStrokeWidth: 1.75,
+  },
+  'arrow-down': {
+    viewBox: '0 0 24 24',
+    paths: ['M12 5v14', 'm19 12-7 7-7-7'],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
+  },
+  'arrow-up-right': {
+    viewBox: '0 0 24 24',
+    paths: ['M7 7h10v10', 'M7 17 17 7'],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
   },
   'chevron-down': {
-    viewBox: '0 0 20 20',
-    paths: ['m5.5 7.5 4.5 4.5 4.5-4.5'],
+    viewBox: '0 0 24 24',
+    paths: ['m6 9 6 6 6-6'],
     defaultFill: 'none',
     defaultStroke: 'currentColor',
-    defaultStrokeWidth: 1.85,
+    defaultStrokeWidth: 1.75,
+  },
+  'chevron-left': {
+    viewBox: '0 0 24 24',
+    paths: ['m15 18-6-6 6-6'],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
+  },
+  'chevron-right': {
+    viewBox: '0 0 24 24',
+    paths: ['m9 18 6-6-6-6'],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
   },
   close: {
     viewBox: '0 0 24 24',
@@ -33,11 +75,11 @@ const ICON_REGISTRY: Record<TerracoIconName, IconDefinition> = {
     defaultStrokeWidth: 1.75,
   },
   check: {
-    viewBox: '0 0 20 20',
-    paths: ['M4.5 10.5 8 14l7.5-8'],
+    viewBox: '0 0 24 24',
+    paths: ['M20 6 9 17l-5-5'],
     defaultFill: 'none',
     defaultStroke: 'currentColor',
-    defaultStrokeWidth: 2,
+    defaultStrokeWidth: 1.75,
   },
   heart: {
     viewBox: '0 0 24 24',
@@ -46,7 +88,51 @@ const ICON_REGISTRY: Record<TerracoIconName, IconDefinition> = {
     ],
     defaultFill: 'none',
     defaultStroke: 'currentColor',
-    defaultStrokeWidth: 2,
+    defaultStrokeWidth: 1.75,
+  },
+  search: {
+    viewBox: '0 0 24 24',
+    paths: ['M18.5 11a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z', 'm20 20-3.8-3.8'],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
+  },
+  'map-pin': {
+    viewBox: '0 0 24 24',
+    paths: [
+      'M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0',
+      'M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+    ],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
+  },
+  gallery: {
+    viewBox: '0 0 24 24',
+    paths: [
+      'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z',
+      'M10.5 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z',
+      'm21 15-4.5-4.5L7 20',
+    ],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
+  },
+  expand: {
+    viewBox: '0 0 24 24',
+    paths: ['M15 3h6v6', 'M9 21H3v-6', 'M21 3l-7 7', 'M3 21l7-7'],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
+  },
+  whatsapp: {
+    viewBox: '0 0 24 24',
+    paths: [
+      'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z',
+    ],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
   },
 };
 

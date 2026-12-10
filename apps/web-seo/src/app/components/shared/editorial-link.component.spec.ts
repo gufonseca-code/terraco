@@ -72,7 +72,7 @@ describe('EditorialLinkComponent', () => {
     expect(anchor.querySelector('span.sr-only')).toBeNull();
   });
 
-  it('supports external href and external arrow variant', async () => {
+  it('supports external href and external arrow variant via app-icon', async () => {
     fixture.componentRef.setInput('href', 'https://maps.google.com/?q=BH');
     fixture.componentRef.setInput('external', true);
     fixture.componentRef.setInput('label', 'Abrir rotas no Google Maps');
@@ -80,21 +80,33 @@ describe('EditorialLinkComponent', () => {
     await fixture.whenStable();
 
     const anchor = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
+    const icon = anchor.querySelector('app-icon') as HTMLElement | null;
+    const svg = icon?.querySelector('svg') as SVGElement | null;
+
     expect(anchor.getAttribute('href')).toBe('https://maps.google.com/?q=BH');
     expect(anchor.getAttribute('target')).toBe('_blank');
     expect(anchor.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(anchor.textContent?.trim()).toBe('Abrir rotas no Google Maps↗');
+    expect(anchor.textContent?.trim()).toBe('Abrir rotas no Google Maps');
+    expect(icon).not.toBeNull();
+    expect(svg?.getAttribute('viewBox')).toBe('0 0 24 24');
+    expect(svg?.getAttribute('aria-hidden')).toBe('true');
+    expect(svg?.classList.contains('terraco-link-arrow')).toBe(true);
   });
 
-  it('supports sectionJump links with down arrow variant', async () => {
+  it('supports sectionJump links with down arrow variant via app-icon', async () => {
     fixture.componentRef.setInput('sectionJump', 'bairro-faq');
     fixture.componentRef.setInput('label', 'Ler perguntas frequentes');
     fixture.componentRef.setInput('arrow', 'down');
     await fixture.whenStable();
 
     const anchor = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
+    const icon = anchor.querySelector('app-icon') as HTMLElement | null;
+    const svg = icon?.querySelector('svg') as SVGElement | null;
+
     expect(anchor.getAttribute('href')).toBe('#bairro-faq');
     expect(anchor.className).toContain('group');
-    expect(anchor.querySelector('svg')).not.toBeNull();
+    expect(icon).not.toBeNull();
+    expect(svg?.getAttribute('viewBox')).toBe('0 0 24 24');
+    expect(svg?.getAttribute('aria-hidden')).toBe('true');
   });
 });

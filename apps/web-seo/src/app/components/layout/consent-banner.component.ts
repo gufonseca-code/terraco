@@ -52,10 +52,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
           </button>
 
           <div class="min-w-0 flex-1">
-            <h2
-              id="consent-banner-title"
-              class="pr-12 font-display text-lg font-medium leading-tight tracking-tight text-ink sm:pr-0"
-            >
+            <h2 id="consent-banner-title" class="type-heading-sm pr-12 text-ink sm:pr-0">
               Seus dados, sua escolha
             </h2>
 

@@ -129,7 +129,5 @@ export class TerracoLogoComponent {
       .join(' '),
   );
 
-  readonly wordmarkClasses = computed(
-    () => `font-display text-2xl font-medium tracking-tight leading-snug ${this.textColor()}`,
-  );
+  readonly wordmarkClasses = computed(() => `type-heading-md ${this.textColor()}`);
 }

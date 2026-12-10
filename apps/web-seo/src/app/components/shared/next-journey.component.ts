@@ -106,7 +106,7 @@ export interface JourneyDestination {
                 >
                   <div class="space-y-1.5">
                     <h3
-                      class="font-display text-lg font-medium not-italic leading-snug tracking-tight text-ink transition-colors duration-150 motion-reduce:transition-none group-hover:text-brand"
+                      class="type-heading-sm text-ink transition-colors duration-150 motion-reduce:transition-none group-hover:text-brand"
                     >
                       {{ dest.title }}
                     </h3>

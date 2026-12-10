@@ -128,20 +128,25 @@
   --text-display-xl: var(--text-display-xl);
   --text-display-lg: var(--text-display-lg);
   --text-heading-md: var(--text-heading-md);
+  --text-heading-sm: var(--text-heading-sm);
   --text-body-md: var(--text-body-md);
   --text-ui-label: var(--text-ui-label);
   --text-ui-meta: var(--text-ui-meta);
+  --text-ui-micro: var(--text-ui-micro);
 
   --leading-display-xl: var(--leading-display-xl);
   --leading-display-lg: var(--leading-display-lg);
   --leading-heading-md: var(--leading-heading-md);
+  --leading-heading-sm: var(--leading-heading-sm);
   --leading-body-md: var(--leading-body-md);
   --leading-ui-label: var(--leading-ui-label);
   --leading-ui-meta: var(--leading-ui-meta);
+  --leading-ui-micro: var(--leading-ui-micro);
 
   --tracking-display-xl: var(--tracking-display-xl);
   --tracking-display-lg: var(--tracking-display-lg);
   --tracking-heading-md: var(--tracking-heading-md);
+  --tracking-heading-sm: var(--tracking-heading-sm);
 
   --radius-xs: var(--radius-xs);
   --radius-sm: var(--radius-sm);
@@ -195,6 +200,19 @@
   text-wrap: balance;
 }
 
+@utility type-heading-sm {
+  font-family: var(--font-display);
+  font-variation-settings:
+    'SOFT' 100,
+    'WONK' 1;
+  font-size: var(--text-heading-sm);
+  line-height: var(--leading-heading-sm);
+  letter-spacing: var(--tracking-heading-sm);
+  font-weight: 500;
+  font-style: normal;
+  text-wrap: balance;
+}
+
 @utility type-body-md {
   font-family: var(--font-sans);
   font-size: var(--text-body-md);
@@ -213,6 +231,13 @@
   font-family: var(--font-sans);
   font-size: var(--text-ui-meta);
   line-height: var(--leading-ui-meta);
+  font-weight: 400;
+}
+
+@utility type-ui-micro {
+  font-family: var(--font-sans);
+  font-size: var(--text-ui-micro);
+  line-height: var(--leading-ui-micro);
   font-weight: 400;
 }
 
@@ -275,13 +300,6 @@ blockquote {
 ::selection {
   background-color: var(--color-warning-bg);
   color: var(--color-text-primary);
-}
-
-.font-display {
-  font-family: var(--font-display);
-  font-variation-settings:
-    'SOFT' 100,
-    'WONK' 1;
 }
 
 /* Superfície base do footer atrás do backdrop SVG risograph de cobogó e folhagens */
@@ -1090,15 +1108,6 @@ blockquote {
 
 .terraco-toolbar-leave {
   animation: terraco-toolbar-out var(--duration-ui) var(--ease-ui) both;
-}
-
-/* Card flutuante (/lancamentos/[slug]) com destaque interno e profundidade quente */
-.terraco-floating-card {
-  isolation: isolate;
-  border: 1px solid var(--color-border-subtle);
-  box-shadow:
-    var(--shadow-floating),
-    inset 0 1px 0 rgba(255, 253, 249, 0.85);
 }
 
 /* Degraus ascendentes reutilizáveis (60fps, GPU-composited via transform + opacity) */
