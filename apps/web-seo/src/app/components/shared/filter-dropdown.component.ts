@@ -45,6 +45,7 @@ export class FilterDropdownComponent {
   readonly active = input<boolean>(false);
   readonly options = input.required<readonly FilterDropdownOption[]>();
   readonly selectedValue = input.required<string>();
+  readonly align = input<'start' | 'end'>('start');
   readonly open = model<boolean>(false);
 
   readonly opened = output<void>();

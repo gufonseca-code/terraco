@@ -22,7 +22,7 @@
 
       @if (!isLoading() || lancamentos().length > 0) {
         <div class="flex flex-col gap-4 border-b border-border-subtle pb-6 sm:pb-7">
-          <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div class="flex flex-wrap items-center gap-2.5">
             <app-m3-search-bar
               #searchBarRef
               inputId="explorer-search"
@@ -36,38 +36,88 @@
               (neighborhoodSelected)="onAutocompleteNeighborhoodSelected($event)"
               (launchSelected)="onAutocompleteLaunchSelected($event)"
               (cleared)="clearSearchQuery()"
-              class="w-full lg:max-w-md"
+              class="w-full lg:max-w-sm"
             />
 
-            <div class="flex flex-wrap items-center gap-2">
-              @if (quickNeighborhoods().length > 0) {
-                <app-filter-dropdown
-                  #neighborhoodDropdownRef
-                  listboxId="bairro-filter-listbox"
-                  ariaLabel="Filtrar por bairro"
-                  [triggerLabel]="selectedNeighborhoodLabel()"
-                  [active]="hasActiveNeighborhood()"
-                  [options]="neighborhoodOptions()"
-                  [selectedValue]="selectedNeighborhoodValue()"
-                  [(open)]="neighborhoodMenuOpen"
-                  (opened)="closeTipologiaMenu()"
-                  (optionSelected)="selectNeighborhoodOption($event)"
-                />
-              }
-
+            @if (quickNeighborhoods().length > 0) {
               <app-filter-dropdown
-                #tipologiaDropdownRef
-                listboxId="tipologia-filter-listbox"
-                ariaLabel="Filtrar por tipologia"
-                [triggerLabel]="selectedTipologiaLabel()"
-                [active]="tipologiaFilter() !== 'Todas'"
-                [options]="tipologiaOptions"
-                [selectedValue]="selectedTipologiaValue()"
-                [(open)]="tipologiaMenuOpen"
-                (opened)="closeNeighborhoodMenu()"
-                (optionSelected)="selectTipologiaOption($event)"
+                #neighborhoodDropdownRef
+                listboxId="bairro-filter-listbox"
+                ariaLabel="Filtrar por bairro"
+                [triggerLabel]="selectedNeighborhoodLabel()"
+                [active]="hasActiveNeighborhood()"
+                [options]="neighborhoodOptions()"
+                [selectedValue]="selectedNeighborhoodValue()"
+                [(open)]="neighborhoodMenuOpen"
+                (opened)="closeOtherMenus('neighborhood')"
+                (optionSelected)="selectNeighborhoodOption($event)"
               />
-            </div>
+            }
+
+            <app-filter-dropdown
+              #tipologiaDropdownRef
+              listboxId="tipologia-filter-listbox"
+              ariaLabel="Filtrar por tipologia"
+              [triggerLabel]="selectedTipologiaLabel()"
+              [active]="tipologiaFilter() !== 'Todas'"
+              [options]="tipologiaOptions"
+              [selectedValue]="selectedTipologiaValue()"
+              [(open)]="tipologiaMenuOpen"
+              (opened)="closeOtherMenus('tipologia')"
+              (optionSelected)="selectTipologiaOption($event)"
+            />
+
+            <app-filter-dropdown
+              #priceDropdownRef
+              listboxId="preco-filter-listbox"
+              ariaLabel="Filtrar por preço"
+              [triggerLabel]="selectedPriceLabel()"
+              [active]="maxPriceFilter() !== null"
+              [options]="priceOptions"
+              [selectedValue]="selectedPriceValue()"
+              [(open)]="priceMenuOpen"
+              (opened)="closeOtherMenus('price')"
+              (optionSelected)="selectPriceOption($event)"
+            />
+
+            <app-filter-dropdown
+              #areaDropdownRef
+              listboxId="metragem-filter-listbox"
+              ariaLabel="Filtrar por metragem"
+              [triggerLabel]="selectedAreaLabel()"
+              [active]="minAreaFilter() !== null"
+              [options]="areaOptions"
+              [selectedValue]="selectedAreaValue()"
+              [(open)]="areaMenuOpen"
+              (opened)="closeOtherMenus('area')"
+              (optionSelected)="selectAreaOption($event)"
+            />
+
+            <app-filter-dropdown
+              #parkingDropdownRef
+              listboxId="vagas-filter-listbox"
+              ariaLabel="Filtrar por vagas"
+              [triggerLabel]="selectedParkingLabel()"
+              [active]="parkingFilter() !== 'todas'"
+              [options]="parkingOptions"
+              [selectedValue]="selectedParkingValue()"
+              [(open)]="parkingMenuOpen"
+              (opened)="closeOtherMenus('parking')"
+              (optionSelected)="selectParkingOption($event)"
+            />
+
+            <app-filter-dropdown
+              #deliveryDropdownRef
+              listboxId="entrega-filter-listbox"
+              ariaLabel="Filtrar por entrega"
+              [triggerLabel]="selectedDeliveryLabel()"
+              [active]="deliveryYearFilter() !== null"
+              [options]="deliveryOptions"
+              [selectedValue]="selectedDeliveryValue()"
+              [(open)]="deliveryMenuOpen"
+              (opened)="closeOtherMenus('delivery')"
+              (optionSelected)="selectDeliveryOption($event)"
+            />
           </div>
 
           @if (hasActiveFilters()) {
@@ -122,6 +172,66 @@
                 </button>
               }
 
+              @if (activePriceLabel(); as activePrice) {
+                <button
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  [active]="false"
+                  (click)="selectPriceOption('todos')"
+                  [attr.aria-label]="'Remover filtro de preço ' + activePrice"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                >
+                  <span>Preço: {{ activePrice }}</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                </button>
+              }
+
+              @if (activeAreaPreset(); as activeArea) {
+                <button
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  [active]="false"
+                  (click)="selectAreaOption('todas')"
+                  [attr.aria-label]="'Remover filtro de metragem ' + activeArea.label"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                >
+                  <span>Metragem: {{ activeArea.shortLabel }}</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                </button>
+              }
+
+              @if (activeParkingPreset(); as activeParking) {
+                <button
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  [active]="false"
+                  (click)="selectParkingOption('todas')"
+                  [attr.aria-label]="'Remover filtro de vagas ' + activeParking.label"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                >
+                  <span>Vagas: {{ activeParking.shortLabel }}</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                </button>
+              }
+
+              @if (activeDeliveryLabel(); as activeDelivery) {
+                <button
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  [active]="false"
+                  (click)="selectDeliveryOption('todas')"
+                  [attr.aria-label]="'Remover filtro de entrega ' + activeDelivery"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                >
+                  <span>Entrega: {{ activeDelivery }}</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                </button>
+              }
+
               @if (objetivoFilter(); as objetivo) {
                 <button
                   type="button"
@@ -150,29 +260,45 @@
             </div>
           }
 
-          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p aria-live="polite" class="type-ui-meta type-numeric text-ink-muted">
-              @if (filteredLancamentos().length === 0) {
-                Nenhum lançamento encontrado com os filtros atuais
-              } @else if (filteredLancamentos().length === 1) {
-                1 lançamento disponível
-              } @else {
-                {{ filteredLancamentos().length }} lançamentos disponíveis
-              }
-            </p>
-
-            @if (matchedBairroGuide(); as bairroGuide) {
-              <p class="type-ui-meta text-ink-muted sm:text-ui-label">
-                Quer entender mobilidade, serviços e perfil do bairro?
-                <app-editorial-link
-                  [label]="'Ver guia completo do ' + bairroGuide.nome"
-                  [routerLink]="['/bairros', bairroGuide.slug]"
-                  tone="brand"
-                  size="sm"
-                  class="ml-1"
-                />
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-col gap-1.5">
+              <p aria-live="polite" class="type-ui-meta type-numeric text-ink-muted">
+                @if (filteredLancamentos().length === 0) {
+                  Nenhum lançamento encontrado com os filtros atuais
+                } @else if (filteredLancamentos().length === 1) {
+                  1 lançamento disponível
+                } @else {
+                  {{ filteredLancamentos().length }} lançamentos disponíveis
+                }
               </p>
-            }
+
+              @if (matchedBairroGuide(); as bairroGuide) {
+                <p class="type-ui-meta text-ink-muted sm:text-ui-label">
+                  Quer entender mobilidade, serviços e perfil do bairro?
+                  <app-editorial-link
+                    [label]="'Ver guia completo do ' + bairroGuide.nome"
+                    [routerLink]="['/bairros', bairroGuide.slug]"
+                    tone="brand"
+                    size="sm"
+                    class="ml-1"
+                  />
+                </p>
+              }
+            </div>
+
+            <app-filter-dropdown
+              #sortDropdownRef
+              listboxId="ordenar-filter-listbox"
+              ariaLabel="Ordenar lançamentos"
+              [triggerLabel]="selectedSortLabel()"
+              [active]="sortBy() !== 'relevancia'"
+              [options]="sortOptions"
+              [selectedValue]="selectedSortValue()"
+              align="end"
+              [(open)]="sortMenuOpen"
+              (opened)="closeOtherMenus('sort')"
+              (optionSelected)="selectSortOption($event)"
+            />
           </div>
         </div>
       }

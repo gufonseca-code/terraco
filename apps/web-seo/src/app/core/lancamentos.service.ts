@@ -24,6 +24,8 @@ import {
 } from './firestore.utils';
 import {
   type Lancamento,
+  type LancamentoParkingFilter,
+  type LancamentoSortBy,
   type LancamentoSummary,
   type LaunchDirectFlowConfig,
   type LaunchDocItem,
@@ -341,6 +343,11 @@ export class LancamentosService {
   readonly activeFilter = signal<string>('Todos');
   readonly tipologiaFilter = signal<string>('Todas');
   readonly objetivoFilter = signal<string | null>(null);
+  readonly maxPriceFilter = signal<number | null>(null);
+  readonly minAreaFilter = signal<number | null>(null);
+  readonly parkingFilter = signal<LancamentoParkingFilter>('todas');
+  readonly deliveryYearFilter = signal<number | null>(null);
+  readonly sortBy = signal<LancamentoSortBy>('relevancia');
 
   readonly quickNeighborhoods = computed<string[]>(() => {
     const items = this.lancamentos();
@@ -358,6 +365,13 @@ export class LancamentosService {
       this.tipologiaFilter(),
       this.objetivoFilter(),
       this.bairroFilter(),
+      {
+        maxPrice: this.maxPriceFilter(),
+        minArea: this.minAreaFilter(),
+        parking: this.parkingFilter(),
+        deliveryYear: this.deliveryYearFilter(),
+        sortBy: this.sortBy(),
+      },
     ),
   );
 
@@ -408,6 +422,32 @@ export class LancamentosService {
   setObjetivoFilter(objetivo: string | null): void {
     const trimmed = objetivo?.trim() ?? '';
     this.objetivoFilter.set(trimmed.length > 0 ? trimmed : null);
+  }
+
+  setMaxPriceFilter(maxPrice: number | null): void {
+    this.maxPriceFilter.set(
+      typeof maxPrice === 'number' && Number.isFinite(maxPrice) && maxPrice > 0 ? maxPrice : null,
+    );
+  }
+
+  setMinAreaFilter(minArea: number | null): void {
+    this.minAreaFilter.set(
+      typeof minArea === 'number' && Number.isFinite(minArea) && minArea > 0 ? minArea : null,
+    );
+  }
+
+  setParkingFilter(parking: LancamentoParkingFilter): void {
+    this.parkingFilter.set(parking || 'todas');
+  }
+
+  setDeliveryYearFilter(year: number | null): void {
+    this.deliveryYearFilter.set(
+      typeof year === 'number' && Number.isFinite(year) && year > 0 ? year : null,
+    );
+  }
+
+  setSortBy(sortBy: LancamentoSortBy): void {
+    this.sortBy.set(sortBy || 'relevancia');
   }
 
   getBySlug(slug: string): Lancamento | undefined {

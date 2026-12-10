@@ -5,8 +5,12 @@ import {
   filterLancamentos,
   formatCurrencyBRL,
   LANCAMENTOS,
+  parseAreaRange,
+  parseDeliveryInfo,
+  parseParkingInfo,
   rankLancamentosByObjetivo,
   scoreLancamentoForObjetivo,
+  sortLancamentos,
   toLancamentoSummary,
   WHATSAPP_NUMBER,
 } from './lancamentos.data';
@@ -174,6 +178,134 @@ describe('lancamentos.data helpers', () => {
         'Estoril',
       );
       expect(mismatchedBairro).toHaveLength(0);
+    });
+
+    it('filters by maxPrice, minArea, parking, and deliveryYear and sorts deterministically', () => {
+      const budgetAndArea = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, '', {
+        maxPrice: 500_000,
+        minArea: 50,
+        sortBy: 'menor-preco',
+      });
+      expect(budgetAndArea.map((item) => item.slug)).toEqual(['horizon', 'prime-view']);
+
+      const familyCriteria = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, '', {
+        minArea: 50,
+        parking: 'com-vaga',
+        deliveryYear: 2028,
+      });
+      expect(familyCriteria.map((item) => item.slug)).toEqual(['prime-view', 'horizon']);
+
+      const multiParking = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, '', {
+        parking: '2-ou-mais',
+      });
+      expect(multiParking.map((item) => item.slug)).toEqual(['prime-view', 'horizon']);
+
+      // Launches with "Sob consulta" parking remain visible when no explicit parking filter is set
+      const noParkingFilter = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, '', {
+        parking: 'todas',
+      });
+      expect(noParkingFilter.some((item) => item.slug === 'upside-square')).toBe(true);
+
+      const withParkingFilter = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, '', {
+        parking: 'com-vaga',
+      });
+      expect(withParkingFilter.some((item) => item.slug === 'upside-square')).toBe(false);
+    });
+  });
+
+  describe('metadata parsers and sortLancamentos', () => {
+    it('parses metragem bounds including decimal commas and tilde prefixes', () => {
+      expect(parseAreaRange('28,11 a ~29 m²')).toEqual({ minArea: 28.11, maxArea: 29 });
+      expect(parseAreaRange('49,38 a 103,54 m²')).toEqual({ minArea: 49.38, maxArea: 103.54 });
+      expect(parseAreaRange('30,10 a 122,25 m²')).toEqual({ minArea: 30.1, maxArea: 122.25 });
+      expect(parseAreaRange('Sob consulta')).toEqual({ minArea: null, maxArea: null });
+    });
+
+    it('parses vagas strings including Sob consulta, optional parking, and multi-spot text', () => {
+      expect(parseParkingInfo('Sob consulta conforme tipologia')).toEqual({
+        hasParking: false,
+        hasMultipleParking: false,
+      });
+      expect(parseParkingInfo('1 e 2 vagas')).toEqual({
+        hasParking: true,
+        hasMultipleParking: true,
+      });
+      expect(parseParkingInfo('1 vaga (2 nas garden; PNE sem vaga)')).toEqual({
+        hasParking: true,
+        hasMultipleParking: true,
+      });
+      expect(parseParkingInfo('12 carro e 18 moto (opcionais)')).toEqual({
+        hasParking: true,
+        hasMultipleParking: false,
+      });
+      expect(parseParkingInfo('Sem vaga')).toEqual({
+        hasParking: false,
+        hasMultipleParking: false,
+      });
+    });
+
+    it('parses Portuguese delivery dates and handles missing entrega gracefully', () => {
+      expect(parseDeliveryInfo('Março/2030')).toEqual({
+        deliveryYear: 2030,
+        deliverySortKey: 203003,
+      });
+      expect(parseDeliveryInfo('abril/2028')).toEqual({
+        deliveryYear: 2028,
+        deliverySortKey: 202804,
+      });
+      expect(parseDeliveryInfo('novembro/2028')).toEqual({
+        deliveryYear: 2028,
+        deliverySortKey: 202811,
+      });
+      expect(parseDeliveryInfo(undefined)).toEqual({
+        deliveryYear: null,
+        deliverySortKey: null,
+      });
+    });
+
+    it('sorts deterministically across all modes and places items with missing values last', () => {
+      const base = LANCAMENTOS[0];
+      if (!base) {
+        throw new Error('Expected LANCAMENTOS[0] fixture');
+      }
+      const missingPrice = {
+        ...base,
+        slug: 'sem-preco',
+        precoAPartirDe: undefined,
+        metragem: 'Sob consulta',
+        entrega: undefined,
+      };
+      const catalogWithMissing = [missingPrice, ...LANCAMENTOS];
+
+      expect(sortLancamentos(catalogWithMissing, 'menor-preco').map((item) => item.slug)).toEqual([
+        'brumadinho-165',
+        'horizon',
+        'prime-view',
+        'upside-square',
+        'sem-preco',
+      ]);
+
+      expect(sortLancamentos(catalogWithMissing, 'maior-preco').map((item) => item.slug)).toEqual([
+        'upside-square',
+        'prime-view',
+        'horizon',
+        'brumadinho-165',
+        'sem-preco',
+      ]);
+
+      expect(
+        sortLancamentos(catalogWithMissing, 'maior-metragem').map((item) => item.slug),
+      ).toEqual(['upside-square', 'prime-view', 'horizon', 'brumadinho-165', 'sem-preco']);
+
+      // Brumadinho 165 and sem-preco both lack entrega and stay last in stable order
+      expect(
+        sortLancamentos(catalogWithMissing, 'entrega-proxima').map((item) => item.slug),
+      ).toEqual(['prime-view', 'horizon', 'upside-square', 'sem-preco', 'brumadinho-165']);
+
+      // Relevance preserves rankLancamentosByObjetivo
+      expect(sortLancamentos(LANCAMENTOS, 'relevancia', 'Investir').map((i) => i.slug)).toEqual(
+        rankLancamentosByObjetivo(LANCAMENTOS, 'Investir').map((i) => i.slug),
+      );
     });
   });
 
