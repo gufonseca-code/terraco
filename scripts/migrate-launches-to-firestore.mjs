@@ -289,6 +289,7 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
     whatsappMensagem: raw.whatsappMensagem,
     galeria,
     plantas,
+    faqs: Array.isArray(raw.faqs) && raw.faqs.length > 0 ? raw.faqs : undefined,
     bookUrl,
     plantasUrls,
     published: raw.published ?? true,
@@ -388,7 +389,7 @@ async function main() {
     console.log('[firestore:seed] DRY-RUN mode — no writes performed. Payloads:');
     for (const doc of docs) {
       console.log(
-        `  -> ${COLLECTION_NAME}/${doc.slug} (imagem: ${doc.imagem} [${doc.imagemWidth}x${doc.imagemHeight}], galeria: ${doc.galeria?.length ?? 0}, plantas: ${doc.plantas?.length ?? 0})`,
+        `  -> ${COLLECTION_NAME}/${doc.slug} (imagem: ${doc.imagem} [${doc.imagemWidth}x${doc.imagemHeight}], galeria: ${doc.galeria?.length ?? 0}, plantas: ${doc.plantas?.length ?? 0}, faqs: ${doc.faqs?.length ?? 0})`,
       );
     }
     for (const doc of bairroDocs) {

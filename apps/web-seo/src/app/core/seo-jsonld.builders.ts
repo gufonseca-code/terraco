@@ -1,6 +1,5 @@
 import { type BairroGuide, type BairroSummary } from './bairros.types';
 import { type Lancamento, type LancamentoSummary } from './lancamentos.helpers';
-import { LAUNCH_JOURNEY_FAQS } from './launch-journey.data';
 import { DEFAULT_LAUNCH_OG_IMAGE_URL, SITE_NAME, SITE_URL } from './site.config';
 import { buildCanonicalUrl, toAbsoluteUrl } from './url.utils';
 
@@ -301,104 +300,109 @@ export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
   const pageUrl = buildCanonicalUrl(`/lancamentos/${item.slug}`);
   const imageUrl = toAbsoluteUrl(item.imagem);
 
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Início',
-            item: SITE_URL,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Lançamentos',
-            item: buildCanonicalUrl('/lancamentos'),
-          },
-          {
-            '@type': 'ListItem',
-            position: 3,
-            name: item.nome,
-            item: pageUrl,
-          },
-        ],
-      },
-      {
-        '@type': 'RealEstateListing',
-        name: `${item.nome} — ${item.bairro}, ${item.cidade}`,
-        description: item.resumo,
+  const graph: Record<string, unknown>[] = [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Início',
+          item: SITE_URL,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Lançamentos',
+          item: buildCanonicalUrl('/lancamentos'),
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: item.nome,
+          item: pageUrl,
+        },
+      ],
+    },
+    {
+      '@type': 'RealEstateListing',
+      name: `${item.nome} — ${item.bairro}, ${item.cidade}`,
+      description: item.resumo,
+      url: pageUrl,
+      image: imageUrl,
+      ...(typeof item.precoAPartirDe === 'number'
+        ? {
+            offers: {
+              '@type': 'Offer',
+              priceCurrency: 'BRL',
+              price: item.precoAPartirDe,
+              availability: 'https://schema.org/InStock',
+              url: pageUrl,
+            },
+          }
+        : {}),
+      mainEntity: {
+        '@type': 'ApartmentComplex',
+        name: item.nome,
+        description: `${[item.quartos, `${item.metragem} (${item.tipologias})`, item.vagas].filter(Boolean).join(', ')}. ${item.resumo}`,
         url: pageUrl,
         image: imageUrl,
-        ...(typeof item.precoAPartirDe === 'number'
-          ? {
-              offers: {
-                '@type': 'Offer',
-                priceCurrency: 'BRL',
-                price: item.precoAPartirDe,
-                availability: 'https://schema.org/InStock',
-                url: pageUrl,
-              },
-            }
-          : {}),
-        mainEntity: {
-          '@type': 'ApartmentComplex',
-          name: item.nome,
-          description: `${[item.quartos, `${item.metragem} (${item.tipologias})`, item.vagas].filter(Boolean).join(', ')}. ${item.resumo}`,
-          url: pageUrl,
-          image: imageUrl,
-          ...(item.construtora?.trim()
-            ? {
-                additionalProperty: [
-                  {
-                    '@type': 'PropertyValue',
-                    name: 'Construtora',
-                    value: item.construtora.trim(),
-                  },
-                ],
-              }
-            : {}),
-          address: {
-            '@type': 'PostalAddress',
-            streetAddress: item.endereco,
-            addressLocality: item.cidade,
-            addressRegion: item.uf,
-            addressCountry: 'BR',
-          },
-          amenityFeature: item.diferenciais.map((diferencial) => ({
-            '@type': 'LocationFeatureSpecification',
-            name: diferencial,
-            value: true,
-          })),
-        },
         ...(item.construtora?.trim()
           ? {
-              mentions: {
-                '@type': 'Organization',
-                name: item.construtora.trim(),
-              },
+              additionalProperty: [
+                {
+                  '@type': 'PropertyValue',
+                  name: 'Construtora',
+                  value: item.construtora.trim(),
+                },
+              ],
             }
           : {}),
-        provider: {
-          '@type': 'RealEstateAgent',
-          name: SITE_NAME,
-          url: SITE_URL,
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: item.endereco,
+          addressLocality: item.cidade,
+          addressRegion: item.uf,
+          addressCountry: 'BR',
         },
-      },
-      {
-        '@type': 'FAQPage',
-        mainEntity: LAUNCH_JOURNEY_FAQS.map((faq) => ({
-          '@type': 'Question',
-          name: faq.question,
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: faq.answer,
-          },
+        amenityFeature: item.diferenciais.map((diferencial) => ({
+          '@type': 'LocationFeatureSpecification',
+          name: diferencial,
+          value: true,
         })),
       },
-    ],
+      ...(item.construtora?.trim()
+        ? {
+            mentions: {
+              '@type': 'Organization',
+              name: item.construtora.trim(),
+            },
+          }
+        : {}),
+      provider: {
+        '@type': 'RealEstateAgent',
+        name: SITE_NAME,
+        url: SITE_URL,
+      },
+    },
+  ];
+
+  if (item.faqs && item.faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: item.faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.pergunta,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.resposta,
+        },
+      })),
+    });
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': graph,
   };
 }

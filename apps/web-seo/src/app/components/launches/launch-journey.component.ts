@@ -1,33 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { LAUNCH_JOURNEY_FAQS } from '../../core/launch-journey.data';
-import { FaqAccordionComponent } from '../shared/faq-accordion.component';
-
-export interface LaunchJourneyStep {
-  readonly number: string;
-  readonly title: string;
-  readonly description: string;
-}
-
-export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
-  {
-    number: '01',
-    title: 'Chame no WhatsApp',
-    description:
-      'Conte o bairro, a tipologia ou a dúvida sobre o empreendimento direto na conversa.',
-  },
-  {
-    number: '02',
-    title: 'Receba a tabela e tire as dúvidas',
-    description:
-      'Você fala direto com o corretor, recebe a tabela atualizada e as condições do lançamento e tira todas as dúvidas por ali mesmo.',
-  },
-  {
-    number: '03',
-    title: 'Agende a visita ao decorado',
-    description:
-      'Escolha o dia, o período e o formato (presencial no decorado ou videochamada) direto na página e confirme pelo WhatsApp com o corretor.',
-  },
-];
+import type { LaunchFaqItem } from '../../core/lancamentos.helpers';
+import { FaqAccordionComponent, type FaqAccordionItem } from '../shared/faq-accordion.component';
 
 @Component({
   selector: 'app-launch-journey',
@@ -37,64 +10,58 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
     class: 'block',
   },
   template: `
-    <section
-      id="como-funciona"
-      aria-labelledby="launch-journey-heading"
-      class="border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-20"
-    >
-      <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="space-y-6 sm:space-y-8">
-          <h2 id="launch-journey-heading" class="type-display-lg text-ink">Como funciona</h2>
-
-          <ol
-            class="terraco-mobile-rail md:grid-cols-3 md:gap-0 md:divide-x md:divide-border-subtle md:border-y md:border-border-subtle"
-          >
-            @for (step of steps; track step.number) {
-              <li
-                class="terraco-mobile-rail-item flex flex-col justify-between gap-4 border-t border-border-subtle pt-5 md:border-t-0 md:px-6 md:py-6 md:first:pl-0 md:last:pr-0"
-              >
-                <div class="space-y-2.5">
-                  <span class="inline-block type-ui-meta type-numeric text-brand">
-                    {{ step.number }}
-                  </span>
-                  <h3 class="type-heading-sm text-ink">
-                    {{ step.title }}
-                  </h3>
-                  <p
-                    class="type-ui-label font-normal leading-relaxed text-ink-muted sm:text-body-md"
-                  >
-                    {{ step.description }}
-                  </p>
-                </div>
-              </li>
-            }
-          </ol>
-        </div>
-
-        <div
-          id="perguntas-frequentes"
-          class="mt-12 border-t border-border-subtle pt-12 sm:mt-14 sm:pt-14"
-        >
+    @if (accordionItems().length > 0) {
+      <section
+        id="perguntas-frequentes"
+        aria-labelledby="launch-faq-heading"
+        class="border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-20"
+      >
+        <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div class="max-w-3xl">
             <h2 id="launch-faq-heading" class="type-display-lg text-ink">Perguntas frequentes</h2>
+            @if (subtitle()) {
+              <p class="mt-2 type-body-md text-ink-muted">
+                {{ subtitle() }}
+              </p>
+            }
 
             <app-faq-accordion
               class="mt-6 sm:mt-8"
-              [items]="faqs"
+              [items]="accordionItems()"
               [idPrefix]="faqIdPrefix()"
               [resetKey]="slug()"
+              [defaultExpandedIndex]="0"
             />
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    }
   `,
 })
 export class LaunchJourneyComponent {
   readonly slug = input.required<string>();
-
-  readonly steps = LAUNCH_JOURNEY_STEPS;
-  readonly faqs = LAUNCH_JOURNEY_FAQS;
+  readonly faqs = input<readonly LaunchFaqItem[]>([]);
+  readonly launchName = input<string>('');
+  readonly bairro = input<string>('');
 
   protected readonly faqIdPrefix = computed(() => `launch-faq-${this.slug() || 'item'}`);
+
+  protected readonly subtitle = computed(() => {
+    const name = this.launchName().trim();
+    const neighborhood = this.bairro().trim();
+    if (name && neighborhood) {
+      return `Detalhes essenciais · ${name} (${neighborhood})`;
+    }
+    if (name) {
+      return `Detalhes essenciais · ${name}`;
+    }
+    return '';
+  });
+
+  protected readonly accordionItems = computed<readonly FaqAccordionItem[]>(() =>
+    this.faqs().map((faq) => ({
+      question: faq.pergunta,
+      answer: faq.resposta,
+    })),
+  );
 }

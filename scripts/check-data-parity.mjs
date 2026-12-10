@@ -154,6 +154,7 @@ async function main() {
 
   // 1. Validate launches
   const seenLaunchSlugs = new Set();
+  const seenLaunchFaqSignatures = new Map();
   const requiredLaunchStringFields = [
     'slug',
     'nome',
@@ -198,6 +199,29 @@ async function main() {
     }
     if (!Array.isArray(launch?.diferenciais) || launch.diferenciais.length === 0) {
       errors.push(`${label}: diferenciais must be a non-empty array`);
+    }
+    if (!Array.isArray(launch?.faqs) || launch.faqs.length === 0) {
+      errors.push(`${label}: faqs must be a non-empty array`);
+    } else {
+      const normalizedQuestions = [];
+      for (const [fIdx, faq] of launch.faqs.entries()) {
+        if (!isNonEmptyString(faq?.pergunta) || !isNonEmptyString(faq?.resposta)) {
+          errors.push(`${label}.faqs[${fIdx}]: pergunta and resposta must be non-empty strings`);
+        } else {
+          normalizedQuestions.push(faq.pergunta.trim().toLowerCase());
+        }
+      }
+      if (normalizedQuestions.length === launch.faqs.length) {
+        const signature = JSON.stringify(normalizedQuestions);
+        const existingOwner = seenLaunchFaqSignatures.get(signature);
+        if (existingOwner) {
+          errors.push(
+            `${label}: faqs question list duplicates ${existingOwner} (each launch must have unique property-specific FAQs)`,
+          );
+        } else {
+          seenLaunchFaqSignatures.set(signature, label);
+        }
+      }
     }
 
     assertNoBinaryOrBase64(launch, label, errors);

@@ -82,13 +82,9 @@ const DUPLICATE_SLOGAN_RULE = {
 };
 
 /**
- * Explicit, documented exceptions aligned with branding/DESIGN.md and direct
- * factual FAQ answers:
+ * Explicit, documented exceptions aligned with branding/DESIGN.md:
  * - `hero-search.component.ts`: Main hero brand headline ("Seu próximo canto, sem burocracia.").
  * - `site.config.ts`: WhatsApp channel metadata description ("Atendimento direto e sem burocracia").
- * - `launch-journey.data.ts`: Direct factual answers when the user explicitly asks
- *   whether a visit requires commitment ("A visita tem algum compromisso?") or
- *   whether registration is required ("Preciso fazer cadastro?").
  */
 const ALLOWLIST = [
   {
@@ -99,16 +95,6 @@ const ALLOWLIST = [
   {
     relativePath: 'apps/web-seo/src/app/core/site.config.ts',
     ruleId: 'sem-burocracia',
-    maxOccurrences: 1,
-  },
-  {
-    relativePath: 'apps/web-seo/src/app/core/launch-journey.data.ts',
-    ruleId: 'sem-compromisso',
-    maxOccurrences: 1,
-  },
-  {
-    relativePath: 'apps/web-seo/src/app/core/launch-journey.data.ts',
-    ruleId: 'sem-formulario',
     maxOccurrences: 1,
   },
 ];

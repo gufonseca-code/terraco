@@ -67,10 +67,14 @@ export class FaqAccordionComponent {
   readonly items = input.required<readonly FaqAccordionItem[]>();
   readonly idPrefix = input.required<string>();
   readonly resetKey = input<unknown>(undefined);
+  readonly defaultExpandedIndex = input<number | null>(null);
 
   readonly expandedIndex = linkedSignal<unknown, number | null>({
     source: this.resetKey,
-    computation: () => null,
+    computation: () => {
+      const initial = this.defaultExpandedIndex();
+      return initial !== null && initial >= 0 && initial < this.items().length ? initial : null;
+    },
   });
 
   toggle(index: number): void {

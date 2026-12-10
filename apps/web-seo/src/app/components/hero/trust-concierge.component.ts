@@ -45,32 +45,6 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
   },
 ];
 
-interface TrustPillar {
-  readonly index: string;
-  readonly title: string;
-  readonly description: string;
-}
-
-const TRUST_PILLARS: readonly TrustPillar[] = [
-  {
-    index: '01',
-    title: 'Ficha completa antes do contato',
-    description:
-      'Metragem, faixa de preço e previsão de entrega ficam abertas na página para você avaliar.',
-  },
-  {
-    index: '02',
-    title: 'Conversa focada no seu interesse',
-    description: 'Você escolhe o assunto e fala direto no WhatsApp com a equipe da Terraço em BH.',
-  },
-  {
-    index: '03',
-    title: 'Online ou presencial',
-    description:
-      'Compare plantas pelo celular ou agende visita ao decorado nos bairros de Belo Horizonte.',
-  },
-];
-
 @Component({
   selector: 'app-trust-concierge',
   imports: [M3ButtonDirective, M3ChipDirective, TerracoIconComponent, VisitSchedulePickerComponent],
@@ -82,7 +56,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
     <section
       id="como-funciona"
       aria-labelledby="trust-concierge-heading"
-      class="terraco-defer-render bg-ink py-12 text-ink-inverse sm:py-16 lg:py-24"
+      class="terraco-defer-render bg-ink py-12 text-ink-inverse sm:py-16 lg:py-20"
     >
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
@@ -91,23 +65,11 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
               Atendimento claro em BH
             </h2>
 
-            <ul class="mt-6 divide-y divide-ink-inverse/15 border-t border-ink-inverse/15 sm:mt-8">
-              @for (pillar of pillars; track pillar.index) {
-                <li class="py-4 first:pt-5 last:pb-0 sm:py-5 sm:first:pt-6">
-                  <div class="flex items-baseline gap-2.5">
-                    <span class="type-ui-meta type-numeric text-accent">
-                      {{ pillar.index }}
-                    </span>
-                    <h3 class="type-heading-sm text-ink-inverse">
-                      {{ pillar.title }}
-                    </h3>
-                  </div>
-                  <p class="mt-1.5 max-w-[46ch] type-body-md text-ink-inverse/80">
-                    {{ pillar.description }}
-                  </p>
-                </li>
-              }
-            </ul>
+            <p class="mt-4 max-w-[46ch] type-body-md text-ink-inverse/80 sm:mt-5">
+              Plantas, metragens, previsão de entrega e valores ficam abertos na página antes de
+              qualquer contato. Quando quiser avançar, você conversa direto com um corretor em Belo
+              Horizonte pelo WhatsApp — online ou em visita presencial.
+            </p>
           </div>
 
           <div
@@ -192,7 +154,6 @@ export class TrustConciergeComponent {
   private readonly utmService = inject(UtmService);
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
 
-  readonly pillars = TRUST_PILLARS;
   readonly intentOptions = WHATSAPP_INTENT_OPTIONS;
   readonly selectedIntentId = signal<WhatsAppIntentId>('plantas');
   readonly visitSchedule = signal<VisitScheduleSelection>(createDefaultVisitSchedule());

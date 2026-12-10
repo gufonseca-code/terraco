@@ -508,58 +508,68 @@ test.describe('Instant navigation', () => {
     );
   });
 
-  test('renders 3-step journey, 5 FAQ questions, and FAQPage JSON-LD on all four launch detail pages', async ({
+  test('renders property-specific FAQs and unique FAQPage JSON-LD without 01/02/03 steps on all four launch detail pages and homepage', async ({
     page,
     request,
     baseURL,
   }) => {
-    const slugs = LANCAMENTOS.map((launch) => launch.slug);
-    const stepTitles = [
+    const removedStepTitles = [
       'Chame no WhatsApp',
       'Receba a tabela e tire as dúvidas',
       'Agende a visita ao decorado',
     ];
-    const faqQuestions = [
-      'O que acontece depois que eu chamo no WhatsApp?',
-      'Quanto é a entrada?',
-      'Quais custos existem além do preço?',
-      'A visita tem algum compromisso?',
-      'Preciso fazer cadastro?',
-    ];
+    const seenFaqSignatures = new Set<string>();
 
-    const ssrResponse = await request.get('/lancamentos/prime-view');
-    expect(ssrResponse.status()).toBe(200);
-    const ssrHtml = await ssrResponse.text();
-    expect(ssrHtml).toContain('Como funciona');
-    for (const title of stepTitles) {
-      expect(ssrHtml).toContain(title);
-    }
-    expect(ssrHtml).toContain('Perguntas frequentes');
-    for (const question of faqQuestions) {
-      expect(ssrHtml).toContain(question);
-    }
+    // Verify homepage #como-funciona retains anchor and WhatsApp chips without 01/02/03 pillars
+    await instant(
+      page,
+      async () => {
+        await page.goto('/');
 
-    for (const slug of slugs) {
+        const homeTrustBand = page.locator('#como-funciona');
+        await homeTrustBand.scrollIntoViewIfNeeded();
+        await expect(
+          homeTrustBand.getByRole('heading', {
+            level: 2,
+            name: 'Atendimento claro em BH',
+          }),
+        ).toBeVisible();
+        await expect(homeTrustBand.locator('ul, ol')).toHaveCount(0);
+        const homeTrustText = (await homeTrustBand.textContent()) ?? '';
+        expect(homeTrustText).not.toMatch(/\b0[123]\b/);
+
+        const visitChip = homeTrustBand.getByRole('button', { name: 'Agendar visita' });
+        await visitChip.click();
+        await expect(visitChip).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.getByTestId('home-whatsapp-preview')).toContainText(
+          'agendar uma visita presencial',
+        );
+      },
+      { baseURL },
+    );
+
+    for (const launch of LANCAMENTOS) {
+      const expectedFaqs = launch.faqs ?? [];
+      expect(expectedFaqs.length).toBeGreaterThanOrEqual(3);
+
+      const ssrResponse = await request.get(`/lancamentos/${launch.slug}`);
+      expect(ssrResponse.status()).toBe(200);
+      const ssrHtml = await ssrResponse.text();
+      expect(ssrHtml).not.toContain('id="como-funciona"');
+      for (const title of removedStepTitles) {
+        expect(ssrHtml).not.toContain(title);
+      }
+      expect(ssrHtml).toContain('Perguntas frequentes');
+      for (const faq of expectedFaqs) {
+        expect(ssrHtml).toContain(faq.pergunta);
+      }
+
       await instant(
         page,
         async () => {
-          await page.goto(`/lancamentos/${slug}`);
+          await page.goto(`/lancamentos/${launch.slug}`);
 
-          const journey = page.locator('#como-funciona');
-          await journey.scrollIntoViewIfNeeded();
-          await expect(
-            journey.getByRole('heading', { level: 2, name: 'Como funciona' }),
-          ).toBeVisible();
-
-          for (const title of stepTitles) {
-            await expect(journey.getByRole('heading', { level: 3, name: title })).toBeVisible();
-          }
-
-          await expect(journey.locator('a[href^="https://wa.me"]')).toHaveCount(0);
-
-          const whatsappStrip = page.locator('#contato-whatsapp');
-          await whatsappStrip.scrollIntoViewIfNeeded();
-          await expect(whatsappStrip.locator('a[href^="https://wa.me"]')).toBeVisible();
+          await expect(page.locator('#como-funciona')).toHaveCount(0);
 
           const faqSection = page.locator('#perguntas-frequentes');
           await faqSection.scrollIntoViewIfNeeded();
@@ -567,24 +577,39 @@ test.describe('Instant navigation', () => {
             faqSection.getByRole('heading', { level: 2, name: 'Perguntas frequentes' }),
           ).toBeVisible();
 
-          for (const question of faqQuestions) {
-            await expect(faqSection.getByRole('button', { name: question })).toBeVisible();
+          for (const faq of expectedFaqs) {
+            await expect(faqSection.getByRole('button', { name: faq.pergunta })).toBeVisible();
           }
 
           const firstTrigger = faqSection.getByRole('button', {
-            name: faqQuestions[0],
+            name: expectedFaqs[0]!.pergunta,
           });
-          await expect(firstTrigger).toHaveAttribute('aria-expanded', 'false');
-          await firstTrigger.click();
           await expect(firstTrigger).toHaveAttribute('aria-expanded', 'true');
-          await expect(
-            faqSection.getByText(
-              'Você fala direto com o corretor, recebe a tabela atualizada e as condições do lançamento e tira suas dúvidas por ali mesmo',
-            ),
-          ).toBeVisible();
+          await expect(faqSection.getByText(expectedFaqs[0]!.resposta)).toBeVisible();
 
-          const faqPage = await findJsonLdNode<{ mainEntity?: unknown[] }>(page, 'FAQPage');
-          expect(faqPage?.mainEntity).toHaveLength(5);
+          const secondTrigger = faqSection.getByRole('button', {
+            name: expectedFaqs[1]!.pergunta,
+          });
+          await expect(secondTrigger).toHaveAttribute('aria-expanded', 'false');
+          await secondTrigger.click();
+          await expect(firstTrigger).toHaveAttribute('aria-expanded', 'false');
+          await expect(secondTrigger).toHaveAttribute('aria-expanded', 'true');
+          await expect(faqSection.getByText(expectedFaqs[1]!.resposta)).toBeVisible();
+
+          const whatsappStrip = page.locator('#contato-whatsapp');
+          await whatsappStrip.scrollIntoViewIfNeeded();
+          await expect(whatsappStrip.locator('a[href^="https://wa.me"]')).toBeVisible();
+
+          const faqPage = await findJsonLdNode<{
+            mainEntity?: { name?: string; acceptedAnswer?: { text?: string } }[];
+          }>(page, 'FAQPage');
+          expect(faqPage?.mainEntity).toHaveLength(expectedFaqs.length);
+          const jsonLdQuestions = (faqPage?.mainEntity ?? []).map((entry) => entry.name);
+          expect(jsonLdQuestions).toEqual(expectedFaqs.map((faq) => faq.pergunta));
+
+          const signature = JSON.stringify(jsonLdQuestions);
+          expect(seenFaqSignatures.has(signature)).toBe(false);
+          seenFaqSignatures.add(signature);
         },
         { baseURL },
       );
