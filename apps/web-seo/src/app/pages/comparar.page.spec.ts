@@ -1,7 +1,15 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { FavoritesService, SeoService, STORAGE_KEY } from '../core';
+import {
+  FavoritesService,
+  type Lancamento,
+  LiveAnnouncerService,
+  MAX_COMPARISON_SLUGS,
+  SeoService,
+  STORAGE_KEY,
+  toLancamentoSummary,
+} from '../core';
 import { LANCAMENTOS } from '../core/lancamentos.data';
 import { CompararPageComponent } from './comparar.page';
 
@@ -105,5 +113,118 @@ describe('CompararPageComponent', () => {
       queryParams: { comparar: 'horizon' },
       replaceUrl: true,
     });
+  });
+
+  it('adds an unselected catalog launch via the inline picker and announces the addition', async () => {
+    const router = TestBed.inject(Router);
+    const liveAnnouncer = TestBed.inject(LiveAnnouncerService);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const announceSpy = vi.spyOn(liveAnnouncer, 'announce');
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    const catalogSummaries = LANCAMENTOS.map((item) => toLancamentoSummary(item));
+
+    const fixture = TestBed.createComponent(CompararPageComponent);
+    fixture.componentRef.setInput('comparar', 'prime-view,horizon');
+    fixture.componentRef.setInput('comparisonLaunches', [primeView, horizon]);
+    fixture.componentRef.setInput('lancamentos', catalogSummaries);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const select = host.querySelector(
+      '[data-testid="comparar-inline-picker-select"]',
+    ) as HTMLSelectElement | null;
+    const addButton = host.querySelector(
+      '[data-testid="comparar-inline-picker-add"]',
+    ) as HTMLButtonElement | null;
+
+    expect(select).not.toBeNull();
+    expect(addButton?.disabled).toBe(true);
+    const optionValues = Array.from(select?.options ?? []).map((opt) => opt.value);
+    expect(optionValues).not.toContain('prime-view');
+    expect(optionValues).not.toContain('horizon');
+    expect(optionValues).toContain('brumadinho-165');
+
+    select!.value = brumadinho.slug;
+    select!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(addButton?.disabled).toBe(false);
+    addButton?.click();
+    await fixture.whenStable();
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/comparar'], {
+      queryParams: { comparar: 'prime-view,horizon,brumadinho-165' },
+      replaceUrl: true,
+    });
+    expect(announceSpy).toHaveBeenCalledWith(`${brumadinho.nome} adicionado ao comparativo.`);
+  });
+
+  it('renders an inline picker inside the empty state while keeping the catalog link', async () => {
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const catalogSummaries = LANCAMENTOS.map((item) => toLancamentoSummary(item));
+
+    const fixture = TestBed.createComponent(CompararPageComponent);
+    fixture.componentRef.setInput('comparar', undefined);
+    fixture.componentRef.setInput('comparisonLaunches', []);
+    fixture.componentRef.setInput('lancamentos', catalogSummaries);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const select = host.querySelector(
+      '[data-testid="comparar-empty-picker-select"]',
+    ) as HTMLSelectElement | null;
+    const addButton = host.querySelector(
+      '[data-testid="comparar-empty-picker-add"]',
+    ) as HTMLButtonElement | null;
+    const catalogLink = host.querySelector(
+      '[data-testid="comparar-empty-catalog-link"]',
+    ) as HTMLAnchorElement | null;
+
+    expect(select).not.toBeNull();
+    expect(catalogLink?.getAttribute('href')).toBe('/lancamentos');
+
+    select!.value = primeView.slug;
+    select!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    addButton?.click();
+    await fixture.whenStable();
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/comparar'], {
+      queryParams: { comparar: primeView.slug },
+      replaceUrl: true,
+    });
+  });
+
+  it('hides the inline picker and blocks additions once MAX_COMPARISON_SLUGS (6) launches are selected', async () => {
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const sixLaunches: Lancamento[] = Array.from({ length: MAX_COMPARISON_SLUGS }, (_, idx) => ({
+      ...primeView,
+      slug: `launch-${idx + 1}`,
+      nome: `Launch ${idx + 1}`,
+    }));
+    const extraCatalog = [
+      ...sixLaunches.map((item) => toLancamentoSummary(item)),
+      toLancamentoSummary({
+        ...horizon,
+        slug: 'launch-7',
+        nome: 'Launch 7',
+      }),
+    ];
+
+    const fixture = TestBed.createComponent(CompararPageComponent);
+    fixture.componentRef.setInput('comparar', sixLaunches.map((item) => item.slug).join(','));
+    fixture.componentRef.setInput('comparisonLaunches', sixLaunches);
+    fixture.componentRef.setInput('lancamentos', extraCatalog);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('[data-testid="comparar-inline-picker"]')).toBeNull();
+
+    fixture.componentInstance.onAddLaunch('launch-7');
+    expect(navigateSpy).not.toHaveBeenCalled();
   });
 });

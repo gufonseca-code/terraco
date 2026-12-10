@@ -425,6 +425,8 @@ export class FirestoreCatalogRepository<
       const staticMatch = staticBySlug.get(remoteItem.slug);
       return staticMatch ? merge(remoteItem, staticMatch) : remoteItem;
     });
+  }
+
   private async mergeWithStaticDefaults(slug: string, item: TFull): Promise<TFull> {
     const merge = this.config.mergeStaticDefaults;
     if (!merge) {
@@ -754,9 +756,9 @@ export class FirestoreCatalogRepository<
           FIRESTORE_READ_TIMEOUT_MS,
         );
         if (item) {
-          const merged = await this.mergeItemWithStaticFallback(slug, item);
+          const mergedFallback = await this.mergeItemWithStaticFallback(slug, item);
+          const merged = await this.mergeWithStaticDefaults(slug, mergedFallback);
           return this.commitDetailResult(slug, merged);
-          return this.commitDetailResult(slug, await this.mergeWithStaticDefaults(slug, item));
         }
         const staticFallback = await this.tryLoadStaticFallback();
         if (!staticFallback) {
