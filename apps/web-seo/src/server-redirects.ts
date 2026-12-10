@@ -5,11 +5,32 @@ export const DEFAULT_CANONICAL_ORIGIN = 'https://meuterraco.com.br';
 export const DEFAULT_REDIRECT_CACHE_CONTROL =
   'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
 
+/**
+ * Firebase Hosting default mirror hostnames that must permanently redirect
+ * to the canonical domain in a single hop.
+ */
+export const MIRROR_REDIRECT_HOSTS: readonly string[] = [
+  'terraco-a5ff7.web.app',
+  'terraco-a5ff7.firebaseapp.com',
+];
+
+export const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
+  'localhost',
+  '127.0.0.1',
+  '[::1]',
+  '::1',
+]);
+
 export interface CanonicalRedirectOptions {
   /**
    * Canonical origin without trailing slash (e.g. `https://meuterraco.com.br`).
    */
   canonicalOrigin?: string;
+  /**
+   * Additional hostnames (beyond `www.<canonicalHost>`) that should permanently
+   * redirect to `canonicalOrigin`. Defaults to `MIRROR_REDIRECT_HOSTS`.
+   */
+  redirectHosts?: readonly string[];
   /**
    * `Cache-Control` header applied to HTTP 301 redirect responses so Cloud CDN
    * caches canonical redirects without hitting Cloud Run on every request.
@@ -53,11 +74,25 @@ export function extractEffectiveHostname(headers: IncomingHttpHeaders): string {
 }
 
 /**
+ * Returns `true` when `effectiveHost` is a non-empty hostname that is neither
+ * the canonical production hostname nor a local loopback dev host.
+ */
+export function isNonCanonicalHost(effectiveHost: string, canonicalHost: string): boolean {
+  const normalizedHost = effectiveHost.trim().toLowerCase();
+  const normalizedCanonical = canonicalHost.trim().toLowerCase();
+  if (!normalizedHost) {
+    return false;
+  }
+  return normalizedHost !== normalizedCanonical && !LOOPBACK_HOSTS.has(normalizedHost);
+}
+
+/**
  * Resolves the canonical 301 redirect target for a request, or `null` when the
  * request is already canonical.
  *
  * Rules:
- * 1. `www.<canonicalHost>` -> `<canonicalOrigin><normalizedPath><query>` (single-hop 301)
+ * 1. `www.<canonicalHost>` and Firebase Hosting mirrors (`terraco-a5ff7.web.app`,
+ *    `terraco-a5ff7.firebaseapp.com`) -> `<canonicalOrigin><normalizedPath><query>` (single-hop 301)
  * 2. Non-root paths ending with `/` -> `<normalizedPath><query>` (relative 301 so
  *    local development on `localhost`/`127.0.0.1` stays on the local origin)
  * 3. Root `/` is never redirected for trailing slashes.
@@ -75,9 +110,12 @@ export function resolveCanonicalRedirect(
   const canonicalUrl = new URL(canonicalOrigin);
   const canonicalHost = canonicalUrl.hostname.toLowerCase();
   const wwwHost = canonicalHost.startsWith('www.') ? canonicalHost : `www.${canonicalHost}`;
+  const redirectHosts = options.redirectHosts ?? MIRROR_REDIRECT_HOSTS;
 
   const effectiveHost = extractEffectiveHostname(req.headers);
-  const needsHostRedirect = effectiveHost === wwwHost && effectiveHost !== canonicalHost;
+  const isRedirectHost =
+    effectiveHost === wwwHost || redirectHosts.some((host) => host.toLowerCase() === effectiveHost);
+  const needsHostRedirect = isRedirectHost && effectiveHost !== canonicalHost;
 
   const rawUrl = req.originalUrl || req.url || '/';
   const queryIndex = rawUrl.indexOf('?');
