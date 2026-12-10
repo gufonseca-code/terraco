@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { getCachedAiDiscovery } from './app/core/ai-discovery';
 import { resolveSiteUrl } from './app/core/site.config';
 import { getCachedSitemapXml } from './app/core/sitemap';
+import { createCatalogQueryNormalizationMiddleware } from './server-catalog-query';
 import {
   createCanonicalRedirectMiddleware,
   extractEffectiveHostname,
@@ -125,6 +126,13 @@ app.use(
 );
 
 /**
+ * Normalize `/lancamentos` query parameters ahead of Angular SSR so unknown
+ * tracking keys never fragment SSR output and oversized/free-text queries get
+ * bounded or `private, no-store` Cache-Control policies.
+ */
+app.use(createCatalogQueryNormalizationMiddleware(SSR_HTML_CACHE_CONTROL));
+
+/**
  * Handle all other requests by rendering the Angular application.
  * Sets Blaze free-tier CDN Cache-Control headers on SSR HTML responses so
  * Firebase Hosting / Cloud CDN absorbs traffic and prevents repeated Firestore reads.
@@ -144,7 +152,11 @@ app.use((req, res, next) => {
         }
       } else if (!headers.has('cache-control')) {
         if (response.status >= 200 && response.status < 300) {
-          headers.set('Cache-Control', SSR_HTML_CACHE_CONTROL);
+          const catalogCacheControl =
+            typeof res.locals['catalogCacheControl'] === 'string'
+              ? res.locals['catalogCacheControl']
+              : SSR_HTML_CACHE_CONTROL;
+          headers.set('Cache-Control', catalogCacheControl);
         } else if (response.status === 404) {
           headers.set('Cache-Control', SSR_NOT_FOUND_CACHE_CONTROL);
         }

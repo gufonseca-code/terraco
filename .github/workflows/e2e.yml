@@ -106,7 +106,6 @@ jobs:
         run: |
           for route in \
             "apps/web-seo/dist/web-seo/browser/index.html" \
-            "apps/web-seo/dist/web-seo/browser/lancamentos/index.html" \
             "apps/web-seo/dist/web-seo/browser/lancamentos/prime-view/index.html" \
             "apps/web-seo/dist/web-seo/browser/lancamentos/upside-square/index.html" \
             "apps/web-seo/dist/web-seo/browser/lancamentos/horizon/index.html" \

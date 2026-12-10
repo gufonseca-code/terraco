@@ -69,7 +69,7 @@ All public discovery routes are configured in `apps/web-seo/src/app/app.routes.s
 | Route | Component | Rendering Mode | Purpose |
 | :--- | :--- | :--- | :--- |
 | `/` | `HomePageComponent` | `RenderMode.Prerender` (SSG) | Editorial hero with neighborhood/launch search and 4-layer animated SVG facade |
-| `/lancamentos` | `LancamentosPageComponent` | `RenderMode.Prerender` (SSG) | Curated launch catalog with `FavoriteButtonComponent` and instant SPA links |
+| `/lancamentos` | `LancamentosPageComponent` | `RenderMode.Server` (SSR) | Curated launch catalog with query-filtered SSR, `FavoriteButtonComponent`, and instant SPA links |
 | `/lancamentos/:slug` | `LancamentoDetailPageComponent` | `RenderMode.Prerender` (all 4 launches) | Launch detail page with specs `<dl>`, WhatsApp CTA, and `RealEstateListing` JSON-LD |
 | `/bairros` | `BairrosPageComponent` | `RenderMode.Prerender` (SSG) | Neighbourhood guides index |
 | `/bairros/:slug` | `BairroDetailPageComponent` | `RenderMode.Prerender` (all 5 guides) | "Morar em [bairro]" guide with nearby launches |

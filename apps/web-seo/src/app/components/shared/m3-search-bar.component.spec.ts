@@ -46,6 +46,17 @@ describe('M3SearchBarComponent', () => {
     expect(submitButton?.classList.contains('bg-action')).toBe(false);
   });
 
+  it('renders native GET form targeting /lancamentos with input name="q" for non-JS submission', async () => {
+    await fixture.whenStable();
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement | null;
+    const input = fixture.nativeElement.querySelector('input[name="q"]') as HTMLInputElement | null;
+
+    expect(form).not.toBeNull();
+    expect(form?.getAttribute('action')).toBe('/lancamentos');
+    expect(form?.getAttribute('method')).toBe('get');
+    expect(input).not.toBeNull();
+  });
+
   it('omits aria-controls when the suggestions dropdown is closed', async () => {
     await fixture.whenStable();
     const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
