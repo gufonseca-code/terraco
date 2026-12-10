@@ -71,3 +71,6 @@ jobs:
 
       - name: Verify live Firebase Hosting redirects and X-Robots-Tag headers
         run: node scripts/verify-hosting-redirects.mjs --retries 5 --retry-delay-ms 5000
+
+      - name: Verify live production parity on meuterraco.com.br
+        run: node scripts/verify-live-production.mjs --retries 6 --retry-delay-ms 10000 --backoff-factor 1.5 --cache-bust
