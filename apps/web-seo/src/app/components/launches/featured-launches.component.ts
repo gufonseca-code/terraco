@@ -111,18 +111,6 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
               }
             </div>
           }
-
-          <div
-            class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 type-body-md text-ink-muted sm:mt-10 lg:mt-12"
-          >
-            <span>Quer começar por um objetivo ou bairro?</span>
-            <app-editorial-link
-              label="Filtrar por objetivo ou bairro"
-              sectionJump="descoberta-guiada"
-              tone="brand"
-              size="md"
-            />
-          </div>
         </div>
       </section>
     }

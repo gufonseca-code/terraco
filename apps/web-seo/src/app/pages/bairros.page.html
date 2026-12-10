@@ -87,7 +87,7 @@
                       />
                       @if (hasVisibleCaption(media)) {
                         <span
-                          class="pointer-events-none absolute bottom-3 left-3 inline-flex items-center rounded-pill bg-ink/80 px-3 py-1 type-ui-meta font-normal text-ink-inverse backdrop-blur-xs"
+                          class="pointer-events-none absolute bottom-3 left-3 inline-flex items-center rounded-pill bg-ink px-3 py-1 type-ui-meta font-normal text-ink-inverse"
                         >
                           {{ media.caption }}
                         </span>
@@ -325,14 +325,5 @@
 
   @defer (on immediate; hydrate on viewport; hydrate on interaction) {
     <app-bairro-decision-profile-cta />
-  }
-
-  @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-    <app-next-journey
-      heading="Próximos passos em BH"
-      subtitle="Acesse o catálogo completo ou veja o lançamento em destaque."
-      variant="editorial"
-      [destinations]="nextDestinations"
-    />
   }
 </app-page-shell>

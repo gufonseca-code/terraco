@@ -28,12 +28,10 @@ import {
   type NeighborhoodGuideLink,
   NeighborhoodGuidesNavComponent,
 } from '../shared/neighborhood-guides-nav.component';
-import { NextJourneyComponent } from '../shared/next-journey.component';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
 import {
-  CATALOG_NEXT_DESTINATIONS,
   type ExplorerQueryParamUpdates,
   type FilterRelaxationKey,
   type FilterRelaxationOption,
@@ -60,7 +58,6 @@ import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
     M3ChipDirective,
     M3SearchBarComponent,
     NeighborhoodGuidesNavComponent,
-    NextJourneyComponent,
     TerracoIconComponent,
     ViewTransitionDirective,
   ],
@@ -97,8 +94,6 @@ export class LaunchExplorerComponent {
       route: `/bairros/${guide.slug}`,
     })),
   );
-
-  readonly catalogNextDestinations = CATALOG_NEXT_DESTINATIONS;
 
   readonly searchInput = signal<string>('');
   readonly neighborhoodMenuOpen = signal<boolean>(false);

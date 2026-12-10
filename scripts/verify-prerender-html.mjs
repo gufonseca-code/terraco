@@ -70,7 +70,6 @@ async function main() {
       '<app-featured-launches',
       '<app-guided-discovery',
       '<app-trust-concierge',
-      '<app-next-journey',
     ];
     for (const tag of requiredComponents) {
       if (!homeHtml.includes(tag)) {
@@ -89,8 +88,7 @@ async function main() {
       },
       {
         label: 'legacy placeholder section ID',
-        regex:
-          /id="(?:featured-launches|guided-discovery|trust-concierge|next-journey)-placeholder"/i,
+        regex: /id="(?:featured-launches|guided-discovery|trust-concierge)-placeholder"/i,
       },
     ];
     for (const { label, regex } of forbiddenPatterns) {
@@ -126,7 +124,7 @@ async function main() {
     const html = await readPrerenderedRoute(routeRelPath, errors);
     if (!html) continue;
 
-    const requiredTags = ['<app-launch-floor-plans', '<app-next-journey'];
+    const requiredTags = ['<app-launch-floor-plans'];
     const isPriced = typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0;
     if (isPriced) {
       requiredTags.push('<app-launch-simulator');
