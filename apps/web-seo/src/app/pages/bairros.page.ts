@@ -30,6 +30,7 @@ import {
   computeBairroFilterCounts,
   filterBairroIndexRows,
   hasVisibleBairroCaption,
+  resolveBairroMediaAlt,
 } from './bairros-index.helpers';
 
 @Component({
@@ -94,6 +95,10 @@ export class BairrosPageComponent {
 
   hasVisibleCaption(media: BairroMedia): boolean {
     return hasVisibleBairroCaption(media);
+  }
+
+  resolveMediaAlt(media: BairroMedia, bairroNome: string): string {
+    return resolveBairroMediaAlt(media, bairroNome);
   }
 
   setFilter(id: BairroFilterId): void {
