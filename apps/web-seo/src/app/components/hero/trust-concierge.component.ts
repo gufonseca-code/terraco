@@ -1,6 +1,16 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { LiveAnnouncerService } from '../../core/live-announcer.service';
 import { UtmService } from '../../core/utm.service';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
+import { VisitSchedulePickerComponent } from '../shared/visit-schedule-picker.component';
+import {
+  type VisitScheduleSelection,
+  buildConciergeVisitMessage,
+  createDefaultVisitSchedule,
+  downloadVisitIcs,
+} from '../shared/visit-schedule.helpers';
 
 export type WhatsAppIntentId = 'plantas' | 'simulacao' | 'visita' | 'duvida';
 
@@ -37,7 +47,7 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
 
 @Component({
   selector: 'app-trust-concierge',
-  imports: [M3ButtonDirective, M3ChipDirective],
+  imports: [M3ButtonDirective, M3ChipDirective, TerracoIconComponent, VisitSchedulePickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -98,24 +108,46 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
               }
             </div>
 
+            @if (isVisitIntent()) {
+              <app-visit-schedule-picker
+                class="mt-5"
+                tone="dark"
+                (scheduleChange)="onVisitScheduleChange($event)"
+              />
+            }
+
             <div class="mt-6 border-t border-ink-inverse/15 pt-5 sm:mt-7 sm:pt-6">
               <p
                 data-testid="home-whatsapp-preview"
                 class="max-w-[54ch] border-l-2 border-highlight pl-4 type-body-md text-ink-inverse/90"
               >
-                “{{ selectedIntent().message }}”
+                “{{ selectedMessage() }}”
               </p>
 
-              <a
-                [href]="whatsappHref()"
-                target="_blank"
-                rel="noopener noreferrer"
-                appM3Button
-                variant="primary"
-                class="mt-5 inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 type-ui-label"
-              >
-                Falar no WhatsApp
-              </a>
+              <div class="mt-5 flex flex-wrap items-center gap-3">
+                <a
+                  [href]="whatsappHref()"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  appM3Button
+                  variant="primary"
+                  class="inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 type-ui-label"
+                >
+                  Falar no WhatsApp
+                </a>
+
+                @if (isVisitIntent()) {
+                  <button
+                    type="button"
+                    (click)="onDownloadIcs()"
+                    data-testid="home-whatsapp-ics-button"
+                    class="type-ui-meta inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-pill border border-ink-inverse/20 px-5 py-2.5 font-medium text-ink-inverse/90 transition-colors hover:border-ink-inverse/40 hover:bg-ink-inverse/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight motion-reduce:transition-none"
+                  >
+                    <app-icon name="calendar" svgClass="h-4 w-4 shrink-0 text-ink-inverse/75" />
+                    <span>Baixar lembrete (.ics)</span>
+                  </button>
+                }
+              </div>
             </div>
           </div>
         </div>
@@ -124,10 +156,15 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
   `,
 })
 export class TrustConciergeComponent {
+  private readonly document = inject(DOCUMENT);
   private readonly utmService = inject(UtmService);
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
 
   readonly intentOptions = WHATSAPP_INTENT_OPTIONS;
   readonly selectedIntentId = signal<WhatsAppIntentId>('plantas');
+  readonly visitSchedule = signal<VisitScheduleSelection>(createDefaultVisitSchedule());
+
+  readonly isVisitIntent = computed(() => this.selectedIntentId() === 'visita');
 
   readonly selectedIntent = computed(
     () =>
@@ -135,11 +172,37 @@ export class TrustConciergeComponent {
       this.intentOptions[0],
   );
 
-  readonly whatsappHref = computed(() =>
-    this.utmService.buildWhatsAppUrl(this.selectedIntent().message),
+  readonly selectedMessage = computed(() =>
+    this.isVisitIntent()
+      ? buildConciergeVisitMessage(this.visitSchedule())
+      : this.selectedIntent().message,
   );
+
+  readonly whatsappHref = computed(() => this.utmService.buildWhatsAppUrl(this.selectedMessage()));
 
   selectIntent(id: WhatsAppIntentId): void {
     this.selectedIntentId.set(id);
+    if (id === 'visita') {
+      this.liveAnnouncer.announce(`Agendamento de visita selecionado. ${this.selectedMessage()}`);
+    }
+  }
+
+  onVisitScheduleChange(schedule: VisitScheduleSelection): void {
+    this.visitSchedule.set(schedule);
+    this.liveAnnouncer.announce(`Mensagem atualizada: ${this.selectedMessage()}`);
+  }
+
+  onDownloadIcs(): void {
+    const downloaded = downloadVisitIcs(
+      {
+        launchName: 'Lançamento Terraço em BH',
+        slug: 'terraco-bh',
+        schedule: this.visitSchedule(),
+      },
+      this.document,
+    );
+    if (downloaded) {
+      this.liveAnnouncer.announce('Lembrete de visita do Terraço baixado em formato .ics.');
+    }
   }
 }

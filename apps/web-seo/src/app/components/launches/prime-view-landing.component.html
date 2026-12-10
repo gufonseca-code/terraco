@@ -180,12 +180,22 @@
                 </p>
               </div>
 
-              <app-editorial-link
-                label="Ver catálogo completo"
-                routerLink="/lancamentos"
-                tone="brand"
-                size="md"
-              />
+              <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+                @if (bairroGuideSlug(); as guideSlug) {
+                  <app-editorial-link
+                    [label]="'Guia do bairro ' + item().bairro"
+                    [routerLink]="['/bairros', guideSlug]"
+                    tone="ink"
+                    size="md"
+                  />
+                }
+                <app-editorial-link
+                  label="Ver catálogo completo"
+                  routerLink="/lancamentos"
+                  tone="brand"
+                  size="md"
+                />
+              </div>
             </div>
 
             @defer (on immediate; hydrate on viewport; hydrate on interaction) {
@@ -220,15 +230,6 @@
       [item]="item()"
       [selectedPlan]="selectedPlanForWhatsapp()"
       (clearSelectedPlan)="clearSelectedPlanForWhatsapp()"
-    />
-  }
-
-  @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-    <app-next-journey
-      heading="Continue sua pesquisa"
-      subtitle="Consulte o guia do bairro, compare outros empreendimentos ou filtre pelo seu momento."
-      variant="editorial"
-      [destinations]="nextDestinations()"
     />
   }
 

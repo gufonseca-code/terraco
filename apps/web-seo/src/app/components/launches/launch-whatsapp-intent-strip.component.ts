@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,6 +9,7 @@ import {
   output,
 } from '@angular/core';
 import {
+  LiveAnnouncerService,
   UtmService,
   formatPriceOrConsult,
   type Lancamento,
@@ -15,6 +17,13 @@ import {
 } from '../../core';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
+import { VisitSchedulePickerComponent } from '../shared/visit-schedule-picker.component';
+import {
+  type VisitScheduleSelection,
+  buildLaunchVisitMessage,
+  createDefaultVisitSchedule,
+  downloadVisitIcs,
+} from '../shared/visit-schedule.helpers';
 
 export type LaunchIntentKey =
   'tabela_condicoes' | 'agendar_visita' | 'duvida_plantas' | 'conhecer_bairro';
@@ -71,7 +80,7 @@ const LAUNCH_INTENT_OPTIONS: readonly [LaunchIntentOption, ...LaunchIntentOption
 
 @Component({
   selector: 'app-launch-whatsapp-intent-strip',
-  imports: [M3ButtonDirective, M3ChipDirective, TerracoIconComponent],
+  imports: [M3ButtonDirective, M3ChipDirective, TerracoIconComponent, VisitSchedulePickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -79,7 +88,9 @@ const LAUNCH_INTENT_OPTIONS: readonly [LaunchIntentOption, ...LaunchIntentOption
   templateUrl: './launch-whatsapp-intent-strip.component.html',
 })
 export class LaunchWhatsappIntentStripComponent {
+  private readonly document = inject(DOCUMENT);
   private readonly utmService = inject(UtmService);
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
 
   readonly item = input.required<Lancamento>();
   readonly selectedPlan = input<LaunchFloorPlan | null>(null);
@@ -102,6 +113,13 @@ export class LaunchWhatsappIntentStripComponent {
     computation: () => 'tabela_condicoes',
   });
 
+  readonly visitSchedule = linkedSignal<string, VisitScheduleSelection>({
+    source: this.itemSlug,
+    computation: () => createDefaultVisitSchedule(),
+  });
+
+  readonly isVisitIntent = computed(() => this.selectedIntent() === 'agendar_visita');
+
   readonly selectedIntentOption = computed<LaunchIntentOption>(() => {
     const currentKey = this.selectedIntent();
     return (
@@ -109,9 +127,12 @@ export class LaunchWhatsappIntentStripComponent {
     );
   });
 
-  readonly selectedIntentMessage = computed(() =>
-    this.selectedIntentOption().buildMessage(this.item(), this.activePlan()),
-  );
+  readonly selectedIntentMessage = computed(() => {
+    if (this.isVisitIntent()) {
+      return buildLaunchVisitMessage(this.item(), this.visitSchedule(), this.activePlan());
+    }
+    return this.selectedIntentOption().buildMessage(this.item(), this.activePlan());
+  });
 
   readonly whatsappHref = computed(() =>
     this.utmService.buildWhatsAppUrl(this.selectedIntentMessage()),
@@ -119,6 +140,36 @@ export class LaunchWhatsappIntentStripComponent {
 
   selectIntent(intent: LaunchIntentKey): void {
     this.selectedIntent.set(intent);
+    if (intent === 'agendar_visita') {
+      this.liveAnnouncer.announce(
+        `Agendamento de visita selecionado. ${this.selectedIntentMessage()}`,
+      );
+    }
+  }
+
+  onVisitScheduleChange(schedule: VisitScheduleSelection): void {
+    this.visitSchedule.set(schedule);
+    this.liveAnnouncer.announce(`Mensagem atualizada: ${this.selectedIntentMessage()}`);
+  }
+
+  onDownloadIcs(): void {
+    const currentItem = this.item();
+    const downloaded = downloadVisitIcs(
+      {
+        launchName: currentItem.nome,
+        slug: currentItem.slug,
+        neighborhood: currentItem.bairro,
+        address: currentItem.endereco,
+        plan: this.activePlan(),
+        schedule: this.visitSchedule(),
+      },
+      this.document,
+    );
+    if (downloaded) {
+      this.liveAnnouncer.announce(
+        `Lembrete de visita para ${currentItem.nome} baixado em formato .ics.`,
+      );
+    }
   }
 
   onClearPlan(): void {

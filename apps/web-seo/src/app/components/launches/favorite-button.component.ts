@@ -36,10 +36,10 @@ export class FavoriteButtonComponent {
 
   readonly buttonClasses = computed(
     () =>
-      `terraco-m3-icon-toggle group inline-flex h-11 w-11 shrink-0 items-center justify-center border cursor-pointer backdrop-blur-sm ${
+      `terraco-m3-icon-toggle group inline-flex h-11 w-11 shrink-0 items-center justify-center border cursor-pointer ${
         this.isFavorited()
           ? 'border-highlight bg-highlight text-ink shadow-chip hover:shadow-card'
-          : 'border-border-subtle bg-elevated/92 text-ink hover:border-ink/25 hover:bg-elevated hover:text-error-fg hover:shadow-card'
+          : 'border-border-subtle bg-elevated text-ink hover:border-ink/25 hover:bg-elevated hover:text-error-fg hover:shadow-card'
       }`,
   );
 

@@ -525,9 +525,6 @@ test.describe('Instant navigation', () => {
       page,
       async () => {
         await page.goto('/');
-        const handoffLink = page.locator('a[href="#como-funciona"]').first();
-        await handoffLink.scrollIntoViewIfNeeded();
-        await expect(handoffLink).toBeVisible();
 
         const homeTrustBand = page.locator('#como-funciona');
         await homeTrustBand.scrollIntoViewIfNeeded();
