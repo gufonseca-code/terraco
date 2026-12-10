@@ -2,6 +2,8 @@ import { type Lancamento } from './lancamentos.helpers';
 import { type ServerLaunchesReader, normalizeLancamento } from './lancamentos.service';
 import {
   DEFAULT_SERVER_COLLECTION_CACHE_TTL_MS,
+  DEFAULT_SERVER_COLLECTION_STALE_WHILE_REVALIDATE_MS,
+  MAX_NEGATIVE_SLUG_CACHE_ENTRIES,
   MAX_SLUG_CACHE_ENTRIES,
   type ServerCollectionCacheOptions,
   createCachedServerCollectionReader,
@@ -11,7 +13,9 @@ import {
 
 const LAUNCHES_COLLECTION = 'launches';
 export const DEFAULT_SERVER_LAUNCHES_CACHE_TTL_MS = DEFAULT_SERVER_COLLECTION_CACHE_TTL_MS;
-export { MAX_SLUG_CACHE_ENTRIES };
+export const DEFAULT_SERVER_LAUNCHES_STALE_WHILE_REVALIDATE_MS =
+  DEFAULT_SERVER_COLLECTION_STALE_WHILE_REVALIDATE_MS;
+export { MAX_NEGATIVE_SLUG_CACHE_ENTRIES, MAX_SLUG_CACHE_ENTRIES };
 
 export type ServerLaunchesReaderOptions = ServerCollectionCacheOptions;
 
@@ -38,6 +42,11 @@ export function createServerLaunchesReader(
     fallbackToCollectionScan: true,
     cacheStore: launchesCacheStore,
     ttlMs: options.ttlMs ?? DEFAULT_SERVER_LAUNCHES_CACHE_TTL_MS,
+    staleWhileRevalidateMs:
+      options.staleWhileRevalidateMs ?? DEFAULT_SERVER_LAUNCHES_STALE_WHILE_REVALIDATE_MS,
+    negativeTtlMs: options.negativeTtlMs,
+    maxSlugEntries: options.maxSlugEntries,
+    maxNegativeSlugEntries: options.maxNegativeSlugEntries,
     now: options.now,
     getDb: options.getDb,
   });

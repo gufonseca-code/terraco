@@ -257,10 +257,10 @@ describe('createServerLaunchesReader', () => {
     expect(getMock).toHaveBeenCalledTimes(1);
   });
 
-  it('refreshes loadList and loadBySlug after TTL expiration', async () => {
+  it('refreshes loadList and loadBySlug after TTL expiration when SWR is disabled', async () => {
     let currentTime = 1_000;
     const now = () => currentTime;
-    const reader = createServerLaunchesReader({ ttlMs: 5_000, now });
+    const reader = createServerLaunchesReader({ ttlMs: 5_000, staleWhileRevalidateMs: 0, now });
 
     orderedGetMock
       .mockResolvedValueOnce({
@@ -298,7 +298,8 @@ describe('createServerLaunchesReader', () => {
     expect(refreshedList[0]?.nome).toBe('Prime View v2');
     expect(orderedGetMock).toHaveBeenCalledTimes(2);
 
-    // Verify slug TTL expiration too.
+    // Clear complete listCache so loadBySlug exercises standalone slug TTL expiration.
+    clearServerLaunchesCache();
     getMock
       .mockResolvedValueOnce(
         makeDocSnapshot('upside-square', {
@@ -325,6 +326,55 @@ describe('createServerLaunchesReader', () => {
     expect(getMock).toHaveBeenCalledTimes(2);
   });
 
+  it('serves stale list immediately during the default SWR window and refreshes in the background', async () => {
+    let currentTime = 1_000;
+    const now = () => currentTime;
+    const reader = createServerLaunchesReader({ ttlMs: 5_000, now });
+
+    let resolveRefresh!: (value: { docs: ReturnType<typeof makeDocSnapshot>[] }) => void;
+    orderedGetMock
+      .mockResolvedValueOnce({
+        docs: [
+          makeDocSnapshot('prime-view', {
+            slug: 'prime-view',
+            nome: 'Prime View v1',
+            published: true,
+          }),
+        ],
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveRefresh = resolve;
+          }),
+      );
+
+    const initial = await reader.loadList();
+    expect(initial[0]?.nome).toBe('Prime View v1');
+
+    // Past TTL but within default SWR window: returns stale immediately and starts 1 background refresh.
+    currentTime = 6_000;
+    const stale = await reader.loadList();
+    expect(stale[0]?.nome).toBe('Prime View v1');
+    expect(orderedGetMock).toHaveBeenCalledTimes(2);
+
+    resolveRefresh({
+      docs: [
+        makeDocSnapshot('prime-view', {
+          slug: 'prime-view',
+          nome: 'Prime View v2',
+          published: true,
+        }),
+      ],
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const fresh = await reader.loadList();
+    expect(fresh[0]?.nome).toBe('Prime View v2');
+    expect(orderedGetMock).toHaveBeenCalledTimes(2);
+  });
+
   it('clears in-flight promises without caching errors on failed reads', async () => {
     orderedGetMock.mockRejectedValueOnce(new Error('FAILED_PRECONDITION: index missing'));
     fallbackGetMock.mockRejectedValueOnce(new Error('firestore unavailable'));
@@ -345,7 +395,8 @@ describe('createServerLaunchesReader', () => {
     const recovered = await reader.loadList();
     expect(recovered[0]?.nome).toBe('Prime View Recovered');
 
-    // Also verify failed loadBySlug does not cache errors.
+    // Clear complete listCache so loadBySlug exercises Firestore doc error recovery.
+    clearServerLaunchesCache();
     getMock.mockRejectedValueOnce(new Error('slug read timeout'));
     await expect(reader.loadBySlug('brumadinho-165')).rejects.toThrow('slug read timeout');
 

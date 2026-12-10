@@ -281,10 +281,15 @@ describe('createServerBairrosReader', () => {
     expect(docGetMock).toHaveBeenCalledTimes(1);
   });
 
-  it('refreshes loadList and loadBySlug from Firestore at the TTL boundary', async () => {
+  it('refreshes loadList and loadBySlug from Firestore at the TTL boundary when SWR is disabled', async () => {
     let currentTime = 1_000;
     const now = () => currentTime;
-    const reader = createServerBairrosReader({ ttlMs: 5_000, now, getDb: getDbMock });
+    const reader = createServerBairrosReader({
+      ttlMs: 5_000,
+      staleWhileRevalidateMs: 0,
+      now,
+      getDb: getDbMock,
+    });
 
     queryGetMock
       .mockResolvedValueOnce({
@@ -310,7 +315,8 @@ describe('createServerBairrosReader', () => {
     expect(refreshedList[0]?.nome).toBe('Estoril v2');
     expect(queryGetMock).toHaveBeenCalledTimes(2);
 
-    // Verify slug TTL expiration as well.
+    // Clear complete listCache so loadBySlug exercises standalone slug TTL expiration.
+    clearServerBairrosCache();
     docGetMock
       .mockResolvedValueOnce(makeBairroDoc('savassi', 'Savassi v1', 1))
       .mockResolvedValueOnce(makeBairroDoc('savassi', 'Savassi v2', 1));
@@ -330,6 +336,43 @@ describe('createServerBairrosReader', () => {
     expect(docGetMock).toHaveBeenCalledTimes(2);
   });
 
+  it('serves stale list immediately during the default SWR window and refreshes in the background', async () => {
+    let currentTime = 1_000;
+    const now = () => currentTime;
+    const reader = createServerBairrosReader({ ttlMs: 5_000, now, getDb: getDbMock });
+
+    let resolveRefresh!: (value: { docs: ReturnType<typeof makeBairroDoc>[] }) => void;
+    queryGetMock
+      .mockResolvedValueOnce({
+        docs: [makeBairroDoc('estoril', 'Estoril v1', 0)],
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveRefresh = resolve;
+          }),
+      );
+
+    const initial = await reader.loadList();
+    expect(initial[0]?.nome).toBe('Estoril v1');
+
+    // Past TTL but within default SWR window: returns stale immediately and triggers 1 background refresh.
+    currentTime = 6_000;
+    const stale = await reader.loadList();
+    expect(stale[0]?.nome).toBe('Estoril v1');
+    expect(queryGetMock).toHaveBeenCalledTimes(2);
+
+    resolveRefresh({
+      docs: [makeBairroDoc('estoril', 'Estoril v2', 0)],
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const fresh = await reader.loadList();
+    expect(fresh[0]?.nome).toBe('Estoril v2');
+    expect(queryGetMock).toHaveBeenCalledTimes(2);
+  });
+
   it('clears in-flight state without caching errors on failed reads and recovers on the next call', async () => {
     queryGetMock.mockRejectedValueOnce(new Error('FAILED_PRECONDITION: index missing'));
     fallbackGetMock.mockRejectedValueOnce(new Error('firestore unavailable'));
@@ -344,6 +387,8 @@ describe('createServerBairrosReader', () => {
     const recoveredList = await reader.loadList();
     expect(recoveredList[0]?.nome).toBe('Estoril Recovered');
 
+    // Clear complete listCache so loadBySlug exercises Firestore doc error recovery.
+    clearServerBairrosCache();
     docGetMock.mockRejectedValueOnce(new Error('slug read timeout'));
     await expect(reader.loadBySlug('lourdes')).rejects.toThrow('slug read timeout');
 

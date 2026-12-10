@@ -2,6 +2,8 @@ import { type BairroGuide } from './bairros.types';
 import { type ServerBairrosReader, normalizeBairro } from './bairros.service';
 import {
   DEFAULT_SERVER_COLLECTION_CACHE_TTL_MS,
+  DEFAULT_SERVER_COLLECTION_STALE_WHILE_REVALIDATE_MS,
+  MAX_NEGATIVE_SLUG_CACHE_ENTRIES,
   MAX_SLUG_CACHE_ENTRIES,
   type ServerCollectionCacheOptions,
   createCachedServerCollectionReader,
@@ -11,7 +13,9 @@ import {
 
 const BAIRROS_COLLECTION = 'bairros';
 export const DEFAULT_SERVER_BAIRROS_CACHE_TTL_MS = DEFAULT_SERVER_COLLECTION_CACHE_TTL_MS;
-export { MAX_SLUG_CACHE_ENTRIES };
+export const DEFAULT_SERVER_BAIRROS_STALE_WHILE_REVALIDATE_MS =
+  DEFAULT_SERVER_COLLECTION_STALE_WHILE_REVALIDATE_MS;
+export { MAX_NEGATIVE_SLUG_CACHE_ENTRIES, MAX_SLUG_CACHE_ENTRIES };
 
 export type ServerBairrosReaderOptions = ServerCollectionCacheOptions;
 
@@ -39,6 +43,11 @@ export function createServerBairrosReader(
     fallbackToCollectionScan: true,
     cacheStore: bairrosCacheStore,
     ttlMs: options.ttlMs ?? DEFAULT_SERVER_BAIRROS_CACHE_TTL_MS,
+    staleWhileRevalidateMs:
+      options.staleWhileRevalidateMs ?? DEFAULT_SERVER_BAIRROS_STALE_WHILE_REVALIDATE_MS,
+    negativeTtlMs: options.negativeTtlMs,
+    maxSlugEntries: options.maxSlugEntries,
+    maxNegativeSlugEntries: options.maxNegativeSlugEntries,
     now: options.now,
     getDb: options.getDb,
   });
