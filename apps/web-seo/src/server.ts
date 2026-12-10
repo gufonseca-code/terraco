@@ -9,7 +9,11 @@ import express from 'express';
 import { join } from 'node:path';
 import { resolveSiteUrl } from './app/core/site.config';
 import { getCachedSitemapXml } from './app/core/sitemap';
-import { createCanonicalRedirectMiddleware } from './server-redirects';
+import {
+  createCanonicalRedirectMiddleware,
+  extractEffectiveHostname,
+  isNonCanonicalHost,
+} from './server-redirects';
 import {
   buildContentSecurityPolicy,
   buildSecurityHeaders,
@@ -25,6 +29,7 @@ export { buildContentSecurityPolicy, CONTENT_SECURITY_POLICY, SECURITY_HEADERS }
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const SITE_URL = resolveSiteUrl();
+const CANONICAL_HOST = new URL(SITE_URL).hostname.toLowerCase();
 
 export const app = express();
 app.disable('x-powered-by');
@@ -36,6 +41,9 @@ app.use((req, res, next) => {
     buildSecurityHeaders({ isHttps: isHttpsRequest(req), env: process.env }),
   )) {
     res.setHeader(header, value);
+  }
+  if (isNonCanonicalHost(extractEffectiveHostname(req.headers), CANONICAL_HOST)) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   }
   next();
 });
@@ -50,11 +58,13 @@ const SSR_NOT_FOUND_CACHE_CONTROL = 'public, max-age=60, s-maxage=300';
 const SEO_STATIC_CACHE_CONTROL =
   'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
 
-app.get('/robots.txt', (_req, res) => {
-  res
-    .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
-    .type('text/plain')
-    .send(`User-Agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+app.get('/robots.txt', (req, res) => {
+  const effectiveHost = extractEffectiveHostname(req.headers);
+  const body = isNonCanonicalHost(effectiveHost, CANONICAL_HOST)
+    ? 'User-Agent: *\nDisallow: /\n'
+    : `User-Agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
+
+  res.setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL).type('text/plain').send(body);
 });
 
 app.get('/llms.txt', (_req, res) => {

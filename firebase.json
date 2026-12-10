@@ -56,6 +56,10 @@
           "source": "**",
           "headers": [
             {
+              "key": "X-Robots-Tag",
+              "value": "noindex, nofollow"
+            },
+            {
               "key": "X-Frame-Options",
               "value": "DENY"
             },
@@ -117,10 +121,11 @@
           ]
         }
       ],
-      "rewrites": [
+      "redirects": [
         {
-          "source": "**",
-          "destination": "/index.html"
+          "regex": "^/((?:[^_]|_[^_]|__[^/]).*|_|)$",
+          "destination": "https://meuterraco.com.br/:1",
+          "type": 301
         }
       ]
     }

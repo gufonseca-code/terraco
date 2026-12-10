@@ -39,12 +39,27 @@ interface FirebaseHostingHeader {
   value: string;
 }
 
+interface FirebaseHostingRedirect {
+  source?: string;
+  regex?: string;
+  destination: string;
+  type: number;
+}
+
+interface FirebaseHostingRewrite {
+  source?: string;
+  regex?: string;
+  destination?: string;
+}
+
 interface FirebaseConfig {
   hosting: {
     headers: {
       source: string;
       headers: FirebaseHostingHeader[];
     }[];
+    redirects?: FirebaseHostingRedirect[];
+    rewrites?: FirebaseHostingRewrite[];
   }[];
 }
 
@@ -132,6 +147,97 @@ describe('Express server security headers & CSP parity', () => {
     }
 
     expect(firebaseHeaders.get('Strict-Transport-Security')).toBe(STRICT_TRANSPORT_SECURITY);
+    expect(firebaseHeaders.get('X-Robots-Tag')).toBe('noindex, nofollow');
+  });
+
+  it('configures firebase.json with 301 mirror redirects excluding /__/ and without /index.html catch-all rewrite', () => {
+    const firebaseJsonPath = resolve(import.meta.dirname, '../../../firebase.json');
+    const firebaseConfig = JSON.parse(readFileSync(firebaseJsonPath, 'utf-8')) as FirebaseConfig;
+    const hosting = firebaseConfig.hosting[0];
+
+    expect(hosting?.rewrites ?? []).not.toContainEqual(
+      expect.objectContaining({ source: '**', destination: '/index.html' }),
+    );
+
+    const redirectRule = hosting?.redirects?.find(
+      (rule) => rule.type === 301 && rule.destination.startsWith('https://meuterraco.com.br'),
+    );
+    expect(redirectRule).toBeDefined();
+    expect(redirectRule?.regex).toBeDefined();
+
+    const pattern = new RegExp(redirectRule!.regex!);
+    const resolveTarget = (path: string) => {
+      const match = pattern.exec(path);
+      if (!match) {
+        return null;
+      }
+      return redirectRule!.destination.replace(':1', match[1] ?? '');
+    };
+
+    expect(resolveTarget('/')).toBe('https://meuterraco.com.br/');
+    expect(resolveTarget('/robots.txt')).toBe('https://meuterraco.com.br/robots.txt');
+    expect(resolveTarget('/rota-inexistente-404')).toBe(
+      'https://meuterraco.com.br/rota-inexistente-404',
+    );
+    expect(resolveTarget('/lancamentos/prime-view')).toBe(
+      'https://meuterraco.com.br/lancamentos/prime-view',
+    );
+    expect(resolveTarget('/_custom')).toBe('https://meuterraco.com.br/_custom');
+
+    expect(resolveTarget('/__/auth/handler')).toBeNull();
+    expect(resolveTarget('/__/auth/iframe')).toBeNull();
+    expect(resolveTarget('/__/firebase/init.json')).toBeNull();
+    expect(resolveTarget('/__/')).toBeNull();
+    expect(resolveTarget('/__')).toBeNull();
+  });
+
+  it('emits X-Robots-Tag: noindex, nofollow and Disallow: / on /robots.txt for non-canonical hosts', async () => {
+    const [canonicalRoot, canonicalRobots, loopbackRobots, previewRoot, previewRobots] =
+      await Promise.all([
+        fetch(`${baseUrl}/`, { headers: { 'x-forwarded-host': 'meuterraco.com.br' } }),
+        fetch(`${baseUrl}/robots.txt`, { headers: { 'x-forwarded-host': 'meuterraco.com.br' } }),
+        fetch(`${baseUrl}/robots.txt`),
+        fetch(`${baseUrl}/`, {
+          headers: { 'x-forwarded-host': 'terraco--terraco-a5ff7.us-east4.hosted.app' },
+        }),
+        fetch(`${baseUrl}/robots.txt`, {
+          headers: { 'x-forwarded-host': 'terraco--terraco-a5ff7.us-east4.hosted.app' },
+        }),
+      ]);
+
+    expect(canonicalRoot.status).toBe(200);
+    expect(canonicalRoot.headers.get('x-robots-tag')).toBeNull();
+    expect(canonicalRobots.headers.get('x-robots-tag')).toBeNull();
+    expect(await canonicalRobots.text()).toContain('Allow: /');
+
+    expect(loopbackRobots.headers.get('x-robots-tag')).toBeNull();
+    expect(await loopbackRobots.text()).toContain('Allow: /');
+
+    expect(previewRoot.status).toBe(200);
+    expect(previewRoot.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(previewRobots.status).toBe(200);
+    expect(previewRobots.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    const previewRobotsBody = await previewRobots.text();
+    expect(previewRobotsBody).toBe('User-Agent: *\nDisallow: /\n');
+    expect(previewRobotsBody).not.toContain('Allow: /');
+  });
+
+  it('redirects mirror hosts with 301 and X-Robots-Tag: noindex, nofollow across all paths', async () => {
+    for (const mirrorHost of [
+      'terraco-a5ff7.web.app',
+      'terraco-a5ff7.firebaseapp.com',
+      'www.meuterraco.com.br',
+    ]) {
+      for (const path of ['/', '/robots.txt', '/rota-inexistente-404']) {
+        const res = await fetch(`${baseUrl}${path}`, {
+          redirect: 'manual',
+          headers: { 'x-forwarded-host': mirrorHost },
+        });
+        expect(res.status, `${mirrorHost}${path}`).toBe(301);
+        expect(res.headers.get('location')).toBe(`https://meuterraco.com.br${path}`);
+        expect(res.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+      }
+    }
   });
 
   it('configures trust proxy and emits HSTS only for HTTPS or forwarded HTTPS requests', async () => {

@@ -5,6 +5,7 @@ import {
   DEFAULT_REDIRECT_CACHE_CONTROL,
   createCanonicalRedirectMiddleware,
   extractEffectiveHostname,
+  isNonCanonicalHost,
   resolveCanonicalRedirect,
 } from './server-redirects';
 
@@ -28,6 +29,26 @@ describe('server-redirects', () => {
 
     it('handles IPv6 hosts with ports', () => {
       expect(extractEffectiveHostname({ host: '[::1]:4000' })).toBe('[::1]');
+    });
+  });
+
+  describe('isNonCanonicalHost', () => {
+    it('returns false for the canonical host, loopback hosts, and blank hosts', () => {
+      expect(isNonCanonicalHost('meuterraco.com.br', 'meuterraco.com.br')).toBe(false);
+      expect(isNonCanonicalHost('MEUTERRACO.COM.BR', 'meuterraco.com.br')).toBe(false);
+      expect(isNonCanonicalHost('localhost', 'meuterraco.com.br')).toBe(false);
+      expect(isNonCanonicalHost('127.0.0.1', 'meuterraco.com.br')).toBe(false);
+      expect(isNonCanonicalHost('[::1]', 'meuterraco.com.br')).toBe(false);
+      expect(isNonCanonicalHost('', 'meuterraco.com.br')).toBe(false);
+    });
+
+    it('returns true for mirror, www, and preview hostnames', () => {
+      expect(isNonCanonicalHost('www.meuterraco.com.br', 'meuterraco.com.br')).toBe(true);
+      expect(isNonCanonicalHost('terraco-a5ff7.web.app', 'meuterraco.com.br')).toBe(true);
+      expect(isNonCanonicalHost('terraco-a5ff7.firebaseapp.com', 'meuterraco.com.br')).toBe(true);
+      expect(
+        isNonCanonicalHost('terraco--terraco-a5ff7.us-east4.hosted.app', 'meuterraco.com.br'),
+      ).toBe(true);
     });
   });
 
@@ -151,28 +172,59 @@ describe('server-redirects', () => {
       ).toBeNull();
     });
 
-    it('does not trigger host redirects on Firebase preview hostnames', () => {
-      for (const previewHost of [
-        'terraco-a5ff7.web.app',
-        'terraco-a5ff7.firebaseapp.com',
-        'terraco--terraco-a5ff7.us-east4.hosted.app',
-      ]) {
+    it('redirects Firebase Hosting mirror hostnames to canonical origin in a single hop', () => {
+      for (const mirrorHost of ['terraco-a5ff7.web.app', 'terraco-a5ff7.firebaseapp.com']) {
         expect(
           resolveCanonicalRedirect({
             method: 'GET',
-            headers: { 'x-forwarded-host': previewHost },
+            headers: { 'x-forwarded-host': mirrorHost },
             originalUrl: '/',
           }),
-        ).toBeNull();
+        ).toBe('https://meuterraco.com.br/');
 
         expect(
           resolveCanonicalRedirect({
             method: 'GET',
-            headers: { 'x-forwarded-host': previewHost },
+            headers: { 'x-forwarded-host': mirrorHost },
             originalUrl: '/lancamentos',
           }),
-        ).toBeNull();
+        ).toBe('https://meuterraco.com.br/lancamentos');
+
+        expect(
+          resolveCanonicalRedirect({
+            method: 'GET',
+            headers: { 'x-forwarded-host': mirrorHost },
+            originalUrl: '/bairros/estoril///?utm_source=mirror',
+          }),
+        ).toBe('https://meuterraco.com.br/bairros/estoril?utm_source=mirror');
+
+        expect(
+          resolveCanonicalRedirect({
+            method: 'GET',
+            headers: { host: mirrorHost },
+            originalUrl: '/rota-inexistente-404',
+          }),
+        ).toBe('https://meuterraco.com.br/rota-inexistente-404');
       }
+    });
+
+    it('does not trigger host redirects on App Hosting preview hostname', () => {
+      const previewHost = 'terraco--terraco-a5ff7.us-east4.hosted.app';
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { 'x-forwarded-host': previewHost },
+          originalUrl: '/',
+        }),
+      ).toBeNull();
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { 'x-forwarded-host': previewHost },
+          originalUrl: '/lancamentos',
+        }),
+      ).toBeNull();
     });
 
     it('strips trailing slashes relatively on localhost without forcing production host', () => {
@@ -401,6 +453,21 @@ describe('server-redirects', () => {
         'https://meuterraco.com.br/lancamentos?utm_source=ads',
       );
       expect(res.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+    });
+
+    it('returns a single-hop 301 with Cache-Control for Firebase Hosting mirror hosts', async () => {
+      for (const mirrorHost of ['terraco-a5ff7.web.app', 'terraco-a5ff7.firebaseapp.com']) {
+        const res = await fetch(`${baseUrl}/lancamentos/?utm_medium=referral`, {
+          redirect: 'manual',
+          headers: { 'x-forwarded-host': mirrorHost },
+        });
+
+        expect(res.status).toBe(301);
+        expect(res.headers.get('location')).toBe(
+          'https://meuterraco.com.br/lancamentos?utm_medium=referral',
+        );
+        expect(res.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+      }
     });
 
     it('does not emit redirects for malformed or absolute-form raw HTTP/1.1 request targets', async () => {
