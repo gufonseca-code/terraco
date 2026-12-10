@@ -101,12 +101,21 @@ describe('LaunchGalleryGridComponent', () => {
     // 800x1280 portrait -> clamped to 3/4 (0.7500) on mobile, 4/5 on desktop
     expect(tiles[0]?.getAttribute('data-orientation')).toBe('portrait');
     expect(tiles[0]?.classList.contains('md:aspect-[4/5]')).toBe(true);
-    expect(tiles[0]?.classList.contains('h-[320px]')).toBe(true);
+    expect(tiles[0]?.classList.contains('h-[240px]')).toBe(true);
+    expect(tiles[0]?.classList.contains('sm:h-[280px]')).toBe(true);
+    expect(tiles[0]?.classList.contains('max-w-[82vw]')).toBe(true);
+    expect(tiles[0]?.classList.contains('md:max-w-none')).toBe(true);
+    expect(tiles[0]?.classList.contains('md:h-auto')).toBe(true);
     expect(tiles[0]?.style.getPropertyValue('--gallery-mobile-ratio')).toBe('0.7500');
 
     // 800x550 landscape -> clamped to 4/3 (1.3333) on mobile, 4/3 on desktop
     expect(tiles[1]?.getAttribute('data-orientation')).toBe('landscape');
     expect(tiles[1]?.classList.contains('md:aspect-[4/3]')).toBe(true);
+    expect(tiles[1]?.classList.contains('h-[240px]')).toBe(true);
+    expect(tiles[1]?.classList.contains('sm:h-[280px]')).toBe(true);
+    expect(tiles[1]?.classList.contains('max-w-[82vw]')).toBe(true);
+    expect(tiles[1]?.classList.contains('md:max-w-none')).toBe(true);
+    expect(tiles[1]?.classList.contains('md:h-auto')).toBe(true);
     expect(tiles[1]?.style.getPropertyValue('--gallery-mobile-ratio')).toBe('1.3333');
 
     // 800x1050 portrait (0.7619) -> stays within [0.75, 1.3333]
