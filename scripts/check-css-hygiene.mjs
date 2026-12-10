@@ -1,24 +1,39 @@
 #!/usr/bin/env node
 /**
- * Enforces design-token parity and CSS hygiene across `branding/tokens.css`
- * and `apps/web-seo/src/styles.css`.
+ * Enforces design-token parity and CSS hygiene across `branding/tokens.css`,
+ * `apps/web-seo/src/generated/theme.css`, `apps/web-seo/src/styles.css`, and
+ * inline component styles (`@Component({ styles })` and `*.styles.ts`).
  *
  * Checks:
- *  1. `branding/tokens.css` is up to date with `branding/tokens.json`.
+ *  1. `branding/tokens.css` and `apps/web-seo/src/generated/theme.css` match `branding/tokens.json`.
  *  2. No unconditional `:root` rules in `apps/web-seo/src/styles.css` redeclare
  *     tokens imported from `branding/tokens.css` (preventing reduced-motion overrides
  *     and shadow/easing drift).
- *  3. Zero unused custom properties in `branding/tokens.css` and `apps/web-seo/src/styles.css`.
- *  4. Zero unreferenced `@keyframes` rules in `apps/web-seo/src/styles.css`.
- *  5. Zero unused CSS classes in `apps/web-seo/src/styles.css` (with explicit allowlist
- *     for dynamically constructed class names).
+ *  3. `@theme` blocks never diverge from `:root` font or motion tokens, and every
+ *     `@theme inline` utility mapping is actively used in `apps/web-seo/src/`.
+ *  4. Zero unused custom properties in `branding/tokens.css` (excluding `@theme`
+ *     self-references; honoring `RESERVED_TOKEN_ALLOWLIST`) and `apps/web-seo/src/styles.css`.
+ *  5. Zero unreferenced `@keyframes` rules in `apps/web-seo/src/styles.css` and
+ *     inline component styles.
+ *  6. Zero unused CSS classes or raw styling regressions (hardcoded non-zero
+ *     `border-radius` lengths or raw hex/rgb colors) in `apps/web-seo/src/styles.css`
+ *     and inline component styles.
  *
+ * Uses only Node.js built-in ESM modules (zero external dependencies).
  * Exits 1 on any violation.
  */
 
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { generateTokensCss, ROOT_DIR, TOKENS_CSS_PATH, TOKENS_JSON_PATH } from './build-tokens.mjs';
+import {
+  RESERVED_TOKEN_ALLOWLIST,
+  ROOT_DIR,
+  THEME_CSS_PATH,
+  TOKENS_CSS_PATH,
+  TOKENS_JSON_PATH,
+  generateThemeCss,
+  generateTokensCss,
+} from './build-tokens.mjs';
 
 const STYLES_CSS_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/styles.css');
 const SRC_DIR = path.join(ROOT_DIR, 'apps/web-seo/src');
@@ -31,12 +46,47 @@ const SRC_DIR = path.join(ROOT_DIR, 'apps/web-seo/src');
  */
 const DYNAMIC_CLASS_ALLOWLIST = [/^terraco-stairs-step--[1-4]$/];
 
+const DIVERGENCE_GUARDED_PREFIXES = ['--font-', '--ease-', '--duration-', '--scale-'];
+
 function escapeRegExp(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function normalizeLineEndings(text) {
+  return text.replace(/\r\n/g, '\n');
+}
+
 function stripCssComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+function stripThemeBlocks(css) {
+  const result = [];
+  let index = 0;
+
+  while (index < css.length) {
+    const match = /@theme\b[^{]*\{/g;
+    match.lastIndex = index;
+    const found = match.exec(css);
+    if (!found) {
+      result.push(css.slice(index));
+      break;
+    }
+
+    result.push(css.slice(index, found.index));
+
+    let depth = 1;
+    let cursor = found.index + found[0].length;
+    while (cursor < css.length && depth > 0) {
+      if (css[cursor] === '{') depth += 1;
+      else if (css[cursor] === '}') depth -= 1;
+      cursor += 1;
+    }
+
+    index = cursor;
+  }
+
+  return result.join('');
 }
 
 async function collectSourceFiles(dir) {
@@ -76,7 +126,6 @@ function parseCssBlocks(css) {
 
       if (ch === '{') {
         const prelude = text.slice(preludeStart, i).trim();
-        // Find matching closing brace
         let depth = 1;
         let j = i + 1;
         while (j < text.length && depth > 0) {
@@ -109,12 +158,26 @@ function parseCssBlocks(css) {
   return blocks;
 }
 
-function extractCustomProperties(body) {
-  const vars = [];
-  for (const match of body.matchAll(/(?:^|[;\s])(--[a-z0-9-]+)\s*:/gi)) {
-    vars.push(match[1]);
+function extractDeclarations(body) {
+  const decls = [];
+  for (const part of body.split(';')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const colonIdx = trimmed.indexOf(':');
+    if (colonIdx === -1) continue;
+    const prop = trimmed.slice(0, colonIdx).trim();
+    const value = trimmed.slice(colonIdx + 1).trim();
+    if (prop) {
+      decls.push({ prop, value });
+    }
   }
-  return vars;
+  return decls;
+}
+
+function extractCustomProperties(body) {
+  return extractDeclarations(body)
+    .filter((d) => d.prop.startsWith('--'))
+    .map((d) => d.prop);
 }
 
 function isReducedMotionContext(context) {
@@ -139,29 +202,193 @@ function extractClassNamesFromSelector(prelude) {
   return classes;
 }
 
+/**
+ * Builds a regex that matches Tailwind v4 utility classes generated for a
+ * `@theme inline` custom property key.
+ */
+function buildThemeUtilityRegex(themeVar) {
+  if (themeVar.startsWith('--color-')) {
+    const name = escapeRegExp(themeVar.slice('--color-'.length));
+    return new RegExp(
+      `(?<![a-zA-Z0-9_-])(?:bg|text|border(?:-[trblxyse])?|divide|ring(?:-offset)?|outline|fill|stroke|from|via|to|decoration|accent|caret|placeholder|shadow)-${name}(?![a-zA-Z0-9_-])`,
+    );
+  }
+  if (themeVar.startsWith('--font-')) {
+    const name = escapeRegExp(themeVar.slice('--font-'.length));
+    return new RegExp(`(?<![a-zA-Z0-9_-])font-${name}(?![a-zA-Z0-9_-])`);
+  }
+  if (themeVar.startsWith('--text-')) {
+    const name = escapeRegExp(themeVar.slice('--text-'.length));
+    return new RegExp(`(?<![a-zA-Z0-9_-])text-${name}(?![a-zA-Z0-9_-])`);
+  }
+  if (themeVar.startsWith('--leading-')) {
+    const name = escapeRegExp(themeVar.slice('--leading-'.length));
+    return new RegExp(`(?<![a-zA-Z0-9_-])leading-${name}(?![a-zA-Z0-9_-])`);
+  }
+  if (themeVar.startsWith('--tracking-')) {
+    const name = escapeRegExp(themeVar.slice('--tracking-'.length));
+    return new RegExp(`(?<![a-zA-Z0-9_-])tracking-${name}(?![a-zA-Z0-9_-])`);
+  }
+  if (themeVar.startsWith('--radius-')) {
+    const name = escapeRegExp(themeVar.slice('--radius-'.length));
+    return new RegExp(
+      `(?<![a-zA-Z0-9_-])rounded(?:-(?:t|r|b|l|tl|tr|bl|br|s|e|ss|se|es|ee))?-${name}(?![a-zA-Z0-9_-])`,
+    );
+  }
+  if (themeVar.startsWith('--shadow-')) {
+    const name = escapeRegExp(themeVar.slice('--shadow-'.length));
+    return new RegExp(`(?<![a-zA-Z0-9_-])shadow-${name}(?![a-zA-Z0-9_-])`);
+  }
+  return null;
+}
+
+/**
+ * Extracts inline CSS template literals from:
+ *   1. `*.styles.ts` files (`export const ... = \`...\`;`)
+ *   2. Angular `@Component({ ... styles: \`...\` })` or `styles: [\`...\`]`
+ */
+function extractInlineStyleBlocks(filePath, content) {
+  const results = [];
+  const relPath = path.relative(ROOT_DIR, filePath);
+
+  if (filePath.endsWith('.styles.ts')) {
+    for (const match of content.matchAll(/export\s+const\s+[A-Z0-9_]+\s*=\s*`([\s\S]*?)`;/g)) {
+      results.push({
+        relPath,
+        css: match[1],
+        start: match.index,
+        end: match.index + match[0].length,
+      });
+    }
+    return results;
+  }
+
+  // Component inline string: styles: `...`
+  for (const match of content.matchAll(/\bstyles\s*:\s*`([\s\S]*?)`/g)) {
+    results.push({
+      relPath,
+      css: match[1],
+      start: match.index,
+      end: match.index + match[0].length,
+    });
+  }
+
+  // Component inline array: styles: [`...`, `...`]
+  for (const arrayMatch of content.matchAll(/\bstyles\s*:\s*\[([\s\S]*?)\]/g)) {
+    const arrayBody = arrayMatch[1];
+    const arrayOffset = arrayMatch.index + arrayMatch[0].indexOf('[') + 1;
+    for (const tplMatch of arrayBody.matchAll(/`([\s\S]*?)`/g)) {
+      results.push({
+        relPath,
+        css: tplMatch[1],
+        start: arrayOffset + tplMatch.index,
+        end: arrayOffset + tplMatch.index + tplMatch[0].length,
+      });
+    }
+  }
+
+  return results;
+}
+
+function checkRawStylingRegressions(relPath, blocks, errors) {
+  for (const block of blocks) {
+    if (block.prelude.startsWith('@keyframes')) continue;
+    for (const { prop, value } of extractDeclarations(block.body)) {
+      // Check hardcoded non-zero border-radius lengths (must use var(--radius-*))
+      if (/^border(?:-(?:top|bottom)-(?:left|right))?-radius$/i.test(prop)) {
+        const isZeroOrKeyword = /^(?:0(?:px|rem|em|%)?|none|inherit|initial|unset)$/i.test(value);
+        if (!isZeroOrKeyword && !value.includes('var(--') && /\d/.test(value)) {
+          errors.push(
+            `Raw border-radius regression in ${relPath} (${block.prelude}): "${prop}: ${value}" — use a radius token (e.g. var(--radius-sm)).`,
+          );
+        }
+      }
+
+      // Check raw hex or rgb/rgba colors (must use var(--terraco-*) / color-mix)
+      if (!prop.startsWith('--')) {
+        if (/#[0-9a-f]{3,8}\b/i.test(value) || /\brgba?\s*\(/i.test(value)) {
+          errors.push(
+            `Raw color regression in ${relPath} (${block.prelude}): "${prop}: ${value}" — use a design token variable instead.`,
+          );
+        }
+      }
+    }
+  }
+}
+
+async function readOptionalFile(filePath) {
+  try {
+    return await readFile(filePath, 'utf8');
+  } catch (err) {
+    if (err && typeof err === 'object' && err.code === 'ENOENT') {
+      return null;
+    }
+    throw err;
+  }
+}
+
 async function main() {
-  const [tokensJsonRaw, tokensCssRaw, stylesCssRaw, srcFiles] = await Promise.all([
+  const [tokensJsonRaw, tokensCssRaw, themeCssRaw, stylesCssRaw, srcFiles] = await Promise.all([
     readFile(TOKENS_JSON_PATH, 'utf8'),
     readFile(TOKENS_CSS_PATH, 'utf8'),
+    readOptionalFile(THEME_CSS_PATH),
     readFile(STYLES_CSS_PATH, 'utf8'),
     collectSourceFiles(SRC_DIR),
   ]);
 
-  const srcContents = await Promise.all(srcFiles.map((file) => readFile(file, 'utf8')));
-  const allSrcText = srcContents.join('\n');
+  const nonSpecSrcFiles = srcFiles.filter((file) => !file.endsWith('.spec.ts'));
+  const srcFileEntries = await Promise.all(
+    nonSpecSrcFiles.map(async (file) => ({
+      filePath: file,
+      content: await readFile(file, 'utf8'),
+    })),
+  );
+
+  // Extract inline component styles and build search text excluding style bodies
+  const inlineStyles = [];
+  const srcWithoutInlineStyles = [];
+  for (const entry of srcFileEntries) {
+    const blocks = extractInlineStyleBlocks(entry.filePath, entry.content);
+    if (blocks.length === 0) {
+      srcWithoutInlineStyles.push(entry.content);
+      continue;
+    }
+    inlineStyles.push(...blocks);
+    // Replace extracted inline style spans with spaces so class selectors in inline
+    // styles cannot satisfy their own usage check.
+    let stripped = entry.content;
+    for (const block of [...blocks].sort((a, b) => b.start - a.start)) {
+      stripped = stripped.slice(0, block.start) + ' ' + stripped.slice(block.end);
+    }
+    srcWithoutInlineStyles.push(stripped);
+  }
+
+  const allSrcText = srcWithoutInlineStyles.join('\n');
+  const allInlineCss = inlineStyles.map((item) => item.css).join('\n');
 
   const errors = [];
 
-  // 1. Token parity check
+  // 1. Token parity check (both branding/tokens.css and apps/web-seo/src/generated/theme.css)
   const tokensJson = JSON.parse(tokensJsonRaw);
-  const expectedTokensCss = generateTokensCss(tokensJson);
-  if (tokensCssRaw !== expectedTokensCss) {
+  const expectedTokensCss = normalizeLineEndings(generateTokensCss(tokensJson));
+  if (normalizeLineEndings(tokensCssRaw) !== expectedTokensCss) {
     errors.push(
       'Token parity mismatch: branding/tokens.css does not match branding/tokens.json. Run `npm run build:tokens`.',
     );
   }
+  const expectedThemeCss = normalizeLineEndings(generateThemeCss(tokensJson));
+  if (themeCssRaw === null) {
+    errors.push(
+      'Missing generated theme bridge: apps/web-seo/src/generated/theme.css. Run `npm run build:tokens`.',
+    );
+  } else if (normalizeLineEndings(themeCssRaw) !== expectedThemeCss) {
+    errors.push(
+      'Theme bridge parity mismatch: apps/web-seo/src/generated/theme.css does not match branding/tokens.json. Run `npm run build:tokens`.',
+    );
+  }
 
   const tokenBlocks = parseCssBlocks(tokensCssRaw);
+  const themeBlocks = themeCssRaw ? parseCssBlocks(themeCssRaw) : [];
   const styleBlocks = parseCssBlocks(stylesCssRaw);
 
   const tokenRootVars = new Set();
@@ -199,22 +426,78 @@ async function main() {
     }
   }
 
-  // 3. Unused custom properties in branding/tokens.css and apps/web-seo/src/styles.css
-  const combinedCss = `${tokensCssRaw}\n${stylesCssRaw}`;
+  // 3. Inspect `@theme` blocks in generated/theme.css and styles.css:
+  //    - Block divergent font/motion overrides
+  //    - Block unused `@theme inline` utility mappings
+  //    - Collect active underlying `:root` token targets
+  const activeThemeTargetVars = new Set();
+  let checkedThemeMappings = 0;
+
+  const allThemeSources = [
+    ...themeBlocks.map((block) => ({ source: 'apps/web-seo/src/generated/theme.css', block })),
+    ...styleBlocks
+      .filter((block) => block.prelude.startsWith('@theme'))
+      .map((block) => ({ source: 'apps/web-seo/src/styles.css', block })),
+  ];
+
+  for (const { source, block } of allThemeSources) {
+    if (!block.prelude.startsWith('@theme')) continue;
+    for (const { prop, value } of extractDeclarations(block.body)) {
+      if (!prop.startsWith('--')) continue;
+      checkedThemeMappings += 1;
+
+      // Guard font & motion tokens against diverging from :root
+      const isGuarded = DIVERGENCE_GUARDED_PREFIXES.some((prefix) => prop.startsWith(prefix));
+      if (isGuarded && tokenRootVars.has(prop)) {
+        const expectedSelfRef = `var(${prop})`;
+        if (value !== expectedSelfRef) {
+          errors.push(
+            `Divergent @theme mapping in ${source}: "${prop}: ${value}" diverges from :root token ${prop} (expected "${expectedSelfRef}").`,
+          );
+        }
+      }
+
+      // Check whether this @theme inline utility is actually used in templates/TS
+      const utilityRe = buildThemeUtilityRegex(prop);
+      if (utilityRe) {
+        if (!utilityRe.test(allSrcText)) {
+          errors.push(`Unused @theme inline utility in ${source}: ${prop}`);
+        } else {
+          for (const varMatch of value.matchAll(/var\((--[a-z0-9-]+)\b/gi)) {
+            activeThemeTargetVars.add(varMatch[1]);
+          }
+        }
+      }
+    }
+  }
+
+  // 4. Unused custom properties in branding/tokens.css and apps/web-seo/src/styles.css
+  //    (strictly excluding `@theme` blocks from var(--...) usage scans)
+  const stylesWithoutTheme = stripThemeBlocks(stripCssComments(stylesCssRaw));
+  const nonThemeCss = `${stripCssComments(tokensCssRaw)}\n${stylesWithoutTheme}\n${stripCssComments(allInlineCss)}`;
+
   for (const v of tokenRootVars) {
+    if (RESERVED_TOKEN_ALLOWLIST.has(v) || activeThemeTargetVars.has(v)) {
+      continue;
+    }
     const varRef = new RegExp(`var\\(${escapeRegExp(v)}(?![a-z0-9-])`);
-    if (!varRef.test(combinedCss) && !varRef.test(allSrcText)) {
+    if (!varRef.test(nonThemeCss) && !varRef.test(allSrcText)) {
       errors.push(`Unused custom property in branding/tokens.css: ${v}`);
     }
   }
+
   for (const v of styleDeclaredVars) {
     const varRef = new RegExp(`var\\(${escapeRegExp(v)}(?![a-z0-9-])`);
-    if (!varRef.test(stylesCssRaw) && !varRef.test(allSrcText)) {
+    if (
+      !varRef.test(stylesWithoutTheme) &&
+      !varRef.test(allInlineCss) &&
+      !varRef.test(allSrcText)
+    ) {
       errors.push(`Unused custom property in apps/web-seo/src/styles.css: ${v}`);
     }
   }
 
-  // 4. Unreferenced @keyframes in apps/web-seo/src/styles.css
+  // 5. Unreferenced @keyframes in apps/web-seo/src/styles.css
   const cleanStyles = stripCssComments(stylesCssRaw);
   const keyframes = [...cleanStyles.matchAll(/@keyframes\s+([a-zA-Z0-9_-]+)/g)].map((m) => m[1]);
   for (const kf of keyframes) {
@@ -223,12 +506,12 @@ async function main() {
       '',
     );
     const refRe = new RegExp(`(?<![a-zA-Z0-9_-])${escapeRegExp(kf)}(?![a-zA-Z0-9_-])`);
-    if (!refRe.test(withoutDecl) && !refRe.test(allSrcText)) {
+    if (!refRe.test(withoutDecl) && !refRe.test(allInlineCss) && !refRe.test(allSrcText)) {
       errors.push(`Unreferenced @keyframes in apps/web-seo/src/styles.css: ${kf}`);
     }
   }
 
-  // 5. Unused CSS classes in apps/web-seo/src/styles.css
+  // 6. Unused CSS classes in apps/web-seo/src/styles.css
   const declaredClasses = new Set();
   for (const block of styleBlocks) {
     for (const cls of extractClassNamesFromSelector(block.prelude)) {
@@ -245,6 +528,56 @@ async function main() {
     }
   }
 
+  // 7. Inline component styles hygiene (`@Component({ styles })` & `*.styles.ts`)
+  let inlineClassCount = 0;
+  for (const item of inlineStyles) {
+    const blocks = parseCssBlocks(item.css);
+    const inlineClasses = new Set();
+
+    for (const block of blocks) {
+      if (isRootSelector(block.prelude)) {
+        for (const v of extractCustomProperties(block.body)) {
+          if (tokenRootVars.has(v)) {
+            errors.push(
+              `Duplicate token override in ${item.relPath}: inline styles redeclare ${v} in :root.`,
+            );
+          }
+        }
+      }
+      for (const cls of extractClassNamesFromSelector(block.prelude)) {
+        inlineClasses.add(cls);
+      }
+    }
+
+    inlineClassCount += inlineClasses.size;
+    for (const cls of [...inlineClasses].sort()) {
+      if (DYNAMIC_CLASS_ALLOWLIST.some((pattern) => pattern.test(cls))) {
+        continue;
+      }
+      const refRe = new RegExp(`(?<![a-zA-Z0-9_-])${escapeRegExp(cls)}(?![a-zA-Z0-9_-])`);
+      if (!refRe.test(allSrcText)) {
+        errors.push(`Unused CSS class in inline component style (${item.relPath}): .${cls}`);
+      }
+    }
+
+    const cleanInline = stripCssComments(item.css);
+    const inlineKeyframes = [...cleanInline.matchAll(/@keyframes\s+([a-zA-Z0-9_-]+)/g)].map(
+      (m) => m[1],
+    );
+    for (const kf of inlineKeyframes) {
+      const withoutDecl = cleanInline.replace(
+        new RegExp(`@keyframes\\s+${escapeRegExp(kf)}(?![a-zA-Z0-9_-])`, 'g'),
+        '',
+      );
+      const refRe = new RegExp(`(?<![a-zA-Z0-9_-])${escapeRegExp(kf)}(?![a-zA-Z0-9_-])`);
+      if (!refRe.test(withoutDecl) && !refRe.test(allSrcText)) {
+        errors.push(`Unreferenced @keyframes in inline component style (${item.relPath}): ${kf}`);
+      }
+    }
+
+    checkRawStylingRegressions(item.relPath, blocks, errors);
+  }
+
   if (errors.length > 0) {
     console.error(`\nCSS hygiene check FAILED with ${errors.length} error(s):`);
     for (const err of errors) {
@@ -254,7 +587,7 @@ async function main() {
   }
 
   console.log(
-    `CSS hygiene check PASSED (${tokenRootVars.size} brand tokens, ${styleDeclaredVars.size} app vars, ${keyframes.length} keyframes, ${declaredClasses.size} classes verified).`,
+    `CSS hygiene check PASSED (${tokenRootVars.size} brand tokens, ${checkedThemeMappings} @theme mappings, ${styleDeclaredVars.size} app vars, ${keyframes.length} keyframes, ${declaredClasses.size} global classes, ${inlineStyles.length} inline style blocks / ${inlineClassCount} inline classes verified).`,
   );
 }
 

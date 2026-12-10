@@ -40,7 +40,7 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
       inset-inline: 0;
       bottom: 0;
       height: 1px;
-      background-color: var(--color-border-subtle);
+      background-color: var(--terraco-border-subtle);
       pointer-events: none;
     }
 

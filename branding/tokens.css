@@ -4,6 +4,24 @@
  * Run `npm run build:tokens` (or `node scripts/build-tokens.mjs`) to regenerate.
  */
 
+@font-face {
+  font-family: 'Fraunces Fallback';
+  src: local('Georgia'), local('Times New Roman'), local('Liberation Serif'), local('Noto Serif');
+  size-adjust: 94%;
+  ascent-override: 96%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Noto Sans'), local('DejaVu Sans');
+  size-adjust: 103.5%;
+  ascent-override: 101%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+
 :root {
   /* Escala tonal Material 3 (5 degraus — Bairro Arborizado & Warm Tech) */
   --terraco-surface-container-lowest: #FFFFFF;
@@ -33,6 +51,7 @@
   --terraco-leaf-deep: #103626;
   --terraco-solar: #F7C957;
   --terraco-solar-soft: #FFF6DC;
+  --terraco-error-fg: #B9382E;
 
   /* Bordas e divisórias sutis */
   --terraco-border-subtle: rgba(28, 27, 25, 0.10);
@@ -51,8 +70,8 @@
   --focus-ring-offset: 2px;
 
   /* Tipografia */
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Fraunces', 'Fraunces Fallback', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', system-ui, -apple-system, sans-serif;
 
   /* Escala tipográfica fluida (DESIGN.md) */
   --text-display-xl: clamp(2rem, 4.2vw, 3.25rem);
@@ -73,21 +92,27 @@
 
   /* Raios (menos "caixa pesada", mais orgânico e preciso) */
   --radius-sm: 8px;
+  --radius-m3-md: 12px;
+  --radius-morph-active: 14px;
   --radius-md: 16px;
   --radius-lg: 24px;
+  --radius-morph-pill: 24px;
   --radius-xl: 28px;
   --radius-pill: 9999px;
 
   /* Sombras suaves e quentes */
-  --shadow-chip: 0 2px 8px -2px rgba(30, 29, 27, 0.08);
-  --shadow-card: 0 8px 24px -6px rgba(30, 29, 27, 0.07);
-  --shadow-floating: 0 24px 56px -14px rgba(30, 29, 27, 0.14), 0 4px 12px -2px rgba(30, 29, 27, 0.05);
+  --shadow-chip: 0 2px 8px -2px rgba(28, 27, 25, 0.08);
+  --shadow-card: 0 8px 24px -6px rgba(28, 27, 25, 0.07);
+  --shadow-card-hover: 0 14px 32px -10px color-mix(in srgb, var(--terraco-ink) 11%, transparent);
+  --shadow-floating: 0 24px 56px -14px rgba(28, 27, 25, 0.14), 0 4px 12px -2px rgba(28, 27, 25, 0.05);
+  --shadow-moss: 0 10px 24px -8px color-mix(in srgb, var(--terraco-leaf) 30%, transparent);
 
   /* Movimento (M3 Expressive — Spatial & Effects) */
   --ease-ui: cubic-bezier(0.2, 0, 0, 1);
   --ease-expressive-return: var(--ease-ui);
   --ease-spring-fast: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring-default: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-ui: 200ms;
   --duration-spring-fast: 320ms;
   --duration-spring-default: 420ms;

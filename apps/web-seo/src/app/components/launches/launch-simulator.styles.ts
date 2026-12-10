@@ -7,7 +7,7 @@ export const SIMULATOR_RANGE_STYLES = `
     height: 44px;
     margin: 0;
     padding: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: transparent;
     cursor: pointer;
     touch-action: manipulation;
@@ -16,13 +16,13 @@ export const SIMULATOR_RANGE_STYLES = `
   .simulator-range::-webkit-slider-runnable-track {
     height: 6px;
     border-radius: var(--radius-pill);
-    background-color: var(--color-track-bg);
+    background-color: var(--terraco-track-bg);
   }
 
   .simulator-range::-moz-range-track {
     height: 6px;
     border-radius: var(--radius-pill);
-    background-color: var(--color-track-bg);
+    background-color: var(--terraco-track-bg);
   }
 
   .simulator-range::-webkit-slider-thumb {
@@ -32,16 +32,16 @@ export const SIMULATOR_RANGE_STYLES = `
     height: 28px;
     margin-top: -11px;
     border-radius: var(--radius-pill);
-    background-color: var(--color-brand-primary);
-    border: 3px solid var(--color-bg-elevated);
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text-primary) 18%, transparent);
+    background-color: var(--terraco-leaf);
+    border: 3px solid var(--terraco-elevated);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--terraco-ink) 18%, transparent);
     transition:
       transform 140ms var(--ease-ui),
       background-color 140ms var(--ease-ui);
   }
 
   .simulator-range::-webkit-slider-thumb:hover {
-    background-color: var(--color-brand-primary-hover);
+    background-color: var(--terraco-leaf-hover);
     transform: scale(1.06);
   }
 
@@ -50,16 +50,16 @@ export const SIMULATOR_RANGE_STYLES = `
     width: 28px;
     height: 28px;
     border-radius: var(--radius-pill);
-    background-color: var(--color-brand-primary);
-    border: 3px solid var(--color-bg-elevated);
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text-primary) 18%, transparent);
+    background-color: var(--terraco-leaf);
+    border: 3px solid var(--terraco-elevated);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--terraco-ink) 18%, transparent);
     transition:
       transform 140ms var(--ease-ui),
       background-color 140ms var(--ease-ui);
   }
 
   .simulator-range::-moz-range-thumb:hover {
-    background-color: var(--color-brand-primary-hover);
+    background-color: var(--terraco-leaf-hover);
     transform: scale(1.06);
   }
 

@@ -1,0 +1,59 @@
+/*
+ * AUTO-GENERATED FILE — DO NOT EDIT DIRECTLY.
+ * Source: branding/tokens.json
+ * Run `npm run build:tokens` (or `node scripts/build-tokens.mjs`) to regenerate.
+ */
+
+@theme inline {
+  --color-surface-container-lowest: var(--terraco-surface-container-lowest);
+  --color-surface-container-low: var(--terraco-surface-container-low);
+  --color-surface-container: var(--terraco-surface-container);
+  --color-surface-container-high: var(--terraco-surface-container-high);
+
+  --color-canvas: var(--terraco-canvas);
+  --color-surface: var(--terraco-surface);
+  --color-elevated: var(--terraco-elevated);
+
+  --color-ink: var(--terraco-ink);
+  --color-ink-muted: var(--terraco-ink-muted);
+  --color-ink-inverse: var(--terraco-ink-inverse);
+
+  --color-brand: var(--terraco-leaf);
+  --color-brand-hover: var(--terraco-leaf-hover);
+  --color-brand-soft: var(--terraco-leaf-soft);
+  --color-accent: var(--terraco-solar);
+  --color-highlight: var(--terraco-highlight);
+  --color-highlight-text: var(--terraco-highlight-text);
+  --color-action: var(--terraco-action-primary);
+  --color-action-hover: var(--terraco-action-primary-hover);
+  --color-action-soft: var(--terraco-action-primary-soft);
+  --color-border-subtle: var(--terraco-border-subtle);
+  --color-border-strong: var(--terraco-border-strong);
+  --color-border-control: var(--terraco-border-control);
+  --color-border-control-focus: var(--terraco-border-control-focus);
+
+  --color-success-fg: var(--terraco-leaf);
+  --color-success-bg: var(--terraco-leaf-soft);
+  --color-error-fg: var(--terraco-error-fg);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+
+  --text-body-md: var(--text-body-md);
+  --text-ui-label: var(--text-ui-label);
+  --text-ui-meta: var(--text-ui-meta);
+
+  --leading-ui-label: var(--leading-ui-label);
+  --leading-ui-meta: var(--leading-ui-meta);
+
+  --radius-sm: var(--radius-sm);
+  --radius-m3-md: var(--radius-m3-md);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-pill: var(--radius-pill);
+
+  --shadow-chip: var(--shadow-chip);
+  --shadow-card: var(--shadow-card);
+  --shadow-floating: var(--shadow-floating);
+}
