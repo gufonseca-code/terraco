@@ -289,6 +289,27 @@ describe('SeoService', () => {
       expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
     });
 
+    it('sets robots to noindex, follow while preserving canonical /lancamentos and filtered ItemList when catalog is filtered', () => {
+      const estorilLaunches = LANCAMENTOS.filter((item) => item.bairro === 'Estoril');
+      expect(estorilLaunches.length).toBeGreaterThan(0);
+      expect(estorilLaunches.length).toBeLessThan(LANCAMENTOS.length);
+
+      service.updateLancamentosMeta(estorilLaunches, { isFiltered: true });
+
+      expect(getMetaContent('name="robots"')).toBe('noindex, follow');
+      expect(getCanonicalHref()).toBe(`${SITE_URL}/lancamentos`);
+
+      const graph = getSingleJsonLdGraph();
+      const collection = graph.find((node) => node['@type'] === 'CollectionPage');
+      expect(collection?.['mainEntity']).toMatchObject({
+        '@type': 'ItemList',
+        numberOfItems: estorilLaunches.length,
+      });
+
+      service.updateLancamentosMeta(LANCAMENTOS, { isFiltered: false });
+      expect(getMetaContent('name="robots"')).toBe('index, follow');
+    });
+
     it('sets complete Open Graph, Twitter, robots, and canonical tags for /bairros', () => {
       service.updateBairrosIndexMeta(BAIRROS_BH);
 

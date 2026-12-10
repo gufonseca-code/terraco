@@ -2,12 +2,10 @@
 /**
  * Collects SHA-256 CSP hashes for all executable inline `<script>` elements
  * emitted in the Angular production build (`apps/web-seo/dist/web-seo/{browser,server}`)
- * and synchronizes them into:
- *   1. `apps/web-seo/src/csp-script-hashes.ts`
- *   2. `firebase.json` (`hosting[0].headers` `Content-Security-Policy` `script-src`)
+ * and synchronizes them into `apps/web-seo/src/csp-script-hashes.ts`.
  *
  * Usage:
- *   node scripts/sync-csp-hashes.mjs          # regenerate hashes & sync firebase.json
+ *   node scripts/sync-csp-hashes.mjs          # regenerate hashes
  *   node scripts/sync-csp-hashes.mjs --check  # verify parity without modifying files
  */
 
@@ -20,7 +18,6 @@ import { ROOT_DIR } from './lib/script-utils.mjs';
 export const BROWSER_DIST_DIR = path.join(ROOT_DIR, 'apps/web-seo/dist/web-seo/browser');
 export const SERVER_DIST_DIR = path.join(ROOT_DIR, 'apps/web-seo/dist/web-seo/server');
 export const CSP_HASHES_TS_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/csp-script-hashes.ts');
-export const FIREBASE_JSON_PATH = path.join(ROOT_DIR, 'firebase.json');
 
 const JAVASCRIPT_MIME_TYPES = new Set([
   'application/ecmascript',
@@ -136,49 +133,6 @@ export function generateCspHashesTs(hashes) {
   return lines.join('\n');
 }
 
-function updateScriptSrcDirective(cspValue, hashes) {
-  const directives = cspValue.split('; ');
-  let foundScriptSrc = false;
-
-  const updated = directives.map((directive) => {
-    if (!directive.startsWith('script-src ')) {
-      return directive;
-    }
-    foundScriptSrc = true;
-    const tokens = directive.split(/\s+/).slice(1);
-    const originTokens = tokens.filter(
-      (token) =>
-        token !== "'self'" &&
-        token !== "'unsafe-inline'" &&
-        !/^'sha(?:256|384|512)-[^']+'$/.test(token),
-    );
-    return `script-src ${["'self'", ...hashes, ...originTokens].join(' ')}`;
-  });
-
-  if (!foundScriptSrc) {
-    throw new Error('Could not find script-src directive in firebase.json Content-Security-Policy');
-  }
-
-  return updated.join('; ');
-}
-
-function getFirebaseCspHeaderEntry(firebaseConfig) {
-  const hosting = firebaseConfig?.hosting?.[0];
-  const securityRule = hosting?.headers?.find(
-    (rule) =>
-      rule.source === '**' &&
-      Array.isArray(rule.headers) &&
-      rule.headers.some((header) => header.key === 'Content-Security-Policy'),
-  );
-  const cspHeader = securityRule?.headers?.find(
-    (header) => header.key === 'Content-Security-Policy',
-  );
-  if (!cspHeader || typeof cspHeader.value !== 'string') {
-    throw new Error('Content-Security-Policy header not found in firebase.json');
-  }
-  return cspHeader;
-}
-
 export async function verifyCspScriptHashes() {
   const { hashes, scannedFiles } = await collectBuildScriptHashes();
   const errors = [];
@@ -205,22 +159,6 @@ export async function verifyCspScriptHashes() {
     );
   }
 
-  const firebaseRaw = await readFile(FIREBASE_JSON_PATH, 'utf8');
-  const firebaseConfig = JSON.parse(firebaseRaw);
-  const cspHeader = getFirebaseCspHeaderEntry(firebaseConfig);
-  const expectedFirebaseCsp = updateScriptSrcDirective(cspHeader.value, hashes);
-
-  if (cspHeader.value !== expectedFirebaseCsp) {
-    errors.push(
-      'firebase.json Content-Security-Policy script-src is out of sync with built HTML inline script hashes. Run `npm run build && npm run sync:csp-hashes`.',
-    );
-  }
-
-  const scriptSrc = cspHeader.value.split('; ').find((d) => d.startsWith('script-src '));
-  if (!scriptSrc || /'unsafe-inline'/i.test(scriptSrc)) {
-    errors.push("firebase.json script-src must not contain 'unsafe-inline'.");
-  }
-
   return { errors, hashes, scannedFiles };
 }
 
@@ -234,12 +172,6 @@ export async function syncCspScriptHashes() {
 
   const tsContent = generateCspHashesTs(hashes);
   await writeFile(CSP_HASHES_TS_PATH, tsContent, 'utf8');
-
-  const firebaseRaw = await readFile(FIREBASE_JSON_PATH, 'utf8');
-  const firebaseConfig = JSON.parse(firebaseRaw);
-  const cspHeader = getFirebaseCspHeaderEntry(firebaseConfig);
-  cspHeader.value = updateScriptSrcDirective(cspHeader.value, hashes);
-  await writeFile(FIREBASE_JSON_PATH, `${JSON.stringify(firebaseConfig, null, 2)}\n`, 'utf8');
 
   return { hashes, scannedFiles };
 }
@@ -271,7 +203,7 @@ if (isMain) {
     syncCspScriptHashes()
       .then(({ hashes, scannedFiles }) => {
         console.log(
-          `Synced ${hashes.length} CSP script hashes across ${scannedFiles} HTML files into apps/web-seo/src/csp-script-hashes.ts and firebase.json.`,
+          `Synced ${hashes.length} CSP script hashes across ${scannedFiles} HTML files into apps/web-seo/src/csp-script-hashes.ts.`,
         );
       })
       .catch((err) => {

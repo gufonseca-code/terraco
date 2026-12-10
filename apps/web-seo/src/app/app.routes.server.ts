@@ -10,7 +10,7 @@ export const serverRoutes: ServerRoute[] = [
   },
   {
     path: 'lancamentos',
-    renderMode: RenderMode.Prerender,
+    renderMode: RenderMode.Server,
   },
   {
     path: 'lancamentos/:slug',

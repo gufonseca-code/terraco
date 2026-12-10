@@ -20,7 +20,9 @@ export class LancamentosPageComponent {
 
   constructor() {
     effect(() => {
-      this.seoService.updateLancamentosMeta(this.lancamentosService.lancamentos());
+      this.seoService.updateLancamentosMeta(this.lancamentosService.filteredLancamentos(), {
+        isFiltered: this.lancamentosService.hasActiveFilters(),
+      });
     });
   }
 }

@@ -1024,6 +1024,81 @@ describe('LaunchExplorerComponent', () => {
         new Promise<boolean>((resolve) => {
           pendingNavResolvers.push(() => resolve(true));
         }),
+  it('promotes inbound ?q=Estoril to bairro=Estoril with replaceUrl and leaves no Busca chip', async () => {
+    TestBed.resetTestingModule();
+    const queryParamMap$ = new BehaviorSubject(convertToParamMap({ q: 'Estoril' }));
+
+    TestBed.configureTestingModule({
+      imports: [LaunchExplorerComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParamMap: queryParamMap$.asObservable() },
+        },
+      ],
+    });
+
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const promoFixture = TestBed.createComponent(LaunchExplorerComponent);
+    const promoComponent = promoFixture.componentInstance;
+    await promoFixture.whenStable();
+
+    expect(promoComponent.bairroFilter()).toBe('Estoril');
+    expect(promoComponent.searchQuery()).toBe('');
+    expect(promoComponent.searchInput()).toBe('');
+    expect(promoComponent.selectedNeighborhoodLabel()).toBe('Bairro: Estoril');
+    expect(navigateSpy).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({
+        queryParams: expect.objectContaining({ q: null, bairro: 'Estoril' }),
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      }),
+    );
+
+    const chipsRegion = promoFixture.nativeElement.querySelector(
+      '[data-testid="active-filter-chips"]',
+    ) as HTMLElement | null;
+    expect(chipsRegion?.textContent).toContain('Bairro: Estoril');
+    expect(chipsRegion?.textContent).not.toContain('Busca: Estoril');
+  });
+
+  it('clears conflicting q in selectNeighborhood for another neighborhood or outside launch while keeping free-text keywords', async () => {
+    TestBed.resetTestingModule();
+    const lancamentosSignal = signal([...LANCAMENTOS]).asReadonly();
+    const searchQuery = signal('');
+    const bairroFilter = signal('');
+    const activeFilter = signal('Todos');
+    const tipologiaFilter = signal('Todas');
+    const objetivoFilter = signal<string | null>(null);
+    const maxPriceFilter = signal<number | null>(null);
+    const minAreaFilter = signal<number | null>(null);
+    const parkingFilter = signal<LancamentoParkingFilter>('todas');
+    const deliveryYearFilter = signal<number | null>(null);
+    const sortBy = signal<
+      'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima'
+    >('relevancia');
+    const filteredLancamentos = computed(() =>
+      filterLancamentos(
+        searchQuery(),
+        activeFilter(),
+        lancamentosSignal(),
+        tipologiaFilter(),
+        objetivoFilter(),
+        bairroFilter(),
+        {
+          maxPrice: maxPriceFilter(),
+          minArea: minAreaFilter(),
+          parking: parkingFilter(),
+          deliveryYear: deliveryYearFilter(),
+          sortBy: sortBy(),
+        },
+      ),
     );
 
     TestBed.configureTestingModule({
@@ -1092,5 +1167,82 @@ describe('LaunchExplorerComponent', () => {
     } finally {
       vi.useRealTimers();
     }
+          provide: BairrosService,
+          useValue: { bairros: signal([...BAIRROS_BH]).asReadonly() },
+        },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: lancamentosSignal,
+            filteredLancamentos,
+            quickNeighborhoods: signal([
+              'Estoril',
+              'Prado',
+              'Santa Efigênia',
+              'Serrano',
+            ]).asReadonly(),
+            searchQuery: searchQuery.asReadonly(),
+            bairroFilter: bairroFilter.asReadonly(),
+            activeFilter: activeFilter.asReadonly(),
+            tipologiaFilter: tipologiaFilter.asReadonly(),
+            objetivoFilter: objetivoFilter.asReadonly(),
+            maxPriceFilter: maxPriceFilter.asReadonly(),
+            minAreaFilter: minAreaFilter.asReadonly(),
+            parkingFilter: parkingFilter.asReadonly(),
+            deliveryYearFilter: deliveryYearFilter.asReadonly(),
+            sortBy: sortBy.asReadonly(),
+            isLoadingList: signal(false).asReadonly(),
+            setSearchQuery: (q: string) => searchQuery.set(q),
+            setBairroFilter: (b: string) => bairroFilter.set(b),
+            setActiveFilter: (f: string) => activeFilter.set(f),
+            setTipologiaFilter: (t: string) => tipologiaFilter.set(t),
+            setObjetivoFilter: (o: string | null) => objetivoFilter.set(o),
+            setMaxPriceFilter: (v: number | null) => maxPriceFilter.set(v),
+            setMinAreaFilter: (v: number | null) => minAreaFilter.set(v),
+            setParkingFilter: (v: LancamentoParkingFilter) => parkingFilter.set(v),
+            setDeliveryYearFilter: (v: number | null) => deliveryYearFilter.set(v),
+            setSortBy: (
+              v:
+                'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima',
+            ) => sortBy.set(v),
+          },
+        },
+      ],
+    });
+
+    const conflictFixture = TestBed.createComponent(LaunchExplorerComponent);
+    const conflictComponent = conflictFixture.componentInstance;
+
+    // Start with Estoril typed in q, then switch to Prado -> clears conflicting q
+    conflictComponent.onSearchInputChange('Estoril');
+    await conflictFixture.whenStable();
+    conflictComponent.selectNeighborhood('Prado');
+    await conflictFixture.whenStable();
+
+    expect(conflictComponent.bairroFilter()).toBe('Prado');
+    expect(conflictComponent.searchQuery()).toBe('');
+    expect(conflictComponent.searchInput()).toBe('');
+    expect(conflictComponent.filteredLancamentos().length).toBeGreaterThan(0);
+    expect(conflictComponent.filteredLancamentos().every((item) => item.bairro === 'Prado')).toBe(
+      true,
+    );
+
+    // Conflicting launch name outside Prado is cleared when selecting Prado
+    conflictComponent.onSearchInputChange('Prime View');
+    conflictComponent.selectNeighborhood('Prado');
+    await conflictFixture.whenStable();
+
+    expect(conflictComponent.bairroFilter()).toBe('Prado');
+    expect(conflictComponent.searchQuery()).toBe('');
+    expect(conflictComponent.searchInput()).toBe('');
+
+    // Non-conflicting free-text keyword is preserved
+    conflictComponent.onSearchInputChange('varanda');
+    conflictComponent.selectNeighborhood('Estoril');
+    await conflictFixture.whenStable();
+
+    expect(conflictComponent.bairroFilter()).toBe('Estoril');
+    expect(conflictComponent.searchQuery()).toBe('varanda');
+    expect(conflictComponent.searchInput()).toBe('varanda');
   });
 });
