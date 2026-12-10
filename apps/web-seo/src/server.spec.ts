@@ -30,6 +30,7 @@ vi.mock('@angular/ssr/node', () => ({
   }),
 }));
 
+import { CSP_SCRIPT_HASHES } from './csp-script-hashes';
 import { CONTENT_SECURITY_POLICY, app } from './server';
 
 interface FirebaseHostingHeader {
@@ -99,6 +100,12 @@ describe('Express server security headers & CSP parity', () => {
 
     const scriptSrc = CONTENT_SECURITY_POLICY.split('; ').find((d) => d.startsWith('script-src '));
     expect(scriptSrc).toBeDefined();
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(CSP_SCRIPT_HASHES.length).toBeGreaterThan(0);
+    for (const hash of CSP_SCRIPT_HASHES) {
+      expect(hash).toMatch(/^'sha256-[A-Za-z0-9+/]+={0,2}'$/);
+      expect(scriptSrc).toContain(hash);
+    }
     expect(scriptSrc).toContain('https://www.googletagmanager.com');
     expect(scriptSrc).toContain('https://connect.facebook.net');
     expect(scriptSrc).toContain('https://www.google.com');

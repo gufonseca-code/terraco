@@ -86,6 +86,14 @@ test.describe('Security headers & unified strict CSP', () => {
       const csp = headers['content-security-policy'];
 
       expect(csp, `CSP on ${routes[i]}`).toBe(expectedCsp);
+      const scriptSrc = csp?.split('; ').find((directive) => directive.startsWith('script-src '));
+      expect(scriptSrc, `script-src on ${routes[i]}`).toBeDefined();
+      expect(scriptSrc, `script-src forbids unsafe-inline on ${routes[i]}`).not.toContain(
+        "'unsafe-inline'",
+      );
+      expect(scriptSrc, `script-src contains sha256 hash on ${routes[i]}`).toMatch(
+        /'sha256-[A-Za-z0-9+/]+={0,2}'/,
+      );
       expect(csp).not.toContain("'unsafe-eval'");
       expect(csp).not.toMatch(/\bhttps:(?=\s|;|$)/);
       expect(csp).toContain("object-src 'none'");
@@ -98,7 +106,7 @@ test.describe('Security headers & unified strict CSP', () => {
     expect(responses[0]?.headers()['cache-control']).toContain('s-maxage=300');
   });
 
-  test('hydrates landing page without CSP console violations', async ({ page }) => {
+  test('hydrates key routes without CSP console violations', async ({ page }) => {
     const cspViolations: string[] = [];
 
     page.on('console', (msg) => {
@@ -116,8 +124,19 @@ test.describe('Security headers & unified strict CSP', () => {
       });
     });
 
-    await page.goto('/', { waitUntil: 'networkidle' });
-    await expect(page.getByTestId('site-header')).toBeVisible();
+    const routesToHydrate = [
+      '/',
+      '/lancamentos',
+      '/lancamentos/prime-view',
+      '/bairros',
+      '/bairros/buritis',
+      '/privacidade',
+    ];
+    for (const route of routesToHydrate) {
+      await page.goto(route, { waitUntil: 'networkidle' });
+      await expect(page.getByTestId('site-header')).toBeVisible();
+    }
+
     expect(cspViolations).toEqual([]);
   });
 });
