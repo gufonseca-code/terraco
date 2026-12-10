@@ -733,4 +733,25 @@ describe('SeoService', () => {
       expect(scripts[0]?.textContent).toContain('\\u003c/script>');
     });
   });
+
+  describe('updateTransientErrorMeta', () => {
+    it('sets a clear title, removes stale canonical/social/JSON-LD tags, and does not emit noindex, nofollow', () => {
+      service.updateNotFoundMeta();
+      expect(getMetaContent('name="robots"')).toBe('noindex, nofollow');
+
+      service.updateHomeMeta();
+      expect(getJsonLdScripts()).toHaveLength(1);
+      expect(getCanonicalHref()).toBe(`${SITE_URL}/`);
+
+      service.updateTransientErrorMeta();
+
+      expect(title.getTitle()).toBe(`Instabilidade temporária | ${SITE_NAME}`);
+      expect(getMetaContent('name="robots"')).toBeNull();
+      expect(getMetaContent('name="description"')).toBeNull();
+      expect(getMetaContent('property="og:title"')).toBeNull();
+      expect(getMetaContent('name="twitter:title"')).toBeNull();
+      expect(getCanonicalHref()).toBeNull();
+      expect(getJsonLdScripts()).toHaveLength(0);
+    });
+  });
 });

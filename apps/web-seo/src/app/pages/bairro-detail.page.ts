@@ -1,5 +1,13 @@
 import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { type Params, RouterLink } from '@angular/router';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { PageShellComponent } from '../components/layout/page-shell.component';
@@ -27,6 +35,7 @@ import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 import { type BairroInventory, resolveBairroInventory } from './bairros-index.helpers';
 import { NotFoundPageComponent } from './not-found.page';
+import { TransientErrorPageComponent } from './transient-error.page';
 
 interface EditorialPillar {
   readonly index: string;
@@ -45,6 +54,7 @@ interface CatalogLinkTarget {
     NgOptimizedImage,
     PageShellComponent,
     NotFoundPageComponent,
+    TransientErrorPageComponent,
     LaunchCardComponent,
     BreadcrumbComponent,
     EditorialLinkComponent,
@@ -66,8 +76,16 @@ export class BairroDetailPageComponent {
   private readonly utmService = inject(UtmService);
 
   readonly slug = input<string>('');
+  readonly boundaryAttempt = signal<number>(0);
 
   readonly bairro = computed(() => this.bairrosService.getBySlug(this.slug()));
+  readonly isLoadingBairro = computed<boolean>(
+    () => this.bairrosService.isLoadingDetail?.() ?? false,
+  );
+  readonly detailStatus = computed(
+    () => this.bairrosService.getDetailStatus?.(this.slug()) ?? 'idle',
+  );
+  readonly isError = computed(() => this.detailStatus() === 'error');
 
   readonly breadcrumbs = computed<readonly BreadcrumbItem[]>(() => {
     const current = this.bairro();
@@ -209,9 +227,16 @@ export class BairroDetailPageComponent {
       const current = this.bairro();
       if (current) {
         this.seoService.updateBairroMeta(current, this.matchingLaunches());
-      } else {
+      } else if (this.isError()) {
+        this.seoService.updateTransientErrorMeta?.();
+      } else if (!this.isLoadingBairro()) {
         this.seoService.updateNotFoundMeta();
       }
     });
+  }
+
+  retry(): void {
+    this.boundaryAttempt.update((n) => n + 1);
+    void this.bairrosService.retryBySlug?.(this.slug());
   }
 }

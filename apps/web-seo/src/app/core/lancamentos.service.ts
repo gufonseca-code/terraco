@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { FirebaseService } from './firebase.service';
 import {
+  type CatalogLoadStatus,
   FirestoreCatalogRepository,
   type ServerCatalogReader,
 } from './firestore-catalog.repository';
@@ -334,6 +335,7 @@ export class LancamentosService {
   readonly lancamentos = this.repository.items;
   readonly isLoadingList = this.repository.isLoadingList;
   readonly isLoadingDetail = this.repository.isLoadingDetail;
+  readonly listError = this.repository.listError;
   readonly searchQuery = signal<string>('');
   readonly bairroFilter = signal<string>('');
   readonly activeFilter = signal<string>('Todos');
@@ -410,5 +412,17 @@ export class LancamentosService {
 
   getBySlug(slug: string): Lancamento | undefined {
     return this.repository.getBySlug(slug);
+  }
+
+  getDetailStatus(slug: string): CatalogLoadStatus {
+    return this.repository.getDetailStatus(slug);
+  }
+
+  retryBySlug(slug: string): Promise<Lancamento | undefined> {
+    return this.repository.retryBySlug(slug);
+  }
+
+  retryList(): Promise<LancamentoSummary[]> {
+    return this.repository.retryList();
   }
 }

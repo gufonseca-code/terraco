@@ -259,4 +259,32 @@ describe('Express server security headers & CSP parity', () => {
       'max-age=31536000; includeSubDomains',
     );
   });
+
+  it('sets Cache-Control: no-store, no-cache, must-revalidate and Retry-After: 30 on 503/5xx SSR responses while keeping 404 cache headers', async () => {
+    handleMock.mockResolvedValueOnce(
+      new Response('<!doctype html><html><body>503 Temporary Error</body></html>', {
+        status: 503,
+        statusText: 'Service Unavailable',
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      }),
+    );
+
+    const res503 = await fetch(`${baseUrl}/lancamentos/transient-outage`);
+    expect(res503.status).toBe(503);
+    expect(res503.headers.get('cache-control')).toBe('no-store, no-cache, must-revalidate');
+    expect(res503.headers.get('retry-after')).toBe('30');
+
+    handleMock.mockResolvedValueOnce(
+      new Response('<!doctype html><html><body>404 Not Found</body></html>', {
+        status: 404,
+        statusText: 'Not Found',
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      }),
+    );
+
+    const res404 = await fetch(`${baseUrl}/lancamentos/inexistente`);
+    expect(res404.status).toBe(404);
+    expect(res404.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=300');
+    expect(res404.headers.get('retry-after')).toBeNull();
+  });
 });

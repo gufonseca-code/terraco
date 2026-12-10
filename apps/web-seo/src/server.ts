@@ -55,6 +55,8 @@ const angularApp = new AngularNodeAppEngine({
 
 const SSR_HTML_CACHE_CONTROL = 'public, max-age=0, s-maxage=300, stale-while-revalidate=60';
 const SSR_NOT_FOUND_CACHE_CONTROL = 'public, max-age=60, s-maxage=300';
+const SSR_SERVER_ERROR_CACHE_CONTROL = 'no-store, no-cache, must-revalidate';
+const SSR_SERVER_ERROR_RETRY_AFTER = '30';
 const SEO_STATIC_CACHE_CONTROL =
   'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
 
@@ -152,7 +154,12 @@ app.use((req, res, next) => {
         return next();
       }
       const headers = new Headers(response.headers);
-      if (!headers.has('cache-control')) {
+      if (response.status >= 500) {
+        headers.set('Cache-Control', SSR_SERVER_ERROR_CACHE_CONTROL);
+        if (!headers.has('retry-after')) {
+          headers.set('Retry-After', SSR_SERVER_ERROR_RETRY_AFTER);
+        }
+      } else if (!headers.has('cache-control')) {
         if (response.status >= 200 && response.status < 300) {
           headers.set('Cache-Control', SSR_HTML_CACHE_CONTROL);
         } else if (response.status === 404) {

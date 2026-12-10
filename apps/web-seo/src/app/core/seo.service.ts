@@ -230,6 +230,24 @@ export class SeoService {
     }
   }
 
+  updateTransientErrorMeta(): void {
+    this.clearJsonLd();
+
+    this.title.setTitle(`Instabilidade temporária | ${SITE_NAME}`);
+    this.meta.removeTag('name="robots"');
+
+    for (const selector of NOT_FOUND_REMOVED_META_SELECTORS) {
+      this.meta.removeTag(selector);
+    }
+
+    const head = this.document?.head;
+    if (head) {
+      head
+        .querySelectorAll('link[rel="canonical"], meta[property^="og:"], meta[name^="twitter:"]')
+        .forEach((node) => node.remove());
+    }
+  }
+
   updateLegalMeta(kind: 'privacidade' | 'termos'): void {
     const isPrivacy = kind === 'privacidade';
     const canonicalPath = isPrivacy ? '/privacidade' : '/termos';
