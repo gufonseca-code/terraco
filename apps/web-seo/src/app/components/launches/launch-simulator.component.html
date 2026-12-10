@@ -89,7 +89,11 @@
       >
         <ng-template ngTabContent />
         @if (simulatorMode() === 'direct') {
-          <app-launch-direct-flow-simulator [item]="item()" [fluxo]="fluxo" />
+          <app-launch-direct-flow-simulator
+            [item]="item()"
+            [fluxo]="fluxo"
+            (keysBalanceHandoff)="onKeysBalanceHandoff($event)"
+          />
         }
       </div>
       <div
@@ -103,6 +107,7 @@
           <app-launch-bank-financing-simulator
             [item]="item()"
             [showHeader]="false"
+            [handoffDownPaymentPercent]="handoffDownPaymentPercent()"
             [(propertyValue)]="propertyValue"
             [(downPaymentPercent)]="downPaymentPercent"
             [(fgtsAmount)]="fgtsAmount"

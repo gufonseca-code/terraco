@@ -25,6 +25,7 @@ import {
 } from '../shared/dialog.utils';
 import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
+import { ShareButtonComponent } from '../shared/share-button.component';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 const MOBILE_VIEWPORT_QUERY = '(max-width: 639.98px)';
@@ -32,7 +33,13 @@ const EMPTY_HYDRATING_SLUGS: ReadonlySet<string> = new Set();
 
 @Component({
   selector: 'app-favorites-comparison-dialog',
-  imports: [RouterLink, DialogBackdropDismissDirective, M3ButtonDirective, TerracoIconComponent],
+  imports: [
+    RouterLink,
+    DialogBackdropDismissDirective,
+    M3ButtonDirective,
+    ShareButtonComponent,
+    TerracoIconComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './favorites-comparison-dialog.component.html',
 })
@@ -45,6 +52,9 @@ export class FavoritesComparisonDialogComponent {
   readonly savedLaunches = input.required<readonly (Lancamento | LancamentoSummary)[]>();
   readonly hydratingSlugs = input<ReadonlySet<string>>(EMPTY_HYDRATING_SLUGS);
   readonly whatsappComparatorHref = input.required<string>();
+  readonly comparisonShareUrl = input('');
+  readonly comparisonShareTitle = input('Comparativo de lançamentos — Terraço');
+  readonly comparisonShareText = input('');
   readonly statusMessage = input('');
   readonly openerElement = input<HTMLElement | null>(null);
   readonly fallbackFocusTarget = input<HTMLElement | null>(null);

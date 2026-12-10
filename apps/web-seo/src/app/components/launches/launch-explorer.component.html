@@ -218,6 +218,30 @@
             saber o que está entrando na região.
           </p>
 
+          @if (relaxationOptions().length > 0) {
+            <div class="pt-1" data-testid="empty-state-relaxation-row">
+              <p class="type-ui-meta font-medium uppercase tracking-wide text-ink-muted">
+                Flexibilize um filtro para ver resultados:
+              </p>
+              <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
+                @for (option of relaxationOptions(); track option.key) {
+                  <button
+                    type="button"
+                    appM3Chip
+                    tone="brand"
+                    [active]="true"
+                    (click)="applyRelaxation(option.key)"
+                    [attr.data-testid]="'relax-filter-' + option.key"
+                    class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-3.5 py-1.5 sm:text-ui-label"
+                  >
+                    <span>{{ option.label }} ({{ option.countLabel }})</span>
+                    <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
           <div class="flex flex-wrap items-center gap-4 pt-2">
             <button
               type="button"
@@ -269,6 +293,23 @@
           <rect x="24" y="126" width="132" height="2" rx="1" fill="#1C1B19" fill-opacity="0.18" />
         </svg>
       </div>
+
+      @if (nearbyRecoveryLaunches().length > 0) {
+        <section
+          aria-labelledby="nearby-recovery-heading"
+          data-testid="nearby-recovery-section"
+          class="mt-10 sm:mt-12"
+        >
+          <h2 id="nearby-recovery-heading" class="type-display-lg text-ink">
+            Lançamentos em bairros próximos
+          </h2>
+          <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            @for (launch of nearbyRecoveryLaunches(); track launch.slug) {
+              <app-launch-card [launch]="launch" headingLevel="h3" [priority]="false" />
+            }
+          </div>
+        </section>
+      }
     }
 
     <app-neighborhood-guides-nav

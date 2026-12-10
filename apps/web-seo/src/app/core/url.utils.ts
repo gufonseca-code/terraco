@@ -44,3 +44,27 @@ export function buildCanonicalUrl(path: string, baseUrl: string = SITE_URL): str
   const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   return normalizedPath === '/' ? normalizedBase : `${normalizedBase}${normalizedPath}`;
 }
+
+/**
+ * Resolves the active browser origin when running on the client, falling back
+ * to canonical SITE_URL during SSR or opaque origins.
+ */
+export function resolveShareOrigin(isBrowser: boolean, fallback: string = SITE_URL): string {
+  if (
+    isBrowser &&
+    typeof window !== 'undefined' &&
+    window.location?.origin &&
+    window.location.origin !== 'null'
+  ) {
+    return stripTrailingSlashes(window.location.origin);
+  }
+  return stripTrailingSlashes(fallback);
+}
+
+/**
+ * Builds the shareable URL for a launch detail page.
+ */
+export function buildLaunchShareUrl(slug: string, isBrowser: boolean): string {
+  const origin = resolveShareOrigin(isBrowser);
+  return `${origin}/lancamentos/${encodeURIComponent(slug.trim())}`;
+}

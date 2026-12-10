@@ -1,32 +1,47 @@
-<button
-  type="button"
-  appM3MediaTile
-  cursor="zoom-in"
-  (click)="openLightbox.emit()"
-  aria-label="Ampliar planta em tela cheia"
-  class="group relative flex w-full items-center justify-center overflow-hidden rounded-lg bg-elevated p-4 text-left sm:p-6"
->
-  @for (currentPlan of [plan()]; track currentPlan.id) {
-    <img
-      data-testid="active-floor-plan-image"
-      [src]="currentPlan.imagem"
-      [alt]="currentPlan.alt"
-      [attr.width]="currentPlan.width"
-      [attr.height]="currentPlan.height"
-      loading="lazy"
-      decoding="async"
-      class="terraco-media-zoom max-h-[340px] w-auto object-contain group-hover:scale-[1.01] motion-reduce:group-hover:scale-100"
-    />
-  }
-
-  <span
-    aria-hidden="true"
-    class="type-ui-meta pointer-events-none absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-control bg-surface-container px-3.5 py-1.5 font-medium text-ink shadow-xs backdrop-blur-xs transition-colors motion-reduce:transition-none group-hover:border-ink-muted group-hover:bg-surface-container-high lg:min-h-[38px]"
+<div class="relative">
+  <button
+    type="button"
+    appM3MediaTile
+    cursor="zoom-in"
+    (click)="openLightbox.emit()"
+    aria-label="Ampliar planta em tela cheia"
+    class="group relative flex w-full items-center justify-center overflow-hidden rounded-lg bg-elevated p-4 pb-16 text-left sm:p-6 sm:pb-14"
   >
-    <app-icon name="expand" svgClass="h-3.5 w-3.5 shrink-0" />
-    <span>Ampliar planta</span>
-  </span>
-</button>
+    @for (currentPlan of [plan()]; track currentPlan.id) {
+      <img
+        data-testid="active-floor-plan-image"
+        [src]="currentPlan.imagem"
+        [alt]="currentPlan.alt"
+        [attr.width]="currentPlan.width"
+        [attr.height]="currentPlan.height"
+        loading="lazy"
+        decoding="async"
+        class="terraco-media-zoom max-h-[340px] w-auto object-contain group-hover:scale-[1.01] motion-reduce:group-hover:scale-100"
+      />
+    }
+
+    <span
+      aria-hidden="true"
+      class="type-ui-meta pointer-events-none absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-control bg-surface-container px-3.5 py-1.5 font-medium text-ink shadow-xs backdrop-blur-xs transition-colors motion-reduce:transition-none group-hover:border-ink-muted group-hover:bg-surface-container-high lg:min-h-[38px]"
+    >
+      <app-icon name="expand" svgClass="h-3.5 w-3.5 shrink-0" />
+      <span>Ampliar planta</span>
+    </span>
+  </button>
+
+  <a
+    [href]="plan().imagem"
+    [attr.download]="planDownloadFilename()"
+    target="_blank"
+    rel="noopener noreferrer"
+    data-testid="floor-plan-download-action"
+    [attr.aria-label]="'Baixar planta ' + plan().titulo"
+    class="type-ui-meta absolute bottom-3 left-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-control bg-surface-container/95 px-3.5 py-1.5 font-medium text-ink shadow-xs backdrop-blur-xs transition-colors motion-reduce:transition-none hover:border-ink-muted hover:bg-surface-container-high lg:min-h-[38px]"
+  >
+    <app-icon name="download" svgClass="h-3.5 w-3.5 shrink-0" />
+    <span>Baixar planta</span>
+  </a>
+</div>
 
 <div class="mt-5 space-y-4">
   <div class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
@@ -95,6 +110,45 @@
           {{ plan().parcelaExemplo }}
         }
       </span>
+    </div>
+  }
+
+  @if (hasDocuments()) {
+    <div data-testid="floor-plan-documents" class="space-y-2.5 border-b border-border-subtle pb-4">
+      <p class="type-ui-meta text-ink-muted">Materiais e documentos</p>
+      <div class="flex flex-wrap gap-2">
+        @if (bookUrl(); as url) {
+          <a
+            [href]="url"
+            [attr.download]="bookDownloadFilename()"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="launch-book-download"
+            appM3Button
+            variant="outline"
+            class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-4 py-2 font-medium lg:min-h-[38px]"
+          >
+            <app-icon name="download" svgClass="h-3.5 w-3.5 shrink-0" />
+            <span>Baixar book do empreendimento</span>
+          </a>
+        }
+
+        @for (doc of planDocuments(); track doc.url) {
+          <a
+            [href]="doc.url"
+            [attr.download]="getDocumentDownloadFilename(doc)"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="launch-plan-doc-download"
+            appM3Button
+            variant="outline"
+            class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-4 py-2 font-medium lg:min-h-[38px]"
+          >
+            <app-icon name="download" svgClass="h-3.5 w-3.5 shrink-0" />
+            <span>{{ doc.titulo }}</span>
+          </a>
+        }
+      </div>
     </div>
   }
 

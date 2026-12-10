@@ -14,10 +14,12 @@ export type TerracoIconName =
   | 'map-pin'
   | 'gallery'
   | 'expand'
+  | 'download'
   | 'minus'
   | 'plus'
   | 'refresh'
   | 'calendar'
+  | 'share'
   | 'whatsapp';
 
 interface IconDefinition {
@@ -129,6 +131,13 @@ const ICON_REGISTRY: Record<TerracoIconName, IconDefinition> = {
     defaultStroke: 'currentColor',
     defaultStrokeWidth: 1.75,
   },
+  download: {
+    viewBox: '0 0 24 24',
+    paths: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'm7 10 5 5 5-5', 'M12 15V3'],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
+  },
   minus: {
     viewBox: '0 0 24 24',
     paths: ['M5 12h14'],
@@ -162,6 +171,19 @@ const ICON_REGISTRY: Record<TerracoIconName, IconDefinition> = {
       'M16 2v4',
       'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z',
       'M3 10h18',
+    ],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
+  },
+  share: {
+    viewBox: '0 0 24 24',
+    paths: [
+      'M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+      'M9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+      'M21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+      'M8.59 13.51 15.42 17.49',
+      'M15.41 6.51 8.59 10.49',
     ],
     defaultFill: 'none',
     defaultStroke: 'currentColor',

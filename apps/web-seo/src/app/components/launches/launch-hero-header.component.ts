@@ -1,10 +1,24 @@
-import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { NgOptimizedImage, isPlatformBrowser } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PLATFORM_ID,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatCurrencyBRL, type Lancamento, type LaunchMediaItem } from '../../core';
+import {
+  buildLaunchShareUrl,
+  formatCurrencyBRL,
+  type Lancamento,
+  type LaunchMediaItem,
+} from '../../core';
 import { BreadcrumbComponent, type BreadcrumbItem } from '../shared/breadcrumb.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { M3ButtonDirective, M3MediaTileDirective } from '../shared/m3-tactile.directives';
+import { ShareButtonComponent } from '../shared/share-button.component';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { FavoriteButtonComponent } from './favorite-button.component';
@@ -28,6 +42,7 @@ interface HeroMetricItem {
     TerracoIconComponent,
     ViewTransitionDirective,
     FavoriteButtonComponent,
+    ShareButtonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -36,6 +51,8 @@ interface HeroMetricItem {
   templateUrl: './launch-hero-header.component.html',
 })
 export class LaunchHeroHeaderComponent {
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+
   readonly item = input.required<Lancamento>();
   readonly bairroGuideSlug = input<string | null>(null);
   readonly galleryCount = input<number>(0);
@@ -44,6 +61,8 @@ export class LaunchHeroHeaderComponent {
   readonly openGallery = output<number>();
   readonly openMedia = output<LaunchMediaItem>();
   readonly navigateToSection = output<{ event: MouseEvent; sectionId: string }>();
+
+  readonly shareUrl = computed(() => buildLaunchShareUrl(this.item().slug, this.isBrowser));
 
   readonly breadcrumbs = computed<readonly BreadcrumbItem[]>(() => [
     { label: 'Início', route: '/' },

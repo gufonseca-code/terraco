@@ -76,4 +76,29 @@ describe('LaunchCardComponent', () => {
       '(max-width: 639px) calc(100vw - 32px), 588px',
     );
   });
+
+  it('renders a share button beside the favorite button and stops click propagation', async () => {
+    const launch = LANCAMENTOS[0];
+    if (!launch) {
+      throw new Error('Expected LANCAMENTOS[0] fixture');
+    }
+    fixture.componentRef.setInput('launch', launch);
+    await fixture.whenStable();
+
+    const shareButton = fixture.nativeElement.querySelector(
+      'app-share-button button',
+    ) as HTMLButtonElement | null;
+    const favoriteButton = fixture.nativeElement.querySelector(
+      'app-favorite-button button',
+    ) as HTMLButtonElement | null;
+    expect(shareButton).not.toBeNull();
+    expect(favoriteButton).not.toBeNull();
+    expect(shareButton?.getAttribute('aria-label')).toBe(`Compartilhar ${launch.nome}`);
+    expect(fixture.componentInstance.shareUrl()).toContain(`/lancamentos/${launch.slug}`);
+
+    const cardClickSpy = vi.fn();
+    (fixture.nativeElement as HTMLElement).addEventListener('click', cardClickSpy);
+    shareButton?.click();
+    expect(cardClickSpy).not.toHaveBeenCalled();
+  });
 });
