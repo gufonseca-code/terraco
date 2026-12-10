@@ -39,30 +39,105 @@ export interface VisitScheduleSelection {
   readonly window: VisitWindowOption;
 }
 
-export interface VisitCalendarEventInput {
-  readonly launchName: string;
-  readonly slug?: string;
-  readonly neighborhood?: string;
-  readonly address?: string;
-  readonly plan?: Pick<LaunchFloorPlan, 'titulo' | 'metragem'> | null;
-  readonly schedule: VisitScheduleSelection;
-  readonly createdAt?: Date;
+export interface VisitScheduleContext {
+  readonly decoradoDisponivel?: boolean;
+  readonly address?: string | null;
+  readonly neighborhood?: string | null;
 }
 
+export const VISIT_CONFIRMATION_NOTICE =
+  'Preferência de horário sujeita à confirmação do corretor no WhatsApp.';
+
+export const ONLINE_VISIT_VENUE_HINT =
+  'Atendimento online: o link da videochamada será enviado pelo WhatsApp.';
+
+export {
+  ONLINE_VISIT_ICS_LOCATION,
+  type VisitCalendarEventInput,
+  buildVisitIcsContent,
+  buildVisitIcsFilename,
+  downloadVisitIcs,
+} from './visit-schedule-ics.helpers';
+
+export const NEUTRAL_IN_PERSON_FORMAT_OPTION: VisitFormatOption = {
+  key: 'presencial',
+  label: 'Atendimento presencial',
+  messagePhrase: 'presencial',
+  icsSummaryPrefix: 'Visita presencial',
+};
+
+export const MODEL_UNIT_IN_PERSON_FORMAT_OPTION: VisitFormatOption = {
+  key: 'presencial',
+  label: 'Presencial no decorado',
+  messagePhrase: 'presencial no decorado',
+  icsSummaryPrefix: 'Visita presencial no decorado',
+};
+
+export const VIDEO_CALL_FORMAT_OPTION: VisitFormatOption = {
+  key: 'videochamada',
+  label: 'Videochamada',
+  messagePhrase: 'por videochamada',
+  icsSummaryPrefix: 'Visita por videochamada',
+};
+
 export const VISIT_FORMAT_OPTIONS: readonly [VisitFormatOption, ...VisitFormatOption[]] = [
-  {
-    key: 'presencial',
-    label: 'Presencial no decorado',
-    messagePhrase: 'presencial no decorado',
-    icsSummaryPrefix: 'Visita presencial no decorado',
-  },
-  {
-    key: 'videochamada',
-    label: 'Videochamada',
-    messagePhrase: 'por videochamada',
-    icsSummaryPrefix: 'Visita por videochamada',
-  },
+  NEUTRAL_IN_PERSON_FORMAT_OPTION,
+  VIDEO_CALL_FORMAT_OPTION,
 ];
+
+const MODEL_UNIT_VISIT_FORMAT_OPTIONS: readonly [VisitFormatOption, ...VisitFormatOption[]] = [
+  MODEL_UNIT_IN_PERSON_FORMAT_OPTION,
+  VIDEO_CALL_FORMAT_OPTION,
+];
+
+export function resolveVisitFormatOptions(
+  context?: VisitScheduleContext | null,
+): readonly [VisitFormatOption, ...VisitFormatOption[]] {
+  return context?.decoradoDisponivel === true
+    ? MODEL_UNIT_VISIT_FORMAT_OPTIONS
+    : VISIT_FORMAT_OPTIONS;
+}
+
+export function createLaunchVisitContext(
+  item?: Pick<Lancamento, 'endereco' | 'bairro' | 'visita'> | null,
+): VisitScheduleContext {
+  const customVenue = item?.visita?.localPresencial?.trim();
+  const address = customVenue || item?.endereco?.trim() || null;
+  const neighborhood = item?.bairro?.trim() || null;
+
+  return {
+    decoradoDisponivel: item?.visita?.decoradoDisponivel === true,
+    address,
+    neighborhood,
+  };
+}
+
+export function resolveVisitVenueHint(
+  formatKey: VisitFormatKey,
+  context?: VisitScheduleContext | null,
+): string {
+  if (formatKey === 'videochamada') {
+    return ONLINE_VISIT_VENUE_HINT;
+  }
+
+  const address = context?.address?.trim();
+  const neighborhood = context?.neighborhood?.trim();
+  const locationText = address
+    ? neighborhood && !address.toLowerCase().includes(neighborhood.toLowerCase())
+      ? `${address} — ${neighborhood}`
+      : address
+    : null;
+
+  if (context?.decoradoDisponivel === true) {
+    return locationText
+      ? `Atendimento no decorado: ${locationText}.`
+      : 'Atendimento presencial no decorado, com endereço confirmado pelo corretor no WhatsApp.';
+  }
+
+  return locationText
+    ? `Atendimento presencial agendado: ${locationText}.`
+    : 'Atendimento presencial em Belo Horizonte, com local confirmado pelo corretor no WhatsApp.';
+}
 
 export const VISIT_WINDOW_OPTIONS: readonly [VisitWindowOption, ...VisitWindowOption[]] = [
   {
@@ -188,10 +263,12 @@ export function generateUpcomingVisitDates(
 
 export function createDefaultVisitSchedule(
   referenceDate: Date = new Date(),
+  context?: VisitScheduleContext | null,
 ): VisitScheduleSelection {
   const dates = generateUpcomingVisitDates(referenceDate, DEFAULT_VISIT_DATE_COUNT);
+  const formatOptions = resolveVisitFormatOptions(context);
   return {
-    format: VISIT_FORMAT_OPTIONS[0],
+    format: formatOptions[0],
     date: dates[0]!,
     window: VISIT_WINDOW_OPTIONS[0],
   };
@@ -218,144 +295,4 @@ export function buildLaunchVisitMessage(
 
 export function buildConciergeVisitMessage(schedule: VisitScheduleSelection): string {
   return `Olá! Gostaria de agendar uma visita ${schedule.format.messagePhrase} em um lançamento do Terraço em BH para ${schedule.date.label}, no período ${schedule.window.messagePhrase}.`;
-}
-
-function escapeIcsText(value: string): string {
-  return value
-    .replace(/\\/g, '\\\\')
-    .replace(/\r\n|\r|\n/g, '\\n')
-    .replace(/;/g, '\\;')
-    .replace(/,/g, '\\,');
-}
-
-function foldIcsLine(line: string): string {
-  const encoder = new TextEncoder();
-  if (encoder.encode(line).length <= 75) {
-    return line;
-  }
-
-  const segments: string[] = [];
-  let current = '';
-  let currentBytes = 0;
-  let limit = 75;
-
-  for (const char of line) {
-    const charBytes = encoder.encode(char).length;
-    if (currentBytes + charBytes > limit && current.length > 0) {
-      segments.push(current);
-      current = ` ${char}`;
-      currentBytes = 1 + charBytes;
-      limit = 75;
-    } else {
-      current += char;
-      currentBytes += charBytes;
-    }
-  }
-
-  if (current.length > 0) {
-    segments.push(current);
-  }
-
-  return segments.join('\r\n');
-}
-
-function formatUtcTimestamp(date: Date): string {
-  return (
-    `${date.getUTCFullYear()}${pad2(date.getUTCMonth() + 1)}${pad2(date.getUTCDate())}` +
-    `T${pad2(date.getUTCHours())}${pad2(date.getUTCMinutes())}${pad2(date.getUTCSeconds())}Z`
-  );
-}
-
-function formatLocalIcsDateTime(date: VisitDateOption, hour: number): string {
-  return `${date.year}${pad2(date.month)}${pad2(date.day)}T${pad2(hour)}0000`;
-}
-
-function sanitizeFilenameSlug(raw: string): string {
-  return (
-    raw
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'terraco'
-  );
-}
-
-export function buildVisitIcsFilename(slugOrName: string, isoDate: string): string {
-  return `visita-${sanitizeFilenameSlug(slugOrName)}-${isoDate}.ics`;
-}
-
-export function buildVisitIcsContent(event: VisitCalendarEventInput): string {
-  const { launchName, slug, neighborhood, address, plan, schedule } = event;
-  const createdAt = event.createdAt ?? new Date();
-  const uidSlug = sanitizeFilenameSlug(slug || launchName);
-  const uid = `visita-${uidSlug}-${schedule.date.isoDate}-${schedule.window.key}-${schedule.format.key}@meuterraco.com.br`;
-
-  const planSuffix = plan ? ` (${plan.titulo})` : '';
-  const summary = `${schedule.format.icsSummaryPrefix} — ${launchName}${planSuffix}`;
-
-  const descriptionLines = [
-    `Empreendimento: ${neighborhood ? `${launchName} (${neighborhood})` : launchName}`,
-    ...(plan ? [`Planta: ${plan.titulo} (${plan.metragem})`] : []),
-    `Formato: ${schedule.format.label}`,
-    `Data: ${schedule.date.label} (${schedule.date.isoDate})`,
-    `Período: ${schedule.window.label}`,
-    ...(address?.trim() ? [`Endereço: ${address.trim()}`] : []),
-    'Lembrete local gerado pelo Terraço. Confirme o horário pelo WhatsApp com o corretor.',
-  ];
-
-  const lines: string[] = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Terraco//Agendamento de Visita//PT-BR',
-    'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
-    'BEGIN:VEVENT',
-    `UID:${uid}`,
-    `DTSTAMP:${formatUtcTimestamp(createdAt)}`,
-    `DTSTART;TZID=${VISIT_TIME_ZONE}:${formatLocalIcsDateTime(schedule.date, schedule.window.startHour)}`,
-    `DTEND;TZID=${VISIT_TIME_ZONE}:${formatLocalIcsDateTime(schedule.date, schedule.window.endHour)}`,
-    `SUMMARY:${escapeIcsText(summary)}`,
-    ...(address?.trim() ? [`LOCATION:${escapeIcsText(address.trim())}`] : []),
-    `DESCRIPTION:${escapeIcsText(descriptionLines.join('\n'))}`,
-    'END:VEVENT',
-    'END:VCALENDAR',
-  ];
-
-  return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;
-}
-
-export function downloadVisitIcs(event: VisitCalendarEventInput, doc?: Document | null): boolean {
-  if (
-    !doc ||
-    typeof Blob === 'undefined' ||
-    typeof URL === 'undefined' ||
-    typeof URL.createObjectURL !== 'function'
-  ) {
-    return false;
-  }
-
-  const content = buildVisitIcsContent(event);
-  const filename = buildVisitIcsFilename(
-    event.slug || event.launchName,
-    event.schedule.date.isoDate,
-  );
-  const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
-  const objectUrl = URL.createObjectURL(blob);
-
-  try {
-    const anchor = doc.createElement('a');
-    anchor.href = objectUrl;
-    anchor.download = filename;
-    anchor.rel = 'noopener';
-    anchor.style.display = 'none';
-    doc.body?.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    return true;
-  } finally {
-    if (typeof URL.revokeObjectURL === 'function') {
-      URL.revokeObjectURL(objectUrl);
-    }
-  }
 }

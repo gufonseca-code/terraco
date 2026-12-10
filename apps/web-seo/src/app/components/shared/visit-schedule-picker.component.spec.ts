@@ -6,6 +6,9 @@ import { provideServerRendering, renderApplication } from '@angular/platform-ser
 import { describe, expect, it } from 'vitest';
 import { VisitSchedulePickerComponent } from './visit-schedule-picker.component';
 import {
+  ONLINE_VISIT_VENUE_HINT,
+  VISIT_CONFIRMATION_NOTICE,
+  type VisitScheduleContext,
   type VisitScheduleSelection,
   VISIT_FORMAT_OPTIONS,
   VISIT_WINDOW_OPTIONS,
@@ -25,6 +28,7 @@ describe('VisitSchedulePickerComponent', () => {
   function setup(
     tone: 'dark' | 'light' = 'dark',
     referenceDate: Date = new Date('2026-12-10T15:00:00Z'),
+    visitContext: VisitScheduleContext | null = null,
   ): ComponentFixture<VisitSchedulePickerComponent> {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -35,10 +39,13 @@ describe('VisitSchedulePickerComponent', () => {
     const fixture = TestBed.createComponent(VisitSchedulePickerComponent);
     fixture.componentRef.setInput('tone', tone);
     fixture.componentRef.setInput('referenceDate', referenceDate);
+    if (visitContext !== null) {
+      fixture.componentRef.setInput('visitContext', visitContext);
+    }
     return fixture;
   }
 
-  it('renders 2 formats, 7 dates, and 3 time windows with accessible group labels and defaults', async () => {
+  it('renders 2 formats, 7 dates, 3 time windows, and neutral default with confirmation notice when no launch context is passed', async () => {
     const fixture = setup('dark');
     await fixture.whenStable();
 
@@ -52,11 +59,61 @@ describe('VisitSchedulePickerComponent', () => {
     expect(windowButtons).toHaveLength(3);
 
     expect(formatButtons[0]?.getAttribute('aria-pressed')).toBe('true');
-    expect(formatButtons[0]?.textContent?.trim()).toBe('Presencial no decorado');
+    expect(formatButtons[0]?.textContent?.trim()).toBe('Atendimento presencial');
     expect(dateButtons[0]?.getAttribute('aria-pressed')).toBe('true');
     expect(dateButtons[0]?.textContent?.trim()).toBe('Amanhã, Sex 11');
     expect(windowButtons[0]?.getAttribute('aria-pressed')).toBe('true');
     expect(windowButtons[0]?.textContent?.trim()).toBe('Manhã (09h–12h)');
+    expect(
+      host.querySelector('[data-testid="visit-picker-venue-hint"]')?.textContent?.trim(),
+    ).toContain('Atendimento presencial em Belo Horizonte');
+    expect(
+      host.querySelector('[data-testid="visit-picker-confirmation-notice"]')?.textContent?.trim(),
+    ).toBe(VISIT_CONFIRMATION_NOTICE);
+  });
+
+  it('displays model-unit copy and street address venue hint when visitContext marks decoradoDisponivel', async () => {
+    const fixture = setup('light', new Date('2026-12-10T15:00:00Z'), {
+      decoradoDisponivel: true,
+      address: 'Rua Paulo Piedade Campos, 2160',
+      neighborhood: 'Estoril',
+    });
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('[data-visit-format="presencial"]')?.textContent?.trim()).toBe(
+      'Presencial no decorado',
+    );
+    expect(host.querySelector('[data-testid="visit-picker-venue-hint"]')?.textContent?.trim()).toBe(
+      'Atendimento no decorado: Rua Paulo Piedade Campos, 2160 — Estoril.',
+    );
+    expect(
+      host.querySelector('[data-testid="visit-picker-confirmation-notice"]')?.textContent?.trim(),
+    ).toBe(VISIT_CONFIRMATION_NOTICE);
+
+    // Switching to videochamada updates the inline venue hint to online link guidance
+    host.querySelector<HTMLButtonElement>('[data-visit-format="videochamada"]')?.click();
+    await fixture.whenStable();
+    expect(host.querySelector('[data-testid="visit-picker-venue-hint"]')?.textContent?.trim()).toBe(
+      ONLINE_VISIT_VENUE_HINT,
+    );
+  });
+
+  it('displays neutral in-person copy for pre-launch context without a model unit', async () => {
+    const fixture = setup('dark', new Date('2026-12-10T15:00:00Z'), {
+      decoradoDisponivel: false,
+      address: 'Rua Brumadinho, 165, esquina com Rua Chapecó',
+      neighborhood: 'Prado',
+    });
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('[data-visit-format="presencial"]')?.textContent?.trim()).toBe(
+      'Atendimento presencial',
+    );
+    expect(host.querySelector('[data-testid="visit-picker-venue-hint"]')?.textContent?.trim()).toBe(
+      'Atendimento presencial agendado: Rua Brumadinho, 165, esquina com Rua Chapecó — Prado.',
+    );
   });
 
   it('emits updated schedule selection when format, date, or time window chips are clicked', async () => {
@@ -175,6 +232,10 @@ describe('VisitSchedulePickerComponent', () => {
         true,
       );
       expect(dateButtons.every((btn) => btn.classList.contains('terraco-m3-chip'))).toBe(true);
+      expect(host.querySelector('[data-testid="visit-picker-venue-hint"]')).not.toBeNull();
+      expect(
+        host.querySelector('[data-testid="visit-picker-confirmation-notice"]')?.textContent?.trim(),
+      ).toBe(VISIT_CONFIRMATION_NOTICE);
     }
   });
 
@@ -198,9 +259,10 @@ describe('VisitSchedulePickerComponent', () => {
       );
 
       expect(html).toContain('Formato da visita');
-      expect(html).toContain('Presencial no decorado');
+      expect(html).toContain('Atendimento presencial');
       expect(html).toContain('Amanhã, Sex 11');
       expect(html).toContain('Manhã (09h–12h)');
+      expect(html).toContain(VISIT_CONFIRMATION_NOTICE);
     } finally {
       ɵsetRootDomAdapter(previousDomAdapter);
     }
