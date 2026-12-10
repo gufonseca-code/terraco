@@ -8,7 +8,13 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LancamentosService, BairrosService, type BairroSummary, UtmService } from '../../core';
+import {
+  LancamentosService,
+  BairrosService,
+  type BairroSummary,
+  type LancamentoSummary,
+  UtmService,
+} from '../../core';
 import { BreadcrumbComponent, type BreadcrumbItem } from '../shared/breadcrumb.component';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import {
@@ -22,32 +28,24 @@ import {
   type NeighborhoodGuideLink,
   NeighborhoodGuidesNavComponent,
 } from '../shared/neighborhood-guides-nav.component';
-import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
+import { NextJourneyComponent } from '../shared/next-journey.component';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
 import {
+  CATALOG_NEXT_DESTINATIONS,
   type ExplorerQueryParamUpdates,
+  type FilterRelaxationKey,
+  type FilterRelaxationOption,
+  TIPOLOGIA_DROPDOWN_OPTIONS,
+  TIPOLOGIA_FILTERS,
   buildExplorerQueryParamsPatch,
+  computeFilterRelaxationOptions,
   parseExplorerQueryParams,
+  resolveMatchedBairroGuide,
+  resolveNearbyRecoveryLaunches,
 } from './launch-explorer.helpers';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
-
-const TIPOLOGIA_FILTERS = [
-  'Todas',
-  'Studio',
-  '1 quarto',
-  '2 quartos',
-  'Garden',
-  'Cobertura',
-] as const;
-
-const TIPOLOGIA_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = TIPOLOGIA_FILTERS.map(
-  (tipologia) => ({
-    value: tipologia,
-    label: tipologia === 'Todas' ? 'Todas as tipologias' : tipologia,
-  }),
-);
 
 @Component({
   selector: 'app-launch-explorer',
@@ -100,30 +98,7 @@ export class LaunchExplorerComponent {
     })),
   );
 
-  readonly catalogNextDestinations: readonly JourneyDestination[] = [
-    {
-      title: 'Explorar por objetivo ou bairro',
-      description:
-        'Escolha seu objetivo em um clique para ordenar o catálogo ou abra os guias de bairros em BH.',
-      actionLabel: 'Escolher por objetivo',
-      route: '/',
-      fragment: 'descoberta-guiada',
-    },
-    {
-      title: 'Guias de bairros em BH',
-      description:
-        'Compare mobilidade, serviços de rotina e perfil dos lançamentos em Estoril, Prado, Santa Efigênia, Serrano e Buritis.',
-      actionLabel: 'Explorar bairros',
-      route: '/bairros',
-    },
-    {
-      title: 'Guia do bairro Estoril',
-      description:
-        'Mobilidade pela Av. Barão Homem de Melo, proximidade ao Buritis e lançamentos na região.',
-      actionLabel: 'Explorar Estoril',
-      route: ['/bairros', 'estoril'],
-    },
-  ];
+  readonly catalogNextDestinations = CATALOG_NEXT_DESTINATIONS;
 
   readonly searchInput = signal<string>('');
   readonly neighborhoodMenuOpen = signal<boolean>(false);
@@ -134,13 +109,11 @@ export class LaunchExplorerComponent {
     ...this.quickNeighborhoods().map((bairro) => ({ value: bairro, label: bairro })),
   ]);
 
-  readonly hasActiveNeighborhood = computed(() =>
-    this.quickNeighborhoods().some((bairro) => this.isNeighborhoodActive(bairro)),
-  );
+  readonly hasActiveNeighborhood = computed(() => this.bairroFilter().trim().length > 0);
 
   readonly selectedNeighborhoodValue = computed<string>(() => {
     const active = this.quickNeighborhoods().find((bairro) => this.isNeighborhoodActive(bairro));
-    return active ?? 'Todos';
+    return active ?? (this.bairroFilter().trim() || 'Todos');
   });
 
   readonly selectedTipologiaValue = computed<string>(
@@ -149,7 +122,8 @@ export class LaunchExplorerComponent {
 
   readonly selectedNeighborhoodLabel = computed(() => {
     const active = this.quickNeighborhoods().find((bairro) => this.isNeighborhoodActive(bairro));
-    return active ? `Bairro: ${active}` : 'Bairro: Todos';
+    const current = active ?? this.bairroFilter().trim();
+    return current ? `Bairro: ${current}` : 'Bairro: Todos';
   });
 
   readonly selectedTipologiaLabel = computed(() => {
@@ -188,21 +162,39 @@ export class LaunchExplorerComponent {
     return this.utmService.buildWhatsAppUrl(message);
   });
 
-  readonly matchedBairroGuide = computed<BairroSummary | null>(() => {
-    const q = (this.bairroFilter().trim() || this.searchQuery().trim()).toLowerCase();
-    if (!q) {
-      return null;
+  readonly matchedBairroGuide = computed<BairroSummary | null>(() =>
+    resolveMatchedBairroGuide(
+      this.bairrosService.bairros(),
+      this.bairroFilter(),
+      this.searchQuery(),
+    ),
+  );
+
+  readonly relaxationOptions = computed<readonly FilterRelaxationOption[]>(() => {
+    if (this.filteredLancamentos().length > 0 || this.isLoading()) {
+      return [];
     }
-    return (
-      this.bairrosService
-        .bairros()
-        .find(
-          (bairro: BairroSummary) =>
-            bairro.nome.toLowerCase() === q ||
-            bairro.slug === q ||
-            bairro.matchBairros.some((match: string) => match.toLowerCase() === q),
-        ) ?? null
-    );
+    return computeFilterRelaxationOptions({
+      items: this.lancamentos(),
+      searchQuery: this.searchQuery(),
+      bairroFilter: this.bairroFilter(),
+      activeFilter: this.activeFilter(),
+      tipologiaFilter: this.tipologiaFilter(),
+      objetivoFilter: this.objetivoFilter(),
+    });
+  });
+
+  readonly nearbyRecoveryLaunches = computed<readonly LancamentoSummary[]>(() => {
+    if (this.filteredLancamentos().length > 0 || this.isLoading()) {
+      return [];
+    }
+    return resolveNearbyRecoveryLaunches({
+      matchedBairro: this.matchedBairroGuide(),
+      bairros: this.bairrosService.bairros(),
+      allLaunches: this.lancamentos(),
+      objetivoFilter: this.objetivoFilter(),
+      relaxationOptionCount: this.relaxationOptions().length,
+    });
   });
 
   private readonly searchBarRef = viewChild<M3SearchBarComponent>('searchBarRef');
@@ -321,6 +313,27 @@ export class LaunchExplorerComponent {
   clearObjetivo(): void {
     this.lancamentosService.setObjetivoFilter(null);
     this.syncQueryParams({ objetivo: '' });
+  }
+
+  clearActiveFilter(): void {
+    this.lancamentosService.setActiveFilter('Todos');
+  }
+
+  applyRelaxation(key: FilterRelaxationKey): void {
+    switch (key) {
+      case 'tipologia':
+        this.selectTipologia('Todas');
+        return;
+      case 'bairro':
+        this.clearBairro();
+        return;
+      case 'q':
+        this.clearSearchQuery();
+        return;
+      case 'activeFilter':
+        this.clearActiveFilter();
+        return;
+    }
   }
 
   isNeighborhoodActive(bairro: string): boolean {

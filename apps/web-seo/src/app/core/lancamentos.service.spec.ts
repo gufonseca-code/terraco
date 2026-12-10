@@ -14,6 +14,9 @@ import { LANCAMENTOS } from './lancamentos.data';
 import {
   type Lancamento,
   type LancamentoSummary,
+  expandRegiaoKeywords,
+  expandTipologiaKeywords,
+  filterLancamentos,
   toLancamentoSummary,
 } from './lancamentos.helpers';
 import {
@@ -386,6 +389,99 @@ describe('LancamentosService', () => {
         expect(Boolean(normalized.potencialLocacao)).toBe(Boolean(launch.potencialLocacao));
         expect(Boolean(normalized.contextoBairro)).toBe(Boolean(launch.contextoBairro));
       }
+    });
+  });
+
+  describe('guided preset expansion & filterLancamentos', () => {
+    it('expands multi-keyword typology and region presets while preserving single terms', () => {
+      expect(expandTipologiaKeywords('Studio ou 1 quarto')).toEqual([
+        'studio',
+        '1 quarto',
+        '1 suite',
+      ]);
+      expect(expandTipologiaKeywords('2 quartos com suíte')).toEqual(['2 quartos', '2 suites']);
+      expect(expandTipologiaKeywords('Garden ou cobertura')).toEqual(['garden', 'cobertura']);
+      expect(expandTipologiaKeywords('Studio')).toEqual(['studio']);
+      expect(expandTipologiaKeywords('Todas')).toEqual([]);
+
+      expect(expandRegiaoKeywords('Estoril / Buritis')).toEqual(['estoril', 'buritis']);
+      expect(expandRegiaoKeywords('Serrano / Castelo')).toEqual(['serrano', 'castelo']);
+      expect(expandRegiaoKeywords('Santa Efigênia')).toEqual(['santa efigenia']);
+      expect(expandRegiaoKeywords('Qualquer região')).toEqual([]);
+      expect(expandRegiaoKeywords('Serrano')).toEqual(['serrano']);
+    });
+
+    it('matches all 6 guided preset combinations with OR semantics across bundled launches', () => {
+      const estorilStudioOu1 = filterLancamentos(
+        'Estoril / Buritis',
+        'Todos',
+        LANCAMENTOS,
+        'Studio ou 1 quarto',
+      );
+      expect(estorilStudioOu1.map((item) => item.slug)).toEqual(['prime-view']);
+
+      const serranoStudioOu1 = filterLancamentos(
+        'Serrano / Castelo',
+        'Todos',
+        LANCAMENTOS,
+        'Studio ou 1 quarto',
+      );
+      expect(serranoStudioOu1.map((item) => item.slug)).toEqual(['horizon']);
+
+      const santaEfigenia2QuartosSuite = filterLancamentos(
+        'Santa Efigênia',
+        'Todos',
+        LANCAMENTOS,
+        '2 quartos com suíte',
+      );
+      expect(santaEfigenia2QuartosSuite.map((item) => item.slug)).toEqual(['upside-square']);
+
+      const estorilGardenOuCobertura = filterLancamentos(
+        'Estoril / Buritis',
+        'Todos',
+        LANCAMENTOS,
+        'Garden ou cobertura',
+      );
+      expect(estorilGardenOuCobertura.map((item) => item.slug)).toEqual(['prime-view']);
+
+      const santaEfigeniaGardenOuCobertura = filterLancamentos(
+        'Santa Efigênia',
+        'Todos',
+        LANCAMENTOS,
+        'Garden ou cobertura',
+      );
+      expect(santaEfigeniaGardenOuCobertura.map((item) => item.slug)).toEqual(['upside-square']);
+
+      const serranoGardenOuCobertura = filterLancamentos(
+        'Serrano / Castelo',
+        'Todos',
+        LANCAMENTOS,
+        'Garden ou cobertura',
+      );
+      expect(serranoGardenOuCobertura.map((item) => item.slug)).toEqual(['horizon']);
+    });
+
+    it('treats Qualquer região as unfiltered and preserves single-term filtering behavior', () => {
+      const anyRegionStudios = filterLancamentos(
+        'Qualquer região',
+        'Todos',
+        LANCAMENTOS,
+        'Studio ou 1 quarto',
+      );
+      expect(anyRegionStudios).toHaveLength(LANCAMENTOS.length);
+
+      const singleTermSerranoStudio = filterLancamentos('Serrano', 'Todos', LANCAMENTOS, 'Studio');
+      expect(singleTermSerranoStudio).toEqual([]);
+
+      const bairroPreset = filterLancamentos(
+        '',
+        'Todos',
+        LANCAMENTOS,
+        'Todas',
+        null,
+        'Estoril / Buritis',
+      );
+      expect(bairroPreset.map((item) => item.slug)).toEqual(['prime-view']);
     });
   });
 });
