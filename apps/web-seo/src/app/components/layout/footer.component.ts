@@ -19,12 +19,17 @@ import { TerracoLogoComponent } from './terraco-logo.component';
     TerracoLogoComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'block',
+  },
   template: `
     <footer
       id="contato"
       class="terraco-cobogo-surface terraco-defer-render--footer relative isolate mt-auto overflow-hidden border-t border-border-subtle"
     >
-      <app-footer-cobogo-backdrop />
+      @defer (on immediate; hydrate never) {
+        <app-footer-cobogo-backdrop />
+      }
       <div
         aria-hidden="true"
         class="pointer-events-none absolute inset-0 bg-gradient-to-b from-canvas/62 via-canvas/70 to-canvas/40 md:hidden"

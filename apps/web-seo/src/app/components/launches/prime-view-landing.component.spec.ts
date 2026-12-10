@@ -21,6 +21,7 @@ import { BairrosService } from '../../core/bairros.service';
 import { LANCAMENTOS, type Lancamento } from '../../core/lancamentos.data';
 import { LancamentosService } from '../../core/lancamentos.service';
 import { UtmService } from '../../core/utm.service';
+import { extractNghDeferData } from '../../testing/ssr-hydration-test.utils';
 import { PrimeViewLandingComponent } from './prime-view-landing.component';
 
 const TRANSPARENT_PIXEL_GIF =
@@ -138,6 +139,7 @@ describe('PrimeViewLandingComponent', () => {
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
         imports: [PrimeViewLandingComponent],
+        deferBlockBehavior: DeferBlockBehavior.Playthrough,
         providers: [provideZonelessChangeDetection(), provideRouter([])],
       });
       fixture = TestBed.createComponent(PrimeViewLandingComponent);
@@ -338,6 +340,33 @@ describe('PrimeViewLandingComponent SSR and initial content', () => {
             'id="simulador"',
           );
         }
+
+        const deferData = extractNghDeferData(html);
+        const hasPilaresOrEntorno = Boolean(
+          launch.pilares?.length || launch.diferenciais.length > 0 || launch.entorno?.length,
+        );
+        const hasPrice = typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0;
+        const hasPaymentConditions = Boolean(
+          hasPrice && (launch.condicoesEspeciais?.length || launch.comparativoMercado?.length),
+        );
+        const hasGallery = Boolean(launch.galeria?.length);
+        const hasOtherLaunches = LANCAMENTOS.some((item) => item.slug !== launch.slug);
+
+        const expectedDeferCount =
+          4 + // floor plans, launch journey, whatsapp intent strip, next journey
+          (hasPilaresOrEntorno ? 1 : 0) +
+          (hasPaymentConditions ? 1 : 0) +
+          (hasPrice ? 1 : 0) + // simulator
+          (hasGallery ? 1 : 0) +
+          (hasOtherLaunches ? 1 : 0);
+
+        expect(
+          Object.keys(deferData),
+          `SSR HTML for ${launch.slug} should serialize ${expectedDeferCount} incremental hydration boundaries`,
+        ).toHaveLength(expectedDeferCount);
+        expect(html).toMatch(/<app-launch-journey\b[^>]*ngb="d\d+"/);
+        expect(html).toMatch(/<app-launch-whatsapp-intent-strip\b[^>]*ngb="d\d+"/);
+        expect(html).toMatch(/<app-next-journey\b[^>]*ngb="d\d+"/);
       }
     } finally {
       ɵsetRootDomAdapter(previousDomAdapter);

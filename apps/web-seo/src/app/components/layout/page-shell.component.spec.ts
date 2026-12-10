@@ -1,9 +1,11 @@
 import { Component, provideZonelessChangeDetection } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { renderComponentForSsrHydration } from '../../testing/ssr-hydration-test.utils';
 import { MAIN_CONTENT_ID, PageShellComponent } from './page-shell.component';
 
 @Component({
+  selector: 'app-page-shell-host',
   imports: [PageShellComponent],
   template: `
     <app-page-shell [animateLogo]="animateLogo" [mainClass]="mainClass">
@@ -20,6 +22,7 @@ describe('PageShellComponent', () => {
   it('renders navbar, canonical main landmark without hardcoded scroll-mt, projected content, and footer', async () => {
     TestBed.configureTestingModule({
       imports: [PageShellHostComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       providers: [provideZonelessChangeDetection(), provideRouter([])],
     });
 
@@ -49,5 +52,28 @@ describe('PageShellComponent', () => {
     skipLink?.click();
     await fixture.whenStable();
     expect(document.activeElement).toBe(main);
+  });
+
+  it('emits incremental hydration boundaries for footer (viewport/interaction) and cobogo backdrop (hydrate never) in SSR HTML', async () => {
+    const { html, deferData } = await renderComponentForSsrHydration(PageShellHostComponent, {
+      document:
+        '<!doctype html><html><body><app-page-shell-host></app-page-shell-host></body></html>',
+      providers: [provideZonelessChangeDetection(), provideRouter([])],
+    });
+
+    expect(html).toContain('id="contato"');
+    expect(html).toContain('<app-footer-cobogo-backdrop');
+    expect(html).toContain('<svg');
+    expect(html).toMatch(/<app-footer\b[^>]*ngb="d\d+"/);
+
+    const deferEntries = Object.entries(deferData);
+    expect(deferEntries).toHaveLength(2);
+
+    const footerEntry = deferEntries.find(([, entry]) => !entry.p);
+    const backdropEntry = deferEntries.find(([, entry]) => entry.p === footerEntry?.[0]);
+    expect(footerEntry).toBeDefined();
+    expect(footerEntry?.[1].t?.length).toBeGreaterThan(0);
+    expect(backdropEntry).toBeDefined();
+    expect(backdropEntry?.[1].t).toBeUndefined();
   });
 });

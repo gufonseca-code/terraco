@@ -1,6 +1,6 @@
 import { IMAGE_LOADER } from '@angular/common';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { terracoImageLoader } from '../app.config';
@@ -10,6 +10,7 @@ import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
+import { renderComponentForSsrHydration } from '../testing/ssr-hydration-test.utils';
 import { BairrosPageComponent } from './bairros.page';
 
 function normalizeWhitespace(value: string): string {
@@ -67,6 +68,7 @@ describe('BairrosPageComponent', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [BairrosPageComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
@@ -238,5 +240,40 @@ describe('BairrosPageComponent', () => {
     expect(visibleText).toBe('Pré-lançamento em curadoria · Savassi');
     expect(accessibleName.startsWith(visibleText)).toBe(true);
     expect(accessibleName).toContain('ler guia do bairro Savassi');
+  });
+
+  it('includes below-the-fold CTA, next journey, footer, and incremental hydration boundaries in initial SSR HTML', async () => {
+    const bairrosSignal = signal<readonly BairroGuide[]>(BAIRROS_BH).asReadonly();
+    const lancamentosSignal = signal<readonly Lancamento[]>(LANCAMENTOS).asReadonly();
+
+    const { html, deferData } = await renderComponentForSsrHydration(BairrosPageComponent, {
+      document: '<!doctype html><html><body><app-bairros-page></app-bairros-page></body></html>',
+      url: '/',
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        { provide: BairrosService, useValue: { bairros: bairrosSignal } },
+        { provide: LancamentosService, useValue: { lancamentos: lancamentosSignal } },
+        { provide: SeoService, useValue: { updateBairrosIndexMeta: vi.fn() } },
+        {
+          provide: UtmService,
+          useValue: {
+            buildWhatsAppUrl: (msg: string) => `https://wa.me/test?text=${encodeURIComponent(msg)}`,
+          },
+        },
+      ],
+    });
+
+    expect(html).toContain('<app-bairro-decision-profile-cta');
+    expect(html).toContain('<app-next-journey');
+    expect(html).toContain('id="contato"');
+    expect(html).toContain('<app-footer-cobogo-backdrop');
+
+    // Footer + cobogo backdrop + decision profile CTA + next journey
+    expect(Object.keys(deferData)).toHaveLength(4);
+    expect(html).toMatch(/<app-bairro-decision-profile-cta\b[^>]*ngb="d\d+"/);
+    expect(html).toMatch(/<app-next-journey\b[^>]*ngb="d\d+"/);
+    expect(html).toMatch(/<app-footer\b[^>]*ngb="d\d+"/);
   });
 });

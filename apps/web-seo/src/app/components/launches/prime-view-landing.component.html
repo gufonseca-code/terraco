@@ -78,7 +78,9 @@
       </section>
 
       @if (hasPilares() || hasEntorno()) {
-        <app-launch-pillars-surround [item]="item()" />
+        @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+          <app-launch-pillars-surround [item]="item()" />
+        }
       }
     </div>
   </section>
@@ -96,7 +98,9 @@
       @if (hasPrice()) {
         <div id="condicoes" class="space-y-10 border-t border-border-subtle pt-12">
           @if (item().condicoesEspeciais?.length || item().comparativoMercado?.length) {
-            <app-launch-payment-conditions [item]="item()" />
+            @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+              <app-launch-payment-conditions [item]="item()" />
+            }
           }
 
           @defer (on immediate; hydrate on viewport; hydrate on interaction) {
@@ -151,11 +155,13 @@
     <section aria-label="Galeria e outros lançamentos" class="bg-canvas py-12 sm:py-16 lg:py-20">
       <div class="mx-auto w-full max-w-7xl space-y-14 px-4 sm:px-6 lg:space-y-16 lg:px-8">
         @if (hasGallery()) {
-          <app-launch-gallery-grid
-            [featuredImages]="featuredGalleryImages()"
-            [totalCount]="galleryImages().length"
-            (openLightbox)="openLightbox($event)"
-          />
+          @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+            <app-launch-gallery-grid
+              [featuredImages]="featuredGalleryImages()"
+              [totalCount]="galleryImages().length"
+              (openLightbox)="openLightbox($event)"
+            />
+          }
         }
 
         @if (otherLaunches().length > 0) {
@@ -182,32 +188,40 @@
               />
             </div>
 
-            <div class="terraco-mobile-rail mt-6 md:grid-cols-2 md:gap-6 lg:gap-8">
-              @for (other of otherLaunches(); track other.slug) {
-                <app-launch-card
-                  class="terraco-mobile-rail-item"
-                  [launch]="other"
-                  headingLevel="h3"
-                />
-              }
-            </div>
+            @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+              <div class="terraco-mobile-rail mt-6 md:grid-cols-2 md:gap-6 lg:gap-8">
+                @for (other of otherLaunches(); track other.slug) {
+                  <app-launch-card
+                    class="terraco-mobile-rail-item"
+                    [launch]="other"
+                    headingLevel="h3"
+                  />
+                }
+              </div>
+            }
           </section>
         }
       </div>
     </section>
   }
 
-  <app-launch-journey [slug]="item().slug" [whatsappHref]="primaryWhatsappHref()" />
+  @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+    <app-launch-journey [slug]="item().slug" [whatsappHref]="primaryWhatsappHref()" />
+  }
 
   <!-- Faixa de contraste Grafite Quente (#1C1B19) com chips em 1 toque -->
-  <app-launch-whatsapp-intent-strip [item]="item()" />
+  @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+    <app-launch-whatsapp-intent-strip [item]="item()" />
+  }
 
-  <app-next-journey
-    heading="Continue sua pesquisa"
-    subtitle="Explore o guia do bairro, compare outros empreendimentos ou filtre pelo seu momento."
-    variant="editorial"
-    [destinations]="nextDestinations()"
-  />
+  @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+    <app-next-journey
+      heading="Continue sua pesquisa"
+      subtitle="Explore o guia do bairro, compare outros empreendimentos ou filtre pelo seu momento."
+      variant="editorial"
+      [destinations]="nextDestinations()"
+    />
+  }
 
   @defer (when lightboxOpen()) {
     <app-image-lightbox
