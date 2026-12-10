@@ -43,6 +43,7 @@ export interface FirestoreCatalogRepositoryConfig<
   maxListItems?: number;
   projectTransferDetail?: (item: TFull) => TFull;
   mergeStaticFallback?: (remoteItem: TFull, staticItem: TFull) => TFull;
+  mergeStaticDefaults?: (item: TFull, staticFallback: TFull) => TFull;
 }
 
 const FIRESTORE_IN_QUERY_MAX_ITEMS = 30;
@@ -424,6 +425,14 @@ export class FirestoreCatalogRepository<
       const staticMatch = staticBySlug.get(remoteItem.slug);
       return staticMatch ? merge(remoteItem, staticMatch) : remoteItem;
     });
+  private async mergeWithStaticDefaults(slug: string, item: TFull): Promise<TFull> {
+    const merge = this.config.mergeStaticDefaults;
+    if (!merge) {
+      return item;
+    }
+    const staticFallback = await this.tryLoadStaticFallback();
+    const staticMatch = staticFallback?.find((fallback) => fallback.slug === slug);
+    return staticMatch ? merge(item, staticMatch) : item;
   }
 
   private async resolveUncachedSlugs(slugs: readonly string[]): Promise<void> {
@@ -510,6 +519,11 @@ export class FirestoreCatalogRepository<
         );
         const snap = await withTimeout(getDocs(batchQuery), FIRESTORE_READ_TIMEOUT_MS);
         const matchedSlugs = new Set<string>();
+        const mergeStaticDefaults = this.config.mergeStaticDefaults;
+        const mergeStaticBySlug =
+          mergeStaticDefaults && !staticFailed && snap.docs.length > 0
+            ? (preloadedStaticBySlug ?? (await this.getStaticBySlugMap()))
+            : preloadedStaticBySlug;
 
         for (const docSnap of snap.docs) {
           const slug = normalizeSlug(docSnap.id);
@@ -529,6 +543,12 @@ export class FirestoreCatalogRepository<
               staticFailed,
             );
             this.commitDetailResult(slug, merged);
+            const staticMatch = mergeStaticBySlug?.get(slug);
+            const resolvedItem =
+              mergeStaticDefaults && staticMatch
+                ? mergeStaticDefaults(normalized, staticMatch)
+                : normalized;
+            this.commitDetailResult(slug, resolvedItem);
           }
         }
 
@@ -536,7 +556,7 @@ export class FirestoreCatalogRepository<
         if (missingSlugs.length > 0) {
           const staticBySlug = staticFailed
             ? null
-            : (preloadedStaticBySlug ?? (await this.getStaticBySlugMap()));
+            : (mergeStaticBySlug ?? (await this.getStaticBySlugMap()));
           for (const slug of missingSlugs) {
             this.commitDetailResult(slug, staticBySlug?.get(slug) ?? null);
           }
@@ -736,6 +756,7 @@ export class FirestoreCatalogRepository<
         if (item) {
           const merged = await this.mergeItemWithStaticFallback(slug, item);
           return this.commitDetailResult(slug, merged);
+          return this.commitDetailResult(slug, await this.mergeWithStaticDefaults(slug, item));
         }
         const staticFallback = await this.tryLoadStaticFallback();
         if (!staticFallback) {
@@ -799,6 +820,11 @@ export class FirestoreCatalogRepository<
         staticState !== 'unloaded',
       );
       return this.commitDetailResult(slug, merged);
+      const resolvedItem =
+        staticState === 'unloaded'
+          ? await this.mergeWithStaticDefaults(slug, normalized)
+          : normalized;
+      return this.commitDetailResult(slug, resolvedItem);
     } catch {
       if (staticState !== 'unloaded') {
         return this.commitDetailError(slug);

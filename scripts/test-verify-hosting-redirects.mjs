@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -48,7 +48,14 @@ describe('verify-hosting-redirects', () => {
       'https://terraco-a5ff7.web.app',
       'https://terraco-a5ff7.firebaseapp.com',
     ]);
-    assert.deepEqual(args.paths, ['/', '/lancamentos', '/privacidade', '/llms.txt']);
+    assert.deepEqual(args.paths, [
+      '/',
+      '/lancamentos',
+      '/privacidade',
+      '/llms.txt',
+      '/robots.txt',
+      '/sitemap.xml',
+    ]);
   });
 
   it('detects HTTP 200, wrong Location, and missing or invalid X-Robots-Tag', () => {
@@ -192,10 +199,62 @@ describe('verify-hosting-redirects', () => {
     });
   });
 
-  it('uses App Hosting as the sole hosting target in firebase.json without a legacy hosting block', () => {
+  it('decouples firebase.json hosting[0].public from static HTML and SEO files while redirecting non-reserved paths', () => {
     const firebaseConfig = JSON.parse(readFileSync(path.join(ROOT_DIR, 'firebase.json'), 'utf8'));
-    assert.equal(firebaseConfig.hosting, undefined, 'firebase.json must not define legacy hosting');
     assert.equal(firebaseConfig.apphosting?.backendId, 'terraco');
     assert.equal(firebaseConfig.apphosting?.rootDir, '/apps/web-seo');
+
+    const hosting = firebaseConfig.hosting?.[0];
+    assert.ok(hosting, 'firebase.json hosting[0] must be defined');
+    assert.equal(hosting.target, 'web-seo');
+    assert.equal(hosting.public, 'infra/hosting-redirect');
+
+    const publicDir = path.join(ROOT_DIR, hosting.public);
+    assert.ok(existsSync(publicDir), `hosting[0].public directory must exist: ${hosting.public}`);
+
+    const forbiddenFiles = readdirSync(publicDir, { recursive: true }).filter((entry) => {
+      const normalized = String(entry).toLowerCase();
+      return (
+        normalized.endsWith('.html') ||
+        path.basename(normalized) === 'robots.txt' ||
+        path.basename(normalized) === 'sitemap.xml'
+      );
+    });
+    assert.deepEqual(
+      forbiddenFiles,
+      [],
+      `hosting[0].public (${hosting.public}) must not contain .html, robots.txt, or sitemap.xml files`,
+    );
+
+    const hasNoIndexHeader = hosting.headers?.some(
+      (rule) =>
+        rule.source === '**' &&
+        rule.headers?.some(
+          (header) =>
+            header.key === 'X-Robots-Tag' && header.value.toLowerCase() === EXPECTED_ROBOTS_TAG,
+        ),
+    );
+    assert.ok(hasNoIndexHeader, 'hosting[0] must emit X-Robots-Tag: noindex, nofollow on **');
+
+    const regexRedirect = hosting.redirects?.find((rule) => typeof rule.regex === 'string');
+    assert.ok(regexRedirect, 'hosting[0] must define a regex 301 redirect rule');
+    assert.equal(regexRedirect.type, 301);
+    assert.equal(regexRedirect.destination, `${DEFAULT_CANONICAL_ORIGIN}/:1`);
+
+    const redirectPattern = new RegExp(regexRedirect.regex);
+    for (const probedPath of DEFAULT_PATHS) {
+      if (probedPath !== '/') {
+        assert.equal(
+          redirectPattern.test(probedPath),
+          true,
+          `redirect regex must match ${probedPath}`,
+        );
+      }
+    }
+    assert.equal(
+      redirectPattern.test('/__/auth/handler'),
+      false,
+      'redirect regex must exclude Firebase /__/ reserved auth paths',
+    );
   });
 });

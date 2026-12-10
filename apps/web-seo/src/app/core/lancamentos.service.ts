@@ -442,6 +442,14 @@ function mergeLaunchStaticOgDefaults(remote: Lancamento, fallback: Lancamento): 
     ...(ogImage ? { ogImage } : {}),
     ...(ogImageWidth !== undefined ? { ogImageWidth } : {}),
     ...(ogImageHeight !== undefined ? { ogImageHeight } : {}),
+function mergeStaticLaunchDefaults(item: Lancamento, staticFallback: Lancamento): Lancamento {
+  const hasFaqs = Array.isArray(item.faqs) && item.faqs.length > 0;
+  if (hasFaqs || !staticFallback.faqs?.length) {
+    return item;
+  }
+  return {
+    ...item,
+    faqs: staticFallback.faqs,
   };
 }
 
@@ -460,6 +468,7 @@ export class LancamentosService {
     toSummary: toLancamentoSummary,
     projectTransferDetail: stripUnusedLaunchTransferFields,
     mergeStaticFallback: mergeLaunchStaticOgDefaults,
+    mergeStaticDefaults: mergeStaticLaunchDefaults,
     loadStaticFallback: () =>
       import('./lancamentos.data').then((module) =>
         module.LANCAMENTOS.filter((l) => isPublishedDocument(l)),

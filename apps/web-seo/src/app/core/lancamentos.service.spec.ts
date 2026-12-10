@@ -619,6 +619,42 @@ describe('LancamentosService', () => {
       const summary = toLancamentoSummary(withModelUnit);
       expect('visita' in summary).toBe(false);
     });
+
+    it('merges static faqs on SSR when Firestore omits faqs or stores an empty array', async () => {
+      const staticPrimeView = LANCAMENTOS.find((item) => item.slug === 'prime-view');
+      expect(staticPrimeView?.faqs?.length).toBeGreaterThan(0);
+
+      serverReaderMock.loadBySlug.mockResolvedValueOnce({
+        ...SAMPLE_FULL_LAUNCH,
+        faqs: undefined,
+      });
+
+      const fromMissingFaqs = await service.loadBySlug('prime-view');
+      expect(fromMissingFaqs?.faqs).toEqual(staticPrimeView?.faqs);
+
+      serverReaderMock.loadBySlug.mockResolvedValueOnce({
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'horizon',
+        faqs: [],
+      });
+
+      const staticHorizon = LANCAMENTOS.find((item) => item.slug === 'horizon');
+      const fromEmptyFaqs = await service.loadBySlug('horizon');
+      expect(fromEmptyFaqs?.faqs).toEqual(staticHorizon?.faqs);
+    });
+
+    it('preserves non-empty Firestore faqs over static defaults on SSR', async () => {
+      const liveFaqs = [
+        { pergunta: 'Pergunta atualizada no Firestore?', resposta: 'Resposta ao vivo.' },
+      ];
+      serverReaderMock.loadBySlug.mockResolvedValueOnce({
+        ...SAMPLE_FULL_LAUNCH,
+        faqs: liveFaqs,
+      });
+
+      const detail = await service.loadBySlug('prime-view');
+      expect(detail?.faqs).toEqual(liveFaqs);
+    });
   });
 
   describe('SSR static OG defaults hydration', () => {

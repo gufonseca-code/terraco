@@ -95,9 +95,10 @@ describe('llms-builder', () => {
       published: true,
     };
 
+    const undatedLaunches = LANCAMENTOS.map((item) => ({ ...item, updatedAt: undefined }));
     const artifacts = buildLlmsArtifacts(
       'https://meuterraco.com.br',
-      [...LANCAMENTOS, unpublishedLaunch, emptySlugLaunch],
+      [...undatedLaunches, unpublishedLaunch, emptySlugLaunch],
       [...BAIRROS_BH, unpublishedBairro, emptySlugBairro],
       { fallbackLastModified: new Date('2026-06-01T12:00:00.000Z') },
     );
