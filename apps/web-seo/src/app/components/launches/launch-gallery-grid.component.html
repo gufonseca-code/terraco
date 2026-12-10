@@ -18,9 +18,9 @@
     </button>
   </div>
 
-  <!-- Carrossel horizontal fluido no mobile; grade curada de 6 fotos no desktop -->
+  <!-- Carrossel horizontal fluido no mobile; grade curada no desktop -->
   <div
-    class="terraco-no-scrollbar -mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:grid md:grid-cols-3 md:items-start md:gap-4 md:overflow-visible md:px-0 md:pb-0"
+    class="terraco-no-scrollbar -mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:grid md:grid-cols-3 md:items-start md:gap-4 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4"
   >
     @for (media of featuredImages(); track media.url; let i = $index) {
       @let portrait = isPortrait(media);
