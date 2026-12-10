@@ -128,7 +128,7 @@
               </h2>
               <p class="type-body-md max-w-[58ch] text-ink-muted">
                 Os valores do {{ item().nome }} variam conforme tipologia, andar e posição. Receba a
-                tabela vigente direto no WhatsApp, sem cadastro nem compromisso.
+                tabela vigente direto no WhatsApp com a equipe responsável.
               </p>
             </div>
 
@@ -224,7 +224,7 @@
     />
   }
 
-  <!-- Faixa de contraste Grafite Quente (#1C1B19) com chips em 1 toque -->
+  <!-- Faixa de contraste Grafite Quente (#1C1B19) com chips de assunto -->
   @defer (on immediate; hydrate on viewport; hydrate on interaction) {
     <app-launch-whatsapp-intent-strip
       [item]="item()"

@@ -270,7 +270,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       {
         pergunta: 'Como saber quando surgir um novo lançamento no Buritis?',
         resposta:
-          'Você pode abrir uma conversa no WhatsApp direto por esta página para ser avisado pela equipe da Terraço assim que um novo empreendimento no Buritis entrar em pré-lançamento, sem formulário nem cadastro.',
+          'Você pode abrir uma conversa no WhatsApp direto por esta página para ser avisado pela equipe da Terraço assim que um novo empreendimento no Buritis entrar em pré-lançamento.',
       },
     ],
   },

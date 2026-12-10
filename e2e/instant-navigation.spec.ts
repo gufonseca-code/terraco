@@ -516,7 +516,7 @@ test.describe('Instant navigation', () => {
     const removedStepTitles = [
       'Chame no WhatsApp',
       'Receba a tabela e tire as dúvidas',
-      'Agende a visita sem compromisso',
+      'Agende a visita ao decorado',
     ];
     const seenFaqSignatures = new Set<string>();
 
@@ -531,7 +531,7 @@ test.describe('Instant navigation', () => {
         await expect(
           homeTrustBand.getByRole('heading', {
             level: 2,
-            name: 'Atendimento claro, no seu ritmo',
+            name: 'Atendimento claro em BH',
           }),
         ).toBeVisible();
         await expect(homeTrustBand.locator('ul, ol')).toHaveCount(0);

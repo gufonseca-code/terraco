@@ -39,7 +39,7 @@ describe('GuidedDiscoveryComponent', () => {
       'Filtrar por objetivo ou bairro em BH',
     );
     expect(section?.textContent).toContain(
-      `Todos os ${LANCAMENTOS.length} lançamentos abertos para você comparar no catálogo completo, sem cadastro.`,
+      `Todos os ${LANCAMENTOS.length} lançamentos abertos para você comparar no catálogo completo.`,
     );
 
     expect(root.querySelector('[data-testid="guided-discovery-matches"]')).toBeNull();

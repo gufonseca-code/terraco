@@ -61,20 +61,14 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
           <div class="lg:col-span-5">
-            <span
-              class="mb-4 inline-flex items-center rounded-pill bg-accent px-3 py-1 type-ui-meta text-ink"
-            >
-              Atendimento humano em BH
-            </span>
             <h2 id="trust-concierge-heading" class="max-w-md type-display-lg text-ink-inverse">
-              Atendimento claro, no seu ritmo
+              Atendimento claro em BH
             </h2>
 
             <p class="mt-4 max-w-[46ch] type-body-md text-ink-inverse/80 sm:mt-5">
               Plantas, metragens, previsão de entrega e valores ficam abertos na página antes de
               qualquer contato. Quando quiser avançar, você conversa direto com um corretor em Belo
-              Horizonte pelo WhatsApp — online ou em visita presencial, sem cadastro, sem ligações
-              indesejadas e sem repasse do seu número.
+              Horizonte pelo WhatsApp — online ou em visita presencial.
             </p>
           </div>
 
@@ -83,8 +77,8 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
           >
             <h3 class="type-heading-md text-ink-inverse">Quer falar direto sobre o seu plano?</h3>
             <p class="mt-2 max-w-[52ch] type-body-md text-ink-inverse/80">
-              Escolha o assunto para abrir o WhatsApp com a mensagem pronta e tirar suas dúvidas no
-              seu tempo.
+              Escolha o assunto para abrir o WhatsApp com a mensagem pronta e falar com nossa equipe
+              em BH.
             </p>
 
             <div
