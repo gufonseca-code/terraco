@@ -93,14 +93,31 @@ export function createMapPinElement(
 
 export function scrollMapCardIntoView(doc: Document, slug: string): void {
   const card = doc.querySelector<HTMLElement>(`[data-map-card-slug="${CSS.escape(slug)}"]`);
-  if (!card || typeof card.scrollIntoView !== 'function') {
+  if (!card) {
     return;
   }
   const reducedMotion =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  card.scrollIntoView({
-    behavior: reducedMotion ? 'auto' : 'smooth',
-    block: 'nearest',
-  });
+  const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
+
+  const rail = card.closest<HTMLElement>('[data-testid="map-launch-list"]');
+  if (rail && rail.scrollWidth > rail.clientWidth && typeof rail.scrollTo === 'function') {
+    const railRect = rail.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const targetLeft =
+      rail.scrollLeft + (cardRect.left - railRect.left) - (railRect.width - cardRect.width) / 2;
+    const maxLeft = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    const clampedLeft = Math.max(0, Math.min(targetLeft, maxLeft));
+    rail.scrollTo({ left: clampedLeft, behavior });
+    return;
+  }
+
+  if (typeof card.scrollIntoView === 'function') {
+    card.scrollIntoView({
+      behavior,
+      block: 'nearest',
+      inline: 'center',
+    });
+  }
 }

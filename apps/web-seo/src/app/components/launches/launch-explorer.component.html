@@ -306,33 +306,30 @@
                 role="group"
                 aria-label="Alternar visualização"
                 data-testid="view-mode-toggle"
-                class="inline-flex rounded-pill border border-border-subtle bg-surface-container-lowest p-1 shadow-chip"
+                appM3Group
+                class="items-center"
               >
                 <button
                   type="button"
                   data-testid="view-mode-lista"
+                  appM3GroupItem
+                  tone="light"
+                  [active]="!isMapView()"
                   [attr.aria-pressed]="!isMapView()"
                   (click)="setViewMode('lista')"
-                  class="type-ui-label inline-flex min-h-[44px] items-center justify-center rounded-pill px-4 py-1.5 transition-colors duration-150 motion-reduce:transition-none lg:min-h-[36px]"
-                  [class]="
-                    !isMapView()
-                      ? 'bg-ink text-ink-inverse shadow-chip'
-                      : 'text-ink-muted hover:text-ink'
-                  "
+                  class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-4 py-1.5 lg:min-h-[36px]"
                 >
                   Lista
                 </button>
                 <button
                   type="button"
                   data-testid="view-mode-mapa"
+                  appM3GroupItem
+                  tone="light"
+                  [active]="isMapView()"
                   [attr.aria-pressed]="isMapView()"
                   (click)="setViewMode('mapa')"
-                  class="type-ui-label inline-flex min-h-[44px] items-center justify-center rounded-pill px-4 py-1.5 transition-colors duration-150 motion-reduce:transition-none lg:min-h-[36px]"
-                  [class]="
-                    isMapView()
-                      ? 'bg-ink text-ink-inverse shadow-chip'
-                      : 'text-ink-muted hover:text-ink'
-                  "
+                  class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-4 py-1.5 lg:min-h-[36px]"
                 >
                   Mapa
                 </button>
@@ -352,20 +349,21 @@
         <div
           id="resultados-lancamentos"
           data-testid="lancamentos-map-split"
-          class="mt-8 flex flex-col-reverse gap-6 lg:flex-row lg:items-start"
+          class="mt-4 flex flex-col-reverse gap-4 lg:mt-8 lg:flex-row lg:items-start lg:gap-6"
         >
-          <!-- Compact scrollable launch list (left on desktop, below map on mobile) -->
+          <!-- Horizontal snap rail below lg; scrollable list column on lg+ -->
           <div
-            class="flex w-full flex-col gap-4 lg:max-h-[600px] lg:w-[45%] lg:overflow-y-auto lg:pr-1"
+            class="terraco-mobile-rail gap-3 md:-mx-6 md:flex md:snap-x md:snap-mandatory md:overflow-x-auto md:px-6 md:pb-2 md:scroll-px-6 lg:mx-0 lg:flex lg:max-h-[600px] lg:w-[45%] lg:snap-none lg:flex-col lg:gap-3 lg:overflow-x-visible lg:overflow-y-auto lg:px-0 lg:pr-1 lg:pb-0"
             data-testid="map-launch-list"
           >
             @for (launch of filteredLancamentos(); track launch.slug) {
               <app-launch-map-list-card
+                class="terraco-mobile-rail-item md:w-[82vw] md:max-w-[332px] md:shrink-0 lg:w-auto lg:max-w-none lg:shrink"
                 [launch]="launch"
                 [selected]="activeSelectedSlug() === launch.slug"
                 [highlighted]="hoveredLaunchSlug() === launch.slug"
                 (selectedOnMap)="onCardSelected($event)"
-                (hovered)="onCardHovered($event)"
+                (hovered)="onLaunchHovered($event)"
               />
             }
           </div>
@@ -379,13 +377,13 @@
                 [selectedSlug]="activeSelectedSlug()"
                 [hoveredSlug]="hoveredLaunchSlug()"
                 (pinSelected)="onMapPinSelected($event)"
-                (pinHovered)="onMapPinHovered($event)"
-                mapHeightClass="h-[440px] lg:h-[600px]"
+                (pinHovered)="onLaunchHovered($event)"
+                mapHeightClass="h-[340px] sm:h-[400px] lg:h-[600px]"
                 ariaLabel="Mapa interativo dos lançamentos filtrados em Belo Horizonte"
               />
             } @placeholder {
               <div
-                class="terraco-skeleton h-[440px] w-full rounded-lg border border-border-subtle bg-surface lg:h-[600px]"
+                class="terraco-skeleton h-[340px] w-full rounded-lg border border-border-subtle bg-surface sm:h-[400px] lg:h-[600px]"
                 aria-hidden="true"
               ></div>
             }
@@ -429,7 +427,7 @@
 
           @if (relaxationOptions().length > 0) {
             <div class="pt-1" data-testid="empty-state-relaxation-row">
-              <p class="type-ui-meta font-medium uppercase tracking-wide text-ink-muted">
+              <p class="type-ui-meta font-medium text-ink-muted">
                 Flexibilize um filtro para ver resultados:
               </p>
               <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
@@ -438,7 +436,6 @@
                     type="button"
                     appM3Chip
                     tone="brand"
-                    [active]="true"
                     (click)="applyRelaxation(option.key)"
                     [attr.data-testid]="'relax-filter-' + option.key"
                     class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-3.5 py-1.5 sm:text-ui-label"

@@ -1,12 +1,20 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type LancamentoSummary, formatCurrencyBRL } from '../../core';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
+import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { FavoriteButtonComponent } from './favorite-button.component';
 
 @Component({
   selector: 'app-launch-map-list-card',
-  imports: [RouterLink, FavoriteButtonComponent, TerracoIconComponent],
+  imports: [
+    RouterLink,
+    EditorialLinkComponent,
+    FavoriteButtonComponent,
+    M3ButtonDirective,
+    TerracoIconComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -20,17 +28,17 @@ import { FavoriteButtonComponent } from './favorite-button.component';
       (mouseleave)="hovered.emit(null)"
       (focusin)="hovered.emit(item.slug)"
       (focusout)="hovered.emit(null)"
-      class="group flex flex-col gap-4 rounded-lg bg-surface-container-lowest p-3.5 shadow-card transition-colors duration-150 motion-reduce:transition-none sm:flex-row"
+      class="group flex h-full flex-col gap-2.5 rounded-lg p-3 transition-colors duration-150 motion-reduce:transition-none lg:flex-row lg:gap-4 lg:p-3.5"
       [class]="
         selected()
-          ? 'border-2 border-action'
+          ? 'bg-action-soft/35 ring-2 ring-inset ring-action'
           : highlighted()
-            ? 'border border-action/60'
-            : 'border border-border-subtle hover:border-border-strong'
+            ? 'bg-surface/60 ring-1 ring-inset ring-action/60'
+            : 'bg-transparent ring-1 ring-inset ring-border-subtle hover:bg-surface/40 hover:ring-border-strong'
       "
     >
       <div
-        class="relative h-44 w-full shrink-0 overflow-hidden rounded-md bg-surface sm:h-auto sm:w-44"
+        class="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-md bg-surface lg:aspect-auto lg:h-auto lg:w-44"
       >
         <a
           [routerLink]="['/lancamentos', item.slug]"
@@ -43,7 +51,7 @@ import { FavoriteButtonComponent } from './favorite-button.component';
             [width]="item.imagemWidth"
             [height]="item.imagemHeight"
             loading="lazy"
-            class="h-full w-full object-cover object-center transition-transform duration-300 motion-reduce:transition-none group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
+            class="terraco-media-zoom h-full w-full object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
           />
         </a>
         <div class="absolute top-2.5 right-2.5 z-10">
@@ -53,7 +61,7 @@ import { FavoriteButtonComponent } from './favorite-button.component';
 
       <div class="flex min-w-0 flex-1 flex-col justify-between py-0.5">
         <div class="space-y-1">
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="type-ui-meta text-ink-muted">{{ item.bairro }}, {{ item.cidade }}</span>
             @if (item.badge) {
               <span
@@ -79,7 +87,7 @@ import { FavoriteButtonComponent } from './favorite-button.component';
         </div>
 
         <div
-          class="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-border-subtle pt-3"
+          class="mt-2.5 flex flex-wrap items-end justify-between gap-2 border-t border-border-subtle pt-2.5 lg:mt-4 lg:gap-3 lg:pt-3"
         >
           <div>
             @if (item.precoAPartirDe) {
@@ -94,28 +102,31 @@ import { FavoriteButtonComponent } from './favorite-button.component';
             }
           </div>
 
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2">
             @if (item.geo) {
               <button
                 type="button"
+                appM3Button
+                variant="ghost"
+                [active]="selected()"
                 (click)="selectedOnMap.emit(item.slug)"
                 [attr.aria-pressed]="selected()"
                 [attr.aria-label]="'Destacar ' + item.nome + ' no mapa'"
-                class="type-ui-meta inline-flex min-h-[44px] items-center gap-1 rounded-pill px-2.5 font-medium text-ink-muted transition-colors duration-150 motion-reduce:transition-none hover:bg-surface hover:text-ink lg:min-h-[32px]"
+                class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 rounded-pill px-3 py-1 lg:min-h-[36px]"
               >
-                <app-icon name="map-pin" svgClass="h-3.5 w-3.5" />
+                <app-icon name="map-pin" svgClass="h-3.5 w-3.5 shrink-0" />
                 <span>No mapa</span>
               </button>
             }
 
-            <a
+            <app-editorial-link
               [routerLink]="['/lancamentos', item.slug]"
-              class="type-ui-meta inline-flex min-h-[44px] items-center gap-1 font-medium transition-colors duration-150 motion-reduce:transition-none hover:underline lg:min-h-[32px]"
-              [class]="selected() ? 'text-action' : 'text-ink-muted group-hover:text-ink'"
-            >
-              Ver detalhes
-              <app-icon name="arrow-right" svgClass="h-3.5 w-3.5" />
-            </a>
+              label="Ver detalhes"
+              [contextSuffix]="item.nome"
+              tone="brand"
+              size="sm"
+              [groupHoverArrow]="true"
+            />
           </div>
         </div>
       </div>
