@@ -15,7 +15,7 @@
         </label>
         <span
           data-testid="simulator-property-value-display"
-          class="type-numeric text-lg font-medium leading-tight tracking-tight text-ink"
+          class="type-heading-sm type-numeric font-sans text-ink"
         >
           {{ formattedPropertyValue() }}
         </span>
@@ -28,6 +28,7 @@
         [max]="maxPropertyValue"
         [step]="propertyValueStep"
         [value]="propertyValue()"
+        [style.--slider-progress]="propertyValueProgress()"
         (input)="onPropertyValueInput($event)"
         aria-label="Valor do imóvel para simulação"
         class="simulator-range"

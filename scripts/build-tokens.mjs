@@ -79,7 +79,6 @@ const ROOT_TOKEN_SECTIONS = [
     entries: [
       ['--terraco-border-control', 'color.border.control'],
       ['--terraco-border-control-focus', 'color.border.controlFocus'],
-      ['--terraco-track-bg', 'color.control.trackBg'],
     ],
   },
   {
@@ -104,18 +103,23 @@ const ROOT_TOKEN_SECTIONS = [
       ['--text-display-xl', 'typography.scale.display-xl.fontSize'],
       ['--text-display-lg', 'typography.scale.display-lg.fontSize'],
       ['--text-heading-md', 'typography.scale.heading-md.fontSize'],
+      ['--text-heading-sm', 'typography.scale.heading-sm.fontSize'],
       ['--text-body-md', 'typography.scale.body-md.fontSize'],
       ['--text-ui-label', 'typography.scale.ui-label.fontSize'],
       ['--text-ui-meta', 'typography.scale.ui-meta.fontSize'],
+      ['--text-ui-micro', 'typography.scale.ui-micro.fontSize'],
       ['--leading-display-xl', 'typography.scale.display-xl.lineHeight'],
       ['--leading-display-lg', 'typography.scale.display-lg.lineHeight'],
       ['--leading-heading-md', 'typography.scale.heading-md.lineHeight'],
+      ['--leading-heading-sm', 'typography.scale.heading-sm.lineHeight'],
       ['--leading-body-md', 'typography.scale.body-md.lineHeight'],
       ['--leading-ui-label', 'typography.scale.ui-label.lineHeight'],
       ['--leading-ui-meta', 'typography.scale.ui-meta.lineHeight'],
+      ['--leading-ui-micro', 'typography.scale.ui-micro.lineHeight'],
       ['--tracking-display-xl', 'typography.scale.display-xl.letterSpacing'],
       ['--tracking-display-lg', 'typography.scale.display-lg.letterSpacing'],
       ['--tracking-heading-md', 'typography.scale.heading-md.letterSpacing'],
+      ['--tracking-heading-sm', 'typography.scale.heading-sm.letterSpacing'],
     ],
   },
   {
@@ -148,7 +152,8 @@ const ROOT_TOKEN_SECTIONS = [
       ['--ease-expressive-return', 'motion.easing.expressiveReturn'],
       ['--ease-spring-fast', 'motion.easing.springFast'],
       ['--ease-spring-default', 'motion.easing.springDefault'],
-      ['--ease-enter', 'motion.easing.enter'],
+      ['--duration-press', 'motion.duration.press'],
+      ['--duration-exit', 'motion.duration.exit'],
       ['--duration-ui', 'motion.duration.ui'],
       ['--duration-spring-fast', 'motion.duration.springFast'],
       ['--duration-spring-default', 'motion.duration.springDefault'],
@@ -166,6 +171,8 @@ const LINEAR_EASING_ENTRIES = [
 ];
 
 const REDUCED_MOTION_ENTRIES = [
+  ['--duration-press', 'motion.reducedMotion.duration.press'],
+  ['--duration-exit', 'motion.reducedMotion.duration.exit'],
   ['--duration-ui', 'motion.reducedMotion.duration.ui'],
   ['--duration-spring-fast', 'motion.reducedMotion.duration.springFast'],
   ['--duration-spring-default', 'motion.reducedMotion.duration.springDefault'],
@@ -217,10 +224,7 @@ const THEME_INLINE_SECTIONS = [
     ['--color-success-bg', 'color.brand.leafSoft'],
     ['--color-error-fg', 'color.status.errorFg'],
   ],
-  [
-    ['--font-display', 'typography.fontFamily.display'],
-    ['--font-sans', 'typography.fontFamily.sans'],
-  ],
+  [['--font-sans', 'typography.fontFamily.sans']],
   [
     ['--text-body-md', 'typography.scale.body-md.fontSize'],
     ['--text-ui-label', 'typography.scale.ui-label.fontSize'],

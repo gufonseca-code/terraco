@@ -16,6 +16,7 @@ import {
   type LancamentoSummary,
   type LaunchMediaItem,
 } from '../../core';
+import { captureActiveElement } from '../shared/dialog.utils';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
@@ -147,6 +148,10 @@ export class PrimeViewLandingComponent {
     source: this.itemSlug,
     computation: () => 0,
   });
+  readonly lightboxOpener = linkedSignal<string, HTMLElement | null>({
+    source: this.itemSlug,
+    computation: () => null,
+  });
 
   readonly primaryWhatsappHref = computed(() => {
     const currentItem = this.item();
@@ -165,6 +170,7 @@ export class PrimeViewLandingComponent {
 
   openLightbox(index: number): void {
     if (!this.hasGallery()) return;
+    this.lightboxOpener.set(captureActiveElement());
     this.lightboxIndex.set(index);
     this.lightboxOpen.set(true);
   }

@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { RouterLink } from '@angular/router';
 import { formatCurrencyBRL, type Lancamento, type LaunchMediaItem } from '../../core';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
-import { M3ButtonDirective } from '../shared/m3-tactile.directives';
+import { M3ButtonDirective, M3MediaTileDirective } from '../shared/m3-tactile.directives';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { FavoriteButtonComponent } from './favorite-button.component';
 
@@ -20,7 +21,9 @@ interface HeroMetricItem {
     NgOptimizedImage,
     RouterLink,
     M3ButtonDirective,
+    M3MediaTileDirective,
     ImageLoadedDirective,
+    TerracoIconComponent,
     ViewTransitionDirective,
     FavoriteButtonComponent,
   ],
