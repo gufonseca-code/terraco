@@ -762,28 +762,26 @@ function buildObjectiveHaystack(item: LancamentoSummary | Lancamento): string {
   );
 }
 
+export function buildCanonicalTipologiaHaystack(rawText: string): string {
+  const normalized = normalizeSearchText(rawText);
+  const canonicalTokens: string[] = [];
+  if (/\b1\s+suite\b/.test(normalized) || /\b1\s+e\s+\d+\s+quartos?\b/.test(normalized)) {
+    canonicalTokens.push('1 quarto');
+  }
+  if (/\b2\s+suites?\b/.test(normalized)) {
+    canonicalTokens.push('2 quartos');
+  }
+  return canonicalTokens.length > 0 ? `${normalized} ${canonicalTokens.join(' ')}` : normalized;
+}
+
 function getNormalizedLancamentoIndex(
   item: LancamentoSummary | Lancamento,
 ): NormalizedLancamentoIndex {
   let cached = normalizedLancamentoCache.get(item);
   if (!cached) {
-    const rawTipologiaHaystack = normalizeSearchText(
+    const tipologiaHaystack = buildCanonicalTipologiaHaystack(
       `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`,
     );
-    const canonicalTipologiaTokens: string[] = [];
-    if (
-      /\b1\s+suite\b/.test(rawTipologiaHaystack) ||
-      /\b1\s+e\s+\d+\s+quartos?\b/.test(rawTipologiaHaystack)
-    ) {
-      canonicalTipologiaTokens.push('1 quarto');
-    }
-    if (/\b2\s+suites?\b/.test(rawTipologiaHaystack)) {
-      canonicalTipologiaTokens.push('2 quartos');
-    }
-    const tipologiaHaystack =
-      canonicalTipologiaTokens.length > 0
-        ? `${rawTipologiaHaystack} ${canonicalTipologiaTokens.join(' ')}`
-        : rawTipologiaHaystack;
 
     const { minArea, maxArea } = parseAreaRange(item.metragem);
     const specBands = buildLaunchSpecBands(item) ?? [];

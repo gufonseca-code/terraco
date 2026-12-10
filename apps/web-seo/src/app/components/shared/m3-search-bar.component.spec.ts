@@ -1,6 +1,7 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LancamentosService } from '../../core';
+import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { M3SearchBarComponent } from './m3-search-bar.component';
 
 describe('M3SearchBarComponent', () => {
@@ -258,5 +259,81 @@ describe('M3SearchBarComponent', () => {
     expect(selectedLaunches).toEqual(['Prime View']);
     expect(groupedComponent.query()).toBe('Prime View');
     expect(groupedComponent.isDropdownVisible()).toBe(false);
+  });
+
+  it('lists matching launches with highlighted quartos metadata for typology queries like 2 quartos and studio', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [M3SearchBarComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal([...LANCAMENTOS]),
+          },
+        },
+      ],
+    });
+
+    const typologyFixture = TestBed.createComponent(M3SearchBarComponent);
+    const typologyComponent = typologyFixture.componentInstance;
+    await typologyFixture.whenStable();
+
+    const input = typologyFixture.nativeElement.querySelector(
+      'input[role="combobox"]',
+    ) as HTMLInputElement;
+
+    typologyComponent.onFocus();
+    input.value = '2 quartos';
+    input.dispatchEvent(new Event('input'));
+    await typologyFixture.whenStable();
+
+    expect(typologyComponent.matchingLaunches().map((l) => l.name)).toEqual([
+      'Horizon',
+      'Prime View',
+      'Upside Square',
+    ]);
+    expect(
+      typologyFixture.nativeElement.querySelector('[data-testid="search-suggestions-empty"]'),
+    ).toBeNull();
+
+    const launchHighlights = Array.from(
+      typologyFixture.nativeElement.querySelectorAll(
+        'app-m3-search-suggestions [role="option"] .text-highlight-text',
+      ),
+    ).map((el) => (el as HTMLElement).textContent?.trim());
+    expect(launchHighlights).toEqual(['2 quartos', '2 quartos', '2 quartos']);
+
+    input.value = 'studio';
+    input.dispatchEvent(new Event('input'));
+    await typologyFixture.whenStable();
+
+    expect(typologyComponent.matchingLaunches().map((l) => l.name)).toEqual([
+      'Brumadinho 165',
+      'Upside Square',
+    ]);
+    expect(
+      typologyFixture.nativeElement.querySelector('[data-testid="search-suggestions-empty"]'),
+    ).toBeNull();
+
+    const studioHighlights = Array.from(
+      typologyFixture.nativeElement.querySelectorAll(
+        'app-m3-search-suggestions [role="option"] .text-highlight-text',
+      ),
+    ).map((el) => (el as HTMLElement).textContent?.trim());
+    expect(studioHighlights).toEqual(['Studio', 'Studio']);
+
+    // Unmatched query renders empty-state copy reflecting neighborhood, launch, and typology search
+    input.value = 'cobertura triplex inexistente';
+    input.dispatchEvent(new Event('input'));
+    await typologyFixture.whenStable();
+
+    const emptyState = typologyFixture.nativeElement.querySelector(
+      '[data-testid="search-suggestions-empty"]',
+    ) as HTMLElement | null;
+    expect(emptyState).not.toBeNull();
+    expect(emptyState?.textContent).toContain('Nenhum bairro, lançamento ou tipologia encontrado');
+    expect(emptyState?.textContent).toContain('tipologia');
   });
 });
