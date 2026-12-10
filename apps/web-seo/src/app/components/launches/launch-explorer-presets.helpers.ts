@@ -217,3 +217,65 @@ export function buildExplorerActivePresets(snapshot: ExplorerSelectionSnapshot) 
     delivery: getDeliveryPresetLabel(snapshot.deliveryYearFilter),
   };
 }
+
+export function parseOptionalPresetInt(value: string): number | null {
+  const numeric = Number.parseInt(value, 10);
+  return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
+}
+
+export function parseParkingOptionValue(value: string): LancamentoParkingFilter {
+  return value === 'com-vaga' || value === '2-ou-mais' ? value : 'todas';
+}
+
+export function parseSortOptionValue(value: string): LancamentoSortBy {
+  return VALID_SORT_VALUES.has(value) ? (value as LancamentoSortBy) : 'relevancia';
+}
+
+export const EXPLORER_BREADCRUMBS = [
+  { label: 'Início', route: '/' },
+  { label: 'Lançamentos' },
+] as const;
+
+export type ExplorerPresetOptionKind = 'price' | 'area' | 'parking' | 'delivery' | 'sort';
+
+export interface ExplorerPresetSetterTarget {
+  setMaxPriceFilter(value: number | null): void;
+  setMinAreaFilter(value: number | null): void;
+  setParkingFilter(value: LancamentoParkingFilter): void;
+  setDeliveryYearFilter(value: number | null): void;
+  setSortBy(value: LancamentoSortBy): void;
+}
+
+export function applyExplorerPresetOption(
+  service: ExplorerPresetSetterTarget,
+  kind: ExplorerPresetOptionKind,
+  value: string,
+) {
+  switch (kind) {
+    case 'price': {
+      const precoMax = value === 'todos' ? null : parseOptionalPresetInt(value);
+      service.setMaxPriceFilter(precoMax);
+      return { precoMax };
+    }
+    case 'area': {
+      const metragemMin = value === 'todas' ? null : parseOptionalPresetInt(value);
+      service.setMinAreaFilter(metragemMin);
+      return { metragemMin };
+    }
+    case 'parking': {
+      const vagas = parseParkingOptionValue(value);
+      service.setParkingFilter(vagas);
+      return { vagas };
+    }
+    case 'delivery': {
+      const entrega = value === 'todas' ? null : parseOptionalPresetInt(value);
+      service.setDeliveryYearFilter(entrega);
+      return { entrega };
+    }
+    case 'sort': {
+      const ordenar = parseSortOptionValue(value);
+      service.setSortBy(ordenar);
+      return { ordenar };
+    }
+  }
+}

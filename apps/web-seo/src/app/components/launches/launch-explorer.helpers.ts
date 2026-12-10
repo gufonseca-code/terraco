@@ -165,19 +165,6 @@ export const DEFAULT_EXPLORER_PARAMS: ParsedExplorerQueryParams = {
   ordenar: 'relevancia',
 };
 
-export function parseOptionalPresetInt(value: string): number | null {
-  const numeric = Number.parseInt(value, 10);
-  return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
-}
-
-export function parseParkingOptionValue(value: string): LancamentoParkingFilter {
-  return value === 'com-vaga' || value === '2-ou-mais' ? value : 'todas';
-}
-
-export function parseSortOptionValue(value: string): LancamentoSortBy {
-  return VALID_SORT_VALUES.has(value) ? (value as LancamentoSortBy) : 'relevancia';
-}
-
 export function formatExplorerConciergeMessage(term: string): string {
   return term
     ? `Olá! Estava vendo os lançamentos em BH (${term}) e gostaria de conversar sobre opções com esse perfil.`

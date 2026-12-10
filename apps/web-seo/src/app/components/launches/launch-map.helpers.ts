@@ -51,16 +51,73 @@ export function filterMappableLaunches<T extends LancamentoSummary>(
   );
 }
 
+export function computeSelectionPanOffsetY(mapHeightPx: number): number {
+  return Math.round(Math.min(Math.max(mapHeightPx * 0.2, 68), 104));
+}
+
+export function createMapPinElement(
+  launch: MappableLancamento,
+  isSingleMode: boolean,
+  handlers: {
+    readonly onSelect: (slug: string) => void;
+    readonly onHover: (slug: string | null) => void;
+  },
+): HTMLElement {
+  const element = document.createElement(isSingleMode ? 'span' : 'button');
+  element.className = isSingleMode ? 'terraco-map-pin terraco-map-pin--static' : 'terraco-map-pin';
+  element.dataset['slug'] = launch.slug;
+  element.setAttribute('data-testid', `map-pin-${launch.slug}`);
+
+  const pill = document.createElement('span');
+  pill.className = 'terraco-map-pin-pill';
+  pill.textContent = isSingleMode ? launch.nome : formatCompactPricePin(launch.precoAPartirDe);
+  element.appendChild(pill);
+
+  if (!isSingleMode) {
+    const button = element as HTMLButtonElement;
+    button.type = 'button';
+    button.setAttribute('aria-label', buildPinAriaLabel(launch));
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      handlers.onSelect(launch.slug);
+    });
+    button.addEventListener('mouseenter', () => handlers.onHover(launch.slug));
+    button.addEventListener('mouseleave', () => handlers.onHover(null));
+    button.addEventListener('focus', () => handlers.onHover(launch.slug));
+    button.addEventListener('blur', () => handlers.onHover(null));
+  }
+
+  return element;
+}
+
 export function scrollMapCardIntoView(doc: Document, slug: string): void {
   const card = doc.querySelector<HTMLElement>(`[data-map-card-slug="${CSS.escape(slug)}"]`);
-  if (!card || typeof card.scrollIntoView !== 'function') {
+  if (!card) {
     return;
   }
   const reducedMotion =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  card.scrollIntoView({
-    behavior: reducedMotion ? 'auto' : 'smooth',
-    block: 'nearest',
-  });
+  const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
+
+  const rail = card.closest<HTMLElement>('[data-testid="map-launch-list"]');
+  if (rail && rail.scrollWidth > rail.clientWidth && typeof rail.scrollTo === 'function') {
+    const railRect = rail.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const targetLeft =
+      rail.scrollLeft + (cardRect.left - railRect.left) - (railRect.width - cardRect.width) / 2;
+    const maxLeft = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    const clampedLeft = Math.max(0, Math.min(targetLeft, maxLeft));
+    rail.scrollTo({ left: clampedLeft, behavior });
+    return;
+  }
+
+  if (typeof card.scrollIntoView === 'function') {
+    card.scrollIntoView({
+      behavior,
+      block: 'nearest',
+      inline: 'center',
+    });
+  }
 }
