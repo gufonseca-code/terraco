@@ -35,8 +35,8 @@ import { SeoService } from '../core/seo.service';
           Não foi possível carregar esta página agora
         </h1>
         <p class="mx-auto max-w-xl type-body-md text-ink-muted">
-          Nossos dados estão temporariamente indisponíveis. Tente novamente em instantes ou continue
-          explorando os lançamentos em Belo Horizonte.
+          Nossos dados estão temporariamente indisponíveis. Tente novamente em instantes ou veja os
+          lançamentos em Belo Horizonte.
         </p>
         <div class="flex flex-col items-center justify-center gap-3.5 pt-4 sm:flex-row">
           <button

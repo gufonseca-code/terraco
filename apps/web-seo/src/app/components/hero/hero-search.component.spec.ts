@@ -39,8 +39,8 @@ describe('HeroSearchComponent', () => {
     ) as HTMLAnchorElement;
     expect(link).not.toBeNull();
     expect(link.getAttribute('href')).toBe(`/lancamentos/${lead!.slug}`);
-    expect(link.textContent?.trim()).toBe(`Conhecer lançamento ${lead!.nome}`);
-    expect(link.querySelector('span:not(.sr-only)')?.textContent).toBe('Conhecer lançamento');
+    expect(link.textContent?.trim()).toBe(`Ver detalhes ${lead!.nome}`);
+    expect(link.querySelector('span:not(.sr-only)')?.textContent).toBe('Ver detalhes');
     expect(link.querySelector('span.sr-only')?.textContent).toBe(` ${lead!.nome}`);
     expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
   });

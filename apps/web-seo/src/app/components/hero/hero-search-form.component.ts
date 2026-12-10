@@ -14,7 +14,7 @@ import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
       ariaLabel="Buscar lançamentos"
       labelText="Buscar por bairro ou lançamento"
       placeholder="Bairro ou lançamento"
-      submitLabel="Explorar"
+      submitLabel="Buscar"
       submitSuffix="imóveis"
       size="hero"
       [(value)]="query"

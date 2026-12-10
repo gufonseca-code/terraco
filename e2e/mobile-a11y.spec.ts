@@ -75,7 +75,7 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
     await page.getByRole('button', { name: 'Limpar busca' }).click();
 
     // 4. Featured launches catalog link
-    const catalogLink = page.getByRole('link', {
+    const catalogLink = page.locator('#lancamentos-selecionados').getByRole('link', {
       name: 'Ver catálogo completo',
     });
     await catalogLink.scrollIntoViewIfNeeded();
