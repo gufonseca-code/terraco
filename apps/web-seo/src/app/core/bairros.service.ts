@@ -8,6 +8,7 @@ import {
 } from './bairros.types';
 import { FirebaseService } from './firebase.service';
 import {
+  type CatalogLoadStatus,
   FirestoreCatalogRepository,
   type ServerCatalogReader,
 } from './firestore-catalog.repository';
@@ -105,6 +106,8 @@ export class BairrosService {
 
   readonly bairros = this.repository.items;
   readonly isLoadingList = this.repository.isLoadingList;
+  readonly isLoadingDetail = this.repository.isLoadingDetail;
+  readonly listError = this.repository.listError;
 
   loadBairros(): Promise<BairroSummary[]> {
     return this.repository.loadList();
@@ -116,5 +119,17 @@ export class BairrosService {
 
   getBySlug(slug: string): BairroGuide | undefined {
     return this.repository.getBySlug(slug);
+  }
+
+  getDetailStatus(slug: string): CatalogLoadStatus {
+    return this.repository.getDetailStatus(slug);
+  }
+
+  retryBySlug(slug: string): Promise<BairroGuide | undefined> {
+    return this.repository.retryBySlug(slug);
+  }
+
+  retryList(): Promise<BairroSummary[]> {
+    return this.repository.retryList();
   }
 }

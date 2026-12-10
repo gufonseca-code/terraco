@@ -1,5 +1,5 @@
 import { IMAGE_LOADER } from '@angular/common';
-import { PLATFORM_ID, provideZonelessChangeDetection, signal } from '@angular/core';
+import { PLATFORM_ID, RESPONSE_INIT, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   type ActivatedRouteSnapshot,
@@ -9,6 +9,7 @@ import {
 } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { terracoImageLoader } from '../app.config';
+import { type CatalogLoadStatus } from '../core/firestore-catalog.repository';
 import { lancamentoDetailResolver } from '../core/lancamentos.resolvers';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
@@ -151,6 +152,82 @@ describe('LancamentoDetailPageComponent', () => {
 
     expect(root.querySelector('app-not-found-page')).not.toBeNull();
     expect(updateNotFoundMeta).toHaveBeenCalled();
+
+    fixture.destroy();
+  });
+
+  it('renders TransientErrorPageComponent with HTTP 503 on repository error and recovers on retry', async () => {
+    const isLoadingDetail = signal<boolean>(false);
+    const currentItem = signal<Lancamento | undefined>(undefined);
+    const detailStatus = signal<CatalogLoadStatus>('error');
+    const responseInit: ResponseInit = {};
+    const updateLancamentoDetailMeta = vi.fn();
+    const updateNotFoundMeta = vi.fn();
+    const updateTransientErrorMeta = vi.fn();
+    const retryBySlug = vi.fn().mockImplementation(async () => {
+      detailStatus.set('loaded');
+      currentItem.set(SAMPLE_LAUNCH);
+      return SAMPLE_LAUNCH;
+    });
+
+    TestBed.configureTestingModule({
+      imports: [LancamentoDetailPageComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: RESPONSE_INIT, useValue: responseInit },
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal([]),
+            isLoadingDetail,
+            getBySlug: () => currentItem(),
+            getDetailStatus: () => detailStatus(),
+            retryBySlug,
+          },
+        },
+        {
+          provide: SeoService,
+          useValue: {
+            updateLancamentoDetailMeta,
+            updateNotFoundMeta,
+            updateTransientErrorMeta,
+          },
+        },
+        {
+          provide: UtmService,
+          useValue: {
+            buildWhatsAppUrl: (msg: string) => `https://wa.me/test?text=${encodeURIComponent(msg)}`,
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(LancamentoDetailPageComponent);
+    fixture.componentRef.setInput('slug', 'prime-view');
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-transient-error-page')).not.toBeNull();
+    expect(root.querySelector('app-not-found-page')).toBeNull();
+    expect(responseInit.status).toBe(503);
+    expect(responseInit.statusText).toBe('Service Unavailable');
+    expect(updateTransientErrorMeta).toHaveBeenCalled();
+    expect(updateNotFoundMeta).not.toHaveBeenCalled();
+
+    const retryButton = Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find((btn) =>
+      btn.textContent?.includes('Tentar novamente'),
+    );
+    expect(retryButton).toBeDefined();
+    retryButton?.click();
+    await fixture.whenStable();
+
+    expect(retryBySlug).toHaveBeenCalledWith('prime-view');
+    expect(root.querySelector('app-transient-error-page')).toBeNull();
+    expect(root.querySelector('app-prime-view-landing')).not.toBeNull();
+    expect(updateLancamentoDetailMeta).toHaveBeenCalledWith(SAMPLE_LAUNCH);
 
     fixture.destroy();
   });

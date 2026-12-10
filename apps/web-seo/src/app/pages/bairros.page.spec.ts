@@ -331,4 +331,137 @@ describe('BairrosPageComponent', () => {
 
     fixture.destroy();
   });
+
+  it('renders inline recovery card with Tentar novamente button when listError is true and recovers on retry', async () => {
+    const bairrosSignal = signal<readonly BairroGuide[]>([]);
+    const listErrorSignal = signal<boolean>(true);
+    const isLoadingListSignal = signal<boolean>(false);
+    const retryList = vi.fn().mockImplementation(async () => {
+      listErrorSignal.set(false);
+      bairrosSignal.set(BAIRROS_BH);
+      return BAIRROS_BH;
+    });
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [BairrosPageComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: BairrosService,
+          useValue: {
+            bairros: bairrosSignal,
+            isLoadingList: isLoadingListSignal,
+            listError: listErrorSignal,
+            retryList,
+          },
+        },
+        {
+          provide: LancamentosService,
+          useValue: { lancamentos: signal(LANCAMENTOS), isLoadingList: signal(false) },
+        },
+        { provide: SeoService, useValue: { updateBairrosIndexMeta: vi.fn() } },
+        {
+          provide: UtmService,
+          useValue: {
+            buildWhatsAppUrl: (msg: string) => `https://wa.me/test?text=${encodeURIComponent(msg)}`,
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(BairrosPageComponent);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('main')).toHaveLength(1);
+    expect(root.textContent).toContain('Não foi possível carregar os bairros agora');
+
+    const retryButton = Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find((btn) =>
+      btn.textContent?.includes('Tentar novamente'),
+    );
+    expect(retryButton).toBeDefined();
+    retryButton?.click();
+    await fixture.whenStable();
+
+    expect(retryList).toHaveBeenCalledTimes(1);
+    expect(root.querySelectorAll('article').length).toBe(BAIRROS_BH.length);
+
+    fixture.destroy();
+  });
+
+  it('renders inline recovery card with Tentar novamente button and single main landmark when @boundary catches an error', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const shouldThrow = signal<boolean>(true);
+    const retryList = vi.fn().mockImplementation(async () => {
+      shouldThrow.set(false);
+      return BAIRROS_BH;
+    });
+
+    try {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [BairrosPageComponent],
+        deferBlockBehavior: DeferBlockBehavior.Playthrough,
+        providers: [
+          provideZonelessChangeDetection(),
+          provideRouter([]),
+          { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+          {
+            provide: BairrosService,
+            useValue: {
+              bairros: signal(BAIRROS_BH),
+              isLoadingList: signal(false),
+              listError: signal(false),
+              retryList,
+            },
+          },
+          {
+            provide: LancamentosService,
+            useValue: {
+              lancamentos: signal(LANCAMENTOS),
+              isLoadingList: () => {
+                if (shouldThrow()) {
+                  throw new Error('Simulated render failure inside /bairros @boundary');
+                }
+                return false;
+              },
+            },
+          },
+          { provide: SeoService, useValue: { updateBairrosIndexMeta: vi.fn() } },
+          {
+            provide: UtmService,
+            useValue: {
+              buildWhatsAppUrl: (msg: string) =>
+                `https://wa.me/test?text=${encodeURIComponent(msg)}`,
+            },
+          },
+        ],
+      });
+
+      const fixture = TestBed.createComponent(BairrosPageComponent);
+      await fixture.whenStable();
+
+      const root = fixture.nativeElement as HTMLElement;
+      expect(root.querySelectorAll('main')).toHaveLength(1);
+      expect(root.textContent).toContain('Não foi possível carregar os bairros agora');
+
+      const retryButton = Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(
+        (btn) => btn.textContent?.includes('Tentar novamente'),
+      );
+      expect(retryButton).toBeDefined();
+      retryButton?.click();
+      await fixture.whenStable();
+
+      expect(retryList).toHaveBeenCalledTimes(1);
+      expect(root.querySelectorAll('article').length).toBe(BAIRROS_BH.length);
+
+      fixture.destroy();
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
+  });
 });

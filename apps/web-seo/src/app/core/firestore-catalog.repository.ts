@@ -24,6 +24,8 @@ export interface CatalogItemBase {
 
 export type BrowserReadPolicy = 'static-first' | 'firestore-first';
 
+export type CatalogLoadStatus = 'idle' | 'loading' | 'loaded' | 'not-found' | 'error';
+
 export interface FirestoreCatalogRepositoryConfig<
   TFull extends CatalogItemBase,
   TSummary extends { slug: string },
@@ -55,15 +57,18 @@ export class FirestoreCatalogRepository<
   readonly items = signal<TSummary[]>([]);
   readonly isLoadingList = signal<boolean>(false);
   readonly isLoadingDetail = signal<boolean>(false);
+  readonly listError = signal<boolean>(false);
 
   private readonly stateKeyPrefix: string;
   private readonly listStateKey: StateKey<TSummary[]>;
+  private readonly listErrorStateKey: StateKey<boolean>;
   private readonly maxListItems: number;
 
   private listLoaded = false;
   private listInFlight: Promise<TSummary[]> | null = null;
   private staticFallbackPromise: Promise<readonly TFull[]> | null = null;
   private readonly detailCache = new Map<string, TFull | null>();
+  private readonly detailStatusMap = new Map<string, CatalogLoadStatus>();
   private readonly detailVersion = signal<number>(0);
   private readonly detailInFlight = new Map<string, Promise<TFull | undefined>>();
   private activeDetailLoads = 0;
@@ -71,6 +76,9 @@ export class FirestoreCatalogRepository<
   constructor(private readonly config: FirestoreCatalogRepositoryConfig<TFull, TSummary>) {
     this.stateKeyPrefix = config.stateKeyPrefix ?? config.collection;
     this.listStateKey = makeStateKey<TSummary[]>(`terraco:firestore:${this.stateKeyPrefix}:list`);
+    this.listErrorStateKey = makeStateKey<boolean>(
+      `terraco:firestore:${this.stateKeyPrefix}:list-error`,
+    );
     this.maxListItems = config.maxListItems ?? FIRESTORE_LIST_LIMIT;
 
     // Hydrate immediately from SSR TransferState on browser with 0 Firestore reads.
@@ -126,6 +134,7 @@ export class FirestoreCatalogRepository<
     }
 
     this.beginDetailLoad();
+    this.setDetailStatus(resolved, 'loading');
     const request = (
       this.config.browserReadPolicy === 'static-first' && isPlatformBrowser(this.config.platformId)
         ? this.loadStaticFallback().then((staticItems) => {
@@ -179,6 +188,9 @@ export class FirestoreCatalogRepository<
 
     if (uncachedSlugs.length > 0) {
       this.beginDetailLoad();
+      for (const slug of uncachedSlugs) {
+        this.setDetailStatus(slug, 'loading');
+      }
       const batchRequest = this.resolveUncachedSlugs(uncachedSlugs).finally(() => {
         for (const slug of uncachedSlugs) {
           this.detailInFlight.delete(slug);
@@ -219,6 +231,67 @@ export class FirestoreCatalogRepository<
     return this.detailCache.get(resolved) ?? undefined;
   }
 
+  getDetailStatus(slug: string): CatalogLoadStatus {
+    this.detailVersion();
+    if (!slug.trim()) {
+      return 'idle';
+    }
+    const resolved = normalizeSlug(slug);
+    if (!resolved) {
+      return 'not-found';
+    }
+    const status = this.detailStatusMap.get(resolved);
+    if (status) {
+      return status;
+    }
+    if (isPlatformBrowser(this.config.platformId)) {
+      const statusKey = this.detailStatusStateKey(resolved);
+      if (this.config.transferState.hasKey(statusKey)) {
+        return this.config.transferState.get(statusKey, 'idle');
+      }
+    }
+    return 'idle';
+  }
+
+  retryBySlug(slug: string): Promise<TFull | undefined> {
+    const resolved = normalizeSlug(slug);
+    if (!resolved) {
+      return Promise.resolve(undefined);
+    }
+
+    const existingInFlight = this.detailInFlight.get(resolved);
+    if (existingInFlight) {
+      return existingInFlight;
+    }
+
+    this.detailCache.delete(resolved);
+    this.detailStatusMap.delete(resolved);
+    this.detailVersion.update((v) => v + 1);
+
+    if (isPlatformBrowser(this.config.platformId)) {
+      this.config.transferState.remove(this.detailStateKey(resolved));
+      this.config.transferState.remove(this.detailStatusStateKey(resolved));
+    }
+
+    return this.loadBySlug(resolved);
+  }
+
+  retryList(): Promise<TSummary[]> {
+    if (this.listInFlight) {
+      return this.listInFlight;
+    }
+
+    this.listLoaded = false;
+    this.listError.set(false);
+
+    if (isPlatformBrowser(this.config.platformId)) {
+      this.config.transferState.remove(this.listStateKey);
+      this.config.transferState.remove(this.listErrorStateKey);
+    }
+
+    return this.loadList();
+  }
+
   private beginDetailLoad(): void {
     this.activeDetailLoads += 1;
     if (this.activeDetailLoads === 1) {
@@ -237,18 +310,46 @@ export class FirestoreCatalogRepository<
     return makeStateKey<TFull | null>(`terraco:firestore:${this.stateKeyPrefix}:detail:${slug}`);
   }
 
+  private detailStatusStateKey(slug: string): StateKey<CatalogLoadStatus> {
+    return makeStateKey<CatalogLoadStatus>(
+      `terraco:firestore:${this.stateKeyPrefix}:detail-status:${slug}`,
+    );
+  }
+
+  private setDetailStatus(slug: string, status: CatalogLoadStatus): void {
+    this.detailStatusMap.set(slug, status);
+    this.detailVersion.update((v) => v + 1);
+  }
+
   private hydrateDetailFromTransferState(slug: string): boolean {
+    if (!isPlatformBrowser(this.config.platformId)) {
+      return false;
+    }
+
     const stateKey = this.detailStateKey(slug);
-    if (isPlatformBrowser(this.config.platformId) && this.config.transferState.hasKey(stateKey)) {
+    if (this.config.transferState.hasKey(stateKey)) {
       const transferred = this.config.transferState.get(stateKey, null);
       this.config.transferState.remove(stateKey);
+      this.config.transferState.remove(this.detailStatusStateKey(slug));
       this.detailCache.set(slug, transferred);
+      this.detailStatusMap.set(slug, transferred ? 'loaded' : 'not-found');
       this.detailVersion.update((v) => v + 1);
       if (transferred) {
         this.upsertIntoSignal(this.config.toSummary(transferred));
       }
       return true;
     }
+
+    const statusKey = this.detailStatusStateKey(slug);
+    if (this.config.transferState.hasKey(statusKey)) {
+      const status = this.config.transferState.get(statusKey, 'idle');
+      this.config.transferState.remove(statusKey);
+      if (status === 'error') {
+        this.setDetailStatus(slug, 'error');
+        return true;
+      }
+    }
+
     return false;
   }
 
@@ -346,6 +447,8 @@ export class FirestoreCatalogRepository<
           const fallback = staticBySlug.get(slug);
           if (fallback) {
             this.commitDetailResult(slug, fallback);
+          } else {
+            this.commitDetailError(slug);
           }
         }
       }
@@ -353,18 +456,31 @@ export class FirestoreCatalogRepository<
   }
 
   private hydrateListFromTransferState(): boolean {
-    if (
-      isPlatformBrowser(this.config.platformId) &&
-      this.config.transferState.hasKey(this.listStateKey)
-    ) {
+    if (!isPlatformBrowser(this.config.platformId)) {
+      return false;
+    }
+
+    if (this.config.transferState.hasKey(this.listStateKey)) {
       const transferred = this.config.transferState.get(this.listStateKey, []);
       this.config.transferState.remove(this.listStateKey);
+      this.config.transferState.remove(this.listErrorStateKey);
       if (transferred.length > 0) {
         this.items.set(transferred);
+        this.listError.set(false);
         this.listLoaded = true;
         return true;
       }
     }
+
+    if (this.config.transferState.hasKey(this.listErrorStateKey)) {
+      const hasError = this.config.transferState.get(this.listErrorStateKey, false);
+      this.config.transferState.remove(this.listErrorStateKey);
+      if (hasError) {
+        this.listError.set(true);
+        return true;
+      }
+    }
+
     return false;
   }
 
@@ -395,7 +511,8 @@ export class FirestoreCatalogRepository<
         }
         return this.commitListResult(await this.loadStaticFallback());
       } catch {
-        return this.commitListResult(await this.loadStaticFallback());
+        const fallback = await this.loadStaticFallback();
+        return fallback.length > 0 ? this.commitListResult(fallback) : this.commitListError();
       } finally {
         this.isLoadingList.set(false);
       }
@@ -453,7 +570,8 @@ export class FirestoreCatalogRepository<
       }
       return this.commitListResult(await this.loadStaticFallback());
     } catch {
-      return this.commitListResult(await this.loadStaticFallback());
+      const fallback = await this.loadStaticFallback();
+      return fallback.length > 0 ? this.commitListResult(fallback) : this.commitListError();
     } finally {
       this.isLoadingList.set(false);
     }
@@ -480,7 +598,7 @@ export class FirestoreCatalogRepository<
       } catch {
         const staticFallback = await this.loadStaticFallback();
         const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
-        return fallback ? this.commitDetailResult(slug, fallback) : undefined;
+        return fallback ? this.commitDetailResult(slug, fallback) : this.commitDetailError(slug);
       }
     }
 
@@ -512,13 +630,18 @@ export class FirestoreCatalogRepository<
     } catch {
       const staticFallback = await this.loadStaticFallback();
       const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
-      return fallback ? this.commitDetailResult(slug, fallback) : undefined;
+      return fallback ? this.commitDetailResult(slug, fallback) : this.commitDetailError(slug);
     }
   }
 
   private commitListResult(items: readonly (TFull | TSummary)[]): TSummary[] {
     const summaries = items.map(this.config.toSummary);
     this.items.set(summaries);
+    this.listError.set(false);
+
+    if (isPlatformServer(this.config.platformId)) {
+      this.config.transferState.remove(this.listErrorStateKey);
+    }
 
     if (summaries.length > 0) {
       this.listLoaded = true;
@@ -530,8 +653,17 @@ export class FirestoreCatalogRepository<
     return summaries;
   }
 
+  private commitListError(): TSummary[] {
+    this.listError.set(true);
+    if (isPlatformServer(this.config.platformId)) {
+      this.config.transferState.set(this.listErrorStateKey, true);
+    }
+    return [];
+  }
+
   private commitDetailResult(slug: string, item: TFull | null): TFull | undefined {
     this.detailCache.set(slug, item);
+    this.detailStatusMap.set(slug, item ? 'loaded' : 'not-found');
     this.detailVersion.update((v) => v + 1);
     if (item) {
       this.upsertIntoSignal(this.config.toSummary(item));
@@ -539,9 +671,21 @@ export class FirestoreCatalogRepository<
 
     if (isPlatformServer(this.config.platformId)) {
       this.config.transferState.set(this.detailStateKey(slug), item);
+      this.config.transferState.remove(this.detailStatusStateKey(slug));
     }
 
     return item ?? undefined;
+  }
+
+  private commitDetailError(slug: string): undefined {
+    this.detailStatusMap.set(slug, 'error');
+    this.detailVersion.update((v) => v + 1);
+
+    if (isPlatformServer(this.config.platformId)) {
+      this.config.transferState.set(this.detailStatusStateKey(slug), 'error');
+    }
+
+    return undefined;
   }
 
   private upsertIntoSignal(item: TSummary): void {

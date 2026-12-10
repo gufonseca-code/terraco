@@ -1,375 +1,392 @@
-@if (bairro(); as current) {
-  @boundary {
-    <app-page-shell mainClass="flex flex-1 flex-col bg-canvas">
-      <section
-        aria-labelledby="bairro-heading"
-        class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-14 lg:pt-14 lg:pb-16"
-      >
-        <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <app-breadcrumb [items]="breadcrumbs()" navClass="mb-5" />
-
-          <header
-            class="terraco-reveal flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12"
-          >
-            <div class="max-w-3xl space-y-4">
-              <div class="flex flex-wrap items-center gap-2.5">
-                <p class="type-ui-meta font-normal text-ink-muted sm:text-ui-label">
-                  {{ current.regiao }} · {{ current.cidade }}, {{ current.uf }}
-                </p>
-                @if (isLoadingLaunches()) {
-                  <span
-                    role="status"
-                    aria-live="polite"
-                    class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 type-ui-meta font-normal text-ink-muted"
-                  >
-                    Carregando lançamentos…
-                  </span>
-                } @else {
-                  <span
-                    class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 type-ui-meta text-brand type-numeric"
-                  >
-                    @if (matchingLaunches().length > 0) {
-                      {{ matchingLaunches().length }}
-                      {{
-                        matchingLaunches().length === 1 ? 'lançamento ativo' : 'lançamentos ativos'
-                      }}
-                    } @else if (nearbyLaunches().length > 0) {
-                      {{ nearbyLaunches().length }}
-                      {{
-                        nearbyLaunches().length === 1
-                          ? 'lançamento nas proximidades'
-                          : 'lançamentos nas proximidades'
-                      }}
-                    } @else {
-                      Pré-lançamento · Guia do bairro
-                    }
-                  </span>
-                }
-              </div>
-
-              <h1
-                id="bairro-heading"
-                appViewTransition="bairro-title"
-                [vtSlug]="current.slug"
-                [vtActive]="true"
-                class="type-display-lg text-ink"
-              >
-                Morar em {{ current.nome }}, {{ current.cidade }}
-              </h1>
-
-              <p class="max-w-[60ch] type-body-md text-ink-muted">
-                {{ current.resumo }}
-              </p>
-
-              <div class="space-y-1.5 pt-1">
-                <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-                  <app-section-handoff
-                    [label]="
-                      isLoadingLaunches() || matchingLaunches().length > 0
-                        ? 'Ver lançamentos em ' + current.nome
-                        : 'Ver opções próximas ao ' + current.nome
-                    "
-                    targetId="bairro-lancamentos"
-                  />
-                  <app-editorial-link
-                    [label]="headerCatalogLink().label"
-                    routerLink="/lancamentos"
-                    [queryParams]="headerCatalogLink().queryParams"
-                    tone="muted"
-                    size="md"
-                    weight="normal"
-                  />
-                </div>
-                @if (nearbyFallbackCaption(); as caption) {
-                  <p class="type-ui-meta font-normal text-ink-muted">
-                    {{ caption }}
-                  </p>
-                }
-              </div>
-            </div>
-          </header>
-
-          @if (current.media; as media) {
-            <figure class="terraco-reveal mt-8 sm:mt-10">
-              <div
-                class="relative aspect-[16/9] max-h-[460px] w-full overflow-hidden rounded-lg border border-border-subtle bg-surface sm:aspect-[21/9]"
-              >
-                <img
-                  [ngSrc]="media.url"
-                  ngSrcset="400w, 640w, 800w, 1200w"
-                  [alt]="media.alt"
-                  fill
-                  priority
-                  sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), (max-width: 1280px) calc(100vw - 64px), 1216px"
-                  class="h-full w-full object-cover object-center"
-                />
-              </div>
-              @if (media.caption) {
-                <figcaption class="mt-2.5 type-ui-meta font-normal text-ink-muted">
-                  {{ media.caption }}
-                </figcaption>
-              }
-            </figure>
-          }
-        </div>
-      </section>
-
-      <section
-        aria-labelledby="bairro-guia-heading"
-        class="border-y border-border-subtle bg-surface py-12 sm:py-16 lg:py-20"
-      >
-        <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
-            <div class="space-y-3 lg:col-span-4">
-              <h2 id="bairro-guia-heading" class="type-display-lg text-ink">
-                O dia a dia em {{ current.nome }}
-              </h2>
-              <p class="max-w-[38ch] type-body-md text-ink-muted">
-                Mobilidade, serviços de rotina e o perfil dos novos condomínios residenciais da
-                região.
-              </p>
-            </div>
-
-            <div class="divide-y divide-border-subtle border-y border-border-subtle lg:col-span-8">
-              @for (pillar of editorialPillars(); track pillar.index) {
-                <div class="grid gap-2 py-6 sm:grid-cols-12 sm:items-baseline sm:gap-6 sm:py-7">
-                  <h3 class="type-heading-sm text-ink sm:col-span-4">
-                    {{ pillar.title }}
-                  </h3>
-                  <p class="max-w-[58ch] type-body-md text-ink-muted sm:col-span-8">
-                    {{ pillar.content }}
-                  </p>
-                </div>
-              }
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section
-        id="bairro-lancamentos"
-        aria-labelledby="bairro-lancamentos-heading"
-        class="bg-canvas py-12 sm:py-16 lg:py-20"
-      >
-        <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-            <div class="max-w-2xl space-y-2">
-              <h2 id="bairro-lancamentos-heading" class="type-display-lg text-ink">
-                Lançamentos em {{ current.nome }}
-              </h2>
-              @if (!isLoadingLaunches() && matchingLaunches().length === 0) {
-                <p class="type-body-md text-ink-muted">
-                  No momento não temos um lançamento aberto dentro do
-                  {{ current.nome }}, mas você pode ser avisado primeiro no WhatsApp ou conhecer
-                  opções a poucos minutos de distância.
-                </p>
-              }
-            </div>
-
-            @if (!isLoadingLaunches() && matchingLaunches().length > 0) {
-              <app-editorial-link
-                label="Ver no catálogo"
-                routerLink="/lancamentos"
-                [queryParams]="{ q: current.nome }"
-                tone="ink"
-                size="md"
-                class="shrink-0"
-              />
-            }
-          </div>
-
-          @if (isLoadingLaunches()) {
-            <div
-              role="status"
-              aria-busy="true"
-              aria-label="Carregando lançamentos do bairro"
-              class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8"
-            >
-              @for (placeholder of [0, 1]; track placeholder) {
-                <div
-                  aria-hidden="true"
-                  class="flex flex-col gap-3.5"
-                  [class.hidden]="placeholder === 1"
-                  [class.md:flex]="placeholder === 1"
-                >
-                  <div class="terraco-skeleton aspect-[16/10] w-full rounded-lg"></div>
-                  <div class="space-y-2">
-                    <div class="terraco-skeleton h-3.5 w-28 rounded-sm"></div>
-                    <div class="terraco-skeleton h-6 w-40 rounded-sm"></div>
-                  </div>
-                  <div class="grid grid-cols-2 gap-x-5 gap-y-2 border-t border-border-subtle pt-3">
-                    <div class="terraco-skeleton h-4 w-20 rounded-sm"></div>
-                    <div class="terraco-skeleton h-4 w-20 rounded-sm"></div>
-                  </div>
-                </div>
-              }
-            </div>
-          } @else if (matchingLaunches().length > 0) {
-            @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-              <div class="terraco-mobile-rail mt-8 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8">
-                @for (launch of matchingLaunches(); track launch.slug) {
-                  <app-launch-card
-                    class="terraco-mobile-rail-item"
-                    [launch]="launch"
-                    headingLevel="h3"
-                  />
-                }
-              </div>
-            }
-          } @else {
-            @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-              <div class="mt-8 space-y-6">
-                @if (nearbyLaunches().length > 0) {
-                  <div class="space-y-5">
-                    <h3 class="type-heading-md text-ink">A poucos minutos do {{ current.nome }}</h3>
-
-                    <div
-                      class="terraco-mobile-rail md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
-                    >
-                      @for (launch of nearbyLaunches(); track launch.slug) {
-                        <app-launch-card
-                          class="terraco-mobile-rail-item"
-                          [launch]="launch"
-                          headingLevel="h4"
-                        />
-                      }
-                    </div>
-                  </div>
-                }
-
-                <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2">
-                  <app-editorial-link
-                    [label]="'Receber aviso no WhatsApp sobre ' + current.nome"
-                    [href]="bairroWhatsappHref()"
-                    [external]="true"
-                    tone="brand"
-                    size="md"
-                  />
-                  <app-editorial-link
-                    label="Explorar todos os lançamentos em BH"
-                    routerLink="/lancamentos"
-                    tone="muted"
-                    size="md"
-                    weight="normal"
-                  />
-                </div>
-              </div>
-            }
-          }
-
-          <div class="mt-8">
-            <app-section-handoff
-              prompt="Ainda tem dúvidas sobre a região?"
-              [label]="'Ler perguntas frequentes sobre ' + current.nome"
-              targetId="bairro-faq"
-            />
-          </div>
-        </div>
-      </section>
-
-      @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+@if (isError() || (isLoadingBairro() && !bairro())) {
+  <app-transient-error-page [retrying]="isLoadingBairro()" (retry)="retry()" />
+} @else if (bairro(); as current) {
+  @for (attempt of [boundaryAttempt()]; track attempt) {
+    @boundary {
+      <app-page-shell mainClass="flex flex-1 flex-col bg-canvas">
         <section
-          aria-labelledby="bairro-whatsapp-heading"
-          class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-20"
+          aria-labelledby="bairro-heading"
+          class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-14 lg:pt-14 lg:pb-16"
         >
           <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12 xl:gap-16">
-              <div class="space-y-3 lg:col-span-7">
-                <h2 id="bairro-whatsapp-heading" class="max-w-xl type-display-lg text-ink-inverse">
-                  Quer tirar dúvidas sobre morar ou investir no
-                  {{ current.nome }}?
+            <app-breadcrumb [items]="breadcrumbs()" navClass="mb-5" />
+
+            <header
+              class="terraco-reveal flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12"
+            >
+              <div class="max-w-3xl space-y-4">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <p class="type-ui-meta font-normal text-ink-muted sm:text-ui-label">
+                    {{ current.regiao }} · {{ current.cidade }}, {{ current.uf }}
+                  </p>
+                  @if (isLoadingLaunches()) {
+                    <span
+                      role="status"
+                      aria-live="polite"
+                      class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 type-ui-meta font-normal text-ink-muted"
+                    >
+                      Carregando lançamentos…
+                    </span>
+                  } @else {
+                    <span
+                      class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 type-ui-meta text-brand type-numeric"
+                    >
+                      @if (matchingLaunches().length > 0) {
+                        {{ matchingLaunches().length }}
+                        {{
+                          matchingLaunches().length === 1
+                            ? 'lançamento ativo'
+                            : 'lançamentos ativos'
+                        }}
+                      } @else if (nearbyLaunches().length > 0) {
+                        {{ nearbyLaunches().length }}
+                        {{
+                          nearbyLaunches().length === 1
+                            ? 'lançamento nas proximidades'
+                            : 'lançamentos nas proximidades'
+                        }}
+                      } @else {
+                        Pré-lançamento · Guia do bairro
+                      }
+                    </span>
+                  }
+                </div>
+
+                <h1
+                  id="bairro-heading"
+                  appViewTransition="bairro-title"
+                  [vtSlug]="current.slug"
+                  [vtActive]="true"
+                  class="type-display-lg text-ink"
+                >
+                  Morar em {{ current.nome }}, {{ current.cidade }}
+                </h1>
+
+                <p class="max-w-[60ch] type-body-md text-ink-muted">
+                  {{ current.resumo }}
+                </p>
+
+                <div class="space-y-1.5 pt-1">
+                  <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+                    <app-section-handoff
+                      [label]="
+                        isLoadingLaunches() || matchingLaunches().length > 0
+                          ? 'Ver lançamentos em ' + current.nome
+                          : 'Ver opções próximas ao ' + current.nome
+                      "
+                      targetId="bairro-lancamentos"
+                    />
+                    <app-editorial-link
+                      [label]="headerCatalogLink().label"
+                      routerLink="/lancamentos"
+                      [queryParams]="headerCatalogLink().queryParams"
+                      tone="muted"
+                      size="md"
+                      weight="normal"
+                    />
+                  </div>
+                  @if (nearbyFallbackCaption(); as caption) {
+                    <p class="type-ui-meta font-normal text-ink-muted">
+                      {{ caption }}
+                    </p>
+                  }
+                </div>
+              </div>
+            </header>
+
+            @if (current.media; as media) {
+              <figure class="terraco-reveal mt-8 sm:mt-10">
+                <div
+                  class="relative aspect-[16/9] max-h-[460px] w-full overflow-hidden rounded-lg border border-border-subtle bg-surface sm:aspect-[21/9]"
+                >
+                  <img
+                    [ngSrc]="media.url"
+                    ngSrcset="400w, 640w, 800w, 1200w"
+                    [alt]="media.alt"
+                    fill
+                    priority
+                    sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), (max-width: 1280px) calc(100vw - 64px), 1216px"
+                    class="h-full w-full object-cover object-center"
+                  />
+                </div>
+                @if (media.caption) {
+                  <figcaption class="mt-2.5 type-ui-meta font-normal text-ink-muted">
+                    {{ media.caption }}
+                  </figcaption>
+                }
+              </figure>
+            }
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="bairro-guia-heading"
+          class="border-y border-border-subtle bg-surface py-12 sm:py-16 lg:py-20"
+        >
+          <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
+              <div class="space-y-3 lg:col-span-4">
+                <h2 id="bairro-guia-heading" class="type-display-lg text-ink">
+                  O dia a dia em {{ current.nome }}
                 </h2>
-                <p class="max-w-[54ch] type-body-md text-ink-inverse/80">
-                  Converse direto no WhatsApp sobre ruas, previsão de entrega, plantas disponíveis e
-                  opções de financiamento na região.
+                <p class="max-w-[38ch] type-body-md text-ink-muted">
+                  Mobilidade, serviços de rotina e o perfil dos novos condomínios residenciais da
+                  região.
                 </p>
               </div>
 
               <div
-                class="flex flex-col items-start gap-3 border-t border-ink-inverse/15 pt-6 lg:col-span-5 lg:items-end lg:border-t-0 lg:pt-0"
+                class="divide-y divide-border-subtle border-y border-border-subtle lg:col-span-8"
               >
-                <a
-                  [href]="bairroWhatsappHref()"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  appM3Button
-                  variant="primary"
-                  class="type-ui-label inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5"
-                >
-                  Tirar dúvidas sobre {{ current.nome }} no WhatsApp
-                </a>
-                <p class="type-ui-meta font-normal text-ink-inverse/70">
-                  Sem formulário longo e sem ligações indesejadas.
-                </p>
+                @for (pillar of editorialPillars(); track pillar.index) {
+                  <div class="grid gap-2 py-6 sm:grid-cols-12 sm:items-baseline sm:gap-6 sm:py-7">
+                    <h3 class="type-heading-sm text-ink sm:col-span-4">
+                      {{ pillar.title }}
+                    </h3>
+                    <p class="max-w-[58ch] type-body-md text-ink-muted sm:col-span-8">
+                      {{ pillar.content }}
+                    </p>
+                  </div>
+                }
               </div>
             </div>
           </div>
         </section>
-      }
 
-      <section
-        id="bairro-faq"
-        aria-labelledby="bairro-faq-heading"
-        class="bg-canvas py-12 sm:py-16 lg:py-20"
-      >
-        <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div class="max-w-3xl">
-            <h2 id="bairro-faq-heading" class="type-display-lg text-ink">
-              Perguntas frequentes sobre {{ current.nome }}
-            </h2>
+        <section
+          id="bairro-lancamentos"
+          aria-labelledby="bairro-lancamentos-heading"
+          class="bg-canvas py-12 sm:py-16 lg:py-20"
+        >
+          <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+              <div class="max-w-2xl space-y-2">
+                <h2 id="bairro-lancamentos-heading" class="type-display-lg text-ink">
+                  Lançamentos em {{ current.nome }}
+                </h2>
+                @if (!isLoadingLaunches() && matchingLaunches().length === 0) {
+                  <p class="type-body-md text-ink-muted">
+                    No momento não temos um lançamento aberto dentro do
+                    {{ current.nome }}, mas você pode ser avisado primeiro no WhatsApp ou conhecer
+                    opções a poucos minutos de distância.
+                  </p>
+                }
+              </div>
 
-            @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-              <app-faq-accordion
-                class="mt-6 sm:mt-8"
-                [items]="faqItems()"
-                [idPrefix]="'bairro-faq-' + current.slug"
-                [resetKey]="slug()"
-              />
-            }
-          </div>
-
-          <div class="mt-12 border-t border-border-subtle pt-10 sm:mt-14">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h2 id="outros-bairros-heading" class="type-heading-md text-ink">
-                Explorar outros bairros em Belo Horizonte
-              </h2>
-              <app-editorial-link
-                label="Ver índice de bairros"
-                routerLink="/bairros"
-                tone="muted"
-                size="md"
-                weight="normal"
-              />
-            </div>
-
-            <div class="mt-4 flex flex-wrap gap-2">
-              @for (other of otherBairros(); track other.slug) {
-                <a
-                  [routerLink]="['/bairros', other.slug]"
-                  appM3Chip
-                  tone="brand"
-                  [active]="false"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center px-4 py-1.5 sm:text-ui-label"
-                >
-                  {{ other.nome }}
-                </a>
+              @if (!isLoadingLaunches() && matchingLaunches().length > 0) {
+                <app-editorial-link
+                  label="Ver no catálogo"
+                  routerLink="/lancamentos"
+                  [queryParams]="{ q: current.nome }"
+                  tone="ink"
+                  size="md"
+                  class="shrink-0"
+                />
               }
             </div>
-          </div>
-        </div>
-      </section>
 
-      @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-        <app-next-journey
-          heading="Continue sua pesquisa em BH"
-          subtitle="Explore o catálogo completo, descubra pelo seu momento ou veja o próximo bairro."
-          variant="editorial"
-          [destinations]="nextDestinations()"
-        />
-      }
-    </app-page-shell>
-  } @error {
-    <app-not-found-page />
+            @if (isLoadingLaunches()) {
+              <div
+                role="status"
+                aria-busy="true"
+                aria-label="Carregando lançamentos do bairro"
+                class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8"
+              >
+                @for (placeholder of [0, 1]; track placeholder) {
+                  <div
+                    aria-hidden="true"
+                    class="flex flex-col gap-3.5"
+                    [class.hidden]="placeholder === 1"
+                    [class.md:flex]="placeholder === 1"
+                  >
+                    <div class="terraco-skeleton aspect-[16/10] w-full rounded-lg"></div>
+                    <div class="space-y-2">
+                      <div class="terraco-skeleton h-3.5 w-28 rounded-sm"></div>
+                      <div class="terraco-skeleton h-6 w-40 rounded-sm"></div>
+                    </div>
+                    <div
+                      class="grid grid-cols-2 gap-x-5 gap-y-2 border-t border-border-subtle pt-3"
+                    >
+                      <div class="terraco-skeleton h-4 w-20 rounded-sm"></div>
+                      <div class="terraco-skeleton h-4 w-20 rounded-sm"></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else if (matchingLaunches().length > 0) {
+              @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+                <div
+                  class="terraco-mobile-rail mt-8 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
+                >
+                  @for (launch of matchingLaunches(); track launch.slug) {
+                    <app-launch-card
+                      class="terraco-mobile-rail-item"
+                      [launch]="launch"
+                      headingLevel="h3"
+                    />
+                  }
+                </div>
+              }
+            } @else {
+              @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+                <div class="mt-8 space-y-6">
+                  @if (nearbyLaunches().length > 0) {
+                    <div class="space-y-5">
+                      <h3 class="type-heading-md text-ink">
+                        A poucos minutos do {{ current.nome }}
+                      </h3>
+
+                      <div
+                        class="terraco-mobile-rail md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
+                      >
+                        @for (launch of nearbyLaunches(); track launch.slug) {
+                          <app-launch-card
+                            class="terraco-mobile-rail-item"
+                            [launch]="launch"
+                            headingLevel="h4"
+                          />
+                        }
+                      </div>
+                    </div>
+                  }
+
+                  <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2">
+                    <app-editorial-link
+                      [label]="'Receber aviso no WhatsApp sobre ' + current.nome"
+                      [href]="bairroWhatsappHref()"
+                      [external]="true"
+                      tone="brand"
+                      size="md"
+                    />
+                    <app-editorial-link
+                      label="Explorar todos os lançamentos em BH"
+                      routerLink="/lancamentos"
+                      tone="muted"
+                      size="md"
+                      weight="normal"
+                    />
+                  </div>
+                </div>
+              }
+            }
+
+            <div class="mt-8">
+              <app-section-handoff
+                prompt="Ainda tem dúvidas sobre a região?"
+                [label]="'Ler perguntas frequentes sobre ' + current.nome"
+                targetId="bairro-faq"
+              />
+            </div>
+          </div>
+        </section>
+
+        @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+          <section
+            aria-labelledby="bairro-whatsapp-heading"
+            class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-20"
+          >
+            <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+              <div class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12 xl:gap-16">
+                <div class="space-y-3 lg:col-span-7">
+                  <h2
+                    id="bairro-whatsapp-heading"
+                    class="max-w-xl type-display-lg text-ink-inverse"
+                  >
+                    Quer tirar dúvidas sobre morar ou investir no
+                    {{ current.nome }}?
+                  </h2>
+                  <p class="max-w-[54ch] type-body-md text-ink-inverse/80">
+                    Converse direto no WhatsApp sobre ruas, previsão de entrega, plantas disponíveis
+                    e opções de financiamento na região.
+                  </p>
+                </div>
+
+                <div
+                  class="flex flex-col items-start gap-3 border-t border-ink-inverse/15 pt-6 lg:col-span-5 lg:items-end lg:border-t-0 lg:pt-0"
+                >
+                  <a
+                    [href]="bairroWhatsappHref()"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    appM3Button
+                    variant="primary"
+                    class="type-ui-label inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5"
+                  >
+                    Tirar dúvidas sobre {{ current.nome }} no WhatsApp
+                  </a>
+                  <p class="type-ui-meta font-normal text-ink-inverse/70">
+                    Sem formulário longo e sem ligações indesejadas.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        }
+
+        <section
+          id="bairro-faq"
+          aria-labelledby="bairro-faq-heading"
+          class="bg-canvas py-12 sm:py-16 lg:py-20"
+        >
+          <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="max-w-3xl">
+              <h2 id="bairro-faq-heading" class="type-display-lg text-ink">
+                Perguntas frequentes sobre {{ current.nome }}
+              </h2>
+
+              @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+                <app-faq-accordion
+                  class="mt-6 sm:mt-8"
+                  [items]="faqItems()"
+                  [idPrefix]="'bairro-faq-' + current.slug"
+                  [resetKey]="slug()"
+                />
+              }
+            </div>
+
+            <div class="mt-12 border-t border-border-subtle pt-10 sm:mt-14">
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <h2 id="outros-bairros-heading" class="type-heading-md text-ink">
+                  Explorar outros bairros em Belo Horizonte
+                </h2>
+                <app-editorial-link
+                  label="Ver índice de bairros"
+                  routerLink="/bairros"
+                  tone="muted"
+                  size="md"
+                  weight="normal"
+                />
+              </div>
+
+              <div class="mt-4 flex flex-wrap gap-2">
+                @for (other of otherBairros(); track other.slug) {
+                  <a
+                    [routerLink]="['/bairros', other.slug]"
+                    appM3Chip
+                    tone="brand"
+                    [active]="false"
+                    class="type-ui-meta inline-flex min-h-[44px] items-center px-4 py-1.5 sm:text-ui-label"
+                  >
+                    {{ other.nome }}
+                  </a>
+                }
+              </div>
+            </div>
+          </div>
+        </section>
+
+        @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+          <app-next-journey
+            heading="Continue sua pesquisa em BH"
+            subtitle="Explore o catálogo completo, descubra pelo seu momento ou veja o próximo bairro."
+            variant="editorial"
+            [destinations]="nextDestinations()"
+          />
+        }
+      </app-page-shell>
+    } @error {
+      <app-transient-error-page [retrying]="isLoadingBairro()" (retry)="retry()" />
+    }
   }
 } @else {
   <app-not-found-page />

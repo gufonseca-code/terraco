@@ -20,6 +20,7 @@ import {
   type JourneyDestination,
   NextJourneyComponent,
 } from '../components/shared/next-journey.component';
+import { TerracoIconComponent } from '../components/shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
 import { BairrosService } from '../core/bairros.service';
 import { type BairroMedia } from '../core/bairros.types';
@@ -64,6 +65,7 @@ const BAIRROS_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
     M3ChipDirective,
     PageShellComponent,
     NextJourneyComponent,
+    TerracoIconComponent,
     ViewTransitionDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -81,6 +83,8 @@ export class BairrosPageComponent {
   readonly isLoadingBairros = computed<boolean>(
     () => this.bairrosService.isLoadingList?.() ?? false,
   );
+  readonly hasBairrosError = computed<boolean>(() => this.bairrosService.listError?.() ?? false);
+  readonly boundaryAttempt = signal<number>(0);
   readonly breadcrumbs: readonly BreadcrumbItem[] = [
     { label: 'Início', route: '/' },
     { label: 'Bairros' },
@@ -114,5 +118,10 @@ export class BairrosPageComponent {
 
   setFilter(id: BairroFilterId): void {
     this.selectedFilter.set(id);
+  }
+
+  retryBairros(): void {
+    this.boundaryAttempt.update((n) => n + 1);
+    void this.bairrosService.retryList?.();
   }
 }

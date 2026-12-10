@@ -1,5 +1,11 @@
 import { DOCUMENT, IMAGE_LOADER } from '@angular/common';
-import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
+import {
+  Component,
+  PLATFORM_ID,
+  RESPONSE_INIT,
+  provideZonelessChangeDetection,
+  signal,
+} from '@angular/core';
 import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +13,7 @@ import { terracoImageLoader } from '../app.config';
 import { MAIN_CONTENT_ID } from '../components/layout/page-shell.component';
 import { BAIRROS_BH, type BairroGuide } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
+import { type CatalogLoadStatus } from '../core/firestore-catalog.repository';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { JSONLD_SCRIPT_ID, SeoService } from '../core/seo.service';
@@ -177,7 +184,7 @@ describe('BairroDetailPageComponent', () => {
     fixture.destroy();
   });
 
-  it('renders NotFoundPageComponent without nested main landmarks when @boundary catches a render error', async () => {
+  it('renders TransientErrorPageComponent with retry button and single main landmark when @boundary catches a render error', async () => {
     const estoril = BAIRROS_BH.find((item) => item.slug === 'estoril');
     expect(estoril).toBeDefined();
 
@@ -208,8 +215,12 @@ describe('BairroDetailPageComponent', () => {
       await fixture.whenStable();
 
       const root = fixture.nativeElement as HTMLElement;
-      expect(root.querySelector('app-not-found-page')).not.toBeNull();
-      expect(root.querySelector('h1')?.textContent?.trim()).toBe('404');
+      expect(root.querySelector('app-transient-error-page')).not.toBeNull();
+      expect(root.querySelector('app-not-found-page')).toBeNull();
+      expect(root.querySelector('h1')?.textContent?.trim()).toBe(
+        'Não foi possível carregar esta página agora',
+      );
+      expect(root.textContent).toContain('Tentar novamente');
 
       const { mains, headers, footers } = getTopLevelLandmarks(root);
       expect(mains).toHaveLength(1);
@@ -221,6 +232,88 @@ describe('BairroDetailPageComponent', () => {
     } finally {
       consoleErrorSpy.mockRestore();
     }
+  });
+
+  it('renders TransientErrorPageComponent with HTTP 503 on repository error and recovers on retry', async () => {
+    const estoril = BAIRROS_BH.find((item) => item.slug === 'estoril')!;
+    const currentBairro = signal<BairroGuide | undefined>(undefined);
+    const detailStatus = signal<CatalogLoadStatus>('error');
+    const isLoadingDetail = signal<boolean>(false);
+    const responseInit: ResponseInit = {};
+    const updateBairroMeta = vi.fn();
+    const updateNotFoundMeta = vi.fn();
+    const updateTransientErrorMeta = vi.fn();
+    const retryBySlug = vi.fn().mockImplementation(async () => {
+      detailStatus.set('loaded');
+      currentBairro.set(estoril);
+      return estoril;
+    });
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [BairroDetailPageComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: RESPONSE_INIT, useValue: responseInit },
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: BairrosService,
+          useValue: {
+            bairros: signal(BAIRROS_BH),
+            isLoadingDetail,
+            getBySlug: () => currentBairro(),
+            getDetailStatus: () => detailStatus(),
+            retryBySlug,
+          },
+        },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal(LANCAMENTOS),
+            isLoadingList: signal(false),
+          },
+        },
+        {
+          provide: SeoService,
+          useValue: { updateBairroMeta, updateNotFoundMeta, updateTransientErrorMeta },
+        },
+        {
+          provide: UtmService,
+          useValue: {
+            buildWhatsAppUrl: (msg: string) => `https://wa.me/test?text=${encodeURIComponent(msg)}`,
+          },
+        },
+      ],
+    });
+
+    doc = TestBed.inject(DOCUMENT);
+    const fixture = TestBed.createComponent(BairroDetailPageComponent);
+    fixture.componentRef.setInput('slug', 'estoril');
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-transient-error-page')).not.toBeNull();
+    expect(root.querySelector('app-not-found-page')).toBeNull();
+    expect(responseInit.status).toBe(503);
+    expect(responseInit.statusText).toBe('Service Unavailable');
+    expect(updateTransientErrorMeta).toHaveBeenCalled();
+    expect(updateNotFoundMeta).not.toHaveBeenCalled();
+
+    const retryButton = Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find((btn) =>
+      btn.textContent?.includes('Tentar novamente'),
+    );
+    expect(retryButton).toBeDefined();
+    retryButton?.click();
+    await fixture.whenStable();
+
+    expect(retryBySlug).toHaveBeenCalledWith('estoril');
+    expect(root.querySelector('app-transient-error-page')).toBeNull();
+    expect(root.querySelector('h1')?.textContent).toContain('Morar em Estoril, Belo Horizonte');
+
+    fixture.destroy();
   });
 
   it('routes Buritis header catalog link to Estoril with nearby fallback label and caption', async () => {

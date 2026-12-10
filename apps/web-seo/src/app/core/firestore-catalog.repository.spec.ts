@@ -555,4 +555,140 @@ describe('FirestoreCatalogRepository', () => {
     expect(repo.getBySlug('dyn-2')).toBeUndefined();
     expect(repo.isLoadingDetail()).toBe(false);
   });
+
+  it('tracks typed per-slug load states (idle, loading, loaded, not-found, error) and supports retryBySlug', async () => {
+    let resolvePending!: (value: RepoItem | undefined) => void;
+    const serverReader: ServerCatalogReader<RepoItem> = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi
+        .fn()
+        .mockReturnValueOnce(
+          new Promise<RepoItem | undefined>((resolve) => {
+            resolvePending = resolve;
+          }),
+        )
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new Error('transient timeout'))
+        .mockResolvedValueOnce({
+          slug: 'flaky-slug',
+          name: 'Flaky Recovered',
+          published: true,
+        }),
+    };
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'server' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
+      serverReader,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'static-first',
+    });
+
+    expect(repo.getDetailStatus('live-slug')).toBe('idle');
+
+    const loadPromise = repo.loadBySlug('live-slug');
+    expect(repo.getDetailStatus('live-slug')).toBe('loading');
+
+    resolvePending({ slug: 'live-slug', name: 'Live Item', published: true });
+    await loadPromise;
+    expect(repo.getDetailStatus('live-slug')).toBe('loaded');
+
+    await repo.loadBySlug('missing-slug');
+    expect(repo.getDetailStatus('missing-slug')).toBe('not-found');
+
+    await expect(repo.loadBySlug('flaky-slug')).resolves.toBeUndefined();
+    expect(repo.getDetailStatus('flaky-slug')).toBe('error');
+
+    const recovered = await repo.retryBySlug('flaky-slug');
+    expect(recovered?.name).toBe('Flaky Recovered');
+    expect(repo.getDetailStatus('flaky-slug')).toBe('loaded');
+  });
+
+  it('serializes detail error status into TransferState on SSR and hydrates error state on browser without flashing 404', async () => {
+    const transferState = new TransferState();
+    const serverReader: ServerCatalogReader<RepoItem> = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi.fn().mockRejectedValueOnce(new Error('deadline exceeded')),
+    };
+
+    const serverRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'server' as unknown as object,
+      transferState,
+      firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
+      serverReader,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'static-first',
+    });
+
+    await expect(serverRepo.loadBySlug('outage-slug')).resolves.toBeUndefined();
+    expect(serverRepo.getDetailStatus('outage-slug')).toBe('error');
+
+    // Hydrate in browser with the same TransferState snapshot.
+    const browserRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState,
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'static-first',
+    });
+
+    expect(browserRepo.getDetailStatus('outage-slug')).toBe('error');
+    await expect(browserRepo.loadBySlug('outage-slug')).resolves.toBeUndefined();
+    expect(browserRepo.getDetailStatus('outage-slug')).toBe('error');
+    expect(getDocMock).not.toHaveBeenCalled();
+
+    // Explicit retry clears error state and fetches from Firestore.
+    getDocMock.mockResolvedValueOnce({
+      exists: () => true,
+      id: 'outage-slug',
+      data: () => ({ slug: 'outage-slug', name: 'Back Online', published: true }),
+    });
+
+    const retried = await browserRepo.retryBySlug('outage-slug');
+    expect(retried?.name).toBe('Back Online');
+    expect(browserRepo.getDetailStatus('outage-slug')).toBe('loaded');
+    expect(getDocMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('sets listError when fetchListFromFirestore fails and static fallback is empty, then recovers on retryList', async () => {
+    getDocsMock.mockRejectedValueOnce(new Error('UNAVAILABLE')).mockResolvedValueOnce({
+      docs: [
+        {
+          id: 'first',
+          data: () => ({ slug: 'first', name: 'First Recovered', published: true, order: 1 }),
+        },
+      ],
+    });
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => [],
+      browserReadPolicy: 'firestore-first',
+    });
+
+    expect(repo.listError()).toBe(false);
+    await expect(repo.loadList()).resolves.toEqual([]);
+    expect(repo.listError()).toBe(true);
+
+    const recovered = await repo.retryList();
+    expect(recovered).toEqual([{ slug: 'first', name: 'First Recovered' }]);
+    expect(repo.listError()).toBe(false);
+  });
 });

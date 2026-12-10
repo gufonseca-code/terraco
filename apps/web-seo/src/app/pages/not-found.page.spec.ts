@@ -3,7 +3,8 @@ import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PrimeViewLandingComponent } from '../components/launches/prime-view-landing.component';
 import { MAIN_CONTENT_ID, PageShellComponent } from '../components/layout/page-shell.component';
-import { type Lancamento } from '../core/lancamentos.data';
+import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
+import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { renderComponentForSsrHydration } from '../testing/ssr-hydration-test.utils';
 import { LancamentoDetailPageComponent } from './lancamento-detail.page';
@@ -79,26 +80,50 @@ describe('NotFoundPageComponent', () => {
   });
 
   it('renders only one main landmark when @error triggers inside LancamentoDetailPageComponent', async () => {
-    TestBed.configureTestingModule({
-      imports: [LancamentoDetailPageComponent],
-      deferBlockBehavior: DeferBlockBehavior.Playthrough,
-      providers: [provideZonelessChangeDetection(), provideRouter([])],
-    }).overrideComponent(LancamentoDetailPageComponent, {
-      remove: { imports: [PrimeViewLandingComponent] },
-      add: { imports: [ThrowingPrimeViewLandingComponent] },
-    });
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const sampleLaunch = LANCAMENTOS[0]!;
 
-    const fixture = TestBed.createComponent(LancamentoDetailPageComponent);
-    fixture.componentRef.setInput('slug', 'prime-view');
-    await fixture.whenStable();
+    try {
+      TestBed.configureTestingModule({
+        imports: [LancamentoDetailPageComponent],
+        deferBlockBehavior: DeferBlockBehavior.Playthrough,
+        providers: [
+          provideZonelessChangeDetection(),
+          provideRouter([]),
+          {
+            provide: LancamentosService,
+            useValue: {
+              lancamentos: () => [sampleLaunch],
+              isLoadingDetail: () => false,
+              getBySlug: () => sampleLaunch,
+              getDetailStatus: () => 'loaded',
+              retryBySlug: () => Promise.resolve(sampleLaunch),
+            },
+          },
+        ],
+      }).overrideComponent(LancamentoDetailPageComponent, {
+        remove: { imports: [PrimeViewLandingComponent] },
+        add: { imports: [ThrowingPrimeViewLandingComponent] },
+      });
 
-    const root = fixture.nativeElement as HTMLElement;
-    const mains = root.querySelectorAll('main');
-    expect(mains.length).toBe(1);
-    expect(mains[0]?.id).toBe(MAIN_CONTENT_ID);
-    expect(root.querySelectorAll('header[data-testid="site-header"]').length).toBe(1);
-    expect(root.querySelectorAll('footer#contato').length).toBe(1);
-    expect(root.querySelector('h1')?.textContent?.trim()).toBe('404');
+      const fixture = TestBed.createComponent(LancamentoDetailPageComponent);
+      fixture.componentRef.setInput('slug', 'prime-view');
+      await fixture.whenStable();
+
+      const root = fixture.nativeElement as HTMLElement;
+      const mains = root.querySelectorAll('main');
+      expect(mains.length).toBe(1);
+      expect(mains[0]?.id).toBe(MAIN_CONTENT_ID);
+      expect(root.querySelectorAll('header[data-testid="site-header"]').length).toBe(1);
+      expect(root.querySelectorAll('footer#contato').length).toBe(1);
+      expect(root.querySelector('app-transient-error-page')).not.toBeNull();
+      expect(root.querySelector('h1')?.textContent?.trim()).toBe(
+        'Não foi possível carregar esta página agora',
+      );
+      expect(root.textContent).toContain('Tentar novamente');
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
   });
 
   it('preserves footer HTML and deferred hydration boundaries in SSR output', async () => {
