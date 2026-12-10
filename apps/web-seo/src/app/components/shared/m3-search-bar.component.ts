@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { LancamentosService, normalizeSearchText } from '../../core';
+import { TerracoIconComponent } from './terraco-icon.component';
 
 interface NeighborhoodSuggestion {
   readonly name: string;
@@ -59,6 +60,7 @@ function splitHighlight(
 
 @Component({
   selector: 'app-m3-search-bar',
+  imports: [TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block relative z-20',
@@ -123,7 +125,7 @@ function splitHighlight(
           (input)="onInput($event)"
           (keydown)="onKeydown($event)"
           [placeholder]="placeholder()"
-          class="w-full min-w-0 bg-transparent py-2.5 pr-1 text-[15px] font-normal text-ink placeholder:text-ink-muted sm:text-base [&::-webkit-search-cancel-button]:hidden"
+          class="w-full min-w-0 bg-transparent py-2.5 pr-1 type-body-md text-ink placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
         />
 
         @if (query().length > 0) {
@@ -136,19 +138,7 @@ function splitHighlight(
             animate.leave="terraco-chip-leave"
             class="terraco-m3-icon-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-container text-ink-muted hover:bg-surface-container-high hover:text-ink active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-9 sm:w-9"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.85"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="h-4 w-4"
-            >
-              <path d="M15 5 5 15" />
-              <path d="m5 5 10 10" />
-            </svg>
+            <app-icon name="close" svgClass="h-4 w-4" strokeWidth="1.85" />
           </button>
         }
 
@@ -166,7 +156,7 @@ function splitHighlight(
           animate.leave="terraco-dropdown-panel-leave"
           class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-[24px] border border-border-control bg-surface-container-lowest p-2 shadow-floating"
         >
-          <p class="rounded-[14px] px-3 pt-1 pb-1.5 text-[13px] font-medium text-ink-muted">
+          <p class="rounded-[14px] px-3 pt-1 pb-1.5 type-ui-meta text-ink-muted">
             Bairros com lançamentos
           </p>
 
@@ -213,7 +203,7 @@ function splitHighlight(
                     </svg>
                   </span>
 
-                  <span class="truncate text-[14px] leading-[1.35]">
+                  <span class="truncate text-ui-label leading-ui-label">
                     @if (item.match) {
                       <span class="font-normal text-ink">{{ item.prefix }}</span><span
                         class="font-medium text-highlight-text"
@@ -228,8 +218,8 @@ function splitHighlight(
                 <span
                   [class]="
                     isActive
-                      ? 'shrink-0 rounded-pill bg-brand-soft px-2.5 py-0.5 text-[12px] font-medium text-brand tabular-nums transition-colors duration-150 motion-reduce:transition-none'
-                      : 'shrink-0 rounded-pill bg-surface-container px-2.5 py-0.5 text-[12px] font-medium text-ink tabular-nums transition-colors duration-150 motion-reduce:transition-none'
+                      ? 'shrink-0 rounded-pill bg-brand-soft px-2.5 py-0.5 type-ui-meta text-brand type-numeric transition-colors duration-150 motion-reduce:transition-none'
+                      : 'shrink-0 rounded-pill bg-surface-container px-2.5 py-0.5 type-ui-meta text-ink type-numeric transition-colors duration-150 motion-reduce:transition-none'
                   "
                 >
                   {{ item.count }}
@@ -336,8 +326,8 @@ export class M3SearchBarComponent {
   readonly submitButtonClasses = computed(() => {
     const isHero = this.size() === 'hero';
     return isHero
-      ? 'terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-action px-5 py-2.5 text-[14px] font-medium leading-[1.35] text-white hover:bg-action-hover sm:px-6'
-      : 'terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-action px-5 py-2 text-[14px] font-medium leading-[1.35] text-white hover:bg-action-hover sm:min-h-[40px]';
+      ? 'terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-action px-5 py-2.5 type-ui-label text-white hover:bg-action-hover sm:px-6'
+      : 'terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-action px-5 py-2 type-ui-label text-white hover:bg-action-hover sm:min-h-[40px]';
   });
 
   optionId(index: number): string {

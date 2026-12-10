@@ -88,6 +88,26 @@ const ROOT_TOKEN_SECTIONS = [
     ],
   },
   {
+    comment: 'Escala tipográfica fluida (DESIGN.md)',
+    entries: [
+      ['--text-display-xl', 'typography.scale.display-xl.fontSize'],
+      ['--text-display-lg', 'typography.scale.display-lg.fontSize'],
+      ['--text-heading-md', 'typography.scale.heading-md.fontSize'],
+      ['--text-body-md', 'typography.scale.body-md.fontSize'],
+      ['--text-ui-label', 'typography.scale.ui-label.fontSize'],
+      ['--text-ui-meta', 'typography.scale.ui-meta.fontSize'],
+      ['--leading-display-xl', 'typography.scale.display-xl.lineHeight'],
+      ['--leading-display-lg', 'typography.scale.display-lg.lineHeight'],
+      ['--leading-heading-md', 'typography.scale.heading-md.lineHeight'],
+      ['--leading-body-md', 'typography.scale.body-md.lineHeight'],
+      ['--leading-ui-label', 'typography.scale.ui-label.lineHeight'],
+      ['--leading-ui-meta', 'typography.scale.ui-meta.lineHeight'],
+      ['--tracking-display-xl', 'typography.scale.display-xl.letterSpacing'],
+      ['--tracking-display-lg', 'typography.scale.display-lg.letterSpacing'],
+      ['--tracking-heading-md', 'typography.scale.heading-md.letterSpacing'],
+    ],
+  },
+  {
     comment: 'Raios (menos "caixa pesada", mais orgânico e preciso)',
     entries: [
       ['--radius-sm', 'radius.sm'],
@@ -106,11 +126,19 @@ const ROOT_TOKEN_SECTIONS = [
     ],
   },
   {
-    comment: 'Movimento (M3 Expressive)',
+    comment: 'Movimento (M3 Expressive — Spatial & Effects)',
     entries: [
-      ['--ease-expressive', 'motion.easing.expressive'],
+      ['--ease-ui', 'motion.easing.ui'],
       ['--ease-expressive-return', 'motion.easing.expressiveReturn'],
+      ['--ease-emphasized', 'motion.easing.emphasized'],
+      ['--ease-spring-fast', 'motion.easing.springFast'],
+      ['--ease-spring-default', 'motion.easing.springDefault'],
+      ['--duration-fast', 'motion.duration.fast'],
+      ['--duration-ui', 'motion.duration.ui'],
+      ['--duration-normal', 'motion.duration.normal'],
+      ['--duration-slow', 'motion.duration.slow'],
       ['--duration-spring-fast', 'motion.duration.springFast'],
+      ['--duration-spring-default', 'motion.duration.springDefault'],
       ['--scale-press', 'motion.scale.press'],
       ['--scale-press-chip', 'motion.scale.pressChip'],
       ['--scale-press-icon', 'motion.scale.pressIcon'],
@@ -119,8 +147,18 @@ const ROOT_TOKEN_SECTIONS = [
   },
 ];
 
+const LINEAR_EASING_ENTRIES = [
+  ['--ease-spring-fast', 'motion.linearEasing.springFast'],
+  ['--ease-spring-default', 'motion.linearEasing.springDefault'],
+];
+
 const REDUCED_MOTION_ENTRIES = [
+  ['--duration-fast', 'motion.reducedMotion.duration.fast'],
+  ['--duration-ui', 'motion.reducedMotion.duration.ui'],
+  ['--duration-normal', 'motion.reducedMotion.duration.normal'],
+  ['--duration-slow', 'motion.reducedMotion.duration.slow'],
   ['--duration-spring-fast', 'motion.reducedMotion.duration.springFast'],
+  ['--duration-spring-default', 'motion.reducedMotion.duration.springDefault'],
   ['--scale-press', 'motion.reducedMotion.scale.press'],
   ['--scale-press-chip', 'motion.reducedMotion.scale.pressChip'],
   ['--scale-press-icon', 'motion.reducedMotion.scale.pressIcon'],
@@ -176,6 +214,22 @@ function resolveCssValue(rawValue, tokenPath) {
   return `var(${targetCssVar})`;
 }
 
+function formatLinearEasing(cssVar, cssValue) {
+  const match = cssValue.match(/^linear\((.+)\)$/);
+  if (!match) {
+    return [`    ${cssVar}: ${cssValue};`];
+  }
+  const stops = match[1]
+    .split(',')
+    .map((stop) => stop.trim())
+    .filter(Boolean);
+  return [
+    `    ${cssVar}: linear(`,
+    ...stops.map((stop, index) => `      ${stop}${index < stops.length - 1 ? ',' : ''}`),
+    '    );',
+  ];
+}
+
 export function generateTokensCss(tokens) {
   const lines = [
     '/*',
@@ -199,6 +253,16 @@ export function generateTokensCss(tokens) {
     }
   });
 
+  lines.push('}');
+  lines.push('');
+  lines.push('@supports (animation-timing-function: linear(0, 1)) {');
+  lines.push('  :root {');
+  for (const [cssVar, tokenPath] of LINEAR_EASING_ENTRIES) {
+    const rawValue = getTokenValue(tokens, tokenPath);
+    const cssValue = resolveCssValue(rawValue, tokenPath);
+    lines.push(...formatLinearEasing(cssVar, cssValue));
+  }
+  lines.push('  }');
   lines.push('}');
   lines.push('');
   lines.push('@media (prefers-reduced-motion: reduce) {');
