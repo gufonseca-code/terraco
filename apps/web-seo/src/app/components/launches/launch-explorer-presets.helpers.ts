@@ -123,3 +123,159 @@ export function getDeliveryPresetLabel(deliveryYear: number | null): string | nu
 export function getSortOptionLabel(sortBy: LancamentoSortBy): string {
   return SORT_OPTIONS.find((option) => option.value === sortBy)?.label ?? 'Relevância';
 }
+
+export type ActiveFilterChipKey =
+  'q' | 'bairro' | 'tipologia' | 'price' | 'area' | 'parking' | 'delivery' | 'objetivo';
+
+export interface ActiveFilterChipTarget {
+  selectTipologia(tipologia: string): void;
+  clearBairro(): void;
+  clearSearchQuery(): void;
+  selectPriceOption(value: string): void;
+  selectAreaOption(value: string): void;
+  selectParkingOption(value: string): void;
+  selectDeliveryOption(value: string): void;
+  clearObjetivo(): void;
+}
+
+export function applyActiveFilterChipDismissal(
+  key: ActiveFilterChipKey,
+  target: ActiveFilterChipTarget,
+): void {
+  const handlers: Record<ActiveFilterChipKey, () => void> = {
+    q: () => target.clearSearchQuery(),
+    bairro: () => target.clearBairro(),
+    tipologia: () => target.selectTipologia('Todas'),
+    price: () => target.selectPriceOption('todos'),
+    area: () => target.selectAreaOption('todas'),
+    parking: () => target.selectParkingOption('todas'),
+    delivery: () => target.selectDeliveryOption('todas'),
+    objetivo: () => target.clearObjetivo(),
+  };
+  handlers[key]();
+}
+
+export const EXPLORER_DROPDOWN_OPTIONS = {
+  tipologia: TIPOLOGIA_DROPDOWN_OPTIONS,
+  price: PRICE_DROPDOWN_OPTIONS,
+  area: AREA_DROPDOWN_OPTIONS,
+  parking: PARKING_DROPDOWN_OPTIONS,
+  delivery: DELIVERY_DROPDOWN_OPTIONS,
+  sort: SORT_DROPDOWN_OPTIONS,
+} as const;
+
+export function resolveExplorerFocusFallback(
+  doc: Document,
+  mobileTrigger: HTMLElement | null | undefined,
+): HTMLElement | null {
+  if (mobileTrigger && mobileTrigger.getClientRects().length > 0) {
+    return mobileTrigger;
+  }
+  return doc.getElementById('explorer-search');
+}
+
+export function findDismissedChipIndex(event: Event, chips: readonly HTMLButtonElement[]): number {
+  const currentChip = event.currentTarget instanceof HTMLButtonElement ? event.currentTarget : null;
+  const index = currentChip ? chips.indexOf(currentChip) : 0;
+  return index >= 0 ? index : 0;
+}
+
+export interface ExplorerSelectionSnapshot {
+  readonly bairroFilter: string;
+  readonly tipologiaFilter: string;
+  readonly maxPriceFilter: number | null;
+  readonly minAreaFilter: number | null;
+  readonly parkingFilter: LancamentoParkingFilter;
+  readonly deliveryYearFilter: number | null;
+  readonly sortBy: LancamentoSortBy;
+}
+
+export function buildExplorerSelectedValues(
+  quickNeighborhoods: readonly string[],
+  snapshot: ExplorerSelectionSnapshot,
+) {
+  const normalizedBairro = snapshot.bairroFilter.trim().toLowerCase();
+  const activeNeighborhood = quickNeighborhoods.find(
+    (b) => b.trim().toLowerCase() === normalizedBairro,
+  );
+  return {
+    neighborhood: activeNeighborhood ?? (snapshot.bairroFilter.trim() || 'Todos'),
+    tipologia: snapshot.tipologiaFilter.trim() || 'Todas',
+    price: String(snapshot.maxPriceFilter ?? 'todos'),
+    area: String(snapshot.minAreaFilter ?? 'todas'),
+    parking: snapshot.parkingFilter,
+    delivery: String(snapshot.deliveryYearFilter ?? 'todas'),
+    sort: snapshot.sortBy,
+  };
+}
+
+export function buildExplorerActivePresets(snapshot: ExplorerSelectionSnapshot) {
+  return {
+    price: getPricePresetLabel(snapshot.maxPriceFilter),
+    area: getAreaPreset(snapshot.minAreaFilter),
+    parking: getParkingPreset(snapshot.parkingFilter),
+    delivery: getDeliveryPresetLabel(snapshot.deliveryYearFilter),
+  };
+}
+
+export function parseOptionalPresetInt(value: string): number | null {
+  const numeric = Number.parseInt(value, 10);
+  return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
+}
+
+export function parseParkingOptionValue(value: string): LancamentoParkingFilter {
+  return value === 'com-vaga' || value === '2-ou-mais' ? value : 'todas';
+}
+
+export function parseSortOptionValue(value: string): LancamentoSortBy {
+  return VALID_SORT_VALUES.has(value) ? (value as LancamentoSortBy) : 'relevancia';
+}
+
+export const EXPLORER_BREADCRUMBS = [
+  { label: 'Início', route: '/' },
+  { label: 'Lançamentos' },
+] as const;
+
+export type ExplorerPresetOptionKind = 'price' | 'area' | 'parking' | 'delivery' | 'sort';
+
+export interface ExplorerPresetSetterTarget {
+  setMaxPriceFilter(value: number | null): void;
+  setMinAreaFilter(value: number | null): void;
+  setParkingFilter(value: LancamentoParkingFilter): void;
+  setDeliveryYearFilter(value: number | null): void;
+  setSortBy(value: LancamentoSortBy): void;
+}
+
+export function applyExplorerPresetOption(
+  service: ExplorerPresetSetterTarget,
+  kind: ExplorerPresetOptionKind,
+  value: string,
+) {
+  switch (kind) {
+    case 'price': {
+      const precoMax = value === 'todos' ? null : parseOptionalPresetInt(value);
+      service.setMaxPriceFilter(precoMax);
+      return { precoMax };
+    }
+    case 'area': {
+      const metragemMin = value === 'todas' ? null : parseOptionalPresetInt(value);
+      service.setMinAreaFilter(metragemMin);
+      return { metragemMin };
+    }
+    case 'parking': {
+      const vagas = parseParkingOptionValue(value);
+      service.setParkingFilter(vagas);
+      return { vagas };
+    }
+    case 'delivery': {
+      const entrega = value === 'todas' ? null : parseOptionalPresetInt(value);
+      service.setDeliveryYearFilter(entrega);
+      return { entrega };
+    }
+    case 'sort': {
+      const ordenar = parseSortOptionValue(value);
+      service.setSortBy(ordenar);
+      return { ordenar };
+    }
+  }
+}

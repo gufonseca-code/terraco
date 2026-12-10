@@ -1,5 +1,5 @@
 import { Listbox, Option } from '@angular/aria/listbox';
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,6 +19,8 @@ import { M3ButtonDirective, M3OptionDirective } from './m3-tactile.directives';
 import { OutsideClickDirective } from './outside-click.directive';
 import { TerracoIconComponent } from './terraco-icon.component';
 
+const VIEWPORT_GUTTER_PX = 16;
+
 export interface FilterDropdownOption {
   readonly value: string;
   readonly label: string;
@@ -32,10 +34,12 @@ export interface FilterDropdownOption {
   host: {
     class: 'relative block',
     '(document:keydown.escape)': 'onDocumentEscape()',
+    '(window:resize)': 'onWindowResize()',
   },
   templateUrl: './filter-dropdown.component.html',
 })
 export class FilterDropdownComponent {
+  private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly outsideClick = inject(OutsideClickDirective);
 
@@ -54,6 +58,8 @@ export class FilterDropdownComponent {
   private readonly triggerRef = viewChild<ElementRef<HTMLButtonElement>>('triggerRef');
   private readonly listboxRef = viewChild<ElementRef<HTMLElement>>('listboxRef');
   private readonly pendingListboxFocus = signal<boolean>(false);
+  readonly horizontalShiftPx = signal<number>(0);
+  private wasOpen = false;
 
   readonly listboxValue = computed<string[]>(() => [this.selectedValue()]);
 
@@ -67,11 +73,26 @@ export class FilterDropdownComponent {
     });
 
     afterRenderEffect(() => {
-      if (!this.pendingListboxFocus()) {
+      const isOpen = this.open();
+      if (!isOpen) {
+        this.wasOpen = false;
+        if (this.horizontalShiftPx() !== 0) {
+          this.horizontalShiftPx.set(0);
+        }
         return;
       }
+
       const listbox = this.listboxRef()?.nativeElement;
       if (!listbox) {
+        return;
+      }
+
+      if (!this.wasOpen) {
+        this.wasOpen = true;
+        this.clampHorizontalPlacement(listbox);
+      }
+
+      if (!this.pendingListboxFocus()) {
         return;
       }
       this.pendingListboxFocus.set(false);
@@ -80,6 +101,46 @@ export class FilterDropdownComponent {
         listbox.querySelector<HTMLElement>('[role="option"]');
       (selectedOption ?? listbox).focus();
     });
+  }
+
+  onWindowResize(): void {
+    if (!this.open()) {
+      return;
+    }
+    const listbox = this.listboxRef()?.nativeElement;
+    if (listbox) {
+      this.clampHorizontalPlacement(listbox);
+    }
+  }
+
+  private clampHorizontalPlacement(listbox: HTMLElement): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    const win = this.document.defaultView;
+    if (!win || win.innerWidth <= 0) {
+      return;
+    }
+    const rect = listbox.getBoundingClientRect();
+    if (rect.width <= 0) {
+      return;
+    }
+    const maxRight = win.innerWidth - VIEWPORT_GUTTER_PX;
+    let delta = 0;
+    if (rect.right > maxRight) {
+      delta = maxRight - rect.right;
+      if (rect.left + delta < VIEWPORT_GUTTER_PX) {
+        delta = VIEWPORT_GUTTER_PX - rect.left;
+      }
+    } else if (rect.left < VIEWPORT_GUTTER_PX) {
+      delta = VIEWPORT_GUTTER_PX - rect.left;
+      if (rect.right + delta > maxRight) {
+        delta = maxRight - rect.right;
+      }
+    }
+    if (delta !== 0) {
+      this.horizontalShiftPx.update((current) => Math.round(current + delta));
+    }
   }
 
   chevronClass(): string {

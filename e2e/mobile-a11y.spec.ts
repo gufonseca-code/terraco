@@ -360,5 +360,90 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
       }));
       expect(overflow2.scrollWidth).toBeLessThanOrEqual(overflow2.clientWidth);
     });
+
+    test(`renders /lancamentos above-the-fold card, mobile filter sheet, clamped dropdown, and M3 chips on ${vp.width}x${vp.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(vp);
+      await page.addInitScript(() => {
+        window.localStorage.setItem(
+          'terraco-consent',
+          JSON.stringify({ choice: 'declined', timestamp: new Date().toISOString() }),
+        );
+      });
+
+      await page.goto('/lancamentos');
+
+      // 1. Compact control bar + first launch card visible above the fold
+      const filtersBtn = page.getByTestId('mobile-filters-trigger');
+      await expectMinTouchTarget(filtersBtn, 'Mobile Filtros trigger');
+
+      const sortTrigger = page.locator('button[aria-controls="ordenar-filter-listbox"]');
+      await expectMinTouchTarget(sortTrigger, 'Ordenar dropdown trigger');
+
+      const firstCard = page.locator('[data-testid="lancamentos-grid"] app-launch-card').first();
+      await expect(firstCard).toBeVisible();
+      const firstCardBox = await firstCard.boundingBox();
+      expect(firstCardBox).not.toBeNull();
+      expect(firstCardBox!.y).toBeLessThan(vp.height - 60);
+
+      // Controls row must fit within viewport without horizontal overflow
+      const controlsMetrics = await page.getByTestId('explorer-controls-row').evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return {
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+          right: rect.right,
+          viewportWidth: window.innerWidth,
+        };
+      });
+      expect(controlsMetrics.scrollWidth).toBeLessThanOrEqual(controlsMetrics.clientWidth + 1);
+      expect(controlsMetrics.right).toBeLessThanOrEqual(controlsMetrics.viewportWidth + 1);
+
+      // 2. Changing Ordenar alone keeps dropdown within viewport and never mounts active-filter-chips
+      await sortTrigger.click();
+      const sortListbox = page.locator('#ordenar-filter-listbox');
+      await expect(sortListbox).toBeVisible();
+      const sortBox = await sortListbox.boundingBox();
+      expect(sortBox).not.toBeNull();
+      expect(sortBox!.x).toBeGreaterThanOrEqual(0);
+      expect(sortBox!.x + sortBox!.width).toBeLessThanOrEqual(vp.width + 1);
+
+      await sortListbox.getByRole('option', { name: 'Menor preço' }).click();
+      await expect(page).toHaveURL(/ordenar=menor-preco/);
+      await expect(page.getByTestId('active-filter-chips')).toBeHidden();
+
+      // 3. Open mobile filter sheet, apply 2 filters, verify URL update, close, and check focus restore
+      await filtersBtn.click();
+      const sheet = page.getByTestId('mobile-filters-sheet');
+      await expect(sheet).toBeVisible();
+
+      await sheet.getByRole('button', { name: 'Estoril', exact: true }).click();
+      await sheet.getByRole('button', { name: '2 quartos', exact: true }).click();
+      await expect(page).toHaveURL(/bairro=Estoril/);
+      await expect(page).toHaveURL(/tipologia=2(\+|%20)quartos/);
+
+      const applyBtn = sheet.getByTestId('mobile-filters-apply');
+      await expect(applyBtn).toBeVisible();
+      await applyBtn.click();
+      await expect(sheet).toBeHidden();
+      await expect(filtersBtn).toBeFocused();
+      await expect(page.getByTestId('mobile-filters-badge')).toHaveText('2');
+
+      // 4. Active chips use .terraco-m3-chip--active and keyboard dismissal restores focus
+      const chipsRegion = page.getByTestId('active-filter-chips');
+      await expect(chipsRegion).toBeVisible();
+      const activeChips = chipsRegion.locator('button.terraco-m3-chip--active');
+      await expect(activeChips).toHaveCount(2);
+
+      await activeChips.first().focus();
+      await page.keyboard.press('Enter');
+      await expect(activeChips).toHaveCount(1);
+      await expect(activeChips.first()).toBeFocused();
+
+      await page.keyboard.press('Space');
+      await expect(chipsRegion).toBeHidden();
+      await expect(filtersBtn).toBeFocused();
+    });
   }
 });

@@ -683,6 +683,88 @@ describe('LaunchExplorerComponent', () => {
     expect(hostEl.querySelector('[data-testid="nearby-recovery-section"]')).toBeNull();
   });
 
+  it('does not mount active-filter-chips when only sortBy changes', async () => {
+    await fixture.whenStable();
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    component.selectSortOption('menor-preco');
+    await fixture.whenStable();
+
+    expect(component.sortBy()).toBe('menor-preco');
+    expect(component.hasActiveFilterChips()).toBe(false);
+    expect(hostEl.querySelector('[data-testid="active-filter-chips"]')).toBeNull();
+  });
+
+  it('renders all 8 active filter chips with terraco-m3-chip--active and updates mobile filter badge count', async () => {
+    await fixture.whenStable();
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const service = TestBed.inject(LancamentosService);
+
+    service.setObjetivoFilter('Investir');
+    component.onSearchInputChange('Prime');
+    component.selectNeighborhood('Estoril');
+    component.selectTipologia('2 quartos');
+    component.selectPriceOption('500000');
+    component.selectAreaOption('50');
+    component.selectParkingOption('com-vaga');
+    component.selectDeliveryOption('2028');
+    await fixture.whenStable();
+
+    const chipsRegion = hostEl.querySelector('[data-testid="active-filter-chips"]');
+    expect(chipsRegion).not.toBeNull();
+    const chipButtons = Array.from(
+      chipsRegion?.querySelectorAll<HTMLButtonElement>('button.terraco-m3-chip') ?? [],
+    );
+    expect(chipButtons).toHaveLength(8);
+    for (const chip of chipButtons) {
+      expect(chip.classList.contains('terraco-m3-chip--active')).toBe(true);
+    }
+
+    const badge = hostEl.querySelector('[data-testid="mobile-filters-badge"]');
+    expect(badge?.textContent?.trim()).toBe('6');
+  });
+
+  it('restores keyboard focus to the adjacent remaining chip and then fallback control on chip dismissal', async () => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+
+    try {
+      await fixture.whenStable();
+      component.selectNeighborhood('Estoril');
+      component.selectTipologia('2 quartos');
+      await fixture.whenStable();
+
+      const chipsRegion = hostEl.querySelector('[data-testid="active-filter-chips"]')!;
+      const initialChips = Array.from(
+        chipsRegion.querySelectorAll<HTMLButtonElement>('button.terraco-m3-chip'),
+      );
+      expect(initialChips).toHaveLength(2);
+
+      // Dismiss first chip -> focus moves to the remaining second chip
+      initialChips[0]!.focus();
+      initialChips[0]!.click();
+      await fixture.whenStable();
+
+      const remainingChips = Array.from(
+        hostEl.querySelectorAll<HTMLButtonElement>(
+          '[data-testid="active-filter-chips"] button.terraco-m3-chip',
+        ),
+      );
+      expect(remainingChips).toHaveLength(1);
+      expect(document.activeElement).toBe(remainingChips[0]);
+
+      // Dismiss last chip -> focus moves to fallback (#explorer-search) instead of document.body
+      remainingChips[0]!.click();
+      await fixture.whenStable();
+
+      expect(hostEl.querySelector('[data-testid="active-filter-chips"]')).toBeNull();
+      const searchInput = hostEl.querySelector<HTMLInputElement>('#explorer-search');
+      expect(document.activeElement).toBe(searchInput);
+    } finally {
+      hostEl.remove();
+    }
+  });
+
   it('uses M3 connected group for view-mode-toggle and horizontal rail for map-launch-list', async () => {
     TestBed.resetTestingModule();
     const lancamentosSignal = signal([...LANCAMENTOS]).asReadonly();

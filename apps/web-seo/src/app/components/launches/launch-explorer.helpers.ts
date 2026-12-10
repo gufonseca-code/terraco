@@ -165,19 +165,6 @@ export const DEFAULT_EXPLORER_PARAMS: ParsedExplorerQueryParams = {
   ordenar: 'relevancia',
 };
 
-export function parseOptionalPresetInt(value: string): number | null {
-  const numeric = Number.parseInt(value, 10);
-  return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
-}
-
-export function parseParkingOptionValue(value: string): LancamentoParkingFilter {
-  return value === 'com-vaga' || value === '2-ou-mais' ? value : 'todas';
-}
-
-export function parseSortOptionValue(value: string): LancamentoSortBy {
-  return VALID_SORT_VALUES.has(value) ? (value as LancamentoSortBy) : 'relevancia';
-}
-
 export function formatExplorerConciergeMessage(term: string): string {
   return term
     ? `Olá! Estava vendo os lançamentos em BH (${term}) e gostaria de conversar sobre opções com esse perfil.`
@@ -276,18 +263,33 @@ export function doesLaunchConflictWithBairro(activeBairro: string, launchBairro:
   return active.length > 0 && target.length > 0 && active.toLowerCase() !== target.toLowerCase();
 }
 
-export function hasActiveExplorerFilters(state: ExplorerFilterSnapshot): boolean {
+export function hasActiveFilterChips(state: ExplorerFilterSnapshot): boolean {
   return (
     state.searchQuery.trim().length > 0 ||
     state.bairroFilter.trim().length > 0 ||
-    state.activeFilter !== 'Todos' ||
     state.tipologiaFilter !== 'Todas' ||
     state.objetivoFilter !== null ||
     state.maxPriceFilter !== null ||
     state.minAreaFilter !== null ||
     state.parkingFilter !== 'todas' ||
-    state.deliveryYearFilter !== null ||
-    state.sortBy !== 'relevancia'
+    state.deliveryYearFilter !== null
+  );
+}
+
+export function countActiveSheetFilters(state: ExplorerFilterSnapshot): number {
+  let count = 0;
+  if (state.bairroFilter.trim().length > 0) count += 1;
+  if (state.tipologiaFilter !== 'Todas') count += 1;
+  if (state.maxPriceFilter !== null) count += 1;
+  if (state.minAreaFilter !== null) count += 1;
+  if (state.parkingFilter !== 'todas') count += 1;
+  if (state.deliveryYearFilter !== null) count += 1;
+  return count;
+}
+
+export function hasActiveExplorerFilters(state: ExplorerFilterSnapshot): boolean {
+  return (
+    hasActiveFilterChips(state) || state.activeFilter !== 'Todos' || state.sortBy !== 'relevancia'
   );
 }
 
