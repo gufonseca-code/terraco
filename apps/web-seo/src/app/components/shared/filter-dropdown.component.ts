@@ -1,8 +1,9 @@
 import { Listbox, Option } from '@angular/aria/listbox';
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   ElementRef,
   PLATFORM_ID,
   afterRenderEffect,

@@ -1,6 +1,7 @@
-import { DOCUMENT, IMAGE_LOADER } from '@angular/common';
+import { IMAGE_LOADER } from '@angular/common';
 import {
   Component,
+  DOCUMENT,
   PLATFORM_ID,
   RESPONSE_INIT,
   provideZonelessChangeDetection,
