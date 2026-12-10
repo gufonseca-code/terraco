@@ -22,7 +22,10 @@ import {
   COMPARISON_QUERY_PARAM,
   FavoritesService,
   type Lancamento,
+  type LancamentoSummary,
+  LancamentosService,
   LiveAnnouncerService,
+  MAX_COMPARISON_SLUGS,
   SeoService,
   ToastService,
   UtmService,
@@ -46,6 +49,7 @@ import {
 export class CompararPageComponent {
   private readonly router = inject(Router);
   private readonly favoritesService = inject(FavoritesService);
+  private readonly lancamentosService = inject(LancamentosService);
   private readonly seoService = inject(SeoService);
   private readonly utmService = inject(UtmService);
   private readonly toast = inject(ToastService);
@@ -53,6 +57,10 @@ export class CompararPageComponent {
 
   readonly comparar = input<string | undefined>(undefined);
   readonly comparisonLaunches = input<readonly Lancamento[]>([]);
+  readonly lancamentos = input<readonly LancamentoSummary[]>([]);
+
+  readonly maxComparisonSlugs = MAX_COMPARISON_SLUGS;
+  readonly selectedPickerSlug = signal('');
 
   private readonly browserReady = signal(false);
 
@@ -65,6 +73,19 @@ export class CompararPageComponent {
   readonly requestedSlugs = computed(() => parseComparisonParam(this.comparar()));
   readonly launches = computed(() => this.comparisonLaunches());
   readonly launchCount = computed(() => this.launches().length);
+  readonly canAddLaunch = computed(() => this.launchCount() < MAX_COMPARISON_SLUGS);
+  readonly catalogLaunches = computed<readonly LancamentoSummary[]>(() => {
+    const resolved = this.lancamentos();
+    return resolved.length > 0 ? resolved : this.lancamentosService.lancamentos();
+  });
+  readonly availableLaunches = computed<readonly LancamentoSummary[]>(() => {
+    if (!this.canAddLaunch()) {
+      return [];
+    }
+    const selectedSlugs = new Set(this.launches().map((launch) => launch.slug));
+    return this.catalogLaunches().filter((launch) => !selectedSlugs.has(launch.slug));
+  });
+  readonly showInlinePicker = computed(() => this.availableLaunches().length > 0);
   readonly missingCount = computed(() =>
     Math.max(0, this.requestedSlugs().length - this.launches().length),
   );
@@ -160,6 +181,37 @@ export class CompararPageComponent {
         : `${slugs.length} lançamentos salvos nos seus favoritos`;
     this.toast.success(message);
     this.liveAnnouncer.announce(message);
+  }
+
+  onPickerSelectionChange(event: Event): void {
+    const target = event.target as HTMLSelectElement | null;
+    this.selectedPickerSlug.set(target?.value ?? '');
+  }
+
+  onAddLaunch(slug: string): void {
+    const trimmed = slug.trim();
+    if (!trimmed || !this.canAddLaunch()) {
+      return;
+    }
+
+    const currentSlugs = this.launches().map((launch) => launch.slug);
+    if (currentSlugs.includes(trimmed)) {
+      this.selectedPickerSlug.set('');
+      return;
+    }
+
+    const nextSlugs = [...currentSlugs, trimmed].slice(0, MAX_COMPARISON_SLUGS);
+    const added = this.catalogLaunches().find((launch) => launch.slug === trimmed);
+    if (added) {
+      this.liveAnnouncer.announce(`${added.nome} adicionado ao comparativo.`);
+    }
+
+    this.selectedPickerSlug.set('');
+
+    void this.router.navigate(['/comparar'], {
+      queryParams: { [COMPARISON_QUERY_PARAM]: nextSlugs.join(',') },
+      replaceUrl: true,
+    });
   }
 
   onRemoveLaunch(slug: string): void {

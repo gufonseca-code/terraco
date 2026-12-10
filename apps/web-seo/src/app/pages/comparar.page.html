@@ -96,11 +96,52 @@
             }}
           </p>
 
+          @if (showInlinePicker()) {
+            <div
+              data-testid="comparar-empty-picker"
+              class="mt-6 flex flex-col gap-3 rounded-sm border border-border-subtle bg-surface p-4 sm:flex-row sm:items-end"
+            >
+              <div class="min-w-0 flex-1">
+                <label
+                  for="comparar-empty-picker-select"
+                  class="type-ui-micro block font-medium tracking-wider text-ink-muted uppercase"
+                >
+                  Escolher empreendimento
+                </label>
+                <select
+                  id="comparar-empty-picker-select"
+                  data-testid="comparar-empty-picker-select"
+                  [value]="selectedPickerSlug()"
+                  (change)="onPickerSelectionChange($event)"
+                  class="type-ui-meta mt-1.5 min-h-[44px] w-full rounded-sm border border-border-subtle bg-canvas px-3 text-ink focus:border-brand focus:outline-none"
+                >
+                  <option value="">Selecione um lançamento em BH</option>
+                  @for (launch of availableLaunches(); track launch.slug) {
+                    <option [value]="launch.slug">{{ launch.nome }} — {{ launch.bairro }}</option>
+                  }
+                </select>
+              </div>
+
+              <button
+                type="button"
+                appM3Button
+                variant="primary"
+                [disabled]="!selectedPickerSlug()"
+                (click)="onAddLaunch(selectedPickerSlug())"
+                data-testid="comparar-empty-picker-add"
+                class="type-ui-label inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-5 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <app-icon name="plus" svgClass="h-4 w-4 shrink-0" />
+                <span>Adicionar</span>
+              </button>
+            </div>
+          }
+
           <div class="mt-6 flex flex-wrap items-center gap-3">
             <a
               routerLink="/lancamentos"
               appM3Button
-              variant="primary"
+              [variant]="showInlinePicker() ? 'tonal' : 'primary'"
               data-testid="comparar-empty-catalog-link"
               class="type-ui-label inline-flex min-h-[44px] items-center gap-2 px-5"
             >
@@ -116,6 +157,52 @@
   @if (launchCount() > 0) {
     <section class="flex-1 bg-canvas py-6 sm:py-10" aria-label="Tabela comparativa de lançamentos">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        @if (showInlinePicker()) {
+          <div
+            data-testid="comparar-inline-picker"
+            class="mb-5 flex flex-col gap-3 rounded-sm border border-border-subtle bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+          >
+            <div class="min-w-0">
+              <label
+                for="comparar-inline-picker-select"
+                class="type-ui-meta block font-medium text-ink"
+              >
+                Adicionar empreendimento ao comparativo ({{ launchCount() }}/{{
+                  maxComparisonSlugs
+                }})
+              </label>
+            </div>
+
+            <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <select
+                id="comparar-inline-picker-select"
+                data-testid="comparar-inline-picker-select"
+                [value]="selectedPickerSlug()"
+                (change)="onPickerSelectionChange($event)"
+                class="type-ui-meta min-h-[44px] w-full rounded-sm border border-border-subtle bg-canvas px-3 text-ink focus:border-brand focus:outline-none sm:w-72"
+              >
+                <option value="">Selecione outro lançamento</option>
+                @for (launch of availableLaunches(); track launch.slug) {
+                  <option [value]="launch.slug">{{ launch.nome }} — {{ launch.bairro }}</option>
+                }
+              </select>
+
+              <button
+                type="button"
+                appM3Button
+                variant="tonal"
+                [disabled]="!selectedPickerSlug()"
+                (click)="onAddLaunch(selectedPickerSlug())"
+                data-testid="comparar-inline-picker-add"
+                class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-4 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <app-icon name="plus" svgClass="h-4 w-4 shrink-0" />
+                <span>Adicionar</span>
+              </button>
+            </div>
+          </div>
+        }
+
         <div class="overflow-x-auto border-y border-border-subtle">
           <app-launch-comparison-table
             [launches]="launches()"
