@@ -4,14 +4,19 @@ import { BAIRROS_BH } from '../../core/bairros.data';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import {
   buildExplorerQueryParamsPatch,
+  collectKnownNeighborhoodNames,
   computeFilterRelaxationOptions,
   countActiveSheetFilters,
+  doesLaunchConflictWithBairro,
+  doesQueryConflictWithBairro,
   formatExplorerEmptyStateHeading,
   formatExplorerSearchedTerm,
   hasActiveExplorerFilters,
   hasActiveFilterChips,
   parseExplorerQueryParams,
   parseParkingOptionValue,
+  promoteNeighborhoodQueryParam,
+  resolveKnownNeighborhoodName,
   resolveMatchedBairroGuide,
   resolveNearbyRecoveryLaunches,
 } from './launch-explorer.helpers';
@@ -512,6 +517,84 @@ describe('launch-explorer.helpers', () => {
       };
       expect(hasActiveFilterChips(snapshot)).toBe(true);
       expect(countActiveSheetFilters(snapshot)).toBe(6);
+    });
+  });
+
+  describe('promoteNeighborhoodQueryParam & doesQueryConflictWithBairro', () => {
+    const knownNeighborhoods = collectKnownNeighborhoodNames(
+      ['Estoril', 'Prado', 'Santa Efigênia', 'Serrano'],
+      LANCAMENTOS,
+      BAIRROS_BH,
+    );
+
+    it('resolves known neighborhood names case- and accent-insensitively', () => {
+      expect(resolveKnownNeighborhoodName('estoril', knownNeighborhoods)).toBe('Estoril');
+      expect(resolveKnownNeighborhoodName('  santa efigenia ', knownNeighborhoods)).toBe(
+        'Santa Efigênia',
+      );
+      expect(resolveKnownNeighborhoodName('Buritis', knownNeighborhoods)).toBe('Buritis');
+      expect(resolveKnownNeighborhoodName('Estoril / Buritis', knownNeighborhoods)).toBeNull();
+      expect(resolveKnownNeighborhoodName('varanda', knownNeighborhoods)).toBeNull();
+    });
+
+    it('promotes ?q=<neighborhood> to bairro when bairro is empty and preserves other params', () => {
+      const parsed = parseExplorerQueryParams(
+        convertToParamMap({ q: 'santa efigenia', tipologia: '2 quartos' }),
+      );
+      expect(promoteNeighborhoodQueryParam(parsed, knownNeighborhoods)).toEqual({
+        promoted: true,
+        params: {
+          ...parsed,
+          q: '',
+          bairro: 'Santa Efigênia',
+        },
+      });
+    });
+
+    it('does not promote q when bairro is already set or when q is free-text', () => {
+      const withBairro = parseExplorerQueryParams(
+        convertToParamMap({ q: 'Estoril', bairro: 'Prado' }),
+      );
+      expect(promoteNeighborhoodQueryParam(withBairro, knownNeighborhoods)).toEqual({
+        promoted: false,
+        params: withBairro,
+      });
+
+      const freeText = parseExplorerQueryParams(convertToParamMap({ q: 'Prime View' }));
+      expect(promoteNeighborhoodQueryParam(freeText, knownNeighborhoods)).toEqual({
+        promoted: false,
+        params: freeText,
+      });
+    });
+
+    it('compares launch neighborhoods accent-insensitively in doesLaunchConflictWithBairro', () => {
+      expect(doesLaunchConflictWithBairro('Santa Efigenia', 'Santa Efigênia')).toBe(false);
+      expect(doesLaunchConflictWithBairro('Prado', 'Estoril')).toBe(true);
+      expect(doesLaunchConflictWithBairro('', 'Estoril')).toBe(false);
+    });
+
+    it('detects query conflicts for different neighborhoods and launches outside the chosen bairro while preserving free-text features', () => {
+      expect(doesQueryConflictWithBairro('Estoril', 'Prado', knownNeighborhoods, LANCAMENTOS)).toBe(
+        true,
+      );
+      expect(
+        doesQueryConflictWithBairro('Estoril', 'Estoril', knownNeighborhoods, LANCAMENTOS),
+      ).toBe(false);
+      expect(
+        doesQueryConflictWithBairro('Prime View', 'Prado', knownNeighborhoods, LANCAMENTOS),
+      ).toBe(true);
+      expect(doesQueryConflictWithBairro('Prime', 'Estoril', knownNeighborhoods, LANCAMENTOS)).toBe(
+        false,
+      );
+      expect(
+        doesQueryConflictWithBairro('Upside', 'Santa Efigênia', knownNeighborhoods, LANCAMENTOS),
+      ).toBe(false);
+      expect(doesQueryConflictWithBairro('Upside', 'Prado', knownNeighborhoods, LANCAMENTOS)).toBe(
+        true,
+      );
+      expect(
+        doesQueryConflictWithBairro('varanda gourmet', 'Prado', knownNeighborhoods, LANCAMENTOS),
+      ).toBe(false);
     });
   });
 });

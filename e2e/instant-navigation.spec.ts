@@ -451,11 +451,10 @@ test.describe('Instant navigation', () => {
           await expect(page.getByText('A partir de').first()).toBeVisible();
           await expect(page.getByText(formattedPrice).first()).toBeVisible();
 
-          const listing = await findJsonLdNode<{ offers?: { price?: number } }>(
-            page,
-            'RealEstateListing',
-          );
-          expect(listing?.offers?.price).toBe(expectedPrice);
+          const listing = await findJsonLdNode<{
+            offers?: { '@type'?: string; price?: number; lowPrice?: number };
+          }>(page, 'RealEstateListing');
+          expect(listing?.offers?.lowPrice ?? listing?.offers?.price).toBe(expectedPrice);
 
           const simulator = page.locator('#simulador');
           await simulator.scrollIntoViewIfNeeded();
@@ -488,11 +487,10 @@ test.describe('Instant navigation', () => {
         await expect(page.getByText('Sinal (8% em 1×)').first()).toBeVisible();
         await expect(page.getByText('Sinal (30% em 3×)')).toHaveCount(0);
 
-        const listing = await findJsonLdNode<{ offers?: { price?: number } }>(
-          page,
-          'RealEstateListing',
-        );
-        expect(listing?.offers?.price).toBe(expectedPrice);
+        const listing = await findJsonLdNode<{
+          offers?: { '@type'?: string; price?: number; lowPrice?: number };
+        }>(page, 'RealEstateListing');
+        expect(listing?.offers?.lowPrice ?? listing?.offers?.price).toBe(expectedPrice);
 
         const simulator = page.locator('#simulador');
         await simulator.scrollIntoViewIfNeeded();
