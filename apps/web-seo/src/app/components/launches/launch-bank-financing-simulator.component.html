@@ -7,6 +7,23 @@
   </div>
 }
 
+@if (handoffNotice(); as notice) {
+  <div
+    #handoffNotice
+    data-testid="keys-handoff-notice"
+    role="status"
+    tabindex="-1"
+    class="mt-5 flex items-center gap-2.5 rounded-md border border-border-subtle bg-surface-container px-4 py-2.5 text-ink"
+  >
+    <app-icon name="check" svgClass="h-4 w-4 shrink-0 text-brand" />
+    <p class="type-ui-meta type-numeric text-ink">
+      Saldo das chaves transferido do fluxo direto · {{ notice.percentLabel }} pago na obra ({{
+        notice.paidAmount
+      }}) e {{ notice.financedAmount }} para financiar.
+    </p>
+  </div>
+}
+
 <div class="mt-6 grid gap-6 lg:grid-cols-12 lg:gap-8">
   <!-- Controles da simulação -->
   <div class="min-w-0 space-y-5 lg:col-span-7">
@@ -35,8 +52,11 @@
         aria-label="Percentual de entrada"
         appM3Group
         [layout]="downPaymentOptions().length > 3 ? 'grid' : 'flex'"
-        [class.grid-cols-2]="downPaymentOptions().length > 3"
-        [class.sm:grid-cols-4]="downPaymentOptions().length > 3"
+        [class]="
+          downPaymentOptions().length > 3
+            ? 'grid-cols-2 sm:grid-cols-[repeat(3,minmax(0,1fr))_minmax(max-content,1.4fr)]'
+            : ''
+        "
       >
         @for (option of downPaymentOptions(); track option.value) {
           <button
