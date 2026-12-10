@@ -9,7 +9,6 @@ import {
 } from '../../core/lancamentos.helpers';
 import { resolveBairroInventory } from '../../pages/bairros-index.helpers';
 import { type FilterDropdownOption } from '../shared/filter-dropdown.component';
-import { type JourneyDestination } from '../shared/next-journey.component';
 
 export const TIPOLOGIA_FILTERS = [
   'Todas',
@@ -27,30 +26,6 @@ export const TIPOLOGIA_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = TIPOL
   }),
 );
 
-export const CATALOG_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
-  {
-    title: 'Filtrar por objetivo ou bairro',
-    description:
-      'Escolha seu objetivo em um clique para ordenar o catálogo ou abra os guias de bairros em BH.',
-    actionLabel: 'Escolher por objetivo',
-    route: '/',
-    fragment: 'descoberta-guiada',
-  },
-  {
-    title: 'Guias de bairros em BH',
-    description:
-      'Compare mobilidade, serviços de rotina e perfil dos lançamentos em Estoril, Prado, Santa Efigênia, Serrano e Buritis.',
-    actionLabel: 'Ver bairros',
-    route: '/bairros',
-  },
-  {
-    title: 'Guia do bairro Estoril',
-    description:
-      'Mobilidade pela Av. Barão Homem de Melo, proximidade ao Buritis e lançamentos na região.',
-    actionLabel: 'Ver Estoril',
-    route: ['/bairros', 'estoril'],
-  },
-];
 export type ExplorerViewMode = 'lista' | 'mapa';
 
 export interface ParsedExplorerQueryParams {

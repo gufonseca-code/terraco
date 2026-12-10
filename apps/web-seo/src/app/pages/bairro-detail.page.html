@@ -289,41 +289,30 @@
                 </div>
               }
             }
-
-            <div class="mt-8">
-              <app-section-handoff
-                prompt="Ainda tem dúvidas sobre a região?"
-                [label]="'Ler perguntas frequentes sobre ' + current.nome"
-                targetId="bairro-faq"
-              />
-            </div>
           </div>
         </section>
 
         @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-          <section
-            aria-labelledby="bairro-whatsapp-heading"
-            class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-20"
-          >
+          <section aria-labelledby="bairro-whatsapp-heading" class="bg-canvas py-4 sm:py-6">
             <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12 xl:gap-16">
-                <div class="space-y-3 lg:col-span-7">
+              <div
+                class="flex flex-col gap-6 rounded-lg bg-brand px-6 py-8 text-ink-inverse sm:px-10 sm:py-10 lg:flex-row lg:items-center lg:justify-between lg:gap-10"
+              >
+                <div class="max-w-2xl space-y-2.5">
                   <h2
                     id="bairro-whatsapp-heading"
-                    class="max-w-xl type-display-lg text-ink-inverse"
+                    class="type-heading-md text-ink-inverse sm:type-display-lg"
                   >
                     Quer tirar dúvidas sobre morar ou investir no
                     {{ current.nome }}?
                   </h2>
-                  <p class="max-w-[54ch] type-body-md text-ink-inverse/80">
+                  <p class="max-w-[54ch] type-body-md text-ink-inverse/85">
                     Converse direto no WhatsApp sobre ruas, previsão de entrega, plantas disponíveis
                     e opções de financiamento na região.
                   </p>
                 </div>
 
-                <div
-                  class="flex flex-col items-start gap-3 border-t border-ink-inverse/15 pt-6 lg:col-span-5 lg:items-end lg:border-t-0 lg:pt-0"
-                >
+                <div class="flex shrink-0 flex-col items-start gap-2 lg:items-end">
                   <a
                     [href]="bairroWhatsappHref()"
                     target="_blank"
@@ -334,7 +323,7 @@
                   >
                     Tirar dúvidas sobre {{ current.nome }} no WhatsApp
                   </a>
-                  <p class="type-ui-meta font-normal text-ink-inverse/70">
+                  <p class="type-ui-meta font-normal text-ink-inverse/80">
                     Sem formulário longo e sem ligações indesejadas.
                   </p>
                 </div>
@@ -394,15 +383,6 @@
             </div>
           </div>
         </section>
-
-        @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-          <app-next-journey
-            heading="Continue sua pesquisa em BH"
-            subtitle="Veja o catálogo completo, filtre pelo seu momento ou consulte o próximo bairro."
-            variant="editorial"
-            [destinations]="nextDestinations()"
-          />
-        }
       </app-page-shell>
     } @error {
       <app-transient-error-page [retrying]="isLoadingBairro()" (retry)="retry()" />

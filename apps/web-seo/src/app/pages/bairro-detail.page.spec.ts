@@ -531,13 +531,12 @@ describe('BairroDetailPageComponent JSON-LD', () => {
     expect(html).toContain('id="bairro-faq"');
     expect(html).toContain('id="contato"');
     expect(html).toContain('<app-faq-accordion');
-    expect(html).toContain('<app-next-journey');
+    expect(html).not.toContain('<app-next-journey');
     expect(html).toContain('<app-footer-cobogo-backdrop');
 
-    // Footer + cobogo backdrop + launch rail + WhatsApp CTA + FAQ accordion + next journey
-    expect(Object.keys(deferData)).toHaveLength(6);
+    // Footer + cobogo backdrop + launch rail + WhatsApp CTA + FAQ accordion
+    expect(Object.keys(deferData)).toHaveLength(5);
     expect(html).toMatch(/<app-faq-accordion\b[^>]*ngb="d\d+"/);
-    expect(html).toMatch(/<app-next-journey\b[^>]*ngb="d\d+"/);
     expect(html).toMatch(/<app-footer\b[^>]*ngb="d\d+"/);
   });
 });

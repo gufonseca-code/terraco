@@ -352,27 +352,40 @@
         >
           <path
             d="M36 128V68C36 38.177 60.177 14 90 14C119.823 14 144 38.177 144 68V128H36Z"
-            fill="#F7C957"
+            fill="var(--terraco-solar)"
             fill-opacity="0.35"
           />
           <path
             d="M52 128V70C52 49.013 69.013 32 90 32C110.987 32 128 49.013 128 70V128"
-            stroke="#1F6F50"
+            stroke="var(--terraco-leaf)"
             stroke-width="2"
           />
-          <path d="M90 128V52" stroke="#1F6F50" stroke-width="2" stroke-linecap="round" />
+          <path
+            d="M90 128V52"
+            stroke="var(--terraco-leaf)"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
           <path
             d="M90 92C72 90 60 78 60 64C76 64 88 74 90 92Z"
-            fill="#1F6F50"
+            fill="var(--terraco-leaf)"
             fill-opacity="0.88"
           />
           <path
             d="M90 78C108 76 120 64 120 50C104 50 92 60 90 78Z"
-            fill="#1F6F50"
+            fill="var(--terraco-leaf)"
             fill-opacity="0.72"
           />
-          <circle cx="132" cy="36" r="10" fill="#F06A36" fill-opacity="0.85" />
-          <rect x="24" y="126" width="132" height="2" rx="1" fill="#1C1B19" fill-opacity="0.18" />
+          <circle cx="132" cy="36" r="10" fill="var(--terraco-highlight)" fill-opacity="0.85" />
+          <rect
+            x="24"
+            y="126"
+            width="132"
+            height="2"
+            rx="1"
+            fill="var(--terraco-ink)"
+            fill-opacity="0.18"
+          />
         </svg>
       </div>
 
@@ -404,23 +417,24 @@
 
 <section
   aria-labelledby="catalogo-concierge-heading"
-  class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-20"
+  class="bg-brand py-10 text-ink-inverse sm:py-12"
 >
   <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-    <div class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12 xl:gap-16">
-      <div class="space-y-3 lg:col-span-7">
-        <h2 id="catalogo-concierge-heading" class="type-display-lg max-w-xl text-ink-inverse">
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+      <div class="max-w-2xl space-y-2">
+        <h2
+          id="catalogo-concierge-heading"
+          class="type-heading-md text-ink-inverse sm:type-display-lg"
+        >
           Procurando outro bairro ou perfil?
         </h2>
-        <p class="type-body-md max-w-[54ch] text-ink-inverse/80">
+        <p class="type-body-md max-w-[54ch] text-ink-inverse/85">
           Conte direto no WhatsApp qual região, metragem ou faixa de valor faz sentido para você,
           sem formulário nem ligações indesejadas.
         </p>
       </div>
 
-      <div
-        class="flex flex-col items-start gap-3 border-t border-ink-inverse/15 pt-6 lg:col-span-5 lg:items-end lg:border-t-0 lg:pt-0"
-      >
+      <div class="flex shrink-0 flex-col items-start gap-2 lg:items-end">
         <a
           [href]="whatsappConciergeHref()"
           target="_blank"
@@ -431,15 +445,8 @@
         >
           Falar no WhatsApp sobre meu perfil
         </a>
-        <p class="type-ui-meta text-ink-inverse/70">Atendimento direto em Belo Horizonte.</p>
+        <p class="type-ui-meta text-ink-inverse/80">Atendimento direto em Belo Horizonte.</p>
       </div>
     </div>
   </div>
 </section>
-
-<app-next-journey
-  heading="Continue sua busca"
-  subtitle="Se ainda está decidindo a região ou o perfil do imóvel, estes caminhos ajudam a afunilar."
-  variant="editorial"
-  [destinations]="catalogNextDestinations"
-/>

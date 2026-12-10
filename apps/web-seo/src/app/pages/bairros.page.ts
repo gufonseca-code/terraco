@@ -16,10 +16,6 @@ import {
 } from '../components/shared/breadcrumb.component';
 import { EditorialLinkComponent } from '../components/shared/editorial-link.component';
 import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
-import {
-  type JourneyDestination,
-  NextJourneyComponent,
-} from '../components/shared/next-journey.component';
 import { TerracoIconComponent } from '../components/shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
 import { BairrosService } from '../core/bairros.service';
@@ -36,23 +32,6 @@ import {
   hasVisibleBairroCaption,
 } from './bairros-index.helpers';
 
-const BAIRROS_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
-  {
-    title: 'Catálogo completo em BH',
-    description:
-      'Compare plantas, metragens e valores de todos os lançamentos disponíveis na cidade.',
-    actionLabel: 'Ver lançamentos',
-    route: '/lancamentos',
-  },
-  {
-    title: 'Prime View no Estoril',
-    description:
-      '2 quartos com suíte, Garden e Coberturas Lineares a 2 minutos da Av. Barão Homem de Melo.',
-    actionLabel: 'Ver detalhes',
-    route: ['/lancamentos', 'prime-view'],
-  },
-];
-
 @Component({
   selector: 'app-bairros-page',
   imports: [
@@ -64,7 +43,6 @@ const BAIRROS_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
     M3ButtonDirective,
     M3ChipDirective,
     PageShellComponent,
-    NextJourneyComponent,
     TerracoIconComponent,
     ViewTransitionDirective,
   ],
@@ -90,7 +68,6 @@ export class BairrosPageComponent {
     { label: 'Bairros' },
   ];
   readonly filters = BAIRRO_FILTERS;
-  readonly nextDestinations = BAIRROS_NEXT_DESTINATIONS;
 
   readonly selectedFilter = signal<BairroFilterId>('todos');
 
