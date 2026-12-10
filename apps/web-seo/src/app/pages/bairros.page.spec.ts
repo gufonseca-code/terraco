@@ -470,6 +470,93 @@ describe('BairrosPageComponent', () => {
     }
   });
 
+  it('keeps neighborhood cards readable, shows inline launch recovery notice, and replaces Pré-lançamento pills when launches fail', async () => {
+    const bairrosSignal = signal<readonly BairroGuide[]>(BAIRROS_BH);
+    const lancamentosSignal = signal<readonly Lancamento[]>([]);
+    const isLoadingLaunchesSignal = signal<boolean>(false);
+    const launchesErrorSignal = signal<boolean>(true);
+    let resolveRetry!: (value: readonly Lancamento[]) => void;
+
+    const retryLaunches = vi.fn().mockImplementation(() => {
+      isLoadingLaunchesSignal.set(true);
+      return new Promise<readonly Lancamento[]>((resolve) => {
+        resolveRetry = resolve;
+      });
+    });
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [BairrosPageComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: BairrosService,
+          useValue: {
+            bairros: bairrosSignal,
+            isLoadingList: signal(false),
+            listError: signal(false),
+          },
+        },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: lancamentosSignal,
+            isLoadingList: isLoadingLaunchesSignal,
+            listError: launchesErrorSignal,
+            retryList: retryLaunches,
+          },
+        },
+        { provide: SeoService, useValue: { updateBairrosIndexMeta: vi.fn() } },
+        {
+          provide: UtmService,
+          useValue: {
+            buildWhatsAppUrl: (msg: string) => `https://wa.me/test?text=${encodeURIComponent(msg)}`,
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(BairrosPageComponent);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('article')).toHaveLength(BAIRROS_BH.length);
+    expect(root.textContent).not.toContain('Pré-lançamento · Guia do bairro');
+    expect(root.textContent).toContain('Lançamentos indisponíveis no momento');
+
+    const notice = root.querySelector<HTMLElement>(
+      '[data-testid="bairros-launches-error-recovery"]',
+    );
+    expect(notice).not.toBeNull();
+    expect(notice?.getAttribute('role')).toBe('alert');
+
+    const retryButton = notice?.querySelector<HTMLButtonElement>('button');
+    expect(retryButton).not.toBeNull();
+    expect(retryButton?.textContent?.trim()).toBe('Tentar novamente');
+
+    retryButton?.click();
+    await fixture.whenStable();
+
+    expect(retryLaunches).toHaveBeenCalledTimes(1);
+    expect(retryButton?.disabled).toBe(true);
+    expect(retryButton?.getAttribute('aria-busy')).toBe('true');
+    expect(retryButton?.textContent?.trim()).toBe('Tentando novamente…');
+
+    lancamentosSignal.set(LANCAMENTOS);
+    launchesErrorSignal.set(false);
+    isLoadingLaunchesSignal.set(false);
+    resolveRetry(LANCAMENTOS);
+    await fixture.whenStable();
+
+    expect(root.querySelector('[data-testid="bairros-launches-error-recovery"]')).toBeNull();
+    expect(root.textContent).not.toContain('Lançamentos indisponíveis no momento');
+
+    fixture.destroy();
+  });
+
   it('updates inline neighborhood guide links when switching routine profiles in the decision CTA', async () => {
     const fixture = await renderWithBairros(BAIRROS_BH, LANCAMENTOS);
     const root = fixture.nativeElement as HTMLElement;

@@ -10,7 +10,7 @@ export const lancamentosListResolver: ResolveFn<LancamentoSummary[]> = () => {
   if (isPlatformServer(inject(PLATFORM_ID))) {
     return service.loadLancamentos();
   }
-  void service.loadLancamentos();
+  void Promise.resolve(service.loadLancamentos()).catch(() => undefined);
   return service.lancamentos();
 };
 
@@ -20,7 +20,7 @@ export const lancamentoDetailResolver: ResolveFn<Lancamento | undefined> = (rout
   if (isPlatformServer(inject(PLATFORM_ID))) {
     return service.loadBySlug(slug);
   }
-  void service.loadBySlug(slug);
+  void Promise.resolve(service.loadBySlug(slug)).catch(() => undefined);
   return service.getBySlug(slug);
 };
 

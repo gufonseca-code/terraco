@@ -692,6 +692,193 @@ describe('FirestoreCatalogRepository', () => {
     expect(repo.listError()).toBe(false);
   });
 
+  it('clears cached static fallback promise on rejection so retryList resolves catalog and clears listError', async () => {
+    const loadStaticFallback = vi
+      .fn<() => Promise<readonly RepoItem[]>>()
+      .mockRejectedValueOnce(new Error('ChunkLoadError'))
+      .mockResolvedValueOnce(STATIC_ITEMS);
+    getDocsMock.mockRejectedValueOnce(new Error('UNAVAILABLE'));
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback,
+      browserReadPolicy: 'static-first',
+    });
+
+    await expect(repo.loadList()).resolves.toEqual([]);
+    expect(repo.listError()).toBe(true);
+    expect(loadStaticFallback).toHaveBeenCalledTimes(1);
+    expect(getDocsMock).toHaveBeenCalledTimes(1);
+
+    const recovered = await repo.retryList();
+    expect(recovered).toEqual([{ slug: 'alpha', name: 'Alpha Static' }]);
+    expect(repo.listError()).toBe(false);
+    expect(loadStaticFallback).toHaveBeenCalledTimes(2);
+  });
+
+  it('falls back to Firestore when static-first chunk fails and succeeds without setting listError', async () => {
+    const loadStaticFallback = vi
+      .fn<() => Promise<readonly RepoItem[]>>()
+      .mockRejectedValueOnce(new Error('ChunkLoadError'));
+    getDocsMock.mockResolvedValueOnce({
+      docs: [
+        {
+          id: 'live-1',
+          data: () => ({ slug: 'live-1', name: 'Live 1', published: true, order: 1 }),
+        },
+      ],
+    });
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback,
+      browserReadPolicy: 'static-first',
+    });
+
+    const items = await repo.loadList();
+    expect(items).toEqual([{ slug: 'live-1', name: 'Live 1' }]);
+    expect(repo.listError()).toBe(false);
+    expect(getDocsMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('commits detail error status without rejecting when both static-first and Firestore fail on loadBySlug', async () => {
+    const loadStaticFallback = vi
+      .fn<() => Promise<readonly RepoItem[]>>()
+      .mockRejectedValueOnce(new Error('ChunkLoadError'))
+      .mockResolvedValueOnce(STATIC_ITEMS);
+    getDocMock.mockRejectedValueOnce(new Error('UNAVAILABLE'));
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback,
+      browserReadPolicy: 'static-first',
+    });
+
+    await expect(repo.loadBySlug('alpha')).resolves.toBeUndefined();
+    expect(repo.getDetailStatus('alpha')).toBe('error');
+
+    const recovered = await repo.retryBySlug('alpha');
+    expect(recovered).toMatchObject({ slug: 'alpha', name: 'Alpha Static' });
+    expect(repo.getDetailStatus('alpha')).toBe('loaded');
+  });
+
+  it('commits listError and detail error when Firestore fails and static fallback also rejects in firestore-first mode', async () => {
+    const loadStaticFallback = vi
+      .fn<() => Promise<readonly RepoItem[]>>()
+      .mockRejectedValue(new Error('FallbackChunkFailed'));
+    getDocsMock.mockRejectedValueOnce(new Error('UNAVAILABLE'));
+    getDocMock.mockRejectedValueOnce(new Error('UNAVAILABLE'));
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback,
+      browserReadPolicy: 'firestore-first',
+    });
+
+    await expect(repo.loadList()).resolves.toEqual([]);
+    expect(repo.listError()).toBe(true);
+
+    await expect(repo.loadBySlug('alpha')).resolves.toBeUndefined();
+    expect(repo.getDetailStatus('alpha')).toBe('error');
+  });
+
+  it('keeps listError true and sets isLoadingList true while retryList is in flight', async () => {
+    let resolveStatic!: (items: readonly RepoItem[]) => void;
+    const loadStaticFallback = vi
+      .fn<() => Promise<readonly RepoItem[]>>()
+      .mockRejectedValueOnce(new Error('ChunkLoadError'))
+      .mockImplementationOnce(
+        () =>
+          new Promise<readonly RepoItem[]>((resolve) => {
+            resolveStatic = resolve;
+          }),
+      );
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback,
+      browserReadPolicy: 'static-first',
+    });
+
+    await repo.loadList();
+    expect(repo.listError()).toBe(true);
+    expect(repo.isLoadingList()).toBe(false);
+
+    const retryPromise = repo.retryList();
+    expect(repo.isLoadingList()).toBe(true);
+    expect(repo.listError()).toBe(true);
+
+    resolveStatic(STATIC_ITEMS);
+    const items = await retryPromise;
+    expect(items).toEqual([{ slug: 'alpha', name: 'Alpha Static' }]);
+    expect(repo.isLoadingList()).toBe(false);
+    expect(repo.listError()).toBe(false);
+  });
+
+  it('commits listError when static-first chunk fails and Firestore offline cache resolves with an empty snapshot', async () => {
+    const loadStaticFallback = vi
+      .fn<() => Promise<readonly RepoItem[]>>()
+      .mockRejectedValueOnce(new Error('ChunkLoadError'))
+      .mockResolvedValueOnce(STATIC_ITEMS);
+    getDocsMock.mockResolvedValueOnce({
+      docs: [],
+      metadata: { fromCache: true },
+    });
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback,
+      browserReadPolicy: 'static-first',
+    });
+
+    await expect(repo.loadList()).resolves.toEqual([]);
+    expect(repo.listError()).toBe(true);
+
+    // Subsequent passive loadList() preserves hydrated/active error state until explicit retryList().
+    await expect(repo.loadList()).resolves.toEqual([]);
+    expect(repo.listError()).toBe(true);
+    expect(loadStaticFallback).toHaveBeenCalledTimes(1);
+
+    const recovered = await repo.retryList();
+    expect(recovered).toEqual([{ slug: 'alpha', name: 'Alpha Static' }]);
+    expect(repo.listError()).toBe(false);
+    expect(loadStaticFallback).toHaveBeenCalledTimes(2);
   it('prunes duplicate list summaries and applies projectTransferDetail in TransferState on SSR without extra browser Firestore reads', async () => {
     const transferState = new TransferState();
     const listKey = makeStateKey<RepoSummary[]>('terraco:firestore:widgets:list');

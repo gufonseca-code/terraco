@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { LancamentosService, ScrollRevealDirective } from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
+import { InlineErrorRecoveryComponent } from '../shared/inline-error-recovery.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
@@ -14,13 +15,47 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
   selector: 'app-featured-launches',
   imports: [
     EditorialLinkComponent,
+    InlineErrorRecoveryComponent,
     LaunchCardComponent,
     LaunchCardSkeletonComponent,
     ScrollRevealDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (isLoading() && featuredLaunches().length === 0) {
+    @if (listError() && featuredLaunches().length === 0) {
+      <section
+        id="lancamentos-selecionados"
+        aria-labelledby="featured-launches-heading"
+        class="border-t border-border-subtle bg-canvas pt-6 pb-12 sm:py-14 lg:py-20"
+      >
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+            <h2 id="featured-launches-heading" class="max-w-2xl type-display-lg text-ink">
+              Lançamentos selecionados em BH
+            </h2>
+
+            <app-editorial-link
+              label="Ver catálogo completo"
+              routerLink="/lancamentos"
+              tone="ink"
+              size="md"
+              class="shrink-0"
+            />
+          </div>
+
+          <app-inline-error-recovery
+            class="mt-6 sm:mt-8"
+            [compact]="true"
+            cardTestId="featured-launches-error-recovery"
+            heading="Não foi possível carregar os lançamentos agora"
+            headingLevel="h3"
+            message="Nossos dados estão temporariamente indisponíveis. Tente novamente em instantes para ver os lançamentos selecionados em Belo Horizonte."
+            [retrying]="isLoading()"
+            (retry)="retryLaunches()"
+          />
+        </div>
+      </section>
+    } @else if (isLoading() && featuredLaunches().length === 0) {
       <section
         id="lancamentos-selecionados"
         aria-labelledby="featured-launches-heading"
@@ -119,10 +154,15 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
 export class FeaturedLaunchesComponent {
   private readonly lancamentosService = inject(LancamentosService);
 
-  readonly isLoading = this.lancamentosService.isLoadingList;
+  readonly isLoading = computed<boolean>(() => this.lancamentosService.isLoadingList?.() ?? false);
+  readonly listError = computed<boolean>(() => this.lancamentosService.listError?.() ?? false);
   readonly featuredLaunches = computed(() =>
     this.lancamentosService.lancamentos().slice(0, MAX_HOME_FEATURED_LAUNCHES),
   );
   readonly leadLaunch = computed(() => this.featuredLaunches()[0] ?? null);
   readonly secondaryLaunches = computed(() => this.featuredLaunches().slice(1));
+
+  retryLaunches(): void {
+    void this.lancamentosService.retryList?.();
+  }
 }

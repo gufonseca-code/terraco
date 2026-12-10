@@ -15,8 +15,8 @@ import {
   type BreadcrumbItem,
 } from '../components/shared/breadcrumb.component';
 import { EditorialLinkComponent } from '../components/shared/editorial-link.component';
+import { InlineErrorRecoveryComponent } from '../components/shared/inline-error-recovery.component';
 import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
-import { TerracoIconComponent } from '../components/shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
 import { BairrosService } from '../core/bairros.service';
 import { type BairroMedia } from '../core/bairros.types';
@@ -40,10 +40,10 @@ import {
     BairroDecisionProfileCtaComponent,
     BreadcrumbComponent,
     EditorialLinkComponent,
+    InlineErrorRecoveryComponent,
     M3ButtonDirective,
     M3ChipDirective,
     PageShellComponent,
-    TerracoIconComponent,
     ViewTransitionDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,6 +62,9 @@ export class BairrosPageComponent {
     () => this.bairrosService.isLoadingList?.() ?? false,
   );
   readonly hasBairrosError = computed<boolean>(() => this.bairrosService.listError?.() ?? false);
+  readonly hasLaunchesError = computed<boolean>(
+    () => this.lancamentosService.listError?.() ?? false,
+  );
   readonly boundaryAttempt = signal<number>(0);
   readonly breadcrumbs: readonly BreadcrumbItem[] = [
     { label: 'Início', route: '/' },
@@ -100,5 +103,9 @@ export class BairrosPageComponent {
   retryBairros(): void {
     this.boundaryAttempt.update((n) => n + 1);
     void this.bairrosService.retryList?.();
+  }
+
+  retryLaunches(): void {
+    void this.lancamentosService.retryList?.();
   }
 }

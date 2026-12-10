@@ -755,4 +755,84 @@ describe('BairroDetailPageComponent JSON-LD', () => {
     expect(html).toMatch(/<app-faq-accordion\b[^>]*ngb="d\d+"/);
     expect(html).toMatch(/<app-footer\b[^>]*ngb="d\d+"/);
   });
+
+  it('keeps neighborhood guide readable and renders inline recovery card inside #bairro-lancamentos when launches fail', async () => {
+    const lancamentosSignal = signal<readonly Lancamento[]>([]);
+    const isLoadingLaunchesSignal = signal<boolean>(false);
+    const launchesErrorSignal = signal<boolean>(true);
+    let resolveRetry!: (value: readonly Lancamento[]) => void;
+
+    const retryLaunches = vi.fn().mockImplementation(() => {
+      isLoadingLaunchesSignal.set(true);
+      return new Promise<readonly Lancamento[]>((resolve) => {
+        resolveRetry = resolve;
+      });
+    });
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [BairroDetailPageComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
+      providers: [
+        ...createSharedProviders(BAIRROS_BH, []),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: lancamentosSignal,
+            isLoadingList: isLoadingLaunchesSignal,
+            listError: launchesErrorSignal,
+            retryList: retryLaunches,
+          },
+        },
+      ],
+    });
+
+    doc = TestBed.inject(DOCUMENT);
+    const fixture = TestBed.createComponent(BairroDetailPageComponent);
+    fixture.componentRef.setInput('slug', 'estoril');
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('h1')?.textContent).toContain('Morar em Estoril, Belo Horizonte');
+    expect(root.querySelector('#bairro-guia-heading')?.textContent).toContain(
+      'O dia a dia em Estoril',
+    );
+    expect(root.textContent).not.toContain('Pré-lançamento · Guia do bairro');
+    expect(root.textContent).toContain('Lançamentos indisponíveis no momento');
+
+    const launchesSection = root.querySelector<HTMLElement>('#bairro-lancamentos');
+    expect(launchesSection).not.toBeNull();
+    expect(launchesSection?.textContent).not.toContain(
+      'No momento não temos um lançamento aberto dentro do',
+    );
+
+    const recoveryCard = launchesSection?.querySelector<HTMLElement>(
+      '[data-testid="bairro-launches-error-recovery"]',
+    );
+    expect(recoveryCard).not.toBeNull();
+    expect(recoveryCard?.getAttribute('role')).toBe('alert');
+
+    const retryButton = recoveryCard?.querySelector<HTMLButtonElement>('button');
+    expect(retryButton).not.toBeNull();
+    expect(retryButton?.textContent?.trim()).toBe('Tentar novamente');
+
+    retryButton?.click();
+    await fixture.whenStable();
+
+    expect(retryLaunches).toHaveBeenCalledTimes(1);
+    expect(retryButton?.disabled).toBe(true);
+    expect(retryButton?.getAttribute('aria-busy')).toBe('true');
+    expect(retryButton?.textContent?.trim()).toBe('Tentando novamente…');
+
+    lancamentosSignal.set(LANCAMENTOS);
+    launchesErrorSignal.set(false);
+    isLoadingLaunchesSignal.set(false);
+    resolveRetry(LANCAMENTOS);
+    await fixture.whenStable();
+
+    expect(root.querySelector('[data-testid="bairro-launches-error-recovery"]')).toBeNull();
+    expect(launchesSection?.querySelectorAll('app-launch-card').length).toBeGreaterThan(0);
+
+    fixture.destroy();
+  });
 });
