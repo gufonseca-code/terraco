@@ -13,6 +13,12 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
 ## Verification & Workflow
 - See `AGENTS.md` as the single source of truth for prerequisites (Node.js 24, `npm ci && npm --prefix apps/web-seo ci`) and local CI verification.
 - Run commands from the monorepo root:
+  - Dev: `npm run dev`
+  - Build: `npm run build`
+  - SSR server: `npm run start -- --port 3105`
+  - Security audit (root): `npm audit --audit-level=high`
+  - Security audit (web-seo): `npm run check-audit:web-seo`
+  - E2E: `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
   - Dev / SSR server: `npm run dev` | `npm run start -- --port 3105`
   - Lint, format, parity & typecheck (`lint` job): `npm run lint`, `npm run format:check` (fix with `npm run format`), `npm run check-data-parity`, `npm run check-tokens`, `npm run check-css-hygiene`, `npm run check-touch-targets`, `npm run check-copy-hygiene`, `npm run check-content-parity`, `npm run typecheck`, `npm run firestore:seed:dry-run`
   - Build & SSR verification (`build` job): `npm run build`, `npm run verify:prerender`, `npm run verify:ssr-smoke`
