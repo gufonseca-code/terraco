@@ -2,6 +2,7 @@
 @if (pilaresList().length > 0) {
   <section
     id="pilares"
+    ngTabs
     aria-labelledby="pilares-heading"
     class="border-t border-border-subtle pt-12"
   >
@@ -16,19 +17,23 @@
       </div>
 
       <div
-        role="group"
+        ngTabList
         aria-label="Dimensões do empreendimento"
+        orientation="horizontal"
+        selectionMode="follow"
+        [selectedTab]="activePilar()?.id"
+        (selectedTabChange)="onPilarTabChange($event)"
         class="flex flex-wrap items-center gap-2"
       >
         @for (pilar of pilaresList(); track pilar.id) {
           @let active = activePilar()?.id === pilar.id;
           <button
             type="button"
+            ngTab
+            [value]="pilar.id"
             appM3Chip
             tone="light"
             [active]="active"
-            (click)="selectPilar(pilar.id)"
-            [attr.aria-pressed]="active"
             class="inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 text-ui-meta sm:min-h-[40px] sm:text-ui-label"
           >
             <span>{{ pilar.label }}</span>
@@ -37,8 +42,15 @@
       </div>
     </div>
 
-    @if (activePilar(); as pilar) {
-      <div class="mt-7 border-t border-border-subtle pt-6">
+    @for (pilar of pilaresList(); track pilar.id) {
+      <div
+        ngTabPanel
+        appNonFocusableTabPanel
+        [value]="pilar.id"
+        [hidden]="activePilar()?.id !== pilar.id"
+        class="mt-6 border-t border-border-subtle pt-5 sm:mt-7 sm:pt-6"
+      >
+        <ng-template ngTabContent />
         @if (pilar.subgrupos?.length) {
           <div class="grid gap-8 md:grid-cols-2">
             @for (sub of pilar.subgrupos ?? []; track sub.titulo) {
@@ -60,7 +72,7 @@
             }
           </div>
         } @else {
-          <ul class="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul class="grid grid-cols-1 gap-x-10 gap-y-2.5 sm:grid-cols-2 sm:gap-y-3 lg:grid-cols-3">
             @for (entry of pilar.itens; track entry) {
               <li class="flex items-start gap-2.5 type-body-md text-ink">
                 <app-icon name="check" svgClass="mt-1 h-4 w-4 shrink-0 text-brand" />
@@ -78,6 +90,7 @@
 @if (entornoItems().length > 0) {
   <section
     id="entorno"
+    ngTabs
     aria-labelledby="entorno-heading"
     class="border-t border-border-subtle pt-12"
   >
@@ -92,25 +105,33 @@
 
       <div class="flex flex-wrap items-center gap-3">
         @if (hasEntornoModes()) {
-          <div role="group" aria-label="Modo de deslocamento" class="flex items-center gap-2">
+          <div
+            ngTabList
+            aria-label="Modo de deslocamento"
+            orientation="horizontal"
+            selectionMode="follow"
+            [selectedTab]="entornoMode()"
+            (selectedTabChange)="onEntornoTabChange($event)"
+            class="flex items-center gap-2"
+          >
             <button
               type="button"
+              ngTab
+              value="a-pe"
               appM3Chip
               tone="light"
               [active]="entornoMode() === 'a-pe'"
-              (click)="setEntornoMode('a-pe')"
-              [attr.aria-pressed]="entornoMode() === 'a-pe'"
               class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-ui-meta sm:min-h-[38px]"
             >
               A pé
             </button>
             <button
               type="button"
+              ngTab
+              value="carro"
               appM3Chip
               tone="light"
               [active]="entornoMode() === 'carro'"
-              (click)="setEntornoMode('carro')"
-              [attr.aria-pressed]="entornoMode() === 'carro'"
               class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-ui-meta sm:min-h-[38px]"
             >
               De carro
@@ -129,18 +150,57 @@
       </div>
     </div>
 
-    <ul
-      class="mt-6 grid grid-cols-1 gap-x-10 divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
-    >
-      @for (place of visibleEntornoItems(); track place.local + place.tempo) {
-        <li class="flex items-baseline justify-between gap-4 py-3.5 text-ui-label sm:text-body-md">
-          <span class="font-normal text-ink">{{ place.local }}</span>
-          <span class="shrink-0 font-medium text-brand type-numeric">
-            {{ place.tempo }}
-          </span>
-        </li>
-      }
-    </ul>
+    @if (hasEntornoModes()) {
+      <div ngTabPanel appNonFocusableTabPanel value="a-pe" [hidden]="entornoMode() !== 'a-pe'">
+        <ng-template ngTabContent />
+        <ul
+          class="mt-6 grid grid-cols-1 gap-x-10 divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
+        >
+          @for (place of aPeEntornoItems(); track place.local + place.tempo) {
+            <li
+              class="flex items-baseline justify-between gap-4 py-3.5 text-ui-label sm:text-body-md"
+            >
+              <span class="font-normal text-ink">{{ place.local }}</span>
+              <span class="shrink-0 font-medium text-brand type-numeric">
+                {{ place.tempo }}
+              </span>
+            </li>
+          }
+        </ul>
+      </div>
+      <div ngTabPanel appNonFocusableTabPanel value="carro" [hidden]="entornoMode() !== 'carro'">
+        <ng-template ngTabContent />
+        <ul
+          class="mt-6 grid grid-cols-1 gap-x-10 divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
+        >
+          @for (place of carroEntornoItems(); track place.local + place.tempo) {
+            <li
+              class="flex items-baseline justify-between gap-4 py-3.5 text-ui-label sm:text-body-md"
+            >
+              <span class="font-normal text-ink">{{ place.local }}</span>
+              <span class="shrink-0 font-medium text-brand type-numeric">
+                {{ place.tempo }}
+              </span>
+            </li>
+          }
+        </ul>
+      </div>
+    } @else {
+      <ul
+        class="mt-6 grid grid-cols-1 gap-x-10 divide-y divide-border-subtle border-y border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
+      >
+        @for (place of visibleEntornoItems(); track place.local + place.tempo) {
+          <li
+            class="flex items-baseline justify-between gap-4 py-3.5 text-ui-label sm:text-body-md"
+          >
+            <span class="font-normal text-ink">{{ place.local }}</span>
+            <span class="shrink-0 font-medium text-brand type-numeric">
+              {{ place.tempo }}
+            </span>
+          </li>
+        }
+      </ul>
+    }
 
     @if (item().contextoBairro; as ctx) {
       <div class="mt-8 border-t border-border-subtle pt-8">

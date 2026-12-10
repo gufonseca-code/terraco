@@ -1,12 +1,24 @@
+import { Tab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { type Lancamento, type LaunchEntornoItem, type LaunchPilarGroup } from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import { NonFocusableTabPanelDirective } from '../shared/non-focusable-tab-panel.directive';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-launch-pillars-surround',
-  imports: [EditorialLinkComponent, M3ChipDirective, TerracoIconComponent],
+  imports: [
+    Tabs,
+    TabList,
+    Tab,
+    TabPanel,
+    TabContent,
+    EditorialLinkComponent,
+    M3ChipDirective,
+    NonFocusableTabPanelDirective,
+    TerracoIconComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block space-y-12 sm:space-y-14',
@@ -59,6 +71,14 @@ export class LaunchPillarsSurroundComponent {
       this.entornoItems().some((item) => item.modo === 'carro'),
   );
 
+  readonly aPeEntornoItems = computed<readonly LaunchEntornoItem[]>(() =>
+    this.entornoItems().filter((item) => item.modo === 'a-pe'),
+  );
+
+  readonly carroEntornoItems = computed<readonly LaunchEntornoItem[]>(() =>
+    this.entornoItems().filter((item) => item.modo === 'carro'),
+  );
+
   readonly visibleEntornoItems = computed<readonly LaunchEntornoItem[]>(() => {
     const items = this.entornoItems();
     if (!this.hasEntornoModes()) {
@@ -78,7 +98,19 @@ export class LaunchPillarsSurroundComponent {
     this.selectedPilarId.set(id);
   }
 
+  onPilarTabChange(value: string | undefined): void {
+    if (value) {
+      this.selectedPilarId.set(value);
+    }
+  }
+
   setEntornoMode(mode: 'a-pe' | 'carro'): void {
     this.entornoMode.set(mode);
+  }
+
+  onEntornoTabChange(value: string | undefined): void {
+    if (value === 'a-pe' || value === 'carro') {
+      this.entornoMode.set(value);
+    }
   }
 }

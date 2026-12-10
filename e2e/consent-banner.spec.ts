@@ -130,6 +130,65 @@ test.describe('LGPD consent banner & privacy policy', () => {
       page.getByRole('heading', { name: '5. Seus direitos (LGPD, art. 18)' }),
     ).toBeVisible();
   });
+
+  test('restores visible focus outline on #bannerRef and enforces 44px touch targets without title overlap on mobile', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+
+    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
+    await expect(banner).toBeVisible();
+
+    // Verify programmatic focus lands on #bannerRef with a visible outline
+    await expect
+      .poll(async () => banner.evaluate((el) => document.activeElement === el))
+      .toBe(true);
+
+    const outlineStyle = await banner.evaluate((el) => {
+      const style = window.getComputedStyle(el);
+      return {
+        outlineStyle: style.outlineStyle,
+        outlineWidth: parseFloat(style.outlineWidth),
+      };
+    });
+    expect(outlineStyle.outlineStyle).not.toBe('none');
+    expect(outlineStyle.outlineWidth).toBeGreaterThanOrEqual(2);
+
+    // Verify 44px touch targets for close, Recusar, and Aceitar
+    const closeBtn = banner.getByRole('button', {
+      name: 'Fechar aviso de cookies',
+    });
+    const declineBtn = banner.getByRole('button', { name: 'Recusar' });
+    const acceptBtn = banner.getByRole('button', { name: 'Aceitar' });
+    const title = banner.getByRole('heading', {
+      name: 'Seus dados, sua escolha',
+    });
+
+    await expect
+      .poll(async () => (await closeBtn.boundingBox())?.width ?? 0)
+      .toBeGreaterThanOrEqual(44);
+    await expect
+      .poll(async () => (await closeBtn.boundingBox())?.height ?? 0)
+      .toBeGreaterThanOrEqual(44);
+    await expect
+      .poll(async () => (await declineBtn.boundingBox())?.height ?? 0)
+      .toBeGreaterThanOrEqual(44);
+    await expect
+      .poll(async () => (await acceptBtn.boundingBox())?.height ?? 0)
+      .toBeGreaterThanOrEqual(44);
+
+    // Ensure the 44x44 close button does not overlap the banner title text box
+    const [closeBox, titleBox] = await Promise.all([closeBtn.boundingBox(), title.boundingBox()]);
+    expect(closeBox).not.toBeNull();
+    expect(titleBox).not.toBeNull();
+    const titleTextRight = await title.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().right;
+    });
+    expect(titleTextRight).toBeLessThanOrEqual(closeBox!.x);
+  });
 });
 
 interface DataLayerPageView {

@@ -1,3 +1,4 @@
+import { Tab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,6 +14,7 @@ import {
   type LaunchRentalStudy,
 } from '../../core';
 import { M3GroupDirective, M3GroupItemDirective } from '../shared/m3-tactile.directives';
+import { NonFocusableTabPanelDirective } from '../shared/non-focusable-tab-panel.directive';
 import { LaunchBankFinancingSimulatorComponent } from './launch-bank-financing-simulator.component';
 import { LaunchDirectFlowSimulatorComponent } from './launch-direct-flow-simulator.component';
 import { LaunchRentalYieldSimulatorComponent } from './launch-rental-yield-simulator.component';
@@ -30,8 +32,14 @@ import {
 @Component({
   selector: 'app-launch-simulator',
   imports: [
+    Tabs,
+    TabList,
+    Tab,
+    TabPanel,
+    TabContent,
     M3GroupDirective,
     M3GroupItemDirective,
+    NonFocusableTabPanelDirective,
     LaunchDirectFlowSimulatorComponent,
     LaunchRentalYieldSimulatorComponent,
     LaunchBankFinancingSimulatorComponent,
@@ -129,6 +137,12 @@ export class LaunchSimulatorComponent {
       this.liveAnnouncer.announce(
         `Modo fluxo direto. ${formatDirectFlowAnnouncement(result, termMonths, 0)}`,
       );
+    }
+  }
+
+  onSimulatorTabChange(value: string | undefined): void {
+    if ((value === 'direct' || value === 'rental') && value !== this.simulatorMode()) {
+      this.setSimulatorMode(value);
     }
   }
 }

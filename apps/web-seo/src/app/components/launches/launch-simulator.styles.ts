@@ -2,18 +2,35 @@ export const SIMULATOR_RANGE_STYLES = `
   .simulator-range {
     -webkit-appearance: none;
     appearance: none;
+    display: block;
     width: 100%;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .simulator-range::-webkit-slider-runnable-track {
     height: 6px;
     border-radius: var(--radius-pill);
     background-color: var(--color-track-bg);
-    cursor: pointer;
+  }
+
+  .simulator-range::-moz-range-track {
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-track-bg);
   }
 
   .simulator-range::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 22px;
-    height: 22px;
+    width: 28px;
+    height: 28px;
+    margin-top: -11px;
     border-radius: var(--radius-pill);
     background-color: var(--color-brand-primary);
     border: 3px solid var(--color-bg-elevated);
@@ -29,8 +46,9 @@ export const SIMULATOR_RANGE_STYLES = `
   }
 
   .simulator-range::-moz-range-thumb {
-    width: 22px;
-    height: 22px;
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
     border-radius: var(--radius-pill);
     background-color: var(--color-brand-primary);
     border: 3px solid var(--color-bg-elevated);

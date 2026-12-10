@@ -98,9 +98,7 @@ export class EditorialLinkComponent {
         ? 'terraco-link-editorial group inline-flex w-fit items-center gap-1.5 leading-ui-label'
         : 'terraco-link-editorial inline-flex w-fit items-center gap-1.5 leading-ui-label';
     const sizeClass =
-      this.size() === 'md'
-        ? 'min-h-[44px] text-ui-label sm:min-h-[40px]'
-        : 'min-h-[40px] text-ui-meta';
+      this.size() === 'md' ? 'min-h-[44px] text-ui-label' : 'min-h-[44px] text-ui-meta';
     const weightClass = this.weight() === 'normal' ? 'font-normal' : 'font-medium';
     const toneClass =
       this.tone() === 'ink'
