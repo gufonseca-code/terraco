@@ -128,10 +128,10 @@ export class PrimeViewLandingComponent {
         route: '/lancamentos',
       },
       {
-        title: 'Descobrir pelo seu momento',
+        title: 'Explorar por objetivo ou bairro',
         description:
-          'Combine objetivo, tamanho e região sem cadastro para encontrar o imóvel ideal.',
-        actionLabel: 'Usar descoberta guiada',
+          'Acesse o catálogo ordenado pelo seu objetivo ou compare os guias de bairros em BH, sem cadastro.',
+        actionLabel: 'Escolher por objetivo',
         route: '/',
         fragment: 'descoberta-guiada',
       },

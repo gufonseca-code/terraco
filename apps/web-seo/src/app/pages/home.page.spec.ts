@@ -11,6 +11,8 @@ import { provideServerRendering, renderApplication } from '@angular/platform-ser
 import { provideRouter } from '@angular/router';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { terracoImageLoader } from '../app.config';
+import { BAIRROS_BH, type BairroGuide } from '../core/bairros.data';
+import { BairrosService } from '../core/bairros.service';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
@@ -38,10 +40,18 @@ describe('HomePageComponent SSR and initial content', () => {
   });
   function createMockProviders() {
     const lancamentosSignal = signal<Lancamento[]>([...LANCAMENTOS]);
+    const bairrosSignal = signal<BairroGuide[]>([...BAIRROS_BH]);
     return [
       provideZonelessChangeDetection(),
       provideRouter([]),
       { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+      {
+        provide: BairrosService,
+        useValue: {
+          bairros: bairrosSignal,
+          isLoadingList: signal(false),
+        },
+      },
       {
         provide: LancamentosService,
         useValue: {
@@ -79,7 +89,7 @@ describe('HomePageComponent SSR and initial content', () => {
     const text = root.textContent ?? '';
 
     expect(text).toContain('Lançamentos selecionados em BH');
-    expect(text).toContain('Qual momento combina com você?');
+    expect(text).toContain('Explore por objetivo ou bairro em BH');
     expect(text).toContain('Atendimento claro em BH, no seu ritmo');
     expect(text).toContain('Por onde seguir agora');
 
@@ -101,6 +111,7 @@ describe('HomePageComponent SSR and initial content', () => {
     expect(hrefs).toContain('/lancamentos/prime-view');
     expect(hrefs).toContain('/bairros');
     expect(hrefs).toContain('/bairros/estoril');
+    expect(hrefs).toContain('/bairros/prado');
   });
 
   it('includes primary sections, headings, and internal cross-links in initial SSR HTML', async () => {
@@ -152,11 +163,12 @@ describe('HomePageComponent SSR and initial content', () => {
     }
 
     expect(html).toContain('Lançamentos selecionados em BH');
-    expect(html).toContain('Qual momento combina com você?');
+    expect(html).toContain('Explore por objetivo ou bairro em BH');
     expect(html).toContain('Atendimento claro em BH, no seu ritmo');
     expect(html).toContain('Por onde seguir agora');
     expect(html).toContain('/lancamentos/prime-view');
     expect(html).toContain('/bairros/estoril');
+    expect(html).toContain('/bairros/prado');
 
     expect(html).not.toMatch(/<h2[^>]*visibility:\s*hidden/i);
     expect(html).not.toContain('featured-launches-placeholder');

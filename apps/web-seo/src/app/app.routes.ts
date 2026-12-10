@@ -1,4 +1,5 @@
 import { type Routes } from '@angular/router';
+import { bairrosListResolver } from './core/bairros.resolvers';
 import { lancamentoDetailResolver, lancamentosListResolver } from './core/lancamentos.resolvers';
 
 export const routes: Routes = [
@@ -7,6 +8,7 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/home.page').then((m) => m.HomePageComponent),
     resolve: {
       lancamentos: lancamentosListResolver,
+      bairros: bairrosListResolver,
     },
   },
   {

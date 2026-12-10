@@ -81,11 +81,11 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
     await catalogLink.scrollIntoViewIfNeeded();
     await expectMinTouchTarget(catalogLink, 'Ver catálogo completo link');
 
-    // 5. Guided discovery filter chips
+    // 5. Guided discovery objective entry link
     const guidedSection = page.locator('#descoberta-guiada');
     await guidedSection.scrollIntoViewIfNeeded();
-    const guidedChip = guidedSection.getByRole('button', { name: 'Sair do aluguel' }).first();
-    await expectMinTouchTarget(guidedChip, 'Guided discovery chip');
+    const guidedChip = guidedSection.getByRole('link', { name: 'Sair do aluguel' }).first();
+    await expectMinTouchTarget(guidedChip, 'Guided discovery objective link');
 
     // 6. Editorial link (default sm size)
     const editorialLink = page.locator('app-editorial-link a:visible').first();
