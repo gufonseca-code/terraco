@@ -147,7 +147,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 <h2 class="type-heading-md text-ink">
                   <a
                     [routerLink]="['/lancamentos', lead.slug]"
-                    class="transition-colors duration-150 hover:text-action-hover"
+                    class="transition-colors duration-150 motion-reduce:transition-none hover:text-action-hover"
                   >
                     {{ lead.nome }}
                   </a>

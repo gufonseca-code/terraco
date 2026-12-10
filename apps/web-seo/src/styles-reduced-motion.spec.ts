@@ -173,4 +173,92 @@ describe('Reduced-motion CSS cascade and skeleton shimmer', () => {
     expect(reducedDecls.get('animation')).toBe('none');
     expect(reducedDecls.get('display')).toBe('none');
   });
+
+  it('never declares a non-zero transition-duration inside prefers-reduced-motion: reduce rules', () => {
+    const parseDurationValueMs = (raw: string): number => {
+      const cleaned = raw.replace(/!important/gi, '').trim();
+      if (cleaned.endsWith('ms')) {
+        return Number.parseFloat(cleaned.slice(0, -2));
+      }
+      if (cleaned.endsWith('s')) {
+        return Number.parseFloat(cleaned.slice(0, -1)) * 1000;
+      }
+      return Number.parseFloat(cleaned);
+    };
+
+    const violations: string[] = [];
+    stylesRoot.walkRules((rule) => {
+      if (!isInsideReducedMotion(rule)) {
+        return;
+      }
+      rule.walkDecls((decl: Declaration) => {
+        if (decl.prop === 'transition-duration') {
+          for (const part of decl.value.split(',')) {
+            const ms = parseDurationValueMs(part);
+            if (!Number.isFinite(ms) || ms !== 0) {
+              violations.push(`${rule.selector} -> ${decl.prop}: ${decl.value}`);
+            }
+          }
+        } else if (decl.prop === 'transition') {
+          const timeMatches = decl.value.matchAll(/(?:^|[\s,])(\d+(?:\.\d+)?)(m?s)(?=$|[\s,!])/gi);
+          for (const match of timeMatches) {
+            const ms = parseDurationValueMs(`${match[1]}${match[2]}`);
+            if (!Number.isFinite(ms) || ms !== 0) {
+              violations.push(`${rule.selector} -> ${decl.prop}: ${decl.value}`);
+            }
+          }
+        }
+      });
+    });
+
+    expect(
+      violations,
+      `Reduced-motion rules in styles.css must not declare non-zero transition durations:\n${violations.join('\n')}`,
+    ).toEqual([]);
+  });
+
+  it('preserves open-state transforms on state icons while disabling transitions under reduced motion', () => {
+    const stateIconSelectors = [
+      '.terraco-m3-burger-line',
+      '.terraco-m3-accordion-chevron',
+      '.terraco-dropdown-chevron',
+    ];
+
+    for (const selector of stateIconSelectors) {
+      const reducedDecls = collectSelectorDecls(stylesRoot, selector, true);
+      expect(
+        reducedDecls.get('animation'),
+        `${selector} should disable animation under reduced motion`,
+      ).toBe('none');
+      expect(
+        reducedDecls.get('transition'),
+        `${selector} should disable transition under reduced motion`,
+      ).toBe('none');
+      expect(
+        reducedDecls.get('will-change'),
+        `${selector} should reset will-change under reduced motion`,
+      ).toBe('auto');
+      expect(
+        reducedDecls.get('transform'),
+        `${selector} must not declare transform: none under reduced motion so open-state transforms remain visible`,
+      ).toBeUndefined();
+    }
+
+    // .terraco-dropdown-option disables transitions and press transforms under reduced motion
+    const dropdownOptionReducedDecls = collectSelectorDecls(
+      stylesRoot,
+      '.terraco-dropdown-option',
+      true,
+    );
+    expect(dropdownOptionReducedDecls.get('transition')).toBe('none');
+    expect(dropdownOptionReducedDecls.get('transform')).toBe('none');
+
+    // .terraco-stairs-step--4 must stay hidden under reduced motion
+    const fourthStepReducedDecls = collectSelectorDecls(
+      stylesRoot,
+      '.terraco-stairs-step--4',
+      true,
+    );
+    expect(fourthStepReducedDecls.get('opacity')).toBe('0');
+  });
 });
