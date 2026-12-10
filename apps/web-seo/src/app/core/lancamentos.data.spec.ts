@@ -119,6 +119,12 @@ describe('lancamentos.data helpers', () => {
         // (query, activeFilter, tipologiaFilter, and objetivoFilter) — zero item field normalizations.
         expect(filterLancamentos('savassi', 'cobertura exclusiva', freshItems)).toHaveLength(1);
         expect(normalizeSpy).toHaveBeenCalledTimes(4);
+
+        normalizeSpy.mockClear();
+        expect(
+          filterLancamentos('savassi', 'cobertura exclusiva', freshItems, 'Todas', 'Investir'),
+        ).toHaveLength(1);
+        expect(normalizeSpy).toHaveBeenCalledTimes(4);
       } finally {
         normalizeSpy.mockRestore();
       }
@@ -163,6 +169,47 @@ describe('lancamentos.data helpers', () => {
           (item) => item.slug,
         );
         expect(summarySlugs).toEqual(fullSlugs);
+      }
+    });
+
+    it('runs zero per-item normalizations on warm objective scoring and ranking across a scaled catalog', () => {
+      const scaledLaunches = Array.from({ length: 120 }, (_, i) => {
+        const src = LANCAMENTOS[i % LANCAMENTOS.length];
+        if (!src) {
+          throw new Error('Expected LANCAMENTOS fixture');
+        }
+        return { ...src, slug: `${src.slug}-${i}` };
+      });
+      const scaledSummaries = scaledLaunches.map(toLancamentoSummary);
+
+      const expectedFirstRank = rankLancamentosByObjetivo(scaledLaunches, 'Investir').map(
+        (item) => item.slug,
+      );
+      const expectedSummaryRank = rankLancamentosByObjetivo(scaledSummaries, 'Investir').map(
+        (item) => item.slug,
+      );
+      expect(expectedSummaryRank).toEqual(expectedFirstRank);
+
+      const normalizeSpy = vi.spyOn(String.prototype, 'normalize');
+      try {
+        const warmLaunchRank = rankLancamentosByObjetivo(scaledLaunches, 'Investir');
+        expect(warmLaunchRank.map((item) => item.slug)).toEqual(expectedFirstRank);
+        expect(normalizeSpy).toHaveBeenCalledTimes(1);
+
+        normalizeSpy.mockClear();
+        const warmSummaryRank = rankLancamentosByObjetivo(scaledSummaries, 'Sair do aluguel');
+        expect(warmSummaryRank).toHaveLength(scaledSummaries.length);
+        expect(normalizeSpy).toHaveBeenCalledTimes(1);
+
+        normalizeSpy.mockClear();
+        const firstLaunch = scaledLaunches[0];
+        if (!firstLaunch) {
+          throw new Error('Expected first scaled launch');
+        }
+        expect(scoreLancamentoForObjetivo(firstLaunch, 'Dar um upgrade')).toBeGreaterThanOrEqual(0);
+        expect(normalizeSpy).toHaveBeenCalledTimes(1);
+      } finally {
+        normalizeSpy.mockRestore();
       }
     });
   });
