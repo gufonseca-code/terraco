@@ -1,8 +1,14 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { DEFAULT_ANNOUNCE_DEBOUNCE_MS, LiveAnnouncerService, type Lancamento } from '../../core';
+import {
+  DEFAULT_ANNOUNCE_DEBOUNCE_MS,
+  LiveAnnouncerService,
+  formatCurrencyBRL,
+  type Lancamento,
+} from '../../core';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
+import { calculateDirectFlow } from './launch-simulator.calculations';
 import { LaunchSimulatorComponent } from './launch-simulator.component';
 import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
@@ -1083,16 +1089,75 @@ describe('LaunchSimulatorComponent', () => {
 
     for (const testCase of expectedCases) {
       const launch = LANCAMENTOS.find((item) => item.slug === testCase.slug)!;
+      const fluxo = launch.fluxoDireto!;
       fixture.componentRef.setInput('item', launch);
       await fixture.whenStable();
 
+      const hybridBtn = fixture.nativeElement.querySelector(
+        '[data-testid="direct-plan-hybrid"]',
+      ) as HTMLButtonElement | null;
+      if (hybridBtn) {
+        hybridBtn.click();
+        await fixture.whenStable();
+      }
+
+      const nominalFlow = calculateDirectFlow({
+        propertyValue: fluxo.valorPadrao,
+        planType: 'hybrid',
+        termMonths: testCase.termMonths,
+        inccRate: 0,
+        config: fluxo,
+      });
+      const projectedFlow = calculateDirectFlow({
+        propertyValue: fluxo.valorPadrao,
+        planType: 'hybrid',
+        termMonths: testCase.termMonths,
+        inccRate: fluxo.inccSimuladoAnual,
+        config: fluxo,
+      });
+
+      const getKeysRow = () => {
+        const dd = fixture.nativeElement.querySelector(
+          '[data-testid="simulator-direct-keys"]',
+        ) as HTMLElement | null;
+        const dt = dd?.previousElementSibling as HTMLElement | null;
+        return {
+          label: normalize(dt?.textContent),
+          value: normalize(dd?.textContent),
+        };
+      };
+
+      // At 0% INCC: nominal keys label and value
+      const nominalKeys = getKeysRow();
+      expect(nominalKeys.label).toBe(`Chaves (mês ${testCase.termMonths})`);
+      expect(nominalKeys.value).toBe(normalize(formatCurrencyBRL(nominalFlow.keysBalloon)));
+
+      // Activate 5% INCC: projected keys label and compounded value
       (
-        fixture.nativeElement.querySelector(
-          '[data-testid="direct-plan-hybrid"]',
-        ) as HTMLButtonElement
+        fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
       ).click();
       await fixture.whenStable();
 
+      const projectedKeys = getKeysRow();
+      expect(projectedKeys.label).toBe(`Chaves projetadas (mês ${testCase.termMonths})`);
+      expect(projectedKeys.value).toBe(
+        normalize(formatCurrencyBRL(projectedFlow.projectedKeysBalloon)),
+      );
+      if (testCase.expectedFinanced !== undefined) {
+        expect(projectedKeys.value).toBe(normalize(formatCurrencyBRL(testCase.expectedFinanced)));
+      }
+
+      // Toggling back to 0% INCC restores nominal label and value
+      (
+        fixture.nativeElement.querySelector('[data-testid="direct-incc-0"]') as HTMLButtonElement
+      ).click();
+      await fixture.whenStable();
+
+      const restoredNominalKeys = getKeysRow();
+      expect(restoredNominalKeys.label).toBe(`Chaves (mês ${testCase.termMonths})`);
+      expect(restoredNominalKeys.value).toBe(normalize(formatCurrencyBRL(nominalFlow.keysBalloon)));
+
+      // Re-activate 5% INCC before verifying bank handoff
       (
         fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
       ).click();
@@ -1128,41 +1193,17 @@ describe('LaunchSimulatorComponent', () => {
   });
 
   it('does not truncate Upside Square maximum unit price compounded above R$ 2.000.000 on handoff', async () => {
-  it('defaults safely to hybrid-only read-only mode when planosDisponiveis and planoPadrao are omitted', async () => {
-    const legacyFluxo = { ...MOCK_DIRECT_AND_RENTAL_LAUNCH.fluxoDireto! };
-    delete (legacyFluxo as { planosDisponiveis?: unknown }).planosDisponiveis;
-    delete (legacyFluxo as { planoPadrao?: unknown }).planoPadrao;
-
-    const legacyLaunch: Lancamento = {
-      ...MOCK_DIRECT_AND_RENTAL_LAUNCH,
-      slug: 'legacy-unmigrated',
-      fluxoDireto: legacyFluxo,
-    };
-
-    fixture.componentRef.setInput('item', legacyLaunch);
-    await fixture.whenStable();
-
-    expect(fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]')).toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]')).toBeNull();
-    expect(
-      fixture.nativeElement
-        .querySelector('[data-testid="direct-plan-readonly"]')
-        ?.textContent?.trim(),
-    ).toBe('Mensais (40%) + 2 anuais + chaves (10%)');
-    expect(
-      fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]'),
-    ).not.toBeNull();
-  });
-
-  it('announces the resolved default plan when switching back to the direct tab', async () => {
     const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
     fixture.componentRef.setInput('item', upside);
     await fixture.whenStable();
 
-    (
-      fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]') as HTMLButtonElement
-    ).click();
-    await fixture.whenStable();
+    const hybridBtn = fixture.nativeElement.querySelector(
+      '[data-testid="direct-plan-hybrid"]',
+    ) as HTMLButtonElement | null;
+    if (hybridBtn) {
+      hybridBtn.click();
+      await fixture.whenStable();
+    }
 
     (
       fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
@@ -1195,7 +1236,37 @@ describe('LaunchSimulatorComponent', () => {
     expect(Number(bankSlider?.max)).toBe(expectedCompounded);
   });
 
-  it('disables ineligible FGTS presets with cap notice on Brumadinho 165 (90%) and restores nominal value and FGTS on standard preset', async () => {
+  it('defaults safely to hybrid-only read-only mode when planosDisponiveis and planoPadrao are omitted', async () => {
+    const legacyFluxo = { ...MOCK_DIRECT_AND_RENTAL_LAUNCH.fluxoDireto! };
+    delete (legacyFluxo as { planosDisponiveis?: unknown }).planosDisponiveis;
+    delete (legacyFluxo as { planoPadrao?: unknown }).planoPadrao;
+
+    const legacyLaunch: Lancamento = {
+      ...MOCK_DIRECT_AND_RENTAL_LAUNCH,
+      slug: 'legacy-unmigrated',
+      fluxoDireto: legacyFluxo,
+    };
+
+    fixture.componentRef.setInput('item', legacyLaunch);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]')).toBeNull();
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="direct-plan-readonly"]')
+        ?.textContent?.trim(),
+    ).toBe('Mensais (40%) + 2 anuais + chaves (10%)');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]'),
+    ).not.toBeNull();
+  });
+
+  it('announces the resolved default plan when switching back to the direct tab', async () => {
+    const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+    fixture.componentRef.setInput('item', upside);
+    await fixture.whenStable();
+
     component.setSimulatorMode('financing');
     await fixture.whenStable();
     component.setSimulatorMode('direct');
@@ -1205,6 +1276,20 @@ describe('LaunchSimulatorComponent', () => {
     expect(liveAnnouncer.message()).toContain('1.612');
     expect(liveAnnouncer.message()).not.toContain('14.829');
 
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+    component.setSimulatorMode('direct');
+    await fixture.whenStable();
+
+    expect(liveAnnouncer.message()).toContain('Modo fluxo direto.');
+    expect(liveAnnouncer.message()).toContain('5.794');
+  });
+
+  it('disables ineligible FGTS presets with cap notice on Brumadinho 165 (90%) and restores nominal value and FGTS on standard preset', async () => {
     const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
     fixture.componentRef.setInput('item', brumadinho);
     await fixture.whenStable();
@@ -1277,12 +1362,5 @@ describe('LaunchSimulatorComponent', () => {
       expect(btn.disabled).toBe(false);
       expect(btn.getAttribute('aria-disabled')).toBeNull();
     }
-    component.setSimulatorMode('financing');
-    await fixture.whenStable();
-    component.setSimulatorMode('direct');
-    await fixture.whenStable();
-
-    expect(liveAnnouncer.message()).toContain('Modo fluxo direto.');
-    expect(liveAnnouncer.message()).toContain('5.794');
   });
 });

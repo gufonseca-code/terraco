@@ -1,17 +1,20 @@
 #!/usr/bin/env node
 /**
  * Verifies prerendered HTML output in `apps/web-seo/dist/web-seo/browser/` for
- * `/` and all `/lancamentos/:slug` routes.
+ * all static prerendered routes (`/`, `/bairros`, `/privacidade`, `/termos`),
+ * all published `/lancamentos/:slug` routes, and all published `/bairros/:slug`
+ * routes. (`/lancamentos` uses dynamic SSR via `RenderMode.Server`.)
  *
  * Ensures incremental hydration renders full semantic content in initial SSR/SSG
- * HTML (featured launches, guided discovery, trust concierge, next journey,
- * floor plans, simulator, anchor targets, and internal links) without
- * `aria-hidden="true"` section placeholders or `visibility: hidden` headings.
+ * HTML (featured launches, guided discovery, trust concierge,
+ * neighborhood guides, floor plans, simulator, legal documents, anchor targets,
+ * and internal links) without `aria-hidden="true"` section placeholders or
+ * `visibility: hidden` headings.
  */
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { loadLancamentos } from './catalog-loader.mjs';
+import { loadCatalog } from './catalog-loader.mjs';
 import { ROOT_DIR } from './lib/script-utils.mjs';
 import { verifyCspScriptHashes } from './sync-csp-hashes.mjs';
 
@@ -61,7 +64,9 @@ async function readPrerenderedRoute(relativePath, errors) {
 
 async function main() {
   const errors = [];
-  const launches = await loadLancamentos();
+  const { launches: rawLaunches, bairros: rawBairros } = await loadCatalog();
+  const launches = rawLaunches.filter((item) => item.published !== false);
+  const bairros = rawBairros.filter((item) => item.published !== false);
 
   // 1. Verify homepage `/`
   const homeHtml = await readPrerenderedRoute('index.html', errors);
@@ -185,6 +190,76 @@ async function main() {
     );
   }
 
+  // 3. Verify `/bairros` (`/lancamentos` is dynamically rendered via RenderMode.Server)
+  const bairrosHtml = await readPrerenderedRoute('bairros/index.html', errors);
+  if (bairrosHtml) {
+    if (!bairrosHtml.includes('id="bairros-heading"')) {
+      errors.push('/bairros: missing heading target id="bairros-heading"');
+    }
+    for (const bairro of bairros) {
+      const bairroHref = `/bairros/${bairro.slug}`;
+      if (!hasHref(bairrosHtml, bairroHref)) {
+        errors.push(`/bairros: missing neighborhood link href="${bairroHref}"`);
+      }
+    }
+  }
+
+  // 4. Verify all `/bairros/:slug` routes
+  for (const bairro of bairros) {
+    const routeRelPath = path.join('bairros', bairro.slug, 'index.html');
+    const html = await readPrerenderedRoute(routeRelPath, errors);
+    if (!html) continue;
+
+    const requiredIds = [
+      'id="bairro-heading"',
+      'id="bairro-guia-heading"',
+      'id="bairro-lancamentos"',
+    ];
+    for (const idAttr of requiredIds) {
+      if (!html.includes(idAttr)) {
+        errors.push(`/bairros/${bairro.slug}: missing target ${idAttr} in prerendered HTML`);
+      }
+    }
+
+    if (!htmlContainsText(html, bairro.nome)) {
+      errors.push(
+        `/bairros/${bairro.slug}: missing neighborhood name "${bairro.nome}" in prerendered HTML`,
+      );
+    }
+  }
+
+  // 5. Verify `/privacidade` and `/termos`
+  const legalRoutes = [
+    { route: '/privacidade', file: 'privacidade/index.html', heading: 'Política de Privacidade' },
+    { route: '/termos', file: 'termos/index.html', heading: 'Termos de Uso' },
+  ];
+
+  for (const { route, file, heading } of legalRoutes) {
+    const html = await readPrerenderedRoute(file, errors);
+    if (!html) continue;
+
+    if (!htmlContainsText(html, heading)) {
+      errors.push(`${route}: missing heading "${heading}" in prerendered HTML`);
+    }
+
+    const leafSections =
+      html.match(/<section\b[^>]*>(?:(?!<section\b)[\s\S])*?<\/section>/gi) ?? [];
+    if (leafSections.length === 0) {
+      errors.push(`${route}: missing content <section> elements in prerendered HTML`);
+    } else {
+      for (const sectionHtml of leafSections) {
+        const textContent = sectionHtml
+          .replace(/<!--[\s\S]*?-->/g, '')
+          .replace(/<[^>]+>/g, '')
+          .trim();
+        if (!textContent || !sectionHtml.includes('<h2') || !sectionHtml.includes('<p')) {
+          errors.push(`${route}: found empty or incomplete <section> in prerendered HTML`);
+          break;
+        }
+      }
+    }
+  }
+
   const cspCheck = await verifyCspScriptHashes();
   errors.push(...cspCheck.errors);
 
@@ -196,8 +271,10 @@ async function main() {
     process.exit(1);
   }
 
+  const staticRouteCount = 2 + legalRoutes.length;
+  const totalVerifiedRoutes = staticRouteCount + launches.length + bairros.length;
   console.log(
-    `Prerender HTML verification PASSED: / and ${launches.length} launch routes (${totalVerifiedFloorPlans} floor plans) verified.`,
+    `Prerender HTML verification PASSED: ${totalVerifiedRoutes} routes (${staticRouteCount} static, ${launches.length} launch routes with ${totalVerifiedFloorPlans} floor plans, ${bairros.length} neighborhood routes) verified.`,
   );
 }
 
