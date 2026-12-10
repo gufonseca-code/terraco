@@ -1,4 +1,17 @@
-import { SITE_URL } from './site.config';
+export const DEFAULT_SITE_URL = 'https://meuterraco.com.br';
+
+/**
+ * Resolves the canonical site URL from server environment variables when available,
+ * falling back to the official production domain. Safe for browser bundles.
+ */
+export function resolveSiteUrl(fallback: string = DEFAULT_SITE_URL): string {
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
+    ?.env;
+  const raw = env?.['NEXT_PUBLIC_SITE_URL'] ?? env?.['SITE_URL'] ?? fallback;
+  return raw.replace(/\/+$/, '');
+}
+
+export const SITE_URL = resolveSiteUrl();
 
 function stripTrailingSlashes(url: string): string {
   return url.replace(/\/+$/, '');
