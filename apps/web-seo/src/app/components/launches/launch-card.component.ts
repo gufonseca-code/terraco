@@ -198,7 +198,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
         <div class="mt-auto pt-1">
           <app-editorial-link
             [routerLink]="['/lancamentos', item.slug]"
-            label="Conhecer lançamento"
+            label="Ver detalhes"
             [contextSuffix]="item.nome"
             tone="brand"
             [groupHoverArrow]="true"

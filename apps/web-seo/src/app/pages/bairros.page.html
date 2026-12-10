@@ -87,7 +87,7 @@
                       />
                       @if (hasVisibleCaption(media)) {
                         <span
-                          class="pointer-events-none absolute bottom-3 left-3 inline-flex items-center rounded-pill bg-ink/80 px-3 py-1 type-ui-meta font-normal text-ink-inverse backdrop-blur-xs"
+                          class="pointer-events-none absolute bottom-3 left-3 inline-flex items-center rounded-pill bg-ink px-3 py-1 type-ui-meta font-normal text-ink-inverse"
                         >
                           {{ media.caption }}
                         </span>
@@ -268,7 +268,7 @@
                     <h2 class="type-heading-md text-ink">Nenhum bairro encontrado neste filtro</h2>
                     <p class="type-body-md text-ink-muted">
                       Não encontramos bairros que correspondam ao filtro selecionado. Volte para a
-                      lista completa para explorar todas as regiões acompanhadas em Belo Horizonte.
+                      lista completa para ver todas as regiões acompanhadas em Belo Horizonte.
                     </p>
                     <div class="pt-2">
                       <button
@@ -329,7 +329,7 @@
 
   @defer (on immediate; hydrate on viewport; hydrate on interaction) {
     <app-next-journey
-      heading="Continue explorando BH"
+      heading="Próximos passos em BH"
       subtitle="Acesse o catálogo completo ou veja o lançamento em destaque."
       variant="editorial"
       [destinations]="nextDestinations"

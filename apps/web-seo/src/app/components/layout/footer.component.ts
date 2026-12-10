@@ -32,7 +32,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
       }
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute inset-0 bg-gradient-to-b from-canvas/62 via-canvas/70 to-canvas/40 md:hidden"
+        class="pointer-events-none absolute inset-0 bg-canvas/85 md:hidden"
       ></div>
       <div
         class="relative z-10 mx-auto flex max-w-7xl flex-col gap-6 px-4 py-14 sm:px-6 sm:py-16 lg:px-8 md:flex-row md:items-end md:justify-between"
@@ -67,7 +67,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
         </div>
       </div>
 
-      <div class="relative z-10 border-t border-ink/12 bg-canvas/76 backdrop-blur-[3px]">
+      <div class="relative z-10 border-t border-ink/12 bg-canvas">
         <div
           class="type-ui-label mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 font-normal text-ink/80 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8"
         >

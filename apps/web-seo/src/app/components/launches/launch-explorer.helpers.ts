@@ -18,6 +18,30 @@ import {
 
 export * from './launch-explorer-presets.helpers';
 export * from './launch-explorer-recovery.helpers';
+export const CATALOG_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
+  {
+    title: 'Filtrar por objetivo ou bairro',
+    description:
+      'Escolha seu objetivo em um clique para ordenar o catálogo ou abra os guias de bairros em BH.',
+    actionLabel: 'Escolher por objetivo',
+    route: '/',
+    fragment: 'descoberta-guiada',
+  },
+  {
+    title: 'Guias de bairros em BH',
+    description:
+      'Compare mobilidade, serviços de rotina e perfil dos lançamentos em Estoril, Prado, Santa Efigênia, Serrano e Buritis.',
+    actionLabel: 'Ver bairros',
+    route: '/bairros',
+  },
+  {
+    title: 'Guia do bairro Estoril',
+    description:
+      'Mobilidade pela Av. Barão Homem de Melo, proximidade ao Buritis e lançamentos na região.',
+    actionLabel: 'Ver Estoril',
+    route: ['/bairros', 'estoril'],
+  },
+];
 
 export interface ParsedExplorerQueryParams {
   readonly q: string;
