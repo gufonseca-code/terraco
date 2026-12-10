@@ -142,44 +142,29 @@ export class SeoService {
       MAX_SEO_DESCRIPTION_LENGTH,
     );
 
-    const ogMediaUrl = bairro.media?.ogImage?.trim();
-    const fallbackMediaUrl = bairro.media?.url?.trim();
-    const hasBairroMedia = Boolean(ogMediaUrl || fallbackMediaUrl);
-
-    let socialImageUrl = DEFAULT_LAUNCH_OG_IMAGE_URL;
-    let socialImageWidth = DEFAULT_OG_IMAGE_WIDTH;
-    let socialImageHeight = DEFAULT_OG_IMAGE_HEIGHT;
-
-    if (ogMediaUrl) {
-      socialImageUrl = toAbsoluteUrl(ogMediaUrl);
-      socialImageWidth =
-        bairro.media?.ogImageWidth && bairro.media.ogImageWidth > 0
-          ? bairro.media.ogImageWidth
-          : DEFAULT_OG_IMAGE_WIDTH;
-      socialImageHeight =
-        bairro.media?.ogImageHeight && bairro.media.ogImageHeight > 0
-          ? bairro.media.ogImageHeight
-          : DEFAULT_OG_IMAGE_HEIGHT;
-    } else if (fallbackMediaUrl) {
-      socialImageUrl = toAbsoluteUrl(fallbackMediaUrl);
-      socialImageWidth =
-        bairro.media?.width && bairro.media.width > 0 ? bairro.media.width : DEFAULT_OG_IMAGE_WIDTH;
-      socialImageHeight =
-        bairro.media?.height && bairro.media.height > 0
-          ? bairro.media.height
-          : DEFAULT_OG_IMAGE_HEIGHT;
-    }
+    const socialImage = this.resolveSocialImage([
+      {
+        url: bairro.media?.ogImage,
+        width: bairro.media?.ogImageWidth,
+        height: bairro.media?.ogImageHeight,
+      },
+      {
+        url: bairro.media?.url,
+        width: bairro.media?.width,
+        height: bairro.media?.height,
+      },
+    ]);
     const socialImageAlt =
-      (hasBairroMedia && bairro.media?.alt?.trim()) ||
+      (socialImage.fromCandidate && bairro.media?.alt?.trim()) ||
       `Guia do bairro ${bairro.nome}, ${bairro.cidade} — ${SITE_NAME}`;
 
     this.applyPageMeta({
       title: pageTitle,
       description,
       canonicalPath,
-      imageUrl: socialImageUrl,
-      imageWidth: socialImageWidth,
-      imageHeight: socialImageHeight,
+      imageUrl: socialImage.url,
+      imageWidth: socialImage.width,
+      imageHeight: socialImage.height,
       imageAlt: socialImageAlt,
     });
     this.upsertJsonLd(buildBairroJsonLd(bairro, launches));
@@ -191,18 +176,18 @@ export class SeoService {
     const socialTitle = `${item.nome}, ${item.bairro} | ${SITE_NAME}`;
     const description = this.buildLaunchMetaDescription(item);
 
-    const ogImage = item.ogImage?.trim();
-    const socialImageUrl = toAbsoluteUrl(ogImage || item.imagem);
-    const socialImageWidth = ogImage
-      ? item.ogImageWidth && item.ogImageWidth > 0
-        ? item.ogImageWidth
-        : DEFAULT_OG_IMAGE_WIDTH
-      : item.imagemWidth;
-    const socialImageHeight = ogImage
-      ? item.ogImageHeight && item.ogImageHeight > 0
-        ? item.ogImageHeight
-        : DEFAULT_OG_IMAGE_HEIGHT
-      : item.imagemHeight;
+    const socialImage = this.resolveSocialImage([
+      {
+        url: item.ogImage,
+        width: item.ogImageWidth,
+        height: item.ogImageHeight,
+      },
+      {
+        url: item.imagem,
+        width: item.imagemWidth,
+        height: item.imagemHeight,
+      },
+    ]);
 
     this.applyPageMeta({
       title: pageTitle,
@@ -210,9 +195,9 @@ export class SeoService {
       canonicalPath,
       ogTitle: socialTitle,
       twitterTitle: socialTitle,
-      imageUrl: socialImageUrl,
-      imageWidth: socialImageWidth,
-      imageHeight: socialImageHeight,
+      imageUrl: socialImage.url,
+      imageWidth: socialImage.width,
+      imageHeight: socialImage.height,
       imageAlt: item.imagemAlt,
     });
 
@@ -235,24 +220,25 @@ export class SeoService {
     const description = this.buildComparisonDescription(launches);
 
     const firstLaunch = launches[0];
-    const firstOgImage = firstLaunch?.ogImage?.trim();
-    const socialImageUrl = firstLaunch
-      ? toAbsoluteUrl(firstOgImage || firstLaunch.imagem) || DEFAULT_LAUNCH_OG_IMAGE_URL
-      : DEFAULT_LAUNCH_OG_IMAGE_URL;
-    const socialImageWidth = firstLaunch
-      ? firstOgImage
-        ? firstLaunch.ogImageWidth && firstLaunch.ogImageWidth > 0
-          ? firstLaunch.ogImageWidth
-          : DEFAULT_OG_IMAGE_WIDTH
-        : firstLaunch.imagemWidth
-      : DEFAULT_OG_IMAGE_WIDTH;
-    const socialImageHeight = firstLaunch
-      ? firstOgImage
-        ? firstLaunch.ogImageHeight && firstLaunch.ogImageHeight > 0
-          ? firstLaunch.ogImageHeight
-          : DEFAULT_OG_IMAGE_HEIGHT
-        : firstLaunch.imagemHeight
-      : DEFAULT_OG_IMAGE_HEIGHT;
+    const socialImage = firstLaunch
+      ? this.resolveSocialImage([
+          {
+            url: firstLaunch.ogImage,
+            width: firstLaunch.ogImageWidth,
+            height: firstLaunch.ogImageHeight,
+          },
+          {
+            url: firstLaunch.imagem,
+            width: firstLaunch.imagemWidth,
+            height: firstLaunch.imagemHeight,
+          },
+        ])
+      : {
+          url: DEFAULT_LAUNCH_OG_IMAGE_URL,
+          width: DEFAULT_OG_IMAGE_WIDTH,
+          height: DEFAULT_OG_IMAGE_HEIGHT,
+          fromCandidate: false,
+        };
     const socialImageAlt =
       firstLaunch?.imagemAlt?.trim() ||
       (firstLaunch
@@ -266,9 +252,9 @@ export class SeoService {
       robots: 'noindex, follow',
       ogTitle: socialTitle,
       twitterTitle: socialTitle,
-      imageUrl: socialImageUrl,
-      imageWidth: socialImageWidth,
-      imageHeight: socialImageHeight,
+      imageUrl: socialImage.url,
+      imageWidth: socialImage.width,
+      imageHeight: socialImage.height,
       imageAlt: socialImageAlt,
     });
 
@@ -351,6 +337,7 @@ export class SeoService {
     const twitterDescription = config.twitterDescription ?? config.description;
     const imageUrl =
       (config.imageUrl && toAbsoluteUrl(config.imageUrl)) || DEFAULT_LAUNCH_OG_IMAGE_URL;
+    const imageType = this.inferImageMimeType(imageUrl);
     const imageWidth = config.imageWidth ?? DEFAULT_OG_IMAGE_WIDTH;
     const imageHeight = config.imageHeight ?? DEFAULT_OG_IMAGE_HEIGHT;
 
@@ -365,6 +352,11 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:title', content: ogTitle });
     this.meta.updateTag({ property: 'og:description', content: ogDescription });
     this.meta.updateTag({ property: 'og:image', content: imageUrl });
+    if (imageType) {
+      this.meta.updateTag({ property: 'og:image:type', content: imageType });
+    } else {
+      this.meta.removeTag('property="og:image:type"');
+    }
     this.meta.updateTag({ property: 'og:image:width', content: String(imageWidth) });
     this.meta.updateTag({ property: 'og:image:height', content: String(imageHeight) });
     this.meta.updateTag({ property: 'og:image:alt', content: config.imageAlt });
@@ -373,8 +365,67 @@ export class SeoService {
     this.meta.updateTag({ name: 'twitter:title', content: twitterTitle });
     this.meta.updateTag({ name: 'twitter:description', content: twitterDescription });
     this.meta.updateTag({ name: 'twitter:image', content: imageUrl });
+    this.meta.updateTag({ name: 'twitter:image:alt', content: config.imageAlt });
 
     this.setCanonical(config.canonicalPath);
+  }
+
+  private resolveSocialImage(
+    candidates: readonly {
+      readonly url?: string;
+      readonly width?: number;
+      readonly height?: number;
+    }[],
+  ): {
+    readonly url: string;
+    readonly width: number;
+    readonly height: number;
+    readonly fromCandidate: boolean;
+  } {
+    for (const candidate of candidates) {
+      const trimmed = candidate.url?.trim();
+      if (!trimmed) {
+        continue;
+      }
+      const absoluteUrl = toAbsoluteUrl(trimmed);
+      if (!absoluteUrl || !this.inferImageMimeType(absoluteUrl)) {
+        continue;
+      }
+      return {
+        url: absoluteUrl,
+        width:
+          typeof candidate.width === 'number' &&
+          Number.isFinite(candidate.width) &&
+          candidate.width > 0
+            ? candidate.width
+            : DEFAULT_OG_IMAGE_WIDTH,
+        height:
+          typeof candidate.height === 'number' &&
+          Number.isFinite(candidate.height) &&
+          candidate.height > 0
+            ? candidate.height
+            : DEFAULT_OG_IMAGE_HEIGHT,
+        fromCandidate: true,
+      };
+    }
+
+    return {
+      url: DEFAULT_LAUNCH_OG_IMAGE_URL,
+      width: DEFAULT_OG_IMAGE_WIDTH,
+      height: DEFAULT_OG_IMAGE_HEIGHT,
+      fromCandidate: false,
+    };
+  }
+
+  private inferImageMimeType(imageUrl: string): 'image/jpeg' | 'image/png' | null {
+    const cleanUrl = imageUrl.split(/[?#]/, 1)[0]?.toLowerCase() ?? '';
+    if (cleanUrl.endsWith('.jpg') || cleanUrl.endsWith('.jpeg')) {
+      return 'image/jpeg';
+    }
+    if (cleanUrl.endsWith('.png')) {
+      return 'image/png';
+    }
+    return null;
   }
 
   private upsertJsonLd(payload: unknown): void {

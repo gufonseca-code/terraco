@@ -50,6 +50,9 @@ interface RepoItem {
   tags?: string[];
   published?: boolean;
   order?: number;
+  ogImage?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
 }
 
 interface RepoSummary {
@@ -954,6 +957,57 @@ describe('FirestoreCatalogRepository', () => {
     expect(getDocMock).not.toHaveBeenCalled();
   });
 
+  it('merges missing static fallback fields on SSR loadBySlug, preserves present Firestore values, and caches static fallback loads', async () => {
+    const transferState = new TransferState();
+    const alphaKey = makeStateKey<RepoItem | null>('terraco:firestore:widgets:detail:alpha');
+    const betaKey = makeStateKey<RepoItem | null>('terraco:firestore:widgets:detail:beta');
+
+    const loadStaticFallback = vi.fn().mockResolvedValue([
+      {
+        slug: 'alpha',
+        name: 'Alpha Static',
+        published: true,
+        order: 1,
+        ogImage: '/images/og/alpha.jpg',
+        ogImageWidth: 1200,
+        ogImageHeight: 630,
+      },
+      {
+        slug: 'beta',
+        name: 'Beta Static',
+        published: true,
+        order: 2,
+        ogImage: '/images/og/beta.jpg',
+        ogImageWidth: 1200,
+        ogImageHeight: 630,
+      },
+    ]);
+
+    const serverReader: ServerCatalogReader<RepoItem> = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi
+        .fn()
+        .mockResolvedValueOnce({
+          slug: 'alpha',
+          name: 'Alpha Live',
+          published: true,
+          order: 1,
+        })
+        .mockResolvedValueOnce({
+          slug: 'beta',
+          name: 'Beta Live',
+          published: true,
+          order: 2,
+          ogImage: 'https://cdn.example.com/beta-live.jpg',
+          ogImageWidth: 1600,
+          ogImageHeight: 900,
+        }),
+    };
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'server' as unknown as object,
+      transferState,
   it('invokes optional mergeStaticDefaults on SSR and browser detail reads while leaving opt-out callers untouched', async () => {
     const staticWithDefaults: RepoItem[] = [
       { slug: 'alpha', name: 'Alpha Static', tags: ['static-tag'], published: true, order: 1 },
@@ -980,6 +1034,45 @@ describe('FirestoreCatalogRepository', () => {
       serverReader,
       normalize,
       toSummary,
+      loadStaticFallback,
+      browserReadPolicy: 'static-first',
+      mergeStaticFallback: (remote, fallback) => ({
+        ...remote,
+        ogImage: remote.ogImage?.trim() || fallback.ogImage,
+        ogImageWidth: remote.ogImageWidth ?? fallback.ogImageWidth,
+        ogImageHeight: remote.ogImageHeight ?? fallback.ogImageHeight,
+      }),
+    });
+
+    const alpha = await repo.loadBySlug('alpha');
+    expect(alpha).toMatchObject({
+      slug: 'alpha',
+      name: 'Alpha Live',
+      ogImage: '/images/og/alpha.jpg',
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
+    });
+    expect(transferState.get(alphaKey, null)).toMatchObject({
+      ogImage: '/images/og/alpha.jpg',
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
+    });
+
+    const beta = await repo.loadBySlug('beta');
+    expect(beta).toMatchObject({
+      slug: 'beta',
+      name: 'Beta Live',
+      ogImage: 'https://cdn.example.com/beta-live.jpg',
+      ogImageWidth: 1600,
+      ogImageHeight: 900,
+    });
+    expect(transferState.get(betaKey, null)).toMatchObject({
+      ogImage: 'https://cdn.example.com/beta-live.jpg',
+      ogImageWidth: 1600,
+      ogImageHeight: 900,
+    });
+
+    expect(loadStaticFallback).toHaveBeenCalledTimes(1);
       mergeStaticDefaults,
       loadStaticFallback: async () => staticWithDefaults,
       browserReadPolicy: 'static-first',

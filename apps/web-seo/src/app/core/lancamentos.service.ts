@@ -418,6 +418,30 @@ function stripUnusedLaunchTransferFields(item: Lancamento): Lancamento {
   return detail;
 }
 
+function mergeLaunchStaticOgDefaults(remote: Lancamento, fallback: Lancamento): Lancamento {
+  const ogImage = remote.ogImage?.trim() || fallback.ogImage?.trim();
+  const ogImageWidth =
+    isFiniteNumber(remote.ogImageWidth) && remote.ogImageWidth > 0
+      ? remote.ogImageWidth
+      : fallback.ogImageWidth;
+  const ogImageHeight =
+    isFiniteNumber(remote.ogImageHeight) && remote.ogImageHeight > 0
+      ? remote.ogImageHeight
+      : fallback.ogImageHeight;
+
+  if (
+    ogImage === remote.ogImage &&
+    ogImageWidth === remote.ogImageWidth &&
+    ogImageHeight === remote.ogImageHeight
+  ) {
+    return remote;
+  }
+
+  return {
+    ...remote,
+    ...(ogImage ? { ogImage } : {}),
+    ...(ogImageWidth !== undefined ? { ogImageWidth } : {}),
+    ...(ogImageHeight !== undefined ? { ogImageHeight } : {}),
 function mergeStaticLaunchDefaults(item: Lancamento, staticFallback: Lancamento): Lancamento {
   const hasFaqs = Array.isArray(item.faqs) && item.faqs.length > 0;
   if (hasFaqs || !staticFallback.faqs?.length) {
@@ -443,6 +467,7 @@ export class LancamentosService {
     normalize: normalizeLancamento,
     toSummary: toLancamentoSummary,
     projectTransferDetail: stripUnusedLaunchTransferFields,
+    mergeStaticFallback: mergeLaunchStaticOgDefaults,
     mergeStaticDefaults: mergeStaticLaunchDefaults,
     loadStaticFallback: () =>
       import('./lancamentos.data').then((module) =>

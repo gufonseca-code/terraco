@@ -142,6 +142,62 @@ function hasHref(html, targetPath) {
   return new RegExp(`href=["']${escaped}(?:[?#][^"']*)?["']`).test(html);
 }
 
+function getMetaContent(html, attrName, attrValue) {
+  const metaTags = html.match(/<meta\b[^>]*>/gi) ?? [];
+  const targetAttrRegex = new RegExp(
+    `\\b${attrName}=["']${attrValue.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`,
+    'i',
+  );
+  for (const tag of metaTags) {
+    if (!targetAttrRegex.test(tag)) {
+      continue;
+    }
+    const contentMatch = tag.match(/\bcontent=(?:"([^"]*)"|'([^']*)')/i);
+    if (contentMatch) {
+      return (contentMatch[1] ?? contentMatch[2] ?? '').trim();
+    }
+  }
+  return null;
+}
+
+function verifyDetailSocialMeta(html, routeLabel, errors) {
+  const ogImage = getMetaContent(html, 'property', 'og:image');
+  if (!ogImage) {
+    errors.push(`${routeLabel}: missing meta property="og:image"`);
+  } else if (!/^https:\/\/.+\.jpg$/i.test(ogImage) || /\.webp(?:[?#]|$)/i.test(ogImage)) {
+    errors.push(`${routeLabel}: expected absolute .jpg og:image, got "${ogImage}"`);
+  }
+
+  const twitterImage = getMetaContent(html, 'name', 'twitter:image');
+  if (!twitterImage) {
+    errors.push(`${routeLabel}: missing meta name="twitter:image"`);
+  } else if (!/^https:\/\/.+\.jpg$/i.test(twitterImage) || /\.webp(?:[?#]|$)/i.test(twitterImage)) {
+    errors.push(`${routeLabel}: expected absolute .jpg twitter:image, got "${twitterImage}"`);
+  } else if (ogImage && twitterImage !== ogImage) {
+    errors.push(
+      `${routeLabel}: twitter:image ("${twitterImage}") does not match og:image ("${ogImage}")`,
+    );
+  }
+
+  const ogImageWidth = getMetaContent(html, 'property', 'og:image:width');
+  if (ogImageWidth !== '1200') {
+    errors.push(`${routeLabel}: expected og:image:width="1200", got "${ogImageWidth ?? ''}"`);
+  }
+
+  const ogImageHeight = getMetaContent(html, 'property', 'og:image:height');
+  if (ogImageHeight !== '630') {
+    errors.push(`${routeLabel}: expected og:image:height="630", got "${ogImageHeight ?? ''}"`);
+  }
+
+  const ogImageType = getMetaContent(html, 'property', 'og:image:type');
+  if (ogImageType !== 'image/jpeg') {
+    errors.push(`${routeLabel}: expected og:image:type="image/jpeg", got "${ogImageType ?? ''}"`);
+  }
+
+  const twitterImageAlt = getMetaContent(html, 'name', 'twitter:image:alt');
+  if (!twitterImageAlt) {
+    errors.push(`${routeLabel}: missing or empty meta name="twitter:image:alt"`);
+  }
 function hasElementId(html, id) {
   const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`\\bid=["']${escaped}["']`).test(html);
@@ -557,6 +613,8 @@ export async function main() {
     const html = await readPrerenderedRoute(routeRelPath, errors);
     if (!html) continue;
 
+    verifyDetailSocialMeta(html, `/lancamentos/${launch.slug}`, errors);
+
     const requiredTags = ['<app-launch-floor-plans'];
     const isPriced = typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0;
     if (isPriced) {
@@ -731,6 +789,8 @@ export async function main() {
     const routeRelPath = path.join('bairros', bairro.slug, 'index.html');
     const html = await readPrerenderedRoute(routeRelPath, errors);
     if (!html) continue;
+
+    verifyDetailSocialMeta(html, `/bairros/${bairro.slug}`, errors);
 
     if (/<section\b[^>]*aria-hidden="true"/i.test(html)) {
       errors.push(`/bairros/${bairro.slug}: found aria-hidden="true" <section> placeholder`);
