@@ -42,6 +42,16 @@ export function terracoImageLoader(config: ImageLoaderConfig): string {
   return config.src;
 }
 
+export function buildTerracoSrcset(src: string): string {
+  const variants = Object.hasOwn(TERRACO_IMAGE_WIDTH_VARIANTS, src)
+    ? TERRACO_IMAGE_WIDTH_VARIANTS[src]
+    : undefined;
+  if (!variants || variants.length === 0) {
+    return src;
+  }
+  return variants.map((width) => `${terracoImageLoader({ src, width })} ${width}w`).join(', ');
+}
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),

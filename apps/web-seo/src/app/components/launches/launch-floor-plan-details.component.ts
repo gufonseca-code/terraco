@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -33,6 +33,7 @@ let nextFloorPlanDetailsId = 0;
 @Component({
   selector: 'app-launch-floor-plan-details',
   imports: [
+    NgOptimizedImage,
     M3ButtonDirective,
     M3MediaTileDirective,
     TerracoIconComponent,

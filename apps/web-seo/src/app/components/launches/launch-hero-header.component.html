@@ -82,7 +82,11 @@
                   class="group relative flex-1 overflow-hidden rounded-md bg-surface"
                 >
                   <picture class="block h-full w-full">
-                    <source media="(min-width: 1024px)" [attr.srcset]="preview.url" />
+                    <source
+                      media="(min-width: 1024px)"
+                      [attr.srcset]="buildTerracoSrcset(preview.url)"
+                      sizes="(min-width: 1280px) 170px, 15vw"
+                    />
                     <img
                       src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
                       [alt]="preview.alt"

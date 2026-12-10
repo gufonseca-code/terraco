@@ -10,11 +10,12 @@
     @for (currentPlan of [plan()]; track currentPlan.id) {
       <img
         data-testid="active-floor-plan-image"
-        [src]="currentPlan.imagem"
+        [ngSrc]="currentPlan.imagem"
+        ngSrcset="400w, 640w, 800w, 1200w"
+        sizes="(max-width: 639px) calc(100vw - 64px), (max-width: 1023px) calc(100vw - 96px), 650px"
         [alt]="currentPlan.alt"
-        [attr.width]="currentPlan.width"
-        [attr.height]="currentPlan.height"
-        loading="lazy"
+        [width]="currentPlan.width"
+        [height]="currentPlan.height"
         decoding="async"
         class="terraco-media-zoom max-h-[340px] w-auto object-contain group-hover:scale-[1.01] motion-reduce:group-hover:scale-100"
       />

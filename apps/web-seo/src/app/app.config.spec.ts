@@ -5,7 +5,12 @@ import { type EnvironmentProviders, type Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { PreloadAllModules, PreloadingStrategy, Router, type Routes } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { appConfig, TERRACO_IMAGE_WIDTH_VARIANTS, terracoImageLoader } from './app.config';
+import {
+  appConfig,
+  buildTerracoSrcset,
+  TERRACO_IMAGE_WIDTH_VARIANTS,
+  terracoImageLoader,
+} from './app.config';
 
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 const LAUNCH_IMAGES_DIR = path.join(PUBLIC_DIR, 'images/lancamentos');
@@ -254,5 +259,39 @@ describe('terracoImageLoader', () => {
         expect(existsSync(variantFile), `Missing variant image: ${variantFile}`).toBe(true);
       }
     }
+  });
+});
+
+describe('buildTerracoSrcset', () => {
+  it('builds comma-separated width-descriptor entries for images with registered variants', () => {
+    expect(buildTerracoSrcset('/images/lancamentos/brumadinho-165/localizacao-prado.webp')).toBe(
+      '/images/lancamentos/brumadinho-165/localizacao-prado-400w.webp 400w, ' +
+        '/images/lancamentos/brumadinho-165/localizacao-prado-640w.webp 640w, ' +
+        '/images/lancamentos/brumadinho-165/localizacao-prado-800w.webp 800w, ' +
+        '/images/lancamentos/brumadinho-165/localizacao-prado-1200w.webp 1200w',
+    );
+
+    expect(buildTerracoSrcset('/images/lancamentos/prime-view/piscina.webp')).toBe(
+      '/images/lancamentos/prime-view/piscina-400w.webp 400w, ' +
+        '/images/lancamentos/prime-view/piscina-640w.webp 640w',
+    );
+
+    expect(buildTerracoSrcset('/images/lancamentos/horizon/cover.webp')).toBe(
+      '/images/lancamentos/horizon/cover-400w.webp 400w',
+    );
+  });
+
+  it('returns raw src when image has no generated variants, is unmapped, remote, or a prototype key', () => {
+    expect(buildTerracoSrcset('/images/lancamentos/brumadinho-165/layout-01.webp')).toBe(
+      '/images/lancamentos/brumadinho-165/layout-01.webp',
+    );
+
+    const unmappedLocal = '/images/lancamentos/unknown/missing.webp';
+    expect(buildTerracoSrcset(unmappedLocal)).toBe(unmappedLocal);
+
+    const remoteUrl = 'https://firebasestorage.googleapis.com/v0/b/terraco/o/gallery.webp';
+    expect(buildTerracoSrcset(remoteUrl)).toBe(remoteUrl);
+
+    expect(buildTerracoSrcset('toString')).toBe('toString');
   });
 });

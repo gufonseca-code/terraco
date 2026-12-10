@@ -1,7 +1,9 @@
+import { IMAGE_LOADER } from '@angular/common';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import postcss, { type AtRule, type Rule } from 'postcss';
 import { describe, expect, it, vi } from 'vitest';
+import { terracoImageLoader } from '../../app.config';
 import { type Lancamento, type LaunchFloorPlan, UtmService } from '../../core';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
@@ -78,6 +80,10 @@ describe('LaunchFloorPlansComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         {
+          provide: IMAGE_LOADER,
+          useValue: terracoImageLoader,
+        },
+        {
           provide: UtmService,
           useValue: {
             buildWhatsAppUrl: (msg: string) => `https://wa.me/test?text=${encodeURIComponent(msg)}`,
@@ -121,6 +127,27 @@ describe('LaunchFloorPlansComponent', () => {
     ) as HTMLImageElement | null;
     expect(img?.getAttribute('src')).toBe('/images/plantas/2q-64.webp');
     expect(img?.getAttribute('loading')).toBe('lazy');
+    expect(img?.getAttribute('sizes')).toContain(
+      '(max-width: 639px) calc(100vw - 64px), (max-width: 1023px) calc(100vw - 96px), 650px',
+    );
+  });
+
+  it('serves responsive srcset variants for active floor plans via terracoImageLoader and falls back when unmapped', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view');
+    expect(primeView?.plantas?.length).toBeGreaterThan(0);
+
+    const fixture = setup(primeView!);
+    await fixture.whenStable();
+
+    const img = fixture.nativeElement.querySelector(
+      '[data-testid="active-floor-plan-image"]',
+    ) as HTMLImageElement | null;
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute('loading')).toBe('lazy');
+    expect(img?.getAttribute('sizes')).toContain(
+      '(max-width: 639px) calc(100vw - 64px), (max-width: 1023px) calc(100vw - 96px), 650px',
+    );
+    expect(img?.getAttribute('srcset')).toContain('-400w.webp 400w');
   });
 
   it('renders no intent chip group or direct WhatsApp link and emits active plan when inquiring', async () => {

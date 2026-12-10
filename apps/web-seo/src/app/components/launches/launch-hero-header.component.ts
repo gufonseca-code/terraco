@@ -9,6 +9,7 @@ import {
   output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { buildTerracoSrcset } from '../../app.config';
 import {
   buildLaunchShareUrl,
   formatCurrencyBRL,
@@ -52,6 +53,8 @@ interface HeroMetricItem {
 })
 export class LaunchHeroHeaderComponent {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  protected readonly buildTerracoSrcset = buildTerracoSrcset;
 
   readonly item = input.required<Lancamento>();
   readonly bairroGuideSlug = input<string | null>(null);

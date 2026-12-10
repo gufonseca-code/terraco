@@ -16,6 +16,7 @@ import {
 import { provideServerRendering, renderApplication } from '@angular/platform-server';
 import { provideRouter } from '@angular/router';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { buildTerracoSrcset } from '../../app.config';
 import { BAIRROS_BH } from '../../core/bairros.data';
 import { BairrosService } from '../../core/bairros.service';
 import { LANCAMENTOS, type Lancamento } from '../../core/lancamentos.data';
@@ -214,7 +215,8 @@ describe('PrimeViewLandingComponent', () => {
 
         expect(source).not.toBeNull();
         expect(source?.getAttribute('media')).toBe('(min-width: 1024px)');
-        expect(source?.getAttribute('srcset')).toBe(preview.url);
+        expect(source?.getAttribute('srcset')).toBe(buildTerracoSrcset(preview.url));
+        expect(source?.getAttribute('sizes')).toBe('(min-width: 1280px) 170px, 15vw');
 
         expect(img).not.toBeNull();
         expect(img?.getAttribute('src')).toBe(TRANSPARENT_PIXEL_GIF);
