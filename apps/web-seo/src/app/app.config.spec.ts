@@ -1,11 +1,18 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { type EnvironmentProviders, type Provider } from '@angular/core';
+import { Component, type EnvironmentProviders, type Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { PreloadAllModules, PreloadingStrategy, Router, type Routes } from '@angular/router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appConfig, TERRACO_IMAGE_WIDTH_VARIANTS, terracoImageLoader } from './app.config';
+import { FocusNavigationService } from './core/focus-navigation.service';
+
+@Component({
+  template: '',
+})
+class DummyRouteComponent {}
 
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 const LAUNCH_IMAGES_DIR = path.join(PUBLIC_DIR, 'images/lancamentos');
@@ -44,6 +51,26 @@ function flattenProviders(entries: readonly (Provider | EnvironmentProviders)[])
     }
   }
   return result;
+}
+
+function resetViewTransitionInitialState(): void {
+  for (const provider of flattenProviders(appConfig.providers)) {
+    if (
+      typeof provider === 'object' &&
+      provider !== null &&
+      'useValue' in provider &&
+      typeof provider.useValue === 'object' &&
+      provider.useValue !== null &&
+      'skipNextTransition' in provider.useValue &&
+      'skipInitialTransition' in provider.useValue
+    ) {
+      const options = provider.useValue as {
+        skipNextTransition: boolean;
+        skipInitialTransition?: boolean;
+      };
+      options.skipNextTransition = Boolean(options.skipInitialTransition);
+    }
+  }
 }
 
 describe('appConfig', () => {
@@ -106,6 +133,174 @@ describe('appConfig', () => {
       expect(childRoute.component).toBeUndefined();
       expect(typeof childRoute.loadComponent).toBe('function');
     }
+  });
+
+  describe('view transitions', () => {
+    let doc: Document;
+    let originalStartViewTransition: PropertyDescriptor | undefined;
+    let originalHidden: PropertyDescriptor | undefined;
+    let originalMatchMedia: PropertyDescriptor | undefined;
+    let skipTransitionMock: ReturnType<typeof vi.fn<() => void>>;
+    let createdTransitions: ViewTransition[];
+    let startViewTransitionMock: ReturnType<
+      typeof vi.fn<(callback?: () => Promise<void> | void) => ViewTransition>
+    >;
+
+    beforeEach(() => {
+      resetViewTransitionInitialState();
+      doc = TestBed.inject(DOCUMENT);
+      originalStartViewTransition = Object.getOwnPropertyDescriptor(doc, 'startViewTransition');
+      originalHidden = Object.getOwnPropertyDescriptor(doc, 'hidden');
+      originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+
+      skipTransitionMock = vi.fn<() => void>();
+      createdTransitions = [];
+      startViewTransitionMock = vi.fn<(callback?: () => Promise<void> | void) => ViewTransition>(
+        (callback) => {
+          const updateCallbackDone = Promise.resolve().then(() => callback?.());
+          const transition = {
+            finished: updateCallbackDone,
+            ready: Promise.resolve(),
+            updateCallbackDone,
+            skipTransition: skipTransitionMock,
+            types: new Set<string>(),
+          } as unknown as ViewTransition;
+          createdTransitions.push(transition);
+          return transition;
+        },
+      );
+
+      Object.defineProperty(doc, 'startViewTransition', {
+        configurable: true,
+        writable: true,
+        value: startViewTransitionMock,
+      });
+      Object.defineProperty(doc, 'hidden', {
+        configurable: true,
+        value: false,
+      });
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: vi.fn((query: string) => ({
+          matches: false,
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(() => false),
+        })),
+      });
+    });
+
+    afterEach(() => {
+      if (originalStartViewTransition) {
+        Object.defineProperty(doc, 'startViewTransition', originalStartViewTransition);
+      } else {
+        delete (doc as unknown as Record<string, unknown>)['startViewTransition'];
+      }
+
+      if (originalHidden) {
+        Object.defineProperty(doc, 'hidden', originalHidden);
+      } else {
+        delete (doc as unknown as Record<string, unknown>)['hidden'];
+      }
+
+      if (originalMatchMedia) {
+        Object.defineProperty(window, 'matchMedia', originalMatchMedia);
+      } else {
+        delete (window as unknown as Record<string, unknown>)['matchMedia'];
+      }
+
+      resetViewTransitionInitialState();
+    });
+
+    function setupDummyRoutes(): Router {
+      const router = TestBed.inject(Router);
+      router.resetConfig([
+        { path: 'inicio', component: DummyRouteComponent },
+        { path: 'destino', component: DummyRouteComponent },
+      ]);
+      return router;
+    }
+
+    it('skips document.startViewTransition() on initial navigation', async () => {
+      const router = setupDummyRoutes();
+      const focusNav = TestBed.inject(FocusNavigationService);
+      const registerSpy = vi.spyOn(focusNav, 'registerViewTransition');
+
+      await router.navigateByUrl('/inicio');
+
+      expect(startViewTransitionMock).not.toHaveBeenCalled();
+      expect(registerSpy).not.toHaveBeenCalled();
+    });
+
+    it('calls document.startViewTransition() and registers with FocusNavigationService on subsequent SPA navigations', async () => {
+      const router = setupDummyRoutes();
+      const focusNav = TestBed.inject(FocusNavigationService);
+      const registerSpy = vi.spyOn(focusNav, 'registerViewTransition');
+
+      await router.navigateByUrl('/inicio');
+      expect(startViewTransitionMock).not.toHaveBeenCalled();
+
+      await router.navigateByUrl('/destino');
+
+      expect(startViewTransitionMock).toHaveBeenCalledTimes(1);
+      expect(skipTransitionMock).not.toHaveBeenCalled();
+      expect(createdTransitions).toHaveLength(1);
+      expect(registerSpy).toHaveBeenCalledTimes(1);
+      expect(registerSpy).toHaveBeenCalledWith(createdTransitions[0]);
+    });
+
+    it('skips subsequent view transitions when document.hidden is true', async () => {
+      const router = setupDummyRoutes();
+      const focusNav = TestBed.inject(FocusNavigationService);
+      const registerSpy = vi.spyOn(focusNav, 'registerViewTransition');
+
+      await router.navigateByUrl('/inicio');
+
+      Object.defineProperty(doc, 'hidden', {
+        configurable: true,
+        value: true,
+      });
+
+      await router.navigateByUrl('/destino');
+
+      expect(startViewTransitionMock).toHaveBeenCalledTimes(1);
+      expect(skipTransitionMock).toHaveBeenCalledTimes(1);
+      expect(registerSpy).not.toHaveBeenCalled();
+    });
+
+    it('skips subsequent view transitions when prefers-reduced-motion is enabled', async () => {
+      const router = setupDummyRoutes();
+      const focusNav = TestBed.inject(FocusNavigationService);
+      const registerSpy = vi.spyOn(focusNav, 'registerViewTransition');
+
+      await router.navigateByUrl('/inicio');
+
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: vi.fn((query: string) => ({
+          matches: query === '(prefers-reduced-motion: reduce)',
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(() => false),
+        })),
+      });
+
+      await router.navigateByUrl('/destino');
+
+      expect(startViewTransitionMock).toHaveBeenCalledTimes(1);
+      expect(skipTransitionMock).toHaveBeenCalledTimes(1);
+      expect(registerSpy).not.toHaveBeenCalled();
+    });
   });
 });
 

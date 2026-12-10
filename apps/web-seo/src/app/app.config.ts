@@ -49,6 +49,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withViewTransitions({
+        skipInitialTransition: true,
         onViewTransitionCreated: ({ transition }) => {
           if (typeof document !== 'undefined' && document.hidden) {
             transition.skipTransition();
