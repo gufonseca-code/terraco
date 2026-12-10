@@ -519,6 +519,52 @@ describe('SeoService', () => {
     });
   });
 
+  describe('updateComparisonMeta', () => {
+    it('sets dynamic title, OG/Twitter tags, robots noindex follow, and ItemList JSON-LD for compared launches', () => {
+      const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const horizon = LANCAMENTOS.find((item) => item.slug === 'horizon')!;
+
+      service.updateComparisonMeta([primeView, horizon], ['prime-view', 'horizon']);
+
+      expect(title.getTitle()).toContain(primeView.nome);
+      expect(title.getTitle()).toContain(horizon.nome);
+      expect(getMetaContent('name="robots"')).toBe('noindex, follow');
+      expect(getMetaContent('property="og:title"')).toContain(primeView.nome);
+      expect(getMetaContent('property="og:title"')).toContain(horizon.nome);
+      expect(getMetaContent('property="og:description"')).toContain(primeView.nome);
+      expect(getMetaContent('property="og:url"')).toBe(
+        `${SITE_URL}/comparar?comparar=prime-view,horizon`,
+      );
+      expect(getMetaContent('property="og:image"')).toContain(
+        primeView.ogImage || primeView.imagem,
+      );
+      expect(getMetaContent('name="twitter:card"')).toBe('summary_large_image');
+      expect(getCanonicalHref()).toBe(`${SITE_URL}/comparar?comparar=prime-view,horizon`);
+
+      const graph = getSingleJsonLdGraph();
+      const webPage = graph.find((node) => node['@type'] === 'WebPage');
+      const itemList = graph.find((node) => node['@type'] === 'ItemList');
+      expect(webPage).toBeDefined();
+      expect(itemList).toMatchObject({
+        '@type': 'ItemList',
+        numberOfItems: 2,
+      });
+    });
+
+    it('falls back cleanly to default OG image and omits ItemList when no launches match', () => {
+      service.updateComparisonMeta([], ['unknown-slug']);
+
+      expect(title.getTitle()).toBe(`Comparar lançamentos em Belo Horizonte | ${SITE_NAME}`);
+      expect(getMetaContent('name="robots"')).toBe('noindex, follow');
+      expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/comparar`);
+      expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+
+      const graph = getSingleJsonLdGraph();
+      expect(graph.find((node) => node['@type'] === 'WebPage')).toBeDefined();
+      expect(graph.find((node) => node['@type'] === 'ItemList')).toBeUndefined();
+    });
+  });
+
   describe('JSON-LD structured data', () => {
     it('emits valid RealEstateAgent and WebSite on homepage without PostalAddress props on City', () => {
       service.updateHomeMeta();

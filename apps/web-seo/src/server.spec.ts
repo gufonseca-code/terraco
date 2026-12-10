@@ -489,6 +489,23 @@ describe('Express server security headers & CSP parity', () => {
     expect(res404.headers.get('retry-after')).toBeNull();
   });
 
+  it('redirects GET and HEAD /lancamentos?comparar=<slugs> to /comparar?comparar=<slugs> with HTTP 302', async () => {
+    const [getRes, headRes, plainRes] = await Promise.all([
+      fetch(`${baseUrl}/lancamentos?comparar=prime-view,horizon`, { redirect: 'manual' }),
+      fetch(`${baseUrl}/lancamentos?comparar=prime-view,horizon`, {
+        method: 'HEAD',
+        redirect: 'manual',
+      }),
+      fetch(`${baseUrl}/lancamentos`, { redirect: 'manual' }),
+    ]);
+
+    expect(getRes.status).toBe(302);
+    expect(getRes.headers.get('location')).toBe('/comparar?comparar=prime-view,horizon');
+
+    expect(headRes.status).toBe(302);
+    expect(headRes.headers.get('location')).toBe('/comparar?comparar=prime-view,horizon');
+
+    expect(plainRes.status).toBe(200);
   it('serves dynamic /llms.txt and /llms-full.txt with valid non-1980 Last-Modified and live catalog data', async () => {
     const [llmsRes, fullRes, ardRes] = await Promise.all([
   it('normalizes /lancamentos query parameters ahead of Angular SSR and sets appropriate Cache-Control headers', async () => {

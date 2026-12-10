@@ -1,6 +1,10 @@
 import { type Routes } from '@angular/router';
 import { bairrosListResolver } from './core/bairros.resolvers';
-import { lancamentoDetailResolver, lancamentosListResolver } from './core/lancamentos.resolvers';
+import {
+  comparisonLaunchesResolver,
+  lancamentoDetailResolver,
+  lancamentosListResolver,
+} from './core/lancamentos.resolvers';
 
 export const routes: Routes = [
   {
@@ -10,6 +14,14 @@ export const routes: Routes = [
       lancamentos: lancamentosListResolver,
       bairros: bairrosListResolver,
     },
+  },
+  {
+    path: 'comparar',
+    loadComponent: () => import('./pages/comparar.page').then((m) => m.CompararPageComponent),
+    resolve: {
+      comparisonLaunches: comparisonLaunchesResolver,
+    },
+    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
   },
   {
     path: 'lancamentos',

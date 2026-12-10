@@ -23,6 +23,7 @@ import {
 } from './server-markdown';
 import {
   createCanonicalRedirectMiddleware,
+  createLegacyComparisonRedirectMiddleware,
   extractEffectiveHostname,
   isNonCanonicalHost,
 } from './server-redirects';
@@ -96,6 +97,7 @@ app.use(
   }),
 );
 app.use(createCanonicalRedirectMiddleware({ canonicalOrigin: SITE_URL }));
+app.use(createLegacyComparisonRedirectMiddleware());
 const angularApp = new AngularNodeAppEngine({
   allowedHosts: ALLOWED_HOSTS,
   trustProxyHeaders: TRUSTED_PROXY_HEADERS,

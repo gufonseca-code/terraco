@@ -414,6 +414,14 @@
           </div>
         </div>
       } @else {
+        <app-launch-comparison-table
+          [launches]="savedLaunches()"
+          [hydratingSlugs]="hydratingSlugs()"
+          stickyBgClass="bg-elevated"
+          removeAriaSuffix="dos salvos"
+          (removeRequested)="removeLaunch($event.slug, $event.index)"
+          (launchNavigated)="close()"
+        />
         <table class="w-full min-w-[560px] border-collapse text-left">
           <thead>
             <tr data-testid="desktop-comparison-thumbnails">

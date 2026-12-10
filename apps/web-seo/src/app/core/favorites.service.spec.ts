@@ -149,7 +149,7 @@ describe('FavoritesService', () => {
       'https://meuterraco.com.br/',
     );
     expect(url).toBe(
-      'https://meuterraco.com.br/lancamentos?comparar=prime-view,horizon,upside-square',
+      'https://meuterraco.com.br/comparar?comparar=prime-view,horizon,upside-square',
     );
     expect(service.buildComparisonUrl([], 'https://meuterraco.com.br')).toBe(
       'https://meuterraco.com.br/lancamentos',
