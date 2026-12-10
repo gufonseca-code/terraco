@@ -108,6 +108,15 @@ npm run build
 # Start production Angular SSR Express server on a custom port
 npm run start -- --port 3105
 
+# Run Firebase config validation and Firestore/Storage security rules tests (requires Java for emulators)
+npm run validate:firebase-config
+npm run test:rules
+
 # Run the Playwright Instant Navigation & SSR E2E suite
 PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
 ```
+
+### Firebase Security Rules & Automated Deployment
+
+- **Pull Request Gate (`.github/workflows/e2e.yml`):** The `firebase-rules` job validates `firestore.indexes.json`, `firebase.json`, and `.firebaserc` (`npm run validate:firebase-config`) and runs Firestore + Storage rules unit tests (`npm run test:rules`) against the local Firebase Emulator Suite (`firebase-tools@15.38.1`).
+- **Production Auto-Deploy (`.github/workflows/firebase-deploy.yml`):** Pushes to `main` touching `firestore.rules`, `storage.rules`, `firestore.indexes.json`, or `firebase.json` (plus manual `workflow_dispatch` runs with a fixed target choice) re-run rules validation, authenticate to `terraco-a5ff7` via Google Cloud OIDC Workload Identity Federation (`GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_FIREBASE_DEPLOY_SERVICE_ACCOUNT`, zero stored keys), build `apps/web-seo` when `firebase.json` changes, and deploy only the affected Firebase targets.

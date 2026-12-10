@@ -14,6 +14,7 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
 - Run commands from the monorepo root:
   - Dev: `npm run dev`
   - Build: `npm run build`
+  - Firebase config & rules tests: `npm run validate:firebase-config && npm run test:rules`
   - SSR server: `npm run start -- --port 3105`
   - E2E: `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
 - For UI, SVG, or navigation changes, verify the rendered result (via Playwright/browser/screenshots) rather than relying only on build output.
