@@ -19,6 +19,7 @@ import {
   buildContentSecurityPolicy,
   buildSecurityHeaders,
   CONTENT_SECURITY_POLICY,
+  createHostAllowlistMiddleware,
   isHttpsRequest,
   resolveAllowedHosts,
   SECURITY_HEADERS,
@@ -48,9 +49,16 @@ app.use((req, res, next) => {
   }
   next();
 });
+const ALLOWED_HOSTS = resolveAllowedHosts(process.env);
+app.use(
+  createHostAllowlistMiddleware({
+    allowedHosts: ALLOWED_HOSTS,
+    trustProxyHeaders: TRUSTED_PROXY_HEADERS,
+  }),
+);
 app.use(createCanonicalRedirectMiddleware({ canonicalOrigin: SITE_URL }));
 const angularApp = new AngularNodeAppEngine({
-  allowedHosts: resolveAllowedHosts(process.env),
+  allowedHosts: ALLOWED_HOSTS,
   trustProxyHeaders: TRUSTED_PROXY_HEADERS,
 });
 
