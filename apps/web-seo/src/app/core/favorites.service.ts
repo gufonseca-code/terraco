@@ -9,6 +9,7 @@ export class FavoritesService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
+  private readonly internalEvents = new WeakSet<Event>();
 
   readonly favorites = signal<string[]>([]);
 
@@ -25,7 +26,11 @@ export class FavoritesService {
       }
     };
 
-    const handleCustomChange = (): void => {
+    const handleCustomChange = (event: Event): void => {
+      if (this.internalEvents.has(event)) {
+        return;
+      }
+
       this.favorites.set(this.readSnapshot());
     };
 
@@ -47,7 +52,7 @@ export class FavoritesService {
       return;
     }
 
-    const current = this.readSnapshot();
+    const current = this.favorites();
     const next = current.includes(slug)
       ? current.filter((item) => item !== slug)
       : [...current, slug];
@@ -59,7 +64,7 @@ export class FavoritesService {
     }
 
     this.favorites.set(next);
-    window.dispatchEvent(new Event(FAVORITES_EVENT));
+    this.dispatchChange();
   }
 
   clear(): void {
@@ -74,7 +79,13 @@ export class FavoritesService {
     }
 
     this.favorites.set([]);
-    window.dispatchEvent(new Event(FAVORITES_EVENT));
+    this.dispatchChange();
+  }
+
+  private dispatchChange(): void {
+    const event = new Event(FAVORITES_EVENT);
+    this.internalEvents.add(event);
+    window.dispatchEvent(event);
   }
 
   private readSnapshot(): string[] {
