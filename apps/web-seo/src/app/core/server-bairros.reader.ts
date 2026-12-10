@@ -16,8 +16,7 @@ export function createServerBairrosReader(
   return createServerCollectionReader<BairroGuide>({
     collection: BAIRROS_COLLECTION,
     normalize: normalizeBairro,
-    normalizeSlug: (slug) => slug.toLowerCase(),
-    fallbackToCollectionScan: false,
+    fallbackToCollectionScan: true,
     getDb,
   });
 }

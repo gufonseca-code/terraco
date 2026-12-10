@@ -1,106 +1,163 @@
 #!/usr/bin/env node
 /**
- * Verifies data parity between `apps/web-seo/src/app/core/lancamentos.data.ts`
- * and `scripts/seed-launches.json`.
+ * Strict catalog integrity gate for Terraço.
  *
- * Exits 1 on any mismatch.
+ * Validates single-source TypeScript catalog modules
+ * (`apps/web-seo/src/app/core/lancamentos.data.ts` and
+ * `apps/web-seo/src/app/core/bairros.data.ts`) against:
+ *   1. Required schema fields, unique slugs, and no binary/base64 payloads.
+ *   2. Actual `.webp` and Open Graph `.jpg` image files on disk using `sharp`.
+ *   3. `scripts/media-manifest.json` coverage and dimension parity.
+ *
+ * Exits 1 on any error, missing file, dimension mismatch, or stale manifest entry.
  */
 
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import ts from 'typescript';
+import sharp from 'sharp';
+import { loadCatalog } from './catalog-loader.mjs';
 import { ROOT_DIR } from './lib/script-utils.mjs';
 
-const TS_DATA_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/app/core/lancamentos.data.ts');
-const SEED_JSON_PATH = path.join(ROOT_DIR, 'scripts/seed-launches.json');
+const PUBLIC_DIR = path.join(ROOT_DIR, 'apps/web-seo/public');
+const MANIFEST_PATH = path.join(ROOT_DIR, 'scripts/media-manifest.json');
+const SLUG_REGEX = /^[a-z0-9-]+$/;
+const VALID_COR_CAPA = new Set(['moss', 'ipe', 'guava']);
 
-function extractLancamentosFromTs(sourceText) {
-  const sourceFile = ts.createSourceFile(
-    TS_DATA_PATH,
-    sourceText,
-    ts.ScriptTarget.Latest,
-    true,
-  );
-
-  let initializerText = null;
-  function visit(node) {
-    if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      node.name.text === 'LANCAMENTOS' &&
-      node.initializer
-    ) {
-      initializerText = node.initializer.getText(sourceFile);
-      return;
-    }
-    ts.forEachChild(node, visit);
-  }
-  visit(sourceFile);
-
-  if (!initializerText) {
-    throw new Error('Could not find LANCAMENTOS array in lancamentos.data.ts');
-  }
-
-  const transpiled = ts.transpileModule(`const __DATA__ = ${initializerText};`, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.None,
-    },
-  });
-
-  return new Function(`${transpiled.outputText}\nreturn __DATA__;`)();
+function isNonEmptyString(value) {
+  return typeof value === 'string' && value.trim().length > 0;
 }
 
-function deepEqual(a, b) {
-  if (Object.is(a, b)) return true;
-  if (typeof a !== typeof b || a === null || b === null) return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
+function isPositiveInteger(value) {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0;
+}
 
-  if (Array.isArray(a)) {
-    if (a.length !== b.length) return false;
-    return a.every((item, idx) => deepEqual(item, b[idx]));
+function isRemoteUrl(url) {
+  return /^https?:\/\//i.test(url);
+}
+
+function assertNoBinaryOrBase64(value, fieldPath, errors) {
+  if (value === null || value === undefined) return;
+  if (Buffer.isBuffer(value) || value instanceof Uint8Array) {
+    errors.push(`${fieldPath}: binary payload is forbidden`);
+    return;
+  }
+  if (typeof value === 'string') {
+    if (/^data:[^;]+;base64,/i.test(value.trim())) {
+      errors.push(`${fieldPath}: base64 data URI is forbidden`);
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, idx) => assertNoBinaryOrBase64(item, `${fieldPath}[${idx}]`, errors));
+    return;
+  }
+  if (typeof value === 'object') {
+    for (const [key, val] of Object.entries(value)) {
+      assertNoBinaryOrBase64(val, `${fieldPath}.${key}`, errors);
+    }
+  }
+}
+
+function buildManifestIndex(manifest) {
+  const index = new Map();
+
+  if (manifest?.launches && typeof manifest.launches === 'object') {
+    for (const entry of Object.values(manifest.launches)) {
+      const records = [
+        entry?.cover,
+        ...(Array.isArray(entry?.gallery) ? entry.gallery : []),
+        ...(Array.isArray(entry?.plantas) ? entry.plantas : []),
+      ].filter(Boolean);
+
+      for (const rec of records) {
+        if (isNonEmptyString(rec.localPath)) {
+          index.set(rec.localPath, rec);
+        }
+      }
+    }
   }
 
-  if (typeof a === 'object') {
-    const keysA = Object.keys(a).filter((k) => a[k] !== undefined);
-    const keysB = Object.keys(b).filter((k) => b[k] !== undefined);
-    if (keysA.length !== keysB.length) return false;
-    return keysA.every(
-      (key) => Object.prototype.hasOwnProperty.call(b, key) && deepEqual(a[key], b[key]),
-    );
+  if (manifest?.site && typeof manifest.site === 'object') {
+    for (const rec of Object.values(manifest.site)) {
+      if (isNonEmptyString(rec?.localPath)) {
+        index.set(rec.localPath, rec);
+      }
+    }
   }
 
-  return false;
+  if (manifest?.og && typeof manifest.og === 'object') {
+    const ogRecords = [
+      manifest.og.default,
+      ...Object.values(manifest.og.launches ?? {}),
+      ...Object.values(manifest.og.bairros ?? {}),
+    ].filter(Boolean);
+
+    for (const rec of ogRecords) {
+      if (isNonEmptyString(rec.localPath)) {
+        index.set(rec.localPath, rec);
+      }
+    }
+  }
+
+  return index;
 }
 
 async function main() {
-  const [tsRaw, jsonRaw] = await Promise.all([
-    readFile(TS_DATA_PATH, 'utf8'),
-    readFile(SEED_JSON_PATH, 'utf8'),
-  ]);
-
-  const tsLaunches = extractLancamentosFromTs(tsRaw);
-  const jsonLaunches = JSON.parse(jsonRaw);
-
-  const tsBySlug = new Map(tsLaunches.map((item) => [item.slug, item]));
-  const jsonBySlug = new Map(jsonLaunches.map((item) => [item.slug, item]));
-
   const errors = [];
+  const { launches, bairros } = await loadCatalog();
 
-  for (const slug of tsBySlug.keys()) {
-    if (!jsonBySlug.has(slug)) {
-      errors.push(`[${slug}] Missing in scripts/seed-launches.json`);
-    }
+  if (launches.length === 0) {
+    errors.push('lancamentos.data.ts exports an empty LANCAMENTOS array');
   }
-  for (const slug of jsonBySlug.keys()) {
-    if (!tsBySlug.has(slug)) {
-      errors.push(`[${slug}] Missing in lancamentos.data.ts`);
-    }
+  if (bairros.length === 0) {
+    errors.push('bairros.data.ts exports an empty BAIRROS_BH array');
   }
 
-  const requiredFields = [
+  let manifest = null;
+  if (!existsSync(MANIFEST_PATH)) {
+    errors.push('Missing scripts/media-manifest.json (run "npm run media:optimize")');
+  } else {
+    try {
+      manifest = JSON.parse(await readFile(MANIFEST_PATH, 'utf8'));
+    } catch (err) {
+      errors.push(`Invalid JSON in scripts/media-manifest.json: ${err.message}`);
+    }
+  }
+
+  const manifestIndex = manifest ? buildManifestIndex(manifest) : new Map();
+  const imageChecks = [];
+
+  const queueImageCheck = ({ owner, url, width, height, expectedExt }) => {
+    if (!isNonEmptyString(url)) {
+      errors.push(`${owner}: missing image URL`);
+      return;
+    }
+    const pathname = decodeURIComponent(url.split('?')[0]).toLowerCase();
+    if (expectedExt === 'webp' && !pathname.endsWith('.webp')) {
+      errors.push(`${owner}: expected .webp image URL, got "${url}"`);
+    } else if (expectedExt === 'jpeg' && !/\.jpe?g$/i.test(pathname)) {
+      errors.push(`${owner}: expected .jpg/.jpeg image URL, got "${url}"`);
+    }
+
+    if (!isPositiveInteger(width) || !isPositiveInteger(height)) {
+      errors.push(
+        `${owner} (${url}): missing valid positive integer width/height (got ${width}x${height})`,
+      );
+      return;
+    }
+
+    if (!isRemoteUrl(url)) {
+      imageChecks.push({ owner, url, width, height });
+    }
+  };
+
+  // 1. Validate launches
+  const seenLaunchSlugs = new Set();
+  const requiredLaunchStringFields = [
+    'slug',
     'nome',
-    'construtora',
+    'tagline',
     'bairro',
     'cidade',
     'uf',
@@ -110,41 +167,285 @@ async function main() {
     'metragem',
     'tipologias',
     'vagas',
-    'precoAPartirDe',
-    'fluxoDireto',
+    'resumo',
     'imagem',
-    'imagemWidth',
-    'imagemHeight',
-    'ogImage',
-    'ogImageWidth',
-    'ogImageHeight',
+    'imagemAlt',
+    'whatsappMensagem',
   ];
 
-  for (const [slug, tsItem] of tsBySlug.entries()) {
-    const jsonItem = jsonBySlug.get(slug);
-    if (!jsonItem) continue;
+  for (const [idx, launch] of launches.entries()) {
+    const label = isNonEmptyString(launch?.slug) ? `launch:${launch.slug}` : `launch[${idx}]`;
 
-    for (const field of requiredFields) {
-      if (!deepEqual(tsItem[field], jsonItem[field])) {
+    if (!isNonEmptyString(launch?.slug) || !SLUG_REGEX.test(launch.slug)) {
+      errors.push(`${label}: invalid slug "${launch?.slug}"`);
+    } else if (seenLaunchSlugs.has(launch.slug)) {
+      errors.push(`${label}: duplicate launch slug "${launch.slug}"`);
+    } else {
+      seenLaunchSlugs.add(launch.slug);
+    }
+
+    for (const field of requiredLaunchStringFields) {
+      if (!isNonEmptyString(launch?.[field])) {
+        errors.push(`${label}: missing required string field "${field}"`);
+      }
+    }
+
+    if (!VALID_COR_CAPA.has(launch?.corCapa)) {
+      errors.push(`${label}: invalid corCapa "${launch?.corCapa}"`);
+    }
+    if (!Array.isArray(launch?.tags) || launch.tags.length === 0) {
+      errors.push(`${label}: tags must be a non-empty array`);
+    }
+    if (!Array.isArray(launch?.diferenciais) || launch.diferenciais.length === 0) {
+      errors.push(`${label}: diferenciais must be a non-empty array`);
+    }
+
+    assertNoBinaryOrBase64(launch, label, errors);
+
+    queueImageCheck({
+      owner: `${label}.cover`,
+      url: launch?.imagem,
+      width: launch?.imagemWidth,
+      height: launch?.imagemHeight,
+      expectedExt: 'webp',
+    });
+
+    if (launch?.ogImage !== undefined) {
+      queueImageCheck({
+        owner: `${label}.ogImage`,
+        url: launch.ogImage,
+        width: launch.ogImageWidth,
+        height: launch.ogImageHeight,
+        expectedExt: 'jpeg',
+      });
+    }
+
+    if (Array.isArray(launch?.galeria)) {
+      for (const [gIdx, item] of launch.galeria.entries()) {
+        if (!isNonEmptyString(item?.alt)) {
+          errors.push(`${label}.galeria[${gIdx}]: missing alt text`);
+        }
+        queueImageCheck({
+          owner: `${label}.galeria[${gIdx}]`,
+          url: item?.url,
+          width: item?.width,
+          height: item?.height,
+          expectedExt: 'webp',
+        });
+      }
+    }
+
+    if (Array.isArray(launch?.plantas)) {
+      for (const [pIdx, planta] of launch.plantas.entries()) {
+        if (!isNonEmptyString(planta?.id)) {
+          errors.push(`${label}.plantas[${pIdx}]: missing id`);
+        }
+        if (!isNonEmptyString(planta?.titulo)) {
+          errors.push(`${label}.plantas[${pIdx}]: missing titulo`);
+        }
+        if (!isNonEmptyString(planta?.alt)) {
+          errors.push(`${label}.plantas[${pIdx}]: missing alt text`);
+        }
+        queueImageCheck({
+          owner: `${label}.plantas[${pIdx}]`,
+          url: planta?.imagem,
+          width: planta?.width,
+          height: planta?.height,
+          expectedExt: 'webp',
+        });
+      }
+    }
+
+    if (manifest && isNonEmptyString(launch?.slug)) {
+      const manifestLaunch = manifest.launches?.[launch.slug];
+      if (!manifestLaunch) {
         errors.push(
-          `[${slug}] ${field} mismatch:\n  ts:   ${JSON.stringify(tsItem[field])}\n  json: ${JSON.stringify(jsonItem[field])}`,
+          `${label}: missing entry in scripts/media-manifest.json (run "npm run media:optimize")`,
+        );
+      } else if (manifestLaunch.cover?.localPath !== launch.imagem) {
+        errors.push(
+          `${label}: manifest cover localPath mismatch (ts=${launch.imagem}, manifest=${manifestLaunch.cover?.localPath ?? 'missing'})`,
+        );
+      }
+
+      if (isNonEmptyString(launch?.ogImage) && !isRemoteUrl(launch.ogImage)) {
+        const manifestOg = manifest.og?.launches?.[launch.slug];
+        if (!manifestOg || manifestOg.localPath !== launch.ogImage) {
+          errors.push(
+            `${label}: missing or mismatched og.launches["${launch.slug}"] entry in scripts/media-manifest.json`,
+          );
+        }
+      }
+    }
+  }
+
+  // 2. Validate bairros
+  const seenBairroSlugs = new Set();
+  const requiredBairroStringFields = [
+    'slug',
+    'nome',
+    'regiao',
+    'cidade',
+    'uf',
+    'tituloSeo',
+    'descricaoSeo',
+    'resumo',
+    'mobilidade',
+    'servicos',
+    'perfilImoveis',
+  ];
+
+  for (const [idx, bairro] of bairros.entries()) {
+    const label = isNonEmptyString(bairro?.slug) ? `bairro:${bairro.slug}` : `bairro[${idx}]`;
+
+    if (!isNonEmptyString(bairro?.slug) || !SLUG_REGEX.test(bairro.slug)) {
+      errors.push(`${label}: invalid slug "${bairro?.slug}"`);
+    } else if (seenBairroSlugs.has(bairro.slug)) {
+      errors.push(`${label}: duplicate bairro slug "${bairro.slug}"`);
+    } else {
+      seenBairroSlugs.add(bairro.slug);
+    }
+
+    for (const field of requiredBairroStringFields) {
+      if (!isNonEmptyString(bairro?.[field])) {
+        errors.push(`${label}: missing required string field "${field}"`);
+      }
+    }
+
+    if (!Array.isArray(bairro?.matchBairros) || bairro.matchBairros.length === 0) {
+      errors.push(`${label}: matchBairros must be a non-empty array`);
+    }
+    if (!Array.isArray(bairro?.faqs) || bairro.faqs.length === 0) {
+      errors.push(`${label}: faqs must be a non-empty array`);
+    } else {
+      for (const [fIdx, faq] of bairro.faqs.entries()) {
+        if (!isNonEmptyString(faq?.pergunta) || !isNonEmptyString(faq?.resposta)) {
+          errors.push(`${label}.faqs[${fIdx}]: pergunta and resposta must be non-empty strings`);
+        }
+      }
+    }
+
+    assertNoBinaryOrBase64(bairro, label, errors);
+
+    if (!bairro?.media || typeof bairro.media !== 'object') {
+      errors.push(`${label}: missing required media object`);
+    } else {
+      if (!isNonEmptyString(bairro.media.alt)) {
+        errors.push(`${label}.media: missing alt text`);
+      }
+      if (!isNonEmptyString(bairro.media.caption)) {
+        errors.push(`${label}.media: missing caption`);
+      }
+      queueImageCheck({
+        owner: `${label}.media`,
+        url: bairro.media.url,
+        width: bairro.media.width,
+        height: bairro.media.height,
+        expectedExt: 'webp',
+      });
+
+      if (bairro.media.ogImage !== undefined) {
+        queueImageCheck({
+          owner: `${label}.media.ogImage`,
+          url: bairro.media.ogImage,
+          width: bairro.media.ogImageWidth,
+          height: bairro.media.ogImageHeight,
+          expectedExt: 'jpeg',
+        });
+
+        if (manifest && isNonEmptyString(bairro.slug) && !isRemoteUrl(bairro.media.ogImage)) {
+          const manifestOg = manifest.og?.bairros?.[bairro.slug];
+          if (!manifestOg || manifestOg.localPath !== bairro.media.ogImage) {
+            errors.push(
+              `${label}: missing or mismatched og.bairros["${bairro.slug}"] entry in scripts/media-manifest.json`,
+            );
+          }
+        }
+      }
+    }
+  }
+
+  // 3. Validate default OG image in manifest
+  if (manifest) {
+    if (!manifest.og?.default) {
+      errors.push('scripts/media-manifest.json: missing og.default entry');
+    } else {
+      queueImageCheck({
+        owner: 'manifest.og.default',
+        url: manifest.og.default.localPath,
+        width: manifest.og.default.width,
+        height: manifest.og.default.height,
+        expectedExt: 'jpeg',
+      });
+    }
+  }
+
+  // 4. Verify all queued images against disk with sharp + manifest coverage
+  const diskMetadataCache = new Map();
+
+  async function readDiskMetadata(url) {
+    if (diskMetadataCache.has(url)) {
+      return diskMetadataCache.get(url);
+    }
+    const normalizedRel = url.replace(/^\/+/, '');
+    const filePath = path.join(PUBLIC_DIR, normalizedRel);
+    if (!existsSync(filePath)) {
+      const result = { exists: false, filePath };
+      diskMetadataCache.set(url, result);
+      return result;
+    }
+    const meta = await sharp(filePath).metadata();
+    const result = {
+      exists: true,
+      filePath,
+      width: meta.width,
+      height: meta.height,
+    };
+    diskMetadataCache.set(url, result);
+    return result;
+  }
+
+  for (const check of imageChecks) {
+    const disk = await readDiskMetadata(check.url);
+    if (!disk.exists) {
+      errors.push(`${check.owner}: image file not found on disk (${check.url})`);
+      continue;
+    }
+
+    if (disk.width !== check.width || disk.height !== check.height) {
+      errors.push(
+        `${check.owner} (${check.url}): dimension mismatch — declared ${check.width}x${check.height}, disk is ${disk.width}x${disk.height}`,
+      );
+    }
+
+    if (manifest) {
+      const manifestRecord = manifestIndex.get(check.url);
+      if (!manifestRecord) {
+        errors.push(
+          `${check.owner} (${check.url}): missing from scripts/media-manifest.json (run "npm run media:optimize")`,
+        );
+      } else if (manifestRecord.width !== disk.width || manifestRecord.height !== disk.height) {
+        errors.push(
+          `${check.owner} (${check.url}): stale scripts/media-manifest.json dimensions — manifest has ${manifestRecord.width}x${manifestRecord.height}, disk is ${disk.width}x${disk.height}`,
         );
       }
     }
   }
 
   if (errors.length > 0) {
-    console.error(`\nData parity check FAILED with ${errors.length} error(s):`);
+    console.error(`\nCatalog integrity check FAILED with ${errors.length} error(s):`);
     for (const err of errors) {
       console.error(`  - ${err}`);
     }
     process.exit(1);
   }
 
-  console.log(`Data parity check PASSED (${tsLaunches.length} launches checked).`);
+  console.log(
+    `Catalog integrity check PASSED (${launches.length} launches, ${bairros.length} bairros, ${imageChecks.length} image references verified against disk and media-manifest.json).`,
+  );
 }
 
 main().catch((err) => {
-  console.error('Data parity check crashed:', err);
+  console.error('Catalog integrity check crashed:', err);
   process.exit(1);
 });

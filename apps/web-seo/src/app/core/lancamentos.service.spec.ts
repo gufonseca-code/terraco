@@ -10,6 +10,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FirebaseService } from './firebase.service';
+import { LANCAMENTOS } from './lancamentos.data';
 import {
   type Lancamento,
   type LancamentoSummary,
@@ -19,6 +20,7 @@ import {
   LancamentosService,
   SERVER_LAUNCHES_READER,
   type ServerLaunchesReader,
+  normalizeLancamento,
 } from './lancamentos.service';
 
 const LAUNCHES_LIST_KEY = makeStateKey<LancamentoSummary[]>('terraco:firestore:launches:list');
@@ -139,7 +141,7 @@ describe('LancamentosService', () => {
       ' prime-view',
       'prime-view ',
       'prime view',
-      'Prime-View',
+      'prime_view',
     ];
 
     for (const slug of invalidSlugs) {
@@ -151,10 +153,10 @@ describe('LancamentosService', () => {
     expect(getFirestoreMock).not.toHaveBeenCalled();
   });
 
-  it('resolves valid lowercase kebab-case slugs via serverReader', async () => {
+  it('resolves valid slugs case-insensitively via serverReader', async () => {
     serverReaderMock.loadBySlug.mockResolvedValueOnce(SAMPLE_FULL_LAUNCH);
 
-    const result = await service.loadBySlug('prime-view');
+    const result = await service.loadBySlug('Prime-View');
 
     expect(serverReaderMock.loadBySlug).toHaveBeenCalledWith('prime-view');
     expect(result?.slug).toBe('prime-view');
@@ -231,5 +233,103 @@ describe('LancamentosService', () => {
     const currentDir = dirname(fileURLToPath(import.meta.url));
     const source = readFileSync(resolve(currentDir, 'lancamentos.service.ts'), 'utf8');
     expect(source).not.toMatch(/import\s+[\s\S]*?from\s+['"]\.\/lancamentos\.data['"]/);
+  });
+
+  describe('normalizeLancamento', () => {
+    it('safely filters malformed arrays and rejects invalid nested objects', () => {
+      const normalized = normalizeLancamento('prime-view', {
+        slug: 'prime-view',
+        nome: 'Prime View',
+        tags: ['Estoril', '', null, 42, { bad: true }],
+        diferenciais: ['Piscina', 123, null],
+        condicoesEspeciais: ['Entrada parcelada', false],
+        avisosLegais: ['Aviso 1', undefined, {}],
+        pilares: [
+          { id: 'lazer', label: 'Lazer', itens: ['Piscina'] },
+          { id: 'invalid-id', label: 'Invalid', itens: ['X'] },
+          { id: 'seguranca', label: 'Segurança', itens: [123] },
+          'not-an-object',
+        ],
+        entorno: [
+          { local: 'Parque', tempo: '5 min', modo: 'a-pe' },
+          { local: 'Bad Modo', tempo: '2 min', modo: 'aviao' },
+          { local: '', tempo: '2 min' },
+        ],
+        galeria: [
+          { url: '/img/ok.webp', alt: 'OK', width: 800, height: 600 },
+          { url: '', alt: 'Missing URL' },
+          { url: '/img/bad-width.webp', alt: 'Bad Width', width: '800' },
+        ],
+        plantas: [
+          {
+            id: 'tipo',
+            titulo: 'Tipo',
+            categoria: 'Tipo',
+            metragem: '50 m²',
+            quartos: '2',
+            banhos: '2',
+            imagem: '/img/planta.webp',
+            width: 800,
+            height: 600,
+            alt: 'Planta',
+          },
+          { id: 'broken', titulo: 'Broken' },
+        ],
+        plantasUrls: [
+          { titulo: 'Book PDF', url: 'https://example.com/book.pdf' },
+          { titulo: 'Broken', url: '' },
+        ],
+        comparativoMercado: [
+          {
+            nome: 'Concorrente',
+            bairro: 'Estoril',
+            areaReferencia: '50 m²',
+            precoMetroQuadrado: 'R$ 10.000',
+          },
+          { nome: 'Broken' },
+        ],
+        fluxoDireto: { modelo: 'Incomplete' },
+        potencialLocacao: { longaDuracao: [{ configuracao: 'Bad', mensalBruto: 'nan' }] },
+        contextoBairro: { titulo: 'Estoril', fonte: 'Fonte', indicadores: [null] },
+      });
+
+      expect(normalized.tags).toEqual(['Estoril']);
+      expect(normalized.diferenciais).toEqual(['Piscina']);
+      expect(normalized.condicoesEspeciais).toEqual(['Entrada parcelada']);
+      expect(normalized.avisosLegais).toEqual(['Aviso 1']);
+      expect(normalized.pilares).toEqual([{ id: 'lazer', label: 'Lazer', itens: ['Piscina'] }]);
+      expect(normalized.entorno).toEqual([{ local: 'Parque', tempo: '5 min', modo: 'a-pe' }]);
+      expect(normalized.galeria).toEqual([
+        { url: '/img/ok.webp', alt: 'OK', width: 800, height: 600 },
+      ]);
+      expect(normalized.plantas).toHaveLength(1);
+      expect(normalized.plantasUrls).toEqual([
+        { titulo: 'Book PDF', url: 'https://example.com/book.pdf' },
+      ]);
+      expect(normalized.comparativoMercado).toHaveLength(1);
+      expect(normalized.fluxoDireto).toBeUndefined();
+      expect(normalized.potencialLocacao).toBeUndefined();
+      expect(normalized.contextoBairro).toBeUndefined();
+    });
+
+    it('preserves all valid nested objects across bundled LANCAMENTOS records', () => {
+      for (const launch of LANCAMENTOS) {
+        const normalized = normalizeLancamento(
+          launch.slug,
+          launch as unknown as Record<string, unknown>,
+        );
+        expect(normalized.slug).toBe(launch.slug);
+        expect(normalized.pilares?.length ?? 0).toBe(launch.pilares?.length ?? 0);
+        expect(normalized.entorno?.length ?? 0).toBe(launch.entorno?.length ?? 0);
+        expect(normalized.galeria?.length ?? 0).toBe(launch.galeria?.length ?? 0);
+        expect(normalized.plantas?.length ?? 0).toBe(launch.plantas?.length ?? 0);
+        expect(normalized.comparativoMercado?.length ?? 0).toBe(
+          launch.comparativoMercado?.length ?? 0,
+        );
+        expect(Boolean(normalized.fluxoDireto)).toBe(Boolean(launch.fluxoDireto));
+        expect(Boolean(normalized.potencialLocacao)).toBe(Boolean(launch.potencialLocacao));
+        expect(Boolean(normalized.contextoBairro)).toBe(Boolean(launch.contextoBairro));
+      }
+    });
   });
 });

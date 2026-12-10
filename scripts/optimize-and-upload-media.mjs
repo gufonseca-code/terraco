@@ -23,6 +23,7 @@ import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { getStorage } from 'firebase-admin/storage';
+import { loadBairros } from './catalog-loader.mjs';
 import {
   ROOT_DIR,
   ensureEmulatorHost,
@@ -39,7 +40,6 @@ const LAUNCH_IMAGES_DIR = path.join(ROOT_DIR, 'apps/web-seo/public/images/lancam
 const SITE_IMAGES_DIR = path.join(ROOT_DIR, 'apps/web-seo/public/images');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'apps/web-seo/public');
 const OG_IMAGES_DIR = path.join(ROOT_DIR, 'apps/web-seo/public/images/og');
-const SEED_BAIRROS_PATH = path.join(ROOT_DIR, 'scripts/seed-bairros.json');
 const DEFAULT_OG_SOURCE_PATH = path.join(LAUNCH_IMAGES_DIR, 'prime-view/cover.webp');
 const OG_IMAGE_WIDTH = 1200;
 const OG_IMAGE_HEIGHT = 630;
@@ -409,9 +409,7 @@ async function processLaunchImages({ args, context, ensureLaunchEntry, manifest 
 }
 
 async function processNeighborhoodOgImages({ args, context, manifest }) {
-  if (!existsSync(SEED_BAIRROS_PATH)) return;
-
-  const bairros = JSON.parse(await readFile(SEED_BAIRROS_PATH, 'utf8'));
+  const bairros = await loadBairros();
   if (!Array.isArray(bairros)) return;
 
   for (const bairro of bairros) {
@@ -576,7 +574,7 @@ async function main() {
     });
   }
 
-  // 1c. Neighborhood Open Graph JPEGs (1200x630) from scripts/seed-bairros.json
+  // 1c. Neighborhood Open Graph JPEGs (1200x630) from apps/web-seo/src/app/core/bairros.data.ts
   await processNeighborhoodOgImages({ args, context, manifest });
 
   // 2. Site-level images (direct children of apps/web-seo/public/images) -> WebP

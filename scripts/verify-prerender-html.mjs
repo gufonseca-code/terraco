@@ -11,10 +11,10 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { loadLancamentos } from './catalog-loader.mjs';
 import { ROOT_DIR } from './lib/script-utils.mjs';
 
 const BROWSER_DIST_DIR = path.join(ROOT_DIR, 'apps/web-seo/dist/web-seo/browser');
-const SEED_LAUNCHES_PATH = path.join(ROOT_DIR, 'scripts/seed-launches.json');
 
 function slugify(value) {
   return value
@@ -60,7 +60,7 @@ async function readPrerenderedRoute(relativePath, errors) {
 
 async function main() {
   const errors = [];
-  const launches = JSON.parse(await readFile(SEED_LAUNCHES_PATH, 'utf8'));
+  const launches = await loadLancamentos();
 
   // 1. Verify homepage `/`
   const homeHtml = await readPrerenderedRoute('index.html', errors);

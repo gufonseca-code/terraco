@@ -185,7 +185,6 @@ describe('CatalogStore', () => {
       normalize,
       toSummary,
       loadStaticFallback: async () => STATIC_ITEMS,
-      normalizeSlug: (slug) => slug.toLowerCase(),
       browserStrategy: 'static-first',
     });
 
