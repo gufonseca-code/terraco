@@ -41,7 +41,12 @@ export const PARKING_PRESETS: readonly {
   readonly shortLabel: string;
 }[] = [
   { value: 'todas', label: 'Qualquer vaga', shortLabel: 'Todas' },
-  { value: 'com-vaga', label: 'Com vaga', shortLabel: 'Com vaga' },
+  { value: 'com-vaga', label: 'Vaga inclusa', shortLabel: 'Vaga inclusa' },
+  {
+    value: 'com-vaga-ou-opcional',
+    label: 'Vaga inclusa ou opcional',
+    shortLabel: 'Inclusa ou opcional',
+  },
   { value: '2-ou-mais', label: '2 ou mais vagas', shortLabel: '2+ vagas' },
 ] as const;
 
@@ -190,6 +195,21 @@ export interface ExplorerSelectionSnapshot {
   readonly sortBy: LancamentoSortBy;
 }
 
+export function buildNeighborhoodGuideLinks(
+  bairros: readonly { readonly nome: string; readonly slug: string }[],
+): readonly { readonly label: string; readonly route: string }[] {
+  return bairros.map((g) => ({ label: g.nome, route: `/bairros/${g.slug}` }));
+}
+
+export function buildNeighborhoodOptions(
+  quickNeighborhoods: readonly string[],
+): readonly FilterDropdownOption[] {
+  return [
+    { value: 'Todos', label: 'Todos os bairros' },
+    ...quickNeighborhoods.map((bairro) => ({ value: bairro, label: bairro })),
+  ];
+}
+
 export function buildExplorerSelectedValues(
   quickNeighborhoods: readonly string[],
   snapshot: ExplorerSelectionSnapshot,
@@ -224,7 +244,7 @@ export function parseOptionalPresetInt(value: string): number | null {
 }
 
 export function parseParkingOptionValue(value: string): LancamentoParkingFilter {
-  return value === 'com-vaga' || value === '2-ou-mais' ? value : 'todas';
+  return VALID_PARKING_VALUES.has(value) ? (value as LancamentoParkingFilter) : 'todas';
 }
 
 export function parseSortOptionValue(value: string): LancamentoSortBy {

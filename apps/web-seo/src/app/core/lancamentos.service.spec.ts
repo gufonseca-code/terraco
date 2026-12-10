@@ -190,6 +190,9 @@ describe('LancamentosService', () => {
 
     expect(serialized['slug']).toBe('prime-view');
     expect(serialized['searchTokens']).toContain('repasse caixa');
+    expect(serialized['parkingPolicy']).toBe('included');
+    expect(serialized['maxIncludedParkingSpots']).toBe(2);
+    expect(serialized['specBands']).toEqual([{ minArea: 49, maxArea: 49 }]);
   });
 
   it('keeps list hydration decoupled from detailCache so loadBySlug fetches full detail records', async () => {
@@ -378,6 +381,8 @@ describe('LancamentosService', () => {
           launch as unknown as Record<string, unknown>,
         );
         expect(normalized.slug).toBe(launch.slug);
+        expect(normalized.parkingPolicy).toBe(launch.parkingPolicy);
+        expect(normalized.maxIncludedParkingSpots).toBe(launch.maxIncludedParkingSpots);
         expect(normalized.pilares?.length ?? 0).toBe(launch.pilares?.length ?? 0);
         expect(normalized.entorno?.length ?? 0).toBe(launch.entorno?.length ?? 0);
         expect(normalized.galeria?.length ?? 0).toBe(launch.galeria?.length ?? 0);

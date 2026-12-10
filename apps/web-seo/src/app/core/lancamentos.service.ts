@@ -25,6 +25,7 @@ import {
 import {
   type Lancamento,
   type LancamentoParkingFilter,
+  type LancamentoParkingPolicy,
   type LancamentoSortBy,
   type LancamentoSummary,
   type LaunchDirectFlowConfig,
@@ -41,6 +42,7 @@ import {
   type LaunchRentalOption,
   type LaunchRentalStudy,
   type LaunchShortStayConfig,
+  type LaunchSpecBand,
   type LaunchVisitCapabilities,
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
@@ -55,6 +57,22 @@ export const SERVER_LAUNCHES_READER = new InjectionToken<ServerLaunchesReader>(
 );
 
 const LAUNCHES_COLLECTION = 'launches';
+
+function isLancamentoParkingPolicy(value: unknown): value is LancamentoParkingPolicy {
+  return value === 'included' || value === 'optional' || value === 'on-request' || value === 'none';
+}
+
+function isLaunchSpecBand(value: unknown): value is LaunchSpecBand {
+  return (
+    isRecord(value) &&
+    isFiniteNumber(value['minArea']) &&
+    value['minArea'] > 0 &&
+    isFiniteNumber(value['maxArea']) &&
+    value['maxArea'] >= value['minArea'] &&
+    (value['minPrice'] === undefined ||
+      (isFiniteNumber(value['minPrice']) && value['minPrice'] > 0))
+  );
+}
 
 function isFiniteNumberArray(value: unknown): value is number[] {
   return Array.isArray(value) && value.every(isFiniteNumber);
@@ -288,6 +306,14 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
 
   const precoAPartirDe = isFiniteNumber(raw['precoAPartirDe']) ? raw['precoAPartirDe'] : undefined;
   const entradaMinima = isFiniteNumber(raw['entradaMinima']) ? raw['entradaMinima'] : undefined;
+  const parkingPolicy = isLancamentoParkingPolicy(raw['parkingPolicy'])
+    ? raw['parkingPolicy']
+    : undefined;
+  const maxIncludedParkingSpots =
+    isFiniteNumber(raw['maxIncludedParkingSpots']) && raw['maxIncludedParkingSpots'] >= 0
+      ? Math.floor(raw['maxIncludedParkingSpots'])
+      : undefined;
+  const specBands = pickValidArray(raw['specBands'], isLaunchSpecBand);
   const geo = isValidGeoCoordinates(raw['geo'])
     ? { lat: raw['geo'].lat, lng: raw['geo'].lng }
     : undefined;
@@ -314,6 +340,9 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     metragem: pickNonEmptyString(raw['metragem']),
     tipologias: pickNonEmptyString(raw['tipologias']),
     vagas: pickNonEmptyString(raw['vagas']),
+    ...(parkingPolicy ? { parkingPolicy } : {}),
+    ...(maxIncludedParkingSpots !== undefined ? { maxIncludedParkingSpots } : {}),
+    ...(specBands.length > 0 ? { specBands } : {}),
     ...(precoAPartirDe !== undefined ? { precoAPartirDe } : {}),
     ...(entradaMinima !== undefined ? { entradaMinima } : {}),
     ...(precoMetroQuadrado ? { precoMetroQuadrado } : {}),

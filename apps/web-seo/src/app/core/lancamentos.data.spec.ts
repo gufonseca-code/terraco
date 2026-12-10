@@ -185,10 +185,53 @@ describe('lancamentos.data helpers', () => {
     it('filters by maxPrice, minArea, parking, and deliveryYear and sorts deterministically', () => {
       const budgetAndArea = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, '', {
         maxPrice: 500_000,
-        minArea: 50,
+        minArea: 45,
         sortBy: 'menor-preco',
       });
       expect(budgetAndArea.map((item) => item.slug)).toEqual(['horizon', 'prime-view']);
+
+      // Combined maxPrice + minArea checks projected specBands rather than independent building bounds
+      const upsideExcluded = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, '', {
+        maxPrice: 700_000,
+        minArea: 45,
+      });
+      expect(upsideExcluded.map((item) => item.slug)).toEqual(['prime-view', 'horizon']);
+
+      const primeViewPenthouseExcluded = filterLancamentos(
+        '',
+        'Todos',
+        LANCAMENTOS,
+        'Todas',
+        null,
+        '',
+        {
+          maxPrice: 500_000,
+          minArea: 100,
+        },
+      );
+      expect(primeViewPenthouseExcluded).toEqual([]);
+
+      // Projected summaries preserve identical combined band & parking filtering
+      const summaries = LANCAMENTOS.map(toLancamentoSummary);
+      expect(
+        filterLancamentos('', 'Todos', summaries, 'Todas', null, '', {
+          maxPrice: 700_000,
+          minArea: 45,
+        }).map((item) => item.slug),
+      ).toEqual(['prime-view', 'horizon']);
+      expect(
+        filterLancamentos('', 'Todos', summaries, 'Todas', null, '', {
+          maxPrice: 500_000,
+          minArea: 100,
+        }),
+      ).toEqual([]);
+      expect(
+        filterLancamentos('', 'Todos', summaries, 'Todas', null, '', {
+          maxPrice: 500_000,
+          minArea: 45,
+          sortBy: 'menor-preco',
+        }).map((item) => item.slug),
+      ).toEqual(['horizon', 'prime-view']);
 
       const familyCriteria = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, '', {
         minArea: 50,
@@ -208,10 +251,49 @@ describe('lancamentos.data helpers', () => {
       });
       expect(noParkingFilter.some((item) => item.slug === 'upside-square')).toBe(true);
 
-      const withParkingFilter = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, '', {
+      // Included parking excludes Brumadinho 165 (optional) and Upside Square (on-request)
+      const includedParking = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, '', {
         parking: 'com-vaga',
       });
-      expect(withParkingFilter.some((item) => item.slug === 'upside-square')).toBe(false);
+      expect(includedParking.map((item) => item.slug)).toEqual(['prime-view', 'horizon']);
+
+      // Included or optional parking surfaces Brumadinho 165 and Upside Square while excluding 'none'
+      const includedOrOptionalParking = filterLancamentos(
+        '',
+        'Todos',
+        LANCAMENTOS,
+        'Todas',
+        null,
+        '',
+        {
+          parking: 'com-vaga-ou-opcional',
+        },
+      );
+      expect(includedOrOptionalParking.map((item) => item.slug)).toEqual([
+        'prime-view',
+        'upside-square',
+        'horizon',
+        'brumadinho-165',
+      ]);
+
+      const baseLaunch = LANCAMENTOS[0];
+      if (!baseLaunch) {
+        throw new Error('Expected LANCAMENTOS[0] fixture');
+      }
+      const noParkingFixture = [
+        {
+          ...baseLaunch,
+          slug: 'sem-vaga-test',
+          vagas: 'Sem vaga',
+          parkingPolicy: undefined,
+          maxIncludedParkingSpots: undefined,
+        },
+      ];
+      expect(
+        filterLancamentos('', 'Todos', noParkingFixture, 'Todas', null, '', {
+          parking: 'com-vaga-ou-opcional',
+        }),
+      ).toEqual([]);
     });
   });
 
@@ -225,22 +307,44 @@ describe('lancamentos.data helpers', () => {
 
     it('parses vagas strings including Sob consulta, optional parking, and multi-spot text', () => {
       expect(parseParkingInfo('Sob consulta conforme tipologia')).toEqual({
+        policy: 'on-request',
+        maxIncludedParkingSpots: 0,
         hasParking: false,
         hasMultipleParking: false,
       });
       expect(parseParkingInfo('1 e 2 vagas')).toEqual({
+        policy: 'included',
+        maxIncludedParkingSpots: 2,
         hasParking: true,
         hasMultipleParking: true,
       });
       expect(parseParkingInfo('1 vaga (2 nas garden; PNE sem vaga)')).toEqual({
+        policy: 'included',
+        maxIncludedParkingSpots: 2,
         hasParking: true,
         hasMultipleParking: true,
       });
       expect(parseParkingInfo('12 carro e 18 moto (opcionais)')).toEqual({
-        hasParking: true,
+        policy: 'optional',
+        maxIncludedParkingSpots: 0,
+        hasParking: false,
+        hasMultipleParking: false,
+      });
+      expect(parseParkingInfo('12 carro e 18 moto')).toEqual({
+        policy: 'optional',
+        maxIncludedParkingSpots: 0,
+        hasParking: false,
+        hasMultipleParking: false,
+      });
+      expect(parseParkingInfo('1 vaga opcional')).toEqual({
+        policy: 'optional',
+        maxIncludedParkingSpots: 0,
+        hasParking: false,
         hasMultipleParking: false,
       });
       expect(parseParkingInfo('Sem vaga')).toEqual({
+        policy: 'none',
+        maxIncludedParkingSpots: 0,
         hasParking: false,
         hasMultipleParking: false,
       });
@@ -423,7 +527,25 @@ describe('lancamentos.data helpers', () => {
         expect(summary['bairro']).toBe(launch.bairro);
         expect(summary['cidade']).toBe(launch.cidade);
         expect(summary['imagem']).toBe(launch.imagem);
+        expect(summary['parkingPolicy']).toBe(launch.parkingPolicy);
+        expect(Array.isArray(summary['specBands'])).toBe(true);
       }
+
+      const upsideSummary = toLancamentoSummary(
+        LANCAMENTOS.find((item) => item.slug === 'upside-square')!,
+      );
+      expect(upsideSummary.parkingPolicy).toBe('on-request');
+      expect(upsideSummary.maxIncludedParkingSpots).toBe(0);
+      expect(upsideSummary.specBands).toContainEqual({
+        minArea: 30.1,
+        maxArea: 35.33,
+        minPrice: 596403,
+      });
+      expect(upsideSummary.specBands).toContainEqual({
+        minArea: 58.66,
+        maxArea: 58.66,
+        minPrice: 895839,
+      });
     });
   });
 
