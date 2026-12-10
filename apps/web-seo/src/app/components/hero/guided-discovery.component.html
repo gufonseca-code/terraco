@@ -52,18 +52,14 @@
       </a>
     </div>
 
-    <div
-      class="flex flex-col gap-2 pt-5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-6"
-    >
-      @if (neighborhoodGuides().length > 0) {
+    @if (neighborhoodGuides().length > 0) {
+      <div class="pt-5 sm:pt-6">
         <app-neighborhood-guides-nav
           ariaLabel="Guias de bairros na descoberta"
           [guides]="neighborhoodGuides()"
           variant="discovery"
         />
-      }
-
-      <app-section-handoff label="Como funciona o atendimento" targetId="como-funciona" />
-    </div>
+      </div>
+    }
   </div>
 </section>

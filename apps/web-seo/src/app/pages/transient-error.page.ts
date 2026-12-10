@@ -10,38 +10,14 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageShellComponent } from '../components/layout/page-shell.component';
+import { EditorialLinkComponent } from '../components/shared/editorial-link.component';
 import { M3ButtonDirective } from '../components/shared/m3-tactile.directives';
-import {
-  type JourneyDestination,
-  NextJourneyComponent,
-} from '../components/shared/next-journey.component';
 import { TerracoIconComponent } from '../components/shared/terraco-icon.component';
 import { SeoService } from '../core/seo.service';
 
-const TRANSIENT_ERROR_DESTINATIONS: readonly JourneyDestination[] = [
-  {
-    title: 'Ver lançamentos em BH',
-    description: 'Compare os empreendimentos disponíveis com plantas e condições abertas.',
-    actionLabel: 'Abrir catálogo',
-    route: '/lancamentos',
-  },
-  {
-    title: 'Voltar para o início',
-    description: 'Use a busca rápida por bairro ou lançamento direto da página inicial.',
-    actionLabel: 'Ir para a Home',
-    route: '/',
-  },
-  {
-    title: 'Guias de bairros em BH',
-    description: 'Conheça mobilidade, rotina e lançamentos nos principais bairros.',
-    actionLabel: 'Ver bairros',
-    route: '/bairros',
-  },
-];
-
 @Component({
   selector: 'app-transient-error-content',
-  imports: [RouterLink, M3ButtonDirective, NextJourneyComponent, TerracoIconComponent],
+  imports: [RouterLink, EditorialLinkComponent, M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'flex flex-1 flex-col',
@@ -84,16 +60,26 @@ const TRANSIENT_ERROR_DESTINATIONS: readonly JourneyDestination[] = [
             Ver lançamentos
           </a>
         </div>
+        <nav
+          aria-label="Outros caminhos úteis"
+          class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-2"
+        >
+          <app-editorial-link label="Voltar para o início" routerLink="/" tone="ink" size="md" />
+          <app-editorial-link
+            label="Guias de bairros em BH"
+            routerLink="/bairros"
+            tone="muted"
+            size="md"
+            weight="normal"
+          />
+        </nav>
       </div>
     </section>
-
-    <app-next-journey heading="Continue navegando" variant="cards" [destinations]="destinations" />
   `,
 })
 export class TransientErrorContentComponent {
   readonly retrying = input<boolean>(false);
   readonly retry = output<void>();
-  readonly destinations = TRANSIENT_ERROR_DESTINATIONS;
 }
 
 @Component({
