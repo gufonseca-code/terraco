@@ -20,7 +20,7 @@
         </p>
       </header>
 
-      @if (!isLoading() || lancamentos().length > 0) {
+      @if (!isLoading() || lancamentos().length > 0 || listError()) {
         <div
           class="grid grid-cols-1 gap-3 border-b border-border-subtle pb-4 sm:pb-7 md:grid-cols-[1fr_auto] md:gap-4"
         >
@@ -291,7 +291,11 @@
 
           <div class="order-4 flex flex-col gap-1.5 md:order-3 md:col-start-1 md:self-center">
             <p aria-live="polite" class="type-ui-meta type-numeric text-ink-muted">
-              @if (filteredLancamentos().length === 0) {
+              @if (listError() && lancamentos().length === 0) {
+                Catálogo temporariamente indisponível
+              } @else if (isLoading() && lancamentos().length === 0) {
+                Carregando lançamentos…
+              } @else if (filteredLancamentos().length === 0) {
                 Nenhum lançamento encontrado com os filtros atuais
               } @else if (filteredLancamentos().length === 1) {
                 1 lançamento disponível
@@ -421,7 +425,26 @@
       }
     </div>
 
-    @if (isLoading() && lancamentos().length === 0) {
+    @if (listError() && lancamentos().length === 0) {
+      <app-inline-error-recovery
+        class="mt-8"
+        cardId="resultados-lancamentos"
+        cardTestId="lancamentos-error-recovery"
+        heading="Não foi possível carregar os lançamentos agora"
+        headingLevel="h2"
+        message="Nossos dados estão temporariamente indisponíveis. Tente novamente em instantes para ver os lançamentos em Belo Horizonte."
+        [retrying]="isLoading()"
+        (retry)="retryLaunches()"
+      >
+        <app-editorial-link
+          label="Perguntar no WhatsApp"
+          [href]="whatsappConciergeHref()"
+          [external]="true"
+          tone="brand"
+          size="md"
+        />
+      </app-inline-error-recovery>
+    } @else if (isLoading() && lancamentos().length === 0) {
       <div class="mt-5 grid grid-cols-1 gap-6 sm:mt-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
         <app-launch-card-skeleton />
       </div>

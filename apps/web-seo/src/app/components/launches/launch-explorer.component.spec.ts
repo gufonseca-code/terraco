@@ -6,6 +6,7 @@ import { terracoImageLoader } from '../../app.config';
 import {
   BairrosService,
   type LancamentoParkingFilter,
+  type LancamentoSortBy,
   LancamentosService,
   filterLancamentos,
 } from '../../core';
@@ -864,5 +865,132 @@ describe('LaunchExplorerComponent', () => {
     expect(emptyHeading?.textContent?.trim()).toBe(
       'Nenhum lançamento em "Estoril" com esses filtros',
     );
+  });
+
+  it('shows inline recovery card and unavailable toolbar status instead of empty-filter copy when listError is true, and recovers on retry', async () => {
+    const lancamentos = signal<typeof LANCAMENTOS>([]);
+    const searchQuery = signal('');
+    const bairroFilter = signal('');
+    const activeFilter = signal('Todos');
+    const tipologiaFilter = signal('Todas');
+    const objetivoFilter = signal<string | null>(null);
+    const maxPriceFilter = signal<number | null>(null);
+    const minAreaFilter = signal<number | null>(null);
+    const parkingFilter = signal<LancamentoParkingFilter>('todas');
+    const deliveryYearFilter = signal<number | null>(null);
+    const sortBy = signal<LancamentoSortBy>('relevancia');
+    const isLoadingList = signal(false);
+    const listError = signal(true);
+    let resolveRetry!: (value: typeof LANCAMENTOS) => void;
+
+    const retryList = vi.fn().mockImplementation(() => {
+      isLoadingList.set(true);
+      return new Promise<typeof LANCAMENTOS>((resolve) => {
+        resolveRetry = resolve;
+      });
+    });
+
+    const filteredLancamentos = computed(() =>
+      filterLancamentos(
+        searchQuery(),
+        activeFilter(),
+        lancamentos(),
+        tipologiaFilter(),
+        objetivoFilter(),
+        bairroFilter(),
+        {
+          maxPrice: maxPriceFilter(),
+          minArea: minAreaFilter(),
+          parking: parkingFilter(),
+          deliveryYear: deliveryYearFilter(),
+          sortBy: sortBy(),
+        },
+      ),
+    );
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [LaunchExplorerComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: BairrosService,
+          useValue: { bairros: signal(BAIRROS_BH) },
+        },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos,
+            filteredLancamentos,
+            quickNeighborhoods: computed(() => ['Estoril', 'Prado']),
+            searchQuery,
+            bairroFilter,
+            activeFilter,
+            tipologiaFilter,
+            objetivoFilter,
+            maxPriceFilter,
+            minAreaFilter,
+            parkingFilter,
+            deliveryYearFilter,
+            sortBy,
+            isLoadingList,
+            listError,
+            retryList,
+            setSearchQuery: (q: string) => searchQuery.set(q),
+            setBairroFilter: (b: string) => bairroFilter.set(b),
+            setActiveFilter: (f: string) => activeFilter.set(f),
+            setTipologiaFilter: (t: string) => tipologiaFilter.set(t),
+            setObjetivoFilter: (o: string | null) => objetivoFilter.set(o),
+            setMaxPriceFilter: (p: number | null) => maxPriceFilter.set(p),
+            setMinAreaFilter: (a: number | null) => minAreaFilter.set(a),
+            setParkingFilter: (p: LancamentoParkingFilter) => parkingFilter.set(p),
+            setDeliveryYearFilter: (y: number | null) => deliveryYearFilter.set(y),
+            setSortBy: (s: LancamentoSortBy) => sortBy.set(s),
+          },
+        },
+      ],
+    });
+
+    const errorFixture = TestBed.createComponent(LaunchExplorerComponent);
+    await errorFixture.whenStable();
+
+    const hostEl = errorFixture.nativeElement as HTMLElement;
+    expect(hostEl.textContent).toContain('Catálogo temporariamente indisponível');
+    expect(hostEl.textContent).not.toContain('Nenhum lançamento encontrado');
+    expect(hostEl.textContent).not.toContain('Ver todos os lançamentos');
+
+    const alertCard = hostEl.querySelector<HTMLElement>(
+      '[data-testid="lancamentos-error-recovery"]',
+    );
+    expect(alertCard).not.toBeNull();
+    expect(alertCard?.getAttribute('role')).toBe('alert');
+    expect(alertCard?.textContent).toContain('Não foi possível carregar os lançamentos agora');
+    expect(alertCard?.textContent).toContain('Perguntar no WhatsApp');
+
+    const retryButton = alertCard?.querySelector<HTMLButtonElement>('button');
+    expect(retryButton).not.toBeNull();
+    expect(retryButton?.disabled).toBe(false);
+    expect(retryButton?.textContent?.trim()).toBe('Tentar novamente');
+
+    retryButton?.click();
+    await errorFixture.whenStable();
+
+    expect(retryList).toHaveBeenCalledTimes(1);
+    expect(retryButton?.disabled).toBe(true);
+    expect(retryButton?.getAttribute('aria-busy')).toBe('true');
+    expect(retryButton?.textContent?.trim()).toBe('Tentando novamente…');
+
+    lancamentos.set(LANCAMENTOS);
+    listError.set(false);
+    isLoadingList.set(false);
+    resolveRetry(LANCAMENTOS);
+    await errorFixture.whenStable();
+
+    expect(hostEl.querySelector('[data-testid="lancamentos-error-recovery"]')).toBeNull();
+    expect(hostEl.querySelectorAll('app-launch-card').length).toBe(LANCAMENTOS.length);
+
+    errorFixture.destroy();
   });
 });

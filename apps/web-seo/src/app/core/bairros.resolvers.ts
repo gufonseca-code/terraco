@@ -9,7 +9,7 @@ export const bairrosListResolver: ResolveFn<BairroSummary[]> = () => {
   if (isPlatformServer(inject(PLATFORM_ID))) {
     return service.loadBairros();
   }
-  void service.loadBairros();
+  void Promise.resolve(service.loadBairros()).catch(() => undefined);
   return service.bairros();
 };
 

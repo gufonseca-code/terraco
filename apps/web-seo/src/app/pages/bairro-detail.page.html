@@ -31,6 +31,12 @@
                     >
                       Carregando lançamentos…
                     </span>
+                  } @else if (hasLaunchesError()) {
+                    <span
+                      class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 type-ui-meta font-normal text-ink-muted"
+                    >
+                      Lançamentos indisponíveis no momento
+                    </span>
                   } @else {
                     <span
                       class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 type-ui-meta text-brand type-numeric"
@@ -74,7 +80,7 @@
                   <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
                     <app-section-handoff
                       [label]="
-                        isLoadingLaunches() || matchingLaunches().length > 0
+                        isLoadingLaunches() || hasLaunchesError() || matchingLaunches().length > 0
                           ? 'Ver lançamentos em ' + current.nome
                           : 'Ver opções próximas ao ' + current.nome
                       "
@@ -168,7 +174,9 @@
                 <h2 id="bairro-lancamentos-heading" class="type-display-lg text-ink">
                   Lançamentos em {{ current.nome }}
                 </h2>
-                @if (!isLoadingLaunches() && matchingLaunches().length === 0) {
+                @if (
+                  !isLoadingLaunches() && !hasLaunchesError() && matchingLaunches().length === 0
+                ) {
                   <p class="type-body-md text-ink-muted">
                     No momento não temos um lançamento aberto dentro do
                     {{ current.nome }}, mas você pode ser avisado primeiro no WhatsApp ou conhecer
@@ -189,7 +197,7 @@
               }
             </div>
 
-            @if (!isLoadingLaunches() && hasNeighborhoodMap()) {
+            @if (!isLoadingLaunches() && !hasLaunchesError() && hasNeighborhoodMap()) {
               <div class="mt-8" data-testid="bairro-detail-map">
                 @defer (on viewport) {
                   <app-launch-map
@@ -209,7 +217,25 @@
               </div>
             }
 
-            @if (isLoadingLaunches()) {
+            @if (hasLaunchesError()) {
+              <app-inline-error-recovery
+                class="mt-8"
+                cardTestId="bairro-launches-error-recovery"
+                [heading]="'Não foi possível carregar os lançamentos em ' + current.nome + ' agora'"
+                headingLevel="h3"
+                message="Nossos dados de lançamentos estão temporariamente indisponíveis. O guia do bairro continua disponível nesta página e você pode tentar novamente em instantes."
+                [retrying]="isLoadingLaunches()"
+                (retry)="retryLaunches()"
+              >
+                <app-editorial-link
+                  [label]="'Perguntar sobre ' + current.nome + ' no WhatsApp'"
+                  [href]="bairroWhatsappHref()"
+                  [external]="true"
+                  tone="brand"
+                  size="md"
+                />
+              </app-inline-error-recovery>
+            } @else if (isLoadingLaunches()) {
               <div
                 role="status"
                 aria-busy="true"

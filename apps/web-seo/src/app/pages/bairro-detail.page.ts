@@ -22,6 +22,7 @@ import {
   FaqAccordionComponent,
   type FaqAccordionItem,
 } from '../components/shared/faq-accordion.component';
+import { InlineErrorRecoveryComponent } from '../components/shared/inline-error-recovery.component';
 import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
 import { SectionHandoffComponent } from '../components/shared/section-handoff.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
@@ -59,6 +60,7 @@ interface CatalogLinkTarget {
     BreadcrumbComponent,
     EditorialLinkComponent,
     FaqAccordionComponent,
+    InlineErrorRecoveryComponent,
     M3ButtonDirective,
     M3ChipDirective,
     SectionHandoffComponent,
@@ -122,6 +124,9 @@ export class BairroDetailPageComponent {
   readonly isLoadingLaunches = computed<boolean>(
     () => this.lancamentosService.isLoadingList?.() ?? false,
   );
+  readonly hasLaunchesError = computed<boolean>(
+    () => this.lancamentosService.listError?.() ?? false,
+  );
 
   readonly bairroInventory = computed<BairroInventory | null>(() => {
     const current = this.bairro();
@@ -150,7 +155,7 @@ export class BairroDetailPageComponent {
   );
 
   readonly headerCatalogLink = computed<CatalogLinkTarget>(() => {
-    if (this.isLoadingLaunches()) {
+    if (this.isLoadingLaunches() || this.hasLaunchesError()) {
       return { label: 'Abrir no catálogo completo', queryParams: null };
     }
     const inventory = this.bairroInventory();
@@ -164,7 +169,7 @@ export class BairroDetailPageComponent {
   });
 
   readonly nearbyFallbackCaption = computed<string | null>(() => {
-    if (this.isLoadingLaunches()) {
+    if (this.isLoadingLaunches() || this.hasLaunchesError()) {
       return null;
     }
     const current = this.bairro();
@@ -216,5 +221,9 @@ export class BairroDetailPageComponent {
   retry(): void {
     this.boundaryAttempt.update((n) => n + 1);
     void this.bairrosService.retryBySlug?.(this.slug());
+  }
+
+  retryLaunches(): void {
+    void this.lancamentosService.retryList?.();
   }
 }

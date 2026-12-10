@@ -18,6 +18,7 @@ import { BreadcrumbComponent, type BreadcrumbItem } from '../shared/breadcrumb.c
 import { focusAdjacentOrFallback } from '../shared/dialog.utils';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { FilterDropdownComponent } from '../shared/filter-dropdown.component';
+import { InlineErrorRecoveryComponent } from '../shared/inline-error-recovery.component';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
 import { type LaunchSuggestion } from '../shared/m3-search-bar.helpers';
 import {
@@ -51,6 +52,7 @@ type DropdownKey =
     LaunchMapComponent,
     LaunchMapListCardComponent,
     EditorialLinkComponent,
+    InlineErrorRecoveryComponent,
     M3ButtonDirective,
     M3ChipDirective,
     M3GroupDirective,
@@ -88,6 +90,7 @@ export class LaunchExplorerComponent {
   readonly deliveryYearFilter = this.lancamentosService.deliveryYearFilter;
   readonly sortBy = this.lancamentosService.sortBy;
   readonly isLoading = this.lancamentosService.isLoadingList;
+  readonly listError = computed<boolean>(() => this.lancamentosService.listError?.() ?? false);
   readonly dropdownOptions = h.EXPLORER_DROPDOWN_OPTIONS;
   readonly neighborhoodGuideLinks = computed(() =>
     h.buildNeighborhoodGuideLinks(this.bairrosService.bairros()),
@@ -153,12 +156,12 @@ export class LaunchExplorerComponent {
     ),
   );
   readonly relaxationOptions = computed(() =>
-    this.filteredLancamentos().length > 0 || this.isLoading()
+    this.filteredLancamentos().length > 0 || this.isLoading() || this.listError()
       ? []
       : h.computeFilterRelaxationOptions({ items: this.lancamentos(), ...this.snapshot() }),
   );
   readonly nearbyRecoveryLaunches = computed(() =>
-    this.filteredLancamentos().length > 0 || this.isLoading()
+    this.filteredLancamentos().length > 0 || this.isLoading() || this.listError()
       ? []
       : h.resolveNearbyRecoveryLaunches({
           matchedBairro: this.matchedBairroGuide(),
@@ -220,13 +223,8 @@ export class LaunchExplorerComponent {
     if (slug && this.isBrowser) scrollMapCardIntoView(this.document, slug);
   }
 
-  onCardSelected(slug: string): void {
-    this.selectedLaunchSlug.set(slug);
-  }
-
-  onLaunchHovered(slug: string | null): void {
-    this.hoveredLaunchSlug.set(slug);
-  }
+  onCardSelected = (slug: string): void => this.selectedLaunchSlug.set(slug);
+  onLaunchHovered = (slug: string | null): void => this.hoveredLaunchSlug.set(slug);
 
   onSearchInputChange(term: string): void {
     this.searchInput.set(term);
@@ -346,6 +344,10 @@ export class LaunchExplorerComponent {
   applyRelaxation(key: h.FilterRelaxationKey): void {
     h.applyExplorerRelaxation(key, this, () => this.lancamentosService.setActiveFilter('Todos'));
   }
+
+  retryLaunches = (): void => {
+    void this.lancamentosService.retryList?.();
+  };
 
   clearFilters(): void {
     this.closeOtherMenus();
