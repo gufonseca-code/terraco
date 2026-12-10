@@ -691,4 +691,72 @@ describe('FirestoreCatalogRepository', () => {
     expect(recovered).toEqual([{ slug: 'first', name: 'First Recovered' }]);
     expect(repo.listError()).toBe(false);
   });
+
+  it('prunes duplicate list summaries and applies projectTransferDetail in TransferState on SSR without extra browser Firestore reads', async () => {
+    const transferState = new TransferState();
+    const listKey = makeStateKey<RepoSummary[]>('terraco:firestore:widgets:list');
+    const detailKey = makeStateKey<RepoItem | null>('terraco:firestore:widgets:detail:alpha');
+
+    const serverReader: ServerCatalogReader<RepoItem> = {
+      loadList: vi.fn().mockResolvedValue([
+        { slug: 'alpha', name: 'Alpha Live', published: true, order: 1 },
+        { slug: 'beta', name: 'Beta Live', published: true, order: 2 },
+      ]),
+      loadBySlug: vi.fn().mockResolvedValue({
+        slug: 'alpha',
+        name: 'Alpha Live',
+        published: true,
+        order: 1,
+      }),
+    };
+
+    const serverRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'server' as unknown as object,
+      transferState,
+      firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
+      serverReader,
+      normalize,
+      toSummary,
+      projectTransferDetail: (item) => {
+        const projected: RepoItem = { ...item };
+        delete projected.published;
+        delete projected.order;
+        return projected;
+      },
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'firestore-first',
+    });
+
+    await serverRepo.loadList();
+    await serverRepo.loadBySlug('alpha');
+
+    // List TransferState excludes 'alpha' because 'alpha' is already serialized as detail.
+    expect(transferState.get(listKey, [])).toEqual([{ slug: 'beta', name: 'Beta Live' }]);
+    // Detail TransferState omits stripped metadata fields.
+    const serializedDetail = transferState.get(detailKey, null);
+    expect(serializedDetail).toEqual({ slug: 'alpha', name: 'Alpha Live' });
+    expect(serializedDetail?.order).toBeUndefined();
+    expect(serializedDetail?.published).toBeUndefined();
+
+    // Browser hydration resolves detail and upserts summary with 0 Firestore reads.
+    const getFirestoreMock = vi.fn().mockResolvedValue({});
+    const browserRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState,
+      firebase: { getFirestore: getFirestoreMock } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'firestore-first',
+    });
+
+    const hydrated = await browserRepo.loadBySlug('alpha');
+    expect(hydrated).toEqual({ slug: 'alpha', name: 'Alpha Live' });
+    expect(browserRepo.items().map((item) => item.slug)).toEqual(['beta', 'alpha']);
+    expect(getFirestoreMock).not.toHaveBeenCalled();
+    expect(getDocMock).not.toHaveBeenCalled();
+  });
 });

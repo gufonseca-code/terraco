@@ -41,6 +41,7 @@ export interface FirestoreCatalogRepositoryConfig<
   loadStaticFallback: () => Promise<readonly TFull[]>;
   browserReadPolicy: BrowserReadPolicy;
   maxListItems?: number;
+  projectTransferDetail?: (item: TFull) => TFull;
 }
 
 const FIRESTORE_IN_QUERY_MAX_ITEMS = 30;
@@ -646,7 +647,14 @@ export class FirestoreCatalogRepository<
     if (summaries.length > 0) {
       this.listLoaded = true;
       if (isPlatformServer(this.config.platformId)) {
-        this.config.transferState.set(this.listStateKey, summaries);
+        const dedupedSummaries = summaries.filter(
+          (summary) => !this.config.transferState.hasKey(this.detailStateKey(summary.slug)),
+        );
+        if (dedupedSummaries.length > 0) {
+          this.config.transferState.set(this.listStateKey, dedupedSummaries);
+        } else {
+          this.config.transferState.remove(this.listStateKey);
+        }
       }
     }
 
@@ -670,11 +678,32 @@ export class FirestoreCatalogRepository<
     }
 
     if (isPlatformServer(this.config.platformId)) {
-      this.config.transferState.set(this.detailStateKey(slug), item);
+      const transferItem =
+        item && this.config.projectTransferDetail ? this.config.projectTransferDetail(item) : item;
+      this.config.transferState.set(this.detailStateKey(slug), transferItem);
       this.config.transferState.remove(this.detailStatusStateKey(slug));
+      if (item) {
+        this.pruneDuplicateListSummaryFromTransferState(slug);
+      }
     }
 
     return item ?? undefined;
+  }
+
+  private pruneDuplicateListSummaryFromTransferState(slug: string): void {
+    if (!this.config.transferState.hasKey(this.listStateKey)) {
+      return;
+    }
+    const existing = this.config.transferState.get(this.listStateKey, []);
+    const filtered = existing.filter((summary) => normalizeSlug(summary.slug) !== slug);
+    if (filtered.length === existing.length) {
+      return;
+    }
+    if (filtered.length > 0) {
+      this.config.transferState.set(this.listStateKey, filtered);
+    } else {
+      this.config.transferState.remove(this.listStateKey);
+    }
   }
 
   private commitDetailError(slug: string): undefined {

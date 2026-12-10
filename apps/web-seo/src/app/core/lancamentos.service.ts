@@ -407,6 +407,17 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   };
 }
 
+function stripUnusedLaunchTransferFields(item: Lancamento): Lancamento {
+  const detail: Lancamento = { ...item };
+  delete detail.specBands;
+  delete detail.parkingPolicy;
+  delete detail.maxIncludedParkingSpots;
+  delete detail.published;
+  delete detail.order;
+  delete detail.updatedAt;
+  return detail;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LancamentosService {
   // On browser navigation, serve lazy-loaded static launches immediately without
@@ -420,6 +431,7 @@ export class LancamentosService {
     serverReader: inject(SERVER_LAUNCHES_READER, { optional: true }),
     normalize: normalizeLancamento,
     toSummary: toLancamentoSummary,
+    projectTransferDetail: stripUnusedLaunchTransferFields,
     loadStaticFallback: () =>
       import('./lancamentos.data').then((module) =>
         module.LANCAMENTOS.filter((l) => isPublishedDocument(l)),

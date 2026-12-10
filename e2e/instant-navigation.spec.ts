@@ -710,13 +710,19 @@ test.describe('Instant navigation', () => {
     const footer = page.locator('footer#contato');
     await footer.scrollIntoViewIfNeeded();
     const backdrop = footer.locator('app-footer-cobogo-backdrop');
-    await expect(backdrop.locator('svg')).toBeVisible();
+    const backdropImg = backdrop.locator('img');
+    await expect(backdropImg).toBeVisible();
+    await expect(backdropImg).toHaveAttribute('src', '/images/footer-cobogo-backdrop.svg');
+    await expect(backdropImg).toHaveAttribute('alt', '');
+    await expect(backdropImg).toHaveAttribute('aria-hidden', 'true');
+    await expect(backdropImg).toHaveAttribute('loading', 'lazy');
+    await expect(backdrop.locator('svg')).toHaveCount(0);
     await expect(backdrop.locator('> div')).toHaveCount(0);
 
-    const svgBox = await backdrop.locator('svg').boundingBox();
-    expect(svgBox).not.toBeNull();
-    expect(svgBox!.width).toBeGreaterThan(0);
-    expect(svgBox!.height).toBeGreaterThan(0);
+    const imgBox = await backdropImg.boundingBox();
+    expect(imgBox).not.toBeNull();
+    expect(imgBox!.width).toBeGreaterThan(0);
+    expect(imgBox!.height).toBeGreaterThan(0);
   });
 
   test('prerenders homepage featured launches and hydrates mobile lead card without errors', async ({

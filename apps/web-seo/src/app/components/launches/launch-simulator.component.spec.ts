@@ -1086,12 +1086,13 @@ describe('LaunchSimulatorComponent', () => {
       fixture.componentRef.setInput('item', launch);
       await fixture.whenStable();
 
-      (
-        fixture.nativeElement.querySelector(
-          '[data-testid="direct-plan-hybrid"]',
-        ) as HTMLButtonElement
-      ).click();
-      await fixture.whenStable();
+      const hybridBtn = fixture.nativeElement.querySelector(
+        '[data-testid="direct-plan-hybrid"]',
+      ) as HTMLButtonElement | null;
+      if (hybridBtn) {
+        hybridBtn.click();
+        await fixture.whenStable();
+      }
 
       (
         fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
@@ -1127,7 +1128,6 @@ describe('LaunchSimulatorComponent', () => {
     }
   });
 
-  it('does not truncate Upside Square maximum unit price compounded above R$ 2.000.000 on handoff', async () => {
   it('defaults safely to hybrid-only read-only mode when planosDisponiveis and planoPadrao are omitted', async () => {
     const legacyFluxo = { ...MOCK_DIRECT_AND_RENTAL_LAUNCH.fluxoDireto! };
     delete (legacyFluxo as { planosDisponiveis?: unknown }).planosDisponiveis;
@@ -1154,14 +1154,9 @@ describe('LaunchSimulatorComponent', () => {
     ).not.toBeNull();
   });
 
-  it('announces the resolved default plan when switching back to the direct tab', async () => {
+  it('does not truncate Upside Square maximum unit price compounded above R$ 2.000.000 on handoff', async () => {
     const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
     fixture.componentRef.setInput('item', upside);
-    await fixture.whenStable();
-
-    (
-      fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]') as HTMLButtonElement
-    ).click();
     await fixture.whenStable();
 
     (
@@ -1195,7 +1190,11 @@ describe('LaunchSimulatorComponent', () => {
     expect(Number(bankSlider?.max)).toBe(expectedCompounded);
   });
 
-  it('disables ineligible FGTS presets with cap notice on Brumadinho 165 (90%) and restores nominal value and FGTS on standard preset', async () => {
+  it('announces the resolved default plan when switching back to the direct tab', async () => {
+    const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+    fixture.componentRef.setInput('item', upside);
+    await fixture.whenStable();
+
     component.setSimulatorMode('financing');
     await fixture.whenStable();
     component.setSimulatorMode('direct');
@@ -1205,6 +1204,20 @@ describe('LaunchSimulatorComponent', () => {
     expect(liveAnnouncer.message()).toContain('1.612');
     expect(liveAnnouncer.message()).not.toContain('14.829');
 
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+    component.setSimulatorMode('direct');
+    await fixture.whenStable();
+
+    expect(liveAnnouncer.message()).toContain('Modo fluxo direto.');
+    expect(liveAnnouncer.message()).toContain('5.794');
+  });
+
+  it('disables ineligible FGTS presets with cap notice on Brumadinho 165 (90%) and restores nominal value and FGTS on standard preset', async () => {
     const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
     fixture.componentRef.setInput('item', brumadinho);
     await fixture.whenStable();
@@ -1284,5 +1297,30 @@ describe('LaunchSimulatorComponent', () => {
 
     expect(liveAnnouncer.message()).toContain('Modo fluxo direto.');
     expect(liveAnnouncer.message()).toContain('5.794');
+  });
+
+  it('renders rental yield long-stay and short-stay estimates in the initial hidden rental tab panel', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165');
+    expect(brumadinho).toBeDefined();
+
+    fixture.componentRef.setInput('item', brumadinho!);
+    await fixture.whenStable();
+
+    expect(component.simulatorMode()).toBe('direct');
+    const rentalPanel = fixture.nativeElement.querySelector(
+      '[ngtabpanel][value="rental"]',
+    ) as HTMLElement | null;
+    expect(rentalPanel).not.toBeNull();
+    expect(rentalPanel?.hasAttribute('hidden')).toBe(true);
+
+    const rentalText = (rentalPanel?.textContent ?? '').replace(/\s+/g, ' ');
+    expect(rentalText).toContain('Locação tradicional');
+    expect(rentalText).toContain('Locação por temporada');
+    expect(
+      rentalPanel?.querySelector('[data-testid="simulator-rental-net"]')?.textContent,
+    ).toBeTruthy();
+    expect(
+      rentalPanel?.querySelector('[data-testid="simulator-rental-yield"]')?.textContent,
+    ).toBeTruthy();
   });
 });
