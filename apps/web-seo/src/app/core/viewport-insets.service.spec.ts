@@ -541,6 +541,96 @@ describe('ViewportInsetsService', () => {
     pageBtn.remove();
   });
 
+  it('does not call scrollBy when an overlay is observed via observeElement before focus or registered before the animation frame runs', () => {
+    const win = doc.defaultView!;
+    const scrollBySpy = vi.spyOn(win, 'scrollBy').mockImplementation(() => undefined);
+    const rafQueue = new Map<number, FrameRequestCallback>();
+    let nextRafId = 1;
+    vi.spyOn(win, 'requestAnimationFrame').mockImplementation((cb) => {
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    });
+    vi.spyOn(win, 'cancelAnimationFrame').mockImplementation((id) => {
+      rafQueue.delete(id);
+    });
+    const flushRaf = (): void => {
+      const callbacks = Array.from(rafQueue.values());
+      rafQueue.clear();
+      for (const cb of callbacks) {
+        cb(0);
+      }
+    };
+    Object.defineProperty(win, 'innerHeight', { value: 800, configurable: true });
+
+    const bannerRect = {
+      top: 680,
+      bottom: 784,
+      left: 0,
+      right: 500,
+      width: 500,
+      height: 104,
+      x: 0,
+      y: 680,
+      toJSON: () => ({}),
+    };
+
+    // Case 1: focusin fires BEFORE overlay registers (late register() before rAF).
+    const lateBannerEl = doc.createElement('section');
+    doc.body.appendChild(lateBannerEl);
+    vi.spyOn(lateBannerEl, 'getBoundingClientRect').mockReturnValue(bannerRect);
+
+    lateBannerEl.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(rafQueue.size).toBe(1);
+
+    service.register(CONSENT_BANNER_INSET_ID, 'bottom', 120, { element: lateBannerEl });
+    flushRaf();
+    expect(scrollBySpy).not.toHaveBeenCalled();
+
+    service.unregister(CONSENT_BANNER_INSET_ID);
+    lateBannerEl.remove();
+
+    // Case 2: focusin fires BEFORE observeElement(), so focus rAF is queued ahead of measurement rAF.
+    const lateObservedEl = doc.createElement('section');
+    doc.body.appendChild(lateObservedEl);
+    vi.spyOn(lateObservedEl, 'getBoundingClientRect').mockReturnValue(bannerRect);
+
+    lateObservedEl.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    const stopLateObserved = service.observeElement(
+      CONSENT_BANNER_INSET_ID,
+      'bottom',
+      lateObservedEl,
+      { fallbackHeightPx: 120 },
+    );
+    flushRaf();
+    expect(scrollBySpy).not.toHaveBeenCalled();
+
+    stopLateObserved();
+    lateObservedEl.remove();
+
+    // Case 3: observeElement() is called BEFORE focusin (before measurement rAF flushes).
+    const preObservedEl = doc.createElement('section');
+    doc.body.appendChild(preObservedEl);
+    vi.spyOn(preObservedEl, 'getBoundingClientRect').mockReturnValue(bannerRect);
+
+    const stopPreObserved = service.observeElement(
+      CONSENT_BANNER_INSET_ID,
+      'bottom',
+      preObservedEl,
+      { fallbackHeightPx: 120 },
+    );
+    const rafCountAfterObserve = rafQueue.size;
+    preObservedEl.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    // No focus rAF should even be scheduled because preObservedEl is already observed.
+    expect(rafQueue.size).toBe(rafCountAfterObserve);
+
+    flushRaf();
+    expect(scrollBySpy).not.toHaveBeenCalled();
+
+    stopPreObserved();
+    preObservedEl.remove();
+  });
+
   it('uses auto scroll behavior in the focusin safeguard when prefers-reduced-motion is enabled', () => {
     const win = doc.defaultView!;
     const originalMatchMedia = win.matchMedia;
