@@ -174,9 +174,21 @@
         </div>
 
         <div class="flex items-baseline justify-between gap-3">
-          <dt class="type-ui-meta text-ink-muted">Renda familiar sugerida</dt>
+          <dt class="type-ui-meta text-ink-muted">{{ suggestedIncomeLabel }}</dt>
           <dd class="type-ui-label type-numeric font-normal text-ink">
             {{ formattedSuggestedIncome() }}
+          </dd>
+        </div>
+
+        <div
+          data-testid="simulator-financing-assumptions"
+          class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border-subtle pt-2.5"
+        >
+          <dt class="type-ui-meta shrink-0 text-ink-muted">Taxa simulada</dt>
+          <dd class="type-ui-meta type-numeric text-right text-ink">
+            {{ annualInterestRateLabel }}
+            <span aria-hidden="true" class="mx-1 text-ink-muted/60">·</span>
+            <app-glossary-term term="tabela-price" variant="inline" [label]="amortizationLabel" />
           </dd>
         </div>
       </dl>
@@ -198,10 +210,16 @@
   </div>
 </div>
 
-<p class="type-ui-meta mt-5 border-t border-border-subtle pt-4 text-ink-muted">
-  Simulação estimativa para planejamento inicial. Taxas, correção (<app-glossary-term
-    term="incc"
+<p
+  data-testid="simulator-financing-disclaimer"
+  class="type-ui-meta mt-5 border-t border-border-subtle pt-4 text-ink-muted"
+>
+  Simulação estimativa com taxa de {{ annualInterestRateLabel }} na
+  <app-glossary-term term="tabela-price" variant="inline" [label]="amortizationLabel" />. Não inclui
+  correção pela <app-glossary-term term="tr" variant="inline" />, seguros obrigatórios
+  (<app-glossary-term term="mip-dfi" variant="inline" />) nem tarifas administrativas do banco.
+  Taxas, correção (<app-glossary-term term="incc" variant="inline" />/<app-glossary-term
+    term="ipca"
     variant="inline"
-  />/<app-glossary-term term="ipca" variant="inline" />) e aprovação de crédito variam conforme o
-  banco e a tabela vigente.
+  />) e aprovação de crédito variam conforme o banco e a tabela vigente.
 </p>

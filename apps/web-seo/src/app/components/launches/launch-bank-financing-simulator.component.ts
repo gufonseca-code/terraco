@@ -16,6 +16,7 @@ import {
 } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import {
+  BANK_FINANCING_AMORTIZATION_LABEL,
   DOWN_PAYMENT_PRESETS,
   FGTS_PRESETS,
   MAX_ENTRY_RATIO,
@@ -25,6 +26,8 @@ import {
   calculateBankFinancing,
   clampPropertyValue,
   formatBankFinancingAnnouncement,
+  formatBankFinancingAnnualRateLabel,
+  formatBankFinancingSuggestedIncomeLabel,
   formatDirectInccRateLabel,
   formatPercentPtBr,
   type KeysBalanceHandoff,
@@ -77,6 +80,9 @@ export class LaunchBankFinancingSimulatorComponent {
   readonly downPaymentPresets = DOWN_PAYMENT_PRESETS;
   readonly fgtsPresets = FGTS_PRESETS;
   readonly termYearPresets = TERM_YEAR_PRESETS;
+  readonly annualInterestRateLabel = formatBankFinancingAnnualRateLabel();
+  readonly amortizationLabel = BANK_FINANCING_AMORTIZATION_LABEL;
+  readonly suggestedIncomeLabel = formatBankFinancingSuggestedIncomeLabel();
 
   readonly downPaymentOptions = computed<readonly DownPaymentOption[]>(() => {
     const options: DownPaymentOption[] = this.downPaymentPresets.map((percent) => ({
@@ -212,7 +218,8 @@ export class LaunchBankFinancingSimulatorComponent {
     const message =
       `Oi! Fiz uma simulação para o ${currentItem.nome} (${currentItem.bairro}): ` +
       `imóvel de ${this.formattedPropertyValue()}${inccDetails}, entrada de ${entryDetails}, ` +
-      `prazo de ${this.termYears()} anos e parcela estimada de ${this.formattedMonthlyPayment()}/mês. ` +
+      `prazo de ${this.termYears()} anos e parcela estimada de ${this.formattedMonthlyPayment()}/mês ` +
+      `(${this.annualInterestRateLabel}, ${this.amortizationLabel}). ` +
       `Gostaria de conferir a tabela atualizada e as condições de financiamento.`;
     return this.utmService.buildWhatsAppUrl(message);
   });

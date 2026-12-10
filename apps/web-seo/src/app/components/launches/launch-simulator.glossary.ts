@@ -2,7 +2,17 @@ import { Injectable, signal } from '@angular/core';
 import { normalizeSearchText } from '../../core';
 
 export type SimulatorGlossaryTermId =
-  'incc' | 'ipca' | 'itbi' | 'juros-remuneratorios' | 'opex' | 'capex' | 'pre-ir' | 'stj-2026';
+  | 'incc'
+  | 'ipca'
+  | 'itbi'
+  | 'juros-remuneratorios'
+  | 'tabela-price'
+  | 'tr'
+  | 'mip-dfi'
+  | 'opex'
+  | 'capex'
+  | 'pre-ir'
+  | 'stj-2026';
 
 export interface SimulatorGlossaryEntry {
   readonly id: SimulatorGlossaryTermId;
@@ -40,6 +50,27 @@ export const SIMULATOR_GLOSSARY: Record<SimulatorGlossaryTermId, SimulatorGlossa
       'Juros remuneratórios: juros cobrados sobre o capital emprestado ao longo do tempo, além da correção monetária. No fluxo direto durante a obra, não há incidência.',
     matchers: ['juros remuneratorios'],
   },
+  'tabela-price': {
+    id: 'tabela-price',
+    label: 'Tabela Price',
+    definition:
+      'Tabela Price: sistema de amortização com parcelas iniciais fixas (sem contar correção monetária), diferente da tabela SAC, em que as parcelas começam mais altas e diminuem ao longo do prazo.',
+    matchers: ['tabela price'],
+  },
+  tr: {
+    id: 'tr',
+    label: 'TR',
+    definition:
+      'TR (Taxa Referencial): índice definido pelo Banco Central usado na maioria dos financiamentos imobiliários para corrigir o saldo devedor mensalmente.',
+    matchers: ['taxa referencial'],
+  },
+  'mip-dfi': {
+    id: 'mip-dfi',
+    label: 'MIP e DFI',
+    definition:
+      'MIP e DFI: seguros obrigatórios no financiamento imobiliário — MIP cobre morte ou invalidez permanente e DFI cobre danos físicos ao imóvel, variando conforme idade e banco.',
+    matchers: ['mip', 'dfi'],
+  },
   opex: {
     id: 'opex',
     label: 'OpEx',
@@ -72,6 +103,9 @@ export const SIMULATOR_GLOSSARY: Record<SimulatorGlossaryTermId, SimulatorGlossa
 
 const GLOSSARY_SCAN_ORDER: readonly SimulatorGlossaryTermId[] = [
   'juros-remuneratorios',
+  'tabela-price',
+  'tr',
+  'mip-dfi',
   'incc',
   'ipca',
   'itbi',

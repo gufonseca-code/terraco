@@ -1405,6 +1405,8 @@ describe('LaunchSimulatorComponent', () => {
     expect(
       rentalPanel?.querySelector('[data-testid="simulator-rental-yield"]')?.textContent,
     ).toBeTruthy();
+  });
+
   it('preserves all 4 direct flow inputs and calculated total across tab switches without duplicate testids', async () => {
     const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
     fixture.componentRef.setInput('item', brumadinho);
@@ -1670,5 +1672,107 @@ describe('LaunchSimulatorComponent', () => {
     expect(component.rentalAcquisitionValue()).toBe(319_000);
     expect(component.rentalAdr()).toBe(344);
     expect(component.rentalOccupancyPct()).toBe(56);
+  });
+
+  it('discloses rate, Tabela Price, 30% income rule, omitted costs, glossary popovers, announcement, and WhatsApp link in bank financing mode', async () => {
+    await fixture.whenStable();
+
+    const normalize = (value: string | null | undefined) =>
+      (value ?? '').replace(/\s+/g, ' ').trim();
+
+    // Summary card shows 30% income commitment rule and simulated rate + Tabela Price
+    const summaryDts = Array.from(fixture.nativeElement.querySelectorAll('dl dt')).map((el) =>
+      normalize((el as HTMLElement).textContent),
+    );
+    expect(summaryDts).toContain('Renda familiar sugerida (até 30%)');
+    expect(summaryDts).toContain('Taxa simulada');
+
+    const assumptionsRow = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-financing-assumptions"]',
+    ) as HTMLElement | null;
+    expect(assumptionsRow).not.toBeNull();
+    const assumptionsText = normalize(assumptionsRow?.textContent);
+    expect(assumptionsText).toContain('9,99% a.a.');
+    expect(assumptionsText).toContain('Tabela Price');
+
+    // Footer disclaimer discloses rate, Tabela Price, TR, MIP, DFI, and bank admin fees
+    const disclaimer = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-financing-disclaimer"]',
+    ) as HTMLElement | null;
+    expect(disclaimer).not.toBeNull();
+    const disclaimerText = normalize(disclaimer?.textContent);
+    expect(disclaimerText).toContain('9,99% a.a.');
+    expect(disclaimerText).toContain('Tabela Price');
+    expect(disclaimerText).toContain('TR');
+    expect(disclaimerText).toContain('MIP');
+    expect(disclaimerText).toContain('DFI');
+    expect(disclaimerText).toContain('tarifas administrativas');
+
+    // Inline glossary triggers open on click and close on Escape
+    const summaryPriceTrigger = assumptionsRow?.querySelector(
+      '[data-testid="glossary-trigger-tabela-price"]',
+    ) as HTMLButtonElement | null;
+    const footerPriceTrigger = disclaimer?.querySelector(
+      '[data-testid="glossary-trigger-tabela-price"]',
+    ) as HTMLButtonElement | null;
+    const trTrigger = disclaimer?.querySelector(
+      '[data-testid="glossary-trigger-tr"]',
+    ) as HTMLButtonElement | null;
+    const mipDfiTrigger = disclaimer?.querySelector(
+      '[data-testid="glossary-trigger-mip-dfi"]',
+    ) as HTMLButtonElement | null;
+
+    expect(summaryPriceTrigger).not.toBeNull();
+    expect(footerPriceTrigger).not.toBeNull();
+    expect(trTrigger).not.toBeNull();
+    expect(mipDfiTrigger).not.toBeNull();
+
+    summaryPriceTrigger?.click();
+    await fixture.whenStable();
+    expect(summaryPriceTrigger?.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      assumptionsRow?.querySelector('[data-testid="glossary-popover-tabela-price"]')?.textContent,
+    ).toContain('SAC');
+
+    trTrigger?.click();
+    await fixture.whenStable();
+    expect(summaryPriceTrigger?.getAttribute('aria-expanded')).toBe('false');
+    expect(trTrigger?.getAttribute('aria-expanded')).toBe('true');
+    expect(disclaimer?.querySelector('[data-testid="glossary-popover-tr"]')?.textContent).toContain(
+      'Taxa Referencial',
+    );
+
+    mipDfiTrigger?.click();
+    await fixture.whenStable();
+    expect(trTrigger?.getAttribute('aria-expanded')).toBe('false');
+    expect(mipDfiTrigger?.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      disclaimer?.querySelector('[data-testid="glossary-popover-mip-dfi"]')?.textContent,
+    ).toContain('seguros obrigatórios');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(mipDfiTrigger?.getAttribute('aria-expanded')).toBe('false');
+    expect(disclaimer?.querySelector('[data-testid="glossary-popover-mip-dfi"]')).toBeNull();
+
+    // WhatsApp CTA encodes rate and Tabela Price
+    const waLink = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-whatsapp-cta"]',
+    ) as HTMLAnchorElement | null;
+    const decodedHref = decodeURIComponent(waLink?.getAttribute('href') ?? '');
+    expect(decodedHref).toContain('9,99% a.a.');
+    expect(decodedHref).toContain('Tabela Price');
+
+    // Screen-reader announcement includes rate and Tabela Price on control update
+    const termButtons = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        '[aria-label="Prazo de financiamento em anos"] button',
+      ),
+    ) as HTMLButtonElement[];
+    const button20 = termButtons.find((btn) => btn.textContent?.trim() === '20 anos');
+    expect(button20).toBeTruthy();
+    button20?.click();
+    await fixture.whenStable();
+    expect(liveAnnouncer.message()).toContain('9,99% ao ano na Tabela Price');
   });
 });

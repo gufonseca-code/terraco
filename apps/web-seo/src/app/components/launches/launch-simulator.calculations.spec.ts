@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { type LaunchDirectFlowConfig } from '../../core';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import {
+  ANNUAL_INTEREST_RATE,
+  BANK_FINANCING_AMORTIZATION_LABEL,
   DEFAULT_PROPERTY_VALUE,
+  INCOME_COMMITMENT_PERCENT,
   MAX_PROPERTY_VALUE,
   MIN_PROPERTY_VALUE,
+  SUGGESTED_INCOME_MULTIPLIER,
   buildDirectFlowWhatsAppMessage,
   calculateBankFinancing,
   calculateDirectFlow,
@@ -12,6 +16,9 @@ import {
   calculateShortStayRental,
   calculateSliderProgressPercent,
   clampPropertyValue,
+  formatBankFinancingAnnouncement,
+  formatBankFinancingAnnualRateLabel,
+  formatBankFinancingSuggestedIncomeLabel,
   formatCompactThousandBRL,
   formatDecimalPtBr,
   formatDirectDefaultValueHint,
@@ -320,6 +327,29 @@ describe('launch-simulator.calculations', () => {
       expect(formatPercentPtBr(2.8)).toBe('2,8%');
       expect(formatDirectInccRateLabel(0.05)).toBe('5% a.a.');
       expect(formatDirectInccRateLabel(0.055)).toBe('5,5% a.a.');
+    });
+
+    it('derives bank financing rate, income commitment label, and screen-reader announcement from shared constants', () => {
+      expect(INCOME_COMMITMENT_PERCENT).toBe(30);
+      expect(SUGGESTED_INCOME_MULTIPLIER).toBe(3.33);
+      expect(BANK_FINANCING_AMORTIZATION_LABEL).toBe('Tabela Price');
+      expect(formatBankFinancingAnnualRateLabel()).toBe('9,99% a.a.');
+      expect(formatBankFinancingAnnualRateLabel(ANNUAL_INTEREST_RATE)).toBe('9,99% a.a.');
+      expect(formatBankFinancingAnnualRateLabel(0.105)).toBe('10,5% a.a.');
+      expect(formatBankFinancingSuggestedIncomeLabel()).toBe('Renda familiar sugerida (até 30%)');
+      expect(formatBankFinancingSuggestedIncomeLabel(35)).toBe('Renda familiar sugerida (até 35%)');
+
+      const result = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 20,
+        fgtsAmount: 0,
+        termYears: 30,
+      });
+      const announcement = formatBankFinancingAnnouncement(result);
+      expect(announcement).toContain('Parcela estimada de');
+      expect(announcement).toContain('9,99% ao ano na Tabela Price');
+      expect(announcement).toContain('400.000');
+      expect(announcement).toContain('100.000');
     });
 
     it('derives direct-flow labels accurately for all four published launches', () => {
