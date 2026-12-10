@@ -102,7 +102,7 @@ export interface JourneyDestination {
                   [routerLink]="dest.route"
                   [fragment]="dest.fragment"
                   [queryParams]="dest.queryParams"
-                  class="terraco-journey-card group flex flex-col justify-between gap-4 bg-elevated p-5 sm:p-6"
+                  [class]="cardClass()"
                 >
                   <div class="space-y-1.5">
                     <h3
@@ -142,9 +142,18 @@ export class NextJourneyComponent {
 
   readonly gridClass = computed(() => {
     const count = this.destinations().length;
+    if (count >= 3) {
+      return 'terraco-mobile-rail mt-6 md:grid-cols-2 md:gap-4 lg:grid-cols-3';
+    }
     if (count === 2) {
       return 'mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2';
     }
-    return 'mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3';
+    return 'mt-6 grid grid-cols-1 gap-4';
   });
+
+  readonly cardClass = computed(() =>
+    this.destinations().length >= 3
+      ? 'terraco-journey-card terraco-mobile-rail-item group flex flex-col justify-between gap-4 bg-elevated p-5 sm:p-6'
+      : 'terraco-journey-card group flex flex-col justify-between gap-4 bg-elevated p-5 sm:p-6',
+  );
 }

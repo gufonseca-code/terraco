@@ -4,19 +4,7 @@
     class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-16 lg:pt-14 lg:pb-20"
   >
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <nav
-        aria-label="Navegação estrutural"
-        class="mb-5 flex items-center gap-2 type-ui-meta font-normal text-ink-muted"
-      >
-        <a
-          routerLink="/"
-          class="transition-colors duration-150 motion-reduce:transition-none hover:text-ink"
-        >
-          Início
-        </a>
-        <span aria-hidden="true">/</span>
-        <span class="text-ink">Bairros</span>
-      </nav>
+      <app-breadcrumb [items]="breadcrumbs" navClass="mb-5" />
 
       <header
         class="flex flex-col gap-6 border-b border-border-subtle pb-8 sm:pb-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12"
@@ -51,7 +39,7 @@
               [active]="active"
               (click)="setFilter(filter.id)"
               [attr.aria-pressed]="active"
-              class="inline-flex min-h-[44px] w-auto items-center gap-2 px-4 py-1.5 text-ui-meta leading-ui-meta sm:min-h-[40px] sm:text-ui-label"
+              class="inline-flex min-h-[44px] w-auto items-center gap-2 px-4 py-1.5 text-ui-meta leading-ui-meta sm:text-ui-label lg:min-h-[40px]"
             >
               <span>{{ filter.label }}</span>
               <span

@@ -9,6 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LancamentosService, BairrosService, type BairroSummary, UtmService } from '../../core';
+import { BreadcrumbComponent, type BreadcrumbItem } from '../shared/breadcrumb.component';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import {
   FilterDropdownComponent,
@@ -50,6 +51,7 @@ const TIPOLOGIA_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = TIPOLOGIA_FI
   selector: 'app-launch-explorer',
   imports: [
     RouterLink,
+    BreadcrumbComponent,
     FilterDropdownComponent,
     LaunchCardComponent,
     LaunchCardSkeletonComponent,
@@ -72,6 +74,10 @@ export class LaunchExplorerComponent {
   private readonly utmService = inject(UtmService);
 
   readonly lancamentos = this.lancamentosService.lancamentos;
+  readonly breadcrumbs: readonly BreadcrumbItem[] = [
+    { label: 'Início', route: '/' },
+    { label: 'Lançamentos' },
+  ];
   readonly filteredLancamentos = this.lancamentosService.filteredLancamentos;
   readonly quickNeighborhoods = this.lancamentosService.quickNeighborhoods;
   readonly searchQuery = this.lancamentosService.searchQuery;

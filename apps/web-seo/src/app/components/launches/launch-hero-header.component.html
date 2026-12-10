@@ -4,31 +4,7 @@
 >
   <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
     <div class="terraco-reveal mb-2.5 flex flex-wrap items-center justify-between gap-3 sm:mb-5">
-      <nav aria-label="Navegação estrutural">
-        <ol class="type-ui-meta flex flex-wrap items-center gap-2 text-ink-muted">
-          <li>
-            <a
-              routerLink="/"
-              class="transition-colors duration-150 motion-reduce:transition-none hover:text-ink"
-            >
-              Início
-            </a>
-          </li>
-          <li aria-hidden="true" class="text-ink-muted/60">/</li>
-          <li>
-            <a
-              routerLink="/lancamentos"
-              class="transition-colors duration-150 motion-reduce:transition-none hover:text-ink"
-            >
-              Lançamentos
-            </a>
-          </li>
-          <li aria-hidden="true" class="text-ink-muted/60">/</li>
-          <li aria-current="page" class="text-ink">
-            {{ item().nome }}
-          </li>
-        </ol>
-      </nav>
+      <app-breadcrumb [items]="breadcrumbs()" />
 
       @if (item().construtora) {
         <p class="type-ui-meta hidden text-ink-muted sm:block">
@@ -81,7 +57,7 @@
                 appM3Button
                 variant="tonal"
                 (click)="openGallery.emit(0)"
-                class="type-ui-meta absolute right-3 bottom-3 z-10 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 font-medium text-ink shadow-chip backdrop-blur-xs hover:border-border-strong hover:bg-elevated sm:min-h-[38px]"
+                class="type-ui-meta absolute right-3 bottom-3 z-10 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 font-medium text-ink shadow-chip backdrop-blur-xs hover:border-border-strong hover:bg-elevated lg:min-h-[38px]"
               >
                 <svg
                   aria-hidden="true"

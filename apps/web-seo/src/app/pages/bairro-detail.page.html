@@ -6,31 +6,7 @@
         class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-14 lg:pt-14 lg:pb-16"
       >
         <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <nav aria-label="Navegação estrutural" class="mb-5">
-            <ol class="flex flex-wrap items-center gap-2 type-ui-meta font-normal text-ink-muted">
-              <li>
-                <a
-                  routerLink="/"
-                  class="transition-colors duration-150 motion-reduce:transition-none hover:text-ink"
-                >
-                  Início
-                </a>
-              </li>
-              <li aria-hidden="true" class="text-ink-muted/60">/</li>
-              <li>
-                <a
-                  routerLink="/bairros"
-                  class="transition-colors duration-150 motion-reduce:transition-none hover:text-ink"
-                >
-                  Bairros
-                </a>
-              </li>
-              <li aria-hidden="true" class="text-ink-muted/60">/</li>
-              <li aria-current="page" class="text-ink">
-                {{ current.nome }}
-              </li>
-            </ol>
-          </nav>
+          <app-breadcrumb [items]="breadcrumbs()" navClass="mb-5" />
 
           <header
             class="terraco-reveal flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12"

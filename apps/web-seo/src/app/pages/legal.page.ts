@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { PageShellComponent } from '../components/layout/page-shell.component';
+import {
+  BreadcrumbComponent,
+  type BreadcrumbItem,
+} from '../components/shared/breadcrumb.component';
 import { M3ButtonDirective } from '../components/shared/m3-tactile.directives';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
@@ -104,28 +107,13 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
 
 @Component({
   selector: 'app-legal-page',
-  imports: [RouterLink, PageShellComponent, M3ButtonDirective],
+  imports: [BreadcrumbComponent, PageShellComponent, M3ButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-shell mainClass="flex-1 bg-canvas">
       <section class="py-12 sm:py-16 lg:py-20">
         <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8">
-          <nav aria-label="Navegação estrutural" class="mb-6">
-            <ol class="type-ui-meta flex flex-wrap items-center gap-2 text-ink-muted">
-              <li>
-                <a
-                  routerLink="/"
-                  class="transition-colors duration-150 motion-reduce:transition-none hover:text-ink"
-                >
-                  Início
-                </a>
-              </li>
-              <li aria-hidden="true" class="text-ink-muted/60">/</li>
-              <li aria-current="page" class="text-ink">
-                {{ content().title }}
-              </li>
-            </ol>
-          </nav>
+          <app-breadcrumb [items]="breadcrumbs()" navClass="mb-6" />
 
           <header class="space-y-3 border-b border-border-subtle pb-8">
             <p class="type-ui-meta type-numeric text-ink-muted">
@@ -185,6 +173,10 @@ export class LegalPageComponent {
 
   readonly kind = input<LegalDocumentKind>('privacidade');
   readonly content = computed(() => LEGAL_DOCUMENTS[this.kind()] ?? LEGAL_DOCUMENTS.privacidade);
+  readonly breadcrumbs = computed<readonly BreadcrumbItem[]>(() => [
+    { label: 'Início', route: '/' },
+    { label: this.content().title },
+  ]);
   readonly whatsappHref = computed(() =>
     this.utmService.buildWhatsAppUrl(
       'Olá! Gostaria de falar sobre privacidade ou termos de uso do Terraço.',

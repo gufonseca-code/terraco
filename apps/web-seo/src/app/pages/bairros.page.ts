@@ -10,6 +10,10 @@ import {
 import { RouterLink } from '@angular/router';
 import { BairroDecisionProfileCtaComponent } from '../components/bairros/bairro-decision-profile-cta.component';
 import { PageShellComponent } from '../components/layout/page-shell.component';
+import {
+  BreadcrumbComponent,
+  type BreadcrumbItem,
+} from '../components/shared/breadcrumb.component';
 import { EditorialLinkComponent } from '../components/shared/editorial-link.component';
 import { M3ChipDirective } from '../components/shared/m3-tactile.directives';
 import {
@@ -54,6 +58,7 @@ const BAIRROS_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
     NgOptimizedImage,
     RouterLink,
     BairroDecisionProfileCtaComponent,
+    BreadcrumbComponent,
     EditorialLinkComponent,
     M3ChipDirective,
     PageShellComponent,
@@ -69,6 +74,10 @@ export class BairrosPageComponent {
   private readonly seoService = inject(SeoService);
 
   readonly bairros = this.bairrosService.bairros;
+  readonly breadcrumbs: readonly BreadcrumbItem[] = [
+    { label: 'Início', route: '/' },
+    { label: 'Bairros' },
+  ];
   readonly filters = BAIRRO_FILTERS;
   readonly nextDestinations = BAIRROS_NEXT_DESTINATIONS;
 

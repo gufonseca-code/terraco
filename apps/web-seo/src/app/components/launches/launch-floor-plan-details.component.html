@@ -20,7 +20,7 @@
     variant="tonal"
     (click)="openLightbox.emit()"
     aria-label="Ampliar planta em tela cheia"
-    class="type-ui-meta absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1.5 font-medium text-ink shadow-xs backdrop-blur-xs hover:border-ink/35 hover:bg-elevated sm:min-h-[38px]"
+    class="type-ui-meta absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1.5 font-medium text-ink shadow-xs backdrop-blur-xs hover:border-ink/35 hover:bg-elevated lg:min-h-[38px]"
   >
     <svg
       aria-hidden="true"
@@ -123,7 +123,7 @@
           [active]="selectedIntent() === intent.key"
           (click)="selectIntent(intent.key)"
           [attr.aria-pressed]="selectedIntent() === intent.key"
-          class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-1.5 sm:min-h-[38px]"
+          class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-1.5 lg:min-h-[38px]"
         >
           {{ intent.label }}
         </button>

@@ -53,7 +53,7 @@ export class LaunchCardSkeletonComponent {}
       class="flex flex-1 flex-col justify-start bg-canvas py-8 sm:py-12 lg:py-16"
     >
       <div class="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8">
-        <div aria-hidden="true" class="mb-5 flex min-h-[40px] items-center sm:mb-6 sm:min-h-[44px]">
+        <div aria-hidden="true" class="mb-5 flex min-h-[44px] items-center sm:mb-6">
           <div class="terraco-skeleton h-4 w-40 rounded-sm"></div>
         </div>
 
