@@ -160,7 +160,7 @@ export class BairroDetailPageComponent {
     }
     return {
       label: inventory.catalogLinkLabel,
-      queryParams: inventory.catalogQuery ? { q: inventory.catalogQuery } : null,
+      queryParams: inventory.catalogQuery ? { bairro: inventory.catalogQuery } : null,
     };
   });
 

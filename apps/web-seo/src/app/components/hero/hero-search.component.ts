@@ -59,7 +59,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     appM3Chip
                     tone="light"
                     [routerLink]="['/lancamentos']"
-                    [queryParams]="{ q: bairro }"
+                    [queryParams]="{ bairro }"
                     [attr.aria-label]="'Buscar lançamentos em ' + bairro"
                     class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 type-ui-meta"
                   >
