@@ -40,6 +40,7 @@ import {
   type LaunchShortStayConfig,
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
+  isValidGeoCoordinates,
   toLancamentoSummary,
 } from './lancamentos.helpers';
 
@@ -255,6 +256,9 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
 
   const precoAPartirDe = isFiniteNumber(raw['precoAPartirDe']) ? raw['precoAPartirDe'] : undefined;
   const entradaMinima = isFiniteNumber(raw['entradaMinima']) ? raw['entradaMinima'] : undefined;
+  const geo = isValidGeoCoordinates(raw['geo'])
+    ? { lat: raw['geo'].lat, lng: raw['geo'].lng }
+    : undefined;
   const ogImage = pickNonEmptyString(raw['ogImage']);
   const ogImageWidth = isFiniteNumber(raw['ogImageWidth']) ? raw['ogImageWidth'] : undefined;
   const ogImageHeight = isFiniteNumber(raw['ogImageHeight']) ? raw['ogImageHeight'] : undefined;
@@ -266,6 +270,7 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     tagline: pickNonEmptyString(raw['tagline']),
     bairro: pickNonEmptyString(raw['bairro']),
     cidade: pickNonEmptyString(raw['cidade']),
+    ...(geo ? { geo } : {}),
     uf: pickNonEmptyString(raw['uf']),
     endereco: pickNonEmptyString(raw['endereco']),
     ...(estrutura ? { estrutura } : {}),

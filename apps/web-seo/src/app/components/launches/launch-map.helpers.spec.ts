@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import {
+  isValidGeoCoordinates,
+  normalizeBairro,
+  normalizeLancamento,
+  toBairroSummary,
+  toLancamentoSummary,
+} from '../../core';
+import { BAIRROS_BH } from '../../core/bairros.data';
+import { LANCAMENTOS } from '../../core/lancamentos.data';
+import {
+  buildPinAriaLabel,
+  filterMappableLaunches,
+  formatCompactPricePin,
+} from './launch-map.helpers';
+
+describe('launch-map.helpers and geo models', () => {
+  describe('isValidGeoCoordinates', () => {
+    it('accepts valid finite latitude/longitude pairs', () => {
+      expect(isValidGeoCoordinates({ lat: -19.9612, lng: -43.9631 })).toBe(true);
+      expect(isValidGeoCoordinates({ lat: 0, lng: 0 })).toBe(true);
+    });
+
+    it('rejects missing, non-finite, or out-of-range coordinates', () => {
+      expect(isValidGeoCoordinates(undefined)).toBe(false);
+      expect(isValidGeoCoordinates(null)).toBe(false);
+      expect(isValidGeoCoordinates({ lat: Number.NaN, lng: -43.96 })).toBe(false);
+      expect(isValidGeoCoordinates({ lat: -19.96, lng: Number.POSITIVE_INFINITY })).toBe(false);
+      expect(isValidGeoCoordinates({ lat: 95, lng: -43.96 })).toBe(false);
+      expect(isValidGeoCoordinates({ lat: -19.96, lng: -181 })).toBe(false);
+    });
+  });
+
+  describe('static catalog geo coordinates and projections', () => {
+    it('populates verified Belo Horizonte coordinates for all four static launches', () => {
+      expect(LANCAMENTOS).toHaveLength(4);
+      for (const launch of LANCAMENTOS) {
+        expect(isValidGeoCoordinates(launch.geo)).toBe(true);
+        expect(launch.geo!.lat).toBeGreaterThan(-20.1);
+        expect(launch.geo!.lat).toBeLessThan(-19.7);
+        expect(launch.geo!.lng).toBeGreaterThan(-44.15);
+        expect(launch.geo!.lng).toBeLessThan(-43.8);
+      }
+    });
+
+    it('preserves geo in toLancamentoSummary and normalizeLancamento', () => {
+      const prime = LANCAMENTOS[0]!;
+      const summary = toLancamentoSummary(prime);
+      expect(summary.geo).toEqual(prime.geo);
+
+      const normalized = normalizeLancamento('prime-view', {
+        ...prime,
+        geo: { lat: -19.9612, lng: -43.9631 },
+      });
+      expect(normalized.geo).toEqual({ lat: -19.9612, lng: -43.9631 });
+
+      const normalizedInvalid = normalizeLancamento('no-geo', {
+        ...prime,
+        geo: { lat: 'invalid', lng: -43.96 },
+      });
+      expect(normalizedInvalid.geo).toBeUndefined();
+    });
+
+    it('preserves geo in toBairroSummary and normalizeBairro', () => {
+      for (const bairro of BAIRROS_BH) {
+        expect(isValidGeoCoordinates(bairro.geo)).toBe(true);
+        expect(toBairroSummary(bairro).geo).toEqual(bairro.geo);
+      }
+
+      const estoril = BAIRROS_BH[0]!;
+      const normalized = normalizeBairro('estoril', {
+        ...estoril,
+        geo: { lat: -19.9615, lng: -43.9645 },
+      });
+      expect(normalized.geo).toEqual({ lat: -19.9615, lng: -43.9645 });
+    });
+  });
+
+  describe('formatCompactPricePin', () => {
+    it('formats thousands cleanly matching Terraço price pins', () => {
+      expect(formatCompactPricePin(484676)).toBe('R$ 484 mil');
+      expect(formatCompactPricePin(596403)).toBe('R$ 596 mil');
+      expect(formatCompactPricePin(451315)).toBe('R$ 451 mil');
+      expect(formatCompactPricePin(298000)).toBe('R$ 298 mil');
+    });
+
+    it('formats millions and fallback values', () => {
+      expect(formatCompactPricePin(1_000_000)).toBe('R$ 1 mi');
+      expect(formatCompactPricePin(1_250_000)).toBe('R$ 1,25 mi');
+      expect(formatCompactPricePin(undefined)).toBe('Sob consulta');
+      expect(formatCompactPricePin(0)).toBe('Sob consulta');
+    });
+  });
+
+  describe('buildPinAriaLabel & filterMappableLaunches', () => {
+    it('includes launch name, neighborhood, and starting price in aria-label', () => {
+      const prime = toLancamentoSummary(LANCAMENTOS[0]!);
+      const label = buildPinAriaLabel(prime);
+      expect(label).toContain('Prime View');
+      expect(label).toContain('Estoril');
+      expect(label).toContain('484.676');
+    });
+
+    it('omits launches without valid coordinates from mappable list', () => {
+      const withGeo = toLancamentoSummary(LANCAMENTOS[0]!);
+      const withoutGeo = { ...toLancamentoSummary(LANCAMENTOS[1]!), geo: undefined };
+      const result = filterMappableLaunches([withGeo, withoutGeo]);
+      expect(result).toHaveLength(1);
+      expect(result[0]?.slug).toBe(withGeo.slug);
+    });
+  });
+});

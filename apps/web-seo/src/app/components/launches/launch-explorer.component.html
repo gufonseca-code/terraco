@@ -22,52 +22,90 @@
 
       @if (!isLoading() || lancamentos().length > 0) {
         <div class="flex flex-col gap-4 border-b border-border-subtle pb-6 sm:pb-7">
-          <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <app-m3-search-bar
-              #searchBarRef
-              inputId="explorer-search"
-              ariaLabel="Filtrar lançamentos"
-              labelText="Filtrar por bairro ou lançamento"
-              placeholder="Bairro ou lançamento"
-              submitLabel="Buscar"
-              size="compact"
-              [value]="searchInput()"
-              (valueChange)="onSearchInputChange($event)"
-              (submitted)="onSearchSubmitted($event)"
-              (neighborhoodSelected)="onAutocompleteNeighborhoodSelected($event)"
-              (launchSelected)="onAutocompleteLaunchSelected($event)"
-              (cleared)="clearSearchQuery()"
-              class="w-full lg:max-w-md"
-            />
-
-            <div class="flex flex-wrap items-center gap-2">
-              @if (quickNeighborhoods().length > 0) {
-                <app-filter-dropdown
-                  #neighborhoodDropdownRef
-                  listboxId="bairro-filter-listbox"
-                  ariaLabel="Filtrar por bairro"
-                  [triggerLabel]="selectedNeighborhoodLabel()"
-                  [active]="hasActiveNeighborhood()"
-                  [options]="neighborhoodOptions()"
-                  [selectedValue]="selectedNeighborhoodValue()"
-                  [(open)]="neighborhoodMenuOpen"
-                  (opened)="closeTipologiaMenu()"
-                  (optionSelected)="selectNeighborhoodOption($event)"
-                />
-              }
-
-              <app-filter-dropdown
-                #tipologiaDropdownRef
-                listboxId="tipologia-filter-listbox"
-                ariaLabel="Filtrar por tipologia"
-                [triggerLabel]="selectedTipologiaLabel()"
-                [active]="tipologiaFilter() !== 'Todas'"
-                [options]="tipologiaOptions"
-                [selectedValue]="selectedTipologiaValue()"
-                [(open)]="tipologiaMenuOpen"
-                (opened)="closeNeighborhoodMenu()"
-                (optionSelected)="selectTipologiaOption($event)"
+          <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div class="flex flex-col gap-3 lg:flex-1 lg:flex-row lg:items-center">
+              <app-m3-search-bar
+                #searchBarRef
+                inputId="explorer-search"
+                ariaLabel="Filtrar lançamentos"
+                labelText="Filtrar por bairro ou lançamento"
+                placeholder="Bairro ou lançamento"
+                submitLabel="Buscar"
+                size="compact"
+                [value]="searchInput()"
+                (valueChange)="onSearchInputChange($event)"
+                (submitted)="onSearchSubmitted($event)"
+                (neighborhoodSelected)="onAutocompleteNeighborhoodSelected($event)"
+                (launchSelected)="onAutocompleteLaunchSelected($event)"
+                (cleared)="clearSearchQuery()"
+                class="w-full lg:max-w-md"
               />
+
+              <div class="flex flex-wrap items-center gap-2">
+                @if (quickNeighborhoods().length > 0) {
+                  <app-filter-dropdown
+                    #neighborhoodDropdownRef
+                    listboxId="bairro-filter-listbox"
+                    ariaLabel="Filtrar por bairro"
+                    [triggerLabel]="selectedNeighborhoodLabel()"
+                    [active]="hasActiveNeighborhood()"
+                    [options]="neighborhoodOptions()"
+                    [selectedValue]="selectedNeighborhoodValue()"
+                    [(open)]="neighborhoodMenuOpen"
+                    (opened)="closeTipologiaMenu()"
+                    (optionSelected)="selectNeighborhoodOption($event)"
+                  />
+                }
+
+                <app-filter-dropdown
+                  #tipologiaDropdownRef
+                  listboxId="tipologia-filter-listbox"
+                  ariaLabel="Filtrar por tipologia"
+                  [triggerLabel]="selectedTipologiaLabel()"
+                  [active]="tipologiaFilter() !== 'Todas'"
+                  [options]="tipologiaOptions"
+                  [selectedValue]="selectedTipologiaValue()"
+                  [(open)]="tipologiaMenuOpen"
+                  (opened)="closeNeighborhoodMenu()"
+                  (optionSelected)="selectTipologiaOption($event)"
+                />
+              </div>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Alternar visualização"
+              data-testid="view-mode-toggle"
+              class="inline-flex self-start rounded-pill border border-border-subtle bg-surface-container-lowest p-1 shadow-chip lg:self-auto"
+            >
+              <button
+                type="button"
+                data-testid="view-mode-lista"
+                [attr.aria-pressed]="!isMapView()"
+                (click)="setViewMode('lista')"
+                class="type-ui-label inline-flex min-h-[44px] items-center justify-center rounded-pill px-4 py-1.5 transition-colors duration-150 motion-reduce:transition-none lg:min-h-[36px]"
+                [class]="
+                  !isMapView()
+                    ? 'bg-ink text-ink-inverse shadow-chip'
+                    : 'text-ink-muted hover:text-ink'
+                "
+              >
+                Lista
+              </button>
+              <button
+                type="button"
+                data-testid="view-mode-mapa"
+                [attr.aria-pressed]="isMapView()"
+                (click)="setViewMode('mapa')"
+                class="type-ui-label inline-flex min-h-[44px] items-center justify-center rounded-pill px-4 py-1.5 transition-colors duration-150 motion-reduce:transition-none lg:min-h-[36px]"
+                [class]="
+                  isMapView()
+                    ? 'bg-ink text-ink-inverse shadow-chip'
+                    : 'text-ink-muted hover:text-ink'
+                "
+              >
+                Mapa
+              </button>
             </div>
           </div>
 
@@ -184,20 +222,65 @@
         <app-launch-card-skeleton />
       </div>
     } @else if (filteredLancamentos().length > 0) {
-      <div
-        data-testid="lancamentos-grid"
-        class="terraco-mobile-rail mt-8 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
-      >
-        @for (launch of filteredLancamentos(); track launch.slug) {
-          <app-launch-card
-            class="terraco-mobile-rail-item"
-            [launch]="launch"
-            headingLevel="h2"
-            [priority]="$index === 0"
-            [cardId]="$first ? 'resultados-lancamentos' : null"
-          />
-        }
-      </div>
+      @if (isMapView()) {
+        <div
+          id="resultados-lancamentos"
+          data-testid="lancamentos-map-split"
+          class="mt-8 flex flex-col-reverse gap-6 lg:flex-row lg:items-start"
+        >
+          <!-- Compact scrollable launch list (left on desktop, below map on mobile) -->
+          <div
+            class="flex w-full flex-col gap-4 lg:max-h-[600px] lg:w-[45%] lg:overflow-y-auto lg:pr-1"
+            data-testid="map-launch-list"
+          >
+            @for (launch of filteredLancamentos(); track launch.slug) {
+              <app-launch-map-list-card
+                [launch]="launch"
+                [selected]="activeSelectedSlug() === launch.slug"
+                [highlighted]="hoveredLaunchSlug() === launch.slug"
+                (selectedOnMap)="onCardSelected($event)"
+                (hovered)="onCardHovered($event)"
+              />
+            }
+          </div>
+
+          <!-- Interactive Leaflet map (right on desktop, top on mobile) -->
+          <div class="w-full lg:sticky lg:top-24 lg:w-[55%]">
+            @defer (when isMapView()) {
+              <app-launch-map
+                mode="catalog"
+                [launches]="filteredLancamentos()"
+                [selectedSlug]="activeSelectedSlug()"
+                [hoveredSlug]="hoveredLaunchSlug()"
+                (pinSelected)="onMapPinSelected($event)"
+                (pinHovered)="onMapPinHovered($event)"
+                mapHeightClass="h-[440px] lg:h-[600px]"
+                ariaLabel="Mapa interativo dos lançamentos filtrados em Belo Horizonte"
+              />
+            } @placeholder {
+              <div
+                class="h-[440px] w-full rounded-lg border border-border-subtle bg-surface lg:h-[600px]"
+                aria-hidden="true"
+              ></div>
+            }
+          </div>
+        </div>
+      } @else {
+        <div
+          data-testid="lancamentos-grid"
+          class="terraco-mobile-rail mt-8 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
+        >
+          @for (launch of filteredLancamentos(); track launch.slug) {
+            <app-launch-card
+              class="terraco-mobile-rail-item"
+              [launch]="launch"
+              headingLevel="h2"
+              [priority]="$index === 0"
+              [cardId]="$first ? 'resultados-lancamentos' : null"
+            />
+          }
+        </div>
+      }
     } @else if (!isLoading()) {
       <div
         id="resultados-lancamentos"

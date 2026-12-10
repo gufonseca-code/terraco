@@ -148,6 +148,26 @@
       </div>
     </div>
 
+    @if (hasValidGeo()) {
+      <div class="mt-6" data-testid="launch-surround-map">
+        @defer (on viewport) {
+          <app-launch-map
+            mode="single"
+            [launches]="mapLaunches()"
+            [center]="item().geo ?? null"
+            [zoom]="16"
+            mapHeightClass="h-[280px] sm:h-[340px]"
+            [ariaLabel]="'Localização de ' + item().nome + ' em ' + item().bairro"
+          />
+        } @placeholder {
+          <div
+            class="h-[280px] w-full rounded-lg border border-border-subtle bg-surface sm:h-[340px]"
+            aria-hidden="true"
+          ></div>
+        }
+      </div>
+    }
+
     @if (hasEntornoModes()) {
       <div ngTabPanel appNonFocusableTabPanel value="a-pe" [hidden]="entornoMode() !== 'a-pe'">
         <ng-template ngTabContent />

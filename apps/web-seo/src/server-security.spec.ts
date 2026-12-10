@@ -198,6 +198,7 @@ describe('server-security', () => {
     expect(prodCsp).toContain("frame-ancestors 'none'");
     expect(prodCsp).toContain("base-uri 'self'");
     expect(prodCsp).toContain("form-action 'self'");
+    expect(prodCsp).toContain('https://tile.openstreetmap.org');
     expect(prodCsp).not.toContain('http://127.0.0.1:8080');
 
     const prodScriptSrc = prodCsp.split('; ').find((d) => d.startsWith('script-src '));

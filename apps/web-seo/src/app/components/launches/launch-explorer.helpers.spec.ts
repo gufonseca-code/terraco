@@ -10,10 +10,11 @@ describe('launch-explorer.helpers', () => {
         bairro: '',
         tipologia: 'Todas',
         objetivo: null,
+        visao: 'lista',
       });
     });
 
-    it('parses q, bairro, tipologia, and objetivo independently and trims all values', () => {
+    it('parses q, bairro, tipologia, objetivo, and visao independently and trims all values', () => {
       expect(
         parseExplorerQueryParams(
           convertToParamMap({
@@ -21,6 +22,7 @@ describe('launch-explorer.helpers', () => {
             bairro: '  Santa Efigênia  ',
             tipologia: ' 2 quartos ',
             objetivo: ' Investir ',
+            visao: ' MAPA ',
           }),
         ),
       ).toEqual({
@@ -28,6 +30,7 @@ describe('launch-explorer.helpers', () => {
         bairro: 'Santa Efigênia',
         tipologia: '2 quartos',
         objetivo: 'Investir',
+        visao: 'mapa',
       });
     });
 
@@ -43,6 +46,7 @@ describe('launch-explorer.helpers', () => {
         bairro: 'Santa Efigênia',
         tipologia: 'Todas',
         objetivo: null,
+        visao: 'lista',
       });
 
       expect(
@@ -56,6 +60,7 @@ describe('launch-explorer.helpers', () => {
         bairro: '',
         tipologia: 'Todas',
         objetivo: null,
+        visao: 'lista',
       });
     });
   });
@@ -71,19 +76,25 @@ describe('launch-explorer.helpers', () => {
       });
     });
 
-    it('converts empty strings to null so Angular Router removes params', () => {
+    it('converts empty strings and default lista visao to null so Angular Router removes params', () => {
       expect(
         buildExplorerQueryParamsPatch({
           q: '',
           bairro: '',
           tipologia: '',
           objetivo: '',
+          visao: 'lista',
         }),
       ).toEqual({
         q: null,
         bairro: null,
         tipologia: null,
         objetivo: null,
+        visao: null,
+      });
+
+      expect(buildExplorerQueryParamsPatch({ visao: 'mapa' })).toEqual({
+        visao: 'mapa',
       });
     });
 

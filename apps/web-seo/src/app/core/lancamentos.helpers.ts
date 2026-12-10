@@ -115,6 +115,30 @@ export interface LaunchFloorPlan {
   alt: string;
 }
 
+export interface GeoCoordinates {
+  lat: number;
+  lng: number;
+}
+
+export function isValidGeoCoordinates(value: unknown): value is GeoCoordinates {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  const lat = candidate['lat'];
+  const lng = candidate['lng'];
+  return (
+    typeof lat === 'number' &&
+    typeof lng === 'number' &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180
+  );
+}
+
 /**
  * Lightweight list projection serialized into `TransferState` for catalog,
  * home, and neighborhood list routes. Omits detail-only fields (`pilares`,
@@ -127,6 +151,7 @@ export interface LancamentoSummary {
   construtora?: string;
   bairro: string;
   cidade: string;
+  geo?: GeoCoordinates;
   badge: string;
   tags: string[];
   quartos: string;
@@ -251,6 +276,7 @@ export function toLancamentoSummary(item: Lancamento | LancamentoSummary): Lanca
     ...(item.construtora ? { construtora: item.construtora } : {}),
     bairro: item.bairro,
     cidade: item.cidade,
+    ...(isValidGeoCoordinates(item.geo) ? { geo: { lat: item.geo.lat, lng: item.geo.lng } } : {}),
     badge: item.badge,
     tags: [...item.tags],
     quartos: item.quartos,

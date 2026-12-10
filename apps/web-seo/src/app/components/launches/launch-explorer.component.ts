@@ -1,6 +1,8 @@
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  PLATFORM_ID,
   computed,
   inject,
   signal,
@@ -8,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LancamentosService, BairrosService, type BairroSummary, UtmService } from '../../core';
+import { BairrosService, type BairroSummary, LancamentosService, UtmService } from '../../core';
 import { BreadcrumbComponent, type BreadcrumbItem } from '../shared/breadcrumb.component';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import {
@@ -22,32 +24,22 @@ import {
   type NeighborhoodGuideLink,
   NeighborhoodGuidesNavComponent,
 } from '../shared/neighborhood-guides-nav.component';
-import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
+import { NextJourneyComponent } from '../shared/next-journey.component';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
 import {
+  CATALOG_NEXT_DESTINATIONS,
   type ExplorerQueryParamUpdates,
+  type ExplorerViewMode,
+  TIPOLOGIA_DROPDOWN_OPTIONS,
+  TIPOLOGIA_FILTERS,
   buildExplorerQueryParamsPatch,
   parseExplorerQueryParams,
 } from './launch-explorer.helpers';
+import { LaunchMapListCardComponent } from './launch-map-list-card.component';
+import { LaunchMapComponent } from './launch-map.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
-
-const TIPOLOGIA_FILTERS = [
-  'Todas',
-  'Studio',
-  '1 quarto',
-  '2 quartos',
-  'Garden',
-  'Cobertura',
-] as const;
-
-const TIPOLOGIA_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = TIPOLOGIA_FILTERS.map(
-  (tipologia) => ({
-    value: tipologia,
-    label: tipologia === 'Todas' ? 'Todas as tipologias' : tipologia,
-  }),
-);
 
 @Component({
   selector: 'app-launch-explorer',
@@ -57,6 +49,8 @@ const TIPOLOGIA_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = TIPOLOGIA_FI
     FilterDropdownComponent,
     LaunchCardComponent,
     LaunchCardSkeletonComponent,
+    LaunchMapComponent,
+    LaunchMapListCardComponent,
     EditorialLinkComponent,
     M3ButtonDirective,
     M3ChipDirective,
@@ -72,6 +66,8 @@ const TIPOLOGIA_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = TIPOLOGIA_FI
 export class LaunchExplorerComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly utmService = inject(UtmService);
@@ -100,34 +96,23 @@ export class LaunchExplorerComponent {
     })),
   );
 
-  readonly catalogNextDestinations: readonly JourneyDestination[] = [
-    {
-      title: 'Explorar por objetivo ou bairro',
-      description:
-        'Escolha seu objetivo em um clique para ordenar o catálogo ou abra os guias de bairros em BH.',
-      actionLabel: 'Escolher por objetivo',
-      route: '/',
-      fragment: 'descoberta-guiada',
-    },
-    {
-      title: 'Guias de bairros em BH',
-      description:
-        'Compare mobilidade, serviços de rotina e perfil dos lançamentos em Estoril, Prado, Santa Efigênia, Serrano e Buritis.',
-      actionLabel: 'Explorar bairros',
-      route: '/bairros',
-    },
-    {
-      title: 'Guia do bairro Estoril',
-      description:
-        'Mobilidade pela Av. Barão Homem de Melo, proximidade ao Buritis e lançamentos na região.',
-      actionLabel: 'Explorar Estoril',
-      route: ['/bairros', 'estoril'],
-    },
-  ];
+  readonly catalogNextDestinations = CATALOG_NEXT_DESTINATIONS;
 
   readonly searchInput = signal<string>('');
   readonly neighborhoodMenuOpen = signal<boolean>(false);
   readonly tipologiaMenuOpen = signal<boolean>(false);
+  readonly viewMode = signal<ExplorerViewMode>('lista');
+  readonly isMapView = computed(() => this.viewMode() === 'mapa');
+  readonly selectedLaunchSlug = signal<string | null>(null);
+  readonly hoveredLaunchSlug = signal<string | null>(null);
+
+  readonly activeSelectedSlug = computed<string | null>(() => {
+    const slug = this.selectedLaunchSlug();
+    if (!slug) {
+      return null;
+    }
+    return this.filteredLancamentos().some((item) => item.slug === slug) ? slug : null;
+  });
 
   readonly neighborhoodOptions = computed<readonly FilterDropdownOption[]>(() => [
     { value: 'Todos', label: 'Todos os bairros' },
@@ -219,7 +204,51 @@ export class LaunchExplorerComponent {
       this.lancamentosService.setTipologiaFilter(parsed.tipologia);
       this.lancamentosService.setObjetivoFilter(parsed.objetivo);
       this.searchInput.set(parsed.q);
+      this.viewMode.set(parsed.visao);
     });
+  }
+
+  setViewMode(mode: ExplorerViewMode): void {
+    if (this.viewMode() === mode) {
+      return;
+    }
+    this.viewMode.set(mode);
+    if (mode === 'lista') {
+      this.selectedLaunchSlug.set(null);
+      this.hoveredLaunchSlug.set(null);
+    }
+    this.syncQueryParams({ visao: mode === 'mapa' ? 'mapa' : '' });
+  }
+
+  onMapPinSelected(slug: string | null): void {
+    this.selectedLaunchSlug.set(slug);
+    if (!slug || !this.isBrowser) {
+      return;
+    }
+    const card = this.document.querySelector<HTMLElement>(
+      `[data-map-card-slug="${CSS.escape(slug)}"]`,
+    );
+    if (card && typeof card.scrollIntoView === 'function') {
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      card.scrollIntoView({
+        behavior: reducedMotion ? 'auto' : 'smooth',
+        block: 'nearest',
+      });
+    }
+  }
+
+  onMapPinHovered(slug: string | null): void {
+    this.hoveredLaunchSlug.set(slug);
+  }
+
+  onCardSelected(slug: string): void {
+    this.selectedLaunchSlug.set(slug);
+  }
+
+  onCardHovered(slug: string | null): void {
+    this.hoveredLaunchSlug.set(slug);
   }
 
   onSearchInputChange(term: string): void {
@@ -345,6 +374,7 @@ export class LaunchExplorerComponent {
       bairro: this.bairroFilter().trim(),
       tipologia: currentTipologia && currentTipologia !== 'Todas' ? currentTipologia : '',
       objetivo: this.objetivoFilter() ?? '',
+      visao: this.viewMode() === 'mapa' ? 'mapa' : '',
       ...updates,
     };
     const queryParams = buildExplorerQueryParamsPatch(mergedUpdates);

@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { type Params, RouterLink } from '@angular/router';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
+import { LaunchMapComponent } from '../components/launches/launch-map.component';
 import { PageShellComponent } from '../components/layout/page-shell.component';
 import {
   BreadcrumbComponent,
@@ -29,7 +30,7 @@ import { SectionHandoffComponent } from '../components/shared/section-handoff.co
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
 import { type BairroSummary } from '../core/bairros.types';
 import { BairrosService } from '../core/bairros.service';
-import { type LancamentoSummary } from '../core/lancamentos.helpers';
+import { type LancamentoSummary, isValidGeoCoordinates } from '../core/lancamentos.helpers';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
@@ -56,6 +57,7 @@ interface CatalogLinkTarget {
     NotFoundPageComponent,
     TransientErrorPageComponent,
     LaunchCardComponent,
+    LaunchMapComponent,
     BreadcrumbComponent,
     EditorialLinkComponent,
     FaqAccordionComponent,
@@ -138,6 +140,16 @@ export class BairroDetailPageComponent {
 
   readonly nearbyLaunches = computed<readonly LancamentoSummary[]>(
     () => this.bairroInventory()?.nearbyMatches ?? [],
+  );
+
+  readonly mapLaunches = computed<readonly LancamentoSummary[]>(() =>
+    [...this.matchingLaunches(), ...this.nearbyLaunches()].filter((item) =>
+      isValidGeoCoordinates(item.geo),
+    ),
+  );
+
+  readonly hasNeighborhoodMap = computed<boolean>(
+    () => isValidGeoCoordinates(this.bairro()?.geo) || this.mapLaunches().length > 0,
   );
 
   readonly headerCatalogLink = computed<CatalogLinkTarget>(() => {
