@@ -119,4 +119,39 @@ describe('LaunchWhatsappIntentStripComponent', () => {
     expect(host.querySelector('[data-testid="launch-whatsapp-selected-plan"]')).toBeNull();
     expect(getPreview()).not.toContain('2 quartos com suíte');
   });
+
+  it('reveals visit schedule picker and ICS download button only when Agendar visita is active and updates preview and WhatsApp URL', async () => {
+    const fixture = setup(null);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('[data-testid="visit-schedule-picker"]')).toBeNull();
+    expect(host.querySelector('[data-testid="launch-whatsapp-ics-button"]')).toBeNull();
+
+    fixture.componentInstance.selectIntent('agendar_visita');
+    await fixture.whenStable();
+
+    expect(host.querySelector('[data-testid="visit-schedule-picker"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="launch-whatsapp-ics-button"]')).not.toBeNull();
+
+    host.querySelector<HTMLButtonElement>('[data-visit-format="videochamada"]')?.click();
+    host.querySelector<HTMLButtonElement>('[data-visit-window="tarde"]')?.click();
+    await fixture.whenStable();
+
+    const preview =
+      host.querySelector('[data-testid="launch-whatsapp-preview"]')?.textContent ?? '';
+    const decodedHref = decodeURIComponent(
+      host.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/test"]')?.href ?? '',
+    );
+
+    expect(preview).toContain('por videochamada');
+    expect(preview).toContain('da tarde (14h–17h)');
+    expect(decodedHref).toContain('por videochamada');
+    expect(decodedHref).toContain('da tarde (14h–17h)');
+
+    fixture.componentInstance.selectIntent('conhecer_bairro');
+    await fixture.whenStable();
+    expect(host.querySelector('[data-testid="visit-schedule-picker"]')).toBeNull();
+    expect(host.querySelector('[data-testid="launch-whatsapp-ics-button"]')).toBeNull();
+  });
 });

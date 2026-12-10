@@ -1,0 +1,207 @@
+import { isPlatformBrowser } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PLATFORM_ID,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { M3ChipDirective } from './m3-tactile.directives';
+import {
+  DEFAULT_VISIT_DATE_COUNT,
+  VISIT_FORMAT_OPTIONS,
+  VISIT_WINDOW_OPTIONS,
+  type VisitDateOption,
+  type VisitFormatKey,
+  type VisitScheduleSelection,
+  type VisitWindowKey,
+  generateUpcomingVisitDates,
+} from './visit-schedule.helpers';
+
+let nextPickerInstanceId = 0;
+
+@Component({
+  selector: 'app-visit-schedule-picker',
+  imports: [M3ChipDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'block',
+  },
+  template: `
+    <div class="space-y-3.5" data-testid="visit-schedule-picker">
+      <div>
+        <span [id]="formatLabelId" [class]="groupLabelClass()">Formato da visita</span>
+        <div
+          role="group"
+          [attr.aria-labelledby]="formatLabelId"
+          data-testid="visit-picker-format-group"
+          class="flex flex-wrap gap-2"
+        >
+          @for (option of formatOptions; track option.key) {
+            @let active = selectedFormatKey() === option.key;
+            <button
+              type="button"
+              appM3Chip
+              [tone]="tone()"
+              [active]="active"
+              (click)="selectFormat(option.key)"
+              [attr.aria-pressed]="active"
+              [attr.data-visit-format]="option.key"
+              class="inline-flex min-h-[44px] w-auto items-center px-3.5 py-2 text-left text-ui-meta leading-ui-meta lg:min-h-[38px]"
+            >
+              <span>{{ option.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div>
+        <span [id]="dateLabelId" [class]="groupLabelClass()">Melhor dia</span>
+        <div
+          role="group"
+          [attr.aria-labelledby]="dateLabelId"
+          data-testid="visit-picker-date-group"
+          class="flex flex-wrap items-center gap-2"
+        >
+          @for (option of dateOptions(); track option.isoDate) {
+            @let active = selectedDate().isoDate === option.isoDate;
+            <button
+              type="button"
+              appM3Chip
+              [tone]="tone()"
+              [active]="active"
+              (click)="selectDate(option.isoDate)"
+              [attr.aria-pressed]="active"
+              [attr.aria-label]="option.ariaLabel"
+              [attr.data-visit-date]="option.isoDate"
+              class="type-numeric inline-flex min-h-[44px] w-auto items-center px-3.5 py-2 text-left text-ui-meta leading-ui-meta lg:min-h-[38px]"
+            >
+              <span>{{ option.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div>
+        <span [id]="windowLabelId" [class]="groupLabelClass()">Período</span>
+        <div
+          role="group"
+          [attr.aria-labelledby]="windowLabelId"
+          data-testid="visit-picker-window-group"
+          class="flex flex-wrap gap-2"
+        >
+          @for (option of windowOptions; track option.key) {
+            @let active = selectedWindowKey() === option.key;
+            <button
+              type="button"
+              appM3Chip
+              [tone]="tone()"
+              [active]="active"
+              (click)="selectWindow(option.key)"
+              [attr.aria-pressed]="active"
+              [attr.data-visit-window]="option.key"
+              class="type-numeric inline-flex min-h-[44px] w-auto items-center px-3.5 py-2 text-left text-ui-meta leading-ui-meta lg:min-h-[38px]"
+            >
+              <span>{{ option.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  `,
+})
+export class VisitSchedulePickerComponent {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly instanceId = ++nextPickerInstanceId;
+
+  readonly tone = input<'dark' | 'light'>('dark');
+  readonly referenceDate = input<Date | null>(null);
+
+  readonly scheduleChange = output<VisitScheduleSelection>();
+
+  readonly formatLabelId = `visit-picker-format-${this.instanceId}`;
+  readonly dateLabelId = `visit-picker-date-${this.instanceId}`;
+  readonly windowLabelId = `visit-picker-window-${this.instanceId}`;
+
+  readonly formatOptions = VISIT_FORMAT_OPTIONS;
+  readonly windowOptions = VISIT_WINDOW_OPTIONS;
+
+  private readonly browserReferenceDate = signal<Date | null>(null);
+
+  readonly dateOptions = computed<readonly VisitDateOption[]>(() => {
+    const ref = this.referenceDate() ?? this.browserReferenceDate() ?? new Date();
+    return generateUpcomingVisitDates(ref, DEFAULT_VISIT_DATE_COUNT);
+  });
+
+  readonly selectedFormatKey = signal<VisitFormatKey>('presencial');
+  readonly selectedDateIso = signal<string | null>(null);
+  readonly selectedWindowKey = signal<VisitWindowKey>('manha');
+
+  readonly selectedFormat = computed(
+    () =>
+      this.formatOptions.find((option) => option.key === this.selectedFormatKey()) ??
+      this.formatOptions[0],
+  );
+
+  readonly selectedDate = computed<VisitDateOption>(() => {
+    const dates = this.dateOptions();
+    const chosenIso = this.selectedDateIso();
+    return dates.find((option) => option.isoDate === chosenIso) ?? dates[0]!;
+  });
+
+  readonly selectedWindow = computed(
+    () =>
+      this.windowOptions.find((option) => option.key === this.selectedWindowKey()) ??
+      this.windowOptions[0],
+  );
+
+  readonly selection = computed<VisitScheduleSelection>(() => ({
+    format: this.selectedFormat(),
+    date: this.selectedDate(),
+    window: this.selectedWindow(),
+  }));
+
+  protected readonly groupLabelClass = computed(() =>
+    this.tone() === 'dark'
+      ? 'mb-1.5 block type-ui-micro font-medium tracking-wide text-ink-inverse/70'
+      : 'mb-1.5 block type-ui-micro font-medium tracking-wide text-ink-muted',
+  );
+
+  constructor() {
+    if (isPlatformBrowser(this.platformId)) {
+      afterNextRender(() => {
+        if (!this.referenceDate()) {
+          this.browserReferenceDate.set(new Date());
+        }
+      });
+    }
+  }
+
+  selectFormat(formatKey: VisitFormatKey): void {
+    if (this.selectedFormatKey() === formatKey) {
+      return;
+    }
+    this.selectedFormatKey.set(formatKey);
+    this.scheduleChange.emit(this.selection());
+  }
+
+  selectDate(isoDate: string): void {
+    if (this.selectedDate().isoDate === isoDate) {
+      return;
+    }
+    this.selectedDateIso.set(isoDate);
+    this.scheduleChange.emit(this.selection());
+  }
+
+  selectWindow(windowKey: VisitWindowKey): void {
+    if (this.selectedWindowKey() === windowKey) {
+      return;
+    }
+    this.selectedWindowKey.set(windowKey);
+    this.scheduleChange.emit(this.selection());
+  }
+}
