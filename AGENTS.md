@@ -69,6 +69,8 @@ npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-
 PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
 ```
 
+- Set `PLAYWRIGHT_SKIP_BUILD=1` to reuse an existing `apps/web-seo/dist` build without rebuilding (used by the CI `e2e` job after downloading the `web-seo-dist` artifact from `build`).
+
 ## Non-Blocking / Informational CI Checks
 
 These checks run in CI with `continue-on-error: true` and report findings without failing the workflow:

@@ -24,6 +24,6 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
   - Build & SSR verification (`build` job): `npm run build`, `npm run verify:prerender`, `npm run verify:ssr-smoke`
   - Unit tests (`unit` job): `npm test`, `npm run test:hosting-redirects && npm run test:live-production`
   - E2E with Firestore Emulator (`e2e` job): `npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules && npm run firestore:seed:emulator && npm run test:e2e"`
-  - Standalone E2E fallback (local debugging without Java/Emulator): `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
+  - Standalone E2E fallback (local debugging without Java/Emulator): `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1` (add `PLAYWRIGHT_SKIP_BUILD=1` to reuse an existing local `apps/web-seo/dist` build)
 - For UI, SVG, or navigation changes, verify the rendered result (via Playwright/browser/screenshots) rather than relying only on build output.
 - When switching major phases or opening parallel workstreams, write a short handoff note with verified decisions and file paths instead of relying on mid-session compaction.
