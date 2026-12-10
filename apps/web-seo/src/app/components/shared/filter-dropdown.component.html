@@ -9,9 +9,9 @@
   [attr.aria-expanded]="open()"
   aria-haspopup="listbox"
   [attr.aria-controls]="listboxId()"
-  class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 lg:min-h-[42px]"
+  class="type-ui-meta inline-flex min-h-[44px] max-w-full items-center gap-2 px-3 py-1.5 sm:px-4 lg:min-h-[42px]"
 >
-  <span>{{ triggerLabel() }}</span>
+  <span class="min-w-0 truncate">{{ triggerLabel() }}</span>
   <app-icon name="chevron-down" strokeWidth="1.75" [svgClass]="chevronClass()" />
 </button>
 
@@ -29,9 +29,11 @@
     [attr.aria-label]="ariaLabel()"
     animate.enter="terraco-dropdown-panel-enter"
     animate.leave="terraco-dropdown-panel-leave"
-    class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-lg border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating focus-visible:outline-none"
-    [class.sm:left-auto]="align() === 'end'"
-    [class.sm:right-0]="align() === 'end'"
+    [style.margin-left.px]="horizontalShiftPx()"
+    class="origin-top absolute top-full z-30 mt-2 max-h-[min(60vh,320px)] min-w-[220px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating focus-visible:outline-none"
+    [class.left-0]="align() !== 'end'"
+    [class.left-auto]="align() === 'end'"
+    [class.right-0]="align() === 'end'"
   >
     @for (option of options(); track option.value) {
       @let selected = isOptionSelected(option.value);

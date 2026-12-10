@@ -20,6 +20,7 @@ export type TerracoIconName =
   | 'refresh'
   | 'calendar'
   | 'share'
+  | 'sliders'
   | 'whatsapp';
 
 interface IconDefinition {
@@ -184,6 +185,23 @@ const ICON_REGISTRY: Record<TerracoIconName, IconDefinition> = {
       'M21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
       'M8.59 13.51 15.42 17.49',
       'M15.41 6.51 8.59 10.49',
+    ],
+    defaultFill: 'none',
+    defaultStroke: 'currentColor',
+    defaultStrokeWidth: 1.75,
+  },
+  sliders: {
+    viewBox: '0 0 24 24',
+    paths: [
+      'M4 21v-7',
+      'M4 10V3',
+      'M12 21v-9',
+      'M12 8V3',
+      'M20 21v-5',
+      'M20 12V3',
+      'M1 14h6',
+      'M9 8h6',
+      'M17 16h6',
     ],
     defaultFill: 'none',
     defaultStroke: 'currentColor',

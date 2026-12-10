@@ -276,18 +276,33 @@ export function doesLaunchConflictWithBairro(activeBairro: string, launchBairro:
   return active.length > 0 && target.length > 0 && active.toLowerCase() !== target.toLowerCase();
 }
 
-export function hasActiveExplorerFilters(state: ExplorerFilterSnapshot): boolean {
+export function hasActiveFilterChips(state: ExplorerFilterSnapshot): boolean {
   return (
     state.searchQuery.trim().length > 0 ||
     state.bairroFilter.trim().length > 0 ||
-    state.activeFilter !== 'Todos' ||
     state.tipologiaFilter !== 'Todas' ||
     state.objetivoFilter !== null ||
     state.maxPriceFilter !== null ||
     state.minAreaFilter !== null ||
     state.parkingFilter !== 'todas' ||
-    state.deliveryYearFilter !== null ||
-    state.sortBy !== 'relevancia'
+    state.deliveryYearFilter !== null
+  );
+}
+
+export function countActiveSheetFilters(state: ExplorerFilterSnapshot): number {
+  let count = 0;
+  if (state.bairroFilter.trim().length > 0) count += 1;
+  if (state.tipologiaFilter !== 'Todas') count += 1;
+  if (state.maxPriceFilter !== null) count += 1;
+  if (state.minAreaFilter !== null) count += 1;
+  if (state.parkingFilter !== 'todas') count += 1;
+  if (state.deliveryYearFilter !== null) count += 1;
+  return count;
+}
+
+export function hasActiveExplorerFilters(state: ExplorerFilterSnapshot): boolean {
+  return (
+    hasActiveFilterChips(state) || state.activeFilter !== 'Todos' || state.sortBy !== 'relevancia'
   );
 }
 

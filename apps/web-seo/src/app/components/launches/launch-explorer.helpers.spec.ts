@@ -5,6 +5,9 @@ import { LANCAMENTOS } from '../../core/lancamentos.data';
 import {
   buildExplorerQueryParamsPatch,
   computeFilterRelaxationOptions,
+  countActiveSheetFilters,
+  hasActiveExplorerFilters,
+  hasActiveFilterChips,
   parseExplorerQueryParams,
   resolveMatchedBairroGuide,
   resolveNearbyRecoveryLaunches,
@@ -368,6 +371,44 @@ describe('launch-explorer.helpers', () => {
       });
 
       expect(nearby).toEqual([]);
+    });
+  });
+
+  describe('hasActiveFilterChips & countActiveSheetFilters', () => {
+    const emptySnapshot = {
+      searchQuery: '',
+      bairroFilter: '',
+      activeFilter: 'Todos',
+      tipologiaFilter: 'Todas',
+      objetivoFilter: null,
+      maxPriceFilter: null,
+      minAreaFilter: null,
+      parkingFilter: 'todas' as const,
+      deliveryYearFilter: null,
+      sortBy: 'relevancia' as const,
+    };
+
+    it('excludes sortBy changes from hasActiveFilterChips while keeping hasActiveExplorerFilters aware of sort', () => {
+      const sortOnly = { ...emptySnapshot, sortBy: 'menor-preco' as const };
+      expect(hasActiveFilterChips(sortOnly)).toBe(false);
+      expect(countActiveSheetFilters(sortOnly)).toBe(0);
+      expect(hasActiveExplorerFilters(sortOnly)).toBe(true);
+    });
+
+    it('counts only the 6 filter sheet facets in countActiveSheetFilters', () => {
+      const snapshot = {
+        ...emptySnapshot,
+        searchQuery: 'Prime',
+        objetivoFilter: 'Investir',
+        bairroFilter: 'Estoril',
+        tipologiaFilter: '2 quartos',
+        maxPriceFilter: 500000,
+        minAreaFilter: 50,
+        parkingFilter: 'com-vaga' as const,
+        deliveryYearFilter: 2028,
+      };
+      expect(hasActiveFilterChips(snapshot)).toBe(true);
+      expect(countActiveSheetFilters(snapshot)).toBe(6);
     });
   });
 });
