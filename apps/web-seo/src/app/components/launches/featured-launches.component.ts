@@ -117,7 +117,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
           >
             <span>Quer começar por um objetivo ou bairro?</span>
             <app-editorial-link
-              label="Explore por objetivo ou bairro"
+              label="Filtrar por objetivo ou bairro"
               sectionJump="descoberta-guiada"
               tone="brand"
               size="md"

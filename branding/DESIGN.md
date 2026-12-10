@@ -125,13 +125,13 @@ Para atrair um público jovem adulto e evitar o visual genérico de templates au
 
 ## 7. Tom de Voz & Microcopy
 
-Claro, direto e acolhedor — como conversar com alguém que conhece bem Belo Horizonte e respeita a sua decisão:
+Claro, direto e acolhedor, como conversar com alguém que conhece bem Belo Horizonte e respeita a sua decisão:
 
 | Contexto | Evitar (Imobiliário Tradicional) | Usar (**Terraço Warm Tech**) |
 | :--- | :--- | :--- |
 | **Chamada Principal** | *Encontre o imóvel dos seus sonhos.* | *Seu próximo canto em BH, sem burocracia.* |
-| **Ação Principal** | *Solicitar Atendimento* | *Explorar lançamentos* |
-| **Ficha Técnica** | *Consulte condições com nossos corretores.* | *Plantas, valores e entrega abertos na página — onde o preço estiver disponível; caso contrário, no WhatsApp.* |
+| **Ação Principal** | *Solicitar Atendimento* | *Buscar imóveis* / *Ver lançamentos* |
+| **Ficha Técnica** | *Consulte condições com nossos corretores.* | *Plantas, valores e entrega abertos na página, onde o preço estiver disponível; caso contrário, no WhatsApp.* |
 | **Contato** | *Preencha o formulário para receber contato.* | *Chame no WhatsApp só sobre o que interessa.* |
 
 ---
