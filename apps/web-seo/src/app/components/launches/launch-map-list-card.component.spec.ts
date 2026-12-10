@@ -98,4 +98,11 @@ describe('LaunchMapListCardComponent', () => {
     expect(editorialLink.querySelector('.sr-only')?.textContent?.trim()).toBe('Prime View');
     expect(editorialLink.querySelector('.terraco-link-arrow')).not.toBeNull();
   });
+
+  it('enforces 44x44px minimum touch target classes on the heading link', () => {
+    const headingLink = hostEl.querySelector<HTMLAnchorElement>('h2 a');
+    expect(headingLink).not.toBeNull();
+    expect(headingLink?.classList.contains('min-h-[44px]')).toBe(true);
+    expect(headingLink?.classList.contains('min-w-[44px]')).toBe(true);
+  });
 });

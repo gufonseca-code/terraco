@@ -30,7 +30,7 @@ export interface BreadcrumbItem {
             <li>
               <a
                 [routerLink]="item.route"
-                class="inline-flex min-h-[44px] items-center transition-colors duration-150 motion-reduce:transition-none hover:text-ink"
+                class="inline-flex min-h-[44px] min-w-[44px] items-center transition-colors duration-150 motion-reduce:transition-none hover:text-ink"
               >
                 {{ item.label }}
               </a>

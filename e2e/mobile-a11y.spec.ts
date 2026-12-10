@@ -134,6 +134,101 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
     await expectMinTouchTarget(directSlider, 'Launch simulator direct range slider');
   });
 
+  test('enforces >= 44x44px touch targets on breadcrumbs, card headings, map controls, and glossary triggers across all 6 routes', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        'terraco-consent',
+        JSON.stringify({ choice: 'declined', timestamp: new Date().toISOString() }),
+      );
+    });
+
+    // 1. Breadcrumbs and neighborhood heading links on /bairros
+    await page.goto('/bairros');
+    await expectMinTouchTarget(
+      page.locator('app-breadcrumb a').first(),
+      'Bairros breadcrumb Início link',
+      { minWidth: 44 },
+    );
+    await expectMinTouchTarget(
+      page.locator('article h2 a').first(),
+      'Bairros neighborhood heading link',
+      { minWidth: 44 },
+    );
+
+    // 2. Breadcrumbs on /bairros/estoril (Início + Bairros)
+    await page.goto('/bairros/estoril');
+    const bairroBreadcrumbs = page.locator('app-breadcrumb a');
+    await expect(bairroBreadcrumbs).toHaveCount(2);
+    for (let i = 0; i < 2; i++) {
+      await expectMinTouchTarget(bairroBreadcrumbs.nth(i), `Bairro detail breadcrumb #${i + 1}`, {
+        minWidth: 44,
+      });
+    }
+
+    // 3. Card heading links on / and /lancamentos
+    await page.goto('/');
+    const homeCardHeading = page.locator('app-launch-card h3 a').first();
+    await homeCardHeading.scrollIntoViewIfNeeded();
+    await expectMinTouchTarget(homeCardHeading, 'Home launch card heading link', { minWidth: 44 });
+
+    await page.goto('/lancamentos');
+    await expectMinTouchTarget(
+      page.locator('app-launch-card h2 a').first(),
+      'Catalog launch card heading link',
+      { minWidth: 44 },
+    );
+
+    // 4. Map pins, floating preview CTA, OpenStreetMap attribution link, and map list card heading on /lancamentos?visao=mapa
+    await page.goto('/lancamentos?visao=mapa');
+    const mapPin = page.locator('button.terraco-map-pin').first();
+    await expectMinTouchTarget(mapPin, 'Map price pin button', { minWidth: 44 });
+    await mapPin.click();
+
+    await expectMinTouchTarget(page.getByTestId('map-preview-link'), 'Map preview CTA link', {
+      minWidth: 44,
+    });
+    await expectMinTouchTarget(
+      page.locator('[data-testid="map-attribution"] a'),
+      'Map OpenStreetMap attribution link',
+      { minWidth: 44 },
+    );
+    const mapListHeading = page.locator('app-launch-map-list-card h2 a').first();
+    await mapListHeading.scrollIntoViewIfNeeded();
+    await expectMinTouchTarget(mapListHeading, 'Map list card heading link', { minWidth: 44 });
+
+    // 5. Simulator glossary triggers (heading, inline, icon) on /lancamentos/brumadinho-165 without horizontal overflow
+    await page.goto('/lancamentos/brumadinho-165');
+    const simTablist = page.getByRole('tablist', { name: 'Modo da simulação' });
+    await simTablist.scrollIntoViewIfNeeded();
+
+    const headingGlossaryBtn = page.getByTestId('glossary-trigger-incc').first();
+    await headingGlossaryBtn.scrollIntoViewIfNeeded();
+    await expectMinTouchTarget(headingGlossaryBtn, 'Heading glossary trigger', { minWidth: 44 });
+
+    await expect(async () => {
+      await simTablist.getByRole('tab', { name: 'Financiamento bancário' }).click();
+      await expect(page.getByTestId('glossary-trigger-ipca').first()).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+    await expectMinTouchTarget(
+      page.getByTestId('glossary-trigger-ipca').first(),
+      'Inline glossary trigger (IPCA)',
+      { minWidth: 44 },
+    );
+    const hasFinancingOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(hasFinancingOverflow).toBe(false);
+
+    await simTablist.getByRole('tab', { name: 'Locação e renda' }).click();
+    await expectMinTouchTarget(
+      page.getByTestId('glossary-trigger-pre-ir').first(),
+      'Icon glossary trigger (Pré-IR)',
+      { minWidth: 44 },
+    );
+  });
+
   test('exposes tablist, tab, aria-controls, and tabpanel roles with arrow-key switching on /lancamentos/prime-view', async ({
     page,
   }) => {

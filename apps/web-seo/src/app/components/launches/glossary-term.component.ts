@@ -48,9 +48,13 @@ export type GlossaryTermVariant = 'heading' | 'icon' | 'inline';
             [attr.aria-controls]="popoverId"
             [attr.aria-label]="'O que é ' + entry().label + '?'"
             [attr.data-testid]="'glossary-trigger-' + term()"
-            class="type-ui-micro inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-control bg-surface-container-lowest font-medium text-ink-muted transition-colors hover:border-ink-muted hover:bg-surface-container hover:text-ink motion-reduce:transition-none"
+            class="group -my-2.5 -ml-1.5 inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full"
           >
-            ?
+            <span
+              class="type-ui-micro inline-flex h-6 w-6 items-center justify-center rounded-full border border-border-control bg-surface-container-lowest font-medium text-ink-muted transition-colors group-hover:border-ink-muted group-hover:bg-surface-container group-hover:text-ink motion-reduce:transition-none"
+            >
+              ?
+            </span>
           </button>
         </span>
       } @else if (variant() === 'icon') {
@@ -62,9 +66,13 @@ export type GlossaryTermVariant = 'heading' | 'icon' | 'inline';
           [attr.aria-controls]="popoverId"
           [attr.aria-label]="'O que é ' + entry().label + '?'"
           [attr.data-testid]="'glossary-trigger-' + term()"
-          class="type-ui-micro ml-1 inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-control bg-surface-container-lowest align-middle font-medium text-ink-muted transition-colors hover:border-ink-muted hover:bg-surface-container hover:text-ink motion-reduce:transition-none"
+          class="group -mx-1.5 -my-3 inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full align-middle"
         >
-          ?
+          <span
+            class="type-ui-micro inline-flex h-5 w-5 items-center justify-center rounded-full border border-border-control bg-surface-container-lowest font-medium text-ink-muted transition-colors group-hover:border-ink-muted group-hover:bg-surface-container group-hover:text-ink motion-reduce:transition-none"
+          >
+            ?
+          </span>
         </button>
       } @else {
         <button
@@ -75,9 +83,13 @@ export type GlossaryTermVariant = 'heading' | 'icon' | 'inline';
           [attr.aria-controls]="popoverId"
           [attr.aria-label]="'Explicação de ' + entry().label"
           [attr.data-testid]="'glossary-trigger-' + term()"
-          class="inline cursor-pointer rounded-xs border-b border-dotted border-ink-muted/70 font-medium text-ink transition-colors hover:border-brand hover:text-brand motion-reduce:transition-none"
+          class="group -my-2.5 inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xs font-medium text-ink transition-colors hover:text-brand motion-reduce:transition-none lg:my-0 lg:inline lg:min-h-0 lg:min-w-0"
         >
-          {{ displayLabel() }}
+          <span
+            class="border-b border-dotted border-ink-muted/70 transition-colors group-hover:border-brand motion-reduce:transition-none"
+          >
+            {{ displayLabel() }}
+          </span>
         </button>
       }
 

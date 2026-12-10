@@ -105,4 +105,24 @@ describe('LaunchCardComponent', () => {
     shareButton?.click();
     expect(cardClickSpy).not.toHaveBeenCalled();
   });
+
+  it('enforces 44x44px minimum touch target classes on heading links across h2, h3, and h4 levels', async () => {
+    const launch = LANCAMENTOS[0];
+    if (!launch) {
+      throw new Error('Expected LANCAMENTOS[0] fixture');
+    }
+
+    for (const level of ['h2', 'h3', 'h4'] as const) {
+      fixture.componentRef.setInput('launch', launch);
+      fixture.componentRef.setInput('headingLevel', level);
+      await fixture.whenStable();
+
+      const headingLink = fixture.nativeElement.querySelector(
+        `${level} a`,
+      ) as HTMLAnchorElement | null;
+      expect(headingLink).not.toBeNull();
+      expect(headingLink?.classList.contains('min-h-[44px]')).toBe(true);
+      expect(headingLink?.classList.contains('min-w-[44px]')).toBe(true);
+    }
+  });
 });

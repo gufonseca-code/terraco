@@ -40,12 +40,21 @@ describe('LaunchMapComponent', () => {
       'OpenStreetMap',
     );
 
+    const attributionLink = el.querySelector<HTMLAnchorElement>(
+      '[data-testid="map-attribution"] a',
+    );
+    expect(attributionLink).toBeTruthy();
+    expect(attributionLink?.classList.contains('min-h-[44px]')).toBe(true);
+    expect(attributionLink?.classList.contains('lg:min-h-0')).toBe(true);
+
     const preview = el.querySelector('[data-testid="map-preview-card"]');
     expect(preview).toBeTruthy();
     expect(preview?.textContent).toContain('Prime View');
+    expect(preview?.classList.contains('bottom-14')).toBe(true);
 
     const link = el.querySelector<HTMLAnchorElement>('[data-testid="map-preview-link"]');
     expect(link?.getAttribute('href')).toBe('/lancamentos/prime-view');
+    expect(link?.classList.contains('min-h-[44px]')).toBe(true);
   });
 
   it('hides floating preview card in single-pin mode', () => {

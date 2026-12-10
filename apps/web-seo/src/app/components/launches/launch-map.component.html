@@ -130,7 +130,7 @@
     <article
       animate.enter="terraco-toolbar-enter"
       animate.leave="terraco-toolbar-leave"
-      class="absolute right-3 bottom-10 left-3 z-20 mx-auto flex max-w-sm items-center gap-3 rounded-lg border border-border-subtle bg-surface-container-lowest p-3 shadow-floating sm:right-auto sm:left-4"
+      class="absolute right-3 bottom-14 left-3 z-20 mx-auto flex max-w-sm items-center gap-3 rounded-lg border border-border-subtle bg-surface-container-lowest p-3 shadow-floating sm:right-auto sm:left-4 lg:bottom-10"
       data-testid="map-preview-card"
       [attr.aria-label]="'Prévia de ' + selected.nome"
     >
@@ -181,18 +181,18 @@
 
   <!-- Required OpenStreetMap attribution -->
   <div
-    class="type-ui-micro absolute right-2 bottom-2 z-10 rounded-sm bg-surface-container-lowest/90 px-2 py-0.5 text-ink-muted shadow-chip"
+    class="type-ui-micro absolute right-2 bottom-2 z-10 flex items-center gap-1 rounded-pill bg-surface-container-lowest/90 px-3 text-ink-muted shadow-chip lg:rounded-sm lg:px-2 lg:py-0.5"
     data-testid="map-attribution"
   >
-    ©
+    <span>©</span>
     <a
       href="https://www.openstreetmap.org/copyright"
       target="_blank"
       rel="noopener noreferrer"
-      class="underline hover:text-ink"
+      class="inline-flex min-h-[44px] items-center underline hover:text-ink lg:min-h-0"
     >
       OpenStreetMap
     </a>
-    contributors
+    <span>contributors</span>
   </div>
 </div>

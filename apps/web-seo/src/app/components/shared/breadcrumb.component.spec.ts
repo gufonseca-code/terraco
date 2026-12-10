@@ -16,7 +16,7 @@ describe('BreadcrumbComponent', () => {
     hostEl = fixture.nativeElement as HTMLElement;
   });
 
-  it('renders semantic breadcrumb navigation with 44px minimum height on all links and aria-current on the active page', async () => {
+  it('renders semantic breadcrumb navigation with 44x44px minimum touch targets on all links and aria-current on the active page', async () => {
     const items: readonly BreadcrumbItem[] = [
       { label: 'Início', route: '/' },
       { label: 'Bairros', route: '/bairros' },
@@ -34,6 +34,7 @@ describe('BreadcrumbComponent', () => {
     expect(links.map((a) => a.textContent?.trim())).toEqual(['Início', 'Bairros']);
     for (const link of links) {
       expect(link.classList.contains('min-h-[44px]')).toBe(true);
+      expect(link.classList.contains('min-w-[44px]')).toBe(true);
     }
 
     const current = hostEl.querySelector<HTMLElement>('li[aria-current="page"]');
