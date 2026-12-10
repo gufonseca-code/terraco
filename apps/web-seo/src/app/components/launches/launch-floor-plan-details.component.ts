@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { formatPriceOrConsult, type Lancamento, type LaunchFloorPlan } from '../../core';
-import { M3ButtonDirective } from '../shared/m3-tactile.directives';
+import { M3ButtonDirective, M3MediaTileDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-launch-floor-plan-details',
-  imports: [M3ButtonDirective, TerracoIconComponent],
+  imports: [M3ButtonDirective, M3MediaTileDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block lg:col-span-7',

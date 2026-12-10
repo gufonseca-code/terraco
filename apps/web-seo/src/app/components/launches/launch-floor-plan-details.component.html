@@ -1,5 +1,10 @@
-<div
-  class="relative flex items-center justify-center overflow-hidden rounded-lg bg-elevated p-4 sm:p-6"
+<button
+  type="button"
+  appM3MediaTile
+  cursor="zoom-in"
+  (click)="openLightbox.emit()"
+  aria-label="Ampliar planta em tela cheia"
+  class="group relative flex w-full items-center justify-center overflow-hidden rounded-lg bg-elevated p-4 text-left sm:p-6"
 >
   @for (currentPlan of [plan()]; track currentPlan.id) {
     <img
@@ -10,22 +15,18 @@
       [attr.height]="currentPlan.height"
       loading="lazy"
       decoding="async"
-      class="max-h-[340px] w-auto object-contain sm:max-h-[400px]"
+      class="terraco-media-zoom max-h-[340px] w-auto object-contain group-hover:scale-[1.01] motion-reduce:group-hover:scale-100"
     />
   }
 
-  <button
-    type="button"
-    appM3Button
-    variant="tonal"
-    (click)="openLightbox.emit()"
-    aria-label="Ampliar planta em tela cheia"
-    class="type-ui-meta absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 shadow-xs backdrop-blur-xs lg:min-h-[38px]"
+  <span
+    aria-hidden="true"
+    class="type-ui-meta pointer-events-none absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-control bg-surface-container px-3.5 py-1.5 font-medium text-ink shadow-xs backdrop-blur-xs transition-colors motion-reduce:transition-none group-hover:border-ink-muted group-hover:bg-surface-container-high lg:min-h-[38px]"
   >
     <app-icon name="expand" svgClass="h-3.5 w-3.5 shrink-0" />
     <span>Ampliar planta</span>
-  </button>
-</div>
+  </span>
+</button>
 
 <div class="mt-5 space-y-4">
   <div class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">

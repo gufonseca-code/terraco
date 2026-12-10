@@ -181,6 +181,28 @@ describe('LaunchFloorPlansComponent', () => {
     }
   });
 
+  it('opens the lightbox when clicking directly on the floor plan image without nested buttons', async () => {
+    const fixture = setup();
+    const component = fixture.componentInstance;
+    await fixture.whenStable();
+
+    const image = fixture.nativeElement.querySelector(
+      '[data-testid="active-floor-plan-image"]',
+    ) as HTMLImageElement | null;
+    expect(image).not.toBeNull();
+
+    const enclosingButton = image?.closest('button');
+    expect(enclosingButton).not.toBeNull();
+    expect(enclosingButton?.querySelectorAll('button')).toHaveLength(0);
+    expect(enclosingButton?.textContent).toContain('Ampliar planta');
+
+    image?.click();
+    await fixture.whenStable();
+
+    expect(component.lightboxOpen()).toBe(true);
+    expect(component.lightboxIndex()).toBe(0);
+  });
+
   it('renders floor plan items and guards .m3e-plan-item:active under prefers-reduced-motion', async () => {
     const launchWithPlans = LANCAMENTOS.find((item) => (item.plantas?.length ?? 0) > 0);
     if (!launchWithPlans) {

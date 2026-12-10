@@ -53,7 +53,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
       aria-label="Navegação principal"
       class="flex w-full items-center justify-end gap-3 md:justify-between md:pl-8"
     >
-      <!-- Desktop / Tablet (md+): Clean flat links + integrated Contato link with M3 Expressive shape morphing -->
+      <!-- Desktop / Tablet (md+): Clean flat links + integrated WhatsApp link with M3 Expressive shape morphing -->
       <div class="hidden items-center gap-2 md:flex">
         @for (item of primaryItems; track item.route) {
           @let active = isRouteActive(item);
@@ -78,7 +78,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           (click)="closeAllMenus()"
           class="terraco-nav-morph type-ui-label inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink lg:min-h-[38px]"
         >
-          Contato
+          Falar no WhatsApp
         </a>
       </div>
 
@@ -192,7 +192,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             appM3Button
             variant="icon"
             (click)="closeMobileMenu(true)"
-            aria-label="Fechar menu"
+            aria-label="Fechar menu de navegação"
             class="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-surface text-ink hover:bg-surface-container-high"
           >
             <app-icon name="close" strokeWidth="2.1" svgClass="h-[18px] w-[18px]" />
@@ -203,12 +203,12 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           @for (item of primaryItems; track item.route) {
             @let active = isRouteActive(item);
             <a
-              [href]="item.route"
+              [routerLink]="item.route"
               appM3Chip
               tone="nav"
               [active]="active"
               [attr.aria-current]="active ? 'page' : null"
-              (click)="navigateFromMobileSheet($event, [item.route])"
+              (click)="closeAllMenus()"
               class="flex min-h-[48px] items-center rounded-xl px-4 text-base"
             >
               {{ item.label }}
@@ -225,7 +225,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             (click)="closeAllMenus()"
             class="flex min-h-[48px] items-center rounded-xl px-4 text-base"
           >
-            Contato
+            Falar no WhatsApp
           </a>
         </nav>
       }
@@ -351,17 +351,6 @@ export class NavbarLinksComponent {
 
   onDocumentEscape(): void {
     this.closeMobileMenu(true);
-  }
-
-  navigateFromMobileSheet(event: MouseEvent, commands: string[]): void {
-    // Allow modified clicks (new tab/window) to follow native link behavior.
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-      return;
-    }
-
-    event.preventDefault();
-    this.closeMobileMenu(false);
-    void this.router.navigate(commands);
   }
 
   closeAllMenus(): void {

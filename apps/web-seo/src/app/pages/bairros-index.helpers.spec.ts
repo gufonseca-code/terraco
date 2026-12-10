@@ -6,6 +6,7 @@ import {
   computeBairroFilterCounts,
   filterBairroIndexRows,
   hasVisibleBairroCaption,
+  resolveBairroInventory,
   resolveBairroMedia,
 } from './bairros-index.helpers';
 
@@ -137,5 +138,45 @@ describe('bairros-index.helpers', () => {
     expect(
       hasVisibleBairroCaption({ url: '/a.webp', alt: '', width: 100, height: 100, caption: '' }),
     ).toBe(false);
+  });
+
+  it('resolves direct, nearby-only, and zero-match catalog queries and labels', () => {
+    const estorilInventory = resolveBairroInventory(estoril, launches);
+    expect(estorilInventory.directMatches).toHaveLength(1);
+    expect(estorilInventory.nearbyMatches).toHaveLength(0);
+    expect(estorilInventory.launchCount).toBe(1);
+    expect(estorilInventory.isNearbyOnly).toBe(false);
+    expect(estorilInventory.primaryNearbyBairro).toBeNull();
+    expect(estorilInventory.catalogQuery).toBe('Estoril');
+    expect(estorilInventory.catalogLinkLabel).toBe('Abrir no catálogo completo');
+
+    const buritisInventory = resolveBairroInventory(buritis, launches);
+    expect(buritisInventory.directMatches).toHaveLength(0);
+    expect(buritisInventory.nearbyMatches).toHaveLength(1);
+    expect(buritisInventory.launchCount).toBe(1);
+    expect(buritisInventory.isNearbyOnly).toBe(true);
+    expect(buritisInventory.primaryNearbyBairro).toBe('Estoril');
+    expect(buritisInventory.catalogQuery).toBe('Estoril');
+    expect(buritisInventory.catalogLinkLabel).toBe('Ver opções no Estoril no catálogo');
+
+    const serranoInventory = resolveBairroInventory(serrano, launches);
+    expect(serranoInventory.directMatches).toHaveLength(0);
+    expect(serranoInventory.nearbyMatches).toHaveLength(0);
+    expect(serranoInventory.launchCount).toBe(0);
+    expect(serranoInventory.isNearbyOnly).toBe(false);
+    expect(serranoInventory.primaryNearbyBairro).toBeNull();
+    expect(serranoInventory.catalogQuery).toBeNull();
+    expect(serranoInventory.catalogLinkLabel).toBe('Abrir no catálogo completo');
+  });
+
+  it('matches neighborhood names accent-insensitively and case-insensitively', () => {
+    const unaccentedLaunch = makeLaunch({
+      slug: 'santa-efigenia-novo',
+      nome: 'Santa Efigenia Novo',
+      bairro: '  santa efigenia  ',
+    });
+    const inventory = resolveBairroInventory(santaEfigenia, [unaccentedLaunch]);
+    expect(inventory.directMatches).toHaveLength(1);
+    expect(inventory.catalogQuery).toBe('Santa Efigênia');
   });
 });

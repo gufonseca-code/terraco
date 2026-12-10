@@ -1,6 +1,6 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { type Params, RouterLink } from '@angular/router';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { PageShellComponent } from '../components/layout/page-shell.component';
 import {
@@ -25,13 +25,18 @@ import { type LancamentoSummary } from '../core/lancamentos.helpers';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
-import { normalizeSearchText } from '../core/format.utils';
+import { type BairroInventory, resolveBairroInventory } from './bairros-index.helpers';
 import { NotFoundPageComponent } from './not-found.page';
 
 interface EditorialPillar {
   readonly index: string;
   readonly title: string;
   readonly content: string;
+}
+
+interface CatalogLinkTarget {
+  readonly label: string;
+  readonly queryParams: Params | null;
 }
 
 @Component({
@@ -97,26 +102,51 @@ export class BairroDetailPageComponent {
     ];
   });
 
-  readonly matchingLaunches = computed<LancamentoSummary[]>(() => {
+  readonly isLoadingLaunches = computed<boolean>(
+    () => this.lancamentosService.isLoadingList?.() ?? false,
+  );
+
+  readonly bairroInventory = computed<BairroInventory | null>(() => {
     const current = this.bairro();
     if (!current) {
-      return [];
+      return null;
     }
-    const allowed = new Set(current.matchBairros.map(normalizeSearchText));
-    return this.lancamentosService
-      .lancamentos()
-      .filter((launch) => allowed.has(normalizeSearchText(launch.bairro)));
+    return resolveBairroInventory(current, this.lancamentosService.lancamentos());
   });
 
-  readonly nearbyLaunches = computed<LancamentoSummary[]>(() => {
-    const current = this.bairro();
-    if (!current?.nearbyBairros?.length) {
-      return [];
+  readonly matchingLaunches = computed<readonly LancamentoSummary[]>(
+    () => this.bairroInventory()?.directMatches ?? [],
+  );
+
+  readonly nearbyLaunches = computed<readonly LancamentoSummary[]>(
+    () => this.bairroInventory()?.nearbyMatches ?? [],
+  );
+
+  readonly headerCatalogLink = computed<CatalogLinkTarget>(() => {
+    if (this.isLoadingLaunches()) {
+      return { label: 'Abrir no catálogo completo', queryParams: null };
     }
-    const nearby = new Set(current.nearbyBairros.map(normalizeSearchText));
-    return this.lancamentosService
-      .lancamentos()
-      .filter((launch) => nearby.has(normalizeSearchText(launch.bairro)));
+    const inventory = this.bairroInventory();
+    if (!inventory) {
+      return { label: 'Abrir no catálogo completo', queryParams: null };
+    }
+    return {
+      label: inventory.catalogLinkLabel,
+      queryParams: inventory.catalogQuery ? { q: inventory.catalogQuery } : null,
+    };
+  });
+
+  readonly nearbyFallbackCaption = computed<string | null>(() => {
+    if (this.isLoadingLaunches()) {
+      return null;
+    }
+    const current = this.bairro();
+    const inventory = this.bairroInventory();
+    if (!current || !inventory?.isNearbyOnly || !inventory.primaryNearbyBairro) {
+      return null;
+    }
+    const optionLabel = inventory.launchCount === 1 ? 'opção vizinha' : 'opções vizinhas';
+    return `Sem lançamentos abertos no ${current.nome} no momento · mostrando ${optionLabel} no ${inventory.primaryNearbyBairro}`;
   });
 
   readonly otherBairros = computed<BairroSummary[]>(() => {

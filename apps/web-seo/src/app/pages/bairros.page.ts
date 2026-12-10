@@ -15,7 +15,7 @@ import {
   type BreadcrumbItem,
 } from '../components/shared/breadcrumb.component';
 import { EditorialLinkComponent } from '../components/shared/editorial-link.component';
-import { M3ChipDirective } from '../components/shared/m3-tactile.directives';
+import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
 import {
   type JourneyDestination,
   NextJourneyComponent,
@@ -60,6 +60,7 @@ const BAIRROS_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
     BairroDecisionProfileCtaComponent,
     BreadcrumbComponent,
     EditorialLinkComponent,
+    M3ButtonDirective,
     M3ChipDirective,
     PageShellComponent,
     NextJourneyComponent,
@@ -74,6 +75,12 @@ export class BairrosPageComponent {
   private readonly seoService = inject(SeoService);
 
   readonly bairros = this.bairrosService.bairros;
+  readonly isLoadingLaunches = computed<boolean>(
+    () => this.lancamentosService.isLoadingList?.() ?? false,
+  );
+  readonly isLoadingBairros = computed<boolean>(
+    () => this.bairrosService.isLoadingList?.() ?? false,
+  );
   readonly breadcrumbs: readonly BreadcrumbItem[] = [
     { label: 'Início', route: '/' },
     { label: 'Bairros' },
