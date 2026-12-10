@@ -1,0 +1,73 @@
+name: Deploy Firebase Hosting Redirects
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - firebase.json
+      - .firebaserc
+      - infra/hosting-redirect/**
+      - scripts/verify-hosting-redirects.mjs
+      - .github/workflows/deploy-hosting-redirects.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-hosting-redirects
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy web-seo Redirects & Verify Live Headers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Verify deployment credentials are configured
+        if: >-
+          ${{
+            (vars.GCP_WORKLOAD_IDENTITY_PROVIDER == '' || vars.GCP_HOSTING_DEPLOY_SERVICE_ACCOUNT == '') &&
+            secrets.FIREBASE_SERVICE_ACCOUNT_TERRACO_A5FF7 == ''
+          }}
+        run: |
+          echo "::error::Missing Firebase Hosting deploy credentials. Configure GitHub OIDC Workload Identity Federation repository variables (GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_HOSTING_DEPLOY_SERVICE_ACCOUNT) or a dedicated least-privilege service account JSON secret (FIREBASE_SERVICE_ACCOUNT_TERRACO_A5FF7) with roles/firebasehosting.admin on project terraco-a5ff7."
+          exit 1
+
+      - name: Authenticate to Google Cloud via OIDC Workload Identity Federation
+        if: >-
+          ${{
+            vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' &&
+            vars.GCP_HOSTING_DEPLOY_SERVICE_ACCOUNT != ''
+          }}
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_HOSTING_DEPLOY_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+
+      - name: Authenticate to Google Cloud via dedicated service account secret
+        if: >-
+          ${{
+            (vars.GCP_WORKLOAD_IDENTITY_PROVIDER == '' || vars.GCP_HOSTING_DEPLOY_SERVICE_ACCOUNT == '') &&
+            secrets.FIREBASE_SERVICE_ACCOUNT_TERRACO_A5FF7 != ''
+          }}
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TERRACO_A5FF7 }}
+          create_credentials_file: true
+
+      - name: Deploy Firebase Hosting web-seo redirect config
+        run: npx -y firebase-tools@15.38.1 deploy --only hosting:web-seo --project terraco-a5ff7 --non-interactive
+
+      - name: Verify live Firebase Hosting redirects and X-Robots-Tag headers
+        run: node scripts/verify-hosting-redirects.mjs --retries 5 --retry-delay-ms 5000
