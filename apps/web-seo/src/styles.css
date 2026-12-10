@@ -672,8 +672,20 @@ blockquote {
 /* M3 Expressive: Connected Button Group (gap 3px, pontas 24px, internas 8px) */
 .terraco-m3-group {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.terraco-m3-group::-webkit-scrollbar {
+  display: none;
+}
+
+.terraco-m3-group > .terraco-m3-group-item {
+  flex-shrink: 0;
 }
 
 .terraco-m3-group-item {
@@ -712,12 +724,33 @@ blockquote {
   gap: 3px;
 }
 
+.terraco-m3-group-grid > .terraco-m3-group-item:nth-child(1) {
+  border-top-left-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group-grid > .terraco-m3-group-item:nth-child(2) {
+  border-top-right-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group-grid > .terraco-m3-group-item:nth-child(3) {
+  border-bottom-left-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group-grid > .terraco-m3-group-item:nth-child(4) {
+  border-bottom-right-radius: var(--radius-morph-pill);
+}
+
 .terraco-m3-group-grid > .terraco-m3-group-item[aria-pressed='true'],
 .terraco-m3-group-grid > .terraco-m3-group-item--active {
   border-radius: var(--radius-morph-pill);
 }
 
 @media (min-width: 640px) {
+  .terraco-m3-group-grid > .terraco-m3-group-item:nth-child(2),
+  .terraco-m3-group-grid > .terraco-m3-group-item:nth-child(3) {
+    border-radius: var(--radius-sm);
+  }
+
   .terraco-m3-group-grid > .terraco-m3-group-item:first-child {
     border-top-left-radius: var(--radius-morph-pill);
     border-bottom-left-radius: var(--radius-morph-pill);
@@ -726,6 +759,11 @@ blockquote {
   .terraco-m3-group-grid > .terraco-m3-group-item:last-child {
     border-top-right-radius: var(--radius-morph-pill);
     border-bottom-right-radius: var(--radius-morph-pill);
+  }
+
+  .terraco-m3-group-grid > .terraco-m3-group-item[aria-pressed='true'],
+  .terraco-m3-group-grid > .terraco-m3-group-item--active {
+    border-radius: var(--radius-morph-pill);
   }
 }
 

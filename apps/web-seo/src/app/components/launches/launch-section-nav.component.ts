@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { FocusNavigationService, ViewportInsetsService, prefersReducedMotion } from '../../core';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 const OBSERVED_SECTION_IDS = [
   'sobre',
@@ -28,7 +29,7 @@ const OBSERVED_SECTION_IDS = [
 
 @Component({
   selector: 'app-launch-section-nav',
-  imports: [M3ChipDirective],
+  imports: [M3ChipDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:

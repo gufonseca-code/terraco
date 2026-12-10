@@ -53,7 +53,7 @@ const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
             routerLink="/lancamentos"
             appM3Button
             variant="primary"
-            class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-6 py-3"
+            class="type-ui-label inline-flex items-center justify-center px-6 py-3"
           >
             Ver lançamentos
           </a>

@@ -70,7 +70,7 @@ const TRANSIENT_ERROR_DESTINATIONS: readonly JourneyDestination[] = [
             [disabled]="retrying()"
             [attr.aria-busy]="retrying() ? 'true' : null"
             (click)="retry.emit()"
-            class="type-ui-label inline-flex min-h-[44px] w-full items-center justify-center gap-2.5 px-7 py-3 disabled:cursor-wait disabled:opacity-70 sm:w-auto"
+            class="type-ui-label inline-flex w-full items-center justify-center gap-2.5 px-7 py-3 disabled:cursor-wait disabled:opacity-70 sm:w-auto"
           >
             <app-icon name="refresh" svgClass="h-4 w-4 shrink-0" />
             <span>{{ retrying() ? 'Tentando novamente…' : 'Tentar novamente' }}</span>
@@ -79,7 +79,7 @@ const TRANSIENT_ERROR_DESTINATIONS: readonly JourneyDestination[] = [
             routerLink="/lancamentos"
             appM3Button
             variant="tonal"
-            class="type-ui-label inline-flex min-h-[44px] w-full items-center justify-center px-7 py-3 sm:w-auto"
+            class="type-ui-label inline-flex w-full items-center justify-center px-7 py-3 sm:w-auto"
           >
             Ver lançamentos
           </a>

@@ -30,8 +30,11 @@
             [active]="active"
             (click)="selectCategory(category.name)"
             [attr.aria-pressed]="active"
-            class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-4 py-1.5 font-medium lg:min-h-[38px]"
+            class="type-ui-meta inline-flex shrink-0 items-center gap-1.5 px-4 py-1.5 font-medium"
           >
+            @if (active) {
+              <app-icon name="check" svgClass="h-4 w-4 shrink-0" />
+            }
             <span>{{ category.name }}</span>
             <span
               [class]="
@@ -63,8 +66,11 @@
             [active]="isSelected"
             (click)="selectPlan(plan.id)"
             [attr.aria-pressed]="isSelected"
-            class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center gap-2 px-4 py-1.5 lg:min-h-[40px]"
+            class="type-ui-meta inline-flex shrink-0 items-center gap-2 px-4 py-1.5"
           >
+            @if (isSelected) {
+              <app-icon name="check" svgClass="h-4 w-4 shrink-0" />
+            }
             <span>{{ plan.titulo }}</span>
             <span
               [class]="

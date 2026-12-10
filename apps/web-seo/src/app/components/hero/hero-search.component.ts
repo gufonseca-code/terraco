@@ -61,7 +61,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     [routerLink]="['/lancamentos']"
                     [queryParams]="{ q: bairro }"
                     [attr.aria-label]="'Buscar lançamentos em ' + bairro"
-                    class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 type-ui-meta"
+                    class="inline-flex items-center px-3.5 py-1.5 type-ui-meta"
                   >
                     {{ bairro }}
                   </a>
@@ -71,7 +71,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                   tone="light"
                   [routerLink]="['/lancamentos']"
                   [queryParams]="{ tipologia: '2 quartos' }"
-                  class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 type-ui-meta"
+                  class="inline-flex items-center px-3.5 py-1.5 type-ui-meta"
                 >
                   2 quartos
                 </a>

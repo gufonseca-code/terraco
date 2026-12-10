@@ -129,7 +129,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
                   [active]="active"
                   (click)="selectIntent(option.id)"
                   [attr.aria-pressed]="active"
-                  class="inline-flex min-h-[44px] w-auto items-center px-4 py-2 text-left text-ui-meta leading-ui-meta sm:text-ui-label"
+                  class="inline-flex w-auto items-center px-4 py-2 text-left text-ui-meta leading-ui-meta sm:text-ui-label"
                 >
                   <span>{{ option.label }}</span>
                 </button>
@@ -150,7 +150,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
                 rel="noopener noreferrer"
                 appM3Button
                 variant="primary"
-                class="mt-5 inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 type-ui-label"
+                class="mt-5 inline-flex w-fit items-center justify-center px-6 py-2.5 type-ui-label"
               >
                 Falar no WhatsApp
               </a>

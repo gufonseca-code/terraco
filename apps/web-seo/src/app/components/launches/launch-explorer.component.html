@@ -86,8 +86,9 @@
                   [active]="false"
                   (click)="clearSearchQuery()"
                   [attr.aria-label]="'Remover filtro de busca ' + activeSearch"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                  class="type-ui-meta inline-flex items-center gap-1.5 px-3.5 py-1.5"
                 >
+                  <app-icon name="check" svgClass="h-3.5 w-3.5 shrink-0 text-brand" />
                   <span>Busca: {{ activeSearch }}</span>
                   <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-muted" />
                 </button>
@@ -101,8 +102,9 @@
                   [active]="false"
                   (click)="clearBairro()"
                   [attr.aria-label]="'Remover filtro de bairro ' + activeBairro"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                  class="type-ui-meta inline-flex items-center gap-1.5 px-3.5 py-1.5"
                 >
+                  <app-icon name="check" svgClass="h-3.5 w-3.5 shrink-0 text-brand" />
                   <span>Bairro: {{ activeBairro }}</span>
                   <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-muted" />
                 </button>
@@ -116,8 +118,9 @@
                   [active]="false"
                   (click)="selectTipologia('Todas')"
                   [attr.aria-label]="'Remover filtro de tipologia ' + tipologiaFilter()"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                  class="type-ui-meta inline-flex items-center gap-1.5 px-3.5 py-1.5"
                 >
+                  <app-icon name="check" svgClass="h-3.5 w-3.5 shrink-0 text-brand" />
                   <span>Tipologia: {{ tipologiaFilter() }}</span>
                   <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-muted" />
                 </button>
@@ -131,8 +134,9 @@
                   [active]="true"
                   (click)="clearObjetivo()"
                   [attr.aria-label]="'Remover filtro de objetivo ' + objetivo"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                  class="type-ui-meta inline-flex items-center gap-1.5 px-3.5 py-1.5"
                 >
+                  <app-icon name="check" svgClass="h-3.5 w-3.5 shrink-0" />
                   <span>Objetivo: {{ objetivo }}</span>
                   <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
                 </button>
@@ -143,7 +147,7 @@
                 appM3Button
                 variant="ghost"
                 (click)="clearFilters()"
-                class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                class="type-ui-meta inline-flex items-center gap-1.5 px-3.5 py-1.5"
               >
                 <span>Limpar filtros</span>
                 <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
@@ -224,7 +228,7 @@
               appM3Button
               variant="primary"
               (click)="clearFilters()"
-              class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-5 py-2"
+              class="type-ui-label inline-flex items-center justify-center px-5 py-2"
             >
               Ver todos os lançamentos
             </button>
@@ -304,7 +308,7 @@
           rel="noopener noreferrer"
           appM3Button
           variant="primary"
-          class="type-ui-label inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5"
+          class="type-ui-label inline-flex w-fit items-center justify-center px-6 py-2.5"
         >
           Falar no WhatsApp sobre meu perfil
         </a>

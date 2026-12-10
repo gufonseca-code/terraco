@@ -63,8 +63,8 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             (click)="closeAllMenus()"
             [class]="
               active
-                ? 'terraco-nav-morph type-ui-label inline-flex min-h-[44px] items-center bg-surface px-3.5 py-1.5 text-ink lg:min-h-[38px]'
-                : 'terraco-nav-morph type-ui-label inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink lg:min-h-[38px]'
+                ? 'terraco-nav-morph type-ui-label inline-flex min-h-12 items-center bg-surface px-3.5 py-1.5 text-ink'
+                : 'terraco-nav-morph type-ui-label inline-flex min-h-12 items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink'
             "
           >
             {{ item.label }}
@@ -76,7 +76,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           target="_blank"
           rel="noopener noreferrer"
           (click)="closeAllMenus()"
-          class="terraco-nav-morph type-ui-label inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink lg:min-h-[38px]"
+          class="terraco-nav-morph type-ui-label inline-flex min-h-12 items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink"
         >
           Falar no WhatsApp
         </a>
@@ -92,7 +92,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
                 ? '1 lançamento salvo'
                 : favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph type-ui-meta type-numeric inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 font-medium text-ink-muted hover:bg-surface hover:text-ink lg:min-h-[38px]"
+            class="terraco-nav-morph type-ui-meta type-numeric inline-flex min-h-12 items-center gap-1.5 px-3 py-1.5 font-medium text-ink-muted hover:bg-surface hover:text-ink"
           >
             <app-icon
               name="heart"
@@ -193,7 +193,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             variant="icon"
             (click)="closeMobileMenu(true)"
             aria-label="Fechar menu de navegação"
-            class="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-surface text-ink hover:bg-surface-container-high"
+            class="inline-flex h-12 w-12 min-w-12 shrink-0 items-center justify-center rounded-full bg-surface text-ink hover:bg-surface-container-high"
           >
             <app-icon name="close" strokeWidth="2.1" svgClass="h-[18px] w-[18px]" />
           </button>

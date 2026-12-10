@@ -74,7 +74,7 @@ describe('GuidedDiscoveryComponent', () => {
       if (!target) return;
       expect(link.textContent?.trim()).toBe(target.label);
       expect(link.getAttribute('href')).toBe(`/lancamentos?${target.query}`);
-      expect(link.classList.contains('min-h-[44px]')).toBe(true);
+      expect(link.classList.contains('min-h-12')).toBe(true);
       expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     });
   });

@@ -34,8 +34,11 @@
             appM3Chip
             tone="light"
             [active]="active"
-            class="inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 text-ui-meta lg:min-h-[40px] sm:text-ui-label"
+            class="inline-flex items-center gap-2 px-4 py-1.5 text-ui-meta sm:text-ui-label"
           >
+            @if (active) {
+              <app-icon name="check" svgClass="h-4 w-4 shrink-0" />
+            }
             <span>{{ pilar.label }}</span>
           </button>
         }
@@ -119,9 +122,12 @@
               appM3Chip
               tone="light"
               [active]="entornoMode() === 'a-pe'"
-              class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-ui-meta lg:min-h-[38px]"
+              class="inline-flex items-center gap-2 px-4 py-1.5 text-ui-meta"
             >
-              A pé
+              @if (entornoMode() === 'a-pe') {
+                <app-icon name="check" svgClass="h-4 w-4 shrink-0" />
+              }
+              <span>A pé</span>
             </button>
             <button
               type="button"
@@ -130,9 +136,12 @@
               appM3Chip
               tone="light"
               [active]="entornoMode() === 'carro'"
-              class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-ui-meta lg:min-h-[38px]"
+              class="inline-flex items-center gap-2 px-4 py-1.5 text-ui-meta"
             >
-              De carro
+              @if (entornoMode() === 'carro') {
+                <app-icon name="check" svgClass="h-4 w-4 shrink-0" />
+              }
+              <span>De carro</span>
             </button>
           </div>
         }

@@ -59,7 +59,7 @@
                 appM3Button
                 variant="tonal"
                 (click)="openGallery.emit(0)"
-                class="type-ui-meta absolute right-3 bottom-3 z-10 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 font-medium text-ink shadow-chip backdrop-blur-xs hover:border-border-strong hover:bg-elevated lg:min-h-[38px]"
+                class="type-ui-meta absolute right-3 bottom-3 z-10 inline-flex items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 font-medium text-ink shadow-chip backdrop-blur-xs hover:border-border-strong hover:bg-elevated"
               >
                 <app-icon name="gallery" svgClass="h-3.5 w-3.5 shrink-0" />
                 <span class="type-numeric"> {{ galleryCount() }} fotos </span>
@@ -170,7 +170,7 @@
             (click)="navigateToSection.emit({ event: $event, sectionId: 'plantas' })"
             appM3Button
             variant="primary"
-            class="type-ui-label flex min-h-[44px] w-full items-center justify-center px-6 py-2 sm:min-h-[48px] sm:py-2.5"
+            class="type-ui-label flex w-full items-center justify-center px-6 py-2 sm:min-h-[48px] sm:py-2.5"
           >
             Ver plantas e condições
           </a>

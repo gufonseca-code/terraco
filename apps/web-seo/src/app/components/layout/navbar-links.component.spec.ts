@@ -68,8 +68,8 @@ describe('NavbarLinksComponent native modal drawer lifecycle', () => {
       'button[aria-label="Fechar menu de navegação"]',
     );
     expect(closeBtn).not.toBeNull();
-    expect(closeBtn?.classList.contains('min-h-[44px]')).toBe(true);
-    expect(closeBtn?.classList.contains('min-w-[44px]')).toBe(true);
+    expect(closeBtn?.classList.contains('min-h-12')).toBe(true);
+    expect(closeBtn?.classList.contains('min-w-12')).toBe(true);
     expect(document.activeElement).toBe(closeBtn);
 
     const links = Array.from(dialogEl.querySelectorAll<HTMLAnchorElement>('a[href]'));

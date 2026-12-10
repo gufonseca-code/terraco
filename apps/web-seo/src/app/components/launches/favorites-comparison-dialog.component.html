@@ -5,7 +5,7 @@
   (close)="onDialogClose()"
   (transitionend)="onDialogTransitionEnd($event)"
   (appDialogBackdropDismiss)="close()"
-  class="terraco-modal-dialog m-0 mt-auto max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-lg border border-border-subtle bg-elevated p-0 text-ink shadow-floating open:flex sm:m-auto sm:rounded-lg"
+  class="terraco-modal-dialog m-0 mt-auto max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-xl border border-border-subtle bg-elevated p-0 text-ink shadow-floating open:flex sm:m-auto sm:rounded-xl"
 >
   <div
     role="status"
@@ -17,6 +17,14 @@
     {{ statusMessage() }}
   </div>
   @if (showContent() && savedLaunches().length > 0) {
+    <div
+      aria-hidden="true"
+      data-testid="favorites-dialog-drag-handle"
+      class="flex justify-center pt-3 pb-1 sm:hidden"
+    >
+      <span class="h-1 w-9 rounded-pill bg-border-strong"></span>
+    </div>
+
     <header
       class="flex items-start justify-between gap-4 border-b border-border-subtle px-5 py-4 sm:px-6 sm:py-5"
     >
@@ -45,7 +53,7 @@
         autofocus
         (click)="close()"
         aria-label="Fechar comparador"
-        class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink/25 hover:bg-surface"
+        class="inline-flex min-w-12 shrink-0 items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink/25 hover:bg-surface"
       >
         <app-icon name="close" svgClass="h-5 w-5" />
       </button>
@@ -81,7 +89,7 @@
                   [disabled]="!canGoPrevMobilePair()"
                   (click)="prevMobilePair()"
                   aria-label="Ver par anterior de lançamentos"
-                  class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-border-subtle bg-elevated text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                  class="inline-flex min-w-12 items-center justify-center border border-border-subtle bg-elevated text-ink disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <app-icon name="chevron-left" svgClass="h-4 w-4" />
                 </button>
@@ -92,7 +100,7 @@
                   [disabled]="!canGoNextMobilePair()"
                   (click)="nextMobilePair()"
                   aria-label="Ver próximo par de lançamentos"
-                  class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-border-subtle bg-elevated text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                  class="inline-flex min-w-12 items-center justify-center border border-border-subtle bg-elevated text-ink disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <app-icon name="chevron-right" svgClass="h-4 w-4" />
                 </button>
@@ -145,7 +153,7 @@
                     variant="ghost"
                     (click)="removeLaunch(launch.slug, $index)"
                     [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
-                    class="type-ui-meta inline-flex min-h-[44px] items-center px-0 text-ink-muted underline decoration-border-strong underline-offset-4 hover:text-ink"
+                    class="type-ui-meta inline-flex items-center px-0 text-ink-muted underline decoration-border-strong underline-offset-4 hover:text-ink"
                   >
                     Remover
                   </button>
@@ -466,7 +474,7 @@
                         variant="ghost"
                         (click)="removeLaunch(launch.slug, $index)"
                         [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
-                        class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center px-2.5"
+                        class="type-ui-meta inline-flex shrink-0 items-center px-2.5"
                       >
                         Remover
                       </button>
@@ -672,7 +680,7 @@
         rel="noopener noreferrer"
         appM3Button
         variant="primary"
-        class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-5"
+        class="type-ui-meta inline-flex shrink-0 items-center justify-center gap-2 px-5"
       >
         <app-icon name="whatsapp" svgClass="h-4 w-4 shrink-0" />
         Receber esse comparativo no meu WhatsApp

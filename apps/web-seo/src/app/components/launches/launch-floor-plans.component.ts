@@ -15,6 +15,7 @@ import {
 } from '../../core';
 import { captureActiveElement } from '../shared/dialog.utils';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
 import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.component';
 
@@ -25,6 +26,7 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
     Listbox,
     Option,
     M3ChipDirective,
+    TerracoIconComponent,
     ImageLightboxComponent,
     LaunchFloorPlanDetailsComponent,
   ],

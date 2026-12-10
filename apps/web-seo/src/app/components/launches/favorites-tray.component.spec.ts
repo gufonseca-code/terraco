@@ -439,6 +439,7 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
 
     const aside = fixture.nativeElement.querySelector('aside') as HTMLElement | null;
     expect(aside).not.toBeNull();
+    expect(aside?.classList.contains('min-h-16')).toBe(true);
     expect(aside?.classList.contains('min-w-0')).toBe(true);
     expect(aside?.classList.contains('overflow-hidden')).toBe(true);
     expect(aside?.textContent).toContain('1 salvo');
@@ -447,8 +448,8 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
       'button[aria-label="Limpar lançamentos salvos"]',
     );
     expect(clearBtn).not.toBeNull();
-    expect(clearBtn?.classList.contains('min-h-[44px]')).toBe(true);
-    expect(clearBtn?.classList.contains('min-w-[44px]')).toBe(true);
+    expect(clearBtn?.classList.contains('min-h-12')).toBe(true);
+    expect(clearBtn?.classList.contains('min-w-12')).toBe(true);
     expect(clearBtn?.querySelector('svg')).not.toBeNull();
 
     favoritesService.toggle('upside-square');

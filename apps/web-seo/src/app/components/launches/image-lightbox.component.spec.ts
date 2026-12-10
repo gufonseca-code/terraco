@@ -167,8 +167,8 @@ describe('ImageLightboxComponent', () => {
     const buttons = Array.from(controls?.querySelectorAll('button') ?? []) as HTMLButtonElement[];
     expect(buttons).toHaveLength(5);
     for (const button of buttons) {
-      expect(button.classList.contains('min-h-[44px]')).toBe(true);
-      expect(button.classList.contains('min-w-[44px]')).toBe(true);
+      expect(button.classList.contains('min-h-12')).toBe(true);
+      expect(button.classList.contains('min-w-12')).toBe(true);
     }
 
     // Mobile prev/next are hidden on sm+ where side arrows are shown

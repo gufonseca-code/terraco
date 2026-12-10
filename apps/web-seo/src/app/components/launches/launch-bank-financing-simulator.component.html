@@ -39,7 +39,7 @@
             [active]="downPaymentPercent() === percent"
             (click)="selectDownPaymentPercent(percent)"
             [attr.aria-pressed]="downPaymentPercent() === percent"
-            class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 lg:min-h-[42px]"
+            class="type-ui-meta type-numeric flex flex-1 items-center justify-center px-3 py-1.5"
           >
             {{ percent }}%
           </button>
@@ -69,7 +69,7 @@
             [active]="result().clampedFgts === preset.value"
             (click)="selectFgtsAmount(preset.value)"
             [attr.aria-pressed]="result().clampedFgts === preset.value"
-            class="type-ui-meta type-numeric flex min-h-[44px] items-center justify-center px-3 py-1.5 lg:min-h-[42px]"
+            class="type-ui-meta type-numeric flex items-center justify-center px-3 py-1.5"
           >
             {{ preset.label }}
           </button>
@@ -88,7 +88,7 @@
             [active]="termYears() === years"
             (click)="selectTermYears(years)"
             [attr.aria-pressed]="termYears() === years"
-            class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 lg:min-h-[42px]"
+            class="type-ui-meta type-numeric flex flex-1 items-center justify-center px-3 py-1.5"
           >
             {{ years }} anos
           </button>
@@ -142,7 +142,7 @@
         appM3Button
         variant="tonal"
         data-testid="simulator-whatsapp-cta"
-        class="type-ui-meta flex min-h-[46px] w-full items-center justify-center px-5 py-2.5 text-center font-medium"
+        class="type-ui-meta flex w-full items-center justify-center px-5 py-2.5 text-center font-medium"
       >
         Enviar simulação no WhatsApp
       </a>

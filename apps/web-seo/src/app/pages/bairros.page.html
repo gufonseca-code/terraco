@@ -39,8 +39,11 @@
               [active]="active"
               (click)="setFilter(filter.id)"
               [attr.aria-pressed]="active"
-              class="inline-flex min-h-[44px] w-auto items-center gap-2 px-4 py-1.5 text-ui-meta leading-ui-meta sm:text-ui-label lg:min-h-[40px]"
+              class="inline-flex w-auto items-center gap-2 px-4 py-1.5 text-ui-meta leading-ui-meta sm:text-ui-label"
             >
+              @if (active) {
+                <app-icon name="check" svgClass="h-4 w-4 shrink-0" />
+              }
               <span>{{ filter.label }}</span>
               <span
                 [class]="
@@ -250,7 +253,7 @@
                         [disabled]="isLoadingBairros()"
                         [attr.aria-busy]="isLoadingBairros() ? 'true' : null"
                         (click)="retryBairros()"
-                        class="type-ui-label inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-2 disabled:cursor-wait disabled:opacity-70"
+                        class="type-ui-label inline-flex items-center justify-center gap-2 px-5 py-2 disabled:cursor-wait disabled:opacity-70"
                       >
                         <app-icon name="refresh" svgClass="h-4 w-4 shrink-0" />
                         <span>
@@ -276,7 +279,7 @@
                         appM3Button
                         variant="primary"
                         (click)="setFilter('todos')"
-                        class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-5 py-2"
+                        class="type-ui-label inline-flex items-center justify-center px-5 py-2"
                       >
                         Ver todos os bairros
                       </button>
@@ -307,7 +310,7 @@
                     [disabled]="isLoadingBairros()"
                     [attr.aria-busy]="isLoadingBairros() ? 'true' : null"
                     (click)="retryBairros()"
-                    class="type-ui-label inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-2 disabled:cursor-wait disabled:opacity-70"
+                    class="type-ui-label inline-flex items-center justify-center gap-2 px-5 py-2 disabled:cursor-wait disabled:opacity-70"
                   >
                     <app-icon name="refresh" svgClass="h-4 w-4 shrink-0" />
                     <span>

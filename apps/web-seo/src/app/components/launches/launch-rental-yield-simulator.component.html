@@ -51,7 +51,7 @@
                 [active]="rentalAcquisitionValue() === val"
                 (click)="selectRentalAcquisitionValue(val)"
                 [attr.aria-pressed]="rentalAcquisitionValue() === val"
-                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 text-center lg:min-h-[40px]"
+                class="type-ui-meta type-numeric flex flex-1 items-center justify-center px-3 py-1.5 text-center"
               >
                 {{ formatCompactPrice(val) }}
               </button>
@@ -70,7 +70,7 @@
                 [active]="rentalAdr() === adr"
                 (click)="selectRentalAdr(adr)"
                 [attr.aria-pressed]="rentalAdr() === adr"
-                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 flex-wrap items-center justify-center gap-x-1 px-3 py-1.5 text-center lg:min-h-[40px]"
+                class="type-ui-meta type-numeric flex flex-1 flex-wrap items-center justify-center gap-x-1 px-3 py-1.5 text-center"
               >
                 <span>{{ formatCurrency(adr) }}</span>
                 @if (adr === shortStay.diariaMediaBh) {
@@ -99,7 +99,7 @@
                 [active]="rentalOccupancyPct() === occ"
                 (click)="selectRentalOccupancy(occ)"
                 [attr.aria-pressed]="rentalOccupancyPct() === occ"
-                class="type-ui-meta type-numeric flex min-h-[44px] flex-wrap items-center justify-center gap-x-1 px-3 py-1.5 text-center lg:min-h-[40px]"
+                class="type-ui-meta type-numeric flex flex-wrap items-center justify-center gap-x-1 px-3 py-1.5 text-center"
               >
                 <span>{{ occ }}%</span>
                 @if (occ === shortStay.ocupacaoBaseBhPct) {
@@ -169,7 +169,7 @@
           appM3Button
           variant="tonal"
           data-testid="simulator-rental-whatsapp-cta"
-          class="type-ui-meta flex min-h-[46px] w-full items-center justify-center px-5 py-2.5 text-center font-medium"
+          class="type-ui-meta flex w-full items-center justify-center px-5 py-2.5 text-center font-medium"
         >
           Receber estudo completo no WhatsApp
         </a>

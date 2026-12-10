@@ -37,7 +37,7 @@
               [active]="active"
               (click)="selectIntent(option.key)"
               [attr.aria-pressed]="active"
-              class="inline-flex min-h-[44px] w-auto items-center px-4 py-2 text-left text-ui-meta leading-ui-meta lg:min-h-[42px] sm:text-ui-label"
+              class="inline-flex w-auto items-center px-4 py-2 text-left text-ui-meta leading-ui-meta sm:text-ui-label"
             >
               <span>{{ option.label }}</span>
             </button>
@@ -59,7 +59,7 @@
               (click)="onClearPlan()"
               data-testid="launch-whatsapp-clear-plan"
               aria-label="Remover planta selecionada da mensagem"
-              class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 rounded-pill px-3 text-ink-inverse/85 transition-colors hover:bg-ink-inverse/10 hover:text-ink-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight motion-reduce:transition-none lg:min-h-[38px]"
+              class="type-ui-meta inline-flex min-h-12 items-center gap-1.5 rounded-pill px-3 text-ink-inverse/85 transition-colors hover:bg-ink-inverse/10 hover:text-ink-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight motion-reduce:transition-none"
             >
               <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
               <span>Limpar</span>
@@ -81,7 +81,7 @@
             rel="noopener noreferrer"
             appM3Button
             variant="primary"
-            class="mt-5 inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 type-ui-label"
+            class="mt-5 inline-flex w-fit items-center justify-center px-6 py-2.5 type-ui-label"
           >
             Abrir WhatsApp com esta mensagem
           </a>

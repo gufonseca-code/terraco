@@ -23,7 +23,7 @@
         variant="icon"
         (click)="close()"
         aria-label="Fechar galeria"
-        class="type-ui-meta inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-ink-inverse/20 bg-ink/70 px-3 text-ink-inverse hover:border-ink-inverse/40 hover:bg-ink"
+        class="type-ui-meta inline-flex min-w-12 items-center justify-center border border-ink-inverse/20 bg-ink/70 px-3 text-ink-inverse hover:border-ink-inverse/40 hover:bg-ink"
       >
         <app-icon name="close" svgClass="h-5 w-5" />
       </button>
@@ -40,7 +40,7 @@
           variant="icon"
           (click)="previous()"
           aria-label="Imagem anterior"
-          class="absolute left-2 z-10 hidden min-h-[44px] min-w-[44px] items-center justify-center border border-ink-inverse/20 bg-ink/70 text-ink-inverse hover:border-ink-inverse/45 hover:bg-ink sm:inline-flex"
+          class="absolute left-2 z-10 hidden min-w-12 items-center justify-center border border-ink-inverse/20 bg-ink/70 text-ink-inverse hover:border-ink-inverse/45 hover:bg-ink sm:inline-flex"
         >
           <app-icon name="chevron-left" svgClass="h-5 w-5 shrink-0" />
         </button>
@@ -76,7 +76,7 @@
           variant="icon"
           (click)="next()"
           aria-label="Próxima imagem"
-          class="absolute right-2 z-10 hidden min-h-[44px] min-w-[44px] items-center justify-center border border-ink-inverse/20 bg-ink/70 text-ink-inverse hover:border-ink-inverse/45 hover:bg-ink sm:inline-flex"
+          class="absolute right-2 z-10 hidden min-w-12 items-center justify-center border border-ink-inverse/20 bg-ink/70 text-ink-inverse hover:border-ink-inverse/45 hover:bg-ink sm:inline-flex"
         >
           <app-icon name="chevron-right" svgClass="h-5 w-5 shrink-0" />
         </button>
@@ -104,7 +104,7 @@
             variant="icon"
             (click)="previous()"
             aria-label="Imagem anterior"
-            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 hover:bg-ink-inverse/10 hover:text-ink-inverse sm:hidden"
+            class="inline-flex min-w-12 items-center justify-center text-ink-inverse/90 hover:bg-ink-inverse/10 hover:text-ink-inverse sm:hidden"
           >
             <app-icon name="chevron-left" svgClass="h-5 w-5 shrink-0" />
           </button>
@@ -117,7 +117,7 @@
           (click)="zoomOut()"
           [disabled]="!canZoomOut()"
           aria-label="Diminuir zoom"
-          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 hover:bg-ink-inverse/10 hover:text-ink-inverse disabled:opacity-40"
+          class="inline-flex min-w-12 items-center justify-center text-ink-inverse/90 hover:bg-ink-inverse/10 hover:text-ink-inverse disabled:opacity-40"
         >
           <app-icon name="minus" svgClass="h-5 w-5 shrink-0" />
         </button>
@@ -129,7 +129,7 @@
           (click)="resetZoom()"
           aria-label="Redefinir zoom"
           data-testid="lightbox-zoom-reset"
-          class="type-ui-meta type-numeric inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 font-medium text-ink-inverse hover:bg-ink-inverse/10"
+          class="type-ui-meta type-numeric inline-flex min-w-12 items-center justify-center px-2 font-medium text-ink-inverse hover:bg-ink-inverse/10"
         >
           {{ zoomLabel() }}
         </button>
@@ -141,7 +141,7 @@
           (click)="zoomIn()"
           [disabled]="!canZoomIn()"
           aria-label="Aumentar zoom"
-          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 hover:bg-ink-inverse/10 hover:text-ink-inverse disabled:opacity-40"
+          class="inline-flex min-w-12 items-center justify-center text-ink-inverse/90 hover:bg-ink-inverse/10 hover:text-ink-inverse disabled:opacity-40"
         >
           <app-icon name="plus" svgClass="h-5 w-5 shrink-0" />
         </button>
@@ -153,7 +153,7 @@
             variant="icon"
             (click)="next()"
             aria-label="Próxima imagem"
-            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 hover:bg-ink-inverse/10 hover:text-ink-inverse sm:hidden"
+            class="inline-flex min-w-12 items-center justify-center text-ink-inverse/90 hover:bg-ink-inverse/10 hover:text-ink-inverse sm:hidden"
           >
             <app-icon name="chevron-right" svgClass="h-5 w-5 shrink-0" />
           </button>

@@ -46,7 +46,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
             variant="icon"
             (click)="onDismiss()"
             aria-label="Fechar aviso de cookies"
-            class="absolute right-2.5 top-2.5 inline-flex h-11 w-11 shrink-0 items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
+            class="absolute right-2.5 top-2.5 inline-flex h-12 w-12 shrink-0 items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
           >
             <app-icon name="close" svgClass="h-4 w-4" />
           </button>
@@ -77,15 +77,17 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
               appM3Button
               variant="outline"
               (click)="onDecline()"
-              class="type-ui-meta inline-flex min-h-[44px] flex-1 items-center justify-center px-4 py-2 hover:bg-elevated sm:flex-none"
+              class="type-ui-meta inline-flex flex-1 items-center justify-center px-4 py-2 hover:bg-elevated sm:flex-none"
             >
               Recusar
             </button>
 
             <button
               type="button"
+              appM3Button
+              variant="ink"
               (click)="onAccept()"
-              class="terraco-btn type-ui-meta inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center bg-ink px-4 py-2 font-medium text-ink-inverse hover:bg-ink/90 sm:flex-none"
+              class="type-ui-meta inline-flex flex-1 items-center justify-center px-4 py-2 sm:flex-none"
             >
               Aceitar
             </button>

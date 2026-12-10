@@ -120,8 +120,8 @@ export class M3SearchBarComponent {
   readonly submitButtonClasses = computed(() => {
     const isHero = this.size() === 'hero';
     return isHero
-      ? 'type-ui-label inline-flex min-h-[44px] shrink-0 items-center justify-center px-5 py-2.5 sm:px-6'
-      : 'type-ui-label inline-flex min-h-[44px] shrink-0 items-center justify-center px-5 py-2 lg:min-h-[40px]';
+      ? 'type-ui-label inline-flex shrink-0 items-center justify-center px-5 py-2.5 sm:px-6'
+      : 'type-ui-label inline-flex shrink-0 items-center justify-center px-5 py-2';
   });
 
   optionId(index: number): string {

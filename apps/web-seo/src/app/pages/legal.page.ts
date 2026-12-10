@@ -157,7 +157,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
               rel="noopener noreferrer"
               appM3Button
               variant="primary"
-              class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-5 py-2.5"
+              class="type-ui-label inline-flex items-center justify-center px-5 py-2.5"
             >
               Falar no WhatsApp
             </a>

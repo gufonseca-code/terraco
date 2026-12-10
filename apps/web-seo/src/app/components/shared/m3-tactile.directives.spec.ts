@@ -29,8 +29,10 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" appM3Button variant="moss" data-testid="moss-btn">Moss</button>
+    <button type="button" appM3Button variant="ink" data-testid="ink-btn">Ink</button>
     <button type="button" appM3Button variant="tonal" data-testid="tonal-btn">Tonal</button>
     <button type="button" appM3Button variant="ghost" data-testid="ghost-btn">Ghost</button>
+    <button type="button" appM3Button variant="icon" data-testid="icon-btn">Icon</button>
     <button
       type="button"
       appM3Chip
@@ -104,15 +106,45 @@ describe('M3 tactile directives', () => {
     await fixture.whenStable();
   });
 
-  it('applies moss and ghost button variants cleanly', () => {
+  it('applies moss, ink, ghost, and icon button variants with 48px touch-target floor', () => {
     const moss = hostEl.querySelector('[data-testid="moss-btn"]')!;
     expect(moss.classList.contains('terraco-btn')).toBe(true);
     expect(moss.classList.contains('terraco-btn-moss')).toBe(true);
     expect(moss.classList.contains('bg-brand')).toBe(true);
+    expect(moss.classList.contains('min-h-12')).toBe(true);
+
+    const ink = hostEl.querySelector('[data-testid="ink-btn"]')!;
+    expect(ink.classList.contains('terraco-btn')).toBe(true);
+    expect(ink.classList.contains('bg-ink')).toBe(true);
+    expect(ink.classList.contains('text-ink-inverse')).toBe(true);
+    expect(ink.classList.contains('min-h-12')).toBe(true);
 
     const ghost = hostEl.querySelector('[data-testid="ghost-btn"]')!;
     expect(ghost.classList.contains('terraco-btn')).toBe(true);
     expect(ghost.classList.contains('text-ink-muted')).toBe(true);
+    expect(ghost.classList.contains('min-h-12')).toBe(true);
+
+    const icon = hostEl.querySelector('[data-testid="icon-btn"]')!;
+    expect(icon.classList.contains('terraco-m3-icon-btn')).toBe(true);
+    expect(icon.classList.contains('min-h-12')).toBe(true);
+  });
+
+  it('enforces min-h-12 across chips, group items, dropdown triggers, and options', () => {
+    expect(hostEl.querySelector('[data-testid="light-chip"]')!.classList.contains('min-h-12')).toBe(
+      true,
+    );
+    expect(hostEl.querySelector('[data-testid="nav-chip"]')!.classList.contains('min-h-12')).toBe(
+      true,
+    );
+    expect(
+      hostEl.querySelector('[data-testid="dropdown-btn"]')!.classList.contains('min-h-12'),
+    ).toBe(true);
+    expect(hostEl.querySelector('[data-testid="item-0"]')!.classList.contains('min-h-12')).toBe(
+      true,
+    );
+    expect(
+      hostEl.querySelector('[data-testid="option-item"]')!.classList.contains('min-h-12'),
+    ).toBe(true);
   });
 
   it('applies dropdown trigger classes without stacking .terraco-btn', async () => {

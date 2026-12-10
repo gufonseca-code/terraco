@@ -17,7 +17,7 @@
         (blur)="onNumericCommit($event)"
         (keydown.enter)="onNumericCommit($event)"
         [attr.aria-label]="label()"
-        class="type-ui-label type-numeric min-h-[44px] w-[150px] rounded-md border border-border-control bg-surface-container-lowest px-3 py-1.5 text-right font-medium text-ink shadow-chip transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 motion-reduce:transition-none sm:w-[164px] lg:min-h-[40px]"
+        class="type-ui-label type-numeric min-h-12 w-[150px] rounded-md border border-border-control bg-surface-container-lowest px-3 py-1.5 text-right font-medium text-ink shadow-chip transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 motion-reduce:transition-none sm:w-[164px]"
       />
       <span class="sr-only" aria-hidden="true" data-testid="simulator-property-value-display">
         {{ formattedValue() }}
@@ -40,7 +40,7 @@
           [active]="value() === preset.value"
           [attr.aria-pressed]="value() === preset.value"
           (click)="selectPreset(preset.value)"
-          class="type-ui-meta type-numeric inline-flex min-h-[44px] shrink-0 items-center justify-center px-3 py-1.5 whitespace-nowrap lg:min-h-[36px]"
+          class="type-ui-meta type-numeric inline-flex shrink-0 items-center justify-center px-3 py-1.5 whitespace-nowrap"
         >
           {{ preset.label }}
         </button>
