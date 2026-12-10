@@ -667,4 +667,170 @@ describe('LaunchSimulatorComponent', () => {
       fixture.nativeElement.querySelector('[data-testid="glossary-trigger-stj-2026"]'),
     ).not.toBeNull();
   });
+
+  it('hands off hybrid keys balance from direct flow to bank financing with custom (obra) preset and preserves property value', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    // Equal plan has no keys balloon handoff button
+    expect(fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]')).toBeNull();
+
+    // Switch to hybrid plan and adjust unit value to R$ 600.000
+    const hybridBtn = fixture.nativeElement.querySelector(
+      '[data-testid="direct-plan-hybrid"]',
+    ) as HTMLButtonElement;
+    hybridBtn.click();
+    await fixture.whenStable();
+
+    const directSlider = fixture.nativeElement.querySelector(
+      '#simulator-direct-value',
+    ) as HTMLInputElement;
+    directSlider.value = '600000';
+    directSlider.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    const handoffBtn = fixture.nativeElement.querySelector(
+      '[data-testid="direct-keys-handoff"]',
+    ) as HTMLButtonElement | null;
+    expect(handoffBtn).not.toBeNull();
+
+    handoffBtn?.click();
+    await fixture.whenStable();
+
+    expect(component.simulatorMode()).toBe('financing');
+    expect(component.propertyValue()).toBe(600_000);
+    expect(component.downPaymentPercent()).toBe(35);
+    expect(component.cashDownPayment()).toBe(210_000);
+    expect(component.financedAmount()).toBe(390_000);
+
+    // Custom 35% (obra) option is active alongside 10%, 20%, and 30% presets
+    const customBtn = fixture.nativeElement.querySelector(
+      '[data-testid="down-payment-custom"]',
+    ) as HTMLButtonElement | null;
+    expect(customBtn?.textContent?.trim()).toBe('35% (obra)');
+    expect(customBtn?.getAttribute('aria-pressed')).toBe('true');
+    expect(fixture.nativeElement.querySelector('[data-testid="down-payment-10"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="down-payment-20"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="down-payment-30"]')).not.toBeNull();
+
+    // LiveAnnouncer announces the handed-off bank financing summary
+    expect(liveAnnouncer.message()).toContain('Modo financiamento bancário.');
+    expect(liveAnnouncer.message()).toContain('390.000');
+
+    // Selecting a standard preset keeps the 35% (obra) option available to re-select
+    const btn20 = fixture.nativeElement.querySelector(
+      '[data-testid="down-payment-20"]',
+    ) as HTMLButtonElement;
+    btn20.click();
+    await fixture.whenStable();
+    expect(component.downPaymentPercent()).toBe(20);
+    expect(btn20.getAttribute('aria-pressed')).toBe('true');
+    expect(customBtn?.getAttribute('aria-pressed')).toBe('false');
+
+    customBtn?.click();
+    await fixture.whenStable();
+    expect(component.downPaymentPercent()).toBe(35);
+
+    // Selecting FGTS includes property value, down payment, FGTS, term, and monthly payment in WhatsApp URL
+    const fgtsButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('[aria-label="Valor estimado de FGTS"] button'),
+    ) as HTMLButtonElement[];
+    const fgts30k = fgtsButtons.find((btn) => btn.textContent?.trim() === 'R$ 30 mil');
+    fgts30k?.click();
+    await fixture.whenStable();
+
+    const waLink = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-whatsapp-cta"]',
+    ) as HTMLAnchorElement | null;
+    const decodedHref = decodeURIComponent(waLink?.getAttribute('href') ?? '');
+    expect(decodedHref).toContain('600.000');
+    expect(decodedHref).toContain('240.000');
+    expect(decodedHref).toContain('30.000 de FGTS');
+    expect(decodedHref).toContain('30 anos');
+    expect(decodedHref).toContain('/mês');
+  });
+
+  it('applies launch-specific pre-keys equity on Upside Square (32%) and clamps FGTS on Brumadinho 165 (90%)', async () => {
+    const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+    fixture.componentRef.setInput('item', upside);
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="direct-keys-handoff"]',
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    expect(component.simulatorMode()).toBe('financing');
+    expect(component.downPaymentPercent()).toBe(32);
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="down-payment-custom"]')
+        ?.textContent?.trim(),
+    ).toBe('32% (obra)');
+
+    // Switching to Brumadinho 165 resets handoff state; handing off 10% keys sets 90% down payment and clamps FGTS to 0
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    expect(component.simulatorMode()).toBe('direct');
+    expect(component.handoffDownPaymentPercent()).toBeNull();
+    expect(component.downPaymentPercent()).toBe(20);
+
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="direct-keys-handoff"]',
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    expect(component.simulatorMode()).toBe('financing');
+    expect(component.downPaymentPercent()).toBe(90);
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="down-payment-custom"]')
+        ?.textContent?.trim(),
+    ).toBe('90% (obra)');
+
+    const fgtsButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('[aria-label="Valor estimado de FGTS"] button'),
+    ) as HTMLButtonElement[];
+    const fgts30k = fgtsButtons.find((btn) => btn.textContent?.trim() === 'R$ 30 mil');
+    fgts30k?.click();
+    await fixture.whenStable();
+    expect(component.fgtsAmount()).toBe(0);
+  });
+
+  it('hides keys-balance handoff button when planoHibridoChavesPercentual is 0', async () => {
+    const noKeysLaunch: Lancamento = {
+      ...MOCK_DIRECT_AND_RENTAL_LAUNCH,
+      slug: 'no-keys-balloon',
+      fluxoDireto: {
+        ...MOCK_DIRECT_AND_RENTAL_LAUNCH.fluxoDireto!,
+        planoHibridoChavesPercentual: 0,
+      },
+    };
+    fixture.componentRef.setInput('item', noKeysLaunch);
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]')).toBeNull();
+  });
 });

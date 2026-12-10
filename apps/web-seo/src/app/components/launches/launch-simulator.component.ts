@@ -22,11 +22,13 @@ import {
   calculateBankFinancing,
   calculateDirectFlow,
   calculateShortStayRental,
+  clampPropertyValue,
   formatBankFinancingAnnouncement,
   formatDirectFlowAnnouncement,
   formatDirectTermSummary,
   formatShortStayRentalAnnouncement,
   resolveInitialPropertyValue,
+  type KeysBalanceHandoff,
   type SimulatorMode,
 } from './launch-simulator.calculations';
 
@@ -81,6 +83,10 @@ export class LaunchSimulatorComponent {
   readonly downPaymentPercent = linkedSignal({
     source: this.itemSlug,
     computation: () => 20,
+  });
+  readonly handoffDownPaymentPercent = linkedSignal<string, number | null>({
+    source: this.itemSlug,
+    computation: () => null,
   });
   readonly fgtsAmount = linkedSignal({
     source: this.itemSlug,
@@ -146,6 +152,15 @@ export class LaunchSimulatorComponent {
         `Modo fluxo direto. ${formatDirectFlowAnnouncement(result, termMonths, 0)}`,
       );
     }
+  }
+
+  onKeysBalanceHandoff(event: KeysBalanceHandoff): void {
+    const clampedValue = clampPropertyValue(event.propertyValue);
+    const clampedDownPayment = Math.min(100, Math.max(0, event.downPaymentPercent));
+    this.propertyValue.set(clampedValue);
+    this.downPaymentPercent.set(clampedDownPayment);
+    this.handoffDownPaymentPercent.set(clampedDownPayment);
+    this.setSimulatorMode('financing');
   }
 
   onSimulatorTabChange(value: string | undefined): void {
