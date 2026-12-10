@@ -323,4 +323,104 @@ describe('ImageLightboxComponent', () => {
 
     expect(component.scale()).toBe(3);
   });
+
+  it('enforces zoom button bounds on the desktop toolbar, supports keyboard shortcuts (+/-/0), and handles wheel zoom', async () => {
+    await fixture.whenStable();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    stubDialogMethods(dialog);
+
+    fixture.componentRef.setInput('isOpen', true);
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    const zoomOutBtn = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-desktop-zoom-out"]',
+    ) as HTMLButtonElement;
+    const zoomInBtn = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-desktop-zoom-in"]',
+    ) as HTMLButtonElement;
+    const resetBtn = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-desktop-zoom-reset"]',
+    ) as HTMLButtonElement;
+    const readout = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-zoom-readout"]',
+    ) as HTMLElement;
+    const stage = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-media-stage"]',
+    ) as HTMLElement;
+
+    expect(zoomOutBtn.disabled).toBe(true);
+    expect(resetBtn.disabled).toBe(true);
+    expect(zoomInBtn.disabled).toBe(false);
+    expect(readout.textContent?.trim()).toBe('100%');
+
+    // Click zoom in up to max bound (300%)
+    for (let step = 0; step < 5; step += 1) {
+      zoomInBtn.click();
+      await fixture.whenStable();
+    }
+    expect(component.scale()).toBe(3);
+    expect(readout.textContent?.trim()).toBe('300%');
+    expect(zoomInBtn.disabled).toBe(true);
+    expect(zoomOutBtn.disabled).toBe(false);
+    expect(resetBtn.disabled).toBe(false);
+
+    // Keyboard '-' steps down and '0' resets
+    component.onKeydown(new KeyboardEvent('keydown', { key: '-' }));
+    await fixture.whenStable();
+    expect(component.scale()).toBe(2.5);
+    expect(readout.textContent?.trim()).toBe('250%');
+
+    component.onKeydown(new KeyboardEvent('keydown', { key: '0' }));
+    await fixture.whenStable();
+    expect(component.scale()).toBe(1);
+    expect(readout.textContent?.trim()).toBe('100%');
+    expect(zoomOutBtn.disabled).toBe(true);
+    expect(resetBtn.disabled).toBe(true);
+
+    // Wheel up zooms in, wheel down zooms out
+    const wheelUp = new WheelEvent('wheel', { deltaY: -120, cancelable: true });
+    stage.dispatchEvent(wheelUp);
+    await fixture.whenStable();
+    expect(wheelUp.defaultPrevented).toBe(true);
+    expect(component.scale()).toBe(1.5);
+    expect(readout.textContent?.trim()).toBe('150%');
+
+    const wheelDown = new WheelEvent('wheel', { deltaY: 120, cancelable: true });
+    stage.dispatchEvent(wheelDown);
+    await fixture.whenStable();
+    expect(wheelDown.defaultPrevented).toBe(true);
+    expect(component.scale()).toBe(1);
+    expect(readout.textContent?.trim()).toBe('100%');
+  });
+
+  it('renders a download link for the active image with slugified filename and safe external attributes', async () => {
+    await fixture.whenStable();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    stubDialogMethods(dialog);
+
+    fixture.componentRef.setInput('downloadLabel', 'Baixar planta');
+    fixture.componentRef.setInput('isOpen', true);
+    await fixture.whenStable();
+
+    const downloadLink = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-download-action"]',
+    ) as HTMLAnchorElement | null;
+    expect(downloadLink).not.toBeNull();
+    expect(downloadLink?.getAttribute('href')).toBe(
+      '/images/lancamentos/prime-view/gallery-1.webp',
+    );
+    expect(downloadLink?.getAttribute('download')).toBe('fachada-do-prime-view.webp');
+    expect(downloadLink?.getAttribute('target')).toBe('_blank');
+    expect(downloadLink?.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(downloadLink?.textContent).toContain('Baixar planta');
+
+    fixture.componentInstance.next();
+    await fixture.whenStable();
+
+    expect(downloadLink?.getAttribute('href')).toBe(
+      '/images/lancamentos/prime-view/gallery-2.webp',
+    );
+    expect(downloadLink?.getAttribute('download')).toBe('terraco-e-area-de-lazer.webp');
+  });
 });

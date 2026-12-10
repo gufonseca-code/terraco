@@ -24,3 +24,23 @@ export function formatPriceOrConsult(value: number | undefined, fallback = 'Sob 
   }
   return fallback;
 }
+
+/**
+ * Gera um nome de arquivo slugificado para o atributo `download`,
+ * preservando a extensão da URL quando presente.
+ */
+export function buildDownloadFilename(label: string, url: string, fallback = 'arquivo'): string {
+  const slug = label
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  const cleanPath = url.split(/[?#]/, 1)[0] ?? '';
+  const lastSegment = cleanPath.slice(cleanPath.lastIndexOf('/') + 1);
+  const extMatch = lastSegment.match(/(\.[a-z0-9]{2,5})$/i);
+  const ext = extMatch?.[1]?.toLowerCase() ?? '';
+
+  return `${slug || fallback}${ext}`;
+}
