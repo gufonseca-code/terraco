@@ -131,7 +131,7 @@ test.describe('LGPD consent banner & privacy policy', () => {
     ).toBeVisible();
   });
 
-  test('restores visible focus outline on #bannerRef and enforces 44px touch targets without title overlap on mobile', async ({
+  test('preserves initial document focus, moves visible focus on footer reopen, and enforces 44px touch targets without title overlap on mobile', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -140,20 +140,10 @@ test.describe('LGPD consent banner & privacy policy', () => {
     const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
     await expect(banner).toBeVisible();
 
-    // Verify programmatic focus lands on #bannerRef with a visible outline
+    // First-time auto-open must NOT steal focus from document.body
     await expect
-      .poll(async () => banner.evaluate((el) => document.activeElement === el))
+      .poll(async () => page.evaluate(() => document.activeElement === document.body))
       .toBe(true);
-
-    const outlineStyle = await banner.evaluate((el) => {
-      const style = window.getComputedStyle(el);
-      return {
-        outlineStyle: style.outlineStyle,
-        outlineWidth: parseFloat(style.outlineWidth),
-      };
-    });
-    expect(outlineStyle.outlineStyle).not.toBe('none');
-    expect(outlineStyle.outlineWidth).toBeGreaterThanOrEqual(2);
 
     // Verify 44px touch targets for close, Recusar, and Aceitar
     const closeBtn = banner.getByRole('button', {
@@ -188,6 +178,36 @@ test.describe('LGPD consent banner & privacy policy', () => {
       return range.getBoundingClientRect().right;
     });
     expect(titleTextRight).toBeLessThanOrEqual(closeBox!.x);
+
+    // Dismiss and reopen via Footer Cookies (keyboard activation) -> focus lands on #bannerRef with visible outline
+    await declineBtn.click();
+    await expect(banner).toBeHidden();
+
+    const footerCookiesBtn = page.locator('footer').getByRole('button', { name: 'Cookies' });
+    await footerCookiesBtn.focus();
+    await page.keyboard.press('Enter');
+    await expect(banner).toBeVisible();
+
+    await expect
+      .poll(async () => banner.evaluate((el) => document.activeElement === el))
+      .toBe(true);
+
+    const outlineStyle = await banner.evaluate((el) => {
+      const style = window.getComputedStyle(el);
+      return {
+        outlineStyle: style.outlineStyle,
+        outlineWidth: parseFloat(style.outlineWidth),
+      };
+    });
+    expect(outlineStyle.outlineStyle).not.toBe('none');
+    expect(outlineStyle.outlineWidth).toBeGreaterThanOrEqual(2);
+
+    // Closing restores focus back to the Footer Cookies button
+    await closeBtn.click();
+    await expect(banner).toBeHidden();
+    await expect
+      .poll(async () => footerCookiesBtn.evaluate((el) => document.activeElement === el))
+      .toBe(true);
   });
 });
 

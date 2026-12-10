@@ -2,6 +2,7 @@ import { Directive, computed, input } from '@angular/core';
 
 export type M3ChipTone = 'light' | 'canvas' | 'dark' | 'brand' | 'nav';
 export type M3ButtonVariant =
+  'primary' | 'moss' | 'ink' | 'tonal' | 'outline' | 'ghost' | 'icon' | 'dropdown';
   'primary' | 'moss' | 'tonal' | 'outline' | 'ghost' | 'icon' | 'inverse' | 'dropdown';
 export type M3GroupLayout = 'flex' | 'grid' | 'stack-sm';
 export type M3MediaTileCursor = 'pointer' | 'zoom-in';
@@ -124,6 +125,9 @@ export class M3GroupItemDirective {
 }
 
 const BUTTON_VARIANT_CLASSES: Record<Exclude<M3ButtonVariant, 'dropdown'>, string> = {
+  primary: 'terraco-btn cursor-pointer bg-action text-white font-medium hover:bg-action-hover',
+  moss: 'terraco-btn terraco-btn-moss cursor-pointer bg-brand text-ink-inverse font-medium hover:bg-brand-hover',
+  ink: 'terraco-btn cursor-pointer bg-ink text-ink-inverse font-medium hover:bg-ink/90',
   primary:
     'terraco-btn cursor-pointer disabled:cursor-not-allowed bg-action text-white font-medium hover:bg-action-hover',
   moss: 'terraco-btn terraco-btn-moss cursor-pointer disabled:cursor-not-allowed bg-brand text-ink-inverse font-medium hover:bg-brand-hover',
@@ -139,6 +143,7 @@ const BUTTON_VARIANT_CLASSES: Record<Exclude<M3ButtonVariant, 'dropdown'>, strin
 
 /**
  * Reusable Material 3 Expressive (M3E) action button directive.
+ * Centralizes primary Terracota, moss, ink, tonal, outline, ghost, icon, and dropdown trigger physics.
  * Centralizes primary Terracota, moss, tonal, outline, ghost, icon, inverse, and dropdown trigger physics.
  */
 @Directive({
