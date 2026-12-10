@@ -1,11 +1,30 @@
-import { existsSync } from 'node:fs';
+import { HttpClient } from '@angular/common/http';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { type EnvironmentProviders, type Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { PreloadAllModules, PreloadingStrategy, Router } from '@angular/router';
+import { PreloadAllModules, PreloadingStrategy, Router, type Routes } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { appConfig, TERRACO_IMAGE_WIDTH_VARIANTS, terracoImageLoader } from './app.config';
 
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
+const APP_CONFIG_FILE = path.resolve(process.cwd(), 'src/app/app.config.ts');
+
+function flattenProviders(entries: readonly (Provider | EnvironmentProviders)[]): unknown[] {
+  const result: unknown[] = [];
+  for (const entry of entries) {
+    if (Array.isArray(entry)) {
+      result.push(...flattenProviders(entry));
+    } else if (entry && typeof entry === 'object' && 'ɵproviders' in entry) {
+      const inner = (entry as { ɵproviders: readonly (Provider | EnvironmentProviders)[] })
+        .ɵproviders;
+      result.push(...flattenProviders(inner));
+    } else {
+      result.push(entry);
+    }
+  }
+  return result;
+}
 
 describe('appConfig', () => {
   beforeEach(() => {
@@ -23,6 +42,50 @@ describe('appConfig', () => {
     const router = TestBed.inject(Router);
     expect(router).toBeDefined();
     expect(router.config.length).toBeGreaterThan(0);
+  });
+
+  it('does not register HttpClient at root', () => {
+    const flatProviders = flattenProviders(appConfig.providers);
+    const hasHttpClientProvider = flatProviders.some(
+      (provider) =>
+        provider === HttpClient ||
+        (typeof provider === 'object' &&
+          provider !== null &&
+          'provide' in provider &&
+          (provider as { provide: unknown }).provide === HttpClient),
+    );
+    expect(hasHttpClientProvider).toBe(false);
+
+    const appConfigSource = readFileSync(APP_CONFIG_FILE, 'utf8');
+    expect(appConfigSource).not.toContain('@angular/common/http');
+    expect(appConfigSource).not.toContain('provideHttpClient');
+  });
+
+  it('lazily loads the home route without an eager component', () => {
+    const router = TestBed.inject(Router);
+    const homeRoute = router.config.find((route) => route.path === '');
+
+    expect(homeRoute).toBeDefined();
+    expect(homeRoute?.component).toBeUndefined();
+    expect(typeof homeRoute?.loadComponent).toBe('function');
+  });
+
+  it('lazily loads the bairros feature routes via loadChildren', async () => {
+    const router = TestBed.inject(Router);
+    const bairrosRoute = router.config.find((route) => route.path === 'bairros');
+
+    expect(bairrosRoute).toBeDefined();
+    expect(bairrosRoute?.component).toBeUndefined();
+    expect(bairrosRoute?.loadComponent).toBeUndefined();
+    expect(typeof bairrosRoute?.loadChildren).toBe('function');
+
+    const loaded = (await bairrosRoute?.loadChildren?.()) as Routes;
+    expect(Array.isArray(loaded)).toBe(true);
+    expect(loaded.map((route) => route.path)).toEqual(['', ':slug']);
+    for (const childRoute of loaded) {
+      expect(childRoute.component).toBeUndefined();
+      expect(typeof childRoute.loadComponent).toBe('function');
+    }
   });
 });
 
