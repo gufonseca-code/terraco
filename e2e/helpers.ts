@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from '@playwright/test';
 
 declare global {
   interface Window {
@@ -12,32 +12,28 @@ declare global {
   }
 }
 
-export const CONSENT_BANNER_NAME = "Seus dados, sua escolha";
+export const CONSENT_BANNER_NAME = 'Seus dados, sua escolha';
 
 export function getConsentBanner(page: Page): Locator {
-  return page.getByRole("region", { name: CONSENT_BANNER_NAME });
+  return page.getByRole('region', { name: CONSENT_BANNER_NAME });
 }
 
 export async function acceptConsentBanner(page: Page): Promise<void> {
   const banner = getConsentBanner(page);
   await expect(banner).toBeVisible();
-  await banner.getByRole("button", { name: "Aceitar" }).click();
+  await banner.getByRole('button', { name: 'Aceitar' }).click();
   await expect(banner).toBeHidden();
 }
 
 export async function declineConsentBanner(page: Page): Promise<void> {
   const banner = getConsentBanner(page);
   await expect(banner).toBeVisible();
-  await banner.getByRole("button", { name: "Recusar" }).click();
+  await banner.getByRole('button', { name: 'Recusar' }).click();
   await expect(banner).toBeHidden();
 }
 
-export async function reopenConsentBannerFromFooter(
-  page: Page
-): Promise<Locator> {
-  const cookiesButton = page
-    .locator("footer")
-    .getByRole("button", { name: "Cookies" });
+export async function reopenConsentBannerFromFooter(page: Page): Promise<Locator> {
+  const cookiesButton = page.locator('footer').getByRole('button', { name: 'Cookies' });
   await cookiesButton.scrollIntoViewIfNeeded();
   await cookiesButton.click();
 
@@ -54,8 +50,8 @@ export async function waitForTwoAnimationFrames(page: Page): Promise<void> {
   await page.evaluate(
     () =>
       new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      )
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
   );
 }
 
@@ -70,9 +66,7 @@ export async function openStackedOverlays(page: Page): Promise<{
   const consentBanner = getConsentBanner(page);
   await expect(consentBanner).toBeVisible();
 
-  const saveButton = page
-    .getByRole("button", { name: /Salvar .* nos favoritos|Salvar/i })
-    .first();
+  const saveButton = page.getByRole('button', { name: /Salvar .* nos favoritos|Salvar/i }).first();
   await saveButton.click();
 
   const favoritesTray = page.locator('aside[aria-label="Lançamentos salvos"]');
@@ -82,25 +76,25 @@ export async function openStackedOverlays(page: Page): Promise<{
 }
 
 export interface JsonLdNode {
-  "@type"?: string;
+  '@type'?: string;
   [key: string]: unknown;
 }
 
 export async function parseJsonLdGraph(
   page: Page,
-  selector = "#terraco-jsonld"
+  selector = '#terraco-jsonld',
 ): Promise<JsonLdNode[]> {
   const jsonLdText = await page.locator(selector).textContent();
   expect(jsonLdText).toBeTruthy();
-  const jsonLd = JSON.parse(jsonLdText ?? "{}") as { "@graph"?: JsonLdNode[] };
-  return Array.isArray(jsonLd["@graph"]) ? jsonLd["@graph"] : [];
+  const jsonLd = JSON.parse(jsonLdText ?? '{}') as { '@graph'?: JsonLdNode[] };
+  return Array.isArray(jsonLd['@graph']) ? jsonLd['@graph'] : [];
 }
 
 export async function findJsonLdNode<T extends JsonLdNode = JsonLdNode>(
   page: Page,
   type: string,
-  selector = "#terraco-jsonld"
+  selector = '#terraco-jsonld',
 ): Promise<T | undefined> {
   const graph = await parseJsonLdGraph(page, selector);
-  return graph.find((node) => node["@type"] === type) as T | undefined;
+  return graph.find((node) => node['@type'] === type) as T | undefined;
 }

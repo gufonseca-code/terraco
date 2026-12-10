@@ -371,9 +371,10 @@ export class SeoService {
       candidates.push(`${location}. ${fullCta} ${whatsappCta}`);
     }
 
+    const fallbackCandidate = candidates[candidates.length - 1] ?? location;
     let chosen =
       candidates.find((candidate) => candidate.length <= MAX_SEO_DESCRIPTION_LENGTH) ??
-      this.truncateAtWordBoundary(candidates[candidates.length - 1], MAX_SEO_DESCRIPTION_LENGTH);
+      this.truncateAtWordBoundary(fallbackCandidate, MAX_SEO_DESCRIPTION_LENGTH);
 
     if (
       chosen.length < MIN_SEO_DESCRIPTION_LENGTH &&

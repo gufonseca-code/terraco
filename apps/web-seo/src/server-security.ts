@@ -71,8 +71,9 @@ export function resolveCspConnectSrc(
       .trim()
       .replace(/^https?:\/\//i, '');
     const match = LOOPBACK_HOST_PORT_PATTERN.exec(rawHost);
-    if (match) {
-      const port = Number.parseInt(match[1], 10);
+    const portCapture = match?.[1];
+    if (portCapture) {
+      const port = Number.parseInt(portCapture, 10);
       if (port >= 1 && port <= 65535) {
         sources.push(`http://${rawHost}`);
       }

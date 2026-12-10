@@ -180,7 +180,7 @@ async function convertToOgJpeg(sourcePath, { quality = 82, maxBytes = OG_IMAGE_M
   }
 
   throw new Error(
-    `Generated OG JPEG for "${path.relative(ROOT_DIR, sourcePath)}" exceeds ${formatBytes(maxBytes)} (${formatBytes(result.jpegBytes)} at quality ${result.quality}).`
+    `Generated OG JPEG for "${path.relative(ROOT_DIR, sourcePath)}" exceeds ${formatBytes(maxBytes)} (${formatBytes(result.jpegBytes)} at quality ${result.quality}).`,
   );
 }
 
@@ -202,11 +202,17 @@ function inferSlugAndTargetForLaunchImage(filePath) {
   }
 
   const slug = parts[0];
-  const nestedName = parts.slice(1).join('-').replace(/\.[^.]+$/, '.webp');
+  const nestedName = parts
+    .slice(1)
+    .join('-')
+    .replace(/\.[^.]+$/, '.webp');
   const isCover = parsed.name === 'cover' || parsed.name === 'capa' || parsed.name === slug;
   const isPlanta = /^(planta-|layout-)/i.test(parsed.name);
   const kind = isCover ? 'cover' : isPlanta ? 'planta' : 'gallery';
-  const relPosix = rel.split(path.sep).join('/').replace(/\.[^.]+$/, '.webp');
+  const relPosix = rel
+    .split(path.sep)
+    .join('/')
+    .replace(/\.[^.]+$/, '.webp');
   return {
     slug,
     kind,
@@ -264,14 +270,16 @@ async function initStorageBucket({ projectId, bucket, emulator }) {
         console.log(`[storage] Bucket "${bucket}" verified in free-tier region: ${location}`);
       } else {
         console.warn(
-          `[storage] WARNING: Bucket "${bucket}" is in "${location}". Firebase free tier requires us-central1, us-west1, or us-east1.`
+          `[storage] WARNING: Bucket "${bucket}" is in "${location}". Firebase free tier requires us-central1, us-west1, or us-east1.`,
         );
       }
     } catch (err) {
       console.warn(`[storage] Could not inspect bucket metadata before upload: ${err.message}`);
     }
   } else {
-    console.log(`[storage] Using Storage Emulator at ${process.env.FIREBASE_STORAGE_EMULATOR_HOST}`);
+    console.log(
+      `[storage] Using Storage Emulator at ${process.env.FIREBASE_STORAGE_EMULATOR_HOST}`,
+    );
   }
 
   return storageBucket;
@@ -313,7 +321,7 @@ async function processWebpImage({
   });
 
   console.log(
-    `[webp] ${path.relative(ROOT_DIR, filePath)} -> ${storagePath} (${formatBytes(converted.originalBytes)} -> ${formatBytes(converted.webpBytes)}, ${converted.width}x${converted.height})`
+    `[webp] ${path.relative(ROOT_DIR, filePath)} -> ${storagePath} (${formatBytes(converted.originalBytes)} -> ${formatBytes(converted.webpBytes)}, ${converted.width}x${converted.height})`,
   );
 
   return {
@@ -361,7 +369,7 @@ async function emitOgJpeg({ sourcePath, outputRelPath, label, args, context }) {
   });
 
   console.log(
-    `[og:jpg] ${label} (${path.relative(ROOT_DIR, sourcePath)}) -> ${localPath} (${formatBytes(converted.jpegBytes)}, ${converted.width}x${converted.height}, q=${converted.quality})`
+    `[og:jpg] ${label} (${path.relative(ROOT_DIR, sourcePath)}) -> ${localPath} (${formatBytes(converted.jpegBytes)}, ${converted.width}x${converted.height}, q=${converted.quality})`,
   );
 
   return {
@@ -376,7 +384,7 @@ async function emitOgJpeg({ sourcePath, outputRelPath, label, args, context }) {
 
 async function processLaunchImages({ args, context, ensureLaunchEntry, manifest }) {
   const launchFiles = (await walkFiles(LAUNCH_IMAGES_DIR)).filter((f) =>
-    IMAGE_EXTENSIONS.has(path.extname(f).toLowerCase())
+    IMAGE_EXTENSIONS.has(path.extname(f).toLowerCase()),
   );
 
   for (const filePath of launchFiles) {
@@ -413,7 +421,9 @@ async function processNeighborhoodOgImages({ args, context, manifest }) {
   if (!Array.isArray(bairros)) return;
 
   for (const bairro of bairros) {
-    const slug = String(bairro?.slug || '').trim().toLowerCase();
+    const slug = String(bairro?.slug || '')
+      .trim()
+      .toLowerCase();
     const mediaUrl = typeof bairro?.media?.url === 'string' ? bairro.media.url.trim() : '';
     if (!slug || !mediaUrl || /^https?:\/\//i.test(mediaUrl)) {
       continue;
@@ -464,7 +474,7 @@ async function processPdfDocuments({ args, context, ensureLaunchEntry }) {
 
   for (const docsDir of DOCS_SEARCH_DIRS) {
     const docFiles = (await walkFiles(docsDir)).filter(
-      (f) => path.extname(f).toLowerCase() === PDF_EXTENSION
+      (f) => path.extname(f).toLowerCase() === PDF_EXTENSION,
     );
 
     for (const filePath of docFiles) {
@@ -497,14 +507,14 @@ async function processPdfDocuments({ args, context, ensureLaunchEntry }) {
       }
 
       console.log(
-        `[pdf]  ${path.relative(ROOT_DIR, filePath)} -> ${storagePath} (${formatBytes(pdfBuffer.length)})`
+        `[pdf]  ${path.relative(ROOT_DIR, filePath)} -> ${storagePath} (${formatBytes(pdfBuffer.length)})`,
       );
     }
   }
 
   if (pdfCount === 0) {
     console.log(
-      '[pdf]  No PDFs found in apps/web-seo/public/docs/ or assets/docs/ (ready for future books/plantas).'
+      '[pdf]  No PDFs found in apps/web-seo/public/docs/ or assets/docs/ (ready for future books/plantas).',
     );
   }
 }
@@ -516,11 +526,11 @@ async function main() {
   const emulatorHost = ensureEmulatorHost(
     'FIREBASE_STORAGE_EMULATOR_HOST',
     '127.0.0.1:9199',
-    args.emulator
+    args.emulator,
   );
 
   console.log(
-    `[media] Mode: ${shouldUpload ? (emulatorHost ? 'UPLOAD (emulator)' : 'UPLOAD (production)') : args.dryRun ? 'DRY-RUN' : 'LOCAL-ONLY'}`
+    `[media] Mode: ${shouldUpload ? (emulatorHost ? 'UPLOAD (emulator)' : 'UPLOAD (production)') : args.dryRun ? 'DRY-RUN' : 'LOCAL-ONLY'}`,
   );
   console.log(`[media] Project: ${projectId} | Bucket: ${bucket}`);
 

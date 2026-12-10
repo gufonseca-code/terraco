@@ -148,7 +148,7 @@ describe('BairroDetailPageComponent', () => {
     expect(mains).toHaveLength(1);
     expect(headers).toHaveLength(1);
     expect(footers).toHaveLength(1);
-    expect(mains[0].querySelector('main')).toBeNull();
+    expect(mains[0]?.querySelector('main')).toBeNull();
 
     fixture.destroy();
   });
@@ -190,7 +190,7 @@ describe('BairroDetailPageComponent', () => {
       expect(mains).toHaveLength(1);
       expect(headers).toHaveLength(1);
       expect(footers).toHaveLength(1);
-      expect(mains[0].querySelector('main')).toBeNull();
+      expect(mains[0]?.querySelector('main')).toBeNull();
 
       fixture.destroy();
     } finally {
@@ -272,19 +272,19 @@ describe('BairroDetailPageComponent JSON-LD', () => {
       const triggers = Array.from(accordion!.querySelectorAll<HTMLButtonElement>('button'));
       expect(triggers.length).toBeGreaterThan(2);
 
-      triggers[0].focus();
-      triggers[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      triggers[0]!.focus();
+      triggers[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
       expect(document.activeElement).toBe(triggers[1]);
 
-      triggers[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+      triggers[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
       expect(document.activeElement).toBe(triggers[triggers.length - 1]);
 
-      triggers[triggers.length - 1].dispatchEvent(
+      triggers[triggers.length - 1]!.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }),
       );
       expect(document.activeElement).toBe(triggers[triggers.length - 2]);
 
-      triggers[triggers.length - 2].dispatchEvent(
+      triggers[triggers.length - 2]!.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
       );
       expect(document.activeElement).toBe(triggers[0]);

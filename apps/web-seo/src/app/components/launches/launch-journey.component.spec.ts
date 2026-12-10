@@ -31,30 +31,30 @@ describe('LaunchJourneyComponent', () => {
     const triggers = Array.from(accordion!.querySelectorAll<HTMLButtonElement>('button'));
     expect(triggers.length).toBeGreaterThan(2);
 
-    triggers[0].focus();
-    triggers[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    triggers[0]!.focus();
+    triggers[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     expect(document.activeElement).toBe(triggers[1]);
 
-    triggers[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    triggers[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     expect(document.activeElement).toBe(triggers[triggers.length - 1]);
 
-    triggers[triggers.length - 1].dispatchEvent(
+    triggers[triggers.length - 1]!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }),
     );
     expect(document.activeElement).toBe(triggers[triggers.length - 2]);
 
-    triggers[triggers.length - 2].dispatchEvent(
+    triggers[triggers.length - 2]!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
     );
     expect(document.activeElement).toBe(triggers[0]);
 
     // Verify expanded state resets when slug changes
-    triggers[0].click();
+    triggers[0]!.click();
     await fixture.whenStable();
-    expect(triggers[0].getAttribute('aria-expanded')).toBe('true');
+    expect(triggers[0]!.getAttribute('aria-expanded')).toBe('true');
 
     fixture.componentRef.setInput('slug', 'horizon');
     await fixture.whenStable();
-    expect(triggers[0].getAttribute('aria-expanded')).toBe('false');
+    expect(triggers[0]!.getAttribute('aria-expanded')).toBe('false');
   });
 });

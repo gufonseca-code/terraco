@@ -112,7 +112,7 @@ function ensureWebpUrl(url, slug) {
   const decodedPathname = decodeURIComponent(pathname);
   if (!decodedPathname.toLowerCase().endsWith('.webp')) {
     throw new Error(
-      `Launch "${slug}" image "${url}" is not .webp. Run "npm run media:optimize" first.`
+      `Launch "${slug}" image "${url}" is not .webp. Run "npm run media:optimize" first.`,
     );
   }
   return url;
@@ -126,7 +126,7 @@ function ensureJpegUrl(url, slug) {
   const decodedPathname = decodeURIComponent(pathname);
   if (!/\.jpe?g$/i.test(decodedPathname)) {
     throw new Error(
-      `Entity "${slug}" Open Graph image "${url}" is not .jpg/.jpeg. Run "npm run media:optimize" first.`
+      `Entity "${slug}" Open Graph image "${url}" is not .jpg/.jpeg. Run "npm run media:optimize" first.`,
     );
   }
   return url;
@@ -193,7 +193,7 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
     resolvedCover.record ?? (useStorageUrls && mediaEntry?.cover ? mediaEntry.cover : null);
   const imagem = ensureWebpUrl(
     resolvedCover.url ?? coverFromManifest?.publicUrl ?? raw.imagem,
-    slug
+    slug,
   );
   const imagemWidth = coverFromManifest?.width ?? raw.imagemWidth;
   const imagemHeight = coverFromManifest?.height ?? raw.imagemHeight;
@@ -229,15 +229,9 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
       })
     : [];
 
-  const condicoesEspeciais = Array.isArray(raw.condicoesEspeciais)
-    ? raw.condicoesEspeciais
-    : [];
-  const comparativoMercado = Array.isArray(raw.comparativoMercado)
-    ? raw.comparativoMercado
-    : [];
-  const avisosLegais = Array.isArray(raw.avisosLegais)
-    ? raw.avisosLegais
-    : [];
+  const condicoesEspeciais = Array.isArray(raw.condicoesEspeciais) ? raw.condicoesEspeciais : [];
+  const comparativoMercado = Array.isArray(raw.comparativoMercado) ? raw.comparativoMercado : [];
+  const avisosLegais = Array.isArray(raw.avisosLegais) ? raw.avisosLegais : [];
 
   const bookUrl = useStorageUrls && mediaEntry?.bookUrl ? mediaEntry.bookUrl : raw.bookUrl;
   const plantasUrls =
@@ -281,11 +275,16 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
     entorno: Array.isArray(raw.entorno) && raw.entorno.length > 0 ? raw.entorno : undefined,
     condicoesEspeciais: condicoesEspeciais.length > 0 ? condicoesEspeciais : undefined,
     plantasObservacao: raw.plantasObservacao,
-    fluxoDireto: raw.fluxoDireto && typeof raw.fluxoDireto === 'object' ? raw.fluxoDireto : undefined,
-    potencialLocacao: raw.potencialLocacao && typeof raw.potencialLocacao === 'object' ? raw.potencialLocacao : undefined,
+    fluxoDireto:
+      raw.fluxoDireto && typeof raw.fluxoDireto === 'object' ? raw.fluxoDireto : undefined,
+    potencialLocacao:
+      raw.potencialLocacao && typeof raw.potencialLocacao === 'object'
+        ? raw.potencialLocacao
+        : undefined,
     comparativoMercado: comparativoMercado.length > 0 ? comparativoMercado : undefined,
     comparativoObservacao: raw.comparativoObservacao,
-    contextoBairro: raw.contextoBairro && typeof raw.contextoBairro === 'object' ? raw.contextoBairro : undefined,
+    contextoBairro:
+      raw.contextoBairro && typeof raw.contextoBairro === 'object' ? raw.contextoBairro : undefined,
     avisosLegais: avisosLegais.length > 0 ? avisosLegais : undefined,
     whatsappMensagem: raw.whatsappMensagem,
     galeria,
@@ -301,7 +300,9 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
 }
 
 function buildBairroDocument(raw, index, manifestIndex, useStorageUrls) {
-  const slug = String(raw.slug || '').trim().toLowerCase();
+  const slug = String(raw.slug || '')
+    .trim()
+    .toLowerCase();
   if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
     throw new Error(`Invalid bairro slug: "${raw.slug}"`);
   }
@@ -368,13 +369,7 @@ async function main() {
 
   const docs = launches.map((item, idx) => {
     const mediaEntry = manifest?.launches?.[item.slug] ?? null;
-    return buildLaunchDocument(
-      item,
-      idx,
-      mediaEntry,
-      manifestIndex,
-      shouldUseStorageUrls
-    );
+    return buildLaunchDocument(item, idx, mediaEntry, manifestIndex, shouldUseStorageUrls);
   });
 
   const bairrosRaw = await loadBairros();
@@ -382,23 +377,18 @@ async function main() {
     throw new Error(`No bairros found in ${BAIRROS_DATA_PATH}`);
   }
   const bairroDocs = bairrosRaw.map((item, idx) =>
-    buildBairroDocument(
-      item,
-      idx,
-      manifestIndex,
-      shouldUseStorageUrls
-    )
+    buildBairroDocument(item, idx, manifestIndex, shouldUseStorageUrls),
   );
 
   console.log(
-    `[firestore:seed] Prepared ${docs.length} launch doc(s) and ${bairroDocs.length} bairro doc(s) for project "${projectId}" (database: ${args.databaseId}, storageUrls: ${Boolean(shouldUseStorageUrls)}, bucket: ${bucket}).`
+    `[firestore:seed] Prepared ${docs.length} launch doc(s) and ${bairroDocs.length} bairro doc(s) for project "${projectId}" (database: ${args.databaseId}, storageUrls: ${Boolean(shouldUseStorageUrls)}, bucket: ${bucket}).`,
   );
 
   if (args.dryRun) {
     console.log('[firestore:seed] DRY-RUN mode — no writes performed. Payloads:');
     for (const doc of docs) {
       console.log(
-        `  -> ${COLLECTION_NAME}/${doc.slug} (imagem: ${doc.imagem} [${doc.imagemWidth}x${doc.imagemHeight}], galeria: ${doc.galeria?.length ?? 0}, plantas: ${doc.plantas?.length ?? 0})`
+        `  -> ${COLLECTION_NAME}/${doc.slug} (imagem: ${doc.imagem} [${doc.imagemWidth}x${doc.imagemHeight}], galeria: ${doc.galeria?.length ?? 0}, plantas: ${doc.plantas?.length ?? 0})`,
       );
     }
     for (const doc of bairroDocs) {
@@ -406,7 +396,7 @@ async function main() {
         ? `${doc.media.url} [${doc.media.width}x${doc.media.height}]`
         : 'none';
       console.log(
-        `  -> ${BAIRROS_COLLECTION_NAME}/${doc.slug} (tituloSeo: "${doc.tituloSeo}", media: ${mediaSummary})`
+        `  -> ${BAIRROS_COLLECTION_NAME}/${doc.slug} (tituloSeo: "${doc.tituloSeo}", media: ${mediaSummary})`,
       );
     }
     return;
@@ -431,7 +421,7 @@ async function main() {
         ...doc,
         updatedAt: FieldValue.serverTimestamp(),
       },
-      { merge: true }
+      { merge: true },
     );
   }
   for (const doc of bairroDocs) {
@@ -442,7 +432,7 @@ async function main() {
         ...doc,
         updatedAt: FieldValue.serverTimestamp(),
       },
-      { merge: true }
+      { merge: true },
     );
   }
 
@@ -451,7 +441,7 @@ async function main() {
     ? `emulator (${process.env.FIRESTORE_EMULATOR_HOST})`
     : `production (${projectId}/${args.databaseId})`;
   console.log(
-    `[firestore:seed] Successfully upserted ${docs.length} launch(es) and ${bairroDocs.length} bairro(s) in ${target}: launches=[${docs.map((d) => d.slug).join(', ')}], bairros=[${bairroDocs.map((d) => d.slug).join(', ')}]`
+    `[firestore:seed] Successfully upserted ${docs.length} launch(es) and ${bairroDocs.length} bairro(s) in ${target}: launches=[${docs.map((d) => d.slug).join(', ')}], bairros=[${bairroDocs.map((d) => d.slug).join(', ')}]`,
   );
 }
 

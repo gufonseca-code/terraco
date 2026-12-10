@@ -95,7 +95,10 @@ describe('GuidedDiscoveryComponent', () => {
     expect(links.length).toBe(matches.length);
 
     links.forEach((link, idx) => {
-      const item = matches[idx].item;
+      const match = matches[idx];
+      expect(match).toBeDefined();
+      if (!match) return;
+      const item = match.item;
       expect(link.getAttribute('href')).toBe(`/lancamentos/${item.slug}`);
       expect(link.textContent?.trim()).toBe(`Conhecer lançamento ${item.nome}`);
       expect(link.querySelector('span:not(.sr-only)')?.textContent).toBe('Conhecer lançamento');

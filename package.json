@@ -10,9 +10,10 @@
     "dev": "npm --prefix apps/web-seo run dev",
     "build": "npm --prefix apps/web-seo run build",
     "start": "node apps/web-seo/dist/web-seo/server/server.mjs",
-    "lint": "npm --prefix apps/web-seo run lint",
-    "format": "npm --prefix apps/web-seo run format",
-    "format:check": "npm --prefix apps/web-seo run format:check",
+    "lint": "eslint --max-warnings=0 && npm --prefix apps/web-seo run lint",
+    "format": "prettier --write \"apps/web-seo/src/**/*.{ts,html,css}\" \"scripts/**/*.{mjs,ts}\" \"e2e/**/*.ts\" playwright.config.ts",
+    "format:check": "prettier --check \"apps/web-seo/src/**/*.{ts,html,css}\" \"scripts/**/*.{mjs,ts}\" \"e2e/**/*.ts\" playwright.config.ts",
+    "typecheck": "tsc -p apps/web-seo/tsconfig.app.json --noEmit && tsc -p apps/web-seo/tsconfig.spec.json --noEmit && tsc -p tsconfig.tools.json --noEmit",
     "build:tokens": "node scripts/build-tokens.mjs",
     "check-data-parity": "node scripts/check-data-parity.mjs",
     "check-tokens": "node scripts/check-tokens.mjs",
@@ -28,11 +29,15 @@
     "firestore:seed:emulator": "node scripts/migrate-launches-to-firestore.mjs --emulator"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
     "@types/node": "^24",
+    "eslint": "^10.16.0",
     "firebase-admin": "^14.5.1",
+    "prettier": "^3.10.2",
     "sharp": "^0.35.6",
-    "typescript": "~6.0.2"
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.74.0"
   },
   "allowScripts": {
     "@firebase/util@1.15.3": true,

@@ -25,7 +25,7 @@ interface PlanIntentOption {
   readonly ctaLabel: string;
 }
 
-const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
+const PLAN_INTENT_OPTIONS: readonly [PlanIntentOption, ...PlanIntentOption[]] = [
   {
     key: 'tabela_planta',
     label: 'Tabela e disponibilidade',
@@ -471,7 +471,7 @@ export class LaunchFloorPlansComponent {
     const list = this.filteredPlans();
     if (list.length === 0) return null;
     const currentId = this.selectedPlanId();
-    return list.find((plan) => plan.id === currentId) ?? list[0];
+    return list.find((plan) => plan.id === currentId) ?? list[0] ?? null;
   });
 
   readonly activePlanSelection = computed<string[]>(() => {

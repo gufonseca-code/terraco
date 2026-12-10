@@ -37,7 +37,9 @@ function splitHighlight(
   const indexMap: number[] = [];
 
   for (let i = 0; i < chars.length; i++) {
-    const stripped = normalizeSearchText(chars[i]);
+    const char = chars[i];
+    if (char === undefined) continue;
+    const stripped = normalizeSearchText(char);
     for (const ch of stripped) {
       normalized += ch;
       indexMap.push(i);
@@ -50,7 +52,11 @@ function splitHighlight(
   }
 
   const origStart = indexMap[matchStart];
-  const origEnd = indexMap[matchStart + normalizedQuery.length - 1] + 1;
+  const origEndIndex = indexMap[matchStart + normalizedQuery.length - 1];
+  if (origStart === undefined || origEndIndex === undefined) {
+    return { prefix: text, match: '', suffix: '' };
+  }
+  const origEnd = origEndIndex + 1;
 
   return {
     prefix: chars.slice(0, origStart).join(''),

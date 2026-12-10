@@ -18,12 +18,7 @@
 
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import {
-  generateTokensCss,
-  ROOT_DIR,
-  TOKENS_CSS_PATH,
-  TOKENS_JSON_PATH,
-} from './build-tokens.mjs';
+import { generateTokensCss, ROOT_DIR, TOKENS_CSS_PATH, TOKENS_JSON_PATH } from './build-tokens.mjs';
 
 const STYLES_CSS_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/styles.css');
 const SRC_DIR = path.join(ROOT_DIR, 'apps/web-seo/src');

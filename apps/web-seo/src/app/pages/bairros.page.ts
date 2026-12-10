@@ -53,7 +53,7 @@ const BAIRRO_FILTERS: readonly BairroFilterOption[] = [
   { id: 'com-lancamentos', label: 'Lançamentos no bairro' },
 ];
 
-const DECISION_PROFILES: readonly DecisionProfileOption[] = [
+const DECISION_PROFILES: readonly [DecisionProfileOption, ...DecisionProfileOption[]] = [
   {
     id: 'vista-calma',
     label: 'Vista e ruas tranquilas',
