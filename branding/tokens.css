@@ -50,6 +50,25 @@
   --font-display: 'Fraunces', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
+  /* Escala tipográfica fluida (DESIGN.md) */
+  --text-display-xl: clamp(2rem, 4.2vw, 3.25rem); /* 32px–52px (48px–56px desktop) */
+  --text-display-lg: clamp(1.625rem, 2.8vw, 2.25rem); /* 26px–36px (32px–40px desktop) */
+  --text-heading-md: clamp(1.25rem, 2vw, 1.5rem); /* 20px–24px */
+  --text-body-md: 1rem; /* 16px */
+  --text-ui-label: 0.875rem; /* 14px */
+  --text-ui-meta: 0.8125rem; /* 13px */
+
+  --leading-display-xl: 1.04;
+  --leading-display-lg: 1.1;
+  --leading-heading-md: 1.2;
+  --leading-body-md: 1.55;
+  --leading-ui-label: 1.35;
+  --leading-ui-meta: 1.4;
+
+  --tracking-display-xl: -0.03em;
+  --tracking-display-lg: -0.025em;
+  --tracking-heading-md: -0.015em;
+
   /* Raios (menos "caixa pesada", mais orgânico e preciso) */
   --radius-sm: 8px;
   --radius-md: 16px;

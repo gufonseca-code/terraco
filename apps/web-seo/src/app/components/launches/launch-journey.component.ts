@@ -48,12 +48,7 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
     >
       <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="space-y-6 sm:space-y-8">
-          <h2
-            id="launch-journey-heading"
-            class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-          >
-            Como funciona
-          </h2>
+          <h2 id="launch-journey-heading" class="type-display-lg text-ink">Como funciona</h2>
 
           <ol class="terraco-mobile-rail md:grid-cols-3 md:gap-4 lg:gap-6">
             @for (step of steps; track step.number) {
@@ -61,15 +56,15 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
                 class="terraco-mobile-rail-item flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-border-subtle bg-elevated p-5 sm:p-6"
               >
                 <div class="space-y-2.5">
-                  <span
-                    class="inline-block font-sans text-[13px] font-medium tracking-[0.04em] text-brand tabular-nums"
-                  >
+                  <span class="inline-block type-ui-meta type-numeric text-brand">
                     {{ step.number }}
                   </span>
-                  <h3 class="font-display text-[1.125rem] font-medium leading-[1.25] text-ink">
+                  <h3 class="font-display text-lg font-medium leading-snug text-ink">
                     {{ step.title }}
                   </h3>
-                  <p class="text-[14px] font-normal leading-[1.6] text-ink-muted sm:text-[15px]">
+                  <p
+                    class="type-ui-label font-normal leading-relaxed text-ink-muted sm:text-body-md"
+                  >
                     {{ step.description }}
                   </p>
                 </div>
@@ -79,7 +74,7 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
                     [href]="whatsappHref()"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover"
+                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 type-ui-label text-brand hover:text-brand-hover focus-visible:text-brand-hover"
                   >
                     <span>Chamar no WhatsApp</span>
                     <svg
@@ -107,12 +102,7 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
           class="mt-12 border-t border-border-subtle pt-12 sm:mt-14 sm:pt-14"
         >
           <div class="max-w-3xl">
-            <h2
-              id="launch-faq-heading"
-              class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-            >
-              Perguntas frequentes
-            </h2>
+            <h2 id="launch-faq-heading" class="type-display-lg text-ink">Perguntas frequentes</h2>
 
             <div class="terraco-m3-accordion-group mt-6 sm:mt-8">
               @for (faq of faqs; track faq.question; let i = $index) {
@@ -127,7 +117,7 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
                       [attr.aria-controls]="faqIdPrefix() + '-panel-' + i"
                       (click)="toggleFaq(i)"
                       (keydown)="onFaqKeydown($event, i, faqs.length)"
-                      class="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-medium leading-[1.45] text-ink transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-offset-[-2px]"
+                      class="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left type-body-md font-medium text-ink transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-offset-[-2px]"
                     >
                       <span>{{ faq.question }}</span>
                       <span aria-hidden="true" class="terraco-m3-accordion-icon">
@@ -156,7 +146,7 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
                     <div class="terraco-m3-accordion-body">
                       <div class="px-5 pb-5">
                         <p
-                          class="border-t border-border-subtle/70 pt-3.5 text-[14px] font-normal leading-[1.65] text-ink-muted sm:text-[15px]"
+                          class="border-t border-border-subtle/70 pt-3.5 type-ui-label font-normal leading-relaxed text-ink-muted sm:text-body-md"
                         >
                           {{ faq.answer }}
                         </p>
