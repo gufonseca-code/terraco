@@ -17,11 +17,7 @@ import {
   type LaunchDocItem,
   type LaunchFloorPlan,
 } from '../../core';
-import {
-  M3ButtonDirective,
-  M3ChipDirective,
-  M3MediaTileDirective,
-} from '../shared/m3-tactile.directives';
+import { M3ButtonDirective, M3MediaTileDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { VisitSchedulePickerComponent } from '../shared/visit-schedule-picker.component';
 import {
@@ -31,11 +27,12 @@ import {
   downloadVisitIcs,
 } from '../shared/visit-schedule.helpers';
 
+let nextFloorPlanDetailsId = 0;
+
 @Component({
   selector: 'app-launch-floor-plan-details',
   imports: [
     M3ButtonDirective,
-    M3ChipDirective,
     M3MediaTileDirective,
     TerracoIconComponent,
     VisitSchedulePickerComponent,
@@ -53,6 +50,8 @@ export class LaunchFloorPlanDetailsComponent {
 
   readonly item = input.required<Lancamento>();
   readonly plan = input.required<LaunchFloorPlan>();
+
+  readonly visitPanelId = `floor-plan-visit-panel-${++nextFloorPlanDetailsId}`;
 
   readonly openLightbox = output<void>();
   readonly inquirePlan = output<LaunchFloorPlan>();

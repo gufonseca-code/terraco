@@ -112,6 +112,11 @@ describe('LaunchWhatsappIntentStripComponent', () => {
       '[data-testid="launch-whatsapp-clear-plan"]',
     );
     expect(clearBtn).not.toBeNull();
+    expect(clearBtn?.classList.contains('terraco-btn')).toBe(true);
+    expect(clearBtn?.classList.contains('text-ink-inverse/85')).toBe(true);
+    expect(clearBtn?.classList.contains('type-ui-label')).toBe(true);
+    expect(clearBtn?.classList.contains('type-ui-meta')).toBe(false);
+    expect(clearBtn?.classList.contains('focus-visible:outline-highlight')).toBe(false);
     clearBtn!.click();
     await fixture.whenStable();
 
@@ -120,21 +125,41 @@ describe('LaunchWhatsappIntentStripComponent', () => {
     expect(getPreview()).not.toContain('2 quartos com suíte');
   });
 
-  it('reveals visit schedule picker and ICS download button only when Agendar visita is active and updates preview and WhatsApp URL', async () => {
+  it('reveals visit schedule disclosure when Agendar visita is active and preserves selection across close and reopen', async () => {
     const fixture = setup(null);
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('[data-testid="visit-schedule-picker"]')).toBeNull();
+    const disclosure = host.querySelector('[data-testid="launch-whatsapp-visit-disclosure"]');
+    expect(disclosure).not.toBeNull();
+    expect(disclosure?.classList.contains('terraco-m3-disclosure-panel')).toBe(true);
+    expect(disclosure?.getAttribute('data-expanded')).toBe('false');
+    expect(disclosure?.hasAttribute('inert')).toBe(true);
     expect(host.querySelector('[data-testid="launch-whatsapp-ics-button"]')).toBeNull();
 
     fixture.componentInstance.selectIntent('agendar_visita');
     await fixture.whenStable();
 
-    expect(host.querySelector('[data-testid="visit-schedule-picker"]')).not.toBeNull();
+    expect(disclosure?.getAttribute('data-expanded')).toBe('true');
+    expect(disclosure?.hasAttribute('inert')).toBe(false);
     expect(host.querySelector('[data-testid="launch-whatsapp-ics-button"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="visit-schedule-picker"]')).not.toBeNull();
+    const icsBtn = host.querySelector<HTMLButtonElement>(
+      '[data-testid="launch-whatsapp-ics-button"]',
+    );
+    expect(icsBtn).not.toBeNull();
+    expect(icsBtn?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(icsBtn?.classList.contains('border-ink-inverse/40')).toBe(true);
+    expect(icsBtn?.classList.contains('type-ui-label')).toBe(true);
+    expect(icsBtn?.classList.contains('type-ui-meta')).toBe(false);
+    expect(icsBtn?.classList.contains('focus-visible:outline-highlight')).toBe(false);
+
+    const dateButtons = Array.from(host.querySelectorAll<HTMLButtonElement>('[data-visit-date]'));
+    const chosenDateIso = dateButtons[1]?.getAttribute('data-visit-date') ?? '';
+    expect(chosenDateIso).not.toBe('');
 
     host.querySelector<HTMLButtonElement>('[data-visit-format="videochamada"]')?.click();
+    dateButtons[1]?.click();
     host.querySelector<HTMLButtonElement>('[data-visit-window="tarde"]')?.click();
     await fixture.whenStable();
 
@@ -151,7 +176,54 @@ describe('LaunchWhatsappIntentStripComponent', () => {
 
     fixture.componentInstance.selectIntent('conhecer_bairro');
     await fixture.whenStable();
-    expect(host.querySelector('[data-testid="visit-schedule-picker"]')).toBeNull();
+    expect(disclosure?.getAttribute('data-expanded')).toBe('false');
+    expect(disclosure?.hasAttribute('inert')).toBe(true);
     expect(host.querySelector('[data-testid="launch-whatsapp-ics-button"]')).toBeNull();
+
+    // Reopening preserves active controls, WhatsApp URL, and ICS payload
+    fixture.componentInstance.selectIntent('agendar_visita');
+    await fixture.whenStable();
+    expect(disclosure?.getAttribute('data-expanded')).toBe('true');
+    expect(disclosure?.hasAttribute('inert')).toBe(false);
+    expect(
+      host.querySelector('[data-visit-format="videochamada"]')?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(
+      host.querySelector(`[data-visit-date="${chosenDateIso}"]`)?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(host.querySelector('[data-visit-window="tarde"]')?.getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+
+    let capturedBlob: Blob | null = null;
+    const createObjectUrlSpy = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockImplementation((obj: Blob | MediaSource) => {
+        if (obj instanceof Blob) capturedBlob = obj;
+        return 'blob:test-launch-ics';
+      });
+    const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    try {
+      host.querySelector<HTMLButtonElement>('[data-testid="launch-whatsapp-ics-button"]')?.click();
+      await fixture.whenStable();
+      expect(capturedBlob).not.toBeNull();
+      const icsText = await (capturedBlob as Blob | null)!.text();
+      expect(icsText).toContain('Visita por videochamada');
+      expect(icsText).toContain(chosenDateIso);
+      expect(icsText).toContain('Tarde (14h–17h)');
+    } finally {
+      createObjectUrlSpy.mockRestore();
+      revokeObjectUrlSpy.mockRestore();
+    }
+
+    // Clicking back to default format updates active state and preview
+    host.querySelector<HTMLButtonElement>('[data-visit-format="presencial"]')?.click();
+    await fixture.whenStable();
+    expect(
+      host.querySelector('[data-visit-format="presencial"]')?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(host.querySelector('[data-testid="launch-whatsapp-preview"]')?.textContent).toContain(
+      'presencial no decorado',
+    );
   });
 });

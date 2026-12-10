@@ -1,6 +1,7 @@
 import { Directive, computed, input } from '@angular/core';
 
 export type M3ChipTone = 'light' | 'canvas' | 'dark' | 'brand' | 'nav';
+export type M3ButtonTone = 'light' | 'dark';
 export type M3ButtonVariant =
   'primary' | 'moss' | 'ink' | 'tonal' | 'outline' | 'ghost' | 'icon' | 'inverse' | 'dropdown';
 export type M3GroupLayout = 'flex' | 'grid' | 'stack-sm';
@@ -138,6 +139,15 @@ const BUTTON_VARIANT_CLASSES: Record<Exclude<M3ButtonVariant, 'dropdown'>, strin
   inverse: 'terraco-btn cursor-pointer disabled:cursor-not-allowed',
 };
 
+const DARK_BUTTON_VARIANT_CLASSES: Partial<Record<Exclude<M3ButtonVariant, 'dropdown'>, string>> = {
+  tonal:
+    'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-ink-inverse/35 bg-white/[0.10] text-ink-inverse font-medium hover:border-ink-inverse/55 hover:bg-white/[0.16]',
+  outline:
+    'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-ink-inverse/40 bg-transparent text-ink-inverse/90 font-medium hover:border-ink-inverse/65 hover:bg-ink-inverse/10 hover:text-ink-inverse',
+  ghost:
+    'terraco-btn cursor-pointer disabled:cursor-not-allowed font-medium text-ink-inverse/85 hover:bg-ink-inverse/10 hover:text-ink-inverse',
+};
+
 /**
  * Reusable Material 3 Expressive (M3E) action button directive.
  * Centralizes primary Terracota, moss, ink, tonal, outline, ghost, icon, inverse, and dropdown trigger physics.
@@ -150,6 +160,7 @@ const BUTTON_VARIANT_CLASSES: Record<Exclude<M3ButtonVariant, 'dropdown'>, strin
 })
 export class M3ButtonDirective {
   readonly variant = input<M3ButtonVariant>('primary');
+  readonly tone = input<M3ButtonTone>('light');
   readonly active = input<boolean>(false);
 
   protected readonly hostClasses = computed(() => {
@@ -161,6 +172,12 @@ export class M3ButtonDirective {
     }
     if (variant === 'ghost' && this.active()) {
       return 'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed bg-action-soft font-medium text-action ring-1 ring-inset ring-action/35 hover:bg-action-soft';
+    }
+    if (variant === 'outline' && this.active()) {
+      return 'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-ink-muted bg-surface-container text-ink font-medium hover:bg-surface-container-high';
+    }
+    if (this.tone() === 'dark') {
+      return DARK_BUTTON_VARIANT_CLASSES[variant] ?? BUTTON_VARIANT_CLASSES[variant];
     }
     return BUTTON_VARIANT_CLASSES[variant];
   });
