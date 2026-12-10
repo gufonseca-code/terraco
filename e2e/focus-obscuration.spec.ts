@@ -130,34 +130,25 @@ test.describe('Dynamic scroll-padding & focus-not-obscured (WCAG 2.4.11 / 2.4.12
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/lancamentos/prime-view');
 
-      // Open consent banner and save a launch. On desktop, both overlays stack cleanly;
-      // on mobile (< 640px), the favorites tray defers while the consent banner is open.
-      if (vp.width >= 640) {
-        const { consentBanner, favoritesTray } = await openStackedOverlays(page);
+      // Open consent banner and save a launch. Both desktop and mobile stack the
+      // favorites tray cleanly above the consent strip with zero overlap.
+      const { consentBanner, favoritesTray } = await openStackedOverlays(page);
+      await favoritesTray.evaluate((el) =>
+        Promise.all(el.getAnimations().map((anim) => anim.finished)),
+      );
+      await waitForTwoAnimationFrames(page);
 
-        // Verify stacked bottom overlays do not overlap each other.
-        const [bannerBox, trayBox] = await Promise.all([
-          consentBanner.boundingBox(),
-          favoritesTray.boundingBox(),
-        ]);
-        expect(bannerBox).not.toBeNull();
-        expect(trayBox).not.toBeNull();
-        expect(trayBox!.y + trayBox!.height).toBeLessThanOrEqual(bannerBox!.y + 1);
-      } else {
-        const consentBanner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
-        await expect(consentBanner).toBeVisible();
-
-        const saveButton = page
-          .getByRole('button', { name: /Salvar .* nos favoritos|Salvar/i })
-          .first();
-        await saveButton.click();
-
-        const favoritesTray = page.locator('aside[aria-label="Lançamentos salvos"]');
-        await expect(favoritesTray).toBeHidden();
-
-        const bannerBox = await consentBanner.boundingBox();
-        expect(bannerBox).not.toBeNull();
-        expect(bannerBox!.height / vp.height).toBeLessThan(0.25);
+      // Verify stacked bottom overlays do not overlap each other.
+      const [bannerBox, trayBox] = await Promise.all([
+        consentBanner.boundingBox(),
+        favoritesTray.boundingBox(),
+      ]);
+      expect(bannerBox).not.toBeNull();
+      expect(trayBox).not.toBeNull();
+      expect(trayBox!.y + trayBox!.height).toBeLessThanOrEqual(bannerBox!.y + 1);
+      if (vp.width < 640) {
+        expect(bannerBox!.height).toBeLessThan(100);
+        expect(vp.height - bannerBox!.y).toBeLessThan(100);
       }
 
       // Start forward Tab sweep from the top of the page.

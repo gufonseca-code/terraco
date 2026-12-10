@@ -30,7 +30,7 @@ const BANNER_LEAVE_DURATION_MS = 200;
     @if (consentService.bannerOpen()) {
       <div
         #bannerWrapper
-        class="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:pt-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
+        class="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:pt-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
       >
         <section
           #bannerRef
@@ -41,10 +41,13 @@ const BANNER_LEAVE_DURATION_MS = 200;
           (keydown.escape)="onDismiss()"
           animate.enter="terraco-toolbar-enter"
           animate.leave="terraco-toolbar-leave"
-          class="pointer-events-auto mx-auto w-full max-w-2xl rounded-xl border border-border-strong/50 bg-canvas px-3 py-2.5 text-ink shadow-floating motion-reduce:animate-none sm:px-5 sm:py-3"
+          class="pointer-events-auto mx-auto w-full max-w-2xl rounded-xl border border-border-strong/50 bg-canvas px-3 py-1 text-ink shadow-floating motion-reduce:animate-none sm:px-5 sm:py-3"
         >
-          <div class="flex items-center justify-between gap-3">
-            <h2 id="consent-banner-title" class="type-heading-sm min-w-0 text-ink">
+          <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 sm:gap-x-3">
+            <h2
+              id="consent-banner-title"
+              class="sr-only sm:not-sr-only sm:col-start-1 sm:row-start-1 sm:type-heading-sm sm:min-w-0 sm:text-ink"
+            >
               Seus dados, sua escolha
             </h2>
 
@@ -54,28 +57,31 @@ const BANNER_LEAVE_DURATION_MS = 200;
               variant="icon"
               (click)="onDismiss()"
               aria-label="Fechar aviso de cookies"
-              class="-mr-2 -my-2 inline-flex h-11 w-11 shrink-0 items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
+              class="col-start-2 row-start-1 -mr-2 -my-1 inline-flex h-11 w-11 shrink-0 items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink sm:-my-2"
             >
               <app-icon name="close" svgClass="h-4 w-4" />
             </button>
+
+            <p
+              id="consent-banner-description"
+              class="col-start-1 row-start-1 min-w-0 type-ui-micro font-normal text-ink-muted sm:col-span-2 sm:row-start-2 sm:mt-1 sm:type-ui-meta sm:leading-snug"
+            >
+              <span class="sm:hidden">Usamos cookies de medição. </span>
+              <span class="hidden sm:inline"
+                >Usamos cookies de medição (Google Analytics 4) e marketing (Meta Pixel) para
+                entender o uso do site e medir campanhas. Ferramentas opcionais de medição e
+                marketing só são carregadas após o seu aceite. Saiba mais na nossa
+              </span>
+              <a
+                routerLink="/privacidade"
+                class="font-medium text-brand underline decoration-brand/40 underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand-hover hover:decoration-brand-hover"
+              >
+                Política de Privacidade</a
+              ><span class="hidden sm:inline">.</span>
+            </p>
           </div>
 
-          <p
-            id="consent-banner-description"
-            class="mt-1 type-ui-meta font-normal leading-snug text-ink-muted"
-          >
-            Usamos cookies de medição (Google Analytics 4) e marketing (Meta Pixel) para entender o
-            uso do site e medir campanhas. Ferramentas opcionais de medição e marketing só são
-            carregadas após o seu aceite. Saiba mais na nossa
-            <a
-              routerLink="/privacidade"
-              class="font-medium text-brand underline decoration-brand/40 underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand-hover hover:decoration-brand-hover"
-            >
-              Política de Privacidade</a
-            >.
-          </p>
-
-          <div class="mt-2.5 flex items-center gap-2 sm:justify-end">
+          <div class="mt-1 flex items-center gap-2 sm:mt-2.5 sm:justify-end">
             <button
               type="button"
               appM3Button
@@ -132,7 +138,7 @@ export class ConsentBannerComponent {
             'bottom',
             element,
             {
-              fallbackHeightPx: 120,
+              fallbackHeightPx: 96,
               marginElement: wrapper,
               marginProperty: 'paddingTop',
             },

@@ -26,7 +26,7 @@ describe('ConsentService', () => {
     window.localStorage.removeItem(CONSENT_STORAGE_KEY);
   });
 
-  it('keeps status pending and leaves localStorage untouched when dismissing on a first visit', () => {
+  it('persists declined status in localStorage when dismissing on a first visit so reload stays closed', () => {
     setup();
 
     expect(service.status()).toBe('pending');
@@ -35,11 +35,22 @@ describe('ConsentService', () => {
 
     service.dismiss();
 
-    expect(service.status()).toBe('pending');
+    expect(service.status()).toBe('declined');
     expect(service.hasAccepted()).toBe(false);
     expect(service.bannerOpen()).toBe(false);
     expect(service.bannerOpenedByUser()).toBe(false);
-    expect(window.localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
+
+    const stored = window.localStorage.getItem(CONSENT_STORAGE_KEY);
+    expect(stored).not.toBeNull();
+    expect(JSON.parse(stored!)).toMatchObject({ choice: 'declined' });
+
+    // Simulate reload with a fresh service instance
+    TestBed.resetTestingModule();
+    setup();
+
+    expect(service.status()).toBe('declined');
+    expect(service.hasAccepted()).toBe(false);
+    expect(service.bannerOpen()).toBe(false);
   });
 
   it('keeps status accepted and preserves localStorage when reopening and dismissing after acceptance', () => {

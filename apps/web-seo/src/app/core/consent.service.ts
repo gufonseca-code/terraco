@@ -74,8 +74,12 @@ export class ConsentService {
     this.bannerOpen.set(false);
   }
 
-  /** Closes the banner for the current session without persisting a choice. */
+  /** Closes the banner, persisting refusal on first visit while preserving any prior choice. */
   dismiss(): void {
+    if (this.status() === 'pending') {
+      this.persistChoice('declined');
+      this.status.set('declined');
+    }
     this.bannerOpenedByUser.set(false);
     this.bannerOpen.set(false);
   }

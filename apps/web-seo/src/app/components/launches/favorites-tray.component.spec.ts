@@ -573,8 +573,8 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
     expect(aside?.textContent).toContain('2 salvos');
   });
 
-  it('defers the floating tray on mobile while ConsentBannerComponent inset is active and reveals it once dismissed', async () => {
-    const media = mockMobileMatchMedia(true);
+  it('renders the floating tray on mobile while ConsentBannerComponent inset is active and stacks above --terraco-consent-banner-inset', async () => {
+    mockMobileMatchMedia(true);
 
     TestBed.configureTestingModule({
       imports: [FavoritesTrayComponent],
@@ -597,24 +597,15 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
     const favoritesService = TestBed.inject(FavoritesService);
     const viewportInsets = TestBed.inject(ViewportInsetsService);
 
-    viewportInsets.register(CONSENT_BANNER_INSET_ID, 'bottom', 168);
+    viewportInsets.register(CONSENT_BANNER_INSET_ID, 'bottom', 98);
     favoritesService.toggle('prime-view');
     await fixture.whenStable();
 
-    // Deferred on mobile while consent banner is open
-    expect(fixture.componentInstance.isTrayDeferredByConsent()).toBe(true);
-    expect(fixture.nativeElement.querySelector('aside')).toBeNull();
-
-    // Switching to desktop immediately allows stacking above consent banner
-    media.trigger(false);
-    await fixture.whenStable();
-    expect(fixture.componentInstance.isTrayDeferredByConsent()).toBe(false);
-    expect(fixture.nativeElement.querySelector('aside')).not.toBeNull();
-
-    // Back to mobile -> deferred again until consent banner unregisters
-    media.trigger(true);
-    await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('aside')).toBeNull();
+    // Visible immediately on mobile while compact consent strip is open
+    expect(fixture.componentInstance.showFloatingTray()).toBe(true);
+    const aside = fixture.nativeElement.querySelector('aside') as HTMLElement | null;
+    expect(aside).not.toBeNull();
+    expect(aside?.style.bottom).toContain('--terraco-consent-banner-inset');
 
     viewportInsets.unregister(CONSENT_BANNER_INSET_ID);
     await fixture.whenStable();

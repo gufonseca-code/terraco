@@ -1,4 +1,4 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -27,8 +27,6 @@ import { ShareButtonComponent } from '../shared/share-button.component';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { FavoritesComparisonDialogComponent } from './favorites-comparison-dialog.component';
 
-const MOBILE_VIEWPORT_QUERY = '(max-width: 639.98px)';
-
 @Component({
   selector: 'app-favorites-tray',
   imports: [
@@ -45,14 +43,12 @@ export class FavoritesTrayComponent {
   private readonly lancamentosService = inject(LancamentosService);
   private readonly utmService = inject(UtmService);
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
-  private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly viewportInsets = inject(ViewportInsetsService);
 
   readonly dialogStatusMessage = signal('');
   readonly hydratingSlugs = signal<ReadonlySet<string>>(new Set());
-  readonly isMobileViewport = signal(false);
 
   readonly isOpen = linkedSignal<number, boolean>({
     source: () => this.savedLaunches().length,
@@ -81,13 +77,7 @@ export class FavoritesTrayComponent {
 
   readonly savedCount = computed(() => this.savedLaunches().length);
 
-  readonly isTrayDeferredByConsent = computed(
-    () => this.isMobileViewport() && this.viewportInsets.consentBannerInset() > 0,
-  );
-
-  readonly showFloatingTray = computed(
-    () => this.savedLaunches().length > 0 && !this.isOpen() && !this.isTrayDeferredByConsent(),
-  );
+  readonly showFloatingTray = computed(() => this.savedLaunches().length > 0 && !this.isOpen());
 
   readonly comparisonShareUrl = computed(() =>
     this.favoritesService.buildComparisonUrl(this.favoritesService.resolvedFavoriteSlugs()),
@@ -138,8 +128,6 @@ export class FavoritesTrayComponent {
   });
 
   constructor() {
-    this.setupMobileViewportListener();
-
     effect(() => {
       if (!this.favoritesService.pendingComparisonOpen()) {
         return;
@@ -228,32 +216,6 @@ export class FavoritesTrayComponent {
     this.destroyRef.onDestroy(() => {
       this.clearInsetObservation();
     });
-  }
-
-  private setupMobileViewportListener(): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    const win = this.document.defaultView;
-    if (!win) {
-      return;
-    }
-
-    if (typeof win.matchMedia === 'function') {
-      const mediaQuery = win.matchMedia(MOBILE_VIEWPORT_QUERY);
-      this.isMobileViewport.set(mediaQuery.matches);
-      const onChange = (event: MediaQueryListEvent): void => {
-        this.isMobileViewport.set(event.matches);
-      };
-      mediaQuery.addEventListener?.('change', onChange);
-      this.destroyRef.onDestroy(() => {
-        mediaQuery.removeEventListener?.('change', onChange);
-      });
-      return;
-    }
-
-    this.isMobileViewport.set(win.innerWidth > 0 && win.innerWidth < 640);
   }
 
   private clearInsetObservation(): void {

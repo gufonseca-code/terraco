@@ -74,7 +74,7 @@ test.describe('LGPD consent banner & privacy policy', () => {
     await expect(banner).toBeHidden();
   });
 
-  test('Closing with X or Escape dismisses for the session without persisting or overwriting status', async ({
+  test('Closing with X or Escape persists refusal on first visit while preserving accepted status on reopen', async ({
     page,
   }) => {
     await page.goto('/privacidade');
@@ -86,24 +86,35 @@ test.describe('LGPD consent banner & privacy policy', () => {
 
     await banner.getByRole('button', { name: 'Fechar aviso de cookies' }).click();
     await expect(banner).toBeHidden();
-    await expect(statusValue).toHaveText('Não definido');
+    await expect(statusValue).toHaveText('Recusado');
 
-    const storedAfterClose = await page.evaluate(() =>
-      window.localStorage.getItem('terraco-consent'),
-    );
-    expect(storedAfterClose).toBeNull();
+    const storedAfterClose = await page.evaluate(() => {
+      const raw = window.localStorage.getItem('terraco-consent');
+      return raw ? JSON.parse(raw) : null;
+    });
+    expect(storedAfterClose).toMatchObject({ choice: 'declined' });
 
+    await page.reload();
+    await expect(banner).toBeHidden();
+    await expect(statusValue).toHaveText('Recusado');
+
+    // Clear storage to verify Escape on a fresh visit also persists refusal
+    await page.evaluate(() => window.localStorage.removeItem('terraco-consent'));
     await page.reload();
     await expect(banner).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(banner).toBeHidden();
-    await expect(statusValue).toHaveText('Não definido');
+    await expect(statusValue).toHaveText('Recusado');
 
-    const storedAfterEsc = await page.evaluate(() =>
-      window.localStorage.getItem('terraco-consent'),
-    );
-    expect(storedAfterEsc).toBeNull();
+    const storedAfterEsc = await page.evaluate(() => {
+      const raw = window.localStorage.getItem('terraco-consent');
+      return raw ? JSON.parse(raw) : null;
+    });
+    expect(storedAfterEsc).toMatchObject({ choice: 'declined' });
+
+    await page.reload();
+    await expect(banner).toBeHidden();
 
     // Accept, reopen via /privacidade control, and dismiss with X and Escape -> status stays Aceito
     const preferencesBtn = page.getByRole('button', { name: 'Alterar preferências de cookies' });
@@ -193,10 +204,19 @@ test.describe('LGPD consent banner & privacy policy', () => {
     const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
     await expect(banner).toBeVisible();
 
-    // First-time auto-open must NOT steal focus from document.body
+    // First-time auto-open must NOT steal focus from document.body, and Tab reaches skip link
     await expect
       .poll(async () => page.evaluate(() => document.activeElement === document.body))
       .toBe(true);
+
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Pular para o conteúdo' })).toBeFocused();
+
+    // Compact mobile consent strip occupies < 100px (< 12% of 844px viewport)
+    const bannerBox = await banner.boundingBox();
+    expect(bannerBox).not.toBeNull();
+    expect(bannerBox!.height).toBeLessThan(100);
+    expect(844 - bannerBox!.y).toBeLessThan(100);
 
     // Verify 44px touch targets for close, Recusar, and Aceitar
     const closeBtn = banner.getByRole('button', {
@@ -204,9 +224,7 @@ test.describe('LGPD consent banner & privacy policy', () => {
     });
     const declineBtn = banner.getByRole('button', { name: 'Recusar' });
     const acceptBtn = banner.getByRole('button', { name: 'Aceitar' });
-    const title = banner.getByRole('heading', {
-      name: 'Seus dados, sua escolha',
-    });
+    const description = banner.locator('#consent-banner-description');
 
     await expect
       .poll(async () => (await closeBtn.boundingBox())?.width ?? 0)
@@ -221,16 +239,14 @@ test.describe('LGPD consent banner & privacy policy', () => {
       .poll(async () => (await acceptBtn.boundingBox())?.height ?? 0)
       .toBeGreaterThanOrEqual(44);
 
-    // Ensure the 44x44 close button does not overlap the banner title text box
-    const [closeBox, titleBox] = await Promise.all([closeBtn.boundingBox(), title.boundingBox()]);
+    // Ensure the 44x44 close button does not overlap the compact copy box
+    const [closeBox, descBox] = await Promise.all([
+      closeBtn.boundingBox(),
+      description.boundingBox(),
+    ]);
     expect(closeBox).not.toBeNull();
-    expect(titleBox).not.toBeNull();
-    const titleTextRight = await title.evaluate((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      return range.getBoundingClientRect().right;
-    });
-    expect(titleTextRight).toBeLessThanOrEqual(closeBox!.x);
+    expect(descBox).not.toBeNull();
+    expect(descBox!.x + descBox!.width).toBeLessThanOrEqual(closeBox!.x + 1);
 
     // Dismiss and reopen via Footer Cookies (keyboard activation) -> focus lands on #bannerRef with visible outline
     await declineBtn.click();

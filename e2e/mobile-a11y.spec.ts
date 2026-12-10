@@ -269,7 +269,7 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
       await page.setViewportSize(vp);
       await page.goto('/lancamentos');
 
-      // While consent banner is open on mobile, saving a launch defers the floating tray
+      // While compact consent strip is open on mobile, saving a launch shows the tray cleanly above it
       const consentBanner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
       await expect(consentBanner).toBeVisible();
 
@@ -277,13 +277,20 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
       await favoriteButtons.nth(0).click();
 
       const tray = page.getByRole('complementary', { name: 'Lançamentos salvos' });
-      await expect(tray).toBeHidden();
+      await expect(tray).toBeVisible();
+      await tray.evaluate((el) => Promise.all(el.getAnimations().map((anim) => anim.finished)));
 
-      const bannerBox = await consentBanner.boundingBox();
+      const [bannerBox, stackedTrayBox] = await Promise.all([
+        consentBanner.boundingBox(),
+        tray.boundingBox(),
+      ]);
       expect(bannerBox).not.toBeNull();
-      expect(bannerBox!.height / vp.height).toBeLessThan(0.25);
+      expect(stackedTrayBox).not.toBeNull();
+      expect(bannerBox!.height).toBeLessThan(100);
+      expect(vp.height - bannerBox!.y).toBeLessThan(100);
+      expect(stackedTrayBox!.y + stackedTrayBox!.height).toBeLessThanOrEqual(bannerBox!.y + 1);
 
-      // Dismiss consent banner -> compact tray slides into view without overflow or button clipping
+      // Dismiss consent banner -> compact tray slides down without overflow or button clipping
       await consentBanner.getByRole('button', { name: 'Recusar' }).click();
       await expect(consentBanner).toBeHidden();
       await expect(tray).toBeVisible();
@@ -477,8 +484,8 @@ test.describe('Navbar comparison trigger & resolved favorites', () => {
     await expect(firstFavoriteBtn).toBeVisible();
     await firstFavoriteBtn.click();
 
-    // Floating tray stays deferred on mobile while consent banner is open
-    await expect(page.locator('aside[aria-label="Lançamentos salvos"]')).toBeHidden();
+    // Floating tray stacks cleanly above compact consent banner on mobile
+    await expect(page.locator('aside[aria-label="Lançamentos salvos"]')).toBeVisible();
     await expect(consentBanner).toBeVisible();
 
     // Navbar pill button is visible with >= 44x44 touch target

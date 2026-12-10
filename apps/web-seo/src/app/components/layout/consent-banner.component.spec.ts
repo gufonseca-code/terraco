@@ -57,6 +57,10 @@ describe('ConsentBannerComponent focus lifecycle', () => {
     await fixture.whenStable();
 
     expect(consentService.bannerOpen()).toBe(false);
+    expect(consentService.status()).toBe('declined');
+    expect(JSON.parse(window.localStorage.getItem('terraco-consent')!)).toMatchObject({
+      choice: 'declined',
+    });
     expect(document.activeElement).not.toBe(mainEl);
   });
 
@@ -129,10 +133,15 @@ describe('ConsentBannerComponent focus lifecycle', () => {
     const closeBtn = hostEl.querySelector<HTMLButtonElement>(
       'button[aria-label="Fechar aviso de cookies"]',
     )!;
+    expect(title.classList.contains('sr-only')).toBe(true);
+    expect(title.classList.contains('sm:not-sr-only')).toBe(true);
     expect(closeBtn.parentElement).toBe(title.parentElement);
     expect(closeBtn.classList.contains('absolute')).toBe(false);
     expect(closeBtn.classList.contains('h-11')).toBe(true);
     expect(closeBtn.classList.contains('w-11')).toBe(true);
+
+    const description = hostEl.querySelector<HTMLElement>('#consent-banner-description')!;
+    expect(description.textContent).toContain('Usamos cookies de medição.');
 
     const acceptBtn = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button')).find(
       (btn) => btn.textContent?.trim() === 'Aceitar',
