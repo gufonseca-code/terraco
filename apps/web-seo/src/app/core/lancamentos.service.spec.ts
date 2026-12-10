@@ -484,4 +484,22 @@ describe('LancamentosService', () => {
       expect(bairroPreset.map((item) => item.slug)).toEqual(['prime-view']);
     });
   });
+
+  describe('launch faqs normalization and summary projection', () => {
+    it('preserves valid faqs in normalizeLancamento and omits faqs from toLancamentoSummary', () => {
+      const normalized = normalizeLancamento('prime-view', {
+        ...SAMPLE_FULL_LAUNCH,
+        faqs: [
+          { pergunta: 'Qual a entrega?', resposta: 'Abril/2028.' },
+          { pergunta: '', resposta: 'Inválida' },
+          { pergunta: 'Sem resposta', resposta: '   ' },
+        ],
+      });
+
+      expect(normalized.faqs).toEqual([{ pergunta: 'Qual a entrega?', resposta: 'Abril/2028.' }]);
+
+      const summary = toLancamentoSummary(normalized);
+      expect('faqs' in summary).toBe(false);
+    });
+  });
 });

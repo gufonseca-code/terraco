@@ -28,6 +28,7 @@ import {
   type LaunchDirectFlowConfig,
   type LaunchDocItem,
   type LaunchEntornoItem,
+  type LaunchFaqItem,
   type LaunchFloorPlan,
   type LaunchMarketBenchmarkItem,
   type LaunchMediaItem,
@@ -142,6 +143,12 @@ function isLaunchDocItem(value: unknown): value is LaunchDocItem {
   return isRecord(value) && isNonEmptyString(value['titulo']) && isNonEmptyString(value['url']);
 }
 
+function isLaunchFaqItem(value: unknown): value is LaunchFaqItem {
+  return (
+    isRecord(value) && isNonEmptyString(value['pergunta']) && isNonEmptyString(value['resposta'])
+  );
+}
+
 function isLaunchDirectFlowConfig(value: unknown): value is LaunchDirectFlowConfig {
   return (
     isRecord(value) &&
@@ -243,6 +250,7 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const avisosLegais = pickValidArray(raw['avisosLegais'], isNonEmptyString);
   const galeria = pickValidArray(raw['galeria'], isLaunchMediaItem);
   const plantas = pickValidArray(raw['plantas'], isLaunchFloorPlan);
+  const faqs = pickValidArray(raw['faqs'], isLaunchFaqItem);
   const plantasUrls = pickValidArray(raw['plantasUrls'], isLaunchDocItem);
 
   const fluxoDireto = isLaunchDirectFlowConfig(raw['fluxoDireto']) ? raw['fluxoDireto'] : undefined;
@@ -304,6 +312,7 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     whatsappMensagem: pickNonEmptyString(raw['whatsappMensagem']),
     ...(galeria.length > 0 ? { galeria } : {}),
     ...(plantas.length > 0 ? { plantas } : {}),
+    ...(faqs.length > 0 ? { faqs } : {}),
     ...(bookUrl ? { bookUrl } : {}),
     ...(plantasUrls.length > 0 ? { plantasUrls } : {}),
     ...(typeof raw['published'] === 'boolean' ? { published: raw['published'] } : {}),

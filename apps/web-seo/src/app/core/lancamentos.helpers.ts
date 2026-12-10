@@ -13,6 +13,11 @@ export interface LaunchDocItem {
   url: string;
 }
 
+export interface LaunchFaqItem {
+  readonly pergunta: string;
+  readonly resposta: string;
+}
+
 export interface LaunchEntornoItem {
   local: string;
   tempo: string;
@@ -173,6 +178,7 @@ export interface Lancamento extends LancamentoSummary {
   whatsappMensagem: string;
   galeria?: LaunchMediaItem[];
   plantas?: LaunchFloorPlan[];
+  faqs?: readonly LaunchFaqItem[];
   bookUrl?: string;
   plantasUrls?: LaunchDocItem[];
 }

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BAIRROS_BH } from './bairros.data';
 import { LANCAMENTOS } from './lancamentos.data';
-import { LAUNCH_JOURNEY_FAQS } from './launch-journey.data';
 import {
   buildBairroJsonLd,
   buildBairrosJsonLd,
@@ -60,13 +59,45 @@ describe('seo-jsonld.builders', () => {
     expect(withoutLaunches.find((node) => node['@type'] === 'FAQPage')).toBeDefined();
   });
 
-  it('builds launch detail JSON-LD with LAUNCH_JOURNEY_FAQS and normalized image URL', () => {
-    const graph = buildLaunchJsonLd(LANCAMENTOS[0]!)['@graph'] as Record<string, unknown>[];
-    const faq = graph.find((node) => node['@type'] === 'FAQPage');
-    const listing = graph.find((node) => node['@type'] === 'RealEstateListing');
+  it('builds launch detail JSON-LD with property-specific FAQs and unique FAQPage payloads across launches', () => {
+    const questionSignatures = new Set<string>();
 
-    expect(faq?.['mainEntity']).toHaveLength(LAUNCH_JOURNEY_FAQS.length);
-    expect(String(listing?.['image'])).toMatch(new RegExp(`^${SITE_URL}/`));
+    for (const launch of LANCAMENTOS) {
+      const graph = buildLaunchJsonLd(launch)['@graph'] as Record<string, unknown>[];
+      const faq = graph.find((node) => node['@type'] === 'FAQPage');
+      const listing = graph.find((node) => node['@type'] === 'RealEstateListing');
+      const mainEntity = (faq?.['mainEntity'] ?? []) as {
+        name?: string;
+        acceptedAnswer?: { text?: string };
+      }[];
+
+      expect(launch.faqs?.length).toBeGreaterThanOrEqual(3);
+      expect(mainEntity).toHaveLength(launch.faqs!.length);
+      expect(mainEntity.map((entry) => entry.name)).toEqual(launch.faqs!.map((f) => f.pergunta));
+      expect(mainEntity.map((entry) => entry.acceptedAnswer?.text)).toEqual(
+        launch.faqs!.map((f) => f.resposta),
+      );
+      expect(String(listing?.['image'])).toMatch(new RegExp(`^${SITE_URL}/`));
+
+      const signature = JSON.stringify(mainEntity.map((entry) => entry.name));
+      expect(questionSignatures.has(signature)).toBe(false);
+      questionSignatures.add(signature);
+    }
+  });
+
+  it('omits FAQPage node from launch detail JSON-LD when item.faqs is empty or undefined', () => {
+    const baseLaunch = LANCAMENTOS[0]!;
+    const withoutFaqs = buildLaunchJsonLd({ ...baseLaunch, faqs: undefined })['@graph'] as Record<
+      string,
+      unknown
+    >[];
+    const withEmptyFaqs = buildLaunchJsonLd({ ...baseLaunch, faqs: [] })['@graph'] as Record<
+      string,
+      unknown
+    >[];
+
+    expect(withoutFaqs.find((node) => node['@type'] === 'FAQPage')).toBeUndefined();
+    expect(withEmptyFaqs.find((node) => node['@type'] === 'FAQPage')).toBeUndefined();
   });
 
   it('builds legal JSON-LD with WebPage and BreadcrumbList', () => {
