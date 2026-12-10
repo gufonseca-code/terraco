@@ -15,7 +15,9 @@ export { MAIN_CONTENT_ID } from './layout.constants';
       <main [id]="mainContentId" tabindex="-1" [class]="resolvedMainClass()">
         <ng-content />
       </main>
-      <app-footer />
+      @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+        <app-footer />
+      }
     </div>
   `,
 })

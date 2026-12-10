@@ -15,6 +15,7 @@ import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
+import { extractNghDeferData } from '../testing/ssr-hydration-test.utils';
 import { HomePageComponent } from './home.page';
 
 describe('HomePageComponent SSR and initial content', () => {
@@ -173,5 +174,11 @@ describe('HomePageComponent SSR and initial content', () => {
     expect(highPriorityImgs).toHaveLength(1);
     expect(highPriorityImgs[0]).toContain('data-testid="lancamentos-cover-image"');
     expect(highPriorityImgs[0]).not.toContain('data-testid="hero-lead-cover-image"');
+
+    // Footer + cobogo backdrop + guided discovery + trust concierge + next journey
+    const deferData = extractNghDeferData(html);
+    expect(Object.keys(deferData)).toHaveLength(5);
+    expect(html).toMatch(/<app-next-journey\b[^>]*ngb="d\d+"/);
+    expect(html).toMatch(/<app-footer\b[^>]*ngb="d\d+"/);
   });
 });

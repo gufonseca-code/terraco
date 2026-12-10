@@ -19,6 +19,9 @@ export interface JourneyDestination {
   selector: 'app-next-journey',
   imports: [RouterLink, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'block',
+  },
   template: `
     @if (destinations().length > 0) {
       @if (variant() === 'editorial') {
