@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import {
   M3AccordionTriggerDirective,
   M3ButtonDirective,
+  M3ChipDirective,
   M3GroupDirective,
   M3GroupItemDirective,
   M3MediaTileDirective,
@@ -19,6 +20,7 @@ import {
   imports: [
     M3AccordionTriggerDirective,
     M3ButtonDirective,
+    M3ChipDirective,
     M3GroupDirective,
     M3GroupItemDirective,
     M3MediaTileDirective,
@@ -27,7 +29,20 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" appM3Button variant="moss" data-testid="moss-btn">Moss</button>
+    <button type="button" appM3Button variant="tonal" data-testid="tonal-btn">Tonal</button>
     <button type="button" appM3Button variant="ghost" data-testid="ghost-btn">Ghost</button>
+    <button
+      type="button"
+      appM3Chip
+      tone="light"
+      [active]="lightChipActive()"
+      data-testid="light-chip"
+    >
+      Light chip
+    </button>
+    <a href="#plantas" appM3Chip tone="nav" [active]="navChipActive()" data-testid="nav-chip">
+      Plantas
+    </a>
     <button
       type="button"
       appM3Button
@@ -64,6 +79,8 @@ import {
 })
 class TestHostComponent {
   readonly dropdownActive = signal(false);
+  readonly lightChipActive = signal(false);
+  readonly navChipActive = signal(false);
   readonly selected = signal(0);
   readonly optionActive = signal(false);
 }
@@ -153,5 +170,36 @@ describe('M3 tactile directives', () => {
     const accordionTrigger = hostEl.querySelector('[data-testid="accordion-trigger"]')!;
     expect(accordionTrigger.classList.contains('terraco-m3-accordion-trigger')).toBe(true);
     expect(accordionTrigger.classList.contains('cursor-pointer')).toBe(true);
+  });
+
+  it('applies compliant control borders to tonal buttons and inactive light chips', async () => {
+    const tonal = hostEl.querySelector('[data-testid="tonal-btn"]')!;
+    expect(tonal.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(tonal.classList.contains('border')).toBe(true);
+    expect(tonal.classList.contains('border-border-control')).toBe(true);
+
+    const lightChip = hostEl.querySelector('[data-testid="light-chip"]')!;
+    expect(lightChip.classList.contains('border')).toBe(true);
+    expect(lightChip.classList.contains('border-border-control')).toBe(true);
+
+    fixture.componentInstance.lightChipActive.set(true);
+    await fixture.whenStable();
+
+    expect(lightChip.classList.contains('bg-ink')).toBe(true);
+    expect(lightChip.classList.contains('text-ink-inverse')).toBe(true);
+    expect(lightChip.classList.contains('border-border-control')).toBe(false);
+  });
+
+  it('renders active nav chips with high-contrast dark graphite fill and inverse text', async () => {
+    const navChip = hostEl.querySelector('[data-testid="nav-chip"]')!;
+    expect(navChip.classList.contains('bg-transparent')).toBe(true);
+    expect(navChip.classList.contains('text-ink-muted')).toBe(true);
+
+    fixture.componentInstance.navChipActive.set(true);
+    await fixture.whenStable();
+
+    expect(navChip.classList.contains('terraco-m3-chip--active')).toBe(true);
+    expect(navChip.classList.contains('bg-ink')).toBe(true);
+    expect(navChip.classList.contains('text-ink-inverse')).toBe(true);
   });
 });

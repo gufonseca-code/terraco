@@ -30,6 +30,7 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
       transition:
         border-radius var(--duration-spring-fast) var(--ease-spring-fast),
         background-color var(--duration-ui) var(--ease-ui),
+        border-color var(--duration-ui) var(--ease-ui),
         color var(--duration-ui) var(--ease-ui),
         transform var(--duration-spring-fast) var(--ease-spring-fast);
     }

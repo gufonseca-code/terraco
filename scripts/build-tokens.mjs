@@ -50,7 +50,6 @@ const ROOT_TOKEN_SECTIONS = [
       ['--terraco-leaf', 'color.brand.leaf'],
       ['--terraco-leaf-hover', 'color.brand.leafHover'],
       ['--terraco-leaf-soft', 'color.brand.leafSoft'],
-      ['--terraco-leaf-deep', 'color.brand.leafDeep'],
       ['--terraco-solar', 'color.brand.solar'],
       ['--terraco-solar-soft', 'color.brand.solarSoft'],
     ],

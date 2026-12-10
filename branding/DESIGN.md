@@ -40,7 +40,6 @@ Adotamos uma base neutra clara e quente que valoriza a fotografia real de arquit
 | `color.brand.leaf` | `#1F6F50` | **Urban Leaf Green** — Badges de status, indicadores de bairro e etapas concluídas | 5% |
 | `color.brand.leafHover` | `#17573E` | Estado hover de elementos em Verde Folha | — |
 | `color.brand.leafSoft` | `#E5F2EC` | Fundo suave para tags semânticas e disponibilidade | — |
-| `color.brand.leafDeep` | `#103626` | **Verde Folha Profundo** — Superfície base do footer atrás do cobogó | — |
 | `color.brand.solar` | `#F7C957` | **Amarelo Solar** — Detalhes luminosos, destaques editoriais e ilustrações | 5% |
 | `color.brand.solarSoft` | `#FFF6DC` | Fundo suave de realce editorial | — |
 | `color.border.subtle` | `rgba(28, 27, 25, 0.10)` | **Divisória Sutil** — Linhas estruturais e separadores limpos (`1px`) | — |
