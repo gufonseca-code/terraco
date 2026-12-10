@@ -732,4 +732,111 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
     expect(dialog.textContent).toContain('Varanda gourmet');
     expect(dialog.textContent).toContain('Coworking equipado');
   });
+
+  it('uses dynamic 88dvh height, safe-area footer padding, split sticky headers on mobile and desktop, and singular vs plural copy', async () => {
+    const media = mockMobileMatchMedia(true);
+
+    TestBed.configureTestingModule({
+      imports: [FavoritesTrayComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal<Lancamento[]>([...MOCK_LAUNCHES]),
+            getBySlug: (slug: string) => MOCK_LAUNCHES.find((l) => l.slug === slug),
+            loadBySlug: vi.fn(() => Promise.resolve(undefined)),
+            loadBySlugs: vi.fn(() => Promise.resolve([])),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(FavoritesTrayComponent);
+    const component = fixture.componentInstance;
+    const favoritesService = TestBed.inject(FavoritesService);
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
+    dialog.close = vi.fn(() => dialog.removeAttribute('open'));
+
+    // Dynamic viewport height on <dialog>
+    expect(dialog.classList.contains('max-h-[88dvh]')).toBe(true);
+    expect(dialog.classList.contains('max-h-[90vh]')).toBe(false);
+
+    // 1 saved launch on mobile -> singular copy + split scrolling thumbnails and sticky identity headers
+    favoritesService.toggle('prime-view');
+    await fixture.whenStable();
+    component.open();
+    await fixture.whenStable();
+
+    const footer = dialog.querySelector('footer');
+    expect(footer?.classList.contains('pb-[calc(1rem+env(safe-area-inset-bottom,0px))]')).toBe(
+      true,
+    );
+
+    const mobileThumbnails = dialog.querySelector('[data-testid="mobile-comparison-thumbnails"]');
+    const mobileHeaders = dialog.querySelector('[data-testid="mobile-comparison-headers"]');
+    expect(mobileThumbnails).not.toBeNull();
+    expect(mobileThumbnails?.classList.contains('sticky')).toBe(false);
+    expect(mobileThumbnails?.querySelectorAll('img').length).toBe(1);
+    expect(mobileHeaders?.classList.contains('sticky')).toBe(true);
+    expect(mobileHeaders?.classList.contains('top-0')).toBe(true);
+    expect(mobileHeaders?.classList.contains('z-20')).toBe(true);
+    expect(mobileHeaders?.classList.contains('bg-elevated')).toBe(true);
+    expect(mobileHeaders?.querySelectorAll('img').length).toBe(0);
+
+    const shareButtonSingle = footer?.querySelector<HTMLButtonElement>('app-share-button button');
+    const whatsappLinkSingle = footer?.querySelector<HTMLAnchorElement>('a[href]');
+    expect(shareButtonSingle?.getAttribute('aria-label')).toBe(
+      'Compartilhar link do lançamento salvo',
+    );
+    expect(whatsappLinkSingle?.textContent?.trim()).toBe(
+      'Receber plantas e condições no meu WhatsApp',
+    );
+    expect(decodeURIComponent(component.whatsappComparatorHref())).toContain(
+      'as plantas, tabela e condições no meu WhatsApp',
+    );
+
+    // Switch to desktop with 1 saved launch -> Detalhes corner cell + split thead
+    media.trigger(false);
+    await fixture.whenStable();
+
+    const desktopThumbRow = dialog.querySelector('[data-testid="desktop-comparison-thumbnails"]');
+    const desktopHeaderRow = dialog.querySelector('[data-testid="desktop-comparison-headers"]');
+    expect(desktopThumbRow).not.toBeNull();
+    expect(desktopThumbRow?.querySelectorAll('img').length).toBe(1);
+    expect(desktopHeaderRow).not.toBeNull();
+    expect(desktopHeaderRow?.querySelectorAll('img').length).toBe(0);
+
+    const desktopHeaderCells = desktopHeaderRow?.querySelectorAll('th') ?? [];
+    const cornerCell = desktopHeaderCells[0];
+    const firstLaunchCell = desktopHeaderCells[1];
+    expect(cornerCell?.textContent?.trim()).toBe('Detalhes');
+    expect(cornerCell?.classList.contains('sticky')).toBe(true);
+    expect(cornerCell?.classList.contains('top-0')).toBe(true);
+    expect(cornerCell?.classList.contains('left-0')).toBe(true);
+    expect(cornerCell?.classList.contains('z-30')).toBe(true);
+    expect(cornerCell?.classList.contains('bg-elevated')).toBe(true);
+    expect(firstLaunchCell?.classList.contains('sticky')).toBe(true);
+    expect(firstLaunchCell?.classList.contains('top-0')).toBe(true);
+    expect(firstLaunchCell?.classList.contains('z-20')).toBe(true);
+    expect(firstLaunchCell?.classList.contains('bg-elevated')).toBe(true);
+
+    // Add 2nd saved launch -> plural comparison copy restored
+    favoritesService.toggle('upside-square');
+    await fixture.whenStable();
+
+    const cornerCellPlural = dialog.querySelector('[data-testid="desktop-comparison-headers"] th');
+    const shareButtonPlural = footer?.querySelector<HTMLButtonElement>('app-share-button button');
+    const whatsappLinkPlural = footer?.querySelector<HTMLAnchorElement>('a[href]');
+    expect(cornerCellPlural?.textContent?.trim()).toBe('Comparativo');
+    expect(shareButtonPlural?.getAttribute('aria-label')).toBe('Compartilhar link do comparativo');
+    expect(whatsappLinkPlural?.textContent?.trim()).toBe(
+      'Receber esse comparativo no meu WhatsApp',
+    );
+    expect(decodeURIComponent(component.whatsappComparatorHref())).toContain(
+      'Pode me enviar esse comparativo no meu WhatsApp?',
+    );
+  });
 });
