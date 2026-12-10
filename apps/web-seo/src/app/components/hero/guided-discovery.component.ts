@@ -3,6 +3,11 @@ import { RouterLink } from '@angular/router';
 import { LancamentosService } from '../../core/lancamentos.service';
 import { LiveAnnouncerService } from '../../core/live-announcer.service';
 import {
+  M3ButtonDirective,
+  M3GroupDirective,
+  M3GroupItemDirective,
+} from '../shared/m3-tactile.directives';
+import {
   type NeighborhoodGuideLink,
   NeighborhoodGuidesNavComponent,
 } from '../shared/neighborhood-guides-nav.component';
@@ -35,6 +40,9 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
   imports: [
     RouterLink,
     GuidedDiscoveryResultsComponent,
+    M3ButtonDirective,
+    M3GroupDirective,
+    M3GroupItemDirective,
     NeighborhoodGuidesNavComponent,
     SectionHandoffComponent,
   ],
@@ -128,14 +136,5 @@ export class GuidedDiscoveryComponent {
     this.liveAnnouncer.announce(
       'Nenhum lançamento exato com essa combinação. Explore o catálogo completo em BH.',
     );
-  }
-
-  segmentClass(selected: boolean): string {
-    const base =
-      'terraco-m3-chip inline-flex min-h-[42px] w-auto cursor-pointer items-center justify-center border px-4 py-2 text-center text-ui-meta leading-ui-meta sm:min-h-[44px] sm:px-4.5 sm:text-ui-label';
-    if (selected) {
-      return `${base} border-ink bg-ink font-medium text-ink-inverse shadow-chip hover:bg-ink/90`;
-    }
-    return `${base} border-border-control bg-canvas font-normal text-ink hover:border-ink-muted hover:bg-elevated`;
   }
 }

@@ -25,7 +25,8 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
   },
   styles: `
     .m3e-plan-item {
-      border-radius: 20px;
+      position: relative;
+      border-radius: var(--radius-md);
       transition:
         border-radius var(--duration-spring-fast) var(--ease-spring-fast),
         background-color var(--duration-ui) var(--ease-ui),
@@ -33,14 +34,18 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
         transform 180ms var(--ease-spring-fast);
     }
 
-    @media (hover: hover) and (pointer: fine) {
-      .m3e-plan-item:hover {
-        border-radius: 16px;
-      }
+    .m3e-plan-item:not([aria-selected='true']):not(:last-child)::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      bottom: 0;
+      height: 1px;
+      background-color: var(--color-border-subtle);
+      pointer-events: none;
     }
 
     .m3e-plan-item[aria-selected='true'] {
-      border-radius: var(--radius-m3-md);
+      border-radius: var(--radius-morph-pill);
     }
 
     .m3e-plan-item:active {
@@ -108,7 +113,7 @@ export class LaunchFloorPlansComponent {
     const list = this.filteredPlans();
     if (list.length === 0) return null;
     const currentId = this.selectedPlanId();
-    return list.find((plan) => plan.id === currentId) ?? list[0];
+    return list.find((plan) => plan.id === currentId) ?? list[0] ?? null;
   });
 
   readonly activePlanSelection = computed<string[]>(() => {

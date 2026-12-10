@@ -1,5 +1,5 @@
 <div
-  class="relative flex items-center justify-center overflow-hidden rounded-md bg-elevated p-3 sm:p-5"
+  class="relative flex items-center justify-center overflow-hidden rounded-lg bg-elevated p-4 sm:p-6"
 >
   @for (currentPlan of [plan()]; track currentPlan.id) {
     <img
@@ -93,7 +93,7 @@
 
   @if (plan().entradaExemplo || plan().parcelaExemplo) {
     <div
-      class="type-ui-meta flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface/75 px-3.5 py-2.5"
+      class="type-ui-meta flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3.5"
     >
       <span class="font-normal text-ink-muted"> Referência de fluxo na obra: </span>
       <span class="type-numeric font-medium text-ink">
@@ -111,7 +111,7 @@
   }
 
   <!-- Progressive intent + contextual WhatsApp CTA -->
-  <div class="space-y-3 border-t border-border-subtle pt-4">
+  <div class="space-y-3 pt-1">
     <div class="flex flex-wrap items-center gap-2">
       <span class="type-ui-meta text-ink-muted"> O que você precisa agora: </span>
       @for (intent of intentOptions; track intent.key) {

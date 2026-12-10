@@ -47,7 +47,7 @@ export class LaunchPillarsSurroundComponent {
     const list = this.pilaresList();
     if (list.length === 0) return null;
     const id = this.selectedPilarId();
-    return list.find((p) => p.id === id) ?? list[0];
+    return list.find((p) => p.id === id) ?? list[0] ?? null;
   });
 
   readonly entornoItems = computed<readonly LaunchEntornoItem[]>(() => this.item().entorno ?? []);

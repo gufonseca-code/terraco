@@ -18,11 +18,12 @@ import {
   restoreFocus,
   supportsDialogClosedBy,
 } from '../shared/dialog.utils';
+import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-favorites-comparison-dialog',
-  imports: [RouterLink, TerracoIconComponent],
+  imports: [RouterLink, M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './favorites-comparison-dialog.component.html',
 })

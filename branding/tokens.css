@@ -1,3 +1,9 @@
+/*
+ * AUTO-GENERATED FILE — DO NOT EDIT DIRECTLY.
+ * Source: branding/tokens.json
+ * Run `npm run build:tokens` (or `node scripts/build-tokens.mjs`) to regenerate.
+ */
+
 :root {
   /* Escala tonal Material 3 (5 degraus — Bairro Arborizado & Warm Tech) */
   --terraco-surface-container-lowest: #FFFFFF;
@@ -16,18 +22,16 @@
   --terraco-ink-inverse: #FAF8F4;
 
   /* Ações e semântica */
-  --terraco-action-primary: #C84B1B; /* Primary action (contraste AA com texto branco) */
+  --terraco-action-primary: #C84B1B;
   --terraco-action-primary-hover: #AD3E14;
   --terraco-action-primary-soft: #FDECE5;
-  --terraco-highlight: #F06A36; /* Terracota Solar (acentos, bordas e ilustrações) */
-  --terraco-highlight-text: var(--terraco-action-primary-hover); /* Destaque textual AA (>= 5.26:1 em canvas/surface) */
-
-  --terraco-leaf: #1F6F50; /* Urban Leaf Green */
+  --terraco-highlight: #F06A36;
+  --terraco-highlight-text: var(--terraco-action-primary-hover);
+  --terraco-leaf: #1F6F50;
   --terraco-leaf-hover: #17573E;
   --terraco-leaf-soft: #E5F2EC;
-  --terraco-leaf-deep: #103626; /* Superfície profunda do footer/cobogó */
-
-  --terraco-solar: #F7C957; /* Solar accent */
+  --terraco-leaf-deep: #103626;
+  --terraco-solar: #F7C957;
   --terraco-solar-soft: #FFF6DC;
 
   /* Bordas e divisórias sutis */
@@ -51,20 +55,18 @@
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
   /* Escala tipográfica fluida (DESIGN.md) */
-  --text-display-xl: clamp(2rem, 4.2vw, 3.25rem); /* 32px–52px (48px–56px desktop) */
-  --text-display-lg: clamp(1.625rem, 2.8vw, 2.25rem); /* 26px–36px (32px–40px desktop) */
-  --text-heading-md: clamp(1.25rem, 2vw, 1.5rem); /* 20px–24px */
-  --text-body-md: 1rem; /* 16px */
-  --text-ui-label: 0.875rem; /* 14px */
-  --text-ui-meta: 0.8125rem; /* 13px */
-
+  --text-display-xl: clamp(2rem, 4.2vw, 3.25rem);
+  --text-display-lg: clamp(1.625rem, 2.8vw, 2.25rem);
+  --text-heading-md: clamp(1.25rem, 2vw, 1.5rem);
+  --text-body-md: 1rem;
+  --text-ui-label: 0.875rem;
+  --text-ui-meta: 0.8125rem;
   --leading-display-xl: 1.04;
   --leading-display-lg: 1.1;
   --leading-heading-md: 1.2;
   --leading-body-md: 1.55;
   --leading-ui-label: 1.35;
   --leading-ui-meta: 1.4;
-
   --tracking-display-xl: -0.03em;
   --tracking-display-lg: -0.025em;
   --tracking-heading-md: -0.015em;
@@ -77,20 +79,16 @@
   --radius-pill: 9999px;
 
   /* Sombras suaves e quentes */
-  --shadow-chip: 0 2px 8px rgba(28, 27, 25, 0.06);
-  --shadow-card: 0 8px 24px rgba(28, 27, 25, 0.05);
-  --shadow-floating: 0 16px 40px rgba(28, 27, 25, 0.08);
+  --shadow-chip: 0 2px 8px -2px rgba(30, 29, 27, 0.08);
+  --shadow-card: 0 8px 24px -6px rgba(30, 29, 27, 0.07);
+  --shadow-floating: 0 24px 56px -14px rgba(30, 29, 27, 0.14), 0 4px 12px -2px rgba(30, 29, 27, 0.05);
 
   /* Movimento (M3 Expressive — Spatial & Effects) */
   --ease-ui: cubic-bezier(0.2, 0, 0, 1);
   --ease-expressive-return: var(--ease-ui);
-  --ease-emphasized: cubic-bezier(0.3, 0, 0.2, 1);
   --ease-spring-fast: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring-default: cubic-bezier(0.2, 0, 0, 1);
-  --duration-fast: 150ms;
   --duration-ui: 200ms;
-  --duration-normal: 250ms;
-  --duration-slow: 400ms;
   --duration-spring-fast: 320ms;
   --duration-spring-default: 420ms;
   --scale-press: 0.95;
@@ -138,10 +136,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --duration-fast: 0ms;
     --duration-ui: 0ms;
-    --duration-normal: 0ms;
-    --duration-slow: 0ms;
     --duration-spring-fast: 0ms;
     --duration-spring-default: 0ms;
     --scale-press: 1;

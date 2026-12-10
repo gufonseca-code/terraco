@@ -52,7 +52,7 @@ describe('FaqAccordionComponent', () => {
       expect(trigger.getAttribute('aria-expanded')).toBe('false');
       expect(trigger.getAttribute('aria-controls')).toBe(`faq-test-panel-${index}`);
 
-      const panel = panels[index];
+      const panel = panels[index]!;
       expect(panel.id).toBe(`faq-test-panel-${index}`);
       expect(panel.getAttribute('aria-labelledby')).toBe(`faq-test-trigger-${index}`);
       expect(panel.hasAttribute('inert')).toBe(true);
@@ -64,58 +64,58 @@ describe('FaqAccordionComponent', () => {
     const items = Array.from(hostEl.querySelectorAll<HTMLElement>('.terraco-m3-accordion-item'));
     const panels = Array.from(hostEl.querySelectorAll<HTMLElement>('[role="region"]'));
 
-    triggers[0].click();
+    triggers[0]!.click();
     await fixture.whenStable();
 
-    expect(triggers[0].getAttribute('aria-expanded')).toBe('true');
-    expect(items[0].getAttribute('data-expanded')).toBe('true');
-    expect(panels[0].hasAttribute('inert')).toBe(false);
-    expect(panels[1].hasAttribute('inert')).toBe(true);
+    expect(triggers[0]!.getAttribute('aria-expanded')).toBe('true');
+    expect(items[0]!.getAttribute('data-expanded')).toBe('true');
+    expect(panels[0]!.hasAttribute('inert')).toBe(false);
+    expect(panels[1]!.hasAttribute('inert')).toBe(true);
 
     // Clicking another item switches the expanded panel
-    triggers[2].click();
+    triggers[2]!.click();
     await fixture.whenStable();
 
-    expect(triggers[0].getAttribute('aria-expanded')).toBe('false');
-    expect(panels[0].hasAttribute('inert')).toBe(true);
-    expect(triggers[2].getAttribute('aria-expanded')).toBe('true');
-    expect(panels[2].hasAttribute('inert')).toBe(false);
+    expect(triggers[0]!.getAttribute('aria-expanded')).toBe('false');
+    expect(panels[0]!.hasAttribute('inert')).toBe(true);
+    expect(triggers[2]!.getAttribute('aria-expanded')).toBe('true');
+    expect(panels[2]!.hasAttribute('inert')).toBe(false);
 
     // Clicking the currently open item collapses it
-    triggers[2].click();
+    triggers[2]!.click();
     await fixture.whenStable();
 
-    expect(triggers[2].getAttribute('aria-expanded')).toBe('false');
-    expect(panels[2].hasAttribute('inert')).toBe(true);
+    expect(triggers[2]!.getAttribute('aria-expanded')).toBe('false');
+    expect(panels[2]!.hasAttribute('inert')).toBe(true);
   });
 
   it('resets expanded item when resetKey changes', async () => {
     const triggers = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button[id]'));
     const panels = Array.from(hostEl.querySelectorAll<HTMLElement>('[role="region"]'));
 
-    triggers[1].click();
+    triggers[1]!.click();
     await fixture.whenStable();
-    expect(triggers[1].getAttribute('aria-expanded')).toBe('true');
-    expect(panels[1].hasAttribute('inert')).toBe(false);
+    expect(triggers[1]!.getAttribute('aria-expanded')).toBe('true');
+    expect(panels[1]!.hasAttribute('inert')).toBe(false);
 
     fixture.componentRef.setInput('resetKey', 'upside-square');
     await fixture.whenStable();
 
-    expect(triggers[1].getAttribute('aria-expanded')).toBe('false');
-    expect(panels[1].hasAttribute('inert')).toBe(true);
+    expect(triggers[1]!.getAttribute('aria-expanded')).toBe('false');
+    expect(panels[1]!.hasAttribute('inert')).toBe(true);
     expect(fixture.componentInstance.expandedIndex()).toBeNull();
   });
 
   it('moves focus across triggers with ArrowDown, ArrowUp, Home, and End keys', () => {
     const triggers = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button[id]'));
 
-    triggers[0].focus();
+    triggers[0]!.focus();
     const downEvent = new KeyboardEvent('keydown', {
       key: 'ArrowDown',
       bubbles: true,
       cancelable: true,
     });
-    triggers[0].dispatchEvent(downEvent);
+    triggers[0]!.dispatchEvent(downEvent);
     expect(downEvent.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(triggers[1]);
 
@@ -125,7 +125,7 @@ describe('FaqAccordionComponent', () => {
       bubbles: true,
       cancelable: true,
     });
-    triggers[1].dispatchEvent(endEvent);
+    triggers[1]!.dispatchEvent(endEvent);
     expect(endEvent.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(triggers[2]);
 
@@ -135,7 +135,7 @@ describe('FaqAccordionComponent', () => {
       bubbles: true,
       cancelable: true,
     });
-    triggers[2].dispatchEvent(wrapDownEvent);
+    triggers[2]!.dispatchEvent(wrapDownEvent);
     expect(wrapDownEvent.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(triggers[0]);
 
@@ -145,7 +145,7 @@ describe('FaqAccordionComponent', () => {
       bubbles: true,
       cancelable: true,
     });
-    triggers[0].dispatchEvent(wrapUpEvent);
+    triggers[0]!.dispatchEvent(wrapUpEvent);
     expect(wrapUpEvent.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(triggers[2]);
 
@@ -155,7 +155,7 @@ describe('FaqAccordionComponent', () => {
       bubbles: true,
       cancelable: true,
     });
-    triggers[2].dispatchEvent(homeEvent);
+    triggers[2]!.dispatchEvent(homeEvent);
     expect(homeEvent.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(triggers[0]);
   });

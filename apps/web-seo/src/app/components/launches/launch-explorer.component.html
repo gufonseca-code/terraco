@@ -162,7 +162,7 @@
       <div
         id="resultados-lancamentos"
         animate.enter="terraco-reveal"
-        class="mt-8 flex flex-col gap-6 rounded-[24px] border border-border-subtle bg-surface p-6 sm:p-8 md:flex-row md:items-center md:justify-between lg:p-10"
+        class="mt-8 flex flex-col gap-6 rounded-lg border border-border-subtle bg-surface p-6 sm:p-8 md:flex-row md:items-center md:justify-between lg:p-10"
       >
         <div class="max-w-2xl space-y-3">
           <h2 class="type-heading-md text-ink">
@@ -181,8 +181,11 @@
           <div class="flex flex-wrap items-center gap-4 pt-2">
             <button
               type="button"
+              appM3Chip
+              tone="light"
+              [active]="true"
               (click)="clearFilters()"
-              class="terraco-m3-chip type-ui-meta inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-ink bg-ink px-5 py-2 font-medium text-ink-inverse hover:bg-ink/90"
+              class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-5 py-2 hover:bg-ink/90"
             >
               Ver todos os lançamentos
             </button>

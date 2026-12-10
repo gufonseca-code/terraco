@@ -9,7 +9,7 @@ import {
   filterAndRankGuidedLaunches,
 } from './guided-discovery.helpers';
 
-const SAMPLE_LAUNCHES: readonly LancamentoSummary[] = [
+const SAMPLE_LAUNCHES: readonly [LancamentoSummary, LancamentoSummary] = [
   {
     slug: 'prime-view',
     nome: 'Prime View',
@@ -85,8 +85,9 @@ describe('guided-discovery.helpers', () => {
   it('builds inline match previews with formatted price or null when price absent', () => {
     const previews = buildGuidedMatchPreviews(SAMPLE_LAUNCHES, 'Investir', 2);
     expect(previews).toHaveLength(2);
-    expect(previews[0].priceLabel).toContain('A partir de');
-    expect(previews[1].priceLabel).toBeNull();
+    const [firstPreview, secondPreview] = previews;
+    expect(firstPreview?.priceLabel).toContain('A partir de');
+    expect(secondPreview?.priceLabel).toBeNull();
   });
 
   it('formats summary and CTA labels for 0, 1, and multiple matches', () => {

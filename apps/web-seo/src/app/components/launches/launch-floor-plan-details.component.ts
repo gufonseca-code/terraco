@@ -23,7 +23,7 @@ interface PlanIntentOption {
   readonly ctaLabel: string;
 }
 
-const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
+const PLAN_INTENT_OPTIONS: readonly [PlanIntentOption, ...PlanIntentOption[]] = [
   {
     key: 'tabela_planta',
     label: 'Tabela e disponibilidade',
@@ -46,7 +46,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
   imports: [M3ButtonDirective, M3ChipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'block rounded-md bg-canvas p-4 sm:p-6 lg:col-span-7',
+    class: 'block lg:col-span-7',
   },
   templateUrl: './launch-floor-plan-details.component.html',
 })

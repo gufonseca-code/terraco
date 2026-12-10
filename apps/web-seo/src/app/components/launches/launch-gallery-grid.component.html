@@ -27,7 +27,7 @@
         type="button"
         (click)="openLightbox.emit(i)"
         [attr.aria-label]="'Ampliar imagem ' + (i + 1) + ': ' + media.alt"
-        class="group relative aspect-[4/3] w-[82vw] max-w-[320px] shrink-0 snap-start overflow-hidden rounded-[20px] bg-surface text-left cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 md:w-auto md:max-w-none"
+        class="group relative aspect-[4/3] w-[82vw] max-w-[320px] shrink-0 snap-start overflow-hidden rounded-lg bg-surface text-left cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 md:w-auto md:max-w-none"
       >
         <img
           [src]="media.url"
@@ -36,7 +36,7 @@
           [attr.height]="media.height ?? null"
           loading="lazy"
           decoding="async"
-          class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+          class="h-full w-full rounded-lg object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
         />
       </button>
     }

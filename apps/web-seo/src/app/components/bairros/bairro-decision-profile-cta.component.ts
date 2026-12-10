@@ -9,7 +9,7 @@ interface DecisionProfileOption {
   readonly whatsappMessage: string;
 }
 
-const DECISION_PROFILES: readonly DecisionProfileOption[] = [
+const DECISION_PROFILES: readonly [DecisionProfileOption, ...DecisionProfileOption[]] = [
   {
     id: 'vista-calma',
     label: 'Vista e ruas tranquilas',

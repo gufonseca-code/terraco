@@ -10,7 +10,7 @@ interface WhatsAppIntentOption {
   readonly message: string;
 }
 
-const WHATSAPP_INTENT_OPTIONS: readonly WhatsAppIntentOption[] = [
+const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntentOption[]] = [
   {
     id: 'plantas',
     label: 'Plantas e valores',

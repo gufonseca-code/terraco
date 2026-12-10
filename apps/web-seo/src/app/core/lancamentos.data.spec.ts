@@ -97,9 +97,13 @@ describe('lancamentos.data helpers', () => {
     });
 
     it('caches normalized fields per object reference and reflects fresh object references', () => {
+      const baseLaunch = LANCAMENTOS[0];
+      if (!baseLaunch) {
+        throw new Error('Expected LANCAMENTOS[0] fixture');
+      }
       const freshItems = [
         {
-          ...LANCAMENTOS[0],
+          ...baseLaunch,
           bairro: 'Savassi',
           resumo: 'Condomínio residencial na Savassi.',
           tags: ['Cobertura Exclusiva'],
@@ -124,6 +128,9 @@ describe('lancamentos.data helpers', () => {
   describe('scoreLancamentoForObjetivo and rankLancamentosByObjetivo', () => {
     it('returns 0 score when objetivo is empty or unknown', () => {
       const sample = LANCAMENTOS[0];
+      if (!sample) {
+        throw new Error('Expected LANCAMENTOS[0] fixture');
+      }
       expect(scoreLancamentoForObjetivo(sample, '')).toBe(0);
       expect(scoreLancamentoForObjetivo(sample, 'desconhecido')).toBe(0);
     });
@@ -141,8 +148,13 @@ describe('lancamentos.data helpers', () => {
 
       for (const objetivo of objetivos) {
         for (let i = 0; i < LANCAMENTOS.length; i++) {
-          expect(scoreLancamentoForObjetivo(summaries[i], objetivo)).toBe(
-            scoreLancamentoForObjetivo(LANCAMENTOS[i], objetivo),
+          const summary = summaries[i];
+          const launch = LANCAMENTOS[i];
+          if (!summary || !launch) {
+            throw new Error(`Expected launch and summary at index ${i}`);
+          }
+          expect(scoreLancamentoForObjetivo(summary, objetivo)).toBe(
+            scoreLancamentoForObjetivo(launch, objetivo),
           );
         }
 

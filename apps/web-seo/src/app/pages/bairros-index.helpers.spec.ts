@@ -63,27 +63,30 @@ describe('bairros-index.helpers', () => {
     regiao: 'Região Noroeste',
   });
 
-  const launches = [
+  const launches: readonly [LancamentoSummary, LancamentoSummary] = [
     makeLaunch({ slug: 'prime-view', nome: 'Prime View', bairro: 'Estoril' }),
     makeLaunch({ slug: 'upside-square', nome: 'Upside Square', bairro: 'Santa Efigênia' }),
   ];
 
   it('matches direct launches and falls back to nearby launches when none match directly', () => {
-    const rows = buildBairroIndexRows([estoril, buritis, serrano], launches);
+    const [estorilRow, buritisRow, serranoRow] = buildBairroIndexRows(
+      [estoril, buritis, serrano],
+      launches,
+    );
 
-    expect(rows[0].launchCount).toBe(1);
-    expect(rows[0].isNearbyOnly).toBe(false);
-    expect(rows[0].searchQuery).toBe('Estoril');
-    expect(rows[0].media?.caption).toBe('Prime View · Estoril');
+    expect(estorilRow?.launchCount).toBe(1);
+    expect(estorilRow?.isNearbyOnly).toBe(false);
+    expect(estorilRow?.searchQuery).toBe('Estoril');
+    expect(estorilRow?.media?.caption).toBe('Prime View · Estoril');
 
-    expect(rows[1].launchCount).toBe(1);
-    expect(rows[1].isNearbyOnly).toBe(true);
-    expect(rows[1].searchQuery).toBe('Estoril');
-    expect(rows[1].media?.url).toBe('/img/prime-view.webp');
+    expect(buritisRow?.launchCount).toBe(1);
+    expect(buritisRow?.isNearbyOnly).toBe(true);
+    expect(buritisRow?.searchQuery).toBe('Estoril');
+    expect(buritisRow?.media?.url).toBe('/img/prime-view.webp');
 
-    expect(rows[2].launchCount).toBe(0);
-    expect(rows[2].isNearbyOnly).toBe(false);
-    expect(rows[2].media).toBeNull();
+    expect(serranoRow?.launchCount).toBe(0);
+    expect(serranoRow?.isNearbyOnly).toBe(false);
+    expect(serranoRow?.media).toBeNull();
   });
 
   it('prefers explicit bairro.media over launch fallback media', () => {

@@ -22,12 +22,13 @@ import {
   ViewportInsetsService,
 } from '../../core';
 import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../shared/dialog.utils';
+import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { FavoritesComparisonDialogComponent } from './favorites-comparison-dialog.component';
 
 @Component({
   selector: 'app-favorites-tray',
-  imports: [FavoritesComparisonDialogComponent, TerracoIconComponent],
+  imports: [FavoritesComparisonDialogComponent, M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './favorites-tray.component.html',
 })

@@ -19,11 +19,12 @@ import {
   filterAndSortNeighborhoods,
 } from './m3-search-bar.helpers';
 import { M3SearchSuggestionsComponent } from './m3-search-suggestions.component';
+import { M3ButtonDirective } from './m3-tactile.directives';
 import { TerracoIconComponent } from './terraco-icon.component';
 
 @Component({
   selector: 'app-m3-search-bar',
-  imports: [M3SearchSuggestionsComponent, TerracoIconComponent],
+  imports: [M3ButtonDirective, M3SearchSuggestionsComponent, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block relative z-20',
@@ -95,8 +96,8 @@ export class M3SearchBarComponent {
   readonly submitButtonClasses = computed(() => {
     const isHero = this.size() === 'hero';
     return isHero
-      ? 'terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-action px-5 py-2.5 type-ui-label text-white hover:bg-action-hover sm:px-6'
-      : 'terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-action px-5 py-2 type-ui-label text-white hover:bg-action-hover sm:min-h-[40px]';
+      ? 'type-ui-label inline-flex min-h-[44px] shrink-0 items-center justify-center px-5 py-2.5 sm:px-6'
+      : 'type-ui-label inline-flex min-h-[44px] shrink-0 items-center justify-center px-5 py-2 sm:min-h-[40px]';
   });
 
   optionId(index: number): string {

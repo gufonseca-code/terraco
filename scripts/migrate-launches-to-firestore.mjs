@@ -19,8 +19,6 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import {
   BAIRROS_DATA_PATH,
@@ -28,44 +26,40 @@ import {
   loadBairros,
   loadLancamentos,
 } from './catalog-loader.mjs';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, '..');
+import {
+  ROOT_DIR,
+  ensureEmulatorHost,
+  ensureFirebaseApp,
+  parseCliArgs,
+  resolveProjectId,
+} from './lib/script-utils.mjs';
 
 const MANIFEST_PATH = path.join(ROOT_DIR, 'scripts/media-manifest.json');
 const COLLECTION_NAME = 'launches';
 const BAIRROS_COLLECTION_NAME = 'bairros';
 
 function parseArgs(argv) {
-  const args = {
-    dryRun: false,
-    emulator: false,
-    useStorageUrls: false,
-    projectId: process.env.FIREBASE_PROJECT_ID || process.env.GCLOUD_PROJECT || '',
-    databaseId: process.env.FIRESTORE_DATABASE_ID || '(default)',
+  const values = parseCliArgs(argv, {
+    'dry-run': { type: 'boolean', default: false },
+    emulator: { type: 'boolean', default: false },
+    'use-storage-urls': { type: 'boolean', default: false },
+    project: { type: 'string' },
+    database: { type: 'string' },
+  });
+
+  return {
+    dryRun: Boolean(values['dry-run']),
+    emulator: Boolean(values.emulator),
+    useStorageUrls: Boolean(values['use-storage-urls']),
+    projectId:
+      typeof values.project === 'string' && values.project
+        ? values.project
+        : process.env.FIREBASE_PROJECT_ID || process.env.GCLOUD_PROJECT || '',
+    databaseId:
+      typeof values.database === 'string' && values.database
+        ? values.database
+        : process.env.FIRESTORE_DATABASE_ID || '(default)',
   };
-
-  for (let i = 0; i < argv.length; i += 1) {
-    const token = argv[i];
-    if (token === '--dry-run') args.dryRun = true;
-    else if (token === '--emulator') args.emulator = true;
-    else if (token === '--use-storage-urls') args.useStorageUrls = true;
-    else if (token === '--project' && argv[i + 1]) args.projectId = argv[++i];
-    else if (token === '--database' && argv[i + 1]) args.databaseId = argv[++i];
-  }
-
-  return args;
-}
-
-async function resolveProjectId(explicitProjectId) {
-  if (explicitProjectId) return explicitProjectId;
-  const firebasercPath = path.join(ROOT_DIR, '.firebaserc');
-  if (existsSync(firebasercPath)) {
-    const rc = JSON.parse(await readFile(firebasercPath, 'utf8'));
-    if (rc?.projects?.default) return rc.projects.default;
-  }
-  throw new Error('Could not resolve Firebase projectId. Pass --project or set FIREBASE_PROJECT_ID.');
 }
 
 async function loadMediaManifest() {
@@ -118,7 +112,7 @@ function ensureWebpUrl(url, slug) {
   const decodedPathname = decodeURIComponent(pathname);
   if (!decodedPathname.toLowerCase().endsWith('.webp')) {
     throw new Error(
-      `Launch "${slug}" image "${url}" is not .webp. Run "npm run media:optimize" first.`
+      `Launch "${slug}" image "${url}" is not .webp. Run "npm run media:optimize" first.`,
     );
   }
   return url;
@@ -132,14 +126,10 @@ function ensureJpegUrl(url, slug) {
   const decodedPathname = decodeURIComponent(pathname);
   if (!/\.jpe?g$/i.test(decodedPathname)) {
     throw new Error(
-      `Entity "${slug}" Open Graph image "${url}" is not .jpg/.jpeg. Run "npm run media:optimize" first.`
+      `Entity "${slug}" Open Graph image "${url}" is not .jpg/.jpeg. Run "npm run media:optimize" first.`,
     );
   }
   return url;
-}
-
-function buildFirebaseStoragePublicUrl(bucket, storagePath) {
-  return `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(storagePath)}?alt=media`;
 }
 
 function buildManifestLocalPathIndex(manifest) {
@@ -203,7 +193,7 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
     resolvedCover.record ?? (useStorageUrls && mediaEntry?.cover ? mediaEntry.cover : null);
   const imagem = ensureWebpUrl(
     resolvedCover.url ?? coverFromManifest?.publicUrl ?? raw.imagem,
-    slug
+    slug,
   );
   const imagemWidth = coverFromManifest?.width ?? raw.imagemWidth;
   const imagemHeight = coverFromManifest?.height ?? raw.imagemHeight;
@@ -239,15 +229,9 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
       })
     : [];
 
-  const condicoesEspeciais = Array.isArray(raw.condicoesEspeciais)
-    ? raw.condicoesEspeciais
-    : [];
-  const comparativoMercado = Array.isArray(raw.comparativoMercado)
-    ? raw.comparativoMercado
-    : [];
-  const avisosLegais = Array.isArray(raw.avisosLegais)
-    ? raw.avisosLegais
-    : [];
+  const condicoesEspeciais = Array.isArray(raw.condicoesEspeciais) ? raw.condicoesEspeciais : [];
+  const comparativoMercado = Array.isArray(raw.comparativoMercado) ? raw.comparativoMercado : [];
+  const avisosLegais = Array.isArray(raw.avisosLegais) ? raw.avisosLegais : [];
 
   const bookUrl = useStorageUrls && mediaEntry?.bookUrl ? mediaEntry.bookUrl : raw.bookUrl;
   const plantasUrls =
@@ -291,11 +275,16 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
     entorno: Array.isArray(raw.entorno) && raw.entorno.length > 0 ? raw.entorno : undefined,
     condicoesEspeciais: condicoesEspeciais.length > 0 ? condicoesEspeciais : undefined,
     plantasObservacao: raw.plantasObservacao,
-    fluxoDireto: raw.fluxoDireto && typeof raw.fluxoDireto === 'object' ? raw.fluxoDireto : undefined,
-    potencialLocacao: raw.potencialLocacao && typeof raw.potencialLocacao === 'object' ? raw.potencialLocacao : undefined,
+    fluxoDireto:
+      raw.fluxoDireto && typeof raw.fluxoDireto === 'object' ? raw.fluxoDireto : undefined,
+    potencialLocacao:
+      raw.potencialLocacao && typeof raw.potencialLocacao === 'object'
+        ? raw.potencialLocacao
+        : undefined,
     comparativoMercado: comparativoMercado.length > 0 ? comparativoMercado : undefined,
     comparativoObservacao: raw.comparativoObservacao,
-    contextoBairro: raw.contextoBairro && typeof raw.contextoBairro === 'object' ? raw.contextoBairro : undefined,
+    contextoBairro:
+      raw.contextoBairro && typeof raw.contextoBairro === 'object' ? raw.contextoBairro : undefined,
     avisosLegais: avisosLegais.length > 0 ? avisosLegais : undefined,
     whatsappMensagem: raw.whatsappMensagem,
     galeria,
@@ -311,7 +300,9 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
 }
 
 function buildBairroDocument(raw, index, manifestIndex, useStorageUrls) {
-  const slug = String(raw.slug || '').trim().toLowerCase();
+  const slug = String(raw.slug || '')
+    .trim()
+    .toLowerCase();
   if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
     throw new Error(`Invalid bairro slug: "${raw.slug}"`);
   }
@@ -364,9 +355,7 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const projectId = await resolveProjectId(args.projectId);
 
-  if (args.emulator && !process.env.FIRESTORE_EMULATOR_HOST) {
-    process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
-  }
+  ensureEmulatorHost('FIRESTORE_EMULATOR_HOST', '127.0.0.1:8080', args.emulator);
 
   const launches = await loadLancamentos();
   if (!Array.isArray(launches) || launches.length === 0) {
@@ -380,13 +369,7 @@ async function main() {
 
   const docs = launches.map((item, idx) => {
     const mediaEntry = manifest?.launches?.[item.slug] ?? null;
-    return buildLaunchDocument(
-      item,
-      idx,
-      mediaEntry,
-      manifestIndex,
-      shouldUseStorageUrls
-    );
+    return buildLaunchDocument(item, idx, mediaEntry, manifestIndex, shouldUseStorageUrls);
   });
 
   const bairrosRaw = await loadBairros();
@@ -394,23 +377,18 @@ async function main() {
     throw new Error(`No bairros found in ${BAIRROS_DATA_PATH}`);
   }
   const bairroDocs = bairrosRaw.map((item, idx) =>
-    buildBairroDocument(
-      item,
-      idx,
-      manifestIndex,
-      shouldUseStorageUrls
-    )
+    buildBairroDocument(item, idx, manifestIndex, shouldUseStorageUrls),
   );
 
   console.log(
-    `[firestore:seed] Prepared ${docs.length} launch doc(s) and ${bairroDocs.length} bairro doc(s) for project "${projectId}" (database: ${args.databaseId}, storageUrls: ${Boolean(shouldUseStorageUrls)}, bucket: ${bucket}).`
+    `[firestore:seed] Prepared ${docs.length} launch doc(s) and ${bairroDocs.length} bairro doc(s) for project "${projectId}" (database: ${args.databaseId}, storageUrls: ${Boolean(shouldUseStorageUrls)}, bucket: ${bucket}).`,
   );
 
   if (args.dryRun) {
     console.log('[firestore:seed] DRY-RUN mode — no writes performed. Payloads:');
     for (const doc of docs) {
       console.log(
-        `  -> ${COLLECTION_NAME}/${doc.slug} (imagem: ${doc.imagem} [${doc.imagemWidth}x${doc.imagemHeight}], galeria: ${doc.galeria?.length ?? 0}, plantas: ${doc.plantas?.length ?? 0})`
+        `  -> ${COLLECTION_NAME}/${doc.slug} (imagem: ${doc.imagem} [${doc.imagemWidth}x${doc.imagemHeight}], galeria: ${doc.galeria?.length ?? 0}, plantas: ${doc.plantas?.length ?? 0})`,
       );
     }
     for (const doc of bairroDocs) {
@@ -418,18 +396,16 @@ async function main() {
         ? `${doc.media.url} [${doc.media.width}x${doc.media.height}]`
         : 'none';
       console.log(
-        `  -> ${BAIRROS_COLLECTION_NAME}/${doc.slug} (tituloSeo: "${doc.tituloSeo}", media: ${mediaSummary})`
+        `  -> ${BAIRROS_COLLECTION_NAME}/${doc.slug} (tituloSeo: "${doc.tituloSeo}", media: ${mediaSummary})`,
       );
     }
     return;
   }
 
-  if (getApps().length === 0) {
-    initializeApp({
-      projectId,
-      ...(process.env.FIRESTORE_EMULATOR_HOST ? {} : { credential: applicationDefault() }),
-    });
-  }
+  ensureFirebaseApp({
+    projectId,
+    useEmulator: Boolean(process.env.FIRESTORE_EMULATOR_HOST),
+  });
 
   const db =
     args.databaseId && args.databaseId !== '(default)'
@@ -445,7 +421,7 @@ async function main() {
         ...doc,
         updatedAt: FieldValue.serverTimestamp(),
       },
-      { merge: true }
+      { merge: true },
     );
   }
   for (const doc of bairroDocs) {
@@ -456,7 +432,7 @@ async function main() {
         ...doc,
         updatedAt: FieldValue.serverTimestamp(),
       },
-      { merge: true }
+      { merge: true },
     );
   }
 
@@ -465,7 +441,7 @@ async function main() {
     ? `emulator (${process.env.FIRESTORE_EMULATOR_HOST})`
     : `production (${projectId}/${args.databaseId})`;
   console.log(
-    `[firestore:seed] Successfully upserted ${docs.length} launch(es) and ${bairroDocs.length} bairro(s) in ${target}: launches=[${docs.map((d) => d.slug).join(', ')}], bairros=[${bairroDocs.map((d) => d.slug).join(', ')}]`
+    `[firestore:seed] Successfully upserted ${docs.length} launch(es) and ${bairroDocs.length} bairro(s) in ${target}: launches=[${docs.map((d) => d.slug).join(', ')}], bairros=[${bairroDocs.map((d) => d.slug).join(', ')}]`,
   );
 }
 

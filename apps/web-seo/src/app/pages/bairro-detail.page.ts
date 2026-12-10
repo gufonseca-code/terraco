@@ -7,6 +7,7 @@ import {
   FaqAccordionComponent,
   type FaqAccordionItem,
 } from '../components/shared/faq-accordion.component';
+import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
 import {
   type JourneyDestination,
   NextJourneyComponent,
@@ -37,6 +38,8 @@ interface EditorialPillar {
     NotFoundPageComponent,
     LaunchCardComponent,
     FaqAccordionComponent,
+    M3ButtonDirective,
+    M3ChipDirective,
     NextJourneyComponent,
     SectionHandoffComponent,
     TerracoIconComponent,

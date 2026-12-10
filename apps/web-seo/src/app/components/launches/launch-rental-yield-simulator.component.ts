@@ -13,7 +13,11 @@ import {
   type Lancamento,
   type LaunchRentalStudy,
 } from '../../core';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3GroupDirective,
+  M3GroupItemDirective,
+} from '../shared/m3-tactile.directives';
 import {
   calculateShortStayRental,
   formatCompactThousandBRL,
@@ -23,7 +27,7 @@ import {
 
 @Component({
   selector: 'app-launch-rental-yield-simulator',
-  imports: [M3ButtonDirective, M3ChipDirective],
+  imports: [M3ButtonDirective, M3GroupDirective, M3GroupItemDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',

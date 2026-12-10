@@ -13,7 +13,11 @@ import {
   type Lancamento,
   type LaunchDirectFlowConfig,
 } from '../../core';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3GroupDirective,
+  M3GroupItemDirective,
+} from '../shared/m3-tactile.directives';
 import {
   calculateDirectFlow,
   clampPropertyValue,
@@ -25,7 +29,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
 @Component({
   selector: 'app-launch-direct-flow-simulator',
-  imports: [M3ButtonDirective, M3ChipDirective],
+  imports: [M3ButtonDirective, M3GroupDirective, M3GroupItemDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',

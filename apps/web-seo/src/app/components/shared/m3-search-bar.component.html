@@ -60,18 +60,20 @@
     @if (query().length > 0) {
       <button
         type="button"
+        appM3Button
+        variant="icon"
         (mousedown)="$event.preventDefault()"
         (click)="handleClear()"
         aria-label="Limpar busca"
         animate.enter="terraco-chip-enter"
         animate.leave="terraco-chip-leave"
-        class="terraco-m3-icon-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-container text-ink-muted hover:bg-surface-container-high hover:text-ink active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-9 sm:w-9"
+        class="inline-flex h-10 w-10 shrink-0 items-center justify-center bg-surface-container text-ink-muted hover:bg-surface-container-high hover:text-ink sm:h-9 sm:w-9"
       >
         <app-icon name="close" svgClass="h-4 w-4" strokeWidth="1.85" />
       </button>
     }
 
-    <button type="submit" [class]="submitButtonClasses()">
+    <button type="submit" appM3Button variant="primary" [class]="submitButtonClasses()">
       <span>{{ submitLabel() }}</span>
       @if (submitSuffix()) {
         <span class="hidden sm:inline">&nbsp;{{ submitSuffix() }}</span>

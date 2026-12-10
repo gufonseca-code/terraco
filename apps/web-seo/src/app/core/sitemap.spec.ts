@@ -204,8 +204,12 @@ describe('sitemap caching and coalescing', () => {
 
 describe('generateSitemapXml', () => {
   it('uses serverLaunchesReader and serverBairrosReader to build sitemap XML', async () => {
+    const baseBairro = BAIRROS_BH[0];
+    if (!baseBairro) {
+      throw new Error('Expected BAIRROS_BH[0] fixture');
+    }
     const remoteBairro: BairroGuide = {
-      ...BAIRROS_BH[0],
+      ...baseBairro,
       slug: 'savassi',
       nome: 'Savassi',
       published: true,

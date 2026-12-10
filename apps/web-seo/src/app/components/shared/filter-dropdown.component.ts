@@ -15,6 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { restoreFocus } from './dialog.utils';
+import { M3ButtonDirective } from './m3-tactile.directives';
 import { TerracoIconComponent } from './terraco-icon.component';
 
 export interface FilterDropdownOption {
@@ -24,7 +25,7 @@ export interface FilterDropdownOption {
 
 @Component({
   selector: 'app-filter-dropdown',
-  imports: [Listbox, Option, TerracoIconComponent],
+  imports: [Listbox, Option, M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'relative block',
@@ -71,17 +72,9 @@ export class FilterDropdownComponent {
     });
   }
 
-  dropdownTriggerClass(): string {
-    const base =
-      'terraco-btn terraco-dropdown-trigger type-ui-meta inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 font-medium cursor-pointer sm:min-h-[42px]';
-    return this.active()
-      ? `${base} border border-brand bg-brand text-ink-inverse`
-      : `${base} border border-border-subtle bg-elevated text-ink hover:border-ink/25 hover:bg-surface/60`;
-  }
-
   dropdownOptionClass(selected: boolean): string {
     const base =
-      'terraco-dropdown-option type-ui-meta flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-ink transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
+      'terraco-dropdown-option type-ui-meta flex min-h-[44px] w-full items-center justify-between gap-3 rounded-m3-md px-3 py-2 text-left text-ink transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
     return selected
       ? `${base} bg-surface-container font-medium hover:bg-surface-container-high`
       : `${base} font-normal hover:bg-surface-container-high data-[active=true]:bg-surface-container-high`;

@@ -12,7 +12,7 @@ import {
   type LaunchDirectFlowConfig,
   type LaunchRentalStudy,
 } from '../../core';
-import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import { M3GroupDirective, M3GroupItemDirective } from '../shared/m3-tactile.directives';
 import { LaunchBankFinancingSimulatorComponent } from './launch-bank-financing-simulator.component';
 import { LaunchDirectFlowSimulatorComponent } from './launch-direct-flow-simulator.component';
 import { LaunchRentalYieldSimulatorComponent } from './launch-rental-yield-simulator.component';
@@ -30,7 +30,8 @@ import {
 @Component({
   selector: 'app-launch-simulator',
   imports: [
-    M3ChipDirective,
+    M3GroupDirective,
+    M3GroupItemDirective,
     LaunchDirectFlowSimulatorComponent,
     LaunchRentalYieldSimulatorComponent,
     LaunchBankFinancingSimulatorComponent,
