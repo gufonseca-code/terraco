@@ -428,7 +428,60 @@ describe('BairroDetailPageComponent', () => {
       'Sem lançamentos abertos no Buritis no momento · mostrando opção vizinha no Estoril',
     );
 
+    const nearbySection = root.querySelector('section#bairro-lancamentos');
+    const nearbyGuideLink = nearbySection?.querySelector<HTMLAnchorElement>(
+      '[data-testid="bairro-nearby-guide-link"]',
+    );
+    expect(nearbyGuideLink).not.toBeNull();
+    expect(nearbyGuideLink?.getAttribute('href')).toBe('/bairros/estoril');
+    expect(nearbyGuideLink?.textContent?.trim()).toBe('Ler guia do Estoril');
+
     fixture.destroy();
+  });
+
+  it('omits nearby guide link when no published guide matches primaryNearbyBairro', async () => {
+    const buritisOnly = BAIRROS_BH.filter((item) => item.slug === 'buritis');
+    const fixture = await renderBairro('buritis', buritisOnly, LANCAMENTOS);
+    const root = fixture.nativeElement as HTMLElement;
+    const nearbySection = root.querySelector('section#bairro-lancamentos');
+
+    expect(nearbySection?.textContent).toContain('A poucos minutos do Buritis');
+    expect(nearbySection?.querySelector('[data-testid="bairro-nearby-guide-link"]')).toBeNull();
+
+    fixture.destroy();
+  });
+
+  it('matches primaryNearbyBairro accent-insensitively and prevents self-links', async () => {
+    const buritis = BAIRROS_BH.find((item) => item.slug === 'buritis')!;
+    const santaEfigenia = BAIRROS_BH.find((item) => item.slug === 'santa-efigenia')!;
+    const customBuritis: BairroGuide = {
+      ...buritis,
+      nearbyBairros: ['Santa Efigenia'],
+    };
+
+    const fixture = await renderBairro('buritis', [customBuritis, santaEfigenia], LANCAMENTOS);
+    const root = fixture.nativeElement as HTMLElement;
+    const nearbyGuideLink = root.querySelector<HTMLAnchorElement>(
+      '[data-testid="bairro-nearby-guide-link"]',
+    );
+    expect(nearbyGuideLink?.getAttribute('href')).toBe('/bairros/santa-efigenia');
+    expect(nearbyGuideLink?.textContent?.trim()).toBe('Ler guia do Santa Efigênia');
+    fixture.destroy();
+
+    const selfNearbyBuritis: BairroGuide = {
+      ...buritis,
+      matchBairros: ['Bairro Sem Match'],
+      nearbyBairros: ['Buritis'],
+    };
+    const fakeBuritisLaunch: Lancamento = {
+      ...LANCAMENTOS[0]!,
+      slug: 'teste-buritis',
+      bairro: 'Buritis',
+    };
+    const selfFixture = await renderBairro('buritis', [selfNearbyBuritis], [fakeBuritisLaunch]);
+    const selfRoot = selfFixture.nativeElement as HTMLElement;
+    expect(selfRoot.querySelector('[data-testid="bairro-nearby-guide-link"]')).toBeNull();
+    selfFixture.destroy();
   });
 
   it('routes Estoril header catalog link to Estoril with default label and no nearby caption', async () => {

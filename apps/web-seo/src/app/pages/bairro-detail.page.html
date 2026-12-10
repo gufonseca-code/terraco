@@ -256,9 +256,23 @@
                 <div class="mt-8 space-y-6">
                   @if (nearbyLaunches().length > 0) {
                     <div class="space-y-5">
-                      <h3 class="type-heading-md text-ink">
-                        A poucos minutos do {{ current.nome }}
-                      </h3>
+                      <div
+                        class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6"
+                      >
+                        <h3 class="type-heading-md text-ink">
+                          A poucos minutos do {{ current.nome }}
+                        </h3>
+                        @if (primaryNearbyBairroGuide(); as nearbyGuide) {
+                          <app-editorial-link
+                            [label]="'Ler guia do ' + nearbyGuide.nome"
+                            [routerLink]="['/bairros', nearbyGuide.slug]"
+                            tone="ink"
+                            size="md"
+                            linkTestId="bairro-nearby-guide-link"
+                            class="shrink-0"
+                          />
+                        }
+                      </div>
 
                       <div
                         class="terraco-mobile-rail md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
