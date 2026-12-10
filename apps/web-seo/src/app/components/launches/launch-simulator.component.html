@@ -129,6 +129,7 @@
           [hidden]="simulatorMode() !== 'rental'"
         >
           <ng-template ngTabContent />
+          <app-launch-rental-yield-simulator [item]="item()" [rental]="rental" />
           @if (simulatorMode() === 'rental') {
             <app-launch-rental-yield-simulator
               [item]="item()"

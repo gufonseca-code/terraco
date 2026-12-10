@@ -146,6 +146,70 @@
         />
       }
     </div>
+
+    <!-- Semantic SSR markup for inactive floor plans (hidden until selected) -->
+    @for (plan of plans(); track plan.id) {
+      @if (activePlan()?.id !== plan.id) {
+        <article hidden [attr.data-floor-plan-id]="plan.id" data-testid="inactive-floor-plan">
+          <h3>{{ plan.titulo }}</h3>
+          @if (plan.destaque || plan.unidades) {
+            <p>
+              {{ plan.destaque }}
+              @if (plan.destaque && plan.unidades) {
+                <span> · </span>
+              }
+              @if (plan.unidades) {
+                <span>{{ plan.unidades }}</span>
+              }
+            </p>
+          }
+          <img
+            [src]="plan.imagem"
+            [alt]="plan.alt"
+            [attr.width]="plan.width"
+            [attr.height]="plan.height"
+            loading="lazy"
+            decoding="async"
+          />
+          <dl>
+            <div>
+              <dt>Área privativa</dt>
+              <dd>{{ plan.metragem }}</dd>
+            </div>
+            <div>
+              <dt>Configuração</dt>
+              <dd>{{ plan.quartos }}</dd>
+            </div>
+            <div>
+              <dt>Banhos</dt>
+              <dd>{{ plan.banhos }}</dd>
+            </div>
+            @if (plan.precoAPartirDe; as preco) {
+              <div>
+                <dt>A partir de</dt>
+                <dd>{{ formatPrice(preco) }}</dd>
+              </div>
+            }
+            @if (plan.entradaExemplo || plan.parcelaExemplo) {
+              <div>
+                <dt>Referência de fluxo na obra</dt>
+                <dd>
+                  @if (plan.entradaExemplo; as entrada) {
+                    Entrada {{ formatPrice(entrada) }}
+                  }
+                  @if (plan.entradaExemplo && plan.parcelaExemplo) {
+                    <span> · </span>
+                  }
+                  @if (plan.parcelaExemplo) {
+                    {{ plan.parcelaExemplo }}
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+        </article>
+      }
+    }
   </section>
 
   @defer (when lightboxOpen()) {

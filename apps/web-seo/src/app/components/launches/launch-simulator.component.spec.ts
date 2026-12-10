@@ -1259,7 +1259,6 @@ describe('LaunchSimulatorComponent', () => {
       fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]'),
     ).not.toBeNull();
   });
-
   it('announces the resolved default plan when switching back to the direct tab', async () => {
     const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
     fixture.componentRef.setInput('item', upside);
@@ -1383,6 +1382,29 @@ describe('LaunchSimulatorComponent', () => {
     }
   });
 
+  it('renders rental yield long-stay and short-stay estimates in the initial hidden rental tab panel', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165');
+    expect(brumadinho).toBeDefined();
+
+    fixture.componentRef.setInput('item', brumadinho!);
+    await fixture.whenStable();
+
+    expect(component.simulatorMode()).toBe('direct');
+    const rentalPanel = fixture.nativeElement.querySelector(
+      '[ngtabpanel][value="rental"]',
+    ) as HTMLElement | null;
+    expect(rentalPanel).not.toBeNull();
+    expect(rentalPanel?.hasAttribute('hidden')).toBe(true);
+
+    const rentalText = (rentalPanel?.textContent ?? '').replace(/\s+/g, ' ');
+    expect(rentalText).toContain('Locação tradicional');
+    expect(rentalText).toContain('Locação por temporada');
+    expect(
+      rentalPanel?.querySelector('[data-testid="simulator-rental-net"]')?.textContent,
+    ).toBeTruthy();
+    expect(
+      rentalPanel?.querySelector('[data-testid="simulator-rental-yield"]')?.textContent,
+    ).toBeTruthy();
   it('preserves all 4 direct flow inputs and calculated total across tab switches without duplicate testids', async () => {
     const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
     fixture.componentRef.setInput('item', brumadinho);

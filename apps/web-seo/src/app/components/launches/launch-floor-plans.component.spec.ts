@@ -534,4 +534,37 @@ describe('LaunchFloorPlansComponent', () => {
     );
     expect(planDocLinks[1]?.getAttribute('download')).toBe('prime-view-memorial-descritivo.pdf');
   });
+
+  it('renders semantic hidden markup for all inactive floor plans including specs, payment examples, and lazy images', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view');
+    expect(primeView).toBeDefined();
+    expect(primeView?.plantas?.length).toBe(7);
+
+    const fixture = setup(primeView!);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const inactiveArticles = Array.from(
+      host.querySelectorAll<HTMLElement>('[data-testid="inactive-floor-plan"]'),
+    );
+    expect(inactiveArticles).toHaveLength(6);
+
+    for (const article of inactiveArticles) {
+      expect(article.hasAttribute('hidden')).toBe(true);
+      const img = article.querySelector('img');
+      expect(img?.getAttribute('loading')).toBe('lazy');
+      expect(img?.getAttribute('decoding')).toBe('async');
+      expect(img?.getAttribute('src')).toBeTruthy();
+      expect(img?.getAttribute('alt')).toBeTruthy();
+    }
+
+    const fullText = host.textContent ?? '';
+    for (const plan of primeView!.plantas!) {
+      expect(fullText).toContain(plan.titulo);
+      expect(fullText).toContain(plan.metragem);
+      if (plan.parcelaExemplo) {
+        expect(fullText).toContain(plan.parcelaExemplo);
+      }
+    }
+  });
 });
