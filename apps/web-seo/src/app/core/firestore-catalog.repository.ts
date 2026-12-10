@@ -156,7 +156,10 @@ export class FirestoreCatalogRepository<
               if (staticMatch) {
                 return this.commitDetailResult(resolved, staticMatch);
               }
-              return this.fetchBySlugFromFirestore(resolved, 'miss');
+              return this.fetchBySlugFromFirestore(
+                resolved,
+                staticItems.length > 0 ? 'miss' : 'empty',
+              );
             })
             .catch(() => this.fetchBySlugFromFirestore(resolved, 'failed'))
         : this.fetchBySlugFromFirestore(resolved, 'unloaded')
@@ -544,12 +547,11 @@ export class FirestoreCatalogRepository<
               preloadedStaticBySlug,
               staticFailed,
             );
-            this.commitDetailResult(slug, merged);
             const staticMatch = mergeStaticBySlug?.get(slug);
             const resolvedItem =
               mergeStaticDefaults && staticMatch
-                ? mergeStaticDefaults(normalized, staticMatch)
-                : normalized;
+                ? mergeStaticDefaults(merged, staticMatch)
+                : merged;
             this.commitDetailResult(slug, resolvedItem);
           }
         }
@@ -568,9 +570,8 @@ export class FirestoreCatalogRepository<
           ? null
           : (preloadedStaticBySlug ?? (await this.getStaticBySlugMap()));
         for (const slug of chunk) {
-          const fallback = staticBySlug?.get(slug);
-          if (fallback) {
-            this.commitDetailResult(slug, fallback);
+          if (staticBySlug && staticBySlug.size > 0) {
+            this.commitDetailResult(slug, staticBySlug.get(slug) ?? null);
           } else {
             this.commitDetailError(slug);
           }
@@ -739,7 +740,7 @@ export class FirestoreCatalogRepository<
 
   private async fetchBySlugFromFirestore(
     slug: string,
-    staticState: 'unloaded' | 'miss' | 'failed' = 'unloaded',
+    staticState: 'unloaded' | 'miss' | 'empty' | 'failed' = 'unloaded',
   ): Promise<TFull | undefined> {
     if (isPlatformServer(this.config.platformId)) {
       if (!this.config.serverReader) {
@@ -768,8 +769,11 @@ export class FirestoreCatalogRepository<
         return this.commitDetailResult(slug, resolved);
       } catch {
         const staticFallback = await this.tryLoadStaticFallback();
-        const fallback = staticFallback?.find((item) => item.slug === slug) ?? null;
-        return fallback ? this.commitDetailResult(slug, fallback) : this.commitDetailError(slug);
+        if (staticFallback && staticFallback.length > 0) {
+          const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
+          return this.commitDetailResult(slug, fallback);
+        }
+        return this.commitDetailError(slug);
       }
     }
 
@@ -779,7 +783,7 @@ export class FirestoreCatalogRepository<
         if (staticState === 'failed') {
           return this.commitDetailError(slug);
         }
-        if (staticState === 'miss') {
+        if (staticState === 'miss' || staticState === 'empty') {
           return this.commitDetailResult(slug, null);
         }
         const staticFallback = await this.tryLoadStaticFallback();
@@ -821,19 +825,22 @@ export class FirestoreCatalogRepository<
         undefined,
         staticState !== 'unloaded',
       );
-      return this.commitDetailResult(slug, merged);
       const resolvedItem =
-        staticState === 'unloaded'
-          ? await this.mergeWithStaticDefaults(slug, normalized)
-          : normalized;
+        staticState === 'unloaded' ? await this.mergeWithStaticDefaults(slug, merged) : merged;
       return this.commitDetailResult(slug, resolvedItem);
     } catch {
+      if (staticState === 'miss') {
+        return this.commitDetailResult(slug, null);
+      }
       if (staticState !== 'unloaded') {
         return this.commitDetailError(slug);
       }
       const staticFallback = await this.tryLoadStaticFallback();
-      const fallback = staticFallback?.find((item) => item.slug === slug) ?? null;
-      return fallback ? this.commitDetailResult(slug, fallback) : this.commitDetailError(slug);
+      if (staticFallback && staticFallback.length > 0) {
+        const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, fallback);
+      }
+      return this.commitDetailError(slug);
     }
   }
 

@@ -5,7 +5,7 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { MAIN_CONTENT_ID, PageShellComponent } from '../components/layout/page-shell.component';
 import { SeoService } from '../core/seo.service';
@@ -109,5 +109,28 @@ describe('TransientErrorPageComponent', () => {
     expect(root.querySelectorAll('main').length).toBe(1);
     expect(root.querySelectorAll('header[data-testid="site-header"]').length).toBe(1);
     expect(root.querySelectorAll('footer#contato').length).toBe(1);
+  });
+
+  it('suppresses active navbar highlights when rendered on a section child route', async () => {
+    TestBed.configureTestingModule({
+      imports: [TransientErrorPageComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([{ path: '**', component: TransientErrorPageComponent }]),
+        { provide: SeoService, useValue: { updateTransientErrorMeta: vi.fn() } },
+      ],
+    });
+
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/lancamentos/nao-existe');
+
+    const fixture = TestBed.createComponent(TransientErrorPageComponent);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(
+      root.querySelectorAll('nav[data-testid="site-navbar"] a[aria-current="page"]'),
+    ).toHaveLength(0);
   });
 });

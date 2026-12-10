@@ -87,7 +87,7 @@ export class TransientErrorContentComponent {
   imports: [PageShellComponent, TransientErrorContentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-shell>
+    <app-page-shell [suppressActiveNav]="true">
       <app-transient-error-content [retrying]="retrying()" (retry)="retry.emit()" />
     </app-page-shell>
   `,

@@ -350,7 +350,7 @@ describe('FirestoreCatalogRepository', () => {
     expect(getDocsMock).toHaveBeenCalledTimes(1);
   });
 
-  it('does not cache null in detailCache or TransferState on transient server error for unknown slug', async () => {
+  it('does not cache null in detailCache or TransferState on transient server error when static fallback is empty', async () => {
     const transferState = new TransferState();
     const detailKey = makeStateKey<RepoItem | null>('terraco:firestore:widgets:detail:new-slug');
     const serverReader: ServerCatalogReader<RepoItem> = {
@@ -373,7 +373,7 @@ describe('FirestoreCatalogRepository', () => {
       serverReader,
       normalize,
       toSummary,
-      loadStaticFallback: async () => STATIC_ITEMS,
+      loadStaticFallback: async () => [],
       browserReadPolicy: 'static-first',
     });
 
@@ -386,7 +386,7 @@ describe('FirestoreCatalogRepository', () => {
     expect(transferState.get(detailKey, null)?.name).toBe('Recovered Slug');
   });
 
-  it('does not cache null in detailCache on transient browser error for unknown slug', async () => {
+  it('does not cache null in detailCache on transient browser error when static fallback is empty', async () => {
     getDocMock.mockRejectedValueOnce(new Error('network timeout')).mockResolvedValueOnce({
       exists: () => true,
       id: 'new-slug',
@@ -401,7 +401,7 @@ describe('FirestoreCatalogRepository', () => {
       serverReader: null,
       normalize,
       toSummary,
-      loadStaticFallback: async () => STATIC_ITEMS,
+      loadStaticFallback: async () => [],
       browserReadPolicy: 'static-first',
     });
 
@@ -592,7 +592,7 @@ describe('FirestoreCatalogRepository', () => {
       serverReader,
       normalize,
       toSummary,
-      loadStaticFallback: async () => STATIC_ITEMS,
+      loadStaticFallback: async () => [],
       browserReadPolicy: 'static-first',
     });
 
@@ -631,7 +631,7 @@ describe('FirestoreCatalogRepository', () => {
       serverReader,
       normalize,
       toSummary,
-      loadStaticFallback: async () => STATIC_ITEMS,
+      loadStaticFallback: async () => [],
       browserReadPolicy: 'static-first',
     });
 
@@ -647,7 +647,7 @@ describe('FirestoreCatalogRepository', () => {
       serverReader: null,
       normalize,
       toSummary,
-      loadStaticFallback: async () => STATIC_ITEMS,
+      loadStaticFallback: async () => [],
       browserReadPolicy: 'static-first',
     });
 
@@ -667,6 +667,144 @@ describe('FirestoreCatalogRepository', () => {
     expect(retried?.name).toBe('Back Online');
     expect(browserRepo.getDetailStatus('outage-slug')).toBe('loaded');
     expect(getDocMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('commits not-found (not error) for unknown slugs on Firestore failure when static fallback is non-empty', async () => {
+    // 1. SSR loadBySlug
+    const ssrTransferState = new TransferState();
+    const ssrRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'server' as unknown as object,
+      transferState: ssrTransferState,
+      firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
+      serverReader: {
+        loadList: vi.fn().mockResolvedValue([]),
+        loadBySlug: vi.fn().mockRejectedValue(new Error('deadline exceeded')),
+      },
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'static-first',
+    });
+
+    await expect(ssrRepo.loadBySlug('nao-existe')).resolves.toBeUndefined();
+    expect(ssrRepo.getDetailStatus('nao-existe')).toBe('not-found');
+    expect(
+      ssrTransferState.hasKey(makeStateKey('terraco:firestore:widgets:detail-status:nao-existe')),
+    ).toBe(false);
+    expect(
+      ssrTransferState.get(makeStateKey('terraco:firestore:widgets:detail:nao-existe'), undefined),
+    ).toBeNull();
+
+    // Known static slug still resolves to loaded on SSR Firestore failure.
+    await expect(ssrRepo.loadBySlug('alpha')).resolves.toEqual(STATIC_ITEMS[0]);
+    expect(ssrRepo.getDetailStatus('alpha')).toBe('loaded');
+
+    // 2. Browser static-first loadBySlug
+    getDocMock.mockRejectedValueOnce(new Error('UNAVAILABLE'));
+    const staticFirstRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'static-first',
+    });
+
+    await expect(staticFirstRepo.loadBySlug('nao-existe')).resolves.toBeUndefined();
+    expect(staticFirstRepo.getDetailStatus('nao-existe')).toBe('not-found');
+
+    // 3. Browser firestore-first loadBySlug
+    getDocMock.mockRejectedValueOnce(new Error('UNAVAILABLE'));
+    const firestoreFirstRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'firestore-first',
+    });
+
+    await expect(firestoreFirstRepo.loadBySlug('nao-existe')).resolves.toBeUndefined();
+    expect(firestoreFirstRepo.getDetailStatus('nao-existe')).toBe('not-found');
+
+    // 4. Browser loadBySlugs batch query
+    getDocsMock.mockRejectedValueOnce(new Error('UNAVAILABLE'));
+    const batchRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => STATIC_ITEMS,
+      browserReadPolicy: 'firestore-first',
+    });
+
+    const batchItems = await batchRepo.loadBySlugs(['alpha', 'nao-existe']);
+    expect(batchItems).toEqual([STATIC_ITEMS[0]]);
+    expect(batchRepo.getDetailStatus('alpha')).toBe('loaded');
+    expect(batchRepo.getDetailStatus('nao-existe')).toBe('not-found');
+  });
+
+  it('commits error for unknown slugs on browser Firestore failure when static fallback is empty', async () => {
+    // 1. Browser static-first loadBySlug with empty fallback
+    getDocMock.mockRejectedValueOnce(new Error('UNAVAILABLE'));
+    const staticFirstEmptyRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => [],
+      browserReadPolicy: 'static-first',
+    });
+
+    await expect(staticFirstEmptyRepo.loadBySlug('nao-existe')).resolves.toBeUndefined();
+    expect(staticFirstEmptyRepo.getDetailStatus('nao-existe')).toBe('error');
+
+    // 2. Browser firestore-first loadBySlug with empty fallback
+    getDocMock.mockRejectedValueOnce(new Error('UNAVAILABLE'));
+    const firestoreFirstEmptyRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => [],
+      browserReadPolicy: 'firestore-first',
+    });
+
+    await expect(firestoreFirstEmptyRepo.loadBySlug('nao-existe')).resolves.toBeUndefined();
+    expect(firestoreFirstEmptyRepo.getDetailStatus('nao-existe')).toBe('error');
+
+    // 3. Browser loadBySlugs with empty fallback
+    getDocsMock.mockRejectedValueOnce(new Error('UNAVAILABLE'));
+    const batchEmptyRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => [],
+      browserReadPolicy: 'firestore-first',
+    });
+
+    await expect(batchEmptyRepo.loadBySlugs(['nao-existe'])).resolves.toEqual([]);
+    expect(batchEmptyRepo.getDetailStatus('nao-existe')).toBe('error');
   });
 
   it('sets listError when fetchListFromFirestore fails and static fallback is empty, then recovers on retryList', async () => {
@@ -1008,28 +1146,6 @@ describe('FirestoreCatalogRepository', () => {
       collection: 'widgets',
       platformId: 'server' as unknown as object,
       transferState,
-  it('invokes optional mergeStaticDefaults on SSR and browser detail reads while leaving opt-out callers untouched', async () => {
-    const staticWithDefaults: RepoItem[] = [
-      { slug: 'alpha', name: 'Alpha Static', tags: ['static-tag'], published: true, order: 1 },
-    ];
-    const mergeStaticDefaults = vi.fn((item: RepoItem, staticItem: RepoItem): RepoItem => ({
-      ...item,
-      tags: item.tags?.length ? item.tags : staticItem.tags,
-    }));
-
-    // 1. SSR detail read merges missing defaults when hook is configured.
-    const serverReader: ServerCatalogReader<RepoItem> = {
-      loadList: vi.fn().mockResolvedValue([]),
-      loadBySlug: vi.fn().mockResolvedValue({
-        slug: 'alpha',
-        name: 'Alpha Live SSR',
-        published: true,
-      }),
-    };
-    const ssrRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
-      collection: 'widgets',
-      platformId: 'server' as unknown as object,
-      transferState: new TransferState(),
       firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
       serverReader,
       normalize,
@@ -1073,6 +1189,34 @@ describe('FirestoreCatalogRepository', () => {
     });
 
     expect(loadStaticFallback).toHaveBeenCalledTimes(1);
+  });
+
+  it('invokes optional mergeStaticDefaults on SSR and browser detail reads while leaving opt-out callers untouched', async () => {
+    const staticWithDefaults: RepoItem[] = [
+      { slug: 'alpha', name: 'Alpha Static', tags: ['static-tag'], published: true, order: 1 },
+    ];
+    const mergeStaticDefaults = vi.fn((item: RepoItem, staticItem: RepoItem): RepoItem => ({
+      ...item,
+      tags: item.tags?.length ? item.tags : staticItem.tags,
+    }));
+
+    // 1. SSR detail read merges missing defaults when hook is configured.
+    const serverReader: ServerCatalogReader<RepoItem> = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi.fn().mockResolvedValue({
+        slug: 'alpha',
+        name: 'Alpha Live SSR',
+        published: true,
+      }),
+    };
+    const ssrRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'server' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
+      serverReader,
+      normalize,
+      toSummary,
       mergeStaticDefaults,
       loadStaticFallback: async () => staticWithDefaults,
       browserReadPolicy: 'static-first',

@@ -299,3 +299,83 @@ describe('NavbarLinksComponent saved comparison buttons', () => {
     expect(favoritesService.pendingComparisonOpener()).toBe(mobileBtn);
   });
 });
+
+describe('NavbarLinksComponent active route matching and suppression', () => {
+  let fixture: ComponentFixture<NavbarLinksComponent>;
+  let component: NavbarLinksComponent;
+  let router: Router;
+  let hostEl: HTMLElement;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      imports: [NavbarLinksComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([
+          { path: '', component: DummyRouteComponent },
+          { path: 'lancamentos', component: DummyRouteComponent },
+          { path: 'lancamentos/:slug', component: DummyRouteComponent },
+          { path: 'bairros', component: DummyRouteComponent },
+          { path: 'bairros/:slug', component: DummyRouteComponent },
+          { path: 'bairros-bh', component: DummyRouteComponent },
+        ]),
+      ],
+    });
+    router = TestBed.inject(Router);
+    fixture = TestBed.createComponent(NavbarLinksComponent);
+    component = fixture.componentInstance;
+    hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    hostEl.remove();
+  });
+
+  it('matches section routes on exact and child segment boundaries only', async () => {
+    await router.navigateByUrl('/bairros');
+    await fixture.whenStable();
+    expect(component.isRouteActive({ label: 'Bairros', route: '/bairros' })).toBe(true);
+
+    await router.navigateByUrl('/bairros/estoril?utm=test');
+    await fixture.whenStable();
+    expect(component.isRouteActive({ label: 'Bairros', route: '/bairros' })).toBe(true);
+    const activeDesktop = hostEl.querySelectorAll(
+      'nav[data-testid="site-navbar"] a[aria-current="page"]',
+    );
+    expect(activeDesktop).toHaveLength(1);
+    expect(activeDesktop[0]?.textContent?.trim()).toBe('Bairros');
+
+    await router.navigateByUrl('/bairros-bh');
+    await fixture.whenStable();
+    expect(component.isRouteActive({ label: 'Bairros', route: '/bairros' })).toBe(false);
+    expect(
+      hostEl.querySelectorAll('nav[data-testid="site-navbar"] a[aria-current="page"]'),
+    ).toHaveLength(0);
+  });
+
+  it('clears aria-current on desktop and mobile nav links when suppressActiveNav is true', async () => {
+    await router.navigateByUrl('/bairros/nao-existe');
+    fixture.componentRef.setInput('suppressActiveNav', true);
+    await fixture.whenStable();
+
+    expect(component.isRouteActive({ label: 'Bairros', route: '/bairros' })).toBe(false);
+    expect(
+      hostEl.querySelectorAll('nav[data-testid="site-navbar"] a[aria-current="page"]'),
+    ).toHaveLength(0);
+
+    const dialogEl = hostEl.querySelector<HTMLDialogElement>('dialog#navbar-mobile-sheet')!;
+    dialogEl.showModal = vi.fn(() => dialogEl.setAttribute('open', ''));
+    dialogEl.close = vi.fn(() => {
+      dialogEl.removeAttribute('open');
+      dialogEl.dispatchEvent(new Event('close'));
+    });
+
+    const toggle = hostEl.querySelector<HTMLButtonElement>('button.terraco-nav-menu-trigger')!;
+    toggle.click();
+    await fixture.whenStable();
+
+    expect(dialogEl.querySelectorAll('a[aria-current="page"]')).toHaveLength(0);
+  });
+});

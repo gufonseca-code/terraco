@@ -58,7 +58,7 @@ export class NotFoundContentComponent {}
   imports: [PageShellComponent, NotFoundContentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-shell>
+    <app-page-shell [suppressActiveNav]="true">
       <app-not-found-content />
     </app-page-shell>
   `,

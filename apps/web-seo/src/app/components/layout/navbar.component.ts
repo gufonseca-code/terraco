@@ -51,6 +51,7 @@ const SCROLL_THRESHOLD_PX = 12;
         </a>
         <app-terraco-logo [animate]="animateLogo()" />
         <app-navbar-links
+          [suppressActiveNav]="suppressActiveNav()"
           (mobileOpenChange)="mobileMenuOpen.set($event)"
           class="flex flex-1 items-center justify-end"
         />
@@ -67,6 +68,7 @@ export class NavbarComponent {
 
   readonly animateLogo = input<boolean>(false);
   readonly skipTargetId = input<string>(MAIN_CONTENT_ID);
+  readonly suppressActiveNav = input<boolean>(false);
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly isScrolled = signal<boolean>(false);
 

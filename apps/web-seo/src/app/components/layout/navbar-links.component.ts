@@ -7,6 +7,7 @@ import {
   afterRenderEffect,
   computed,
   inject,
+  input,
   output,
   signal,
   viewChild,
@@ -242,6 +243,7 @@ export class NavbarLinksComponent {
   private wasMobileMenuOpen = false;
   private shouldRestoreFocusOnClose = false;
 
+  readonly suppressActiveNav = input<boolean>(false);
   readonly primaryItems = PRIMARY_NAV_ITEMS;
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly mobileOpenChange = output<boolean>();
@@ -314,11 +316,14 @@ export class NavbarLinksComponent {
   }
 
   isRouteActive(item: PrimaryNavItem): boolean {
+    if (this.suppressActiveNav()) {
+      return false;
+    }
     const cleanUrl = this.currentUrl().split(/[?#]/)[0] || '/';
     if (item.matchExact) {
       return cleanUrl === item.route;
     }
-    return cleanUrl.startsWith(item.route);
+    return cleanUrl === item.route || cleanUrl.startsWith(`${item.route}/`);
   }
 
   toggleMobileMenu(event: Event): void {

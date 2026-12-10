@@ -1,6 +1,6 @@
 import { Component, input, provideZonelessChangeDetection } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { PrimeViewLandingComponent } from '../components/launches/prime-view-landing.component';
 import { MAIN_CONTENT_ID, PageShellComponent } from '../components/layout/page-shell.component';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
@@ -142,5 +142,27 @@ describe('NotFoundPageComponent', () => {
     expect(html).toContain('id="contato"');
     expect(html).toMatch(/<app-footer\b[^>]*ngb="d\d+"/);
     expect(Object.keys(deferData)).toHaveLength(2);
+  });
+
+  it('suppresses active navbar highlights when rendered on a section child route', async () => {
+    TestBed.configureTestingModule({
+      imports: [NotFoundPageComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([{ path: '**', component: NotFoundPageComponent }]),
+      ],
+    });
+
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/bairros/nao-existe');
+
+    const fixture = TestBed.createComponent(NotFoundPageComponent);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(
+      root.querySelectorAll('nav[data-testid="site-navbar"] a[aria-current="page"]'),
+    ).toHaveLength(0);
   });
 });
