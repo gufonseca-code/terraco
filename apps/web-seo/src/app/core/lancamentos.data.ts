@@ -1420,7 +1420,7 @@ export const LANCAMENTOS: Lancamento[] = [
         diasPorMes: 30.4,
       },
       avisoConformidade:
-        'Simulação comercial indicativa (pré-IR) — não representa garantia de rentabilidade. Não inclui mobília, acabamentos, ITBI, escritura, taxas extras de condomínio ou CapEx. A operação em curta duração (short-stay) depende de previsão expressa na convenção condominial e legislação municipal (jurisprudência STJ 2026).',
+        'Simulação comercial indicativa (pré-IR). Não representa garantia de rentabilidade. Não inclui mobília, acabamentos, ITBI, escritura, taxas extras de condomínio ou CapEx. A operação em curta duração (short-stay) depende de previsão expressa na convenção condominial e legislação municipal (jurisprudência STJ 2026).',
     },
     comparativoMercado: [
       {

@@ -34,13 +34,13 @@ describe('LaunchCardComponent', () => {
     ) as HTMLAnchorElement;
     expect(editorialLink).not.toBeNull();
     expect(editorialLink.getAttribute('href')).toBe(`/lancamentos/${launch.slug}`);
-    expect(editorialLink.textContent?.trim()).toBe(`Conhecer lançamento ${launch.nome}`);
+    expect(editorialLink.textContent?.trim()).toBe(`Ver detalhes ${launch.nome}`);
 
     const visibleSpan = editorialLink.querySelector('span:not(.sr-only)') as HTMLSpanElement;
     const srOnlySpan = editorialLink.querySelector('span.sr-only') as HTMLSpanElement;
     const svg = editorialLink.querySelector('svg') as SVGElement;
 
-    expect(visibleSpan.textContent).toBe('Conhecer lançamento');
+    expect(visibleSpan.textContent).toBe('Ver detalhes');
     expect(srOnlySpan.textContent).toBe(` ${launch.nome}`);
     expect(svg.getAttribute('aria-hidden')).toBe('true');
     expect(svg.getAttribute('class')).toContain('group-hover:translate-x-1');
