@@ -7,6 +7,7 @@ import {
   FaqAccordionComponent,
   type FaqAccordionItem,
 } from '../components/shared/faq-accordion.component';
+import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
 import {
   type JourneyDestination,
   NextJourneyComponent,
@@ -37,6 +38,8 @@ interface EditorialPillar {
     NotFoundPageComponent,
     LaunchCardComponent,
     FaqAccordionComponent,
+    M3ButtonDirective,
+    M3ChipDirective,
     NextJourneyComponent,
     SectionHandoffComponent,
     TerracoIconComponent,
@@ -323,7 +326,9 @@ interface EditorialPillar {
                     [href]="bairroWhatsappHref()"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="terraco-btn inline-flex min-h-[46px] w-fit items-center justify-center rounded-pill bg-action px-6 py-2.5 type-ui-label text-white hover:bg-action-hover"
+                    appM3Button
+                    variant="primary"
+                    class="type-ui-label inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5"
                   >
                     Tirar dúvidas sobre {{ current.nome }} no WhatsApp
                   </a>
@@ -372,7 +377,10 @@ interface EditorialPillar {
                   @for (other of otherBairros(); track other.slug) {
                     <a
                       [routerLink]="['/bairros', other.slug]"
-                      class="terraco-m3-chip inline-flex min-h-[40px] items-center border border-border-subtle bg-surface/80 px-4 py-1.5 type-ui-meta text-ink hover:border-border-strong hover:bg-surface sm:text-ui-label"
+                      appM3Chip
+                      tone="brand"
+                      [active]="false"
+                      class="type-ui-meta inline-flex min-h-[40px] items-center px-4 py-1.5 sm:text-ui-label"
                     >
                       {{ other.nome }}
                     </a>

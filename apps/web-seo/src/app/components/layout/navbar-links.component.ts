@@ -128,7 +128,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           [attr.aria-label]="
             mobileMenuOpen() ? 'Fechar menu de navegação' : 'Abrir menu de navegação'
           "
-          class="terraco-nav-menu-trigger !h-11 !w-11 cursor-pointer"
+          class="terraco-nav-menu-trigger cursor-pointer"
         >
           <svg
             aria-hidden="true"
