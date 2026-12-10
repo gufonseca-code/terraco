@@ -117,7 +117,18 @@
                     @if (launch.bairro && launch.quartos) {
                       ·
                     }
-                    {{ launch.quartos }}
+                    @if (launch.quartosHighlight; as quartosHighlight) {
+                      @if (quartosHighlight.match) {
+                        <span>{{ quartosHighlight.prefix }}</span><span
+                          class="font-medium text-highlight-text"
+                          >{{ quartosHighlight.match }}</span
+                        ><span>{{ quartosHighlight.suffix }}</span>
+                      } @else {
+                        {{ launch.quartos }}
+                      }
+                    } @else {
+                      {{ launch.quartos }}
+                    }
                   </span>
                 }
               </li>
@@ -135,10 +146,11 @@
       data-testid="search-suggestions-empty"
     >
       <p class="type-ui-label font-medium text-ink">
-        Nenhum bairro ou lançamento encontrado para "{{ trimmedQuery() }}"
+        Nenhum bairro, lançamento ou tipologia encontrado para "{{ trimmedQuery() }}"
       </p>
       <p class="mt-0.5 type-ui-meta text-ink-muted">
-        Tente outro bairro em BH ou limpe a busca para ver todo o catálogo.
+        Tente outro bairro em BH, empreendimento ou tipologia (ex: 2 quartos, studio) ou limpe a
+        busca para ver todo o catálogo.
       </p>
     </div>
   }

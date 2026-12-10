@@ -868,6 +868,162 @@ describe('LaunchExplorerComponent', () => {
     );
   });
 
+  it('debounces URL sync on live typing with replaceUrl and removes q when backspaced to empty', async () => {
+    await fixture.whenStable();
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    vi.useFakeTimers();
+    try {
+      component.onSearchInputChange('E');
+      vi.advanceTimersByTime(150);
+      component.onSearchInputChange('Es');
+      vi.advanceTimersByTime(150);
+      component.onSearchInputChange('Estoril');
+      expect(navigateSpy).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(280);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ q: 'Estoril' }),
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        }),
+      );
+
+      navigateSpy.mockClear();
+      component.onSearchInputChange('Estori');
+      vi.advanceTimersByTime(100);
+      component.onSearchInputChange('');
+      vi.advanceTimersByTime(280);
+
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ q: null }),
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+      navigateSpy.mockRestore();
+    }
+  });
+
+  it('cancels pending debounced URL sync on immediate actions and component destruction', async () => {
+    await fixture.whenStable();
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    vi.useFakeTimers();
+    try {
+      // 1. onSearchSubmitted cancels pending debounce
+      component.onSearchInputChange('Prime');
+      component.onSearchSubmitted('Prime View');
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(400);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ q: 'Prime View' }),
+          replaceUrl: true,
+        }),
+      );
+
+      // 2. clearSearchQuery cancels pending debounce
+      navigateSpy.mockClear();
+      component.onSearchInputChange('Estoril');
+      component.clearSearchQuery();
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(400);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ q: null }),
+          replaceUrl: true,
+        }),
+      );
+
+      // 3. onAutocompleteNeighborhoodSelected cancels pending debounce
+      navigateSpy.mockClear();
+      component.onSearchInputChange('Est');
+      component.onAutocompleteNeighborhoodSelected('Estoril');
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(400);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ q: null, bairro: 'Estoril' }),
+          replaceUrl: true,
+        }),
+      );
+
+      // 4. onAutocompleteLaunchSelected cancels pending debounce
+      navigateSpy.mockClear();
+      component.onSearchInputChange('Pri');
+      component.onAutocompleteLaunchSelected({
+        slug: 'prime-view',
+        name: 'Prime View',
+        bairro: 'Estoril',
+        quartos: '1 e 2 quartos com suíte',
+        prefix: '',
+        match: 'Pri',
+        suffix: 'me View',
+      });
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(400);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ q: 'Prime View' }),
+          replaceUrl: true,
+        }),
+      );
+
+      // 5. clearFilters cancels pending debounce
+      navigateSpy.mockClear();
+      component.onSearchInputChange('Studio');
+      component.clearFilters();
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(400);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ q: null, bairro: null }),
+          replaceUrl: true,
+        }),
+      );
+
+      // 6. Component destruction cancels pending debounce
+      navigateSpy.mockClear();
+      component.onSearchInputChange('Horizon');
+      fixture.destroy();
+      vi.advanceTimersByTime(400);
+      expect(navigateSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      navigateSpy.mockRestore();
+    }
+  });
+
+  it('guards route.queryParamMap against echoed URL updates while still restoring external Back navigations', async () => {
+    TestBed.resetTestingModule();
+    const queryParamMap$ = new BehaviorSubject(convertToParamMap({ q: 'Estoril' }));
+    const pendingNavResolvers: (() => void)[] = [];
+    const navigateSpy = vi.fn().mockImplementation(
+      () =>
+        new Promise<boolean>((resolve) => {
+          pendingNavResolvers.push(() => resolve(true));
+        }),
   it('promotes inbound ?q=Estoril to bairro=Estoril with replaceUrl and leaves no Busca chip', async () => {
     TestBed.resetTestingModule();
     const queryParamMap$ = new BehaviorSubject(convertToParamMap({ q: 'Estoril' }));
@@ -952,6 +1108,65 @@ describe('LaunchExplorerComponent', () => {
         provideRouter([]),
         { provide: IMAGE_LOADER, useValue: terracoImageLoader },
         {
+          provide: ActivatedRoute,
+          useValue: { queryParamMap: queryParamMap$.asObservable() },
+        },
+        {
+          provide: Router,
+          useValue: {
+            navigate: navigateSpy,
+            createUrlTree: () => ({}),
+            serializeUrl: () => '',
+            events: new BehaviorSubject(null).asObservable(),
+          },
+        },
+      ],
+    });
+
+    const guardedFixture = TestBed.createComponent(LaunchExplorerComponent);
+    const guardedComponent = guardedFixture.componentInstance;
+    await guardedFixture.whenStable();
+
+    expect(guardedComponent.searchInput()).toBe('Estoril');
+    expect(guardedComponent.searchQuery()).toBe('Estoril');
+
+    vi.useFakeTimers();
+    try {
+      // 1. Trailing-space echo does not strip the space being typed
+      guardedComponent.onSearchInputChange('2 ');
+      vi.advanceTimersByTime(280);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+
+      queryParamMap$.next(convertToParamMap({ q: '2' }));
+      expect(guardedComponent.searchInput()).toBe('2 ');
+      expect(guardedComponent.searchQuery()).toBe('2 ');
+      pendingNavResolvers.shift()?.();
+
+      // 2. Stale in-flight echo does not overwrite continued typing
+      navigateSpy.mockClear();
+      guardedComponent.onSearchInputChange('Pri');
+      vi.advanceTimersByTime(280);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+
+      // User continues typing before queryParamMap emits the echo for 'Pri'
+      guardedComponent.onSearchInputChange('Prime');
+      queryParamMap$.next(convertToParamMap({ q: 'Pri' }));
+      expect(guardedComponent.searchInput()).toBe('Prime');
+      expect(guardedComponent.searchQuery()).toBe('Prime');
+      pendingNavResolvers.shift()?.();
+
+      // 3. External Back/Forward navigation still updates searchInput and searchQuery
+      queryParamMap$.next(convertToParamMap({ q: 'Estoril' }));
+      expect(guardedComponent.searchInput()).toBe('Estoril');
+      expect(guardedComponent.searchQuery()).toBe('Estoril');
+
+      // Back to empty URL clears the search
+      queryParamMap$.next(convertToParamMap({}));
+      expect(guardedComponent.searchInput()).toBe('');
+      expect(guardedComponent.searchQuery()).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
           provide: BairrosService,
           useValue: { bairros: signal([...BAIRROS_BH]).asReadonly() },
         },

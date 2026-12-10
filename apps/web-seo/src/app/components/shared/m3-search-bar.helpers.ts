@@ -1,4 +1,4 @@
-import { normalizeSearchText } from '../../core';
+import { buildCanonicalTipologiaHaystack, normalizeSearchText } from '../../core';
 
 export interface NeighborhoodCount {
   readonly name: string;
@@ -21,6 +21,7 @@ export interface LaunchSearchEntry {
   readonly name: string;
   readonly bairro: string;
   readonly quartos: string;
+  readonly tipologias?: string;
 }
 
 export interface LaunchSuggestion extends HighlightSegments {
@@ -28,6 +29,7 @@ export interface LaunchSuggestion extends HighlightSegments {
   readonly name: string;
   readonly bairro: string;
   readonly quartos: string;
+  readonly quartosHighlight?: HighlightSegments;
 }
 
 export type SearchSuggestionItem =
@@ -50,7 +52,9 @@ interface NormalizedNeighborhoodEntry {
 interface NormalizedLaunchEntry {
   readonly normalizedName: string;
   readonly normalizedBairro: string;
+  readonly normalizedTypology: string;
   highlightIndex?: HighlightIndex;
+  quartosHighlightIndex?: HighlightIndex;
 }
 
 const normalizedNeighborhoodCache = new WeakMap<NeighborhoodCount, NormalizedNeighborhoodEntry>();
@@ -180,12 +184,38 @@ export function filterAndSortNeighborhoods(
   });
 }
 
+function buildPhraseHighlightIndex(text: string): HighlightIndex {
+  const chars = Array.from(text);
+  let normalized = '';
+  const indexMap: number[] = [];
+
+  for (let i = 0; i < chars.length; i++) {
+    const char = chars[i];
+    if (char === undefined) continue;
+    const stripped = char
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+    for (const ch of stripped) {
+      normalized += ch;
+      indexMap.push(i);
+    }
+  }
+
+  return { chars, normalized, indexMap };
+}
+
+function normalizeLaunchTypology(quartos: string, tipologias?: string): string {
+  return buildCanonicalTipologiaHaystack(`${quartos} ${tipologias ?? ''}`);
+}
+
 function getNormalizedLaunchEntry(entry: LaunchSearchEntry): NormalizedLaunchEntry {
   let cached = normalizedLaunchCache.get(entry);
   if (!cached) {
     cached = {
       normalizedName: normalizeSearchText(entry.name),
       normalizedBairro: normalizeSearchText(entry.bairro),
+      normalizedTypology: normalizeLaunchTypology(entry.quartos, entry.tipologias),
     };
     normalizedLaunchCache.set(entry, cached);
   }
@@ -198,6 +228,7 @@ export function extractLaunchSearchEntries(
     readonly nome?: string;
     readonly bairro?: string;
     readonly quartos?: string;
+    readonly tipologias?: string;
   }[],
 ): readonly LaunchSearchEntry[] {
   const entries: LaunchSearchEntry[] = [];
@@ -206,11 +237,13 @@ export function extractLaunchSearchEntries(
     if (!name) continue;
     const bairro = launch.bairro?.trim() ?? '';
     const quartos = launch.quartos?.trim() ?? '';
+    const tipologias = launch.tipologias?.trim() ?? '';
     const slug = launch.slug?.trim() ?? '';
-    const entry: LaunchSearchEntry = { slug, name, bairro, quartos };
+    const entry: LaunchSearchEntry = { slug, name, bairro, quartos, tipologias };
     normalizedLaunchCache.set(entry, {
       normalizedName: normalizeSearchText(name),
       normalizedBairro: normalizeSearchText(bairro),
+      normalizedTypology: normalizeLaunchTypology(quartos, tipologias),
     });
     entries.push(entry);
   }
@@ -240,6 +273,8 @@ export function filterAndSortLaunches(
       matched.push({ entry, cached, rank: 1 });
     } else if (cached.normalizedBairro.includes(normalized)) {
       matched.push({ entry, cached, rank: 2 });
+    } else if (cached.normalizedTypology.includes(normalized)) {
+      matched.push({ entry, cached, rank: 3 });
     }
   }
 
@@ -248,14 +283,26 @@ export function filterAndSortLaunches(
     return PT_BR_COLLATOR.compare(a.entry.name, b.entry.name);
   });
 
-  return matched.map(({ entry, cached }) => {
+  return matched.map(({ entry, cached, rank }) => {
     cached.highlightIndex ??= buildHighlightIndex(entry.name);
-    return {
+    const suggestion: LaunchSuggestion = {
       slug: entry.slug,
       name: entry.name,
       bairro: entry.bairro,
       quartos: entry.quartos,
       ...splitHighlightFromIndex(entry.name, cached.highlightIndex, normalized),
     };
+    if (rank === 3 && entry.quartos) {
+      cached.quartosHighlightIndex ??= buildPhraseHighlightIndex(entry.quartos);
+      const quartosHighlight = splitHighlightFromIndex(
+        entry.quartos,
+        cached.quartosHighlightIndex,
+        normalized,
+      );
+      if (quartosHighlight.match) {
+        return { ...suggestion, quartosHighlight };
+      }
+    }
+    return suggestion;
   });
 }
