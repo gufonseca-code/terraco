@@ -108,6 +108,14 @@ export default tseslint.config(
     ignores: ['dist/**', '.angular/**', 'coverage/**'],
   },
   {
+    files: ['eslint.config.mjs'],
+    extends: [eslint.configs.recommended],
+    languageOptions: {
+      ecmaVersion: 2024,
+      sourceType: 'module',
+    },
+  },
+  {
     files: ['**/*.ts'],
     extends: [
       eslint.configs.recommended,
@@ -157,10 +165,7 @@ export default tseslint.config(
   },
   {
     files: ['**/*.html'],
-    extends: [
-      ...angular.configs.templateRecommended,
-      ...angular.configs.templateAccessibility,
-    ],
+    extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
     plugins: {
       terraco: terracoPlugin,
     },
