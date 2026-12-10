@@ -267,7 +267,8 @@ describe('PrimeViewLandingComponent SSR and initial content', () => {
       const text = root.textContent ?? '';
 
       expect(text).toContain('Plantas e tipologias');
-      expect(text).toContain('Continue sua pesquisa');
+      expect(text).toContain(`Converse direto sobre o ${launch.nome}`);
+      expect(root.querySelector('app-next-journey')).toBeNull();
 
       const floorPlansHost = root.querySelector('app-launch-floor-plans');
       expect(floorPlansHost?.classList.contains('block')).toBe(true);
@@ -284,6 +285,7 @@ describe('PrimeViewLandingComponent SSR and initial content', () => {
 
       const hrefs = Array.from(root.querySelectorAll('a[href]')).map((a) => a.getAttribute('href'));
       expect(hrefs).toContain('/lancamentos');
+      expect(text).toContain(`Guia do bairro ${launch.bairro}`);
     });
   }
 
@@ -367,9 +369,14 @@ describe('PrimeViewLandingComponent SSR and initial content', () => {
         expect(html, `SSR HTML for ${launch.slug} should include floor plans`).toContain(
           'Plantas e tipologias',
         );
-        expect(html, `SSR HTML for ${launch.slug} should include cross-links`).toContain(
-          'Continue sua pesquisa',
-        );
+        expect(
+          html,
+          `SSR HTML for ${launch.slug} should include contextual neighborhood guide link`,
+        ).toContain(`Guia do bairro ${launch.bairro}`);
+        expect(
+          html,
+          `SSR HTML for ${launch.slug} should not render app-next-journey`,
+        ).not.toContain('<app-next-journey');
         expect(
           html,
           `SSR HTML for ${launch.slug} should not have empty plantas placeholder`,
@@ -397,7 +404,7 @@ describe('PrimeViewLandingComponent SSR and initial content', () => {
         const hasOtherLaunches = LANCAMENTOS.some((item) => item.slug !== launch.slug);
 
         const expectedDeferCount =
-          4 + // floor plans, launch journey, whatsapp intent strip, next journey
+          3 + // floor plans, launch journey, whatsapp intent strip
           (hasPilaresOrEntorno ? 1 : 0) +
           (hasPaymentConditions ? 1 : 0) +
           (hasPrice ? 1 : 0) + // simulator
@@ -410,7 +417,6 @@ describe('PrimeViewLandingComponent SSR and initial content', () => {
         ).toHaveLength(expectedDeferCount);
         expect(html).toMatch(/<app-launch-journey\b[^>]*ngb="d\d+"/);
         expect(html).toMatch(/<app-launch-whatsapp-intent-strip\b[^>]*ngb="d\d+"/);
-        expect(html).toMatch(/<app-next-journey\b[^>]*ngb="d\d+"/);
       }
     } finally {
       ɵsetRootDomAdapter(previousDomAdapter);

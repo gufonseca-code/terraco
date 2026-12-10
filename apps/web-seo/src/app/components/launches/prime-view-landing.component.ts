@@ -22,7 +22,6 @@ import {
 import { captureActiveElement } from '../shared/dialog.utils';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
-import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
@@ -53,7 +52,6 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
     LaunchSectionNavComponent,
     LaunchSimulatorComponent,
     LaunchWhatsappIntentStripComponent,
-    NextJourneyComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './prime-view-landing.component.html',
@@ -108,41 +106,6 @@ export class PrimeViewLandingComponent {
       .bairros()
       .find((guide: BairroSummary) => guide.matchBairros.includes(currentBairro));
     return match?.slug ?? null;
-  });
-
-  readonly nextDestinations = computed<readonly JourneyDestination[]>(() => {
-    const current = this.item();
-    const guideSlug = this.bairroGuideSlug();
-    const list: JourneyDestination[] = [];
-
-    if (guideSlug) {
-      list.push({
-        title: `Guia do bairro ${current.bairro}`,
-        description: `Mobilidade, serviços e perguntas frequentes sobre morar no ${current.bairro}.`,
-        actionLabel: `Conhecer ${current.bairro}`,
-        route: ['/bairros', guideSlug],
-      });
-    }
-
-    list.push(
-      {
-        title: 'Todos os lançamentos em BH',
-        description:
-          'Filtre por bairro, tipologia e salve seus preferidos para comparar lado a lado.',
-        actionLabel: 'Abrir catálogo',
-        route: '/lancamentos',
-      },
-      {
-        title: 'Explorar por objetivo ou bairro',
-        description:
-          'Acesse o catálogo ordenado pelo seu objetivo ou compare os guias de bairros em BH, sem cadastro.',
-        actionLabel: 'Escolher por objetivo',
-        route: '/',
-        fragment: 'descoberta-guiada',
-      },
-    );
-
-    return list;
   });
 
   readonly lightboxOpen = linkedSignal({
