@@ -1,16 +1,15 @@
-# Terraço Platform — Agent & Contributor Guidelines
+# AGENTS.md — Local Verification & CI Guide
 
-Monorepo with an Angular SSR/prerendered web app (`apps/web-seo/`), shared design tokens (`branding/`), Firebase config (`firebase.json`, `.firebaserc`), and Playwright E2E tests (`e2e/`). A mobile app is a future plan, not yet built.
+Canonical local verification guide for developers and coding agents working in `terraco-website`. Every command below mirrors `.github/workflows/e2e.yml` and `package.json` and must be run from the monorepo root.
 
-## Architecture & Conventions
+## Prerequisites & Setup
 
-- Keep the Angular app **zoneless** (`provideZonelessChangeDetection()`); do not introduce `zone.js` or `NgZone`.
-- Use standalone components and Signals-first reactivity in `apps/web-seo/`.
-- Treat `branding/tokens.json` as the single source of truth for design tokens. Regenerate `branding/tokens.css` and `apps/web-seo/src/generated/theme.css` with `npm run build:tokens` after editing tokens.
-- Avoid arbitrary Tailwind hex color utilities (`bg-[#...]`, `text-[#...]`, etc.); use semantic theme tokens from `apps/web-seo/src/styles.css`.
-- Preserve SVG namespace integrity on layered `<svg>` components using attribute selectors on `<svg:g>` and external `.svg` templates.
-- Guard browser-only APIs (`window`, `localStorage`, `IntersectionObserver`, `matchMedia`) in SSR/prerender flows with `afterNextRender()` or `isPlatformBrowser()`.
-- Update page titles, meta tags, canonicals, and JSON-LD through `SeoService` (`apps/web-seo/src/app/core/seo.service.ts`) and `DOCUMENT`.
+- **Node.js:** `24.x` (see `package.json` `engines.node` and `.nvmrc`). Verify with `node -v`.
+- **Dependencies:** Install both root and Angular workspace lockfiles cleanly (or run `npm install` locally to also activate Husky git hooks):
+
+```bash
+npm ci && npm --prefix apps/web-seo ci
+```
 
 ## Git Hooks (Husky + lint-staged)
 
@@ -25,34 +24,86 @@ Git hooks are managed from the monorepo root (never inside `apps/web-seo/package
 - **`.husky/pre-push`**: Runs `npm run typecheck` across all three TypeScript configs (`apps/web-seo/tsconfig.app.json`, `apps/web-seo/tsconfig.spec.json`, and `tsconfig.tools.json`).
 - `npm test` and `npm run test:e2e` are intentionally kept out of git hooks to keep commits fast.
 
-## Local Verification Commands
+## Blocking CI Checks (`.github/workflows/e2e.yml`)
 
-Run all commands from the monorepo root. These mirror the static checks in `.github/workflows/e2e.yml`:
+All commands in the `lint`, `build`, `unit`, and `e2e` jobs block pull requests to `main`.
+
+### 1. Lint, Format, Parity & Typecheck (`lint` job)
 
 ```bash
-# Install dependencies (activates Husky git hooks locally)
-npm install
-npm --prefix apps/web-seo install
-
-# Six core static verification checks (mirroring CI lint job)
 npm run lint
-npm run format:check        # Fix formatting with: npm run format
+npm run format:check
 npm run check-data-parity
 npm run check-tokens
 npm run check-css-hygiene
-npm run typecheck
-
-# Additional CI static checks
 npm run check-touch-targets
 npm run check-copy-hygiene
 npm run check-content-parity
+npm run typecheck
+npm run firestore:seed:dry-run
+```
 
-# Development, build, unit tests & E2E
-npm run dev
+- `npm run firestore:seed:dry-run` runs on `pull_request` events in CI.
+- If `npm run format:check` fails, run `npm run format` to auto-format files with Prettier.
+- If `branding/tokens.json` changes, regenerate `branding/tokens.css` with `npm run build:tokens`.
+
+### 2. Build SSR & Prerender (`build` job)
+
+```bash
 npm run build
+npm run verify:prerender
+npm run verify:ssr-smoke
+```
+
+- CI also confirms the expected prerendered HTML files exist under `apps/web-seo/dist/web-seo/browser/` (`/`, `/lancamentos`, `/lancamentos/prime-view`, `/lancamentos/upside-square`, `/lancamentos/horizon`, `/lancamentos/brumadinho-165`) before running `npm run verify:prerender`.
+
+### 3. Unit Tests (`unit` job)
+
+```bash
 npm test
-npm run start -- --port 3105
+npm run test:hosting-redirects && npm run test:live-production
+```
+
+### 4. Firestore Rules & Playwright E2E (`e2e` job)
+
+CI installs Playwright Chromium (and its OS dependencies) and runs Firestore rules tests, emulator seeding, and Playwright E2E tests inside the Firebase Firestore Emulator:
+
+```bash
+# One-time browser + OS dependency setup (or `npx playwright install-deps chromium` if cached)
+npx playwright install --with-deps chromium
+
+# Full CI-equivalent emulator-backed Firestore rules + E2E run (requires Java for Firestore Emulator)
+npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules && npm run firestore:seed:emulator && npm run test:e2e"
+```
+
+**Local debugging fallback (without Java / Firestore Emulator):**
+
+```bash
 PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
 ```
 
-For UI, SVG, or navigation changes, verify the rendered result (via Playwright/browser/screenshots) rather than relying only on build output.
+## Non-Blocking / Informational CI Checks
+
+These checks run in CI with `continue-on-error: true` and report findings without failing the workflow:
+
+```bash
+# Security audit (runs at the end of the `lint` job)
+npm audit --audit-level=high
+npm --prefix apps/web-seo audit --audit-level=high
+
+# Lighthouse CI (runs in the `lighthouse` job on pull requests after `npm run build`)
+npx -y @lhci/cli@0.14.0 autorun
+```
+
+## Local Development Helpers
+
+```bash
+# Start Angular dev server (http://localhost:4200)
+npm run dev
+
+# Start built Angular SSR Express server on a custom port
+npm run start -- --port 3105
+
+# Auto-format code with Prettier
+npm run format
+```

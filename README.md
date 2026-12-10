@@ -10,7 +10,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 - **Styling & Design System (`branding/`):** Tailwind CSS `4` (`@tailwindcss/postcss`), canonical design tokens (`branding/tokens.json` as single source of truth, `branding/tokens.css` generated via `npm run build:tokens`, and `branding/DESIGN.md`)
 - **Typography:** `Fraunces` (variable display serif) and `Plus Jakarta Sans` (body & geometric UI sans)
 - **Cloud & Hosting (`firebase.json`, `.firebaserc`, `apps/web-seo/apphosting.yaml`):** Firebase project `terraco-a5ff7`, **Firebase App Hosting** (`terraco` backend in `us-east4` at `https://terraco--terraco-a5ff7.us-east4.hosted.app`, connected to `gufonseca-code/terraco`), Firebase Hosting (`web-seo` target), and Firebase Emulator Suite (`auth`, `firestore`, `hosting`, `storage`)
-- **CI & Verification (`.github/workflows/e2e.yml`, `e2e/`):** GitHub Actions CI running ESLint, Prettier, data/token/content parity checks, Angular TypeScript typecheck, unit tests, and the Playwright (`@playwright/test`) E2E suite across 8 spec files (`consent-banner.spec.ts`, `focus-obscuration.spec.ts`, `instant-navigation.spec.ts`, `meta-pixel.spec.ts`, `mobile-a11y.spec.ts`, `reduced-motion.spec.ts`, `security-headers.spec.ts`, and `sitemap.spec.ts`)
+- **CI & Verification (`.github/workflows/e2e.yml`, `e2e/`):** GitHub Actions CI with 5 jobs — `lint` (ESLint, Prettier, data/token/CSS/touch-target/copy/content parity checks, TypeScript typecheck, Firestore seed dry-run, and non-blocking `npm audit`), `build` (Angular SSR/prerender build, prerender verification, and SSR smoke check), `unit` (Angular unit tests and release verification script tests), `e2e` (Firestore rules + emulator-seeded Playwright `@playwright/test` suite across 8 spec files: `consent-banner.spec.ts`, `focus-obscuration.spec.ts`, `instant-navigation.spec.ts`, `meta-pixel.spec.ts`, `mobile-a11y.spec.ts`, `reduced-motion.spec.ts`, `security-headers.spec.ts`, and `sitemap.spec.ts`), and informational `lighthouse` (Lighthouse CI on PRs)
 
 ---
 
@@ -20,7 +20,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 .
 ├── .github/
 │   └── workflows/
-│       └── e2e.yml                # GitHub Actions CI: Angular typecheck + Playwright E2E suite
+│       └── e2e.yml                # GitHub Actions CI: lint, build, unit, e2e & informational lighthouse jobs
 ├── firebase.json                  # App Hosting (terraco), Multi-site Hosting & Emulator Suite
 ├── .firebaserc                    # Firebase project (terraco-a5ff7) & hosting targets
 ├── playwright.config.ts           # Builds & launches the Angular SSR server for E2E verification
@@ -82,34 +82,38 @@ All public discovery routes are configured in `apps/web-seo/src/app/app.routes.s
 
 ## Local Development & Verification
 
-Run all commands from the monorepo root. Running `npm install` at the repository root automatically activates Husky git hooks (`.husky/pre-commit` runs `lint-staged` with strict ESLint `--max-warnings=0`, Prettier `--check`, and relevant parity checks; `.husky/pre-push` runs `npm run typecheck`). The `prepare` script skips hook installation in CI environments (`CI` set) or when `.git` is absent.
+Requires **Node.js 24** (see `.nvmrc` and `package.json`). See [`AGENTS.md`](./AGENTS.md) for the complete local CI verification reference. Run all commands from the monorepo root. Running `npm install` at the repository root automatically activates Husky git hooks (`.husky/pre-commit` runs `lint-staged` with strict ESLint `--max-warnings=0`, Prettier `--check`, and relevant parity checks; `.husky/pre-push` runs `npm run typecheck`). The `prepare` script skips hook installation in CI environments (`CI` set) or when `.git` is absent.
 
 ```bash
-# Install dependencies (activates Husky git hooks locally)
-npm install
-npm --prefix apps/web-seo install
+# Install dependencies (activates Husky git hooks locally; use `npm ci && npm --prefix apps/web-seo ci` for a clean CI-equivalent install)
+npm install && npm --prefix apps/web-seo install
 
 # Start Angular development server (http://localhost:4200)
 npm run dev
 
-# Build design tokens (branding/tokens.json -> branding/tokens.css & apps/web-seo/src/generated/theme.css)
+# Regenerate design tokens (branding/tokens.json -> branding/tokens.css) when tokens change
 npm run build:tokens
 
-# Run the six core static verification checks (mirroring .github/workflows/e2e.yml)
+# Blocking lint, format, parity, typecheck & seed dry-run checks (`lint` job)
 npm run lint
 npm run format:check        # Fix formatting with: npm run format
 npm run check-data-parity
 npm run check-tokens
 npm run check-css-hygiene
-npm run typecheck
-
-# Additional CI parity & hygiene checks
 npm run check-touch-targets
 npm run check-copy-hygiene
 npm run check-content-parity
+npm run typecheck
+npm run firestore:seed:dry-run
 
-# Build production browser + SSR + prerendered bundles (apps/web-seo/dist/web-seo/)
+# Build production browser + SSR + prerendered bundles and verify output (`build` job)
 npm run build
+npm run verify:prerender
+npm run verify:ssr-smoke
+
+# Run Angular and release verification script unit tests (`unit` job)
+npm test
+npm run test:hosting-redirects && npm run test:live-production
 
 # Run Angular unit tests
 npm test
@@ -117,6 +121,10 @@ npm test
 # Start production Angular SSR Express server on a custom port
 npm run start -- --port 3105
 
-# Run the Playwright Instant Navigation & SSR E2E suite
+# Run Firestore rules and Playwright E2E tests against the Firestore Emulator (`e2e` job; requires Java)
+npx playwright install --with-deps chromium
+npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules && npm run firestore:seed:emulator && npm run test:e2e"
+
+# Standalone Playwright E2E fallback for local debugging (without Firestore Emulator)
 PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
 ```
