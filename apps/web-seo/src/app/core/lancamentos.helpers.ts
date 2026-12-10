@@ -187,6 +187,7 @@ export interface LancamentoSummary {
   maxIncludedParkingSpots?: number;
   specBands?: readonly LaunchSpecBand[];
   precoAPartirDe?: number;
+  precoMaximo?: number;
   entrega?: string;
   resumo: string;
   imagem: string;
@@ -387,10 +388,53 @@ export function resolveParkingInfo(
   };
 }
 
+function resolveLancamentoMaxPrice(item: Lancamento | LancamentoSummary): number | undefined {
+  if (
+    typeof item.precoMaximo === 'number' &&
+    Number.isFinite(item.precoMaximo) &&
+    item.precoMaximo > 0
+  ) {
+    return item.precoMaximo;
+  }
+  if ('fluxoDireto' in item) {
+    const flowMax = item.fluxoDireto?.valorMaximo;
+    if (typeof flowMax === 'number' && Number.isFinite(flowMax) && flowMax > 0) {
+      return flowMax;
+    }
+  }
+  return undefined;
+}
+
+function estimateUnpricedBandMinPrice(
+  targetArea: number,
+  buildingBasePrice: number,
+  buildingMaxPrice: number | null,
+  minArea: number | null,
+  maxArea: number | null,
+): number | null {
+  if (minArea === null || minArea <= 0) {
+    return null;
+  }
+
+  if (
+    buildingMaxPrice !== null &&
+    buildingMaxPrice >= buildingBasePrice &&
+    maxArea !== null &&
+    maxArea > minArea
+  ) {
+    const ratio = Math.min(1, Math.max(0, (targetArea - minArea) / (maxArea - minArea)));
+    return buildingBasePrice + ratio * (buildingMaxPrice - buildingBasePrice);
+  }
+
+  const scale = Math.max(1, targetArea / minArea);
+  return buildingBasePrice * scale;
+}
+
 export function toLancamentoSummary(item: Lancamento | LancamentoSummary): LancamentoSummary {
   const searchTokens = buildLancamentoSearchTokens(item);
   const parkingInfo = resolveParkingInfo(item);
   const specBands = buildLaunchSpecBands(item);
+  const precoMaximo = resolveLancamentoMaxPrice(item);
   return {
     slug: item.slug,
     nome: item.nome,
@@ -408,6 +452,7 @@ export function toLancamentoSummary(item: Lancamento | LancamentoSummary): Lanca
     maxIncludedParkingSpots: parkingInfo.maxIncludedParkingSpots,
     ...(specBands ? { specBands } : {}),
     ...(typeof item.precoAPartirDe === 'number' ? { precoAPartirDe: item.precoAPartirDe } : {}),
+    ...(precoMaximo !== undefined ? { precoMaximo } : {}),
     ...(item.entrega ? { entrega: item.entrega } : {}),
     resumo: item.resumo,
     imagem: item.imagem,
@@ -1020,17 +1065,33 @@ export function filterLancamentos<T extends LancamentoSummary>(
         item.precoAPartirDe > 0
           ? item.precoAPartirDe
           : null;
+      const buildingMaxPrice = resolveLancamentoMaxPrice(item) ?? null;
       const hasMatchingBand = index.specBands.some((band) => {
         if (band.maxArea < minArea) {
           return false;
         }
-        const resolvedPrice =
-          typeof band.minPrice === 'number' && Number.isFinite(band.minPrice) && band.minPrice > 0
-            ? band.minPrice
-            : index.minArea !== null && Math.abs(band.minArea - index.minArea) < 0.01
-              ? buildingBasePrice
-              : null;
-        return resolvedPrice !== null && resolvedPrice <= maxPrice;
+        if (
+          typeof band.minPrice === 'number' &&
+          Number.isFinite(band.minPrice) &&
+          band.minPrice > 0
+        ) {
+          return band.minPrice <= maxPrice;
+        }
+        if (buildingMaxPrice !== null && buildingMaxPrice <= maxPrice) {
+          return true;
+        }
+        if (buildingBasePrice === null || buildingBasePrice > maxPrice) {
+          return false;
+        }
+        const targetArea = Math.max(band.minArea, minArea);
+        const estimatedPrice = estimateUnpricedBandMinPrice(
+          targetArea,
+          buildingBasePrice,
+          buildingMaxPrice,
+          index.minArea,
+          index.maxArea,
+        );
+        return estimatedPrice !== null && estimatedPrice <= maxPrice;
       });
       if (!hasMatchingBand) {
         return false;

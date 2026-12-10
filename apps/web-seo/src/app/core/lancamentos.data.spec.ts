@@ -255,6 +255,52 @@ describe('lancamentos.data helpers', () => {
         }).map((item) => item.slug),
       ).toEqual(['horizon', 'prime-view']);
 
+      // Unpriced larger bands match via building price ceiling or linear interpolation
+      for (const dataset of [LANCAMENTOS, summaries]) {
+        const upTo1M50m2 = filterLancamentos('', 'Todos', dataset, 'Todas', null, '', {
+          maxPrice: 1_000_000,
+          minArea: 50,
+        }).map((item) => item.slug);
+        expect(upTo1M50m2).toEqual(['prime-view', 'upside-square', 'horizon']);
+
+        const upTo1M70m2 = filterLancamentos('', 'Todos', dataset, 'Todas', null, '', {
+          maxPrice: 1_000_000,
+          minArea: 70,
+        }).map((item) => item.slug);
+        expect(upTo1M70m2).toEqual(['prime-view', 'horizon']);
+
+        const upTo700k50m2 = filterLancamentos('', 'Todos', dataset, 'Todas', null, '', {
+          maxPrice: 700_000,
+          minArea: 50,
+        }).map((item) => item.slug);
+        expect(upTo700k50m2).toEqual(['prime-view', 'horizon']);
+
+        const upTo700k70m2 = filterLancamentos('', 'Todos', dataset, 'Todas', null, '', {
+          maxPrice: 700_000,
+          minArea: 70,
+        }).map((item) => item.slug);
+        expect(upTo700k70m2).toEqual(['horizon']);
+      }
+
+      // Proportional scaling fallback when a launch has unpriced bands and no price ceiling
+      const primeViewBase = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const primeViewWithoutCeiling = {
+        ...toLancamentoSummary(primeViewBase),
+        precoMaximo: undefined,
+      };
+      expect(
+        filterLancamentos('', 'Todos', [primeViewWithoutCeiling], 'Todas', null, '', {
+          maxPrice: 1_000_000,
+          minArea: 70,
+        }).map((item) => item.slug),
+      ).toEqual(['prime-view']);
+      expect(
+        filterLancamentos('', 'Todos', [primeViewWithoutCeiling], 'Todas', null, '', {
+          maxPrice: 500_000,
+          minArea: 100,
+        }),
+      ).toEqual([]);
+
       const familyCriteria = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, '', {
         minArea: 50,
         parking: 'com-vaga',
@@ -550,6 +596,7 @@ describe('lancamentos.data helpers', () => {
         expect(summary['cidade']).toBe(launch.cidade);
         expect(summary['imagem']).toBe(launch.imagem);
         expect(summary['parkingPolicy']).toBe(launch.parkingPolicy);
+        expect(summary['precoMaximo']).toBe(launch.fluxoDireto?.valorMaximo);
         expect(Array.isArray(summary['specBands'])).toBe(true);
       }
 
