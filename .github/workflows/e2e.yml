@@ -147,6 +147,9 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      - name: Run release verification script unit tests
+        run: npm run test:hosting-redirects && npm run test:live-production
+
   e2e:
     name: E2E
     runs-on: ubuntu-latest
