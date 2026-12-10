@@ -110,4 +110,34 @@ describe('LaunchHeroHeaderComponent', () => {
     expect(shareButton?.classList.contains('w-full')).toBe(true);
     expect(fixture.componentInstance.shareUrl()).toContain(`/lancamentos/${launch.slug}`);
   });
+
+  it('links hero CTA to #plantas when hasPlantas is true and #condicoes when false', async () => {
+    const fixture = setup(MINIMAL_UNPRICED_LAUNCH);
+    const navigated: string[] = [];
+    fixture.componentInstance.navigateToSection.subscribe(({ event, sectionId }) => {
+      event.preventDefault();
+      navigated.push(sectionId);
+    });
+
+    await fixture.whenStable();
+
+    const cta = fixture.nativeElement.querySelector('a.terraco-btn') as HTMLAnchorElement | null;
+    expect(cta).not.toBeNull();
+    expect(cta?.getAttribute('href')).toBe('#condicoes');
+    expect(cta?.textContent?.trim()).toBe('Ver condições e tabela');
+
+    cta?.click();
+    await fixture.whenStable();
+    expect(navigated).toEqual(['condicoes']);
+
+    fixture.componentRef.setInput('hasPlantas', true);
+    await fixture.whenStable();
+
+    expect(cta?.getAttribute('href')).toBe('#plantas');
+    expect(cta?.textContent?.trim()).toBe('Ver plantas e condições');
+
+    cta?.click();
+    await fixture.whenStable();
+    expect(navigated).toEqual(['condicoes', 'plantas']);
+  });
 });

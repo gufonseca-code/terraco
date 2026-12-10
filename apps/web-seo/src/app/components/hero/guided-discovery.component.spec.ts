@@ -79,14 +79,15 @@ describe('GuidedDiscoveryComponent', () => {
     });
   });
 
-  it('renders the primary catalog CTA without a redundant adjacent #como-funciona handoff', async () => {
+  it('renders the tonal catalog CTA without a redundant adjacent #como-funciona handoff', async () => {
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
 
-    const primaryCta = root.querySelector('a.terraco-btn') as HTMLAnchorElement | null;
-    expect(primaryCta).not.toBeNull();
-    expect(primaryCta?.textContent?.trim()).toBe('Ver catálogo completo');
-    expect(primaryCta?.getAttribute('href')).toBe('/lancamentos');
+    const catalogCta = root.querySelector('a.terraco-m3-tonal-btn') as HTMLAnchorElement | null;
+    expect(catalogCta).not.toBeNull();
+    expect(catalogCta?.textContent?.trim()).toBe('Ver catálogo completo');
+    expect(catalogCta?.getAttribute('href')).toBe('/lancamentos');
+    expect(catalogCta?.classList.contains('bg-action')).toBe(false);
 
     const handoffLink = root.querySelector('a[href="#como-funciona"]') as HTMLAnchorElement | null;
     expect(handoffLink).toBeNull();

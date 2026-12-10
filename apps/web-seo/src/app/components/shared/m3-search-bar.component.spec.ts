@@ -28,7 +28,7 @@ describe('M3SearchBarComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('renders Buscar as the default submit button label', async () => {
+  it('renders Buscar as the default submit button label with primary variant and supports tonal', async () => {
     await fixture.whenStable();
     const submitButton = fixture.nativeElement.querySelector(
       'button[type="submit"]',
@@ -36,6 +36,14 @@ describe('M3SearchBarComponent', () => {
 
     expect(submitButton).not.toBeNull();
     expect(submitButton?.textContent?.trim()).toBe('Buscar');
+    expect(submitButton?.classList.contains('terraco-btn')).toBe(true);
+    expect(submitButton?.classList.contains('bg-action')).toBe(true);
+
+    fixture.componentRef.setInput('submitVariant', 'tonal');
+    await fixture.whenStable();
+
+    expect(submitButton?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(submitButton?.classList.contains('bg-action')).toBe(false);
   });
 
   it('omits aria-controls when the suggestions dropdown is closed', async () => {

@@ -137,6 +137,8 @@ describe('LaunchFloorPlansComponent', () => {
     );
     expect(inquireLink).not.toBeNull();
     expect(inquireLink?.getAttribute('href')).toBe('#contato-whatsapp');
+    expect(inquireLink?.classList.contains('terraco-btn-moss')).toBe(true);
+    expect(inquireLink?.classList.contains('bg-brand')).toBe(true);
 
     inquireLink!.click();
     await fixture.whenStable();
@@ -347,6 +349,8 @@ describe('LaunchFloorPlansComponent', () => {
     ) as HTMLAnchorElement | null;
     expect(downloadLink).not.toBeNull();
     expect(downloadLink?.closest('button')).toBeNull();
+    expect(downloadLink?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(downloadLink?.classList.contains('absolute')).toBe(false);
     expect(downloadLink?.getAttribute('href')).toBe('/images/plantas/studio-32.webp');
     expect(downloadLink?.getAttribute('download')).toBe('prime-view-studio-32-m2.webp');
     expect(downloadLink?.getAttribute('target')).toBe('_blank');

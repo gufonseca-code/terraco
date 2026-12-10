@@ -24,7 +24,7 @@ import {
   filterAndSortNeighborhoods,
 } from './m3-search-bar.helpers';
 import { M3SearchSuggestionsComponent } from './m3-search-suggestions.component';
-import { M3ButtonDirective } from './m3-tactile.directives';
+import { M3ButtonDirective, type M3ButtonVariant } from './m3-tactile.directives';
 import { OutsideClickDirective } from './outside-click.directive';
 import { TerracoIconComponent } from './terraco-icon.component';
 
@@ -53,6 +53,7 @@ export class M3SearchBarComponent {
   readonly placeholder = input<string>('Bairro ou lançamento');
   readonly submitLabel = input<string>('Buscar');
   readonly submitSuffix = input<string>('');
+  readonly submitVariant = input<M3ButtonVariant>('primary');
   readonly value = model<string>('');
   readonly size = input<'hero' | 'compact'>('hero');
 

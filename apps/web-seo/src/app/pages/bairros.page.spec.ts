@@ -322,6 +322,8 @@ describe('BairrosPageComponent', () => {
       (btn) => normalizeWhitespace(btn.textContent ?? '') === 'Ver todos os bairros',
     );
     expect(resetButton).toBeDefined();
+    expect(resetButton?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(resetButton?.classList.contains('bg-action')).toBe(false);
     resetButton?.click();
     await fixture.whenStable();
 
@@ -383,6 +385,8 @@ describe('BairrosPageComponent', () => {
       btn.textContent?.includes('Tentar novamente'),
     );
     expect(retryButton).toBeDefined();
+    expect(retryButton?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(retryButton?.classList.contains('bg-action')).toBe(false);
     retryButton?.click();
     await fixture.whenStable();
 
@@ -452,6 +456,8 @@ describe('BairrosPageComponent', () => {
         (btn) => btn.textContent?.includes('Tentar novamente'),
       );
       expect(retryButton).toBeDefined();
+      expect(retryButton?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+      expect(retryButton?.classList.contains('bg-action')).toBe(false);
       retryButton?.click();
       await fixture.whenStable();
 
