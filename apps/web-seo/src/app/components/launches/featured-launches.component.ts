@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { LancamentosService, ScrollRevealDirective } from '../../core';
 import { SectionJumpDirective } from '../shared/section-jump.directive';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
@@ -19,6 +20,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
     LaunchCardSkeletonComponent,
     ScrollRevealDirective,
     SectionJumpDirective,
+    TerracoIconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -80,19 +82,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
               class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 type-ui-label text-ink hover:text-action-hover focus-visible:text-action-hover"
             >
               <span>Ver catálogo completo</span>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="terraco-link-arrow h-4 w-4 shrink-0"
-              >
-                <path d="M4.5 10h11" />
-                <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-              </svg>
+              <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
             </a>
           </div>
 
@@ -131,19 +121,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
               class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover"
             >
               <span>Descubra pelo seu momento</span>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="terraco-link-arrow h-4 w-4 shrink-0"
-              >
-                <path d="M4.5 10h11" />
-                <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-              </svg>
+              <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
             </a>
           </div>
         </div>

@@ -7,6 +7,7 @@ import { resolveLaunchThirdSpec } from '../launches/launch-card.component';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { SectionJumpDirective } from '../shared/section-jump.directive';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { HeroSearchFormComponent } from './hero-search-form.component';
 
@@ -18,6 +19,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
     EditorialLinkComponent,
     ImageLoadedDirective,
     SectionJumpDirective,
+    TerracoIconComponent,
     ViewTransitionDirective,
     HeroSearchFormComponent,
     FavoriteButtonComponent,
@@ -78,19 +80,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                   class="terraco-link-editorial hidden min-h-[44px] items-center gap-1 px-1.5 type-ui-meta text-ink hover:text-action-hover focus-visible:text-action-hover sm:inline-flex"
                 >
                   <span>Ver lançamentos</span>
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="terraco-link-arrow h-3.5 w-3.5 shrink-0"
-                  >
-                    <path d="M4.5 10h11" />
-                    <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                  </svg>
+                  <app-icon name="arrow-right" svgClass="terraco-link-arrow h-3.5 w-3.5 shrink-0" />
                 </a>
               </nav>
             </div>

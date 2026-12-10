@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } fro
 import { type Lancamento, type LaunchEntornoItem, type LaunchPilarGroup } from '../../core';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 import { NonFocusableTabPanelDirective } from '../shared/non-focusable-tab-panel.directive';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-launch-pillars-surround',
@@ -14,6 +15,7 @@ import { NonFocusableTabPanelDirective } from '../shared/non-focusable-tab-panel
     TabContent,
     M3ChipDirective,
     NonFocusableTabPanelDirective,
+    TerracoIconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -85,18 +87,7 @@ import { NonFocusableTabPanelDirective } from '../shared/non-focusable-tab-panel
                     <ul class="space-y-2.5">
                       @for (entry of sub.itens; track entry) {
                         <li class="flex items-start gap-2.5 type-body-md text-ink">
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            class="mt-1 h-4 w-4 shrink-0 text-brand"
-                          >
-                            <path d="M4.5 10.5 8 14l7.5-8" />
-                          </svg>
+                          <app-icon name="check" svgClass="mt-1 h-4 w-4 shrink-0 text-brand" />
                           <span>{{ entry }}</span>
                         </li>
                       }
@@ -110,18 +101,7 @@ import { NonFocusableTabPanelDirective } from '../shared/non-focusable-tab-panel
               >
                 @for (entry of pilar.itens; track entry) {
                   <li class="flex items-start gap-2.5 type-body-md text-ink">
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="mt-1 h-4 w-4 shrink-0 text-brand"
-                    >
-                      <path d="M4.5 10.5 8 14l7.5-8" />
-                    </svg>
+                    <app-icon name="check" svgClass="mt-1 h-4 w-4 shrink-0 text-brand" />
                     <span>{{ entry }}</span>
                   </li>
                 }
