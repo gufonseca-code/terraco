@@ -18,7 +18,7 @@ import { SeoService } from '../core/seo.service';
 const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
   {
     title: 'Ver lançamentos em BH',
-    description: 'Explore os empreendimentos disponíveis com plantas e condições abertas.',
+    description: 'Compare os empreendimentos disponíveis com plantas e condições abertas.',
     actionLabel: 'Abrir catálogo',
     route: '/lancamentos',
   },
@@ -31,7 +31,7 @@ const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
   {
     title: 'Guias de bairros em BH',
     description: 'Conheça mobilidade, rotina e lançamentos nos principais bairros.',
-    actionLabel: 'Explorar bairros',
+    actionLabel: 'Ver bairros',
     route: '/bairros',
   },
 ];

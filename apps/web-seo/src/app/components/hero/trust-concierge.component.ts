@@ -56,7 +56,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
   },
   {
     index: '03',
-    title: 'Online ou presencial em BH',
+    title: 'Online ou presencial',
     description:
       'Compare plantas pelo celular ou agende visita direta ao decorado nos bairros de Belo Horizonte.',
   },
@@ -84,7 +84,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
               Atendimento humano em BH
             </span>
             <h2 id="trust-concierge-heading" class="max-w-md type-display-lg text-ink-inverse">
-              Atendimento claro em BH, no seu ritmo
+              Atendimento claro, no seu ritmo
             </h2>
 
             <ul class="mt-6 divide-y divide-ink-inverse/15 border-t border-ink-inverse/15 sm:mt-8">
@@ -111,8 +111,8 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
           >
             <h3 class="type-heading-md text-ink-inverse">Quer falar direto sobre o seu plano?</h3>
             <p class="mt-2 max-w-[52ch] type-body-md text-ink-inverse/80">
-              Escolha o assunto para abrir o WhatsApp com a mensagem pronta — atendimento humano em
-              BH, sem robô e sem repasse do seu número.
+              Escolha o assunto para abrir o WhatsApp com a mensagem pronta. Atendimento humano, sem
+              robô e sem repasse do seu número.
             </p>
 
             <div
