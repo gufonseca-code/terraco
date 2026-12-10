@@ -92,7 +92,7 @@
   >
     <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-16 lg:px-8">
       @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-        <app-launch-floor-plans [item]="item()" />
+        <app-launch-floor-plans [item]="item()" (inquirePlan)="onFloorPlanInquiry($event)" />
       }
 
       @if (hasPrice()) {
@@ -206,12 +206,16 @@
   }
 
   @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-    <app-launch-journey [slug]="item().slug" [whatsappHref]="primaryWhatsappHref()" />
+    <app-launch-journey [slug]="item().slug" />
   }
 
   <!-- Faixa de contraste Grafite Quente (#1C1B19) com chips em 1 toque -->
   @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-    <app-launch-whatsapp-intent-strip [item]="item()" />
+    <app-launch-whatsapp-intent-strip
+      [item]="item()"
+      [selectedPlan]="selectedPlanForWhatsapp()"
+      (clearSelectedPlan)="clearSelectedPlanForWhatsapp()"
+    />
   }
 
   @defer (on immediate; hydrate on viewport; hydrate on interaction) {

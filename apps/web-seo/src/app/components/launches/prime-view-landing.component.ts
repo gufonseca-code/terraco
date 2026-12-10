@@ -9,11 +9,14 @@ import {
 } from '@angular/core';
 import {
   BairrosService,
+  FocusNavigationService,
   LancamentosService,
   UtmService,
+  ViewportInsetsService,
   type BairroSummary,
   type Lancamento,
   type LancamentoSummary,
+  type LaunchFloorPlan,
   type LaunchMediaItem,
 } from '../../core';
 import { captureActiveElement } from '../shared/dialog.utils';
@@ -59,6 +62,8 @@ export class PrimeViewLandingComponent {
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly utmService = inject(UtmService);
+  private readonly focusNavigation = inject(FocusNavigationService);
+  private readonly viewportInsets = inject(ViewportInsetsService);
 
   private readonly sectionNav = viewChild<LaunchSectionNavComponent>('sectionNav');
 
@@ -152,13 +157,9 @@ export class PrimeViewLandingComponent {
     source: this.itemSlug,
     computation: () => null,
   });
-
-  readonly primaryWhatsappHref = computed(() => {
-    const currentItem = this.item();
-    return this.utmService.buildWhatsAppUrl(
-      currentItem.whatsappMensagem ||
-        `Oi! Gostaria de receber mais informações sobre o ${currentItem.nome} (${currentItem.bairro}).`,
-    );
+  readonly selectedPlanForWhatsapp = linkedSignal<string, LaunchFloorPlan | null>({
+    source: this.itemSlug,
+    computation: () => null,
   });
 
   readonly specialConditionsWhatsappHref = computed(() => {
@@ -167,6 +168,21 @@ export class PrimeViewLandingComponent {
       `Oi! Quero receber a tabela atualizada e condições de pagamento do ${currentItem.nome} (${currentItem.bairro}).`,
     );
   });
+
+  onFloorPlanInquiry(plan: LaunchFloorPlan): void {
+    this.selectedPlanForWhatsapp.set(plan);
+    this.focusNavigation.jumpToTarget('contato-whatsapp', {
+      offset: () => {
+        const sharedTopInset = this.viewportInsets.topInset();
+        return sharedTopInset > 0 ? sharedTopInset + 24 : 142;
+      },
+      settleDelayMs: 550,
+    });
+  }
+
+  clearSelectedPlanForWhatsapp(): void {
+    this.selectedPlanForWhatsapp.set(null);
+  }
 
   openLightbox(index: number): void {
     if (!this.hasGallery()) return;

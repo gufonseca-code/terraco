@@ -183,6 +183,8 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
     await expect(firstPilarTab).toHaveAttribute('aria-selected', 'false');
     const firstPilarPanelId = await firstPilarTab.getAttribute('aria-controls');
     const secondPilarPanelId = await secondPilarTab.getAttribute('aria-controls');
+    expect(firstPilarPanelId).toBeTruthy();
+    expect(secondPilarPanelId).toBeTruthy();
     await expect(page.locator(`#${secondPilarPanelId}`)).toBeVisible();
     await expect(page.locator(`#${firstPilarPanelId}`)).toBeHidden();
 

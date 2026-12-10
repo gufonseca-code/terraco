@@ -142,6 +142,7 @@
           [item]="item()"
           [plan]="plan"
           (openLightbox)="openActivePlanLightbox()"
+          (inquirePlan)="inquirePlan.emit($event)"
         />
       }
     </div>

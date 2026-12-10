@@ -14,7 +14,6 @@ describe('LaunchJourneyComponent', () => {
     });
     fixture = TestBed.createComponent(LaunchJourneyComponent);
     fixture.componentRef.setInput('slug', 'prime-view');
-    fixture.componentRef.setInput('whatsappHref', 'https://wa.me/test');
     hostEl = fixture.nativeElement as HTMLElement;
     document.body.appendChild(hostEl);
     await fixture.whenStable();
@@ -22,6 +21,14 @@ describe('LaunchJourneyComponent', () => {
 
   afterEach(() => {
     hostEl.remove();
+  });
+
+  it('renders three numbered steps without a duplicate WhatsApp link in step 01', () => {
+    const steps = Array.from(hostEl.querySelectorAll('#como-funciona ol > li'));
+    expect(steps).toHaveLength(3);
+    expect(steps[0]?.textContent).toContain('01');
+    expect(steps[0]?.textContent).toContain('Chame no WhatsApp');
+    expect(hostEl.querySelector('#como-funciona a')).toBeNull();
   });
 
   it('renders shared app-faq-accordion and cycles keyboard focus with ArrowDown, ArrowUp, Home, and End', async () => {

@@ -59,7 +59,6 @@ export class LaunchHeroHeaderComponent {
   readonly heroMetrics = computed<readonly HeroMetricItem[]>(() => {
     const current = this.item();
     const metrics: HeroMetricItem[] = [];
-    const tablePlaceholder = 'Conforme tabela da construtora';
 
     const rawQuartos = current.quartos.trim();
     if (rawQuartos) {
@@ -124,12 +123,6 @@ export class LaunchHeroHeaderComponent {
     if (current.vagas.trim()) {
       metrics.push({ label: 'Vagas', value: current.vagas, tabular: true });
     }
-
-    metrics.push(
-      { label: 'Condomínio', value: tablePlaceholder },
-      { label: 'ITBI', value: tablePlaceholder },
-      { label: 'Cartório', value: tablePlaceholder },
-    );
 
     if (!price && current.tipologias.trim() && metrics.length < 4) {
       metrics.push({ label: 'Tipologias', value: current.tipologias });

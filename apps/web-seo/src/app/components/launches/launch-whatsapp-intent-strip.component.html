@@ -1,4 +1,5 @@
 <section
+  id="contato-whatsapp"
   aria-labelledby="launch-whatsapp-band-heading"
   class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-20"
 >
@@ -42,6 +43,29 @@
             </button>
           }
         </div>
+
+        @if (activePlan(); as plan) {
+          <div
+            data-testid="launch-whatsapp-selected-plan"
+            class="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-md border border-ink-inverse/20 bg-ink-inverse/10 px-4 py-2"
+          >
+            <p class="type-ui-meta type-numeric text-ink-inverse">
+              <span class="text-ink-inverse/75">Planta selecionada:</span>
+              <span class="ml-1 font-medium">{{ plan.titulo }}</span>
+              <span class="text-ink-inverse/75"> · {{ plan.metragem }}</span>
+            </p>
+            <button
+              type="button"
+              (click)="onClearPlan()"
+              data-testid="launch-whatsapp-clear-plan"
+              aria-label="Remover planta selecionada da mensagem"
+              class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 rounded-pill px-3 text-ink-inverse/85 transition-colors hover:bg-ink-inverse/10 hover:text-ink-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight motion-reduce:transition-none lg:min-h-[38px]"
+            >
+              <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0" />
+              <span>Limpar</span>
+            </button>
+          </div>
+        }
 
         <div class="mt-6 border-t border-ink-inverse/15 pt-5 sm:mt-7 sm:pt-6">
           <p

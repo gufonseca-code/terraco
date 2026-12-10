@@ -5,9 +5,16 @@ import {
   inject,
   input,
   linkedSignal,
+  output,
 } from '@angular/core';
-import { UtmService, type Lancamento } from '../../core';
+import {
+  UtmService,
+  formatPriceOrConsult,
+  type Lancamento,
+  type LaunchFloorPlan,
+} from '../../core';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 export type LaunchIntentKey =
   'tabela_condicoes' | 'agendar_visita' | 'duvida_plantas' | 'conhecer_bairro';
@@ -15,39 +22,56 @@ export type LaunchIntentKey =
 interface LaunchIntentOption {
   readonly key: LaunchIntentKey;
   readonly label: string;
-  readonly buildMessage: (item: Lancamento) => string;
+  readonly buildMessage: (item: Lancamento, plan: LaunchFloorPlan | null) => string;
+}
+
+function formatPlanDescriptor(plan: LaunchFloorPlan): string {
+  const unitsText = plan.unidades ? `, ${plan.unidades}` : '';
+  return `${plan.titulo} (${plan.metragem}${unitsText})`;
+}
+
+function formatPlanPriceSuffix(plan: LaunchFloorPlan): string {
+  return plan.precoAPartirDe ? ` (a partir de ${formatPriceOrConsult(plan.precoAPartirDe)})` : '';
 }
 
 const LAUNCH_INTENT_OPTIONS: readonly [LaunchIntentOption, ...LaunchIntentOption[]] = [
   {
     key: 'tabela_condicoes',
     label: 'Tabela e disponibilidade',
-    buildMessage: (item) =>
-      `Oi! Quero receber a tabela atualizada e as condições do ${item.nome} (${item.bairro}).`,
+    buildMessage: (item, plan) =>
+      plan
+        ? `Oi! Quero receber a tabela atualizada e as condições da planta ${formatPlanDescriptor(plan)} do ${item.nome} (${item.bairro})${formatPlanPriceSuffix(plan)}.`
+        : `Oi! Quero receber a tabela atualizada e as condições do ${item.nome} (${item.bairro}).`,
   },
   {
     key: 'agendar_visita',
     label: 'Agendar visita',
-    buildMessage: (item) =>
-      `Oi! Quero agendar uma visita para conhecer o ${item.nome} (${item.bairro}).`,
+    buildMessage: (item, plan) =>
+      plan
+        ? `Oi! Quero agendar uma visita para conhecer a planta ${formatPlanDescriptor(plan)} do ${item.nome} (${item.bairro}).`
+        : `Oi! Quero agendar uma visita para conhecer o ${item.nome} (${item.bairro}).`,
   },
   {
     key: 'duvida_plantas',
     label: 'Dúvida sobre plantas',
-    buildMessage: (item) =>
-      `Oi! Tenho uma dúvida sobre as plantas e disponibilidades do ${item.nome} (${item.bairro}).`,
+    buildMessage: (item, plan) =>
+      plan
+        ? `Oi! Tenho uma dúvida sobre a planta ${formatPlanDescriptor(plan)} do ${item.nome} (${item.bairro})${formatPlanPriceSuffix(plan)}.`
+        : `Oi! Tenho uma dúvida sobre as plantas e disponibilidades do ${item.nome} (${item.bairro}).`,
   },
   {
     key: 'conhecer_bairro',
     label: 'Conhecer o bairro',
-    buildMessage: (item) =>
-      `Oi! Gostaria de saber mais sobre a localização e o entorno do ${item.nome} no bairro ${item.bairro}.`,
+    buildMessage: (item, plan) =>
+      plan
+        ? `Oi! Gostaria de saber mais sobre a localização e o entorno do ${item.nome} no bairro ${item.bairro}, pensando na planta ${plan.titulo} (${plan.metragem}).`
+        : `Oi! Gostaria de saber mais sobre a localização e o entorno do ${item.nome} no bairro ${item.bairro}.`,
   },
 ];
 
 @Component({
   selector: 'app-launch-whatsapp-intent-strip',
-  imports: [M3ButtonDirective, M3ChipDirective],
+  imports: [M3ButtonDirective, M3ChipDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -58,9 +82,20 @@ export class LaunchWhatsappIntentStripComponent {
   private readonly utmService = inject(UtmService);
 
   readonly item = input.required<Lancamento>();
+  readonly selectedPlan = input<LaunchFloorPlan | null>(null);
+  readonly clearSelectedPlan = output<void>();
+
   private readonly itemSlug = computed(() => this.item().slug);
 
   readonly intentOptions = LAUNCH_INTENT_OPTIONS;
+
+  readonly activePlan = linkedSignal<
+    { slug: string; plan: LaunchFloorPlan | null },
+    LaunchFloorPlan | null
+  >({
+    source: () => ({ slug: this.itemSlug(), plan: this.selectedPlan() }),
+    computation: ({ plan }) => plan,
+  });
 
   readonly selectedIntent = linkedSignal<string, LaunchIntentKey>({
     source: this.itemSlug,
@@ -75,7 +110,7 @@ export class LaunchWhatsappIntentStripComponent {
   });
 
   readonly selectedIntentMessage = computed(() =>
-    this.selectedIntentOption().buildMessage(this.item()),
+    this.selectedIntentOption().buildMessage(this.item(), this.activePlan()),
   );
 
   readonly whatsappHref = computed(() =>
@@ -84,5 +119,10 @@ export class LaunchWhatsappIntentStripComponent {
 
   selectIntent(intent: LaunchIntentKey): void {
     this.selectedIntent.set(intent);
+  }
+
+  onClearPlan(): void {
+    this.activePlan.set(null);
+    this.clearSelectedPlan.emit();
   }
 }

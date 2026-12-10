@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { LAUNCH_JOURNEY_FAQS } from '../../core/launch-journey.data';
-import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { FaqAccordionComponent } from '../shared/faq-accordion.component';
 
 export interface LaunchJourneyStep {
   readonly number: string;
   readonly title: string;
   readonly description: string;
-  readonly isWhatsApp?: boolean;
 }
 
 export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
@@ -15,7 +13,6 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
     number: '01',
     title: 'Chame no WhatsApp',
     description: 'Conte o que você procura. Sem formulário, sem ligação e sem cadastro.',
-    isWhatsApp: true,
   },
   {
     number: '02',
@@ -33,7 +30,7 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
 
 @Component({
   selector: 'app-launch-journey',
-  imports: [EditorialLinkComponent, FaqAccordionComponent],
+  imports: [FaqAccordionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -68,16 +65,6 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
                     {{ step.description }}
                   </p>
                 </div>
-
-                @if (step.isWhatsApp) {
-                  <app-editorial-link
-                    label="Chamar no WhatsApp"
-                    [href]="whatsappHref()"
-                    [external]="true"
-                    tone="brand"
-                    size="md"
-                  />
-                }
               </li>
             }
           </ol>
@@ -104,7 +91,6 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
 })
 export class LaunchJourneyComponent {
   readonly slug = input.required<string>();
-  readonly whatsappHref = input.required<string>();
 
   readonly steps = LAUNCH_JOURNEY_STEPS;
   readonly faqs = LAUNCH_JOURNEY_FAQS;

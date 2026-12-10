@@ -287,6 +287,50 @@ describe('PrimeViewLandingComponent SSR and initial content', () => {
     });
   }
 
+  it('routes floor plan inquiry to #contato-whatsapp with selected plan title and area', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view');
+    if (!primeView || !primeView.plantas?.length) {
+      throw new Error('Expected prime-view launch fixture with floor plans');
+    }
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [PrimeViewLandingComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
+      providers: createMockProviders(),
+    });
+
+    const fixture = TestBed.createComponent(PrimeViewLandingComponent);
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const inquireAction = root.querySelector<HTMLAnchorElement>(
+      '[data-testid="floor-plan-inquire-action"]',
+    );
+    expect(inquireAction).not.toBeNull();
+    inquireAction!.click();
+    await fixture.whenStable();
+
+    const firstPlan = primeView.plantas[0]!;
+    const preview =
+      root.querySelector('[data-testid="launch-whatsapp-preview"]')?.textContent ?? '';
+    const planBanner =
+      root.querySelector('[data-testid="launch-whatsapp-selected-plan"]')?.textContent ?? '';
+    expect(planBanner).toContain(firstPlan.titulo);
+    expect(planBanner).toContain(firstPlan.metragem);
+    expect(preview).toContain(firstPlan.titulo);
+    expect(preview).toContain(firstPlan.metragem);
+
+    const clearBtn = root.querySelector<HTMLButtonElement>(
+      '[data-testid="launch-whatsapp-clear-plan"]',
+    );
+    clearBtn!.click();
+    await fixture.whenStable();
+
+    expect(root.querySelector('[data-testid="launch-whatsapp-selected-plan"]')).toBeNull();
+  });
+
   it('includes floor plans, simulator, and cross-links in initial SSR HTML across all four launch routes', async () => {
     const previousGlobals = new Map<string, unknown>();
     for (const key of Object.getOwnPropertyNames(globalThis)) {

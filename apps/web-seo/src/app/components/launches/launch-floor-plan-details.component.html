@@ -98,35 +98,19 @@
     </div>
   }
 
-  <!-- Progressive intent + contextual WhatsApp CTA -->
+  <!-- Contextual action routing to unified WhatsApp strip -->
   <div class="space-y-3 pt-1">
-    <div class="flex flex-wrap items-center gap-2">
-      <span class="type-ui-meta text-ink-muted"> O que você precisa agora: </span>
-      @for (intent of intentOptions; track intent.key) {
-        <button
-          type="button"
-          appM3Chip
-          tone="light"
-          [active]="selectedIntent() === intent.key"
-          (click)="selectIntent(intent.key)"
-          [attr.aria-pressed]="selectedIntent() === intent.key"
-          class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-1.5 lg:min-h-[38px]"
-        >
-          {{ intent.label }}
-        </button>
-      }
-    </div>
-
     <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
       <a
-        [href]="activePlanWhatsappHref()"
-        target="_blank"
-        rel="noopener noreferrer"
+        href="#contato-whatsapp"
+        (click)="onInquirePlan($event)"
+        data-testid="floor-plan-inquire-action"
         appM3Button
         variant="tonal"
-        class="type-ui-meta inline-flex min-h-[44px] flex-1 items-center justify-center px-5 py-2.5 font-medium"
+        class="type-ui-meta inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 px-5 py-2.5 font-medium"
       >
-        {{ activeIntentOption().ctaLabel }}
+        <span>Consultar esta planta no WhatsApp</span>
+        <app-icon name="arrow-down" svgClass="h-3.5 w-3.5 shrink-0" />
       </a>
     </div>
 
