@@ -46,6 +46,7 @@ describe('TerracoIconComponent', () => {
     ['map-pin', 2],
     ['gallery', 3],
     ['expand', 4],
+    ['calendar', 4],
     ['share', 5],
     ['whatsapp', 1],
   ])(

@@ -115,6 +115,30 @@ export interface LaunchFloorPlan {
   alt: string;
 }
 
+export interface GeoCoordinates {
+  lat: number;
+  lng: number;
+}
+
+export function isValidGeoCoordinates(value: unknown): value is GeoCoordinates {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  const lat = candidate['lat'];
+  const lng = candidate['lng'];
+  return (
+    typeof lat === 'number' &&
+    typeof lng === 'number' &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180
+  );
+}
+
 /**
  * Lightweight list projection serialized into `TransferState` for catalog,
  * home, and neighborhood list routes. Omits detail-only fields (`pilares`,
@@ -127,6 +151,7 @@ export interface LancamentoSummary {
   construtora?: string;
   bairro: string;
   cidade: string;
+  geo?: GeoCoordinates;
   badge: string;
   tags: string[];
   quartos: string;
@@ -251,6 +276,7 @@ export function toLancamentoSummary(item: Lancamento | LancamentoSummary): Lanca
     ...(item.construtora ? { construtora: item.construtora } : {}),
     bairro: item.bairro,
     cidade: item.cidade,
+    ...(isValidGeoCoordinates(item.geo) ? { geo: { lat: item.geo.lat, lng: item.geo.lng } } : {}),
     badge: item.badge,
     tags: [...item.tags],
     quartos: item.quartos,
@@ -293,6 +319,162 @@ export function formatCurrencyBRL(value: number): string {
   return BRL_CURRENCY_FORMATTER.format(value);
 }
 
+export type LancamentoParkingFilter = 'todas' | 'com-vaga' | '2-ou-mais';
+
+export type LancamentoSortBy =
+  'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima';
+
+export interface LancamentoFilterOptions {
+  readonly maxPrice?: number | null;
+  readonly minArea?: number | null;
+  readonly parking?: LancamentoParkingFilter;
+  readonly deliveryYear?: number | null;
+  readonly sortBy?: LancamentoSortBy;
+}
+
+export interface ParsedAreaRange {
+  readonly minArea: number | null;
+  readonly maxArea: number | null;
+}
+
+export interface ParsedParkingInfo {
+  readonly hasParking: boolean;
+  readonly hasMultipleParking: boolean;
+}
+
+export interface ParsedDeliveryInfo {
+  readonly deliveryYear: number | null;
+  readonly deliverySortKey: number | null;
+}
+
+const PT_MONTH_NUMBERS: Readonly<Record<string, number>> = {
+  jan: 1,
+  janeiro: 1,
+  fev: 2,
+  fevereiro: 2,
+  mar: 3,
+  marco: 3,
+  abr: 4,
+  abril: 4,
+  mai: 5,
+  maio: 5,
+  jun: 6,
+  junho: 6,
+  jul: 7,
+  julho: 7,
+  ago: 8,
+  agosto: 8,
+  set: 9,
+  setembro: 9,
+  out: 10,
+  outubro: 10,
+  nov: 11,
+  novembro: 11,
+  dez: 12,
+  dezembro: 12,
+};
+
+export function parseAreaRange(metragem: string | null | undefined): ParsedAreaRange {
+  if (!metragem) {
+    return { minArea: null, maxArea: null };
+  }
+  const matches = metragem.match(/\d+(?:[.,]\d+)?/g);
+  if (!matches || matches.length === 0) {
+    return { minArea: null, maxArea: null };
+  }
+  const values = matches
+    .map((token) => Number.parseFloat(token.replace(',', '.')))
+    .filter((value) => Number.isFinite(value) && value > 0);
+  if (values.length === 0) {
+    return { minArea: null, maxArea: null };
+  }
+  return {
+    minArea: Math.min(...values),
+    maxArea: Math.max(...values),
+  };
+}
+
+export function parseParkingInfo(vagas: string | null | undefined): ParsedParkingInfo {
+  const normalized = normalizeSearchText(vagas ?? '');
+  if (
+    !normalized ||
+    normalized.includes('sob consulta') ||
+    normalized.includes('a confirmar') ||
+    normalized.includes('consultar') ||
+    /^sem\s+vagas?\b/.test(normalized) ||
+    /^0\s+vagas?\b/.test(normalized)
+  ) {
+    return { hasParking: false, hasMultipleParking: false };
+  }
+
+  const hasUnitVaga =
+    /\b[1-9]\d*\s*(?:(?:e|a|ou|-)\s*\d+\s*)?vagas?\b/.test(normalized) ||
+    /\bcom\s+vagas?\b/.test(normalized);
+  const hasOptionalVehicleSpots = /\b[1-9]\d*\s*(?:carros?|garagens?)\b/.test(normalized);
+  const hasParking = hasUnitVaga || hasOptionalVehicleSpots;
+
+  if (!hasParking) {
+    return { hasParking: false, hasMultipleParking: false };
+  }
+
+  const hasMultipleParking =
+    /\b(?:[2-9]|\d{2,})\s*vagas?\b/.test(normalized) ||
+    /\b(?:e|a|ou|-)\s*(?:[2-9]|\d{2,})\s*vagas?\b/.test(normalized) ||
+    /\b(?:[2-9]|\d{2,})\s+nas?\s+/.test(normalized);
+
+  return { hasParking, hasMultipleParking };
+}
+
+export function parseDeliveryInfo(entrega: string | null | undefined): ParsedDeliveryInfo {
+  const normalized = normalizeSearchText(entrega ?? '');
+  if (!normalized) {
+    return { deliveryYear: null, deliverySortKey: null };
+  }
+
+  const yearMatch = /\b(20\d{2})\b/.exec(normalized);
+  const yearToken = yearMatch?.[1];
+  if (!yearToken) {
+    return { deliveryYear: null, deliverySortKey: null };
+  }
+
+  const deliveryYear = Number.parseInt(yearToken, 10);
+  if (!Number.isFinite(deliveryYear)) {
+    return { deliveryYear: null, deliverySortKey: null };
+  }
+
+  let month: number | null = null;
+
+  const words = normalized.split(/[^a-z0-9]+/).filter(Boolean);
+  for (const word of words) {
+    const mapped = PT_MONTH_NUMBERS[word];
+    if (mapped !== undefined) {
+      month = mapped;
+      break;
+    }
+  }
+
+  if (month === null) {
+    const numericMonthMatch = /\b(0?[1-9]|1[0-2])\s*[/.-]\s*20\d{2}\b/.exec(normalized);
+    if (numericMonthMatch?.[1]) {
+      month = Number.parseInt(numericMonthMatch[1], 10);
+    }
+  }
+
+  if (month === null) {
+    if (/\b1o?\s*semestre\b/.test(normalized)) {
+      month = 6;
+    } else if (/\b2o?\s*semestre\b/.test(normalized)) {
+      month = 12;
+    }
+  }
+
+  const resolvedMonth = month ?? 12;
+  return {
+    deliveryYear,
+    deliverySortKey: deliveryYear * 100 + resolvedMonth,
+  };
+}
+
 interface NormalizedLancamentoIndex {
   readonly bairro: string;
   readonly quartos: string;
@@ -300,6 +482,12 @@ interface NormalizedLancamentoIndex {
   readonly tipologiaHaystack: string;
   readonly searchable: string;
   readonly objectiveHaystack: string;
+  readonly minArea: number | null;
+  readonly maxArea: number | null;
+  readonly hasParking: boolean;
+  readonly hasMultipleParking: boolean;
+  readonly deliveryYear: number | null;
+  readonly deliverySortKey: number | null;
 }
 
 const TIPOLOGIA_ALIASES: Readonly<Record<string, readonly string[]>> = {
@@ -383,6 +571,10 @@ function getNormalizedLancamentoIndex(
         ? `${rawTipologiaHaystack} ${canonicalTipologiaTokens.join(' ')}`
         : rawTipologiaHaystack;
 
+    const { minArea, maxArea } = parseAreaRange(item.metragem);
+    const { hasParking, hasMultipleParking } = parseParkingInfo(item.vagas);
+    const { deliveryYear, deliverySortKey } = parseDeliveryInfo(item.entrega);
+
     cached = {
       bairro: normalizeSearchText(item.bairro),
       quartos: normalizeSearchText(item.quartos),
@@ -401,6 +593,12 @@ function getNormalizedLancamentoIndex(
         ].join(' '),
       ),
       objectiveHaystack: buildObjectiveHaystack(item),
+      minArea,
+      maxArea,
+      hasParking,
+      hasMultipleParking,
+      deliveryYear,
+      deliverySortKey,
     };
     normalizedLancamentoCache.set(item, cached);
   }
@@ -506,6 +704,71 @@ export function rankLancamentosByObjetivo<T extends LancamentoSummary>(
     .map((entry) => entry.item);
 }
 
+export function sortLancamentos<T extends LancamentoSummary>(
+  items: readonly T[],
+  sortBy: LancamentoSortBy = 'relevancia',
+  objetivoFilter: string | null | undefined = null,
+): T[] {
+  if (sortBy === 'relevancia') {
+    return rankLancamentosByObjetivo(items, objetivoFilter);
+  }
+
+  return items
+    .map((item, index) => {
+      const normalized = getNormalizedLancamentoIndex(item);
+      const validPrice =
+        typeof item.precoAPartirDe === 'number' &&
+        Number.isFinite(item.precoAPartirDe) &&
+        item.precoAPartirDe > 0
+          ? item.precoAPartirDe
+          : null;
+      return {
+        item,
+        index,
+        price: validPrice,
+        maxArea: normalized.maxArea,
+        minArea: normalized.minArea,
+        deliverySortKey: normalized.deliverySortKey,
+      };
+    })
+    .sort((a, b) => {
+      if (sortBy === 'menor-preco') {
+        if (a.price === null && b.price === null) return a.index - b.index;
+        if (a.price === null) return 1;
+        if (b.price === null) return -1;
+        return a.price - b.price || a.index - b.index;
+      }
+
+      if (sortBy === 'maior-preco') {
+        if (a.price === null && b.price === null) return a.index - b.index;
+        if (a.price === null) return 1;
+        if (b.price === null) return -1;
+        return b.price - a.price || a.index - b.index;
+      }
+
+      if (sortBy === 'maior-metragem') {
+        if (a.maxArea === null && b.maxArea === null) return a.index - b.index;
+        if (a.maxArea === null) return 1;
+        if (b.maxArea === null) return -1;
+        if (b.maxArea !== a.maxArea) return b.maxArea - a.maxArea;
+        if (a.minArea !== null && b.minArea !== null && b.minArea !== a.minArea) {
+          return b.minArea - a.minArea;
+        }
+        return a.index - b.index;
+      }
+
+      if (sortBy === 'entrega-proxima') {
+        if (a.deliverySortKey === null && b.deliverySortKey === null) return a.index - b.index;
+        if (a.deliverySortKey === null) return 1;
+        if (b.deliverySortKey === null) return -1;
+        return a.deliverySortKey - b.deliverySortKey || a.index - b.index;
+      }
+
+      return a.index - b.index;
+    })
+    .map((entry) => entry.item);
+}
+
 export function filterLancamentos<T extends LancamentoSummary>(
   query: string,
   activeFilter: string,
@@ -513,6 +776,7 @@ export function filterLancamentos<T extends LancamentoSummary>(
   tipologiaFilter = 'Todas',
   objetivoFilter: string | null = null,
   bairroFilter = '',
+  options?: LancamentoFilterOptions,
 ): T[] {
   const queryKeywords = expandRegiaoKeywords(query);
   const isAllFilter = activeFilter === 'Todos';
@@ -522,8 +786,35 @@ export function filterLancamentos<T extends LancamentoSummary>(
   const bairroKeywords = expandRegiaoKeywords(bairroFilter);
   const hasBairroFilter = bairroKeywords.length > 0;
 
-  if (isAllFilter && !hasTipologiaFilter && !hasBairroFilter && queryKeywords.length === 0) {
-    return rankLancamentosByObjetivo(items, objetivoFilter);
+  const maxPrice =
+    typeof options?.maxPrice === 'number' &&
+    Number.isFinite(options.maxPrice) &&
+    options.maxPrice > 0
+      ? options.maxPrice
+      : null;
+  const minArea =
+    typeof options?.minArea === 'number' && Number.isFinite(options.minArea) && options.minArea > 0
+      ? options.minArea
+      : null;
+  const parking: LancamentoParkingFilter = options?.parking ?? 'todas';
+  const deliveryYear =
+    typeof options?.deliveryYear === 'number' &&
+    Number.isFinite(options.deliveryYear) &&
+    options.deliveryYear > 0
+      ? options.deliveryYear
+      : null;
+  const sortBy: LancamentoSortBy = options?.sortBy ?? 'relevancia';
+  const hasExtraFilters =
+    maxPrice !== null || minArea !== null || parking !== 'todas' || deliveryYear !== null;
+
+  if (
+    isAllFilter &&
+    !hasTipologiaFilter &&
+    !hasBairroFilter &&
+    queryKeywords.length === 0 &&
+    !hasExtraFilters
+  ) {
+    return sortLancamentos(items, sortBy, objetivoFilter);
   }
 
   const filtered = items.filter((item) => {
@@ -543,10 +834,41 @@ export function filterLancamentos<T extends LancamentoSummary>(
       return false;
     }
 
+    if (maxPrice !== null) {
+      if (
+        typeof item.precoAPartirDe !== 'number' ||
+        !Number.isFinite(item.precoAPartirDe) ||
+        item.precoAPartirDe <= 0 ||
+        item.precoAPartirDe > maxPrice
+      ) {
+        return false;
+      }
+    }
+
+    if (minArea !== null) {
+      if (index.maxArea === null || index.maxArea < minArea) {
+        return false;
+      }
+    }
+
+    if (parking === 'com-vaga' && !index.hasParking) {
+      return false;
+    }
+
+    if (parking === '2-ou-mais' && !index.hasMultipleParking) {
+      return false;
+    }
+
+    if (deliveryYear !== null) {
+      if (index.deliveryYear === null || index.deliveryYear > deliveryYear) {
+        return false;
+      }
+    }
+
     if (queryKeywords.length === 0) return true;
 
     return queryKeywords.some((keyword) => index.searchable.includes(keyword));
   });
 
-  return rankLancamentosByObjetivo(filtered, objetivoFilter);
+  return sortLancamentos(filtered, sortBy, objetivoFilter);
 }

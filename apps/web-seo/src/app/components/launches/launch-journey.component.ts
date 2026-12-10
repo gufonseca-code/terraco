@@ -25,7 +25,7 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
     number: '03',
     title: 'Agende a visita ao decorado',
     description:
-      'Se quiser conhecer o empreendimento de perto, combinamos dia e horário com o corretor responsável pelo produto.',
+      'Escolha o dia, o período e o formato (presencial no decorado ou videochamada) direto na página e confirme pelo WhatsApp com o corretor.',
   },
 ];
 

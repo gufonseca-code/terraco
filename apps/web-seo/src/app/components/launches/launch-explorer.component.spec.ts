@@ -237,12 +237,22 @@ describe('LaunchExplorerComponent', () => {
             activeFilter: signal('Todos').asReadonly(),
             tipologiaFilter: signal('Todas').asReadonly(),
             objetivoFilter: signal<string | null>(null).asReadonly(),
+            maxPriceFilter: signal<number | null>(null).asReadonly(),
+            minAreaFilter: signal<number | null>(null).asReadonly(),
+            parkingFilter: signal<'todas'>('todas').asReadonly(),
+            deliveryYearFilter: signal<number | null>(null).asReadonly(),
+            sortBy: signal<'relevancia'>('relevancia').asReadonly(),
             isLoadingList: signal(false).asReadonly(),
             setSearchQuery: () => undefined,
             setBairroFilter: () => undefined,
             setActiveFilter: () => undefined,
             setTipologiaFilter: () => undefined,
             setObjetivoFilter: () => undefined,
+            setMaxPriceFilter: () => undefined,
+            setMinAreaFilter: () => undefined,
+            setParkingFilter: () => undefined,
+            setDeliveryYearFilter: () => undefined,
+            setSortBy: () => undefined,
             clearFilters: () => undefined,
           },
         },
@@ -335,6 +345,75 @@ describe('LaunchExplorerComponent', () => {
     expect(component.tipologiaFilter()).toBe('2 quartos');
   });
 
+  it('closes any open toolbar or sort dropdown when another dropdown opens', async () => {
+    await fixture.whenStable();
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    const triggers = [
+      { id: 'preco-filter-listbox', signal: component.priceMenuOpen },
+      { id: 'metragem-filter-listbox', signal: component.areaMenuOpen },
+      { id: 'vagas-filter-listbox', signal: component.parkingMenuOpen },
+      { id: 'entrega-filter-listbox', signal: component.deliveryMenuOpen },
+      { id: 'ordenar-filter-listbox', signal: component.sortMenuOpen },
+    ];
+
+    for (const current of triggers) {
+      const btn = hostEl.querySelector<HTMLButtonElement>(`button[aria-controls="${current.id}"]`);
+      expect(btn).not.toBeNull();
+      btn?.click();
+      await fixture.whenStable();
+
+      for (const other of triggers) {
+        expect(other.signal()).toBe(other.id === current.id);
+      }
+    }
+  });
+
+  it('updates labels, chips, searchedTerm, and resets price, area, parking, delivery, and sort on clearFilters', async () => {
+    await fixture.whenStable();
+
+    component.selectPriceOption('500000');
+    component.selectAreaOption('50');
+    component.selectParkingOption('com-vaga');
+    component.selectDeliveryOption('2028');
+    component.selectSortOption('menor-preco');
+    await fixture.whenStable();
+
+    expect(component.hasActiveFilters()).toBe(true);
+    expect(component.selectedPriceLabel()).toBe('Preço: Até R$ 500 mil');
+    expect(component.selectedAreaLabel()).toBe('Metragem: 50 m²+');
+    expect(component.selectedParkingLabel()).toBe('Vagas: Com vaga');
+    expect(component.selectedDeliveryLabel()).toBe('Entrega: Até 2028');
+    expect(component.selectedSortLabel()).toBe('Ordenar: Menor preço');
+    expect(component.searchedTerm()).toContain('Até R$ 500 mil');
+    expect(component.searchedTerm()).toContain('50 m² ou mais');
+    expect(component.searchedTerm()).toContain('Com vaga');
+    expect(component.searchedTerm()).toContain('Até 2028');
+
+    const chipsRegion = fixture.nativeElement.querySelector(
+      '[data-testid="active-filter-chips"]',
+    ) as HTMLElement | null;
+    expect(chipsRegion?.textContent).toContain('Preço: Até R$ 500 mil');
+    expect(chipsRegion?.textContent).toContain('Metragem: 50 m²+');
+    expect(chipsRegion?.textContent).toContain('Vagas: Com vaga');
+    expect(chipsRegion?.textContent).toContain('Entrega: Até 2028');
+
+    component.clearFilters();
+    await fixture.whenStable();
+
+    expect(component.maxPriceFilter()).toBeNull();
+    expect(component.minAreaFilter()).toBeNull();
+    expect(component.parkingFilter()).toBe('todas');
+    expect(component.deliveryYearFilter()).toBeNull();
+    expect(component.sortBy()).toBe('relevancia');
+    expect(component.hasActiveFilters()).toBe(false);
+    expect(component.selectedPriceLabel()).toBe('Preço: Todos');
+    expect(component.selectedAreaLabel()).toBe('Metragem: Todas');
+    expect(component.selectedParkingLabel()).toBe('Vagas: Todas');
+    expect(component.selectedDeliveryLabel()).toBe('Entrega: Todas');
+    expect(component.selectedSortLabel()).toBe('Ordenar: Relevância');
+  });
+
   it('renders single-filter relaxation chips with live counts and restores launches on click', async () => {
     TestBed.resetTestingModule();
     const lancamentosSignal = signal([...LANCAMENTOS]).asReadonly();
@@ -343,6 +422,13 @@ describe('LaunchExplorerComponent', () => {
     const activeFilter = signal('Todos');
     const tipologiaFilter = signal('Todas');
     const objetivoFilter = signal<string | null>(null);
+    const maxPriceFilter = signal<number | null>(null);
+    const minAreaFilter = signal<number | null>(null);
+    const parkingFilter = signal<'todas' | 'com-vaga' | '2-ou-mais'>('todas');
+    const deliveryYearFilter = signal<number | null>(null);
+    const sortBy = signal<
+      'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima'
+    >('relevancia');
     const filteredLancamentos = computed(() =>
       filterLancamentos(
         searchQuery(),
@@ -351,6 +437,13 @@ describe('LaunchExplorerComponent', () => {
         tipologiaFilter(),
         objetivoFilter(),
         bairroFilter(),
+        {
+          maxPrice: maxPriceFilter(),
+          minArea: minAreaFilter(),
+          parking: parkingFilter(),
+          deliveryYear: deliveryYearFilter(),
+          sortBy: sortBy(),
+        },
       ),
     );
 
@@ -382,12 +475,25 @@ describe('LaunchExplorerComponent', () => {
             activeFilter: activeFilter.asReadonly(),
             tipologiaFilter: tipologiaFilter.asReadonly(),
             objetivoFilter: objetivoFilter.asReadonly(),
+            maxPriceFilter: maxPriceFilter.asReadonly(),
+            minAreaFilter: minAreaFilter.asReadonly(),
+            parkingFilter: parkingFilter.asReadonly(),
+            deliveryYearFilter: deliveryYearFilter.asReadonly(),
+            sortBy: sortBy.asReadonly(),
             isLoadingList: signal(false).asReadonly(),
             setSearchQuery: (q: string) => searchQuery.set(q),
             setBairroFilter: (b: string) => bairroFilter.set(b),
             setActiveFilter: (f: string) => activeFilter.set(f),
             setTipologiaFilter: (t: string) => tipologiaFilter.set(t),
             setObjetivoFilter: (o: string | null) => objetivoFilter.set(o),
+            setMaxPriceFilter: (v: number | null) => maxPriceFilter.set(v),
+            setMinAreaFilter: (v: number | null) => minAreaFilter.set(v),
+            setParkingFilter: (v: 'todas' | 'com-vaga' | '2-ou-mais') => parkingFilter.set(v),
+            setDeliveryYearFilter: (v: number | null) => deliveryYearFilter.set(v),
+            setSortBy: (
+              v:
+                'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima',
+            ) => sortBy.set(v),
           },
         },
       ],
@@ -435,6 +541,13 @@ describe('LaunchExplorerComponent', () => {
     const activeFilter = signal('Todos');
     const tipologiaFilter = signal('Todas');
     const objetivoFilter = signal<string | null>(null);
+    const maxPriceFilter = signal<number | null>(null);
+    const minAreaFilter = signal<number | null>(null);
+    const parkingFilter = signal<'todas' | 'com-vaga' | '2-ou-mais'>('todas');
+    const deliveryYearFilter = signal<number | null>(null);
+    const sortBy = signal<
+      'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima'
+    >('relevancia');
     const filteredLancamentos = computed(() =>
       filterLancamentos(
         searchQuery(),
@@ -443,6 +556,13 @@ describe('LaunchExplorerComponent', () => {
         tipologiaFilter(),
         objetivoFilter(),
         bairroFilter(),
+        {
+          maxPrice: maxPriceFilter(),
+          minArea: minAreaFilter(),
+          parking: parkingFilter(),
+          deliveryYear: deliveryYearFilter(),
+          sortBy: sortBy(),
+        },
       ),
     );
 
@@ -474,12 +594,25 @@ describe('LaunchExplorerComponent', () => {
             activeFilter: activeFilter.asReadonly(),
             tipologiaFilter: tipologiaFilter.asReadonly(),
             objetivoFilter: objetivoFilter.asReadonly(),
+            maxPriceFilter: maxPriceFilter.asReadonly(),
+            minAreaFilter: minAreaFilter.asReadonly(),
+            parkingFilter: parkingFilter.asReadonly(),
+            deliveryYearFilter: deliveryYearFilter.asReadonly(),
+            sortBy: sortBy.asReadonly(),
             isLoadingList: signal(false).asReadonly(),
             setSearchQuery: (q: string) => searchQuery.set(q),
             setBairroFilter: (b: string) => bairroFilter.set(b),
             setActiveFilter: (f: string) => activeFilter.set(f),
             setTipologiaFilter: (t: string) => tipologiaFilter.set(t),
             setObjetivoFilter: (o: string | null) => objetivoFilter.set(o),
+            setMaxPriceFilter: (v: number | null) => maxPriceFilter.set(v),
+            setMinAreaFilter: (v: number | null) => minAreaFilter.set(v),
+            setParkingFilter: (v: 'todas' | 'com-vaga' | '2-ou-mais') => parkingFilter.set(v),
+            setDeliveryYearFilter: (v: number | null) => deliveryYearFilter.set(v),
+            setSortBy: (
+              v:
+                'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima',
+            ) => sortBy.set(v),
           },
         },
       ],

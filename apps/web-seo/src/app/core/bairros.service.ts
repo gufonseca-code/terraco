@@ -21,6 +21,7 @@ import {
   pickValidArray,
   serializeTimestamp,
 } from './firestore.utils';
+import { isValidGeoCoordinates } from './lancamentos.helpers';
 
 export type ServerBairrosReader = ServerCatalogReader<BairroGuide>;
 
@@ -61,12 +62,16 @@ export function normalizeBairro(slug: string, raw: Record<string, unknown>): Bai
   const resolvedSlug = isNonEmptyString(raw['slug']) ? raw['slug'] : slug;
   const media = parseBairroMedia(raw['media']);
   const nearbyBairros = pickValidArray(raw['nearbyBairros'], isNonEmptyString);
+  const geo = isValidGeoCoordinates(raw['geo'])
+    ? { lat: raw['geo'].lat, lng: raw['geo'].lng }
+    : undefined;
 
   return {
     slug: resolvedSlug,
     nome: pickNonEmptyString(raw['nome']),
     regiao: pickNonEmptyString(raw['regiao']),
     cidade: pickNonEmptyString(raw['cidade']),
+    ...(geo ? { geo } : {}),
     uf: pickNonEmptyString(raw['uf']),
     tituloSeo: pickNonEmptyString(raw['tituloSeo']),
     descricaoSeo: pickNonEmptyString(raw['descricaoSeo']),
