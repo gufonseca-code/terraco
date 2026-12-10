@@ -31,6 +31,8 @@ import {
     <button type="button" appM3Button variant="moss" data-testid="moss-btn">Moss</button>
     <button type="button" appM3Button variant="tonal" data-testid="tonal-btn">Tonal</button>
     <button type="button" appM3Button variant="ghost" data-testid="ghost-btn">Ghost</button>
+    <button type="button" appM3Button variant="icon" disabled data-testid="icon-btn">Icon</button>
+    <button type="button" appM3Button variant="inverse" data-testid="inverse-btn">Inverse</button>
     <button
       type="button"
       appM3Chip
@@ -104,15 +106,27 @@ describe('M3 tactile directives', () => {
     await fixture.whenStable();
   });
 
-  it('applies moss and ghost button variants cleanly', () => {
+  it('applies moss, ghost, icon, and inverse button variants with disabled cursor guards', () => {
     const moss = hostEl.querySelector('[data-testid="moss-btn"]')!;
     expect(moss.classList.contains('terraco-btn')).toBe(true);
     expect(moss.classList.contains('terraco-btn-moss')).toBe(true);
     expect(moss.classList.contains('bg-brand')).toBe(true);
+    expect(moss.classList.contains('disabled:cursor-not-allowed')).toBe(true);
 
     const ghost = hostEl.querySelector('[data-testid="ghost-btn"]')!;
     expect(ghost.classList.contains('terraco-btn')).toBe(true);
     expect(ghost.classList.contains('text-ink-muted')).toBe(true);
+    expect(ghost.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+
+    const icon = hostEl.querySelector('[data-testid="icon-btn"]')!;
+    expect(icon.classList.contains('terraco-m3-icon-btn')).toBe(true);
+    expect(icon.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+
+    const inverse = hostEl.querySelector('[data-testid="inverse-btn"]')!;
+    expect(inverse.classList.contains('terraco-btn')).toBe(true);
+    expect(inverse.classList.contains('terraco-m3-icon-btn')).toBe(false);
+    expect(inverse.classList.contains('cursor-pointer')).toBe(true);
+    expect(inverse.classList.contains('disabled:cursor-not-allowed')).toBe(true);
   });
 
   it('applies dropdown trigger classes without stacking .terraco-btn', async () => {
