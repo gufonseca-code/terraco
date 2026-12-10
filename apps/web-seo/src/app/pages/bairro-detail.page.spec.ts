@@ -52,10 +52,11 @@ function readBairroJsonLd(doc: Document): JsonLdGraph | null {
 function createSharedProviders(
   bairros: readonly BairroGuide[] = BAIRROS_BH,
   lancamentos: readonly Lancamento[] = LANCAMENTOS,
-  options: { mockSeo?: boolean } = { mockSeo: true },
+  options: { mockSeo?: boolean; isLoadingList?: boolean } = { mockSeo: true },
 ) {
   const bairrosSignal = signal<readonly BairroGuide[]>(bairros);
   const lancamentosSignal = signal<readonly Lancamento[]>(lancamentos);
+  const isLoadingListSignal = signal<boolean>(options.isLoadingList ?? false);
 
   return [
     provideZonelessChangeDetection(),
@@ -76,6 +77,7 @@ function createSharedProviders(
       provide: LancamentosService,
       useValue: {
         lancamentos: lancamentosSignal,
+        isLoadingList: isLoadingListSignal,
       },
     },
     ...(options.mockSeo
@@ -219,6 +221,111 @@ describe('BairroDetailPageComponent', () => {
     } finally {
       consoleErrorSpy.mockRestore();
     }
+  });
+
+  it('routes Buritis header catalog link to Estoril with nearby fallback label and caption', async () => {
+    const fixture = await renderBairro('buritis');
+    const root = fixture.nativeElement as HTMLElement;
+    const header = root.querySelector('section[aria-labelledby="bairro-heading"] header');
+    const catalogAnchor = header?.querySelector<HTMLAnchorElement>('a[href^="/lancamentos"]');
+
+    expect(header?.textContent).toContain('1 lançamento nas proximidades');
+    expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos?q=Estoril');
+    expect(catalogAnchor?.textContent?.trim()).toBe('Ver opções no Estoril no catálogo');
+    expect(header?.textContent).toContain(
+      'Sem lançamentos abertos no Buritis no momento · mostrando opção vizinha no Estoril',
+    );
+
+    fixture.destroy();
+  });
+
+  it('routes Estoril header catalog link to Estoril with default label and no nearby caption', async () => {
+    const fixture = await renderBairro('estoril');
+    const root = fixture.nativeElement as HTMLElement;
+    const header = root.querySelector('section[aria-labelledby="bairro-heading"] header');
+    const catalogAnchor = header?.querySelector<HTMLAnchorElement>('a[href^="/lancamentos"]');
+
+    expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos?q=Estoril');
+    expect(catalogAnchor?.textContent?.trim()).toBe('Abrir no catálogo completo');
+    expect(header?.textContent).not.toContain('Sem lançamentos abertos');
+
+    fixture.destroy();
+  });
+
+  it('routes header catalog link to /lancamentos without query params when neither direct nor nearby launches exist', async () => {
+    const fixture = await renderBairro('serrano', BAIRROS_BH, []);
+    const root = fixture.nativeElement as HTMLElement;
+    const header = root.querySelector('section[aria-labelledby="bairro-heading"] header');
+    const catalogAnchor = header?.querySelector<HTMLAnchorElement>('a[href^="/lancamentos"]');
+
+    expect(header?.textContent).toContain('Pré-lançamento · Guia do bairro');
+    expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos');
+    expect(catalogAnchor?.textContent?.trim()).toBe('Abrir no catálogo completo');
+
+    fixture.destroy();
+  });
+
+  it('shows neutral loading badge and compact placeholders without flashing empty copy while launches load', async () => {
+    const lancamentosSignal = signal<readonly Lancamento[]>([]);
+    const isLoadingSignal = signal<boolean>(true);
+    const bairrosSignal = signal<readonly BairroGuide[]>(BAIRROS_BH);
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [BairroDetailPageComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: BairrosService,
+          useValue: {
+            bairros: bairrosSignal,
+            getBySlug: (targetSlug: string) =>
+              BAIRROS_BH.find((item) => item.slug === targetSlug.toLowerCase()),
+          },
+        },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: lancamentosSignal,
+            isLoadingList: isLoadingSignal,
+          },
+        },
+        {
+          provide: SeoService,
+          useValue: { updateBairroMeta: vi.fn(), updateNotFoundMeta: vi.fn() },
+        },
+        {
+          provide: UtmService,
+          useValue: {
+            buildWhatsAppUrl: (msg: string) => `https://wa.me/test?text=${encodeURIComponent(msg)}`,
+          },
+        },
+      ],
+    });
+
+    doc = TestBed.inject(DOCUMENT);
+    const fixture = TestBed.createComponent(BairroDetailPageComponent);
+    fixture.componentRef.setInput('slug', 'estoril');
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Carregando lançamentos…');
+    expect(root.textContent).not.toContain('Pré-lançamento · Guia do bairro');
+    expect(root.textContent).not.toContain('No momento não temos um lançamento aberto');
+    expect(root.querySelector('[aria-label="Carregando lançamentos do bairro"]')).not.toBeNull();
+
+    lancamentosSignal.set(LANCAMENTOS);
+    isLoadingSignal.set(false);
+    await fixture.whenStable();
+
+    expect(root.textContent).not.toContain('Carregando lançamentos…');
+    expect(root.textContent).toContain('lançamento ativo');
+    expect(root.querySelector('[aria-label="Carregando lançamentos do bairro"]')).toBeNull();
+
+    fixture.destroy();
   });
 });
 

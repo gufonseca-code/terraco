@@ -101,7 +101,11 @@
                     class="group flex aspect-[16/10] flex-col items-center justify-center gap-3 rounded-lg border border-border-subtle bg-surface p-6 text-center transition-colors duration-150 motion-reduce:transition-none hover:border-border-strong"
                   >
                     <span class="type-ui-meta text-ink-muted">
-                      Pré-lançamento em curadoria · {{ row.bairro.nome }}
+                      @if (isLoadingLaunches()) {
+                        Carregando lançamentos · {{ row.bairro.nome }}
+                      } @else {
+                        Pré-lançamento em curadoria · {{ row.bairro.nome }}
+                      }
                     </span>
                     <span class="sr-only">, ler guia do bairro {{ row.bairro.nome }}</span>
                   </a>
@@ -114,24 +118,32 @@
                     {{ row.bairro.regiao }}
                   </span>
                   <span aria-hidden="true" class="text-ink-muted/50">·</span>
-                  <span
-                    class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 type-ui-meta text-brand type-numeric"
-                  >
-                    @if (row.launchCount > 0) {
-                      {{ row.launchCount }}
-                      {{
-                        row.launchCount === 1
-                          ? row.isNearbyOnly
-                            ? 'lançamento próximo'
-                            : 'lançamento ativo'
-                          : row.isNearbyOnly
-                            ? 'lançamentos próximos'
-                            : 'lançamentos ativos'
-                      }}
-                    } @else {
-                      Pré-lançamento · Guia do bairro
-                    }
-                  </span>
+                  @if (isLoadingLaunches()) {
+                    <span
+                      class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 type-ui-meta font-normal text-ink-muted"
+                    >
+                      Carregando lançamentos…
+                    </span>
+                  } @else {
+                    <span
+                      class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 type-ui-meta text-brand type-numeric"
+                    >
+                      @if (row.launchCount > 0) {
+                        {{ row.launchCount }}
+                        {{
+                          row.launchCount === 1
+                            ? row.isNearbyOnly
+                              ? 'lançamento próximo'
+                              : 'lançamento ativo'
+                            : row.isNearbyOnly
+                              ? 'lançamentos próximos'
+                              : 'lançamentos ativos'
+                        }}
+                      } @else {
+                        Pré-lançamento · Guia do bairro
+                      }
+                    </span>
+                  }
                 </div>
 
                 <h2
@@ -167,7 +179,7 @@
                     size="md"
                   />
 
-                  @if (row.launchCount > 0) {
+                  @if (!isLoadingLaunches() && row.launchCount > 0) {
                     <app-editorial-link
                       [routerLink]="['/lancamentos']"
                       [queryParams]="{ q: row.searchQuery }"
@@ -185,6 +197,58 @@
                 </div>
               </div>
             </article>
+          } @empty {
+            @if (isLoadingBairros() || isLoadingLaunches()) {
+              <div
+                role="status"
+                aria-busy="true"
+                aria-label="Carregando bairros"
+                class="w-full shrink-0 divide-y divide-border-subtle py-4"
+              >
+                @for (item of [0, 1]; track item) {
+                  <div
+                    aria-hidden="true"
+                    class="flex flex-col gap-4 py-8 md:grid md:gap-6 lg:grid-cols-12 lg:items-center lg:gap-10"
+                  >
+                    <div class="lg:col-span-5">
+                      <div class="terraco-skeleton aspect-[16/10] w-full rounded-lg"></div>
+                    </div>
+                    <div class="space-y-3 lg:col-span-7">
+                      <div class="flex items-center gap-2.5">
+                        <div class="terraco-skeleton h-4 w-24 rounded-pill"></div>
+                        <div class="terraco-skeleton h-5 w-32 rounded-pill"></div>
+                      </div>
+                      <div class="terraco-skeleton h-7 w-48 rounded-sm"></div>
+                      <div class="terraco-skeleton h-4 w-full max-w-lg rounded-sm"></div>
+                      <div class="terraco-skeleton h-4 w-4/5 max-w-md rounded-sm"></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div
+                class="my-6 w-full shrink-0 rounded-lg border border-border-subtle bg-surface p-6 sm:p-8 lg:p-10"
+              >
+                <div class="max-w-xl space-y-3">
+                  <h2 class="type-heading-md text-ink">Nenhum bairro encontrado neste filtro</h2>
+                  <p class="type-body-md text-ink-muted">
+                    Não encontramos bairros que correspondam ao filtro selecionado. Volte para a
+                    lista completa para explorar todas as regiões acompanhadas em Belo Horizonte.
+                  </p>
+                  <div class="pt-2">
+                    <button
+                      type="button"
+                      appM3Button
+                      variant="primary"
+                      (click)="setFilter('todos')"
+                      class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-5 py-2"
+                    >
+                      Ver todos os bairros
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
           }
         } @error {
           <p class="text-ink-muted text-center py-8">

@@ -104,6 +104,7 @@ export class BairrosService {
   });
 
   readonly bairros = this.repository.items;
+  readonly isLoadingList = this.repository.isLoadingList;
 
   loadBairros(): Promise<BairroSummary[]> {
     return this.repository.loadList();

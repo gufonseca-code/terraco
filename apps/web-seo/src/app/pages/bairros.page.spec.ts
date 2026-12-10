@@ -61,9 +61,14 @@ describe('BairrosPageComponent', () => {
   async function renderWithBairros(
     bairros: readonly BairroGuide[],
     lancamentos: readonly Lancamento[] = [],
+    options: { isLoadingLaunches?: boolean; isLoadingBairros?: boolean } = {},
   ): Promise<ComponentFixture<BairrosPageComponent>> {
     const bairrosSignal = signal<readonly BairroGuide[]>(bairros).asReadonly();
     const lancamentosSignal = signal<readonly Lancamento[]>(lancamentos).asReadonly();
+    const isLoadingBairrosSignal = signal<boolean>(options.isLoadingBairros ?? false).asReadonly();
+    const isLoadingLaunchesSignal = signal<boolean>(
+      options.isLoadingLaunches ?? false,
+    ).asReadonly();
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -73,8 +78,14 @@ describe('BairrosPageComponent', () => {
         provideZonelessChangeDetection(),
         provideRouter([]),
         { provide: IMAGE_LOADER, useValue: terracoImageLoader },
-        { provide: BairrosService, useValue: { bairros: bairrosSignal } },
-        { provide: LancamentosService, useValue: { lancamentos: lancamentosSignal } },
+        {
+          provide: BairrosService,
+          useValue: { bairros: bairrosSignal, isLoadingList: isLoadingBairrosSignal },
+        },
+        {
+          provide: LancamentosService,
+          useValue: { lancamentos: lancamentosSignal, isLoadingList: isLoadingLaunchesSignal },
+        },
         { provide: SeoService, useValue: { updateBairrosIndexMeta: vi.fn() } },
         {
           provide: UtmService,
@@ -275,5 +286,49 @@ describe('BairrosPageComponent', () => {
     expect(html).toMatch(/<app-bairro-decision-profile-cta\b[^>]*ngb="d\d+"/);
     expect(html).toMatch(/<app-next-journey\b[^>]*ngb="d\d+"/);
     expect(html).toMatch(/<app-footer\b[^>]*ngb="d\d+"/);
+  });
+
+  it('shows a neutral loading pill instead of Pré-lançamento while launches load', async () => {
+    const fixture = await renderWithBairros(BAIRROS_BH, [], { isLoadingLaunches: true });
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.textContent).toContain('Carregando lançamentos…');
+    expect(root.textContent).not.toContain('Pré-lançamento · Guia do bairro');
+
+    fixture.destroy();
+  });
+
+  it('renders a loading placeholder inside @empty during initial hydration when bairros list is empty', async () => {
+    const fixture = await renderWithBairros([], [], { isLoadingBairros: true });
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('[aria-label="Carregando bairros"]')).not.toBeNull();
+    expect(root.textContent).not.toContain('Nenhum bairro encontrado neste filtro');
+
+    fixture.destroy();
+  });
+
+  it('renders @empty recovery state on zero-match filter and resets to todos when clicking Ver todos os bairros', async () => {
+    const fixture = await renderWithBairros(BAIRROS_BH, []);
+    const component = fixture.componentInstance;
+
+    component.setFilter('com-lancamentos');
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('article')).toHaveLength(0);
+    expect(root.textContent).toContain('Nenhum bairro encontrado neste filtro');
+
+    const resetButton = Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(
+      (btn) => normalizeWhitespace(btn.textContent ?? '') === 'Ver todos os bairros',
+    );
+    expect(resetButton).toBeDefined();
+    resetButton?.click();
+    await fixture.whenStable();
+
+    expect(component.selectedFilter()).toBe('todos');
+    expect(root.querySelectorAll('article').length).toBe(BAIRROS_BH.length);
+
+    fixture.destroy();
   });
 });
