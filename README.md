@@ -82,28 +82,37 @@ All public discovery routes are configured in `apps/web-seo/src/app/app.routes.s
 
 ## Local Development & Verification
 
-Run all commands from the monorepo root:
+Run all commands from the monorepo root. Running `npm install` at the repository root automatically activates Husky git hooks (`.husky/pre-commit` runs `lint-staged` with strict ESLint `--max-warnings=0`, Prettier `--check`, and relevant parity checks; `.husky/pre-push` runs `npm run typecheck`). The `prepare` script skips hook installation in CI environments (`CI` set) or when `.git` is absent.
 
 ```bash
-# Install dependencies
+# Install dependencies (activates Husky git hooks locally)
 npm install
 npm --prefix apps/web-seo install
 
 # Start Angular development server (http://localhost:4200)
 npm run dev
 
-# Build design tokens (branding/tokens.json -> branding/tokens.css) and verify data, token, CSS & content parity
+# Build design tokens (branding/tokens.json -> branding/tokens.css & apps/web-seo/src/generated/theme.css)
 npm run build:tokens
+
+# Run the six core static verification checks (mirroring .github/workflows/e2e.yml)
+npm run lint
+npm run format:check        # Fix formatting with: npm run format
 npm run check-data-parity
 npm run check-tokens
 npm run check-css-hygiene
-npm run check-content-parity
+npm run typecheck
 
-# Typecheck Angular app
-npx tsc -p apps/web-seo/tsconfig.app.json --noEmit
+# Additional CI parity & hygiene checks
+npm run check-touch-targets
+npm run check-copy-hygiene
+npm run check-content-parity
 
 # Build production browser + SSR + prerendered bundles (apps/web-seo/dist/web-seo/)
 npm run build
+
+# Run Angular unit tests
+npm test
 
 # Start production Angular SSR Express server on a custom port
 npm run start -- --port 3105

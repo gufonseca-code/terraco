@@ -11,9 +11,20 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
 - Update page titles, meta tags, canonicals, and JSON-LD through `SeoService` (`apps/web-seo/src/app/core/seo.service.ts`) and `DOCUMENT`.
 
 ## Verification & Workflow
+- Running `npm install` at the monorepo root activates Husky git hooks automatically (skipped in CI):
+  - `.husky/pre-commit`: runs `lint-staged` in strict check-only mode (`eslint --max-warnings=0`, `prettier --check`) plus conditional `check-data-parity`, `check-tokens`, and `check-css-hygiene` checks.
+  - `.husky/pre-push`: runs `npm run typecheck` across all three TypeScript configs.
 - Run commands from the monorepo root:
+  - Lint: `npm run lint`
+  - Format check / fix: `npm run format:check` (`npm run format` to fix)
+  - Data parity: `npm run check-data-parity`
+  - Token parity: `npm run check-tokens`
+  - CSS hygiene: `npm run check-css-hygiene`
+  - Typecheck: `npm run typecheck`
+  - Additional CI checks: `npm run check-touch-targets`, `npm run check-copy-hygiene`, `npm run check-content-parity`
   - Dev: `npm run dev`
   - Build: `npm run build`
+  - Unit tests: `npm test`
   - SSR server: `npm run start -- --port 3105`
   - E2E: `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
 - For UI, SVG, or navigation changes, verify the rendered result (via Playwright/browser/screenshots) rather than relying only on build output.
