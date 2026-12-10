@@ -49,7 +49,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
         class="fixed left-1/2 z-40 flex min-h-[56px] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded-pill border border-border-subtle bg-elevated/95 px-3.5 py-2 shadow-floating backdrop-blur-md sm:gap-3 sm:px-4"
       >
         <div class="flex items-center gap-2 pl-0.5 text-sm font-normal text-ink">
-          <app-icon name="heart" [filled]="true" svgClass="h-4 w-4 shrink-0 text-highlight" />
+          <app-icon name="heart" [filled]="true" svgClass="h-4 w-4 shrink-0 text-highlight-text" />
           <span class="whitespace-nowrap tabular-nums">
             @if (savedCount() === 1) {
               1 lançamento salvo

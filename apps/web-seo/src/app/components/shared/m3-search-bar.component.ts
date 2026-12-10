@@ -125,7 +125,7 @@ function splitHighlight(
           (input)="onInput($event)"
           (keydown)="onKeydown($event)"
           [placeholder]="placeholder()"
-          class="w-full min-w-0 bg-transparent py-2.5 pr-1 text-[15px] font-normal text-[#1C1B19] placeholder:text-[#5C5852] sm:text-base [&::-webkit-search-cancel-button]:hidden"
+          class="w-full min-w-0 bg-transparent py-2.5 pr-1 text-[15px] font-normal text-ink placeholder:text-ink-muted sm:text-base [&::-webkit-search-cancel-button]:hidden"
         />
 
         @if (query().length > 0) {
@@ -136,7 +136,7 @@ function splitHighlight(
             aria-label="Limpar busca"
             animate.enter="terraco-chip-enter"
             animate.leave="terraco-chip-leave"
-            class="terraco-m3-icon-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F3EFE6] text-[#5C5852] hover:bg-[#EAE3D5] hover:text-[#1C1B19] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-9 sm:w-9"
+            class="terraco-m3-icon-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-container text-ink-muted hover:bg-surface-container-high hover:text-ink active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-9 sm:w-9"
           >
             <app-icon name="close" svgClass="h-4 w-4" strokeWidth="1.85" />
           </button>
@@ -154,9 +154,9 @@ function splitHighlight(
         <div
           animate.enter="terraco-dropdown-panel-enter"
           animate.leave="terraco-dropdown-panel-leave"
-          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-[24px] border border-border-control bg-[#FAF8F4] p-2 shadow-floating"
+          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-[24px] border border-border-control bg-surface-container-lowest p-2 shadow-floating"
         >
-          <p class="rounded-[14px] px-3 pt-1 pb-1.5 text-[13px] font-medium text-[#5C5852]">
+          <p class="rounded-[14px] px-3 pt-1 pb-1.5 text-[13px] font-medium text-ink-muted">
             Bairros com lançamentos
           </p>
 
@@ -174,8 +174,8 @@ function splitHighlight(
                 (keydown.enter)="selectNeighborhood(item.name)"
                 [class]="
                   isActive
-                    ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
-                    : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
+                    ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-surface-container px-3 py-2 text-ink transition-colors duration-150 motion-reduce:transition-none'
+                    : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2 text-ink transition-colors duration-150 hover:bg-surface-container-high motion-reduce:transition-none'
                 "
               >
                 <span class="flex min-w-0 items-center gap-3">
@@ -183,8 +183,8 @@ function splitHighlight(
                     aria-hidden="true"
                     [class]="
                       isActive
-                        ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FDECE5] text-[#F06A36] transition-colors duration-150 motion-reduce:transition-none'
-                        : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E5F2EC] text-[#1F6F50] transition-colors duration-150 motion-reduce:transition-none'
+                        ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-action-soft text-highlight-text transition-colors duration-150 motion-reduce:transition-none'
+                        : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand transition-colors duration-150 motion-reduce:transition-none'
                     "
                   >
                     <svg
@@ -205,12 +205,12 @@ function splitHighlight(
 
                   <span class="truncate text-[14px] leading-[1.35]">
                     @if (item.match) {
-                      <span class="font-normal text-[#1C1B19]">{{ item.prefix }}</span><span
+                      <span class="font-normal text-ink">{{ item.prefix }}</span><span
                         class="font-medium text-highlight-text"
                         >{{ item.match }}</span
-                      ><span class="font-normal text-[#1C1B19]">{{ item.suffix }}</span>
+                      ><span class="font-normal text-ink">{{ item.suffix }}</span>
                     } @else {
-                      <span class="font-normal text-[#1C1B19]">{{ item.name }}</span>
+                      <span class="font-normal text-ink">{{ item.name }}</span>
                     }
                   </span>
                 </span>
@@ -218,8 +218,8 @@ function splitHighlight(
                 <span
                   [class]="
                     isActive
-                      ? 'shrink-0 rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium text-[#1F6F50] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
-                      : 'shrink-0 rounded-pill bg-[#F3EFE6] px-2.5 py-0.5 text-[12px] font-medium text-[#1C1B19] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
+                      ? 'shrink-0 rounded-pill bg-brand-soft px-2.5 py-0.5 text-[12px] font-medium text-brand tabular-nums transition-colors duration-150 motion-reduce:transition-none'
+                      : 'shrink-0 rounded-pill bg-surface-container px-2.5 py-0.5 text-[12px] font-medium text-ink tabular-nums transition-colors duration-150 motion-reduce:transition-none'
                   "
                 >
                   {{ item.count }}
@@ -320,7 +320,7 @@ export class M3SearchBarComponent {
       ? 'terraco-m3-search--open border-border-control-focus shadow-floating'
       : 'border-border-control shadow-chip hover:border-ink-muted focus-within:border-border-control-focus focus-within:shadow-card';
 
-    return `terraco-m3-search flex w-full items-center gap-1.5 border bg-[#FAF8F4] ${padding} ${openState}`;
+    return `terraco-m3-search flex w-full items-center gap-1.5 border bg-surface-container-low ${padding} ${openState}`;
   });
 
   readonly submitButtonClasses = computed(() => {

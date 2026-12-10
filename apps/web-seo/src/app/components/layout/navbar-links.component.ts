@@ -88,7 +88,11 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             "
             class="terraco-nav-morph inline-flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium leading-[1.35] text-ink-muted tabular-nums hover:bg-surface hover:text-ink"
           >
-            <app-icon name="heart" [filled]="true" svgClass="h-3.5 w-3.5 shrink-0 text-highlight" />
+            <app-icon
+              name="heart"
+              [filled]="true"
+              svgClass="h-3.5 w-3.5 shrink-0 text-highlight-text"
+            />
             <span>{{ favoritesCount() }}</span>
           </a>
         }
@@ -106,7 +110,11 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             "
             class="terraco-nav-morph inline-flex h-11 items-center gap-1 px-3 text-[13px] font-medium text-ink tabular-nums hover:bg-surface/80"
           >
-            <app-icon name="heart" [filled]="true" svgClass="h-3.5 w-3.5 shrink-0 text-highlight" />
+            <app-icon
+              name="heart"
+              [filled]="true"
+              svgClass="h-3.5 w-3.5 shrink-0 text-highlight-text"
+            />
             <span>{{ favoritesCount() }}</span>
           </a>
         }
@@ -161,7 +169,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
         (keydown)="onMobileSheetKeydown($event)"
         animate.enter="terraco-m3-sheet-enter"
         animate.leave="terraco-m3-sheet-leave"
-        class="pointer-events-auto absolute inset-x-4 top-full z-40 mt-2 rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-4 shadow-floating sm:inset-x-6 md:hidden"
+        class="pointer-events-auto absolute inset-x-4 top-full z-40 mt-2 rounded-[20px] border border-border-subtle bg-surface-container-lowest p-4 shadow-floating sm:inset-x-6 md:hidden"
       >
         <div class="space-y-1">
           @for (item of primaryItems; track item.route) {

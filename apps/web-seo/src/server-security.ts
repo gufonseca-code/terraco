@@ -1,10 +1,11 @@
+import { PRODUCTION_HOSTNAMES } from './production-hostnames';
+
 /**
  * Explicit hostnames owned by Terraço. Kept aligned with
  * `projects.web-seo.architect.build.options.security.allowedHosts` in `angular.json`.
  */
 export const BASE_ALLOWED_HOSTS: readonly string[] = [
-  'meuterraco.com.br',
-  'www.meuterraco.com.br',
+  ...PRODUCTION_HOSTNAMES,
   '*.meuterraco.com.br',
   'terraco-a5ff7.web.app',
   'terraco-a5ff7.firebaseapp.com',
@@ -79,4 +80,74 @@ export function resolveCspConnectSrc(
   }
 
   return `connect-src ${sources.join(' ')}`;
+}
+
+export const STRICT_TRANSPORT_SECURITY = 'max-age=31536000; includeSubDomains';
+
+export function buildContentSecurityPolicy(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://www.google.com https://www.gstatic.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: https://firebasestorage.googleapis.com https://www.google-analytics.com https://www.facebook.com https://www.google.com",
+    resolveCspConnectSrc(env),
+    "frame-src 'self' https://www.google.com",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
+export const CONTENT_SECURITY_POLICY = buildContentSecurityPolicy({ NODE_ENV: 'production' });
+
+export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy': CONTENT_SECURITY_POLICY,
+};
+
+export interface HttpsCheckRequest {
+  readonly secure?: boolean;
+  readonly headers?: Readonly<Record<string, string | readonly string[] | undefined>>;
+}
+
+export function isHttpsRequest(req: HttpsCheckRequest): boolean {
+  if (req.secure) {
+    return true;
+  }
+
+  const forwardedProto = req.headers?.['x-forwarded-proto'];
+  const rawHeader = Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto;
+  if (typeof rawHeader !== 'string') {
+    return false;
+  }
+
+  const firstProto = rawHeader.split(',')[0]?.trim().toLowerCase();
+  return firstProto === 'https';
+}
+
+export interface BuildSecurityHeadersOptions {
+  readonly isHttps?: boolean;
+  readonly env?: Record<string, string | undefined>;
+}
+
+export function buildSecurityHeaders(
+  options: BuildSecurityHeadersOptions = {},
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    ...SECURITY_HEADERS,
+    'Content-Security-Policy': buildContentSecurityPolicy(options.env),
+  };
+
+  if (options.isHttps) {
+    headers['Strict-Transport-Security'] = STRICT_TRANSPORT_SECURITY;
+  }
+
+  return headers;
 }

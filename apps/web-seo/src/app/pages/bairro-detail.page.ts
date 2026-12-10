@@ -21,7 +21,7 @@ import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 import { normalizeSearchText } from '../core/format.utils';
-import { NotFoundContentComponent, NotFoundPageComponent } from './not-found.page';
+import { NotFoundPageComponent } from './not-found.page';
 
 interface EditorialPillar {
   readonly index: string;
@@ -34,7 +34,6 @@ interface EditorialPillar {
   imports: [
     NgOptimizedImage,
     PageShellComponent,
-    NotFoundContentComponent,
     NotFoundPageComponent,
     LaunchCardComponent,
     FaqAccordionComponent,
@@ -47,8 +46,8 @@ interface EditorialPillar {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bairro(); as current) {
-      <app-page-shell mainClass="flex flex-1 flex-col bg-canvas">
-        @boundary {
+      @boundary {
+        <app-page-shell mainClass="flex flex-1 flex-col bg-canvas">
           <section
             aria-labelledby="bairro-heading"
             class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-14 lg:pt-14 lg:pb-16"
@@ -91,7 +90,7 @@ interface EditorialPillar {
                       {{ current.regiao }} · {{ current.cidade }}, {{ current.uf }}
                     </p>
                     <span
-                      class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#1F6F50] tabular-nums"
+                      class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-brand tabular-nums"
                     >
                       @if (matchingLaunches().length > 0) {
                         {{ matchingLaunches().length }}
@@ -160,7 +159,7 @@ interface EditorialPillar {
                       [alt]="media.alt"
                       fill
                       priority
-                      sizes="(max-width: 1280px) 100vw, 1216px"
+                      sizes="100vw"
                       class="h-full w-full object-cover object-center"
                     />
                   </div>
@@ -409,10 +408,10 @@ interface EditorialPillar {
             variant="editorial"
             [destinations]="nextDestinations()"
           />
-        } @error {
-          <app-not-found-content />
-        }
-      </app-page-shell>
+        </app-page-shell>
+      } @error {
+        <app-not-found-page />
+      }
     } @else {
       <app-not-found-page />
     }

@@ -17,9 +17,6 @@ export function resolveSiteUrl(fallback: string = DEFAULT_SITE_URL): string {
 
 export const SITE_URL = resolveSiteUrl();
 
-// Future plan: mobile app is not yet built. Keep links disabled.
-export const ENABLE_FLUTTER_APP_LINKS = false;
-
 export interface ContactChannelsConfig {
   readonly whatsapp: {
     readonly enabled: boolean;

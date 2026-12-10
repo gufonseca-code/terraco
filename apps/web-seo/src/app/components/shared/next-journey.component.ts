@@ -72,7 +72,7 @@ export interface JourneyDestination {
                       <span>{{ dest.actionLabel }}</span>
                       <app-icon
                         name="arrow-right"
-                        svgClass="h-4 w-4 shrink-0 transition-transform duration-[260ms] ease-[var(--ease-expressive)] motion-reduce:transition-none group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0"
+                        svgClass="h-4 w-4 shrink-0 transition-transform duration-[260ms] ease-[var(--ease-spring-fast)] motion-reduce:transition-none group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0"
                       />
                     </span>
                   </a>
@@ -126,7 +126,7 @@ export interface JourneyDestination {
                     <span>{{ dest.actionLabel }}</span>
                     <app-icon
                       name="arrow-right"
-                      svgClass="h-4 w-4 shrink-0 transition-transform duration-[260ms] ease-[var(--ease-expressive)] motion-reduce:transition-none group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0"
+                      svgClass="h-4 w-4 shrink-0 transition-transform duration-[260ms] ease-[var(--ease-spring-fast)] motion-reduce:transition-none group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0"
                     />
                   </span>
                 </a>
