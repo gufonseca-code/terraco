@@ -103,10 +103,11 @@
               >
                 <img
                   [ngSrc]="media.url"
+                  ngSrcset="400w, 640w, 800w, 1200w"
                   [alt]="media.alt"
                   fill
                   priority
-                  sizes="100vw"
+                  sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), (max-width: 1280px) calc(100vw - 64px), 1216px"
                   class="h-full w-full object-cover object-center"
                 />
               </div>
@@ -193,7 +194,6 @@
                   class="terraco-mobile-rail-item"
                   [launch]="launch"
                   headingLevel="h3"
-                  [priority]="$index < 3"
                 />
               }
             </div>
@@ -209,7 +209,6 @@
                         class="terraco-mobile-rail-item"
                         [launch]="launch"
                         headingLevel="h4"
-                        [priority]="$index < 3"
                       />
                     }
                   </div>

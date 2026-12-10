@@ -24,16 +24,10 @@ import { FocusNavigationService } from './core/focus-navigation.service';
 import { MetaPixelService } from './core/meta-pixel.service';
 import { prefersReducedMotion } from './core/motion.utils';
 import { provideTerracoWebMcpTools } from './core/webmcp.providers';
+import { GENERATED_IMAGE_WIDTH_VARIANTS } from './image-variants.generated';
 
-export const TERRACO_IMAGE_WIDTH_VARIANTS: Readonly<Record<string, readonly number[]>> = {
-  '/images/lancamentos/prime-view/cover.webp': [200, 400, 640],
-  '/images/lancamentos/horizon/cover.webp': [200, 400],
-  '/images/lancamentos/upside-square/cover.webp': [200, 400],
-  '/images/lancamentos/brumadinho-165/cover.webp': [200, 400, 640],
-  '/images/lancamentos/brumadinho-165/localizacao-prado.webp': [400, 640, 800],
-  '/images/lancamentos/upside-square/piscina-vista-ampla.webp': [400, 640],
-  '/images/lancamentos/prime-view/piscina.webp': [400, 640],
-};
+export const TERRACO_IMAGE_WIDTH_VARIANTS: Readonly<Record<string, readonly number[]>> =
+  GENERATED_IMAGE_WIDTH_VARIANTS;
 
 export function terracoImageLoader(config: ImageLoaderConfig): string {
   if (typeof config.width === 'number' && config.width > 0) {

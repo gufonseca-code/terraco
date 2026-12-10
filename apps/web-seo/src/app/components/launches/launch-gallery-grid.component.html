@@ -30,11 +30,11 @@
         class="group relative aspect-[4/3] w-[82vw] max-w-[320px] shrink-0 snap-start overflow-hidden rounded-lg bg-surface text-left cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 md:w-auto md:max-w-none"
       >
         <img
-          [src]="media.url"
+          [ngSrc]="media.url"
+          ngSrcset="400w, 640w, 800w, 1200w"
+          sizes="(max-width: 390px) 82vw, (max-width: 767px) 320px, 33vw"
           [alt]="media.alt"
-          [attr.width]="media.width ?? null"
-          [attr.height]="media.height ?? null"
-          loading="lazy"
+          fill
           decoding="async"
           class="h-full w-full rounded-lg object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
         />
