@@ -6,8 +6,12 @@ import { ScrollRevealDirective } from './scroll-reveal.directive';
 @Component({
   imports: [ScrollRevealDirective],
   template: `
-    <div id="default-reveal" appScrollReveal>Default</div>
-    <div id="delayed-reveal" appScrollReveal [revealDelayMs]="150">Delayed</div>
+    <div id="default-reveal" appScrollReveal>
+      <a id="default-link" href="#default">Default</a>
+    </div>
+    <div id="delayed-reveal" appScrollReveal [revealDelayMs]="150">
+      <a id="delayed-link" href="#delayed">Delayed</a>
+    </div>
     <div id="large-delay-reveal" appScrollReveal [revealDelayMs]="900">Large Delay</div>
   `,
 })
@@ -207,5 +211,72 @@ describe('ScrollRevealDirective', () => {
     expect(delayedEl.classList.contains('terraco-scroll-pending')).toBe(false);
     expect(delayedEl.style.getPropertyValue('--terraco-reveal-start')).toBe('');
     expect(observeSpy).not.toHaveBeenCalled();
+
+    const delayedLink = fixture.nativeElement.querySelector('#delayed-link') as HTMLAnchorElement;
+    delayedLink.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(delayedEl.classList.contains('terraco-scroll-visible')).toBe(false);
+  });
+
+  it('permanently reveals and disconnects observer on focusin in IntersectionObserver mode', async () => {
+    mockCssSupports(false);
+
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      top: window.innerHeight + 200,
+      bottom: window.innerHeight + 300,
+      left: 0,
+      right: 100,
+      width: 100,
+      height: 100,
+      x: 0,
+      y: window.innerHeight + 200,
+      toJSON: () => ({}),
+    });
+
+    await TestBed.configureTestingModule({
+      imports: [TestHostComponent],
+      providers: [provideZonelessChangeDetection()],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const delayedEl = fixture.nativeElement.querySelector('#delayed-reveal') as HTMLElement;
+    const delayedLink = fixture.nativeElement.querySelector('#delayed-link') as HTMLAnchorElement;
+    expect(delayedEl.classList.contains('terraco-scroll-pending')).toBe(true);
+
+    delayedLink.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+    expect(delayedEl.classList.contains('terraco-scroll-pending')).toBe(false);
+    expect(delayedEl.classList.contains('terraco-scroll-visible')).toBe(true);
+    expect(disconnectSpy).toHaveBeenCalled();
+
+    // Remains visible after focus leaves
+    delayedLink.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    expect(delayedEl.classList.contains('terraco-scroll-visible')).toBe(true);
+  });
+
+  it('permanently marks element visible on focusin in CSS view() timeline mode', async () => {
+    mockCssSupports(true);
+
+    await TestBed.configureTestingModule({
+      imports: [TestHostComponent],
+      providers: [provideZonelessChangeDetection()],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const defaultEl = fixture.nativeElement.querySelector('#default-reveal') as HTMLElement;
+    const defaultLink = fixture.nativeElement.querySelector('#default-link') as HTMLAnchorElement;
+    expect(defaultEl.classList.contains('terraco-scroll-visible')).toBe(false);
+
+    defaultLink.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(defaultEl.classList.contains('terraco-scroll-visible')).toBe(true);
+
+    // Remains visible after focus leaves
+    defaultLink.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    expect(defaultEl.classList.contains('terraco-scroll-visible')).toBe(true);
   });
 });

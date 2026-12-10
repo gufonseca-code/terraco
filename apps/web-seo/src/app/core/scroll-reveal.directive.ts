@@ -16,6 +16,9 @@ import { prefersReducedMotion } from './motion.utils';
  */
 @Directive({
   selector: '[appScrollReveal]',
+  host: {
+    '(focusin)': 'onFocusIn()',
+  },
 })
 export class ScrollRevealDirective {
   readonly revealDelayMs = input<number>(0);
@@ -23,14 +26,17 @@ export class ScrollRevealDirective {
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private observer: IntersectionObserver | null = null;
 
   constructor() {
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
 
-    let observer: IntersectionObserver | null = null;
-    this.destroyRef.onDestroy(() => observer?.disconnect());
+    this.destroyRef.onDestroy(() => {
+      this.observer?.disconnect();
+      this.observer = null;
+    });
 
     afterNextRender(() => {
       const node = this.el.nativeElement;
@@ -61,7 +67,7 @@ export class ScrollRevealDirective {
 
       node.classList.add('terraco-scroll-pending');
 
-      observer = new IntersectionObserver(
+      this.observer = new IntersectionObserver(
         (entries) => {
           if (!entries.some((entry) => entry.isIntersecting)) {
             return;
@@ -74,8 +80,8 @@ export class ScrollRevealDirective {
 
           node.classList.remove('terraco-scroll-pending');
           node.classList.add('terraco-scroll-visible');
-          observer?.disconnect();
-          observer = null;
+          this.observer?.disconnect();
+          this.observer = null;
         },
         {
           threshold: 0.08,
@@ -83,7 +89,19 @@ export class ScrollRevealDirective {
         },
       );
 
-      observer.observe(node);
+      this.observer.observe(node);
     });
+  }
+
+  onFocusIn(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const node = this.el.nativeElement;
+    node.classList.remove('terraco-scroll-pending');
+    node.classList.add('terraco-scroll-visible');
+    this.observer?.disconnect();
+    this.observer = null;
   }
 }

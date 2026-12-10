@@ -8,7 +8,7 @@
   (keydown)="onTriggerKeydown($event)"
   [attr.aria-expanded]="open()"
   aria-haspopup="listbox"
-  [attr.aria-controls]="listboxId()"
+  [attr.aria-controls]="open() ? listboxId() : null"
   class="type-ui-meta inline-flex min-h-[44px] max-w-full items-center gap-2 px-3 py-1.5 sm:px-4 lg:min-h-[42px]"
 >
   <span class="min-w-0 truncate">{{ triggerLabel() }}</span>

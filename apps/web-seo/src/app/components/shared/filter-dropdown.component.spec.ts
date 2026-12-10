@@ -16,6 +16,7 @@ import { FilterDropdownComponent, type FilterDropdownOption } from './filter-dro
       [(open)]="open"
       (optionSelected)="selected.set($event)"
     />
+    <button id="outside-control" type="button">Fora do filtro</button>
   `,
 })
 class FilterDropdownHostComponent {
@@ -146,6 +147,100 @@ describe('FilterDropdownComponent', () => {
         writable: true,
         value: originalInnerWidth,
       });
+    }
+  });
+
+  it('binds aria-controls on the trigger only while the listbox is open', async () => {
+    const fixture = TestBed.createComponent(FilterDropdownHostComponent);
+    await fixture.whenStable();
+
+    const trigger = fixture.nativeElement.querySelector(
+      'app-filter-dropdown button',
+    ) as HTMLButtonElement;
+    expect(trigger.getAttribute('aria-controls')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#test-filter-listbox')).toBeNull();
+
+    fixture.componentInstance.open.set(true);
+    await fixture.whenStable();
+
+    expect(trigger.getAttribute('aria-controls')).toBe('test-filter-listbox');
+    expect(fixture.nativeElement.querySelector('#test-filter-listbox')).not.toBeNull();
+
+    fixture.componentInstance.open.set(false);
+    await fixture.whenStable();
+
+    expect(trigger.getAttribute('aria-controls')).toBeNull();
+  });
+
+  it('closes without refocusing the trigger when focus moves outside the host on focusout', async () => {
+    const fixture = TestBed.createComponent(FilterDropdownHostComponent);
+    document.body.appendChild(fixture.nativeElement);
+
+    try {
+      fixture.componentInstance.open.set(true);
+      await fixture.whenStable();
+
+      const host = fixture.nativeElement.querySelector('app-filter-dropdown') as HTMLElement;
+      const trigger = host.querySelector('button') as HTMLButtonElement;
+      const outside = fixture.nativeElement.querySelector('#outside-control') as HTMLButtonElement;
+      const listbox = host.querySelector('#test-filter-listbox') as HTMLElement;
+
+      // Focus moving inside the host must keep the dropdown open
+      trigger.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: listbox }));
+      await fixture.whenStable();
+      expect(fixture.componentInstance.open()).toBe(true);
+
+      // Focus moving outside the host must close the dropdown without stealing focus back
+      outside.focus();
+      trigger.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: outside }));
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.open()).toBe(false);
+      expect(document.activeElement).toBe(outside);
+    } finally {
+      fixture.destroy();
+      fixture.nativeElement.remove();
+    }
+  });
+
+  it('returns focus to the trigger on Escape only when focus is inside the dropdown host', async () => {
+    const fixture = TestBed.createComponent(FilterDropdownHostComponent);
+    document.body.appendChild(fixture.nativeElement);
+
+    try {
+      fixture.componentInstance.open.set(true);
+      await fixture.whenStable();
+
+      const host = fixture.nativeElement.querySelector('app-filter-dropdown') as HTMLElement;
+      const trigger = host.querySelector('button') as HTMLButtonElement;
+      const listbox = host.querySelector('#test-filter-listbox') as HTMLElement;
+      const outside = fixture.nativeElement.querySelector('#outside-control') as HTMLButtonElement;
+
+      // Escape with focus inside the dropdown closes and restores focus to trigger
+      listbox.focus();
+      expect(host.contains(document.activeElement)).toBe(true);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.open()).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+
+      // Reopen and move focus outside without triggering focusout, then press Escape
+      fixture.componentInstance.open.set(true);
+      await fixture.whenStable();
+
+      outside.focus();
+      expect(document.activeElement).toBe(outside);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.open()).toBe(false);
+      expect(document.activeElement).toBe(outside);
+    } finally {
+      fixture.destroy();
+      fixture.nativeElement.remove();
     }
   });
 });

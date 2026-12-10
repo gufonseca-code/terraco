@@ -34,12 +34,14 @@ export interface FilterDropdownOption {
   host: {
     class: 'relative block',
     '(document:keydown.escape)': 'onDocumentEscape()',
+    '(focusout)': 'onHostFocusOut($event)',
     '(window:resize)': 'onWindowResize()',
   },
   templateUrl: './filter-dropdown.component.html',
 })
 export class FilterDropdownComponent {
   private readonly document = inject(DOCUMENT);
+  private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly outsideClick = inject(OutsideClickDirective);
 
@@ -201,19 +203,41 @@ export class FilterDropdownComponent {
     this.focusTrigger();
   }
 
+  onHostFocusOut(event: FocusEvent): void {
+    if (!isPlatformBrowser(this.platformId) || !this.open()) {
+      return;
+    }
+    const nextTarget = event.relatedTarget;
+    if (nextTarget instanceof Node && !this.hostRef.nativeElement.contains(nextTarget)) {
+      this.open.set(false);
+      this.pendingListboxFocus.set(false);
+    }
+  }
+
   onDocumentEscape(): void {
     if (!this.open()) {
       return;
     }
+    const shouldRestoreFocus = this.isFocusInsideHost();
     this.open.set(false);
     this.pendingListboxFocus.set(false);
-    this.focusTrigger();
+    if (shouldRestoreFocus) {
+      this.focusTrigger();
+    }
   }
 
   focusTrigger(): void {
     if (isPlatformBrowser(this.platformId)) {
       restoreFocus(this.triggerRef()?.nativeElement);
     }
+  }
+
+  private isFocusInsideHost(): boolean {
+    if (!isPlatformBrowser(this.platformId)) {
+      return false;
+    }
+    const activeElement = this.document.activeElement;
+    return activeElement instanceof Node && this.hostRef.nativeElement.contains(activeElement);
   }
 
   private isKeyboardActivation(event: Event): boolean {

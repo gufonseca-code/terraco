@@ -57,7 +57,7 @@
       aria-label="Tabela comparativa de lançamentos"
       [class.overflow-x-hidden]="isMobileViewport()"
       [class.overflow-x-auto]="!isMobileViewport()"
-      class="flex-1 overflow-y-auto focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px]"
+      class="flex-1 overflow-y-auto scroll-pl-40 focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] sm:scroll-pl-48"
     >
       @if (isMobileViewport()) {
         @let mobileLaunches = displayedMobileLaunches();
