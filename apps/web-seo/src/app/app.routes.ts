@@ -16,10 +16,14 @@ const lancamentosListResolver: ResolveFn<LancamentoSummary[]> = () => {
   return service.lancamentos();
 };
 
-const lancamentoDetailResolver: ResolveFn<Lancamento | undefined> = (route) => {
+export const lancamentoDetailResolver: ResolveFn<Lancamento | undefined> = (route) => {
   const service = inject(LancamentosService);
   const slug = route.paramMap.get('slug') ?? '';
-  return service.loadBySlug(slug);
+  if (isPlatformServer(inject(PLATFORM_ID))) {
+    return service.loadBySlug(slug);
+  }
+  void service.loadBySlug(slug);
+  return service.getBySlug(slug);
 };
 
 const bairrosListResolver: ResolveFn<BairroSummary[]> = () => {

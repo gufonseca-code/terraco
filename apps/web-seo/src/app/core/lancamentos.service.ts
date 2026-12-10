@@ -313,6 +313,9 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
 
 @Injectable({ providedIn: 'root' })
 export class LancamentosService {
+  // On browser navigation, serve lazy-loaded static launches immediately without
+  // triggering a Firestore/App Check/reCAPTCHA load. Unknown slugs still fall
+  // back to Firestore; live edits are picked up on SSR/prerendered loads.
   private readonly repository = new FirestoreCatalogRepository<Lancamento, LancamentoSummary>({
     collection: LAUNCHES_COLLECTION,
     platformId: inject(PLATFORM_ID),
@@ -325,7 +328,7 @@ export class LancamentosService {
       import('./lancamentos.data').then((module) =>
         module.LANCAMENTOS.filter((l) => isPublishedDocument(l)),
       ),
-    browserReadPolicy: 'firestore-first',
+    browserReadPolicy: 'static-first',
   });
 
   readonly lancamentos = this.repository.items;
@@ -355,21 +358,29 @@ export class LancamentosService {
   );
 
   /**
-   * Loads published launches from Cloud Firestore using a single `getDocs` call
-   * (no `onSnapshot` listeners) with Angular TransferState + in-memory cache
-   * to guarantee 0 duplicate reads on browser hydration.
+   * Loads published launches from Cloud Firestore on SSR/prerendering and from
+   * TransferState or lazy static fallback on browser hydration/SPA navigation.
    */
   loadLancamentos(): Promise<LancamentoSummary[]> {
     return this.repository.loadList();
   }
 
   /**
-   * Loads a single launch by slug using `getDoc` (1 document read max, no
-   * `onSnapshot`), checking in-memory cache and SSR TransferState first so
-   * browser hydration performs 0 Firestore reads.
+   * Loads a single launch by slug, resolving from in-memory cache, SSR
+   * TransferState, or the lazy static chunk on the browser before falling back
+   * to Firestore for unknown dynamic slugs.
    */
   loadBySlug(slug: string): Promise<Lancamento | undefined> {
     return this.repository.loadBySlug(slug);
+  }
+
+  /**
+   * Loads multiple launches by slug, resolving cached and bundled static
+   * launches in one pass and batching unknown dynamic slugs into Firestore `in`
+   * queries (up to 30 slugs per chunk).
+   */
+  loadBySlugs(slugs: readonly string[]): Promise<Lancamento[]> {
+    return this.repository.loadBySlugs(slugs);
   }
 
   setSearchQuery(q: string): void {

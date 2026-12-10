@@ -164,9 +164,7 @@ export class FavoritesTrayComponent {
         this.dialogOpener.set(captureActiveElement());
       }
       this.isOpen.set(true);
-      for (const launch of launches) {
-        void this.lancamentosService.loadBySlug(launch.slug);
-      }
+      void this.lancamentosService.loadBySlugs(launches.map((launch) => launch.slug));
     }
   }
 
