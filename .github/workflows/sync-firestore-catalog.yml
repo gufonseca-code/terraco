@@ -1,0 +1,94 @@
+name: Sync Production Firestore Catalog
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/web-seo/src/app/core/lancamentos.data.ts
+      - apps/web-seo/src/app/core/bairros.data.ts
+      - scripts/migrate-launches-to-firestore.mjs
+      - scripts/catalog-loader.mjs
+      - scripts/lib/script-utils.mjs
+      - scripts/media-manifest.json
+      - .github/workflows/sync-firestore-catalog.yml
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run firestore:seed in dry-run mode without writing to Firestore'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-firestore-catalog
+  cancel-in-progress: false
+
+jobs:
+  sync-firestore:
+    name: Seed Production Firestore & Verify Live Parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install root script dependencies
+        run: npm ci
+
+      - name: Verify Firestore seeding credentials are configured
+        if: >-
+          ${{
+            inputs.dry_run != true &&
+            (vars.GCP_WORKLOAD_IDENTITY_PROVIDER == '' || vars.GCP_FIRESTORE_SEED_SERVICE_ACCOUNT == '') &&
+            secrets.FIREBASE_FIRESTORE_SEED_SERVICE_ACCOUNT_TERRACO_A5FF7 == ''
+          }}
+        run: |
+          echo "::error::Missing Firestore catalog sync credentials. Configure GitHub OIDC Workload Identity Federation repository variables (GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_FIRESTORE_SEED_SERVICE_ACCOUNT) or a dedicated least-privilege service account JSON secret (FIREBASE_FIRESTORE_SEED_SERVICE_ACCOUNT_TERRACO_A5FF7) with roles/datastore.user on project terraco-a5ff7."
+          exit 1
+
+      - name: Authenticate to Google Cloud via OIDC Workload Identity Federation
+        if: >-
+          ${{
+            inputs.dry_run != true &&
+            vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' &&
+            vars.GCP_FIRESTORE_SEED_SERVICE_ACCOUNT != ''
+          }}
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_FIRESTORE_SEED_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+
+      - name: Authenticate to Google Cloud via dedicated service account secret
+        if: >-
+          ${{
+            inputs.dry_run != true &&
+            (vars.GCP_WORKLOAD_IDENTITY_PROVIDER == '' || vars.GCP_FIRESTORE_SEED_SERVICE_ACCOUNT == '') &&
+            secrets.FIREBASE_FIRESTORE_SEED_SERVICE_ACCOUNT_TERRACO_A5FF7 != ''
+          }}
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          credentials_json: ${{ secrets.FIREBASE_FIRESTORE_SEED_SERVICE_ACCOUNT_TERRACO_A5FF7 }}
+          create_credentials_file: true
+
+      - name: Dry-run Firestore catalog seed
+        if: ${{ inputs.dry_run == true }}
+        run: npm run firestore:seed:dry-run -- --project terraco-a5ff7
+
+      - name: Seed production Firestore catalog
+        if: ${{ inputs.dry_run != true }}
+        run: npm run firestore:seed -- --project terraco-a5ff7
+
+      - name: Verify live production parity on meuterraco.com.br
+        if: ${{ inputs.dry_run != true }}
+        run: node scripts/verify-live-production.mjs --retries 6 --retry-delay-ms 10000 --backoff-factor 1.5 --cache-bust

@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { type Params, RouterLink } from '@angular/router';
+import { BairroDetailSkeletonComponent } from '../components/bairros/bairro-detail-skeleton.component';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { LaunchMapComponent } from '../components/launches/launch-map.component';
 import { PageShellComponent } from '../components/layout/page-shell.component';
@@ -50,6 +51,7 @@ interface CatalogLinkTarget {
   imports: [
     NgOptimizedImage,
     PageShellComponent,
+    BairroDetailSkeletonComponent,
     NotFoundPageComponent,
     TransientErrorPageComponent,
     LaunchCardComponent,

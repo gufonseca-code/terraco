@@ -25,6 +25,7 @@ import {
   formatPercentPtBr,
   getDirectBalancePercent,
   getPreKeysEquityPercent,
+  resolveDirectPlanConfig,
   resolveInitialPropertyValue,
 } from './launch-simulator.calculations';
 import {
@@ -468,6 +469,61 @@ describe('launch-simulator.calculations', () => {
       expect(parseCurrencyDigits('abc')).toBeNull();
       expect(formatCompactPresetPrice(596_403)).toBe('R$ 596 mil');
       expect(formatCompactPresetPrice(1_097_902)).toBe('R$ 1,10 mi');
+    });
+  });
+
+  describe('resolveDirectPlanConfig', () => {
+    it('defaults safely to hybrid-only when plan fields are omitted or config is nullish', () => {
+      expect(resolveDirectPlanConfig(undefined)).toEqual({
+        availablePlans: ['hybrid'],
+        defaultPlan: 'hybrid',
+      });
+      expect(resolveDirectPlanConfig(null)).toEqual({
+        availablePlans: ['hybrid'],
+        defaultPlan: 'hybrid',
+      });
+      expect(resolveDirectPlanConfig({})).toEqual({
+        availablePlans: ['hybrid'],
+        defaultPlan: 'hybrid',
+      });
+    });
+
+    it('resolves single-plan and dual-plan configurations and respects planoPadrao', () => {
+      expect(
+        resolveDirectPlanConfig({ planosDisponiveis: ['hybrid'], planoPadrao: 'hybrid' }),
+      ).toEqual({
+        availablePlans: ['hybrid'],
+        defaultPlan: 'hybrid',
+      });
+      expect(resolveDirectPlanConfig({ planosDisponiveis: ['equal'] })).toEqual({
+        availablePlans: ['equal'],
+        defaultPlan: 'equal',
+      });
+      expect(
+        resolveDirectPlanConfig({ planosDisponiveis: ['equal', 'hybrid'], planoPadrao: 'equal' }),
+      ).toEqual({
+        availablePlans: ['equal', 'hybrid'],
+        defaultPlan: 'equal',
+      });
+      expect(
+        resolveDirectPlanConfig({ planosDisponiveis: ['equal', 'hybrid'], planoPadrao: 'hybrid' }),
+      ).toEqual({
+        availablePlans: ['equal', 'hybrid'],
+        defaultPlan: 'hybrid',
+      });
+    });
+
+    it('falls back safely when planoPadrao is not in planosDisponiveis or duplicates exist', () => {
+      expect(
+        resolveDirectPlanConfig({ planosDisponiveis: ['hybrid', 'hybrid'], planoPadrao: 'equal' }),
+      ).toEqual({
+        availablePlans: ['hybrid'],
+        defaultPlan: 'hybrid',
+      });
+      expect(resolveDirectPlanConfig({ planoPadrao: 'equal' })).toEqual({
+        availablePlans: ['hybrid'],
+        defaultPlan: 'hybrid',
+      });
     });
   });
 });

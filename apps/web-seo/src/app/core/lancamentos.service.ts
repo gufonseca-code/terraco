@@ -23,6 +23,7 @@ import {
   serializeTimestamp,
 } from './firestore.utils';
 import {
+  type DirectPlanType,
   type Lancamento,
   type LancamentoParkingFilter,
   type LancamentoParkingPolicy,
@@ -171,9 +172,30 @@ function isLaunchFaqItem(value: unknown): value is LaunchFaqItem {
   );
 }
 
+function isDirectPlanType(value: unknown): value is DirectPlanType {
+  return value === 'equal' || value === 'hybrid';
+}
+
 function isLaunchDirectFlowConfig(value: unknown): value is LaunchDirectFlowConfig {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  const planosDisponiveis = value['planosDisponiveis'];
+  const hasValidPlanosDisponiveis =
+    planosDisponiveis === undefined ||
+    (Array.isArray(planosDisponiveis) &&
+      planosDisponiveis.length > 0 &&
+      planosDisponiveis.every(isDirectPlanType));
+
+  const planoPadrao = value['planoPadrao'];
+  const hasValidPlanoPadrao =
+    planoPadrao === undefined ||
+    (isDirectPlanType(planoPadrao) &&
+      (planosDisponiveis === undefined ||
+        (Array.isArray(planosDisponiveis) && planosDisponiveis.includes(planoPadrao))));
+
   return (
-    isRecord(value) &&
     isNonEmptyString(value['modelo']) &&
     isFiniteNumber(value['valorPadrao']) &&
     isFiniteNumber(value['valorMinimo']) &&
@@ -183,6 +205,8 @@ function isLaunchDirectFlowConfig(value: unknown): value is LaunchDirectFlowConf
     isFiniteNumber(value['sinalParcelas']) &&
     isFiniteNumberArray(value['prazosMeses']) &&
     value['prazosMeses'].length > 0 &&
+    hasValidPlanosDisponiveis &&
+    hasValidPlanoPadrao &&
     isFiniteNumber(value['planoHibridoMensalPercentual']) &&
     isFiniteNumber(value['planoHibridoAnualPercentual']) &&
     isFiniteNumberArray(value['planoHibridoAnuaisMeses']) &&
@@ -305,6 +329,8 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const visita = normalizeLaunchVisitCapabilities(raw['visita']);
 
   const precoAPartirDe = isFiniteNumber(raw['precoAPartirDe']) ? raw['precoAPartirDe'] : undefined;
+  const precoMaximo =
+    isFiniteNumber(raw['precoMaximo']) && raw['precoMaximo'] > 0 ? raw['precoMaximo'] : undefined;
   const entradaMinima = isFiniteNumber(raw['entradaMinima']) ? raw['entradaMinima'] : undefined;
   const parkingPolicy = isLancamentoParkingPolicy(raw['parkingPolicy'])
     ? raw['parkingPolicy']
@@ -344,6 +370,7 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     ...(maxIncludedParkingSpots !== undefined ? { maxIncludedParkingSpots } : {}),
     ...(specBands.length > 0 ? { specBands } : {}),
     ...(precoAPartirDe !== undefined ? { precoAPartirDe } : {}),
+    ...(precoMaximo !== undefined ? { precoMaximo } : {}),
     ...(entradaMinima !== undefined ? { entradaMinima } : {}),
     ...(precoMetroQuadrado ? { precoMetroQuadrado } : {}),
     ...(entrega ? { entrega } : {}),

@@ -34,6 +34,7 @@ import {
   formatDirectTermSummary,
   formatPercentPtBr,
   formatShortStayRentalAnnouncement,
+  resolveDirectPlanConfig,
   resolveInitialPropertyValue,
   type KeysBalanceHandoff,
   type SimulatorMode,
@@ -156,9 +157,10 @@ export class LaunchSimulatorComponent {
     const fluxo = this.directFlow();
     if (fluxo) {
       const termMonths = fluxo.prazosMeses[0] ?? 36;
+      const { defaultPlan } = resolveDirectPlanConfig(fluxo);
       const result = calculateDirectFlow({
         propertyValue: fluxo.valorPadrao ?? resolveInitialPropertyValue(this.item().precoAPartirDe),
-        planType: 'equal',
+        planType: defaultPlan,
         termMonths,
         inccRate: 0,
         config: fluxo,

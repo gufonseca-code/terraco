@@ -1,6 +1,7 @@
 import {
   formatCurrencyBRL,
   normalizeSearchText,
+  type DirectPlanType,
   type Lancamento,
   type LaunchDirectFlowConfig,
 } from '../../core';
@@ -30,7 +31,37 @@ export const FGTS_PRESETS: readonly FgtsPreset[] = [
 export const TERM_YEAR_PRESETS = [20, 30, 35] as const;
 
 export type SimulatorMode = 'direct' | 'financing' | 'rental';
-export type DirectPlanType = 'equal' | 'hybrid';
+export type { DirectPlanType };
+
+export interface ResolvedDirectPlanConfig {
+  readonly availablePlans: readonly DirectPlanType[];
+  readonly defaultPlan: DirectPlanType;
+}
+
+export function resolveDirectPlanConfig(
+  config: Pick<LaunchDirectFlowConfig, 'planosDisponiveis' | 'planoPadrao'> | null | undefined,
+): ResolvedDirectPlanConfig {
+  const rawPlans = config?.planosDisponiveis;
+  const uniqueValidPlans: DirectPlanType[] = [];
+  if (Array.isArray(rawPlans)) {
+    for (const plan of rawPlans) {
+      if ((plan === 'equal' || plan === 'hybrid') && !uniqueValidPlans.includes(plan)) {
+        uniqueValidPlans.push(plan);
+      }
+    }
+  }
+
+  const availablePlans: readonly DirectPlanType[] =
+    uniqueValidPlans.length > 0 ? uniqueValidPlans : ['hybrid'];
+
+  const requestedDefault = config?.planoPadrao;
+  const defaultPlan: DirectPlanType =
+    requestedDefault && availablePlans.includes(requestedDefault)
+      ? requestedDefault
+      : availablePlans[0]!;
+
+  return { availablePlans, defaultPlan };
+}
 
 export interface DirectFlowInput {
   readonly propertyValue: number;

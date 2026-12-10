@@ -255,6 +255,52 @@ describe('lancamentos.data helpers', () => {
         }).map((item) => item.slug),
       ).toEqual(['horizon', 'prime-view']);
 
+      // Unpriced larger bands match via building price ceiling or linear interpolation
+      for (const dataset of [LANCAMENTOS, summaries]) {
+        const upTo1M50m2 = filterLancamentos('', 'Todos', dataset, 'Todas', null, '', {
+          maxPrice: 1_000_000,
+          minArea: 50,
+        }).map((item) => item.slug);
+        expect(upTo1M50m2).toEqual(['prime-view', 'upside-square', 'horizon']);
+
+        const upTo1M70m2 = filterLancamentos('', 'Todos', dataset, 'Todas', null, '', {
+          maxPrice: 1_000_000,
+          minArea: 70,
+        }).map((item) => item.slug);
+        expect(upTo1M70m2).toEqual(['prime-view', 'horizon']);
+
+        const upTo700k50m2 = filterLancamentos('', 'Todos', dataset, 'Todas', null, '', {
+          maxPrice: 700_000,
+          minArea: 50,
+        }).map((item) => item.slug);
+        expect(upTo700k50m2).toEqual(['prime-view', 'horizon']);
+
+        const upTo700k70m2 = filterLancamentos('', 'Todos', dataset, 'Todas', null, '', {
+          maxPrice: 700_000,
+          minArea: 70,
+        }).map((item) => item.slug);
+        expect(upTo700k70m2).toEqual(['horizon']);
+      }
+
+      // Proportional scaling fallback when a launch has unpriced bands and no price ceiling
+      const primeViewBase = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const primeViewWithoutCeiling = {
+        ...toLancamentoSummary(primeViewBase),
+        precoMaximo: undefined,
+      };
+      expect(
+        filterLancamentos('', 'Todos', [primeViewWithoutCeiling], 'Todas', null, '', {
+          maxPrice: 1_000_000,
+          minArea: 70,
+        }).map((item) => item.slug),
+      ).toEqual(['prime-view']);
+      expect(
+        filterLancamentos('', 'Todos', [primeViewWithoutCeiling], 'Todas', null, '', {
+          maxPrice: 500_000,
+          minArea: 100,
+        }),
+      ).toEqual([]);
+
       const familyCriteria = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, '', {
         minArea: 50,
         parking: 'com-vaga',
@@ -550,6 +596,7 @@ describe('lancamentos.data helpers', () => {
         expect(summary['cidade']).toBe(launch.cidade);
         expect(summary['imagem']).toBe(launch.imagem);
         expect(summary['parkingPolicy']).toBe(launch.parkingPolicy);
+        expect(summary['precoMaximo']).toBe(launch.fluxoDireto?.valorMaximo);
         expect(Array.isArray(summary['specBands'])).toBe(true);
       }
 
@@ -814,7 +861,72 @@ describe('lancamentos.data helpers', () => {
             direct.sinalTotal,
           );
         }
+
+        if (fluxo.planosDisponiveis) {
+          expect(
+            fluxo.planosDisponiveis.length,
+            `${launch.slug} planosDisponiveis must be non-empty`,
+          ).toBeGreaterThan(0);
+          if (fluxo.planoPadrao) {
+            expect(
+              fluxo.planosDisponiveis,
+              `${launch.slug} planoPadrao must be included in planosDisponiveis`,
+            ).toContain(fluxo.planoPadrao);
+          }
+        }
       }
+    });
+
+    it('declares explicit published direct plans for all four launches', () => {
+      const bySlug = (slug: string) => LANCAMENTOS.find((item) => item.slug === slug)?.fluxoDireto;
+
+      for (const slug of ['prime-view', 'upside-square', 'horizon']) {
+        const fluxo = bySlug(slug);
+        expect(fluxo?.planosDisponiveis, `${slug} planosDisponiveis`).toEqual(['hybrid']);
+        expect(fluxo?.planoPadrao, `${slug} planoPadrao`).toBe('hybrid');
+      }
+
+      const brumadinho = bySlug('brumadinho-165');
+      expect(brumadinho?.planosDisponiveis).toEqual(['equal', 'hybrid']);
+      expect(brumadinho?.planoPadrao).toBe('equal');
+    it('ensures precoMetroQuadrado is compatible with precoAPartirDe and metragem', () => {
+      const brlAmountPattern = /R\$\s*(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+(?:,\d+)?)/gi;
+      const roundingTolerance = 0.02;
+      let checkedCount = 0;
+
+      for (const launch of LANCAMENTOS) {
+        if (
+          !launch.precoMetroQuadrado ||
+          typeof launch.precoAPartirDe !== 'number' ||
+          launch.precoAPartirDe <= 0
+        ) {
+          continue;
+        }
+
+        const { maxArea } = parseAreaRange(launch.metragem);
+        if (maxArea === null) {
+          continue;
+        }
+
+        const rates = Array.from(launch.precoMetroQuadrado.matchAll(brlAmountPattern))
+          .map((match) => Number.parseFloat(match[1]!.replace(/\./g, '').replace(',', '.')))
+          .filter((value) => Number.isFinite(value) && value > 0);
+        if (rates.length === 0) {
+          continue;
+        }
+
+        checkedCount += 1;
+        const minClaimedRate = Math.min(...rates);
+        const maxImpliedFloor = minClaimedRate * maxArea;
+        const minAllowedFloor = launch.precoAPartirDe * (1 - roundingTolerance);
+
+        expect(
+          maxImpliedFloor,
+          `${launch.slug} precoMetroQuadrado ("${launch.precoMetroQuadrado}") implies at most R$ ${Math.round(maxImpliedFloor)} over ${maxArea} m², below precoAPartirDe (${launch.precoAPartirDe})`,
+        ).toBeGreaterThanOrEqual(minAllowedFloor);
+      }
+
+      expect(checkedCount).toBeGreaterThan(0);
     });
 
     it('aligns floor plan entradaExemplo and parcelaExemplo with calculateDirectFlow for prazosMeses[0]', () => {

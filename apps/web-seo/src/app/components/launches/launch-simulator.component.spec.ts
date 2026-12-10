@@ -45,6 +45,8 @@ const MOCK_DIRECT_AND_RENTAL_LAUNCH: Lancamento = {
     sinalPercentual: 30,
     sinalParcelas: 3,
     prazosMeses: [36, 48],
+    planosDisponiveis: ['equal', 'hybrid'],
+    planoPadrao: 'equal',
     planoHibridoMensalPercentual: 40,
     planoHibridoAnualPercentual: 10,
     planoHibridoAnuaisMeses: [12, 24],
@@ -350,7 +352,9 @@ describe('LaunchSimulatorComponent', () => {
       {
         slug: 'prime-view',
         defaultHint: 'Padrão da tabela: R$ 484.676',
-        balance: 'Modelo de pagamento do saldo (92%)',
+        balance: 'Condição publicada do saldo (92%)',
+        isDualPlan: false,
+        initialMonthly: 'R$ 6.122',
         equalLabel: 'Mensais iguais (92%)',
         hybridLabel: 'Mensais (24%) + 1 intermediária + chaves (65%)',
         intermediateLabel: '1 intermediária (mês 10)',
@@ -361,7 +365,9 @@ describe('LaunchSimulatorComponent', () => {
       {
         slug: 'upside-square',
         defaultHint: 'Padrão da tabela: R$ 596.403',
-        balance: 'Modelo de pagamento do saldo (92%)',
+        balance: 'Condição publicada do saldo (92%)',
+        isDualPlan: false,
+        initialMonthly: 'R$ 1.612',
         equalLabel: 'Mensais iguais (92%)',
         hybridLabel: 'Mensais (10%) + 5 intermediárias + chaves (68%)',
         intermediateLabel: '5 intermediárias (meses 6, 12, 18, 24 e 30)',
@@ -372,7 +378,9 @@ describe('LaunchSimulatorComponent', () => {
       {
         slug: 'horizon',
         defaultHint: 'Padrão da tabela: R$ 451.315',
-        balance: 'Modelo de pagamento do saldo (95%)',
+        balance: 'Condição publicada do saldo (95%)',
+        isDualPlan: false,
+        initialMonthly: 'R$ 4.739',
         equalLabel: 'Mensais iguais (95%)',
         hybridLabel: 'Mensais (21%) + 3 intermediárias + chaves (65%)',
         intermediateLabel: '3 intermediárias (meses 6, 12 e 18)',
@@ -384,6 +392,8 @@ describe('LaunchSimulatorComponent', () => {
         slug: 'brumadinho-165',
         defaultHint: 'Padrão da tabela: R$ 298 mil',
         balance: 'Modelo de pagamento do saldo (70%)',
+        isDualPlan: true,
+        initialMonthly: 'R$ 5.794',
         equalLabel: 'Mensais iguais (70%)',
         hybridLabel: 'Mensais (40%) + 2 anuais + chaves (10%)',
         intermediateLabel: '2 anuais (meses 12 e 24)',
@@ -405,14 +415,10 @@ describe('LaunchSimulatorComponent', () => {
       expect(text).toContain(testCase.balance);
       expect(
         normalize(
-          fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]')?.textContent,
+          fixture.nativeElement.querySelector('[data-testid="simulator-monthly-payment"]')
+            ?.textContent,
         ),
-      ).toBe(testCase.equalLabel);
-      expect(
-        normalize(
-          fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]')?.textContent,
-        ),
-      ).toBe(testCase.hybridLabel);
+      ).toContain(testCase.initialMonthly);
 
       // Verify tabs: direct + financing always, rental conditional
       expect(
@@ -425,12 +431,45 @@ describe('LaunchSimulatorComponent', () => {
         fixture.nativeElement.querySelector('[data-testid="simulator-mode-rental"]') !== null,
       ).toBe(testCase.hasRentalTab);
 
-      // Switch to hybrid mode and check intermediate row + WhatsApp URL
-      const hybridBtn = fixture.nativeElement.querySelector(
-        '[data-testid="direct-plan-hybrid"]',
-      ) as HTMLButtonElement;
-      hybridBtn.click();
-      await fixture.whenStable();
+      if (testCase.isDualPlan) {
+        expect(
+          fixture.nativeElement.querySelector('[data-testid="direct-plan-readonly"]'),
+        ).toBeNull();
+        expect(
+          normalize(
+            fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]')?.textContent,
+          ),
+        ).toBe(testCase.equalLabel);
+        expect(
+          normalize(
+            fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]')?.textContent,
+          ),
+        ).toBe(testCase.hybridLabel);
+        expect(
+          fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]'),
+        ).toBeNull();
+
+        // Switch to hybrid mode and check intermediate row + WhatsApp URL
+        const hybridBtn = fixture.nativeElement.querySelector(
+          '[data-testid="direct-plan-hybrid"]',
+        ) as HTMLButtonElement;
+        hybridBtn.click();
+        await fixture.whenStable();
+      } else {
+        expect(fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]')).toBeNull();
+        expect(
+          fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]'),
+        ).toBeNull();
+        expect(
+          normalize(
+            fixture.nativeElement.querySelector('[data-testid="direct-plan-readonly"]')
+              ?.textContent,
+          ),
+        ).toBe(testCase.hybridLabel);
+        expect(
+          fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]'),
+        ).not.toBeNull();
+      }
 
       const hybridText = normalize(fixture.nativeElement.textContent);
       expect(hybridText).toContain(testCase.intermediateLabel);
@@ -673,16 +712,13 @@ describe('LaunchSimulatorComponent', () => {
     fixture.componentRef.setInput('item', primeView);
     await fixture.whenStable();
 
-    // Equal plan has no keys balloon handoff button
-    expect(fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]')).toBeNull();
+    // Prime View opens directly in hybrid mode with keys handoff immediately visible
+    expect(fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]'),
+    ).not.toBeNull();
 
-    // Switch to hybrid plan and adjust unit value to R$ 600.000
-    const hybridBtn = fixture.nativeElement.querySelector(
-      '[data-testid="direct-plan-hybrid"]',
-    ) as HTMLButtonElement;
-    hybridBtn.click();
-    await fixture.whenStable();
-
+    // Adjust unit value to R$ 600.000
     const directSlider = fixture.nativeElement.querySelector(
       '#simulator-direct-value',
     ) as HTMLInputElement;
@@ -832,13 +868,8 @@ describe('LaunchSimulatorComponent', () => {
     await fixture.whenStable();
     expect(component.fgtsAmount()).toBe(60_000);
 
-    // Return to direct flow, pick hybrid plan at R$ 600.000, and hand off keys balance
+    // Return to direct flow (already in published hybrid plan), set R$ 600.000, and hand off keys balance
     component.setSimulatorMode('direct');
-    await fixture.whenStable();
-
-    (
-      fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]') as HTMLButtonElement
-    ).click();
     await fixture.whenStable();
 
     const directSlider = fixture.nativeElement.querySelector(
@@ -953,11 +984,7 @@ describe('LaunchSimulatorComponent', () => {
     fixture.componentRef.setInput('item', upside);
     await fixture.whenStable();
 
-    (
-      fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]') as HTMLButtonElement
-    ).click();
-    await fixture.whenStable();
-
+    // Upside Square opens in hybrid mode with keys handoff immediately visible
     (
       fixture.nativeElement.querySelector(
         '[data-testid="direct-keys-handoff"]',
@@ -1101,6 +1128,33 @@ describe('LaunchSimulatorComponent', () => {
   });
 
   it('does not truncate Upside Square maximum unit price compounded above R$ 2.000.000 on handoff', async () => {
+  it('defaults safely to hybrid-only read-only mode when planosDisponiveis and planoPadrao are omitted', async () => {
+    const legacyFluxo = { ...MOCK_DIRECT_AND_RENTAL_LAUNCH.fluxoDireto! };
+    delete (legacyFluxo as { planosDisponiveis?: unknown }).planosDisponiveis;
+    delete (legacyFluxo as { planoPadrao?: unknown }).planoPadrao;
+
+    const legacyLaunch: Lancamento = {
+      ...MOCK_DIRECT_AND_RENTAL_LAUNCH,
+      slug: 'legacy-unmigrated',
+      fluxoDireto: legacyFluxo,
+    };
+
+    fixture.componentRef.setInput('item', legacyLaunch);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]')).toBeNull();
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="direct-plan-readonly"]')
+        ?.textContent?.trim(),
+    ).toBe('Mensais (40%) + 2 anuais + chaves (10%)');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]'),
+    ).not.toBeNull();
+  });
+
+  it('announces the resolved default plan when switching back to the direct tab', async () => {
     const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
     fixture.componentRef.setInput('item', upside);
     await fixture.whenStable();
@@ -1142,6 +1196,15 @@ describe('LaunchSimulatorComponent', () => {
   });
 
   it('disables ineligible FGTS presets with cap notice on Brumadinho 165 (90%) and restores nominal value and FGTS on standard preset', async () => {
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+    component.setSimulatorMode('direct');
+    await fixture.whenStable();
+
+    expect(liveAnnouncer.message()).toContain('Modo fluxo direto.');
+    expect(liveAnnouncer.message()).toContain('1.612');
+    expect(liveAnnouncer.message()).not.toContain('14.829');
+
     const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
     fixture.componentRef.setInput('item', brumadinho);
     await fixture.whenStable();
@@ -1214,5 +1277,12 @@ describe('LaunchSimulatorComponent', () => {
       expect(btn.disabled).toBe(false);
       expect(btn.getAttribute('aria-disabled')).toBeNull();
     }
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+    component.setSimulatorMode('direct');
+    await fixture.whenStable();
+
+    expect(liveAnnouncer.message()).toContain('Modo fluxo direto.');
+    expect(liveAnnouncer.message()).toContain('5.794');
   });
 });

@@ -74,16 +74,19 @@ test.describe('LGPD consent banner & privacy policy', () => {
     await expect(banner).toBeHidden();
   });
 
-  test('Closing with X or Escape dismisses for the session without persisting', async ({
+  test('Closing with X or Escape dismisses for the session without persisting or overwriting status', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/privacidade');
 
     const banner = getConsentBanner(page);
+    const statusValue = page.getByTestId('consent-status-value');
     await expect(banner).toBeVisible();
+    await expect(statusValue).toHaveText('Não definido');
 
     await banner.getByRole('button', { name: 'Fechar aviso de cookies' }).click();
     await expect(banner).toBeHidden();
+    await expect(statusValue).toHaveText('Não definido');
 
     const storedAfterClose = await page.evaluate(() =>
       window.localStorage.getItem('terraco-consent'),
@@ -95,11 +98,36 @@ test.describe('LGPD consent banner & privacy policy', () => {
 
     await page.keyboard.press('Escape');
     await expect(banner).toBeHidden();
+    await expect(statusValue).toHaveText('Não definido');
 
     const storedAfterEsc = await page.evaluate(() =>
       window.localStorage.getItem('terraco-consent'),
     );
     expect(storedAfterEsc).toBeNull();
+
+    // Accept, reopen via /privacidade control, and dismiss with X and Escape -> status stays Aceito
+    const preferencesBtn = page.getByRole('button', { name: 'Alterar preferências de cookies' });
+    await preferencesBtn.click();
+    await acceptConsentBanner(page);
+    await expect(statusValue).toHaveText('Aceito');
+
+    await preferencesBtn.click();
+    await expect(banner).toBeVisible();
+    await banner.getByRole('button', { name: 'Fechar aviso de cookies' }).click();
+    await expect(banner).toBeHidden();
+    await expect(statusValue).toHaveText('Aceito');
+
+    await preferencesBtn.click();
+    await expect(banner).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(banner).toBeHidden();
+    await expect(statusValue).toHaveText('Aceito');
+
+    const storedAfterAcceptedDismiss = await page.evaluate(() => {
+      const raw = window.localStorage.getItem('terraco-consent');
+      return raw ? JSON.parse(raw) : null;
+    });
+    expect(storedAfterAcceptedDismiss).toMatchObject({ choice: 'accepted' });
   });
 
   test('Footer Cookies link reopens the banner after a choice was made', async ({ page }) => {

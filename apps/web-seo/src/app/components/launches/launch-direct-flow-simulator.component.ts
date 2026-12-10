@@ -33,6 +33,7 @@ import {
   formatPercentPtBr,
   getDirectBalancePercent,
   getPreKeysEquityPercent,
+  resolveDirectPlanConfig,
   resolveInitialPropertyValue,
   type DirectPlanType,
   type KeysBalanceHandoff,
@@ -73,9 +74,12 @@ export class LaunchDirectFlowSimulatorComponent {
       currentItem.fluxoDireto?.valorPadrao ??
       resolveInitialPropertyValue(currentItem.precoAPartirDe),
   });
-  readonly directPlanType = linkedSignal<string, DirectPlanType>({
-    source: this.itemSlug,
-    computation: () => 'equal',
+  readonly resolvedPlanConfig = computed(() => resolveDirectPlanConfig(this.fluxo()));
+  readonly availablePlans = computed(() => this.resolvedPlanConfig().availablePlans);
+  readonly hasMultiplePlans = computed(() => this.availablePlans().length > 1);
+  readonly directPlanType = linkedSignal<LaunchDirectFlowConfig, DirectPlanType>({
+    source: this.fluxo,
+    computation: (config) => resolveDirectPlanConfig(config).defaultPlan,
   });
   readonly directTermMonths = linkedSignal({
     source: this.item,
@@ -116,6 +120,9 @@ export class LaunchDirectFlowSimulatorComponent {
   );
   readonly equalPlanLabel = computed(() => formatDirectEqualPlanLabel(this.fluxo()));
   readonly hybridPlanLabel = computed(() => formatDirectHybridPlanLabel(this.fluxo()));
+  readonly activePlanLabel = computed(() =>
+    this.directPlanType() === 'equal' ? this.equalPlanLabel() : this.hybridPlanLabel(),
+  );
   readonly inccRateLabel = computed(() =>
     formatDirectInccRateLabel(this.fluxo().inccSimuladoAnual),
   );
@@ -154,6 +161,9 @@ export class LaunchDirectFlowSimulatorComponent {
   }
 
   selectDirectPlan(plan: DirectPlanType): void {
+    if (!this.availablePlans().includes(plan)) {
+      return;
+    }
     this.directPlanType.set(plan);
     this.liveAnnouncer.announce(
       formatDirectFlowAnnouncement(this.result(), this.directTermMonths(), this.directInccRate()),

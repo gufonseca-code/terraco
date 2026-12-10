@@ -38,9 +38,38 @@ describe('LegalPageComponent', () => {
     expect(pageText).toContain('Google Fonts');
     expect(pageText).toContain('reCAPTCHA Enterprise');
     expect(pageText).toContain('Firebase App Check');
+    expect(pageText).toContain('OpenStreetMap');
 
     expect(pageText).not.toContain('não são enviados a nenhum servidor');
     expect(pageText).not.toContain('Isso interrompe a medição até uma nova visita');
+    expect(pageText).not.toContain('nenhum outro terceiro');
+  });
+
+  it('discloses OpenStreetMap tile requests in both Section 1 and Section 4 on /privacidade', () => {
+    const sections = Array.from(hostEl.querySelectorAll('section'));
+    const section1 = sections.find((section) =>
+      section.querySelector('h2')?.textContent?.includes('1. O que coletamos e para quê'),
+    );
+    const section4 = sections.find((section) =>
+      section.querySelector('h2')?.textContent?.includes('4. Com quem compartilhamos'),
+    );
+
+    expect(section1).toBeDefined();
+    expect(section4).toBeDefined();
+
+    const section1Text = section1?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(section1Text).toContain('OpenStreetMap');
+    expect(section1Text).toContain('mapas interativos');
+
+    const section4Text = section4?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(section4Text).toContain('OpenStreetMap');
+    expect(section4Text).toContain('tile.openstreetmap.org');
+    expect(section4Text).toContain('art. 33 da LGPD');
+    expect(section4Text).toContain('endereço IP');
+    expect(section4Text).toContain('User-Agent');
+    expect(section4Text).toContain('strict-origin-when-cross-origin');
+    expect(section4Text).toContain('não definem cookies de rastreamento');
+    expect(section4Text).not.toContain('nenhum outro terceiro');
   });
 
   it('renders an inline consent-status card inside Section 5 for privacidade and updates live status', async () => {
@@ -56,10 +85,21 @@ describe('LegalPageComponent', () => {
     const statusValue = card?.querySelector<HTMLElement>('[data-testid="consent-status-value"]');
     expect(statusValue?.textContent?.trim()).toBe('Não definido');
 
+    consentService.dismiss();
+    await fixture.whenStable();
+    expect(statusValue?.textContent?.trim()).toBe('Não definido');
+
+    consentService.openBanner();
     consentService.accept();
     await fixture.whenStable();
     expect(statusValue?.textContent?.trim()).toBe('Aceito');
 
+    consentService.openBanner();
+    consentService.dismiss();
+    await fixture.whenStable();
+    expect(statusValue?.textContent?.trim()).toBe('Aceito');
+
+    consentService.openBanner();
     consentService.decline();
     await fixture.whenStable();
     expect(statusValue?.textContent?.trim()).toBe('Recusado');
