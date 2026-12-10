@@ -37,6 +37,23 @@ export const NAVBAR_HEIGHT_CSS_VAR = '--terraco-navbar-height';
 export const CONSENT_BANNER_INSET_ID = 'consent-banner';
 export const NAVBAR_INSET_ID = 'navbar';
 
+interface ObservedTarget {
+  readonly id: string;
+  readonly edge: ViewportInsetEdge;
+  readonly element: HTMLElement;
+  readonly options: ObserveInsetOptions;
+  readonly needsWindowResize: boolean;
+  wasConnected: boolean;
+}
+
+interface MeasuredInset {
+  readonly id: string;
+  readonly edge: ViewportInsetEdge;
+  readonly heightPx: number;
+  readonly stickyOffsetPx?: number;
+  readonly element: HTMLElement;
+}
+
 const FOCUS_CLEARANCE_BUFFER_PX = 16;
 
 function normalizePx(value: number): number {
@@ -54,11 +71,25 @@ export class ViewportInsetsService {
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
   private readonly entries = signal<ReadonlyMap<string, ViewportInsetEntry>>(new Map());
+  private readonly observedTargets = new Map<string, ObservedTarget>();
+  private readonly elementToIds = new Map<HTMLElement, Set<string>>();
+  private readonly pendingMeasurements = new Map<string, number | undefined>();
+  private resizeObserver: ResizeObserver | null = null;
+  private measurementRafId: number | null = null;
+  private windowResizeListenerAttached = false;
   private focusRafId: number | null = null;
   private lastSyncedTop: number | null = null;
   private lastSyncedBottom: number | null = null;
   private lastSyncedConsent: number | null = null;
   private lastSyncedNavbar: number | null = null;
+
+  private readonly handleWindowResize = (): void => {
+    for (const target of this.observedTargets.values()) {
+      if (target.needsWindowResize) {
+        this.queueMeasurement(target.id);
+      }
+    }
+  };
 
   /** Effective top viewport clearance (px) across all registered top overlays. */
   readonly topInset = computed(() => {
@@ -105,6 +136,9 @@ export class ViewportInsetsService {
 
     this.syncCssVariables();
     this.setupFocusSafeguard();
+    this.destroyRef.onDestroy(() => {
+      this.teardownObservationResources();
+    });
   }
 
   /** Registers or updates an overlay's occupied height on the given viewport edge. */
@@ -114,42 +148,14 @@ export class ViewportInsetsService {
     heightPx: number,
     options?: RegisterInsetOptions,
   ): void {
-    const normalizedHeight = normalizePx(heightPx);
-    const normalizedStickyOffset =
-      options?.stickyOffsetPx !== undefined ? normalizePx(options.stickyOffsetPx) : undefined;
-    const element = options?.element ?? null;
-
-    const existing = this.entries().get(id);
-    if (normalizedHeight <= 0) {
-      if (!existing) {
-        return;
-      }
-    } else if (
-      existing &&
-      existing.edge === edge &&
-      existing.heightPx === normalizedHeight &&
-      existing.stickyOffsetPx === normalizedStickyOffset &&
-      existing.element === element
-    ) {
+    const current = this.entries();
+    const next = new Map(current);
+    const changed = this.applyEntryChange(next, id, edge, heightPx, options);
+    if (!changed) {
       return;
     }
 
-    this.entries.update((current) => {
-      const next = new Map(current);
-      if (normalizedHeight <= 0) {
-        next.delete(id);
-      } else {
-        next.set(id, {
-          id,
-          edge,
-          heightPx: normalizedHeight,
-          stickyOffsetPx: normalizedStickyOffset,
-          element,
-        });
-      }
-      return next;
-    });
-
+    this.entries.set(next);
     this.syncCssVariables();
   }
 
@@ -174,8 +180,8 @@ export class ViewportInsetsService {
   }
 
   /**
-   * Observes an overlay element with ResizeObserver (with SSR-safe fallback) and
-   * keeps its height registered until the returned cleanup function is called.
+   * Observes an overlay element with a shared ResizeObserver (with SSR-safe fallback) and
+   * batches DOM measurements before CSS custom property writes inside requestAnimationFrame.
    */
   observeElement(
     id: string,
@@ -187,59 +193,37 @@ export class ViewportInsetsService {
       return () => undefined;
     }
 
-    const win = this.document.defaultView;
-    const measureAndRegister = (observedBlockSize?: number): void => {
-      const rawHeight =
-        observedBlockSize && observedBlockSize > 0
-          ? observedBlockSize
-          : element.offsetHeight || element.getBoundingClientRect().height;
-      const baseHeight = rawHeight > 0 ? rawHeight : (options.fallbackHeightPx ?? 0);
+    const previousTarget = this.observedTargets.get(id);
+    if (previousTarget) {
+      this.detachObservedTarget(previousTarget);
+    }
 
-      let marginPx = options.extraMarginPx ?? 0;
-      if (options.marginElement && win) {
-        const computedMargin = Number.parseFloat(
-          win.getComputedStyle(options.marginElement).paddingBottom,
-        );
-        if (Number.isFinite(computedMargin) && computedMargin > 0) {
-          marginPx += computedMargin;
-        }
-      }
-
-      let stickyOffsetPx: number | undefined;
-      if (options.includeStickyTop && win) {
-        const stickyTarget = options.stickyContainer ?? element;
-        const computedTop = Number.parseFloat(win.getComputedStyle(stickyTarget).top);
-        if (Number.isFinite(computedTop) && computedTop > 0) {
-          stickyOffsetPx = computedTop;
-        }
-      }
-
-      this.register(id, edge, baseHeight + marginPx, {
-        stickyOffsetPx,
-        element,
-      });
+    const target: ObservedTarget = {
+      id,
+      edge,
+      element,
+      options,
+      needsWindowResize: Boolean(options.includeStickyTop || options.marginElement),
+      wasConnected: element.isConnected,
     };
 
-    measureAndRegister();
+    this.observedTargets.set(id, target);
 
-    let observer: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver((observerEntries) => {
-        const entry = observerEntries[0];
-        const blockSize = entry?.borderBoxSize?.[0]?.blockSize ?? entry?.contentRect.height;
-        measureAndRegister(blockSize);
-      });
+    let elementIds = this.elementToIds.get(element);
+    const isNewElement = !elementIds;
+    if (!elementIds) {
+      elementIds = new Set<string>();
+      this.elementToIds.set(element, elementIds);
+    }
+    elementIds.add(id);
+
+    const observer = this.ensureResizeObserver();
+    if (observer && isNewElement) {
       observer.observe(element);
     }
 
-    const handleResize = (): void => {
-      measureAndRegister();
-    };
-
-    const needsWindowResize = Boolean(options.includeStickyTop || options.marginElement);
-    if (needsWindowResize && win) {
-      win.addEventListener('resize', handleResize, { passive: true });
-    }
+    this.syncWindowResizeListener();
+    this.queueMeasurement(id);
 
     let cleanedUp = false;
     return () => {
@@ -247,12 +231,283 @@ export class ViewportInsetsService {
         return;
       }
       cleanedUp = true;
-      observer?.disconnect();
-      if (needsWindowResize && win) {
-        win.removeEventListener('resize', handleResize);
+      if (this.observedTargets.get(id) === target) {
+        this.detachObservedTarget(target);
       }
       this.unregister(id);
     };
+  }
+
+  private applyEntryChange(
+    map: Map<string, ViewportInsetEntry>,
+    id: string,
+    edge: ViewportInsetEdge,
+    heightPx: number,
+    options?: RegisterInsetOptions,
+  ): boolean {
+    const normalizedHeight = normalizePx(heightPx);
+    const normalizedStickyOffset =
+      options?.stickyOffsetPx !== undefined ? normalizePx(options.stickyOffsetPx) : undefined;
+    const element = options?.element ?? null;
+
+    const existing = map.get(id);
+    if (normalizedHeight <= 0) {
+      if (!existing) {
+        return false;
+      }
+      map.delete(id);
+      return true;
+    }
+
+    if (
+      existing &&
+      existing.edge === edge &&
+      existing.heightPx === normalizedHeight &&
+      existing.stickyOffsetPx === normalizedStickyOffset &&
+      existing.element === element
+    ) {
+      return false;
+    }
+
+    map.set(id, {
+      id,
+      edge,
+      heightPx: normalizedHeight,
+      stickyOffsetPx: normalizedStickyOffset,
+      element,
+    });
+    return true;
+  }
+
+  private ensureResizeObserver(): ResizeObserver | null {
+    if (this.resizeObserver || typeof ResizeObserver === 'undefined') {
+      return this.resizeObserver;
+    }
+
+    this.resizeObserver = new ResizeObserver((observerEntries) => {
+      for (const entry of observerEntries) {
+        const targetIds = this.elementToIds.get(entry.target as HTMLElement);
+        if (!targetIds) {
+          continue;
+        }
+        const blockSize = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
+        for (const targetId of targetIds) {
+          this.queueMeasurement(targetId, blockSize);
+        }
+      }
+    });
+
+    return this.resizeObserver;
+  }
+
+  private detachObservedTarget(target: ObservedTarget): void {
+    this.observedTargets.delete(target.id);
+    this.pendingMeasurements.delete(target.id);
+
+    const elementIds = this.elementToIds.get(target.element);
+    if (elementIds) {
+      elementIds.delete(target.id);
+      if (elementIds.size === 0) {
+        this.elementToIds.delete(target.element);
+        this.resizeObserver?.unobserve(target.element);
+      }
+    }
+
+    if (this.observedTargets.size === 0 && this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+
+    if (this.pendingMeasurements.size === 0) {
+      this.cancelScheduledMeasurementFlush();
+    }
+
+    this.syncWindowResizeListener();
+  }
+
+  private syncWindowResizeListener(): void {
+    const win = this.document.defaultView;
+    if (!win) {
+      return;
+    }
+
+    let needsListener = false;
+    for (const target of this.observedTargets.values()) {
+      if (target.needsWindowResize) {
+        needsListener = true;
+        break;
+      }
+    }
+
+    if (needsListener && !this.windowResizeListenerAttached) {
+      win.addEventListener('resize', this.handleWindowResize, { passive: true });
+      this.windowResizeListenerAttached = true;
+    } else if (!needsListener && this.windowResizeListenerAttached) {
+      win.removeEventListener('resize', this.handleWindowResize);
+      this.windowResizeListenerAttached = false;
+    }
+  }
+
+  private queueMeasurement(id: string, observedBlockSize?: number): void {
+    if (!this.observedTargets.has(id)) {
+      return;
+    }
+
+    if (observedBlockSize !== undefined) {
+      this.pendingMeasurements.set(id, observedBlockSize);
+    } else if (!this.pendingMeasurements.has(id)) {
+      this.pendingMeasurements.set(id, undefined);
+    }
+
+    this.scheduleMeasurementFlush();
+  }
+
+  private scheduleMeasurementFlush(): void {
+    if (this.pendingMeasurements.size === 0 || this.measurementRafId !== null) {
+      return;
+    }
+
+    const win = this.document.defaultView;
+    if (win && typeof win.requestAnimationFrame === 'function') {
+      this.measurementRafId = win.requestAnimationFrame(() => {
+        this.measurementRafId = null;
+        this.flushMeasurements();
+      });
+      return;
+    }
+
+    this.flushMeasurements();
+  }
+
+  private cancelScheduledMeasurementFlush(): void {
+    if (this.measurementRafId === null) {
+      return;
+    }
+
+    const win = this.document.defaultView;
+    if (win && typeof win.cancelAnimationFrame === 'function') {
+      win.cancelAnimationFrame(this.measurementRafId);
+    }
+    this.measurementRafId = null;
+  }
+
+  private flushMeasurements(): void {
+    if (this.pendingMeasurements.size === 0) {
+      return;
+    }
+
+    const batch = Array.from(this.pendingMeasurements.entries());
+    this.pendingMeasurements.clear();
+
+    const win = this.document.defaultView;
+    const measurements: MeasuredInset[] = [];
+
+    // Phase 1: Batch all DOM geometry and computed style reads before mutating :root CSS variables.
+    for (const [id, observedBlockSize] of batch) {
+      const target = this.observedTargets.get(id);
+      if (!target) {
+        continue;
+      }
+
+      if (target.wasConnected && !target.element.isConnected) {
+        continue;
+      }
+      if (!target.wasConnected && target.element.isConnected) {
+        target.wasConnected = true;
+      }
+
+      const rawHeight =
+        observedBlockSize && observedBlockSize > 0
+          ? observedBlockSize
+          : target.element.offsetHeight || target.element.getBoundingClientRect().height;
+      const baseHeight = rawHeight > 0 ? rawHeight : (target.options.fallbackHeightPx ?? 0);
+
+      let marginPx = target.options.extraMarginPx ?? 0;
+      if (target.options.marginElement && win) {
+        const computedMargin = Number.parseFloat(
+          win.getComputedStyle(target.options.marginElement).paddingBottom,
+        );
+        if (Number.isFinite(computedMargin) && computedMargin > 0) {
+          marginPx += computedMargin;
+        }
+      }
+
+      let stickyOffsetPx: number | undefined;
+      if (target.options.includeStickyTop && win) {
+        const stickyTarget = target.options.stickyContainer ?? target.element;
+        const computedTop = Number.parseFloat(win.getComputedStyle(stickyTarget).top);
+        if (Number.isFinite(computedTop) && computedTop > 0) {
+          stickyOffsetPx = computedTop;
+        }
+      }
+
+      measurements.push({
+        id: target.id,
+        edge: target.edge,
+        heightPx: baseHeight + marginPx,
+        stickyOffsetPx,
+        element: target.element,
+      });
+    }
+
+    if (measurements.length === 0) {
+      return;
+    }
+
+    // Phase 2: Commit signal updates once and flush :root CSS custom properties once.
+    const previousNavbar = this.lastSyncedNavbar;
+    const next = new Map(this.entries());
+    let changed = false;
+
+    for (const measurement of measurements) {
+      if (
+        this.applyEntryChange(next, measurement.id, measurement.edge, measurement.heightPx, {
+          stickyOffsetPx: measurement.stickyOffsetPx,
+          element: measurement.element,
+        })
+      ) {
+        changed = true;
+      }
+    }
+
+    if (!changed) {
+      return;
+    }
+
+    this.entries.set(next);
+    this.syncCssVariables();
+
+    // If --terraco-navbar-height changed, re-measure sticky top bars on the next frame
+    // instead of forcing a same-frame synchronous reflow.
+    if (this.lastSyncedNavbar !== previousNavbar) {
+      for (const target of this.observedTargets.values()) {
+        if (target.options.includeStickyTop) {
+          this.pendingMeasurements.set(target.id, undefined);
+        }
+      }
+      if (this.pendingMeasurements.size > 0) {
+        this.scheduleMeasurementFlush();
+      }
+    }
+  }
+
+  private teardownObservationResources(): void {
+    this.cancelScheduledMeasurementFlush();
+
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+
+    const win = this.document.defaultView;
+    if (this.windowResizeListenerAttached && win) {
+      win.removeEventListener('resize', this.handleWindowResize);
+      this.windowResizeListenerAttached = false;
+    }
+
+    this.observedTargets.clear();
+    this.elementToIds.clear();
+    this.pendingMeasurements.clear();
   }
 
   private syncCssVariables(): void {
