@@ -87,6 +87,14 @@ export function clampPropertyValue(
   return Math.min(max, Math.max(min, value));
 }
 
+export function calculateSliderProgressPercent(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value) || !Number.isFinite(min) || !Number.isFinite(max) || max <= min) {
+    return 0;
+  }
+  const normalized = ((value - min) / (max - min)) * 100;
+  return Math.min(100, Math.max(0, normalized));
+}
+
 export function resolveInitialPropertyValue(price: number | undefined): number {
   if (typeof price === 'number' && Number.isFinite(price) && price > 0) {
     return clampPropertyValue(price, MIN_PROPERTY_VALUE, MAX_PROPERTY_VALUE);

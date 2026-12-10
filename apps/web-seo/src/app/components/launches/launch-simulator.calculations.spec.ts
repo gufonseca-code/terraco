@@ -7,6 +7,7 @@ import {
   calculateBankFinancing,
   calculateDirectFlow,
   calculateShortStayRental,
+  calculateSliderProgressPercent,
   clampPropertyValue,
   formatCompactThousandBRL,
   formatDecimalPtBr,
@@ -52,6 +53,18 @@ describe('launch-simulator.calculations', () => {
       expect(clampPropertyValue(450_000, 280_000, 420_000)).toBe(420_000);
       expect(clampPropertyValue(310_000, 280_000, 420_000)).toBe(310_000);
       expect(clampPropertyValue(Number.NaN, 280_000, 420_000)).toBe(280_000);
+    });
+  });
+
+  describe('calculateSliderProgressPercent', () => {
+    it('computes normalized 0-100 progress percentage and clamps edge cases', () => {
+      expect(calculateSliderProgressPercent(250_000, 250_000, 2_000_000)).toBe(0);
+      expect(calculateSliderProgressPercent(2_000_000, 250_000, 2_000_000)).toBe(100);
+      expect(calculateSliderProgressPercent(350_000, 280_000, 420_000)).toBe(50);
+      expect(calculateSliderProgressPercent(100_000, 250_000, 2_000_000)).toBe(0);
+      expect(calculateSliderProgressPercent(5_000_000, 250_000, 2_000_000)).toBe(100);
+      expect(calculateSliderProgressPercent(300_000, 300_000, 300_000)).toBe(0);
+      expect(calculateSliderProgressPercent(Number.NaN, 250_000, 2_000_000)).toBe(0);
     });
   });
 

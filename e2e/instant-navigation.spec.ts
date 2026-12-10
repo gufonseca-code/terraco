@@ -399,7 +399,10 @@ test.describe('Instant navigation', () => {
       page,
       async () => {
         await page.goto('/lancamentos/prime-view');
-        await page.getByRole('button', { name: 'Abrir galeria de imagens de Prime View' }).click();
+        const openerButton = page.getByRole('button', {
+          name: 'Abrir galeria de imagens de Prime View',
+        });
+        await openerButton.click();
 
         const dialog = page.locator('dialog.terraco-lightbox-dialog[open]');
         await expect(dialog).toBeVisible();
@@ -407,6 +410,7 @@ test.describe('Instant navigation', () => {
 
         await page.keyboard.press('Escape');
         await expect(dialog).toBeHidden();
+        await expect(openerButton).toBeFocused();
       },
       { baseURL },
     );
