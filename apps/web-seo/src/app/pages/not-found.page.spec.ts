@@ -46,6 +46,14 @@ describe('NotFoundPageComponent', () => {
     expect(mains[0]?.getAttribute('tabindex')).toBe('-1');
     expect(root.querySelectorAll('header[data-testid="site-header"]').length).toBe(1);
     expect(root.querySelectorAll('footer#contato').length).toBe(1);
+    const heading = root.querySelector('h1');
+    expect(heading?.textContent?.trim()).toBe('404');
+    expect(heading?.classList.contains('type-display-lg')).toBe(true);
+    const heroContainer = heading?.parentElement;
+    expect(heroContainer?.querySelector('h2')).toBeNull();
+    expect(heroContainer?.querySelector('p.type-body-md')?.textContent?.trim()).toContain(
+      'Esta página não foi encontrada.',
+    );
   });
 
   it('does not duplicate header, main, or footer landmarks when embedded in a page shell error fallback', async () => {

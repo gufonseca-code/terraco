@@ -28,16 +28,11 @@ export interface JourneyDestination {
           <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
               <div class="lg:col-span-5">
-                <h2
-                  [id]="headingId()"
-                  class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
-                >
+                <h2 [id]="headingId()" class="max-w-md type-display-lg text-ink">
                   {{ heading() }}
                 </h2>
                 @if (subtitle(); as sub) {
-                  <p
-                    class="mt-3 max-w-md text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-[16px]"
-                  >
+                  <p class="mt-3 max-w-md type-body-md text-ink-muted">
                     {{ sub }}
                   </p>
                 }
@@ -56,17 +51,17 @@ export interface JourneyDestination {
                   >
                     <div class="max-w-lg space-y-1">
                       <h3
-                        class="font-display text-[1.25rem] font-medium not-italic leading-[1.22] tracking-[-0.015em] text-ink transition-colors duration-150 motion-reduce:transition-none group-hover:text-brand"
+                        class="type-heading-md text-ink transition-colors duration-150 motion-reduce:transition-none group-hover:text-brand"
                       >
                         {{ dest.title }}
                       </h3>
-                      <p class="text-[15px] font-normal leading-[1.55] text-ink-muted">
+                      <p class="type-body-md text-ink-muted">
                         {{ dest.description }}
                       </p>
                     </div>
 
                     <span
-                      class="inline-flex min-h-[40px] w-fit shrink-0 items-center gap-1.5 text-[14px] font-medium leading-[1.35] text-brand transition-colors duration-200 motion-reduce:transition-none group-hover:text-brand-hover"
+                      class="inline-flex min-h-[40px] w-fit shrink-0 items-center gap-1.5 type-ui-label text-brand transition-colors duration-200 motion-reduce:transition-none group-hover:text-brand-hover"
                     >
                       <span>{{ dest.actionLabel }}</span>
                       <svg
@@ -96,14 +91,11 @@ export interface JourneyDestination {
         >
           <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="max-w-2xl space-y-1.5">
-              <h2
-                [id]="headingId()"
-                class="font-display text-[clamp(1.375rem,2.4vw,1.75rem)] font-medium not-italic leading-[1.18] tracking-[-0.02em] text-ink"
-              >
+              <h2 [id]="headingId()" class="type-heading-md text-ink">
                 {{ heading() }}
               </h2>
               @if (subtitle(); as sub) {
-                <p class="text-[15px] font-normal leading-[1.55] text-ink-muted">
+                <p class="type-body-md text-ink-muted">
                   {{ sub }}
                 </p>
               }
@@ -119,17 +111,17 @@ export interface JourneyDestination {
                 >
                   <div class="space-y-1.5">
                     <h3
-                      class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink transition-colors duration-150 group-hover:text-brand"
+                      class="font-display text-lg font-medium not-italic leading-snug tracking-tight text-ink transition-colors duration-150 group-hover:text-brand"
                     >
                       {{ dest.title }}
                     </h3>
-                    <p class="text-[14px] font-normal leading-[1.55] text-ink-muted">
+                    <p class="type-ui-label font-normal leading-relaxed text-ink-muted">
                       {{ dest.description }}
                     </p>
                   </div>
 
                   <span
-                    class="inline-flex items-center gap-1.5 text-[13px] font-medium text-brand transition-colors duration-150 group-hover:text-brand-hover"
+                    class="inline-flex items-center gap-1.5 type-ui-meta text-brand transition-colors duration-150 group-hover:text-brand-hover"
                   >
                     <span>{{ dest.actionLabel }}</span>
                     <svg

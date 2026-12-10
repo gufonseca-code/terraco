@@ -126,12 +126,7 @@ test.describe('Instant navigation', () => {
     const response = await page.goto('/lancamentos/slug-nao-listado');
     expect([200, 404]).toContain(response?.status());
     await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible();
-    await expect(
-      page.getByRole('heading', {
-        level: 2,
-        name: 'Esta página não foi encontrada.',
-      }),
-    ).toBeVisible();
+    await expect(page.getByText('Esta página não foi encontrada.', { exact: true })).toBeVisible();
   });
 
   test('navigates instantly from / to /lancamentos', async ({ page }) => {

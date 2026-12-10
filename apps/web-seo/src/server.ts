@@ -7,66 +7,36 @@ import {
 import compression from 'compression';
 import express from 'express';
 import { join } from 'node:path';
+import { resolveSiteUrl } from './app/core/site.config';
 import { getCachedSitemapXml } from './app/core/sitemap';
 import { createCanonicalRedirectMiddleware } from './server-redirects';
 import {
+  buildContentSecurityPolicy,
+  buildSecurityHeaders,
+  CONTENT_SECURITY_POLICY,
+  isHttpsRequest,
   resolveAllowedHosts,
-  resolveCspConnectSrc,
+  SECURITY_HEADERS,
   TRUSTED_PROXY_HEADERS,
 } from './server-security';
 
+export { buildContentSecurityPolicy, CONTENT_SECURITY_POLICY, SECURITY_HEADERS };
+
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
-const SITE_URL = (
-  process.env['NEXT_PUBLIC_SITE_URL'] ??
-  process.env['SITE_URL'] ??
-  'https://meuterraco.com.br'
-).replace(/\/+$/, '');
-
-export function buildContentSecurityPolicy(
-  env: Record<string, string | undefined> = process.env,
-): string {
-  return [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://www.google.com https://www.gstatic.com",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: https://firebasestorage.googleapis.com https://www.google-analytics.com https://www.facebook.com https://www.google.com",
-    resolveCspConnectSrc(env),
-    "frame-src 'self' https://www.google.com",
-    "object-src 'none'",
-    "frame-ancestors 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-  ].join('; ');
-}
-
-export const CONTENT_SECURITY_POLICY = buildContentSecurityPolicy({ NODE_ENV: 'production' });
-
-export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
-  'X-Content-Type-Options': 'nosniff',
-  'X-Frame-Options': 'DENY',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-  'Content-Security-Policy': CONTENT_SECURITY_POLICY,
-};
-
-function applySecurityHeaders(req: express.Request, res: express.Response): void {
-  for (const [header, value] of Object.entries(SECURITY_HEADERS)) {
-    res.setHeader(header, value);
-  }
-  res.setHeader('Content-Security-Policy', buildContentSecurityPolicy(process.env));
-  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  }
-}
+const SITE_URL = resolveSiteUrl();
 
 export const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(compression());
 
 app.use((req, res, next) => {
-  applySecurityHeaders(req, res);
+  for (const [header, value] of Object.entries(
+    buildSecurityHeaders({ isHttps: isHttpsRequest(req), env: process.env }),
+  )) {
+    res.setHeader(header, value);
+  }
   next();
 });
 app.use(createCanonicalRedirectMiddleware({ canonicalOrigin: SITE_URL }));
@@ -145,8 +115,6 @@ const HASHED_ASSET_PATTERN = /-[A-Za-z0-9_-]{8}\.(?:js|css|woff2|svg|png|jpe?g|w
  * Content-hashed bundles receive immutable 1-year caching; unhashed public
  * assets (images, icons) use shorter TTL with CDN stale-while-revalidate.
  */
-const IMMUTABLE_IMAGE_PATTERN = /\.(?:png|jpe?g|webp|avif|svg|ico)$/i;
-
 app.use(
   express.static(browserDistFolder, {
     index: false,
@@ -154,16 +122,8 @@ app.use(
     setHeaders: (res, filePath) => {
       if (HASHED_ASSET_PATTERN.test(filePath)) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      } else if (IMMUTABLE_IMAGE_PATTERN.test(filePath)) {
-        res.setHeader(
-          'Cache-Control',
-          'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
-        );
       } else {
-        res.setHeader(
-          'Cache-Control',
-          'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
-        );
+        res.setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL);
       }
     },
   }),
