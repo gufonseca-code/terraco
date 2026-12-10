@@ -13,9 +13,9 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import type * as Leaflet from 'leaflet';
 import {
   type GeoCoordinates,
@@ -23,14 +23,16 @@ import {
   formatCurrencyBRL,
   isValidGeoCoordinates,
 } from '../../core';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
+import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import {
   DEFAULT_BH_CENTER,
   type MappableLancamento,
   OPENSTREETMAP_TILE_URL,
-  buildPinAriaLabel,
+  computeSelectionPanOffsetY,
+  createMapPinElement,
   filterMappableLaunches,
-  formatCompactPricePin,
 } from './launch-map.helpers';
 
 export type LaunchMapMode = 'catalog' | 'single' | 'neighborhood';
@@ -38,16 +40,17 @@ export type LaunchMapMode = 'catalog' | 'single' | 'neighborhood';
 interface MarkerEntry {
   readonly slug: string;
   readonly marker: Leaflet.Marker;
-  readonly button: HTMLButtonElement;
+  readonly element: HTMLElement;
 }
 
 @Component({
   selector: 'app-launch-map',
-  imports: [RouterLink, TerracoIconComponent],
+  imports: [EditorialLinkComponent, M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   host: {
     class: 'block',
+    '(document:keydown.escape)': 'onDocumentEscape()',
   },
   styleUrl: './launch-map.component.css',
   templateUrl: './launch-map.component.html',
@@ -73,11 +76,14 @@ export class LaunchMapComponent {
 
   private readonly internalSelectedSlug = signal<string | null>(null);
   private readonly leafletReady = signal<boolean>(false);
+  readonly canZoomIn = signal<boolean>(true);
+  readonly canZoomOut = signal<boolean>(true);
 
   private leafletModule: typeof Leaflet | null = null;
   private mapInstance: Leaflet.Map | null = null;
   private markerEntries: MarkerEntry[] = [];
   private resizeObserver: ResizeObserver | null = null;
+  private lastPannedSlug: string | null = null;
   private destroyed = false;
 
   readonly mappableLaunches = computed<readonly MappableLancamento[]>(() =>
@@ -130,7 +136,9 @@ export class LaunchMapComponent {
       const mapMode = this.mode();
       this.renderMarkers(items, mapMode);
       this.updateViewport(items, customCenter, targetZoom, mapMode);
-      this.syncMarkerStates(this.effectiveSelectedSlug(), this.hoveredSlug(), mapMode);
+      untracked(() =>
+        this.syncMarkerStates(this.effectiveSelectedSlug(), this.hoveredSlug(), mapMode),
+      );
     });
 
     // Update marker active/hover styling in place without destroying DOM nodes
@@ -140,19 +148,41 @@ export class LaunchMapComponent {
       }
       this.syncMarkerStates(this.effectiveSelectedSlug(), this.hoveredSlug(), this.mode());
     });
+
+    // Pan smoothly with a vertical offset when a pin is selected so the preview card never covers it
+    effect(() => {
+      if (!this.leafletReady()) {
+        return;
+      }
+      const mapMode = this.mode();
+      const selected = this.activePreviewLaunch();
+      if (mapMode === 'single' || !selected) {
+        this.lastPannedSlug = null;
+        return;
+      }
+      if (selected.slug === this.lastPannedSlug) {
+        return;
+      }
+      this.lastPannedSlug = selected.slug;
+      this.panToSelectedLaunch(selected);
+    });
   }
 
   zoomIn(): void {
-    this.mapInstance?.zoomIn();
+    if (this.canZoomIn()) this.mapInstance?.zoomIn();
   }
 
   zoomOut(): void {
-    this.mapInstance?.zoomOut();
+    if (this.canZoomOut()) this.mapInstance?.zoomOut();
   }
 
   clearSelection(): void {
     this.internalSelectedSlug.set(null);
     this.pinSelected.emit(null);
+  }
+
+  protected onDocumentEscape(): void {
+    if (this.showPreviewCard() && this.activePreviewLaunch()) this.clearSelection();
   }
 
   formatPrice(value: number): string {
@@ -190,6 +220,10 @@ export class LaunchMapComponent {
       maxZoom: 19,
     }).addTo(map);
 
+    map.on('zoomend', () => {
+      this.syncZoomBounds();
+    });
+
     if (this.mode() !== 'single') {
       map.on('click', () => {
         this.clearSelection();
@@ -197,6 +231,7 @@ export class LaunchMapComponent {
     }
 
     this.mapInstance = map;
+    this.syncZoomBounds();
 
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => {
@@ -230,38 +265,17 @@ export class LaunchMapComponent {
     this.clearMarkers();
 
     for (const launch of items) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'terraco-map-pin';
-      button.dataset['slug'] = launch.slug;
-      button.setAttribute('data-testid', `map-pin-${launch.slug}`);
-      button.setAttribute('aria-label', buildPinAriaLabel(launch));
-      button.textContent =
-        mode === 'single' ? launch.nome : formatCompactPricePin(launch.precoAPartirDe);
-
-      if (mode !== 'single') {
-        button.setAttribute('aria-pressed', 'false');
-        button.addEventListener('click', (event) => {
-          event.stopPropagation();
-          this.internalSelectedSlug.set(launch.slug);
-          this.pinSelected.emit(launch.slug);
-        });
-        button.addEventListener('mouseenter', () => {
-          this.pinHovered.emit(launch.slug);
-        });
-        button.addEventListener('mouseleave', () => {
-          this.pinHovered.emit(null);
-        });
-        button.addEventListener('focus', () => {
-          this.pinHovered.emit(launch.slug);
-        });
-        button.addEventListener('blur', () => {
-          this.pinHovered.emit(null);
-        });
-      }
+      const isSingleMode = mode === 'single';
+      const element = createMapPinElement(launch, isSingleMode, {
+        onSelect: (slug) => {
+          this.internalSelectedSlug.set(slug);
+          this.pinSelected.emit(slug);
+        },
+        onHover: (slug) => this.pinHovered.emit(slug),
+      });
 
       const icon = L.divIcon({
-        html: button,
+        html: element,
         className: 'terraco-map-pin-icon',
         iconSize: [0, 0],
         iconAnchor: [0, 0],
@@ -270,9 +284,10 @@ export class LaunchMapComponent {
       const marker = L.marker([launch.geo.lat, launch.geo.lng], {
         icon,
         keyboard: false,
+        interactive: !isSingleMode,
       }).addTo(map);
 
-      this.markerEntries.push({ slug: launch.slug, marker, button });
+      this.markerEntries.push({ slug: launch.slug, marker, element });
     }
   }
 
@@ -285,15 +300,53 @@ export class LaunchMapComponent {
       const isSelected = mode === 'single' || entry.slug === selected;
       const isHovered = entry.slug === hovered && !isSelected;
 
-      entry.button.classList.toggle('terraco-map-pin--active', isSelected);
-      entry.button.classList.toggle('terraco-map-pin--hovered', isHovered);
+      entry.element.classList.toggle('terraco-map-pin--active', isSelected);
+      entry.element.classList.toggle('terraco-map-pin--hovered', isHovered);
 
       if (mode !== 'single') {
-        entry.button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        entry.element.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
       }
 
       entry.marker.setZIndexOffset(isSelected ? 1000 : isHovered ? 500 : 0);
     }
+  }
+
+  private syncZoomBounds(): void {
+    const map = this.mapInstance;
+    if (!map) {
+      return;
+    }
+    const currentZoom = map.getZoom();
+    this.canZoomIn.set(currentZoom < map.getMaxZoom());
+    this.canZoomOut.set(currentZoom > map.getMinZoom());
+  }
+
+  private panToSelectedLaunch(launch: MappableLancamento): void {
+    const L = this.leafletModule;
+    const map = this.mapInstance;
+    if (
+      !L ||
+      !map ||
+      typeof map.project !== 'function' ||
+      typeof map.unproject !== 'function' ||
+      typeof map.panTo !== 'function'
+    ) {
+      return;
+    }
+
+    const currentZoom = map.getZoom();
+    const mapSize = typeof map.getSize === 'function' ? map.getSize() : null;
+    const offsetY = computeSelectionPanOffsetY(mapSize?.y ?? 0);
+    const targetPoint = map.project([launch.geo.lat, launch.geo.lng], currentZoom);
+    const shiftedCenter = map.unproject(
+      L.point(targetPoint.x, targetPoint.y + offsetY),
+      currentZoom,
+    );
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    map.panTo(shiftedCenter, { animate: !reducedMotion });
   }
 
   private updateViewport(
@@ -313,6 +366,7 @@ export class LaunchMapComponent {
         ? customCenter
         : (items[0]?.geo ?? DEFAULT_BH_CENTER);
       map.setView([point.lat, point.lng], targetZoom, { animate: false });
+      this.syncZoomBounds();
       return;
     }
 
@@ -324,12 +378,14 @@ export class LaunchMapComponent {
     if (points.length === 0) {
       const fallback = isValidGeoCoordinates(customCenter) ? customCenter : DEFAULT_BH_CENTER;
       map.setView([fallback.lat, fallback.lng], targetZoom, { animate: false });
+      this.syncZoomBounds();
       return;
     }
 
     if (points.length === 1) {
       const [lat, lng] = points[0]!;
       map.setView([lat, lng], Math.max(targetZoom, 14), { animate: false });
+      this.syncZoomBounds();
       return;
     }
 
@@ -340,6 +396,7 @@ export class LaunchMapComponent {
       maxZoom: 15,
       animate: false,
     });
+    this.syncZoomBounds();
   }
 
   private clearMarkers(): void {

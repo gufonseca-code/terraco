@@ -45,6 +45,7 @@ export type EditorialLinkArrow = 'right' | 'down' | 'external';
         [href]="'#' + targetId"
         [appSectionJump]="targetId"
         [appSectionJumpFallback]="sectionJumpFallback()"
+        [attr.data-testid]="linkTestId()"
         [class]="linkClasses()"
       >
         <ng-container *ngTemplateOutlet="linkContent" />
@@ -54,12 +55,18 @@ export type EditorialLinkArrow = 'right' | 'down' | 'external';
         [href]="externalHref"
         [attr.target]="external() ? '_blank' : null"
         [attr.rel]="external() ? 'noopener noreferrer' : null"
+        [attr.data-testid]="linkTestId()"
         [class]="linkClasses()"
       >
         <ng-container *ngTemplateOutlet="linkContent" />
       </a>
     } @else {
-      <a [routerLink]="routerLink()" [queryParams]="queryParams()" [class]="linkClasses()">
+      <a
+        [routerLink]="routerLink()"
+        [queryParams]="queryParams()"
+        [attr.data-testid]="linkTestId()"
+        [class]="linkClasses()"
+      >
         <ng-container *ngTemplateOutlet="linkContent" />
       </a>
     }
@@ -79,6 +86,7 @@ export class EditorialLinkComponent {
   readonly weight = input<EditorialLinkWeight>('medium');
   readonly groupHoverArrow = input<boolean>(false);
   readonly arrow = input<EditorialLinkArrow>('right');
+  readonly linkTestId = input<string | null>(null);
 
   readonly normalizedLabel = computed(() => this.label().trim());
   readonly normalizedContext = computed(() => this.contextSuffix().trim());
