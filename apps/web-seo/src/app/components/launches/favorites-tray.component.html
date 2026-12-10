@@ -7,7 +7,7 @@
     [style.bottom]="'calc(1rem + env(safe-area-inset-bottom, 0px) + var(--terraco-consent-banner-inset, 0px))'"
     class="fixed left-1/2 z-40 flex min-h-[56px] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded-pill border border-border-subtle bg-elevated/95 px-3.5 py-2 shadow-floating backdrop-blur-md sm:gap-3 sm:px-4"
   >
-    <div class="flex items-center gap-2 pl-0.5 text-sm font-normal text-ink">
+    <div class="type-ui-label flex items-center gap-2 pl-0.5 font-normal text-ink">
       <app-icon name="heart" [filled]="true" svgClass="h-4 w-4 shrink-0 text-highlight-text" />
       <span class="type-numeric whitespace-nowrap">
         @if (savedCount() === 1) {

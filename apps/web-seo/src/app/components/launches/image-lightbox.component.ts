@@ -65,18 +65,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
               aria-label="Imagem anterior"
               class="absolute left-0 z-10 inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-ink-inverse/20 bg-ink/70 text-ink-inverse hover:border-ink-inverse/45 hover:bg-ink sm:left-2"
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="h-5 w-5"
-              >
-                <path d="m15 18-6-6 6-6" />
-              </svg>
+              <app-icon name="chevron-left" svgClass="h-5 w-5 shrink-0" />
             </button>
           }
 
@@ -102,18 +91,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
               aria-label="Próxima imagem"
               class="absolute right-0 z-10 inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-ink-inverse/20 bg-ink/70 text-ink-inverse hover:border-ink-inverse/45 hover:bg-ink sm:right-2"
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="h-5 w-5"
-              >
-                <path d="m9 18 6-6-6-6" />
-              </svg>
+              <app-icon name="chevron-right" svgClass="h-5 w-5 shrink-0" />
             </button>
           }
         </div>

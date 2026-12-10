@@ -69,7 +69,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
 
       <div class="relative z-10 border-t border-ink/12 bg-canvas/76 backdrop-blur-[3px]">
         <div
-          class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 text-sm font-normal text-ink/80 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8"
+          class="type-ui-label mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 font-normal text-ink/80 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8"
         >
           <app-neighborhood-guides-nav
             ariaLabel="Guias de bairros no rodapé"

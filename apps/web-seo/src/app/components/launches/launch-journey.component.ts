@@ -59,7 +59,7 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
                   <span class="inline-block type-ui-meta type-numeric text-brand">
                     {{ step.number }}
                   </span>
-                  <h3 class="font-display text-lg font-medium leading-snug text-ink">
+                  <h3 class="type-heading-sm text-ink">
                     {{ step.title }}
                   </h3>
                   <p

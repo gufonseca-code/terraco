@@ -70,9 +70,11 @@ O contraste entre uma **serifa orgânica e acolhedora** nos títulos e uma **san
 | `type.display.xl` | `48px–56px` | `1.04` | `500` | Hero principal desktop (tracking `-0.03em`) |
 | `type.display.lg` | `32px–40px` | `1.10` | `500` | Títulos de seção (tracking `-0.025em`) |
 | `type.heading.md` | `20px–24px` | `1.20` | `500` | Títulos de empreendimentos e blocos editoriais |
+| `type.heading.sm` | `18px` (`1.125rem`) | `1.25` | `500` | Subtítulos de cards, pilares e blocos compactos (tracking `-0.015em`) |
 | `type.body.md` | `16px` (`1rem`) | `1.55` | `400` | Texto corrido e descrições principais |
 | `type.ui.label` | `14px` (`0.875rem`) | `1.35` | `500` | Botões, chips de filtro e controles |
 | `type.ui.meta` | `13px` (`0.8125rem`) | `1.40` | `400` | Rótulos técnicos, bairro, entrega e metadados |
+| `type.ui.micro` | `12px` (`0.75rem`) | `1.35` | `400` | Badges compactos, contadores e micro-rótulos técnicos |
 
 ---
 

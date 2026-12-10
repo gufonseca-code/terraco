@@ -93,7 +93,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
             <p class="type-ui-meta text-ink-muted">{{ item.bairro }}, {{ item.cidade }}</p>
             @if (item.badge) {
               <span
-                class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-xs font-medium leading-tight text-success-fg"
+                class="type-ui-micro inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 font-medium text-success-fg"
               >
                 {{ item.badge }}
               </span>

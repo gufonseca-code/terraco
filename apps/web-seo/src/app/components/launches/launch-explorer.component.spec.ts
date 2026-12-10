@@ -261,4 +261,31 @@ describe('LaunchExplorerComponent', () => {
       expect(img.getAttribute('loading')).toBe('lazy');
     }
   });
+
+  it('renders Limpar filtros as ghost appM3Button with app-icon and empty-state CTA as primary appM3Button', async () => {
+    await fixture.whenStable();
+    component.onSearchInputChange('BairroInexistenteXYZ');
+    await fixture.whenStable();
+
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
+
+    const resetButton = buttons.find((btn) => btn.textContent?.includes('Limpar filtros'));
+    expect(resetButton).toBeDefined();
+    expect(resetButton?.classList.contains('terraco-btn')).toBe(true);
+    expect(resetButton?.classList.contains('terraco-m3-chip')).toBe(false);
+    expect(resetButton?.textContent).not.toContain('×');
+    const resetIconSvg = resetButton?.querySelector('app-icon svg') as SVGElement | null;
+    expect(resetIconSvg).not.toBeNull();
+    expect(resetIconSvg?.getAttribute('viewBox')).toBe('0 0 24 24');
+
+    const emptyStateCta = buttons.find((btn) =>
+      btn.textContent?.includes('Ver todos os lançamentos'),
+    );
+    expect(emptyStateCta).toBeDefined();
+    expect(emptyStateCta?.classList.contains('terraco-btn')).toBe(true);
+    expect(emptyStateCta?.classList.contains('bg-action')).toBe(true);
+    expect(emptyStateCta?.classList.contains('terraco-m3-chip')).toBe(false);
+  });
 });
