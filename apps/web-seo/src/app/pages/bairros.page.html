@@ -61,6 +61,19 @@
         </p>
       </div>
 
+      @if (hasLaunchesError() && !hasBairrosError() && bairros().length > 0) {
+        <app-inline-error-recovery
+          class="mt-6"
+          [compact]="true"
+          cardTestId="bairros-launches-error-recovery"
+          heading="Não foi possível carregar os lançamentos agora"
+          headingLevel="h2"
+          message="Os guias de bairros continuam disponíveis abaixo. Tente novamente em instantes para atualizar a disponibilidade de lançamentos em cada região."
+          [retrying]="isLoadingLaunches()"
+          (retry)="retryLaunches()"
+        />
+      }
+
       <div
         class="terraco-mobile-rail mt-6 sm:mt-8 md:grid-cols-1 md:gap-0 md:divide-y md:divide-border-subtle md:border-y md:border-border-subtle"
       >
@@ -78,7 +91,7 @@
                     >
                       <img
                         [ngSrc]="media.url"
-                        alt=""
+                        [alt]="resolveMediaAlt(media, row.bairro.nome)"
                         fill
                         sizes="(max-width: 405px) 82vw, (max-width: 767px) 332px, (max-width: 1023px) calc(100vw - 48px), 480px"
                         ngSrcset="400w, 640w, 800w, 1200w"
@@ -104,6 +117,8 @@
                       <span class="type-ui-meta text-ink-muted">
                         @if (isLoadingLaunches()) {
                           Carregando lançamentos · {{ row.bairro.nome }}
+                        } @else if (hasLaunchesError()) {
+                          Lançamentos indisponíveis no momento · {{ row.bairro.nome }}
                         } @else {
                           Pré-lançamento em curadoria · {{ row.bairro.nome }}
                         }
@@ -124,6 +139,12 @@
                         class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 type-ui-meta font-normal text-ink-muted"
                       >
                         Carregando lançamentos…
+                      </span>
+                    } @else if (hasLaunchesError()) {
+                      <span
+                        class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 type-ui-meta font-normal text-ink-muted"
+                      >
+                        Lançamentos indisponíveis no momento
                       </span>
                     } @else {
                       <span
@@ -182,8 +203,8 @@
 
                     @if (!isLoadingLaunches() && row.launchCount > 0) {
                       <app-editorial-link
-                        [routerLink]="['/lancamentos']"
-                        [queryParams]="{ q: row.searchQuery }"
+                        [routerLink]="['/bairros', row.bairro.slug]"
+                        fragment="bairro-lancamentos"
                         label="Ver lançamentos"
                         [contextSuffix]="
                           row.isNearbyOnly
@@ -199,7 +220,17 @@
                 </div>
               </article>
             } @empty {
-              @if (isLoadingBairros() || isLoadingLaunches()) {
+              @if (hasBairrosError()) {
+                <app-inline-error-recovery
+                  class="my-6 w-full shrink-0"
+                  cardTestId="bairros-error-recovery"
+                  heading="Não foi possível carregar os bairros agora"
+                  headingLevel="h2"
+                  message="Nossos dados estão temporariamente indisponíveis. Tente novamente em instantes para ver todos os guias de bairros em Belo Horizonte."
+                  [retrying]="isLoadingBairros()"
+                  (retry)="retryBairros()"
+                />
+              } @else if (isLoadingBairros() || isLoadingLaunches()) {
                 <div
                   role="status"
                   aria-busy="true"
@@ -225,40 +256,6 @@
                       </div>
                     </div>
                   }
-                </div>
-              } @else if (hasBairrosError()) {
-                <div
-                  role="alert"
-                  class="my-6 w-full shrink-0 rounded-lg border border-border-subtle bg-surface p-6 sm:p-8 lg:p-10"
-                >
-                  <div class="max-w-xl space-y-3">
-                    <p class="type-ui-meta uppercase tracking-widest text-ink-muted">
-                      Instabilidade temporária
-                    </p>
-                    <h2 class="type-heading-md text-ink">
-                      Não foi possível carregar os bairros agora
-                    </h2>
-                    <p class="type-body-md text-ink-muted">
-                      Nossos dados estão temporariamente indisponíveis. Tente novamente em instantes
-                      para ver todos os guias de bairros em Belo Horizonte.
-                    </p>
-                    <div class="pt-2">
-                      <button
-                        type="button"
-                        appM3Button
-                        variant="tonal"
-                        [disabled]="isLoadingBairros()"
-                        [attr.aria-busy]="isLoadingBairros() ? 'true' : null"
-                        (click)="retryBairros()"
-                        class="type-ui-label inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-2 disabled:cursor-wait disabled:opacity-70"
-                      >
-                        <app-icon name="refresh" svgClass="h-4 w-4 shrink-0" />
-                        <span>
-                          {{ isLoadingBairros() ? 'Tentando novamente…' : 'Tentar novamente' }}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
                 </div>
               } @else {
                 <div
@@ -286,37 +283,14 @@
               }
             }
           } @error {
-            <div
-              role="alert"
-              class="my-6 w-full shrink-0 rounded-lg border border-border-subtle bg-surface p-6 sm:p-8 lg:p-10"
-            >
-              <div class="max-w-xl space-y-3">
-                <p class="type-ui-meta uppercase tracking-widest text-ink-muted">
-                  Instabilidade temporária
-                </p>
-                <h2 class="type-heading-md text-ink">Não foi possível carregar os bairros agora</h2>
-                <p class="type-body-md text-ink-muted">
-                  Nossos dados estão temporariamente indisponíveis. Tente novamente em instantes
-                  para ver todos os guias de bairros em Belo Horizonte.
-                </p>
-                <div class="pt-2">
-                  <button
-                    type="button"
-                    appM3Button
-                    variant="tonal"
-                    [disabled]="isLoadingBairros()"
-                    [attr.aria-busy]="isLoadingBairros() ? 'true' : null"
-                    (click)="retryBairros()"
-                    class="type-ui-label inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-2 disabled:cursor-wait disabled:opacity-70"
-                  >
-                    <app-icon name="refresh" svgClass="h-4 w-4 shrink-0" />
-                    <span>
-                      {{ isLoadingBairros() ? 'Tentando novamente…' : 'Tentar novamente' }}
-                    </span>
-                  </button>
-                </div>
-              </div>
-            </div>
+            <app-inline-error-recovery
+              class="my-6 w-full shrink-0"
+              heading="Não foi possível carregar os bairros agora"
+              headingLevel="h2"
+              message="Nossos dados estão temporariamente indisponíveis. Tente novamente em instantes para ver todos os guias de bairros em Belo Horizonte."
+              [retrying]="isLoadingBairros()"
+              (retry)="retryBairros()"
+            />
           }
         }
       </div>

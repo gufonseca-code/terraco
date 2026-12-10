@@ -100,6 +100,8 @@ export class PrimeViewLandingComponent {
 
   readonly hasGallery = computed(() => this.galleryImages().length > 0);
 
+  readonly hasFaqs = computed(() => Boolean(this.item().faqs?.length));
+
   readonly bairroGuideSlug = computed<string | null>(() => {
     const currentBairro = this.item().bairro;
     const match = this.bairrosService

@@ -17,25 +17,23 @@ import {
   type LaunchDocItem,
   type LaunchFloorPlan,
 } from '../../core';
-import {
-  M3ButtonDirective,
-  M3ChipDirective,
-  M3MediaTileDirective,
-} from '../shared/m3-tactile.directives';
+import { M3ButtonDirective, M3MediaTileDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { VisitSchedulePickerComponent } from '../shared/visit-schedule-picker.component';
 import {
   type VisitScheduleSelection,
   buildLaunchVisitMessage,
   createDefaultVisitSchedule,
+  createLaunchVisitContext,
   downloadVisitIcs,
 } from '../shared/visit-schedule.helpers';
+
+let nextFloorPlanDetailsId = 0;
 
 @Component({
   selector: 'app-launch-floor-plan-details',
   imports: [
     M3ButtonDirective,
-    M3ChipDirective,
     M3MediaTileDirective,
     TerracoIconComponent,
     VisitSchedulePickerComponent,
@@ -54,19 +52,30 @@ export class LaunchFloorPlanDetailsComponent {
   readonly item = input.required<Lancamento>();
   readonly plan = input.required<LaunchFloorPlan>();
 
+  readonly visitPanelId = `floor-plan-visit-panel-${++nextFloorPlanDetailsId}`;
+
   readonly openLightbox = output<void>();
   readonly inquirePlan = output<LaunchFloorPlan>();
 
   private readonly itemSlug = computed(() => this.item().slug);
+
+  readonly visitContext = computed(() => createLaunchVisitContext(this.item()));
 
   readonly visitSchedulingOpen = linkedSignal<string, boolean>({
     source: this.itemSlug,
     computation: () => false,
   });
 
-  readonly visitSchedule = linkedSignal<string, VisitScheduleSelection>({
-    source: this.itemSlug,
-    computation: () => createDefaultVisitSchedule(),
+  readonly visitSchedule = linkedSignal<
+    { slug: string; decoradoDisponivel?: boolean },
+    VisitScheduleSelection
+  >({
+    source: () => ({
+      slug: this.itemSlug(),
+      decoradoDisponivel: this.visitContext().decoradoDisponivel,
+    }),
+    computation: ({ decoradoDisponivel }) =>
+      createDefaultVisitSchedule(new Date(), { decoradoDisponivel }),
   });
 
   readonly visitMessage = computed(() =>
@@ -137,7 +146,7 @@ export class LaunchFloorPlanDetailsComponent {
         launchName: currentItem.nome,
         slug: currentItem.slug,
         neighborhood: currentItem.bairro,
-        address: currentItem.endereco,
+        address: this.visitContext().address ?? currentItem.endereco,
         plan: this.plan(),
         schedule: this.visitSchedule(),
       },

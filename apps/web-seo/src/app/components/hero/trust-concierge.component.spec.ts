@@ -58,7 +58,9 @@ describe('TrustConciergeComponent', () => {
 
     const host = fixture.nativeElement as HTMLElement;
     const buttons = Array.from(
-      host.querySelectorAll<HTMLButtonElement>('#como-funciona [role="group"] button'),
+      host.querySelectorAll<HTMLButtonElement>(
+        '#como-funciona [role="group"][aria-label="Assunto para conversa no WhatsApp"] button',
+      ),
     );
     expect(buttons).toHaveLength(4);
     expect(buttons[0]?.getAttribute('aria-pressed')).toBe('true');
@@ -76,23 +78,31 @@ describe('TrustConciergeComponent', () => {
     expect(cta?.href).toContain(encodeURIComponent('Quero simular entrada, FGTS'));
   });
 
-  it('hides visit schedule picker and ICS button for non-visit intents', async () => {
+  it('keeps visit schedule disclosure collapsed with inert and hides ICS button for non-visit intents', async () => {
     const { fixture } = setup();
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('[data-testid="visit-schedule-picker"]')).toBeNull();
+    const disclosure = host.querySelector('[data-testid="home-visit-disclosure"]');
+    expect(disclosure).not.toBeNull();
+    expect(disclosure?.classList.contains('terraco-m3-disclosure-panel')).toBe(true);
+    expect(disclosure?.getAttribute('data-expanded')).toBe('false');
+    expect(disclosure?.hasAttribute('inert')).toBe(true);
     expect(host.querySelector('[data-testid="home-whatsapp-ics-button"]')).toBeNull();
   });
 
-  it('reveals dark-tone visit picker when Agendar visita is selected and updates WhatsApp URL with UTM params', async () => {
+  it('reveals dark-tone visit picker when Agendar visita is selected and preserves selection across close and reopen', async () => {
     const { fixture, announceSpy } = setup();
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
+    const disclosure = host.querySelector('[data-testid="home-visit-disclosure"]');
     fixture.componentInstance.selectIntent('visita');
     await fixture.whenStable();
 
+    expect(disclosure?.getAttribute('data-expanded')).toBe('true');
+    expect(disclosure?.hasAttribute('inert')).toBe(false);
+    expect(host.querySelector('[data-testid="home-whatsapp-ics-button"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="visit-schedule-picker"]')).not.toBeNull();
     const icsButton = host.querySelector<HTMLButtonElement>(
       '[data-testid="home-whatsapp-ics-button"]',
@@ -104,7 +114,12 @@ describe('TrustConciergeComponent', () => {
     expect(icsButton?.classList.contains('type-ui-meta')).toBe(false);
     expect(icsButton?.classList.contains('focus-visible:outline-highlight')).toBe(false);
 
+    const dateButtons = Array.from(host.querySelectorAll<HTMLButtonElement>('[data-visit-date]'));
+    const chosenDateIso = dateButtons[2]?.getAttribute('data-visit-date') ?? '';
+    expect(chosenDateIso).not.toBe('');
+
     host.querySelector<HTMLButtonElement>('[data-visit-format="videochamada"]')?.click();
+    dateButtons[2]?.click();
     host.querySelector<HTMLButtonElement>('[data-visit-window="fim_de_tarde"]')?.click();
     await fixture.whenStable();
 
@@ -118,10 +133,61 @@ describe('TrustConciergeComponent', () => {
     expect(decodeURIComponent(href)).toContain('do fim de tarde (17h–19h)');
     expect(announceSpy).toHaveBeenCalled();
 
-    // Switching back to another intent hides the scheduling controls
+    // Switching back to another intent collapses the disclosure with inert
     fixture.componentInstance.selectIntent('simulacao');
     await fixture.whenStable();
-    expect(host.querySelector('[data-testid="visit-schedule-picker"]')).toBeNull();
+    expect(disclosure?.getAttribute('data-expanded')).toBe('false');
+    expect(disclosure?.hasAttribute('inert')).toBe(true);
     expect(host.querySelector('[data-testid="home-whatsapp-ics-button"]')).toBeNull();
+
+    // Reopening preserves the exact active format, date, period, WhatsApp URL, and ICS payload
+    fixture.componentInstance.selectIntent('visita');
+    await fixture.whenStable();
+    expect(disclosure?.getAttribute('data-expanded')).toBe('true');
+    expect(disclosure?.hasAttribute('inert')).toBe(false);
+    expect(
+      host.querySelector('[data-visit-format="videochamada"]')?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(
+      host.querySelector(`[data-visit-date="${chosenDateIso}"]`)?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(
+      host.querySelector('[data-visit-window="fim_de_tarde"]')?.getAttribute('aria-pressed'),
+    ).toBe('true');
+
+    let capturedBlob: Blob | null = null;
+    const createObjectUrlSpy = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockImplementation((obj: Blob | MediaSource) => {
+        if (obj instanceof Blob) capturedBlob = obj;
+        return 'blob:test-ics';
+      });
+    const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    try {
+      host.querySelector<HTMLButtonElement>('[data-testid="home-whatsapp-ics-button"]')?.click();
+      await fixture.whenStable();
+      expect(capturedBlob).not.toBeNull();
+      const icsText = await (capturedBlob as Blob | null)!.text();
+      expect(icsText).toContain('Visita por videochamada');
+      expect(icsText).toContain(chosenDateIso);
+      expect(icsText).toContain('Fim de tarde (17h–19h)');
+    } finally {
+      createObjectUrlSpy.mockRestore();
+      revokeObjectUrlSpy.mockRestore();
+    }
+
+    // Clicking back to default format immediately updates active button and preview
+    host.querySelector<HTMLButtonElement>('[data-visit-format="presencial"]')?.click();
+    await fixture.whenStable();
+    const inPersonBtn = host.querySelector('[data-visit-format="presencial"]');
+    expect(inPersonBtn?.getAttribute('aria-pressed')).toBe('true');
+    expect(inPersonBtn?.textContent?.trim()).toBe('Atendimento presencial');
+    const updatedPreview =
+      host.querySelector('[data-testid="home-whatsapp-preview"]')?.textContent ?? '';
+    expect(updatedPreview).toContain('visita presencial em um lançamento do Terraço em BH');
+    expect(updatedPreview).not.toContain('no decorado');
+    expect(
+      host.querySelector('[data-testid="visit-picker-confirmation-notice"]')?.textContent,
+    ).toContain('confirmação do corretor no WhatsApp');
   });
 });

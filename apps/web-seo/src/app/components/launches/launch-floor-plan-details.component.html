@@ -157,7 +157,7 @@
   }
 
   <!-- Contextual action routing to unified WhatsApp strip + inline visit scheduling -->
-  <div class="space-y-3 pt-1">
+  <div class="pt-1">
     <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
       <a
         href="#contato-whatsapp"
@@ -173,66 +173,82 @@
 
       <button
         type="button"
-        appM3Chip
-        tone="light"
+        appM3Button
+        variant="outline"
         [active]="visitSchedulingOpen()"
         (click)="toggleVisitScheduling()"
         [attr.aria-expanded]="visitSchedulingOpen()"
-        [attr.aria-pressed]="visitSchedulingOpen()"
+        [attr.aria-controls]="visitPanelId"
         data-testid="floor-plan-schedule-visit-toggle"
         class="type-ui-meta inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-2.5 font-medium"
       >
         <app-icon name="calendar" svgClass="h-3.5 w-3.5 shrink-0" />
         <span>Agendar visita</span>
+        <app-icon
+          name="chevron-down"
+          svgClass="terraco-m3-accordion-chevron h-3.5 w-3.5 shrink-0"
+        />
       </button>
     </div>
 
-    @if (visitSchedulingOpen()) {
-      <div
-        data-testid="floor-plan-visit-panel"
-        class="space-y-4 rounded-lg border border-border-subtle bg-elevated p-4 sm:p-5"
-      >
-        <app-visit-schedule-picker tone="light" (scheduleChange)="onVisitScheduleChange($event)" />
+    <div
+      [id]="visitPanelId"
+      data-testid="floor-plan-visit-panel"
+      [attr.data-expanded]="visitSchedulingOpen()"
+      [attr.inert]="visitSchedulingOpen() ? null : true"
+      class="terraco-m3-disclosure-panel"
+    >
+      <div class="terraco-m3-disclosure-body">
+        <div class="pt-3">
+          <div class="space-y-4 rounded-lg border border-border-subtle bg-elevated p-4 sm:p-5">
+            <app-visit-schedule-picker
+              tone="light"
+              [visitContext]="visitContext()"
+              [schedule]="visitSchedule()"
+              (scheduleChange)="onVisitScheduleChange($event)"
+            />
 
-        <div class="space-y-3 border-t border-border-subtle pt-4">
-          <p
-            data-testid="floor-plan-visit-preview"
-            class="border-l-2 border-brand pl-3.5 type-body-md text-ink"
-          >
-            “{{ visitMessage() }}”
-          </p>
+            <div class="space-y-3 border-t border-border-subtle pt-4">
+              <p
+                data-testid="floor-plan-visit-preview"
+                class="border-l-2 border-brand pl-3.5 type-body-md text-ink"
+              >
+                “{{ visitMessage() }}”
+              </p>
 
-          <div class="flex flex-wrap items-center gap-2.5">
-            <a
-              [href]="visitWhatsappHref()"
-              target="_blank"
-              rel="noopener noreferrer"
-              appM3Button
-              variant="primary"
-              data-testid="floor-plan-visit-whatsapp"
-              class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-5 py-2.5 font-medium"
-            >
-              Abrir WhatsApp com esta mensagem
-            </a>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <a
+                  [href]="visitWhatsappHref()"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  appM3Button
+                  variant="primary"
+                  data-testid="floor-plan-visit-whatsapp"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-5 py-2.5 font-medium"
+                >
+                  Abrir WhatsApp com esta mensagem
+                </a>
 
-            <button
-              type="button"
-              appM3Button
-              variant="outline"
-              (click)="onDownloadIcs()"
-              data-testid="floor-plan-visit-ics"
-              class="type-ui-meta inline-flex min-h-[44px] items-center justify-center gap-2 px-4 py-2.5 font-medium"
-            >
-              <app-icon name="calendar" svgClass="h-4 w-4 shrink-0" />
-              <span>Baixar lembrete (.ics)</span>
-            </button>
+                <button
+                  type="button"
+                  appM3Button
+                  variant="outline"
+                  (click)="onDownloadIcs()"
+                  data-testid="floor-plan-visit-ics"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center justify-center gap-2 px-4 py-2.5 font-medium"
+                >
+                  <app-icon name="calendar" svgClass="h-4 w-4 shrink-0" />
+                  <span>Baixar lembrete (.ics)</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-    }
+    </div>
 
     @if (item().plantasObservacao) {
-      <p class="type-ui-meta pt-1 text-ink-muted">
+      <p class="type-ui-meta mt-3 pt-1 text-ink-muted">
         {{ item().plantasObservacao }}
       </p>
     }

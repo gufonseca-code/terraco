@@ -142,6 +142,20 @@ describe('ConsentBannerComponent focus lifecycle', () => {
     expect(acceptBtn.classList.contains('text-ink-inverse')).toBe(true);
     expect(acceptBtn.classList.contains('bg-action')).toBe(false);
   });
+
+  it('discloses both measurement (Google Analytics 4) and marketing (Meta Pixel) cookies and clarifies optional tools load only after acceptance', () => {
+    const description = hostEl.querySelector<HTMLElement>('#consent-banner-description');
+    const text = description?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+    expect(text).toContain('Google Analytics 4');
+    expect(text).toContain('Meta Pixel');
+    expect(text).toContain('medição');
+    expect(text).toContain('marketing');
+    expect(text).toContain(
+      'Ferramentas opcionais de medição e marketing só são carregadas após o seu aceite.',
+    );
+    expect(text).not.toContain('Nada é carregado antes da sua escolha');
+  });
 });
 
 describe('ConsentBannerComponent viewport inset registration', () => {

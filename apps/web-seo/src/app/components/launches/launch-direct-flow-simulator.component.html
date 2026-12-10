@@ -14,35 +14,51 @@
     />
 
     <div class="space-y-2">
-      <span class="type-ui-label type-numeric block font-normal text-ink">
-        Modelo de pagamento do saldo ({{ balancePercentLabel() }})
-      </span>
-      <div role="group" aria-label="Modelo de pagamento do saldo" appM3Group layout="stack-sm">
-        <button
-          type="button"
-          appM3GroupItem
-          tone="canvas"
-          data-testid="direct-plan-equal"
-          [active]="directPlanType() === 'equal'"
-          (click)="selectDirectPlan('equal')"
-          [attr.aria-pressed]="directPlanType() === 'equal'"
-          class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3.5 py-1.5 text-center lg:min-h-[42px]"
+      @if (hasMultiplePlans()) {
+        <span class="type-ui-label type-numeric block font-normal text-ink">
+          Modelo de pagamento do saldo ({{ balancePercentLabel() }})
+        </span>
+        <div role="group" aria-label="Modelo de pagamento do saldo" appM3Group layout="stack-sm">
+          @if (availablePlans().includes('equal')) {
+            <button
+              type="button"
+              appM3GroupItem
+              tone="canvas"
+              data-testid="direct-plan-equal"
+              [active]="directPlanType() === 'equal'"
+              (click)="selectDirectPlan('equal')"
+              [attr.aria-pressed]="directPlanType() === 'equal'"
+              class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3.5 py-1.5 text-center lg:min-h-[42px]"
+            >
+              {{ equalPlanLabel() }}
+            </button>
+          }
+          @if (availablePlans().includes('hybrid')) {
+            <button
+              type="button"
+              appM3GroupItem
+              tone="canvas"
+              data-testid="direct-plan-hybrid"
+              [active]="directPlanType() === 'hybrid'"
+              (click)="selectDirectPlan('hybrid')"
+              [attr.aria-pressed]="directPlanType() === 'hybrid'"
+              class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3.5 py-1.5 text-center lg:min-h-[42px]"
+            >
+              {{ hybridPlanLabel() }}
+            </button>
+          }
+        </div>
+      } @else {
+        <span class="type-ui-label type-numeric block font-normal text-ink">
+          Condição publicada do saldo ({{ balancePercentLabel() }})
+        </span>
+        <p
+          data-testid="direct-plan-readonly"
+          class="type-ui-meta type-numeric flex min-h-[44px] items-center justify-center rounded-full border border-border-subtle bg-canvas px-4 py-2 text-center text-ink lg:min-h-[42px]"
         >
-          {{ equalPlanLabel() }}
-        </button>
-        <button
-          type="button"
-          appM3GroupItem
-          tone="canvas"
-          data-testid="direct-plan-hybrid"
-          [active]="directPlanType() === 'hybrid'"
-          (click)="selectDirectPlan('hybrid')"
-          [attr.aria-pressed]="directPlanType() === 'hybrid'"
-          class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3.5 py-1.5 text-center lg:min-h-[42px]"
-        >
-          {{ hybridPlanLabel() }}
-        </button>
-      </div>
+          {{ activePlanLabel() }}
+        </p>
+      }
     </div>
 
     <div class="grid gap-5 sm:grid-cols-2">
@@ -138,9 +154,16 @@
           @if (result().keysBalloon > 0) {
             <div class="flex items-baseline justify-between gap-3">
               <dt class="type-ui-meta type-numeric text-ink-muted">
-                Chaves (mês {{ directTermMonths() }})
+                @if (directInccRate() > 0) {
+                  Chaves projetadas (mês {{ directTermMonths() }})
+                } @else {
+                  Chaves (mês {{ directTermMonths() }})
+                }
               </dt>
-              <dd class="type-ui-label type-numeric text-right font-normal text-ink">
+              <dd
+                data-testid="simulator-direct-keys"
+                class="type-ui-label type-numeric text-right font-normal text-ink"
+              >
                 {{ formattedDirectKeysBalloon() }}
               </dd>
             </div>

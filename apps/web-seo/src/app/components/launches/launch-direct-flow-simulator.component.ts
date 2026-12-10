@@ -4,7 +4,7 @@ import {
   computed,
   inject,
   input,
-  linkedSignal,
+  model,
   output,
 } from '@angular/core';
 import {
@@ -23,6 +23,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import {
   buildDirectFlowWhatsAppMessage,
   calculateDirectFlow,
+  calculateInccFactor,
   formatDirectDefaultValueHint,
   formatDirectEqualPlanLabel,
   formatDirectFlowAnnouncement,
@@ -32,7 +33,7 @@ import {
   formatPercentPtBr,
   getDirectBalancePercent,
   getPreKeysEquityPercent,
-  resolveInitialPropertyValue,
+  resolveDirectPlanConfig,
   type DirectPlanType,
   type KeysBalanceHandoff,
 } from './launch-simulator.calculations';
@@ -64,26 +65,14 @@ export class LaunchDirectFlowSimulatorComponent {
   readonly fluxo = input.required<LaunchDirectFlowConfig>();
   readonly keysBalanceHandoff = output<KeysBalanceHandoff>();
 
-  private readonly itemSlug = computed(() => this.item().slug);
+  readonly directPropertyValue = model.required<number>();
+  readonly directPlanType = model.required<DirectPlanType>();
+  readonly directTermMonths = model.required<number>();
+  readonly directInccRate = model.required<number>();
 
-  readonly directPropertyValue = linkedSignal({
-    source: this.item,
-    computation: (currentItem) =>
-      currentItem.fluxoDireto?.valorPadrao ??
-      resolveInitialPropertyValue(currentItem.precoAPartirDe),
-  });
-  readonly directPlanType = linkedSignal<string, DirectPlanType>({
-    source: this.itemSlug,
-    computation: () => 'equal',
-  });
-  readonly directTermMonths = linkedSignal({
-    source: this.item,
-    computation: (currentItem) => currentItem.fluxoDireto?.prazosMeses[0] ?? 36,
-  });
-  readonly directInccRate = linkedSignal<string, number>({
-    source: this.itemSlug,
-    computation: () => 0,
-  });
+  readonly resolvedPlanConfig = computed(() => resolveDirectPlanConfig(this.fluxo()));
+  readonly availablePlans = computed(() => this.resolvedPlanConfig().availablePlans);
+  readonly hasMultiplePlans = computed(() => this.availablePlans().length > 1);
 
   readonly result = computed(() =>
     calculateDirectFlow({
@@ -106,7 +95,7 @@ export class LaunchDirectFlowSimulatorComponent {
     formatCurrencyBRL(this.result().annualBalloon),
   );
   readonly formattedDirectKeysBalloon = computed(() =>
-    formatCurrencyBRL(this.result().keysBalloon),
+    formatCurrencyBRL(this.result().projectedKeysBalloon),
   );
   readonly formattedDirectTotal = computed(() => formatCurrencyBRL(this.result().projectedTotal));
   readonly defaultValueHint = computed(() => formatDirectDefaultValueHint(this.fluxo()));
@@ -115,6 +104,9 @@ export class LaunchDirectFlowSimulatorComponent {
   );
   readonly equalPlanLabel = computed(() => formatDirectEqualPlanLabel(this.fluxo()));
   readonly hybridPlanLabel = computed(() => formatDirectHybridPlanLabel(this.fluxo()));
+  readonly activePlanLabel = computed(() =>
+    this.directPlanType() === 'equal' ? this.equalPlanLabel() : this.hybridPlanLabel(),
+  );
   readonly inccRateLabel = computed(() =>
     formatDirectInccRateLabel(this.fluxo().inccSimuladoAnual),
   );
@@ -153,6 +145,9 @@ export class LaunchDirectFlowSimulatorComponent {
   }
 
   selectDirectPlan(plan: DirectPlanType): void {
+    if (!this.availablePlans().includes(plan)) {
+      return;
+    }
     this.directPlanType.set(plan);
     this.liveAnnouncer.announce(
       formatDirectFlowAnnouncement(this.result(), this.directTermMonths(), this.directInccRate()),
@@ -177,9 +172,20 @@ export class LaunchDirectFlowSimulatorComponent {
     if (this.directPlanType() !== 'hybrid' || this.result().keysBalloon <= 0) {
       return;
     }
+    const nominalPropertyValue = this.directPropertyValue();
+    const inccRate = this.directInccRate();
+    const termMonths = this.directTermMonths();
+    const adjustedPropertyValue =
+      inccRate > 0
+        ? Math.round(nominalPropertyValue * calculateInccFactor(inccRate, termMonths))
+        : nominalPropertyValue;
+
     this.keysBalanceHandoff.emit({
-      propertyValue: this.directPropertyValue(),
+      propertyValue: adjustedPropertyValue,
+      nominalPropertyValue,
       downPaymentPercent: getPreKeysEquityPercent(this.fluxo()),
+      inccRate,
+      termMonths,
     });
   }
 }

@@ -22,16 +22,21 @@ import { LaunchBankFinancingSimulatorComponent } from './launch-bank-financing-s
 import { LaunchDirectFlowSimulatorComponent } from './launch-direct-flow-simulator.component';
 import { LaunchRentalYieldSimulatorComponent } from './launch-rental-yield-simulator.component';
 import {
+  MAX_PROPERTY_VALUE,
+  MIN_PROPERTY_VALUE,
   calculateBankFinancing,
   calculateDirectFlow,
   calculateShortStayRental,
   clampPropertyValue,
   formatBankFinancingAnnouncement,
   formatDirectFlowAnnouncement,
+  formatDirectInccRateLabel,
   formatDirectTermSummary,
   formatPercentPtBr,
   formatShortStayRentalAnnouncement,
+  resolveDirectPlanConfig,
   resolveInitialPropertyValue,
+  type DirectPlanType,
   type KeysBalanceHandoff,
   type SimulatorMode,
 } from './launch-simulator.calculations';
@@ -82,6 +87,40 @@ export class LaunchSimulatorComponent {
     formatDirectTermSummary(this.directFlow()?.prazosMeses ?? []),
   );
 
+  readonly directPropertyValue = linkedSignal({
+    source: this.item,
+    computation: (currentItem) =>
+      currentItem.fluxoDireto?.valorPadrao ??
+      resolveInitialPropertyValue(currentItem.precoAPartirDe),
+  });
+  readonly directPlanType = linkedSignal<Lancamento, DirectPlanType>({
+    source: this.item,
+    computation: (currentItem) => resolveDirectPlanConfig(currentItem.fluxoDireto).defaultPlan,
+  });
+  readonly directTermMonths = linkedSignal({
+    source: this.item,
+    computation: (currentItem) => currentItem.fluxoDireto?.prazosMeses[0] ?? 36,
+  });
+  readonly directInccRate = linkedSignal<string, number>({
+    source: this.itemSlug,
+    computation: () => 0,
+  });
+
+  readonly rentalAcquisitionValue = linkedSignal({
+    source: this.item,
+    computation: (currentItem) =>
+      currentItem.potencialLocacao?.curtaDuracao?.valorReferenciaPadrao ?? 319_000,
+  });
+  readonly rentalAdr = linkedSignal({
+    source: this.item,
+    computation: (currentItem) => currentItem.potencialLocacao?.curtaDuracao?.diariaMediaBh ?? 344,
+  });
+  readonly rentalOccupancyPct = linkedSignal({
+    source: this.item,
+    computation: (currentItem) =>
+      currentItem.potencialLocacao?.curtaDuracao?.ocupacaoPadraoPct ?? 56,
+  });
+
   readonly propertyValue = linkedSignal({
     source: this.item,
     computation: (currentItem) => resolveInitialPropertyValue(currentItem.precoAPartirDe),
@@ -90,10 +129,16 @@ export class LaunchSimulatorComponent {
     source: this.itemSlug,
     computation: () => 20,
   });
-  readonly handoffDownPaymentPercent = linkedSignal<string, number | null>({
+  readonly handoffContext = linkedSignal<string, KeysBalanceHandoff | null>({
     source: this.itemSlug,
     computation: () => null,
   });
+  readonly handoffDownPaymentPercent = computed(
+    () => this.handoffContext()?.downPaymentPercent ?? null,
+  );
+  readonly bankMaxPropertyValue = computed(() =>
+    Math.max(MAX_PROPERTY_VALUE, this.propertyValue()),
+  );
   readonly fgtsAmount = linkedSignal({
     source: this.itemSlug,
     computation: () => 0,
@@ -129,9 +174,9 @@ export class LaunchSimulatorComponent {
       const shortStay = this.rentalStudy()?.curtaDuracao;
       if (shortStay) {
         const result = calculateShortStayRental({
-          acquisitionValue: shortStay.valorReferenciaPadrao ?? 319_000,
-          adr: shortStay.diariaMediaBh ?? 344,
-          occupancyPct: shortStay.ocupacaoPadraoPct ?? 56,
+          acquisitionValue: this.rentalAcquisitionValue(),
+          adr: this.rentalAdr(),
+          occupancyPct: this.rentalOccupancyPct(),
           opexPct: shortStay.opexPadraoPct ?? 30,
           daysPerMonth: shortStay.diasPorMes ?? 30.4,
         });
@@ -146,29 +191,48 @@ export class LaunchSimulatorComponent {
 
     const fluxo = this.directFlow();
     if (fluxo) {
-      const termMonths = fluxo.prazosMeses[0] ?? 36;
+      const termMonths = this.directTermMonths();
+      const inccRate = this.directInccRate();
       const result = calculateDirectFlow({
-        propertyValue: fluxo.valorPadrao ?? resolveInitialPropertyValue(this.item().precoAPartirDe),
-        planType: 'equal',
+        propertyValue: this.directPropertyValue(),
+        planType: this.directPlanType(),
         termMonths,
-        inccRate: 0,
+        inccRate,
         config: fluxo,
       });
       this.liveAnnouncer.announce(
-        `Modo fluxo direto. ${formatDirectFlowAnnouncement(result, termMonths, 0)}`,
+        `Modo fluxo direto. ${formatDirectFlowAnnouncement(result, termMonths, inccRate)}`,
       );
     }
   }
 
   onKeysBalanceHandoff(event: KeysBalanceHandoff): void {
-    const clampedValue = clampPropertyValue(event.propertyValue);
+    const maxBound = Math.max(MAX_PROPERTY_VALUE, event.propertyValue);
+    const clampedValue = clampPropertyValue(event.propertyValue, MIN_PROPERTY_VALUE, maxBound);
     const clampedDownPayment = Math.min(100, Math.max(0, event.downPaymentPercent));
+    const safeInccRate = event.inccRate > 0 && Number.isFinite(event.inccRate) ? event.inccRate : 0;
+    const safeTermMonths =
+      event.termMonths > 0 && Number.isFinite(event.termMonths) ? event.termMonths : 0;
+    const clampedNominal = clampPropertyValue(event.nominalPropertyValue);
+
     this.propertyValue.set(clampedValue);
     this.downPaymentPercent.set(clampedDownPayment);
-    this.handoffDownPaymentPercent.set(clampedDownPayment);
+    this.handoffContext.set({
+      propertyValue: clampedValue,
+      nominalPropertyValue: clampedNominal,
+      downPaymentPercent: clampedDownPayment,
+      inccRate: safeInccRate,
+      termMonths: safeTermMonths,
+    });
+    this.fgtsAmount.set(0);
     this.simulatorMode.set('financing');
+
+    const inccAnnouncement =
+      safeInccRate > 0
+        ? ` com INCC de ${formatDirectInccRateLabel(safeInccRate)} em ${safeTermMonths} meses`
+        : ' em valores nominais';
     this.liveAnnouncer.announce(
-      `Saldo das chaves transferido para financiamento bancário com ${formatPercentPtBr(clampedDownPayment)} pago na obra. ${formatBankFinancingAnnouncement(this.bankFinancing())}`,
+      `Saldo das chaves transferido para financiamento bancário${inccAnnouncement}, com ${formatPercentPtBr(clampedDownPayment)} pago na obra. ${formatBankFinancingAnnouncement(this.bankFinancing())}`,
     );
     afterNextRender(
       () => {

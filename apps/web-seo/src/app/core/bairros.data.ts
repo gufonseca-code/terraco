@@ -20,7 +20,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     servicos:
       'Rotina bem atendida por supermercados, farmácias, padarias, escolas e academias no próprio bairro e no entorno imediato do Shopping Paragem e da Av. Professor Mário Werneck.',
     perfilImoveis:
-      'Predomínio de condomínios residenciais contemporâneos de 1 e 2 quartos com suíte, plantas entre 49 e 103 m², varanda ou área garden e lazer completo entregue decorado.',
+      'Predomínio de condomínios residenciais contemporâneos de 1 e 2 quartos com suíte, plantas entre 49 e 103 m², sala integrada com janela ampla, opções Garden ou coberturas lineares e lazer completo entregue decorado.',
     matchBairros: ['Estoril'],
     media: {
       url: '/images/lancamentos/prime-view/cover.webp',
@@ -107,7 +107,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       {
         pergunta: 'Qual é o perfil do lançamento disponível no Prado?',
         resposta:
-          'O Brumadinho 165 (Rua Brumadinho, 165, esquina com Rua Chapecó) está em pré-lançamento a preço de custo a partir de R$ 10.000/m² (compra direta em 36 ou 40 meses). Reúne 31 studios de 28,11 a ~29 m² com 5 layouts ilustrativos, elevador, rooftop com lazer, academia, espaço gourmet e lavanderia compartilhada, condomínio econômico e vagas opcionais de carro e moto.',
+          'O Brumadinho 165 (Rua Brumadinho, 165, esquina com Rua Chapecó) está em pré-lançamento a preço de custo a partir de R$ 298.000 (referência de R$ 10.630/m², compra direta em 36 ou 40 meses). Reúne 31 studios de 28,11 a ~29 m² com 5 layouts ilustrativos, elevador, rooftop com lazer, academia, espaço gourmet e lavanderia compartilhada, condomínio econômico e vagas opcionais de carro e moto.',
       },
     ],
   },
@@ -205,7 +205,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       {
         pergunta: 'Qual é o diferencial dos lançamentos no Serrano?',
         resposta:
-          'Os empreendimentos recentes oferecem ótimo custo-benefício para quem busca 2 quartos com suíte e varanda em condomínio fechado, frequentemente com vista livre para áreas verdes e lazer completo entregue mobiliado.',
+          'Os empreendimentos recentes oferecem ótimo custo-benefício para quem busca 1 e 2 quartos com suíte em condomínio fechado — com varanda nas unidades Tipo e área privativa nas Garden —, frequentemente com vista livre para áreas verdes, lazer completo e comodidades integradas.',
       },
       {
         pergunta: 'O Serrano tem comércio e serviços por perto?',
@@ -236,7 +236,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     servicos:
       'Reúne o campus do UniBH, o Parque Municipal Aggeo Pio Sobrinho, escolas tradicionais, supermercados, academias, clínicas e uma ampla variedade de bares, cafés e restaurantes.',
     perfilImoveis:
-      'Alta procura por apartamentos modernos de 2 e 3 quartos com lazer completo. Pela escassez de terrenos disponíveis dentro do Buritis, muitos compradores também avaliam lançamentos vizinhos no Estoril.',
+      'Alta procura por apartamentos modernos com lazer completo na região. Pela escassez de terrenos disponíveis dentro do Buritis, muitos compradores avaliam lançamentos vizinhos no Estoril com plantas de 1 e 2 quartos com suíte, opções Garden e coberturas lineares.',
     matchBairros: ['Buritis'],
     nearbyBairros: ['Estoril'],
     media: {

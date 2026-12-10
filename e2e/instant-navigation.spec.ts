@@ -355,7 +355,7 @@ test.describe('Instant navigation', () => {
         await page.goto('/lancamentos/brumadinho-165');
         await expect(page.getByRole('heading', { level: 1, name: 'Brumadinho 165' })).toBeVisible();
         await expect(page.getByText('Pré-lançamento', { exact: true }).first()).toBeVisible();
-        await expect(page.getByText('A partir de R$ 10.000/m²').first()).toBeVisible();
+        await expect(page.getByText('Ref. R$ 10.630/m²').first()).toBeVisible();
         await expect(page.getByText('R$ 298.000').first()).toBeVisible();
         await expect(page.getByText('Por que o Prado sustenta demanda real')).toBeVisible();
         await expect(page.getByText('Referência de valor em BH')).toBeVisible();
@@ -451,11 +451,10 @@ test.describe('Instant navigation', () => {
           await expect(page.getByText('A partir de').first()).toBeVisible();
           await expect(page.getByText(formattedPrice).first()).toBeVisible();
 
-          const listing = await findJsonLdNode<{ offers?: { price?: number } }>(
-            page,
-            'RealEstateListing',
-          );
-          expect(listing?.offers?.price).toBe(expectedPrice);
+          const listing = await findJsonLdNode<{
+            offers?: { '@type'?: string; price?: number; lowPrice?: number };
+          }>(page, 'RealEstateListing');
+          expect(listing?.offers?.lowPrice ?? listing?.offers?.price).toBe(expectedPrice);
 
           const simulator = page.locator('#simulador');
           await simulator.scrollIntoViewIfNeeded();
@@ -488,11 +487,10 @@ test.describe('Instant navigation', () => {
         await expect(page.getByText('Sinal (8% em 1×)').first()).toBeVisible();
         await expect(page.getByText('Sinal (30% em 3×)')).toHaveCount(0);
 
-        const listing = await findJsonLdNode<{ offers?: { price?: number } }>(
-          page,
-          'RealEstateListing',
-        );
-        expect(listing?.offers?.price).toBe(expectedPrice);
+        const listing = await findJsonLdNode<{
+          offers?: { '@type'?: string; price?: number; lowPrice?: number };
+        }>(page, 'RealEstateListing');
+        expect(listing?.offers?.lowPrice ?? listing?.offers?.price).toBe(expectedPrice);
 
         const simulator = page.locator('#simulador');
         await simulator.scrollIntoViewIfNeeded();
@@ -710,13 +708,19 @@ test.describe('Instant navigation', () => {
     const footer = page.locator('footer#contato');
     await footer.scrollIntoViewIfNeeded();
     const backdrop = footer.locator('app-footer-cobogo-backdrop');
-    await expect(backdrop.locator('svg')).toBeVisible();
+    const backdropImg = backdrop.locator('img');
+    await expect(backdropImg).toBeVisible();
+    await expect(backdropImg).toHaveAttribute('src', '/images/footer-cobogo-backdrop.svg');
+    await expect(backdropImg).toHaveAttribute('alt', '');
+    await expect(backdropImg).toHaveAttribute('aria-hidden', 'true');
+    await expect(backdropImg).toHaveAttribute('loading', 'lazy');
+    await expect(backdrop.locator('svg')).toHaveCount(0);
     await expect(backdrop.locator('> div')).toHaveCount(0);
 
-    const svgBox = await backdrop.locator('svg').boundingBox();
-    expect(svgBox).not.toBeNull();
-    expect(svgBox!.width).toBeGreaterThan(0);
-    expect(svgBox!.height).toBeGreaterThan(0);
+    const imgBox = await backdropImg.boundingBox();
+    expect(imgBox).not.toBeNull();
+    expect(imgBox!.width).toBeGreaterThan(0);
+    expect(imgBox!.height).toBeGreaterThan(0);
   });
 
   test('prerenders homepage featured launches and hydrates mobile lead card without errors', async ({
@@ -879,5 +883,92 @@ test.describe('Instant navigation', () => {
     expect(notFoundHtml).not.toMatch(/property="og:/i);
     expect(notFoundHtml).not.toMatch(/name="twitter:/i);
     expect(notFoundHtml).not.toMatch(/rel="canonical"/i);
+  });
+
+  test('routes neighborhood chips to /bairros/:slug guides, annotates parameterized catalog links nofollow, and emits X-Robots-Tag on filtered /lancamentos', async ({
+    page,
+    request,
+  }) => {
+    const extractParameterizedCatalogAnchors = (html: string): string[] =>
+      Array.from(html.matchAll(/<a\b[^>]*href="\/lancamentos\?[^"]*"[^>]*>/gi)).map(
+        (match) => match[0],
+      );
+
+    // 1. Homepage SSR HTML: hero chips route to /bairros/:slug and every /lancamentos?... anchor carries rel="nofollow"
+    const homeRes = await request.get('/');
+    expect(homeRes.status()).toBe(200);
+    const homeHtml = await homeRes.text();
+    for (const slug of ['estoril', 'prado', 'santa-efigenia', 'serrano']) {
+      expect(homeHtml).toContain(`href="/bairros/${slug}"`);
+    }
+    const homeParameterizedAnchors = extractParameterizedCatalogAnchors(homeHtml);
+    expect(homeParameterizedAnchors.length).toBeGreaterThan(0);
+    for (const anchorTag of homeParameterizedAnchors) {
+      expect(anchorTag, `Expected rel="nofollow" on ${anchorTag}`).toMatch(
+        /\brel="[^"]*\bnofollow\b[^"]*"/i,
+      );
+    }
+
+    // 2. /bairros SSR HTML: zero /lancamentos?... anchors; Ver lançamentos links point to /bairros/:slug#bairro-lancamentos
+    const bairrosRes = await request.get('/bairros');
+    expect(bairrosRes.status()).toBe(200);
+    const bairrosHtml = await bairrosRes.text();
+    expect(extractParameterizedCatalogAnchors(bairrosHtml)).toHaveLength(0);
+    expect(bairrosHtml).toContain('href="/bairros/estoril#bairro-lancamentos"');
+    expect(bairrosHtml).toContain('href="/bairros/buritis#bairro-lancamentos"');
+
+    // 3. /bairros/estoril and /bairros/buritis SSR HTML: parameterized /lancamentos?... links have rel="nofollow", clean /lancamentos stays followable
+    for (const bairroSlug of ['estoril', 'buritis']) {
+      const detailRes = await request.get(`/bairros/${bairroSlug}`);
+      expect(detailRes.status()).toBe(200);
+      const detailHtml = await detailRes.text();
+      const parameterized = extractParameterizedCatalogAnchors(detailHtml);
+      expect(parameterized.length).toBeGreaterThan(0);
+      for (const anchorTag of parameterized) {
+        expect(anchorTag, `Expected rel="nofollow" on ${bairroSlug}: ${anchorTag}`).toMatch(
+          /\brel="[^"]*\bnofollow\b[^"]*"/i,
+        );
+      }
+      const cleanCatalogAnchors = Array.from(
+        detailHtml.matchAll(/<a\b[^>]*href="\/lancamentos"[^>]*>/gi),
+      ).map((match) => match[0]);
+      expect(cleanCatalogAnchors.length).toBeGreaterThan(0);
+      for (const anchorTag of cleanCatalogAnchors) {
+        expect(anchorTag).not.toMatch(/\brel="[^"]*\bnofollow\b[^"]*"/i);
+      }
+    }
+
+    // 4. Parameterized /lancamentos requests return HTTP 200, X-Robots-Tag: noindex, follow, and canonical /lancamentos
+    for (const filteredPath of [
+      '/lancamentos?q=Estoril',
+      '/lancamentos?tipologia=2%20quartos',
+      '/lancamentos?objetivo=Investir',
+    ]) {
+      const res = await request.get(filteredPath);
+      expect(res.status(), filteredPath).toBe(200);
+      expect(res.headers()['x-robots-tag'], filteredPath).toBe('noindex, follow');
+      const html = await res.text();
+      expect(html, filteredPath).toContain(
+        '<link rel="canonical" href="https://meuterraco.com.br/lancamentos">',
+      );
+    }
+
+    // 5. Unparameterized /lancamentos returns HTTP 200 without X-Robots-Tag
+    const cleanRes = await request.get('/lancamentos');
+    expect(cleanRes.status()).toBe(200);
+    expect(cleanRes.headers()['x-robots-tag']).toBeUndefined();
+
+    // 6. Client-side click on homepage hero neighborhood chip navigates instantly to /bairros/estoril
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await instant(page, async () => {
+      await page
+        .getByRole('navigation', { name: 'Atalhos de busca em BH' })
+        .getByRole('link', { name: 'Buscar lançamentos em Estoril' })
+        .click();
+      await page.waitForURL((url) => url.pathname === '/bairros/estoril');
+      await expect(
+        page.getByRole('heading', { level: 1, name: /Morar em Estoril/i }),
+      ).toBeVisible();
+    });
   });
 });

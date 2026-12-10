@@ -8,6 +8,7 @@ import {
   buildDirectFlowWhatsAppMessage,
   calculateBankFinancing,
   calculateDirectFlow,
+  calculateInccFactor,
   calculateShortStayRental,
   calculateSliderProgressPercent,
   clampPropertyValue,
@@ -24,6 +25,7 @@ import {
   formatPercentPtBr,
   getDirectBalancePercent,
   getPreKeysEquityPercent,
+  resolveDirectPlanConfig,
   resolveInitialPropertyValue,
 } from './launch-simulator.calculations';
 import {
@@ -127,7 +129,58 @@ describe('launch-simulator.calculations', () => {
       expect(Math.round(result.monthlyBase)).toBe(3_311);
       expect(result.annualBalloon).toBe(29_800);
       expect(result.keysBalloon).toBe(29_800);
+      expect(result.projectedKeysBalloon).toBe(34_497);
       expect(result.projectedTotal).toBeGreaterThan(298_000);
+    });
+
+    it('exposes INCC-compounded projectedKeysBalloon matching bank financing handoff across all four launches', () => {
+      const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+      const upsideTerm = upside.fluxoDireto!.prazosMeses[0] ?? 37;
+      const upsideDirect = calculateDirectFlow({
+        propertyValue: upside.fluxoDireto!.valorPadrao,
+        planType: 'hybrid',
+        termMonths: upsideTerm,
+        inccRate: upside.fluxoDireto!.inccSimuladoAnual,
+        config: upside.fluxoDireto!,
+      });
+      expect(upsideDirect.keysBalloon).toBe(405_554);
+      expect(upsideDirect.projectedKeysBalloon).toBe(471_392);
+
+      const upsideNominal = calculateDirectFlow({
+        propertyValue: upside.fluxoDireto!.valorPadrao,
+        planType: 'hybrid',
+        termMonths: upsideTerm,
+        inccRate: 0,
+        config: upside.fluxoDireto!,
+      });
+      expect(upsideNominal.projectedKeysBalloon).toBe(upsideNominal.keysBalloon);
+
+      expect(calculateInccFactor(0, 36)).toBe(1);
+      expect(calculateInccFactor(0.05, 0)).toBe(1);
+      expect(calculateInccFactor(0.05, 36)).toBeCloseTo(1.157625, 6);
+
+      for (const launch of LANCAMENTOS) {
+        if (!launch.fluxoDireto) continue;
+        const termMonths = launch.fluxoDireto.prazosMeses[0] ?? 36;
+        const inccRate = launch.fluxoDireto.inccSimuladoAnual;
+        const direct = calculateDirectFlow({
+          propertyValue: launch.fluxoDireto.valorPadrao,
+          planType: 'hybrid',
+          termMonths,
+          inccRate,
+          config: launch.fluxoDireto,
+        });
+        const adjustedPropertyValue = Math.round(
+          launch.fluxoDireto.valorPadrao * calculateInccFactor(inccRate, termMonths),
+        );
+        const bank = calculateBankFinancing({
+          propertyValue: adjustedPropertyValue,
+          downPaymentPercent: getPreKeysEquityPercent(launch.fluxoDireto),
+          fgtsAmount: 0,
+          termYears: 30,
+        });
+        expect(Math.abs(bank.financedAmount - direct.projectedKeysBalloon)).toBeLessThanOrEqual(1);
+      }
     });
 
     it('handles boundary zero term months and zero sinal parcelas without NaN', () => {
@@ -416,6 +469,61 @@ describe('launch-simulator.calculations', () => {
       expect(parseCurrencyDigits('abc')).toBeNull();
       expect(formatCompactPresetPrice(596_403)).toBe('R$ 596 mil');
       expect(formatCompactPresetPrice(1_097_902)).toBe('R$ 1,10 mi');
+    });
+  });
+
+  describe('resolveDirectPlanConfig', () => {
+    it('defaults safely to hybrid-only when plan fields are omitted or config is nullish', () => {
+      expect(resolveDirectPlanConfig(undefined)).toEqual({
+        availablePlans: ['hybrid'],
+        defaultPlan: 'hybrid',
+      });
+      expect(resolveDirectPlanConfig(null)).toEqual({
+        availablePlans: ['hybrid'],
+        defaultPlan: 'hybrid',
+      });
+      expect(resolveDirectPlanConfig({})).toEqual({
+        availablePlans: ['hybrid'],
+        defaultPlan: 'hybrid',
+      });
+    });
+
+    it('resolves single-plan and dual-plan configurations and respects planoPadrao', () => {
+      expect(
+        resolveDirectPlanConfig({ planosDisponiveis: ['hybrid'], planoPadrao: 'hybrid' }),
+      ).toEqual({
+        availablePlans: ['hybrid'],
+        defaultPlan: 'hybrid',
+      });
+      expect(resolveDirectPlanConfig({ planosDisponiveis: ['equal'] })).toEqual({
+        availablePlans: ['equal'],
+        defaultPlan: 'equal',
+      });
+      expect(
+        resolveDirectPlanConfig({ planosDisponiveis: ['equal', 'hybrid'], planoPadrao: 'equal' }),
+      ).toEqual({
+        availablePlans: ['equal', 'hybrid'],
+        defaultPlan: 'equal',
+      });
+      expect(
+        resolveDirectPlanConfig({ planosDisponiveis: ['equal', 'hybrid'], planoPadrao: 'hybrid' }),
+      ).toEqual({
+        availablePlans: ['equal', 'hybrid'],
+        defaultPlan: 'hybrid',
+      });
+    });
+
+    it('falls back safely when planoPadrao is not in planosDisponiveis or duplicates exist', () => {
+      expect(
+        resolveDirectPlanConfig({ planosDisponiveis: ['hybrid', 'hybrid'], planoPadrao: 'equal' }),
+      ).toEqual({
+        availablePlans: ['hybrid'],
+        defaultPlan: 'hybrid',
+      });
+      expect(resolveDirectPlanConfig({ planoPadrao: 'equal' })).toEqual({
+        availablePlans: ['hybrid'],
+        defaultPlan: 'hybrid',
+      });
     });
   });
 });

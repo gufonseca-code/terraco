@@ -45,24 +45,43 @@ export interface CanonicalRedirectRequest {
   url?: string;
 }
 
-function parseHostname(rawHeader: string | string[] | undefined): string {
-  const value = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
-  if (!value) {
+function parseHostname(rawHeader: string | readonly string[] | undefined): string {
+  const rawValues = Array.isArray(rawHeader)
+    ? rawHeader
+    : typeof rawHeader === 'string'
+      ? [rawHeader]
+      : [];
+
+  let rightmostEntry = '';
+  for (let i = rawValues.length - 1; i >= 0; i--) {
+    const value = rawValues[i];
+    if (typeof value !== 'string') {
+      continue;
+    }
+    const parts = value.split(',');
+    for (let j = parts.length - 1; j >= 0; j--) {
+      const candidate = parts[j]?.trim().toLowerCase() ?? '';
+      if (candidate) {
+        rightmostEntry = candidate;
+        break;
+      }
+    }
+    if (rightmostEntry) {
+      break;
+    }
+  }
+
+  if (!rightmostEntry) {
     return '';
   }
 
-  const firstEntry = value.split(',')[0]?.trim().toLowerCase() ?? '';
-  if (!firstEntry) {
-    return '';
+  if (rightmostEntry.startsWith('[')) {
+    const closingBracket = rightmostEntry.indexOf(']');
+    return closingBracket !== -1 ? rightmostEntry.slice(0, closingBracket + 1) : rightmostEntry;
   }
 
-  if (firstEntry.startsWith('[')) {
-    const closingBracket = firstEntry.indexOf(']');
-    return closingBracket !== -1 ? firstEntry.slice(0, closingBracket + 1) : firstEntry;
-  }
-
-  const colonIndex = firstEntry.indexOf(':');
-  return colonIndex !== -1 ? firstEntry.slice(0, colonIndex) : firstEntry;
+  const colonIndex = rightmostEntry.indexOf(':');
+  return colonIndex !== -1 ? rightmostEntry.slice(0, colonIndex) : rightmostEntry;
 }
 
 function hasControlCharacter(value: string): boolean {
@@ -77,6 +96,26 @@ function hasControlCharacter(value: string): boolean {
 
 function isValidOriginFormPath(rawPath: string): boolean {
   return rawPath.startsWith('/') && !rawPath.includes('\\') && !hasControlCharacter(rawPath);
+}
+
+const STATIC_ASSET_PREFIXES = ['/images/', '/.well-known/'] as const;
+const FILE_EXTENSION_PATTERN = /^[A-Za-z0-9]+$/;
+
+function isStaticAssetPath(path: string): boolean {
+  if (STATIC_ASSET_PREFIXES.some((prefix) => path.startsWith(prefix))) {
+    return true;
+  }
+
+  const lastSlashIndex = path.lastIndexOf('/');
+  const lastSegment = lastSlashIndex === -1 ? path : path.slice(lastSlashIndex + 1);
+  const dotIndex = lastSegment.lastIndexOf('.');
+  return dotIndex > 0 && FILE_EXTENSION_PATTERN.test(lastSegment.slice(dotIndex + 1));
+}
+
+function lowercasePathPreservingPercentEncoding(path: string): string {
+  return path.replace(/%[0-9A-Fa-f]{2}|[A-Z]+/g, (match) =>
+    match.startsWith('%') ? match : match.toLowerCase(),
+  );
 }
 
 /**
@@ -109,7 +148,10 @@ export function isNonCanonicalHost(effectiveHost: string, canonicalHost: string)
  *    `terraco-a5ff7.firebaseapp.com`) -> `<canonicalOrigin><normalizedPath><query>` (single-hop 301)
  * 2. Non-root paths ending with `/` -> `<normalizedPath><query>` (relative 301 so
  *    local development on `localhost`/`127.0.0.1` stays on the local origin)
- * 3. Root `/` is never redirected for trailing slashes.
+ * 3. Non-asset page paths containing uppercase ASCII letters outside `%XX`
+ *    percent-encoded sequences -> lowercased `<normalizedPath><query>` (single-hop 301)
+ * 4. Root `/` is never redirected for trailing slashes, and static asset paths
+ *    (file extensions, `/images/`, `/.well-known/`) preserve their original casing.
  */
 export function resolveCanonicalRedirect(
   req: CanonicalRedirectRequest,
@@ -141,17 +183,21 @@ export function resolveCanonicalRedirect(
   }
 
   const needsTrailingSlashRedirect = rawPath.length > 1 && rawPath.endsWith('/');
-
-  if (!needsHostRedirect && !needsTrailingSlashRedirect) {
-    return null;
-  }
-
   const strippedPath = needsTrailingSlashRedirect ? rawPath.replace(/\/+$/, '') || '/' : rawPath;
   // Collapse leading slashes so relative redirect targets can never become protocol-relative URLs.
   const safePath = strippedPath.replace(/^\/+/, '/');
+  const normalizedPath = isStaticAssetPath(safePath)
+    ? safePath
+    : lowercasePathPreservingPercentEncoding(safePath);
+  const needsLowercaseRedirect = normalizedPath !== safePath;
+
+  if (!needsHostRedirect && !needsTrailingSlashRedirect && !needsLowercaseRedirect) {
+    return null;
+  }
+
   const candidate = needsHostRedirect
-    ? `${canonicalOrigin}${safePath}${query}`
-    : `${safePath}${query}`;
+    ? `${canonicalOrigin}${normalizedPath}${query}`
+    : `${normalizedPath}${query}`;
 
   if (
     !needsHostRedirect &&
@@ -181,12 +227,96 @@ export function createCanonicalRedirectMiddleware(
 ): RequestHandler {
   const cacheControl = options.cacheControl ?? DEFAULT_REDIRECT_CACHE_CONTROL;
   return (req, res, next) => {
+    res.vary('Host');
+    res.vary('X-Forwarded-Host');
     const redirectTarget = resolveCanonicalRedirect(req, options);
     if (redirectTarget) {
       if (cacheControl) {
         res.setHeader('Cache-Control', cacheControl);
       }
       res.redirect(301, redirectTarget);
+      return;
+    }
+    next();
+  };
+}
+
+const LEGACY_COMPARISON_PARAM = 'comparar';
+const MAX_LEGACY_COMPARISON_SLUGS = 6;
+
+/**
+ * Resolves the HTTP 302 redirect target for legacy `/lancamentos?comparar=<slugs>`
+ * comparison links, or `null` when the request is not a legacy comparison URL.
+ */
+export function resolveLegacyComparisonRedirect(req: CanonicalRedirectRequest): string | null {
+  const method = (req.method ?? 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') {
+    return null;
+  }
+
+  const rawUrl = req.originalUrl || req.url || '/';
+  const queryIndex = rawUrl.indexOf('?');
+  if (queryIndex === -1) {
+    return null;
+  }
+
+  const rawPath = rawUrl.slice(0, queryIndex) || '/';
+  const rawQuery = rawUrl.slice(queryIndex + 1);
+  if (!isValidOriginFormPath(rawPath) || hasControlCharacter(rawQuery)) {
+    return null;
+  }
+
+  const normalizedPath = rawPath.replace(/^\/+/, '/').replace(/\/+$/, '') || '/';
+  if (normalizedPath !== '/lancamentos') {
+    return null;
+  }
+
+  const params = new URLSearchParams(rawQuery);
+  const rawComparar = params.get(LEGACY_COMPARISON_PARAM);
+  if (!rawComparar) {
+    return null;
+  }
+
+  const seen = new Set<string>();
+  const slugs: string[] = [];
+  for (const part of rawComparar.split(',')) {
+    const slug = part.trim();
+    if (!slug || seen.has(slug)) {
+      continue;
+    }
+    seen.add(slug);
+    slugs.push(slug);
+    if (slugs.length >= MAX_LEGACY_COMPARISON_SLUGS) {
+      break;
+    }
+  }
+
+  if (slugs.length === 0) {
+    return null;
+  }
+
+  const encodedSlugs = slugs.map((slug) => encodeURIComponent(slug)).join(',');
+  const extraParams = new URLSearchParams();
+  for (const [key, value] of params.entries()) {
+    if (key !== LEGACY_COMPARISON_PARAM) {
+      extraParams.append(key, value);
+    }
+  }
+  const extraQuery = extraParams.toString();
+  return extraQuery
+    ? `/comparar?${LEGACY_COMPARISON_PARAM}=${encodedSlugs}&${extraQuery}`
+    : `/comparar?${LEGACY_COMPARISON_PARAM}=${encodedSlugs}`;
+}
+
+/**
+ * Express middleware that redirects legacy `GET`/`HEAD` `/lancamentos?comparar=<slugs>`
+ * requests to the dedicated SSR `/comparar?comparar=<slugs>` route with HTTP 302.
+ */
+export function createLegacyComparisonRedirectMiddleware(): RequestHandler {
+  return (req, res, next) => {
+    const redirectTarget = resolveLegacyComparisonRedirect(req);
+    if (redirectTarget) {
+      res.redirect(302, redirectTarget);
       return;
     }
     next();

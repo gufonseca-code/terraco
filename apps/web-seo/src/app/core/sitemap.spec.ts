@@ -4,6 +4,7 @@ import { BAIRROS_BH, type BairroGuide } from './bairros.data';
 import { type ServerBairrosReader } from './bairros.service';
 import type { Lancamento } from './lancamentos.helpers';
 import { type ServerLaunchesReader, normalizeLancamento } from './lancamentos.service';
+import { LEGAL_REVISIONS } from './legal.data';
 import type { FirebaseEnvironmentConfig } from './site.config';
 import { clearSitemapCache, generateSitemapXml, getCachedSitemapXml } from './sitemap';
 
@@ -233,7 +234,13 @@ describe('generateSitemapXml', () => {
 
     expect(serverLaunchesReader.loadList).toHaveBeenCalledTimes(1);
     expect(serverBairrosReader.loadList).toHaveBeenCalledTimes(1);
-    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros</loc>\n  </url>');
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br</loc>\n    <lastmod>2026-12-01</lastmod>',
+    );
+    expect(xml).toContain('<loc>https://meuterraco.com.br/lancamentos</loc>\n  </url>');
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br/bairros</loc>\n    <lastmod>2026-12-01</lastmod>',
+    );
     expect(xml).toContain(
       '<loc>https://meuterraco.com.br/bairros/savassi</loc>\n    <lastmod>2026-12-01</lastmod>',
     );
@@ -276,8 +283,17 @@ describe('generateSitemapXml', () => {
     });
 
     expect(serverBairrosReader.loadList).toHaveBeenCalledTimes(1);
-    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros</loc>');
-    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros/estoril</loc>');
-    expect(xml).not.toContain('<lastmod>');
+    expect(xml).toContain('<loc>https://meuterraco.com.br</loc>\n  </url>');
+    expect(xml).toContain('<loc>https://meuterraco.com.br/lancamentos</loc>\n  </url>');
+    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros</loc>\n  </url>');
+    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros/estoril</loc>\n  </url>');
+    expect(xml).toContain(
+      `<loc>https://meuterraco.com.br/privacidade</loc>\n    <lastmod>${LEGAL_REVISIONS.privacidade.lastMod}</lastmod>`,
+    );
+    expect(xml).toContain(
+      `<loc>https://meuterraco.com.br/termos</loc>\n    <lastmod>${LEGAL_REVISIONS.termos.lastMod}</lastmod>`,
+    );
+    const lastmods = Array.from(xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)).map((m) => m[1]);
+    expect(lastmods).toEqual([LEGAL_REVISIONS.privacidade.lastMod, LEGAL_REVISIONS.termos.lastMod]);
   });
 });

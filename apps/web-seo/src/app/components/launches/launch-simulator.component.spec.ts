@@ -1,8 +1,14 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { DEFAULT_ANNOUNCE_DEBOUNCE_MS, LiveAnnouncerService, type Lancamento } from '../../core';
+import {
+  DEFAULT_ANNOUNCE_DEBOUNCE_MS,
+  LiveAnnouncerService,
+  formatCurrencyBRL,
+  type Lancamento,
+} from '../../core';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
+import { calculateDirectFlow } from './launch-simulator.calculations';
 import { LaunchSimulatorComponent } from './launch-simulator.component';
 import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
@@ -45,6 +51,8 @@ const MOCK_DIRECT_AND_RENTAL_LAUNCH: Lancamento = {
     sinalPercentual: 30,
     sinalParcelas: 3,
     prazosMeses: [36, 48],
+    planosDisponiveis: ['equal', 'hybrid'],
+    planoPadrao: 'equal',
     planoHibridoMensalPercentual: 40,
     planoHibridoAnualPercentual: 10,
     planoHibridoAnuaisMeses: [12, 24],
@@ -350,7 +358,9 @@ describe('LaunchSimulatorComponent', () => {
       {
         slug: 'prime-view',
         defaultHint: 'Padrão da tabela: R$ 484.676',
-        balance: 'Modelo de pagamento do saldo (92%)',
+        balance: 'Condição publicada do saldo (92%)',
+        isDualPlan: false,
+        initialMonthly: 'R$ 6.122',
         equalLabel: 'Mensais iguais (92%)',
         hybridLabel: 'Mensais (24%) + 1 intermediária + chaves (65%)',
         intermediateLabel: '1 intermediária (mês 10)',
@@ -361,7 +371,9 @@ describe('LaunchSimulatorComponent', () => {
       {
         slug: 'upside-square',
         defaultHint: 'Padrão da tabela: R$ 596.403',
-        balance: 'Modelo de pagamento do saldo (92%)',
+        balance: 'Condição publicada do saldo (92%)',
+        isDualPlan: false,
+        initialMonthly: 'R$ 1.612',
         equalLabel: 'Mensais iguais (92%)',
         hybridLabel: 'Mensais (10%) + 5 intermediárias + chaves (68%)',
         intermediateLabel: '5 intermediárias (meses 6, 12, 18, 24 e 30)',
@@ -372,7 +384,9 @@ describe('LaunchSimulatorComponent', () => {
       {
         slug: 'horizon',
         defaultHint: 'Padrão da tabela: R$ 451.315',
-        balance: 'Modelo de pagamento do saldo (95%)',
+        balance: 'Condição publicada do saldo (95%)',
+        isDualPlan: false,
+        initialMonthly: 'R$ 4.739',
         equalLabel: 'Mensais iguais (95%)',
         hybridLabel: 'Mensais (21%) + 3 intermediárias + chaves (65%)',
         intermediateLabel: '3 intermediárias (meses 6, 12 e 18)',
@@ -384,6 +398,8 @@ describe('LaunchSimulatorComponent', () => {
         slug: 'brumadinho-165',
         defaultHint: 'Padrão da tabela: R$ 298 mil',
         balance: 'Modelo de pagamento do saldo (70%)',
+        isDualPlan: true,
+        initialMonthly: 'R$ 5.794',
         equalLabel: 'Mensais iguais (70%)',
         hybridLabel: 'Mensais (40%) + 2 anuais + chaves (10%)',
         intermediateLabel: '2 anuais (meses 12 e 24)',
@@ -405,14 +421,10 @@ describe('LaunchSimulatorComponent', () => {
       expect(text).toContain(testCase.balance);
       expect(
         normalize(
-          fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]')?.textContent,
+          fixture.nativeElement.querySelector('[data-testid="simulator-monthly-payment"]')
+            ?.textContent,
         ),
-      ).toBe(testCase.equalLabel);
-      expect(
-        normalize(
-          fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]')?.textContent,
-        ),
-      ).toBe(testCase.hybridLabel);
+      ).toContain(testCase.initialMonthly);
 
       // Verify tabs: direct + financing always, rental conditional
       expect(
@@ -425,12 +437,45 @@ describe('LaunchSimulatorComponent', () => {
         fixture.nativeElement.querySelector('[data-testid="simulator-mode-rental"]') !== null,
       ).toBe(testCase.hasRentalTab);
 
-      // Switch to hybrid mode and check intermediate row + WhatsApp URL
-      const hybridBtn = fixture.nativeElement.querySelector(
-        '[data-testid="direct-plan-hybrid"]',
-      ) as HTMLButtonElement;
-      hybridBtn.click();
-      await fixture.whenStable();
+      if (testCase.isDualPlan) {
+        expect(
+          fixture.nativeElement.querySelector('[data-testid="direct-plan-readonly"]'),
+        ).toBeNull();
+        expect(
+          normalize(
+            fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]')?.textContent,
+          ),
+        ).toBe(testCase.equalLabel);
+        expect(
+          normalize(
+            fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]')?.textContent,
+          ),
+        ).toBe(testCase.hybridLabel);
+        expect(
+          fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]'),
+        ).toBeNull();
+
+        // Switch to hybrid mode and check intermediate row + WhatsApp URL
+        const hybridBtn = fixture.nativeElement.querySelector(
+          '[data-testid="direct-plan-hybrid"]',
+        ) as HTMLButtonElement;
+        hybridBtn.click();
+        await fixture.whenStable();
+      } else {
+        expect(fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]')).toBeNull();
+        expect(
+          fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]'),
+        ).toBeNull();
+        expect(
+          normalize(
+            fixture.nativeElement.querySelector('[data-testid="direct-plan-readonly"]')
+              ?.textContent,
+          ),
+        ).toBe(testCase.hybridLabel);
+        expect(
+          fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]'),
+        ).not.toBeNull();
+      }
 
       const hybridText = normalize(fixture.nativeElement.textContent);
       expect(hybridText).toContain(testCase.intermediateLabel);
@@ -673,16 +718,13 @@ describe('LaunchSimulatorComponent', () => {
     fixture.componentRef.setInput('item', primeView);
     await fixture.whenStable();
 
-    // Equal plan has no keys balloon handoff button
-    expect(fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]')).toBeNull();
+    // Prime View opens directly in hybrid mode with keys handoff immediately visible
+    expect(fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]'),
+    ).not.toBeNull();
 
-    // Switch to hybrid plan and adjust unit value to R$ 600.000
-    const hybridBtn = fixture.nativeElement.querySelector(
-      '[data-testid="direct-plan-hybrid"]',
-    ) as HTMLButtonElement;
-    hybridBtn.click();
-    await fixture.whenStable();
-
+    // Adjust unit value to R$ 600.000
     const directSlider = fixture.nativeElement.querySelector(
       '#simulator-direct-value',
     ) as HTMLInputElement;
@@ -758,7 +800,7 @@ describe('LaunchSimulatorComponent', () => {
     expect(liveAnnouncer.message()).toContain('35%');
     expect(liveAnnouncer.message()).toContain('390.000');
 
-    // Selecting a standard preset keeps the 35% (obra) option available to re-select
+    // Selecting a standard preset hides the handoff notice while keeping the 35% (obra) option available to re-select
     const btn20 = fixture.nativeElement.querySelector(
       '[data-testid="down-payment-20"]',
     ) as HTMLButtonElement;
@@ -767,18 +809,43 @@ describe('LaunchSimulatorComponent', () => {
     expect(component.downPaymentPercent()).toBe(20);
     expect(btn20.getAttribute('aria-pressed')).toBe('true');
     expect(customBtn?.getAttribute('aria-pressed')).toBe('false');
+    expect(fixture.nativeElement.querySelector('[data-testid="keys-handoff-notice"]')).toBeNull();
 
     customBtn?.click();
     await fixture.whenStable();
     expect(component.downPaymentPercent()).toBe(35);
+    const restoredNotice = fixture.nativeElement.querySelector(
+      '[data-testid="keys-handoff-notice"]',
+    ) as HTMLElement | null;
+    expect(restoredNotice).not.toBeNull();
+    expect(restoredNotice?.textContent).toContain('35% pago na obra');
+    expect(restoredNotice?.textContent).toContain('210.000');
+    expect(restoredNotice?.textContent).toContain('390.000');
+    expect(restoredNotice?.textContent).not.toContain('FGTS');
 
-    // Selecting FGTS includes property value, down payment, FGTS, term, and monthly payment in WhatsApp URL
+    // Selecting FGTS updates the handoff notice to match the live financed amount and includes FGTS in WhatsApp URL
     const fgtsButtons = Array.from(
       fixture.nativeElement.querySelectorAll('[aria-label="Valor estimado de FGTS"] button'),
     ) as HTMLButtonElement[];
     const fgts30k = fgtsButtons.find((btn) => btn.textContent?.trim() === 'R$ 30 mil');
     fgts30k?.click();
     await fixture.whenStable();
+
+    expect(component.financedAmount()).toBe(360_000);
+    const fgtsNotice = fixture.nativeElement.querySelector(
+      '[data-testid="keys-handoff-notice"]',
+    ) as HTMLElement | null;
+    expect(fgtsNotice?.textContent).toContain('35% pago na obra');
+    expect(fgtsNotice?.textContent).toContain('210.000');
+    expect(fgtsNotice?.textContent).toContain('30.000 de FGTS');
+    expect(fgtsNotice?.textContent).toContain('360.000');
+
+    const summaryDdValues = Array.from(
+      fixture.nativeElement.querySelectorAll('dl dd'),
+    ) as HTMLElement[];
+    const financedSummaryText = summaryDdValues[1]?.textContent?.trim() ?? '';
+    expect(financedSummaryText).toContain('360.000');
+    expect(fgtsNotice?.textContent).toContain(financedSummaryText);
 
     const waLink = fixture.nativeElement.querySelector(
       '[data-testid="simulator-whatsapp-cta"]',
@@ -789,6 +856,54 @@ describe('LaunchSimulatorComponent', () => {
     expect(decodedHref).toContain('30.000 de FGTS');
     expect(decodedHref).toContain('30 anos');
     expect(decodedHref).toContain('/mês');
+  });
+
+  it('resets prior FGTS selection to 0 on keys-balance handoff so notice and announcement match direct flow', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    // Pre-select FGTS in bank financing mode
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+    const fgtsButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('[aria-label="Valor estimado de FGTS"] button'),
+    ) as HTMLButtonElement[];
+    const fgts60k = fgtsButtons.find((btn) => btn.textContent?.trim() === 'R$ 60 mil');
+    fgts60k?.click();
+    await fixture.whenStable();
+    expect(component.fgtsAmount()).toBe(60_000);
+
+    // Return to direct flow (already in published hybrid plan), set R$ 600.000, and hand off keys balance
+    component.setSimulatorMode('direct');
+    await fixture.whenStable();
+
+    const directSlider = fixture.nativeElement.querySelector(
+      '#simulator-direct-value',
+    ) as HTMLInputElement;
+    directSlider.value = '600000';
+    directSlider.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="direct-keys-handoff"]',
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    expect(component.fgtsAmount()).toBe(0);
+    expect(component.financedAmount()).toBe(390_000);
+
+    const handoffNotice = fixture.nativeElement.querySelector(
+      '[data-testid="keys-handoff-notice"]',
+    ) as HTMLElement | null;
+    expect(handoffNotice).not.toBeNull();
+    expect(handoffNotice?.textContent).toContain('210.000');
+    expect(handoffNotice?.textContent).toContain('390.000');
+    expect(handoffNotice?.textContent).not.toContain('FGTS');
+    expect(liveAnnouncer.message()).toContain('390.000');
+    expect(liveAnnouncer.message()).toContain('210.000');
   });
 
   it('shows handoff notice and keeps three flex presets when pre-keys equity matches 10%, 20%, or 30%', async () => {
@@ -842,6 +957,21 @@ describe('LaunchSimulatorComponent', () => {
         `[data-testid="down-payment-${equityPercent}"]`,
       ) as HTMLButtonElement | null;
       expect(activePreset?.getAttribute('aria-pressed')).toBe('true');
+
+      // Switching away hides the handoff notice; clicking the matching preset restores it
+      const otherPercent = equityPercent === 20 ? 10 : 20;
+      const otherPreset = fixture.nativeElement.querySelector(
+        `[data-testid="down-payment-${otherPercent}"]`,
+      ) as HTMLButtonElement;
+      otherPreset.click();
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector('[data-testid="keys-handoff-notice"]')).toBeNull();
+
+      activePreset?.click();
+      await fixture.whenStable();
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="keys-handoff-notice"]')?.textContent,
+      ).toContain(`${equityPercent}% pago na obra`);
     }
 
     // Switching to another launch clears handoff state and hides the notice
@@ -860,11 +990,7 @@ describe('LaunchSimulatorComponent', () => {
     fixture.componentRef.setInput('item', upside);
     await fixture.whenStable();
 
-    (
-      fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]') as HTMLButtonElement
-    ).click();
-    await fixture.whenStable();
-
+    // Upside Square opens in hybrid mode with keys handoff immediately visible
     (
       fixture.nativeElement.querySelector(
         '[data-testid="direct-keys-handoff"]',
@@ -916,6 +1042,18 @@ describe('LaunchSimulatorComponent', () => {
     fgts30k?.click();
     await fixture.whenStable();
     expect(component.fgtsAmount()).toBe(0);
+
+    const brumadinhoNotice = fixture.nativeElement.querySelector(
+      '[data-testid="keys-handoff-notice"]',
+    ) as HTMLElement | null;
+    expect(brumadinhoNotice).not.toBeNull();
+    expect(brumadinhoNotice?.textContent).toContain('90% pago na obra');
+    expect(brumadinhoNotice?.textContent).not.toContain('FGTS');
+    const brumadinhoFinancedDd = (
+      Array.from(fixture.nativeElement.querySelectorAll('dl dd')) as HTMLElement[]
+    )[1]?.textContent?.trim();
+    expect(brumadinhoFinancedDd).toBeTruthy();
+    expect(brumadinhoNotice?.textContent).toContain(brumadinhoFinancedDd!);
   });
 
   it('hides keys-balance handoff button when planoHibridoChavesPercentual is 0', async () => {
@@ -936,5 +1074,601 @@ describe('LaunchSimulatorComponent', () => {
     await fixture.whenStable();
 
     expect(fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]')).toBeNull();
+  });
+
+  it('propagates 5% INCC compounding on Upside Square handoff (R$ 471.392) and across all four launches', async () => {
+    const normalize = (value: string | null | undefined) =>
+      (value ?? '').replace(/\s+/g, ' ').trim();
+
+    const expectedCases = [
+      { slug: 'upside-square', termMonths: 37, expectedFinanced: 471_392 },
+      { slug: 'prime-view', termMonths: 19 },
+      { slug: 'horizon', termMonths: 20 },
+      { slug: 'brumadinho-165', termMonths: 36, expectedFinanced: 34_497 },
+    ];
+
+    for (const testCase of expectedCases) {
+      const launch = LANCAMENTOS.find((item) => item.slug === testCase.slug)!;
+      const fluxo = launch.fluxoDireto!;
+      fixture.componentRef.setInput('item', launch);
+      await fixture.whenStable();
+
+      const hybridBtn = fixture.nativeElement.querySelector(
+        '[data-testid="direct-plan-hybrid"]',
+      ) as HTMLButtonElement | null;
+      if (hybridBtn) {
+        hybridBtn.click();
+        await fixture.whenStable();
+      }
+      const nominalFlow = calculateDirectFlow({
+        propertyValue: fluxo.valorPadrao,
+        planType: 'hybrid',
+        termMonths: testCase.termMonths,
+        inccRate: 0,
+        config: fluxo,
+      });
+      const projectedFlow = calculateDirectFlow({
+        propertyValue: fluxo.valorPadrao,
+        planType: 'hybrid',
+        termMonths: testCase.termMonths,
+        inccRate: fluxo.inccSimuladoAnual,
+        config: fluxo,
+      });
+
+      const getKeysRow = () => {
+        const dd = fixture.nativeElement.querySelector(
+          '[data-testid="simulator-direct-keys"]',
+        ) as HTMLElement | null;
+        const dt = dd?.previousElementSibling as HTMLElement | null;
+        return {
+          label: normalize(dt?.textContent),
+          value: normalize(dd?.textContent),
+        };
+      };
+
+      // At 0% INCC: nominal keys label and value
+      const nominalKeys = getKeysRow();
+      expect(nominalKeys.label).toBe(`Chaves (mês ${testCase.termMonths})`);
+      expect(nominalKeys.value).toBe(normalize(formatCurrencyBRL(nominalFlow.keysBalloon)));
+
+      // Activate 5% INCC: projected keys label and compounded value
+      (
+        fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
+      ).click();
+      await fixture.whenStable();
+
+      const projectedKeys = getKeysRow();
+      expect(projectedKeys.label).toBe(`Chaves projetadas (mês ${testCase.termMonths})`);
+      expect(projectedKeys.value).toBe(
+        normalize(formatCurrencyBRL(projectedFlow.projectedKeysBalloon)),
+      );
+      if (testCase.expectedFinanced !== undefined) {
+        expect(projectedKeys.value).toBe(normalize(formatCurrencyBRL(testCase.expectedFinanced)));
+      }
+
+      // Toggling back to 0% INCC restores nominal label and value
+      (
+        fixture.nativeElement.querySelector('[data-testid="direct-incc-0"]') as HTMLButtonElement
+      ).click();
+      await fixture.whenStable();
+
+      const restoredNominalKeys = getKeysRow();
+      expect(restoredNominalKeys.label).toBe(`Chaves (mês ${testCase.termMonths})`);
+      expect(restoredNominalKeys.value).toBe(normalize(formatCurrencyBRL(nominalFlow.keysBalloon)));
+
+      // Re-activate 5% INCC before verifying bank handoff
+      (
+        fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
+      ).click();
+      await fixture.whenStable();
+
+      (
+        fixture.nativeElement.querySelector(
+          '[data-testid="direct-keys-handoff"]',
+        ) as HTMLButtonElement
+      ).click();
+      await fixture.whenStable();
+
+      expect(component.simulatorMode()).toBe('financing');
+      if (testCase.expectedFinanced !== undefined) {
+        expect(component.financedAmount()).toBe(testCase.expectedFinanced);
+      }
+
+      const noticeText = normalize(
+        fixture.nativeElement.querySelector('[data-testid="keys-handoff-notice"]')?.textContent,
+      );
+      expect(noticeText).toContain('INCC de 5% a.a.');
+      expect(noticeText).toContain(`(${testCase.termMonths} meses)`);
+      expect(liveAnnouncer.message()).toContain('INCC de 5% a.a.');
+      expect(liveAnnouncer.message()).toContain(`${testCase.termMonths} meses`);
+
+      const waLink = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-whatsapp-cta"]',
+      ) as HTMLAnchorElement | null;
+      const decodedHref = decodeURIComponent(waLink?.getAttribute('href') ?? '');
+      expect(decodedHref).toContain('INCC simulado de 5% a.a.');
+      expect(decodedHref).toContain(`${testCase.termMonths} meses`);
+    }
+  });
+
+  it('does not truncate Upside Square maximum unit price compounded above R$ 2.000.000 on handoff', async () => {
+    const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+    fixture.componentRef.setInput('item', upside);
+    await fixture.whenStable();
+
+    const hybridBtn = fixture.nativeElement.querySelector(
+      '[data-testid="direct-plan-hybrid"]',
+    ) as HTMLButtonElement | null;
+    if (hybridBtn) {
+      hybridBtn.click();
+      await fixture.whenStable();
+    }
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    const maxPreset = fixture.nativeElement.querySelector(
+      `[data-testid="simulator-price-preset-${upside.fluxoDireto!.valorMaximo}"]`,
+    ) as HTMLButtonElement | null;
+    expect(maxPreset).not.toBeNull();
+    maxPreset?.click();
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="direct-keys-handoff"]',
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    const expectedCompounded = Math.round(
+      upside.fluxoDireto!.valorMaximo * Math.pow(1.05, 37 / 12),
+    );
+    expect(expectedCompounded).toBeGreaterThan(2_000_000);
+    expect(component.propertyValue()).toBe(expectedCompounded);
+
+    const bankSlider = fixture.nativeElement.querySelector(
+      '#simulator-property-value',
+    ) as HTMLInputElement | null;
+    expect(Number(bankSlider?.max)).toBe(expectedCompounded);
+  });
+
+  it('defaults safely to hybrid-only read-only mode when planosDisponiveis and planoPadrao are omitted', async () => {
+    const legacyFluxo = { ...MOCK_DIRECT_AND_RENTAL_LAUNCH.fluxoDireto! };
+    delete (legacyFluxo as { planosDisponiveis?: unknown }).planosDisponiveis;
+    delete (legacyFluxo as { planoPadrao?: unknown }).planoPadrao;
+
+    const legacyLaunch: Lancamento = {
+      ...MOCK_DIRECT_AND_RENTAL_LAUNCH,
+      slug: 'legacy-unmigrated',
+      fluxoDireto: legacyFluxo,
+    };
+
+    fixture.componentRef.setInput('item', legacyLaunch);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="direct-plan-equal"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]')).toBeNull();
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="direct-plan-readonly"]')
+        ?.textContent?.trim(),
+    ).toBe('Mensais (40%) + 2 anuais + chaves (10%)');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="direct-keys-handoff"]'),
+    ).not.toBeNull();
+  });
+  it('announces the resolved default plan when switching back to the direct tab', async () => {
+    const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+    fixture.componentRef.setInput('item', upside);
+    await fixture.whenStable();
+
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+    component.setSimulatorMode('direct');
+    await fixture.whenStable();
+
+    expect(liveAnnouncer.message()).toContain('Modo fluxo direto.');
+    expect(liveAnnouncer.message()).toContain('1.612');
+    expect(liveAnnouncer.message()).not.toContain('14.829');
+
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+    component.setSimulatorMode('direct');
+    await fixture.whenStable();
+
+    expect(liveAnnouncer.message()).toContain('Modo fluxo direto.');
+    expect(liveAnnouncer.message()).toContain('5.794');
+
+    // After switching to hybrid plan and 5% INCC, returning to direct announces the persisted values
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+    component.setSimulatorMode('direct');
+    await fixture.whenStable();
+
+    expect(liveAnnouncer.message()).toContain('Modo fluxo direto.');
+    expect(liveAnnouncer.message()).toContain('3.311');
+    expect(liveAnnouncer.message()).toContain('Total projetado com INCC');
+    expect(liveAnnouncer.message()).not.toContain('5.794');
+  });
+
+  it('disables ineligible FGTS presets with cap notice on Brumadinho 165 (90%) and restores nominal value and FGTS on standard preset', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="direct-keys-handoff"]',
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    expect(component.propertyValue()).toBe(344_972);
+    expect(component.cashDownPayment()).toBe(310_475);
+    expect(component.financedAmount()).toBe(34_497);
+
+    const fgts0 = fixture.nativeElement.querySelector(
+      '[data-testid="fgts-preset-0"]',
+    ) as HTMLButtonElement;
+    const fgts30k = fixture.nativeElement.querySelector(
+      '[data-testid="fgts-preset-30000"]',
+    ) as HTMLButtonElement;
+    const fgts60k = fixture.nativeElement.querySelector(
+      '[data-testid="fgts-preset-60000"]',
+    ) as HTMLButtonElement;
+    const fgts100k = fixture.nativeElement.querySelector(
+      '[data-testid="fgts-preset-100000"]',
+    ) as HTMLButtonElement;
+
+    expect(fgts0.disabled).toBe(false);
+    expect(fgts0.getAttribute('aria-disabled')).toBeNull();
+    expect(fgts0.getAttribute('aria-pressed')).toBe('true');
+
+    for (const btn of [fgts30k, fgts60k, fgts100k]) {
+      expect(btn.disabled).toBe(true);
+      expect(btn.getAttribute('aria-disabled')).toBe('true');
+      expect(btn.getAttribute('aria-pressed')).toBe('false');
+    }
+
+    const capNotice = fixture.nativeElement.querySelector(
+      '[data-testid="fgts-cap-notice"]',
+    ) as HTMLElement | null;
+    expect(capNotice).not.toBeNull();
+    expect(capNotice?.textContent?.trim()).toBe(
+      'FGTS indisponível: a entrada de 90% na obra já supera o limite combinado de 80%.',
+    );
+
+    // Switching back to standard 20% preset clears handoff notice, restores nominal value, and re-enables FGTS buttons
+    const btn20 = fixture.nativeElement.querySelector(
+      '[data-testid="down-payment-20"]',
+    ) as HTMLButtonElement;
+    btn20.click();
+    await fixture.whenStable();
+
+    expect(component.downPaymentPercent()).toBe(20);
+    expect(component.propertyValue()).toBe(brumadinho.fluxoDireto!.valorPadrao);
+    expect(fixture.nativeElement.querySelector('[data-testid="keys-handoff-notice"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="fgts-cap-notice"]')).toBeNull();
+
+    for (const btn of [fgts0, fgts30k, fgts60k, fgts100k]) {
+      expect(btn.disabled).toBe(false);
+      expect(btn.getAttribute('aria-disabled')).toBeNull();
+    }
+  });
+
+  it('renders rental yield long-stay and short-stay estimates in the initial hidden rental tab panel', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165');
+    expect(brumadinho).toBeDefined();
+
+    fixture.componentRef.setInput('item', brumadinho!);
+    await fixture.whenStable();
+
+    expect(component.simulatorMode()).toBe('direct');
+    const rentalPanel = fixture.nativeElement.querySelector(
+      '[ngtabpanel][value="rental"]',
+    ) as HTMLElement | null;
+    expect(rentalPanel).not.toBeNull();
+    expect(rentalPanel?.hasAttribute('hidden')).toBe(true);
+
+    const rentalText = (rentalPanel?.textContent ?? '').replace(/\s+/g, ' ');
+    expect(rentalText).toContain('Locação tradicional');
+    expect(rentalText).toContain('Locação por temporada');
+    expect(
+      rentalPanel?.querySelector('[data-testid="simulator-rental-net"]')?.textContent,
+    ).toBeTruthy();
+    expect(
+      rentalPanel?.querySelector('[data-testid="simulator-rental-yield"]')?.textContent,
+    ).toBeTruthy();
+  it('preserves all 4 direct flow inputs and calculated total across tab switches without duplicate testids', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    const customPrice = 420_000;
+    component.directPropertyValue.set(customPrice);
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    const altTerm = brumadinho.fluxoDireto!.prazosMeses[1]!;
+    (
+      fixture.nativeElement.querySelector(
+        `[data-testid="direct-term-${altTerm}"]`,
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    const expectedMonthly = fixture.nativeElement
+      .querySelector('[data-testid="simulator-monthly-payment"]')
+      ?.textContent?.trim();
+    const expectedTotal = fixture.nativeElement
+      .querySelector('[data-testid="simulator-direct-total"]')
+      ?.textContent?.trim();
+
+    // Round-trip via financing
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="simulator-monthly-payment"]').length,
+    ).toBe(1);
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="simulator-whatsapp-cta"]').length,
+    ).toBe(1);
+
+    component.setSimulatorMode('direct');
+    await fixture.whenStable();
+
+    expect(component.directPropertyValue()).toBe(customPrice);
+    expect(component.directPlanType()).toBe('hybrid');
+    expect(component.directTermMonths()).toBe(altTerm);
+    expect(component.directInccRate()).toBe(brumadinho.fluxoDireto!.inccSimuladoAnual);
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-monthly-payment"]')
+        ?.textContent?.trim(),
+    ).toBe(expectedMonthly);
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-direct-total"]')
+        ?.textContent?.trim(),
+    ).toBe(expectedTotal);
+    expect(liveAnnouncer.message()).toContain('Modo fluxo direto.');
+    expect(liveAnnouncer.message()).toContain(`${altTerm} meses`);
+    expect(liveAnnouncer.message()).toContain('Total projetado com INCC');
+    expect(liveAnnouncer.message()).toContain(expectedTotal!);
+
+    // Round-trip via rental
+    component.setSimulatorMode('rental');
+    await fixture.whenStable();
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="simulator-monthly-payment"]').length,
+    ).toBe(0);
+
+    component.setSimulatorMode('direct');
+    await fixture.whenStable();
+
+    expect(component.directPropertyValue()).toBe(customPrice);
+    expect(component.directPlanType()).toBe('hybrid');
+    expect(component.directTermMonths()).toBe(altTerm);
+    expect(component.directInccRate()).toBe(brumadinho.fluxoDireto!.inccSimuladoAnual);
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-direct-total"]')
+        ?.textContent?.trim(),
+    ).toBe(expectedTotal);
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="simulator-monthly-payment"]').length,
+    ).toBe(1);
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="simulator-whatsapp-cta"]').length,
+    ).toBe(1);
+  });
+
+  it('preserves direct flow configuration after keys-balance handoff and returning to direct tab', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    const customPrice = 380_000;
+    component.directPropertyValue.set(customPrice);
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-plan-hybrid"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    const altTerm = brumadinho.fluxoDireto!.prazosMeses[1]!;
+    (
+      fixture.nativeElement.querySelector(
+        `[data-testid="direct-term-${altTerm}"]`,
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="direct-keys-handoff"]',
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    expect(component.simulatorMode()).toBe('financing');
+
+    component.setSimulatorMode('direct');
+    await fixture.whenStable();
+
+    expect(component.directPropertyValue()).toBe(customPrice);
+    expect(component.directPlanType()).toBe('hybrid');
+    expect(component.directTermMonths()).toBe(altTerm);
+    expect(component.directInccRate()).toBe(brumadinho.fluxoDireto!.inccSimuladoAnual);
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="direct-plan-hybrid"]')
+        ?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(
+      fixture.nativeElement
+        .querySelector(`[data-testid="direct-term-${altTerm}"]`)
+        ?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="direct-incc-5"]')
+        ?.getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
+
+  it('preserves all 3 rental inputs and yield announcement on Brumadinho 165 across tab switches', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    const shortStay = brumadinho.potencialLocacao!.curtaDuracao!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    component.setSimulatorMode('rental');
+    await fixture.whenStable();
+
+    const altAcquisition = shortStay.valoresReferenciaOpcoes.find(
+      (value) => value !== shortStay.valorReferenciaPadrao,
+    )!;
+    const altAdr = shortStay.diariasOpcoes.find((value) => value !== shortStay.diariaMediaBh)!;
+    const altOccupancy = shortStay.ocupacoesOpcoesPct.find(
+      (value) => value !== shortStay.ocupacaoPadraoPct,
+    )!;
+
+    component.rentalAcquisitionValue.set(altAcquisition);
+    component.rentalAdr.set(altAdr);
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector(
+        `[data-testid="rental-occupancy-${altOccupancy}"]`,
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    const expectedNet = fixture.nativeElement
+      .querySelector('[data-testid="simulator-rental-net"]')
+      ?.textContent?.trim();
+    const expectedYield = fixture.nativeElement
+      .querySelector('[data-testid="simulator-rental-yield"]')
+      ?.textContent?.trim();
+
+    // Round-trip via direct
+    component.setSimulatorMode('direct');
+    await fixture.whenStable();
+    component.setSimulatorMode('rental');
+    await fixture.whenStable();
+
+    expect(component.rentalAcquisitionValue()).toBe(altAcquisition);
+    expect(component.rentalAdr()).toBe(altAdr);
+    expect(component.rentalOccupancyPct()).toBe(altOccupancy);
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-rental-net"]')
+        ?.textContent?.trim(),
+    ).toBe(expectedNet);
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-rental-yield"]')
+        ?.textContent?.trim(),
+    ).toBe(expectedYield);
+    expect(liveAnnouncer.message()).toContain('Modo locação e renda.');
+    expect(liveAnnouncer.message()).toContain(expectedYield!.replace(' a.a.', ''));
+
+    // Round-trip via financing
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+    component.setSimulatorMode('rental');
+    await fixture.whenStable();
+
+    expect(component.rentalAcquisitionValue()).toBe(altAcquisition);
+    expect(component.rentalAdr()).toBe(altAdr);
+    expect(component.rentalOccupancyPct()).toBe(altOccupancy);
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-rental-yield"]')
+        ?.textContent?.trim(),
+    ).toBe(expectedYield);
+  });
+
+  it('resets all lifted direct flow, bank financing, and rental signals when item changes to another launch', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    // Mutate all 3 tabs on brumadinho-165
+    component.directPropertyValue.set(420_000);
+    component.directPlanType.set('hybrid');
+    component.directTermMonths.set(brumadinho.fluxoDireto!.prazosMeses[1]!);
+    component.directInccRate.set(brumadinho.fluxoDireto!.inccSimuladoAnual);
+    component.propertyValue.set(600_000);
+    component.downPaymentPercent.set(30);
+    component.fgtsAmount.set(30_000);
+    component.termYears.set(20);
+    component.rentalAcquisitionValue.set(450_000);
+    component.rentalAdr.set(400);
+    component.rentalOccupancyPct.set(70);
+    await fixture.whenStable();
+
+    // Switch item to prime-view
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    expect(component.simulatorMode()).toBe('direct');
+    expect(component.directPropertyValue()).toBe(primeView.fluxoDireto!.valorPadrao);
+    expect(component.directPlanType()).toBe(primeView.fluxoDireto!.planoPadrao);
+    expect(component.directTermMonths()).toBe(primeView.fluxoDireto!.prazosMeses[0]);
+    expect(component.directInccRate()).toBe(0);
+
+    expect(component.propertyValue()).toBe(primeView.precoAPartirDe);
+    expect(component.downPaymentPercent()).toBe(20);
+    expect(component.fgtsAmount()).toBe(0);
+    expect(component.termYears()).toBe(30);
+
+    expect(component.rentalAcquisitionValue()).toBe(319_000);
+    expect(component.rentalAdr()).toBe(344);
+    expect(component.rentalOccupancyPct()).toBe(56);
   });
 });

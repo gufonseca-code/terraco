@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   isValidGeoCoordinates,
   normalizeBairro,
@@ -9,9 +9,12 @@ import {
 import { BAIRROS_BH } from '../../core/bairros.data';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import {
+  DEFAULT_BH_CENTER,
+  buildGoogleMapsUrl,
   buildPinAriaLabel,
   filterMappableLaunches,
   formatCompactPricePin,
+  scrollMapCardIntoView,
 } from './launch-map.helpers';
 
 describe('launch-map.helpers and geo models', () => {
@@ -107,6 +110,117 @@ describe('launch-map.helpers and geo models', () => {
       const result = filterMappableLaunches([withGeo, withoutGeo]);
       expect(result).toHaveLength(1);
       expect(result[0]?.slug).toBe(withGeo.slug);
+    });
+  });
+
+  describe('buildGoogleMapsUrl', () => {
+    it('encodes valid lat,lng coordinates into the Google Maps search URL', () => {
+      expect(buildGoogleMapsUrl({ lat: -19.9612, lng: -43.9631 })).toBe(
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('-19.9612,-43.9631')}`,
+      );
+    });
+
+    it('falls back to a provided address query when coordinates are missing or invalid', () => {
+      expect(buildGoogleMapsUrl(undefined, 'Rua das Flores, Estoril, Belo Horizonte - MG')).toBe(
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Rua das Flores, Estoril, Belo Horizonte - MG')}`,
+      );
+    });
+
+    it('falls back to DEFAULT_BH_CENTER when both coordinates and query are absent', () => {
+      expect(buildGoogleMapsUrl(null, '   ')).toBe(
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${DEFAULT_BH_CENTER.lat},${DEFAULT_BH_CENTER.lng}`)}`,
+      );
+    });
+  });
+
+  describe('scrollMapCardIntoView', () => {
+    it('centers the card horizontally inside the mobile rail without calling scrollIntoView', () => {
+      const rail = document.createElement('div');
+      rail.setAttribute('data-testid', 'map-launch-list');
+      const card = document.createElement('article');
+      card.setAttribute('data-map-card-slug', 'prime-view');
+      rail.appendChild(card);
+      document.body.appendChild(rail);
+
+      try {
+        Object.defineProperty(rail, 'scrollWidth', { value: 1200, configurable: true });
+        Object.defineProperty(rail, 'clientWidth', { value: 390, configurable: true });
+        Object.defineProperty(rail, 'scrollLeft', { value: 0, configurable: true });
+        rail.getBoundingClientRect = () =>
+          ({ left: 0, width: 390, top: 0, right: 390, bottom: 300, height: 300 }) as DOMRect;
+        card.getBoundingClientRect = () =>
+          ({ left: 400, width: 320, top: 0, right: 720, bottom: 300, height: 300 }) as DOMRect;
+
+        const scrollToSpy = vi.fn();
+        const scrollIntoViewSpy = vi.fn();
+        rail.scrollTo = scrollToSpy;
+        card.scrollIntoView = scrollIntoViewSpy;
+
+        const originalMatchMedia = window.matchMedia;
+        Object.defineProperty(window, 'matchMedia', {
+          value: vi.fn().mockReturnValue({ matches: false }),
+          configurable: true,
+        });
+
+        try {
+          scrollMapCardIntoView(document, 'prime-view');
+          expect(scrollToSpy).toHaveBeenCalledWith({ left: 365, behavior: 'smooth' });
+          expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+
+          // Honors prefers-reduced-motion: reduce
+          Object.defineProperty(window, 'matchMedia', {
+            value: vi.fn().mockReturnValue({ matches: true }),
+            configurable: true,
+          });
+          scrollMapCardIntoView(document, 'prime-view');
+          expect(scrollToSpy).toHaveBeenLastCalledWith({ left: 365, behavior: 'auto' });
+        } finally {
+          Object.defineProperty(window, 'matchMedia', {
+            value: originalMatchMedia,
+            configurable: true,
+          });
+        }
+      } finally {
+        rail.remove();
+      }
+    });
+
+    it('falls back to scrollIntoView with block nearest and inline center on desktop vertical lists', () => {
+      const rail = document.createElement('div');
+      rail.setAttribute('data-testid', 'map-launch-list');
+      const card = document.createElement('article');
+      card.setAttribute('data-map-card-slug', 'upside-square');
+      rail.appendChild(card);
+      document.body.appendChild(rail);
+
+      try {
+        Object.defineProperty(rail, 'scrollWidth', { value: 500, configurable: true });
+        Object.defineProperty(rail, 'clientWidth', { value: 500, configurable: true });
+        const scrollIntoViewSpy = vi.fn();
+        card.scrollIntoView = scrollIntoViewSpy;
+
+        const originalMatchMedia = window.matchMedia;
+        Object.defineProperty(window, 'matchMedia', {
+          value: vi.fn().mockReturnValue({ matches: false }),
+          configurable: true,
+        });
+
+        try {
+          scrollMapCardIntoView(document, 'upside-square');
+          expect(scrollIntoViewSpy).toHaveBeenCalledWith({
+            behavior: 'smooth',
+            block: 'nearest',
+            inline: 'center',
+          });
+        } finally {
+          Object.defineProperty(window, 'matchMedia', {
+            value: originalMatchMedia,
+            configurable: true,
+          });
+        }
+      } finally {
+        rail.remove();
+      }
     });
   });
 });

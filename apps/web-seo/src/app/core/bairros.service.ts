@@ -89,6 +89,40 @@ export function normalizeBairro(slug: string, raw: Record<string, unknown>): Bai
   };
 }
 
+function mergeBairroStaticOgDefaults(remote: BairroGuide, fallback: BairroGuide): BairroGuide {
+  if (!remote.media || !fallback.media) {
+    return remote;
+  }
+
+  const ogImage = remote.media.ogImage?.trim() || fallback.media.ogImage?.trim();
+  const ogImageWidth =
+    isFiniteNumber(remote.media.ogImageWidth) && remote.media.ogImageWidth > 0
+      ? remote.media.ogImageWidth
+      : fallback.media.ogImageWidth;
+  const ogImageHeight =
+    isFiniteNumber(remote.media.ogImageHeight) && remote.media.ogImageHeight > 0
+      ? remote.media.ogImageHeight
+      : fallback.media.ogImageHeight;
+
+  if (
+    ogImage === remote.media.ogImage &&
+    ogImageWidth === remote.media.ogImageWidth &&
+    ogImageHeight === remote.media.ogImageHeight
+  ) {
+    return remote;
+  }
+
+  return {
+    ...remote,
+    media: {
+      ...remote.media,
+      ...(ogImage ? { ogImage } : {}),
+      ...(ogImageWidth !== undefined ? { ogImageWidth } : {}),
+      ...(ogImageHeight !== undefined ? { ogImageHeight } : {}),
+    },
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class BairrosService {
   // On browser navigation, serve lazy-loaded static bairros immediately without
@@ -102,6 +136,7 @@ export class BairrosService {
     serverReader: inject(SERVER_BAIRROS_READER, { optional: true }),
     normalize: normalizeBairro,
     toSummary: toBairroSummary,
+    mergeStaticFallback: mergeBairroStaticOgDefaults,
     loadStaticFallback: () =>
       import('./bairros.data').then((module) =>
         module.BAIRROS_BH.filter((b) => isPublishedDocument(b)),

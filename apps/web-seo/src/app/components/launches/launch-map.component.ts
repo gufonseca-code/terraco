@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   type ElementRef,
+  InjectionToken,
   PLATFORM_ID,
   ViewEncapsulation,
   afterNextRender,
@@ -13,9 +14,9 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import type * as Leaflet from 'leaflet';
 import {
   type GeoCoordinates,
@@ -23,31 +24,47 @@ import {
   formatCurrencyBRL,
   isValidGeoCoordinates,
 } from '../../core';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
+import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import {
   DEFAULT_BH_CENTER,
   type MappableLancamento,
-  OPENSTREETMAP_TILE_URL,
-  buildPinAriaLabel,
+  buildGoogleMapsUrl,
   filterMappableLaunches,
-  formatCompactPricePin,
+  isCoarsePointer,
 } from './launch-map.helpers';
+import {
+  type LaunchMapMode,
+  type MarkerEntry,
+  attachCooperativeMapInteractions,
+  attachTileLayerListeners,
+  createLaunchMapMarkers,
+  createOpenStreetMapTileLayer,
+  panMapToSelectedLaunch,
+  syncMapMarkerStates,
+  updateMapViewport,
+} from './launch-map.leaflet';
 
-export type LaunchMapMode = 'catalog' | 'single' | 'neighborhood';
+export type { LaunchMapMode };
+export type LaunchMapState = 'loading' | 'ready' | 'error';
+export type LeafletLoader = () => Promise<typeof Leaflet & { default?: typeof Leaflet }>;
 
-interface MarkerEntry {
-  readonly slug: string;
-  readonly marker: Leaflet.Marker;
-  readonly button: HTMLButtonElement;
-}
+export const LEAFLET_LOADER = new InjectionToken<LeafletLoader>('LEAFLET_LOADER', {
+  providedIn: 'root',
+  factory: () => () => import('leaflet'),
+});
+
+const HINT_AUTO_DISMISS_MS = 2200;
 
 @Component({
   selector: 'app-launch-map',
-  imports: [RouterLink, TerracoIconComponent],
+  imports: [EditorialLinkComponent, M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   host: {
     class: 'block',
+    '(document:keydown.escape)': 'onDocumentEscape()',
   },
   styleUrl: './launch-map.component.css',
   templateUrl: './launch-map.component.html',
@@ -55,6 +72,7 @@ interface MarkerEntry {
 export class LaunchMapComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly loadLeaflet = inject(LEAFLET_LOADER);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
   readonly launches = input<readonly LancamentoSummary[]>([]);
@@ -72,12 +90,23 @@ export class LaunchMapComponent {
   private readonly mapCanvasRef = viewChild<ElementRef<HTMLDivElement>>('mapCanvas');
 
   private readonly internalSelectedSlug = signal<string | null>(null);
-  private readonly leafletReady = signal<boolean>(false);
+  private readonly mapStateSignal = signal<LaunchMapState>('loading');
+  readonly mapState = this.mapStateSignal.asReadonly();
+  readonly interactionHint = signal<string | null>(null);
+  readonly touchScrollGuarded = signal<boolean>(false);
+  readonly canZoomIn = signal<boolean>(true);
+  readonly canZoomOut = signal<boolean>(true);
 
   private leafletModule: typeof Leaflet | null = null;
   private mapInstance: Leaflet.Map | null = null;
+  private tileLayer: Leaflet.TileLayer | null = null;
+  private tileTracker: { reset: () => void } | null = null;
   private markerEntries: MarkerEntry[] = [];
   private resizeObserver: ResizeObserver | null = null;
+  private cleanupInteractionListeners: (() => void) | null = null;
+  private hintTimeoutId: ReturnType<typeof setTimeout> | null = null;
+  private isInitializing = false;
+  private lastPannedSlug: string | null = null;
   private destroyed = false;
 
   readonly mappableLaunches = computed<readonly MappableLancamento[]>(() =>
@@ -103,11 +132,24 @@ export class LaunchMapComponent {
     return this.mappableLaunches().find((item) => item.slug === slug) ?? null;
   });
 
+  readonly googleMapsHref = computed<string>(() => {
+    const selected = this.activePreviewLaunch();
+    if (selected) {
+      return buildGoogleMapsUrl(selected.geo);
+    }
+    return buildGoogleMapsUrl(this.resolveInitialCenter());
+  });
+
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
+      this.clearHintTimer();
+      this.cleanupInteractionListeners?.();
+      this.cleanupInteractionListeners = null;
       this.resizeObserver?.disconnect();
       this.resizeObserver = null;
+      this.tileLayer?.off();
+      this.tileLayer = null;
       this.clearMarkers();
       this.mapInstance?.remove();
       this.mapInstance = null;
@@ -121,7 +163,7 @@ export class LaunchMapComponent {
 
     // Re-render pins and fit bounds whenever launches, center, zoom, or map readiness changes
     effect(() => {
-      if (!this.leafletReady()) {
+      if (this.mapState() !== 'ready') {
         return;
       }
       const items = this.mappableLaunches();
@@ -129,25 +171,67 @@ export class LaunchMapComponent {
       const targetZoom = this.zoom();
       const mapMode = this.mode();
       this.renderMarkers(items, mapMode);
-      this.updateViewport(items, customCenter, targetZoom, mapMode);
-      this.syncMarkerStates(this.effectiveSelectedSlug(), this.hoveredSlug(), mapMode);
+      if (this.leafletModule && this.mapInstance) {
+        updateMapViewport(
+          this.leafletModule,
+          this.mapInstance,
+          items,
+          customCenter,
+          targetZoom,
+          mapMode,
+        );
+        this.syncZoomBounds();
+      }
+      untracked(() =>
+        syncMapMarkerStates(
+          this.markerEntries,
+          this.effectiveSelectedSlug(),
+          this.hoveredSlug(),
+          mapMode,
+        ),
+      );
     });
 
     // Update marker active/hover styling in place without destroying DOM nodes
     effect(() => {
-      if (!this.leafletReady()) {
+      if (this.mapState() !== 'ready') {
         return;
       }
-      this.syncMarkerStates(this.effectiveSelectedSlug(), this.hoveredSlug(), this.mode());
+      syncMapMarkerStates(
+        this.markerEntries,
+        this.effectiveSelectedSlug(),
+        this.hoveredSlug(),
+        this.mode(),
+      );
+    });
+
+    // Pan smoothly with a vertical offset when a pin is selected so the preview card never covers it
+    effect(() => {
+      if (this.mapState() !== 'ready') {
+        return;
+      }
+      const mapMode = this.mode();
+      const selected = this.activePreviewLaunch();
+      if (mapMode === 'single' || !selected) {
+        this.lastPannedSlug = null;
+        return;
+      }
+      if (selected.slug === this.lastPannedSlug) {
+        return;
+      }
+      this.lastPannedSlug = selected.slug;
+      if (this.leafletModule && this.mapInstance) {
+        panMapToSelectedLaunch(this.leafletModule, this.mapInstance, selected);
+      }
     });
   }
 
   zoomIn(): void {
-    this.mapInstance?.zoomIn();
+    if (this.canZoomIn()) this.mapInstance?.zoomIn();
   }
 
   zoomOut(): void {
-    this.mapInstance?.zoomOut();
+    if (this.canZoomOut()) this.mapInstance?.zoomOut();
   }
 
   clearSelection(): void {
@@ -155,27 +239,49 @@ export class LaunchMapComponent {
     this.pinSelected.emit(null);
   }
 
+  protected onDocumentEscape(): void {
+    if (this.showPreviewCard() && this.activePreviewLaunch()) this.clearSelection();
+  }
+
   formatPrice(value: number): string {
     return formatCurrencyBRL(value);
   }
 
+  retryMap(): void {
+    if (!this.isBrowser || this.destroyed) return;
+    this.dismissHint();
+    this.tileTracker?.reset();
+    this.mapStateSignal.set('loading');
+
+    if (this.tileLayer && this.mapInstance) {
+      this.tileLayer.redraw();
+      this.mapInstance.invalidateSize({ animate: false });
+      return;
+    }
+    void this.initMap();
+  }
+
   private async initMap(): Promise<void> {
-    if (!this.isBrowser || this.destroyed || this.mapInstance) {
-      return;
-    }
-
+    if (!this.isBrowser || this.destroyed || this.mapInstance || this.isInitializing) return;
     const container = this.mapCanvasRef()?.nativeElement;
-    if (!container) {
-      return;
-    }
+    if (!container) return;
 
-    const imported = (await import('leaflet')) as typeof Leaflet & { default?: typeof Leaflet };
-    const L: typeof Leaflet = imported.default ?? imported;
-    if (this.destroyed) {
+    this.isInitializing = true;
+    let L: typeof Leaflet;
+    try {
+      const imported = await this.loadLeaflet();
+      L = imported.default ?? imported;
+    } catch {
+      if (!this.destroyed) this.mapStateSignal.set('error');
       return;
+    } finally {
+      this.isInitializing = false;
     }
+    if (this.destroyed) return;
 
     this.leafletModule = L;
+    const coarsePointer = isCoarsePointer();
+    this.touchScrollGuarded.set(coarsePointer);
 
     const initialCenter = this.resolveInitialCenter();
     const map = L.map(container, {
@@ -183,169 +289,102 @@ export class LaunchMapComponent {
       zoom: this.zoom(),
       zoomControl: false,
       attributionControl: false,
-      scrollWheelZoom: this.mode() === 'catalog',
+      scrollWheelZoom: false,
+      dragging: !coarsePointer,
     });
 
-    L.tileLayer(OPENSTREETMAP_TILE_URL, {
-      maxZoom: 19,
-    }).addTo(map);
+    const tileLayer = createOpenStreetMapTileLayer(L);
+    this.tileLayer = tileLayer;
+    this.tileTracker = attachTileLayerListeners(tileLayer, {
+      isDestroyed: () => this.destroyed,
+      onTileLoad: () => {
+        if (this.mapStateSignal() !== 'ready') this.mapStateSignal.set('ready');
+      },
+      onTileErrorThreshold: () => this.mapStateSignal.set('error'),
+    });
+    tileLayer.addTo(map);
 
+    map.on('zoomend', () => this.syncZoomBounds());
     if (this.mode() !== 'single') {
-      map.on('click', () => {
-        this.clearSelection();
-      });
+      map.on('click', () => this.clearSelection());
     }
 
     this.mapInstance = map;
+    this.syncZoomBounds();
+    this.cleanupInteractionListeners?.();
+    this.cleanupInteractionListeners = attachCooperativeMapInteractions(container, {
+      coarsePointer,
+      isInteractive: () =>
+        !this.destroyed && this.mapStateSignal() === 'ready' && !!this.mapInstance,
+      getMode: () => this.mode(),
+      setDraggingEnabled: (enabled) =>
+        enabled ? this.mapInstance?.dragging?.enable() : this.mapInstance?.dragging?.disable(),
+      onZoomIn: () => this.zoomIn(),
+      onZoomOut: () => this.zoomOut(),
+      onShowHint: (message) => this.showHint(message),
+      onDismissHint: () => this.dismissHint(),
+    });
 
     if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(() => {
-        this.mapInstance?.invalidateSize({ animate: false });
-      });
+      this.resizeObserver = new ResizeObserver(() =>
+        this.mapInstance?.invalidateSize({ animate: false }),
+      );
       this.resizeObserver.observe(container);
     }
 
-    this.leafletReady.set(true);
-    requestAnimationFrame(() => {
-      this.mapInstance?.invalidateSize({ animate: false });
-    });
+    this.mapStateSignal.set('ready');
+    requestAnimationFrame(() => this.mapInstance?.invalidateSize({ animate: false }));
+  }
+
+  private showHint(message: string): void {
+    this.interactionHint.set(message);
+    this.clearHintTimer();
+    this.hintTimeoutId = setTimeout(() => {
+      this.interactionHint.set(null);
+      this.hintTimeoutId = null;
+    }, HINT_AUTO_DISMISS_MS);
+  }
+
+  private dismissHint(): void {
+    this.clearHintTimer();
+    this.interactionHint.set(null);
+  }
+
+  private clearHintTimer(): void {
+    if (this.hintTimeoutId !== null) {
+      clearTimeout(this.hintTimeoutId);
+      this.hintTimeoutId = null;
+    }
   }
 
   private resolveInitialCenter(): GeoCoordinates {
     const customCenter = this.center();
-    if (isValidGeoCoordinates(customCenter)) {
-      return customCenter;
-    }
-    const first = this.mappableLaunches()[0];
-    return first ? first.geo : DEFAULT_BH_CENTER;
+    if (isValidGeoCoordinates(customCenter)) return customCenter;
+    return this.mappableLaunches()[0]?.geo ?? DEFAULT_BH_CENTER;
   }
 
   private renderMarkers(items: readonly MappableLancamento[], mode: LaunchMapMode): void {
-    const L = this.leafletModule;
-    const map = this.mapInstance;
-    if (!L || !map) {
-      return;
-    }
-
+    if (!this.leafletModule || !this.mapInstance) return;
     this.clearMarkers();
-
-    for (const launch of items) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'terraco-map-pin';
-      button.dataset['slug'] = launch.slug;
-      button.setAttribute('data-testid', `map-pin-${launch.slug}`);
-      button.setAttribute('aria-label', buildPinAriaLabel(launch));
-      button.textContent =
-        mode === 'single' ? launch.nome : formatCompactPricePin(launch.precoAPartirDe);
-
-      if (mode !== 'single') {
-        button.setAttribute('aria-pressed', 'false');
-        button.addEventListener('click', (event) => {
-          event.stopPropagation();
-          this.internalSelectedSlug.set(launch.slug);
-          this.pinSelected.emit(launch.slug);
-        });
-        button.addEventListener('mouseenter', () => {
-          this.pinHovered.emit(launch.slug);
-        });
-        button.addEventListener('mouseleave', () => {
-          this.pinHovered.emit(null);
-        });
-        button.addEventListener('focus', () => {
-          this.pinHovered.emit(launch.slug);
-        });
-        button.addEventListener('blur', () => {
-          this.pinHovered.emit(null);
-        });
-      }
-
-      const icon = L.divIcon({
-        html: button,
-        className: 'terraco-map-pin-icon',
-        iconSize: [0, 0],
-        iconAnchor: [0, 0],
-      });
-
-      const marker = L.marker([launch.geo.lat, launch.geo.lng], {
-        icon,
-        keyboard: false,
-      }).addTo(map);
-
-      this.markerEntries.push({ slug: launch.slug, marker, button });
-    }
-  }
-
-  private syncMarkerStates(
-    selected: string | null,
-    hovered: string | null,
-    mode: LaunchMapMode,
-  ): void {
-    for (const entry of this.markerEntries) {
-      const isSelected = mode === 'single' || entry.slug === selected;
-      const isHovered = entry.slug === hovered && !isSelected;
-
-      entry.button.classList.toggle('terraco-map-pin--active', isSelected);
-      entry.button.classList.toggle('terraco-map-pin--hovered', isHovered);
-
-      if (mode !== 'single') {
-        entry.button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-      }
-
-      entry.marker.setZIndexOffset(isSelected ? 1000 : isHovered ? 500 : 0);
-    }
-  }
-
-  private updateViewport(
-    items: readonly MappableLancamento[],
-    customCenter: GeoCoordinates | null,
-    targetZoom: number,
-    mode: LaunchMapMode,
-  ): void {
-    const L = this.leafletModule;
-    const map = this.mapInstance;
-    if (!L || !map) {
-      return;
-    }
-
-    if (mode === 'single') {
-      const point = isValidGeoCoordinates(customCenter)
-        ? customCenter
-        : (items[0]?.geo ?? DEFAULT_BH_CENTER);
-      map.setView([point.lat, point.lng], targetZoom, { animate: false });
-      return;
-    }
-
-    const points: [number, number][] = items.map((item) => [item.geo.lat, item.geo.lng]);
-    if (mode === 'neighborhood' && isValidGeoCoordinates(customCenter)) {
-      points.push([customCenter.lat, customCenter.lng]);
-    }
-
-    if (points.length === 0) {
-      const fallback = isValidGeoCoordinates(customCenter) ? customCenter : DEFAULT_BH_CENTER;
-      map.setView([fallback.lat, fallback.lng], targetZoom, { animate: false });
-      return;
-    }
-
-    if (points.length === 1) {
-      const [lat, lng] = points[0]!;
-      map.setView([lat, lng], Math.max(targetZoom, 14), { animate: false });
-      return;
-    }
-
-    const bounds = L.latLngBounds(points);
-    map.fitBounds(bounds, {
-      paddingTopLeft: [48, 48],
-      paddingBottomRight: [48, 128],
-      maxZoom: 15,
-      animate: false,
+    this.markerEntries = createLaunchMapMarkers(this.leafletModule, this.mapInstance, items, mode, {
+      onSelect: (slug) => {
+        this.internalSelectedSlug.set(slug);
+        this.pinSelected.emit(slug);
+      },
+      onHover: (slug) => this.pinHovered.emit(slug),
     });
   }
 
+  private syncZoomBounds(): void {
+    const map = this.mapInstance;
+    if (!map) return;
+    const currentZoom = map.getZoom();
+    this.canZoomIn.set(currentZoom < map.getMaxZoom());
+    this.canZoomOut.set(currentZoom > map.getMinZoom());
+  }
+
   private clearMarkers(): void {
-    for (const entry of this.markerEntries) {
-      entry.marker.remove();
-    }
+    for (const entry of this.markerEntries) entry.marker.remove();
     this.markerEntries = [];
   }
 }

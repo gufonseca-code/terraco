@@ -63,7 +63,9 @@ describe('PageShellComponent', () => {
 
     expect(html).toContain('id="contato"');
     expect(html).toContain('<app-footer-cobogo-backdrop');
-    expect(html).toContain('<svg');
+    expect(html).toContain('src="/images/footer-cobogo-backdrop.svg"');
+    expect(html).toContain('loading="lazy"');
+    expect(html).not.toContain('id="fc-cobogo-tile"');
     expect(html).toMatch(/<app-footer\b[^>]*ngb="d\d+"/);
 
     const deferEntries = Object.entries(deferData);

@@ -190,6 +190,10 @@ describe('LancamentosService', () => {
 
     expect(serialized['slug']).toBe('prime-view');
     expect(serialized['searchTokens']).toContain('repasse caixa');
+    expect(serialized['parkingPolicy']).toBe('included');
+    expect(serialized['maxIncludedParkingSpots']).toBe(2);
+    expect(serialized['precoMaximo']).toBe(700000);
+    expect(serialized['specBands']).toEqual([{ minArea: 49, maxArea: 49 }]);
   });
 
   it('keeps list hydration decoupled from detailCache so loadBySlug fetches full detail records', async () => {
@@ -371,6 +375,25 @@ describe('LancamentosService', () => {
       expect(normalized.contextoBairro).toBeUndefined();
     });
 
+    it('preserves positive finite precoMaximo and omits invalid values', () => {
+      const withCeiling = normalizeLancamento('horizon', {
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'horizon',
+        precoMaximo: 766440,
+      });
+      expect(withCeiling.precoMaximo).toBe(766440);
+      expect(toLancamentoSummary(withCeiling).precoMaximo).toBe(766440);
+
+      const withInvalidCeiling = normalizeLancamento('invalid-ceiling', {
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'invalid-ceiling',
+        precoMaximo: -100,
+        fluxoDireto: undefined,
+      });
+      expect(withInvalidCeiling.precoMaximo).toBeUndefined();
+      expect(toLancamentoSummary(withInvalidCeiling).precoMaximo).toBeUndefined();
+    });
+
     it('preserves all valid nested objects across bundled LANCAMENTOS records', () => {
       for (const launch of LANCAMENTOS) {
         const normalized = normalizeLancamento(
@@ -378,6 +401,8 @@ describe('LancamentosService', () => {
           launch as unknown as Record<string, unknown>,
         );
         expect(normalized.slug).toBe(launch.slug);
+        expect(normalized.parkingPolicy).toBe(launch.parkingPolicy);
+        expect(normalized.maxIncludedParkingSpots).toBe(launch.maxIncludedParkingSpots);
         expect(normalized.pilares?.length ?? 0).toBe(launch.pilares?.length ?? 0);
         expect(normalized.entorno?.length ?? 0).toBe(launch.entorno?.length ?? 0);
         expect(normalized.galeria?.length ?? 0).toBe(launch.galeria?.length ?? 0);
@@ -389,6 +414,65 @@ describe('LancamentosService', () => {
         expect(Boolean(normalized.potencialLocacao)).toBe(Boolean(launch.potencialLocacao));
         expect(Boolean(normalized.contextoBairro)).toBe(Boolean(launch.contextoBairro));
       }
+    });
+
+    it('accepts unmigrated fluxoDireto without plan fields and validates planosDisponiveis/planoPadrao when set', () => {
+      const baseFluxo = {
+        modelo: 'Compra direta com a incorporadora',
+        valorPadrao: 484676,
+        valorMinimo: 484676,
+        valorMaximo: 1114288,
+        passo: 2000,
+        sinalPercentual: 8,
+        sinalParcelas: 1,
+        prazosMeses: [19],
+        planoHibridoMensalPercentual: 24,
+        planoHibridoAnualPercentual: 3,
+        planoHibridoAnuaisMeses: [10],
+        planoHibridoChavesPercentual: 65,
+        inccSimuladoAnual: 0.05,
+        observacao: 'Simulação ilustrativa.',
+      };
+
+      const omitted = normalizeLancamento('omitted', { fluxoDireto: baseFluxo });
+      expect(omitted.fluxoDireto).toBeDefined();
+      expect(omitted.fluxoDireto?.planosDisponiveis).toBeUndefined();
+      expect(omitted.fluxoDireto?.planoPadrao).toBeUndefined();
+
+      const validDual = normalizeLancamento('dual', {
+        fluxoDireto: {
+          ...baseFluxo,
+          planosDisponiveis: ['equal', 'hybrid'],
+          planoPadrao: 'equal',
+        },
+      });
+      expect(validDual.fluxoDireto?.planosDisponiveis).toEqual(['equal', 'hybrid']);
+      expect(validDual.fluxoDireto?.planoPadrao).toBe('equal');
+
+      const mismatchedDefault = normalizeLancamento('mismatched', {
+        fluxoDireto: {
+          ...baseFluxo,
+          planosDisponiveis: ['hybrid'],
+          planoPadrao: 'equal',
+        },
+      });
+      expect(mismatchedDefault.fluxoDireto).toBeUndefined();
+
+      const emptyPlans = normalizeLancamento('empty', {
+        fluxoDireto: {
+          ...baseFluxo,
+          planosDisponiveis: [],
+        },
+      });
+      expect(emptyPlans.fluxoDireto).toBeUndefined();
+
+      const invalidPlan = normalizeLancamento('invalid', {
+        fluxoDireto: {
+          ...baseFluxo,
+          planosDisponiveis: ['balloon'],
+        },
+      });
+      expect(invalidPlan.fluxoDireto).toBeUndefined();
     });
   });
 
@@ -500,6 +584,115 @@ describe('LancamentosService', () => {
 
       const summary = toLancamentoSummary(normalized);
       expect('faqs' in summary).toBe(false);
+    });
+
+    it('normalizes optional visita metadata and omits invalid or absent visita fields safely', () => {
+      const withModelUnit = normalizeLancamento('prime-view', {
+        ...SAMPLE_FULL_LAUNCH,
+        visita: { decoradoDisponivel: true, localPresencial: '  Stand Estoril, 2160  ' },
+      });
+      expect(withModelUnit.visita).toEqual({
+        decoradoDisponivel: true,
+        localPresencial: 'Stand Estoril, 2160',
+      });
+
+      const withoutModelUnit = normalizeLancamento('brumadinho-165', {
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'brumadinho-165',
+        visita: { decoradoDisponivel: false },
+      });
+      expect(withoutModelUnit.visita).toEqual({ decoradoDisponivel: false });
+
+      const legacyDoc = normalizeLancamento('legacy-launch', {
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'legacy-launch',
+      });
+      expect(legacyDoc.visita).toBeUndefined();
+
+      const malformedDoc = normalizeLancamento('malformed-launch', {
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'malformed-launch',
+        visita: { decoradoDisponivel: 'sim', localPresencial: '   ' },
+      });
+      expect(malformedDoc.visita).toBeUndefined();
+
+      const summary = toLancamentoSummary(withModelUnit);
+      expect('visita' in summary).toBe(false);
+    });
+
+    it('merges static faqs on SSR when Firestore omits faqs or stores an empty array', async () => {
+      const staticPrimeView = LANCAMENTOS.find((item) => item.slug === 'prime-view');
+      expect(staticPrimeView?.faqs?.length).toBeGreaterThan(0);
+
+      serverReaderMock.loadBySlug.mockResolvedValueOnce({
+        ...SAMPLE_FULL_LAUNCH,
+        faqs: undefined,
+      });
+
+      const fromMissingFaqs = await service.loadBySlug('prime-view');
+      expect(fromMissingFaqs?.faqs).toEqual(staticPrimeView?.faqs);
+
+      serverReaderMock.loadBySlug.mockResolvedValueOnce({
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'horizon',
+        faqs: [],
+      });
+
+      const staticHorizon = LANCAMENTOS.find((item) => item.slug === 'horizon');
+      const fromEmptyFaqs = await service.loadBySlug('horizon');
+      expect(fromEmptyFaqs?.faqs).toEqual(staticHorizon?.faqs);
+    });
+
+    it('preserves non-empty Firestore faqs over static defaults on SSR', async () => {
+      const liveFaqs = [
+        { pergunta: 'Pergunta atualizada no Firestore?', resposta: 'Resposta ao vivo.' },
+      ];
+      serverReaderMock.loadBySlug.mockResolvedValueOnce({
+        ...SAMPLE_FULL_LAUNCH,
+        faqs: liveFaqs,
+      });
+
+      const detail = await service.loadBySlug('prime-view');
+      expect(detail?.faqs).toEqual(liveFaqs);
+    });
+  });
+
+  describe('SSR static OG defaults hydration', () => {
+    it('merges missing ogImage fields from LANCAMENTOS while preserving present Firestore values', async () => {
+      const staticPrimeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const staticHorizon = LANCAMENTOS.find((item) => item.slug === 'horizon')!;
+
+      const remoteWithoutOg: Lancamento = {
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'prime-view',
+        nome: 'Prime View (Live)',
+        ogImage: undefined,
+        ogImageWidth: undefined,
+        ogImageHeight: undefined,
+      };
+      const remoteWithCustomOg: Lancamento = {
+        ...staticHorizon,
+        nome: 'Horizon (Live)',
+        ogImage: 'https://cdn.example.com/horizon-custom.jpg',
+        ogImageWidth: 1600,
+        ogImageHeight: 900,
+      };
+
+      serverReaderMock.loadBySlug
+        .mockResolvedValueOnce(remoteWithoutOg)
+        .mockResolvedValueOnce(remoteWithCustomOg);
+
+      const merged = await service.loadBySlug('prime-view');
+      expect(merged?.nome).toBe('Prime View (Live)');
+      expect(merged?.ogImage).toBe(staticPrimeView.ogImage);
+      expect(merged?.ogImageWidth).toBe(staticPrimeView.ogImageWidth);
+      expect(merged?.ogImageHeight).toBe(staticPrimeView.ogImageHeight);
+
+      const preserved = await service.loadBySlug('horizon');
+      expect(preserved?.nome).toBe('Horizon (Live)');
+      expect(preserved?.ogImage).toBe('https://cdn.example.com/horizon-custom.jpg');
+      expect(preserved?.ogImageWidth).toBe(1600);
+      expect(preserved?.ogImageHeight).toBe(900);
     });
   });
 });

@@ -1,6 +1,37 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { TerracoIconComponent, type TerracoIconName } from './terraco-icon.component';
+import {
+  ICON_SPRITE_PATH,
+  TerracoIconComponent,
+  type TerracoIconName,
+} from './terraco-icon.component';
+
+const ALL_ICON_NAMES: readonly TerracoIconName[] = [
+  'arrow-right',
+  'arrow-down',
+  'arrow-up-right',
+  'chevron-down',
+  'chevron-left',
+  'chevron-right',
+  'close',
+  'check',
+  'heart',
+  'search',
+  'map-pin',
+  'gallery',
+  'expand',
+  'download',
+  'minus',
+  'plus',
+  'refresh',
+  'calendar',
+  'share',
+  'sliders',
+  'video',
+  'whatsapp',
+];
 
 describe('TerracoIconComponent', () => {
   let fixture: ComponentFixture<TerracoIconComponent>;
@@ -13,7 +44,7 @@ describe('TerracoIconComponent', () => {
     fixture = TestBed.createComponent(TerracoIconComponent);
   });
 
-  it('renders arrow-right with default stroke styling and aria-hidden="true"', async () => {
+  it('renders arrow-right via external SVG sprite with default stroke styling and aria-hidden="true"', async () => {
     fixture.componentRef.setInput('name', 'arrow-right');
     await fixture.whenStable();
 
@@ -28,39 +59,31 @@ describe('TerracoIconComponent', () => {
     expect(svg.getAttribute('stroke-linejoin')).toBe('round');
     expect(svg.getAttribute('class')).toBe('h-4 w-4 shrink-0');
 
-    const paths = Array.from(svg.querySelectorAll('path')).map((p) => p.getAttribute('d'));
-    expect(paths).toEqual(['M5 12h14', 'm12 5 7 7-7 7']);
+    expect(svg.querySelectorAll('path')).toHaveLength(0);
+    const useEl = svg.querySelector('use');
+    expect(useEl?.getAttribute('href')).toBe(`${ICON_SPRITE_PATH}#arrow-right`);
   });
 
-  it.each<[TerracoIconName, number]>([
-    ['arrow-right', 2],
-    ['arrow-down', 2],
-    ['arrow-up-right', 2],
-    ['chevron-down', 1],
-    ['chevron-left', 1],
-    ['chevron-right', 1],
-    ['close', 2],
-    ['check', 1],
-    ['heart', 1],
-    ['search', 2],
-    ['map-pin', 2],
-    ['gallery', 3],
-    ['expand', 4],
-    ['calendar', 4],
-    ['share', 5],
-    ['whatsapp', 1],
-  ])(
-    'renders %s icon with 24x24 viewBox, 1.75 stroke width, and %d path(s)',
-    async (name, pathCount) => {
+  it.each<TerracoIconName>(ALL_ICON_NAMES)(
+    'renders %s icon with 24x24 viewBox, 1.75 stroke width, and sprite <use> reference',
+    async (name) => {
       fixture.componentRef.setInput('name', name);
       await fixture.whenStable();
 
       const svg = fixture.nativeElement.querySelector('svg') as SVGElement;
       expect(svg.getAttribute('viewBox')).toBe('0 0 24 24');
       expect(svg.getAttribute('stroke-width')).toBe('1.75');
-      expect(svg.querySelectorAll('path').length).toBe(pathCount);
+      expect(svg.querySelector('use')?.getAttribute('href')).toBe(`${ICON_SPRITE_PATH}#${name}`);
     },
   );
+
+  it('defines a matching <symbol> in public/images/icons-sprite.svg for every TerracoIconName', () => {
+    const spritePath = resolve(process.cwd(), 'public/images/icons-sprite.svg');
+    const spriteContent = readFileSync(spritePath, 'utf8');
+    for (const name of ALL_ICON_NAMES) {
+      expect(spriteContent).toContain(`<symbol id="${name}" viewBox="0 0 24 24">`);
+    }
+  });
 
   it('applies custom svgClass, strokeWidth, filled, and ariaHidden inputs', async () => {
     fixture.componentRef.setInput('name', 'chevron-down');

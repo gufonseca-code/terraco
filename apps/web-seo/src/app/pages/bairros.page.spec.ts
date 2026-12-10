@@ -108,7 +108,7 @@ describe('BairrosPageComponent', () => {
       .filter((anchor): anchor is HTMLAnchorElement => anchor !== null);
   }
 
-  it('renders neighborhood-specific accessible names and preserves queryParams on footer editorial links', async () => {
+  it('renders neighborhood-specific accessible names and routes Ver lançamentos to /bairros/:slug#bairro-lancamentos', async () => {
     const fixture = await renderWithBairros(BAIRROS_BH, LANCAMENTOS);
     const component = fixture.componentInstance;
 
@@ -117,6 +117,8 @@ describe('BairrosPageComponent', () => {
 
     const articles = Array.from(fixture.nativeElement.querySelectorAll('article')) as HTMLElement[];
     expect(articles.length).toBe(rows.length);
+
+    expect(fixture.nativeElement.querySelectorAll('a[href^="/lancamentos?"]')).toHaveLength(0);
 
     rows.forEach((row, idx) => {
       const article = articles[idx];
@@ -144,8 +146,9 @@ describe('BairrosPageComponent', () => {
         expect(launchesLink).toBeDefined();
         if (!launchesLink) return;
         expect(launchesLink.getAttribute('href')).toBe(
-          `/lancamentos?q=${encodeURIComponent(row.searchQuery).replace(/%20/g, '%20')}`,
+          `/bairros/${row.bairro.slug}#bairro-lancamentos`,
         );
+        expect(launchesLink.getAttribute('rel')).toBeNull();
         expect(launchesLink.textContent?.trim()).toBe(`Ver lançamentos ${expectedSuffix}`);
         expect(launchesLink.querySelector('span:not(.sr-only)')?.textContent).toBe(
           'Ver lançamentos',
@@ -158,7 +161,7 @@ describe('BairrosPageComponent', () => {
     });
   });
 
-  it('computes media card link accessible name from visible caption plus sr-only destination context', async () => {
+  it('renders descriptive media alt text while preserving visible caption and sr-only destination context on card links', async () => {
     const fixture = await renderWithBairros([
       createBairro({
         slug: 'estoril',
@@ -180,17 +183,18 @@ describe('BairrosPageComponent', () => {
 
     const img = link.querySelector('img');
     expect(img).toBeTruthy();
-    expect(img?.getAttribute('alt')).toBe('');
+    expect(img?.getAttribute('alt')).toBe('Fachada do Prime View no Estoril');
 
     const visibleText = getVisibleText(link);
     const accessibleName = getAccessibleName(link);
 
     expect(visibleText).toBe('Prime View · Estoril');
-    expect(accessibleName.startsWith(visibleText)).toBe(true);
+    expect(accessibleName).toContain(visibleText);
+    expect(accessibleName).toContain('Fachada do Prime View no Estoril');
     expect(accessibleName).toContain('ler guia do bairro Estoril');
   });
 
-  it('omits empty caption pill and keeps sr-only accessible name when media caption is empty or whitespace', async () => {
+  it('omits empty caption pill and keeps image alt plus sr-only destination label when media caption is empty or whitespace', async () => {
     const fixture = await renderWithBairros([
       createBairro({
         slug: 'prado',
@@ -219,15 +223,52 @@ describe('BairrosPageComponent', () => {
     const links = getCardMediaLinks(fixture);
     expect(links).toHaveLength(2);
 
-    for (const [index, expectedName] of ['Prado', 'Serrano'].entries()) {
+    for (const [index, expected] of [
+      { nome: 'Prado', alt: 'Fachada no Prado' },
+      { nome: 'Serrano', alt: 'Fachada no Serrano' },
+    ].entries()) {
       const link = links[index];
       expect(link).toBeDefined();
       if (!link) continue;
       expect(link.hasAttribute('aria-label')).toBe(false);
-      expect(link.querySelector('img')?.getAttribute('alt')).toBe('');
+      expect(link.querySelector('img')?.getAttribute('alt')).toBe(expected.alt);
       expect(getVisibleText(link)).toBe('');
-      expect(getAccessibleName(link)).toBe(`Ler guia do bairro ${expectedName}`);
+      const accessibleName = getAccessibleName(link);
+      expect(accessibleName).toContain(expected.alt);
+      expect(accessibleName).toContain(`Ler guia do bairro ${expected.nome}`);
     }
+  });
+
+  it('falls back to the neighborhood name for img alt when media.alt is empty or whitespace', async () => {
+    const fixture = await renderWithBairros([
+      createBairro({
+        slug: 'estoril',
+        nome: 'Estoril',
+        media: {
+          url: '/images/lancamentos/prime-view/cover.webp',
+          alt: '',
+          width: 1024,
+          height: 614,
+          caption: 'Prime View · Estoril',
+        },
+      }),
+      createBairro({
+        slug: 'prado',
+        nome: 'Prado',
+        media: {
+          url: '/images/lancamentos/brumadinho-165/cover.webp',
+          alt: '   ',
+          width: 1024,
+          height: 614,
+          caption: '',
+        },
+      }),
+    ]);
+
+    const links = getCardMediaLinks(fixture);
+    expect(links).toHaveLength(2);
+    expect(links[0]?.querySelector('img')?.getAttribute('alt')).toBe('Estoril');
+    expect(links[1]?.querySelector('img')?.getAttribute('alt')).toBe('Prado');
   });
 
   it('computes @else fallback card link accessible name from visible text plus sr-only destination context', async () => {
@@ -468,5 +509,155 @@ describe('BairrosPageComponent', () => {
     } finally {
       consoleErrorSpy.mockRestore();
     }
+  });
+
+  it('keeps neighborhood cards readable, shows inline launch recovery notice, and replaces Pré-lançamento pills when launches fail', async () => {
+    const bairrosSignal = signal<readonly BairroGuide[]>(BAIRROS_BH);
+    const lancamentosSignal = signal<readonly Lancamento[]>([]);
+    const isLoadingLaunchesSignal = signal<boolean>(false);
+    const launchesErrorSignal = signal<boolean>(true);
+    let resolveRetry!: (value: readonly Lancamento[]) => void;
+
+    const retryLaunches = vi.fn().mockImplementation(() => {
+      isLoadingLaunchesSignal.set(true);
+      return new Promise<readonly Lancamento[]>((resolve) => {
+        resolveRetry = resolve;
+      });
+    });
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [BairrosPageComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: BairrosService,
+          useValue: {
+            bairros: bairrosSignal,
+            isLoadingList: signal(false),
+            listError: signal(false),
+          },
+        },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: lancamentosSignal,
+            isLoadingList: isLoadingLaunchesSignal,
+            listError: launchesErrorSignal,
+            retryList: retryLaunches,
+          },
+        },
+        { provide: SeoService, useValue: { updateBairrosIndexMeta: vi.fn() } },
+        {
+          provide: UtmService,
+          useValue: {
+            buildWhatsAppUrl: (msg: string) => `https://wa.me/test?text=${encodeURIComponent(msg)}`,
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(BairrosPageComponent);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('article')).toHaveLength(BAIRROS_BH.length);
+    expect(root.textContent).not.toContain('Pré-lançamento · Guia do bairro');
+    expect(root.textContent).toContain('Lançamentos indisponíveis no momento');
+
+    const notice = root.querySelector<HTMLElement>(
+      '[data-testid="bairros-launches-error-recovery"]',
+    );
+    expect(notice).not.toBeNull();
+    expect(notice?.getAttribute('role')).toBe('alert');
+
+    const retryButton = notice?.querySelector<HTMLButtonElement>('button');
+    expect(retryButton).not.toBeNull();
+    expect(retryButton?.textContent?.trim()).toBe('Tentar novamente');
+
+    retryButton?.click();
+    await fixture.whenStable();
+
+    expect(retryLaunches).toHaveBeenCalledTimes(1);
+    expect(retryButton?.disabled).toBe(true);
+    expect(retryButton?.getAttribute('aria-busy')).toBe('true');
+    expect(retryButton?.textContent?.trim()).toBe('Tentando novamente…');
+
+    lancamentosSignal.set(LANCAMENTOS);
+    launchesErrorSignal.set(false);
+    isLoadingLaunchesSignal.set(false);
+    resolveRetry(LANCAMENTOS);
+    await fixture.whenStable();
+
+    expect(root.querySelector('[data-testid="bairros-launches-error-recovery"]')).toBeNull();
+    expect(root.textContent).not.toContain('Lançamentos indisponíveis no momento');
+
+    fixture.destroy();
+  });
+
+  it('updates inline neighborhood guide links when switching routine profiles in the decision CTA', async () => {
+    const fixture = await renderWithBairros(BAIRROS_BH, LANCAMENTOS);
+    const root = fixture.nativeElement as HTMLElement;
+    const cta = root.querySelector('app-bairro-decision-profile-cta');
+    expect(cta).not.toBeNull();
+
+    const readGuideLinks = () =>
+      Array.from(
+        cta!.querySelectorAll<HTMLAnchorElement>('[data-testid="bairros-recommended-guides"] a'),
+      ).map((anchor) => ({
+        href: anchor.getAttribute('href'),
+        text: normalizeWhitespace(anchor.textContent ?? ''),
+      }));
+
+    expect(readGuideLinks()).toEqual([
+      { href: '/bairros/estoril', text: 'Ler guia · Estoril' },
+      { href: '/bairros/serrano', text: 'Ler guia · Serrano' },
+    ]);
+
+    const profileButtons = Array.from(
+      cta!.querySelectorAll<HTMLButtonElement>('div[role="group"] button'),
+    );
+    expect(profileButtons).toHaveLength(3);
+
+    profileButtons[1]!.click();
+    await fixture.whenStable();
+    expect(readGuideLinks()).toEqual([
+      { href: '/bairros/prado', text: 'Ler guia · Prado' },
+      { href: '/bairros/santa-efigenia', text: 'Ler guia · Santa Efigênia' },
+    ]);
+
+    profileButtons[2]!.click();
+    await fixture.whenStable();
+    expect(readGuideLinks()).toEqual([
+      { href: '/bairros/buritis', text: 'Ler guia · Buritis' },
+      { href: '/bairros/estoril', text: 'Ler guia · Estoril' },
+    ]);
+
+    fixture.destroy();
+  });
+
+  it('omits unloaded or unpublished neighborhood slugs from the decision CTA guide links', async () => {
+    const onlyEstoril = BAIRROS_BH.filter((item) => item.slug === 'estoril');
+    const fixture = await renderWithBairros(onlyEstoril, LANCAMENTOS);
+    const root = fixture.nativeElement as HTMLElement;
+    const cta = root.querySelector('app-bairro-decision-profile-cta');
+    expect(cta).not.toBeNull();
+
+    const links = Array.from(
+      cta!.querySelectorAll<HTMLAnchorElement>('[data-testid="bairros-recommended-guides"] a'),
+    );
+    expect(links.map((anchor) => anchor.getAttribute('href'))).toEqual(['/bairros/estoril']);
+
+    const profileButtons = Array.from(
+      cta!.querySelectorAll<HTMLButtonElement>('div[role="group"] button'),
+    );
+    profileButtons[1]!.click();
+    await fixture.whenStable();
+    expect(cta!.querySelector('[data-testid="bairros-recommended-guides"]')).toBeNull();
+
+    fixture.destroy();
   });
 });

@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  linkedSignal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import {
   LiveAnnouncerService,
   UtmService,
@@ -43,20 +36,9 @@ export class LaunchRentalYieldSimulatorComponent {
   readonly item = input.required<Lancamento>();
   readonly rental = input.required<LaunchRentalStudy>();
 
-  readonly rentalAcquisitionValue = linkedSignal({
-    source: this.item,
-    computation: (currentItem) =>
-      currentItem.potencialLocacao?.curtaDuracao?.valorReferenciaPadrao ?? 319_000,
-  });
-  readonly rentalAdr = linkedSignal({
-    source: this.item,
-    computation: (currentItem) => currentItem.potencialLocacao?.curtaDuracao?.diariaMediaBh ?? 344,
-  });
-  readonly rentalOccupancyPct = linkedSignal({
-    source: this.item,
-    computation: (currentItem) =>
-      currentItem.potencialLocacao?.curtaDuracao?.ocupacaoPadraoPct ?? 56,
-  });
+  readonly rentalAcquisitionValue = model.required<number>();
+  readonly rentalAdr = model.required<number>();
+  readonly rentalOccupancyPct = model.required<number>();
 
   readonly result = computed(() => {
     const shortStay = this.rental().curtaDuracao;

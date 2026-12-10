@@ -76,7 +76,6 @@ export class ConsentService {
 
   /** Closes the banner for the current session without persisting a choice. */
   dismiss(): void {
-    this.status.set('declined');
     this.bannerOpenedByUser.set(false);
     this.bannerOpen.set(false);
   }

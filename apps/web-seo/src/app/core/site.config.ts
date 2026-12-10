@@ -1,9 +1,15 @@
 import { InjectionToken } from '@angular/core';
+import { WHATSAPP_NUMBER } from './lancamentos.helpers';
 import { DEFAULT_SITE_URL, resolveSiteUrl, SITE_URL } from './url.utils';
 
 export { DEFAULT_SITE_URL, resolveSiteUrl, SITE_URL };
 
 export const SITE_NAME = 'Terraço';
+export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+export const WEBSITE_ID = `${SITE_URL}/#website`;
+export const SITE_LOGO_PATH = '/apple-touch-icon.png';
+export const SITE_LOGO_URL = `${SITE_URL}${SITE_LOGO_PATH}`;
+export const SITE_TELEPHONE = `+${WHATSAPP_NUMBER}`;
 
 export interface ContactChannelsConfig {
   readonly whatsapp: {

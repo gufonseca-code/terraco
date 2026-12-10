@@ -18,12 +18,16 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import {
   DOWN_PAYMENT_PRESETS,
   FGTS_PRESETS,
+  MAX_ENTRY_RATIO,
   MAX_PROPERTY_VALUE,
   MIN_PROPERTY_VALUE,
   TERM_YEAR_PRESETS,
   calculateBankFinancing,
+  clampPropertyValue,
   formatBankFinancingAnnouncement,
+  formatDirectInccRateLabel,
   formatPercentPtBr,
+  type KeysBalanceHandoff,
 } from './launch-simulator.calculations';
 import { GlossaryTermComponent } from './glossary-term.component';
 import { SimulatorPriceControlComponent } from './simulator-price-control.component';
@@ -58,13 +62,17 @@ export class LaunchBankFinancingSimulatorComponent {
   readonly item = input.required<Lancamento>();
   readonly showHeader = input(true);
   readonly handoffDownPaymentPercent = input<number | null>(null);
+  readonly handoffContext = input<KeysBalanceHandoff | null>(null);
+  readonly maxPropertyValue = input(MAX_PROPERTY_VALUE);
   readonly propertyValue = model.required<number>();
   readonly downPaymentPercent = model.required<number>();
   readonly fgtsAmount = model.required<number>();
   readonly termYears = model.required<number>();
 
   readonly minPropertyValue = MIN_PROPERTY_VALUE;
-  readonly maxPropertyValue = MAX_PROPERTY_VALUE;
+  readonly effectiveMaxPropertyValue = computed(() =>
+    Math.max(MAX_PROPERTY_VALUE, this.maxPropertyValue(), this.propertyValue()),
+  );
 
   readonly downPaymentPresets = DOWN_PAYMENT_PRESETS;
   readonly fgtsPresets = FGTS_PRESETS;
@@ -110,18 +118,49 @@ export class LaunchBankFinancingSimulatorComponent {
   });
 
   readonly handoffNotice = computed(() => {
-    const handoffPercent = this.handoffDownPaymentPercent();
+    const context = this.handoffContext();
+    const handoffPercent = context?.downPaymentPercent ?? this.handoffDownPaymentPercent();
     if (handoffPercent === null || !Number.isFinite(handoffPercent)) {
       return null;
     }
     const clampedPercent = Math.min(100, Math.max(0, handoffPercent));
-    const paidDuringConstruction = Math.round(this.propertyValue() * (clampedPercent / 100));
-    const keysBalance = Math.max(0, this.propertyValue() - paidDuringConstruction);
+    if (this.downPaymentPercent() !== clampedPercent) {
+      return null;
+    }
+    const inccRate = context && context.inccRate > 0 ? context.inccRate : 0;
+    const termMonths = context && context.termMonths > 0 ? context.termMonths : 0;
+    const { cashDownPayment, clampedFgts, financedAmount } = this.result();
     return {
       percentLabel: formatPercentPtBr(clampedPercent),
-      paidAmount: formatCurrencyBRL(paidDuringConstruction),
-      financedAmount: formatCurrencyBRL(keysBalance),
+      paidAmount: formatCurrencyBRL(cashDownPayment),
+      fgtsAmount: clampedFgts > 0 ? formatCurrencyBRL(clampedFgts) : null,
+      financedAmount: formatCurrencyBRL(financedAmount),
+      inccRate,
+      inccRateLabel: inccRate > 0 ? formatDirectInccRateLabel(inccRate) : null,
+      termMonths,
     };
+  });
+
+  readonly fgtsCapNotice = computed<string | null>(() => {
+    const maxFgts = this.result().maxFgts;
+    const hasDisabled = this.fgtsPresets.some(
+      (preset) => preset.value > 0 && preset.value > maxFgts,
+    );
+    if (!hasDisabled) {
+      return null;
+    }
+    const capPercentLabel = formatPercentPtBr(MAX_ENTRY_RATIO * 100);
+    if (maxFgts <= 0) {
+      const currentPercent = this.downPaymentPercent();
+      const percentLabel = formatPercentPtBr(currentPercent);
+      const isHandoff = this.handoffNotice() !== null;
+      const comparison = currentPercent > MAX_ENTRY_RATIO * 100 ? 'já supera' : 'já atinge';
+      const entryOrigin = isHandoff
+        ? `a entrada de ${percentLabel} na obra`
+        : `a entrada de ${percentLabel}`;
+      return `FGTS indisponível: ${entryOrigin} ${comparison} o limite combinado de ${capPercentLabel}.`;
+    }
+    return `Limite combinado de entrada (recursos + FGTS) de ${capPercentLabel}: máximo de ${formatCurrencyBRL(maxFgts)} de FGTS neste cenário.`;
   });
 
   readonly propertyValueHint = computed(() => {
@@ -165,13 +204,22 @@ export class LaunchBankFinancingSimulatorComponent {
       fgts > 0
         ? `${this.formattedDownPaymentTotal()} (incluindo ${this.formattedFgts()} de FGTS)`
         : this.formattedDownPaymentTotal();
+    const handoff = this.handoffNotice();
+    const inccDetails =
+      handoff && handoff.inccRate > 0 && handoff.inccRateLabel
+        ? ` (corrigido com INCC simulado de ${handoff.inccRateLabel} em ${handoff.termMonths} meses)`
+        : '';
     const message =
       `Oi! Fiz uma simulação para o ${currentItem.nome} (${currentItem.bairro}): ` +
-      `imóvel de ${this.formattedPropertyValue()}, entrada de ${entryDetails}, ` +
+      `imóvel de ${this.formattedPropertyValue()}${inccDetails}, entrada de ${entryDetails}, ` +
       `prazo de ${this.termYears()} anos e parcela estimada de ${this.formattedMonthlyPayment()}/mês. ` +
       `Gostaria de conferir a tabela atualizada e as condições de financiamento.`;
     return this.utmService.buildWhatsAppUrl(message);
   });
+
+  isFgtsPresetDisabled(amount: number): boolean {
+    return amount > 0 && amount > this.result().maxFgts;
+  }
 
   onPropertyPriceDebouncedChange(): void {
     this.liveAnnouncer.announceDebounced(formatBankFinancingAnnouncement(this.result()));
@@ -182,11 +230,27 @@ export class LaunchBankFinancingSimulatorComponent {
   }
 
   selectDownPaymentPercent(percent: number): void {
+    const context = this.handoffContext();
+    if (context && context.inccRate > 0) {
+      const clampedHandoffPercent = Math.min(100, Math.max(0, context.downPaymentPercent));
+      const clampedNominal = clampPropertyValue(context.nominalPropertyValue);
+      if (percent !== clampedHandoffPercent && this.propertyValue() === context.propertyValue) {
+        this.propertyValue.set(clampedNominal);
+      } else if (percent === clampedHandoffPercent && this.propertyValue() === clampedNominal) {
+        this.propertyValue.set(context.propertyValue);
+      }
+    }
     this.downPaymentPercent.set(percent);
+    if (this.fgtsAmount() > this.result().maxFgts) {
+      this.fgtsAmount.set(this.result().maxFgts);
+    }
     this.liveAnnouncer.announce(formatBankFinancingAnnouncement(this.result()));
   }
 
   selectFgtsAmount(amount: number): void {
+    if (this.isFgtsPresetDisabled(amount)) {
+      return;
+    }
     this.fgtsAmount.set(Math.min(Math.max(0, amount), this.result().maxFgts));
     this.liveAnnouncer.announce(formatBankFinancingAnnouncement(this.result()));
   }

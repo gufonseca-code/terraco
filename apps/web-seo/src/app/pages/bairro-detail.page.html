@@ -1,4 +1,8 @@
-@if (isError() || (isLoadingBairro() && !bairro())) {
+@if (isLoadingBairro() && !bairro()) {
+  <app-page-shell mainClass="flex flex-1 flex-col bg-canvas">
+    <app-bairro-detail-skeleton />
+  </app-page-shell>
+} @else if (isError()) {
   <app-transient-error-page [retrying]="isLoadingBairro()" (retry)="retry()" />
 } @else if (bairro(); as current) {
   @for (attempt of [boundaryAttempt()]; track attempt) {
@@ -26,6 +30,12 @@
                       class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 type-ui-meta font-normal text-ink-muted"
                     >
                       Carregando lançamentos…
+                    </span>
+                  } @else if (hasLaunchesError()) {
+                    <span
+                      class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 type-ui-meta font-normal text-ink-muted"
+                    >
+                      Lançamentos indisponíveis no momento
                     </span>
                   } @else {
                     <span
@@ -70,7 +80,7 @@
                   <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
                     <app-section-handoff
                       [label]="
-                        isLoadingLaunches() || matchingLaunches().length > 0
+                        isLoadingLaunches() || hasLaunchesError() || matchingLaunches().length > 0
                           ? 'Ver lançamentos em ' + current.nome
                           : 'Ver opções próximas ao ' + current.nome
                       "
@@ -80,6 +90,7 @@
                       [label]="headerCatalogLink().label"
                       routerLink="/lancamentos"
                       [queryParams]="headerCatalogLink().queryParams"
+                      [rel]="headerCatalogLink().queryParams ? 'nofollow' : null"
                       tone="muted"
                       size="md"
                       weight="normal"
@@ -164,7 +175,9 @@
                 <h2 id="bairro-lancamentos-heading" class="type-display-lg text-ink">
                   Lançamentos em {{ current.nome }}
                 </h2>
-                @if (!isLoadingLaunches() && matchingLaunches().length === 0) {
+                @if (
+                  !isLoadingLaunches() && !hasLaunchesError() && matchingLaunches().length === 0
+                ) {
                   <p class="type-body-md text-ink-muted">
                     No momento não temos um lançamento aberto dentro do
                     {{ current.nome }}, mas você pode ser avisado primeiro no WhatsApp ou conhecer
@@ -177,7 +190,8 @@
                 <app-editorial-link
                   label="Ver no catálogo"
                   routerLink="/lancamentos"
-                  [queryParams]="{ q: current.nome }"
+                  [queryParams]="{ bairro: current.nome }"
+                  rel="nofollow"
                   tone="ink"
                   size="md"
                   class="shrink-0"
@@ -185,7 +199,7 @@
               }
             </div>
 
-            @if (!isLoadingLaunches() && hasNeighborhoodMap()) {
+            @if (!isLoadingLaunches() && !hasLaunchesError() && hasNeighborhoodMap()) {
               <div class="mt-8" data-testid="bairro-detail-map">
                 @defer (on viewport) {
                   <app-launch-map
@@ -193,19 +207,37 @@
                     [launches]="mapLaunches()"
                     [center]="current.geo ?? null"
                     [zoom]="14"
-                    mapHeightClass="h-[340px] sm:h-[420px]"
+                    mapHeightClass="h-[400px] sm:h-[420px]"
                     [ariaLabel]="'Mapa de lançamentos em ' + current.nome"
                   />
                 } @placeholder {
                   <div
-                    class="h-[340px] w-full rounded-lg border border-border-subtle bg-surface sm:h-[420px]"
+                    class="terraco-skeleton h-[400px] w-full rounded-lg border border-border-subtle bg-surface sm:h-[420px]"
                     aria-hidden="true"
                   ></div>
                 }
               </div>
             }
 
-            @if (isLoadingLaunches()) {
+            @if (hasLaunchesError()) {
+              <app-inline-error-recovery
+                class="mt-8"
+                cardTestId="bairro-launches-error-recovery"
+                [heading]="'Não foi possível carregar os lançamentos em ' + current.nome + ' agora'"
+                headingLevel="h3"
+                message="Nossos dados de lançamentos estão temporariamente indisponíveis. O guia do bairro continua disponível nesta página e você pode tentar novamente em instantes."
+                [retrying]="isLoadingLaunches()"
+                (retry)="retryLaunches()"
+              >
+                <app-editorial-link
+                  [label]="'Perguntar sobre ' + current.nome + ' no WhatsApp'"
+                  [href]="bairroWhatsappHref()"
+                  [external]="true"
+                  tone="brand"
+                  size="md"
+                />
+              </app-inline-error-recovery>
+            } @else if (isLoadingLaunches()) {
               <div
                 role="status"
                 aria-busy="true"
@@ -252,9 +284,23 @@
                 <div class="mt-8 space-y-6">
                   @if (nearbyLaunches().length > 0) {
                     <div class="space-y-5">
-                      <h3 class="type-heading-md text-ink">
-                        A poucos minutos do {{ current.nome }}
-                      </h3>
+                      <div
+                        class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6"
+                      >
+                        <h3 class="type-heading-md text-ink">
+                          A poucos minutos do {{ current.nome }}
+                        </h3>
+                        @if (primaryNearbyBairroGuide(); as nearbyGuide) {
+                          <app-editorial-link
+                            [label]="'Ler guia do ' + nearbyGuide.nome"
+                            [routerLink]="['/bairros', nearbyGuide.slug]"
+                            tone="ink"
+                            size="md"
+                            linkTestId="bairro-nearby-guide-link"
+                            class="shrink-0"
+                          />
+                        }
+                      </div>
 
                       <div
                         class="terraco-mobile-rail md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
@@ -353,34 +399,36 @@
               }
             </div>
 
-            <div class="mt-12 border-t border-border-subtle pt-10 sm:mt-14">
-              <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h2 id="outros-bairros-heading" class="type-heading-md text-ink">
-                  Outros bairros em Belo Horizonte
-                </h2>
-                <app-editorial-link
-                  label="Ver índice de bairros"
-                  routerLink="/bairros"
-                  tone="muted"
-                  size="md"
-                  weight="normal"
-                />
-              </div>
+            @if (otherBairros().length > 0) {
+              <div class="mt-12 border-t border-border-subtle pt-10 sm:mt-14">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <h2 id="outros-bairros-heading" class="type-heading-md text-ink">
+                    Outros bairros em Belo Horizonte
+                  </h2>
+                  <app-editorial-link
+                    label="Ver índice de bairros"
+                    routerLink="/bairros"
+                    tone="muted"
+                    size="md"
+                    weight="normal"
+                  />
+                </div>
 
-              <div class="mt-4 flex flex-wrap gap-2">
-                @for (other of otherBairros(); track other.slug) {
-                  <a
-                    [routerLink]="['/bairros', other.slug]"
-                    appM3Chip
-                    tone="brand"
-                    [active]="false"
-                    class="type-ui-meta inline-flex min-h-[44px] items-center px-4 py-1.5 sm:text-ui-label"
-                  >
-                    {{ other.nome }}
-                  </a>
-                }
+                <div class="mt-4 flex flex-wrap gap-2">
+                  @for (other of otherBairros(); track other.slug) {
+                    <a
+                      [routerLink]="['/bairros', other.slug]"
+                      appM3Chip
+                      tone="brand"
+                      [active]="false"
+                      class="type-ui-meta inline-flex min-h-[44px] items-center px-4 py-1.5 sm:text-ui-label"
+                    >
+                      {{ other.nome }}
+                    </a>
+                  }
+                </div>
               </div>
-            </div>
+            }
           </div>
         </section>
       </app-page-shell>

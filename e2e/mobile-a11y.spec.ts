@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
+import { getConsentBanner } from './helpers';
 
 async function expectMinTouchTarget(
   locator: Locator,
@@ -360,5 +361,193 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
       }));
       expect(overflow2.scrollWidth).toBeLessThanOrEqual(overflow2.clientWidth);
     });
+
+    test(`renders /lancamentos above-the-fold card, mobile filter sheet, clamped dropdown, and M3 chips on ${vp.width}x${vp.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(vp);
+      await page.addInitScript(() => {
+        window.localStorage.setItem(
+          'terraco-consent',
+          JSON.stringify({ choice: 'declined', timestamp: new Date().toISOString() }),
+        );
+      });
+
+      await page.goto('/lancamentos');
+
+      // 1. Compact control bar + first launch card visible above the fold
+      const filtersBtn = page.getByTestId('mobile-filters-trigger');
+      await expectMinTouchTarget(filtersBtn, 'Mobile Filtros trigger');
+
+      const sortTrigger = page.locator('button[aria-controls="ordenar-filter-listbox"]');
+      await expectMinTouchTarget(sortTrigger, 'Ordenar dropdown trigger');
+
+      const firstCard = page.locator('[data-testid="lancamentos-grid"] app-launch-card').first();
+      await expect(firstCard).toBeVisible();
+      const firstCardBox = await firstCard.boundingBox();
+      expect(firstCardBox).not.toBeNull();
+      expect(firstCardBox!.y).toBeLessThan(vp.height - 60);
+
+      // Controls row must fit within viewport without horizontal overflow
+      const controlsMetrics = await page.getByTestId('explorer-controls-row').evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return {
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+          right: rect.right,
+          viewportWidth: window.innerWidth,
+        };
+      });
+      expect(controlsMetrics.scrollWidth).toBeLessThanOrEqual(controlsMetrics.clientWidth + 1);
+      expect(controlsMetrics.right).toBeLessThanOrEqual(controlsMetrics.viewportWidth + 1);
+
+      // 2. Changing Ordenar alone keeps dropdown within viewport and never mounts active-filter-chips
+      await sortTrigger.click();
+      const sortListbox = page.locator('#ordenar-filter-listbox');
+      await expect(sortListbox).toBeVisible();
+      const sortBox = await sortListbox.boundingBox();
+      expect(sortBox).not.toBeNull();
+      expect(sortBox!.x).toBeGreaterThanOrEqual(0);
+      expect(sortBox!.x + sortBox!.width).toBeLessThanOrEqual(vp.width + 1);
+
+      await sortListbox.getByRole('option', { name: 'Menor preço' }).click();
+      await expect(page).toHaveURL(/ordenar=menor-preco/);
+      await expect(page.getByTestId('active-filter-chips')).toBeHidden();
+
+      // 3. Open mobile filter sheet, apply 2 filters, verify URL update, close, and check focus restore
+      await filtersBtn.click();
+      const sheet = page.getByTestId('mobile-filters-sheet');
+      await expect(sheet).toBeVisible();
+
+      await sheet.getByRole('button', { name: 'Estoril', exact: true }).click();
+      await sheet.getByRole('button', { name: '2 quartos', exact: true }).click();
+      await expect(page).toHaveURL(/bairro=Estoril/);
+      await expect(page).toHaveURL(/tipologia=2(\+|%20)quartos/);
+
+      const applyBtn = sheet.getByTestId('mobile-filters-apply');
+      await expect(applyBtn).toBeVisible();
+      await applyBtn.click();
+      await expect(sheet).toBeHidden();
+      await expect(filtersBtn).toBeFocused();
+      await expect(page.getByTestId('mobile-filters-badge')).toHaveText('2');
+
+      // 4. Active chips use .terraco-m3-chip--active and keyboard dismissal restores focus
+      const chipsRegion = page.getByTestId('active-filter-chips');
+      await expect(chipsRegion).toBeVisible();
+      const activeChips = chipsRegion.locator('button.terraco-m3-chip--active');
+      await expect(activeChips).toHaveCount(2);
+
+      await activeChips.first().focus();
+      await page.keyboard.press('Enter');
+      await expect(activeChips).toHaveCount(1);
+      await expect(activeChips.first()).toBeFocused();
+
+      await page.keyboard.press('Space');
+      await expect(chipsRegion).toBeHidden();
+      await expect(filtersBtn).toBeFocused();
+    });
   }
+});
+
+test.describe('Navbar comparison trigger & resolved favorites', () => {
+  test('mobile (390x844) opens comparison from navbar on /lancamentos while consent banner stays open and restores focus', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/lancamentos');
+
+    const consentBanner = getConsentBanner(page);
+    await expect(consentBanner).toBeVisible();
+
+    const firstFavoriteBtn = page.locator('app-favorite-button button').first();
+    await expect(firstFavoriteBtn).toBeVisible();
+    await firstFavoriteBtn.click();
+
+    // Floating tray stays deferred on mobile while consent banner is open
+    await expect(page.locator('aside[aria-label="Lançamentos salvos"]')).toBeHidden();
+    await expect(consentBanner).toBeVisible();
+
+    // Navbar pill button is visible with >= 44x44 touch target
+    const mobileCompareBtn = page.getByTestId('navbar-favorites-mobile');
+    await expectMinTouchTarget(mobileCompareBtn, 'Mobile navbar comparison button', {
+      minWidth: 44,
+    });
+    await expect(mobileCompareBtn).toHaveAttribute('aria-label', 'Comparar 1 lançamento salvo');
+    await expect(mobileCompareBtn).toContainText('Comparar');
+    await expect(mobileCompareBtn).toContainText('1');
+
+    // Tapping opens the comparison dialog directly without leaving /lancamentos
+    await mobileCompareBtn.click();
+    const dialog = page.locator('dialog[open]');
+    await expect(dialog).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/lancamentos');
+
+    // Closing restores keyboard focus to the navbar button
+    await dialog.getByRole('button', { name: 'Fechar comparador' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(mobileCompareBtn).toBeFocused();
+  });
+
+  test('opens comparison from / and /bairros without changing route and filters removed slugs', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        'terraco-consent',
+        JSON.stringify({ choice: 'declined', timestamp: new Date().toISOString() }),
+      );
+      window.localStorage.setItem(
+        'terraco:favoritos',
+        JSON.stringify(['prime-view', 'removed-launch-slug']),
+      );
+    });
+
+    for (const route of ['/', '/bairros']) {
+      await page.goto(route);
+
+      const desktopCompareBtn = page.getByTestId('navbar-favorites-desktop');
+      await expectMinTouchTarget(
+        desktopCompareBtn,
+        `Desktop navbar comparison button on ${route}`,
+        {
+          minWidth: 44,
+        },
+      );
+      await expect(desktopCompareBtn).toHaveAttribute('aria-label', 'Comparar 1 lançamento salvo');
+      await expect(desktopCompareBtn).toContainText('1');
+
+      await desktopCompareBtn.click();
+      const dialog = page.locator('dialog[open]');
+      await expect(dialog).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe(route);
+
+      await dialog.getByRole('button', { name: 'Fechar comparador' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(desktopCompareBtn).toBeFocused();
+    }
+  });
+
+  test('hides navbar button and floating tray when all stored slugs are invalid', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        'terraco-consent',
+        JSON.stringify({ choice: 'declined', timestamp: new Date().toISOString() }),
+      );
+      window.localStorage.setItem(
+        'terraco:favoritos',
+        JSON.stringify(['removed-launch-1', 'removed-launch-2']),
+      );
+    });
+
+    await page.goto('/bairros');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    await expect(page.getByTestId('navbar-favorites-desktop')).toBeHidden();
+    await expect(page.getByTestId('navbar-favorites-mobile')).toBeHidden();
+    await expect(page.locator('aside[aria-label="Lançamentos salvos"]')).toBeHidden();
+  });
 });

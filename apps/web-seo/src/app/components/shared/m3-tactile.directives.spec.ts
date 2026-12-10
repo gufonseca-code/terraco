@@ -34,7 +34,15 @@ import {
     <button type="button" appM3Button variant="ink" data-testid="ink-btn">Ink</button>
     <button type="button" appM3Button variant="tonal" data-testid="tonal-btn">Tonal</button>
     <button type="button" appM3Button variant="outline" data-testid="outline-btn">Outline</button>
-    <button type="button" appM3Button variant="ghost" data-testid="ghost-btn">Ghost</button>
+    <button
+      type="button"
+      appM3Button
+      variant="ghost"
+      [active]="ghostActive()"
+      data-testid="ghost-btn"
+    >
+      Ghost
+    </button>
     <button type="button" appM3Button variant="outline" tone="dark" data-testid="dark-outline-btn">
       Dark outline
     </button>
@@ -100,6 +108,7 @@ import {
 })
 class TestHostComponent {
   readonly dropdownActive = signal(false);
+  readonly ghostActive = signal(false);
   readonly lightChipActive = signal(false);
   readonly navChipActive = signal(false);
   readonly selected = signal(0);
@@ -139,6 +148,14 @@ describe('M3 tactile directives', () => {
     expect(ghost.classList.contains('text-ink-muted')).toBe(true);
     expect(ghost.classList.contains('disabled:cursor-not-allowed')).toBe(true);
 
+    fixture.componentInstance.ghostActive.set(true);
+    fixture.detectChanges();
+    expect(ghost.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(ghost.classList.contains('bg-action-soft')).toBe(true);
+    expect(ghost.classList.contains('text-action')).toBe(true);
+    fixture.componentInstance.ghostActive.set(false);
+    fixture.detectChanges();
+
     const icon = hostEl.querySelector('[data-testid="icon-btn"]')!;
     expect(icon.classList.contains('terraco-m3-icon-btn')).toBe(true);
     expect(icon.classList.contains('disabled:cursor-not-allowed')).toBe(true);
@@ -176,6 +193,8 @@ describe('M3 tactile directives', () => {
     expect(stackSmGroup.classList.contains('terraco-m3-group-stack-sm')).toBe(true);
     expect(item0.classList.contains('terraco-m3-group-item')).toBe(true);
     expect(item0.classList.contains('terraco-m3-group-item--active')).toBe(true);
+    expect(item0.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+    expect(item0.classList.contains('disabled:opacity-60')).toBe(true);
     expect(item1.classList.contains('terraco-m3-group-item')).toBe(true);
     expect(item1.classList.contains('terraco-m3-group-item--active')).toBe(false);
 

@@ -26,6 +26,10 @@ const SERVER_ENTRY_PATH = path.join(ROOT_DIR, 'apps/web-seo/dist/web-seo/server/
 const CLOUD_RUN_HOST = 'terraco-781209113133.us-east4.run.app';
 const APP_HOSTING_HOST = 'terraco--terraco-a5ff7.us-east4.hosted.app';
 const CANONICAL_HOST = 'meuterraco.com.br';
+const WWW_HOST = 'www.meuterraco.com.br';
+const EXPECTED_REDIRECT_CACHE_CONTROL =
+  'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
+const EXPECTED_HSTS = 'max-age=31536000; includeSubDomains';
 const UNTRUSTED_HOST = 'evil.run.app';
 const STARTUP_TIMEOUT_MS = 15_000;
 
@@ -146,6 +150,44 @@ function assertHtmlResponse(label, res, expectedStatus) {
   }
 }
 
+function assertWwwRedirectResponse(label, res, expectedLocation) {
+  if (res.status !== 301) {
+    throw new Error(
+      `${label}: expected HTTP 301, got HTTP ${res.status}\nBody preview: ${res.body.slice(0, 300)}`,
+    );
+  }
+  if (res.headers['location'] !== expectedLocation) {
+    throw new Error(
+      `${label}: expected Location "${expectedLocation}", got "${String(res.headers['location'] ?? '')}"`,
+    );
+  }
+  if (res.headers['cache-control'] !== EXPECTED_REDIRECT_CACHE_CONTROL) {
+    throw new Error(
+      `${label}: expected Cache-Control "${EXPECTED_REDIRECT_CACHE_CONTROL}", got "${String(res.headers['cache-control'] ?? '')}"`,
+    );
+  }
+  if (res.headers['strict-transport-security'] !== EXPECTED_HSTS) {
+    throw new Error(
+      `${label}: expected Strict-Transport-Security "${EXPECTED_HSTS}", got "${String(res.headers['strict-transport-security'] ?? '')}"`,
+    );
+  }
+  if (res.headers['x-content-type-options'] !== 'nosniff') {
+    throw new Error(
+      `${label}: expected X-Content-Type-Options "nosniff", got "${String(res.headers['x-content-type-options'] ?? '')}"`,
+    );
+  }
+  if (res.headers['x-frame-options'] !== 'DENY') {
+    throw new Error(
+      `${label}: expected X-Frame-Options "DENY", got "${String(res.headers['x-frame-options'] ?? '')}"`,
+    );
+  }
+  if (res.headers['x-robots-tag'] !== 'noindex, nofollow') {
+    throw new Error(
+      `${label}: expected X-Robots-Tag "noindex, nofollow", got "${String(res.headers['x-robots-tag'] ?? '')}"`,
+    );
+  }
+}
+
 async function main() {
   if (!existsSync(SERVER_ENTRY_PATH)) {
     throw new Error(
@@ -209,6 +251,24 @@ async function main() {
       404,
     );
 
+    for (const [requestPath, expectedLocation] of [
+      ['/', `https://${CANONICAL_HOST}/`],
+      ['/bairros', `https://${CANONICAL_HOST}/bairros`],
+      ['/bairros/', `https://${CANONICAL_HOST}/bairros`],
+      ['/bairros/?utm_source=google', `https://${CANONICAL_HOST}/bairros?utm_source=google`],
+    ]) {
+      const wwwRes = await sendHttpRequest(port, requestPath, {
+        Host: CLOUD_RUN_HOST,
+        'X-Forwarded-Host': WWW_HOST,
+        'X-Forwarded-Proto': 'https',
+      });
+      assertWwwRedirectResponse(
+        `GET ${requestPath} (Host: ${CLOUD_RUN_HOST}, X-Forwarded-Host: ${WWW_HOST})`,
+        wwwRes,
+        expectedLocation,
+      );
+    }
+
     const untrustedRes = await sendHttpRequest(port, '/', {
       Host: UNTRUSTED_HOST,
     });
@@ -219,7 +279,7 @@ async function main() {
     }
 
     console.log(
-      `SSR smoke test PASSED: ${CLOUD_RUN_HOST} (200/404 HTML), ${APP_HOSTING_HOST} (200 HTML), and ${UNTRUSTED_HOST} (400 rejected) verified with ALLOWED_HOSTS="${allowedHosts}".`,
+      `SSR smoke test PASSED: ${CLOUD_RUN_HOST} (200/404 HTML), ${APP_HOSTING_HOST} (200 HTML), ${WWW_HOST} (single-hop 301 + Cache-Control + HSTS), and ${UNTRUSTED_HOST} (400 rejected) verified with ALLOWED_HOSTS="${allowedHosts}".`,
     );
   } finally {
     if (child.exitCode === null) {

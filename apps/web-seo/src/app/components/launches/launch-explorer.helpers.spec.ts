@@ -4,8 +4,19 @@ import { BAIRROS_BH } from '../../core/bairros.data';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import {
   buildExplorerQueryParamsPatch,
+  collectKnownNeighborhoodNames,
   computeFilterRelaxationOptions,
+  countActiveSheetFilters,
+  doesLaunchConflictWithBairro,
+  doesQueryConflictWithBairro,
+  formatExplorerEmptyStateHeading,
+  formatExplorerSearchedTerm,
+  hasActiveExplorerFilters,
+  hasActiveFilterChips,
   parseExplorerQueryParams,
+  parseParkingOptionValue,
+  promoteNeighborhoodQueryParam,
+  resolveKnownNeighborhoodName,
   resolveMatchedBairroGuide,
   resolveNearbyRecoveryLaunches,
 } from './launch-explorer.helpers';
@@ -55,6 +66,18 @@ describe('launch-explorer.helpers', () => {
         entrega: 2028,
         ordenar: 'menor-preco',
       });
+
+      expect(
+        parseExplorerQueryParams(
+          convertToParamMap({
+            vagas: 'com-vaga-ou-opcional',
+          }),
+        ).vagas,
+      ).toBe('com-vaga-ou-opcional');
+      expect(parseParkingOptionValue('com-vaga-ou-opcional')).toBe('com-vaga-ou-opcional');
+      expect(parseParkingOptionValue('com-vaga')).toBe('com-vaga');
+      expect(parseParkingOptionValue('2-ou-mais')).toBe('2-ou-mais');
+      expect(parseParkingOptionValue('invalido')).toBe('todas');
     });
 
     it('falls back safely to defaults for invalid or unsupported filter and sort query values', () => {
@@ -225,6 +248,13 @@ describe('launch-explorer.helpers', () => {
         entrega: '2028',
         ordenar: 'menor-preco',
       });
+      expect(
+        buildExplorerQueryParamsPatch({
+          vagas: 'com-vaga-ou-opcional',
+        }),
+      ).toEqual({
+        vagas: 'com-vaga-ou-opcional',
+      });
     });
 
     it('only includes keys explicitly present in updates', () => {
@@ -307,6 +337,87 @@ describe('launch-explorer.helpers', () => {
         },
       ]);
     });
+
+    it('computes accurate relaxation counts for unit-band price+area and typed parking filters', () => {
+      const options = computeFilterRelaxationOptions({
+        items: LANCAMENTOS,
+        searchQuery: '',
+        bairroFilter: '',
+        activeFilter: 'Todos',
+        tipologiaFilter: 'Todas',
+        objetivoFilter: null,
+        maxPriceFilter: 500_000,
+        minAreaFilter: 100,
+        parkingFilter: 'com-vaga',
+      });
+
+      expect(options).toEqual([
+        {
+          key: 'maxPrice',
+          label: 'Remover preço: Até R$ 500 mil',
+          count: 1,
+          countLabel: '1 lançamento',
+        },
+        {
+          key: 'minArea',
+          label: 'Remover metragem: 100 m²+',
+          count: 2,
+          countLabel: '2 lançamentos',
+        },
+      ]);
+    });
+  });
+
+  describe('formatExplorerEmptyStateHeading', () => {
+    const emptySnapshot = {
+      searchQuery: '',
+      bairroFilter: '',
+      activeFilter: 'Todos',
+      tipologiaFilter: 'Todas',
+      objetivoFilter: null,
+      maxPriceFilter: null,
+      minAreaFilter: null,
+      parkingFilter: 'todas' as const,
+      deliveryYearFilter: null,
+      sortBy: 'relevancia' as const,
+    };
+
+    it('never interpolates price, area, parking, or delivery labels inside em "..."', () => {
+      const nonLocationOnly = {
+        ...emptySnapshot,
+        maxPriceFilter: 500_000,
+        minAreaFilter: 100,
+        parkingFilter: 'com-vaga' as const,
+        deliveryYearFilter: 2028,
+      };
+      expect(formatExplorerEmptyStateHeading(nonLocationOnly)).toBe(
+        'Nenhum lançamento combina com os filtros selecionados',
+      );
+      expect(formatExplorerSearchedTerm(nonLocationOnly)).toContain('Até R$ 500 mil');
+      expect(formatExplorerSearchedTerm(nonLocationOnly)).toContain('Vaga inclusa');
+    });
+
+    it('frames neighborhood with non-location filters grammatically', () => {
+      expect(
+        formatExplorerEmptyStateHeading({
+          ...emptySnapshot,
+          bairroFilter: 'Estoril',
+          maxPriceFilter: 500_000,
+          minAreaFilter: 100,
+        }),
+      ).toBe('Nenhum lançamento em "Estoril" com esses filtros');
+    });
+
+    it('keeps location-only and empty-filter headings clear', () => {
+      expect(
+        formatExplorerEmptyStateHeading({
+          ...emptySnapshot,
+          bairroFilter: 'Buritis',
+        }),
+      ).toBe('Ainda não temos lançamentos em "Buritis" por aqui');
+
+      expect(formatExplorerEmptyStateHeading(emptySnapshot)).toBe('Nenhum lançamento encontrado');
+    });
   });
 
   describe('resolveMatchedBairroGuide & resolveNearbyRecoveryLaunches', () => {
@@ -368,6 +479,122 @@ describe('launch-explorer.helpers', () => {
       });
 
       expect(nearby).toEqual([]);
+    });
+  });
+
+  describe('hasActiveFilterChips & countActiveSheetFilters', () => {
+    const emptySnapshot = {
+      searchQuery: '',
+      bairroFilter: '',
+      activeFilter: 'Todos',
+      tipologiaFilter: 'Todas',
+      objetivoFilter: null,
+      maxPriceFilter: null,
+      minAreaFilter: null,
+      parkingFilter: 'todas' as const,
+      deliveryYearFilter: null,
+      sortBy: 'relevancia' as const,
+    };
+
+    it('excludes sortBy changes from hasActiveFilterChips while keeping hasActiveExplorerFilters aware of sort', () => {
+      const sortOnly = { ...emptySnapshot, sortBy: 'menor-preco' as const };
+      expect(hasActiveFilterChips(sortOnly)).toBe(false);
+      expect(countActiveSheetFilters(sortOnly)).toBe(0);
+      expect(hasActiveExplorerFilters(sortOnly)).toBe(true);
+    });
+
+    it('counts only the 6 filter sheet facets in countActiveSheetFilters', () => {
+      const snapshot = {
+        ...emptySnapshot,
+        searchQuery: 'Prime',
+        objetivoFilter: 'Investir',
+        bairroFilter: 'Estoril',
+        tipologiaFilter: '2 quartos',
+        maxPriceFilter: 500000,
+        minAreaFilter: 50,
+        parkingFilter: 'com-vaga' as const,
+        deliveryYearFilter: 2028,
+      };
+      expect(hasActiveFilterChips(snapshot)).toBe(true);
+      expect(countActiveSheetFilters(snapshot)).toBe(6);
+    });
+  });
+
+  describe('promoteNeighborhoodQueryParam & doesQueryConflictWithBairro', () => {
+    const knownNeighborhoods = collectKnownNeighborhoodNames(
+      ['Estoril', 'Prado', 'Santa Efigênia', 'Serrano'],
+      LANCAMENTOS,
+      BAIRROS_BH,
+    );
+
+    it('resolves known neighborhood names case- and accent-insensitively', () => {
+      expect(resolveKnownNeighborhoodName('estoril', knownNeighborhoods)).toBe('Estoril');
+      expect(resolveKnownNeighborhoodName('  santa efigenia ', knownNeighborhoods)).toBe(
+        'Santa Efigênia',
+      );
+      expect(resolveKnownNeighborhoodName('Buritis', knownNeighborhoods)).toBe('Buritis');
+      expect(resolveKnownNeighborhoodName('Estoril / Buritis', knownNeighborhoods)).toBeNull();
+      expect(resolveKnownNeighborhoodName('varanda', knownNeighborhoods)).toBeNull();
+    });
+
+    it('promotes ?q=<neighborhood> to bairro when bairro is empty and preserves other params', () => {
+      const parsed = parseExplorerQueryParams(
+        convertToParamMap({ q: 'santa efigenia', tipologia: '2 quartos' }),
+      );
+      expect(promoteNeighborhoodQueryParam(parsed, knownNeighborhoods)).toEqual({
+        promoted: true,
+        params: {
+          ...parsed,
+          q: '',
+          bairro: 'Santa Efigênia',
+        },
+      });
+    });
+
+    it('does not promote q when bairro is already set or when q is free-text', () => {
+      const withBairro = parseExplorerQueryParams(
+        convertToParamMap({ q: 'Estoril', bairro: 'Prado' }),
+      );
+      expect(promoteNeighborhoodQueryParam(withBairro, knownNeighborhoods)).toEqual({
+        promoted: false,
+        params: withBairro,
+      });
+
+      const freeText = parseExplorerQueryParams(convertToParamMap({ q: 'Prime View' }));
+      expect(promoteNeighborhoodQueryParam(freeText, knownNeighborhoods)).toEqual({
+        promoted: false,
+        params: freeText,
+      });
+    });
+
+    it('compares launch neighborhoods accent-insensitively in doesLaunchConflictWithBairro', () => {
+      expect(doesLaunchConflictWithBairro('Santa Efigenia', 'Santa Efigênia')).toBe(false);
+      expect(doesLaunchConflictWithBairro('Prado', 'Estoril')).toBe(true);
+      expect(doesLaunchConflictWithBairro('', 'Estoril')).toBe(false);
+    });
+
+    it('detects query conflicts for different neighborhoods and launches outside the chosen bairro while preserving free-text features', () => {
+      expect(doesQueryConflictWithBairro('Estoril', 'Prado', knownNeighborhoods, LANCAMENTOS)).toBe(
+        true,
+      );
+      expect(
+        doesQueryConflictWithBairro('Estoril', 'Estoril', knownNeighborhoods, LANCAMENTOS),
+      ).toBe(false);
+      expect(
+        doesQueryConflictWithBairro('Prime View', 'Prado', knownNeighborhoods, LANCAMENTOS),
+      ).toBe(true);
+      expect(doesQueryConflictWithBairro('Prime', 'Estoril', knownNeighborhoods, LANCAMENTOS)).toBe(
+        false,
+      );
+      expect(
+        doesQueryConflictWithBairro('Upside', 'Santa Efigênia', knownNeighborhoods, LANCAMENTOS),
+      ).toBe(false);
+      expect(doesQueryConflictWithBairro('Upside', 'Prado', knownNeighborhoods, LANCAMENTOS)).toBe(
+        true,
+      );
+      expect(
+        doesQueryConflictWithBairro('varanda gourmet', 'Prado', knownNeighborhoods, LANCAMENTOS),
+      ).toBe(false);
     });
   });
 });

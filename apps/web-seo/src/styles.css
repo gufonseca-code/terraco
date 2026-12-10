@@ -743,7 +743,7 @@ blockquote {
   border-radius: var(--radius-morph-pill);
 }
 
-.terraco-m3-group-item:active {
+.terraco-m3-group-item:not(:disabled):active {
   transform: scale(0.975);
 }
 
@@ -941,6 +941,33 @@ blockquote {
 }
 
 .terraco-m3-accordion-body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* M3 Expressive: Spring Grid-Row Disclosure Panel */
+.terraco-m3-disclosure-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--duration-spring-fast) var(--ease-spring-fast),
+    opacity var(--duration-ui) var(--ease-ui),
+    visibility 0ms linear var(--duration-spring-fast);
+}
+
+.terraco-m3-disclosure-panel[data-expanded='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--duration-spring-fast) var(--ease-spring-fast),
+    opacity var(--duration-ui) var(--ease-ui),
+    visibility 0ms linear 0ms;
+}
+
+.terraco-m3-disclosure-body {
   min-height: 0;
   overflow: hidden;
 }
@@ -1584,6 +1611,7 @@ blockquote {
   .terraco-m3-accordion-item,
   .terraco-m3-accordion-icon,
   .terraco-m3-accordion-panel,
+  .terraco-m3-disclosure-panel,
   .terraco-m3-accordion-trigger,
   .terraco-m3-media-tile,
   .terraco-media-zoom,
@@ -1608,6 +1636,11 @@ blockquote {
   .terraco-modal-dialog,
   .terraco-lightbox-dialog {
     transform: none !important;
+  }
+
+  .terraco-m3-disclosure-panel,
+  .terraco-m3-disclosure-panel[data-expanded='true'] {
+    transition-duration: 0ms !important;
   }
 
   .terraco-stairs-step--4 {

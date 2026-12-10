@@ -74,6 +74,7 @@ describe('GuidedDiscoveryComponent', () => {
       if (!target) return;
       expect(link.textContent?.trim()).toBe(target.label);
       expect(link.getAttribute('href')).toBe(`/lancamentos?${target.query}`);
+      expect(link.getAttribute('rel')).toBe('nofollow');
       expect(link.classList.contains('min-h-[44px]')).toBe(true);
       expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     });
@@ -87,6 +88,7 @@ describe('GuidedDiscoveryComponent', () => {
     expect(catalogCta).not.toBeNull();
     expect(catalogCta?.textContent?.trim()).toBe('Ver catálogo completo');
     expect(catalogCta?.getAttribute('href')).toBe('/lancamentos');
+    expect(catalogCta?.getAttribute('rel')).toBeNull();
     expect(catalogCta?.classList.contains('bg-action')).toBe(false);
 
     const handoffLink = root.querySelector('a[href="#como-funciona"]') as HTMLAnchorElement | null;

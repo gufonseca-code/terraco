@@ -2,7 +2,6 @@
 // Run `npm run build && npm run sync:csp-hashes` after changing templates or upgrading Angular.
 export const CSP_SCRIPT_HASHES: readonly string[] = [
   "'sha256-HWqCyjM+nmd3XeMCa/Uu6HjKAW+tYshBLzQWQdHymYY='",
-  "'sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM='",
   "'sha256-VM2mZqyEQZoLzoTrp5EigFvzQ0+f1wSeBuoOn95WHCg='",
   "'sha256-Vjf1Wyat6HQvn89OfSQMikKSnRzieFLP93q+JUNv/2g='",
   "'sha256-YQWTTiVucPvFCEBplS5hKj440vISRlQXL6G42FTwCYI='",

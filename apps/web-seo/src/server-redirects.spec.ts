@@ -4,20 +4,40 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   DEFAULT_REDIRECT_CACHE_CONTROL,
   createCanonicalRedirectMiddleware,
+  createLegacyComparisonRedirectMiddleware,
   extractEffectiveHostname,
   isNonCanonicalHost,
   resolveCanonicalRedirect,
+  resolveLegacyComparisonRedirect,
 } from './server-redirects';
 
 describe('server-redirects', () => {
   describe('extractEffectiveHostname', () => {
-    it('prefers x-forwarded-host over host and strips ports and proxy chains', () => {
+    it('prefers rightmost non-empty x-forwarded-host entry over host and strips ports', () => {
       expect(
         extractEffectiveHostname({
-          'x-forwarded-host': 'WWW.MEUTERRACO.COM.BR:443, proxy.internal',
+          'x-forwarded-host': 'proxy.internal, WWW.MEUTERRACO.COM.BR:443',
           host: 'terraco-abc.a.run.app',
         }),
       ).toBe('www.meuterraco.com.br');
+      expect(
+        extractEffectiveHostname({
+          'x-forwarded-host': 'preview.example, meuterraco.com.br',
+          host: 'meuterraco.com.br',
+        }),
+      ).toBe('meuterraco.com.br');
+      expect(
+        extractEffectiveHostname({
+          'x-forwarded-host': 'preview.example, meuterraco.com.br,   ',
+          host: 'terraco-abc.a.run.app',
+        }),
+      ).toBe('meuterraco.com.br');
+      expect(
+        extractEffectiveHostname({
+          'x-forwarded-host': ['preview.example', 'MEUTERRACO.COM.BR:443'],
+          host: 'terraco-abc.a.run.app',
+        }),
+      ).toBe('meuterraco.com.br');
     });
 
     it('falls back to host when x-forwarded-host is absent or blank', () => {
@@ -321,11 +341,157 @@ describe('server-redirects', () => {
 
       expect(
         resolveCanonicalRedirect({
+          method: 'HEAD',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/Lancamentos/Prime-View',
+        }),
+      ).toBe('/lancamentos/prime-view');
+
+      expect(
+        resolveCanonicalRedirect({
           method: 'POST',
           headers: { host: 'www.meuterraco.com.br' },
           originalUrl: '/bairros/',
         }),
       ).toBeNull();
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'POST',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/Lancamentos/Prime-View',
+        }),
+      ).toBeNull();
+    });
+
+    it('redirects mixed-case detail and static routes to lowercase while preserving query string casing', () => {
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/Lancamentos/Prime-View',
+        }),
+      ).toBe('/lancamentos/prime-view');
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/Bairros/Estoril',
+        }),
+      ).toBe('/bairros/estoril');
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/Privacidade',
+        }),
+      ).toBe('/privacidade');
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/Termos',
+        }),
+      ).toBe('/termos');
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/Lancamentos?Bairro=Estoril&UTM_Source=GoogleAds',
+        }),
+      ).toBe('/lancamentos?Bairro=Estoril&UTM_Source=GoogleAds');
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { host: 'localhost:4000' },
+          originalUrl: '/Lancamentos/Prime-View?Debug=True',
+        }),
+      ).toBe('/lancamentos/prime-view?Debug=True');
+    });
+
+    it('combines host, trailing-slash, and lowercase normalization into a single hop', () => {
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { 'x-forwarded-host': 'www.meuterraco.com.br' },
+          originalUrl: '/Lancamentos/Prime-View///?UTM_Campaign=LaunchBH&Ref=IG',
+        }),
+      ).toBe('https://meuterraco.com.br/lancamentos/prime-view?UTM_Campaign=LaunchBH&Ref=IG');
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { 'x-forwarded-host': 'terraco-a5ff7.web.app' },
+          originalUrl: '/Bairros/Estoril/?Utm_Source=Mirror',
+        }),
+      ).toBe('https://meuterraco.com.br/bairros/estoril?Utm_Source=Mirror');
+    });
+
+    it('preserves uppercase hex digits inside percent-encoded sequences', () => {
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/bairros/s%C3%A3o-pedro',
+        }),
+      ).toBeNull();
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/bairros/pra%C3%A7a-da-liberdade',
+        }),
+      ).toBeNull();
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/Bairros/Pra%C3%A7a-Da-Liberdade',
+        }),
+      ).toBe('/bairros/pra%C3%A7a-da-liberdade');
+    });
+
+    it('skips lowercasing for static assets, /images/, and /.well-known/ paths', () => {
+      for (const assetPath of [
+        '/BingSiteAuth.xml',
+        '/main-ZWGR6KHE.js',
+        '/styles-ABCD1234.css',
+        '/images/Lancamentos/Prime-View/Cover.WEBP',
+        '/images/Lancamentos/Prime-View',
+        '/.well-known/ARD.json',
+        '/.well-known/AcmeChallenge',
+      ]) {
+        expect(
+          resolveCanonicalRedirect({
+            method: 'GET',
+            headers: { host: 'meuterraco.com.br' },
+            originalUrl: assetPath,
+          }),
+        ).toBeNull();
+      }
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { 'x-forwarded-host': 'www.meuterraco.com.br' },
+          originalUrl: '/BingSiteAuth.xml',
+        }),
+      ).toBe('https://meuterraco.com.br/BingSiteAuth.xml');
+
+      expect(
+        resolveCanonicalRedirect({
+          method: 'GET',
+          headers: { 'x-forwarded-host': 'www.meuterraco.com.br' },
+          originalUrl: '/main-ZWGR6KHE.js',
+        }),
+      ).toBe('https://meuterraco.com.br/main-ZWGR6KHE.js');
     });
   });
 
@@ -413,6 +579,8 @@ describe('server-redirects', () => {
       expect(rootRes.status).toBe(301);
       expect(rootRes.headers.get('location')).toBe('https://meuterraco.com.br/');
       expect(rootRes.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+      expect(rootRes.headers.get('vary')).toContain('Host');
+      expect(rootRes.headers.get('vary')).toContain('X-Forwarded-Host');
 
       const pathRes = await fetch(`${baseUrl}/lancamentos`, {
         redirect: 'manual',
@@ -422,6 +590,8 @@ describe('server-redirects', () => {
       expect(pathRes.status).toBe(301);
       expect(pathRes.headers.get('location')).toBe('https://meuterraco.com.br/lancamentos');
       expect(pathRes.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+      expect(pathRes.headers.get('vary')).toContain('Host');
+      expect(pathRes.headers.get('vary')).toContain('X-Forwarded-Host');
     });
 
     it('returns 301 with Cache-Control for all trailing-slash routes with query strings preserved', async () => {
@@ -470,6 +640,62 @@ describe('server-redirects', () => {
       }
     });
 
+    it('returns 301 with Cache-Control for mixed-case routes and single-hop combined redirects', async () => {
+      for (const [input, expected] of [
+        ['/Lancamentos/Prime-View', '/lancamentos/prime-view'],
+        ['/Bairros/Estoril/', '/bairros/estoril'],
+        ['/Privacidade', '/privacidade'],
+        [
+          '/Lancamentos?Bairro=Estoril&Utm_Source=Google',
+          '/lancamentos?Bairro=Estoril&Utm_Source=Google',
+        ],
+        ['/Bairros/Pra%C3%A7a-Da-Liberdade', '/bairros/pra%C3%A7a-da-liberdade'],
+      ] as const) {
+        const res = await fetch(`${baseUrl}${input}`, { redirect: 'manual' });
+        expect(res.status).toBe(301);
+        expect(res.headers.get('location')).toBe(expected);
+        expect(res.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+      }
+
+      const combinedRes = await fetch(
+        `${baseUrl}/Lancamentos/Prime-View/?Utm_Source=Ads&Ref=MixedCase`,
+        {
+          redirect: 'manual',
+          headers: { 'x-forwarded-host': 'www.meuterraco.com.br' },
+        },
+      );
+      expect(combinedRes.status).toBe(301);
+      expect(combinedRes.headers.get('location')).toBe(
+        'https://meuterraco.com.br/lancamentos/prime-view?Utm_Source=Ads&Ref=MixedCase',
+      );
+      expect(combinedRes.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+    });
+
+    it('passes through static assets and lowercase percent-encoded paths unchanged', async () => {
+      for (const path of [
+        '/BingSiteAuth.xml',
+        '/main-ZWGR6KHE.js',
+        '/images/Lancamentos/Prime-View/Cover.WEBP',
+        '/.well-known/ARD.json',
+        '/bairros/pra%C3%A7a-da-liberdade',
+      ]) {
+        const res = await fetch(`${baseUrl}${path}`, { redirect: 'manual' });
+        expect(res.status).toBe(200);
+        expect(res.headers.get('location')).toBeNull();
+        expect(await res.text()).toBe(`OK:${path}`);
+      }
+
+      const hostAssetRes = await fetch(`${baseUrl}/BingSiteAuth.xml`, {
+        redirect: 'manual',
+        headers: { 'x-forwarded-host': 'www.meuterraco.com.br' },
+      });
+      expect(hostAssetRes.status).toBe(301);
+      expect(hostAssetRes.headers.get('location')).toBe(
+        'https://meuterraco.com.br/BingSiteAuth.xml',
+      );
+      expect(hostAssetRes.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+    });
+
     it('does not emit redirects for malformed or absolute-form raw HTTP/1.1 request targets', async () => {
       const validRes = await sendRawRequest('/bairros/', 'meuterraco.com.br');
       expect(validRes.status).toBe(301);
@@ -485,6 +711,89 @@ describe('server-redirects', () => {
           expect(res.status).toBe(200);
           expect(res.headers['location']).toBeUndefined();
         }
+      }
+    });
+  });
+
+  describe('resolveLegacyComparisonRedirect', () => {
+    it('redirects GET and HEAD /lancamentos?comparar=<slugs> to /comparar?comparar=<slugs>', () => {
+      expect(
+        resolveLegacyComparisonRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/lancamentos?comparar=prime-view,horizon',
+        }),
+      ).toBe('/comparar?comparar=prime-view,horizon');
+
+      expect(
+        resolveLegacyComparisonRedirect({
+          method: 'HEAD',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl: '/lancamentos?comparar=prime-view,horizon',
+        }),
+      ).toBe('/comparar?comparar=prime-view,horizon');
+    });
+
+    it('deduplicates slugs, caps at 6, and preserves additional query params', () => {
+      expect(
+        resolveLegacyComparisonRedirect({
+          method: 'GET',
+          headers: { host: 'meuterraco.com.br' },
+          originalUrl:
+            '/lancamentos?comparar=prime-view,horizon,prime-view,a,b,c,d,e&utm_source=whatsapp',
+        }),
+      ).toBe('/comparar?comparar=prime-view,horizon,a,b,c,d&utm_source=whatsapp');
+    });
+
+    it('returns null for unfiltered /lancamentos, empty comparar, non-GET/HEAD, or other routes', () => {
+      for (const req of [
+        { method: 'GET', headers: {}, originalUrl: '/lancamentos' },
+        { method: 'GET', headers: {}, originalUrl: '/lancamentos?bairro=estoril' },
+        { method: 'GET', headers: {}, originalUrl: '/lancamentos?comparar=' },
+        { method: 'GET', headers: {}, originalUrl: '/lancamentos?comparar=,,' },
+        { method: 'POST', headers: {}, originalUrl: '/lancamentos?comparar=prime-view,horizon' },
+        { method: 'GET', headers: {}, originalUrl: '/comparar?comparar=prime-view,horizon' },
+        { method: 'GET', headers: {}, originalUrl: '/bairros?comparar=prime-view' },
+      ]) {
+        expect(resolveLegacyComparisonRedirect(req)).toBeNull();
+      }
+    });
+
+    it('serves HTTP 302 via createLegacyComparisonRedirectMiddleware', async () => {
+      const legacyApp = express();
+      legacyApp.use(createLegacyComparisonRedirectMiddleware());
+      legacyApp.use((req, res) => res.status(200).send(`OK:${req.originalUrl}`));
+
+      let legacyBaseUrl = '';
+      const server = await new Promise<ReturnType<typeof legacyApp.listen>>((resolve) => {
+        const s = legacyApp.listen(0, '127.0.0.1', () => {
+          const { port } = s.address() as AddressInfo;
+          legacyBaseUrl = `http://127.0.0.1:${port}`;
+          resolve(s);
+        });
+      });
+
+      try {
+        const getRes = await fetch(`${legacyBaseUrl}/lancamentos?comparar=prime-view,horizon`, {
+          redirect: 'manual',
+        });
+        expect(getRes.status).toBe(302);
+        expect(getRes.headers.get('location')).toBe('/comparar?comparar=prime-view,horizon');
+
+        const headRes = await fetch(`${legacyBaseUrl}/lancamentos?comparar=prime-view,horizon`, {
+          method: 'HEAD',
+          redirect: 'manual',
+        });
+        expect(headRes.status).toBe(302);
+        expect(headRes.headers.get('location')).toBe('/comparar?comparar=prime-view,horizon');
+
+        const catalogRes = await fetch(`${legacyBaseUrl}/lancamentos`, { redirect: 'manual' });
+        expect(catalogRes.status).toBe(200);
+        expect(await catalogRes.text()).toBe('OK:/lancamentos');
+      } finally {
+        await new Promise<void>((done, reject) =>
+          server.close((err) => (err ? reject(err) : done())),
+        );
       }
     });
   });

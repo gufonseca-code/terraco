@@ -18,6 +18,9 @@ import {
 } from '../shared/view-transition.directive';
 import { FavoriteButtonComponent } from './favorite-button.component';
 
+export const HOME_LEAD_IMAGE_SIZES =
+  '(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 588px';
+
 export interface LaunchThirdSpec {
   label: string;
   value: string;

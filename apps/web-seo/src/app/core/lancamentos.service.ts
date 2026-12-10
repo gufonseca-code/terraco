@@ -23,8 +23,10 @@ import {
   serializeTimestamp,
 } from './firestore.utils';
 import {
+  type DirectPlanType,
   type Lancamento,
   type LancamentoParkingFilter,
+  type LancamentoParkingPolicy,
   type LancamentoSortBy,
   type LancamentoSummary,
   type LaunchDirectFlowConfig,
@@ -41,6 +43,8 @@ import {
   type LaunchRentalOption,
   type LaunchRentalStudy,
   type LaunchShortStayConfig,
+  type LaunchSpecBand,
+  type LaunchVisitCapabilities,
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
   isValidGeoCoordinates,
@@ -54,6 +58,22 @@ export const SERVER_LAUNCHES_READER = new InjectionToken<ServerLaunchesReader>(
 );
 
 const LAUNCHES_COLLECTION = 'launches';
+
+function isLancamentoParkingPolicy(value: unknown): value is LancamentoParkingPolicy {
+  return value === 'included' || value === 'optional' || value === 'on-request' || value === 'none';
+}
+
+function isLaunchSpecBand(value: unknown): value is LaunchSpecBand {
+  return (
+    isRecord(value) &&
+    isFiniteNumber(value['minArea']) &&
+    value['minArea'] > 0 &&
+    isFiniteNumber(value['maxArea']) &&
+    value['maxArea'] >= value['minArea'] &&
+    (value['minPrice'] === undefined ||
+      (isFiniteNumber(value['minPrice']) && value['minPrice'] > 0))
+  );
+}
 
 function isFiniteNumberArray(value: unknown): value is number[] {
   return Array.isArray(value) && value.every(isFiniteNumber);
@@ -152,9 +172,30 @@ function isLaunchFaqItem(value: unknown): value is LaunchFaqItem {
   );
 }
 
+function isDirectPlanType(value: unknown): value is DirectPlanType {
+  return value === 'equal' || value === 'hybrid';
+}
+
 function isLaunchDirectFlowConfig(value: unknown): value is LaunchDirectFlowConfig {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  const planosDisponiveis = value['planosDisponiveis'];
+  const hasValidPlanosDisponiveis =
+    planosDisponiveis === undefined ||
+    (Array.isArray(planosDisponiveis) &&
+      planosDisponiveis.length > 0 &&
+      planosDisponiveis.every(isDirectPlanType));
+
+  const planoPadrao = value['planoPadrao'];
+  const hasValidPlanoPadrao =
+    planoPadrao === undefined ||
+    (isDirectPlanType(planoPadrao) &&
+      (planosDisponiveis === undefined ||
+        (Array.isArray(planosDisponiveis) && planosDisponiveis.includes(planoPadrao))));
+
   return (
-    isRecord(value) &&
     isNonEmptyString(value['modelo']) &&
     isFiniteNumber(value['valorPadrao']) &&
     isFiniteNumber(value['valorMinimo']) &&
@@ -164,11 +205,14 @@ function isLaunchDirectFlowConfig(value: unknown): value is LaunchDirectFlowConf
     isFiniteNumber(value['sinalParcelas']) &&
     isFiniteNumberArray(value['prazosMeses']) &&
     value['prazosMeses'].length > 0 &&
+    hasValidPlanosDisponiveis &&
+    hasValidPlanoPadrao &&
     isFiniteNumber(value['planoHibridoMensalPercentual']) &&
     isFiniteNumber(value['planoHibridoAnualPercentual']) &&
     isFiniteNumberArray(value['planoHibridoAnuaisMeses']) &&
     isFiniteNumber(value['planoHibridoChavesPercentual']) &&
     isFiniteNumber(value['inccSimuladoAnual']) &&
+    (value['tabelaValidadeAte'] === undefined || isNonEmptyString(value['tabelaValidadeAte'])) &&
     typeof value['observacao'] === 'string'
   );
 }
@@ -229,6 +273,25 @@ function isLaunchNeighborhoodContext(value: unknown): value is LaunchNeighborhoo
   );
 }
 
+function normalizeLaunchVisitCapabilities(value: unknown): LaunchVisitCapabilities | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+
+  const decoradoDisponivel =
+    typeof value['decoradoDisponivel'] === 'boolean' ? value['decoradoDisponivel'] : undefined;
+  const localPresencial = pickNonEmptyString(value['localPresencial']).trim();
+
+  if (decoradoDisponivel === undefined && !localPresencial) {
+    return undefined;
+  }
+
+  return {
+    ...(decoradoDisponivel !== undefined ? { decoradoDisponivel } : {}),
+    ...(localPresencial ? { localPresencial } : {}),
+  };
+}
+
 export function normalizeLancamento(slug: string, raw: Record<string, unknown>): Lancamento {
   const resolvedSlug = isNonEmptyString(raw['slug']) ? raw['slug'] : slug;
 
@@ -263,9 +326,20 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const contextoBairro = isLaunchNeighborhoodContext(raw['contextoBairro'])
     ? raw['contextoBairro']
     : undefined;
+  const visita = normalizeLaunchVisitCapabilities(raw['visita']);
 
   const precoAPartirDe = isFiniteNumber(raw['precoAPartirDe']) ? raw['precoAPartirDe'] : undefined;
+  const precoMaximo =
+    isFiniteNumber(raw['precoMaximo']) && raw['precoMaximo'] > 0 ? raw['precoMaximo'] : undefined;
   const entradaMinima = isFiniteNumber(raw['entradaMinima']) ? raw['entradaMinima'] : undefined;
+  const parkingPolicy = isLancamentoParkingPolicy(raw['parkingPolicy'])
+    ? raw['parkingPolicy']
+    : undefined;
+  const maxIncludedParkingSpots =
+    isFiniteNumber(raw['maxIncludedParkingSpots']) && raw['maxIncludedParkingSpots'] >= 0
+      ? Math.floor(raw['maxIncludedParkingSpots'])
+      : undefined;
+  const specBands = pickValidArray(raw['specBands'], isLaunchSpecBand);
   const geo = isValidGeoCoordinates(raw['geo'])
     ? { lat: raw['geo'].lat, lng: raw['geo'].lng }
     : undefined;
@@ -292,7 +366,11 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     metragem: pickNonEmptyString(raw['metragem']),
     tipologias: pickNonEmptyString(raw['tipologias']),
     vagas: pickNonEmptyString(raw['vagas']),
+    ...(parkingPolicy ? { parkingPolicy } : {}),
+    ...(maxIncludedParkingSpots !== undefined ? { maxIncludedParkingSpots } : {}),
+    ...(specBands.length > 0 ? { specBands } : {}),
     ...(precoAPartirDe !== undefined ? { precoAPartirDe } : {}),
+    ...(precoMaximo !== undefined ? { precoMaximo } : {}),
     ...(entradaMinima !== undefined ? { entradaMinima } : {}),
     ...(precoMetroQuadrado ? { precoMetroQuadrado } : {}),
     ...(entrega ? { entrega } : {}),
@@ -322,9 +400,56 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     ...(faqs.length > 0 ? { faqs } : {}),
     ...(bookUrl ? { bookUrl } : {}),
     ...(plantasUrls.length > 0 ? { plantasUrls } : {}),
+    ...(visita ? { visita } : {}),
     ...(typeof raw['published'] === 'boolean' ? { published: raw['published'] } : {}),
     ...(isFiniteNumber(raw['order']) ? { order: raw['order'] } : {}),
     ...(raw['updatedAt'] !== undefined ? { updatedAt: serializeTimestamp(raw['updatedAt']) } : {}),
+  };
+}
+
+function stripUnusedLaunchTransferFields(item: Lancamento): Lancamento {
+  const detail: Lancamento = { ...item };
+  delete detail.specBands;
+  delete detail.parkingPolicy;
+  delete detail.maxIncludedParkingSpots;
+  delete detail.published;
+  delete detail.order;
+  delete detail.updatedAt;
+  return detail;
+}
+
+function mergeLaunchStaticOgDefaults(remote: Lancamento, fallback: Lancamento): Lancamento {
+  const ogImage = remote.ogImage?.trim() || fallback.ogImage?.trim();
+  const ogImageWidth =
+    isFiniteNumber(remote.ogImageWidth) && remote.ogImageWidth > 0
+      ? remote.ogImageWidth
+      : fallback.ogImageWidth;
+  const ogImageHeight =
+    isFiniteNumber(remote.ogImageHeight) && remote.ogImageHeight > 0
+      ? remote.ogImageHeight
+      : fallback.ogImageHeight;
+
+  if (
+    ogImage === remote.ogImage &&
+    ogImageWidth === remote.ogImageWidth &&
+    ogImageHeight === remote.ogImageHeight
+  ) {
+    return remote;
+  }
+
+  return {
+    ...remote,
+    ...(ogImage ? { ogImage } : {}),
+    ...(ogImageWidth !== undefined ? { ogImageWidth } : {}),
+    ...(ogImageHeight !== undefined ? { ogImageHeight } : {}),
+function mergeStaticLaunchDefaults(item: Lancamento, staticFallback: Lancamento): Lancamento {
+  const hasFaqs = Array.isArray(item.faqs) && item.faqs.length > 0;
+  if (hasFaqs || !staticFallback.faqs?.length) {
+    return item;
+  }
+  return {
+    ...item,
+    faqs: staticFallback.faqs,
   };
 }
 
@@ -341,6 +466,9 @@ export class LancamentosService {
     serverReader: inject(SERVER_LAUNCHES_READER, { optional: true }),
     normalize: normalizeLancamento,
     toSummary: toLancamentoSummary,
+    projectTransferDetail: stripUnusedLaunchTransferFields,
+    mergeStaticFallback: mergeLaunchStaticOgDefaults,
+    mergeStaticDefaults: mergeStaticLaunchDefaults,
     loadStaticFallback: () =>
       import('./lancamentos.data').then((module) =>
         module.LANCAMENTOS.filter((l) => isPublishedDocument(l)),
@@ -370,6 +498,20 @@ export class LancamentosService {
     }
     return Array.from(new Set(items.map((item) => item.bairro.trim()).filter(Boolean)));
   });
+
+  readonly hasActiveFilters = computed<boolean>(
+    () =>
+      this.searchQuery().trim().length > 0 ||
+      this.bairroFilter().trim().length > 0 ||
+      this.activeFilter() !== 'Todos' ||
+      this.tipologiaFilter() !== 'Todas' ||
+      this.objetivoFilter() !== null ||
+      this.maxPriceFilter() !== null ||
+      this.minAreaFilter() !== null ||
+      this.parkingFilter() !== 'todas' ||
+      this.deliveryYearFilter() !== null ||
+      this.sortBy() !== 'relevancia',
+  );
 
   readonly filteredLancamentos = computed<LancamentoSummary[]>(() =>
     filterLancamentos(

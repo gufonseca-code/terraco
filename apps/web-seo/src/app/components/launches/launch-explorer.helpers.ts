@@ -15,11 +15,12 @@ import {
   getParkingPreset,
   getPricePresetLabel,
 } from './launch-explorer-presets.helpers';
-
 import { type FilterRelaxationKey } from './launch-explorer-recovery.helpers';
 
+export * from './launch-explorer-neighborhood.helpers';
 export * from './launch-explorer-presets.helpers';
 export * from './launch-explorer-recovery.helpers';
+export * from './launch-explorer-sync.helpers';
 
 export type ExplorerViewMode = 'lista' | 'mapa';
 
@@ -165,19 +166,6 @@ export const DEFAULT_EXPLORER_PARAMS: ParsedExplorerQueryParams = {
   ordenar: 'relevancia',
 };
 
-export function parseOptionalPresetInt(value: string): number | null {
-  const numeric = Number.parseInt(value, 10);
-  return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
-}
-
-export function parseParkingOptionValue(value: string): LancamentoParkingFilter {
-  return value === 'com-vaga' || value === '2-ou-mais' ? value : 'todas';
-}
-
-export function parseSortOptionValue(value: string): LancamentoSortBy {
-  return VALID_SORT_VALUES.has(value) ? (value as LancamentoSortBy) : 'relevancia';
-}
-
 export function formatExplorerConciergeMessage(term: string): string {
   return term
     ? `Olá! Estava vendo os lançamentos em BH (${term}) e gostaria de conversar sobre opções com esse perfil.`
@@ -270,24 +258,33 @@ export function buildMergedExplorerQueryParams(
   });
 }
 
-export function doesLaunchConflictWithBairro(activeBairro: string, launchBairro: string): boolean {
-  const active = activeBairro.trim();
-  const target = launchBairro.trim();
-  return active.length > 0 && target.length > 0 && active.toLowerCase() !== target.toLowerCase();
-}
-
-export function hasActiveExplorerFilters(state: ExplorerFilterSnapshot): boolean {
+export function hasActiveFilterChips(state: ExplorerFilterSnapshot): boolean {
   return (
     state.searchQuery.trim().length > 0 ||
     state.bairroFilter.trim().length > 0 ||
-    state.activeFilter !== 'Todos' ||
     state.tipologiaFilter !== 'Todas' ||
     state.objetivoFilter !== null ||
     state.maxPriceFilter !== null ||
     state.minAreaFilter !== null ||
     state.parkingFilter !== 'todas' ||
-    state.deliveryYearFilter !== null ||
-    state.sortBy !== 'relevancia'
+    state.deliveryYearFilter !== null
+  );
+}
+
+export function countActiveSheetFilters(state: ExplorerFilterSnapshot): number {
+  let count = 0;
+  if (state.bairroFilter.trim().length > 0) count += 1;
+  if (state.tipologiaFilter !== 'Todas') count += 1;
+  if (state.maxPriceFilter !== null) count += 1;
+  if (state.minAreaFilter !== null) count += 1;
+  if (state.parkingFilter !== 'todas') count += 1;
+  if (state.deliveryYearFilter !== null) count += 1;
+  return count;
+}
+
+export function hasActiveExplorerFilters(state: ExplorerFilterSnapshot): boolean {
+  return (
+    hasActiveFilterChips(state) || state.activeFilter !== 'Todos' || state.sortBy !== 'relevancia'
   );
 }
 
@@ -307,6 +304,40 @@ export function formatExplorerSearchedTerm(state: ExplorerFilterSnapshot): strin
   }
   const filter = state.activeFilter.trim();
   return filter && filter !== 'Todos' ? filter : '';
+}
+
+export function formatExplorerEmptyStateHeading(state: ExplorerFilterSnapshot): string {
+  const bairro = state.bairroFilter.trim();
+  const query = state.searchQuery.trim();
+  const locationParts: string[] = [];
+  if (bairro) {
+    locationParts.push(bairro);
+  }
+  if (query && query.toLowerCase() !== bairro.toLowerCase()) {
+    locationParts.push(query);
+  }
+  const locationTerm = locationParts.join(' · ');
+
+  const activeFilter = state.activeFilter.trim();
+  const hasNonLocationFilters =
+    state.tipologiaFilter !== 'Todas' ||
+    state.objetivoFilter !== null ||
+    state.maxPriceFilter !== null ||
+    state.minAreaFilter !== null ||
+    state.parkingFilter !== 'todas' ||
+    state.deliveryYearFilter !== null ||
+    (activeFilter.length > 0 && activeFilter !== 'Todos');
+
+  if (locationTerm && hasNonLocationFilters) {
+    return `Nenhum lançamento em "${locationTerm}" com esses filtros`;
+  }
+  if (locationTerm) {
+    return `Ainda não temos lançamentos em "${locationTerm}" por aqui`;
+  }
+  if (hasNonLocationFilters) {
+    return 'Nenhum lançamento combina com os filtros selecionados';
+  }
+  return 'Nenhum lançamento encontrado';
 }
 
 export interface ExplorerRelaxationTarget {

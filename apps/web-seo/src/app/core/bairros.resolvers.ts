@@ -9,12 +9,16 @@ export const bairrosListResolver: ResolveFn<BairroSummary[]> = () => {
   if (isPlatformServer(inject(PLATFORM_ID))) {
     return service.loadBairros();
   }
-  void service.loadBairros();
+  void Promise.resolve(service.loadBairros()).catch(() => undefined);
   return service.bairros();
 };
 
 export const bairroDetailResolver: ResolveFn<BairroGuide | undefined> = (route) => {
   const service = inject(BairrosService);
   const slug = route.paramMap.get('slug') ?? '';
-  return service.loadBySlug(slug);
+  if (isPlatformServer(inject(PLATFORM_ID))) {
+    return service.loadBySlug(slug);
+  }
+  void Promise.resolve(service.loadBySlug(slug)).catch(() => undefined);
+  return service.getBySlug(slug);
 };

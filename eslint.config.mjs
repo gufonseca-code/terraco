@@ -3,6 +3,7 @@ import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 const nodeGlobals = {
+  AbortSignal: 'readonly',
   Buffer: 'readonly',
   URL: 'readonly',
   URLSearchParams: 'readonly',
@@ -29,7 +30,7 @@ export default tseslint.config(
     ],
   },
   {
-    files: ['scripts/**/*.mjs'],
+    files: ['eslint.config.mjs', 'scripts/**/*.mjs'],
     extends: [eslint.configs.recommended],
     languageOptions: {
       ecmaVersion: 2024,

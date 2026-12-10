@@ -1,6 +1,7 @@
 import {
   formatCurrencyBRL,
   normalizeSearchText,
+  type DirectPlanType,
   type Lancamento,
   type LaunchDirectFlowConfig,
 } from '../../core';
@@ -30,7 +31,37 @@ export const FGTS_PRESETS: readonly FgtsPreset[] = [
 export const TERM_YEAR_PRESETS = [20, 30, 35] as const;
 
 export type SimulatorMode = 'direct' | 'financing' | 'rental';
-export type DirectPlanType = 'equal' | 'hybrid';
+export type { DirectPlanType };
+
+export interface ResolvedDirectPlanConfig {
+  readonly availablePlans: readonly DirectPlanType[];
+  readonly defaultPlan: DirectPlanType;
+}
+
+export function resolveDirectPlanConfig(
+  config: Pick<LaunchDirectFlowConfig, 'planosDisponiveis' | 'planoPadrao'> | null | undefined,
+): ResolvedDirectPlanConfig {
+  const rawPlans = config?.planosDisponiveis;
+  const uniqueValidPlans: DirectPlanType[] = [];
+  if (Array.isArray(rawPlans)) {
+    for (const plan of rawPlans) {
+      if ((plan === 'equal' || plan === 'hybrid') && !uniqueValidPlans.includes(plan)) {
+        uniqueValidPlans.push(plan);
+      }
+    }
+  }
+
+  const availablePlans: readonly DirectPlanType[] =
+    uniqueValidPlans.length > 0 ? uniqueValidPlans : ['hybrid'];
+
+  const requestedDefault = config?.planoPadrao;
+  const defaultPlan: DirectPlanType =
+    requestedDefault && availablePlans.includes(requestedDefault)
+      ? requestedDefault
+      : availablePlans[0]!;
+
+  return { availablePlans, defaultPlan };
+}
 
 export interface DirectFlowInput {
   readonly propertyValue: number;
@@ -46,12 +77,16 @@ export interface DirectFlowResult {
   readonly monthlyBase: number;
   readonly annualBalloon: number;
   readonly keysBalloon: number;
+  readonly projectedKeysBalloon: number;
   readonly projectedTotal: number;
 }
 
 export interface KeysBalanceHandoff {
   readonly propertyValue: number;
+  readonly nominalPropertyValue: number;
   readonly downPaymentPercent: number;
+  readonly inccRate: number;
+  readonly termMonths: number;
 }
 
 export interface BankFinancingInput {
@@ -120,6 +155,13 @@ export function formatDirectTermSummary(prazosMeses: readonly number[]): string 
   return `${head} ou ${prazosMeses[prazosMeses.length - 1]} meses`;
 }
 
+export function calculateInccFactor(inccRate: number, months: number): number {
+  if (!(inccRate > 0) || !Number.isFinite(inccRate) || !(months > 0) || !Number.isFinite(months)) {
+    return 1;
+  }
+  return Math.pow(1 + inccRate, months / 12);
+}
+
 export function calculateDirectFlow(input: DirectFlowInput): DirectFlowResult {
   const { propertyValue, planType, termMonths, inccRate, config } = input;
   const price = Math.max(0, Number.isFinite(propertyValue) ? propertyValue : 0);
@@ -138,22 +180,23 @@ export function calculateDirectFlow(input: DirectFlowInput): DirectFlowResult {
   const keysBalloon =
     planType === 'hybrid' ? Math.round(price * (config.planoHibridoChavesPercentual / 100)) : 0;
 
+  let projectedKeysBalloon = keysBalloon;
   let projectedTotal = price;
   if (inccRate > 0 && Number.isFinite(inccRate)) {
-    const factorAt = (month: number) => Math.pow(1 + inccRate, month / 12);
-
     let total = price * (config.sinalPercentual / 100);
     for (let t = 1; t <= termMonths; t += 1) {
-      total += monthlyBase * factorAt(t);
+      total += monthlyBase * calculateInccFactor(inccRate, t);
     }
 
     if (planType === 'hybrid') {
       const annual = price * (config.planoHibridoAnualPercentual / 100);
       for (const month of config.planoHibridoAnuaisMeses) {
-        total += annual * factorAt(month);
+        total += annual * calculateInccFactor(inccRate, month);
       }
       const keys = price * (config.planoHibridoChavesPercentual / 100);
-      total += keys * factorAt(termMonths);
+      const compoundedKeys = keys * calculateInccFactor(inccRate, termMonths);
+      projectedKeysBalloon = Math.round(compoundedKeys);
+      total += compoundedKeys;
     }
 
     projectedTotal = Math.round(total);
@@ -165,6 +208,7 @@ export function calculateDirectFlow(input: DirectFlowInput): DirectFlowResult {
     monthlyBase,
     annualBalloon,
     keysBalloon,
+    projectedKeysBalloon,
     projectedTotal,
   };
 }

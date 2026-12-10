@@ -41,6 +41,9 @@ export interface FirestoreCatalogRepositoryConfig<
   loadStaticFallback: () => Promise<readonly TFull[]>;
   browserReadPolicy: BrowserReadPolicy;
   maxListItems?: number;
+  projectTransferDetail?: (item: TFull) => TFull;
+  mergeStaticFallback?: (remoteItem: TFull, staticItem: TFull) => TFull;
+  mergeStaticDefaults?: (item: TFull, staticFallback: TFull) => TFull;
 }
 
 const FIRESTORE_IN_QUERY_MAX_ITEMS = 30;
@@ -87,7 +90,7 @@ export class FirestoreCatalogRepository<
   }
 
   async loadList(): Promise<TSummary[]> {
-    if (this.listLoaded) {
+    if (this.listLoaded || this.listError()) {
       return this.items();
     }
 
@@ -95,21 +98,31 @@ export class FirestoreCatalogRepository<
       return this.items();
     }
 
+    return this.executeLoadList();
+  }
+
+  private executeLoadList(): Promise<TSummary[]> {
     if (this.listInFlight) {
       return this.listInFlight;
     }
 
+    this.isLoadingList.set(true);
     const request = (
       this.config.browserReadPolicy === 'static-first' && isPlatformBrowser(this.config.platformId)
-        ? this.loadStaticFallback().then((staticItems) =>
-            staticItems.length > 0
-              ? this.commitListResult(staticItems)
-              : this.fetchListFromFirestore(),
-          )
-        : this.fetchListFromFirestore()
-    ).finally(() => {
-      this.listInFlight = null;
-    });
+        ? this.loadStaticFallback()
+            .then((staticItems) =>
+              staticItems.length > 0
+                ? this.commitListResult(staticItems)
+                : this.fetchListFromFirestore('empty'),
+            )
+            .catch(() => this.fetchListFromFirestore('failed'))
+        : this.fetchListFromFirestore('unloaded')
+    )
+      .catch(() => this.commitListError())
+      .finally(() => {
+        this.listInFlight = null;
+        this.isLoadingList.set(false);
+      });
     this.listInFlight = request;
     return request;
   }
@@ -137,18 +150,22 @@ export class FirestoreCatalogRepository<
     this.setDetailStatus(resolved, 'loading');
     const request = (
       this.config.browserReadPolicy === 'static-first' && isPlatformBrowser(this.config.platformId)
-        ? this.loadStaticFallback().then((staticItems) => {
-            const staticMatch = staticItems.find((item) => item.slug === resolved);
-            if (staticMatch) {
-              return this.commitDetailResult(resolved, staticMatch);
-            }
-            return this.fetchBySlugFromFirestore(resolved);
-          })
-        : this.fetchBySlugFromFirestore(resolved)
-    ).finally(() => {
-      this.detailInFlight.delete(resolved);
-      this.endDetailLoad();
-    });
+        ? this.loadStaticFallback()
+            .then((staticItems) => {
+              const staticMatch = staticItems.find((item) => item.slug === resolved);
+              if (staticMatch) {
+                return this.commitDetailResult(resolved, staticMatch);
+              }
+              return this.fetchBySlugFromFirestore(resolved, 'miss');
+            })
+            .catch(() => this.fetchBySlugFromFirestore(resolved, 'failed'))
+        : this.fetchBySlugFromFirestore(resolved, 'unloaded')
+    )
+      .catch(() => this.commitDetailError(resolved))
+      .finally(() => {
+        this.detailInFlight.delete(resolved);
+        this.endDetailLoad();
+      });
     this.detailInFlight.set(resolved, request);
     return request;
   }
@@ -282,14 +299,13 @@ export class FirestoreCatalogRepository<
     }
 
     this.listLoaded = false;
-    this.listError.set(false);
 
     if (isPlatformBrowser(this.config.platformId)) {
       this.config.transferState.remove(this.listStateKey);
       this.config.transferState.remove(this.listErrorStateKey);
     }
 
-    return this.loadList();
+    return this.executeLoadList();
   }
 
   private beginDetailLoad(): void {
@@ -353,27 +369,98 @@ export class FirestoreCatalogRepository<
     return false;
   }
 
-  private async getStaticBySlugMap(): Promise<Map<string, TFull>> {
-    const staticItems = await this.loadStaticFallback();
+  private async tryLoadStaticFallback(): Promise<readonly TFull[] | null> {
+    try {
+      return await this.loadStaticFallback();
+    } catch {
+      return null;
+    }
+  }
+
+  private async getStaticBySlugMap(): Promise<Map<string, TFull> | null> {
+    const staticItems = await this.tryLoadStaticFallback();
+    if (!staticItems) {
+      return null;
+    }
     return new Map(staticItems.map((item) => [item.slug, item]));
+  }
+
+  private async mergeItemWithStaticFallback(
+    slug: string,
+    remoteItem: TFull,
+    preloadedStaticBySlug?: Map<string, TFull> | null,
+    skipStaticLoad = false,
+  ): Promise<TFull> {
+    const merge = this.config.mergeStaticFallback;
+    if (!merge) {
+      return remoteItem;
+    }
+
+    let staticMatch: TFull | undefined;
+    if (preloadedStaticBySlug) {
+      staticMatch = preloadedStaticBySlug.get(slug);
+    } else if (!skipStaticLoad) {
+      const staticItems = await this.tryLoadStaticFallback();
+      staticMatch = staticItems?.find((item) => item.slug === slug);
+    }
+
+    return staticMatch ? merge(remoteItem, staticMatch) : remoteItem;
+  }
+
+  private async mergeListWithStaticFallback(
+    remoteItems: readonly TFull[],
+    skipStaticLoad = false,
+  ): Promise<TFull[]> {
+    const merge = this.config.mergeStaticFallback;
+    if (!merge || remoteItems.length === 0 || skipStaticLoad) {
+      return [...remoteItems];
+    }
+
+    const staticBySlug = await this.getStaticBySlugMap();
+    if (!staticBySlug) {
+      return [...remoteItems];
+    }
+
+    return remoteItems.map((remoteItem) => {
+      const staticMatch = staticBySlug.get(remoteItem.slug);
+      return staticMatch ? merge(remoteItem, staticMatch) : remoteItem;
+    });
+  private async mergeWithStaticDefaults(slug: string, item: TFull): Promise<TFull> {
+    const merge = this.config.mergeStaticDefaults;
+    if (!merge) {
+      return item;
+    }
+    const staticFallback = await this.tryLoadStaticFallback();
+    const staticMatch = staticFallback?.find((fallback) => fallback.slug === slug);
+    return staticMatch ? merge(item, staticMatch) : item;
   }
 
   private async resolveUncachedSlugs(slugs: readonly string[]): Promise<void> {
     if (isPlatformServer(this.config.platformId)) {
       if (!this.config.serverReader) {
         const staticBySlug = await this.getStaticBySlugMap();
+        if (!staticBySlug) {
+          for (const slug of slugs) {
+            this.commitDetailError(slug);
+          }
+          return;
+        }
         for (const slug of slugs) {
           this.commitDetailResult(slug, staticBySlug.get(slug) ?? null);
         }
         return;
       }
 
-      await Promise.all(slugs.map((slug) => this.fetchBySlugFromFirestore(slug)));
+      await Promise.all(slugs.map((slug) => this.fetchBySlugFromFirestore(slug, 'unloaded')));
       return;
     }
 
     if (this.config.browserReadPolicy === 'static-first') {
       const staticBySlug = await this.getStaticBySlugMap();
+      if (!staticBySlug) {
+        await this.fetchBySlugsFromFirestore(slugs, null, true);
+        return;
+      }
       const remainingSlugs: string[] = [];
       for (const slug of slugs) {
         const staticMatch = staticBySlug.get(slug);
@@ -385,7 +472,7 @@ export class FirestoreCatalogRepository<
       }
 
       if (remainingSlugs.length > 0) {
-        await this.fetchBySlugsFromFirestore(remainingSlugs, staticBySlug);
+        await this.fetchBySlugsFromFirestore(remainingSlugs, staticBySlug, false);
       }
       return;
     }
@@ -395,11 +482,24 @@ export class FirestoreCatalogRepository<
 
   private async fetchBySlugsFromFirestore(
     slugs: readonly string[],
-    preloadedStaticBySlug?: Map<string, TFull>,
+    preloadedStaticBySlug?: Map<string, TFull> | null,
+    staticFailed = false,
   ): Promise<void> {
-    const db = await this.config.firebase.getFirestore();
+    const db = await this.config.firebase.getFirestore().catch(() => null);
     if (!db) {
+      if (staticFailed) {
+        for (const slug of slugs) {
+          this.commitDetailError(slug);
+        }
+        return;
+      }
       const staticBySlug = preloadedStaticBySlug ?? (await this.getStaticBySlugMap());
+      if (!staticBySlug) {
+        for (const slug of slugs) {
+          this.commitDetailError(slug);
+        }
+        return;
+      }
       for (const slug of slugs) {
         this.commitDetailResult(slug, staticBySlug.get(slug) ?? null);
       }
@@ -419,6 +519,11 @@ export class FirestoreCatalogRepository<
         );
         const snap = await withTimeout(getDocs(batchQuery), FIRESTORE_READ_TIMEOUT_MS);
         const matchedSlugs = new Set<string>();
+        const mergeStaticDefaults = this.config.mergeStaticDefaults;
+        const mergeStaticBySlug =
+          mergeStaticDefaults && !staticFailed && snap.docs.length > 0
+            ? (preloadedStaticBySlug ?? (await this.getStaticBySlugMap()))
+            : preloadedStaticBySlug;
 
         for (const docSnap of snap.docs) {
           const slug = normalizeSlug(docSnap.id);
@@ -430,21 +535,38 @@ export class FirestoreCatalogRepository<
           if (!isPublishedDocument(raw)) {
             this.commitDetailResult(slug, null);
           } else {
-            this.commitDetailResult(slug, this.config.normalize(docSnap.id, raw));
+            const normalized = this.config.normalize(docSnap.id, raw);
+            const merged = await this.mergeItemWithStaticFallback(
+              slug,
+              normalized,
+              preloadedStaticBySlug,
+              staticFailed,
+            );
+            this.commitDetailResult(slug, merged);
+            const staticMatch = mergeStaticBySlug?.get(slug);
+            const resolvedItem =
+              mergeStaticDefaults && staticMatch
+                ? mergeStaticDefaults(normalized, staticMatch)
+                : normalized;
+            this.commitDetailResult(slug, resolvedItem);
           }
         }
 
         const missingSlugs = chunk.filter((slug) => !matchedSlugs.has(slug));
         if (missingSlugs.length > 0) {
-          const staticBySlug = preloadedStaticBySlug ?? (await this.getStaticBySlugMap());
+          const staticBySlug = staticFailed
+            ? null
+            : (mergeStaticBySlug ?? (await this.getStaticBySlugMap()));
           for (const slug of missingSlugs) {
-            this.commitDetailResult(slug, staticBySlug.get(slug) ?? null);
+            this.commitDetailResult(slug, staticBySlug?.get(slug) ?? null);
           }
         }
       } catch {
-        const staticBySlug = preloadedStaticBySlug ?? (await this.getStaticBySlugMap());
+        const staticBySlug = staticFailed
+          ? null
+          : (preloadedStaticBySlug ?? (await this.getStaticBySlugMap()));
         for (const slug of chunk) {
-          const fallback = staticBySlug.get(slug);
+          const fallback = staticBySlug?.get(slug);
           if (fallback) {
             this.commitDetailResult(slug, fallback);
           } else {
@@ -486,7 +608,19 @@ export class FirestoreCatalogRepository<
 
   private loadStaticFallback(): Promise<readonly TFull[]> {
     if (!this.staticFallbackPromise) {
-      this.staticFallbackPromise = this.config.loadStaticFallback();
+      let pending: Promise<readonly TFull[]>;
+      try {
+        pending = this.config.loadStaticFallback();
+      } catch (error) {
+        return Promise.reject(error);
+      }
+      const tracked = pending.catch((error) => {
+        if (this.staticFallbackPromise === tracked) {
+          this.staticFallbackPromise = null;
+        }
+        throw error;
+      });
+      this.staticFallbackPromise = tracked;
     }
     return this.staticFallbackPromise;
   }
@@ -495,36 +629,46 @@ export class FirestoreCatalogRepository<
     return [...items].sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
   }
 
-  private async fetchListFromFirestore(): Promise<TSummary[]> {
+  private async fetchListFromFirestore(
+    staticState: 'unloaded' | 'empty' | 'failed' = 'unloaded',
+  ): Promise<TSummary[]> {
     if (isPlatformServer(this.config.platformId)) {
       if (!this.config.serverReader) {
-        return this.commitListResult(await this.loadStaticFallback());
+        const fallback = await this.tryLoadStaticFallback();
+        return fallback ? this.commitListResult(fallback) : this.commitListError();
       }
-      this.isLoadingList.set(true);
       try {
         const items = await withTimeout(
           this.config.serverReader.loadList(),
           FIRESTORE_READ_TIMEOUT_MS,
         );
         if (items.length > 0) {
-          return this.commitListResult(this.sortByOrder(items));
+          const mergedItems = await this.mergeListWithStaticFallback(items);
+          return this.commitListResult(this.sortByOrder(mergedItems));
         }
-        return this.commitListResult(await this.loadStaticFallback());
+        const fallback = await this.tryLoadStaticFallback();
+        return fallback ? this.commitListResult(fallback) : this.commitListError();
       } catch {
-        const fallback = await this.loadStaticFallback();
-        return fallback.length > 0 ? this.commitListResult(fallback) : this.commitListError();
-      } finally {
-        this.isLoadingList.set(false);
+        const fallback = await this.tryLoadStaticFallback();
+        return fallback && fallback.length > 0
+          ? this.commitListResult(fallback)
+          : this.commitListError();
       }
     }
 
-    const db = await this.config.firebase.getFirestore();
-    if (!db) {
-      return this.commitListResult(await this.loadStaticFallback());
-    }
-
-    this.isLoadingList.set(true);
     try {
+      const db = await this.config.firebase.getFirestore();
+      if (!db) {
+        if (staticState === 'failed') {
+          return this.commitListError();
+        }
+        if (staticState === 'empty') {
+          return this.commitListResult([]);
+        }
+        const fallback = await this.tryLoadStaticFallback();
+        return fallback ? this.commitListResult(fallback) : this.commitListError();
+      }
+
       const { collection, getDocs, limit, orderBy, query, where } =
         await import('firebase/firestore');
       const colRef = collection(db, this.config.collection);
@@ -566,21 +710,41 @@ export class FirestoreCatalogRepository<
       }
 
       if (items.length > 0) {
-        return this.commitListResult(this.sortByOrder(items));
+        const mergedItems = await this.mergeListWithStaticFallback(
+          items,
+          staticState !== 'unloaded',
+        );
+        return this.commitListResult(this.sortByOrder(mergedItems));
       }
-      return this.commitListResult(await this.loadStaticFallback());
+      if (staticState === 'failed') {
+        return this.commitListError();
+      }
+      if (staticState === 'empty') {
+        return this.commitListResult([]);
+      }
+      const fallback = await this.tryLoadStaticFallback();
+      return fallback ? this.commitListResult(fallback) : this.commitListError();
     } catch {
-      const fallback = await this.loadStaticFallback();
-      return fallback.length > 0 ? this.commitListResult(fallback) : this.commitListError();
-    } finally {
-      this.isLoadingList.set(false);
+      if (staticState !== 'unloaded') {
+        return this.commitListError();
+      }
+      const fallback = await this.tryLoadStaticFallback();
+      return fallback && fallback.length > 0
+        ? this.commitListResult(fallback)
+        : this.commitListError();
     }
   }
 
-  private async fetchBySlugFromFirestore(slug: string): Promise<TFull | undefined> {
+  private async fetchBySlugFromFirestore(
+    slug: string,
+    staticState: 'unloaded' | 'miss' | 'failed' = 'unloaded',
+  ): Promise<TFull | undefined> {
     if (isPlatformServer(this.config.platformId)) {
       if (!this.config.serverReader) {
-        const staticFallback = await this.loadStaticFallback();
+        const staticFallback = await this.tryLoadStaticFallback();
+        if (!staticFallback) {
+          return this.commitDetailError(slug);
+        }
         const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
         return this.commitDetailResult(slug, fallback);
       }
@@ -590,32 +754,55 @@ export class FirestoreCatalogRepository<
           FIRESTORE_READ_TIMEOUT_MS,
         );
         if (item) {
-          return this.commitDetailResult(slug, item);
+          const merged = await this.mergeItemWithStaticFallback(slug, item);
+          return this.commitDetailResult(slug, merged);
+          return this.commitDetailResult(slug, await this.mergeWithStaticDefaults(slug, item));
         }
-        const staticFallback = await this.loadStaticFallback();
+        const staticFallback = await this.tryLoadStaticFallback();
+        if (!staticFallback) {
+          return this.commitDetailError(slug);
+        }
         const resolved = staticFallback.find((fallback) => fallback.slug === slug) ?? null;
         return this.commitDetailResult(slug, resolved);
       } catch {
-        const staticFallback = await this.loadStaticFallback();
-        const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
+        const staticFallback = await this.tryLoadStaticFallback();
+        const fallback = staticFallback?.find((item) => item.slug === slug) ?? null;
         return fallback ? this.commitDetailResult(slug, fallback) : this.commitDetailError(slug);
       }
     }
 
-    const db = await this.config.firebase.getFirestore();
-    if (!db) {
-      const staticFallback = await this.loadStaticFallback();
-      const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
-      return this.commitDetailResult(slug, fallback);
-    }
-
     try {
+      const db = await this.config.firebase.getFirestore();
+      if (!db) {
+        if (staticState === 'failed') {
+          return this.commitDetailError(slug);
+        }
+        if (staticState === 'miss') {
+          return this.commitDetailResult(slug, null);
+        }
+        const staticFallback = await this.tryLoadStaticFallback();
+        if (!staticFallback) {
+          return this.commitDetailError(slug);
+        }
+        const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, fallback);
+      }
+
       const { doc, getDoc } = await import('firebase/firestore');
       const docRef = doc(db, this.config.collection, slug);
       const snap = await withTimeout(getDoc(docRef), FIRESTORE_READ_TIMEOUT_MS);
 
       if (!snap.exists()) {
-        const staticFallback = await this.loadStaticFallback();
+        if (snap.metadata?.fromCache && staticState === 'failed') {
+          return this.commitDetailError(slug);
+        }
+        if (staticState !== 'unloaded') {
+          return this.commitDetailResult(slug, null);
+        }
+        const staticFallback = await this.tryLoadStaticFallback();
+        if (!staticFallback) {
+          return this.commitDetailError(slug);
+        }
         const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
         return this.commitDetailResult(slug, fallback);
       }
@@ -626,10 +813,24 @@ export class FirestoreCatalogRepository<
       }
 
       const normalized = this.config.normalize(snap.id, raw);
-      return this.commitDetailResult(slug, normalized);
+      const merged = await this.mergeItemWithStaticFallback(
+        slug,
+        normalized,
+        undefined,
+        staticState !== 'unloaded',
+      );
+      return this.commitDetailResult(slug, merged);
+      const resolvedItem =
+        staticState === 'unloaded'
+          ? await this.mergeWithStaticDefaults(slug, normalized)
+          : normalized;
+      return this.commitDetailResult(slug, resolvedItem);
     } catch {
-      const staticFallback = await this.loadStaticFallback();
-      const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
+      if (staticState !== 'unloaded') {
+        return this.commitDetailError(slug);
+      }
+      const staticFallback = await this.tryLoadStaticFallback();
+      const fallback = staticFallback?.find((item) => item.slug === slug) ?? null;
       return fallback ? this.commitDetailResult(slug, fallback) : this.commitDetailError(slug);
     }
   }
@@ -646,7 +847,14 @@ export class FirestoreCatalogRepository<
     if (summaries.length > 0) {
       this.listLoaded = true;
       if (isPlatformServer(this.config.platformId)) {
-        this.config.transferState.set(this.listStateKey, summaries);
+        const dedupedSummaries = summaries.filter(
+          (summary) => !this.config.transferState.hasKey(this.detailStateKey(summary.slug)),
+        );
+        if (dedupedSummaries.length > 0) {
+          this.config.transferState.set(this.listStateKey, dedupedSummaries);
+        } else {
+          this.config.transferState.remove(this.listStateKey);
+        }
       }
     }
 
@@ -670,11 +878,32 @@ export class FirestoreCatalogRepository<
     }
 
     if (isPlatformServer(this.config.platformId)) {
-      this.config.transferState.set(this.detailStateKey(slug), item);
+      const transferItem =
+        item && this.config.projectTransferDetail ? this.config.projectTransferDetail(item) : item;
+      this.config.transferState.set(this.detailStateKey(slug), transferItem);
       this.config.transferState.remove(this.detailStatusStateKey(slug));
+      if (item) {
+        this.pruneDuplicateListSummaryFromTransferState(slug);
+      }
     }
 
     return item ?? undefined;
+  }
+
+  private pruneDuplicateListSummaryFromTransferState(slug: string): void {
+    if (!this.config.transferState.hasKey(this.listStateKey)) {
+      return;
+    }
+    const existing = this.config.transferState.get(this.listStateKey, []);
+    const filtered = existing.filter((summary) => normalizeSlug(summary.slug) !== slug);
+    if (filtered.length === existing.length) {
+      return;
+    }
+    if (filtered.length > 0) {
+      this.config.transferState.set(this.listStateKey, filtered);
+    } else {
+      this.config.transferState.remove(this.listStateKey);
+    }
   }
 
   private commitDetailError(slug: string): undefined {

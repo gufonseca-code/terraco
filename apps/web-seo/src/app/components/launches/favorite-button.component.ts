@@ -55,7 +55,7 @@ export class FavoriteButtonComponent {
     event.stopPropagation();
     this.favoritesService.toggle(this.slug());
 
-    const count = this.favoritesService.favorites().length;
+    const count = this.favoritesService.resolvedFavorites().length;
     const countLabel =
       count === 0
         ? 'Nenhum lançamento salvo'
