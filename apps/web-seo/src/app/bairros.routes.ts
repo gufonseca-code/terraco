@@ -17,6 +17,7 @@ export const bairrosRoutes: Routes = [
       import('./pages/bairro-detail.page').then((m) => m.BairroDetailPageComponent),
     resolve: {
       lancamentos: lancamentosListResolver,
+      bairros: bairrosListResolver,
       bairro: bairroDetailResolver,
     },
   },

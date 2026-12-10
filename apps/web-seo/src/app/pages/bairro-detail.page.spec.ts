@@ -519,6 +519,37 @@ describe('BairroDetailPageComponent', () => {
 
     fixture.destroy();
   });
+
+  it('renders all four sibling neighborhood chips under Outros bairros em Belo Horizonte when bairros list is populated', async () => {
+    const fixture = await renderBairro('estoril');
+    const root = fixture.nativeElement as HTMLElement;
+
+    const heading = root.querySelector('#outros-bairros-heading');
+    expect(heading?.textContent?.trim()).toBe('Outros bairros em Belo Horizonte');
+
+    const section = heading?.closest('div')?.parentElement;
+    const chipLabels = Array.from(
+      section?.querySelectorAll<HTMLAnchorElement>('a[appm3chip]') ?? [],
+    ).map((anchor) => anchor.textContent?.trim());
+    expect(chipLabels).toEqual(['Prado', 'Santa Efigênia', 'Serrano', 'Buritis']);
+
+    const indexLink = section?.querySelector<HTMLAnchorElement>('a[href="/bairros"]');
+    expect(indexLink?.textContent).toContain('Ver índice de bairros');
+
+    fixture.destroy();
+  });
+
+  it('hides the Outros bairros em Belo Horizonte block when otherBairros is empty', async () => {
+    const estorilOnly = BAIRROS_BH.filter((item) => item.slug === 'estoril');
+    const fixture = await renderBairro('estoril', estorilOnly);
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('#outros-bairros-heading')).toBeNull();
+    expect(root.textContent).not.toContain('Outros bairros em Belo Horizonte');
+    expect(root.textContent).not.toContain('Ver índice de bairros');
+
+    fixture.destroy();
+  });
 });
 
 describe('BairroDetailPageComponent JSON-LD', () => {
