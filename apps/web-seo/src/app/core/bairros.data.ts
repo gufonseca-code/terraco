@@ -270,11 +270,3 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     ],
   },
 ];
-
-export function getBairroBySlug(slug: string): BairroGuide | undefined {
-  const normalized = slug.trim().toLowerCase();
-  if (!normalized) {
-    return undefined;
-  }
-  return BAIRROS_BH.find((bairro) => bairro.slug === normalized);
-}

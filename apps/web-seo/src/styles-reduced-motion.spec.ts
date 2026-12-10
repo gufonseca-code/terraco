@@ -70,9 +70,11 @@ describe('Reduced-motion CSS cascade and skeleton shimmer', () => {
     const sharedReducedMotionTokens = collectRootTokens(tokensRoot, true);
     expect(Array.from(sharedReducedMotionTokens.keys())).toEqual([
       '--duration-fast',
+      '--duration-ui',
       '--duration-normal',
       '--duration-slow',
       '--duration-spring-fast',
+      '--duration-spring-default',
       '--scale-press',
       '--scale-press-chip',
       '--scale-press-icon',
@@ -95,12 +97,11 @@ describe('Reduced-motion CSS cascade and skeleton shimmer', () => {
     ]);
 
     expect(standardTokens.get('--duration-fast')).toBe('150ms');
+    expect(standardTokens.get('--duration-ui')).toBe('200ms');
     expect(standardTokens.get('--duration-normal')).toBe('250ms');
     expect(standardTokens.get('--duration-slow')).toBe('400ms');
     expect(standardTokens.get('--duration-spring-fast')).toBe('320ms');
-    expect(standardTokens.get('--duration-ui')).toBe('200ms');
     expect(standardTokens.get('--duration-spring-default')).toBe('420ms');
-    expect(standardTokens.get('--resize-dur')).toBe('300ms');
     expect(standardTokens.get('--scale-press')).toBe('0.95');
     expect(standardTokens.get('--scale-press-chip')).toBe('0.94');
     expect(standardTokens.get('--scale-press-icon')).toBe('0.94');
@@ -116,12 +117,11 @@ describe('Reduced-motion CSS cascade and skeleton shimmer', () => {
     ]);
 
     expect(reducedTokens.get('--duration-fast')).toBe('0ms');
+    expect(reducedTokens.get('--duration-ui')).toBe('0ms');
     expect(reducedTokens.get('--duration-normal')).toBe('0ms');
     expect(reducedTokens.get('--duration-slow')).toBe('0ms');
     expect(reducedTokens.get('--duration-spring-fast')).toBe('0ms');
-    expect(reducedTokens.get('--duration-ui')).toBe('0ms');
     expect(reducedTokens.get('--duration-spring-default')).toBe('0ms');
-    expect(reducedTokens.get('--resize-dur')).toBe('0ms');
     expect(reducedTokens.get('--scale-press')).toBe('1');
     expect(reducedTokens.get('--scale-press-chip')).toBe('1');
     expect(reducedTokens.get('--scale-press-icon')).toBe('1');

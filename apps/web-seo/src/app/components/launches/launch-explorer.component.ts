@@ -62,7 +62,7 @@ const TIPOLOGIA_FILTERS = [
     >
       <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <nav aria-label="Navegação estrutural" class="mb-5">
-          <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
+          <ol class="type-ui-meta flex flex-wrap items-center gap-2 text-ink-muted">
             <li>
               <a
                 routerLink="/"
@@ -81,11 +81,11 @@ const TIPOLOGIA_FILTERS = [
             <h1
               id="lancamentos-heading"
               appViewTransition="page-heading"
-              class="terraco-reveal font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
+              class="terraco-reveal type-display-xl text-ink"
             >
               Lançamentos em Belo Horizonte
             </h1>
-            <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base">
+            <p class="type-body-md text-ink-muted">
               Compare tipologias, metragens e condições em Belo Horizonte antes de falar com alguém.
               Salve seus favoritos ou tire dúvidas direto no WhatsApp.
             </p>
@@ -152,7 +152,7 @@ const TIPOLOGIA_FILTERS = [
                           aria-label="Filtrar por bairro"
                           animate.enter="terraco-dropdown-panel-enter"
                           animate.leave="terraco-dropdown-panel-leave"
-                          class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-1.5 shadow-floating focus-visible:outline-none"
+                          class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating focus-visible:outline-none"
                         >
                           <li
                             ngOption
@@ -162,7 +162,9 @@ const TIPOLOGIA_FILTERS = [
                           >
                             <span>Todos os bairros</span>
                             @if (!hasActiveNeighborhood()) {
-                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
+                              <span aria-hidden="true" class="font-medium text-highlight-text"
+                                >✓</span
+                              >
                             }
                           </li>
                           @for (bairro of quickNeighborhoods(); track bairro) {
@@ -174,7 +176,7 @@ const TIPOLOGIA_FILTERS = [
                             >
                               <span>{{ bairro }}</span>
                               @if (isNeighborhoodActive(bairro)) {
-                                <span aria-hidden="true" class="font-semibold text-[#F06A36]"
+                                <span aria-hidden="true" class="font-medium text-highlight-text"
                                   >✓</span
                                 >
                               }
@@ -225,7 +227,7 @@ const TIPOLOGIA_FILTERS = [
                         aria-label="Filtrar por tipologia"
                         animate.enter="terraco-dropdown-panel-enter"
                         animate.leave="terraco-dropdown-panel-leave"
-                        class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-1.5 shadow-floating focus-visible:outline-none"
+                        class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating focus-visible:outline-none"
                       >
                         @for (tipologia of tipologiaFilters; track tipologia) {
                           <li
@@ -238,7 +240,9 @@ const TIPOLOGIA_FILTERS = [
                               tipologia === 'Todas' ? 'Todas as tipologias' : tipologia
                             }}</span>
                             @if (isTipologiaActive(tipologia)) {
-                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
+                              <span aria-hidden="true" class="font-medium text-highlight-text"
+                                >✓</span
+                              >
                             }
                           </li>
                         }
@@ -254,7 +258,7 @@ const TIPOLOGIA_FILTERS = [
                       [active]="true"
                       (click)="clearObjetivo()"
                       [attr.aria-label]="'Remover filtro de objetivo ' + objetivo"
-                      class="inline-flex min-h-[44px] items-center gap-1.5 px-4 py-1.5 text-[13px] sm:min-h-[40px]"
+                      class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-4 py-1.5 sm:min-h-[40px]"
                     >
                       <span>Objetivo: {{ objetivo }}</span>
                       <span aria-hidden="true">×</span>
@@ -268,7 +272,7 @@ const TIPOLOGIA_FILTERS = [
                       tone="brand"
                       [active]="false"
                       (click)="clearFilters()"
-                      class="inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 text-[13px] text-ink-muted hover:text-ink sm:min-h-[40px]"
+                      class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 text-ink-muted hover:text-ink sm:min-h-[40px]"
                     >
                       <span>Limpar filtros</span>
                       <span aria-hidden="true">×</span>
@@ -278,7 +282,7 @@ const TIPOLOGIA_FILTERS = [
               </div>
 
               <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <p aria-live="polite" class="text-[13px] font-normal text-ink-muted tabular-nums">
+                <p aria-live="polite" class="type-ui-meta type-numeric text-ink-muted">
                   @if (filteredLancamentos().length === 0) {
                     Nenhum lançamento encontrado com os filtros atuais
                   } @else if (filteredLancamentos().length === 1) {
@@ -289,7 +293,7 @@ const TIPOLOGIA_FILTERS = [
                 </p>
 
                 @if (matchedBairroGuide(); as bairroGuide) {
-                  <p class="text-[13px] font-normal text-ink-muted sm:text-[14px]">
+                  <p class="type-ui-meta text-ink-muted sm:text-ui-label">
                     Quer entender mobilidade, serviços e perfil do bairro?
                     <a
                       [routerLink]="['/bairros', bairroGuide.slug]"
@@ -342,9 +346,7 @@ const TIPOLOGIA_FILTERS = [
             class="mt-8 flex flex-col gap-6 rounded-[24px] border border-border-subtle bg-surface p-6 sm:p-8 md:flex-row md:items-center md:justify-between lg:p-10"
           >
             <div class="max-w-2xl space-y-3">
-              <h2
-                class="font-display text-[1.5rem] font-medium not-italic leading-[1.18] tracking-[-0.02em] text-ink"
-              >
+              <h2 class="type-heading-md text-ink">
                 @if (searchedTerm()) {
                   Ainda não temos lançamentos em "{{ searchedTerm() }}" por aqui
                 } @else {
@@ -352,7 +354,7 @@ const TIPOLOGIA_FILTERS = [
                 }
               </h2>
 
-              <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base">
+              <p class="type-body-md text-ink-muted">
                 Você pode limpar os filtros para ver todo o catálogo ou chamar direto no WhatsApp
                 para saber o que está entrando na região.
               </p>
@@ -361,7 +363,7 @@ const TIPOLOGIA_FILTERS = [
                 <button
                   type="button"
                   (click)="clearFilters()"
-                  class="terraco-m3-chip inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-ink bg-ink px-5 py-2 text-[13px] font-medium text-ink-inverse hover:bg-ink/90"
+                  class="terraco-m3-chip type-ui-meta inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-ink bg-ink px-5 py-2 font-medium text-ink-inverse hover:bg-ink/90"
                 >
                   Ver todos os lançamentos
                 </button>
@@ -369,7 +371,7 @@ const TIPOLOGIA_FILTERS = [
                   [href]="whatsappConciergeHref()"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
+                  class="terraco-link-editorial type-ui-label group inline-flex min-h-[44px] items-center gap-1.5 text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
                 >
                   <span>Perguntar no WhatsApp</span>
                   <svg
@@ -445,15 +447,10 @@ const TIPOLOGIA_FILTERS = [
       <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12 xl:gap-16">
           <div class="space-y-3 lg:col-span-7">
-            <h2
-              id="catalogo-concierge-heading"
-              class="max-w-xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
-            >
+            <h2 id="catalogo-concierge-heading" class="type-display-lg max-w-xl text-ink-inverse">
               Procurando outro bairro ou perfil em BH?
             </h2>
-            <p
-              class="max-w-[54ch] text-[15px] font-normal leading-[1.55] text-ink-inverse/80 sm:text-base"
-            >
+            <p class="type-body-md max-w-[54ch] text-ink-inverse/80">
               Conte direto no WhatsApp qual região, metragem ou faixa de valor faz sentido para você
               — sem formulário nem ligações indesejadas.
             </p>
@@ -468,13 +465,11 @@ const TIPOLOGIA_FILTERS = [
               rel="noopener noreferrer"
               appM3Button
               variant="primary"
-              class="inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 text-[14px] leading-[1.35]"
+              class="type-ui-label inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5"
             >
               Falar no WhatsApp sobre meu perfil
             </a>
-            <p class="text-[13px] font-normal text-ink-inverse/70">
-              Atendimento direto em Belo Horizonte.
-            </p>
+            <p class="type-ui-meta text-ink-inverse/70">Atendimento direto em Belo Horizonte.</p>
           </div>
         </div>
       </div>
@@ -652,7 +647,7 @@ export class LaunchExplorerComponent {
 
   dropdownTriggerClass(active: boolean): string {
     const base =
-      'terraco-btn terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 text-[13px] font-medium leading-[1.35] cursor-pointer sm:min-h-[42px]';
+      'terraco-btn terraco-dropdown-trigger type-ui-meta inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 font-medium cursor-pointer sm:min-h-[42px]';
     return active
       ? `${base} border border-brand bg-brand text-ink-inverse`
       : `${base} border border-border-subtle bg-elevated text-ink hover:border-ink/25 hover:bg-surface/60`;
@@ -660,15 +655,15 @@ export class LaunchExplorerComponent {
 
   dropdownOptionClass(selected: boolean): string {
     const base =
-      'terraco-dropdown-option flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-[13px] text-[#1C1B19] transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#1C1B19] focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
+      'terraco-dropdown-option type-ui-meta flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-ink transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
     return selected
-      ? `${base} bg-[#F3EFE6] font-medium`
-      : `${base} font-normal hover:bg-[#F3EFE6] data-[active=true]:bg-[#F3EFE6]`;
+      ? `${base} bg-surface-container font-medium hover:bg-surface-container-high`
+      : `${base} font-normal hover:bg-surface-container-high data-[active=true]:bg-surface-container-high`;
   }
 
   chevronClass(active: boolean): string {
     return `terraco-dropdown-chevron h-4 w-4 shrink-0 ${
-      active ? 'text-ink-inverse' : 'text-[#1C1B19]/75'
+      active ? 'text-ink-inverse' : 'text-ink/75'
     }`;
   }
 

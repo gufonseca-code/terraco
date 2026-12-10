@@ -4,7 +4,7 @@ import { PrimeViewLandingComponent } from '../components/launches/prime-view-lan
 import { PageShellComponent } from '../components/layout/page-shell.component';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
-import { NotFoundContentComponent, NotFoundPageComponent } from './not-found.page';
+import { NotFoundPageComponent } from './not-found.page';
 
 @Component({
   selector: 'app-lancamento-detail-page',
@@ -12,7 +12,6 @@ import { NotFoundContentComponent, NotFoundPageComponent } from './not-found.pag
     PageShellComponent,
     PrimeViewLandingComponent,
     LaunchDetailSkeletonComponent,
-    NotFoundContentComponent,
     NotFoundPageComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,13 +21,13 @@ import { NotFoundContentComponent, NotFoundPageComponent } from './not-found.pag
         <app-launch-detail-skeleton />
       </app-page-shell>
     } @else if (item(); as currentItem) {
-      <app-page-shell mainClass="flex min-h-dvh flex-1 flex-col">
-        @boundary {
+      @boundary {
+        <app-page-shell mainClass="flex min-h-dvh flex-1 flex-col">
           <app-prime-view-landing [item]="currentItem" />
-        } @error {
-          <app-not-found-content />
-        }
-      </app-page-shell>
+        </app-page-shell>
+      } @error {
+        <app-not-found-page />
+      }
     } @else {
       <app-not-found-page />
     }

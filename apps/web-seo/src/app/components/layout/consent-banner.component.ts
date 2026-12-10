@@ -59,14 +59,14 @@ import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../sha
           <div class="min-w-0 flex-1">
             <h2
               id="consent-banner-title"
-              class="pr-9 font-display text-[1.0625rem] font-medium leading-[1.2] tracking-[-0.02em] text-ink sm:pr-0 sm:text-[1.125rem]"
+              class="pr-9 font-display text-lg font-medium leading-tight tracking-tight text-ink sm:pr-0"
             >
               Seus dados, sua escolha
             </h2>
 
             <p
               id="consent-banner-description"
-              class="mt-1.5 text-[13px] font-normal leading-[1.45] text-ink-muted sm:mt-1"
+              class="mt-1.5 type-ui-meta font-normal leading-relaxed text-ink-muted sm:mt-1"
             >
               Usamos cookies de medição para entender como o site é usado e melhorar os lançamentos
               que mostramos. Nada é carregado antes da sua escolha. Saiba mais na nossa
@@ -83,7 +83,7 @@ import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../sha
             <button
               type="button"
               (click)="onDecline()"
-              class="terraco-m3-tonal-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center border border-border-strong bg-surface px-4 py-2 text-[13px] font-medium leading-[1.3] text-ink hover:bg-elevated sm:flex-none"
+              class="terraco-m3-tonal-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center border border-border-strong bg-surface px-4 py-2 type-ui-meta text-ink hover:bg-elevated sm:flex-none"
             >
               Recusar
             </button>
@@ -91,7 +91,7 @@ import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../sha
             <button
               type="button"
               (click)="onAccept()"
-              class="terraco-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center bg-action px-4 py-2 text-[13px] font-medium leading-[1.3] text-white hover:bg-action-hover sm:flex-none"
+              class="terraco-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center bg-action px-4 py-2 type-ui-meta text-white hover:bg-action-hover sm:flex-none"
             >
               Aceitar
             </button>

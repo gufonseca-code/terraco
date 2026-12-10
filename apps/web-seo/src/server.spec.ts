@@ -125,4 +125,24 @@ describe('Express server security headers & CSP parity', () => {
     expect(firebaseCsp).toBe(CONTENT_SECURITY_POLICY);
     expect(firebaseFrameOptions).toBe('DENY');
   });
+
+  it('configures trust proxy and emits HSTS only for HTTPS or forwarded HTTPS requests', async () => {
+    expect(app.get('trust proxy')).toBe(1);
+
+    const [httpRes, forwardedHttpsRes, forwardedHttpRes] = await Promise.all([
+      fetch(`${baseUrl}/robots.txt`),
+      fetch(`${baseUrl}/robots.txt`, {
+        headers: { 'x-forwarded-proto': 'https, http' },
+      }),
+      fetch(`${baseUrl}/robots.txt`, {
+        headers: { 'x-forwarded-proto': 'http, https' },
+      }),
+    ]);
+
+    expect(httpRes.headers.get('strict-transport-security')).toBeNull();
+    expect(forwardedHttpRes.headers.get('strict-transport-security')).toBeNull();
+    expect(forwardedHttpsRes.headers.get('strict-transport-security')).toBe(
+      'max-age=31536000; includeSubDomains',
+    );
+  });
 });
