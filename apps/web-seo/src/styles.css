@@ -613,7 +613,7 @@ blockquote {
 
 /* M3 Expressive: Card de continuidade de jornada (próximo destino sem beco sem saída) */
 .terraco-journey-card {
-  border-radius: 22px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border-subtle);
   box-shadow: var(--shadow-card);
   transition:
@@ -827,7 +827,7 @@ blockquote {
   width: 2rem;
   height: 2rem;
   flex-shrink: 0;
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   background-color: var(--color-bg-surface);
   color: var(--color-text-secondary);
   transition:
@@ -837,7 +837,7 @@ blockquote {
 }
 
 [aria-expanded='true'] .terraco-m3-accordion-icon {
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background-color: var(--color-brand-primary);
   color: var(--color-text-inverse);
 }
@@ -869,9 +869,9 @@ blockquote {
   overflow: hidden;
 }
 
-/* M3 Expressive: Search Bar com Shape Morphing (28px pill -> 22px foco -> 24px/14px docked) */
+/* M3 Expressive: Search Bar com Shape Morphing (28px pill -> 24px foco -> 24px/14px docked) */
 .terraco-m3-search {
-  border-radius: 28px;
+  border-radius: var(--radius-xl);
   transition:
     border-radius var(--duration-spring-fast) var(--ease-spring-fast),
     border-color var(--duration-ui) var(--ease-ui),
@@ -880,7 +880,7 @@ blockquote {
 }
 
 .terraco-m3-search:focus-within {
-  border-radius: 22px;
+  border-radius: var(--radius-lg);
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);
 }
@@ -898,10 +898,10 @@ blockquote {
 
 .terraco-m3-search--open,
 .terraco-m3-search--open:focus-within {
-  border-top-left-radius: 24px;
-  border-top-right-radius: 24px;
-  border-bottom-left-radius: 14px;
-  border-bottom-right-radius: 14px;
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+  border-bottom-left-radius: var(--radius-morph-active);
+  border-bottom-right-radius: var(--radius-morph-active);
 }
 
 .terraco-m3-search input,

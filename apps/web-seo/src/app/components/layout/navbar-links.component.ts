@@ -169,7 +169,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
         (keydown)="onMobileSheetKeydown($event)"
         animate.enter="terraco-m3-sheet-enter"
         animate.leave="terraco-m3-sheet-leave"
-        class="pointer-events-auto absolute inset-x-4 top-full z-40 mt-2 rounded-[20px] border border-border-subtle bg-surface-container-lowest p-4 shadow-floating sm:inset-x-6 md:hidden"
+        class="pointer-events-auto absolute inset-x-4 top-full z-40 mt-2 rounded-lg border border-border-subtle bg-surface-container-lowest p-4 shadow-floating sm:inset-x-6 md:hidden"
       >
         <div class="space-y-1">
           @for (item of primaryItems; track item.route) {

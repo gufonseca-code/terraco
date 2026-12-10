@@ -153,7 +153,7 @@ interface EditorialPillar {
               @if (current.media; as media) {
                 <figure class="terraco-reveal mt-8 sm:mt-10">
                   <div
-                    class="relative aspect-[16/9] max-h-[460px] w-full overflow-hidden rounded-[20px] border border-border-subtle bg-surface sm:aspect-[21/9]"
+                    class="relative aspect-[16/9] max-h-[460px] w-full overflow-hidden rounded-lg border border-border-subtle bg-surface sm:aspect-[21/9]"
                   >
                     <img
                       [ngSrc]="media.url"

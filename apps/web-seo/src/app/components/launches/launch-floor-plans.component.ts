@@ -52,7 +52,8 @@ const PLAN_INTENT_OPTIONS: readonly [PlanIntentOption, ...PlanIntentOption[]] = 
   },
   styles: `
     .m3e-plan-item {
-      border-radius: 20px;
+      position: relative;
+      border-radius: var(--radius-md);
       transition:
         border-radius var(--duration-spring-fast) var(--ease-spring-fast),
         background-color var(--duration-ui) var(--ease-ui),
@@ -60,14 +61,18 @@ const PLAN_INTENT_OPTIONS: readonly [PlanIntentOption, ...PlanIntentOption[]] = 
         transform 180ms var(--ease-spring-fast);
     }
 
-    @media (hover: hover) and (pointer: fine) {
-      .m3e-plan-item:hover {
-        border-radius: 16px;
-      }
+    .m3e-plan-item:not([aria-selected='true']):not(:last-child)::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      bottom: 0;
+      height: 1px;
+      background-color: var(--color-border-subtle);
+      pointer-events: none;
     }
 
     .m3e-plan-item[aria-selected='true'] {
-      border-radius: var(--radius-m3-md);
+      border-radius: var(--radius-morph-pill);
     }
 
     .m3e-plan-item:active {
@@ -167,7 +172,7 @@ const PLAN_INTENT_OPTIONS: readonly [PlanIntentOption, ...PlanIntentOption[]] = 
             }
           </div>
 
-          <!-- Desktop/Tablet (>= md): Lista editorial leve com item ativo em tonal #F3EFE6 -->
+          <!-- Desktop/Tablet (>= md): Lista editorial direta sobre bg-surface com divisórias sutis -->
           <div
             ngListbox
             [value]="activePlanSelection()"
@@ -175,7 +180,7 @@ const PLAN_INTENT_OPTIONS: readonly [PlanIntentOption, ...PlanIntentOption[]] = 
             orientation="vertical"
             [multi]="false"
             selectionMode="follow"
-            class="hidden rounded-[20px] bg-canvas p-2 md:grid md:grid-cols-2 md:gap-1.5 lg:col-span-5 lg:block lg:max-h-[560px] lg:space-y-1.5 lg:overflow-y-auto"
+            class="hidden md:grid md:grid-cols-2 md:gap-x-4 md:gap-y-1 lg:col-span-5 lg:block lg:max-h-[560px] lg:overflow-y-auto"
             aria-label="Lista de plantas"
           >
             @for (plan of filteredPlans(); track plan.id) {
@@ -186,8 +191,8 @@ const PLAN_INTENT_OPTIONS: readonly [PlanIntentOption, ...PlanIntentOption[]] = 
                 [label]="plan.titulo"
                 [class]="
                   isSelected
-                    ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent border-l-[3px] border-l-brand bg-surface-container p-3.5 text-left text-ink'
-                    : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-transparent p-3.5 text-left text-ink hover:bg-surface-container/55'
+                    ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 bg-surface-container-high px-4 py-4 text-left text-ink'
+                    : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 bg-transparent px-4 py-4 text-left text-ink hover:bg-surface-container-high/55'
                 "
               >
                 <div class="flex items-start justify-between gap-3">
@@ -244,9 +249,9 @@ const PLAN_INTENT_OPTIONS: readonly [PlanIntentOption, ...PlanIntentOption[]] = 
 
           <!-- Active floor plan stage -->
           @if (activePlan(); as plan) {
-            <div class="rounded-md bg-canvas p-4 sm:p-6 lg:col-span-7">
+            <div class="lg:col-span-7">
               <div
-                class="relative flex items-center justify-center overflow-hidden rounded-md bg-elevated p-3 sm:p-5"
+                class="relative flex items-center justify-center overflow-hidden rounded-lg bg-elevated p-4 sm:p-6"
               >
                 @for (currentPlan of [plan]; track currentPlan.id) {
                   <img
@@ -342,7 +347,7 @@ const PLAN_INTENT_OPTIONS: readonly [PlanIntentOption, ...PlanIntentOption[]] = 
 
                 @if (plan.entradaExemplo || plan.parcelaExemplo) {
                   <div
-                    class="type-ui-meta flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface/75 px-3.5 py-2.5"
+                    class="type-ui-meta flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3.5"
                   >
                     <span class="font-normal text-ink-muted"> Referência de fluxo na obra: </span>
                     <span class="type-numeric font-medium text-ink">
@@ -360,7 +365,7 @@ const PLAN_INTENT_OPTIONS: readonly [PlanIntentOption, ...PlanIntentOption[]] = 
                 }
 
                 <!-- Progressive intent + contextual WhatsApp CTA -->
-                <div class="space-y-3 border-t border-border-subtle pt-4">
+                <div class="space-y-3 pt-1">
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="type-ui-meta text-ink-muted"> O que você precisa agora: </span>
                     @for (intent of intentOptions; track intent.key) {

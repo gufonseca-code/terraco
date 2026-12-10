@@ -4,7 +4,7 @@ export const SIMULATOR_RANGE_STYLES = `
     appearance: none;
     width: 100%;
     height: 6px;
-    border-radius: 9999px;
+    border-radius: var(--radius-pill);
     background-color: var(--color-track-bg);
     cursor: pointer;
   }
@@ -14,7 +14,7 @@ export const SIMULATOR_RANGE_STYLES = `
     appearance: none;
     width: 22px;
     height: 22px;
-    border-radius: 9999px;
+    border-radius: var(--radius-pill);
     background-color: var(--color-brand-primary);
     border: 3px solid var(--color-bg-elevated);
     box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text-primary) 18%, transparent);
@@ -31,7 +31,7 @@ export const SIMULATOR_RANGE_STYLES = `
   .simulator-range::-moz-range-thumb {
     width: 22px;
     height: 22px;
-    border-radius: 9999px;
+    border-radius: var(--radius-pill);
     background-color: var(--color-brand-primary);
     border: 3px solid var(--color-bg-elevated);
     box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text-primary) 18%, transparent);

@@ -40,7 +40,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
             class="mt-6 grid gap-6 sm:mt-8 lg:mt-10 lg:grid-cols-12 lg:items-center lg:gap-10"
           >
             <div class="lg:col-span-7">
-              <div class="terraco-skeleton aspect-[16/10] w-full rounded-[20px]"></div>
+              <div class="terraco-skeleton aspect-[16/10] w-full rounded-lg"></div>
             </div>
             <div class="flex flex-col gap-4 lg:col-span-5">
               <div class="space-y-2.5">

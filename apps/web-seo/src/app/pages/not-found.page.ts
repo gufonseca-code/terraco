@@ -61,7 +61,11 @@ const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
       </div>
     </div>
 
-    <app-next-journey heading="Continue navegando" [destinations]="destinations" />
+    <app-next-journey
+      heading="Continue navegando"
+      variant="editorial"
+      [destinations]="destinations"
+    />
   `,
 })
 export class NotFoundContentComponent {
