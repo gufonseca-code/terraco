@@ -146,7 +146,7 @@ test.describe('Instant navigation', () => {
         await expect(page.getByTestId('lancamentos-cover-image').first()).toBeVisible();
         await expect(page.getByRole('heading', { level: 1, name: 'Lançamentos' })).toBeVisible();
         await expect(page.getByRole('heading', { level: 2, name: 'Prime View' })).toBeVisible();
-        await expect(page.getByRole('link', { name: 'Conhecer lançamento' }).first()).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Ver detalhes' }).first()).toBeVisible();
       },
       { baseURL },
     );
@@ -203,7 +203,7 @@ test.describe('Instant navigation', () => {
   const prefetchLinkCases = [
     {
       label: 'CTA link',
-      linkName: 'Conhecer lançamento Prime View',
+      linkName: 'Ver detalhes Prime View',
       useFirst: true,
     },
     { label: 'title link', linkName: 'Prime View', useFirst: false },

@@ -51,7 +51,7 @@ export class M3SearchBarComponent {
   readonly ariaLabel = input<string>('Buscar lançamentos');
   readonly labelText = input<string>('Buscar por bairro ou lançamento');
   readonly placeholder = input<string>('Bairro ou lançamento');
-  readonly submitLabel = input<string>('Explorar');
+  readonly submitLabel = input<string>('Buscar');
   readonly submitSuffix = input<string>('');
   readonly value = model<string>('');
   readonly size = input<'hero' | 'compact'>('hero');

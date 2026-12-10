@@ -24,7 +24,7 @@ describe('TrustConciergeComponent', () => {
     expect(section?.querySelector('ol')).toBeNull();
 
     const text = section?.textContent ?? '';
-    expect(text).toContain('Atendimento claro em BH, no seu ritmo');
+    expect(text).toContain('Atendimento claro, no seu ritmo');
     expect(text).toContain('sem cadastro');
     expect(text).not.toMatch(/\b0[123]\b/);
   });

@@ -133,7 +133,7 @@ export class PrimeViewLandingComponent {
         route: '/lancamentos',
       },
       {
-        title: 'Explorar por objetivo ou bairro',
+        title: 'Filtrar por objetivo ou bairro',
         description:
           'Acesse o catálogo ordenado pelo seu objetivo ou compare os guias de bairros em BH, sem cadastro.',
         actionLabel: 'Escolher por objetivo',

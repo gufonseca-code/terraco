@@ -190,7 +190,7 @@ export class BairroDetailPageComponent {
         route: '/lancamentos',
       },
       {
-        title: 'Explorar por objetivo ou bairro',
+        title: 'Filtrar por objetivo ou bairro',
         description:
           'Escolha seu objetivo em um clique para ordenar os lançamentos ou abra outros guias de bairros em BH.',
         actionLabel: 'Escolher por objetivo',
@@ -203,7 +203,7 @@ export class BairroDetailPageComponent {
       list.push({
         title: `Guia do bairro ${nextBairro.nome}`,
         description: nextBairro.resumo,
-        actionLabel: `Explorar ${nextBairro.nome}`,
+        actionLabel: `Ver ${nextBairro.nome}`,
         route: ['/bairros', nextBairro.slug],
       });
     }

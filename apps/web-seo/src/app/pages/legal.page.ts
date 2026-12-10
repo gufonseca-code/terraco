@@ -59,7 +59,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
         title: '5. Seus direitos (LGPD, art. 18)',
         paragraphs: [
           'Você pode, a qualquer momento: confirmar se tratamos dados seus; acessar, corrigir ou pedir a exclusão deles; pedir anonimização, bloqueio ou portabilidade; ser informado sobre com quem compartilhamos; e revogar o consentimento dado no banner.',
-          'Para exercer qualquer desses direitos, ou para retirar o consentimento, fale conosco pelo nosso canal oficial no WhatsApp. Você também pode apagar os cookies a qualquer momento nas configurações do seu navegador — isso interrompe a medição até uma nova visita.',
+          'Para exercer qualquer desses direitos, ou para retirar o consentimento, fale conosco pelo nosso canal oficial no WhatsApp. Você também pode apagar os cookies a qualquer momento nas configurações do seu navegador. Isso interrompe a medição até uma nova visita.',
         ],
       },
       {

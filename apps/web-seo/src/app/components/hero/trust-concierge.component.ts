@@ -57,7 +57,7 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
               Atendimento humano em BH
             </span>
             <h2 id="trust-concierge-heading" class="max-w-md type-display-lg text-ink-inverse">
-              Atendimento claro em BH, no seu ritmo
+              Atendimento claro, no seu ritmo
             </h2>
 
             <p class="mt-4 max-w-[46ch] type-body-md text-ink-inverse/80 sm:mt-5">

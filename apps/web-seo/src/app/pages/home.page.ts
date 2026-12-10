@@ -14,21 +14,21 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
   {
     title: 'Catálogo completo em BH',
     description: 'Filtre por bairro, tipologia e salve seus favoritos para comparar lado a lado.',
-    actionLabel: 'Explorar lançamentos',
+    actionLabel: 'Ver lançamentos',
     route: '/lancamentos',
   },
   {
     title: 'Prime View no Estoril',
     description:
       '2 quartos com suíte, Garden e Coberturas Lineares a 2 minutos da Av. Barão Homem de Melo.',
-    actionLabel: 'Conhecer lançamento',
+    actionLabel: 'Ver detalhes',
     route: ['/lancamentos', 'prime-view'],
   },
   {
     title: 'Guias de bairros em BH',
     description:
       'Entenda mobilidade, serviços e perfil dos imóveis em Estoril, Prado, Santa Efigênia, Serrano e Buritis.',
-    actionLabel: 'Explorar bairros',
+    actionLabel: 'Ver bairros',
     route: '/bairros',
   },
 ];
