@@ -244,7 +244,6 @@ describe('webmcp.providers', () => {
       tipologias: '2 quartos',
       vagas: '1 vaga',
       resumo: 'Resumo enxuto.',
-      corCapa: 'moss',
       diferenciais: ['Lazer completo'],
       whatsappMensagem: '',
       imagem: '/images/minimal.webp',

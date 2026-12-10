@@ -31,7 +31,6 @@ const MANIFEST_PATH = path.join(ROOT_DIR, 'scripts/media-manifest.json');
 const SLUG_REGEX = /^[a-z0-9-]+$/;
 const ISO_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 const BR_VALIDITY_DATE_REGEX = /v[áa]lida\s+at[ée]\s+(\d{2})\/(\d{2})\/(\d{4})/i;
-const VALID_COR_CAPA = new Set(['moss', 'ipe', 'guava']);
 const VALID_DIRECT_PLANS = new Set(['equal', 'hybrid']);
 const MS_PER_DAY = 86_400_000;
 const PERCENT_TOLERANCE = 1e-6;
@@ -609,9 +608,6 @@ async function main() {
       }
     }
 
-    if (!VALID_COR_CAPA.has(launch?.corCapa)) {
-      errors.push(`${label}: invalid corCapa "${launch?.corCapa}"`);
-    }
     if (!Array.isArray(launch?.tags) || launch.tags.length === 0) {
       errors.push(`${label}: tags must be a non-empty array`);
     }

@@ -295,10 +295,6 @@ function normalizeLaunchVisitCapabilities(value: unknown): LaunchVisitCapabiliti
 export function normalizeLancamento(slug: string, raw: Record<string, unknown>): Lancamento {
   const resolvedSlug = isNonEmptyString(raw['slug']) ? raw['slug'] : slug;
 
-  const corCapaRaw = raw['corCapa'];
-  const corCapa: Lancamento['corCapa'] =
-    corCapaRaw === 'moss' || corCapaRaw === 'ipe' || corCapaRaw === 'guava' ? corCapaRaw : 'moss';
-
   const construtora = pickNonEmptyString(raw['construtora']).trim();
   const estrutura = pickNonEmptyString(raw['estrutura']);
   const projetos = pickNonEmptyString(raw['projetos']);
@@ -375,7 +371,6 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     ...(precoMetroQuadrado ? { precoMetroQuadrado } : {}),
     ...(entrega ? { entrega } : {}),
     resumo: pickNonEmptyString(raw['resumo']),
-    corCapa,
     imagem: pickNonEmptyString(raw['imagem']),
     imagemWidth: isFiniteNumber(raw['imagemWidth']) ? raw['imagemWidth'] : 1024,
     imagemHeight: isFiniteNumber(raw['imagemHeight']) ? raw['imagemHeight'] : 614,

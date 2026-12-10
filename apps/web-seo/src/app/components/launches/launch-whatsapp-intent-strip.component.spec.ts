@@ -20,7 +20,6 @@ const MOCK_LAUNCH: Lancamento = {
   tipologias: 'Tipo e Garden',
   vagas: '1 e 2 vagas',
   resumo: 'Resumo',
-  corCapa: 'moss',
   imagem: '/images/cover.webp',
   imagemWidth: 1024,
   imagemHeight: 614,

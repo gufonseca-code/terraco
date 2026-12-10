@@ -46,7 +46,6 @@ const SAMPLE_FULL_LAUNCH: Lancamento = {
   precoAPartirDe: 484676,
   entrega: 'abril/2028',
   resumo: 'Resumo do lançamento',
-  corCapa: 'moss',
   imagem: '/images/lancamentos/prime-view/cover.webp',
   imagemWidth: 1024,
   imagemHeight: 614,
@@ -373,6 +372,18 @@ describe('LancamentosService', () => {
       expect(normalized.fluxoDireto).toBeUndefined();
       expect(normalized.potencialLocacao).toBeUndefined();
       expect(normalized.contextoBairro).toBeUndefined();
+    });
+
+    it('ignores legacy corCapa field from existing Firestore documents', () => {
+      const normalized = normalizeLancamento('legacy-launch', {
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'legacy-launch',
+        corCapa: 'ipe',
+      });
+
+      expect(normalized.slug).toBe('legacy-launch');
+      expect(normalized.nome).toBe(SAMPLE_FULL_LAUNCH.nome);
+      expect('corCapa' in normalized).toBe(false);
     });
 
     it('preserves positive finite precoMaximo and omits invalid values', () => {

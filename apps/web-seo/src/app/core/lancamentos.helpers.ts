@@ -212,7 +212,6 @@ export interface Lancamento extends LancamentoSummary {
   registro?: string;
   entradaMinima?: number;
   precoMetroQuadrado?: string;
-  corCapa: 'moss' | 'ipe' | 'guava';
   diferenciais: string[];
   pilares?: LaunchPilarGroup[];
   entorno?: LaunchEntornoItem[];

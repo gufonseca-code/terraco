@@ -59,7 +59,6 @@ const MOCK_LAUNCH: Lancamento = {
   tipologias: 'Studio e 2 quartos',
   vagas: '1 vaga',
   resumo: 'Resumo',
-  corCapa: 'moss',
   imagem: '/images/cover.webp',
   imagemWidth: 1024,
   imagemHeight: 614,

@@ -28,7 +28,6 @@ const MOCK_LAUNCH: Lancamento = {
   vagas: '1 vaga',
   precoAPartirDe: 500_000,
   resumo: 'Resumo do empreendimento.',
-  corCapa: 'moss',
   imagem: '/images/lancamentos/prime-view/cover.webp',
   imagemWidth: 1024,
   imagemHeight: 614,

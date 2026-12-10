@@ -262,7 +262,6 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
     precoMetroQuadrado: raw.precoMetroQuadrado,
     entrega: raw.entrega,
     resumo: raw.resumo,
-    corCapa: raw.corCapa,
     imagem,
     imagemWidth,
     imagemHeight,

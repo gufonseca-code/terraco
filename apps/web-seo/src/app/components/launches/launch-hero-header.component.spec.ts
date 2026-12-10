@@ -21,7 +21,6 @@ const MINIMAL_UNPRICED_LAUNCH: Lancamento = {
   tipologias: 'Tipo, Garden e Cobertura',
   vagas: '2 vagas',
   resumo: 'Resumo do pré-lançamento.',
-  corCapa: 'moss',
   imagem: '/images/cover.webp',
   imagemWidth: 1024,
   imagemHeight: 614,

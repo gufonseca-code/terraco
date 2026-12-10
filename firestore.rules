@@ -35,7 +35,6 @@ rules_version = '2';
 //   - entradaMinima: number (optional) - Minimum down payment in BRL
 //   - entrega: string (optional) - Expected delivery date label
 //   - resumo: string (required) - Editorial description
-//   - corCapa: string (required) - Cover palette key ('moss' | 'ipe' | 'guava')
 //   - imagem: string (required) - Primary image URL
 //   - imagemWidth: number (required) - Primary image width in px
 //   - imagemHeight: number (required) - Primary image height in px

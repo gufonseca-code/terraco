@@ -30,7 +30,6 @@ export const LANCAMENTOS: Lancamento[] = [
     entrega: 'abril/2028',
     resumo:
       'Condomínio residencial no Estoril implantado em terreno de 5.855,90 m² com 2 torres e 2 elevadores por torre. Reúne 7 opções de plantas entre Tipo, Garden, PCD e Cobertura Linear de 49,38 a 103,54 m², com áreas comuns entregues mobiliadas e decoradas a 2 minutos a pé da Av. Barão Homem de Melo.',
-    corCapa: 'moss',
     imagem: '/images/lancamentos/prime-view/cover.webp',
     imagemWidth: 800,
     imagemHeight: 480,
@@ -454,7 +453,6 @@ export const LANCAMENTOS: Lancamento[] = [
     entrega: 'Março/2030',
     resumo:
       'Torre única do 4º ao 21º pavimento em terreno de 1.453,35 m² no coração de Santa Efigênia, assinada por Torres Miranda (Arquitetura), Piacesi (Áreas Comuns) e Forma Garden (Paisagismo). Conta com certificação internacional EDGE, plantas de 30,10 a 122,25 m² e mobilidade a pé para a Praça Floriano Peixoto, Hospital da Unimed e Shopping Boulevard.',
-    corCapa: 'ipe',
     imagem: '/images/lancamentos/upside-square/cover.webp',
     imagemWidth: 640,
     imagemHeight: 400,
@@ -975,7 +973,6 @@ export const LANCAMENTOS: Lancamento[] = [
     entrega: 'novembro/2028',
     resumo:
       'Torre única em terreno de 6.673 m² com 4 elevadores e área de preservação permanente no entorno no bairro Serrano. Oferece 6 plantas entre apartamentos Tipo com varanda e Garden de 52,36 a 83,34 m², lazer completo e comodidades integradas a poucos minutos da Av. Abílio Machado. Preço de partida referente à Unidade 106 (Garden de 1 quarto, 52,36 m²).',
-    corCapa: 'guava',
     imagem: '/images/lancamentos/horizon/cover.webp',
     imagemWidth: 640,
     imagemHeight: 400,
@@ -1361,7 +1358,6 @@ export const LANCAMENTOS: Lancamento[] = [
     entrega: 'Pré-lançamento (chaves no mês 36 ou 40)',
     resumo:
       'Empreendimento boutique em esquina estratégica do Prado (Rua Brumadinho, 165 com Rua Chapecó), a 3,9 km da Praça Sete. Reúne 31 studios compactos de 28,11 a ~29 m² em 5 variações ilustrativas de layout, com rooftop de convivência, academia, espaço gourmet e lavanderia compartilhada, elevador e condomínio econômico. Comercializado em pré-lançamento a preço de custo, direto com a incorporadora, a partir de R$ 298.000 (tabela de referência inicial em R$ 10.630/m²).',
-    corCapa: 'moss',
     imagem: '/images/lancamentos/brumadinho-165/cover.webp',
     imagemWidth: 800,
     imagemHeight: 1047,

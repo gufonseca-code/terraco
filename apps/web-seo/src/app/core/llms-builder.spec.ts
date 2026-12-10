@@ -136,7 +136,6 @@ describe('llms-builder', () => {
     // Internal/private fields must not leak into markdown output.
     expect(upsideMd).not.toContain('parkingPolicy');
     expect(upsideMd).not.toContain('searchTokens');
-    expect(upsideMd).not.toContain('corCapa');
     expect(upsideMd).not.toContain('whatsappMensagem');
 
     const primeMd = buildLaunchMarkdown('https://meuterraco.com.br', primeView);
