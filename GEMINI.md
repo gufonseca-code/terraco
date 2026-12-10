@@ -15,6 +15,8 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
   - Dev: `npm run dev`
   - Build: `npm run build`
   - SSR server: `npm run start -- --port 3105`
+  - Security audit (root): `npm audit --audit-level=high`
+  - Security audit (web-seo): `npm run check-audit:web-seo`
   - E2E: `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
 - For UI, SVG, or navigation changes, verify the rendered result (via Playwright/browser/screenshots) rather than relying only on build output.
 - When switching major phases or opening parallel workstreams, write a short handoff note with verified decisions and file paths instead of relying on mid-session compaction.
