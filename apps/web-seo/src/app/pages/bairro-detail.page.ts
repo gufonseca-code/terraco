@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { RouterLink } from '@angular/router';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { PageShellComponent } from '../components/layout/page-shell.component';
+import { EditorialLinkComponent } from '../components/shared/editorial-link.component';
 import {
   FaqAccordionComponent,
   type FaqAccordionItem,
@@ -13,7 +14,6 @@ import {
   NextJourneyComponent,
 } from '../components/shared/next-journey.component';
 import { SectionHandoffComponent } from '../components/shared/section-handoff.component';
-import { TerracoIconComponent } from '../components/shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
 import { type BairroSummary } from '../core/bairros.types';
 import { BairrosService } from '../core/bairros.service';
@@ -37,12 +37,12 @@ interface EditorialPillar {
     PageShellComponent,
     NotFoundPageComponent,
     LaunchCardComponent,
+    EditorialLinkComponent,
     FaqAccordionComponent,
     M3ButtonDirective,
     M3ChipDirective,
     NextJourneyComponent,
     SectionHandoffComponent,
-    TerracoIconComponent,
     ViewTransitionDirective,
     RouterLink,
   ],

@@ -7,7 +7,6 @@ import {
   linkedSignal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import {
   BairrosService,
   LancamentosService,
@@ -17,9 +16,9 @@ import {
   type LancamentoSummary,
   type LaunchMediaItem,
 } from '../../core';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
-import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
@@ -37,7 +36,7 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
 @Component({
   selector: 'app-prime-view-landing',
   imports: [
-    RouterLink,
+    EditorialLinkComponent,
     M3ButtonDirective,
     ImageLightboxComponent,
     LaunchCardComponent,
@@ -51,7 +50,6 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
     LaunchSimulatorComponent,
     LaunchWhatsappIntentStripComponent,
     NextJourneyComponent,
-    TerracoIconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './prime-view-landing.component.html',

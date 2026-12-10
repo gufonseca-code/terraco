@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { LancamentosService, ScrollRevealDirective } from '../../core';
-import { SectionJumpDirective } from '../shared/section-jump.directive';
-import { TerracoIconComponent } from '../shared/terraco-icon.component';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
@@ -15,12 +13,10 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
 @Component({
   selector: 'app-featured-launches',
   imports: [
-    RouterLink,
+    EditorialLinkComponent,
     LaunchCardComponent,
     LaunchCardSkeletonComponent,
     ScrollRevealDirective,
-    SectionJumpDirective,
-    TerracoIconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -77,13 +73,13 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
               Lançamentos selecionados em BH
             </h2>
 
-            <a
+            <app-editorial-link
+              label="Ver catálogo completo"
               routerLink="/lancamentos"
-              class="terraco-link-editorial inline-flex min-h-[40px] w-fit shrink-0 items-center gap-1.5 type-ui-label text-ink hover:text-action-hover focus-visible:text-action-hover"
-            >
-              <span>Ver catálogo completo</span>
-              <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
-            </a>
+              tone="ink"
+              size="md"
+              class="shrink-0"
+            />
           </div>
 
           @if (leadLaunch(); as lead) {
@@ -115,14 +111,12 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
             class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 type-body-md text-ink-muted sm:mt-10 lg:mt-12"
           >
             <span>Em dúvida por onde começar?</span>
-            <a
-              href="#descoberta-guiada"
-              appSectionJump="descoberta-guiada"
-              class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover"
-            >
-              <span>Descubra pelo seu momento</span>
-              <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
-            </a>
+            <app-editorial-link
+              label="Descubra pelo seu momento"
+              sectionJump="descoberta-guiada"
+              tone="brand"
+              size="md"
+            />
           </div>
         </div>
       </section>

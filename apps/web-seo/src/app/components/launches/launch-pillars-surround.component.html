@@ -118,15 +118,14 @@
           </div>
         }
 
-        <a
+        <app-editorial-link
+          label="Abrir rotas no Google Maps"
           [href]="googleMapsHref()"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1 type-ui-label text-brand hover:text-brand-hover sm:min-h-[38px]"
-        >
-          <span>Abrir rotas no Google Maps</span>
-          <span aria-hidden="true" class="terraco-link-arrow">↗</span>
-        </a>
+          [external]="true"
+          tone="brand"
+          size="md"
+          arrow="external"
+        />
       </div>
     </div>
 

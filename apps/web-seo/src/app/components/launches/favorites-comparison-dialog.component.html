@@ -3,8 +3,7 @@
   closedby="any"
   aria-labelledby="favorites-dialog-title"
   (close)="onDialogClose()"
-  (pointerdown)="onDialogPointerDown($event)"
-  (pointerup)="onDialogPointerUp($event)"
+  (appDialogBackdropDismiss)="close()"
   class="terraco-modal-dialog m-0 mt-auto max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-lg border border-border-subtle bg-elevated p-0 text-ink shadow-floating open:flex sm:m-auto sm:rounded-lg"
 >
   <div

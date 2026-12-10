@@ -14,16 +14,15 @@ import { type Lancamento, type LancamentoSummary, formatPriceOrConsult } from '.
 import {
   focusAdjacentOrFallback,
   getPageFocusFallback,
-  isPointerOutsideElement,
   restoreFocus,
-  supportsDialogClosedBy,
 } from '../shared/dialog.utils';
+import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-favorites-comparison-dialog',
-  imports: [RouterLink, M3ButtonDirective, TerracoIconComponent],
+  imports: [RouterLink, DialogBackdropDismissDirective, M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './favorites-comparison-dialog.component.html',
 })
@@ -48,7 +47,6 @@ export class FavoritesComparisonDialogComponent {
     this.savedLaunches().some((launch) => this.getCondicoesEspeciais(launch).length > 0),
   );
 
-  private pressedOutsideDialog = false;
   private wasDialogOpen = false;
   private pendingRemovalIndex: number | null = null;
 
@@ -112,25 +110,6 @@ export class FavoritesComparisonDialogComponent {
     if (this.isOpen()) {
       this.closed.emit();
     }
-  }
-
-  onDialogPointerDown(event: PointerEvent): void {
-    if (supportsDialogClosedBy()) {
-      return;
-    }
-    const dialog = this.dialogRef()?.nativeElement;
-    this.pressedOutsideDialog = !!dialog && isPointerOutsideElement(event, dialog);
-  }
-
-  onDialogPointerUp(event: PointerEvent): void {
-    if (supportsDialogClosedBy()) {
-      return;
-    }
-    const dialog = this.dialogRef()?.nativeElement;
-    if (this.pressedOutsideDialog && dialog && isPointerOutsideElement(event, dialog)) {
-      this.close();
-    }
-    this.pressedOutsideDialog = false;
   }
 
   getCondicoesEspeciais(launch: Lancamento | LancamentoSummary): readonly string[] {

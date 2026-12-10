@@ -9,6 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LancamentosService, BairrosService, type BairroSummary, UtmService } from '../../core';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import {
   FilterDropdownComponent,
   type FilterDropdownOption,
@@ -20,7 +21,6 @@ import {
   NeighborhoodGuidesNavComponent,
 } from '../shared/neighborhood-guides-nav.component';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
-import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
 import {
@@ -53,12 +53,12 @@ const TIPOLOGIA_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = TIPOLOGIA_FI
     FilterDropdownComponent,
     LaunchCardComponent,
     LaunchCardSkeletonComponent,
+    EditorialLinkComponent,
     M3ButtonDirective,
     M3ChipDirective,
     M3SearchBarComponent,
     NeighborhoodGuidesNavComponent,
     NextJourneyComponent,
-    TerracoIconComponent,
     ViewTransitionDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

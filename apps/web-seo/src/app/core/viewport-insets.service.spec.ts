@@ -184,11 +184,70 @@ describe('ViewportInsetsService', () => {
     });
     pageBtn.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 
-    // 744 - (680 - 16) = 80px scroll down with behavior: 'auto'.
-    expect(scrollBySpy).toHaveBeenCalledWith({ top: 80, behavior: 'auto' });
+    // 744 - (680 - 16) = 80px scroll down with behavior: 'smooth' when reduced motion is off.
+    expect(scrollBySpy).toHaveBeenCalledWith({ top: 80, behavior: 'smooth' });
 
     bannerEl.remove();
     pageBtn.remove();
+  });
+
+  it('uses auto scroll behavior in the focusin safeguard when prefers-reduced-motion is enabled', () => {
+    const win = doc.defaultView!;
+    const originalMatchMedia = win.matchMedia;
+    Object.defineProperty(win, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockReturnValue({ matches: true }),
+    });
+
+    const scrollBySpy = vi.spyOn(win, 'scrollBy').mockImplementation(() => undefined);
+    vi.spyOn(win, 'requestAnimationFrame').mockImplementation((cb) => {
+      cb(0);
+      return 1;
+    });
+    Object.defineProperty(win, 'innerHeight', { value: 800, configurable: true });
+
+    const bannerEl = doc.createElement('section');
+    doc.body.appendChild(bannerEl);
+    vi.spyOn(bannerEl, 'getBoundingClientRect').mockReturnValue({
+      top: 680,
+      bottom: 784,
+      left: 0,
+      right: 500,
+      width: 500,
+      height: 104,
+      x: 0,
+      y: 680,
+      toJSON: () => ({}),
+    });
+    service.register(CONSENT_BANNER_INSET_ID, 'bottom', 120, { element: bannerEl });
+
+    const pageBtn = doc.createElement('button');
+    doc.body.appendChild(pageBtn);
+    vi.spyOn(pageBtn, 'getBoundingClientRect').mockReturnValue({
+      top: 700,
+      bottom: 744,
+      left: 20,
+      right: 180,
+      width: 160,
+      height: 44,
+      x: 20,
+      y: 700,
+      toJSON: () => ({}),
+    });
+
+    try {
+      pageBtn.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(scrollBySpy).toHaveBeenCalledWith({ top: 80, behavior: 'auto' });
+    } finally {
+      Object.defineProperty(win, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+      bannerEl.remove();
+      pageBtn.remove();
+    }
   });
 
   it('is SSR-safe when PLATFORM_ID is server', () => {

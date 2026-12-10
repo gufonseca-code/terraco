@@ -1,4 +1,4 @@
-<div #containerRef class="relative w-full">
+<div (appOutsideClick)="onOutsideClick()" class="relative w-full">
   <form
     (submit)="handleSubmit($event)"
     role="search"

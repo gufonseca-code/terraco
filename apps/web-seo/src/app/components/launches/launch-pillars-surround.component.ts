@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { type Lancamento, type LaunchEntornoItem, type LaunchPilarGroup } from '../../core';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-launch-pillars-surround',
-  imports: [M3ChipDirective, TerracoIconComponent],
+  imports: [EditorialLinkComponent, M3ChipDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block space-y-12 sm:space-y-14',

@@ -126,13 +126,13 @@
             @if (matchedBairroGuide(); as bairroGuide) {
               <p class="type-ui-meta text-ink-muted sm:text-ui-label">
                 Quer entender mobilidade, serviços e perfil do bairro?
-                <a
+                <app-editorial-link
+                  [label]="'Ver guia completo do ' + bairroGuide.nome"
                   [routerLink]="['/bairros', bairroGuide.slug]"
-                  class="terraco-link-editorial ml-1 inline-flex items-center gap-1 font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover"
-                >
-                  <span>Ver guia completo do {{ bairroGuide.nome }}</span>
-                  <app-icon name="arrow-right" svgClass="terraco-link-arrow h-3.5 w-3.5 shrink-0" />
-                </a>
+                  tone="brand"
+                  size="sm"
+                  class="ml-1"
+                />
               </p>
             }
           </div>
@@ -190,15 +190,13 @@
             >
               Ver todos os lançamentos
             </button>
-            <a
+            <app-editorial-link
+              label="Perguntar no WhatsApp"
               [href]="whatsappConciergeHref()"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="terraco-link-editorial type-ui-label group inline-flex min-h-[44px] items-center gap-1.5 text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
-            >
-              <span>Perguntar no WhatsApp</span>
-              <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
-            </a>
+              [external]="true"
+              tone="brand"
+              size="md"
+            />
           </div>
         </div>
 

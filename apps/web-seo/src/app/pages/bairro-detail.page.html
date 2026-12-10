@@ -84,14 +84,14 @@
                   "
                   targetId="bairro-lancamentos"
                 />
-                <a
+                <app-editorial-link
+                  label="Abrir no catálogo completo"
                   routerLink="/lancamentos"
                   [queryParams]="{ q: current.nome }"
-                  class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 type-ui-label font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
-                >
-                  <span>Abrir no catálogo completo</span>
-                  <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
-                </a>
+                  tone="muted"
+                  size="md"
+                  weight="normal"
+                />
               </div>
             </div>
           </header>
@@ -175,14 +175,14 @@
             </div>
 
             @if (matchingLaunches().length > 0) {
-              <a
+              <app-editorial-link
+                label="Ver no catálogo"
                 routerLink="/lancamentos"
                 [queryParams]="{ q: current.nome }"
-                class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 type-ui-label text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
-              >
-                <span>Ver no catálogo</span>
-                <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
-              </a>
+                tone="ink"
+                size="md"
+                class="shrink-0"
+              />
             }
           </div>
 
@@ -217,22 +217,20 @@
               }
 
               <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2">
-                <a
+                <app-editorial-link
+                  [label]="'Receber aviso no WhatsApp sobre ' + current.nome"
                   [href]="bairroWhatsappHref()"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 type-ui-label text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
-                >
-                  <span>Receber aviso no WhatsApp sobre {{ current.nome }}</span>
-                  <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
-                </a>
-                <a
+                  [external]="true"
+                  tone="brand"
+                  size="md"
+                />
+                <app-editorial-link
+                  label="Explorar todos os lançamentos em BH"
                   routerLink="/lancamentos"
-                  class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 type-ui-label font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
-                >
-                  <span>Explorar todos os lançamentos em BH</span>
-                  <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
-                </a>
+                  tone="muted"
+                  size="md"
+                  weight="normal"
+                />
               </div>
             </div>
           }
@@ -309,13 +307,13 @@
               <h2 id="outros-bairros-heading" class="type-heading-md text-ink">
                 Explorar outros bairros em Belo Horizonte
               </h2>
-              <a
+              <app-editorial-link
+                label="Ver índice de bairros"
                 routerLink="/bairros"
-                class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 type-ui-label font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
-              >
-                <span>Ver índice de bairros</span>
-                <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
-              </a>
+                tone="muted"
+                size="md"
+                weight="normal"
+              />
             </div>
 
             <div class="mt-4 flex flex-wrap gap-2">

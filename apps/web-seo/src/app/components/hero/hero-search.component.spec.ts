@@ -31,7 +31,9 @@ describe('HeroSearchComponent', () => {
     const lead = component.leadLaunch();
     expect(lead).not.toBeNull();
 
-    const link = fixture.nativeElement.querySelector('app-editorial-link a') as HTMLAnchorElement;
+    const link = fixture.nativeElement.querySelector(
+      'article app-editorial-link a',
+    ) as HTMLAnchorElement;
     expect(link).not.toBeNull();
     expect(link.getAttribute('href')).toBe(`/lancamentos/${lead!.slug}`);
     expect(link.textContent?.trim()).toBe(`Conhecer lançamento ${lead!.nome}`);

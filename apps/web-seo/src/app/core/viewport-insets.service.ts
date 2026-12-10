@@ -1,4 +1,5 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { prefersReducedMotion } from './motion.utils';
 import { DestroyRef, Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 
 export type ViewportInsetEdge = 'top' | 'bottom';
@@ -417,8 +418,8 @@ export class ViewportInsetsService {
       return;
     }
 
-    const reducedMotion = Boolean(win.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-    const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'auto';
+    const reducedMotion = prefersReducedMotion(win);
+    const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
     win.scrollBy({
       top: deltaY,
       behavior,

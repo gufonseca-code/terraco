@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { restoreFocus } from './dialog.utils';
 import { M3ButtonDirective } from './m3-tactile.directives';
+import { OutsideClickDirective } from './outside-click.directive';
 import { TerracoIconComponent } from './terraco-icon.component';
 
 export interface FilterDropdownOption {
@@ -26,17 +27,17 @@ export interface FilterDropdownOption {
 @Component({
   selector: 'app-filter-dropdown',
   imports: [Listbox, Option, M3ButtonDirective, TerracoIconComponent],
+  hostDirectives: [OutsideClickDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'relative block',
-    '(document:click)': 'onDocumentClick($event)',
     '(document:keydown.escape)': 'onDocumentEscape()',
   },
   templateUrl: './filter-dropdown.component.html',
 })
 export class FilterDropdownComponent {
   private readonly platformId = inject(PLATFORM_ID);
-  private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly outsideClick = inject(OutsideClickDirective);
 
   readonly listboxId = input.required<string>();
   readonly ariaLabel = input.required<string>();
@@ -56,6 +57,14 @@ export class FilterDropdownComponent {
   readonly listboxValue = computed<string[]>(() => [this.selectedValue()]);
 
   constructor() {
+    this.outsideClick.appOutsideClick.subscribe(() => {
+      if (!this.open()) {
+        return;
+      }
+      this.open.set(false);
+      this.pendingListboxFocus.set(false);
+    });
+
     afterRenderEffect(() => {
       if (!this.pendingListboxFocus()) {
         return;
@@ -145,17 +154,6 @@ export class FilterDropdownComponent {
     this.open.set(false);
     this.pendingListboxFocus.set(false);
     this.focusTrigger();
-  }
-
-  onDocumentClick(event: Event): void {
-    if (!this.open()) {
-      return;
-    }
-    const target = event.target as Node | null;
-    if (target && !this.hostRef.nativeElement.contains(target)) {
-      this.open.set(false);
-      this.pendingListboxFocus.set(false);
-    }
   }
 
   focusTrigger(): void {

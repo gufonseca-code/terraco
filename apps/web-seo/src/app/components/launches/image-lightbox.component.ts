@@ -10,13 +10,13 @@ import {
   viewChild,
 } from '@angular/core';
 import type { LaunchMediaItem } from '../../core';
-import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialog.utils';
+import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-image-lightbox',
-  imports: [M3ButtonDirective, TerracoIconComponent],
+  imports: [DialogBackdropDismissDirective, M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown)': 'onKeydown($event)',
@@ -28,8 +28,8 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
       data-surface="dark"
       [attr.aria-label]="dialogAriaLabel()"
       (close)="onDialogClose()"
-      (pointerdown)="onDialogPointerDown($event)"
-      (pointerup)="onDialogPointerUp($event)"
+      (appDialogBackdropDismiss)="close()"
+      [backdropTargets]="backdropTargets()"
       class="terraco-lightbox-dialog m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0 text-ink-inverse open:flex open:flex-col open:items-center open:justify-between open:p-4 sm:open:p-6"
     >
       @if (isOpen() && currentImage(); as media) {
@@ -170,8 +170,6 @@ export class ImageLightboxComponent {
     return alt ? `Galeria de imagens: ${alt}` : 'Galeria de imagens';
   });
 
-  private pressedOutsideDialog = false;
-
   constructor() {
     afterRenderEffect({
       write: () => {
@@ -200,36 +198,15 @@ export class ImageLightboxComponent {
     }
   }
 
-  onDialogPointerDown(event: PointerEvent): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    this.pressedOutsideDialog =
-      this.isBackdropTarget(event.target, dialog) ||
-      (!supportsDialogClosedBy() && !!dialog && isPointerOutsideElement(event, dialog));
-  }
-
-  onDialogPointerUp(event: PointerEvent): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    if (
-      this.pressedOutsideDialog &&
-      (this.isBackdropTarget(event.target, dialog) ||
-        (!supportsDialogClosedBy() && !!dialog && isPointerOutsideElement(event, dialog)))
-    ) {
-      this.close();
-    }
-    this.pressedOutsideDialog = false;
-  }
+  protected readonly backdropTargets = computed(() => [
+    this.dialogRef()?.nativeElement,
+    this.stageRef()?.nativeElement,
+  ]);
 
   onDialogClose(): void {
     if (this.isOpen()) {
       this.closed.emit();
     }
-  }
-
-  private isBackdropTarget(
-    target: EventTarget | null,
-    dialog: HTMLDialogElement | undefined,
-  ): boolean {
-    return (dialog !== undefined && target === dialog) || target === this.stageRef()?.nativeElement;
   }
 
   previous(): void {

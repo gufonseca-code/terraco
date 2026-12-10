@@ -20,17 +20,22 @@ import {
 } from './m3-search-bar.helpers';
 import { M3SearchSuggestionsComponent } from './m3-search-suggestions.component';
 import { M3ButtonDirective } from './m3-tactile.directives';
+import { OutsideClickDirective } from './outside-click.directive';
 import { TerracoIconComponent } from './terraco-icon.component';
 
 @Component({
   selector: 'app-m3-search-bar',
-  imports: [M3ButtonDirective, M3SearchSuggestionsComponent, TerracoIconComponent],
+  imports: [
+    M3ButtonDirective,
+    M3SearchSuggestionsComponent,
+    OutsideClickDirective,
+    TerracoIconComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block relative z-20',
     '[class.z-40]': 'isDropdownVisible()',
     style: 'view-transition-name: terraco-search-bar',
-    '(document:click)': 'onDocumentClick($event)',
   },
   templateUrl: './m3-search-bar.component.html',
 })
@@ -50,7 +55,6 @@ export class M3SearchBarComponent {
   readonly neighborhoodSelected = output<string>();
   readonly cleared = output<void>();
 
-  private readonly containerRef = viewChild<ElementRef<HTMLElement>>('containerRef');
   private readonly inputRef = viewChild<ElementRef<HTMLInputElement>>('inputRef');
 
   readonly query = linkedSignal(() => this.value());
@@ -207,12 +211,8 @@ export class M3SearchBarComponent {
     this.focusInput();
   }
 
-  onDocumentClick(event: Event): void {
-    const container = this.containerRef()?.nativeElement;
-    const target = event.target as Node | null;
-    if (container && target && !container.contains(target)) {
-      this.isFocused.set(false);
-      this.activeIndex.set(-1);
-    }
+  onOutsideClick(): void {
+    this.isFocused.set(false);
+    this.activeIndex.set(-1);
   }
 }

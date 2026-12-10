@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { LAUNCH_JOURNEY_FAQS } from '../../core/launch-journey.data';
+import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { FaqAccordionComponent } from '../shared/faq-accordion.component';
-import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 export interface LaunchJourneyStep {
   readonly number: string;
@@ -33,7 +33,7 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
 
 @Component({
   selector: 'app-launch-journey',
-  imports: [FaqAccordionComponent, TerracoIconComponent],
+  imports: [EditorialLinkComponent, FaqAccordionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -67,15 +67,13 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
                 </div>
 
                 @if (step.isWhatsApp) {
-                  <a
+                  <app-editorial-link
+                    label="Chamar no WhatsApp"
                     [href]="whatsappHref()"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 type-ui-label text-brand hover:text-brand-hover focus-visible:text-brand-hover"
-                  >
-                    <span>Chamar no WhatsApp</span>
-                    <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
-                  </a>
+                    [external]="true"
+                    tone="brand"
+                    size="md"
+                  />
                 }
               </li>
             }
