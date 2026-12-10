@@ -112,6 +112,11 @@ describe('LaunchWhatsappIntentStripComponent', () => {
       '[data-testid="launch-whatsapp-clear-plan"]',
     );
     expect(clearBtn).not.toBeNull();
+    expect(clearBtn?.classList.contains('terraco-btn')).toBe(true);
+    expect(clearBtn?.classList.contains('text-ink-inverse/85')).toBe(true);
+    expect(clearBtn?.classList.contains('type-ui-label')).toBe(true);
+    expect(clearBtn?.classList.contains('type-ui-meta')).toBe(false);
+    expect(clearBtn?.classList.contains('focus-visible:outline-highlight')).toBe(false);
     clearBtn!.click();
     await fixture.whenStable();
 
@@ -138,6 +143,16 @@ describe('LaunchWhatsappIntentStripComponent', () => {
     expect(disclosure?.getAttribute('data-expanded')).toBe('true');
     expect(disclosure?.hasAttribute('inert')).toBe(false);
     expect(host.querySelector('[data-testid="launch-whatsapp-ics-button"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="visit-schedule-picker"]')).not.toBeNull();
+    const icsBtn = host.querySelector<HTMLButtonElement>(
+      '[data-testid="launch-whatsapp-ics-button"]',
+    );
+    expect(icsBtn).not.toBeNull();
+    expect(icsBtn?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(icsBtn?.classList.contains('border-ink-inverse/40')).toBe(true);
+    expect(icsBtn?.classList.contains('type-ui-label')).toBe(true);
+    expect(icsBtn?.classList.contains('type-ui-meta')).toBe(false);
+    expect(icsBtn?.classList.contains('focus-visible:outline-highlight')).toBe(false);
 
     const dateButtons = Array.from(host.querySelectorAll<HTMLButtonElement>('[data-visit-date]'));
     const chosenDateIso = dateButtons[1]?.getAttribute('data-visit-date') ?? '';

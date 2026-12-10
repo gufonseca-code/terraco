@@ -142,11 +142,14 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
                 @if (isVisitIntent()) {
                   <button
                     type="button"
+                    appM3Button
+                    variant="outline"
+                    tone="dark"
                     (click)="onDownloadIcs()"
                     data-testid="home-whatsapp-ics-button"
-                    class="type-ui-meta inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-pill border border-ink-inverse/20 px-5 py-2.5 font-medium text-ink-inverse/90 transition-colors hover:border-ink-inverse/40 hover:bg-ink-inverse/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight motion-reduce:transition-none"
+                    class="inline-flex min-h-[46px] items-center justify-center gap-2 px-5 py-2.5 type-ui-label"
                   >
-                    <app-icon name="calendar" svgClass="h-4 w-4 shrink-0 text-ink-inverse/75" />
+                    <app-icon name="calendar" svgClass="h-4 w-4 shrink-0 text-ink-inverse/80" />
                     <span>Baixar lembrete (.ics)</span>
                   </button>
                 }

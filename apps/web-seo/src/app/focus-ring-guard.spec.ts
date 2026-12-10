@@ -71,4 +71,27 @@ describe('Focus ring static guard', () => {
     expect(cobogoSurfaceBody).not.toContain('--terraco-leaf-deep');
     expect(cobogoSurfaceBody).not.toContain('--color-brand-leaf-deep');
   });
+
+  it('rejects focus-visible:outline-highlight overrides in source templates so dark surfaces inherit --focus-ring-color-inverse', () => {
+    const collectSourceFiles = (dir: string): string[] => {
+      const files: string[] = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          files.push(...collectSourceFiles(fullPath));
+        } else if (/\.(html|ts)$/.test(entry.name) && !entry.name.endsWith('.spec.ts')) {
+          files.push(fullPath);
+        }
+      }
+      return files;
+    };
+
+    const offendingFiles = collectSourceFiles(SRC_ROOT)
+      .filter((filePath) =>
+        fs.readFileSync(filePath, 'utf8').includes('focus-visible:outline-highlight'),
+      )
+      .map((filePath) => path.relative(SRC_ROOT, filePath));
+
+    expect(offendingFiles).toEqual([]);
+  });
 });

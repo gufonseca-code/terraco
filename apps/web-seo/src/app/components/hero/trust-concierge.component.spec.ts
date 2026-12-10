@@ -103,6 +103,16 @@ describe('TrustConciergeComponent', () => {
     expect(disclosure?.getAttribute('data-expanded')).toBe('true');
     expect(disclosure?.hasAttribute('inert')).toBe(false);
     expect(host.querySelector('[data-testid="home-whatsapp-ics-button"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="visit-schedule-picker"]')).not.toBeNull();
+    const icsButton = host.querySelector<HTMLButtonElement>(
+      '[data-testid="home-whatsapp-ics-button"]',
+    );
+    expect(icsButton).not.toBeNull();
+    expect(icsButton?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(icsButton?.classList.contains('border-ink-inverse/40')).toBe(true);
+    expect(icsButton?.classList.contains('type-ui-label')).toBe(true);
+    expect(icsButton?.classList.contains('type-ui-meta')).toBe(false);
+    expect(icsButton?.classList.contains('focus-visible:outline-highlight')).toBe(false);
 
     const dateButtons = Array.from(host.querySelectorAll<HTMLButtonElement>('[data-visit-date]'));
     const chosenDateIso = dateButtons[2]?.getAttribute('data-visit-date') ?? '';
