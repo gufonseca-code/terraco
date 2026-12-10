@@ -108,7 +108,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
-                class="transition-colors duration-150 hover:text-brand"
+                class="transition-colors duration-150 motion-reduce:transition-none hover:text-brand"
               >
                 {{ item.nome }}
               </a>
@@ -121,7 +121,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
-                class="transition-colors duration-150 hover:text-brand"
+                class="transition-colors duration-150 motion-reduce:transition-none hover:text-brand"
               >
                 {{ item.nome }}
               </a>
@@ -134,7 +134,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
-                class="transition-colors duration-150 hover:text-brand"
+                class="transition-colors duration-150 motion-reduce:transition-none hover:text-brand"
               >
                 {{ item.nome }}
               </a>

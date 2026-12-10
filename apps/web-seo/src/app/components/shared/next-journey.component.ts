@@ -106,7 +106,7 @@ export interface JourneyDestination {
                 >
                   <div class="space-y-1.5">
                     <h3
-                      class="type-heading-sm text-ink transition-colors duration-150 group-hover:text-brand"
+                      class="type-heading-sm text-ink transition-colors duration-150 motion-reduce:transition-none group-hover:text-brand"
                     >
                       {{ dest.title }}
                     </h3>
@@ -116,7 +116,7 @@ export interface JourneyDestination {
                   </div>
 
                   <span
-                    class="inline-flex items-center gap-1.5 type-ui-meta text-brand transition-colors duration-150 group-hover:text-brand-hover"
+                    class="inline-flex items-center gap-1.5 type-ui-meta text-brand transition-colors duration-150 motion-reduce:transition-none group-hover:text-brand-hover"
                   >
                     <span>{{ dest.actionLabel }}</span>
                     <app-icon

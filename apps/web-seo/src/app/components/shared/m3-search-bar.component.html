@@ -17,8 +17,8 @@
       aria-hidden="true"
       [class]="
         isFocused() || query().length > 0
-          ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-brand transition-colors duration-150'
-          : 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors duration-150'
+          ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-brand transition-colors duration-150 motion-reduce:transition-none'
+          : 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors duration-150 motion-reduce:transition-none'
       "
     >
       <app-icon name="search" svgClass="h-[19px] w-[19px] shrink-0" />
