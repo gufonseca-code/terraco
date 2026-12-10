@@ -1,6 +1,5 @@
 export * from './site.config';
 export * from './url.utils';
-export * from './launch-journey.data';
 export * from './seo-jsonld.builders';
 export * from './firestore.utils';
 export * from './format.utils';

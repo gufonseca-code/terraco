@@ -36,6 +36,46 @@ describe('TrustConciergeComponent', () => {
     return { fixture, announceSpy };
   }
 
+  it('preserves the #como-funciona anchor with concise editorial copy and no 01/02/03 list', async () => {
+    const { fixture } = setup();
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const section = host.querySelector('#como-funciona');
+    expect(section).not.toBeNull();
+    expect(section?.querySelector('ul')).toBeNull();
+    expect(section?.querySelector('ol')).toBeNull();
+
+    const text = section?.textContent ?? '';
+    expect(text).toContain('Atendimento claro, no seu ritmo');
+    expect(text).toContain('sem cadastro');
+    expect(text).not.toMatch(/\b0[123]\b/);
+  });
+
+  it('updates the WhatsApp message preview and href when selecting an intent chip', async () => {
+    const { fixture } = setup();
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const buttons = Array.from(
+      host.querySelectorAll<HTMLButtonElement>('#como-funciona [role="group"] button'),
+    );
+    expect(buttons).toHaveLength(4);
+    expect(buttons[0]?.getAttribute('aria-pressed')).toBe('true');
+
+    const preview = host.querySelector('[data-testid="home-whatsapp-preview"]');
+    const cta = host.querySelector<HTMLAnchorElement>('#como-funciona a[href^="https://wa.me"]');
+    expect(cta).not.toBeNull();
+
+    buttons[1]!.click();
+    await fixture.whenStable();
+
+    expect(buttons[1]?.getAttribute('aria-pressed')).toBe('true');
+    expect(buttons[0]?.getAttribute('aria-pressed')).toBe('false');
+    expect(preview?.textContent).toContain('Quero simular entrada, FGTS');
+    expect(cta?.href).toContain(encodeURIComponent('Quero simular entrada, FGTS'));
+  });
+
   it('hides visit schedule picker and ICS button for non-visit intents', async () => {
     const { fixture } = setup();
     await fixture.whenStable();

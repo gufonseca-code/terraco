@@ -216,7 +216,12 @@
   }
 
   @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-    <app-launch-journey [slug]="item().slug" />
+    <app-launch-journey
+      [slug]="item().slug"
+      [faqs]="item().faqs ?? []"
+      [launchName]="item().nome"
+      [bairro]="item().bairro"
+    />
   }
 
   <!-- Faixa de contraste Grafite Quente (#1C1B19) com chips em 1 toque -->

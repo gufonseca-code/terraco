@@ -396,6 +396,28 @@ export const LANCAMENTOS: Lancamento[] = [
         alt: 'Planta humanizada da Cobertura Linear 103,54 m² (2 quartos com suíte) do Prime View',
       },
     ],
+    faqs: [
+      {
+        pergunta: 'Qual é a previsão de entrega e quem constrói o Prime View?',
+        resposta:
+          'A entrega está prevista para abril/2028 pela Novolar · Grupo Patrimar, com Memorial de Incorporação registrado sob R-4 na matrícula 167.015 (1º Ofício de Registro de Imóveis de BH) e Patrimônio de Afetação AV-6.',
+      },
+      {
+        pergunta: 'Quais plantas e metragens estão disponíveis no Prime View?',
+        resposta:
+          'São 7 opções de plantas entre 49,38 e 103,54 m², incluindo apartamentos Tipo de 2 quartos com suíte, unidades Garden de 1 e 2 quartos com área externa privativa, planta PCD de 1 quarto com escritório e Cobertura Linear de 103,54 m².',
+      },
+      {
+        pergunta: 'O condomínio oferece quantas vagas e lazer entregue decorado?',
+        resposta:
+          'As unidades contam com 1 ou 2 vagas conforme a tipologia. As áreas comuns são entregues mobiliadas e decoradas em terreno de 5.855,90 m² com 2 torres, incluindo piscinas adulto e infantil, academia, Crossfit Zone, coworking, Novomarket, pet place e portaria 24h.',
+      },
+      {
+        pergunta: 'Onde fica o Prime View no Estoril e o que há por perto?',
+        resposta:
+          'Fica na Rua Paulo Piedade Campos, 2160, no Estoril, a 2 minutos a pé da saída para a Av. Barão Homem de Melo e a poucos minutos de carro do Shopping Paragem (4 min), EPA Supermercado (5 min), Av. Raja Gabaglia (5 min) e UniBH (7 min).',
+      },
+    ],
     published: true,
     order: 1,
   },
@@ -887,6 +909,28 @@ export const LANCAMENTOS: Lancamento[] = [
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios), baseada na Tabela nº 03/2026 (válida até 30/11/2026). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura. O mobiliário das áreas comuns (R$ 15.535 em 12 parcelas mensais a partir de 10/08/2028) é cobrado à parte e não compõe o valor total.',
     },
+    faqs: [
+      {
+        pergunta: 'Qual é a previsão de entrega e quem assina o projeto do Upside Square?',
+        resposta:
+          'A entrega está prevista para março/2030 pela Patrimar, em torre única do 4º ao 21º pavimento com arquitetura de Torres Miranda, áreas comuns assinadas por Piacesi e paisagismo da Forma Garden.',
+      },
+      {
+        pergunta: 'Quais tipologias e metragens o Upside Square oferece em Santa Efigênia?',
+        resposta:
+          'São plantas de 30,10 a 122,25 m² entre Studios, apartamentos de 1 quarto, 2 suítes com lavabo, unidades Garden e High Garden no 15º andar com terraço panorâmico descoberto.',
+      },
+      {
+        pergunta: 'O que significa a certificação EDGE e quais serviços o condomínio inclui?',
+        resposta:
+          'A certificação internacional EDGE atesta 25% de economia de energia e 26% de economia de água, com placas fotovoltaicas e previsão para recarga de carro elétrico. O condomínio inclui piscina climatizada, coworking, lavanderia compartilhada, e-bikes, patinetes elétricos e serviços pay-per-use como Grab & Go e Maid Service.',
+      },
+      {
+        pergunta: 'Como funciona a localização e a questão de vagas no Upside Square?',
+        resposta:
+          'Localizado na Rua Domingos Vieira, 176, em Santa Efigênia, fica a 3 minutos a pé da Praça Floriano Peixoto, 5 minutos do Hospital da Unimed e 7 minutos do Shopping Boulevard. A disponibilidade de vagas varia conforme a tipologia e é confirmada sob consulta na tabela vigente.',
+      },
+    ],
     published: true,
     order: 2,
   },
@@ -1243,6 +1287,28 @@ export const LANCAMENTOS: Lancamento[] = [
         alt: 'Planta humanizada do apartamento Garden 83,34 m² (2 quartos com suíte e varanda, Unidade 108) do Horizon',
       },
     ],
+    faqs: [
+      {
+        pergunta: 'Quando está prevista a entrega do Horizon e qual é a estrutura do condomínio?',
+        resposta:
+          'A entrega está prevista para novembro/2028 pela Novolar · Grupo Patrimar. O Horizon é uma torre única em terreno de 6.673 m² com 4 elevadores, cercada por Área de Preservação Permanente no bairro Serrano.',
+      },
+      {
+        pergunta: 'Quais plantas, varandas e vagas estão disponíveis no Horizon?',
+        resposta:
+          'São 6 opções de plantas entre 52,36 e 83,34 m², com apartamentos Tipo de 2 quartos com suíte e unidades Garden de 1 e 2 quartos com área privativa descoberta — todas com varanda. O condomínio oferece 1 vaga nas unidades tipo, 2 vagas nas garden e unidades PNE sem vaga.',
+      },
+      {
+        pergunta: 'Quais itens de lazer e comodidades o Horizon entrega?',
+        resposta:
+          'O lazer inclui piscinas adulto e infantil, prainha, solarium, salão de festas e espaço gourmet com varanda, academia, sauna com descanso, spa, espaço massagem e espaço kids. Entre as comodidades estão coworking, espaço beauty, bike wash, ferramentas compartilhadas, guarda-entregas, além de Novomarket e lavanderia sob demanda.',
+      },
+      {
+        pergunta: 'Onde fica o Horizon no Serrano e o que há no entorno?',
+        resposta:
+          'Fica na Rua Imperial, 250, no Serrano, a 1 minuto da Praça Sol Nascente, 2 minutos do comércio da Av. Abílio Machado e do Villefort Atacado e Varejo, e a até 4 minutos de escolas (Colégio CEM e Chromos), Drogaria Araújo, EPA Supermercados e Topázio Mall.',
+      },
+    ],
     published: true,
     order: 3,
   },
@@ -1570,6 +1636,28 @@ export const LANCAMENTOS: Lancamento[] = [
         width: 385,
         height: 447,
         alt: 'Planta humanizada Layout 05 do studio de aproximadamente 29 m² do Brumadinho 165',
+      },
+    ],
+    faqs: [
+      {
+        pergunta: 'Como funciona o modelo a preço de custo e o pagamento direto do Brumadinho 165?',
+        resposta:
+          'O Brumadinho 165 é comercializado em pré-lançamento a preço de custo, direto com a incorporadora e sem juros remuneratórios, a partir de R$ 10.000/m². O fluxo prevê sinal de 30% dividido em 3 parcelas e saldo de 70% em 36 ou 40 meses, em parcelas mensais iguais ou plano híbrido, com correção pelo INCC.',
+      },
+      {
+        pergunta: 'Quantas unidades, qual metragem e quais layouts o Brumadinho 165 oferece?',
+        resposta:
+          'São apenas 31 studios exclusivos de 28,11 a ~29 m² (média comercial de 28,5 m²), com 5 variações ilustrativas de layout em conceito aberto, elevador e condomínio econômico pela escala enxuta do edifício.',
+      },
+      {
+        pergunta: 'O Brumadinho 165 tem vagas de garagem e área de lazer no rooftop?',
+        resposta:
+          'Sim. São 12 vagas de carro e 18 vagas de moto opcionais, vendidas separadamente. O rooftop reúne convivência ao ar livre com vista urbana do Prado, academia, espaço gourmet com bancada e churrasqueira e lavanderia compartilhada.',
+      },
+      {
+        pergunta: 'Qual é a localização do Brumadinho 165 e o perfil de uso dos studios?',
+        resposta:
+          'Fica na esquina da Rua Brumadinho, 165 com a Rua Chapecó, no Prado, a 3,9 km da Praça Sete, com acesso direto às avenidas Francisco Sá, Amazonas e do Contorno e próximo aos hospitais Mater Dei, Felício Rocho e Maternidade Odete Valadares. Atende tanto moradia prática quanto locação tradicional (e curta duração condicionada à convenção condominial e regras municipais).',
       },
     ],
     published: true,
