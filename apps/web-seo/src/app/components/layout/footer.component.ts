@@ -34,7 +34,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
       >
         <div class="max-w-md space-y-3">
           <app-terraco-logo [animate]="false" />
-          <p class="text-base font-normal leading-[1.55] text-ink/85">
+          <p class="type-body-md text-ink/85">
             Curadoria de lançamentos residenciais em Belo Horizonte, com atendimento direto no
             WhatsApp.
           </p>
@@ -45,7 +45,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
             routerLink="/lancamentos"
             appM3Button
             variant="tonal"
-            class="inline-flex min-h-[44px] items-center justify-center bg-canvas px-5 py-3 text-[15px] leading-[1.35] text-ink shadow-chip hover:bg-surface focus-visible:text-ink"
+            class="inline-flex min-h-[44px] items-center justify-center bg-canvas px-5 py-3 text-body-md leading-ui-label text-ink shadow-chip hover:bg-surface focus-visible:text-ink"
           >
             Lançamentos
           </a>
@@ -55,7 +55,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
             rel="noopener noreferrer"
             appM3Button
             variant="tonal"
-            class="inline-flex min-h-[44px] items-center justify-center bg-canvas px-6 py-3 text-[15px] leading-[1.35] text-ink shadow-chip hover:bg-surface focus-visible:text-ink"
+            class="inline-flex min-h-[44px] items-center justify-center bg-canvas px-6 py-3 text-body-md leading-ui-label text-ink shadow-chip hover:bg-surface focus-visible:text-ink"
           >
             Falar no WhatsApp
           </a>
@@ -73,7 +73,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
             variant="footer"
           />
 
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums text-ink/80">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 type-numeric text-ink/80">
             <a
               routerLink="/privacidade"
               class="terraco-link-nav inline-flex min-h-[44px] items-center px-1 text-ink/85 hover:text-ink focus-visible:text-ink"

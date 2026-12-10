@@ -24,6 +24,7 @@ import {
 import { getFocusableElements, restoreFocus, trapFocusOnTab } from '../shared/dialog.utils';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 import { OutsideClickDirective } from '../shared/outside-click.directive';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 interface PrimaryNavItem {
   readonly label: string;
@@ -39,7 +40,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
 
 @Component({
   selector: 'app-navbar-links',
-  imports: [RouterLink, M3ChipDirective, OutsideClickDirective],
+  imports: [RouterLink, M3ChipDirective, OutsideClickDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'onDocumentEscape()',
@@ -63,8 +64,8 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             (click)="closeAllMenus()"
             [class]="
               active
-                ? 'terraco-nav-morph inline-flex min-h-[38px] items-center bg-surface px-3.5 py-1.5 text-[14px] font-semibold leading-[1.35] text-ink'
-                : 'terraco-nav-morph inline-flex min-h-[38px] items-center px-3.5 py-1.5 text-[14px] font-medium leading-[1.35] text-ink-muted hover:bg-surface/65 hover:text-ink'
+                ? 'terraco-nav-morph type-ui-label inline-flex min-h-[38px] items-center bg-surface px-3.5 py-1.5 text-ink'
+                : 'terraco-nav-morph type-ui-label inline-flex min-h-[38px] items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink'
             "
           >
             {{ item.label }}
@@ -76,7 +77,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           target="_blank"
           rel="noopener noreferrer"
           (click)="closeAllMenus()"
-          class="terraco-nav-morph inline-flex min-h-[38px] items-center px-3.5 py-1.5 text-[14px] font-medium leading-[1.35] text-ink-muted hover:bg-surface/65 hover:text-ink"
+          class="terraco-nav-morph type-ui-label inline-flex min-h-[38px] items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink"
         >
           Contato
         </a>
@@ -92,18 +93,13 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
                 ? '1 lançamento salvo'
                 : favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph inline-flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium leading-[1.35] text-ink-muted tabular-nums hover:bg-surface hover:text-ink"
+            class="terraco-nav-morph type-ui-meta type-numeric inline-flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 font-medium text-ink-muted hover:bg-surface hover:text-ink"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              class="h-3.5 w-3.5 shrink-0 text-highlight-text"
-            >
-              <path
-                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
-              />
-            </svg>
+            <app-icon
+              name="heart"
+              [filled]="true"
+              svgClass="h-3.5 w-3.5 shrink-0 text-highlight-text"
+            />
             <span>{{ favoritesCount() }}</span>
           </a>
         }
@@ -119,18 +115,13 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
                 ? '1 lançamento salvo'
                 : favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph inline-flex h-11 items-center gap-1 px-3 text-[13px] font-medium text-ink tabular-nums hover:bg-surface/80"
+            class="terraco-nav-morph type-ui-meta type-numeric inline-flex h-11 items-center gap-1 px-3 font-medium text-ink hover:bg-surface/80"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              class="h-3.5 w-3.5 shrink-0 text-highlight-text"
-            >
-              <path
-                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
-              />
-            </svg>
+            <app-icon
+              name="heart"
+              [filled]="true"
+              svgClass="h-3.5 w-3.5 shrink-0 text-highlight-text"
+            />
             <span>{{ favoritesCount() }}</span>
           </a>
         }
@@ -197,7 +188,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
               [active]="active"
               [attr.aria-current]="active ? 'page' : null"
               (click)="navigateFromMobileSheet($event, [item.route])"
-              class="flex min-h-11 items-center px-3.5 py-2.5 text-[15px]"
+              class="type-ui-label flex min-h-11 items-center px-3.5 py-2.5"
             >
               {{ item.label }}
             </a>
@@ -211,7 +202,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             tone="nav"
             [active]="false"
             (click)="closeAllMenus()"
-            class="flex min-h-11 items-center px-3.5 py-2.5 text-[15px]"
+            class="type-ui-label flex min-h-11 items-center px-3.5 py-2.5"
           >
             Contato
           </a>

@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { type Params, RouterLink } from '@angular/router';
 import { SectionJumpDirective } from './section-jump.directive';
+import { TerracoIconComponent } from './terraco-icon.component';
 
 export type EditorialLinkTone = 'brand' | 'ink' | 'muted';
 export type EditorialLinkSize = 'sm' | 'md';
@@ -16,7 +17,7 @@ export type EditorialLinkArrow = 'right' | 'down' | 'external';
  */
 @Component({
   selector: 'app-editorial-link',
-  imports: [NgTemplateOutlet, RouterLink, SectionJumpDirective],
+  imports: [NgTemplateOutlet, RouterLink, SectionJumpDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'inline-flex w-fit',
@@ -44,19 +45,7 @@ export type EditorialLinkArrow = 'right' | 'down' | 'external';
           <path d="m5.5 11 4.5 4.5 4.5-4.5" />
         </svg>
       } @else {
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          [class]="arrowClasses()"
-        >
-          <path d="M4.5 10h11" />
-          <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-        </svg>
+        <app-icon name="arrow-right" [svgClass]="arrowClasses()" />
       }
     </ng-template>
 
@@ -106,12 +95,12 @@ export class EditorialLinkComponent {
   readonly linkClasses = computed(() => {
     const base =
       this.arrow() === 'down'
-        ? 'terraco-link-editorial group inline-flex w-fit items-center gap-1.5 leading-[1.35]'
-        : 'terraco-link-editorial inline-flex w-fit items-center gap-1.5 leading-[1.35]';
+        ? 'terraco-link-editorial group inline-flex w-fit items-center gap-1.5 leading-ui-label'
+        : 'terraco-link-editorial inline-flex w-fit items-center gap-1.5 leading-ui-label';
     const sizeClass =
       this.size() === 'md'
-        ? 'min-h-[44px] text-[14px] sm:min-h-[40px]'
-        : 'min-h-[40px] text-[13px]';
+        ? 'min-h-[44px] text-ui-label sm:min-h-[40px]'
+        : 'min-h-[40px] text-ui-meta';
     const weightClass = this.weight() === 'normal' ? 'font-normal' : 'font-medium';
     const toneClass =
       this.tone() === 'ink'

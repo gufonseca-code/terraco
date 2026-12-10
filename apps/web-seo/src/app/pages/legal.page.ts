@@ -111,7 +111,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
       <section class="py-12 sm:py-16 lg:py-20">
         <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8">
           <nav aria-label="Navegação estrutural" class="mb-6">
-            <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
+            <ol class="type-ui-meta flex flex-wrap items-center gap-2 text-ink-muted">
               <li>
                 <a
                   routerLink="/"
@@ -128,17 +128,13 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
           </nav>
 
           <header class="space-y-3 border-b border-border-subtle pb-8">
-            <p class="text-[13px] font-normal text-ink-muted">
+            <p class="type-ui-meta type-numeric text-ink-muted">
               {{ content().updatedAt }}
             </p>
-            <h1
-              class="font-display text-[clamp(2rem,4vw,2.75rem)] font-medium not-italic leading-[1.08] tracking-[-0.03em] text-ink"
-            >
+            <h1 class="type-display-lg text-ink">
               {{ content().title }}
             </h1>
-            <p
-              class="max-w-[60ch] text-[15px] font-normal leading-[1.6] text-ink-muted sm:text-base"
-            >
+            <p class="type-body-md max-w-[60ch] text-ink-muted">
               {{ content().subtitle }}
             </p>
           </header>
@@ -146,13 +142,11 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
           <div class="divide-y divide-border-subtle">
             @for (section of content().sections; track section.title) {
               <section class="space-y-3 py-7">
-                <h2
-                  class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
-                >
+                <h2 class="type-heading-md text-ink">
                   {{ section.title }}
                 </h2>
                 @for (paragraph of section.paragraphs; track paragraph) {
-                  <p class="text-[15px] font-normal leading-[1.65] text-ink-muted">
+                  <p class="type-body-md text-ink-muted">
                     {{ paragraph }}
                   </p>
                 }
@@ -164,8 +158,8 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
             class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-border-subtle bg-surface p-6"
           >
             <div class="space-y-1">
-              <p class="text-[15px] font-medium text-ink">Dúvidas sobre seus dados ou condições?</p>
-              <p class="text-[14px] font-normal text-ink-muted">
+              <p class="type-ui-label text-ink">Dúvidas sobre seus dados ou condições?</p>
+              <p class="type-ui-label font-normal text-ink-muted">
                 Fale diretamente com nossa equipe pelo WhatsApp.
               </p>
             </div>
@@ -175,7 +169,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
               rel="noopener noreferrer"
               appM3Button
               variant="brand"
-              class="inline-flex min-h-[44px] items-center justify-center rounded-pill px-5 py-2.5 text-[14px] leading-[1.35]"
+              class="type-ui-label inline-flex min-h-[44px] items-center justify-center rounded-pill px-5 py-2.5"
             >
               Falar no WhatsApp
             </a>

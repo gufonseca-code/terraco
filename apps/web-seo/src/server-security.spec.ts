@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   BASE_ALLOWED_HOSTS,
   BASE_CSP_CONNECT_SRC,
+  CONTENT_SECURITY_POLICY,
   DEV_ALLOWED_HOSTS,
+  STRICT_TRANSPORT_SECURITY,
   TRUSTED_PROXY_HEADERS,
+  buildContentSecurityPolicy,
+  buildSecurityHeaders,
+  isHttpsRequest,
   resolveAllowedHosts,
   resolveCspConnectSrc,
 } from './server-security';
@@ -100,5 +105,66 @@ describe('server-security', () => {
       baseConnectSrc,
     );
     expect(resolveCspConnectSrc({ FIRESTORE_EMULATOR_HOST: '127.0.0.1:0' })).toBe(baseConnectSrc);
+  });
+
+  it('builds a unified CSP with object-src none, frame-ancestors none, and env-aware connect-src', () => {
+    const prodCsp = buildContentSecurityPolicy({ NODE_ENV: 'production' });
+    expect(prodCsp).toBe(CONTENT_SECURITY_POLICY);
+    expect(prodCsp).toContain("object-src 'none'");
+    expect(prodCsp).toContain("frame-ancestors 'none'");
+    expect(prodCsp).toContain("base-uri 'self'");
+    expect(prodCsp).toContain("form-action 'self'");
+    expect(prodCsp).not.toContain('http://127.0.0.1:8080');
+
+    const devEmulatorCsp = buildContentSecurityPolicy({
+      NODE_ENV: 'development',
+      FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',
+    });
+    expect(devEmulatorCsp).toContain('http://127.0.0.1:8080');
+    expect(devEmulatorCsp).toContain("object-src 'none'");
+    expect(devEmulatorCsp).toContain("frame-ancestors 'none'");
+  });
+
+  it('detects HTTPS requests across req.secure and single, comma-separated, or array x-forwarded-proto headers', () => {
+    expect(isHttpsRequest({ secure: true, headers: {} })).toBe(true);
+    expect(isHttpsRequest({ secure: false, headers: {} })).toBe(false);
+    expect(isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': 'https' } })).toBe(true);
+    expect(isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': ' HTTPS ' } })).toBe(
+      true,
+    );
+    expect(isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': 'http' } })).toBe(false);
+    expect(isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': 'https, http' } })).toBe(
+      true,
+    );
+    expect(isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': 'http, https' } })).toBe(
+      false,
+    );
+    expect(
+      isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': ['https', 'http'] } }),
+    ).toBe(true);
+    expect(
+      isHttpsRequest({
+        secure: false,
+        headers: { 'x-forwarded-proto': ['  HTTPS , http', 'http'] },
+      }),
+    ).toBe(true);
+    expect(
+      isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': ['http', 'https'] } }),
+    ).toBe(false);
+    expect(isHttpsRequest({ secure: false, headers: { 'x-forwarded-proto': [] } })).toBe(false);
+  });
+
+  it('emits unified security headers and includes HSTS only for HTTPS requests', () => {
+    const httpHeaders = buildSecurityHeaders({ isHttps: false, env: { NODE_ENV: 'production' } });
+    expect(httpHeaders['X-Content-Type-Options']).toBe('nosniff');
+    expect(httpHeaders['X-Frame-Options']).toBe('DENY');
+    expect(httpHeaders['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
+    expect(httpHeaders['Permissions-Policy']).toBe('camera=(), microphone=(), geolocation=()');
+    expect(httpHeaders['Content-Security-Policy']).toBe(CONTENT_SECURITY_POLICY);
+    expect(httpHeaders['Strict-Transport-Security']).toBeUndefined();
+
+    const httpsHeaders = buildSecurityHeaders({ isHttps: true, env: { NODE_ENV: 'production' } });
+    expect(httpsHeaders['Strict-Transport-Security']).toBe(STRICT_TRANSPORT_SECURITY);
+    expect(httpsHeaders['Content-Security-Policy']).toBe(CONTENT_SECURITY_POLICY);
   });
 });

@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { LAUNCH_JOURNEY_FAQS } from '../../core/launch-journey.data';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
-import { FaqRovingFocusDirective } from '../shared/faq-roving-focus.directive';
+import { FaqAccordionComponent } from '../shared/faq-accordion.component';
 
 export interface LaunchJourneyStep {
   readonly number: string;
@@ -33,7 +33,7 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
 
 @Component({
   selector: 'app-launch-journey',
-  imports: [EditorialLinkComponent, FaqRovingFocusDirective],
+  imports: [EditorialLinkComponent, FaqAccordionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -43,12 +43,7 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
     >
       <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="space-y-6 sm:space-y-8">
-          <h2
-            id="launch-journey-heading"
-            class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-          >
-            Como funciona
-          </h2>
+          <h2 id="launch-journey-heading" class="type-display-lg text-ink">Como funciona</h2>
 
           <ol class="grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-6">
             @for (step of steps; track step.number) {
@@ -56,15 +51,15 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
                 class="flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-border-subtle bg-elevated p-5 sm:p-6"
               >
                 <div class="space-y-2.5">
-                  <span
-                    class="inline-block font-sans text-[13px] font-medium tracking-[0.04em] text-brand tabular-nums"
-                  >
+                  <span class="inline-block type-ui-meta type-numeric text-brand">
                     {{ step.number }}
                   </span>
-                  <h3 class="font-display text-[1.125rem] font-medium leading-[1.25] text-ink">
+                  <h3 class="font-display text-lg font-medium leading-snug text-ink">
                     {{ step.title }}
                   </h3>
-                  <p class="text-[14px] font-normal leading-[1.6] text-ink-muted sm:text-[15px]">
+                  <p
+                    class="type-ui-label font-normal leading-relaxed text-ink-muted sm:text-body-md"
+                  >
                     {{ step.description }}
                   </p>
                 </div>
@@ -88,63 +83,14 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
           class="mt-12 border-t border-border-subtle pt-12 sm:mt-14 sm:pt-14 scroll-mt-28"
         >
           <div class="max-w-3xl">
-            <h2
-              id="launch-faq-heading"
-              class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-            >
-              Perguntas frequentes
-            </h2>
+            <h2 id="launch-faq-heading" class="type-display-lg text-ink">Perguntas frequentes</h2>
 
-            <div appFaqRovingFocus class="terraco-m3-accordion-group mt-6 sm:mt-8">
-              @for (faq of faqs; track faq.question; let i = $index) {
-                @let isOpen = expandedFaqIndex() === i;
-                <div class="terraco-m3-accordion-item" [attr.data-expanded]="isOpen">
-                  <h3 class="font-sans">
-                    <button
-                      type="button"
-                      [id]="faqIdPrefix() + '-trigger-' + i"
-                      [attr.aria-expanded]="isOpen"
-                      [attr.aria-controls]="faqIdPrefix() + '-panel-' + i"
-                      (click)="toggleFaq(i)"
-                      class="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-medium leading-[1.45] text-ink transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-offset-[-2px]"
-                    >
-                      <span>{{ faq.question }}</span>
-                      <span aria-hidden="true" class="terraco-m3-accordion-icon">
-                        <svg
-                          viewBox="0 0 20 20"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="1.85"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          class="terraco-m3-accordion-chevron h-4 w-4"
-                        >
-                          <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
-                        </svg>
-                      </span>
-                    </button>
-                  </h3>
-
-                  <div
-                    role="region"
-                    [id]="faqIdPrefix() + '-panel-' + i"
-                    [attr.aria-labelledby]="faqIdPrefix() + '-trigger-' + i"
-                    [attr.inert]="isOpen ? null : true"
-                    class="terraco-m3-accordion-panel"
-                  >
-                    <div class="terraco-m3-accordion-body">
-                      <div class="px-5 pb-5">
-                        <p
-                          class="border-t border-border-subtle/70 pt-3.5 text-[14px] font-normal leading-[1.65] text-ink-muted sm:text-[15px]"
-                        >
-                          {{ faq.answer }}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              }
-            </div>
+            <app-faq-accordion
+              class="mt-6 sm:mt-8"
+              [items]="faqs"
+              [idPrefix]="faqIdPrefix()"
+              [resetKey]="slug()"
+            />
           </div>
         </div>
       </div>
@@ -159,13 +105,4 @@ export class LaunchJourneyComponent {
   readonly faqs = LAUNCH_JOURNEY_FAQS;
 
   protected readonly faqIdPrefix = computed(() => `launch-faq-${this.slug() || 'item'}`);
-
-  readonly expandedFaqIndex = linkedSignal<string, number | null>({
-    source: this.slug,
-    computation: () => null,
-  });
-
-  toggleFaq(index: number): void {
-    this.expandedFaqIndex.update((current) => (current === index ? null : index));
-  }
 }

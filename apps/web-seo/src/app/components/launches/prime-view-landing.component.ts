@@ -87,35 +87,24 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
           <section id="sobre" aria-labelledby="about-heading" class="scroll-mt-28">
             <div class="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-12">
               <div class="space-y-2 lg:col-span-4">
-                <h2
-                  id="about-heading"
-                  class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-                >
-                  Sobre o empreendimento
-                </h2>
+                <h2 id="about-heading" class="type-display-lg text-ink">Sobre o empreendimento</h2>
                 @if (item().tagline) {
-                  <p class="text-[14px] font-normal text-ink-muted">
+                  <p class="type-ui-label font-normal text-ink-muted">
                     {{ item().tagline }}
                   </p>
                 }
               </div>
 
               <div class="space-y-5 lg:col-span-8">
-                <p
-                  class="max-w-[64ch] text-[15px] font-normal leading-[1.65] text-ink sm:text-base"
-                >
+                <p class="type-body-md max-w-[64ch] text-ink">
                   {{ item().resumo }}
                 </p>
 
                 <dl class="grid gap-4 border-t border-border-subtle pt-5 sm:grid-cols-2">
                   @if (item().estrutura) {
                     <div class="space-y-1">
-                      <dt class="text-[13px] font-normal text-ink-muted">
-                        Estrutura e implantação
-                      </dt>
-                      <dd
-                        class="text-[14px] font-medium leading-[1.5] text-ink tabular-nums sm:text-[15px]"
-                      >
+                      <dt class="type-ui-meta text-ink-muted">Estrutura e implantação</dt>
+                      <dd class="type-ui-label type-numeric leading-relaxed text-ink">
                         {{ item().estrutura }}
                       </dd>
                     </div>
@@ -123,8 +112,8 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
 
                   @if (item().projetos) {
                     <div class="space-y-1">
-                      <dt class="text-[13px] font-normal text-ink-muted">Projetos assinados</dt>
-                      <dd class="text-[14px] font-medium leading-[1.5] text-ink sm:text-[15px]">
+                      <dt class="type-ui-meta text-ink-muted">Projetos assinados</dt>
+                      <dd class="type-ui-label leading-relaxed text-ink">
                         {{ item().projetos }}
                       </dd>
                     </div>
@@ -132,10 +121,8 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
 
                   @if (item().registro) {
                     <div class="space-y-1 sm:col-span-2">
-                      <dt class="text-[13px] font-normal text-ink-muted">
-                        Incorporação e registro
-                      </dt>
-                      <dd class="text-[13px] font-normal leading-[1.5] text-ink-muted tabular-nums">
+                      <dt class="type-ui-meta text-ink-muted">Incorporação e registro</dt>
+                      <dd class="type-ui-meta type-numeric text-ink-muted">
                         {{ item().registro }}
                       </dd>
                     </div>
@@ -173,7 +160,7 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
 
               @if (item().avisosLegais?.length) {
                 <div
-                  class="space-y-1.5 border-t border-border-subtle pt-5 text-[13px] font-normal leading-[1.55] text-ink-muted"
+                  class="type-ui-meta space-y-1.5 border-t border-border-subtle pt-5 text-ink-muted"
                 >
                   @for (aviso of item().avisosLegais ?? []; track aviso) {
                     <p>{{ aviso }}</p>
@@ -189,15 +176,10 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
             >
               <div class="grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-12">
                 <div class="space-y-2 lg:col-span-7">
-                  <h2
-                    id="table-invite-heading"
-                    class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-                  >
+                  <h2 id="table-invite-heading" class="type-display-lg text-ink">
                     Tabela atualizada e condições sob consulta
                   </h2>
-                  <p
-                    class="max-w-[58ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
-                  >
+                  <p class="type-body-md max-w-[58ch] text-ink-muted">
                     Os valores do {{ item().nome }} variam conforme tipologia, andar e posição.
                     Receba a tabela vigente direto no WhatsApp, sem cadastro nem compromisso.
                   </p>
@@ -210,7 +192,7 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
                     rel="noopener noreferrer"
                     appM3Button
                     variant="tonal"
-                    class="inline-flex min-h-[44px] items-center justify-center border border-border-strong/40 bg-canvas px-6 py-2.5 text-[14px] hover:bg-elevated"
+                    class="type-ui-label inline-flex min-h-[44px] items-center justify-center border border-border-strong/40 bg-canvas px-6 py-2.5 hover:bg-elevated"
                   >
                     Solicitar tabela atualizada no WhatsApp
                   </a>
@@ -232,13 +214,10 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
               <section id="galeria" aria-labelledby="gallery-heading" class="scroll-mt-28">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div class="space-y-1">
-                    <h2
-                      id="gallery-heading"
-                      class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-                    >
+                    <h2 id="gallery-heading" class="type-display-lg text-ink">
                       Galeria do empreendimento
                     </h2>
-                    <p class="text-[14px] font-normal text-ink-muted">
+                    <p class="type-ui-label font-normal text-ink-muted">
                       Destaques das áreas comuns, apartamentos e implantação.
                     </p>
                   </div>
@@ -248,7 +227,7 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
                     appM3Button
                     variant="outline"
                     (click)="openLightbox(0)"
-                    class="inline-flex min-h-[44px] w-fit shrink-0 items-center gap-2 px-4 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
+                    class="type-ui-meta type-numeric inline-flex min-h-[44px] w-fit shrink-0 items-center gap-2 px-4 py-1.5 font-medium sm:min-h-[40px]"
                   >
                     Ver todas as {{ galleryImages().length }} fotos
                   </button>
@@ -290,13 +269,10 @@ export type { LaunchIntentKey } from './launch-whatsapp-intent-strip.component';
               >
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                   <div class="space-y-1">
-                    <h2
-                      id="other-launches-heading"
-                      class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-                    >
+                    <h2 id="other-launches-heading" class="type-display-lg text-ink">
                       Outros lançamentos em BH para comparar
                     </h2>
-                    <p class="text-[14px] font-normal text-ink-muted">
+                    <p class="type-ui-label font-normal text-ink-muted">
                       Compare plantas, bairros e condições antes de decidir.
                     </p>
                   </div>
