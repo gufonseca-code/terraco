@@ -28,6 +28,16 @@ describe('M3SearchBarComponent', () => {
     component = fixture.componentInstance;
   });
 
+  it('renders Buscar as the default submit button label', async () => {
+    await fixture.whenStable();
+    const submitButton = fixture.nativeElement.querySelector(
+      'button[type="submit"]',
+    ) as HTMLButtonElement | null;
+
+    expect(submitButton).not.toBeNull();
+    expect(submitButton?.textContent?.trim()).toBe('Buscar');
+  });
+
   it('omits aria-controls when the suggestions dropdown is closed', async () => {
     await fixture.whenStable();
     const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;

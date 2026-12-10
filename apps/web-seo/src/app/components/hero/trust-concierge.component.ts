@@ -55,7 +55,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
   },
   {
     index: '03',
-    title: 'Online ou presencial em BH',
+    title: 'Online ou presencial',
     description:
       'Compare plantas pelo celular ou agende visita ao decorado nos bairros de Belo Horizonte.',
   },

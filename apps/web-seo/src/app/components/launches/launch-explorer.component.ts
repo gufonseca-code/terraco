@@ -157,8 +157,8 @@ export class LaunchExplorerComponent {
   readonly whatsappConciergeHref = computed(() => {
     const term = this.searchedTerm();
     const message = term
-      ? `Olá! Estava explorando os lançamentos em BH (${term}) e gostaria de conversar sobre opções com esse perfil.`
-      : 'Olá! Estava explorando o catálogo de lançamentos em BH e gostaria de ajuda para encontrar o perfil ideal para mim.';
+      ? `Olá! Estava vendo os lançamentos em BH (${term}) e gostaria de conversar sobre opções com esse perfil.`
+      : 'Olá! Estava vendo o catálogo de lançamentos em BH e gostaria de ajuda para encontrar o perfil ideal para mim.';
     return this.utmService.buildWhatsAppUrl(message);
   });
 

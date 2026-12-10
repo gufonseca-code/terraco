@@ -137,7 +137,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
 
                   <app-editorial-link
                     [routerLink]="['/lancamentos', lead.slug]"
-                    label="Conhecer lançamento"
+                    label="Ver detalhes"
                     [contextSuffix]="lead.nome"
                     tone="ink"
                     size="md"

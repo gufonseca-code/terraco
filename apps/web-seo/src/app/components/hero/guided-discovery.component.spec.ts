@@ -36,7 +36,7 @@ describe('GuidedDiscoveryComponent', () => {
     const section = root.querySelector('section#descoberta-guiada');
     expect(section).not.toBeNull();
     expect(section?.querySelector('h2')?.textContent?.trim()).toBe(
-      'Explore por objetivo ou bairro em BH',
+      'Filtrar por objetivo ou bairro em BH',
     );
     expect(section?.textContent).toContain(
       `Todos os ${LANCAMENTOS.length} lançamentos abertos para você comparar no catálogo completo.`,
@@ -85,7 +85,7 @@ describe('GuidedDiscoveryComponent', () => {
 
     const primaryCta = root.querySelector('a.terraco-btn') as HTMLAnchorElement | null;
     expect(primaryCta).not.toBeNull();
-    expect(primaryCta?.textContent?.trim()).toBe('Explorar catálogo completo');
+    expect(primaryCta?.textContent?.trim()).toBe('Ver catálogo completo');
     expect(primaryCta?.getAttribute('href')).toBe('/lancamentos');
 
     const handoffLink = root.querySelector('a[href="#como-funciona"]') as HTMLAnchorElement | null;

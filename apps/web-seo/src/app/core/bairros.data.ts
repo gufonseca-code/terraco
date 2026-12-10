@@ -72,7 +72,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     servicos:
       'Entorno completo com proximidade ao Hospital Mater Dei (Contorno), Hospital Felício Rocho, Maternidade Odete Valadares, Colégio Pio XII e supermercado VerdeMar, além de ecossistema comercial consolidado com 5.289 empresas ativas e 137 serviços de consultas médicas.',
     perfilImoveis:
-      'Forte aderência à vida urbana e à moradia prática (80,9% dos domicílios em apartamentos), com alta demanda por locação de imóveis compactos em regiões centrais — destaque para studios de 28,11 a ~29 m² em pré-lançamento a preço de custo com layouts inteligentes e condomínio econômico.',
+      'Forte aderência à vida urbana e à moradia prática (80,9% dos domicílios em apartamentos), com alta demanda por locação de imóveis compactos em regiões centrais, com destaque para studios de 28,11 a ~29 m² em pré-lançamento a preço de custo com layouts inteligentes e condomínio econômico.',
     matchBairros: ['Prado'],
     media: {
       url: '/images/lancamentos/brumadinho-165/localizacao-prado.webp',
@@ -100,7 +100,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       {
         pergunta: 'Por que o Prado tem boa demanda para locação de studios compactos?',
         resposta:
-          'Imóveis compactos bem localizados concentram procura em áreas com forte oferta de serviços, mobilidade e proximidade a polos de trabalho e saúde — perfil atendido diretamente pelo Prado.',
+          'Imóveis compactos bem localizados concentram procura em áreas com forte oferta de serviços, mobilidade e proximidade a polos de trabalho e saúde, perfil atendido diretamente pelo Prado.',
       },
       {
         pergunta: 'Qual é o perfil do lançamento disponível no Prado?',
@@ -206,7 +206,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       {
         pergunta: 'O Serrano tem comércio e serviços por perto?',
         resposta:
-          'Sim. A região conta com o corredor comercial da Av. Abílio Machado — um dos mais completos da Região Noroeste — além da proximidade a supermercados, escolas e restaurantes do bairro Castelo.',
+          'Sim. A região conta com o corredor comercial da Av. Abílio Machado, um dos mais completos da Região Noroeste, além da proximidade a supermercados, escolas e restaurantes do bairro Castelo.',
       },
       {
         pergunta: 'Como é o acesso do Serrano para a Pampulha e o Centro?',
