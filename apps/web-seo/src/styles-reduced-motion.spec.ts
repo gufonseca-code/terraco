@@ -69,10 +69,7 @@ describe('Reduced-motion CSS cascade and skeleton shimmer', () => {
   it('imports branding/tokens.css before :root declarations and does not redeclare shared reduced-motion tokens', () => {
     const sharedReducedMotionTokens = collectRootTokens(tokensRoot, true);
     expect(Array.from(sharedReducedMotionTokens.keys())).toEqual([
-      '--duration-fast',
       '--duration-ui',
-      '--duration-normal',
-      '--duration-slow',
       '--duration-spring-fast',
       '--duration-spring-default',
       '--scale-press',
@@ -96,10 +93,7 @@ describe('Reduced-motion CSS cascade and skeleton shimmer', () => {
       ...collectRootTokens(stylesRoot, false),
     ]);
 
-    expect(standardTokens.get('--duration-fast')).toBe('150ms');
     expect(standardTokens.get('--duration-ui')).toBe('200ms');
-    expect(standardTokens.get('--duration-normal')).toBe('250ms');
-    expect(standardTokens.get('--duration-slow')).toBe('400ms');
     expect(standardTokens.get('--duration-spring-fast')).toBe('320ms');
     expect(standardTokens.get('--duration-spring-default')).toBe('420ms');
     expect(standardTokens.get('--scale-press')).toBe('0.95');
@@ -116,10 +110,7 @@ describe('Reduced-motion CSS cascade and skeleton shimmer', () => {
       ...collectRootTokens(stylesRoot, true),
     ]);
 
-    expect(reducedTokens.get('--duration-fast')).toBe('0ms');
     expect(reducedTokens.get('--duration-ui')).toBe('0ms');
-    expect(reducedTokens.get('--duration-normal')).toBe('0ms');
-    expect(reducedTokens.get('--duration-slow')).toBe('0ms');
     expect(reducedTokens.get('--duration-spring-fast')).toBe('0ms');
     expect(reducedTokens.get('--duration-spring-default')).toBe('0ms');
     expect(reducedTokens.get('--scale-press')).toBe('1');

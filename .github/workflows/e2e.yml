@@ -44,6 +44,12 @@ jobs:
       - name: Check launch data parity
         run: npm run check-data-parity
 
+      - name: Check design token parity
+        run: npm run check-tokens
+
+      - name: Check CSS hygiene
+        run: npm run check-css-hygiene
+
       - name: Typecheck Angular app, unit tests, and root tools
         run: npm run typecheck
 

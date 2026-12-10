@@ -118,12 +118,15 @@ const TIPOLOGIA_FILTERS = [
                       <button
                         #neighborhoodTriggerRef
                         type="button"
+                        appM3Button
+                        variant="dropdown"
+                        [active]="hasActiveNeighborhood()"
                         (click)="toggleNeighborhoodMenu($event)"
                         (keydown)="onTriggerKeydown($event, 'neighborhood')"
                         [attr.aria-expanded]="neighborhoodMenuOpen()"
                         aria-haspopup="listbox"
                         aria-controls="bairro-filter-listbox"
-                        [class]="dropdownTriggerClass(hasActiveNeighborhood())"
+                        class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 sm:min-h-[42px]"
                       >
                         <span>{{ selectedNeighborhoodLabel() }}</span>
                         <app-icon
@@ -186,12 +189,15 @@ const TIPOLOGIA_FILTERS = [
                     <button
                       #tipologiaTriggerRef
                       type="button"
+                      appM3Button
+                      variant="dropdown"
+                      [active]="tipologiaFilter() !== 'Todas'"
                       (click)="toggleTipologiaMenu($event)"
                       (keydown)="onTriggerKeydown($event, 'tipologia')"
                       [attr.aria-expanded]="tipologiaMenuOpen()"
                       aria-haspopup="listbox"
                       aria-controls="tipologia-filter-listbox"
-                      [class]="dropdownTriggerClass(tipologiaFilter() !== 'Todas')"
+                      class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 sm:min-h-[42px]"
                     >
                       <span>{{ selectedTipologiaLabel() }}</span>
                       <app-icon
@@ -341,8 +347,11 @@ const TIPOLOGIA_FILTERS = [
               <div class="flex flex-wrap items-center gap-4 pt-2">
                 <button
                   type="button"
+                  appM3Chip
+                  tone="light"
+                  [active]="true"
                   (click)="clearFilters()"
-                  class="terraco-m3-chip type-ui-meta inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-ink bg-ink px-5 py-2 font-medium text-ink-inverse hover:bg-ink/90"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-5 py-2 hover:bg-ink/90"
                 >
                   Ver todos os lançamentos
                 </button>
@@ -610,14 +619,6 @@ export class LaunchExplorerComponent {
   onSearchInputChange(term: string): void {
     this.searchInput.set(term);
     this.lancamentosService.setSearchQuery(term);
-  }
-
-  dropdownTriggerClass(active: boolean): string {
-    const base =
-      'terraco-btn terraco-dropdown-trigger type-ui-meta inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 font-medium cursor-pointer sm:min-h-[42px]';
-    return active
-      ? `${base} border border-brand bg-brand text-ink-inverse`
-      : `${base} border border-border-subtle bg-elevated text-ink hover:border-ink/25 hover:bg-surface/60`;
   }
 
   dropdownOptionClass(selected: boolean): string {

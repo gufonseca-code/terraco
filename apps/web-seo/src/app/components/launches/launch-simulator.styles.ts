@@ -17,7 +17,7 @@ export const SIMULATOR_RANGE_STYLES = `
     border-radius: 9999px;
     background-color: var(--color-brand-primary);
     border: 3px solid var(--color-bg-elevated);
-    box-shadow: 0 2px 8px rgba(30, 29, 27, 0.18);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text-primary) 18%, transparent);
     transition:
       transform 140ms var(--ease-ui),
       background-color 140ms var(--ease-ui);
@@ -34,7 +34,7 @@ export const SIMULATOR_RANGE_STYLES = `
     border-radius: 9999px;
     background-color: var(--color-brand-primary);
     border: 3px solid var(--color-bg-elevated);
-    box-shadow: 0 2px 8px rgba(30, 29, 27, 0.18);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text-primary) 18%, transparent);
     transition:
       transform 140ms var(--ease-ui),
       background-color 140ms var(--ease-ui);
