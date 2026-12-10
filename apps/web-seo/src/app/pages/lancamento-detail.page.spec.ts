@@ -9,7 +9,7 @@ import {
 } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { terracoImageLoader } from '../app.config';
-import { lancamentoDetailResolver } from '../app.routes';
+import { lancamentoDetailResolver } from '../core/lancamentos.resolvers';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
