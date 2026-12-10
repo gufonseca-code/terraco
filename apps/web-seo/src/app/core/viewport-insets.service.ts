@@ -1,6 +1,14 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { prefersReducedMotion } from './motion.utils';
-import { DestroyRef, Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import {
+  DestroyRef,
+  Injectable,
+  PLATFORM_ID,
+  afterRenderEffect,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 
 export type ViewportInsetEdge = 'top' | 'bottom';
 
@@ -30,6 +38,15 @@ export interface ObserveInsetOptions {
   readonly includeStickyTop?: boolean;
   /** Sticky ancestor container whose computed CSS `top` determines where the bar sticks. */
   readonly stickyContainer?: HTMLElement | null;
+}
+
+export interface ObserveViewportInsetOptions extends ObserveInsetOptions {
+  /**
+   * Optional leave-animation duration (ms) to delay clearing the inset when the element unmounts.
+   * When set (> 0) and `prefers-reduced-motion` is not active, waits for `animationend` on the
+   * leaving element or the timeout before stopping observation.
+   */
+  readonly leaveDurationMs?: number;
 }
 
 export const TOP_INSET_CSS_VAR = '--terraco-top-inset';
@@ -692,4 +709,100 @@ export class ViewportInsetsService {
       behavior,
     });
   }
+}
+
+/**
+ * Injection-context helper that reactively observes a conditional overlay element via
+ * `ViewportInsetsService.observeElement`, tracking element identity across renders and
+ * cleaning up on hide, element swap, or component destroy.
+ */
+export function observeViewportInset(
+  id: string,
+  edge: ViewportInsetEdge,
+  getElement: () => HTMLElement | null,
+  options: ObserveViewportInsetOptions | (() => ObserveViewportInsetOptions) = {},
+): void {
+  const viewportInsets = inject(ViewportInsetsService);
+  const platformId = inject(PLATFORM_ID);
+  const destroyRef = inject(DestroyRef);
+  const document = inject(DOCUMENT);
+
+  let stopObserving: (() => void) | null = null;
+  let observedElement: HTMLElement | null = null;
+  let cancelPendingTeardown: (() => void) | null = null;
+
+  const cancelScheduledTeardown = (): void => {
+    cancelPendingTeardown?.();
+    cancelPendingTeardown = null;
+  };
+
+  const clearObservation = (): void => {
+    cancelScheduledTeardown();
+    stopObserving?.();
+    stopObserving = null;
+    observedElement = null;
+  };
+
+  const resolveOptions = (): ObserveViewportInsetOptions =>
+    typeof options === 'function' ? options() : options;
+
+  const scheduleTeardown = (leaveDurationMs: number): void => {
+    if (!stopObserving) {
+      return;
+    }
+
+    const win = document.defaultView;
+    if (!isPlatformBrowser(platformId) || !win || prefersReducedMotion(win)) {
+      clearObservation();
+      return;
+    }
+
+    if (cancelPendingTeardown) {
+      return;
+    }
+
+    const leavingElement = observedElement;
+    const finish = (): void => {
+      clearObservation();
+    };
+
+    const handleAnimationEnd = (event: Event): void => {
+      if (event.target === leavingElement) {
+        finish();
+      }
+    };
+
+    leavingElement?.addEventListener('animationend', handleAnimationEnd);
+    const timerId = win.setTimeout(finish, leaveDurationMs);
+
+    cancelPendingTeardown = () => {
+      leavingElement?.removeEventListener('animationend', handleAnimationEnd);
+      win.clearTimeout(timerId);
+    };
+  };
+
+  afterRenderEffect(() => {
+    const element = getElement();
+
+    if (element && isPlatformBrowser(platformId)) {
+      cancelScheduledTeardown();
+
+      if (observedElement !== element) {
+        stopObserving?.();
+        observedElement = element;
+        stopObserving = viewportInsets.observeElement(id, edge, element, resolveOptions());
+      }
+    } else {
+      const leaveDurationMs = resolveOptions().leaveDurationMs ?? 0;
+      if (leaveDurationMs > 0) {
+        scheduleTeardown(leaveDurationMs);
+      } else {
+        clearObservation();
+      }
+    }
+  });
+
+  destroyRef.onDestroy(() => {
+    clearObservation();
+  });
 }

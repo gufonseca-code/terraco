@@ -2,7 +2,6 @@ import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
   PLATFORM_ID,
   afterRenderEffect,
@@ -11,8 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ConsentService } from '../../core/consent.service';
-import { prefersReducedMotion } from '../../core/motion.utils';
-import { CONSENT_BANNER_INSET_ID, ViewportInsetsService } from '../../core/viewport-insets.service';
+import { CONSENT_BANNER_INSET_ID, observeViewportInset } from '../../core/viewport-insets.service';
 import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../shared/dialog.utils';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
@@ -104,41 +102,18 @@ const BANNER_LEAVE_DURATION_MS = 200;
 export class ConsentBannerComponent {
   protected readonly consentService = inject(ConsentService);
   private readonly platformId = inject(PLATFORM_ID);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly viewportInsets = inject(ViewportInsetsService);
   private readonly bannerRef = viewChild<ElementRef<HTMLElement>>('bannerRef');
   private readonly bannerWrapper = viewChild<ElementRef<HTMLElement>>('bannerWrapper');
   private shouldRestoreFocusOnClose = false;
   private previousFocus: HTMLElement | null = null;
-  private stopObservingInset: (() => void) | null = null;
-  private observedElement: HTMLElement | null = null;
-  private cancelPendingInsetTeardown: (() => void) | null = null;
 
   constructor() {
     afterRenderEffect(() => {
       const isOpen = this.consentService.bannerOpen();
       const openedByUser = this.consentService.bannerOpenedByUser();
       const element = this.bannerRef()?.nativeElement ?? null;
-      const wrapper = this.bannerWrapper()?.nativeElement ?? null;
 
       if (isOpen && element) {
-        this.cancelScheduledInsetTeardown();
-
-        if (isPlatformBrowser(this.platformId) && this.observedElement !== element) {
-          this.stopObservingInset?.();
-          this.observedElement = element;
-          this.stopObservingInset = this.viewportInsets.observeElement(
-            CONSENT_BANNER_INSET_ID,
-            'bottom',
-            element,
-            {
-              fallbackHeightPx: 120,
-              marginElement: wrapper,
-              marginProperty: 'paddingTop',
-            },
-          );
-        }
-
         if (openedByUser && !this.shouldRestoreFocusOnClose) {
           const active = captureActiveElement();
           this.previousFocus = active && !element.contains(active) ? active : null;
@@ -147,59 +122,20 @@ export class ConsentBannerComponent {
         }
       } else {
         this.shouldRestoreFocusOnClose = false;
-        this.scheduleInsetTeardown();
       }
     });
 
-    this.destroyRef.onDestroy(() => {
-      this.clearInsetObservation();
-    });
-  }
-
-  private scheduleInsetTeardown(): void {
-    if (!this.stopObservingInset) {
-      return;
-    }
-
-    if (!isPlatformBrowser(this.platformId) || prefersReducedMotion()) {
-      this.clearInsetObservation();
-      return;
-    }
-
-    if (this.cancelPendingInsetTeardown) {
-      return;
-    }
-
-    const leavingElement = this.observedElement;
-    const finish = (): void => {
-      this.clearInsetObservation();
-    };
-
-    const handleAnimationEnd = (event: Event): void => {
-      if (event.target === leavingElement) {
-        finish();
-      }
-    };
-
-    leavingElement?.addEventListener('animationend', handleAnimationEnd);
-    const timerId = window.setTimeout(finish, BANNER_LEAVE_DURATION_MS);
-
-    this.cancelPendingInsetTeardown = () => {
-      leavingElement?.removeEventListener('animationend', handleAnimationEnd);
-      window.clearTimeout(timerId);
-    };
-  }
-
-  private cancelScheduledInsetTeardown(): void {
-    this.cancelPendingInsetTeardown?.();
-    this.cancelPendingInsetTeardown = null;
-  }
-
-  private clearInsetObservation(): void {
-    this.cancelScheduledInsetTeardown();
-    this.stopObservingInset?.();
-    this.stopObservingInset = null;
-    this.observedElement = null;
+    observeViewportInset(
+      CONSENT_BANNER_INSET_ID,
+      'bottom',
+      () => (this.consentService.bannerOpen() ? (this.bannerRef()?.nativeElement ?? null) : null),
+      () => ({
+        fallbackHeightPx: 120,
+        marginElement: this.bannerWrapper()?.nativeElement ?? null,
+        marginProperty: 'paddingTop',
+        leaveDurationMs: BANNER_LEAVE_DURATION_MS,
+      }),
+    );
   }
 
   protected onAccept(): void {

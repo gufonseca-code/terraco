@@ -1,5 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { PLATFORM_ID, provideZonelessChangeDetection } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  PLATFORM_ID,
+  provideZonelessChangeDetection,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import {
@@ -10,6 +17,7 @@ import {
   NAVBAR_INSET_ID,
   TOP_INSET_CSS_VAR,
   ViewportInsetsService,
+  observeViewportInset,
 } from './viewport-insets.service';
 
 describe('ViewportInsetsService', () => {
@@ -747,5 +755,335 @@ describe('ViewportInsetsService', () => {
       fallbackHeightPx: 60,
     });
     expect(() => stop()).not.toThrow();
+  });
+});
+
+describe('observeViewportInset', () => {
+  const originalMatchMedia = window.matchMedia;
+
+  function mockRafQueue(): () => void {
+    const rafQueue = new Map<number, FrameRequestCallback>();
+    let nextRafId = 1;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+      rafQueue.delete(id);
+    });
+    return () => {
+      const callbacks = Array.from(rafQueue.values());
+      rafQueue.clear();
+      for (const cb of callbacks) {
+        cb(0);
+      }
+    };
+  }
+
+  afterEach(() => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: originalMatchMedia,
+    });
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('observes an element in the browser, cleans up when hidden, and tears down on destroy', async () => {
+    @Component({
+      standalone: true,
+      template: `@if (visible()) {
+        <aside #overlay></aside>
+      }`,
+    })
+    class TestOverlayComponent {
+      readonly visible = signal(false);
+      private readonly overlayRef = viewChild<ElementRef<HTMLElement>>('overlay');
+
+      constructor() {
+        observeViewportInset(
+          'test-overlay',
+          'bottom',
+          () => (this.visible() ? (this.overlayRef()?.nativeElement ?? null) : null),
+          {
+            fallbackHeightPx: 56,
+            extraMarginPx: 16,
+          },
+        );
+      }
+    }
+
+    const flushRaf = mockRafQueue();
+
+    let activeObservers = 0;
+    const observeSpy = vi.fn();
+    const unobserveSpy = vi.fn();
+    const disconnectSpy = vi.fn(() => {
+      activeObservers--;
+    });
+    class MockResizeObserver {
+      constructor() {
+        activeObservers++;
+      }
+      observe = observeSpy;
+      unobserve = unobserveSpy;
+      disconnect = disconnectSpy;
+    }
+    vi.stubGlobal('ResizeObserver', MockResizeObserver);
+
+    TestBed.configureTestingModule({
+      imports: [TestOverlayComponent],
+      providers: [provideZonelessChangeDetection()],
+    });
+
+    const service = TestBed.inject(ViewportInsetsService);
+    const fixture = TestBed.createComponent(TestOverlayComponent);
+    const component = fixture.componentInstance;
+
+    await fixture.whenStable();
+    expect(service.bottomInset()).toBe(0);
+    expect(observeSpy).not.toHaveBeenCalled();
+
+    // Show overlay -> registers inset and observes element.
+    component.visible.set(true);
+    fixture.detectChanges();
+    flushRaf();
+    const overlayEl = fixture.nativeElement.querySelector('aside') as HTMLElement;
+    expect(observeSpy).toHaveBeenCalledTimes(1);
+    expect(observeSpy).toHaveBeenCalledWith(overlayEl);
+    expect(service.bottomInset()).toBe(72);
+    expect(activeObservers).toBe(1);
+
+    // Hide overlay -> stops observing and clears inset.
+    component.visible.set(false);
+    fixture.detectChanges();
+    expect(unobserveSpy).toHaveBeenCalledWith(overlayEl);
+    expect(disconnectSpy).toHaveBeenCalledTimes(1);
+    expect(service.bottomInset()).toBe(0);
+    expect(activeObservers).toBe(0);
+
+    // Show again and destroy component -> cleans up on DestroyRef.onDestroy.
+    component.visible.set(true);
+    fixture.detectChanges();
+    flushRaf();
+    expect(service.bottomInset()).toBe(72);
+    expect(activeObservers).toBe(1);
+
+    fixture.destroy();
+    expect(service.bottomInset()).toBe(0);
+    expect(activeObservers).toBe(0);
+  });
+
+  it('stops the previous observer before observing a swapped element and evaluates dynamic options', async () => {
+    @Component({
+      standalone: true,
+      template: `@if (variant() === 'a') {
+          <div #wrapper data-variant="a"><section #overlay></section></div>
+        } @else {
+          <div #wrapper data-variant="b"><section #overlay></section></div>
+        }`,
+    })
+    class SwappingOverlayComponent {
+      readonly variant = signal<'a' | 'b'>('a');
+      private readonly overlayRef = viewChild<ElementRef<HTMLElement>>('overlay');
+      private readonly wrapperRef = viewChild<ElementRef<HTMLElement>>('wrapper');
+
+      constructor() {
+        observeViewportInset(
+          'swapping-overlay',
+          'bottom',
+          () => this.overlayRef()?.nativeElement ?? null,
+          () => ({
+            fallbackHeightPx: 100,
+            marginElement: this.wrapperRef()?.nativeElement ?? null,
+            marginProperty: 'paddingTop',
+          }),
+        );
+      }
+    }
+
+    const flushRaf = mockRafQueue();
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => {
+      if (el instanceof HTMLElement && el.dataset['variant'] === 'b') {
+        return { paddingTop: '24px', top: 'auto' } as CSSStyleDeclaration;
+      }
+      return { paddingTop: '16px', top: 'auto' } as CSSStyleDeclaration;
+    });
+
+    TestBed.configureTestingModule({
+      imports: [SwappingOverlayComponent],
+      providers: [provideZonelessChangeDetection()],
+    });
+
+    const service = TestBed.inject(ViewportInsetsService);
+    const events: string[] = [];
+    const originalObserveElement = service.observeElement.bind(service);
+    vi.spyOn(service, 'observeElement').mockImplementation((id, edge, el, opts) => {
+      events.push(`observe:${id}`);
+      const stop = originalObserveElement(id, edge, el, opts);
+      return () => {
+        events.push(`stop:${id}`);
+        stop();
+      };
+    });
+
+    const fixture = TestBed.createComponent(SwappingOverlayComponent);
+    await fixture.whenStable();
+    flushRaf();
+    const firstEl = fixture.nativeElement.querySelector('section') as HTMLElement;
+    expect(events).toEqual(['observe:swapping-overlay']);
+    expect(service.getInset('swapping-overlay')).toBe(116);
+
+    // Swap directly to a different DOM element without passing through null.
+    fixture.componentInstance.variant.set('b');
+    fixture.detectChanges();
+    flushRaf();
+    const secondEl = fixture.nativeElement.querySelector('section') as HTMLElement;
+    expect(secondEl).not.toBe(firstEl);
+    expect(events).toEqual([
+      'observe:swapping-overlay',
+      'stop:swapping-overlay',
+      'observe:swapping-overlay',
+    ]);
+    expect(service.getInset('swapping-overlay')).toBe(124);
+
+    fixture.destroy();
+    expect(events).toEqual([
+      'observe:swapping-overlay',
+      'stop:swapping-overlay',
+      'observe:swapping-overlay',
+      'stop:swapping-overlay',
+    ]);
+    expect(service.getInset('swapping-overlay')).toBe(0);
+  });
+
+  it('delays cleanup during leaveDurationMs, cancels if reopened, and clears immediately on reduced motion or destroy', async () => {
+    @Component({
+      standalone: true,
+      template: `@if (visible()) {
+        <section #overlay></section>
+      }`,
+    })
+    class LeavingOverlayComponent {
+      readonly visible = signal(true);
+      private readonly overlayRef = viewChild<ElementRef<HTMLElement>>('overlay');
+
+      constructor() {
+        observeViewportInset(
+          'leaving-overlay',
+          'bottom',
+          () => (this.visible() ? (this.overlayRef()?.nativeElement ?? null) : null),
+          {
+            fallbackHeightPx: 80,
+            leaveDurationMs: 200,
+          },
+        );
+      }
+    }
+
+    const flushRaf = mockRafQueue();
+
+    TestBed.configureTestingModule({
+      imports: [LeavingOverlayComponent],
+      providers: [provideZonelessChangeDetection()],
+    });
+
+    const service = TestBed.inject(ViewportInsetsService);
+    const fixture = TestBed.createComponent(LeavingOverlayComponent);
+    await fixture.whenStable();
+    flushRaf();
+    expect(service.getInset('leaving-overlay')).toBe(80);
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+    // Hide -> inset stays active until 200ms elapses, unless reopened before then.
+    fixture.componentInstance.visible.set(false);
+    fixture.detectChanges();
+    expect(service.getInset('leaving-overlay')).toBe(80);
+
+    vi.advanceTimersByTime(100);
+    expect(service.getInset('leaving-overlay')).toBe(80);
+
+    // Reopen before timeout -> cancels pending teardown and keeps inset active.
+    fixture.componentInstance.visible.set(true);
+    fixture.detectChanges();
+    flushRaf();
+    vi.advanceTimersByTime(250);
+    expect(service.getInset('leaving-overlay')).toBe(80);
+
+    // Hide again and let timeout complete -> inset clears at 200ms.
+    fixture.componentInstance.visible.set(false);
+    fixture.detectChanges();
+    vi.advanceTimersByTime(199);
+    expect(service.getInset('leaving-overlay')).toBe(80);
+    vi.advanceTimersByTime(1);
+    expect(service.getInset('leaving-overlay')).toBe(0);
+
+    // When prefers-reduced-motion is active, hide clears immediately without waiting 200ms.
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockReturnValue({ matches: true }),
+    });
+    fixture.componentInstance.visible.set(true);
+    fixture.detectChanges();
+    flushRaf();
+    expect(service.getInset('leaving-overlay')).toBe(80);
+    fixture.componentInstance.visible.set(false);
+    fixture.detectChanges();
+    expect(service.getInset('leaving-overlay')).toBe(0);
+
+    // Restore reduced motion off, show, hide, and destroy before timeout -> clears immediately.
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: originalMatchMedia,
+    });
+    fixture.componentInstance.visible.set(true);
+    fixture.detectChanges();
+    flushRaf();
+    expect(service.getInset('leaving-overlay')).toBe(80);
+    fixture.componentInstance.visible.set(false);
+    fixture.detectChanges();
+    fixture.destroy();
+    expect(service.getInset('leaving-overlay')).toBe(0);
+  });
+
+  it('skips observeElement and leaves no listeners behind during SSR', async () => {
+    @Component({
+      standalone: true,
+      template: `<aside #overlay></aside>`,
+    })
+    class SsrOverlayComponent {
+      private readonly overlayRef = viewChild<ElementRef<HTMLElement>>('overlay');
+
+      constructor() {
+        observeViewportInset(
+          'ssr-overlay',
+          'bottom',
+          () => this.overlayRef()?.nativeElement ?? null,
+          { fallbackHeightPx: 56 },
+        );
+      }
+    }
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [SsrOverlayComponent],
+      providers: [provideZonelessChangeDetection(), { provide: PLATFORM_ID, useValue: 'server' }],
+    });
+
+    const service = TestBed.inject(ViewportInsetsService);
+    const observeSpy = vi.spyOn(service, 'observeElement');
+
+    const fixture = TestBed.createComponent(SsrOverlayComponent);
+    await fixture.whenStable();
+
+    expect(observeSpy).not.toHaveBeenCalled();
+    expect(service.bottomInset()).toBe(0);
+    expect(() => fixture.destroy()).not.toThrow();
   });
 });

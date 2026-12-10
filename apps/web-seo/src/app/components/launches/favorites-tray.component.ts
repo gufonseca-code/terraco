@@ -20,6 +20,7 @@ import {
   LiveAnnouncerService,
   UtmService,
   ViewportInsetsService,
+  observeViewportInset,
 } from '../../core';
 import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../shared/dialog.utils';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
@@ -72,8 +73,6 @@ export class FavoritesTrayComponent {
     () => this.trayTriggerRef()?.nativeElement ?? null,
   );
 
-  private stopObservingInset: (() => void) | null = null;
-  private observedTrayElement: HTMLElement | null = null;
   private pendingClearFocus = false;
   private hydrationRunId = 0;
 
@@ -202,32 +201,15 @@ export class FavoritesTrayComponent {
       },
     });
 
-    afterRenderEffect(() => {
-      const isTrayVisible = this.showFloatingTray();
-      const trayEl = this.trayRef()?.nativeElement ?? null;
-
-      if (isTrayVisible && trayEl && isPlatformBrowser(this.platformId)) {
-        if (this.observedTrayElement !== trayEl) {
-          this.stopObservingInset?.();
-          this.observedTrayElement = trayEl;
-          this.stopObservingInset = this.viewportInsets.observeElement(
-            'favorites-tray',
-            'bottom',
-            trayEl,
-            {
-              fallbackHeightPx: 56,
-              extraMarginPx: 16,
-            },
-          );
-        }
-      } else {
-        this.clearInsetObservation();
-      }
-    });
-
-    this.destroyRef.onDestroy(() => {
-      this.clearInsetObservation();
-    });
+    observeViewportInset(
+      'favorites-tray',
+      'bottom',
+      () => (this.showFloatingTray() ? (this.trayRef()?.nativeElement ?? null) : null),
+      {
+        fallbackHeightPx: 56,
+        extraMarginPx: 16,
+      },
+    );
   }
 
   private setupMobileViewportListener(): void {
@@ -254,12 +236,6 @@ export class FavoritesTrayComponent {
     }
 
     this.isMobileViewport.set(win.innerWidth > 0 && win.innerWidth < 640);
-  }
-
-  private clearInsetObservation(): void {
-    this.stopObservingInset?.();
-    this.stopObservingInset = null;
-    this.observedTrayElement = null;
   }
 
   open(explicitOpener?: HTMLElement | null): void {
