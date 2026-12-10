@@ -42,6 +42,7 @@ export interface FirestoreCatalogRepositoryConfig<
   browserReadPolicy: BrowserReadPolicy;
   maxListItems?: number;
   projectTransferDetail?: (item: TFull) => TFull;
+  mergeStaticFallback?: (remoteItem: TFull, staticItem: TFull) => TFull;
 }
 
 const FIRESTORE_IN_QUERY_MAX_ITEMS = 30;
@@ -383,6 +384,48 @@ export class FirestoreCatalogRepository<
     return new Map(staticItems.map((item) => [item.slug, item]));
   }
 
+  private async mergeItemWithStaticFallback(
+    slug: string,
+    remoteItem: TFull,
+    preloadedStaticBySlug?: Map<string, TFull> | null,
+    skipStaticLoad = false,
+  ): Promise<TFull> {
+    const merge = this.config.mergeStaticFallback;
+    if (!merge) {
+      return remoteItem;
+    }
+
+    let staticMatch: TFull | undefined;
+    if (preloadedStaticBySlug) {
+      staticMatch = preloadedStaticBySlug.get(slug);
+    } else if (!skipStaticLoad) {
+      const staticItems = await this.tryLoadStaticFallback();
+      staticMatch = staticItems?.find((item) => item.slug === slug);
+    }
+
+    return staticMatch ? merge(remoteItem, staticMatch) : remoteItem;
+  }
+
+  private async mergeListWithStaticFallback(
+    remoteItems: readonly TFull[],
+    skipStaticLoad = false,
+  ): Promise<TFull[]> {
+    const merge = this.config.mergeStaticFallback;
+    if (!merge || remoteItems.length === 0 || skipStaticLoad) {
+      return [...remoteItems];
+    }
+
+    const staticBySlug = await this.getStaticBySlugMap();
+    if (!staticBySlug) {
+      return [...remoteItems];
+    }
+
+    return remoteItems.map((remoteItem) => {
+      const staticMatch = staticBySlug.get(remoteItem.slug);
+      return staticMatch ? merge(remoteItem, staticMatch) : remoteItem;
+    });
+  }
+
   private async resolveUncachedSlugs(slugs: readonly string[]): Promise<void> {
     if (isPlatformServer(this.config.platformId)) {
       if (!this.config.serverReader) {
@@ -478,7 +521,14 @@ export class FirestoreCatalogRepository<
           if (!isPublishedDocument(raw)) {
             this.commitDetailResult(slug, null);
           } else {
-            this.commitDetailResult(slug, this.config.normalize(docSnap.id, raw));
+            const normalized = this.config.normalize(docSnap.id, raw);
+            const merged = await this.mergeItemWithStaticFallback(
+              slug,
+              normalized,
+              preloadedStaticBySlug,
+              staticFailed,
+            );
+            this.commitDetailResult(slug, merged);
           }
         }
 
@@ -573,7 +623,8 @@ export class FirestoreCatalogRepository<
           FIRESTORE_READ_TIMEOUT_MS,
         );
         if (items.length > 0) {
-          return this.commitListResult(this.sortByOrder(items));
+          const mergedItems = await this.mergeListWithStaticFallback(items);
+          return this.commitListResult(this.sortByOrder(mergedItems));
         }
         const fallback = await this.tryLoadStaticFallback();
         return fallback ? this.commitListResult(fallback) : this.commitListError();
@@ -639,7 +690,11 @@ export class FirestoreCatalogRepository<
       }
 
       if (items.length > 0) {
-        return this.commitListResult(this.sortByOrder(items));
+        const mergedItems = await this.mergeListWithStaticFallback(
+          items,
+          staticState !== 'unloaded',
+        );
+        return this.commitListResult(this.sortByOrder(mergedItems));
       }
       if (staticState === 'failed') {
         return this.commitListError();
@@ -679,7 +734,8 @@ export class FirestoreCatalogRepository<
           FIRESTORE_READ_TIMEOUT_MS,
         );
         if (item) {
-          return this.commitDetailResult(slug, item);
+          const merged = await this.mergeItemWithStaticFallback(slug, item);
+          return this.commitDetailResult(slug, merged);
         }
         const staticFallback = await this.tryLoadStaticFallback();
         if (!staticFallback) {
@@ -736,7 +792,13 @@ export class FirestoreCatalogRepository<
       }
 
       const normalized = this.config.normalize(snap.id, raw);
-      return this.commitDetailResult(slug, normalized);
+      const merged = await this.mergeItemWithStaticFallback(
+        slug,
+        normalized,
+        undefined,
+        staticState !== 'unloaded',
+      );
+      return this.commitDetailResult(slug, merged);
     } catch {
       if (staticState !== 'unloaded') {
         return this.commitDetailError(slug);

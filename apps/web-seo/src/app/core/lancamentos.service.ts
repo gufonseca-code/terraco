@@ -418,6 +418,33 @@ function stripUnusedLaunchTransferFields(item: Lancamento): Lancamento {
   return detail;
 }
 
+function mergeLaunchStaticOgDefaults(remote: Lancamento, fallback: Lancamento): Lancamento {
+  const ogImage = remote.ogImage?.trim() || fallback.ogImage?.trim();
+  const ogImageWidth =
+    isFiniteNumber(remote.ogImageWidth) && remote.ogImageWidth > 0
+      ? remote.ogImageWidth
+      : fallback.ogImageWidth;
+  const ogImageHeight =
+    isFiniteNumber(remote.ogImageHeight) && remote.ogImageHeight > 0
+      ? remote.ogImageHeight
+      : fallback.ogImageHeight;
+
+  if (
+    ogImage === remote.ogImage &&
+    ogImageWidth === remote.ogImageWidth &&
+    ogImageHeight === remote.ogImageHeight
+  ) {
+    return remote;
+  }
+
+  return {
+    ...remote,
+    ...(ogImage ? { ogImage } : {}),
+    ...(ogImageWidth !== undefined ? { ogImageWidth } : {}),
+    ...(ogImageHeight !== undefined ? { ogImageHeight } : {}),
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class LancamentosService {
   // On browser navigation, serve lazy-loaded static launches immediately without
@@ -432,6 +459,7 @@ export class LancamentosService {
     normalize: normalizeLancamento,
     toSummary: toLancamentoSummary,
     projectTransferDetail: stripUnusedLaunchTransferFields,
+    mergeStaticFallback: mergeLaunchStaticOgDefaults,
     loadStaticFallback: () =>
       import('./lancamentos.data').then((module) =>
         module.LANCAMENTOS.filter((l) => isPublishedDocument(l)),

@@ -248,6 +248,7 @@ describe('SeoService', () => {
         'Curadoria de lançamentos imobiliários em Belo Horizonte, com plantas claras e visita marcada no WhatsApp.',
       );
       expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('property="og:image:type"')).toBe('image/jpeg');
       expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
       expect(getMetaContent('property="og:image:height"')).toBe(String(DEFAULT_OG_IMAGE_HEIGHT));
       expect(getMetaContent('property="og:image:alt"')).toBe(
@@ -260,6 +261,9 @@ describe('SeoService', () => {
         'Curadoria de lançamentos imobiliários em Belo Horizonte, com preço claro e zero enrolação.',
       );
       expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('name="twitter:image:alt"')).toBe(
+        'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
+      );
     });
 
     it('sets complete Open Graph, Twitter, robots, and canonical tags for /lancamentos', () => {
@@ -278,6 +282,7 @@ describe('SeoService', () => {
       expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
       expect(getMetaContent('property="og:description"')).toBe(expectedDescription);
       expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('property="og:image:type"')).toBe('image/jpeg');
       expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
       expect(getMetaContent('property="og:image:height"')).toBe(String(DEFAULT_OG_IMAGE_HEIGHT));
       expect(getMetaContent('property="og:image:alt"')).toBe(
@@ -287,6 +292,9 @@ describe('SeoService', () => {
       expect(getMetaContent('name="twitter:title"')).toBe(expectedTitle);
       expect(getMetaContent('name="twitter:description"')).toBe(expectedDescription);
       expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('name="twitter:image:alt"')).toBe(
+        `Lançamentos imobiliários em Belo Horizonte — ${SITE_NAME}`,
+      );
     });
 
     it('sets robots to noindex, follow while preserving canonical /lancamentos and filtered ItemList when catalog is filtered', () => {
@@ -326,6 +334,7 @@ describe('SeoService', () => {
       expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
       expect(getMetaContent('property="og:description"')).toBe(expectedDescription);
       expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('property="og:image:type"')).toBe('image/jpeg');
       expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
       expect(getMetaContent('property="og:image:height"')).toBe(String(DEFAULT_OG_IMAGE_HEIGHT));
       expect(getMetaContent('property="og:image:alt"')).toBe(
@@ -335,6 +344,9 @@ describe('SeoService', () => {
       expect(getMetaContent('name="twitter:title"')).toBe(expectedTitle);
       expect(getMetaContent('name="twitter:description"')).toBe(expectedDescription);
       expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('name="twitter:image:alt"')).toBe(
+        `Guias de bairros em Belo Horizonte — ${SITE_NAME}`,
+      );
     });
 
     it.each(LANCAMENTOS)(
@@ -353,6 +365,7 @@ describe('SeoService', () => {
         expect(getMetaContent('property="og:title"')).toBe(expectedSocialTitle);
         expect(getMetaContent('property="og:image"')).toBe(expectedOgImageUrl);
         expect(getMetaContent('property="og:image"')).toMatch(/\.jpg$/);
+        expect(getMetaContent('property="og:image:type"')).toBe('image/jpeg');
         expect(getMetaContent('property="og:image:width"')).toBe('1200');
         expect(getMetaContent('property="og:image:height"')).toBe('630');
         expect(getMetaContent('property="og:image:alt"')).toBe(lancamento.imagemAlt);
@@ -361,8 +374,48 @@ describe('SeoService', () => {
         expect(getMetaContent('name="twitter:title"')).toBe(expectedSocialTitle);
         expect(getMetaContent('name="twitter:description"')).toBe(getMetaDescription());
         expect(getMetaContent('name="twitter:image"')).toBe(expectedOgImageUrl);
+        expect(getMetaContent('name="twitter:image:alt"')).toBe(lancamento.imagemAlt);
       },
     );
+
+    it('falls back to DEFAULT_LAUNCH_OG_IMAGE_URL (1200x630) instead of a .webp cover when launch ogImage is missing', () => {
+      const baseLaunch = LANCAMENTOS[0]!;
+      const launchWithoutOg: Lancamento = {
+        ...baseLaunch,
+        ogImage: undefined,
+        ogImageWidth: undefined,
+        ogImageHeight: undefined,
+        imagem: '/images/lancamentos/prime-view/cover.webp',
+        imagemWidth: 800,
+        imagemHeight: 480,
+      };
+
+      service.updateLancamentoDetailMeta(launchWithoutOg);
+
+      expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('property="og:image:type"')).toBe('image/jpeg');
+      expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
+      expect(getMetaContent('property="og:image:height"')).toBe(String(DEFAULT_OG_IMAGE_HEIGHT));
+      expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('name="twitter:image:alt"')).toBe(launchWithoutOg.imagemAlt);
+    });
+
+    it('infers image/png for PNG social images', () => {
+      const baseLaunch = LANCAMENTOS[0]!;
+      const pngLaunch: Lancamento = {
+        ...baseLaunch,
+        ogImage: 'https://cdn.example.com/launches/prime-view.png?v=1',
+        ogImageWidth: 1200,
+        ogImageHeight: 630,
+      };
+
+      service.updateLancamentoDetailMeta(pngLaunch);
+
+      expect(getMetaContent('property="og:image"')).toBe(
+        'https://cdn.example.com/launches/prime-view.png?v=1',
+      );
+      expect(getMetaContent('property="og:image:type"')).toBe('image/png');
+    });
   });
 
   describe('updateLegalMeta', () => {
@@ -382,6 +435,7 @@ describe('SeoService', () => {
       expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
       expect(getMetaContent('property="og:description"')).toBe(expectedDescription);
       expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('property="og:image:type"')).toBe('image/jpeg');
       expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
       expect(getMetaContent('property="og:image:height"')).toBe(String(DEFAULT_OG_IMAGE_HEIGHT));
       expect(getMetaContent('property="og:image:alt"')).toBe(
@@ -393,6 +447,9 @@ describe('SeoService', () => {
       expect(getMetaContent('name="twitter:title"')).toBe(expectedTitle);
       expect(getMetaContent('name="twitter:description"')).toBe(expectedDescription);
       expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('name="twitter:image:alt"')).toBe(
+        `Política de Privacidade — ${SITE_NAME}`,
+      );
     });
 
     it('sets complete Open Graph and Twitter tags for /termos, overwriting stale homepage defaults', () => {
@@ -411,6 +468,7 @@ describe('SeoService', () => {
       expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
       expect(getMetaContent('property="og:description"')).toBe(expectedDescription);
       expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('property="og:image:type"')).toBe('image/jpeg');
       expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
       expect(getMetaContent('property="og:image:height"')).toBe(String(DEFAULT_OG_IMAGE_HEIGHT));
       expect(getMetaContent('property="og:image:alt"')).toBe(`Termos de Uso — ${SITE_NAME}`);
@@ -420,6 +478,7 @@ describe('SeoService', () => {
       expect(getMetaContent('name="twitter:title"')).toBe(expectedTitle);
       expect(getMetaContent('name="twitter:description"')).toBe(expectedDescription);
       expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('name="twitter:image:alt"')).toBe(`Termos de Uso — ${SITE_NAME}`);
     });
   });
 
@@ -438,6 +497,7 @@ describe('SeoService', () => {
         expect(getMetaContent('property="og:description"')).toBe(bairro.descricaoSeo);
         expect(getMetaContent('property="og:image"')).toBe(expectedImageUrl);
         expect(getMetaContent('property="og:image"')).toMatch(/\.jpg$/);
+        expect(getMetaContent('property="og:image:type"')).toBe('image/jpeg');
         expect(getMetaContent('property="og:image:width"')).toBe('1200');
         expect(getMetaContent('property="og:image:height"')).toBe('630');
         expect(getMetaContent('property="og:image:alt"')).toBe(bairro.media!.alt);
@@ -446,6 +506,7 @@ describe('SeoService', () => {
         expect(getMetaContent('name="twitter:title"')).toBe(bairro.tituloSeo);
         expect(getMetaContent('name="twitter:description"')).toBe(bairro.descricaoSeo);
         expect(getMetaContent('name="twitter:image"')).toBe(expectedImageUrl);
+        expect(getMetaContent('name="twitter:image:alt"')).toBe(bairro.media!.alt);
         expect(getMetaContent('property="og:image"')).not.toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
       },
     );
@@ -498,13 +559,40 @@ describe('SeoService', () => {
       );
       expect(getMetaContent('name="twitter:image"')).toBe(externalImageUrl);
     });
+
+    it('falls back to DEFAULT_LAUNCH_OG_IMAGE_URL (1200x630) instead of a .webp cover when bairro media.ogImage is missing', () => {
+      const baseBairro = BAIRROS_BH[0]!;
+      const bairroWithWebpOnly: BairroGuide = {
+        ...baseBairro,
+        media: {
+          url: '/images/lancamentos/prime-view/cover.webp',
+          alt: 'Fachada Prime View',
+          width: 800,
+          height: 480,
+          caption: 'Estoril',
+        },
+      };
+
+      service.updateBairroMeta(bairroWithWebpOnly);
+
+      expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('property="og:image:type"')).toBe('image/jpeg');
+      expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
+      expect(getMetaContent('property="og:image:height"')).toBe(String(DEFAULT_OG_IMAGE_HEIGHT));
+      expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+      expect(getMetaContent('name="twitter:image:alt"')).toBe(
+        `Guia do bairro ${bairroWithWebpOnly.nome}, ${bairroWithWebpOnly.cidade} — ${SITE_NAME}`,
+      );
+    });
   });
 
   describe('updateNotFoundMeta', () => {
     it('sets noindex, nofollow and removes stale og:*, twitter:*, description, and canonical tags', () => {
       service.updateHomeMeta();
       expect(getMetaContent('property="og:title"')).not.toBeNull();
+      expect(getMetaContent('property="og:image:type"')).toBe('image/jpeg');
       expect(getMetaContent('name="twitter:card"')).not.toBeNull();
+      expect(getMetaContent('name="twitter:image:alt"')).not.toBeNull();
       expect(getCanonicalHref()).not.toBeNull();
 
       service.updateNotFoundMeta();
@@ -512,6 +600,8 @@ describe('SeoService', () => {
       expect(title.getTitle()).toBe(`Página não encontrada | ${SITE_NAME}`);
       expect(getMetaContent('name="robots"')).toBe('noindex, nofollow');
       expect(getMetaContent('name="description"')).toBeNull();
+      expect(getMetaContent('property="og:image:type"')).toBeNull();
+      expect(getMetaContent('name="twitter:image:alt"')).toBeNull();
       expect(getCanonicalHref()).toBeNull();
       expect(document.head.querySelectorAll('meta[property^="og:"]')).toHaveLength(0);
       expect(document.head.querySelectorAll('meta[name^="twitter:"]')).toHaveLength(0);
@@ -816,7 +906,9 @@ describe('SeoService', () => {
       expect(getMetaContent('name="robots"')).toBeNull();
       expect(getMetaContent('name="description"')).toBeNull();
       expect(getMetaContent('property="og:title"')).toBeNull();
+      expect(getMetaContent('property="og:image:type"')).toBeNull();
       expect(getMetaContent('name="twitter:title"')).toBeNull();
+      expect(getMetaContent('name="twitter:image:alt"')).toBeNull();
       expect(getCanonicalHref()).toBeNull();
       expect(getJsonLdScripts()).toHaveLength(0);
     });

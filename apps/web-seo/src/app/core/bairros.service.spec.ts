@@ -110,6 +110,53 @@ describe('BairrosService', () => {
       expect(transferState.get(ESTORIL_DETAIL_STATE_KEY, null)?.nome).toBe('Estoril (Admin)');
     });
 
+    it('merges missing media.ogImage fields from BAIRROS_BH on SSR while preserving present Firestore values', async () => {
+      const staticEstoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+      const staticPrado = BAIRROS_BH.find((b) => b.slug === 'prado')!;
+
+      const remoteEstorilWithoutOg: BairroGuide = {
+        ...staticEstoril,
+        nome: 'Estoril (Live)',
+        media: {
+          url: staticEstoril.media!.url,
+          alt: staticEstoril.media!.alt,
+          width: staticEstoril.media!.width,
+          height: staticEstoril.media!.height,
+          caption: staticEstoril.media!.caption,
+        },
+      };
+
+      const remotePradoWithCustomOg: BairroGuide = {
+        ...staticPrado,
+        nome: 'Prado (Live)',
+        media: {
+          ...staticPrado.media!,
+          ogImage: 'https://cdn.example.com/prado-custom.jpg',
+          ogImageWidth: 1600,
+          ogImageHeight: 900,
+        },
+      };
+
+      serverReaderMock.loadBySlug
+        .mockResolvedValueOnce(remoteEstorilWithoutOg)
+        .mockResolvedValueOnce(remotePradoWithCustomOg);
+
+      const merged = await service.loadBySlug('estoril');
+      expect(merged?.nome).toBe('Estoril (Live)');
+      expect(merged?.media?.ogImage).toBe(staticEstoril.media?.ogImage);
+      expect(merged?.media?.ogImageWidth).toBe(staticEstoril.media?.ogImageWidth);
+      expect(merged?.media?.ogImageHeight).toBe(staticEstoril.media?.ogImageHeight);
+      expect(transferState.get(ESTORIL_DETAIL_STATE_KEY, null)?.media?.ogImage).toBe(
+        staticEstoril.media?.ogImage,
+      );
+
+      const preserved = await service.loadBySlug('prado');
+      expect(preserved?.nome).toBe('Prado (Live)');
+      expect(preserved?.media?.ogImage).toBe('https://cdn.example.com/prado-custom.jpg');
+      expect(preserved?.media?.ogImageWidth).toBe(1600);
+      expect(preserved?.media?.ogImageHeight).toBe(900);
+    });
+
     it('loads bairros list via serverReader, projects to BairroSummary, and stores in TransferState', async () => {
       const remoteBairro: BairroGuide = {
         slug: 'savassi',

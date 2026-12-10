@@ -620,4 +620,43 @@ describe('LancamentosService', () => {
       expect('visita' in summary).toBe(false);
     });
   });
+
+  describe('SSR static OG defaults hydration', () => {
+    it('merges missing ogImage fields from LANCAMENTOS while preserving present Firestore values', async () => {
+      const staticPrimeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const staticHorizon = LANCAMENTOS.find((item) => item.slug === 'horizon')!;
+
+      const remoteWithoutOg: Lancamento = {
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'prime-view',
+        nome: 'Prime View (Live)',
+        ogImage: undefined,
+        ogImageWidth: undefined,
+        ogImageHeight: undefined,
+      };
+      const remoteWithCustomOg: Lancamento = {
+        ...staticHorizon,
+        nome: 'Horizon (Live)',
+        ogImage: 'https://cdn.example.com/horizon-custom.jpg',
+        ogImageWidth: 1600,
+        ogImageHeight: 900,
+      };
+
+      serverReaderMock.loadBySlug
+        .mockResolvedValueOnce(remoteWithoutOg)
+        .mockResolvedValueOnce(remoteWithCustomOg);
+
+      const merged = await service.loadBySlug('prime-view');
+      expect(merged?.nome).toBe('Prime View (Live)');
+      expect(merged?.ogImage).toBe(staticPrimeView.ogImage);
+      expect(merged?.ogImageWidth).toBe(staticPrimeView.ogImageWidth);
+      expect(merged?.ogImageHeight).toBe(staticPrimeView.ogImageHeight);
+
+      const preserved = await service.loadBySlug('horizon');
+      expect(preserved?.nome).toBe('Horizon (Live)');
+      expect(preserved?.ogImage).toBe('https://cdn.example.com/horizon-custom.jpg');
+      expect(preserved?.ogImageWidth).toBe(1600);
+      expect(preserved?.ogImageHeight).toBe(900);
+    });
+  });
 });
