@@ -7,10 +7,11 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
 } from '@angular/core';
-import { M3ChipDirective } from './m3-tactile.directives';
+import { M3ChipDirective, M3GroupDirective, M3GroupItemDirective } from './m3-tactile.directives';
 import {
   DEFAULT_VISIT_DATE_COUNT,
   VISIT_FORMAT_OPTIONS,
@@ -26,7 +27,7 @@ let nextPickerInstanceId = 0;
 
 @Component({
   selector: 'app-visit-schedule-picker',
-  imports: [M3ChipDirective],
+  imports: [M3ChipDirective, M3GroupDirective, M3GroupItemDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -37,15 +38,16 @@ let nextPickerInstanceId = 0;
         <span [id]="formatLabelId" [class]="groupLabelClass()">Formato da visita</span>
         <div
           role="group"
+          appM3Group
           [attr.aria-labelledby]="formatLabelId"
           data-testid="visit-picker-format-group"
-          class="flex flex-wrap gap-2"
+          class="items-center"
         >
           @for (option of formatOptions; track option.key) {
             @let active = selectedFormatKey() === option.key;
             <button
               type="button"
-              appM3Chip
+              appM3GroupItem
               [tone]="tone()"
               [active]="active"
               (click)="selectFormat(option.key)"
@@ -90,15 +92,16 @@ let nextPickerInstanceId = 0;
         <span [id]="windowLabelId" [class]="groupLabelClass()">Período</span>
         <div
           role="group"
+          appM3Group
           [attr.aria-labelledby]="windowLabelId"
           data-testid="visit-picker-window-group"
-          class="flex flex-wrap gap-2"
+          class="items-center"
         >
           @for (option of windowOptions; track option.key) {
             @let active = selectedWindowKey() === option.key;
             <button
               type="button"
-              appM3Chip
+              appM3GroupItem
               [tone]="tone()"
               [active]="active"
               (click)="selectWindow(option.key)"
@@ -120,6 +123,7 @@ export class VisitSchedulePickerComponent {
 
   readonly tone = input<'dark' | 'light'>('dark');
   readonly referenceDate = input<Date | null>(null);
+  readonly schedule = input<VisitScheduleSelection | null>(null);
 
   readonly scheduleChange = output<VisitScheduleSelection>();
 
@@ -137,9 +141,20 @@ export class VisitSchedulePickerComponent {
     return generateUpcomingVisitDates(ref, DEFAULT_VISIT_DATE_COUNT);
   });
 
-  readonly selectedFormatKey = signal<VisitFormatKey>('presencial');
-  readonly selectedDateIso = signal<string | null>(null);
-  readonly selectedWindowKey = signal<VisitWindowKey>('manha');
+  readonly selectedFormatKey = linkedSignal<VisitScheduleSelection | null, VisitFormatKey>({
+    source: this.schedule,
+    computation: (schedule, previous) => schedule?.format.key ?? previous?.value ?? 'presencial',
+  });
+
+  readonly selectedDateIso = linkedSignal<VisitScheduleSelection | null, string | null>({
+    source: this.schedule,
+    computation: (schedule, previous) => schedule?.date.isoDate ?? previous?.value ?? null,
+  });
+
+  readonly selectedWindowKey = linkedSignal<VisitScheduleSelection | null, VisitWindowKey>({
+    source: this.schedule,
+    computation: (schedule, previous) => schedule?.window.key ?? previous?.value ?? 'manha',
+  });
 
   readonly selectedFormat = computed(
     () =>

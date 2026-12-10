@@ -60,13 +60,22 @@
       </div>
     }
 
-    @if (isVisitIntent()) {
-      <app-visit-schedule-picker
-        class="mt-6 w-full max-w-xl text-left"
-        tone="dark"
-        (scheduleChange)="onVisitScheduleChange($event)"
-      />
-    }
+    <div
+      data-testid="launch-whatsapp-visit-disclosure"
+      [attr.data-expanded]="isVisitIntent()"
+      [attr.inert]="isVisitIntent() ? null : true"
+      class="terraco-m3-disclosure-panel w-full max-w-xl text-left"
+    >
+      <div class="terraco-m3-disclosure-body">
+        <div class="pt-6">
+          <app-visit-schedule-picker
+            tone="dark"
+            [schedule]="visitSchedule()"
+            (scheduleChange)="onVisitScheduleChange($event)"
+          />
+        </div>
+      </div>
+    </div>
 
     <div class="mt-7 w-full max-w-xl border-t border-ink-inverse/15 pt-6 sm:mt-8 sm:pt-7">
       <p
