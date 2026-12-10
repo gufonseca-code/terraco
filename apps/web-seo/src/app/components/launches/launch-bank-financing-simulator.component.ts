@@ -28,13 +28,8 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
   styles: [SIMULATOR_RANGE_STYLES],
   template: `
     <div class="space-y-1.5">
-      <h2
-        id="simulator-heading"
-        class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink"
-      >
-        Simule entrada e parcela
-      </h2>
-      <p class="text-[14px] font-normal leading-[1.5] text-ink-muted sm:text-[15px]">
+      <h2 id="simulator-heading" class="type-heading-md text-ink">Simule entrada e parcela</h2>
+      <p class="type-ui-label font-normal leading-relaxed text-ink-muted">
         Ajuste valor, entrada, FGTS e prazo para estimar o financiamento do {{ item().nome }}.
       </p>
     </div>
@@ -44,12 +39,12 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
       <div class="space-y-5 lg:col-span-7">
         <div class="space-y-2.5">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <label for="simulator-property-value" class="text-[14px] font-normal text-ink">
+            <label for="simulator-property-value" class="type-ui-label font-normal text-ink">
               Valor do imóvel
             </label>
             <span
               data-testid="simulator-property-value-display"
-              class="text-[18px] font-medium leading-[1.2] tracking-[-0.01em] text-ink tabular-nums"
+              class="type-numeric text-lg font-medium leading-tight tracking-tight text-ink"
             >
               {{ formattedPropertyValue() }}
             </span>
@@ -68,18 +63,18 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
           />
 
           <div
-            class="flex items-center justify-between gap-2 text-[13px] font-normal text-ink-muted"
+            class="type-ui-meta type-numeric flex items-center justify-between gap-2 text-ink-muted"
           >
-            <span class="tabular-nums">{{ formattedMinValue }}</span>
+            <span>{{ formattedMinValue }}</span>
             <span>{{ propertyValueHint() }}</span>
-            <span class="tabular-nums">{{ formattedMaxValue }}</span>
+            <span>{{ formattedMaxValue }}</span>
           </div>
         </div>
 
         <div class="space-y-2">
           <div class="flex items-baseline justify-between gap-2">
-            <span class="text-[14px] font-normal text-ink">Entrada em recursos próprios</span>
-            <span class="text-[13px] font-normal text-ink-muted tabular-nums">
+            <span class="type-ui-label font-normal text-ink">Entrada em recursos próprios</span>
+            <span class="type-ui-meta type-numeric text-ink-muted">
               {{ formattedCashDownPayment() }}
             </span>
           </div>
@@ -92,7 +87,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
                 [active]="downPaymentPercent() === percent"
                 (click)="selectDownPaymentPercent(percent)"
                 [attr.aria-pressed]="downPaymentPercent() === percent"
-                class="flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 sm:min-h-[42px]"
               >
                 {{ percent }}%
               </button>
@@ -102,8 +97,8 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
         <div class="space-y-2">
           <div class="flex items-baseline justify-between gap-2">
-            <span class="text-[14px] font-normal text-ink">Uso de FGTS</span>
-            <span class="text-[13px] font-normal text-ink-muted tabular-nums">
+            <span class="type-ui-label font-normal text-ink">Uso de FGTS</span>
+            <span class="type-ui-meta type-numeric text-ink-muted">
               {{ formattedFgts() }}
             </span>
           </div>
@@ -122,7 +117,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
                 [active]="result().clampedFgts === preset.value"
                 (click)="selectFgtsAmount(preset.value)"
                 [attr.aria-pressed]="result().clampedFgts === preset.value"
-                class="flex min-h-[44px] items-center justify-center px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] items-center justify-center px-3 py-1.5 sm:min-h-[42px]"
               >
                 {{ preset.label }}
               </button>
@@ -131,7 +126,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
         </div>
 
         <div class="space-y-2">
-          <span class="block text-[14px] font-normal text-ink">Prazo de financiamento</span>
+          <span class="type-ui-label block font-normal text-ink">Prazo de financiamento</span>
           <div role="group" aria-label="Prazo de financiamento em anos" appM3Group>
             @for (years of termYearPresets; track years) {
               <button
@@ -141,7 +136,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
                 [active]="termYears() === years"
                 (click)="selectTermYears(years)"
                 [attr.aria-pressed]="termYears() === years"
-                class="flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
+                class="type-ui-meta type-numeric flex min-h-[44px] flex-1 items-center justify-center px-3 py-1.5 sm:min-h-[42px]"
               >
                 {{ years }} anos
               </button>
@@ -156,36 +151,34 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
       >
         <div class="space-y-4">
           <div class="space-y-1">
-            <p class="text-[13px] font-normal text-ink-muted">Parcela mensal estimada</p>
+            <p class="type-ui-meta text-ink-muted">Parcela mensal estimada</p>
             <p
               data-testid="simulator-monthly-payment"
-              class="font-display text-[clamp(1.75rem,3vw,2.125rem)] font-medium not-italic leading-[1.1] tracking-[-0.02em] text-brand tabular-nums"
+              class="type-display-lg type-numeric text-brand"
             >
               {{ formattedMonthlyPayment() }}
-              <span class="font-sans text-[14px] font-normal text-ink-muted">/mês</span>
+              <span class="type-ui-label font-normal text-ink-muted">/mês</span>
             </p>
           </div>
 
           <dl class="space-y-2.5 border-t border-border-subtle pt-4">
             <div class="flex items-baseline justify-between gap-3">
-              <dt class="text-[13px] font-normal text-ink-muted">
-                Entrada total (recursos + FGTS)
-              </dt>
-              <dd class="text-[14px] font-medium text-ink tabular-nums">
+              <dt class="type-ui-meta text-ink-muted">Entrada total (recursos + FGTS)</dt>
+              <dd class="type-ui-label type-numeric text-ink">
                 {{ formattedDownPaymentTotal() }}
               </dd>
             </div>
 
             <div class="flex items-baseline justify-between gap-3">
-              <dt class="text-[13px] font-normal text-ink-muted">Valor financiado</dt>
-              <dd class="text-[14px] font-normal text-ink tabular-nums">
+              <dt class="type-ui-meta text-ink-muted">Valor financiado</dt>
+              <dd class="type-ui-label type-numeric font-normal text-ink">
                 {{ formattedFinancedAmount() }}
               </dd>
             </div>
 
             <div class="flex items-baseline justify-between gap-3">
-              <dt class="text-[13px] font-normal text-ink-muted">Renda familiar sugerida</dt>
-              <dd class="text-[14px] font-normal text-ink tabular-nums">
+              <dt class="type-ui-meta text-ink-muted">Renda familiar sugerida</dt>
+              <dd class="type-ui-label type-numeric font-normal text-ink">
                 {{ formattedSuggestedIncome() }}
               </dd>
             </div>
@@ -200,7 +193,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
             appM3Button
             variant="tonal"
             data-testid="simulator-whatsapp-cta"
-            class="flex min-h-[46px] w-full items-center justify-center px-5 py-2.5 text-center text-[13px] leading-[1.35]"
+            class="type-ui-meta flex min-h-[46px] w-full items-center justify-center px-5 py-2.5 text-center font-medium"
           >
             Enviar simulação no WhatsApp
           </a>
@@ -208,9 +201,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
       </div>
     </div>
 
-    <p
-      class="mt-5 border-t border-border-subtle pt-4 text-[13px] font-normal leading-[1.5] text-ink-muted"
-    >
+    <p class="type-ui-meta mt-5 border-t border-border-subtle pt-4 text-ink-muted">
       Simulação estimativa para planejamento inicial. Taxas, correção (INCC/IPCA) e aprovação de
       crédito variam conforme o banco e a tabela vigente.
     </p>

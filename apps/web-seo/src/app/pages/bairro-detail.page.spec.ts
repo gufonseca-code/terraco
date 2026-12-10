@@ -1,19 +1,36 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, IMAGE_LOADER } from '@angular/common';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { terracoImageLoader } from '../app.config';
+import { MAIN_CONTENT_ID } from '../components/layout/page-shell.component';
 import { BAIRROS_BH, type BairroGuide } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
-import { JSONLD_SCRIPT_ID } from '../core/seo.service';
+import { JSONLD_SCRIPT_ID, SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 import { BairroDetailPageComponent } from './bairro-detail.page';
 
 interface JsonLdGraph {
   '@context': string;
   '@graph': Record<string, unknown>[];
+}
+
+function getTopLevelLandmarks(root: HTMLElement): {
+  mains: Element[];
+  headers: Element[];
+  footers: Element[];
+} {
+  const mains = Array.from(root.querySelectorAll('main'));
+  const headers = Array.from(root.querySelectorAll('header')).filter(
+    (el) => !el.closest('main, section, article, aside, nav'),
+  );
+  const footers = Array.from(root.querySelectorAll('footer')).filter(
+    (el) => !el.closest('main, section, article, aside, nav'),
+  );
+  return { mains, headers, footers };
 }
 
 function readBairroJsonLd(doc: Document): JsonLdGraph | null {
@@ -23,6 +40,164 @@ function readBairroJsonLd(doc: Document): JsonLdGraph | null {
   }
   return JSON.parse(script.textContent) as JsonLdGraph;
 }
+
+function createSharedProviders(
+  bairros: readonly BairroGuide[] = BAIRROS_BH,
+  lancamentos: readonly Lancamento[] = LANCAMENTOS,
+  options: { mockSeo?: boolean } = { mockSeo: true },
+) {
+  const bairrosSignal = signal<readonly BairroGuide[]>(bairros);
+  const lancamentosSignal = signal<readonly Lancamento[]>(lancamentos);
+
+  return [
+    provideZonelessChangeDetection(),
+    provideRouter([]),
+    {
+      provide: IMAGE_LOADER,
+      useValue: terracoImageLoader,
+    },
+    {
+      provide: BairrosService,
+      useValue: {
+        bairros: bairrosSignal,
+        getBySlug: (targetSlug: string) =>
+          bairros.find((item) => item.slug === targetSlug.toLowerCase()),
+      },
+    },
+    {
+      provide: LancamentosService,
+      useValue: {
+        lancamentos: lancamentosSignal,
+      },
+    },
+    ...(options.mockSeo
+      ? [
+          {
+            provide: SeoService,
+            useValue: {
+              updateBairroMeta: vi.fn(),
+              updateNotFoundMeta: vi.fn(),
+            },
+          },
+        ]
+      : []),
+    {
+      provide: UtmService,
+      useValue: {
+        buildWhatsAppUrl: (msg: string) => `https://wa.me/test?text=${encodeURIComponent(msg)}`,
+      },
+    },
+  ];
+}
+
+describe('BairroDetailPageComponent', () => {
+  let doc: Document | null = null;
+
+  afterEach(() => {
+    doc?.head.querySelectorAll('script[type="application/ld+json"]').forEach((el) => el.remove());
+    doc = null;
+  });
+
+  async function renderBairro(
+    slug: string,
+    bairros: readonly BairroGuide[] = BAIRROS_BH,
+    lancamentos: readonly Lancamento[] = LANCAMENTOS,
+  ): Promise<ComponentFixture<BairroDetailPageComponent>> {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [BairroDetailPageComponent],
+      providers: createSharedProviders(bairros, lancamentos),
+    });
+
+    doc = TestBed.inject(DOCUMENT);
+    const fixture = TestBed.createComponent(BairroDetailPageComponent);
+    fixture.componentRef.setInput('slug', slug);
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  it('renders a published neighborhood guide without 404 fallback and with valid top-level landmarks', async () => {
+    const fixture = await renderBairro('estoril');
+
+    const root = fixture.nativeElement as HTMLElement;
+    const main = root.querySelector(`main#${MAIN_CONTENT_ID}`);
+    const heading = root.querySelector('h1');
+    const heroImg = root.querySelector('figure img');
+
+    expect(main).not.toBeNull();
+    expect(heading?.textContent).toContain('Morar em Estoril, Belo Horizonte');
+    expect(root.querySelector('app-not-found-page')).toBeNull();
+    expect(heroImg?.getAttribute('sizes')).toBe('100vw');
+
+    const { mains, headers, footers } = getTopLevelLandmarks(root);
+    expect(mains).toHaveLength(1);
+    expect(headers).toHaveLength(1);
+    expect(footers).toHaveLength(1);
+
+    fixture.destroy();
+  });
+
+  it('renders NotFoundPageComponent with a single top-level main, header, and footer for an unknown slug', async () => {
+    const fixture = await renderBairro('bairro-inexistente');
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-not-found-page')).not.toBeNull();
+    expect(root.querySelector('h1')?.textContent?.trim()).toBe('404');
+
+    const { mains, headers, footers } = getTopLevelLandmarks(root);
+    expect(mains).toHaveLength(1);
+    expect(headers).toHaveLength(1);
+    expect(footers).toHaveLength(1);
+    expect(mains[0].querySelector('main')).toBeNull();
+
+    fixture.destroy();
+  });
+
+  it('renders NotFoundPageComponent without nested main landmarks when @boundary catches a render error', async () => {
+    const estoril = BAIRROS_BH.find((item) => item.slug === 'estoril');
+    expect(estoril).toBeDefined();
+
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    try {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [BairroDetailPageComponent],
+        providers: [
+          ...createSharedProviders(),
+          {
+            provide: BairrosService,
+            useValue: {
+              getBySlug: () => estoril,
+              bairros: () => {
+                throw new Error('Simulated render failure inside @boundary');
+              },
+            },
+          },
+        ],
+      });
+
+      doc = TestBed.inject(DOCUMENT);
+      const fixture = TestBed.createComponent(BairroDetailPageComponent);
+      fixture.componentRef.setInput('slug', 'estoril');
+      await fixture.whenStable();
+
+      const root = fixture.nativeElement as HTMLElement;
+      expect(root.querySelector('app-not-found-page')).not.toBeNull();
+      expect(root.querySelector('h1')?.textContent?.trim()).toBe('404');
+
+      const { mains, headers, footers } = getTopLevelLandmarks(root);
+      expect(mains).toHaveLength(1);
+      expect(headers).toHaveLength(1);
+      expect(footers).toHaveLength(1);
+      expect(mains[0].querySelector('main')).toBeNull();
+
+      fixture.destroy();
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
+  });
+});
 
 describe('BairroDetailPageComponent JSON-LD', () => {
   let doc: Document | null = null;
@@ -37,37 +212,10 @@ describe('BairroDetailPageComponent JSON-LD', () => {
     bairros: readonly BairroGuide[] = BAIRROS_BH,
     lancamentos: readonly Lancamento[] = LANCAMENTOS,
   ): Promise<ComponentFixture<BairroDetailPageComponent>> {
-    const testBairros = bairros.map((item) => ({ ...item, media: undefined }));
-    const bairrosSignal = signal<readonly BairroGuide[]>(testBairros);
-    const lancamentosSignal = signal<readonly Lancamento[]>(lancamentos);
-
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [BairroDetailPageComponent],
-      providers: [
-        provideZonelessChangeDetection(),
-        provideRouter([]),
-        {
-          provide: BairrosService,
-          useValue: {
-            bairros: bairrosSignal,
-            getBySlug: (targetSlug: string) =>
-              testBairros.find((item) => item.slug === targetSlug.toLowerCase()),
-          },
-        },
-        {
-          provide: LancamentosService,
-          useValue: {
-            lancamentos: lancamentosSignal,
-          },
-        },
-        {
-          provide: UtmService,
-          useValue: {
-            buildWhatsAppUrl: (msg: string) => `https://wa.me/test?text=${encodeURIComponent(msg)}`,
-          },
-        },
-      ],
+      providers: createSharedProviders(bairros, lancamentos, { mockSeo: false }),
     });
 
     doc = TestBed.inject(DOCUMENT);
@@ -113,12 +261,12 @@ describe('BairroDetailPageComponent JSON-LD', () => {
     fixture.destroy();
   });
 
-  it('renders shared app-m3-accordion with ArrowDown, ArrowUp, Home, and End focus cycling', async () => {
+  it('renders shared app-faq-accordion with ArrowDown, ArrowUp, Home, and End focus cycling', async () => {
     const fixture = await renderBairro('estoril');
     const hostEl = fixture.nativeElement as HTMLElement;
     document.body.appendChild(hostEl);
     try {
-      const accordion = hostEl.querySelector('app-m3-accordion');
+      const accordion = hostEl.querySelector('app-faq-accordion');
       expect(accordion).not.toBeNull();
 
       const triggers = Array.from(accordion!.querySelectorAll<HTMLButtonElement>('button'));

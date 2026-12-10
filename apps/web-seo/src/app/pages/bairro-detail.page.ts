@@ -4,15 +4,16 @@ import { RouterLink } from '@angular/router';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { PageShellComponent } from '../components/layout/page-shell.component';
 import {
-  M3AccordionComponent,
-  type M3AccordionItem,
-} from '../components/shared/m3-accordion.component';
+  FaqAccordionComponent,
+  type FaqAccordionItem,
+} from '../components/shared/faq-accordion.component';
 import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
 import {
   type JourneyDestination,
   NextJourneyComponent,
 } from '../components/shared/next-journey.component';
 import { SectionHandoffComponent } from '../components/shared/section-handoff.component';
+import { TerracoIconComponent } from '../components/shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
 import { type BairroSummary } from '../core/bairros.types';
 import { BairrosService } from '../core/bairros.service';
@@ -21,7 +22,7 @@ import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 import { normalizeSearchText } from '../core/format.utils';
-import { NotFoundContentComponent, NotFoundPageComponent } from './not-found.page';
+import { NotFoundPageComponent } from './not-found.page';
 
 interface EditorialPillar {
   readonly index: string;
@@ -34,22 +35,22 @@ interface EditorialPillar {
   imports: [
     NgOptimizedImage,
     PageShellComponent,
-    NotFoundContentComponent,
     NotFoundPageComponent,
     LaunchCardComponent,
-    M3AccordionComponent,
+    FaqAccordionComponent,
     M3ButtonDirective,
     M3ChipDirective,
     NextJourneyComponent,
     SectionHandoffComponent,
+    TerracoIconComponent,
     ViewTransitionDirective,
     RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bairro(); as current) {
-      <app-page-shell mainClass="flex flex-1 flex-col bg-canvas">
-        @boundary {
+      @boundary {
+        <app-page-shell mainClass="flex flex-1 flex-col bg-canvas">
           <section
             aria-labelledby="bairro-heading"
             class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-14 lg:pt-14 lg:pb-16"
@@ -57,7 +58,7 @@ interface EditorialPillar {
             <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
               <nav aria-label="Navegação estrutural" class="mb-5">
                 <ol
-                  class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted"
+                  class="flex flex-wrap items-center gap-2 type-ui-meta font-normal text-ink-muted"
                 >
                   <li>
                     <a
@@ -88,11 +89,11 @@ interface EditorialPillar {
               >
                 <div class="max-w-3xl space-y-4">
                   <div class="flex flex-wrap items-center gap-2.5">
-                    <p class="text-[13px] font-normal text-ink-muted sm:text-[14px]">
+                    <p class="type-ui-meta font-normal text-ink-muted sm:text-ui-label">
                       {{ current.regiao }} · {{ current.cidade }}, {{ current.uf }}
                     </p>
                     <span
-                      class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-brand tabular-nums"
+                      class="inline-flex items-center rounded-pill bg-brand-soft px-2.5 py-0.5 type-ui-meta text-brand type-numeric"
                     >
                       @if (matchingLaunches().length > 0) {
                         {{ matchingLaunches().length }}
@@ -119,14 +120,12 @@ interface EditorialPillar {
                     appViewTransition="bairro-title"
                     [vtSlug]="current.slug"
                     [vtActive]="true"
-                    class="font-display text-[clamp(2rem,4.2vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
+                    class="type-display-lg text-ink"
                   >
                     Morar em {{ current.nome }}, {{ current.cidade }}
                   </h1>
 
-                  <p
-                    class="max-w-[60ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
-                  >
+                  <p class="max-w-[60ch] type-body-md text-ink-muted">
                     {{ current.resumo }}
                   </p>
 
@@ -142,22 +141,10 @@ interface EditorialPillar {
                     <a
                       routerLink="/lancamentos"
                       [queryParams]="{ q: current.nome }"
-                      class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
+                      class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 type-ui-label font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
                     >
                       <span>Abrir no catálogo completo</span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        class="terraco-link-arrow h-4 w-4 shrink-0"
-                      >
-                        <path d="M4.5 10h11" />
-                        <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                      </svg>
+                      <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
                     </a>
                   </div>
                 </div>
@@ -173,12 +160,12 @@ interface EditorialPillar {
                       [alt]="media.alt"
                       fill
                       priority
-                      sizes="(max-width: 1280px) 100vw, 1216px"
+                      sizes="100vw"
                       class="h-full w-full object-cover object-center"
                     />
                   </div>
                   @if (media.caption) {
-                    <figcaption class="mt-2.5 text-[13px] font-normal leading-[1.4] text-ink-muted">
+                    <figcaption class="mt-2.5 type-ui-meta font-normal text-ink-muted">
                       {{ media.caption }}
                     </figcaption>
                   }
@@ -194,13 +181,10 @@ interface EditorialPillar {
             <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
               <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
                 <div class="space-y-3 lg:col-span-4">
-                  <h2
-                    id="bairro-guia-heading"
-                    class="font-display text-[clamp(1.625rem,2.8vw,2.125rem)] font-medium not-italic leading-[1.12] tracking-[-0.025em] text-ink"
-                  >
+                  <h2 id="bairro-guia-heading" class="type-display-lg text-ink">
                     O dia a dia em {{ current.nome }}
                   </h2>
-                  <p class="max-w-[38ch] text-[15px] font-normal leading-[1.55] text-ink-muted">
+                  <p class="max-w-[38ch] type-body-md text-ink-muted">
                     Mobilidade, serviços de rotina e o perfil dos novos condomínios residenciais da
                     região.
                   </p>
@@ -212,13 +196,11 @@ interface EditorialPillar {
                   @for (pillar of editorialPillars(); track pillar.index) {
                     <div class="grid gap-2 py-6 sm:grid-cols-12 sm:items-baseline sm:gap-6 sm:py-7">
                       <h3
-                        class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink sm:col-span-4"
+                        class="font-display text-lg font-medium not-italic leading-snug tracking-tight text-ink sm:col-span-4"
                       >
                         {{ pillar.title }}
                       </h3>
-                      <p
-                        class="max-w-[58ch] text-[15px] font-normal leading-[1.6] text-ink-muted sm:col-span-8"
-                      >
+                      <p class="max-w-[58ch] type-body-md text-ink-muted sm:col-span-8">
                         {{ pillar.content }}
                       </p>
                     </div>
@@ -236,14 +218,11 @@ interface EditorialPillar {
             <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
               <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
                 <div class="max-w-2xl space-y-2">
-                  <h2
-                    id="bairro-lancamentos-heading"
-                    class="font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
-                  >
+                  <h2 id="bairro-lancamentos-heading" class="type-display-lg text-ink">
                     Lançamentos em {{ current.nome }}
                   </h2>
                   @if (matchingLaunches().length === 0) {
-                    <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base">
+                    <p class="type-body-md text-ink-muted">
                       No momento não temos um lançamento aberto dentro do
                       {{ current.nome }}, mas você pode ser avisado primeiro no WhatsApp ou conhecer
                       opções a poucos minutos de distância.
@@ -255,22 +234,10 @@ interface EditorialPillar {
                   <a
                     routerLink="/lancamentos"
                     [queryParams]="{ q: current.nome }"
-                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 text-[14px] font-medium text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
+                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 type-ui-label text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
                   >
                     <span>Ver no catálogo</span>
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="terraco-link-arrow h-4 w-4 shrink-0"
-                    >
-                      <path d="M4.5 10h11" />
-                      <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                    </svg>
+                    <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
                   </a>
                 }
               </div>
@@ -285,9 +252,7 @@ interface EditorialPillar {
                 <div class="mt-8 space-y-6">
                   @if (nearbyLaunches().length > 0) {
                     <div class="space-y-5">
-                      <h3
-                        class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
-                      >
+                      <h3 class="type-heading-md text-ink">
                         A poucos minutos do {{ current.nome }}
                       </h3>
 
@@ -308,41 +273,17 @@ interface EditorialPillar {
                       [href]="bairroWhatsappHref()"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
+                      class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 type-ui-label text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
                     >
                       <span>Receber aviso no WhatsApp sobre {{ current.nome }}</span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        class="terraco-link-arrow h-4 w-4 shrink-0"
-                      >
-                        <path d="M4.5 10h11" />
-                        <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                      </svg>
+                      <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
                     </a>
                     <a
                       routerLink="/lancamentos"
-                      class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
+                      class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 type-ui-label font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
                     >
                       <span>Explorar todos os lançamentos em BH</span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        class="terraco-link-arrow h-4 w-4 shrink-0"
-                      >
-                        <path d="M4.5 10h11" />
-                        <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                      </svg>
+                      <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
                     </a>
                   </div>
                 </div>
@@ -367,14 +308,12 @@ interface EditorialPillar {
                 <div class="space-y-3 lg:col-span-7">
                   <h2
                     id="bairro-whatsapp-heading"
-                    class="max-w-xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
+                    class="max-w-xl type-display-lg text-ink-inverse"
                   >
                     Quer tirar dúvidas sobre morar ou investir no
                     {{ current.nome }}?
                   </h2>
-                  <p
-                    class="max-w-[54ch] text-[15px] font-normal leading-[1.55] text-ink-inverse/80 sm:text-base"
-                  >
+                  <p class="max-w-[54ch] type-body-md text-ink-inverse/80">
                     Converse direto no WhatsApp sobre ruas, previsão de entrega, plantas disponíveis
                     e opções de financiamento na região.
                   </p>
@@ -389,11 +328,11 @@ interface EditorialPillar {
                     rel="noopener noreferrer"
                     appM3Button
                     variant="primary"
-                    class="inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 text-[14px] leading-[1.35]"
+                    class="type-ui-label inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5"
                   >
                     Tirar dúvidas sobre {{ current.nome }} no WhatsApp
                   </a>
-                  <p class="text-[13px] font-normal text-ink-inverse/70">
+                  <p class="type-ui-meta font-normal text-ink-inverse/70">
                     Sem formulário longo e sem ligações indesejadas.
                   </p>
                 </div>
@@ -408,47 +347,29 @@ interface EditorialPillar {
           >
             <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
               <div class="max-w-3xl">
-                <h2
-                  id="bairro-faq-heading"
-                  class="font-display text-[clamp(1.5rem,2.8vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.025em] text-ink"
-                >
+                <h2 id="bairro-faq-heading" class="type-display-lg text-ink">
                   Perguntas frequentes sobre {{ current.nome }}
                 </h2>
 
-                <app-m3-accordion
+                <app-faq-accordion
+                  class="mt-6 sm:mt-8"
                   [items]="faqItems()"
                   [idPrefix]="'bairro-faq-' + current.slug"
-                  [resetKey]="current.slug"
-                  class="mt-6 sm:mt-8"
+                  [resetKey]="slug()"
                 />
               </div>
 
               <div class="mt-12 border-t border-border-subtle pt-10 sm:mt-14">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <h2
-                    id="outros-bairros-heading"
-                    class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
-                  >
+                  <h2 id="outros-bairros-heading" class="type-heading-md text-ink">
                     Explorar outros bairros em Belo Horizonte
                   </h2>
                   <a
                     routerLink="/bairros"
-                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
+                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 type-ui-label font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
                   >
                     <span>Ver índice de bairros</span>
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="terraco-link-arrow h-4 w-4 shrink-0"
-                    >
-                      <path d="M4.5 10h11" />
-                      <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                    </svg>
+                    <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
                   </a>
                 </div>
 
@@ -459,7 +380,7 @@ interface EditorialPillar {
                       appM3Chip
                       tone="brand"
                       [active]="false"
-                      class="inline-flex min-h-[40px] items-center px-4 py-1.5 text-[13px] sm:text-[14px]"
+                      class="type-ui-meta inline-flex min-h-[40px] items-center px-4 py-1.5 sm:text-ui-label"
                     >
                       {{ other.nome }}
                     </a>
@@ -475,10 +396,10 @@ interface EditorialPillar {
             variant="editorial"
             [destinations]="nextDestinations()"
           />
-        } @error {
-          <app-not-found-content />
-        }
-      </app-page-shell>
+        </app-page-shell>
+      } @error {
+        <app-not-found-page />
+      }
     } @else {
       <app-not-found-page />
     }
@@ -583,12 +504,16 @@ export class BairroDetailPageComponent {
     return list;
   });
 
-  readonly faqItems = computed<readonly M3AccordionItem[]>(() =>
-    (this.bairro()?.faqs ?? []).map((faq) => ({
+  readonly faqItems = computed<readonly FaqAccordionItem[]>(() => {
+    const current = this.bairro();
+    if (!current) {
+      return [];
+    }
+    return current.faqs.map((faq) => ({
       question: faq.pergunta,
       answer: faq.resposta,
-    })),
-  );
+    }));
+  });
 
   constructor() {
     effect(() => {

@@ -20,7 +20,7 @@ const CHIP_TONE_CLASSES: Record<
       'border border-border-control bg-surface-container-low text-ink font-normal hover:border-ink-muted hover:bg-surface-container-lowest',
   },
   dark: {
-    active: 'border border-transparent bg-surface-container text-ink font-semibold shadow-chip',
+    active: 'border border-transparent bg-surface-container text-ink font-medium shadow-chip',
     inactive:
       'border border-transparent bg-white/[0.08] text-ink-inverse/85 font-normal hover:bg-white/[0.14] hover:text-ink-inverse',
   },

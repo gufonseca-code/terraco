@@ -24,8 +24,8 @@ describe('LaunchJourneyComponent', () => {
     hostEl.remove();
   });
 
-  it('renders shared app-m3-accordion and cycles keyboard focus with ArrowDown, ArrowUp, Home, and End', async () => {
-    const accordion = hostEl.querySelector('app-m3-accordion');
+  it('renders shared app-faq-accordion and cycles keyboard focus with ArrowDown, ArrowUp, Home, and End', async () => {
+    const accordion = hostEl.querySelector('app-faq-accordion');
     expect(accordion).not.toBeNull();
 
     const triggers = Array.from(accordion!.querySelectorAll<HTMLButtonElement>('button'));

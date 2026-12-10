@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { LAUNCH_JOURNEY_FAQS } from '../../core/launch-journey.data';
-import { M3AccordionComponent } from '../shared/m3-accordion.component';
+import { FaqAccordionComponent } from '../shared/faq-accordion.component';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 export interface LaunchJourneyStep {
   readonly number: string;
@@ -32,7 +33,7 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
 
 @Component({
   selector: 'app-launch-journey',
-  imports: [M3AccordionComponent],
+  imports: [FaqAccordionComponent, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -42,12 +43,7 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
     >
       <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="space-y-6 sm:space-y-8">
-          <h2
-            id="launch-journey-heading"
-            class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-          >
-            Como funciona
-          </h2>
+          <h2 id="launch-journey-heading" class="type-display-lg text-ink">Como funciona</h2>
 
           <ol class="grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-6">
             @for (step of steps; track step.number) {
@@ -55,15 +51,15 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
                 class="flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-border-subtle bg-elevated p-5 sm:p-6"
               >
                 <div class="space-y-2.5">
-                  <span
-                    class="inline-block font-sans text-[13px] font-medium tracking-[0.04em] text-brand tabular-nums"
-                  >
+                  <span class="inline-block type-ui-meta type-numeric text-brand">
                     {{ step.number }}
                   </span>
-                  <h3 class="font-display text-[1.125rem] font-medium leading-[1.25] text-ink">
+                  <h3 class="font-display text-lg font-medium leading-snug text-ink">
                     {{ step.title }}
                   </h3>
-                  <p class="text-[14px] font-normal leading-[1.6] text-ink-muted sm:text-[15px]">
+                  <p
+                    class="type-ui-label font-normal leading-relaxed text-ink-muted sm:text-body-md"
+                  >
                     {{ step.description }}
                   </p>
                 </div>
@@ -73,22 +69,10 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
                     [href]="whatsappHref()"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover"
+                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 type-ui-label text-brand hover:text-brand-hover focus-visible:text-brand-hover"
                   >
                     <span>Chamar no WhatsApp</span>
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="terraco-link-arrow h-4 w-4 shrink-0"
-                    >
-                      <path d="M4.5 10h11" />
-                      <path d="m11 5.5 4.5 4.5-4.5 4.5" />
-                    </svg>
+                    <app-icon name="arrow-right" svgClass="terraco-link-arrow h-4 w-4 shrink-0" />
                   </a>
                 }
               </li>
@@ -101,18 +85,13 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
           class="mt-12 border-t border-border-subtle pt-12 sm:mt-14 sm:pt-14 scroll-mt-28"
         >
           <div class="max-w-3xl">
-            <h2
-              id="launch-faq-heading"
-              class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-            >
-              Perguntas frequentes
-            </h2>
+            <h2 id="launch-faq-heading" class="type-display-lg text-ink">Perguntas frequentes</h2>
 
-            <app-m3-accordion
+            <app-faq-accordion
+              class="mt-6 sm:mt-8"
               [items]="faqs"
               [idPrefix]="faqIdPrefix()"
               [resetKey]="slug()"
-              class="mt-6 sm:mt-8"
             />
           </div>
         </div>

@@ -14,10 +14,11 @@ import { ConsentService } from '../../core/consent.service';
 import { CONSENT_BANNER_INSET_ID, ViewportInsetsService } from '../../core/viewport-insets.service';
 import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../shared/dialog.utils';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 @Component({
   selector: 'app-consent-banner',
-  imports: [RouterLink, M3ButtonDirective],
+  imports: [RouterLink, M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'onDocumentEscape()',
@@ -44,32 +45,20 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
             aria-label="Fechar aviso de cookies"
             class="absolute right-2.5 top-2.5 inline-flex h-8 w-8 shrink-0 items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="h-4 w-4"
-            >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
+            <app-icon name="close" svgClass="h-4 w-4" />
           </button>
 
           <div class="min-w-0 flex-1">
             <h2
               id="consent-banner-title"
-              class="pr-9 font-display text-[1.0625rem] font-medium leading-[1.2] tracking-[-0.02em] text-ink sm:pr-0 sm:text-[1.125rem]"
+              class="pr-9 font-display text-lg font-medium leading-tight tracking-tight text-ink sm:pr-0"
             >
               Seus dados, sua escolha
             </h2>
 
             <p
               id="consent-banner-description"
-              class="mt-1.5 text-[13px] font-normal leading-[1.45] text-ink-muted sm:mt-1"
+              class="mt-1.5 type-ui-meta font-normal leading-relaxed text-ink-muted sm:mt-1"
             >
               Usamos cookies de medição para entender como o site é usado e melhorar os lançamentos
               que mostramos. Nada é carregado antes da sua escolha. Saiba mais na nossa
@@ -88,7 +77,7 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
               appM3Button
               variant="outline"
               (click)="onDecline()"
-              class="inline-flex min-h-[40px] flex-1 items-center justify-center px-4 py-2 text-[13px] leading-[1.3] hover:bg-elevated sm:flex-none"
+              class="type-ui-meta inline-flex min-h-[40px] flex-1 items-center justify-center px-4 py-2 hover:bg-elevated sm:flex-none"
             >
               Recusar
             </button>
@@ -98,7 +87,7 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
               appM3Button
               variant="primary"
               (click)="onAccept()"
-              class="inline-flex min-h-[40px] flex-1 items-center justify-center px-4 py-2 text-[13px] leading-[1.3] sm:flex-none"
+              class="type-ui-meta inline-flex min-h-[40px] flex-1 items-center justify-center px-4 py-2 sm:flex-none"
             >
               Aceitar
             </button>
