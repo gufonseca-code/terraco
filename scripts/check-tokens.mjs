@@ -14,8 +14,9 @@
  * Exits 1 on any violation.
  */
 
-import { readdir, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { walkFiles } from './lib/node-utils.mjs';
 import {
   ROOT_DIR,
   THEME_CSS_PATH,
@@ -167,20 +168,6 @@ function findRootDeclarations(css) {
   return declarations;
 }
 
-async function collectFiles(dir) {
-  const entries = await readdir(dir, { withFileTypes: true });
-  const files = [];
-  for (const entry of entries) {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...(await collectFiles(fullPath)));
-    } else if (TEXT_FILE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
-      files.push(fullPath);
-    }
-  }
-  return files;
-}
-
 async function readOptionalFile(filePath) {
   try {
     return await readFile(filePath, 'utf8');
@@ -313,9 +300,10 @@ async function main() {
   }
 
   // 4. Verify zero stale color literals in branding/ and apps/web-seo/src/
+  const isTextFile = (filePath) => TEXT_FILE_EXTENSIONS.has(path.extname(filePath).toLowerCase());
   const [brandingFiles, srcFiles] = await Promise.all([
-    collectFiles(BRANDING_DIR),
-    collectFiles(WEB_SRC_DIR),
+    walkFiles(BRANDING_DIR, { filter: isTextFile }),
+    walkFiles(WEB_SRC_DIR, { filter: isTextFile }),
   ]);
   const scannedFiles = [...brandingFiles, ...srcFiles];
   for (const filePath of scannedFiles) {
