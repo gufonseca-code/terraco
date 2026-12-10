@@ -154,9 +154,16 @@
           @if (result().keysBalloon > 0) {
             <div class="flex items-baseline justify-between gap-3">
               <dt class="type-ui-meta type-numeric text-ink-muted">
-                Chaves (mês {{ directTermMonths() }})
+                @if (directInccRate() > 0) {
+                  Chaves projetadas (mês {{ directTermMonths() }})
+                } @else {
+                  Chaves (mês {{ directTermMonths() }})
+                }
               </dt>
-              <dd class="type-ui-label type-numeric text-right font-normal text-ink">
+              <dd
+                data-testid="simulator-direct-keys"
+                class="type-ui-label type-numeric text-right font-normal text-ink"
+              >
                 {{ formattedDirectKeysBalloon() }}
               </dd>
             </div>
