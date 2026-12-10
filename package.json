@@ -35,6 +35,7 @@
     "test:firestore-rules": "node --test scripts/test-firestore-rules.mjs",
     "test:storage-rules": "node --test scripts/test-storage-rules.mjs",
     "test:hosting-redirects": "node --test scripts/test-verify-hosting-redirects.mjs",
+    "test:www-redirects": "node --test scripts/test-verify-www-redirects.mjs",
     "test:live-production": "node --test scripts/test-verify-live-production.mjs",
     "test:e2e": "playwright test",
     "media:optimize": "node scripts/optimize-and-upload-media.mjs --local-only",
