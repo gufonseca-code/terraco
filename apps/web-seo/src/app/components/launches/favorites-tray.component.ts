@@ -154,11 +154,9 @@ export class FavoritesTrayComponent {
       }
 
       untracked(() => {
-        const knownSummarySlugs = new Set(
-          this.lancamentosService.lancamentos().map((launch) => launch.slug),
-        );
+        const launchesBySlug = this.favoritesService.launchesBySlug();
         const missingSlugs = favoriteSlugs.filter(
-          (slug) => !this.lancamentosService.getBySlug(slug) && !knownSummarySlugs.has(slug),
+          (slug) => !this.lancamentosService.getBySlug(slug) && !launchesBySlug.has(slug),
         );
 
         this.favoritesService.pendingComparisonOpen.set(false);

@@ -54,6 +54,10 @@ export class FavoritesService {
   private readonly internalEvents = new WeakSet<Event>();
 
   readonly favorites = signal<string[]>([]);
+  readonly favoriteSlugsSet = computed<ReadonlySet<string>>(() => new Set(this.favorites()));
+  readonly launchesBySlug = computed<ReadonlyMap<string, LancamentoSummary>>(
+    () => new Map(this.lancamentosService.lancamentos().map((launch) => [launch.slug, launch])),
+  );
   readonly pendingComparisonOpen = signal(false);
   readonly pendingComparisonOpener = signal<HTMLElement | null>(null);
 
@@ -63,9 +67,7 @@ export class FavoritesService {
       return [];
     }
 
-    const bySlug = new Map(
-      this.lancamentosService.lancamentos().map((launch) => [launch.slug, launch]),
-    );
+    const bySlug = this.launchesBySlug();
 
     const matched: (Lancamento | LancamentoSummary)[] = [];
     const seen = new Set<string>();
@@ -142,7 +144,7 @@ export class FavoritesService {
   }
 
   isFavorited(slug: string): boolean {
-    return this.favorites().includes(slug);
+    return this.favoriteSlugsSet().has(slug);
   }
 
   toggle(slug: string): void {
@@ -151,7 +153,7 @@ export class FavoritesService {
     }
 
     const current = this.favorites();
-    const next = current.includes(slug)
+    const next = this.favoriteSlugsSet().has(slug)
       ? current.filter((item) => item !== slug)
       : [...current, slug];
 
@@ -164,15 +166,16 @@ export class FavoritesService {
     }
 
     const current = this.favorites();
-    const existing = new Set(current);
+    const existing = this.favoriteSlugsSet();
+    const addedSet = new Set<string>();
     const added: string[] = [];
 
     for (const rawSlug of slugs) {
       const slug = rawSlug.trim();
-      if (!slug || existing.has(slug)) {
+      if (!slug || existing.has(slug) || addedSet.has(slug)) {
         continue;
       }
-      existing.add(slug);
+      addedSet.add(slug);
       added.push(slug);
     }
 

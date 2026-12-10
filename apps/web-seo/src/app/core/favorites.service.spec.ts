@@ -2,7 +2,7 @@ import { ApplicationRef, provideZonelessChangeDetection, signal } from '@angular
 import { TestBed } from '@angular/core/testing';
 import { FAVORITES_EVENT, FavoritesService, STORAGE_KEY } from './favorites.service';
 import { LANCAMENTOS } from './lancamentos.data';
-import { type LancamentoSummary } from './lancamentos.helpers';
+import { type LancamentoSummary, toLancamentoSummary } from './lancamentos.helpers';
 import { LancamentosService } from './lancamentos.service';
 
 describe('FavoritesService', () => {
@@ -232,5 +232,126 @@ describe('FavoritesService', () => {
     TestBed.inject(ApplicationRef).tick();
 
     expect(loadLancamentos).not.toHaveBeenCalled();
+  });
+
+  it('memoizes favoriteSlugsSet across repeated isFavorited reads and updates on toggle, addMany, clear, and external FAVORITES_EVENT', () => {
+    const initialSet = service.favoriteSlugsSet();
+    expect(service.isFavorited('prime-view')).toBe(false);
+    expect(service.isFavorited('horizon')).toBe(false);
+    expect(service.favoriteSlugsSet()).toBe(initialSet);
+
+    service.toggle('prime-view');
+    const afterToggleSet = service.favoriteSlugsSet();
+    expect(afterToggleSet).not.toBe(initialSet);
+    expect(service.isFavorited('prime-view')).toBe(true);
+    expect(service.isFavorited('horizon')).toBe(false);
+    expect(service.favoriteSlugsSet()).toBe(afterToggleSet);
+
+    service.addMany(['horizon', 'prime-view', 'upside-square']);
+    const afterAddManySet = service.favoriteSlugsSet();
+    expect(afterAddManySet).not.toBe(afterToggleSet);
+    expect(service.isFavorited('horizon')).toBe(true);
+    expect(service.isFavorited('upside-square')).toBe(true);
+    expect(service.favoriteSlugsSet()).toBe(afterAddManySet);
+
+    service.clear();
+    const afterClearSet = service.favoriteSlugsSet();
+    expect(afterClearSet).not.toBe(afterAddManySet);
+    expect(afterClearSet.size).toBe(0);
+    expect(service.isFavorited('prime-view')).toBe(false);
+    expect(service.favoriteSlugsSet()).toBe(afterClearSet);
+
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(['brumadinho-165']));
+    window.dispatchEvent(new Event(FAVORITES_EVENT));
+    const afterExternalEventSet = service.favoriteSlugsSet();
+    expect(afterExternalEventSet).not.toBe(afterClearSet);
+    expect(service.isFavorited('brumadinho-165')).toBe(true);
+    expect(service.favoriteSlugsSet()).toBe(afterExternalEventSet);
+  });
+
+  it('memoizes launchesBySlug across favorite updates and scales on a 100-launch catalog with 20 saved slugs', () => {
+    const baseLaunch = LANCAMENTOS[0]!;
+    const baseSummary = toLancamentoSummary(baseLaunch);
+    const syntheticCatalog: LancamentoSummary[] = Array.from({ length: 100 }, (_, index) => ({
+      ...baseSummary,
+      slug: `launch-${index}`,
+      nome: `Launch ${index}`,
+      imagemAlt: `Launch ${index}`,
+    }));
+
+    const catalogSignal = signal<readonly LancamentoSummary[]>(syntheticCatalog);
+    let catalogReads = 0;
+    const trackedLancamentos = (): readonly LancamentoSummary[] => {
+      catalogReads += 1;
+      return catalogSignal();
+    };
+
+    const hydratedLaunch = {
+      ...baseLaunch,
+      slug: 'launch-0',
+      nome: 'Hydrated Launch 0',
+    };
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: trackedLancamentos,
+            getBySlug: (slug: string) => (slug === 'launch-0' ? hydratedLaunch : undefined),
+            loadLancamentos: vi.fn(() => Promise.resolve([])),
+          },
+        },
+      ],
+    });
+
+    const isolatedService = TestBed.inject(FavoritesService);
+    const savedSlugs = Array.from({ length: 20 }, (_, index) => `launch-${index}`);
+    isolatedService.addMany(savedSlugs);
+
+    const initialMap = isolatedService.launchesBySlug();
+    const initialResolved = isolatedService.resolvedFavorites();
+    expect(initialMap.size).toBe(100);
+    expect(initialResolved.length).toBe(20);
+    expect(initialResolved[0]?.nome).toBe('Hydrated Launch 0');
+
+    const readsAfterInitialBuild = catalogReads;
+    const setBeforeCardChecks = isolatedService.favoriteSlugsSet();
+
+    // 100 card membership checks reuse the single memoized Set instance
+    let favoritedCount = 0;
+    for (const launch of syntheticCatalog) {
+      if (isolatedService.isFavorited(launch.slug)) {
+        favoritedCount += 1;
+      }
+    }
+    expect(favoritedCount).toBe(20);
+    expect(isolatedService.favoriteSlugsSet()).toBe(setBeforeCardChecks);
+
+    // Toggling favorites updates resolvedFavorites without rebuilding launchesBySlug
+    isolatedService.toggle('launch-20');
+    expect(isolatedService.resolvedFavorites().length).toBe(21);
+    expect(isolatedService.launchesBySlug()).toBe(initialMap);
+    expect(catalogReads).toBe(readsAfterInitialBuild);
+
+    isolatedService.toggle('launch-5');
+    expect(isolatedService.resolvedFavorites().length).toBe(20);
+    expect(isolatedService.launchesBySlug()).toBe(initialMap);
+    expect(catalogReads).toBe(readsAfterInitialBuild);
+
+    // Updating the catalog signal recomputes launchesBySlug automatically
+    catalogSignal.set([
+      ...syntheticCatalog,
+      {
+        ...syntheticCatalog[0]!,
+        slug: 'launch-100',
+        nome: 'Launch 100',
+      },
+    ]);
+    const updatedMap = isolatedService.launchesBySlug();
+    expect(updatedMap).not.toBe(initialMap);
+    expect(updatedMap.size).toBe(101);
   });
 });

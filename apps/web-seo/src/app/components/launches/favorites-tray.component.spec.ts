@@ -11,6 +11,7 @@ import {
   ViewportInsetsService,
   type Lancamento,
   type LancamentoSummary,
+  toLancamentoSummary,
 } from '../../core';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { FavoritesTrayComponent } from './favorites-tray.component';
@@ -326,6 +327,78 @@ describe('FavoritesTrayComponent', () => {
     } finally {
       externalOpener.remove();
     }
+  });
+
+  it('resolves savedLaunches without rebuilding launchesBySlug when only favorites change and preserves getBySlug precedence', async () => {
+    const summaryOnly: LancamentoSummary = {
+      ...toLancamentoSummary(MOCK_LAUNCHES[0]!),
+      nome: 'Prime View (Resumo)',
+    };
+    const secondSummary: LancamentoSummary = {
+      ...toLancamentoSummary(MOCK_LAUNCHES[1]!),
+      nome: 'Upside Square (Resumo)',
+    };
+    const hydratedDetail: Lancamento = {
+      ...MOCK_LAUNCHES[0]!,
+      nome: 'Prime View (Detalhe Hidratado)',
+    };
+
+    const summaries: readonly LancamentoSummary[] = [summaryOnly, secondSummary];
+    const mapSpy = vi.spyOn(summaries, 'map');
+    const summariesSignal = signal<readonly LancamentoSummary[]>(summaries);
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [FavoritesTrayComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: summariesSignal,
+            getBySlug: (slug: string) => (slug === 'prime-view' ? hydratedDetail : undefined),
+            loadBySlug: vi.fn(() => Promise.resolve(undefined)),
+            loadBySlugs: vi.fn(() => Promise.resolve([])),
+          },
+        },
+      ],
+    });
+
+    const isolatedFixture = TestBed.createComponent(FavoritesTrayComponent);
+    const isolatedComponent = isolatedFixture.componentInstance;
+    const isolatedFavorites = TestBed.inject(FavoritesService);
+    const dialog = isolatedFixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
+    dialog.close = vi.fn(() => dialog.removeAttribute('open'));
+
+    isolatedFavorites.toggle('prime-view');
+    await isolatedFixture.whenStable();
+
+    const mapAfterFirstToggle = isolatedFavorites.launchesBySlug();
+    const mapBuildsAfterFirstToggle = mapSpy.mock.calls.length;
+    expect(mapBuildsAfterFirstToggle).toBe(1);
+
+    expect(isolatedComponent.savedLaunches().map((launch) => launch.nome)).toEqual([
+      'Prime View (Detalhe Hidratado)',
+    ]);
+
+    isolatedFavorites.toggle('upside-square');
+    await isolatedFixture.whenStable();
+
+    expect(isolatedFavorites.launchesBySlug()).toBe(mapAfterFirstToggle);
+    expect(mapSpy).toHaveBeenCalledTimes(mapBuildsAfterFirstToggle);
+    expect(isolatedComponent.savedLaunches().map((launch) => launch.nome)).toEqual([
+      'Prime View (Detalhe Hidratado)',
+      'Upside Square (Resumo)',
+    ]);
+
+    // pendingComparisonOpen reuses launchesBySlug without re-mapping lancamentos()
+    isolatedFavorites.pendingComparisonOpen.set(true);
+    await isolatedFixture.whenStable();
+
+    expect(isolatedFavorites.launchesBySlug()).toBe(mapAfterFirstToggle);
+    expect(mapSpy).toHaveBeenCalledTimes(mapBuildsAfterFirstToggle);
   });
 });
 
