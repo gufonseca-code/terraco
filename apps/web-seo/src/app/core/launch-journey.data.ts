@@ -7,7 +7,7 @@ export const LAUNCH_JOURNEY_FAQS: readonly LaunchJourneyFaqItem[] = [
   {
     question: 'O que acontece depois que eu chamo no WhatsApp?',
     answer:
-      'Você fala direto com o corretor, recebe a tabela atualizada e as condições do lançamento e tira suas dúvidas por ali mesmo, sem ligação e sem formulário. Se quiser visitar, a visita é agendada com o corretor responsável pelo produto.',
+      'Você fala direto com o corretor, recebe a tabela atualizada e as condições do lançamento e tira suas dúvidas por ali mesmo. Se quiser visitar, a visita é agendada com o corretor responsável pelo produto.',
   },
   {
     question: 'Quanto é a entrada?',

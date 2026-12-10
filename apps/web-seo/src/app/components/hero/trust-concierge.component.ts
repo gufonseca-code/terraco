@@ -46,19 +46,18 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
     index: '01',
     title: 'Ficha completa antes do contato',
     description:
-      'Metragem, faixa de preço e previsão de entrega ficam abertas na página para você avaliar sem cadastro.',
+      'Metragem, faixa de preço e previsão de entrega ficam abertas na página para você avaliar.',
   },
   {
     index: '02',
-    title: 'Sem ligações nem spam',
-    description:
-      'A conversa começa no WhatsApp apenas com o assunto que você escolher, sem repassar seu número.',
+    title: 'Conversa focada no seu interesse',
+    description: 'Você escolhe o assunto e fala direto no WhatsApp com a equipe da Terraço em BH.',
   },
   {
     index: '03',
     title: 'Online ou presencial em BH',
     description:
-      'Compare plantas pelo celular ou agende visita direta ao decorado nos bairros de Belo Horizonte.',
+      'Compare plantas pelo celular ou agende visita ao decorado nos bairros de Belo Horizonte.',
   },
 ];
 
@@ -78,13 +77,8 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
           <div class="lg:col-span-5">
-            <span
-              class="mb-4 inline-flex items-center rounded-pill bg-accent px-3 py-1 type-ui-meta text-ink"
-            >
-              Atendimento humano em BH
-            </span>
             <h2 id="trust-concierge-heading" class="max-w-md type-display-lg text-ink-inverse">
-              Atendimento claro em BH, no seu ritmo
+              Atendimento claro em BH
             </h2>
 
             <ul class="mt-6 divide-y divide-ink-inverse/15 border-t border-ink-inverse/15 sm:mt-8">
@@ -111,8 +105,8 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
           >
             <h3 class="type-heading-md text-ink-inverse">Quer falar direto sobre o seu plano?</h3>
             <p class="mt-2 max-w-[52ch] type-body-md text-ink-inverse/80">
-              Escolha o assunto para abrir o WhatsApp com a mensagem pronta — atendimento humano em
-              BH, sem robô e sem repasse do seu número.
+              Escolha o assunto para abrir o WhatsApp com a mensagem pronta e falar com nossa equipe
+              em BH.
             </p>
 
             <div

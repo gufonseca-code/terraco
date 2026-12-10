@@ -8,10 +8,10 @@ export const OBJETIVO_OPTIONS: readonly ObjetivoOption[] = [
 
 export function buildCatalogEntrySubtitle(launchCount: number): string {
   if (launchCount === 1) {
-    return '1 lançamento aberto para você comparar no catálogo completo, sem cadastro.';
+    return '1 lançamento aberto para você comparar no catálogo completo.';
   }
   if (launchCount > 1) {
-    return `Todos os ${launchCount} lançamentos abertos para você comparar no catálogo completo, sem cadastro.`;
+    return `Todos os ${launchCount} lançamentos abertos para você comparar no catálogo completo.`;
   }
-  return 'Explore os lançamentos abertos no catálogo completo, sem cadastro.';
+  return 'Explore os lançamentos abertos no catálogo completo.';
 }

@@ -90,7 +90,7 @@ describe('HomePageComponent SSR and initial content', () => {
 
     expect(text).toContain('Lançamentos selecionados em BH');
     expect(text).toContain('Explore por objetivo ou bairro em BH');
-    expect(text).toContain('Atendimento claro em BH, no seu ritmo');
+    expect(text).toContain('Atendimento claro em BH');
     expect(text).toContain('Por onde seguir agora');
 
     const hiddenH2s = Array.from(root.querySelectorAll('h2')).filter((h2) =>
@@ -164,7 +164,7 @@ describe('HomePageComponent SSR and initial content', () => {
 
     expect(html).toContain('Lançamentos selecionados em BH');
     expect(html).toContain('Explore por objetivo ou bairro em BH');
-    expect(html).toContain('Atendimento claro em BH, no seu ritmo');
+    expect(html).toContain('Atendimento claro em BH');
     expect(html).toContain('Por onde seguir agora');
     expect(html).toContain('/lancamentos/prime-view');
     expect(html).toContain('/bairros/estoril');

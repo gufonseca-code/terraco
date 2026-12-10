@@ -12,7 +12,8 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
   {
     number: '01',
     title: 'Chame no WhatsApp',
-    description: 'Conte o que você procura. Sem formulário, sem ligação e sem cadastro.',
+    description:
+      'Conte o bairro, a tipologia ou a dúvida sobre o empreendimento direto na conversa.',
   },
   {
     number: '02',
@@ -22,9 +23,9 @@ export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
   },
   {
     number: '03',
-    title: 'Agende a visita sem compromisso',
+    title: 'Agende a visita ao decorado',
     description:
-      'Se quiser conhecer o empreendimento, a visita é agendada com o corretor responsável pelo produto, sem compromisso.',
+      'Se quiser conhecer o empreendimento de perto, combinamos dia e horário com o corretor responsável pelo produto.',
   },
 ];
 

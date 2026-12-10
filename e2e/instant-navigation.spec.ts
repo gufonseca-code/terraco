@@ -517,7 +517,7 @@ test.describe('Instant navigation', () => {
     const stepTitles = [
       'Chame no WhatsApp',
       'Receba a tabela e tire as dúvidas',
-      'Agende a visita sem compromisso',
+      'Agende a visita ao decorado',
     ];
     const faqQuestions = [
       'O que acontece depois que eu chamo no WhatsApp?',

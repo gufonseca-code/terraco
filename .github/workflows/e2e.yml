@@ -53,6 +53,9 @@ jobs:
       - name: Check touch-target floor
         run: npm run check-touch-targets
 
+      - name: Check copy hygiene
+        run: npm run check-copy-hygiene
+
       - name: Typecheck Angular app, unit tests, and root tools
         run: npm run typecheck
 
