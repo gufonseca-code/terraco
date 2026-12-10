@@ -19,7 +19,11 @@
     <p class="type-ui-meta type-numeric text-ink">
       Saldo das chaves transferido do fluxo direto · {{ notice.percentLabel }} pago na obra ({{
         notice.paidAmount
-      }}) e {{ notice.financedAmount }} para financiar.
+      }})
+      @if (notice.fgtsAmount; as fgts) {
+        + {{ fgts }} de FGTS
+      }
+      e {{ notice.financedAmount }} para financiar.
     </p>
   </div>
 }

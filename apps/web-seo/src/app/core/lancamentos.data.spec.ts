@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import { BAIRROS_BH } from './bairros.data';
+import { calculateDirectFlow } from '../components/launches/launch-simulator.calculations';
 import { BRL_CURRENCY_FORMATTER, normalizeSearchText } from './format.utils';
 import {
   buildWhatsAppUrl,
@@ -630,6 +631,151 @@ describe('lancamentos.data helpers', () => {
             /\b3\s+quartos\b/.test(guideText),
             `bairro:${bairro.slug} advertises 3-bedroom inventory not offered by matched/nearby launches`,
           ).toBe(false);
+  describe('catalog pricing, installment, and typology consistency', () => {
+    it('ensures every fluxoDireto hybrid plan sums to 100% and aligns with entradaMinima', () => {
+      for (const launch of LANCAMENTOS) {
+        const fluxo = launch.fluxoDireto;
+        if (!fluxo) continue;
+
+        expect(fluxo.prazosMeses.length, `${launch.slug} must define prazosMeses`).toBeGreaterThan(
+          0,
+        );
+        expect(fluxo.valorMinimo).toBeLessThanOrEqual(fluxo.valorPadrao);
+        expect(fluxo.valorPadrao).toBeLessThanOrEqual(fluxo.valorMaximo);
+
+        const hybridTotal =
+          fluxo.sinalPercentual +
+          fluxo.planoHibridoMensalPercentual +
+          fluxo.planoHibridoAnualPercentual * fluxo.planoHibridoAnuaisMeses.length +
+          fluxo.planoHibridoChavesPercentual;
+        expect(hybridTotal, `${launch.slug} hybrid percentages must sum to 100`).toBeCloseTo(
+          100,
+          6,
+        );
+
+        if (typeof launch.precoAPartirDe === 'number' && typeof launch.entradaMinima === 'number') {
+          const direct = calculateDirectFlow({
+            propertyValue: launch.precoAPartirDe,
+            planType: 'hybrid',
+            termMonths: fluxo.prazosMeses[0]!,
+            inccRate: 0,
+            config: fluxo,
+          });
+          expect(launch.entradaMinima, `${launch.slug} entradaMinima must match sinalTotal`).toBe(
+            direct.sinalTotal,
+          );
+        }
+      }
+    });
+
+    it('aligns floor plan entradaExemplo and parcelaExemplo with calculateDirectFlow for prazosMeses[0]', () => {
+      const parcelaPattern = /^(\d+)x\s+R\$\s*([\d.]+)(?:\s+\+\s+(\d+)\s+interm\.)?$/;
+
+      for (const launch of LANCAMENTOS) {
+        const fluxo = launch.fluxoDireto;
+        if (!fluxo || !launch.plantas?.length) continue;
+
+        const defaultTerm = fluxo.prazosMeses[0]!;
+        const expectedIntermediates = fluxo.planoHibridoAnuaisMeses.length;
+
+        for (const planta of launch.plantas) {
+          if (typeof planta.precoAPartirDe !== 'number') continue;
+
+          const direct = calculateDirectFlow({
+            propertyValue: planta.precoAPartirDe,
+            planType: 'hybrid',
+            termMonths: defaultTerm,
+            inccRate: 0,
+            config: fluxo,
+          });
+
+          if (typeof planta.entradaExemplo === 'number') {
+            expect(
+              planta.entradaExemplo,
+              `${launch.slug}/${planta.id} entradaExemplo must match sinalTotal`,
+            ).toBe(direct.sinalTotal);
+          }
+
+          if (planta.parcelaExemplo) {
+            const match = parcelaPattern.exec(planta.parcelaExemplo.trim());
+            expect(
+              match,
+              `${launch.slug}/${planta.id} parcelaExemplo "${planta.parcelaExemplo}" must follow "<N>x R$ <valor>[ + <M> interm.]"`,
+            ).not.toBeNull();
+
+            const termCount = Number.parseInt(match![1]!, 10);
+            const monthlyAmount = Number.parseInt(match![2]!.replace(/\./g, ''), 10);
+            const intermediateCount = match![3] ? Number.parseInt(match![3], 10) : 0;
+
+            expect(
+              termCount,
+              `${launch.slug}/${planta.id} installment count must match prazosMeses[0]`,
+            ).toBe(defaultTerm);
+            expect(
+              monthlyAmount,
+              `${launch.slug}/${planta.id} monthly installment must match calculateDirectFlow`,
+            ).toBe(Math.round(direct.monthlyBase));
+            expect(
+              intermediateCount,
+              `${launch.slug}/${planta.id} intermediate count must match planoHibridoAnuaisMeses`,
+            ).toBe(expectedIntermediates);
+          }
+        }
+      }
+    });
+
+    it('rejects expired pricing table validity dates in published launches', () => {
+      const validityDatePattern = /v[aá]lid[ao]\s+at[eé]\s+(\d{2})\/(\d{2})\/(\d{4})/gi;
+      const now = Date.now();
+
+      for (const launch of LANCAMENTOS) {
+        if (launch.published === false || !launch.fluxoDireto?.observacao) continue;
+
+        for (const match of launch.fluxoDireto.observacao.matchAll(validityDatePattern)) {
+          const day = Number.parseInt(match[1]!, 10);
+          const month = Number.parseInt(match[2]!, 10);
+          const year = Number.parseInt(match[3]!, 10);
+          const expiryEndOfDayUtc = Date.UTC(year, month - 1, day, 23, 59, 59, 999);
+          expect(
+            expiryEndOfDayUtc,
+            `${launch.slug} pricing table expired on ${match[1]}/${match[2]}/${match[3]}`,
+          ).toBeGreaterThanOrEqual(now);
+        }
+      }
+    });
+
+    it('ensures top-level quartos summary covers all floor plan bedroom and suite categories', () => {
+      for (const launch of LANCAMENTOS) {
+        if (!launch.plantas?.length) continue;
+
+        const summaryQuartos = normalizeSearchText(launch.quartos);
+
+        for (const planta of launch.plantas) {
+          const planQuartos = normalizeSearchText(planta.quartos);
+
+          if (planQuartos.includes('studio')) {
+            expect(summaryQuartos, `${launch.slug} quartos must cover studio`).toContain('studio');
+          }
+          if (/\b1\s+quarto\b/.test(planQuartos)) {
+            expect(summaryQuartos, `${launch.slug} quartos must cover 1 quarto`).toMatch(
+              /\b1\s+(?:quarto|e\s+\d+\s+quartos)\b/,
+            );
+          }
+          if (/\b2\s+quartos\b/.test(planQuartos)) {
+            expect(summaryQuartos, `${launch.slug} quartos must cover 2 quartos`).toMatch(
+              /\b2\s+quartos\b/,
+            );
+          }
+          if (/\b1\s+suite\b/.test(planQuartos)) {
+            expect(summaryQuartos, `${launch.slug} quartos must cover 1 suite`).toMatch(
+              /\b1\s+suite\b/,
+            );
+          }
+          if (/\b2\s+suites\b/.test(planQuartos)) {
+            expect(summaryQuartos, `${launch.slug} quartos must cover 2 suites`).toMatch(
+              /\b2\s+suites\b/,
+            );
+          }
         }
       }
     });
