@@ -47,6 +47,7 @@ import { FIRESTORE_LIST_LIMIT, FIRESTORE_READ_TIMEOUT_MS } from './firestore.uti
 interface RepoItem {
   slug: string;
   name: string;
+  tags?: string[];
   published?: boolean;
   order?: number;
 }
@@ -65,9 +66,13 @@ function toSummary(item: RepoItem | RepoSummary): RepoSummary {
 }
 
 function normalize(slug: string, raw: Record<string, unknown>): RepoItem {
+  const tags = Array.isArray(raw['tags'])
+    ? raw['tags'].filter((item): item is string => typeof item === 'string')
+    : undefined;
   return {
     slug: typeof raw['slug'] === 'string' && raw['slug'] ? raw['slug'] : slug,
     name: typeof raw['name'] === 'string' ? raw['name'] : '',
+    ...(tags && tags.length > 0 ? { tags } : {}),
     ...(typeof raw['published'] === 'boolean' ? { published: raw['published'] } : {}),
     ...(typeof raw['order'] === 'number' ? { order: raw['order'] } : {}),
   };
@@ -879,6 +884,8 @@ describe('FirestoreCatalogRepository', () => {
     expect(recovered).toEqual([{ slug: 'alpha', name: 'Alpha Static' }]);
     expect(repo.listError()).toBe(false);
     expect(loadStaticFallback).toHaveBeenCalledTimes(2);
+  });
+
   it('prunes duplicate list summaries and applies projectTransferDetail in TransferState on SSR without extra browser Firestore reads', async () => {
     const transferState = new TransferState();
     const listKey = makeStateKey<RepoSummary[]>('terraco:firestore:widgets:list');
@@ -945,5 +952,150 @@ describe('FirestoreCatalogRepository', () => {
     expect(browserRepo.items().map((item) => item.slug)).toEqual(['beta', 'alpha']);
     expect(getFirestoreMock).not.toHaveBeenCalled();
     expect(getDocMock).not.toHaveBeenCalled();
+  });
+
+  it('invokes optional mergeStaticDefaults on SSR and browser detail reads while leaving opt-out callers untouched', async () => {
+    const staticWithDefaults: RepoItem[] = [
+      { slug: 'alpha', name: 'Alpha Static', tags: ['static-tag'], published: true, order: 1 },
+    ];
+    const mergeStaticDefaults = vi.fn((item: RepoItem, staticItem: RepoItem): RepoItem => ({
+      ...item,
+      tags: item.tags?.length ? item.tags : staticItem.tags,
+    }));
+
+    // 1. SSR detail read merges missing defaults when hook is configured.
+    const serverReader: ServerCatalogReader<RepoItem> = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi.fn().mockResolvedValue({
+        slug: 'alpha',
+        name: 'Alpha Live SSR',
+        published: true,
+      }),
+    };
+    const ssrRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'server' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
+      serverReader,
+      normalize,
+      toSummary,
+      mergeStaticDefaults,
+      loadStaticFallback: async () => staticWithDefaults,
+      browserReadPolicy: 'static-first',
+    });
+
+    const ssrItem = await ssrRepo.loadBySlug('alpha');
+    expect(ssrItem).toMatchObject({
+      slug: 'alpha',
+      name: 'Alpha Live SSR',
+      tags: ['static-tag'],
+    });
+    expect(mergeStaticDefaults).toHaveBeenCalledTimes(1);
+
+    // 2. Opt-out callers do not load static fallback on SSR detail hit.
+    const optOutLoadStatic = vi.fn().mockResolvedValue(staticWithDefaults);
+    const optOutRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'server' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
+      serverReader,
+      normalize,
+      toSummary,
+      loadStaticFallback: optOutLoadStatic,
+      browserReadPolicy: 'static-first',
+    });
+
+    const optOutItem = await optOutRepo.loadBySlug('alpha');
+    expect(optOutItem?.tags).toBeUndefined();
+    expect(optOutLoadStatic).not.toHaveBeenCalled();
+
+    // 3. Browser single-doc and batch Firestore reads invoke mergeStaticDefaults.
+    getDocMock.mockResolvedValueOnce({
+      exists: () => true,
+      id: 'alpha',
+      data: () => ({ slug: 'alpha', name: 'Alpha Browser Single', published: true }),
+    });
+    const browserSingleRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      mergeStaticDefaults,
+      loadStaticFallback: async () => staticWithDefaults,
+      browserReadPolicy: 'firestore-first',
+    });
+
+    const browserSingle = await browserSingleRepo.loadBySlug('alpha');
+    expect(browserSingle).toMatchObject({
+      slug: 'alpha',
+      name: 'Alpha Browser Single',
+      tags: ['static-tag'],
+    });
+
+    getDocsMock.mockResolvedValueOnce({
+      docs: [
+        {
+          id: 'alpha',
+          data: () => ({ slug: 'alpha', name: 'Alpha Browser Batch', published: true }),
+        },
+      ],
+    });
+    const browserBatchRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'browser' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue({}) } as unknown as FirebaseService,
+      serverReader: null,
+      normalize,
+      toSummary,
+      mergeStaticDefaults,
+      loadStaticFallback: async () => staticWithDefaults,
+      browserReadPolicy: 'firestore-first',
+    });
+
+    const browserBatch = await browserBatchRepo.loadBySlugs(['alpha']);
+    expect(browserBatch).toEqual([
+      expect.objectContaining({
+        slug: 'alpha',
+        name: 'Alpha Browser Batch',
+        tags: ['static-tag'],
+      }),
+    ]);
+    expect(mergeStaticDefaults).toHaveBeenCalledTimes(3);
+  });
+
+  it('returns the Firestore item unchanged if static fallback fails while merging defaults', async () => {
+    const serverReader: ServerCatalogReader<RepoItem> = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi.fn().mockResolvedValue({
+        slug: 'alpha',
+        name: 'Alpha Live',
+        published: true,
+      }),
+    };
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'server' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
+      serverReader,
+      normalize,
+      toSummary,
+      mergeStaticDefaults: (item, staticItem) => ({ ...item, tags: staticItem.tags }),
+      loadStaticFallback: async () => {
+        throw new Error('Static chunk unavailable');
+      },
+      browserReadPolicy: 'static-first',
+    });
+
+    const resolved = await repo.loadBySlug('alpha');
+    expect(resolved).toMatchObject({ slug: 'alpha', name: 'Alpha Live' });
+    expect(resolved?.tags).toBeUndefined();
   });
 });

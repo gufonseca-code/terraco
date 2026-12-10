@@ -418,6 +418,17 @@ function stripUnusedLaunchTransferFields(item: Lancamento): Lancamento {
   return detail;
 }
 
+function mergeStaticLaunchDefaults(item: Lancamento, staticFallback: Lancamento): Lancamento {
+  const hasFaqs = Array.isArray(item.faqs) && item.faqs.length > 0;
+  if (hasFaqs || !staticFallback.faqs?.length) {
+    return item;
+  }
+  return {
+    ...item,
+    faqs: staticFallback.faqs,
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class LancamentosService {
   // On browser navigation, serve lazy-loaded static launches immediately without
@@ -432,6 +443,7 @@ export class LancamentosService {
     normalize: normalizeLancamento,
     toSummary: toLancamentoSummary,
     projectTransferDetail: stripUnusedLaunchTransferFields,
+    mergeStaticDefaults: mergeStaticLaunchDefaults,
     loadStaticFallback: () =>
       import('./lancamentos.data').then((module) =>
         module.LANCAMENTOS.filter((l) => isPublishedDocument(l)),
