@@ -884,4 +884,91 @@ test.describe('Instant navigation', () => {
     expect(notFoundHtml).not.toMatch(/name="twitter:/i);
     expect(notFoundHtml).not.toMatch(/rel="canonical"/i);
   });
+
+  test('routes neighborhood chips to /bairros/:slug guides, annotates parameterized catalog links nofollow, and emits X-Robots-Tag on filtered /lancamentos', async ({
+    page,
+    request,
+  }) => {
+    const extractParameterizedCatalogAnchors = (html: string): string[] =>
+      Array.from(html.matchAll(/<a\b[^>]*href="\/lancamentos\?[^"]*"[^>]*>/gi)).map(
+        (match) => match[0],
+      );
+
+    // 1. Homepage SSR HTML: hero chips route to /bairros/:slug and every /lancamentos?... anchor carries rel="nofollow"
+    const homeRes = await request.get('/');
+    expect(homeRes.status()).toBe(200);
+    const homeHtml = await homeRes.text();
+    for (const slug of ['estoril', 'prado', 'santa-efigenia', 'serrano']) {
+      expect(homeHtml).toContain(`href="/bairros/${slug}"`);
+    }
+    const homeParameterizedAnchors = extractParameterizedCatalogAnchors(homeHtml);
+    expect(homeParameterizedAnchors.length).toBeGreaterThan(0);
+    for (const anchorTag of homeParameterizedAnchors) {
+      expect(anchorTag, `Expected rel="nofollow" on ${anchorTag}`).toMatch(
+        /\brel="[^"]*\bnofollow\b[^"]*"/i,
+      );
+    }
+
+    // 2. /bairros SSR HTML: zero /lancamentos?... anchors; Ver lançamentos links point to /bairros/:slug#bairro-lancamentos
+    const bairrosRes = await request.get('/bairros');
+    expect(bairrosRes.status()).toBe(200);
+    const bairrosHtml = await bairrosRes.text();
+    expect(extractParameterizedCatalogAnchors(bairrosHtml)).toHaveLength(0);
+    expect(bairrosHtml).toContain('href="/bairros/estoril#bairro-lancamentos"');
+    expect(bairrosHtml).toContain('href="/bairros/buritis#bairro-lancamentos"');
+
+    // 3. /bairros/estoril and /bairros/buritis SSR HTML: parameterized /lancamentos?... links have rel="nofollow", clean /lancamentos stays followable
+    for (const bairroSlug of ['estoril', 'buritis']) {
+      const detailRes = await request.get(`/bairros/${bairroSlug}`);
+      expect(detailRes.status()).toBe(200);
+      const detailHtml = await detailRes.text();
+      const parameterized = extractParameterizedCatalogAnchors(detailHtml);
+      expect(parameterized.length).toBeGreaterThan(0);
+      for (const anchorTag of parameterized) {
+        expect(anchorTag, `Expected rel="nofollow" on ${bairroSlug}: ${anchorTag}`).toMatch(
+          /\brel="[^"]*\bnofollow\b[^"]*"/i,
+        );
+      }
+      const cleanCatalogAnchors = Array.from(
+        detailHtml.matchAll(/<a\b[^>]*href="\/lancamentos"[^>]*>/gi),
+      ).map((match) => match[0]);
+      expect(cleanCatalogAnchors.length).toBeGreaterThan(0);
+      for (const anchorTag of cleanCatalogAnchors) {
+        expect(anchorTag).not.toMatch(/\brel="[^"]*\bnofollow\b[^"]*"/i);
+      }
+    }
+
+    // 4. Parameterized /lancamentos requests return HTTP 200, X-Robots-Tag: noindex, follow, and canonical /lancamentos
+    for (const filteredPath of [
+      '/lancamentos?q=Estoril',
+      '/lancamentos?tipologia=2%20quartos',
+      '/lancamentos?objetivo=Investir',
+    ]) {
+      const res = await request.get(filteredPath);
+      expect(res.status(), filteredPath).toBe(200);
+      expect(res.headers()['x-robots-tag'], filteredPath).toBe('noindex, follow');
+      const html = await res.text();
+      expect(html, filteredPath).toContain(
+        '<link rel="canonical" href="https://meuterraco.com.br/lancamentos">',
+      );
+    }
+
+    // 5. Unparameterized /lancamentos returns HTTP 200 without X-Robots-Tag
+    const cleanRes = await request.get('/lancamentos');
+    expect(cleanRes.status()).toBe(200);
+    expect(cleanRes.headers()['x-robots-tag']).toBeUndefined();
+
+    // 6. Client-side click on homepage hero neighborhood chip navigates instantly to /bairros/estoril
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await instant(page, async () => {
+      await page
+        .getByRole('navigation', { name: 'Atalhos de busca em BH' })
+        .getByRole('link', { name: 'Buscar lançamentos em Estoril' })
+        .click();
+      await page.waitForURL((url) => url.pathname === '/bairros/estoril');
+      await expect(
+        page.getByRole('heading', { level: 1, name: /Morar em Estoril/i }),
+      ).toBeVisible();
+    });
+  });
 });

@@ -108,7 +108,7 @@ describe('BairrosPageComponent', () => {
       .filter((anchor): anchor is HTMLAnchorElement => anchor !== null);
   }
 
-  it('renders neighborhood-specific accessible names and preserves queryParams on footer editorial links', async () => {
+  it('renders neighborhood-specific accessible names and routes Ver lançamentos to /bairros/:slug#bairro-lancamentos', async () => {
     const fixture = await renderWithBairros(BAIRROS_BH, LANCAMENTOS);
     const component = fixture.componentInstance;
 
@@ -117,6 +117,8 @@ describe('BairrosPageComponent', () => {
 
     const articles = Array.from(fixture.nativeElement.querySelectorAll('article')) as HTMLElement[];
     expect(articles.length).toBe(rows.length);
+
+    expect(fixture.nativeElement.querySelectorAll('a[href^="/lancamentos?"]')).toHaveLength(0);
 
     rows.forEach((row, idx) => {
       const article = articles[idx];
@@ -144,8 +146,9 @@ describe('BairrosPageComponent', () => {
         expect(launchesLink).toBeDefined();
         if (!launchesLink) return;
         expect(launchesLink.getAttribute('href')).toBe(
-          `/lancamentos?bairro=${encodeURIComponent(row.searchQuery).replace(/%20/g, '%20')}`,
+          `/bairros/${row.bairro.slug}#bairro-lancamentos`,
         );
+        expect(launchesLink.getAttribute('rel')).toBeNull();
         expect(launchesLink.textContent?.trim()).toBe(`Ver lançamentos ${expectedSuffix}`);
         expect(launchesLink.querySelector('span:not(.sr-only)')?.textContent).toBe(
           'Ver lançamentos',

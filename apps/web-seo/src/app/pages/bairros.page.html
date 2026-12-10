@@ -203,8 +203,8 @@
 
                     @if (!isLoadingLaunches() && row.launchCount > 0) {
                       <app-editorial-link
-                        [routerLink]="['/lancamentos']"
-                        [queryParams]="{ bairro: row.searchQuery }"
+                        [routerLink]="['/bairros', row.bairro.slug]"
+                        fragment="bairro-lancamentos"
                         label="Ver lançamentos"
                         [contextSuffix]="
                           row.isNearbyOnly

@@ -74,6 +74,12 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(compression());
 
+const CATALOG_NOINDEX_QUERY_KEYS = ['q', 'bairro', 'tipologia', 'objetivo', 'comparar'] as const;
+
+function hasCatalogFilterQuery(query: express.Request['query']): boolean {
+  return CATALOG_NOINDEX_QUERY_KEYS.some((key) => Object.prototype.hasOwnProperty.call(query, key));
+}
+
 app.use((req, res, next) => {
   res.vary('Host');
   res.vary('X-Forwarded-Host');
@@ -85,6 +91,8 @@ app.use((req, res, next) => {
   }
   if (isNonCanonicalHost(extractEffectiveHostname(req.headers), CANONICAL_HOST)) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  } else if (req.path === '/lancamentos' && hasCatalogFilterQuery(req.query)) {
+    res.setHeader('X-Robots-Tag', 'noindex, follow');
   }
   next();
 });
