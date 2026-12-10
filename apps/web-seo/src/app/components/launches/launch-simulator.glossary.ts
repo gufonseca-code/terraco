@@ -2,7 +2,16 @@ import { Injectable, signal } from '@angular/core';
 import { normalizeSearchText } from '../../core';
 
 export type SimulatorGlossaryTermId =
-  'incc' | 'ipca' | 'itbi' | 'juros-remuneratorios' | 'opex' | 'capex' | 'pre-ir' | 'stj-2026';
+  | 'incc'
+  | 'ipca'
+  | 'itbi'
+  | 'sac'
+  | 'price'
+  | 'juros-remuneratorios'
+  | 'opex'
+  | 'capex'
+  | 'pre-ir'
+  | 'stj-2026';
 
 export interface SimulatorGlossaryEntry {
   readonly id: SimulatorGlossaryTermId;
@@ -32,6 +41,20 @@ export const SIMULATOR_GLOSSARY: Record<SimulatorGlossaryTermId, SimulatorGlossa
     definition:
       'ITBI: imposto municipal pago na transferência do imóvel para o nome do comprador, calculado sobre o valor da compra.',
     matchers: ['itbi'],
+  },
+  sac: {
+    id: 'sac',
+    label: 'SAC',
+    definition:
+      'SAC (Sistema de Amortização Constante): a amortização da dívida é fixa todo mês e os juros caem sobre o saldo devedor, fazendo as parcelas começarem maiores e diminuírem ao longo do prazo.',
+    matchers: ['sac', 'tabela sac'],
+  },
+  price: {
+    id: 'price',
+    label: 'Price',
+    definition:
+      'Tabela Price: as parcelas são fixas ao longo de todo o financiamento (sem considerar correção monetária), começando menores que na SAC, mas com mais juros pagos no total.',
+    matchers: ['price', 'tabela price'],
   },
   'juros-remuneratorios': {
     id: 'juros-remuneratorios',
@@ -75,6 +98,8 @@ const GLOSSARY_SCAN_ORDER: readonly SimulatorGlossaryTermId[] = [
   'incc',
   'ipca',
   'itbi',
+  'sac',
+  'price',
   'pre-ir',
   'opex',
   'capex',

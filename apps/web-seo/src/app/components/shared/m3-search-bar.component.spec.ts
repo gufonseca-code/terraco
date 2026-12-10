@@ -1,6 +1,7 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { LancamentosService } from '../../core';
+import { BairrosService, LancamentosService } from '../../core';
+import { BAIRROS_BH } from '../../core/bairros.data';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { M3SearchBarComponent } from './m3-search-bar.component';
 
@@ -346,5 +347,136 @@ describe('M3SearchBarComponent', () => {
     expect(emptyState).not.toBeNull();
     expect(emptyState?.textContent).toContain('Nenhum bairro, lançamento ou tipologia encontrado');
     expect(emptyState?.textContent).toContain('tipologia');
+  });
+
+  it('opens curated Bairros em BH suggestions on empty focus, shows Buritis nearby badge, and dismisses on Escape', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [M3SearchBarComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal([...LANCAMENTOS]),
+          },
+        },
+        {
+          provide: BairrosService,
+          useValue: {
+            bairros: signal([...BAIRROS_BH]),
+          },
+        },
+      ],
+    });
+
+    const catalogFixture = TestBed.createComponent(M3SearchBarComponent);
+    const catalogComponent = catalogFixture.componentInstance;
+    await catalogFixture.whenStable();
+
+    const input = catalogFixture.nativeElement.querySelector(
+      'input[role="combobox"]',
+    ) as HTMLInputElement;
+
+    expect(catalogComponent.isDropdownVisible()).toBe(false);
+
+    catalogComponent.onFocus();
+    await catalogFixture.whenStable();
+
+    expect(catalogComponent.isDropdownVisible()).toBe(true);
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(input.getAttribute('aria-controls')).toBe(catalogComponent.listboxId());
+
+    const heading = catalogFixture.nativeElement.querySelector(
+      `#${catalogComponent.inputId()}-group-bairros`,
+    ) as HTMLElement | null;
+    expect(heading?.textContent?.trim()).toBe('Bairros em BH');
+
+    const names = catalogComponent.matchingNeighborhoods().map((n) => n.name);
+    expect(names).toEqual(['Estoril', 'Prado', 'Santa Efigênia', 'Serrano', 'Buritis']);
+    expect(catalogComponent.matchingLaunches()).toEqual([]);
+
+    const options = Array.from(
+      catalogFixture.nativeElement.querySelectorAll('app-m3-search-suggestions [role="option"]'),
+    ) as HTMLElement[];
+    const buritisOption = options.find((el) => el.textContent?.includes('Buritis'));
+    expect(buritisOption?.textContent?.replace(/\s+/g, ' ').trim()).toContain(
+      '1 próximo · Estoril',
+    );
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await catalogFixture.whenStable();
+
+    expect(catalogComponent.isDropdownVisible()).toBe(false);
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(input.getAttribute('aria-controls')).toBeNull();
+  });
+
+  it('surfaces Buritis nearby launches on autocomplete while keeping empty-state feedback for Savassi', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [M3SearchBarComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal([...LANCAMENTOS]),
+          },
+        },
+        {
+          provide: BairrosService,
+          useValue: {
+            bairros: signal([...BAIRROS_BH]),
+          },
+        },
+      ],
+    });
+
+    const catalogFixture = TestBed.createComponent(M3SearchBarComponent);
+    const catalogComponent = catalogFixture.componentInstance;
+    await catalogFixture.whenStable();
+
+    const input = catalogFixture.nativeElement.querySelector(
+      'input[role="combobox"]',
+    ) as HTMLInputElement;
+
+    catalogComponent.onFocus();
+    input.value = 'Buritis';
+    input.dispatchEvent(new Event('input'));
+    await catalogFixture.whenStable();
+
+    const heading = catalogFixture.nativeElement.querySelector(
+      `#${catalogComponent.inputId()}-group-bairros`,
+    ) as HTMLElement | null;
+    expect(heading?.textContent?.trim()).toBe('Bairros');
+
+    expect(catalogComponent.matchingNeighborhoods()).toEqual([
+      {
+        name: 'Buritis',
+        count: 0,
+        nearbyBairros: ['Estoril'],
+        nearbyCount: 1,
+        prefix: '',
+        match: 'Buritis',
+        suffix: '',
+      },
+    ]);
+    expect(catalogComponent.matchingLaunches().map((l) => l.name)).toEqual(['Prime View']);
+    expect(
+      catalogFixture.nativeElement.querySelector('[data-testid="search-suggestions-empty"]'),
+    ).toBeNull();
+
+    // Unknown neighborhood without a published guide keeps the empty-state feedback
+    input.value = 'Savassi';
+    input.dispatchEvent(new Event('input'));
+    await catalogFixture.whenStable();
+
+    expect(catalogComponent.allSuggestions()).toHaveLength(0);
+    const emptyState = catalogFixture.nativeElement.querySelector(
+      '[data-testid="search-suggestions-empty"]',
+    ) as HTMLElement | null;
+    expect(emptyState).not.toBeNull();
+    expect(emptyState?.textContent).toContain('Savassi');
   });
 });

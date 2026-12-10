@@ -756,9 +756,9 @@ export class FirestoreCatalogRepository<
           FIRESTORE_READ_TIMEOUT_MS,
         );
         if (item) {
-          const merged = await this.mergeItemWithStaticFallback(slug, item);
-          const withDefaults = await this.mergeWithStaticDefaults(slug, merged);
-          return this.commitDetailResult(slug, withDefaults);
+          const mergedFallback = await this.mergeItemWithStaticFallback(slug, item);
+          const merged = await this.mergeWithStaticDefaults(slug, mergedFallback);
+          return this.commitDetailResult(slug, merged);
         }
         const staticFallback = await this.tryLoadStaticFallback();
         if (!staticFallback) {

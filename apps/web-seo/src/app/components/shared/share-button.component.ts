@@ -3,35 +3,54 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   PLATFORM_ID,
   computed,
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
 import { LiveAnnouncerService, ToastService } from '../../core';
+import { restoreFocus } from './dialog.utils';
 import { M3ButtonDirective, type M3ButtonVariant } from './m3-tactile.directives';
+import { OutsideClickDirective } from './outside-click.directive';
 import { TerracoIconComponent } from './terraco-icon.component';
 
 const COPIED_FEEDBACK_DURATION_MS = 2000;
 const COPY_SUCCESS_MESSAGE = 'Link copiado';
 const COPY_ERROR_MESSAGE = 'Não foi possível copiar o link';
 
+let nextShareMenuId = 0;
+
 /**
  * Reusable share button supporting M3 Expressive icon and tonal pill variants.
- * Uses the Web Share API when available, falls back to clipboard copy,
- * and surfaces feedback through both ToastService (snackbar) and LiveAnnouncerService.
+ * Uses the Web Share API when available, falls back to an anchored share menu
+ * with WhatsApp co-buyer sharing and clipboard copy, and surfaces feedback
+ * through both ToastService (snackbar) and LiveAnnouncerService.
  */
 @Component({
   selector: 'app-share-button',
   imports: [M3ButtonDirective, TerracoIconComponent],
+  hostDirectives: [OutsideClickDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.relative]': 'true',
+    '[class.inline-flex]': '!fullWidth()',
+    '[class.block]': 'fullWidth()',
+    '[class.w-full]': 'fullWidth()',
+    '(document:keydown.escape)': 'onDocumentEscape($event)',
+  },
   template: `
     <button
+      #triggerRef
       type="button"
       appM3Button
       [variant]="m3Variant()"
       (click)="onShare($event)"
+      aria-haspopup="menu"
+      [attr.aria-expanded]="menuOpen()"
+      [attr.aria-controls]="menuOpen() ? menuId : null"
       [attr.aria-label]="resolvedAriaLabel()"
       [attr.title]="copied() ? 'Link copiado' : label()"
       [class]="buttonClasses()"
@@ -43,6 +62,39 @@ const COPY_ERROR_MESSAGE = 'Não foi possível copiar o link';
         </span>
       }
     </button>
+
+    @if (menuOpen()) {
+      <div
+        [id]="menuId"
+        role="menu"
+        [attr.aria-label]="resolvedAriaLabel()"
+        [class]="menuClasses()"
+      >
+        <a
+          role="menuitem"
+          [href]="whatsappHref()"
+          target="_blank"
+          rel="noopener noreferrer"
+          (click)="onWhatsAppClick($event)"
+          class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-ink transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink motion-reduce:transition-none"
+        >
+          <app-icon name="whatsapp" svgClass="h-4 w-4 shrink-0 text-brand" />
+          <span>Enviar no WhatsApp</span>
+        </a>
+        <button
+          type="button"
+          role="menuitem"
+          (click)="onCopyClick($event)"
+          class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-ink transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink motion-reduce:transition-none"
+        >
+          <app-icon
+            [name]="copied() ? 'check' : 'share'"
+            svgClass="h-4 w-4 shrink-0 text-ink-muted"
+          />
+          <span>Copiar link</span>
+        </button>
+      </div>
+    }
   `,
 })
 export class ShareButtonComponent {
@@ -50,6 +102,7 @@ export class ShareButtonComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
   private readonly toast = inject(ToastService);
+  private readonly outsideClick = inject(OutsideClickDirective);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
   readonly title = input.required<string>();
@@ -60,9 +113,14 @@ export class ShareButtonComponent {
   readonly ariaLabel = input<string>('');
   readonly compactOnMobile = input<boolean>(false);
   readonly fullWidth = input<boolean>(false);
+  readonly menuPlacement = input<'top' | 'bottom'>('bottom');
 
   readonly copied = signal(false);
+  readonly menuOpen = signal(false);
 
+  protected readonly menuId = `share-menu-${++nextShareMenuId}`;
+
+  private readonly triggerRef = viewChild<ElementRef<HTMLButtonElement>>('triggerRef');
   private resetTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly m3Variant = computed<M3ButtonVariant>(() =>
@@ -78,6 +136,12 @@ export class ShareButtonComponent {
       return custom;
     }
     return `Compartilhar ${this.title()}`;
+  });
+
+  readonly whatsappHref = computed(() => {
+    const shareUrl = this.url().trim();
+    const message = [this.text().trim() || this.title().trim(), shareUrl].filter(Boolean).join(' ');
+    return `https://wa.me/?text=${encodeURIComponent(message)}`;
   });
 
   readonly buttonClasses = computed(() => {
@@ -100,12 +164,26 @@ export class ShareButtonComponent {
     }`;
   });
 
+  readonly menuClasses = computed(() => {
+    const placementClasses =
+      this.menuPlacement() === 'top'
+        ? 'bottom-full mb-2 origin-bottom'
+        : 'top-full mt-2 origin-top';
+    return `absolute right-0 z-50 min-w-[216px] max-w-[calc(100vw-2rem)] rounded-lg border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating ${placementClasses}`;
+  });
+
   readonly iconClasses = computed(
     () =>
       'h-4 w-4 shrink-0 transition-transform duration-[var(--duration-spring-fast)] ease-[var(--ease-spring-fast)] group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100',
   );
 
   constructor() {
+    this.outsideClick.appOutsideClick.subscribe(() => {
+      if (this.menuOpen()) {
+        this.closeMenu();
+      }
+    });
+
     this.destroyRef.onDestroy(() => {
       this.clearResetTimer();
     });
@@ -124,6 +202,11 @@ export class ShareButtonComponent {
       return;
     }
 
+    if (this.menuOpen()) {
+      this.closeMenu();
+      return;
+    }
+
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         const shareData: ShareData = {
@@ -137,11 +220,49 @@ export class ShareButtonComponent {
         if (error instanceof Error && error.name === 'AbortError') {
           return;
         }
-        // Fall back to clipboard copy on non-abort share failures.
+        // Fall back to share menu on non-abort share failures.
       }
     }
 
+    this.menuOpen.set(true);
+  }
+
+  onWhatsAppClick(event: MouseEvent): void {
+    event.stopPropagation();
+    this.closeMenu();
+  }
+
+  async onCopyClick(event: MouseEvent): Promise<void> {
+    event.preventDefault();
+    event.stopPropagation();
+    this.closeMenu();
+
+    if (!this.isBrowser) {
+      return;
+    }
+
+    const shareUrl = this.url().trim();
+    if (!shareUrl) {
+      return;
+    }
+
     await this.copyToClipboard(shareUrl);
+  }
+
+  onDocumentEscape(event: Event): void {
+    if (!this.menuOpen()) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    this.closeMenu();
+    if (this.isBrowser) {
+      restoreFocus(this.triggerRef()?.nativeElement);
+    }
+  }
+
+  closeMenu(): void {
+    this.menuOpen.set(false);
   }
 
   private async copyToClipboard(url: string): Promise<void> {
