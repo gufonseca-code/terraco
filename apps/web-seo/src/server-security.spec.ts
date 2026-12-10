@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   BASE_ALLOWED_HOSTS,
@@ -12,6 +14,52 @@ import {
   resolveAllowedHosts,
   resolveCspConnectSrc,
 } from './server-security';
+
+interface AngularWorkspaceConfig {
+  projects?: {
+    'web-seo'?: {
+      architect?: {
+        build?: {
+          options?: {
+            security?: {
+              allowedHosts?: string[];
+            };
+          };
+        };
+      };
+    };
+  };
+}
+
+function extractAppHostingEnvValue(yamlContent: string, variableName: string): string | undefined {
+  const lines = yamlContent.split(/\r?\n/);
+  const variablePattern = new RegExp(`^\\s*-\\s*variable:\\s*${variableName}\\s*(?:#.*)?$`);
+
+  for (let i = 0; i < lines.length; i++) {
+    if (!variablePattern.test(lines[i] ?? '')) {
+      continue;
+    }
+    for (let j = i + 1; j < lines.length; j++) {
+      const line = lines[j] ?? '';
+      if (/^\s*-\s*variable:/.test(line) || /^\S/.test(line)) {
+        break;
+      }
+      const match = /^\s*value:\s*(.+?)\s*$/.exec(line);
+      if (match?.[1]) {
+        const raw = match[1].trim();
+        if (
+          (raw.startsWith('"') && raw.endsWith('"')) ||
+          (raw.startsWith("'") && raw.endsWith("'"))
+        ) {
+          return raw.slice(1, -1);
+        }
+        return raw.replace(/\s+#.*$/, '').trim();
+      }
+    }
+  }
+
+  return undefined;
+}
 
 describe('server-security', () => {
   it('excludes public multi-tenant PaaS wildcards and loopback hosts from BASE_ALLOWED_HOSTS', () => {
@@ -66,6 +114,42 @@ describe('server-security', () => {
 
   it('restricts TRUSTED_PROXY_HEADERS to x-forwarded-host and x-forwarded-proto', () => {
     expect(TRUSTED_PROXY_HEADERS).toEqual(['x-forwarded-host', 'x-forwarded-proto']);
+  });
+
+  it('matches angular.json security.allowedHosts and permits App Hosting and Cloud Run hosts from apphosting.yaml', () => {
+    const angularJsonPath = resolve(import.meta.dirname, '../angular.json');
+    const angularConfig = JSON.parse(
+      readFileSync(angularJsonPath, 'utf-8'),
+    ) as AngularWorkspaceConfig;
+    const angularAllowedHosts =
+      angularConfig.projects?.['web-seo']?.architect?.build?.options?.security?.allowedHosts;
+
+    expect(angularAllowedHosts).toEqual([...BASE_ALLOWED_HOSTS]);
+
+    const appHostingYamlPath = resolve(import.meta.dirname, '../apphosting.yaml');
+    const appHostingYaml = readFileSync(appHostingYamlPath, 'utf-8');
+    const appHostingAllowedHosts = extractAppHostingEnvValue(appHostingYaml, 'ALLOWED_HOSTS');
+
+    expect(appHostingAllowedHosts).toBeDefined();
+
+    const resolvedProdHosts = resolveAllowedHosts({
+      NODE_ENV: 'production',
+      ALLOWED_HOSTS: appHostingAllowedHosts,
+    });
+
+    expect(resolvedProdHosts).toContain('terraco--terraco-a5ff7.us-east4.hosted.app');
+    expect(resolvedProdHosts).toContain('terraco-781209113133.us-east4.run.app');
+
+    for (const disallowed of [
+      '*.web.app',
+      '*.firebaseapp.com',
+      '*.hosted.app',
+      '*.run.app',
+      'localhost',
+      '127.0.0.1',
+    ]) {
+      expect(resolvedProdHosts).not.toContain(disallowed);
+    }
   });
 
   it('keeps connect-src strict when emulator env vars are absent or NODE_ENV is production', () => {
