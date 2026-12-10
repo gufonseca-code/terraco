@@ -6,10 +6,24 @@ import {
 } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { M3ButtonDirective, M3GroupDirective, M3GroupItemDirective } from './m3-tactile.directives';
+import {
+  M3AccordionTriggerDirective,
+  M3ButtonDirective,
+  M3GroupDirective,
+  M3GroupItemDirective,
+  M3MediaTileDirective,
+  M3OptionDirective,
+} from './m3-tactile.directives';
 
 @Component({
-  imports: [M3ButtonDirective, M3GroupDirective, M3GroupItemDirective],
+  imports: [
+    M3AccordionTriggerDirective,
+    M3ButtonDirective,
+    M3GroupDirective,
+    M3GroupItemDirective,
+    M3MediaTileDirective,
+    M3OptionDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" appM3Button variant="moss" data-testid="moss-btn">Moss</button>
@@ -36,11 +50,22 @@ import { M3ButtonDirective, M3GroupDirective, M3GroupItemDirective } from './m3-
     <div appM3Group layout="grid" data-testid="grid-group">
       <button type="button" appM3GroupItem [active]="true">1</button>
     </div>
+
+    <ul>
+      <li appM3Option [active]="optionActive()" data-testid="option-item">Savassi</li>
+    </ul>
+
+    <button type="button" appM3MediaTile data-testid="media-tile-default">Tile</button>
+    <button type="button" appM3MediaTile cursor="zoom-in" data-testid="media-tile-zoom">
+      Hero
+    </button>
+    <button type="button" appM3AccordionTrigger data-testid="accordion-trigger">FAQ</button>
   `,
 })
 class TestHostComponent {
   readonly dropdownActive = signal(false);
   readonly selected = signal(0);
+  readonly optionActive = signal(false);
 }
 
 describe('M3 tactile directives', () => {
@@ -100,5 +125,33 @@ describe('M3 tactile directives', () => {
 
     expect(item0.classList.contains('terraco-m3-group-item--active')).toBe(false);
     expect(item1.classList.contains('terraco-m3-group-item--active')).toBe(true);
+  });
+
+  it('applies M3 option classes and toggles active tonal state', async () => {
+    const option = hostEl.querySelector('[data-testid="option-item"]')!;
+    expect(option.classList.contains('terraco-dropdown-option')).toBe(true);
+    expect(option.classList.contains('cursor-pointer')).toBe(true);
+    expect(option.classList.contains('bg-surface-container')).toBe(false);
+    expect(option.classList.contains('font-normal')).toBe(true);
+
+    fixture.componentInstance.optionActive.set(true);
+    await fixture.whenStable();
+
+    expect(option.classList.contains('bg-surface-container')).toBe(true);
+    expect(option.classList.contains('font-medium')).toBe(true);
+  });
+
+  it('applies M3 media tile and accordion trigger tactile classes', () => {
+    const tileDefault = hostEl.querySelector('[data-testid="media-tile-default"]')!;
+    expect(tileDefault.classList.contains('terraco-m3-media-tile')).toBe(true);
+    expect(tileDefault.classList.contains('cursor-pointer')).toBe(true);
+
+    const tileZoom = hostEl.querySelector('[data-testid="media-tile-zoom"]')!;
+    expect(tileZoom.classList.contains('terraco-m3-media-tile')).toBe(true);
+    expect(tileZoom.classList.contains('cursor-zoom-in')).toBe(true);
+
+    const accordionTrigger = hostEl.querySelector('[data-testid="accordion-trigger"]')!;
+    expect(accordionTrigger.classList.contains('terraco-m3-accordion-trigger')).toBe(true);
+    expect(accordionTrigger.classList.contains('cursor-pointer')).toBe(true);
   });
 });

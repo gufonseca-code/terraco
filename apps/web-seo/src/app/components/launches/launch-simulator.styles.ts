@@ -36,8 +36,8 @@ export const SIMULATOR_RANGE_STYLES = `
     border: 3px solid var(--color-bg-elevated);
     box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text-primary) 18%, transparent);
     transition:
-      transform 140ms var(--ease-ui),
-      background-color 140ms var(--ease-ui);
+      transform var(--duration-spring-fast) var(--ease-spring-fast),
+      background-color var(--duration-ui) var(--ease-ui);
   }
 
   .simulator-range::-webkit-slider-thumb:hover {
@@ -54,8 +54,8 @@ export const SIMULATOR_RANGE_STYLES = `
     border: 3px solid var(--color-bg-elevated);
     box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text-primary) 18%, transparent);
     transition:
-      transform 140ms var(--ease-ui),
-      background-color 140ms var(--ease-ui);
+      transform var(--duration-spring-fast) var(--ease-spring-fast),
+      background-color var(--duration-ui) var(--ease-ui);
   }
 
   .simulator-range::-moz-range-thumb:hover {

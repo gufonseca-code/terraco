@@ -4,6 +4,7 @@ export type M3ChipTone = 'light' | 'canvas' | 'dark' | 'brand' | 'nav';
 export type M3ButtonVariant =
   'primary' | 'moss' | 'tonal' | 'outline' | 'ghost' | 'icon' | 'dropdown';
 export type M3GroupLayout = 'flex' | 'grid';
+export type M3MediaTileCursor = 'pointer' | 'zoom-in';
 
 const CHIP_TONE_CLASSES: Record<
   M3ChipTone,
@@ -134,3 +135,55 @@ export class M3ButtonDirective {
     return BUTTON_VARIANT_CLASSES[variant];
   });
 }
+
+/**
+ * Reusable Material 3 Expressive (M3E) listbox/suggestion option directive.
+ * Applies spring scale press feedback, shape compression, and active/hover tonal states.
+ */
+@Directive({
+  selector: '[appM3Option]',
+  host: {
+    '[class]': 'hostClasses()',
+  },
+})
+export class M3OptionDirective {
+  readonly active = input<boolean>(false);
+
+  protected readonly hostClasses = computed(() =>
+    this.active()
+      ? 'terraco-dropdown-option cursor-pointer bg-surface-container font-medium text-ink hover:bg-surface-container-high'
+      : 'terraco-dropdown-option cursor-pointer font-normal text-ink hover:bg-surface-container-high data-[active=true]:bg-surface-container-high',
+  );
+}
+
+/**
+ * Reusable Material 3 Expressive (M3E) interactive media tile directive.
+ * Applies spring scale press feedback to launch gallery and hero photo triggers.
+ */
+@Directive({
+  selector: '[appM3MediaTile]',
+  host: {
+    '[class]': 'hostClasses()',
+  },
+})
+export class M3MediaTileDirective {
+  readonly cursor = input<M3MediaTileCursor>('pointer');
+
+  protected readonly hostClasses = computed(() =>
+    this.cursor() === 'zoom-in'
+      ? 'terraco-m3-media-tile cursor-zoom-in'
+      : 'terraco-m3-media-tile cursor-pointer',
+  );
+}
+
+/**
+ * Reusable Material 3 Expressive (M3E) accordion trigger directive.
+ * Applies tactile press scale and tonal transition physics to FAQ disclosure triggers.
+ */
+@Directive({
+  selector: '[appM3AccordionTrigger]',
+  host: {
+    class: 'terraco-m3-accordion-trigger cursor-pointer',
+  },
+})
+export class M3AccordionTriggerDirective {}

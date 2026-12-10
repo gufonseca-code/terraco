@@ -78,9 +78,6 @@
   /* Sombras complementares (tokens base vêm de branding/tokens.css) */
   --shadow-card-hover: 0 14px 32px -10px color-mix(in srgb, var(--terraco-ink) 11%, transparent);
   --shadow-moss: 0 10px 24px -8px color-mix(in srgb, var(--terraco-leaf) 30%, transparent);
-
-  /* Curva local de entrada (tokens de movimento e reduced-motion vêm de branding/tokens.css) */
-  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
@@ -359,7 +356,7 @@ blockquote {
   border-radius: var(--radius-m3-md);
   transform: scale(var(--scale-press));
   box-shadow: none;
-  transition-duration: 130ms;
+  transition-duration: var(--duration-press);
   transition-timing-function: var(--ease-expressive-return);
 }
 
@@ -387,7 +384,7 @@ blockquote {
   border-radius: var(--radius-m3-md);
   transform: scale(var(--scale-press));
   box-shadow: none;
-  transition-duration: 130ms;
+  transition-duration: var(--duration-press);
   transition-timing-function: var(--ease-expressive-return);
 }
 
@@ -432,7 +429,7 @@ blockquote {
 
 .terraco-nav-morph:active {
   transform: scale(0.97);
-  transition-duration: 130ms;
+  transition-duration: var(--duration-press);
   transition-timing-function: var(--ease-expressive-return);
 }
 
@@ -469,7 +466,7 @@ blockquote {
 .terraco-nav-menu-trigger:active {
   border-radius: var(--radius-m3-md);
   transform: scale(var(--scale-press-icon));
-  transition-duration: 130ms;
+  transition-duration: var(--duration-press);
   transition-timing-function: var(--ease-expressive-return);
 }
 
@@ -477,7 +474,7 @@ blockquote {
 .terraco-m3-burger-line {
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform 240ms var(--ease-enter);
+  transition: transform var(--duration-spring-fast) var(--ease-spring-fast);
 }
 
 .terraco-nav-menu-trigger[aria-expanded='true'] .terraco-m3-burger-line--top {
@@ -514,13 +511,13 @@ blockquote {
 .terraco-m3-sheet-enter {
   transform-origin: top center;
   will-change: transform, opacity;
-  animation: terraco-m3-sheet-in 240ms var(--ease-enter) both;
+  animation: terraco-m3-sheet-in var(--duration-spring-fast) var(--ease-spring-fast) both;
 }
 
 .terraco-m3-sheet-leave {
   transform-origin: top center;
   will-change: transform, opacity;
-  animation: terraco-m3-sheet-out 160ms var(--ease-ui) both;
+  animation: terraco-m3-sheet-out var(--duration-exit) var(--ease-ui) both;
 }
 
 /* M3 Expressive: Icon Action Button (circle -> 14px/12px squircle on hover/press) */
@@ -545,7 +542,7 @@ blockquote {
 .terraco-m3-icon-btn:active {
   border-radius: var(--radius-m3-md);
   transform: scale(var(--scale-press-icon));
-  transition-duration: 130ms;
+  transition-duration: var(--duration-press);
   transition-timing-function: var(--ease-expressive-return);
 }
 
@@ -581,24 +578,24 @@ blockquote {
 .terraco-link-nav:active {
   border-radius: var(--radius-m3-md);
   transform: scale(0.97);
-  transition-duration: 130ms;
+  transition-duration: var(--duration-press);
   transition-timing-function: var(--ease-expressive-return);
 }
 
 .terraco-link-editorial {
   transition:
     color var(--duration-ui) var(--ease-ui),
-    transform 180ms var(--ease-spring-fast);
+    transform var(--duration-spring-fast) var(--ease-spring-fast);
 }
 
 .terraco-link-editorial:active {
   transform: scale(0.97);
-  transition-duration: 130ms;
-  transition-timing-function: var(--ease-ui);
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
 }
 
 .terraco-link-editorial .terraco-link-arrow {
-  transition: transform 260ms var(--ease-spring-fast);
+  transition: transform var(--duration-spring-fast) var(--ease-spring-fast);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -617,10 +614,10 @@ blockquote {
   border: 1px solid var(--color-border-subtle);
   box-shadow: var(--shadow-card);
   transition:
-    border-radius 280ms var(--ease-spring-fast),
-    border-color 180ms var(--ease-ui),
-    box-shadow 220ms var(--ease-ui),
-    transform 220ms var(--ease-enter);
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    border-color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui),
+    transform var(--duration-spring-fast) var(--ease-spring-fast);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -739,7 +736,7 @@ blockquote {
 .terraco-m3-chip:active {
   border-radius: var(--radius-m3-md);
   transform: scale(var(--scale-press-chip)) translateZ(0);
-  transition-duration: 130ms;
+  transition-duration: var(--duration-press);
   transition-timing-function: var(--ease-expressive-return);
 }
 
@@ -754,11 +751,11 @@ blockquote {
   border-radius: var(--radius-sm);
   transition:
     border-radius var(--duration-spring-fast) var(--ease-spring-fast),
-    background-color 160ms var(--ease-ui),
-    border-color 160ms var(--ease-ui),
-    color 160ms var(--ease-ui),
-    box-shadow 180ms var(--ease-ui),
-    transform 220ms var(--ease-enter);
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui),
+    transform var(--duration-spring-fast) var(--ease-spring-fast);
 }
 
 .terraco-m3-group > .terraco-m3-group-item:first-child {
@@ -830,7 +827,7 @@ blockquote {
 .terraco-m3-icon-toggle:active {
   border-radius: var(--radius-m3-md);
   transform: scale(var(--scale-press-icon));
-  transition-duration: 130ms;
+  transition-duration: var(--duration-press);
   transition-timing-function: var(--ease-expressive-return);
 }
 
@@ -847,10 +844,10 @@ blockquote {
   border-radius: var(--radius-sm);
   overflow: hidden;
   transition:
-    border-radius 280ms var(--ease-enter),
-    border-color 180ms var(--ease-ui),
-    background-color 180ms var(--ease-ui),
-    box-shadow 220ms var(--ease-ui);
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    border-color var(--duration-ui) var(--ease-ui),
+    background-color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
 }
 
 .terraco-m3-accordion-group > .terraco-m3-accordion-item:first-child {
@@ -886,9 +883,9 @@ blockquote {
   background-color: var(--color-bg-surface);
   color: var(--color-text-secondary);
   transition:
-    border-radius 320ms var(--ease-spring-fast),
-    background-color 180ms var(--ease-ui),
-    color 180ms var(--ease-ui);
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui);
 }
 
 [aria-expanded='true'] .terraco-m3-accordion-icon {
@@ -898,7 +895,7 @@ blockquote {
 }
 
 .terraco-m3-accordion-chevron {
-  transition: transform 260ms var(--ease-enter);
+  transition: transform var(--duration-spring-fast) var(--ease-spring-fast);
 }
 
 [aria-expanded='true'] .terraco-m3-accordion-chevron {
@@ -910,8 +907,8 @@ blockquote {
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows 280ms var(--ease-enter),
-    opacity 180ms var(--ease-ui);
+    grid-template-rows var(--duration-spring-fast) var(--ease-spring-fast),
+    opacity var(--duration-ui) var(--ease-ui);
 }
 
 .terraco-m3-accordion-item[data-expanded='true'] .terraco-m3-accordion-panel {
@@ -922,6 +919,19 @@ blockquote {
 .terraco-m3-accordion-body {
   min-height: 0;
   overflow: hidden;
+}
+
+.terraco-m3-accordion-trigger {
+  transition:
+    color var(--duration-ui) var(--ease-ui),
+    background-color var(--duration-ui) var(--ease-ui),
+    transform var(--duration-spring-fast) var(--ease-spring-fast);
+}
+
+.terraco-m3-accordion-trigger:active {
+  transform: scale(0.99);
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
 }
 
 /* M3 Expressive: Search Bar com Shape Morphing (28px pill -> 24px foco -> 24px/14px docked) */
@@ -999,7 +1009,7 @@ blockquote {
   border-radius: var(--radius-m3-md);
   transform: scale(var(--scale-press));
   box-shadow: none;
-  transition-duration: 130ms;
+  transition-duration: var(--duration-press);
   transition-timing-function: var(--ease-expressive-return);
 }
 
@@ -1050,7 +1060,44 @@ blockquote {
   transform-origin: top center;
   will-change: transform, opacity;
   backface-visibility: hidden;
-  animation: terraco-dropdown-out 140ms var(--ease-ui) both;
+  animation: terraco-dropdown-out var(--duration-exit) var(--ease-ui) both;
+}
+
+/* M3 Expressive: Listbox / Search Suggestion Option */
+.terraco-dropdown-option {
+  border-radius: var(--radius-m3-md);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui);
+}
+
+.terraco-dropdown-option:active {
+  border-radius: var(--radius-sm);
+  transform: scale(0.98);
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+/* M3 Expressive: Interactive Media Tile (gallery and hero photo triggers) */
+.terraco-m3-media-tile {
+  transition:
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
+}
+
+.terraco-m3-media-tile:active {
+  transform: scale(0.98);
+  background-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+/* M3 Expressive: Shared spatial spring zoom for editorial/launch media images */
+.terraco-media-zoom {
+  transition: transform var(--duration-spring-fast) var(--ease-spring-fast);
 }
 
 /* M3 Expressive: Floating Toolbar (Effects no opacity + Spatial spring no transform) */
@@ -1112,8 +1159,8 @@ blockquote {
   transform-box: fill-box;
   transform-origin: 100% 50%;
   transition:
-    transform 240ms var(--ease-spring-fast),
-    opacity 180ms var(--ease-ui);
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    opacity var(--duration-ui) var(--ease-ui);
 }
 
 .terraco-stairs-step--4 {
@@ -1266,11 +1313,12 @@ blockquote {
 }
 
 .terraco-reveal {
-  animation: terraco-rise 420ms var(--ease-enter) both;
+  animation: terraco-rise var(--duration-spring-default) var(--ease-spring-default) both;
 }
 
 .terraco-reveal-delay {
-  animation: terraco-rise 420ms var(--ease-enter) 90ms both;
+  animation: terraco-rise var(--duration-spring-default) var(--ease-spring-default)
+    calc(var(--duration-ui) * 0.45) both;
 }
 
 .terraco-defer-render {
@@ -1293,8 +1341,8 @@ blockquote {
   opacity: 1;
   transform: translateY(0);
   transition:
-    opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity var(--duration-spring-default) var(--ease-ui),
+    transform var(--duration-spring-default) var(--ease-spring-default);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1341,11 +1389,11 @@ blockquote {
 }
 
 .terraco-chip-enter {
-  animation: terraco-chip-in 160ms var(--ease-enter) both;
+  animation: terraco-chip-in var(--duration-spring-fast) var(--ease-spring-fast) both;
 }
 
 .terraco-chip-leave {
-  animation: terraco-chip-out 130ms var(--ease-ui) both;
+  animation: terraco-chip-out var(--duration-exit) var(--ease-ui) both;
 }
 
 /* Skeleton loading quente (Areia Suave + brilho Creme Papel) */
@@ -1408,8 +1456,8 @@ blockquote {
 }
 
 ::view-transition-group(*) {
-  animation-duration: 200ms;
-  animation-timing-function: var(--ease-enter);
+  animation-duration: var(--duration-spring-fast);
+  animation-timing-function: var(--ease-spring-fast);
 }
 
 ::view-transition-image-pair(*) {
@@ -1417,11 +1465,11 @@ blockquote {
 }
 
 ::view-transition-old(root) {
-  animation: terraco-vt-out 120ms var(--ease-ui) both;
+  animation: terraco-vt-out var(--duration-exit) var(--ease-ui) both;
 }
 
 ::view-transition-new(root) {
-  animation: terraco-vt-in 180ms var(--ease-enter) both;
+  animation: terraco-vt-in var(--duration-ui) var(--ease-ui) both;
 }
 
 @keyframes terraco-letter-jump {
@@ -1454,7 +1502,7 @@ blockquote {
   display: inline-block;
   transform-origin: 50% 80%;
   backface-visibility: hidden;
-  animation: terraco-letter-jump 360ms linear both;
+  animation: terraco-letter-jump var(--duration-spring-default) linear both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1513,13 +1561,16 @@ blockquote {
   .terraco-m3-accordion-icon,
   .terraco-m3-accordion-chevron,
   .terraco-m3-accordion-panel,
+  .terraco-m3-accordion-trigger,
+  .terraco-m3-media-tile,
+  .terraco-media-zoom,
   .terraco-link-nav,
   .terraco-link-editorial,
   .terraco-link-editorial .terraco-link-arrow,
   .terraco-stairs-step {
     animation: none !important;
     transition-property: color, background-color, border-color, opacity !important;
-    transition-duration: 120ms !important;
+    transition-duration: var(--duration-ui) !important;
     transform: none !important;
     will-change: auto !important;
   }

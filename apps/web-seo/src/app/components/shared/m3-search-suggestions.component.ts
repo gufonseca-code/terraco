@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { type NeighborhoodSuggestion } from './m3-search-bar.helpers';
+import { M3OptionDirective } from './m3-tactile.directives';
 
 @Component({
   selector: 'app-m3-search-suggestions',
+  imports: [M3OptionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './m3-search-suggestions.component.html',
 })

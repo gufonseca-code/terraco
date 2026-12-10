@@ -77,7 +77,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
               [priority]="priority()"
               appViewTransition="launch-image"
               [vtSlug]="item.slug"
-              class="h-full w-full object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+              class="terraco-media-zoom h-full w-full object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
             />
           </span>
         </a>
