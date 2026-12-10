@@ -140,21 +140,8 @@
               <dt class="type-ui-meta type-numeric text-ink-muted">
                 Chaves (mês {{ directTermMonths() }})
               </dt>
-              <dd class="flex flex-col items-end gap-1.5 text-right">
-                <span class="type-ui-label type-numeric font-normal text-ink">
-                  {{ formattedDirectKeysBalloon() }}
-                </span>
-                <button
-                  type="button"
-                  appM3Button
-                  variant="outline"
-                  data-testid="direct-keys-handoff"
-                  (click)="handoffKeysBalance()"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 lg:min-h-[36px]"
-                >
-                  Simular financiamento das chaves
-                  <span aria-hidden="true">→</span>
-                </button>
+              <dd class="type-ui-label type-numeric text-right font-normal text-ink">
+                {{ formattedDirectKeysBalloon() }}
               </dd>
             </div>
           }
@@ -190,6 +177,20 @@
       >
         Enviar fluxo direto no WhatsApp
       </a>
+
+      @if (directPlanType() === 'hybrid' && result().keysBalloon > 0) {
+        <button
+          type="button"
+          appM3Button
+          variant="ghost"
+          data-testid="direct-keys-handoff"
+          (click)="handoffKeysBalance()"
+          class="type-ui-meta flex min-h-[44px] w-full items-center justify-center gap-1.5 px-4 py-2 text-center"
+        >
+          Simular financiamento das chaves
+          <app-icon name="arrow-right" svgClass="h-4 w-4 shrink-0" />
+        </button>
+      }
     </div>
   </div>
 </div>

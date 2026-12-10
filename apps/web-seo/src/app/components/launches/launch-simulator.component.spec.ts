@@ -694,6 +694,21 @@ describe('LaunchSimulatorComponent', () => {
       '[data-testid="direct-keys-handoff"]',
     ) as HTMLButtonElement | null;
     expect(handoffBtn).not.toBeNull();
+    expect(handoffBtn?.closest('dl')).toBeNull();
+    expect(handoffBtn?.textContent).not.toContain('→');
+    expect(handoffBtn?.querySelector('app-icon svg')).not.toBeNull();
+
+    const directWaLink = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-whatsapp-cta"]',
+    ) as HTMLAnchorElement | null;
+    expect(directWaLink).not.toBeNull();
+    expect(
+      Boolean(
+        directWaLink &&
+        handoffBtn &&
+        directWaLink.compareDocumentPosition(handoffBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
 
     handoffBtn?.click();
     await fixture.whenStable();
@@ -704,7 +719,29 @@ describe('LaunchSimulatorComponent', () => {
     expect(component.cashDownPayment()).toBe(210_000);
     expect(component.financedAmount()).toBe(390_000);
 
-    // Custom 35% (obra) option is active alongside 10%, 20%, and 30% presets
+    // Handoff notice renders and receives keyboard focus
+    const handoffNotice = fixture.nativeElement.querySelector(
+      '[data-testid="keys-handoff-notice"]',
+    ) as HTMLElement | null;
+    expect(handoffNotice).not.toBeNull();
+    expect(handoffNotice?.getAttribute('tabindex')).toBe('-1');
+    expect(handoffNotice?.textContent).toContain('Saldo das chaves transferido do fluxo direto');
+    expect(handoffNotice?.textContent).toContain('35% pago na obra');
+    expect(handoffNotice?.textContent).toContain('210.000');
+    expect(handoffNotice?.textContent).toContain('390.000');
+    expect(document.activeElement).toBe(handoffNotice);
+
+    // Custom 35% (obra) option is active alongside 10%, 20%, and 30% presets with proportional grid tracks
+    const downPaymentGroup = fixture.nativeElement.querySelector(
+      '[aria-label="Percentual de entrada"]',
+    ) as HTMLElement | null;
+    expect(downPaymentGroup?.classList.contains('terraco-m3-group-grid')).toBe(true);
+    expect(
+      downPaymentGroup?.classList.contains(
+        'sm:grid-cols-[repeat(3,minmax(0,1fr))_minmax(max-content,1.4fr)]',
+      ),
+    ).toBe(true);
+
     const customBtn = fixture.nativeElement.querySelector(
       '[data-testid="down-payment-custom"]',
     ) as HTMLButtonElement | null;
@@ -714,8 +751,11 @@ describe('LaunchSimulatorComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="down-payment-20"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="down-payment-30"]')).not.toBeNull();
 
-    // LiveAnnouncer announces the handed-off bank financing summary
-    expect(liveAnnouncer.message()).toContain('Modo financiamento bancário.');
+    // LiveAnnouncer announces the dedicated keys-transfer summary
+    expect(liveAnnouncer.message()).toContain(
+      'Saldo das chaves transferido para financiamento bancário',
+    );
+    expect(liveAnnouncer.message()).toContain('35%');
     expect(liveAnnouncer.message()).toContain('390.000');
 
     // Selecting a standard preset keeps the 35% (obra) option available to re-select
@@ -749,6 +789,70 @@ describe('LaunchSimulatorComponent', () => {
     expect(decodedHref).toContain('30.000 de FGTS');
     expect(decodedHref).toContain('30 anos');
     expect(decodedHref).toContain('/mês');
+  });
+
+  it('shows handoff notice and keeps three flex presets when pre-keys equity matches 10%, 20%, or 30%', async () => {
+    for (const equityPercent of [10, 20, 30] as const) {
+      const keysPercent = 100 - equityPercent;
+      const standardPresetLaunch: Lancamento = {
+        ...MOCK_DIRECT_AND_RENTAL_LAUNCH,
+        slug: `standard-preset-${equityPercent}`,
+        fluxoDireto: {
+          ...MOCK_DIRECT_AND_RENTAL_LAUNCH.fluxoDireto!,
+          planoHibridoChavesPercentual: keysPercent,
+        },
+      };
+
+      fixture.componentRef.setInput('item', standardPresetLaunch);
+      await fixture.whenStable();
+
+      (
+        fixture.nativeElement.querySelector(
+          '[data-testid="direct-plan-hybrid"]',
+        ) as HTMLButtonElement
+      ).click();
+      await fixture.whenStable();
+
+      (
+        fixture.nativeElement.querySelector(
+          '[data-testid="direct-keys-handoff"]',
+        ) as HTMLButtonElement
+      ).click();
+      await fixture.whenStable();
+
+      expect(component.simulatorMode()).toBe('financing');
+      expect(component.downPaymentPercent()).toBe(equityPercent);
+
+      const handoffNotice = fixture.nativeElement.querySelector(
+        '[data-testid="keys-handoff-notice"]',
+      ) as HTMLElement | null;
+      expect(handoffNotice).not.toBeNull();
+      expect(handoffNotice?.textContent).toContain(`${equityPercent}% pago na obra`);
+      expect(document.activeElement).toBe(handoffNotice);
+
+      // No custom (obra) button is added; group stays in flex layout with 3 buttons
+      expect(fixture.nativeElement.querySelector('[data-testid="down-payment-custom"]')).toBeNull();
+      const downPaymentGroup = fixture.nativeElement.querySelector(
+        '[aria-label="Percentual de entrada"]',
+      ) as HTMLElement | null;
+      expect(downPaymentGroup?.classList.contains('terraco-m3-group')).toBe(true);
+      expect(downPaymentGroup?.querySelectorAll('button').length).toBe(3);
+
+      const activePreset = fixture.nativeElement.querySelector(
+        `[data-testid="down-payment-${equityPercent}"]`,
+      ) as HTMLButtonElement | null;
+      expect(activePreset?.getAttribute('aria-pressed')).toBe('true');
+    }
+
+    // Switching to another launch clears handoff state and hides the notice
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+
+    expect(component.handoffDownPaymentPercent()).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="keys-handoff-notice"]')).toBeNull();
   });
 
   it('applies launch-specific pre-keys equity on Upside Square (32%) and clamps FGTS on Brumadinho 165 (90%)', async () => {
