@@ -5,6 +5,7 @@ import {
   inject,
   input,
   linkedSignal,
+  output,
 } from '@angular/core';
 import {
   LiveAnnouncerService,
@@ -29,8 +30,10 @@ import {
   formatDirectIntermediateRowLabel,
   formatPercentPtBr,
   getDirectBalancePercent,
+  getPreKeysEquityPercent,
   resolveInitialPropertyValue,
   type DirectPlanType,
+  type KeysBalanceHandoff,
 } from './launch-simulator.calculations';
 import { GlossaryTermComponent } from './glossary-term.component';
 import { extractGlossaryTermsFromText } from './launch-simulator.glossary';
@@ -57,6 +60,7 @@ export class LaunchDirectFlowSimulatorComponent {
 
   readonly item = input.required<Lancamento>();
   readonly fluxo = input.required<LaunchDirectFlowConfig>();
+  readonly keysBalanceHandoff = output<KeysBalanceHandoff>();
 
   private readonly itemSlug = computed(() => this.item().slug);
 
@@ -165,5 +169,15 @@ export class LaunchDirectFlowSimulatorComponent {
     this.liveAnnouncer.announce(
       formatDirectFlowAnnouncement(this.result(), this.directTermMonths(), this.directInccRate()),
     );
+  }
+
+  handoffKeysBalance(): void {
+    if (this.directPlanType() !== 'hybrid' || this.result().keysBalloon <= 0) {
+      return;
+    }
+    this.keysBalanceHandoff.emit({
+      propertyValue: this.directPropertyValue(),
+      downPaymentPercent: getPreKeysEquityPercent(this.fluxo()),
+    });
   }
 }

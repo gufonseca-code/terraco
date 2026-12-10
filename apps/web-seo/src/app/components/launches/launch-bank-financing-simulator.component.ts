@@ -13,9 +13,16 @@ import {
   TERM_YEAR_PRESETS,
   calculateBankFinancing,
   formatBankFinancingAnnouncement,
+  formatPercentPtBr,
 } from './launch-simulator.calculations';
 import { GlossaryTermComponent } from './glossary-term.component';
 import { SimulatorPriceControlComponent } from './simulator-price-control.component';
+
+export interface DownPaymentOption {
+  readonly value: number;
+  readonly label: string;
+  readonly isCustom: boolean;
+}
 
 @Component({
   selector: 'app-launch-bank-financing-simulator',
@@ -38,6 +45,7 @@ export class LaunchBankFinancingSimulatorComponent {
 
   readonly item = input.required<Lancamento>();
   readonly showHeader = input(true);
+  readonly handoffDownPaymentPercent = input<number | null>(null);
   readonly propertyValue = model.required<number>();
   readonly downPaymentPercent = model.required<number>();
   readonly fgtsAmount = model.required<number>();
@@ -49,6 +57,45 @@ export class LaunchBankFinancingSimulatorComponent {
   readonly downPaymentPresets = DOWN_PAYMENT_PRESETS;
   readonly fgtsPresets = FGTS_PRESETS;
   readonly termYearPresets = TERM_YEAR_PRESETS;
+
+  readonly downPaymentOptions = computed<readonly DownPaymentOption[]>(() => {
+    const options: DownPaymentOption[] = this.downPaymentPresets.map((percent) => ({
+      value: percent,
+      label: `${percent}%`,
+      isCustom: false,
+    }));
+
+    const handoff = this.handoffDownPaymentPercent();
+    const current = this.downPaymentPercent();
+    const isStandardPreset = (value: number) =>
+      this.downPaymentPresets.some((preset) => preset === value);
+
+    const customPercent =
+      handoff !== null && !isStandardPreset(handoff)
+        ? handoff
+        : !isStandardPreset(current)
+          ? current
+          : null;
+
+    if (
+      customPercent !== null &&
+      Number.isFinite(customPercent) &&
+      customPercent > 0 &&
+      customPercent <= 100
+    ) {
+      const label =
+        handoff !== null && customPercent === handoff
+          ? `${formatPercentPtBr(customPercent)} (obra)`
+          : formatPercentPtBr(customPercent);
+      options.push({
+        value: customPercent,
+        label,
+        isCustom: true,
+      });
+    }
+
+    return options;
+  });
 
   readonly propertyValueHint = computed(() => {
     const price = this.item().precoAPartirDe;

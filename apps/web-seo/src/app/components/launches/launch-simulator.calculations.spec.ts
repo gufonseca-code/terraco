@@ -23,6 +23,7 @@ import {
   formatDirectTermSummary,
   formatPercentPtBr,
   getDirectBalancePercent,
+  getPreKeysEquityPercent,
   resolveInitialPropertyValue,
 } from './launch-simulator.calculations';
 import {
@@ -279,6 +280,7 @@ describe('launch-simulator.calculations', () => {
 
       const primeView = bySlug('prime-view');
       expect(getDirectBalancePercent(primeView.fluxo)).toBe(92);
+      expect(getPreKeysEquityPercent(primeView.fluxo)).toBe(35);
       expect(formatDirectDefaultValueHint(primeView.fluxo)).toMatch(
         /^Padrão da tabela: R\$\s484\.676$/,
       );
