@@ -116,6 +116,11 @@ describe('server-security', () => {
     expect(prodCsp).toContain("form-action 'self'");
     expect(prodCsp).not.toContain('http://127.0.0.1:8080');
 
+    const prodScriptSrc = prodCsp.split('; ').find((d) => d.startsWith('script-src '));
+    expect(prodScriptSrc).toBeDefined();
+    expect(prodScriptSrc).not.toContain("'unsafe-inline'");
+    expect(prodScriptSrc).toMatch(/'sha256-[A-Za-z0-9+/]+={0,2}'/);
+
     const devEmulatorCsp = buildContentSecurityPolicy({
       NODE_ENV: 'development',
       FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',

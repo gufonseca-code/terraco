@@ -18,6 +18,8 @@
     "check-data-parity": "node scripts/check-data-parity.mjs",
     "check-tokens": "node scripts/check-tokens.mjs",
     "check-css-hygiene": "node scripts/check-css-hygiene.mjs",
+    "sync:csp-hashes": "node scripts/sync-csp-hashes.mjs",
+    "check:csp-hashes": "node scripts/sync-csp-hashes.mjs --check",
     "verify:prerender": "node scripts/verify-prerender-html.mjs",
     "test": "npm --prefix apps/web-seo run test",
     "test:e2e": "playwright test",
