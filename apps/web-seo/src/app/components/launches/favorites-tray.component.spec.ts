@@ -277,6 +277,50 @@ describe('FavoritesTrayComponent', () => {
     ]);
     expect(loadBySlugMock).toHaveBeenCalledWith('unknown-slug');
   });
+
+  it('excludes removed slugs from comparisonShareUrl', async () => {
+    favoritesService.addMany(['prime-view', 'removed-slug']);
+    await fixture.whenStable();
+
+    expect(component.savedCount()).toBe(1);
+    expect(component.comparisonShareUrl()).toContain('/lancamentos?comparar=prime-view');
+    expect(component.comparisonShareUrl()).not.toContain('removed-slug');
+  });
+
+  it('restores focus to an external navbar opener button when closing the dialog opened via pendingComparisonOpen', async () => {
+    const externalOpener = document.createElement('button');
+    externalOpener.type = 'button';
+    externalOpener.textContent = 'Comparar 1';
+    document.body.appendChild(externalOpener);
+
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn(() => {
+      dialog.setAttribute('open', '');
+    });
+    dialog.close = vi.fn(() => {
+      dialog.removeAttribute('open');
+      dialog.dispatchEvent(new Event('close'));
+    });
+
+    try {
+      favoritesService.toggle('prime-view');
+      await fixture.whenStable();
+
+      favoritesService.pendingComparisonOpener.set(externalOpener);
+      favoritesService.pendingComparisonOpen.set(true);
+      await fixture.whenStable();
+
+      expect(component.isOpen()).toBe(true);
+
+      component.close();
+      await fixture.whenStable();
+
+      expect(component.isOpen()).toBe(false);
+      expect(document.activeElement).toBe(externalOpener);
+    } finally {
+      externalOpener.remove();
+    }
+  });
 });
 
 describe('FavoritesTrayComponent focus lifecycle and scrollable table', () => {

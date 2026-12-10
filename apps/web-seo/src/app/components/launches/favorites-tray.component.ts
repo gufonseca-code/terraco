@@ -18,8 +18,6 @@ import {
   FavoritesService,
   LancamentosService,
   LiveAnnouncerService,
-  type Lancamento,
-  type LancamentoSummary,
   UtmService,
   ViewportInsetsService,
 } from '../../core';
@@ -79,25 +77,7 @@ export class FavoritesTrayComponent {
   private pendingClearFocus = false;
   private hydrationRunId = 0;
 
-  readonly savedLaunches = computed<readonly (Lancamento | LancamentoSummary)[]>(() => {
-    const favorites = this.favoritesService.favorites();
-    if (favorites.length === 0) {
-      return [];
-    }
-
-    const bySlug = new Map(
-      this.lancamentosService.lancamentos().map((launch) => [launch.slug, launch]),
-    );
-
-    const matched: (Lancamento | LancamentoSummary)[] = [];
-    for (const slug of favorites) {
-      const launch = this.lancamentosService.getBySlug(slug) ?? bySlug.get(slug);
-      if (launch) {
-        matched.push(launch);
-      }
-    }
-    return matched;
-  });
+  readonly savedLaunches = this.favoritesService.resolvedFavorites;
 
   readonly savedCount = computed(() => this.savedLaunches().length);
 
@@ -110,7 +90,7 @@ export class FavoritesTrayComponent {
   );
 
   readonly comparisonShareUrl = computed(() =>
-    this.favoritesService.buildComparisonUrl(this.favoritesService.favorites()),
+    this.favoritesService.buildComparisonUrl(this.favoritesService.resolvedFavoriteSlugs()),
   );
 
   readonly comparisonShareTitle = computed(() => {
@@ -166,8 +146,10 @@ export class FavoritesTrayComponent {
       }
 
       const favoriteSlugs = this.favoritesService.favorites();
+      const opener = untracked(() => this.favoritesService.pendingComparisonOpener());
       if (favoriteSlugs.length === 0) {
         this.favoritesService.pendingComparisonOpen.set(false);
+        this.favoritesService.pendingComparisonOpener.set(null);
         return;
       }
 
@@ -180,11 +162,21 @@ export class FavoritesTrayComponent {
         );
 
         this.favoritesService.pendingComparisonOpen.set(false);
+        this.favoritesService.pendingComparisonOpener.set(null);
+
+        if (this.savedLaunches().length > 0 && !this.isOpen()) {
+          this.open(opener);
+          if (missingSlugs.length > 0) {
+            void Promise.all(
+              missingSlugs.map((slug) =>
+                this.lancamentosService.loadBySlug(slug).catch(() => undefined),
+              ),
+            );
+          }
+          return;
+        }
 
         if (missingSlugs.length === 0) {
-          if (this.savedLaunches().length > 0 && !this.isOpen()) {
-            this.open();
-          }
           return;
         }
 
@@ -194,7 +186,7 @@ export class FavoritesTrayComponent {
           ),
         ).then(() => {
           if (this.savedLaunches().length > 0 && !this.isOpen()) {
-            this.open();
+            this.open(opener);
           }
         });
       });
@@ -270,7 +262,7 @@ export class FavoritesTrayComponent {
     this.observedTrayElement = null;
   }
 
-  open(): void {
+  open(explicitOpener?: HTMLElement | null): void {
     const launches = this.savedLaunches();
     if (launches.length === 0) {
       return;
@@ -278,7 +270,7 @@ export class FavoritesTrayComponent {
 
     this.dialogStatusMessage.set('');
     if (isPlatformBrowser(this.platformId)) {
-      this.dialogOpener.set(captureActiveElement());
+      this.dialogOpener.set(explicitOpener ?? captureActiveElement());
     }
 
     const slugs = launches.map((launch) => launch.slug);

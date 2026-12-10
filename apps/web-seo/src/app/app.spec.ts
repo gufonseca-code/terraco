@@ -157,4 +157,32 @@ describe('AppComponent', () => {
     expect(favoritesService.pendingComparisonOpen()).toBe(true);
     expect(fixture.componentInstance.hasFavorites()).toBe(true);
   });
+
+  it('keeps hasFavorites false when localStorage contains only removed slugs', async () => {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(['removed-slug']));
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [AppComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([{ path: 'lancamentos', component: DummyRouteComponent }]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal(LANCAMENTOS),
+            getBySlug: (slug: string) => LANCAMENTOS.find((item) => item.slug === slug),
+            loadLancamentos: vi.fn(() => Promise.resolve(LANCAMENTOS)),
+          },
+        },
+      ],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
+    });
+
+    const fixture = TestBed.createComponent(AppComponent);
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.hasFavorites()).toBe(false);
+    expect(fixture.nativeElement.querySelector('app-favorites-tray')).toBeNull();
+  });
 });

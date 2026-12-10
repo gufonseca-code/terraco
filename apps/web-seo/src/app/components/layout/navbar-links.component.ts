@@ -82,47 +82,45 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
         </a>
       </div>
 
-      <!-- Desktop / Tablet (md+): Live saved signal (only when > 0) -->
+      <!-- Desktop / Tablet (md+): Live saved comparison trigger (only when > 0) -->
       <div class="hidden items-center gap-3 md:flex">
         @if (favoritesCount() > 0) {
-          <a
-            routerLink="/lancamentos"
-            [attr.aria-label]="
-              favoritesCount() === 1
-                ? '1 lançamento salvo'
-                : favoritesCount() + ' lançamentos salvos'
-            "
-            class="terraco-nav-morph type-ui-meta type-numeric inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 font-medium text-ink-muted hover:bg-surface hover:text-ink lg:min-h-[38px]"
+          <button
+            type="button"
+            data-testid="navbar-favorites-desktop"
+            (click)="openComparison($event)"
+            [attr.aria-label]="favoritesAriaLabel()"
+            class="terraco-nav-morph type-ui-meta inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-1.5 border border-border-subtle bg-surface px-3.5 py-1.5 font-medium text-ink hover:bg-surface-container-high"
           >
             <app-icon
               name="heart"
               [filled]="true"
               svgClass="h-3.5 w-3.5 shrink-0 text-highlight-text"
             />
-            <span>{{ favoritesCount() }}</span>
-          </a>
+            <span>Comparar</span>
+            <span class="type-numeric">{{ favoritesCount() }}</span>
+          </button>
         }
       </div>
 
-      <!-- Mobile (< md): Optional live saved count + Tactile M3E menu trigger -->
+      <!-- Mobile (< md): Interactive saved comparison pill + Tactile M3E menu trigger -->
       <div class="flex items-center gap-1.5 md:hidden">
         @if (favoritesCount() > 0) {
-          <a
-            routerLink="/lancamentos"
-            [attr.aria-label]="
-              favoritesCount() === 1
-                ? '1 lançamento salvo'
-                : favoritesCount() + ' lançamentos salvos'
-            "
-            class="terraco-nav-morph type-ui-meta type-numeric inline-flex h-11 items-center gap-1 px-3 font-medium text-ink hover:bg-surface/80"
+          <button
+            type="button"
+            data-testid="navbar-favorites-mobile"
+            (click)="openComparison($event)"
+            [attr.aria-label]="favoritesAriaLabel()"
+            class="terraco-nav-morph type-ui-meta inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-1.5 border border-border-subtle bg-surface px-3 py-1.5 font-medium text-ink hover:bg-surface-container-high"
           >
             <app-icon
               name="heart"
               [filled]="true"
               svgClass="h-3.5 w-3.5 shrink-0 text-highlight-text"
             />
-            <span>{{ favoritesCount() }}</span>
-          </a>
+            <span>Comparar</span>
+            <span class="type-numeric">{{ favoritesCount() }}</span>
+          </button>
         }
 
         <button
@@ -248,7 +246,12 @@ export class NavbarLinksComponent {
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly mobileOpenChange = output<boolean>();
 
-  readonly favoritesCount = computed(() => this.favoritesService.favorites().length);
+  readonly favoritesCount = computed(() => this.favoritesService.resolvedFavorites().length);
+
+  readonly favoritesAriaLabel = computed(() => {
+    const count = this.favoritesCount();
+    return count === 1 ? 'Comparar 1 lançamento salvo' : `Comparar ${count} lançamentos salvos`;
+  });
 
   readonly whatsappHref = computed(() =>
     this.utmService.buildWhatsAppUrl(SITE_CONTACT_CHANNELS.whatsapp.defaultMessage),
@@ -351,6 +354,13 @@ export class NavbarLinksComponent {
 
   onDocumentEscape(): void {
     this.closeMobileMenu(true);
+  }
+
+  openComparison(event?: Event): void {
+    this.closeMobileMenu(false);
+    const opener = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    this.favoritesService.pendingComparisonOpener.set(opener);
+    this.favoritesService.pendingComparisonOpen.set(true);
   }
 
   closeAllMenus(): void {
