@@ -135,6 +135,7 @@ export const LANCAMENTOS: Lancamento[] = [
       planoHibridoAnuaisMeses: [10],
       planoHibridoChavesPercentual: 65,
       inccSimuladoAnual: 0.05,
+      tabelaValidadeAte: '2026-12-31',
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vaga opcional, ITBI ou escritura. Tabela de referência válida até 31/12/2026.',
     },
@@ -906,8 +907,9 @@ export const LANCAMENTOS: Lancamento[] = [
       planoHibridoAnuaisMeses: [6, 12, 18, 24, 30],
       planoHibridoChavesPercentual: 68,
       inccSimuladoAnual: 0.05,
+      tabelaValidadeAte: '2026-12-31',
       observacao:
-        'Simulação comercial direta com a incorporadora (sem juros remuneratórios), baseada na Tabela nº 03/2026 (válida até 30/11/2026). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura. O mobiliário das áreas comuns (R$ 15.535 em 12 parcelas mensais a partir de 10/08/2028) é cobrado à parte e não compõe o valor total.',
+        'Simulação comercial direta com a incorporadora (sem juros remuneratórios), baseada na tabela de referência vigente (válida até 31/12/2026). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura. O mobiliário das áreas comuns (R$ 15.535 em 12 parcelas mensais a partir de 10/08/2028) é cobrado à parte e não compõe o valor total.',
     },
     faqs: [
       {
@@ -1070,6 +1072,7 @@ export const LANCAMENTOS: Lancamento[] = [
       planoHibridoAnuaisMeses: [6, 12, 18],
       planoHibridoChavesPercentual: 65,
       inccSimuladoAnual: 0.05,
+      tabelaValidadeAte: '2026-12-31',
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vaga opcional, ITBI ou escritura. Tabela de referência válida até 31/12/2026.',
     },

@@ -169,6 +169,7 @@ function isLaunchDirectFlowConfig(value: unknown): value is LaunchDirectFlowConf
     isFiniteNumberArray(value['planoHibridoAnuaisMeses']) &&
     isFiniteNumber(value['planoHibridoChavesPercentual']) &&
     isFiniteNumber(value['inccSimuladoAnual']) &&
+    (value['tabelaValidadeAte'] === undefined || isNonEmptyString(value['tabelaValidadeAte'])) &&
     typeof value['observacao'] === 'string'
   );
 }

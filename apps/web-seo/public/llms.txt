@@ -27,5 +27,5 @@ O Terraço reúne lançamentos selecionados em bairros estratégicos de Belo Hor
 
 ## Descoberta para Agentes de IA
 
-- [ARD Manifest](https://meuterraco.com.br/.well-known/ard.json): Catálogo Agentic Resource Discovery (ARD v0.91) com os recursos estruturados do domínio.
+- [ARD Manifest](https://meuterraco.com.br/.well-known/ard.json): Catálogo Agentic Resource Discovery (ARD v1.0) com os recursos estruturados do domínio.
 - [Sitemap XML](https://meuterraco.com.br/sitemap.xml): Mapa completo de URLs indexáveis do Terraço.

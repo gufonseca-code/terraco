@@ -50,6 +50,7 @@ export interface LaunchDirectFlowConfig {
   readonly planoHibridoAnuaisMeses: readonly number[];
   readonly planoHibridoChavesPercentual: number;
   readonly inccSimuladoAnual: number;
+  readonly tabelaValidadeAte?: string;
   readonly observacao: string;
 }
 
