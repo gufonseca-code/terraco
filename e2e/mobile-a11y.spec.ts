@@ -257,4 +257,102 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
     await expect(page.locator(`#${financingPanelId}`)).toBeHidden();
     await expect(page.locator(`#${directPanelId}`)).toBeHidden();
   });
+
+  for (const vp of [
+    { width: 360, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`keeps favorites tray and 2-column comparison dialog free of horizontal overflow on ${vp.width}x${vp.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(vp);
+      await page.goto('/lancamentos');
+
+      // While consent banner is open on mobile, saving a launch defers the floating tray
+      const consentBanner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
+      await expect(consentBanner).toBeVisible();
+
+      const favoriteButtons = page.locator('app-favorite-button button');
+      await favoriteButtons.nth(0).click();
+
+      const tray = page.getByRole('complementary', { name: 'Lançamentos salvos' });
+      await expect(tray).toBeHidden();
+
+      const bannerBox = await consentBanner.boundingBox();
+      expect(bannerBox).not.toBeNull();
+      expect(bannerBox!.height / vp.height).toBeLessThan(0.25);
+
+      // Dismiss consent banner -> compact tray slides into view without overflow or button clipping
+      await consentBanner.getByRole('button', { name: 'Recusar' }).click();
+      await expect(consentBanner).toBeHidden();
+      await expect(tray).toBeVisible();
+
+      for (const expectedCount of [1, 2, 3]) {
+        if (expectedCount > 1) {
+          await favoriteButtons.nth(expectedCount - 1).click();
+        }
+
+        const trayMetrics = await tray.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const buttons = Array.from(el.querySelectorAll('button')).map((btn) => {
+            const b = btn.getBoundingClientRect();
+            return { left: b.left, right: b.right, width: b.width, height: b.height };
+          });
+          return {
+            scrollWidth: el.scrollWidth,
+            clientWidth: el.clientWidth,
+            left: rect.left,
+            right: rect.right,
+            viewportWidth: window.innerWidth,
+            buttons,
+          };
+        });
+
+        expect(trayMetrics.scrollWidth).toBeLessThanOrEqual(trayMetrics.clientWidth);
+        expect(trayMetrics.left).toBeGreaterThanOrEqual(0);
+        expect(trayMetrics.right).toBeLessThanOrEqual(trayMetrics.viewportWidth);
+        for (const btn of trayMetrics.buttons) {
+          expect(btn.left).toBeGreaterThanOrEqual(0);
+          expect(btn.right).toBeLessThanOrEqual(trayMetrics.viewportWidth);
+          expect(btn.height).toBeGreaterThanOrEqual(44);
+          expect(btn.width).toBeGreaterThanOrEqual(44);
+        }
+      }
+
+      // Open comparison dialog with 3 launches -> verify zero horizontal overflow & pagination
+      await tray.getByRole('button', { name: 'Comparar' }).click();
+      const dialog = page.locator('dialog[open]');
+      await expect(dialog).toBeVisible();
+
+      const region = dialog.getByRole('region', { name: 'Tabela comparativa de lançamentos' });
+      await expect(region.getByTestId('mobile-comparison-matrix')).toBeVisible();
+      await expect(region.getByTestId('mobile-comparison-pagination')).toBeVisible();
+
+      const overflow3 = await region.evaluate((el) => ({
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
+      }));
+      expect(overflow3.scrollWidth).toBeLessThanOrEqual(overflow3.clientWidth);
+
+      // Remove 1 launch -> 2 side-by-side columns, zero overflow, no pagination
+      await dialog
+        .getByRole('button', { name: /Remover .* dos salvos/ })
+        .first()
+        .click();
+      await expect(region.getByTestId('mobile-comparison-pagination')).toBeHidden();
+
+      const headerColumns = await region
+        .getByTestId('mobile-comparison-headers')
+        .locator('article')
+        .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
+      expect(headerColumns).toHaveLength(2);
+      expect(Math.abs(headerColumns[0]!.y - headerColumns[1]!.y)).toBeLessThanOrEqual(2);
+
+      const overflow2 = await region.evaluate((el) => ({
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
+      }));
+      expect(overflow2.scrollWidth).toBeLessThanOrEqual(overflow2.clientWidth);
+    });
+  }
 });

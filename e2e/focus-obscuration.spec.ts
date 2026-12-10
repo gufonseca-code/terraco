@@ -130,17 +130,35 @@ test.describe('Dynamic scroll-padding & focus-not-obscured (WCAG 2.4.11 / 2.4.12
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/lancamentos/prime-view');
 
-      // Open both consent banner and favorites tray simultaneously.
-      const { consentBanner, favoritesTray } = await openStackedOverlays(page);
+      // Open consent banner and save a launch. On desktop, both overlays stack cleanly;
+      // on mobile (< 640px), the favorites tray defers while the consent banner is open.
+      if (vp.width >= 640) {
+        const { consentBanner, favoritesTray } = await openStackedOverlays(page);
 
-      // Verify stacked bottom overlays do not overlap each other.
-      const [bannerBox, trayBox] = await Promise.all([
-        consentBanner.boundingBox(),
-        favoritesTray.boundingBox(),
-      ]);
-      expect(bannerBox).not.toBeNull();
-      expect(trayBox).not.toBeNull();
-      expect(trayBox!.y + trayBox!.height).toBeLessThanOrEqual(bannerBox!.y + 1);
+        // Verify stacked bottom overlays do not overlap each other.
+        const [bannerBox, trayBox] = await Promise.all([
+          consentBanner.boundingBox(),
+          favoritesTray.boundingBox(),
+        ]);
+        expect(bannerBox).not.toBeNull();
+        expect(trayBox).not.toBeNull();
+        expect(trayBox!.y + trayBox!.height).toBeLessThanOrEqual(bannerBox!.y + 1);
+      } else {
+        const consentBanner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
+        await expect(consentBanner).toBeVisible();
+
+        const saveButton = page
+          .getByRole('button', { name: /Salvar .* nos favoritos|Salvar/i })
+          .first();
+        await saveButton.click();
+
+        const favoritesTray = page.locator('aside[aria-label="Lançamentos salvos"]');
+        await expect(favoritesTray).toBeHidden();
+
+        const bannerBox = await consentBanner.boundingBox();
+        expect(bannerBox).not.toBeNull();
+        expect(bannerBox!.height / vp.height).toBeLessThan(0.25);
+      }
 
       // Start forward Tab sweep from the top of the page.
       await page.evaluate(() => window.scrollTo(0, 0));

@@ -1,12 +1,15 @@
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
+  PLATFORM_ID,
   afterRenderEffect,
   computed,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   viewChild,
@@ -24,6 +27,9 @@ import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismis
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
+const MOBILE_VIEWPORT_QUERY = '(max-width: 639.98px)';
+const EMPTY_HYDRATING_SLUGS: ReadonlySet<string> = new Set();
+
 @Component({
   selector: 'app-favorites-comparison-dialog',
   imports: [RouterLink, DialogBackdropDismissDirective, M3ButtonDirective, TerracoIconComponent],
@@ -31,10 +37,13 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
   templateUrl: './favorites-comparison-dialog.component.html',
 })
 export class FavoritesComparisonDialogComponent {
+  private readonly document = inject(DOCUMENT);
+  private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly isOpen = input.required<boolean>();
   readonly savedLaunches = input.required<readonly (Lancamento | LancamentoSummary)[]>();
+  readonly hydratingSlugs = input<ReadonlySet<string>>(EMPTY_HYDRATING_SLUGS);
   readonly whatsappComparatorHref = input.required<string>();
   readonly statusMessage = input('');
   readonly openerElement = input<HTMLElement | null>(null);
@@ -47,10 +56,48 @@ export class FavoritesComparisonDialogComponent {
   private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
   private readonly removeButtons = viewChildren<ElementRef<HTMLButtonElement>>('removeButton');
 
+  readonly isMobileViewport = signal(false);
   readonly savedCount = computed(() => this.savedLaunches().length);
+
+  readonly mobileStartIndex = linkedSignal<number, number>({
+    source: () => this.savedLaunches().length,
+    computation: (count, previous) => {
+      const maxStart = Math.max(0, count - 2);
+      const prev = previous?.value ?? 0;
+      return Math.min(Math.max(0, prev), maxStart);
+    },
+  });
+
+  readonly displayedMobileLaunches = computed<readonly (Lancamento | LancamentoSummary)[]>(() => {
+    const launches = this.savedLaunches();
+    if (launches.length <= 2) {
+      return launches;
+    }
+    const start = this.mobileStartIndex();
+    return launches.slice(start, start + 2);
+  });
+
+  readonly hasMobilePagination = computed(() => this.savedCount() > 2);
+  readonly canGoPrevMobilePair = computed(() => this.mobileStartIndex() > 0);
+  readonly canGoNextMobilePair = computed(() => this.mobileStartIndex() + 2 < this.savedCount());
+
+  readonly mobileRangeLabel = computed(() => {
+    const count = this.savedCount();
+    const start = this.mobileStartIndex() + 1;
+    const end = Math.min(count, this.mobileStartIndex() + 2);
+    return `${start}–${end} de ${count}`;
+  });
 
   readonly hasAnySpecialConditions = computed(() =>
     this.savedLaunches().some((launch) => this.getCondicoesEspeciais(launch).length > 0),
+  );
+
+  readonly isAnyHydrating = computed(() =>
+    this.savedLaunches().some((launch) => this.hydratingSlugs().has(launch.slug)),
+  );
+
+  readonly showSpecialConditionsRow = computed(
+    () => this.hasAnySpecialConditions() || this.isAnyHydrating(),
   );
 
   private readonly contentMounted = signal(false);
@@ -61,6 +108,8 @@ export class FavoritesComparisonDialogComponent {
   private exitCleanupTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    this.setupMobileViewportListener();
+
     afterRenderEffect({
       write: () => {
         const dialog = this.dialogRef()?.nativeElement;
@@ -117,6 +166,45 @@ export class FavoritesComparisonDialogComponent {
     this.destroyRef.onDestroy(() => {
       this.clearExitCleanupTimer();
     });
+  }
+
+  private setupMobileViewportListener(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const win = this.document.defaultView;
+    if (!win) {
+      return;
+    }
+
+    if (typeof win.matchMedia === 'function') {
+      const mediaQuery = win.matchMedia(MOBILE_VIEWPORT_QUERY);
+      this.isMobileViewport.set(mediaQuery.matches);
+      const onChange = (event: MediaQueryListEvent): void => {
+        this.isMobileViewport.set(event.matches);
+      };
+      mediaQuery.addEventListener?.('change', onChange);
+      this.destroyRef.onDestroy(() => {
+        mediaQuery.removeEventListener?.('change', onChange);
+      });
+      return;
+    }
+
+    this.isMobileViewport.set(win.innerWidth > 0 && win.innerWidth < 640);
+  }
+
+  prevMobilePair(): void {
+    this.mobileStartIndex.update((index) => Math.max(0, index - 1));
+  }
+
+  nextMobilePair(): void {
+    const maxStart = Math.max(0, this.savedCount() - 2);
+    this.mobileStartIndex.update((index) => Math.min(maxStart, index + 1));
+  }
+
+  isSlugHydrating(slug: string): boolean {
+    return this.hydratingSlugs().has(slug);
   }
 
   close(): void {

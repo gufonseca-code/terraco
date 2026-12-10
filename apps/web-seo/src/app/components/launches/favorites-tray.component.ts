@@ -1,4 +1,4 @@
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -26,6 +26,8 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { FavoritesComparisonDialogComponent } from './favorites-comparison-dialog.component';
 
+const MOBILE_VIEWPORT_QUERY = '(max-width: 639.98px)';
+
 @Component({
   selector: 'app-favorites-tray',
   imports: [FavoritesComparisonDialogComponent, M3ButtonDirective, TerracoIconComponent],
@@ -37,11 +39,14 @@ export class FavoritesTrayComponent {
   private readonly lancamentosService = inject(LancamentosService);
   private readonly utmService = inject(UtmService);
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
+  private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly viewportInsets = inject(ViewportInsetsService);
 
   readonly dialogStatusMessage = signal('');
+  readonly hydratingSlugs = signal<ReadonlySet<string>>(new Set());
+  readonly isMobileViewport = signal(false);
 
   readonly isOpen = linkedSignal<number, boolean>({
     source: () => this.savedLaunches().length,
@@ -64,6 +69,7 @@ export class FavoritesTrayComponent {
   private stopObservingInset: (() => void) | null = null;
   private observedTrayElement: HTMLElement | null = null;
   private pendingClearFocus = false;
+  private hydrationRunId = 0;
 
   readonly savedLaunches = computed<readonly (Lancamento | LancamentoSummary)[]>(() => {
     const favorites = this.favoritesService.favorites();
@@ -86,6 +92,14 @@ export class FavoritesTrayComponent {
   });
 
   readonly savedCount = computed(() => this.savedLaunches().length);
+
+  readonly isTrayDeferredByConsent = computed(
+    () => this.isMobileViewport() && this.viewportInsets.consentBannerInset() > 0,
+  );
+
+  readonly showFloatingTray = computed(
+    () => this.savedLaunches().length > 0 && !this.isOpen() && !this.isTrayDeferredByConsent(),
+  );
 
   readonly whatsappComparatorHref = computed(() => {
     const launches = this.savedLaunches();
@@ -112,6 +126,8 @@ export class FavoritesTrayComponent {
   });
 
   constructor() {
+    this.setupMobileViewportListener();
+
     afterRenderEffect({
       write: () => {
         const savedCount = this.savedLaunches().length;
@@ -123,7 +139,7 @@ export class FavoritesTrayComponent {
     });
 
     afterRenderEffect(() => {
-      const isTrayVisible = this.savedLaunches().length > 0 && !this.isOpen();
+      const isTrayVisible = this.showFloatingTray();
       const trayEl = this.trayRef()?.nativeElement ?? null;
 
       if (isTrayVisible && trayEl && isPlatformBrowser(this.platformId)) {
@@ -150,6 +166,32 @@ export class FavoritesTrayComponent {
     });
   }
 
+  private setupMobileViewportListener(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const win = this.document.defaultView;
+    if (!win) {
+      return;
+    }
+
+    if (typeof win.matchMedia === 'function') {
+      const mediaQuery = win.matchMedia(MOBILE_VIEWPORT_QUERY);
+      this.isMobileViewport.set(mediaQuery.matches);
+      const onChange = (event: MediaQueryListEvent): void => {
+        this.isMobileViewport.set(event.matches);
+      };
+      mediaQuery.addEventListener?.('change', onChange);
+      this.destroyRef.onDestroy(() => {
+        mediaQuery.removeEventListener?.('change', onChange);
+      });
+      return;
+    }
+
+    this.isMobileViewport.set(win.innerWidth > 0 && win.innerWidth < 640);
+  }
+
   private clearInsetObservation(): void {
     this.stopObservingInset?.();
     this.stopObservingInset = null;
@@ -158,14 +200,52 @@ export class FavoritesTrayComponent {
 
   open(): void {
     const launches = this.savedLaunches();
-    if (launches.length > 0) {
-      this.dialogStatusMessage.set('');
-      if (isPlatformBrowser(this.platformId)) {
-        this.dialogOpener.set(captureActiveElement());
-      }
-      this.isOpen.set(true);
-      void this.lancamentosService.loadBySlugs(launches.map((launch) => launch.slug));
+    if (launches.length === 0) {
+      return;
     }
+
+    this.dialogStatusMessage.set('');
+    if (isPlatformBrowser(this.platformId)) {
+      this.dialogOpener.set(captureActiveElement());
+    }
+
+    const slugs = launches.map((launch) => launch.slug);
+    const missingSlugs = slugs.filter((slug) => !this.lancamentosService.getBySlug(slug));
+    const runId = ++this.hydrationRunId;
+
+    if (missingSlugs.length > 0) {
+      this.hydratingSlugs.update((current) => {
+        const next = new Set(current);
+        for (const slug of missingSlugs) {
+          next.add(slug);
+        }
+        return next;
+      });
+    }
+
+    this.isOpen.set(true);
+
+    void this.lancamentosService
+      .loadBySlugs(slugs)
+      .catch(() => undefined)
+      .finally(() => {
+        if (missingSlugs.length === 0) {
+          return;
+        }
+        if (this.hydrationRunId === runId) {
+          this.hydratingSlugs.set(new Set());
+          return;
+        }
+        this.hydratingSlugs.update((current) => {
+          const next = new Set(current);
+          for (const slug of missingSlugs) {
+            if (this.lancamentosService.getBySlug(slug)) {
+              next.delete(slug);
+            }
+          }
+          return next;
+        });
+      });
   }
 
   close(): void {
