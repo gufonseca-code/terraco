@@ -12,7 +12,7 @@ const CHIP_TONE_CLASSES: Record<
   light: {
     active: 'border border-transparent bg-ink text-ink-inverse font-medium shadow-chip',
     inactive:
-      'border border-transparent bg-surface-container text-ink font-normal hover:bg-surface-container-high',
+      'border border-border-control bg-surface-container text-ink font-normal hover:border-ink-muted hover:bg-surface-container-high',
   },
   canvas: {
     active: 'border border-transparent bg-ink text-ink-inverse font-medium shadow-chip',
@@ -30,7 +30,7 @@ const CHIP_TONE_CLASSES: Record<
       'border border-border-control bg-surface/80 text-ink font-medium hover:border-ink-muted hover:bg-surface',
   },
   nav: {
-    active: 'bg-surface font-medium text-ink shadow-chip',
+    active: 'bg-ink font-medium text-ink-inverse shadow-chip',
     inactive: 'bg-transparent font-normal text-ink-muted hover:bg-surface/60 hover:text-ink',
   },
 };
@@ -103,7 +103,7 @@ const BUTTON_VARIANT_CLASSES: Record<Exclude<M3ButtonVariant, 'dropdown'>, strin
   primary: 'terraco-btn cursor-pointer bg-action text-white font-medium hover:bg-action-hover',
   moss: 'terraco-btn terraco-btn-moss cursor-pointer bg-brand text-ink-inverse font-medium hover:bg-brand-hover',
   tonal:
-    'terraco-m3-tonal-btn cursor-pointer bg-surface-container text-ink font-medium hover:bg-surface-container-high',
+    'terraco-m3-tonal-btn cursor-pointer border border-border-control bg-surface-container text-ink font-medium hover:border-ink-muted hover:bg-surface-container-high',
   outline:
     'terraco-m3-tonal-btn cursor-pointer border border-border-strong/70 bg-surface/80 text-ink font-medium hover:bg-surface',
   ghost: 'terraco-btn cursor-pointer font-medium text-ink-muted hover:bg-surface hover:text-ink',

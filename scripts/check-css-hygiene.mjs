@@ -12,6 +12,8 @@
  *  4. Zero unreferenced `@keyframes` rules in `apps/web-seo/src/styles.css`.
  *  5. Zero unused CSS classes in `apps/web-seo/src/styles.css` (with explicit allowlist
  *     for dynamically constructed class names).
+ *  6. Every Tailwind `transition-*` utility (excluding `transition-none`) in Angular
+ *     component/page templates or class strings is paired with a `motion-reduce:` guard.
  *
  * Exits 1 on any violation.
  */
@@ -139,6 +141,70 @@ function extractClassNamesFromSelector(prelude) {
   return classes;
 }
 
+const TAILWIND_TRANSITION_RE =
+  /(?<![a-zA-Z0-9_:-])transition-(?!none(?![a-zA-Z0-9_-]))(?:[a-z]+|\[[^\]]+\])/;
+const MOTION_REDUCE_TRANSITION_GUARD_RE =
+  /(?<![a-zA-Z0-9_-])motion-reduce:(?:transition-none|duration-0)(?![a-zA-Z0-9_-])/;
+
+function lineNumberAt(text, index) {
+  let line = 1;
+  for (let i = 0; i < index; i += 1) {
+    if (text.charCodeAt(i) === 10) line += 1;
+  }
+  return line;
+}
+
+/**
+ * Finds Tailwind `transition-*` utilities in Angular templates and component class
+ * strings that are missing a `motion-reduce:transition-none` (or `motion-reduce:duration-0`) guard.
+ */
+function findUnguardedTailwindTransitions(filePath, content) {
+  const violations = [];
+  const seenKeys = new Set();
+
+  function checkCandidate(snippet, matchIndex) {
+    const transitionMatch = TAILWIND_TRANSITION_RE.exec(snippet);
+    if (!transitionMatch) return;
+    if (MOTION_REDUCE_TRANSITION_GUARD_RE.test(snippet)) return;
+
+    const line = lineNumberAt(content, matchIndex + transitionMatch.index);
+    const key = `${line}:${transitionMatch[0]}`;
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+
+    violations.push({
+      file: path.relative(ROOT_DIR, filePath),
+      line,
+      utility: transitionMatch[0],
+    });
+  }
+
+  // 1. Static HTML/SVG class attributes (works for both .html files and inline TS templates)
+  for (const match of content.matchAll(/(?<!\[)\b(?:class|svgClass|styleClass)\s*=\s*"([^"]*)"/g)) {
+    const valueOffset = match[0].indexOf('"') + 1;
+    checkCandidate(match[1], match.index + valueOffset);
+  }
+
+  // 2. Single-quoted string literals (bound [class] ternaries and TS class constants)
+  for (const match of content.matchAll(/'([^'\\]*(?:\\.[^'\\]*)*)'/g)) {
+    checkCandidate(match[1], match.index + 1);
+  }
+
+  // 3. Non-HTML template literals in TS files (computed class strings)
+  if (filePath.endsWith('.ts')) {
+    for (const match of content.matchAll(/`([^`\\]*(?:\\.[^`\\]*)*)`/g)) {
+      const body = match[1];
+      // Skip Angular inline HTML templates (their individual class attributes were checked above)
+      if (body.includes('<') && /\b(?:class|svgClass|styleClass)\s*=/.test(body)) {
+        continue;
+      }
+      checkCandidate(body, match.index + 1);
+    }
+  }
+
+  return violations;
+}
+
 async function main() {
   const [tokensJsonRaw, tokensCssRaw, stylesCssRaw, srcFiles] = await Promise.all([
     readFile(TOKENS_JSON_PATH, 'utf8'),
@@ -245,6 +311,22 @@ async function main() {
     }
   }
 
+  // 6. Unguarded Tailwind transition-* utilities in Angular templates and component class strings
+  let checkedTemplateFiles = 0;
+  for (let i = 0; i < srcFiles.length; i += 1) {
+    const filePath = srcFiles[i];
+    if (filePath.endsWith('.spec.ts') || filePath.endsWith('.svg')) {
+      continue;
+    }
+    checkedTemplateFiles += 1;
+    const violations = findUnguardedTailwindTransitions(filePath, srcContents[i]);
+    for (const v of violations) {
+      errors.push(
+        `Unguarded Tailwind transition in ${v.file}:${v.line}: \`${v.utility}\` must be paired with \`motion-reduce:transition-none\`.`,
+      );
+    }
+  }
+
   if (errors.length > 0) {
     console.error(`\nCSS hygiene check FAILED with ${errors.length} error(s):`);
     for (const err of errors) {
@@ -254,7 +336,7 @@ async function main() {
   }
 
   console.log(
-    `CSS hygiene check PASSED (${tokenRootVars.size} brand tokens, ${styleDeclaredVars.size} app vars, ${keyframes.length} keyframes, ${declaredClasses.size} classes verified).`,
+    `CSS hygiene check PASSED (${tokenRootVars.size} brand tokens, ${styleDeclaredVars.size} app vars, ${keyframes.length} keyframes, ${declaredClasses.size} classes, ${checkedTemplateFiles} component files verified).`,
   );
 }
 

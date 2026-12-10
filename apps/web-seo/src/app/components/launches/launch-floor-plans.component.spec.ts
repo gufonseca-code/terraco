@@ -178,6 +178,15 @@ describe('LaunchFloorPlansComponent', () => {
     const planItems = fixture.nativeElement.querySelectorAll('.m3e-plan-item');
     expect(planItems.length).toBeGreaterThan(0);
 
+    const selectedItem = planItems[0] as HTMLElement;
+    expect(selectedItem.classList.contains('bg-elevated')).toBe(true);
+    expect(selectedItem.classList.contains('border-border-control')).toBe(true);
+    if (planItems.length > 1) {
+      const unselectedItem = planItems[1] as HTMLElement;
+      expect(unselectedItem.classList.contains('bg-transparent')).toBe(true);
+      expect(unselectedItem.classList.contains('border-transparent')).toBe(true);
+    }
+
     const root = postcss.parse(collectComponentCss());
 
     let activeBorderRadius: string | undefined;

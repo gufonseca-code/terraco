@@ -57,7 +57,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     [routerLink]="['/lancamentos']"
                     [queryParams]="{ q: bairro }"
                     [attr.aria-label]="'Buscar lançamentos em ' + bairro"
-                    class="inline-flex min-h-[44px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 type-ui-meta font-normal text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
+                    class="inline-flex min-h-[44px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 type-ui-meta font-normal text-ink transition-colors duration-150 motion-reduce:transition-none hover:border-border-strong hover:bg-surface"
                   >
                     {{ bairro }}
                   </a>
@@ -65,7 +65,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 <a
                   [routerLink]="['/lancamentos']"
                   [queryParams]="{ tipologia: '2 quartos' }"
-                  class="inline-flex min-h-[44px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 type-ui-meta font-normal text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
+                  class="inline-flex min-h-[44px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 type-ui-meta font-normal text-ink transition-colors duration-150 motion-reduce:transition-none hover:border-border-strong hover:bg-surface"
                 >
                   2 quartos
                 </a>
@@ -141,7 +141,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 <h2 class="type-heading-md text-ink">
                   <a
                     [routerLink]="['/lancamentos', lead.slug]"
-                    class="transition-colors duration-150 hover:text-action-hover"
+                    class="transition-colors duration-150 motion-reduce:transition-none hover:text-action-hover"
                   >
                     {{ lead.nome }}
                   </a>
