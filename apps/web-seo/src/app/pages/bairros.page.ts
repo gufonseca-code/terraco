@@ -41,14 +41,14 @@ const BAIRROS_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
     title: 'Catálogo completo em BH',
     description:
       'Compare plantas, metragens e valores de todos os lançamentos disponíveis na cidade.',
-    actionLabel: 'Explorar lançamentos',
+    actionLabel: 'Ver lançamentos',
     route: '/lancamentos',
   },
   {
     title: 'Prime View no Estoril',
     description:
       '2 quartos com suíte, Garden e Coberturas Lineares a 2 minutos da Av. Barão Homem de Melo.',
-    actionLabel: 'Conhecer lançamento',
+    actionLabel: 'Ver detalhes',
     route: ['/lancamentos', 'prime-view'],
   },
 ];

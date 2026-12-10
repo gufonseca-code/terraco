@@ -134,7 +134,7 @@ export interface JourneyDestination {
   `,
 })
 export class NextJourneyComponent {
-  readonly heading = input<string>('Continue explorando');
+  readonly heading = input<string>('Próximos passos');
   readonly subtitle = input<string | null>(null);
   readonly headingId = input<string>('next-journey-heading');
   readonly variant = input<'cards' | 'editorial'>('editorial');

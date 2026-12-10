@@ -21,7 +21,7 @@ import { SeoService } from '../core/seo.service';
 const TRANSIENT_ERROR_DESTINATIONS: readonly JourneyDestination[] = [
   {
     title: 'Ver lançamentos em BH',
-    description: 'Explore os empreendimentos disponíveis com plantas e condições abertas.',
+    description: 'Compare os empreendimentos disponíveis com plantas e condições abertas.',
     actionLabel: 'Abrir catálogo',
     route: '/lancamentos',
   },
@@ -34,7 +34,7 @@ const TRANSIENT_ERROR_DESTINATIONS: readonly JourneyDestination[] = [
   {
     title: 'Guias de bairros em BH',
     description: 'Conheça mobilidade, rotina e lançamentos nos principais bairros.',
-    actionLabel: 'Explorar bairros',
+    actionLabel: 'Ver bairros',
     route: '/bairros',
   },
 ];
@@ -59,8 +59,8 @@ const TRANSIENT_ERROR_DESTINATIONS: readonly JourneyDestination[] = [
           Não foi possível carregar esta página agora
         </h1>
         <p class="mx-auto max-w-xl type-body-md text-ink-muted">
-          Nossos dados estão temporariamente indisponíveis. Tente novamente em instantes ou continue
-          explorando os lançamentos em Belo Horizonte.
+          Nossos dados estão temporariamente indisponíveis. Tente novamente em instantes ou veja os
+          lançamentos em Belo Horizonte.
         </p>
         <div class="flex flex-col items-center justify-center gap-3.5 pt-4 sm:flex-row">
           <button
