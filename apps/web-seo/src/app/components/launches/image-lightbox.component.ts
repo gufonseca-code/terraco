@@ -13,7 +13,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { LaunchMediaItem } from '../../core';
+import { buildDownloadFilename, type LaunchMediaItem } from '../../core';
 import {
   captureActiveElement,
   getPageFocusFallback,
@@ -42,6 +42,7 @@ export class ImageLightboxComponent {
   readonly isOpen = input<boolean>(false);
   readonly openerElement = input<HTMLElement | null>(null);
   readonly fallbackFocusTarget = input<HTMLElement | null>(null);
+  readonly downloadLabel = input<string>('Baixar imagem');
   readonly closed = output<void>();
 
   readonly currentIndex = linkedSignal<
@@ -97,6 +98,7 @@ export class ImageLightboxComponent {
   readonly canZoomIn = this.gestures.canZoomIn;
   readonly canZoomOut = this.gestures.canZoomOut;
   readonly zoomLabel = this.gestures.zoomLabel;
+  readonly zoomPercentLabel = computed(() => `${Math.round(this.scale() * 100)}%`);
   readonly imageTransform = this.gestures.transform;
 
   readonly imageClass = computed(() => {
@@ -104,7 +106,7 @@ export class ImageLightboxComponent {
     const transitionClass = this.isGesturing()
       ? 'transition-none'
       : 'transition-transform duration-200 motion-reduce:transition-none';
-    return `max-h-[72dvh] w-full max-w-full rounded-md object-contain shadow-floating will-change-transform sm:max-h-[72vh] sm:w-auto ${cursorClass} ${transitionClass}`;
+    return `max-h-[72dvh] w-full max-w-full rounded-md object-contain shadow-floating will-change-transform sm:max-h-[78vh] sm:w-auto ${cursorClass} ${transitionClass}`;
   });
 
   readonly currentImage = computed<LaunchMediaItem | null>(() => {
@@ -112,6 +114,12 @@ export class ImageLightboxComponent {
     if (list.length === 0) return null;
     const idx = this.clampIndex(this.currentIndex(), list.length);
     return list[idx] ?? null;
+  });
+
+  readonly downloadFilename = computed(() => {
+    const media = this.currentImage();
+    if (!media) return 'imagem';
+    return buildDownloadFilename(media.alt, media.url, 'imagem');
   });
 
   readonly dialogAriaLabel = computed(() => {
@@ -255,6 +263,16 @@ export class ImageLightboxComponent {
 
   onStagePointerCancel(event: PointerEvent): void {
     this.gestures.onPointerCancel(event);
+  }
+
+  onStageWheel(event: WheelEvent): void {
+    if (event.deltaY === 0) return;
+    event.preventDefault();
+    if (event.deltaY < 0) {
+      this.zoomIn();
+    } else {
+      this.zoomOut();
+    }
   }
 
   close(): void {

@@ -118,4 +118,38 @@ describe('FavoritesService', () => {
     expect(service.favorites()).toEqual(['upside-square']);
     expect(service.isFavorited('upside-square')).toBe(true);
   });
+
+  it('parses ?comparar= query values, ignoring empties and duplicates and capping at 6 slugs', () => {
+    expect(service.parseComparisonParam(null)).toEqual([]);
+    expect(service.parseComparisonParam('')).toEqual([]);
+    expect(
+      service.parseComparisonParam(
+        ' prime-view, , horizon , prime-view, upside-square, brumadinho-165, slug-5, slug-6, slug-7 ',
+      ),
+    ).toEqual(['prime-view', 'horizon', 'upside-square', 'brumadinho-165', 'slug-5', 'slug-6']);
+  });
+
+  it('merges slugs with addMany without overwriting existing favorites or duplicating entries', () => {
+    service.toggle('prime-view');
+    const merged = service.addMany(['horizon', 'prime-view', 'upside-square', ' ']);
+
+    expect(merged).toEqual(['prime-view', 'horizon', 'upside-square']);
+    expect(service.favorites()).toEqual(['prime-view', 'horizon', 'upside-square']);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
+      JSON.stringify(['prime-view', 'horizon', 'upside-square']),
+    );
+  });
+
+  it('builds a shareable comparison URL capped at 6 unique slugs', () => {
+    const url = service.buildComparisonUrl(
+      ['prime-view', 'horizon', 'prime-view', 'upside-square'],
+      'https://meuterraco.com.br/',
+    );
+    expect(url).toBe(
+      'https://meuterraco.com.br/lancamentos?comparar=prime-view,horizon,upside-square',
+    );
+    expect(service.buildComparisonUrl([], 'https://meuterraco.com.br')).toBe(
+      'https://meuterraco.com.br/lancamentos',
+    );
+  });
 });

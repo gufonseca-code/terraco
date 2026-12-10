@@ -331,7 +331,39 @@ interface NormalizedLancamentoIndex {
 const TIPOLOGIA_ALIASES: Readonly<Record<string, readonly string[]>> = {
   '1 quarto': ['1 quarto', '1 suite'],
   '2 quartos': ['2 quartos', '2 suites'],
+  'studio ou 1 quarto': ['studio', '1 quarto', '1 suite'],
+  '2 quartos com suite': ['2 quartos', '2 suites'],
+  'garden ou cobertura': ['garden', 'cobertura'],
 };
+
+const REGIAO_PRESET_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
+  'estoril / buritis': ['estoril', 'buritis'],
+  'santa efigenia': ['santa efigenia'],
+  'serrano / castelo': ['serrano', 'castelo'],
+  'qualquer regiao': [],
+};
+
+export function expandTipologiaKeywords(tipologia: string): readonly string[] {
+  const normalized = normalizeSearchText(tipologia);
+  if (!normalized || normalized === 'todas') {
+    return [];
+  }
+  const expanded = TIPOLOGIA_ALIASES[normalized];
+  return expanded ?? [normalized];
+}
+
+export function expandRegiaoKeywords(query: string): readonly string[] {
+  const trimmed = query.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'todos') {
+    return [];
+  }
+  const normalized = normalizeSearchText(trimmed);
+  if (!normalized || normalized === 'todos' || normalized === 'qualquer regiao') {
+    return [];
+  }
+  const expanded = REGIAO_PRESET_KEYWORDS[normalized];
+  return expanded ?? [normalized];
+}
 
 const normalizedLancamentoCache = new WeakMap<LancamentoSummary, NormalizedLancamentoIndex>();
 
@@ -363,7 +395,10 @@ function getNormalizedLancamentoIndex(
       `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`,
     );
     const canonicalTipologiaTokens: string[] = [];
-    if (/\b1\s+suite\b/.test(rawTipologiaHaystack)) {
+    if (
+      /\b1\s+suite\b/.test(rawTipologiaHaystack) ||
+      /\b1\s+e\s+\d+\s+quartos?\b/.test(rawTipologiaHaystack)
+    ) {
       canonicalTipologiaTokens.push('1 quarto');
     }
     if (/\b2\s+suites?\b/.test(rawTipologiaHaystack)) {
@@ -398,12 +433,11 @@ function getNormalizedLancamentoIndex(
   return cached;
 }
 
-function matchesTipologiaFilter(tipologiaHaystack: string, normalizedTipologia: string): boolean {
-  const aliases = TIPOLOGIA_ALIASES[normalizedTipologia];
-  if (aliases) {
-    return aliases.some((alias) => tipologiaHaystack.includes(alias));
-  }
-  return tipologiaHaystack.includes(normalizedTipologia);
+function matchesTipologiaFilter(
+  tipologiaHaystack: string,
+  tipologiaKeywords: readonly string[],
+): boolean {
+  return tipologiaKeywords.some((keyword) => tipologiaHaystack.includes(keyword));
 }
 
 function scoreNormalizedLancamentoForObjetivo(
@@ -506,18 +540,15 @@ export function filterLancamentos<T extends LancamentoSummary>(
   objetivoFilter: string | null = null,
   bairroFilter = '',
 ): T[] {
-  const normalized = normalizeSearchText(query);
+  const queryKeywords = expandRegiaoKeywords(query);
   const isAllFilter = activeFilter === 'Todos';
   const normalizedActiveFilter = isAllFilter ? '' : normalizeSearchText(activeFilter);
-  const normalizedTipologia = normalizeSearchText(tipologiaFilter);
-  const hasTipologiaFilter = Boolean(normalizedTipologia && normalizedTipologia !== 'todas');
-  const trimmedBairro = bairroFilter.trim();
-  const normalizedBairro =
-    trimmedBairro && trimmedBairro.toLowerCase() !== 'todos'
-      ? normalizeSearchText(trimmedBairro)
-      : '';
+  const tipologiaKeywords = expandTipologiaKeywords(tipologiaFilter);
+  const hasTipologiaFilter = tipologiaKeywords.length > 0;
+  const bairroKeywords = expandRegiaoKeywords(bairroFilter);
+  const hasBairroFilter = bairroKeywords.length > 0;
 
-  if (isAllFilter && !hasTipologiaFilter && !normalizedBairro && !normalized) {
+  if (isAllFilter && !hasTipologiaFilter && !hasBairroFilter && queryKeywords.length === 0) {
     return rankLancamentosByObjetivo(items, objetivoFilter);
   }
 
@@ -530,20 +561,17 @@ export function filterLancamentos<T extends LancamentoSummary>(
 
     if (!matchesFilter) return false;
 
-    if (normalizedBairro && index.bairro !== normalizedBairro) {
+    if (hasBairroFilter && !bairroKeywords.some((keyword) => index.bairro === keyword)) {
       return false;
     }
 
-    if (
-      hasTipologiaFilter &&
-      !matchesTipologiaFilter(index.tipologiaHaystack, normalizedTipologia)
-    ) {
+    if (hasTipologiaFilter && !matchesTipologiaFilter(index.tipologiaHaystack, tipologiaKeywords)) {
       return false;
     }
 
-    if (!normalized) return true;
+    if (queryKeywords.length === 0) return true;
 
-    return index.searchable.includes(normalized);
+    return queryKeywords.some((keyword) => index.searchable.includes(keyword));
   });
 
   return rankLancamentosByObjetivo(filtered, objetivoFilter);

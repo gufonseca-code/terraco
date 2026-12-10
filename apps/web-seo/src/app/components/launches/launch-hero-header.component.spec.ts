@@ -92,4 +92,22 @@ describe('LaunchHeroHeaderComponent', () => {
     const labels = fixture.componentInstance.heroMetrics().map((m) => m.label);
     expect(labels).not.toContain('Tipologias');
   });
+
+  it('renders a share button beside the favorite button with the launch URL', async () => {
+    const launch = LANCAMENTOS[0]!;
+    const fixture = setup(launch);
+    await fixture.whenStable();
+
+    const shareButton = fixture.nativeElement.querySelector(
+      'app-share-button button',
+    ) as HTMLButtonElement | null;
+    const favoriteButton = fixture.nativeElement.querySelector(
+      'app-favorite-button button',
+    ) as HTMLButtonElement | null;
+
+    expect(shareButton).not.toBeNull();
+    expect(favoriteButton).not.toBeNull();
+    expect(shareButton?.getAttribute('aria-label')).toBe(`Compartilhar ${launch.nome}`);
+    expect(fixture.componentInstance.shareUrl()).toContain(`/lancamentos/${launch.slug}`);
+  });
 });

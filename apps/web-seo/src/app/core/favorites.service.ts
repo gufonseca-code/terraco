@@ -1,8 +1,38 @@
 import { DestroyRef, Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { SITE_URL } from './site.config';
 
 export const STORAGE_KEY = 'terraco:favoritos';
 export const FAVORITES_EVENT = 'terraco-favorites-change';
+export const COMPARISON_QUERY_PARAM = 'comparar';
+export const MAX_COMPARISON_SLUGS = 6;
+
+export function parseComparisonParam(
+  raw: string | null | undefined,
+  maxItems: number = MAX_COMPARISON_SLUGS,
+): string[] {
+  if (!raw) {
+    return [];
+  }
+
+  const limit = Math.max(0, maxItems);
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const part of raw.split(',')) {
+    const slug = part.trim();
+    if (!slug || seen.has(slug)) {
+      continue;
+    }
+    seen.add(slug);
+    result.push(slug);
+    if (result.length >= limit) {
+      break;
+    }
+  }
+
+  return result;
+}
 
 @Injectable({ providedIn: 'root' })
 export class FavoritesService {
@@ -12,6 +42,7 @@ export class FavoritesService {
   private readonly internalEvents = new WeakSet<Event>();
 
   readonly favorites = signal<string[]>([]);
+  readonly pendingComparisonOpen = signal(false);
 
   constructor() {
     if (!this.isBrowser) {
@@ -43,6 +74,13 @@ export class FavoritesService {
     });
   }
 
+  parseComparisonParam(
+    raw: string | null | undefined,
+    maxItems: number = MAX_COMPARISON_SLUGS,
+  ): string[] {
+    return parseComparisonParam(raw, maxItems);
+  }
+
   isFavorited(slug: string): boolean {
     return this.favorites().includes(slug);
   }
@@ -57,14 +95,59 @@ export class FavoritesService {
       ? current.filter((item) => item !== slug)
       : [...current, slug];
 
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore storage quota or private-mode write errors
+    this.persistFavorites(next);
+  }
+
+  addMany(slugs: readonly string[]): string[] {
+    if (!this.isBrowser) {
+      return [];
     }
 
-    this.favorites.set(next);
-    this.dispatchChange();
+    const current = this.favorites();
+    const existing = new Set(current);
+    const added: string[] = [];
+
+    for (const rawSlug of slugs) {
+      const slug = rawSlug.trim();
+      if (!slug || existing.has(slug)) {
+        continue;
+      }
+      existing.add(slug);
+      added.push(slug);
+    }
+
+    if (added.length === 0) {
+      return current;
+    }
+
+    const next = [...current, ...added];
+    this.persistFavorites(next);
+    return next;
+  }
+
+  buildComparisonUrl(slugs: readonly string[] = this.favorites(), baseUrl?: string): string {
+    const normalized: string[] = [];
+    const seen = new Set<string>();
+
+    for (const rawSlug of slugs) {
+      const slug = rawSlug.trim();
+      if (!slug || seen.has(slug)) {
+        continue;
+      }
+      seen.add(slug);
+      normalized.push(slug);
+      if (normalized.length >= MAX_COMPARISON_SLUGS) {
+        break;
+      }
+    }
+
+    const origin = this.resolveOrigin(baseUrl);
+    if (normalized.length === 0) {
+      return `${origin}/lancamentos`;
+    }
+
+    const encoded = normalized.map((slug) => encodeURIComponent(slug)).join(',');
+    return `${origin}/lancamentos?${COMPARISON_QUERY_PARAM}=${encoded}`;
   }
 
   clear(): void {
@@ -80,6 +163,34 @@ export class FavoritesService {
 
     this.favorites.set([]);
     this.dispatchChange();
+  }
+
+  private persistFavorites(next: string[]): void {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota or private-mode write errors
+    }
+
+    this.favorites.set(next);
+    this.dispatchChange();
+  }
+
+  private resolveOrigin(baseUrl?: string): string {
+    if (baseUrl?.trim()) {
+      return baseUrl.trim().replace(/\/+$/, '');
+    }
+
+    if (
+      this.isBrowser &&
+      typeof window !== 'undefined' &&
+      window.location?.origin &&
+      window.location.origin !== 'null'
+    ) {
+      return window.location.origin.replace(/\/+$/, '');
+    }
+
+    return SITE_URL.replace(/\/+$/, '');
   }
 
   private dispatchChange(): void {

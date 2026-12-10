@@ -7,9 +7,11 @@ import {
   PLATFORM_ID,
   afterRenderEffect,
   computed,
+  effect,
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import {
@@ -23,6 +25,7 @@ import {
 } from '../../core';
 import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../shared/dialog.utils';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
+import { ShareButtonComponent } from '../shared/share-button.component';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { FavoritesComparisonDialogComponent } from './favorites-comparison-dialog.component';
 
@@ -30,7 +33,12 @@ const MOBILE_VIEWPORT_QUERY = '(max-width: 639.98px)';
 
 @Component({
   selector: 'app-favorites-tray',
-  imports: [FavoritesComparisonDialogComponent, M3ButtonDirective, TerracoIconComponent],
+  imports: [
+    FavoritesComparisonDialogComponent,
+    M3ButtonDirective,
+    ShareButtonComponent,
+    TerracoIconComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './favorites-tray.component.html',
 })
@@ -101,6 +109,30 @@ export class FavoritesTrayComponent {
     () => this.savedLaunches().length > 0 && !this.isOpen() && !this.isTrayDeferredByConsent(),
   );
 
+  readonly comparisonShareUrl = computed(() =>
+    this.favoritesService.buildComparisonUrl(this.favoritesService.favorites()),
+  );
+
+  readonly comparisonShareTitle = computed(() => {
+    const launches = this.savedLaunches();
+    if (launches.length === 1 && launches[0]) {
+      return `${launches[0].nome} — Terraço`;
+    }
+    return `Comparativo de ${launches.length} lançamentos — Terraço`;
+  });
+
+  readonly comparisonShareText = computed(() => {
+    const launches = this.savedLaunches();
+    if (launches.length === 0) {
+      return 'Confira os lançamentos da Terraço em Belo Horizonte.';
+    }
+    if (launches.length === 1 && launches[0]) {
+      return `Confira ${launches[0].nome} (${launches[0].bairro}) na Terraço.`;
+    }
+    const names = launches.map((launch) => launch.nome).join(', ');
+    return `Compare estes lançamentos na Terraço: ${names}.`;
+  });
+
   readonly whatsappComparatorHref = computed(() => {
     const launches = this.savedLaunches();
     if (launches.length === 0) {
@@ -127,6 +159,46 @@ export class FavoritesTrayComponent {
 
   constructor() {
     this.setupMobileViewportListener();
+
+    effect(() => {
+      if (!this.favoritesService.pendingComparisonOpen()) {
+        return;
+      }
+
+      const favoriteSlugs = this.favoritesService.favorites();
+      if (favoriteSlugs.length === 0) {
+        this.favoritesService.pendingComparisonOpen.set(false);
+        return;
+      }
+
+      untracked(() => {
+        const knownSummarySlugs = new Set(
+          this.lancamentosService.lancamentos().map((launch) => launch.slug),
+        );
+        const missingSlugs = favoriteSlugs.filter(
+          (slug) => !this.lancamentosService.getBySlug(slug) && !knownSummarySlugs.has(slug),
+        );
+
+        this.favoritesService.pendingComparisonOpen.set(false);
+
+        if (missingSlugs.length === 0) {
+          if (this.savedLaunches().length > 0 && !this.isOpen()) {
+            this.open();
+          }
+          return;
+        }
+
+        void Promise.all(
+          missingSlugs.map((slug) =>
+            this.lancamentosService.loadBySlug(slug).catch(() => undefined),
+          ),
+        ).then(() => {
+          if (this.savedLaunches().length > 0 && !this.isOpen()) {
+            this.open();
+          }
+        });
+      });
+    });
 
     afterRenderEffect({
       write: () => {

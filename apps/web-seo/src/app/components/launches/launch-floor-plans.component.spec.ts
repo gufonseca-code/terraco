@@ -266,4 +266,89 @@ describe('LaunchFloorPlansComponent', () => {
     expect(reducedMotionActiveTransform).toBe('none');
     expect(reducedMotionActiveBorderRadius).toBeUndefined();
   });
+
+  it('renders a Baixar planta download anchor with slugified filename and updates when switching plans', async () => {
+    const fixture = setup();
+    const component = fixture.componentInstance;
+    await fixture.whenStable();
+
+    const downloadLink = fixture.nativeElement.querySelector(
+      '[data-testid="floor-plan-download-action"]',
+    ) as HTMLAnchorElement | null;
+    expect(downloadLink).not.toBeNull();
+    expect(downloadLink?.closest('button')).toBeNull();
+    expect(downloadLink?.getAttribute('href')).toBe('/images/plantas/studio-32.webp');
+    expect(downloadLink?.getAttribute('download')).toBe('prime-view-studio-32-m2.webp');
+    expect(downloadLink?.getAttribute('target')).toBe('_blank');
+    expect(downloadLink?.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(downloadLink?.textContent).toContain('Baixar planta');
+
+    component.selectPlan('2q-64');
+    await fixture.whenStable();
+
+    expect(downloadLink?.getAttribute('href')).toBe('/images/plantas/2q-64.webp');
+    expect(downloadLink?.getAttribute('download')).toBe('prime-view-2-quartos-com-suite.webp');
+    expect(component.lightboxOpen()).toBe(false);
+  });
+
+  it('omits the documents block when bookUrl and plantasUrls are absent or empty', async () => {
+    const fixture = setup({ ...MOCK_LAUNCH, bookUrl: undefined, plantasUrls: [] });
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="floor-plan-documents"]')).toBeNull();
+  });
+
+  it('renders bookUrl and plantasUrls download links when populated', async () => {
+    const fixture = setup({
+      ...MOCK_LAUNCH,
+      bookUrl: 'https://storage.googleapis.com/terraco/prime-view/book-digital.pdf?alt=media',
+      plantasUrls: [
+        {
+          titulo: 'Caderno de plantas (PDF)',
+          url: 'https://storage.googleapis.com/terraco/prime-view/caderno-plantas.pdf',
+        },
+        {
+          titulo: 'Memorial descritivo',
+          url: 'https://storage.googleapis.com/terraco/prime-view/memorial.pdf',
+        },
+      ],
+    });
+    await fixture.whenStable();
+
+    const docsBlock = fixture.nativeElement.querySelector(
+      '[data-testid="floor-plan-documents"]',
+    ) as HTMLElement | null;
+    expect(docsBlock).not.toBeNull();
+
+    const bookLink = docsBlock?.querySelector(
+      '[data-testid="launch-book-download"]',
+    ) as HTMLAnchorElement | null;
+    expect(bookLink).not.toBeNull();
+    expect(bookLink?.textContent).toContain('Baixar book do empreendimento');
+    expect(bookLink?.getAttribute('href')).toBe(
+      'https://storage.googleapis.com/terraco/prime-view/book-digital.pdf?alt=media',
+    );
+    expect(bookLink?.getAttribute('download')).toBe('prime-view-book.pdf');
+    expect(bookLink?.getAttribute('target')).toBe('_blank');
+    expect(bookLink?.getAttribute('rel')).toBe('noopener noreferrer');
+
+    const planDocLinks = Array.from(
+      docsBlock?.querySelectorAll('[data-testid="launch-plan-doc-download"]') ?? [],
+    ) as HTMLAnchorElement[];
+    expect(planDocLinks).toHaveLength(2);
+
+    expect(planDocLinks[0]?.textContent).toContain('Caderno de plantas (PDF)');
+    expect(planDocLinks[0]?.getAttribute('href')).toBe(
+      'https://storage.googleapis.com/terraco/prime-view/caderno-plantas.pdf',
+    );
+    expect(planDocLinks[0]?.getAttribute('download')).toBe('prime-view-caderno-de-plantas-pdf.pdf');
+    expect(planDocLinks[0]?.getAttribute('target')).toBe('_blank');
+    expect(planDocLinks[0]?.getAttribute('rel')).toBe('noopener noreferrer');
+
+    expect(planDocLinks[1]?.textContent).toContain('Memorial descritivo');
+    expect(planDocLinks[1]?.getAttribute('href')).toBe(
+      'https://storage.googleapis.com/terraco/prime-view/memorial.pdf',
+    );
+    expect(planDocLinks[1]?.getAttribute('download')).toBe('prime-view-memorial-descritivo.pdf');
+  });
 });

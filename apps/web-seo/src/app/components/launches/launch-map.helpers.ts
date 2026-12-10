@@ -50,3 +50,17 @@ export function filterMappableLaunches<T extends LancamentoSummary>(
     isValidGeoCoordinates(launch.geo),
   );
 }
+
+export function scrollMapCardIntoView(doc: Document, slug: string): void {
+  const card = doc.querySelector<HTMLElement>(`[data-map-card-slug="${CSS.escape(slug)}"]`);
+  if (!card || typeof card.scrollIntoView !== 'function') {
+    return;
+  }
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  card.scrollIntoView({
+    behavior: reducedMotion ? 'auto' : 'smooth',
+    block: 'nearest',
+  });
+}

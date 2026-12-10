@@ -1,9 +1,10 @@
 import { IMAGE_LOADER } from '@angular/common';
-import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { computed, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { terracoImageLoader } from '../../app.config';
-import { LancamentosService } from '../../core';
+import { BairrosService, LancamentosService, filterLancamentos } from '../../core';
+import { BAIRROS_BH } from '../../core/bairros.data';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { LaunchExplorerComponent } from './launch-explorer.component';
 
@@ -332,5 +333,188 @@ describe('LaunchExplorerComponent', () => {
     expect(component.searchInput()).toBe('Prime');
     expect(component.searchQuery()).toBe('Prime');
     expect(component.tipologiaFilter()).toBe('2 quartos');
+  });
+
+  it('renders single-filter relaxation chips with live counts and restores launches on click', async () => {
+    TestBed.resetTestingModule();
+    const lancamentosSignal = signal([...LANCAMENTOS]).asReadonly();
+    const searchQuery = signal('');
+    const bairroFilter = signal('');
+    const activeFilter = signal('Todos');
+    const tipologiaFilter = signal('Todas');
+    const objetivoFilter = signal<string | null>(null);
+    const filteredLancamentos = computed(() =>
+      filterLancamentos(
+        searchQuery(),
+        activeFilter(),
+        lancamentosSignal(),
+        tipologiaFilter(),
+        objetivoFilter(),
+        bairroFilter(),
+      ),
+    );
+
+    TestBed.configureTestingModule({
+      imports: [LaunchExplorerComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: BairrosService,
+          useValue: {
+            bairros: signal([...BAIRROS_BH]).asReadonly(),
+          },
+        },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: lancamentosSignal,
+            filteredLancamentos,
+            quickNeighborhoods: signal([
+              'Estoril',
+              'Prado',
+              'Santa Efigênia',
+              'Serrano',
+            ]).asReadonly(),
+            searchQuery: searchQuery.asReadonly(),
+            bairroFilter: bairroFilter.asReadonly(),
+            activeFilter: activeFilter.asReadonly(),
+            tipologiaFilter: tipologiaFilter.asReadonly(),
+            objetivoFilter: objetivoFilter.asReadonly(),
+            isLoadingList: signal(false).asReadonly(),
+            setSearchQuery: (q: string) => searchQuery.set(q),
+            setBairroFilter: (b: string) => bairroFilter.set(b),
+            setActiveFilter: (f: string) => activeFilter.set(f),
+            setTipologiaFilter: (t: string) => tipologiaFilter.set(t),
+            setObjetivoFilter: (o: string | null) => objetivoFilter.set(o),
+          },
+        },
+      ],
+    });
+
+    const recoveryFixture = TestBed.createComponent(LaunchExplorerComponent);
+    const recoveryComponent = recoveryFixture.componentInstance;
+    await recoveryFixture.whenStable();
+
+    recoveryComponent.onSearchInputChange('Serrano');
+    recoveryComponent.selectTipologia('Studio');
+    await recoveryFixture.whenStable();
+
+    const hostEl = recoveryFixture.nativeElement as HTMLElement;
+    expect(recoveryComponent.filteredLancamentos()).toHaveLength(0);
+
+    const relaxRow = hostEl.querySelector('[data-testid="empty-state-relaxation-row"]');
+    expect(relaxRow).not.toBeNull();
+    expect(relaxRow?.textContent).toContain('Flexibilize um filtro para ver resultados:');
+
+    const relaxTipologiaBtn = hostEl.querySelector<HTMLButtonElement>(
+      '[data-testid="relax-filter-tipologia"]',
+    );
+    const relaxQueryBtn = hostEl.querySelector<HTMLButtonElement>('[data-testid="relax-filter-q"]');
+    expect(relaxTipologiaBtn?.textContent).toContain('Remover tipologia: Studio (1 lançamento)');
+    expect(relaxQueryBtn?.textContent).toContain('Remover busca: Serrano (2 lançamentos)');
+
+    // Serrano has nearbyBairros unset and relaxation chips exist -> omit nearby section cleanly
+    expect(hostEl.querySelector('[data-testid="nearby-recovery-section"]')).toBeNull();
+
+    // Clicking the tipologia relaxation chip clears only tipologia and restores Horizon
+    relaxTipologiaBtn?.click();
+    await recoveryFixture.whenStable();
+
+    expect(recoveryComponent.tipologiaFilter()).toBe('Todas');
+    expect(recoveryComponent.searchQuery()).toBe('Serrano');
+    expect(recoveryComponent.filteredLancamentos().map((item) => item.slug)).toEqual(['horizon']);
+  });
+
+  it('renders nearby launch cards for Buritis and hides nearby section for unmatched free-text queries', async () => {
+    TestBed.resetTestingModule();
+    const lancamentosSignal = signal([...LANCAMENTOS]).asReadonly();
+    const searchQuery = signal('');
+    const bairroFilter = signal('');
+    const activeFilter = signal('Todos');
+    const tipologiaFilter = signal('Todas');
+    const objetivoFilter = signal<string | null>(null);
+    const filteredLancamentos = computed(() =>
+      filterLancamentos(
+        searchQuery(),
+        activeFilter(),
+        lancamentosSignal(),
+        tipologiaFilter(),
+        objetivoFilter(),
+        bairroFilter(),
+      ),
+    );
+
+    TestBed.configureTestingModule({
+      imports: [LaunchExplorerComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: BairrosService,
+          useValue: {
+            bairros: signal([...BAIRROS_BH]).asReadonly(),
+          },
+        },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: lancamentosSignal,
+            filteredLancamentos,
+            quickNeighborhoods: signal([
+              'Estoril',
+              'Prado',
+              'Santa Efigênia',
+              'Serrano',
+            ]).asReadonly(),
+            searchQuery: searchQuery.asReadonly(),
+            bairroFilter: bairroFilter.asReadonly(),
+            activeFilter: activeFilter.asReadonly(),
+            tipologiaFilter: tipologiaFilter.asReadonly(),
+            objetivoFilter: objetivoFilter.asReadonly(),
+            isLoadingList: signal(false).asReadonly(),
+            setSearchQuery: (q: string) => searchQuery.set(q),
+            setBairroFilter: (b: string) => bairroFilter.set(b),
+            setActiveFilter: (f: string) => activeFilter.set(f),
+            setTipologiaFilter: (t: string) => tipologiaFilter.set(t),
+            setObjetivoFilter: (o: string | null) => objetivoFilter.set(o),
+          },
+        },
+      ],
+    });
+
+    const nearbyFixture = TestBed.createComponent(LaunchExplorerComponent);
+    const nearbyComponent = nearbyFixture.componentInstance;
+    await nearbyFixture.whenStable();
+
+    // Buritis has nearbyBairros: ['Estoril'] -> shows Prime View below empty state
+    nearbyComponent.selectNeighborhood('Buritis');
+    await nearbyFixture.whenStable();
+
+    const hostEl = nearbyFixture.nativeElement as HTMLElement;
+    expect(nearbyComponent.filteredLancamentos()).toHaveLength(0);
+    const nearbySection = hostEl.querySelector('[data-testid="nearby-recovery-section"]');
+    expect(nearbySection).not.toBeNull();
+    expect(nearbySection?.textContent).toContain('Lançamentos em bairros próximos');
+    expect(nearbySection?.textContent).toContain('Prime View');
+
+    // Preset labels display cleanly in dropdown triggers
+    nearbyComponent.selectNeighborhood('Estoril / Buritis');
+    nearbyComponent.selectTipologia('Studio ou 1 quarto');
+    await nearbyFixture.whenStable();
+    expect(nearbyComponent.selectedNeighborhoodLabel()).toBe('Bairro: Estoril / Buritis');
+    expect(nearbyComponent.selectedTipologiaLabel()).toBe('Tipologia: Studio ou 1 quarto');
+    expect(nearbyComponent.hasActiveNeighborhood()).toBe(true);
+
+    // Free-text query that matches no neighborhood hides nearby launches grid
+    nearbyComponent.clearBairro();
+    nearbyComponent.selectTipologia('Todas');
+    await nearbyFixture.whenStable();
+    nearbyComponent.onSearchInputChange('BairroInexistenteXYZ');
+    await nearbyFixture.whenStable();
+    expect(nearbyComponent.filteredLancamentos()).toHaveLength(0);
+    expect(hostEl.querySelector('[data-testid="nearby-recovery-section"]')).toBeNull();
   });
 });
