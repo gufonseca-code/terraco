@@ -1,4 +1,8 @@
-@if (isError() || (isLoadingBairro() && !bairro())) {
+@if (isLoadingBairro() && !bairro()) {
+  <app-page-shell mainClass="flex flex-1 flex-col bg-canvas">
+    <app-bairro-detail-skeleton />
+  </app-page-shell>
+} @else if (isError()) {
   <app-transient-error-page [retrying]="isLoadingBairro()" (retry)="retry()" />
 } @else if (bairro(); as current) {
   @for (attempt of [boundaryAttempt()]; track attempt) {

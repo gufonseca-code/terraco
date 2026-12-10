@@ -234,6 +234,105 @@ describe('BairroDetailPageComponent', () => {
     }
   });
 
+  it('renders app-bairro-detail-skeleton without HTTP 503 or error metadata while loading, then renders detail or 404 on completion', async () => {
+    const estoril = BAIRROS_BH.find((item) => item.slug === 'estoril')!;
+    const currentBairro = signal<BairroGuide | undefined>(undefined);
+    const detailStatus = signal<CatalogLoadStatus>('loading');
+    const isLoadingDetail = signal<boolean>(true);
+    const responseInit: ResponseInit = {};
+    const updateBairroMeta = vi.fn();
+    const updateNotFoundMeta = vi.fn();
+    const updateTransientErrorMeta = vi.fn();
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [BairroDetailPageComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: RESPONSE_INIT, useValue: responseInit },
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: BairrosService,
+          useValue: {
+            bairros: signal(BAIRROS_BH),
+            isLoadingDetail,
+            getBySlug: () => currentBairro(),
+            getDetailStatus: () => detailStatus(),
+          },
+        },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal(LANCAMENTOS),
+            isLoadingList: signal(false),
+          },
+        },
+        {
+          provide: SeoService,
+          useValue: { updateBairroMeta, updateNotFoundMeta, updateTransientErrorMeta },
+        },
+        {
+          provide: UtmService,
+          useValue: {
+            buildWhatsAppUrl: (msg: string) => `https://wa.me/test?text=${encodeURIComponent(msg)}`,
+          },
+        },
+      ],
+    });
+
+    doc = TestBed.inject(DOCUMENT);
+    const fixture = TestBed.createComponent(BairroDetailPageComponent);
+    fixture.componentRef.setInput('slug', 'estoril');
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const skeleton = root.querySelector('app-bairro-detail-skeleton');
+    expect(skeleton).not.toBeNull();
+    expect(
+      skeleton?.querySelector(
+        '[role="status"][aria-busy="true"][aria-label="Carregando guia do bairro"]',
+      ),
+    ).not.toBeNull();
+    expect(root.querySelector('app-transient-error-page')).toBeNull();
+    expect(root.querySelector('app-not-found-page')).toBeNull();
+    expect(responseInit.status).toBeUndefined();
+    expect(updateTransientErrorMeta).not.toHaveBeenCalled();
+    expect(updateNotFoundMeta).not.toHaveBeenCalled();
+    expect(updateBairroMeta).not.toHaveBeenCalled();
+
+    const { mains, headers, footers } = getTopLevelLandmarks(root);
+    expect(mains).toHaveLength(1);
+    expect(headers).toHaveLength(1);
+    expect(footers).toHaveLength(1);
+
+    // Resolve with a neighborhood guide -> renders detail content and updates neighborhood SEO meta
+    currentBairro.set(estoril);
+    detailStatus.set('loaded');
+    isLoadingDetail.set(false);
+    await fixture.whenStable();
+
+    expect(root.querySelector('app-bairro-detail-skeleton')).toBeNull();
+    expect(root.querySelector('app-transient-error-page')).toBeNull();
+    expect(root.querySelector('app-not-found-page')).toBeNull();
+    expect(root.querySelector('h1')?.textContent).toContain('Morar em Estoril, Belo Horizonte');
+    expect(updateBairroMeta).toHaveBeenCalledWith(estoril, expect.any(Array));
+    expect(updateTransientErrorMeta).not.toHaveBeenCalled();
+    expect(updateNotFoundMeta).not.toHaveBeenCalled();
+
+    // Transition to missing slug after load finishes -> renders 404 and updates not-found SEO meta
+    currentBairro.set(undefined);
+    detailStatus.set('not-found');
+    await fixture.whenStable();
+
+    expect(root.querySelector('app-not-found-page')).not.toBeNull();
+    expect(updateNotFoundMeta).toHaveBeenCalled();
+
+    fixture.destroy();
+  });
+
   it('renders TransientErrorPageComponent with HTTP 503 on repository error and recovers on retry', async () => {
     const estoril = BAIRROS_BH.find((item) => item.slug === 'estoril')!;
     const currentBairro = signal<BairroGuide | undefined>(undefined);
