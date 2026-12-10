@@ -1,8 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const SRC_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SRC_ROOT = path.resolve(import.meta.dirname, '..');
 
 interface ForbiddenRule {
   readonly name: string;
