@@ -442,6 +442,9 @@ function mergeLaunchStaticOgDefaults(remote: Lancamento, fallback: Lancamento): 
     ...(ogImage ? { ogImage } : {}),
     ...(ogImageWidth !== undefined ? { ogImageWidth } : {}),
     ...(ogImageHeight !== undefined ? { ogImageHeight } : {}),
+  };
+}
+
 function mergeStaticLaunchDefaults(item: Lancamento, staticFallback: Lancamento): Lancamento {
   const hasFaqs = Array.isArray(item.faqs) && item.faqs.length > 0;
   if (hasFaqs || !staticFallback.faqs?.length) {
