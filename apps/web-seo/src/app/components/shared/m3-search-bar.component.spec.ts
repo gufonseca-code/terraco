@@ -129,4 +129,27 @@ describe('M3SearchBarComponent', () => {
     expect(component.query()).toBe('');
     expect(clearedCount).toBe(1);
   });
+
+  it('renders search and suggestion map-pin icons via app-icon on the 24x24 grid', async () => {
+    await fixture.whenStable();
+    const searchIconSvg = fixture.nativeElement.querySelector(
+      'form app-icon svg',
+    ) as SVGElement | null;
+    expect(searchIconSvg).not.toBeNull();
+    expect(searchIconSvg?.getAttribute('viewBox')).toBe('0 0 24 24');
+    expect(searchIconSvg?.getAttribute('stroke-width')).toBe('1.75');
+
+    const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
+    component.onFocus();
+    input.value = 'Estoril';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    const suggestionIconSvg = fixture.nativeElement.querySelector(
+      'app-m3-search-suggestions app-icon svg',
+    ) as SVGElement | null;
+    expect(suggestionIconSvg).not.toBeNull();
+    expect(suggestionIconSvg?.getAttribute('viewBox')).toBe('0 0 24 24');
+    expect(suggestionIconSvg?.getAttribute('stroke-width')).toBe('1.75');
+  });
 });

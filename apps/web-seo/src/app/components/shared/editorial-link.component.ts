@@ -29,21 +29,12 @@ export type EditorialLinkArrow = 'right' | 'down' | 'external';
         <span class="sr-only">{{ ' ' + context }}</span>
       }
       @if (arrow() === 'external') {
-        <span aria-hidden="true" class="terraco-link-arrow">↗</span>
+        <app-icon name="arrow-up-right" [svgClass]="arrowClasses()" />
       } @else if (arrow() === 'down') {
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          class="h-4 w-4 shrink-0 transition-transform duration-[var(--duration-spring-fast)] ease-[var(--ease-spring-fast)] motion-reduce:transition-none group-hover:translate-y-1 group-focus-visible:translate-y-1 motion-reduce:group-hover:translate-y-0 motion-reduce:group-focus-visible:translate-y-0"
-        >
-          <path d="M10 4.5v11" />
-          <path d="m5.5 11 4.5 4.5 4.5-4.5" />
-        </svg>
+        <app-icon
+          name="arrow-down"
+          svgClass="h-4 w-4 shrink-0 transition-transform duration-[var(--duration-spring-fast)] ease-[var(--ease-spring-fast)] motion-reduce:transition-none group-hover:translate-y-1 group-focus-visible:translate-y-1 motion-reduce:group-hover:translate-y-0 motion-reduce:group-focus-visible:translate-y-0"
+        />
       } @else {
         <app-icon name="arrow-right" [svgClass]="arrowClasses()" />
       }
