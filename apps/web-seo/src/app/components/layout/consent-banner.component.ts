@@ -64,8 +64,9 @@ const BANNER_LEAVE_DURATION_MS = 200;
             id="consent-banner-description"
             class="mt-1 type-ui-meta font-normal leading-snug text-ink-muted"
           >
-            Usamos cookies de medição para entender como o site é usado e melhorar os lançamentos
-            que mostramos. Nada é carregado antes da sua escolha. Saiba mais na nossa
+            Usamos cookies de medição (Google Analytics 4) e marketing (Meta Pixel) para entender o
+            uso do site e medir campanhas. Ferramentas opcionais de medição e marketing só são
+            carregadas após o seu aceite. Saiba mais na nossa
             <a
               routerLink="/privacidade"
               class="font-medium text-brand underline decoration-brand/40 underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand-hover hover:decoration-brand-hover"
