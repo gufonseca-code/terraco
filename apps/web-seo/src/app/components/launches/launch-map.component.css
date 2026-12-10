@@ -176,14 +176,152 @@
   transform: scale(var(--scale-press-icon));
 }
 
+.terraco-map-search-area-btn {
+  animation: terraco-map-fade-in var(--duration-ui) var(--ease-ui) both;
+}
+
+.terraco-map-poi-pin {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.terraco-map-poi-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--terraco-surface-container-lowest);
+  background-color: var(--terraco-leaf);
+  color: var(--terraco-ink-inverse);
+  font-family: var(--font-sans);
+  font-size: var(--text-ui-micro);
+  line-height: var(--leading-ui-micro);
+  font-weight: 700;
+  box-shadow: var(--shadow-card);
+  transition:
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
+}
+
+.terraco-map-poi-pin--saude .terraco-map-poi-dot {
+  background-color: var(--terraco-leaf);
+  color: var(--terraco-ink-inverse);
+}
+
+.terraco-map-poi-pin--educacao .terraco-map-poi-dot {
+  background-color: var(--terraco-ink);
+  color: var(--terraco-ink-inverse);
+}
+
+.terraco-map-poi-pin--comercio .terraco-map-poi-dot {
+  background-color: var(--terraco-solar);
+  color: var(--terraco-ink);
+  border-color: var(--terraco-ink);
+}
+
+.terraco-map-poi-pin--lazer .terraco-map-poi-dot {
+  background-color: var(--terraco-leaf-soft);
+  color: var(--terraco-leaf);
+  border-color: var(--terraco-leaf);
+}
+
+.terraco-map-poi-pin--mobilidade .terraco-map-poi-dot {
+  background-color: var(--terraco-surface-container-lowest);
+  color: var(--terraco-ink);
+  border-color: var(--terraco-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-map-poi-pin:hover .terraco-map-poi-dot {
+    transform: scale(1.12);
+    box-shadow: var(--shadow-floating);
+  }
+}
+
+.terraco-map-poi-pin:focus-visible {
+  outline: none;
+}
+
+.terraco-map-poi-pin:focus-visible .terraco-map-poi-dot {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.terraco-map-poi-pin--active .terraco-map-poi-dot {
+  border-radius: var(--radius-m3-md);
+  transform: scale(1.16);
+  box-shadow:
+    var(--shadow-floating),
+    0 0 0 5px color-mix(in srgb, var(--terraco-leaf) 26%, transparent);
+}
+
+.terraco-map-poi-pin:active .terraco-map-poi-dot {
+  transform: scale(var(--scale-press-chip));
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+.terraco-map-root .terraco-map-poi-tooltip-box {
+  padding: 0.4375rem 0.6875rem;
+  border-radius: var(--radius-m3-md);
+  border: 1px solid var(--terraco-border-subtle);
+  background-color: var(--terraco-surface-container-lowest);
+  color: var(--terraco-ink);
+  box-shadow: var(--shadow-floating);
+  white-space: nowrap;
+}
+
+.terraco-map-root .terraco-map-poi-tooltip-box::before {
+  border-top-color: var(--terraco-surface-container-lowest);
+}
+
+.terraco-map-poi-tooltip-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.terraco-map-poi-tooltip-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-ui-meta);
+  line-height: var(--leading-ui-meta);
+  font-weight: 600;
+  color: var(--terraco-ink);
+}
+
+.terraco-map-poi-tooltip-meta {
+  font-family: var(--font-sans);
+  font-size: var(--text-ui-micro);
+  line-height: var(--leading-ui-micro);
+  font-variant-numeric: tabular-nums;
+  color: var(--terraco-ink-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .terraco-map-hint,
-  .terraco-map-error-overlay {
+  .terraco-map-error-overlay,
+  .terraco-map-search-area-btn {
     animation: none;
   }
 
   .terraco-map-pin,
   .terraco-map-pin-pill,
+  .terraco-map-poi-pin,
+  .terraco-map-poi-dot,
   .terraco-map-zoom-btn {
     transition: none;
   }
@@ -192,6 +330,9 @@
   .terraco-map-pin:active .terraco-map-pin-pill,
   .terraco-map-pin--hovered .terraco-map-pin-pill,
   .terraco-map-pin--active .terraco-map-pin-pill,
+  .terraco-map-poi-pin:hover .terraco-map-poi-dot,
+  .terraco-map-poi-pin:active .terraco-map-poi-dot,
+  .terraco-map-poi-pin--active .terraco-map-poi-dot,
   .terraco-map-zoom-btn.terraco-m3-icon-btn:not(:disabled):hover,
   .terraco-map-zoom-btn.terraco-m3-icon-btn:not(:disabled):active {
     transform: none;

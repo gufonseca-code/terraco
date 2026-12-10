@@ -1,13 +1,18 @@
 import { Tab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import {
+  LAUNCH_ENTORNO_CATEGORIAS,
   type Lancamento,
+  type LaunchEntornoCategoria,
   type LaunchEntornoItem,
   type LaunchPilarGroup,
+  isLaunchEntornoCategoria,
   isValidGeoCoordinates,
+  normalizeSearchText,
 } from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import {
+  M3ChipDirective,
   M3GroupDirective,
   M3GroupItemDirective,
   M3TabDirective,
@@ -15,7 +20,23 @@ import {
 import { NonFocusableTabPanelDirective } from '../shared/non-focusable-tab-panel.directive';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { LaunchMapComponent } from './launch-map.component';
-import { buildGoogleMapsUrl } from './launch-map.helpers';
+import { type LaunchMapPoi, POI_CATEGORY_LABELS, buildGoogleMapsUrl } from './launch-map.helpers';
+
+export interface EntornoEntry {
+  readonly id: string;
+  readonly item: LaunchEntornoItem;
+  readonly hasGeo: boolean;
+  readonly categoria: LaunchEntornoCategoria | null;
+  readonly categoryLabel: string | null;
+}
+
+function buildEntornoId(item: LaunchEntornoItem, index: number): string {
+  const slug = normalizeSearchText(item.local)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  const modePrefix = item.modo ? `${item.modo}-` : '';
+  return `${modePrefix}${slug || 'poi'}-${index}`;
+}
 
 @Component({
   selector: 'app-launch-pillars-surround',
@@ -27,6 +48,7 @@ import { buildGoogleMapsUrl } from './launch-map.helpers';
     TabContent,
     EditorialLinkComponent,
     LaunchMapComponent,
+    M3ChipDirective,
     M3GroupDirective,
     M3GroupItemDirective,
     M3TabDirective,
@@ -51,6 +73,16 @@ export class LaunchPillarsSurroundComponent {
   readonly entornoMode = linkedSignal<string, 'a-pe' | 'carro'>({
     source: this.itemSlug,
     computation: () => 'a-pe',
+  });
+
+  readonly selectedCategory = linkedSignal<string, LaunchEntornoCategoria | null>({
+    source: this.itemSlug,
+    computation: () => null,
+  });
+
+  readonly selectedPoiId = linkedSignal<string, string | null>({
+    source: this.itemSlug,
+    computation: () => null,
   });
 
   readonly pilaresList = computed<readonly LaunchPilarGroup[]>(() => {
@@ -79,6 +111,19 @@ export class LaunchPillarsSurroundComponent {
 
   readonly entornoItems = computed<readonly LaunchEntornoItem[]>(() => this.item().entorno ?? []);
 
+  readonly entornoEntries = computed<readonly EntornoEntry[]>(() =>
+    this.entornoItems().map((item, index) => {
+      const categoria = isLaunchEntornoCategoria(item.categoria) ? item.categoria : null;
+      return {
+        id: buildEntornoId(item, index),
+        item,
+        hasGeo: isValidGeoCoordinates(item.geo) && categoria !== null,
+        categoria,
+        categoryLabel: categoria ? POI_CATEGORY_LABELS[categoria] : null,
+      };
+    }),
+  );
+
   readonly hasEntornoModes = computed(
     () =>
       this.entornoItems().some((item) => item.modo === 'a-pe') &&
@@ -93,13 +138,87 @@ export class LaunchPillarsSurroundComponent {
     this.entornoItems().filter((item) => item.modo === 'carro'),
   );
 
-  readonly visibleEntornoItems = computed<readonly LaunchEntornoItem[]>(() => {
-    const items = this.entornoItems();
+  readonly modeEntornoEntries = computed<readonly EntornoEntry[]>(() => {
+    const entries = this.entornoEntries();
     if (!this.hasEntornoModes()) {
-      return items;
+      return entries;
     }
     const mode = this.entornoMode();
-    return items.filter((item) => item.modo === mode);
+    return entries.filter((entry) => entry.item.modo === mode);
+  });
+
+  readonly availableCategories = computed<
+    readonly { readonly id: LaunchEntornoCategoria; readonly label: string }[]
+  >(() => {
+    const present = new Set<LaunchEntornoCategoria>();
+    for (const entry of this.modeEntornoEntries()) {
+      if (entry.hasGeo && entry.categoria) {
+        present.add(entry.categoria);
+      }
+    }
+    return LAUNCH_ENTORNO_CATEGORIAS.filter((cat) => present.has(cat)).map((cat) => ({
+      id: cat,
+      label: POI_CATEGORY_LABELS[cat],
+    }));
+  });
+
+  readonly activeCategory = computed<LaunchEntornoCategoria | null>(() => {
+    const selected = this.selectedCategory();
+    if (!selected) {
+      return null;
+    }
+    return this.availableCategories().some((cat) => cat.id === selected) ? selected : null;
+  });
+
+  readonly visibleEntornoEntries = computed<readonly EntornoEntry[]>(() => {
+    const entries = this.modeEntornoEntries();
+    const category = this.activeCategory();
+    if (!category) {
+      return entries;
+    }
+    return entries.filter((entry) => entry.categoria === category);
+  });
+
+  readonly aPeEntornoEntries = computed<readonly EntornoEntry[]>(() => {
+    const category = this.activeCategory();
+    return this.entornoEntries().filter(
+      (entry) => entry.item.modo === 'a-pe' && (!category || entry.categoria === category),
+    );
+  });
+
+  readonly carroEntornoEntries = computed<readonly EntornoEntry[]>(() => {
+    const category = this.activeCategory();
+    return this.entornoEntries().filter(
+      (entry) => entry.item.modo === 'carro' && (!category || entry.categoria === category),
+    );
+  });
+
+  readonly visibleEntornoItems = computed<readonly LaunchEntornoItem[]>(() =>
+    this.visibleEntornoEntries().map((entry) => entry.item),
+  );
+
+  readonly visibleMapPois = computed<readonly LaunchMapPoi[]>(() =>
+    this.visibleEntornoEntries()
+      .filter(
+        (entry) =>
+          entry.hasGeo && entry.categoria !== null && isValidGeoCoordinates(entry.item.geo),
+      )
+      .map((entry) => ({
+        id: entry.id,
+        label: entry.item.local,
+        tempo: entry.item.tempo,
+        categoria: entry.categoria!,
+        geo: entry.item.geo!,
+        modo: entry.item.modo,
+      })),
+  );
+
+  readonly effectiveSelectedPoiId = computed<string | null>(() => {
+    const id = this.selectedPoiId();
+    if (!id) {
+      return null;
+    }
+    return this.visibleMapPois().some((poi) => poi.id === id) ? id : null;
   });
 
   readonly hasValidGeo = computed(() => isValidGeoCoordinates(this.item().geo));
@@ -124,11 +243,28 @@ export class LaunchPillarsSurroundComponent {
 
   setEntornoMode(mode: 'a-pe' | 'carro'): void {
     this.entornoMode.set(mode);
+    this.selectedPoiId.set(null);
   }
 
   onEntornoTabChange(value: string | undefined): void {
     if (value === 'a-pe' || value === 'carro') {
-      this.entornoMode.set(value);
+      this.setEntornoMode(value);
     }
+  }
+
+  selectCategory(category: LaunchEntornoCategoria | null): void {
+    this.selectedCategory.set(category);
+    this.selectedPoiId.set(null);
+  }
+
+  selectPlace(entry: EntornoEntry): void {
+    if (!entry.hasGeo) {
+      return;
+    }
+    this.selectedPoiId.set(this.effectiveSelectedPoiId() === entry.id ? null : entry.id);
+  }
+
+  onMapPoiSelected(poiId: string | null): void {
+    this.selectedPoiId.set(poiId);
   }
 }

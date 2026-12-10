@@ -24,6 +24,7 @@ import {
 } from './firestore.utils';
 import {
   type DirectPlanType,
+  type GeoBounds,
   type Lancamento,
   type LancamentoParkingFilter,
   type LancamentoParkingPolicy,
@@ -47,6 +48,8 @@ import {
   type LaunchVisitCapabilities,
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
+  isLaunchEntornoCategoria,
+  isValidGeoBounds,
   isValidGeoCoordinates,
   toLancamentoSummary,
 } from './lancamentos.helpers';
@@ -115,7 +118,9 @@ function isLaunchEntornoItem(value: unknown): value is LaunchEntornoItem {
     isRecord(value) &&
     isNonEmptyString(value['local']) &&
     isNonEmptyString(value['tempo']) &&
-    (value['modo'] === undefined || value['modo'] === 'a-pe' || value['modo'] === 'carro')
+    (value['modo'] === undefined || value['modo'] === 'a-pe' || value['modo'] === 'carro') &&
+    (value['geo'] === undefined || isValidGeoCoordinates(value['geo'])) &&
+    (value['categoria'] === undefined || isLaunchEntornoCategoria(value['categoria']))
   );
 }
 
@@ -442,6 +447,9 @@ function mergeLaunchStaticOgDefaults(remote: Lancamento, fallback: Lancamento): 
     ...(ogImage ? { ogImage } : {}),
     ...(ogImageWidth !== undefined ? { ogImageWidth } : {}),
     ...(ogImageHeight !== undefined ? { ogImageHeight } : {}),
+  };
+}
+
 function mergeStaticLaunchDefaults(item: Lancamento, staticFallback: Lancamento): Lancamento {
   const hasFaqs = Array.isArray(item.faqs) && item.faqs.length > 0;
   if (hasFaqs || !staticFallback.faqs?.length) {
@@ -489,6 +497,7 @@ export class LancamentosService {
   readonly minAreaFilter = signal<number | null>(null);
   readonly parkingFilter = signal<LancamentoParkingFilter>('todas');
   readonly deliveryYearFilter = signal<number | null>(null);
+  readonly boundsFilter = signal<GeoBounds | null>(null);
   readonly sortBy = signal<LancamentoSortBy>('relevancia');
 
   readonly quickNeighborhoods = computed<string[]>(() => {
@@ -510,6 +519,7 @@ export class LancamentosService {
       this.minAreaFilter() !== null ||
       this.parkingFilter() !== 'todas' ||
       this.deliveryYearFilter() !== null ||
+      this.boundsFilter() !== null ||
       this.sortBy() !== 'relevancia',
   );
 
@@ -526,6 +536,7 @@ export class LancamentosService {
         minArea: this.minAreaFilter(),
         parking: this.parkingFilter(),
         deliveryYear: this.deliveryYearFilter(),
+        bounds: this.boundsFilter(),
         sortBy: this.sortBy(),
       },
     ),
@@ -600,6 +611,10 @@ export class LancamentosService {
     this.deliveryYearFilter.set(
       typeof year === 'number' && Number.isFinite(year) && year > 0 ? year : null,
     );
+  }
+
+  setBoundsFilter(bounds: GeoBounds | null): void {
+    this.boundsFilter.set(isValidGeoBounds(bounds) ? bounds : null);
   }
 
   setSortBy(sortBy: LancamentoSortBy): void {

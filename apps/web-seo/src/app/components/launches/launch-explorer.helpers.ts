@@ -1,6 +1,7 @@
 import { type ParamMap } from '@angular/router';
 import { normalizeSearchText } from '../../core/format.utils';
 import {
+  type GeoBounds,
   type LancamentoParkingFilter,
   type LancamentoSortBy,
 } from '../../core/lancamentos.helpers';
@@ -15,7 +16,6 @@ import {
   getParkingPreset,
   getPricePresetLabel,
 } from './launch-explorer-presets.helpers';
-import { type FilterRelaxationKey } from './launch-explorer-recovery.helpers';
 
 export * from './launch-explorer-neighborhood.helpers';
 export * from './launch-explorer-presets.helpers';
@@ -207,6 +207,7 @@ export interface ExplorerFilterSnapshot {
   readonly minAreaFilter: number | null;
   readonly parkingFilter: LancamentoParkingFilter;
   readonly deliveryYearFilter: number | null;
+  readonly boundsFilter?: GeoBounds | null;
   readonly sortBy: LancamentoSortBy;
 }
 
@@ -220,6 +221,7 @@ export function readExplorerFilterSnapshot(service: {
   minAreaFilter(): number | null;
   parkingFilter(): LancamentoParkingFilter;
   deliveryYearFilter(): number | null;
+  boundsFilter?: () => GeoBounds | null;
   sortBy(): LancamentoSortBy;
 }): ExplorerFilterSnapshot {
   return {
@@ -232,6 +234,7 @@ export function readExplorerFilterSnapshot(service: {
     minAreaFilter: service.minAreaFilter(),
     parkingFilter: service.parkingFilter(),
     deliveryYearFilter: service.deliveryYearFilter(),
+    boundsFilter: service.boundsFilter?.() ?? null,
     sortBy: service.sortBy(),
   };
 }
@@ -267,7 +270,8 @@ export function hasActiveFilterChips(state: ExplorerFilterSnapshot): boolean {
     state.maxPriceFilter !== null ||
     state.minAreaFilter !== null ||
     state.parkingFilter !== 'todas' ||
-    state.deliveryYearFilter !== null
+    state.deliveryYearFilter !== null ||
+    state.boundsFilter != null
   );
 }
 
@@ -328,6 +332,12 @@ export function formatExplorerEmptyStateHeading(state: ExplorerFilterSnapshot): 
     state.deliveryYearFilter !== null ||
     (activeFilter.length > 0 && activeFilter !== 'Todos');
 
+  if (state.boundsFilter != null) {
+    if (locationTerm || hasNonLocationFilters) {
+      return 'Nenhum lançamento nesta área do mapa com esses filtros';
+    }
+    return 'Nenhum lançamento nesta área do mapa';
+  }
   if (locationTerm && hasNonLocationFilters) {
     return `Nenhum lançamento em "${locationTerm}" com esses filtros`;
   }
@@ -338,32 +348,4 @@ export function formatExplorerEmptyStateHeading(state: ExplorerFilterSnapshot): 
     return 'Nenhum lançamento combina com os filtros selecionados';
   }
   return 'Nenhum lançamento encontrado';
-}
-
-export interface ExplorerRelaxationTarget {
-  selectTipologia(tipologia: string): void;
-  clearBairro(): void;
-  clearSearchQuery(): void;
-  selectPriceOption(value: string): void;
-  selectAreaOption(value: string): void;
-  selectParkingOption(value: string): void;
-  selectDeliveryOption(value: string): void;
-}
-
-export function applyExplorerRelaxation(
-  key: FilterRelaxationKey,
-  target: ExplorerRelaxationTarget,
-  clearActiveFilter: () => void,
-): void {
-  const handlers: Record<FilterRelaxationKey, () => void> = {
-    tipologia: () => target.selectTipologia('Todas'),
-    bairro: () => target.clearBairro(),
-    q: () => target.clearSearchQuery(),
-    activeFilter: clearActiveFilter,
-    maxPrice: () => target.selectPriceOption('todos'),
-    minArea: () => target.selectAreaOption('todas'),
-    parking: () => target.selectParkingOption('todas'),
-    deliveryYear: () => target.selectDeliveryOption('todas'),
-  };
-  handlers[key]();
 }

@@ -90,4 +90,78 @@ describe('LaunchPillarsSurroundComponent', () => {
       }
     }
   });
+
+  it('filters visible POI pins and nearby rows by category chip and supports bidirectional selection', () => {
+    TestBed.configureTestingModule({
+      imports: [LaunchPillarsSurroundComponent],
+      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'server' }],
+    });
+
+    const fixture = TestBed.createComponent(LaunchPillarsSurroundComponent);
+    const prime = LANCAMENTOS[0]!;
+    fixture.componentRef.setInput('item', prime);
+    fixture.detectChanges();
+
+    const comp = fixture.componentInstance;
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('[data-testid="entorno-category-chips"]')).toBeTruthy();
+    const initialCount = comp.visibleMapPois().length;
+    expect(initialCount).toBeGreaterThan(1);
+
+    const saudeChip = el.querySelector<HTMLButtonElement>(
+      '[data-testid="entorno-category-chip-saude"]',
+    )!;
+    expect(saudeChip).toBeTruthy();
+    saudeChip.click();
+    fixture.detectChanges();
+
+    expect(comp.activeCategory()).toBe('saude');
+    expect(comp.visibleMapPois().every((poi) => poi.categoria === 'saude')).toBe(true);
+    expect(comp.visibleEntornoItems().every((item) => item.categoria === 'saude')).toBe(true);
+
+    // Click place row -> selects POI
+    const firstPoiId = comp.visibleMapPois()[0]!.id;
+    const placeBtn = el.querySelector<HTMLButtonElement>(
+      `[data-testid="entorno-place-${firstPoiId}"]`,
+    )!;
+    expect(placeBtn).toBeTruthy();
+    placeBtn.click();
+    fixture.detectChanges();
+
+    expect(comp.effectiveSelectedPoiId()).toBe(firstPoiId);
+    expect(placeBtn.getAttribute('aria-pressed')).toBe('true');
+
+    // Pin selection from map updates highlighted row
+    comp.onMapPoiSelected(null);
+    fixture.detectChanges();
+    expect(comp.effectiveSelectedPoiId()).toBeNull();
+    expect(placeBtn.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('hides category chips and renders plain non-interactive rows when entorno items lack geo', () => {
+    TestBed.configureTestingModule({
+      imports: [LaunchPillarsSurroundComponent],
+      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'server' }],
+    });
+
+    const fixture = TestBed.createComponent(LaunchPillarsSurroundComponent);
+    const prime = LANCAMENTOS[0]!;
+    const withoutPoiGeo = {
+      ...prime,
+      entorno: [
+        { local: 'Padaria Local', tempo: '4 min' },
+        { local: 'Escola Bairro', tempo: '7 min' },
+      ],
+    };
+    fixture.componentRef.setInput('item', withoutPoiGeo);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="launch-surround-map"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="entorno-category-chips"]')).toBeNull();
+    expect(fixture.componentInstance.visibleMapPois()).toEqual([]);
+    expect(el.querySelectorAll('#entorno ul button')).toHaveLength(0);
+    expect(el.querySelector('#entorno ul')?.textContent).toContain('Padaria Local');
+  });
 });

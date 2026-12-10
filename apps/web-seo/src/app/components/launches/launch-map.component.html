@@ -75,10 +75,29 @@
     </div>
   }
 
+  <!-- Floating "Buscar nesta área" action pill when user pans or zooms in catalog mode -->
+  @if (mode() === 'catalog' && mapState() === 'ready' && showSearchAreaButton()) {
+    <div class="pointer-events-none absolute inset-x-16 top-3.5 z-20 flex justify-center">
+      <button
+        type="button"
+        appM3Button
+        variant="outline"
+        (click)="searchCurrentArea()"
+        data-testid="map-search-area-button"
+        class="terraco-map-search-area-btn pointer-events-auto inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-border-strong bg-surface-container-lowest/95 px-4 py-2 type-ui-label text-ink shadow-floating backdrop-blur-sm hover:bg-surface"
+      >
+        <app-icon name="search" svgClass="h-4 w-4 shrink-0 text-brand" />
+        <span>Buscar nesta área</span>
+      </button>
+    </div>
+  }
+
   <!-- Brief auto-dismissing hint pill for cooperative wheel zoom and touch panning -->
   @if (mapState() === 'ready' && interactionHint(); as hint) {
     <div
-      class="terraco-map-hint pointer-events-none absolute inset-x-3 top-3.5 z-20 flex justify-center"
+      class="terraco-map-hint pointer-events-none absolute inset-x-3 z-20 flex justify-center"
+      [class.top-3.5]="!(mode() === 'catalog' && showSearchAreaButton())"
+      [class.top-16]="mode() === 'catalog' && showSearchAreaButton()"
       role="status"
       aria-live="polite"
       data-testid="map-interaction-hint"

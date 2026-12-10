@@ -276,6 +276,25 @@
                 </button>
               }
 
+              @if (boundsFilter() !== null) {
+                <button
+                  #activeFilterChip
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  [active]="true"
+                  animate.enter="terraco-chip-enter"
+                  animate.leave="terraco-chip-leave"
+                  (click)="dismissActiveFilterChip($event, 'bounds')"
+                  aria-label="Remover filtro de área do mapa"
+                  data-testid="active-filter-chip-bounds"
+                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                >
+                  <span>Área do mapa</span>
+                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
+                </button>
+              }
+
               <button
                 type="button"
                 appM3Button
@@ -480,8 +499,10 @@
                 [launches]="filteredLancamentos()"
                 [selectedSlug]="activeSelectedSlug()"
                 [hoveredSlug]="hoveredLaunchSlug()"
+                [hasActiveBoundsFilter]="boundsFilter() !== null"
                 (pinSelected)="onMapPinSelected($event)"
                 (pinHovered)="onLaunchHovered($event)"
+                (boundsChanged)="onMapBoundsChanged($event)"
                 mapHeightClass="h-[340px] sm:h-[400px] lg:h-[600px]"
                 ariaLabel="Mapa interativo dos lançamentos filtrados em Belo Horizonte"
               />
@@ -595,6 +616,18 @@
           }
 
           <div class="flex flex-wrap items-center gap-4 pt-2">
+            @if (boundsFilter() !== null) {
+              <button
+                type="button"
+                appM3Button
+                variant="primary"
+                (click)="clearBoundsFilter()"
+                data-testid="empty-area-clear-bounds"
+                class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-5 py-2"
+              >
+                Limpar área do mapa
+              </button>
+            }
             <button
               type="button"
               appM3Button

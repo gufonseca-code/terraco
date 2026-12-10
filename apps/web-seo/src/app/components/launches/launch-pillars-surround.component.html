@@ -154,8 +154,11 @@
           <app-launch-map
             mode="single"
             [launches]="mapLaunches()"
+            [pois]="visibleMapPois()"
+            [selectedPoiId]="effectiveSelectedPoiId()"
             [center]="item().geo ?? null"
             [zoom]="16"
+            (poiSelected)="onMapPoiSelected($event)"
             mapHeightClass="h-[280px] sm:h-[340px]"
             [ariaLabel]="'Localização de ' + item().nome + ' em ' + item().bairro"
           />
@@ -168,20 +171,87 @@
       </div>
     }
 
+    @if (hasValidGeo() && availableCategories().length > 0) {
+      <div
+        class="mt-5 flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label="Filtrar pontos próximos por categoria"
+        data-testid="entorno-category-chips"
+      >
+        <button
+          type="button"
+          appM3Chip
+          tone="canvas"
+          [active]="activeCategory() === null"
+          [attr.aria-pressed]="activeCategory() === null"
+          (click)="selectCategory(null)"
+          data-testid="entorno-category-chip-todos"
+          class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-1.5 lg:min-h-[38px]"
+        >
+          Todos
+        </button>
+        @for (category of availableCategories(); track category.id) {
+          @let isActive = activeCategory() === category.id;
+          <button
+            type="button"
+            appM3Chip
+            tone="canvas"
+            [active]="isActive"
+            [attr.aria-pressed]="isActive"
+            (click)="selectCategory(category.id)"
+            [attr.data-testid]="'entorno-category-chip-' + category.id"
+            class="type-ui-meta inline-flex min-h-[44px] items-center px-3.5 py-1.5 lg:min-h-[38px]"
+          >
+            {{ category.label }}
+          </button>
+        }
+      </div>
+    }
+
     @if (hasEntornoModes()) {
       <div ngTabPanel appNonFocusableTabPanel value="a-pe" [hidden]="entornoMode() !== 'a-pe'">
         <ng-template ngTabContent />
         <ul
           class="mt-6 grid grid-cols-1 gap-x-10 border-t border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
         >
-          @for (place of aPeEntornoItems(); track place.local + place.tempo) {
-            <li
-              class="flex items-baseline justify-between gap-4 border-b border-border-subtle py-3.5 text-ui-label sm:text-body-md"
-            >
-              <span class="font-normal text-ink">{{ place.local }}</span>
-              <span class="shrink-0 font-medium text-brand type-numeric">
-                {{ place.tempo }}
-              </span>
+          @for (entry of aPeEntornoEntries(); track entry.id) {
+            <li class="border-b border-border-subtle">
+              @if (entry.hasGeo && hasValidGeo()) {
+                @let isSelected = effectiveSelectedPoiId() === entry.id;
+                <button
+                  type="button"
+                  (click)="selectPlace(entry)"
+                  [attr.aria-pressed]="isSelected"
+                  [attr.data-poi-id]="entry.id"
+                  [attr.data-testid]="'entorno-place-' + entry.id"
+                  class="flex min-h-[44px] w-full items-baseline justify-between gap-4 rounded-sm px-2 py-3 text-left text-ui-label transition-colors motion-reduce:transition-none sm:text-body-md"
+                  [class.bg-brand-soft]="isSelected"
+                  [class.hover:bg-surface]="!isSelected"
+                >
+                  <span class="min-w-0">
+                    <span class="block font-normal text-ink" [class.font-semibold]="isSelected">
+                      {{ entry.item.local }}
+                    </span>
+                    @if (entry.categoryLabel) {
+                      <span class="type-ui-micro block text-ink-muted">
+                        {{ entry.categoryLabel }}
+                      </span>
+                    }
+                  </span>
+                  <span class="shrink-0 font-medium text-brand type-numeric">
+                    {{ entry.item.tempo }}
+                  </span>
+                </button>
+              } @else {
+                <div
+                  class="flex items-baseline justify-between gap-4 py-3.5 text-ui-label sm:text-body-md"
+                >
+                  <span class="font-normal text-ink">{{ entry.item.local }}</span>
+                  <span class="shrink-0 font-medium text-brand type-numeric">
+                    {{ entry.item.tempo }}
+                  </span>
+                </div>
+              }
             </li>
           }
         </ul>
@@ -191,14 +261,44 @@
         <ul
           class="mt-6 grid grid-cols-1 gap-x-10 border-t border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
         >
-          @for (place of carroEntornoItems(); track place.local + place.tempo) {
-            <li
-              class="flex items-baseline justify-between gap-4 border-b border-border-subtle py-3.5 text-ui-label sm:text-body-md"
-            >
-              <span class="font-normal text-ink">{{ place.local }}</span>
-              <span class="shrink-0 font-medium text-brand type-numeric">
-                {{ place.tempo }}
-              </span>
+          @for (entry of carroEntornoEntries(); track entry.id) {
+            <li class="border-b border-border-subtle">
+              @if (entry.hasGeo && hasValidGeo()) {
+                @let isSelected = effectiveSelectedPoiId() === entry.id;
+                <button
+                  type="button"
+                  (click)="selectPlace(entry)"
+                  [attr.aria-pressed]="isSelected"
+                  [attr.data-poi-id]="entry.id"
+                  [attr.data-testid]="'entorno-place-' + entry.id"
+                  class="flex min-h-[44px] w-full items-baseline justify-between gap-4 rounded-sm px-2 py-3 text-left text-ui-label transition-colors motion-reduce:transition-none sm:text-body-md"
+                  [class.bg-brand-soft]="isSelected"
+                  [class.hover:bg-surface]="!isSelected"
+                >
+                  <span class="min-w-0">
+                    <span class="block font-normal text-ink" [class.font-semibold]="isSelected">
+                      {{ entry.item.local }}
+                    </span>
+                    @if (entry.categoryLabel) {
+                      <span class="type-ui-micro block text-ink-muted">
+                        {{ entry.categoryLabel }}
+                      </span>
+                    }
+                  </span>
+                  <span class="shrink-0 font-medium text-brand type-numeric">
+                    {{ entry.item.tempo }}
+                  </span>
+                </button>
+              } @else {
+                <div
+                  class="flex items-baseline justify-between gap-4 py-3.5 text-ui-label sm:text-body-md"
+                >
+                  <span class="font-normal text-ink">{{ entry.item.local }}</span>
+                  <span class="shrink-0 font-medium text-brand type-numeric">
+                    {{ entry.item.tempo }}
+                  </span>
+                </div>
+              }
             </li>
           }
         </ul>
@@ -207,14 +307,44 @@
       <ul
         class="mt-6 grid grid-cols-1 gap-x-10 border-t border-border-subtle sm:grid-cols-2 lg:grid-cols-3"
       >
-        @for (place of visibleEntornoItems(); track place.local + place.tempo) {
-          <li
-            class="flex items-baseline justify-between gap-4 border-b border-border-subtle py-3.5 text-ui-label sm:text-body-md"
-          >
-            <span class="font-normal text-ink">{{ place.local }}</span>
-            <span class="shrink-0 font-medium text-brand type-numeric">
-              {{ place.tempo }}
-            </span>
+        @for (entry of visibleEntornoEntries(); track entry.id) {
+          <li class="border-b border-border-subtle">
+            @if (entry.hasGeo && hasValidGeo()) {
+              @let isSelected = effectiveSelectedPoiId() === entry.id;
+              <button
+                type="button"
+                (click)="selectPlace(entry)"
+                [attr.aria-pressed]="isSelected"
+                [attr.data-poi-id]="entry.id"
+                [attr.data-testid]="'entorno-place-' + entry.id"
+                class="flex min-h-[44px] w-full items-baseline justify-between gap-4 rounded-sm px-2 py-3 text-left text-ui-label transition-colors motion-reduce:transition-none sm:text-body-md"
+                [class.bg-brand-soft]="isSelected"
+                [class.hover:bg-surface]="!isSelected"
+              >
+                <span class="min-w-0">
+                  <span class="block font-normal text-ink" [class.font-semibold]="isSelected">
+                    {{ entry.item.local }}
+                  </span>
+                  @if (entry.categoryLabel) {
+                    <span class="type-ui-micro block text-ink-muted">
+                      {{ entry.categoryLabel }}
+                    </span>
+                  }
+                </span>
+                <span class="shrink-0 font-medium text-brand type-numeric">
+                  {{ entry.item.tempo }}
+                </span>
+              </button>
+            } @else {
+              <div
+                class="flex items-baseline justify-between gap-4 py-3.5 text-ui-label sm:text-body-md"
+              >
+                <span class="font-normal text-ink">{{ entry.item.local }}</span>
+                <span class="shrink-0 font-medium text-brand type-numeric">
+                  {{ entry.item.tempo }}
+                </span>
+              </div>
+            }
           </li>
         }
       </ul>

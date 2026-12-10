@@ -1,6 +1,7 @@
 import { type BairroSummary } from '../../core/bairros.types';
 import { normalizeSearchText } from '../../core/format.utils';
 import {
+  type GeoBounds,
   type LancamentoFilterOptions,
   type LancamentoParkingFilter,
   type LancamentoSummary,
@@ -24,7 +25,8 @@ export type FilterRelaxationKey =
   | 'maxPrice'
   | 'minArea'
   | 'parking'
-  | 'deliveryYear';
+  | 'deliveryYear'
+  | 'bounds';
 
 export interface FilterRelaxationOption {
   readonly key: FilterRelaxationKey;
@@ -50,6 +52,7 @@ export interface RelaxationComputationInput {
   readonly minAreaFilter?: number | null;
   readonly parkingFilter?: LancamentoParkingFilter;
   readonly deliveryYearFilter?: number | null;
+  readonly boundsFilter?: GeoBounds | null;
 }
 
 export function computeFilterRelaxationOptions(
@@ -66,6 +69,7 @@ export function computeFilterRelaxationOptions(
     minAreaFilter = null,
     parkingFilter = 'todas',
     deliveryYearFilter = null,
+    boundsFilter = null,
   } = input;
   const trimmedQuery = searchQuery.trim();
   const trimmedBairro = bairroFilter.trim();
@@ -76,6 +80,7 @@ export function computeFilterRelaxationOptions(
     minArea: minAreaFilter,
     parking: parkingFilter,
     deliveryYear: deliveryYearFilter,
+    bounds: boundsFilter,
   };
   const options: FilterRelaxationOption[] = [];
 
@@ -217,7 +222,53 @@ export function computeFilterRelaxationOptions(
     );
   }
 
+  if (boundsFilter !== null) {
+    pushIfMatches(
+      'bounds',
+      'Remover área do mapa',
+      filterLancamentos(
+        trimmedQuery,
+        trimmedActiveFilter || 'Todos',
+        items,
+        trimmedTipologia || 'Todas',
+        objetivoFilter,
+        trimmedBairro,
+        { ...baseOptions, bounds: null },
+      ).length,
+    );
+  }
+
   return options;
+}
+
+export interface ExplorerRelaxationTarget {
+  selectTipologia(tipologia: string): void;
+  clearBairro(): void;
+  clearSearchQuery(): void;
+  selectPriceOption(value: string): void;
+  selectAreaOption(value: string): void;
+  selectParkingOption(value: string): void;
+  selectDeliveryOption(value: string): void;
+  clearBoundsFilter(): void;
+}
+
+export function applyExplorerRelaxation(
+  key: FilterRelaxationKey,
+  target: ExplorerRelaxationTarget,
+  clearActiveFilter: () => void,
+): void {
+  const handlers: Record<FilterRelaxationKey, () => void> = {
+    tipologia: () => target.selectTipologia('Todas'),
+    bairro: () => target.clearBairro(),
+    q: () => target.clearSearchQuery(),
+    activeFilter: clearActiveFilter,
+    maxPrice: () => target.selectPriceOption('todos'),
+    minArea: () => target.selectAreaOption('todas'),
+    parking: () => target.selectParkingOption('todas'),
+    deliveryYear: () => target.selectDeliveryOption('todas'),
+    bounds: () => target.clearBoundsFilter(),
+  };
+  handlers[key]();
 }
 
 export function resolveMatchedBairroGuide(

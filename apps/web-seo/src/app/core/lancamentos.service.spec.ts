@@ -620,6 +620,84 @@ describe('LancamentosService', () => {
       expect('visita' in summary).toBe(false);
     });
 
+    it('normalizes entorno items with optional geo coordinates and categoria while rejecting malformed entries', () => {
+      const normalized = normalizeLancamento('prime-view', {
+        ...SAMPLE_FULL_LAUNCH,
+        entorno: [
+          {
+            local: 'Droga Raia',
+            tempo: '8 min',
+            modo: 'a-pe',
+            categoria: 'saude',
+            geo: { lat: -19.9652, lng: -43.9658 },
+          },
+          { local: 'Sem geo', tempo: '5 min' },
+          {
+            local: 'Categoria inválida',
+            tempo: '4 min',
+            categoria: 'inexistente',
+            geo: { lat: -19.96, lng: -43.96 },
+          },
+          {
+            local: 'Geo inválido',
+            tempo: '4 min',
+            categoria: 'lazer',
+            geo: { lat: 999, lng: -43.96 },
+          },
+        ],
+      });
+
+      expect(normalized.entorno).toEqual([
+        {
+          local: 'Droga Raia',
+          tempo: '8 min',
+          modo: 'a-pe',
+          categoria: 'saude',
+          geo: { lat: -19.9652, lng: -43.9658 },
+        },
+        { local: 'Sem geo', tempo: '5 min' },
+      ]);
+    });
+
+    it('filters launches by geographic bounds in filterLancamentos and LancamentosService', () => {
+      const estorilBounds = {
+        north: -19.95,
+        south: -19.97,
+        east: -43.95,
+        west: -43.98,
+      };
+      const inEstoril = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, '', {
+        bounds: estorilBounds,
+      });
+      expect(inEstoril.map((item) => item.slug)).toEqual(['prime-view']);
+
+      const emptyBounds = {
+        north: -20.5,
+        south: -20.6,
+        east: -44.5,
+        west: -44.6,
+      };
+      expect(
+        filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, '', { bounds: emptyBounds }),
+      ).toEqual([]);
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [{ provide: PLATFORM_ID, useValue: 'server' }],
+      });
+      const service = TestBed.inject(LancamentosService);
+      expect(service.boundsFilter()).toBeNull();
+      expect(service.hasActiveFilters()).toBe(false);
+
+      service.setBoundsFilter(estorilBounds);
+      expect(service.boundsFilter()).toEqual(estorilBounds);
+      expect(service.hasActiveFilters()).toBe(true);
+
+      service.setBoundsFilter(null);
+      expect(service.boundsFilter()).toBeNull();
+      expect(service.hasActiveFilters()).toBe(false);
+    });
+
     it('merges static faqs on SSR when Firestore omits faqs or stores an empty array', async () => {
       const staticPrimeView = LANCAMENTOS.find((item) => item.slug === 'prime-view');
       expect(staticPrimeView?.faqs?.length).toBeGreaterThan(0);

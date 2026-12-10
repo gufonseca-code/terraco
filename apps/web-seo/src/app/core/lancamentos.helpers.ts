@@ -25,10 +25,32 @@ export interface LaunchFaqItem {
   readonly resposta: string;
 }
 
+export type LaunchEntornoCategoria = 'saude' | 'educacao' | 'comercio' | 'lazer' | 'mobilidade';
+
+export const LAUNCH_ENTORNO_CATEGORIAS: readonly LaunchEntornoCategoria[] = [
+  'saude',
+  'educacao',
+  'comercio',
+  'lazer',
+  'mobilidade',
+] as const;
+
+export function isLaunchEntornoCategoria(value: unknown): value is LaunchEntornoCategoria {
+  return (
+    value === 'saude' ||
+    value === 'educacao' ||
+    value === 'comercio' ||
+    value === 'lazer' ||
+    value === 'mobilidade'
+  );
+}
+
 export interface LaunchEntornoItem {
   local: string;
   tempo: string;
   modo?: 'a-pe' | 'carro';
+  geo?: GeoCoordinates;
+  categoria?: LaunchEntornoCategoria;
 }
 
 export interface LaunchPilarSubgroup {
@@ -154,6 +176,58 @@ export function isValidGeoCoordinates(value: unknown): value is GeoCoordinates {
     lng >= -180 &&
     lng <= 180
   );
+}
+
+export interface GeoBounds {
+  readonly north: number;
+  readonly south: number;
+  readonly east: number;
+  readonly west: number;
+}
+
+export function isValidGeoBounds(value: unknown): value is GeoBounds {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  const north = candidate['north'];
+  const south = candidate['south'];
+  const east = candidate['east'];
+  const west = candidate['west'];
+  return (
+    typeof north === 'number' &&
+    typeof south === 'number' &&
+    typeof east === 'number' &&
+    typeof west === 'number' &&
+    Number.isFinite(north) &&
+    Number.isFinite(south) &&
+    Number.isFinite(east) &&
+    Number.isFinite(west) &&
+    south >= -90 &&
+    north <= 90 &&
+    south <= north &&
+    west >= -180 &&
+    west <= 180 &&
+    east >= -180 &&
+    east <= 180
+  );
+}
+
+export function isGeoWithinBounds(
+  geo: GeoCoordinates | null | undefined,
+  bounds: GeoBounds,
+): boolean {
+  if (!isValidGeoCoordinates(geo)) {
+    return false;
+  }
+  const latInside = geo.lat >= bounds.south && geo.lat <= bounds.north;
+  if (!latInside) {
+    return false;
+  }
+  if (bounds.west <= bounds.east) {
+    return geo.lng >= bounds.west && geo.lng <= bounds.east;
+  }
+  return geo.lng >= bounds.west || geo.lng <= bounds.east;
 }
 
 export type LancamentoParkingPolicy = 'included' | 'optional' | 'on-request' | 'none';
@@ -498,6 +572,7 @@ export interface LancamentoFilterOptions {
   readonly minArea?: number | null;
   readonly parking?: LancamentoParkingFilter;
   readonly deliveryYear?: number | null;
+  readonly bounds?: GeoBounds | null;
   readonly sortBy?: LancamentoSortBy;
 }
 
@@ -1024,9 +1099,14 @@ export function filterLancamentos<T extends LancamentoSummary>(
     options.deliveryYear > 0
       ? options.deliveryYear
       : null;
+  const bounds = isValidGeoBounds(options?.bounds) ? options.bounds : null;
   const sortBy: LancamentoSortBy = options?.sortBy ?? 'relevancia';
   const hasExtraFilters =
-    maxPrice !== null || minArea !== null || parking !== 'todas' || deliveryYear !== null;
+    maxPrice !== null ||
+    minArea !== null ||
+    parking !== 'todas' ||
+    deliveryYear !== null ||
+    bounds !== null;
 
   if (
     isAllFilter &&
@@ -1132,6 +1212,10 @@ export function filterLancamentos<T extends LancamentoSummary>(
       if (index.deliveryYear === null || index.deliveryYear > deliveryYear) {
         return false;
       }
+    }
+
+    if (bounds !== null && !isGeoWithinBounds(item.geo, bounds)) {
+      return false;
     }
 
     if (queryKeywords.length === 0) return true;

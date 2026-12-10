@@ -3,10 +3,13 @@ import { type GeoCoordinates, isValidGeoCoordinates } from '../../core';
 import {
   DEFAULT_BH_CENTER,
   INITIAL_TILE_ERROR_THRESHOLD,
+  type LaunchMapPoi,
   type MappableLancamento,
   OPENSTREETMAP_TILE_URL,
   computeSelectionPanOffsetY,
   createMapPinElement,
+  createPoiPinElement,
+  createPoiTooltipElement,
 } from './launch-map.helpers';
 
 export type LaunchMapMode = 'catalog' | 'single' | 'neighborhood';
@@ -15,6 +18,13 @@ export interface MarkerEntry {
   readonly slug: string;
   readonly marker: Leaflet.Marker;
   readonly element: HTMLElement;
+}
+
+export interface PoiMarkerEntry {
+  readonly id: string;
+  readonly poi: LaunchMapPoi;
+  readonly marker: Leaflet.Marker;
+  readonly element: HTMLButtonElement;
 }
 
 export function createLaunchMapMarkers(
@@ -47,6 +57,67 @@ export function createLaunchMapMarkers(
   }
 
   return entries;
+}
+
+export function createPoiMapMarkers(
+  L: typeof Leaflet,
+  map: Leaflet.Map,
+  pois: readonly LaunchMapPoi[],
+  onSelect: (id: string) => void,
+): PoiMarkerEntry[] {
+  const entries: PoiMarkerEntry[] = [];
+
+  for (const poi of pois) {
+    const element = createPoiPinElement(poi, onSelect);
+    const icon = L.divIcon({
+      html: element,
+      className: 'terraco-map-pin-icon',
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+    });
+    const marker = L.marker([poi.geo.lat, poi.geo.lng], {
+      icon,
+      keyboard: false,
+      interactive: true,
+    }).addTo(map);
+    marker.bindTooltip(createPoiTooltipElement(poi), {
+      direction: 'top',
+      offset: [0, -22],
+      className: 'terraco-map-poi-tooltip-box',
+      permanent: false,
+      interactive: false,
+    });
+    entries.push({ id: poi.id, poi, marker, element });
+  }
+
+  return entries;
+}
+
+export function syncPoiMarkerStates(
+  entries: readonly PoiMarkerEntry[],
+  selectedPoiId: string | null,
+): void {
+  for (const entry of entries) {
+    const isSelected = entry.id === selectedPoiId;
+    entry.element.classList.toggle('terraco-map-poi-pin--active', isSelected);
+    entry.element.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+    entry.marker.setZIndexOffset(isSelected ? 1100 : 200);
+    if (isSelected) {
+      entry.marker.openTooltip?.();
+    } else {
+      entry.marker.closeTooltip?.();
+    }
+  }
+}
+
+export function panMapToPoi(map: Leaflet.Map, poi: LaunchMapPoi): void {
+  if (typeof map.panTo !== 'function') {
+    return;
+  }
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  map.panTo([poi.geo.lat, poi.geo.lng], { animate: !reducedMotion });
 }
 
 export function attachTileLayerListeners(
@@ -256,11 +327,24 @@ export function updateMapViewport(
   customCenter: GeoCoordinates | null,
   targetZoom: number,
   mode: LaunchMapMode,
+  pois: readonly LaunchMapPoi[] = [],
 ): void {
   if (mode === 'single') {
     const point = isValidGeoCoordinates(customCenter)
       ? customCenter
       : (items[0]?.geo ?? DEFAULT_BH_CENTER);
+    if (pois.length > 0) {
+      const points: [number, number][] = [
+        [point.lat, point.lng],
+        ...pois.map((poi): [number, number] => [poi.geo.lat, poi.geo.lng]),
+      ];
+      map.fitBounds(L.latLngBounds(points), {
+        padding: [44, 44],
+        maxZoom: targetZoom,
+        animate: false,
+      });
+      return;
+    }
     map.setView([point.lat, point.lng], targetZoom, { animate: false });
     return;
   }

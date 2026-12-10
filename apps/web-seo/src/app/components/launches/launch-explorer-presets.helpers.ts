@@ -130,7 +130,7 @@ export function getSortOptionLabel(sortBy: LancamentoSortBy): string {
 }
 
 export type ActiveFilterChipKey =
-  'q' | 'bairro' | 'tipologia' | 'price' | 'area' | 'parking' | 'delivery' | 'objetivo';
+  'q' | 'bairro' | 'tipologia' | 'price' | 'area' | 'parking' | 'delivery' | 'objetivo' | 'bounds';
 
 export interface ActiveFilterChipTarget {
   selectTipologia(tipologia: string): void;
@@ -141,6 +141,7 @@ export interface ActiveFilterChipTarget {
   selectParkingOption(value: string): void;
   selectDeliveryOption(value: string): void;
   clearObjetivo(): void;
+  clearBoundsFilter(): void;
 }
 
 export function applyActiveFilterChipDismissal(
@@ -156,6 +157,7 @@ export function applyActiveFilterChipDismissal(
     parking: () => target.selectParkingOption('todas'),
     delivery: () => target.selectDeliveryOption('todas'),
     objetivo: () => target.clearObjetivo(),
+    bounds: () => target.clearBoundsFilter(),
   };
   handlers[key]();
 }
@@ -298,4 +300,35 @@ export function applyExplorerPresetOption(
       return { ordenar };
     }
   }
+}
+
+export interface ExplorerDropdownMenuSignals {
+  neighborhood: { set(value: boolean): void };
+  tipologia: { set(value: boolean): void };
+  price: { set(value: boolean): void };
+  area: { set(value: boolean): void };
+  parking: { set(value: boolean): void };
+  delivery: { set(value: boolean): void };
+  sort: { set(value: boolean): void };
+}
+
+export function buildExplorerDropdownLabels(
+  selectedValues: { neighborhood: string; tipologia: string },
+  activePresets: {
+    price: string | null;
+    area: { shortLabel: string } | null;
+    parking: { shortLabel: string } | null;
+    delivery: string | null;
+  },
+  sortBy: LancamentoSortBy,
+) {
+  return {
+    neighborhood: `Bairro: ${selectedValues.neighborhood}`,
+    tipologia: `Tipologia: ${selectedValues.tipologia}`,
+    price: `Preço: ${activePresets.price ?? 'Todos'}`,
+    area: `Metragem: ${activePresets.area?.shortLabel ?? 'Todas'}`,
+    parking: `Vagas: ${activePresets.parking?.shortLabel ?? 'Todas'}`,
+    delivery: `Entrega: ${activePresets.delivery ?? 'Todas'}`,
+    sort: `Ordenar: ${getSortOptionLabel(sortBy)}`,
+  };
 }

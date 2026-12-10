@@ -518,6 +518,28 @@ describe('launch-explorer.helpers', () => {
       expect(hasActiveFilterChips(snapshot)).toBe(true);
       expect(countActiveSheetFilters(snapshot)).toBe(6);
     });
+
+    it('includes boundsFilter in active filter chips, empty-area heading, and relaxation options', () => {
+      const bounds = { north: -20.5, south: -20.6, east: -44.5, west: -44.6 };
+      const withBounds = { ...emptySnapshot, boundsFilter: bounds };
+
+      expect(hasActiveFilterChips(withBounds)).toBe(true);
+      expect(formatExplorerEmptyStateHeading(withBounds)).toBe(
+        'Nenhum lançamento nesta área do mapa',
+      );
+
+      const relaxations = computeFilterRelaxationOptions({
+        items: LANCAMENTOS,
+        ...withBounds,
+      });
+      expect(relaxations).toEqual([
+        expect.objectContaining({
+          key: 'bounds',
+          label: 'Remover área do mapa',
+          count: LANCAMENTOS.length,
+        }),
+      ]);
+    });
   });
 
   describe('promoteNeighborhoodQueryParam & doesQueryConflictWithBairro', () => {

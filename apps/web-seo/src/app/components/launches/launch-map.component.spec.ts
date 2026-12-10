@@ -503,4 +503,102 @@ describe('LaunchMapComponent', () => {
       });
     }
   });
+
+  it('renders interactive POI markers with category classes and compact tooltip on selection in single mode', async () => {
+    TestBed.configureTestingModule({
+      imports: [LaunchMapComponent],
+      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
+    });
+
+    const fixture = TestBed.createComponent(LaunchMapComponent);
+    const prime = toLancamentoSummary(LANCAMENTOS[0]!);
+    const emittedPois: (string | null)[] = [];
+    fixture.componentInstance.poiSelected.subscribe((id) => emittedPois.push(id));
+
+    const pois = [
+      {
+        id: 'poi-saude-1',
+        label: 'Droga Raia',
+        tempo: '8 min',
+        categoria: 'saude' as const,
+        geo: { lat: -19.9652, lng: -43.9658 },
+        modo: 'a-pe' as const,
+      },
+      {
+        id: 'poi-educacao-2',
+        label: 'Coleguium Buritis',
+        tempo: '10 min',
+        categoria: 'educacao' as const,
+        geo: { lat: -19.9668, lng: -43.9675 },
+        modo: 'a-pe' as const,
+      },
+    ];
+
+    fixture.componentRef.setInput('mode', 'single');
+    fixture.componentRef.setInput('launches', [prime]);
+    fixture.componentRef.setInput('pois', pois);
+    fixture.detectChanges();
+
+    const poiPin = await waitForMapReady(fixture, 'map-poi-pin-poi-saude-1');
+    expect(poiPin.tagName).toBe('BUTTON');
+    expect(poiPin.classList.contains('terraco-map-poi-pin--saude')).toBe(true);
+    expect(poiPin.getAttribute('aria-label')).toContain('Droga Raia');
+    expect(poiPin.getAttribute('aria-label')).toContain('Saúde');
+    expect(poiPin.getAttribute('aria-label')).toContain('8 min');
+
+    poiPin.click();
+    fixture.detectChanges();
+
+    expect(emittedPois).toEqual(['poi-saude-1']);
+    expect(poiPin.classList.contains('terraco-map-poi-pin--active')).toBe(true);
+    expect(poiPin.getAttribute('aria-pressed')).toBe('true');
+
+    const el = fixture.nativeElement as HTMLElement;
+    const tooltip = el.querySelector('[data-testid="map-poi-tooltip"]');
+    expect(tooltip?.textContent).toContain('Droga Raia');
+    expect(tooltip?.textContent).toContain('Saúde');
+    expect(tooltip?.textContent).toContain('8 min');
+  });
+
+  it('ignores programmatic fitBounds moves and reveals Buscar nesta área after user map move in catalog mode', async () => {
+    TestBed.configureTestingModule({
+      imports: [LaunchMapComponent],
+      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
+    });
+
+    const fixture = TestBed.createComponent(LaunchMapComponent);
+    const summaries = LANCAMENTOS.map(toLancamentoSummary);
+    const emittedBounds: { north: number; south: number; east: number; west: number }[] = [];
+    fixture.componentInstance.boundsChanged.subscribe((bounds) => emittedBounds.push(bounds));
+
+    fixture.componentRef.setInput('mode', 'catalog');
+    fixture.componentRef.setInput('launches', summaries);
+    fixture.detectChanges();
+
+    await waitForMapReady(fixture, `map-pin-${summaries[0]!.slug}`);
+    const el = fixture.nativeElement as HTMLElement;
+
+    // Initial programmatic fitBounds must not show the area search button
+    expect(el.querySelector('[data-testid="map-search-area-button"]')).toBeNull();
+
+    // Simulate a user pan/zoom completing
+    const mapInstance = (
+      fixture.componentInstance as unknown as {
+        mapInstance: { fire: (event: string) => void };
+      }
+    ).mapInstance;
+    mapInstance.fire('moveend');
+    fixture.detectChanges();
+
+    const searchBtn = el.querySelector<HTMLButtonElement>('[data-testid="map-search-area-button"]');
+    expect(searchBtn).toBeTruthy();
+    expect(searchBtn?.textContent).toContain('Buscar nesta área');
+
+    searchBtn!.click();
+    fixture.detectChanges();
+
+    expect(emittedBounds).toHaveLength(1);
+    expect(emittedBounds[0]!.north).toBeGreaterThanOrEqual(emittedBounds[0]!.south);
+    expect(el.querySelector('[data-testid="map-search-area-button"]')).toBeNull();
+  });
 });
