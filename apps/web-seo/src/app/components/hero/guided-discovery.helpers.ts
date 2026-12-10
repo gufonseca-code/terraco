@@ -83,28 +83,52 @@ export const REGIAO_MATCHERS: Record<
   },
 };
 
+interface NormalizedGuidedIndex {
+  readonly regiaoText: string;
+  readonly tipologiaText: string;
+}
+
+const normalizedGuidedCache = new WeakMap<LancamentoSummary, NormalizedGuidedIndex>();
+
+function getNormalizedGuidedIndex(item: LancamentoSummary): NormalizedGuidedIndex {
+  let cached = normalizedGuidedCache.get(item);
+  if (!cached) {
+    cached = {
+      regiaoText: normalizeSearchText(`${item.bairro} ${item.resumo}`),
+      tipologiaText: normalizeSearchText(`${item.quartos} ${item.tipologias} ${item.resumo}`),
+    };
+    normalizedGuidedCache.set(item, cached);
+  }
+  return cached;
+}
+
 export function filterAndRankGuidedLaunches(
   items: readonly LancamentoSummary[],
   selection: GuidedSelection,
 ): readonly LancamentoSummary[] {
   const { objetivo, tipologia, regiao } = selection;
+  const regiaoKeywords =
+    regiao && regiao !== 'Qualquer região' ? REGIAO_MATCHERS[regiao].keywords : null;
+  const tipologiaKeywords = tipologia ? TIPOLOGIA_MATCHERS[tipologia].keywords : null;
+
+  if (!regiaoKeywords && !tipologiaKeywords) {
+    return rankLancamentosByObjetivo(items, objetivo);
+  }
 
   const filtered = items.filter((item) => {
-    if (regiao && regiao !== 'Qualquer região') {
-      const regiaoText = normalizeSearchText(`${item.bairro} ${item.resumo}`);
-      const regiaoKeywords = REGIAO_MATCHERS[regiao].keywords;
-      const matchesRegiao = regiaoKeywords.some((keyword) => regiaoText.includes(keyword));
+    const index = getNormalizedGuidedIndex(item);
+
+    if (regiaoKeywords) {
+      const matchesRegiao = regiaoKeywords.some((keyword) => index.regiaoText.includes(keyword));
       if (!matchesRegiao) {
         return false;
       }
     }
 
-    if (tipologia) {
-      const tipologiaText = normalizeSearchText(
-        `${item.quartos} ${item.tipologias} ${item.resumo}`,
+    if (tipologiaKeywords) {
+      const matchesTipologia = tipologiaKeywords.some((keyword) =>
+        index.tipologiaText.includes(keyword),
       );
-      const tipologiaKeywords = TIPOLOGIA_MATCHERS[tipologia].keywords;
-      const matchesTipologia = tipologiaKeywords.some((keyword) => tipologiaText.includes(keyword));
       if (!matchesTipologia) {
         return false;
       }

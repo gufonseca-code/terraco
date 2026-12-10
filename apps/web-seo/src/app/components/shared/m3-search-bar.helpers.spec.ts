@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   aggregateNeighborhoods,
   filterAndSortNeighborhoods,
@@ -18,6 +18,10 @@ describe('m3-search-bar.helpers', () => {
       expect(result).toEqual([
         { name: 'Santa Efigênia', count: 2 },
         { name: 'Estoril', count: 1 },
+      ]);
+      expect(result.map((entry) => Object.keys(entry))).toEqual([
+        ['name', 'count'],
+        ['name', 'count'],
       ]);
     });
   });
@@ -39,6 +43,11 @@ describe('m3-search-bar.helpers', () => {
       });
       expect(splitHighlight('Estoril', 'savassi')).toEqual({
         prefix: 'Estoril',
+        match: '',
+        suffix: '',
+      });
+      expect(splitHighlight('Santa Efigênia', 'santa efigenia')).toEqual({
+        prefix: 'Santa Efigênia',
         match: '',
         suffix: '',
       });
@@ -71,6 +80,62 @@ describe('m3-search-bar.helpers', () => {
         suffix: 'anta Efigênia',
         count: 2,
       });
+    });
+
+    it('runs zero per-item normalizations and Collator allocations on warm queries for aggregated and literal entries', () => {
+      const scaledLaunches = Array.from({ length: 120 }, (_, i) => ({
+        bairro:
+          i % 4 === 0
+            ? `Santa Efigênia ${i}`
+            : i % 4 === 1
+              ? `Estoril ${i}`
+              : i % 4 === 2
+                ? `São Pedro ${i}`
+                : `Buritis ${i}`,
+      }));
+      const aggregated = aggregateNeighborhoods(scaledLaunches);
+
+      const firstPass = filterAndSortNeighborhoods(aggregated, 's');
+      expect(firstPass.length).toBeGreaterThan(0);
+
+      const normalizeSpy = vi.spyOn(String.prototype, 'normalize');
+      const collatorSpy = vi.spyOn(Intl, 'Collator');
+      try {
+        const secondPass = filterAndSortNeighborhoods(aggregated, 'sa');
+        expect(secondPass.length).toBeGreaterThan(0);
+        expect(secondPass[0]).toMatchObject({
+          prefix: '',
+          match: expect.stringMatching(/^[Ss][aãá]/),
+        });
+        // Only the raw query is normalized; all neighborhood keys and highlight maps are cached.
+        expect(normalizeSpy).toHaveBeenCalledTimes(1);
+        expect(collatorSpy).not.toHaveBeenCalled();
+
+        // Plain literal entries passed directly without aggregateNeighborhoods populate lazily.
+        const freshLiterals = [
+          { name: 'Água Branca', count: 2 },
+          { name: 'Alípio de Melo', count: 1 },
+          { name: 'Anchieta', count: 3 },
+        ];
+        const coldLiterals = filterAndSortNeighborhoods(freshLiterals, 'a');
+        expect(coldLiterals.map((m) => m.name)).toEqual([
+          'Água Branca',
+          'Alípio de Melo',
+          'Anchieta',
+        ]);
+
+        normalizeSpy.mockClear();
+        collatorSpy.mockClear();
+        const warmLiterals = filterAndSortNeighborhoods(freshLiterals, 'ag');
+        expect(warmLiterals).toEqual([
+          { name: 'Água Branca', count: 2, prefix: '', match: 'Ág', suffix: 'ua Branca' },
+        ]);
+        expect(normalizeSpy).toHaveBeenCalledTimes(1);
+        expect(collatorSpy).not.toHaveBeenCalled();
+      } finally {
+        normalizeSpy.mockRestore();
+        collatorSpy.mockRestore();
+      }
     });
   });
 });
