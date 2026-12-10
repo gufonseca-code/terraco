@@ -17,7 +17,6 @@ import {
   withIncrementalHydration,
 } from '@angular/platform-browser';
 import { IMAGE_LOADER, type ImageLoaderConfig } from '@angular/common';
-import { provideHttpClient, withFetch } from '@angular/common/http';
 import { routes } from './app.routes';
 import { AnalyticsService } from './core/analytics.service';
 import { FocusNavigationService } from './core/focus-navigation.service';
@@ -71,7 +70,6 @@ export const appConfig: ApplicationConfig = {
       }),
     ),
     provideClientHydration(withEventReplay(), withIncrementalHydration()),
-    provideHttpClient(withFetch()),
     {
       provide: IMAGE_LOADER,
       useValue: terracoImageLoader,

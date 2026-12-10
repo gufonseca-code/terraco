@@ -16,11 +16,22 @@ export interface NeighborhoodSuggestion extends HighlightSegments {
   readonly count: number;
 }
 
-export function splitHighlight(text: string, normalizedQuery: string): HighlightSegments {
-  if (!normalizedQuery) {
-    return { prefix: text, match: '', suffix: '' };
-  }
+const PT_BR_COLLATOR = new Intl.Collator('pt-BR');
 
+interface HighlightIndex {
+  readonly chars: readonly string[];
+  readonly normalized: string;
+  readonly indexMap: readonly number[];
+}
+
+interface NormalizedNeighborhoodEntry {
+  readonly normalizedName: string;
+  highlightIndex?: HighlightIndex;
+}
+
+const normalizedNeighborhoodCache = new WeakMap<NeighborhoodCount, NormalizedNeighborhoodEntry>();
+
+function buildHighlightIndex(text: string): HighlightIndex {
   const chars = Array.from(text);
   let normalized = '';
   const indexMap: number[] = [];
@@ -35,23 +46,52 @@ export function splitHighlight(text: string, normalizedQuery: string): Highlight
     }
   }
 
-  const matchStart = normalized.indexOf(normalizedQuery);
+  return { chars, normalized, indexMap };
+}
+
+function splitHighlightFromIndex(
+  text: string,
+  index: HighlightIndex,
+  normalizedQuery: string,
+): HighlightSegments {
+  if (!normalizedQuery) {
+    return { prefix: text, match: '', suffix: '' };
+  }
+
+  const matchStart = index.normalized.indexOf(normalizedQuery);
   if (matchStart === -1) {
     return { prefix: text, match: '', suffix: '' };
   }
 
-  const origStart = indexMap[matchStart];
-  const origEndIndex = indexMap[matchStart + normalizedQuery.length - 1];
+  const origStart = index.indexMap[matchStart];
+  const origEndIndex = index.indexMap[matchStart + normalizedQuery.length - 1];
   if (origStart === undefined || origEndIndex === undefined) {
     return { prefix: text, match: '', suffix: '' };
   }
   const origEnd = origEndIndex + 1;
 
   return {
-    prefix: chars.slice(0, origStart).join(''),
-    match: chars.slice(origStart, origEnd).join(''),
-    suffix: chars.slice(origEnd).join(''),
+    prefix: index.chars.slice(0, origStart).join(''),
+    match: index.chars.slice(origStart, origEnd).join(''),
+    suffix: index.chars.slice(origEnd).join(''),
   };
+}
+
+function getNormalizedNeighborhoodEntry(entry: NeighborhoodCount): NormalizedNeighborhoodEntry {
+  let cached = normalizedNeighborhoodCache.get(entry);
+  if (!cached) {
+    cached = { normalizedName: normalizeSearchText(entry.name) };
+    normalizedNeighborhoodCache.set(entry, cached);
+  }
+  return cached;
+}
+
+export function splitHighlight(text: string, normalizedQuery: string): HighlightSegments {
+  if (!normalizedQuery) {
+    return { prefix: text, match: '', suffix: '' };
+  }
+
+  return splitHighlightFromIndex(text, buildHighlightIndex(text), normalizedQuery);
 }
 
 export function aggregateNeighborhoods(
@@ -66,7 +106,9 @@ export function aggregateNeighborhoods(
     if (existing) {
       existing.count += 1;
     } else {
-      counts.set(key, { name, count: 1 });
+      const entry = { name, count: 1 };
+      counts.set(key, entry);
+      normalizedNeighborhoodCache.set(entry, { normalizedName: key });
     }
   }
   return Array.from(counts.values());
@@ -81,17 +123,34 @@ export function filterAndSortNeighborhoods(
     return [];
   }
 
-  return neighborhoods
-    .filter((entry) => normalizeSearchText(entry.name).includes(normalized))
-    .sort((a, b) => {
-      const aStarts = normalizeSearchText(a.name).startsWith(normalized) ? 0 : 1;
-      const bStarts = normalizeSearchText(b.name).startsWith(normalized) ? 0 : 1;
-      if (aStarts !== bStarts) return aStarts - bStarts;
-      return a.name.localeCompare(b.name, 'pt-BR');
-    })
-    .map((entry) => ({
+  const matched: {
+    entry: NeighborhoodCount;
+    cached: NormalizedNeighborhoodEntry;
+    starts: number;
+  }[] = [];
+
+  for (const entry of neighborhoods) {
+    const cached = getNormalizedNeighborhoodEntry(entry);
+    if (cached.normalizedName.includes(normalized)) {
+      matched.push({
+        entry,
+        cached,
+        starts: cached.normalizedName.startsWith(normalized) ? 0 : 1,
+      });
+    }
+  }
+
+  matched.sort((a, b) => {
+    if (a.starts !== b.starts) return a.starts - b.starts;
+    return PT_BR_COLLATOR.compare(a.entry.name, b.entry.name);
+  });
+
+  return matched.map(({ entry, cached }) => {
+    cached.highlightIndex ??= buildHighlightIndex(entry.name);
+    return {
       name: entry.name,
       count: entry.count,
-      ...splitHighlight(entry.name, normalized),
-    }));
+      ...splitHighlightFromIndex(entry.name, cached.highlightIndex, normalized),
+    };
+  });
 }

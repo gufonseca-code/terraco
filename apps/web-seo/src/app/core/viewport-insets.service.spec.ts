@@ -91,9 +91,29 @@ describe('ViewportInsetsService', () => {
   });
 
   it('observes an element with ResizeObserver and cleans up on teardown', () => {
+    const win = doc.defaultView!;
+    const rafQueue = new Map<number, FrameRequestCallback>();
+    let nextRafId = 1;
+    vi.spyOn(win, 'requestAnimationFrame').mockImplementation((cb) => {
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    });
+    vi.spyOn(win, 'cancelAnimationFrame').mockImplementation((id) => {
+      rafQueue.delete(id);
+    });
+    const flushRaf = (): void => {
+      const callbacks = Array.from(rafQueue.values());
+      rafQueue.clear();
+      for (const cb of callbacks) {
+        cb(0);
+      }
+    };
+
     let observerCallback: ResizeObserverCallback | null = null;
     const disconnect = vi.fn();
     const observe = vi.fn();
+    const unobserve = vi.fn();
 
     class MockResizeObserver {
       constructor(cb: ResizeObserverCallback) {
@@ -101,7 +121,7 @@ describe('ViewportInsetsService', () => {
       }
       observe = observe;
       disconnect = disconnect;
-      unobserve = vi.fn();
+      unobserve = unobserve;
     }
 
     vi.stubGlobal('ResizeObserver', MockResizeObserver);
@@ -113,6 +133,9 @@ describe('ViewportInsetsService', () => {
     });
 
     expect(observe).toHaveBeenCalledWith(el);
+    expect(service.bottomInset()).toBe(0);
+
+    flushRaf();
     expect(service.bottomInset()).toBe(72);
 
     // Simulate resize callback updating height from 56px to 80px.
@@ -121,6 +144,7 @@ describe('ViewportInsetsService', () => {
       callback(
         [
           {
+            target: el,
             borderBoxSize: [{ blockSize: 80, inlineSize: 300 }],
             contentRect: { height: 80, width: 300 },
           } as unknown as ResizeObserverEntry,
@@ -129,13 +153,339 @@ describe('ViewportInsetsService', () => {
       );
     }
 
+    expect(service.bottomInset()).toBe(72);
+    flushRaf();
     expect(service.bottomInset()).toBe(96);
     expect(doc.documentElement.style.getPropertyValue(BOTTOM_INSET_CSS_VAR)).toBe('96px');
 
     stop();
+    expect(unobserve).toHaveBeenCalledWith(el);
     expect(disconnect).toHaveBeenCalledTimes(1);
     expect(service.bottomInset()).toBe(0);
     expect(doc.documentElement.style.getPropertyValue(BOTTOM_INSET_CSS_VAR)).toBe('0px');
+  });
+
+  it('shares one ResizeObserver and one window.resize listener across four overlays and batches reads before writes', () => {
+    const win = doc.defaultView!;
+    const rafQueue = new Map<number, FrameRequestCallback>();
+    let nextRafId = 1;
+    const rafSpy = vi.spyOn(win, 'requestAnimationFrame').mockImplementation((cb) => {
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    });
+    vi.spyOn(win, 'cancelAnimationFrame').mockImplementation((id) => {
+      rafQueue.delete(id);
+    });
+    const flushRaf = (): void => {
+      const callbacks = Array.from(rafQueue.values());
+      rafQueue.clear();
+      for (const cb of callbacks) {
+        cb(0);
+      }
+    };
+
+    const observerInstances: MockResizeObserver[] = [];
+    const observeSpy = vi.fn();
+    const unobserveSpy = vi.fn();
+    const disconnectSpy = vi.fn();
+
+    class MockResizeObserver {
+      readonly callback: ResizeObserverCallback;
+      constructor(cb: ResizeObserverCallback) {
+        this.callback = cb;
+        observerInstances.push(this);
+      }
+      observe = observeSpy;
+      unobserve = unobserveSpy;
+      disconnect = disconnectSpy;
+    }
+
+    vi.stubGlobal('ResizeObserver', MockResizeObserver);
+
+    const addListenerSpy = vi.spyOn(win, 'addEventListener');
+    const removeListenerSpy = vi.spyOn(win, 'removeEventListener');
+
+    const callOrder: string[] = [];
+    const originalSetProperty = doc.documentElement.style.setProperty.bind(
+      doc.documentElement.style,
+    );
+    const setPropertySpy = vi.spyOn(doc.documentElement.style, 'setProperty');
+    setPropertySpy.mockImplementation((prop: string, value: string | null) => {
+      callOrder.push(`write:${prop}`);
+      originalSetProperty(prop, value);
+    });
+
+    const navbarEl = doc.createElement('header');
+    const sectionNavEl = doc.createElement('nav');
+    const bannerEl = doc.createElement('section');
+    const bannerWrapperEl = doc.createElement('div');
+    const trayEl = doc.createElement('aside');
+
+    for (const el of [navbarEl, sectionNavEl, bannerEl, bannerWrapperEl, trayEl]) {
+      doc.body.appendChild(el);
+    }
+
+    const mockRect = (el: HTMLElement, height: number, label: string): void => {
+      vi.spyOn(el, 'getBoundingClientRect').mockImplementation(() => {
+        callOrder.push(`read:rect:${label}`);
+        return {
+          top: 0,
+          bottom: height,
+          left: 0,
+          right: 100,
+          width: 100,
+          height,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        };
+      });
+    };
+
+    mockRect(navbarEl, 64, 'navbar');
+    mockRect(sectionNavEl, 48, 'section-nav');
+    mockRect(bannerEl, 100, 'consent-banner');
+    mockRect(trayEl, 56, 'favorites-tray');
+
+    vi.spyOn(win, 'getComputedStyle').mockImplementation((el) => {
+      if (el === bannerWrapperEl) {
+        callOrder.push('read:style:banner-wrapper');
+        return { paddingBottom: '16px', top: 'auto' } as CSSStyleDeclaration;
+      }
+      if (el === sectionNavEl) {
+        callOrder.push('read:style:section-nav');
+        const currentNavbar = doc.documentElement.style.getPropertyValue(NAVBAR_HEIGHT_CSS_VAR);
+        return {
+          paddingBottom: '0px',
+          top: currentNavbar || '59px',
+        } as CSSStyleDeclaration;
+      }
+      return { paddingBottom: '0px', top: 'auto' } as CSSStyleDeclaration;
+    });
+
+    const stopNavbar = service.observeElement(NAVBAR_INSET_ID, 'top', navbarEl, {
+      fallbackHeightPx: 59,
+    });
+    const stopSectionNav = service.observeElement('section-nav', 'top', sectionNavEl, {
+      fallbackHeightPx: 72,
+      includeStickyTop: true,
+      stickyContainer: sectionNavEl,
+    });
+    const stopBanner = service.observeElement(CONSENT_BANNER_INSET_ID, 'bottom', bannerEl, {
+      fallbackHeightPx: 120,
+      marginElement: bannerWrapperEl,
+    });
+    const stopTray = service.observeElement('favorites-tray', 'bottom', trayEl, {
+      fallbackHeightPx: 56,
+      extraMarginPx: 16,
+    });
+
+    // Only one ResizeObserver, one passive window.resize listener, and one scheduled rAF.
+    expect(observerInstances).toHaveLength(1);
+    expect(observeSpy).toHaveBeenCalledTimes(4);
+    const resizeAdds = addListenerSpy.mock.calls.filter(([type]) => type === 'resize');
+    expect(resizeAdds).toHaveLength(1);
+    expect(resizeAdds[0]?.[2]).toEqual({ passive: true });
+    expect(rafSpy).toHaveBeenCalledTimes(1);
+    expect(setPropertySpy).not.toHaveBeenCalled();
+
+    // Frame 1: all DOM reads happen strictly before any :root CSS write.
+    flushRaf();
+
+    const firstWriteIndex = callOrder.findIndex((entry) => entry.startsWith('write:'));
+    const lastReadIndex = callOrder.reduce(
+      (last, entry, idx) => (entry.startsWith('read:') ? idx : last),
+      -1,
+    );
+    expect(firstWriteIndex).toBeGreaterThan(lastReadIndex);
+
+    // Each of the 4 CSS custom properties is written at most once in the frame.
+    expect(setPropertySpy).toHaveBeenCalledTimes(4);
+    expect(service.navbarHeight()).toBe(64);
+    expect(service.topInset()).toBe(112); // max(64+48=112, 59+48=107)
+    expect(service.consentBannerInset()).toBe(116); // 100 + 16
+    expect(service.bottomInset()).toBe(188); // 116 + (56 + 16)
+
+    // Because --terraco-navbar-height changed from 0 to 64px, section-nav is queued for frame 2
+    // so it re-reads its sticky top (now 64px) without forcing a same-frame reflow.
+    expect(rafQueue.size).toBe(1);
+    flushRaf();
+    expect(service.topInset()).toBe(112); // 64 + 48
+    expect(rafQueue.size).toBe(0);
+
+    // Tear down overlays one by one; resize listener detaches when no resize-dependent targets remain,
+    // and ResizeObserver disconnects only when the last overlay stops observing.
+    stopBanner();
+    expect(removeListenerSpy.mock.calls.filter(([type]) => type === 'resize')).toHaveLength(0);
+    expect(disconnectSpy).not.toHaveBeenCalled();
+
+    stopSectionNav();
+    expect(removeListenerSpy.mock.calls.filter(([type]) => type === 'resize')).toHaveLength(1);
+    expect(disconnectSpy).not.toHaveBeenCalled();
+
+    stopTray();
+    expect(disconnectSpy).not.toHaveBeenCalled();
+
+    stopNavbar();
+    expect(disconnectSpy).toHaveBeenCalledTimes(1);
+
+    for (const el of [navbarEl, sectionNavEl, bannerEl, bannerWrapperEl, trayEl]) {
+      el.remove();
+    }
+  });
+
+  it('coalesces multiple window.resize events into a single requestAnimationFrame flush', () => {
+    const win = doc.defaultView!;
+    const rafQueue = new Map<number, FrameRequestCallback>();
+    let nextRafId = 1;
+    const rafSpy = vi.spyOn(win, 'requestAnimationFrame').mockImplementation((cb) => {
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    });
+    const flushRaf = (): void => {
+      const callbacks = Array.from(rafQueue.values());
+      rafQueue.clear();
+      for (const cb of callbacks) {
+        cb(0);
+      }
+    };
+
+    const bannerEl = doc.createElement('section');
+    const wrapperEl = doc.createElement('div');
+    doc.body.appendChild(bannerEl);
+    doc.body.appendChild(wrapperEl);
+
+    let paddingBottom = '16px';
+    const getComputedStyleSpy = vi.spyOn(win, 'getComputedStyle').mockImplementation(() => {
+      return { paddingBottom, top: 'auto' } as CSSStyleDeclaration;
+    });
+
+    const stop = service.observeElement(CONSENT_BANNER_INSET_ID, 'bottom', bannerEl, {
+      fallbackHeightPx: 100,
+      marginElement: wrapperEl,
+    });
+    flushRaf();
+    expect(service.consentBannerInset()).toBe(116);
+
+    rafSpy.mockClear();
+    getComputedStyleSpy.mockClear();
+
+    // Dispatch 5 consecutive resize events in the same frame.
+    paddingBottom = '24px';
+    for (let i = 0; i < 5; i++) {
+      win.dispatchEvent(new Event('resize'));
+    }
+
+    expect(rafSpy).toHaveBeenCalledTimes(1);
+    expect(getComputedStyleSpy).not.toHaveBeenCalled();
+
+    flushRaf();
+    expect(getComputedStyleSpy).toHaveBeenCalledTimes(1);
+    expect(service.consentBannerInset()).toBe(124);
+
+    stop();
+    bannerEl.remove();
+    wrapperEl.remove();
+  });
+
+  it('drops pending measurements if observation stops or a connected element disconnects before rAF runs', () => {
+    const win = doc.defaultView!;
+    const rafQueue = new Map<number, FrameRequestCallback>();
+    let nextRafId = 1;
+    const cancelRafSpy = vi.spyOn(win, 'cancelAnimationFrame').mockImplementation((id) => {
+      rafQueue.delete(id);
+    });
+    vi.spyOn(win, 'requestAnimationFrame').mockImplementation((cb) => {
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    });
+    const flushRaf = (): void => {
+      const callbacks = Array.from(rafQueue.values());
+      rafQueue.clear();
+      for (const cb of callbacks) {
+        cb(0);
+      }
+    };
+
+    // Case 1: Caller stops observing before rAF runs.
+    const el1 = doc.createElement('div');
+    doc.body.appendChild(el1);
+    const stop1 = service.observeElement('favorites-tray', 'bottom', el1, {
+      fallbackHeightPx: 60,
+    });
+    stop1();
+    expect(cancelRafSpy).toHaveBeenCalledTimes(1);
+    flushRaf();
+    expect(service.bottomInset()).toBe(0);
+    el1.remove();
+
+    // Case 2: Connected element disconnects from DOM before rAF runs.
+    const el2 = doc.createElement('div');
+    doc.body.appendChild(el2);
+    const stop2 = service.observeElement('favorites-tray', 'bottom', el2, {
+      fallbackHeightPx: 60,
+    });
+    el2.remove();
+    flushRaf();
+    expect(service.bottomInset()).toBe(0);
+    stop2();
+  });
+
+  it('falls back to synchronous flush when requestAnimationFrame is unavailable', () => {
+    const win = doc.defaultView!;
+    const originalRaf = win.requestAnimationFrame;
+    Object.defineProperty(win, 'requestAnimationFrame', {
+      configurable: true,
+      writable: true,
+      value: undefined,
+    });
+
+    const el = doc.createElement('header');
+    try {
+      const stop = service.observeElement(NAVBAR_INSET_ID, 'top', el, {
+        fallbackHeightPx: 59,
+      });
+      expect(service.navbarHeight()).toBe(59);
+      expect(doc.documentElement.style.getPropertyValue(NAVBAR_HEIGHT_CSS_VAR)).toBe('59px');
+      stop();
+    } finally {
+      Object.defineProperty(win, 'requestAnimationFrame', {
+        configurable: true,
+        writable: true,
+        value: originalRaf,
+      });
+    }
+  });
+
+  it('cancels pending rAF, disconnects ResizeObserver, and removes resize listener on destroy', () => {
+    const win = doc.defaultView!;
+    const cancelRafSpy = vi.spyOn(win, 'cancelAnimationFrame');
+    vi.spyOn(win, 'requestAnimationFrame').mockReturnValue(42);
+    const removeListenerSpy = vi.spyOn(win, 'removeEventListener');
+
+    const disconnectSpy = vi.fn();
+    class MockResizeObserver {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = disconnectSpy;
+    }
+    vi.stubGlobal('ResizeObserver', MockResizeObserver);
+
+    const bannerEl = doc.createElement('section');
+    const wrapperEl = doc.createElement('div');
+    service.observeElement(CONSENT_BANNER_INSET_ID, 'bottom', bannerEl, {
+      fallbackHeightPx: 100,
+      marginElement: wrapperEl,
+    });
+
+    TestBed.resetTestingModule();
+
+    expect(cancelRafSpy).toHaveBeenCalledWith(42);
+    expect(disconnectSpy).toHaveBeenCalledTimes(1);
+    expect(removeListenerSpy.mock.calls.filter(([type]) => type === 'resize')).toHaveLength(1);
   });
 
   it('scrolls an obscured focused element into view via the focusin safeguard and ignores overlays', () => {

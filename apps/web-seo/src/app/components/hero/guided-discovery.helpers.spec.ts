@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type LancamentoSummary } from '../../core/lancamentos.helpers';
 import {
   buildGuidedCtaLabel,
@@ -65,6 +65,61 @@ describe('guided-discovery.helpers', () => {
       regiao: 'Qualquer região',
     });
     expect(byTipologia.map((i) => i.slug)).toEqual(['prime-view']);
+  });
+
+  it('caches normalized region and typology text per launch reference with zero per-item normalizations on warm queries', () => {
+    const scaledLaunches: LancamentoSummary[] = Array.from({ length: 120 }, (_, i) => {
+      const base = i % 2 === 0 ? SAMPLE_LAUNCHES[0] : SAMPLE_LAUNCHES[1];
+      return { ...base, slug: `${base.slug}-${i}` };
+    });
+
+    const selection = {
+      objetivo: 'Investir' as const,
+      tipologia: 'Studio ou 1 quarto' as const,
+      regiao: 'Santa Efigênia' as const,
+    };
+
+    // Warm both guided and objective caches across all launch references.
+    filterAndRankGuidedLaunches(scaledLaunches, {
+      objetivo: 'Investir',
+      tipologia: null,
+      regiao: 'Qualquer região',
+    });
+    const expected = filterAndRankGuidedLaunches(scaledLaunches, selection);
+    expect(expected).toHaveLength(60);
+
+    const normalizeSpy = vi.spyOn(String.prototype, 'normalize');
+    try {
+      const warmMatches = filterAndRankGuidedLaunches(scaledLaunches, selection);
+      expect(warmMatches.map((item) => item.slug)).toEqual(expected.map((item) => item.slug));
+      // Only objetivo is normalized inside rankLancamentosByObjetivo — zero per-item normalizations.
+      expect(normalizeSpy).toHaveBeenCalledTimes(1);
+
+      normalizeSpy.mockClear();
+      const switchedTipologia = filterAndRankGuidedLaunches(scaledLaunches, {
+        objetivo: 'Dar um upgrade',
+        tipologia: 'Garden ou cobertura',
+        regiao: 'Estoril / Buritis',
+      });
+      expect(switchedTipologia).toHaveLength(60);
+      expect(normalizeSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      normalizeSpy.mockRestore();
+    }
+
+    // Fresh object reference reflects updated bairro/tipologias.
+    const updatedLaunch: LancamentoSummary = {
+      ...SAMPLE_LAUNCHES[0],
+      bairro: 'Serrano',
+      resumo: '2 quartos no Serrano',
+    };
+    expect(
+      filterAndRankGuidedLaunches([updatedLaunch], {
+        objetivo: null,
+        tipologia: '2 quartos com suíte',
+        regiao: 'Serrano / Castelo',
+      }),
+    ).toHaveLength(1);
   });
 
   it('builds tailored match reasons per objetivo and handles missing entrega', () => {

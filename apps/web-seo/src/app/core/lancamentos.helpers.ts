@@ -293,15 +293,17 @@ export function formatCurrencyBRL(value: number): string {
   return BRL_CURRENCY_FORMATTER.format(value);
 }
 
-export function scoreLancamentoForObjetivo(
-  item: LancamentoSummary | Lancamento,
-  objetivo: string | null | undefined,
-): number {
-  const normalizedObjetivo = normalizeSearchText(objetivo ?? '');
-  if (!normalizedObjetivo) {
-    return 0;
-  }
+interface NormalizedLancamentoIndex {
+  readonly quartos: string;
+  readonly tags: ReadonlySet<string>;
+  readonly tipologiaHaystack: string;
+  readonly searchable: string;
+  readonly objectiveHaystack: string;
+}
 
+const normalizedLancamentoCache = new WeakMap<LancamentoSummary, NormalizedLancamentoIndex>();
+
+function buildObjectiveHaystack(item: LancamentoSummary | Lancamento): string {
   const extraParts: string[] = [];
   if ('condicoesEspeciais' in item && Array.isArray(item.condicoesEspeciais)) {
     extraParts.push(...item.condicoesEspeciais);
@@ -313,12 +315,48 @@ export function scoreLancamentoForObjetivo(
     extraParts.push(item.searchTokens);
   }
 
-  const haystack = normalizeSearchText(
+  return normalizeSearchText(
     [item.quartos, item.tipologias, item.resumo, item.bairro, ...item.tags, ...extraParts].join(
       ' ',
     ),
   );
+}
 
+function getNormalizedLancamentoIndex(
+  item: LancamentoSummary | Lancamento,
+): NormalizedLancamentoIndex {
+  let cached = normalizedLancamentoCache.get(item);
+  if (!cached) {
+    cached = {
+      quartos: normalizeSearchText(item.quartos),
+      tags: new Set(item.tags.map((tag) => normalizeSearchText(tag))),
+      tipologiaHaystack: normalizeSearchText(
+        `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`,
+      ),
+      searchable: normalizeSearchText(
+        [
+          item.nome,
+          item.construtora ?? '',
+          item.bairro,
+          item.cidade,
+          item.quartos,
+          item.tipologias,
+          item.resumo,
+          ...item.tags,
+        ].join(' '),
+      ),
+      objectiveHaystack: buildObjectiveHaystack(item),
+    };
+    normalizedLancamentoCache.set(item, cached);
+  }
+  return cached;
+}
+
+function scoreNormalizedLancamentoForObjetivo(
+  item: LancamentoSummary | Lancamento,
+  normalizedObjetivo: string,
+  haystack: string,
+): number {
   let score = 0;
 
   if (normalizedObjetivo.includes('aluguel')) {
@@ -370,6 +408,19 @@ export function scoreLancamentoForObjetivo(
   return 0;
 }
 
+export function scoreLancamentoForObjetivo(
+  item: LancamentoSummary | Lancamento,
+  objetivo: string | null | undefined,
+): number {
+  const normalizedObjetivo = normalizeSearchText(objetivo ?? '');
+  if (!normalizedObjetivo) {
+    return 0;
+  }
+
+  const { objectiveHaystack } = getNormalizedLancamentoIndex(item);
+  return scoreNormalizedLancamentoForObjetivo(item, normalizedObjetivo, objectiveHaystack);
+}
+
 export function rankLancamentosByObjetivo<T extends LancamentoSummary>(
   items: readonly T[],
   objetivo: string | null | undefined,
@@ -383,46 +434,14 @@ export function rankLancamentosByObjetivo<T extends LancamentoSummary>(
     .map((item, index) => ({
       item,
       index,
-      score: scoreLancamentoForObjetivo(item, normalizedObjetivo),
+      score: scoreNormalizedLancamentoForObjetivo(
+        item,
+        normalizedObjetivo,
+        getNormalizedLancamentoIndex(item).objectiveHaystack,
+      ),
     }))
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .map((entry) => entry.item);
-}
-
-interface NormalizedLancamentoIndex {
-  readonly quartos: string;
-  readonly tags: ReadonlySet<string>;
-  readonly tipologiaHaystack: string;
-  readonly searchable: string;
-}
-
-const normalizedLancamentoCache = new WeakMap<LancamentoSummary, NormalizedLancamentoIndex>();
-
-function getNormalizedLancamentoIndex(item: LancamentoSummary): NormalizedLancamentoIndex {
-  let cached = normalizedLancamentoCache.get(item);
-  if (!cached) {
-    cached = {
-      quartos: normalizeSearchText(item.quartos),
-      tags: new Set(item.tags.map((tag) => normalizeSearchText(tag))),
-      tipologiaHaystack: normalizeSearchText(
-        `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`,
-      ),
-      searchable: normalizeSearchText(
-        [
-          item.nome,
-          item.construtora ?? '',
-          item.bairro,
-          item.cidade,
-          item.quartos,
-          item.tipologias,
-          item.resumo,
-          ...item.tags,
-        ].join(' '),
-      ),
-    };
-    normalizedLancamentoCache.set(item, cached);
-  }
-  return cached;
 }
 
 export function filterLancamentos<T extends LancamentoSummary>(

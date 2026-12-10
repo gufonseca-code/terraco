@@ -1,7 +1,10 @@
 import {
+  FIRESTORE_LIST_LIMIT,
+  FirestoreTimeoutError,
   MAX_SLUG_LENGTH,
   SAFE_SLUG_PATTERN,
   isFiniteNumber,
+  isMissingIndexError,
   isNonEmptyString,
   isPublishedDocument,
   isRecord,
@@ -151,14 +154,58 @@ describe('firestore.utils', () => {
     });
   });
 
+  describe('isMissingIndexError', () => {
+    it('matches Web SDK failed-precondition and Admin SDK code 9 or FAILED_PRECONDITION message', () => {
+      expect(isMissingIndexError({ code: 'failed-precondition' })).toBe(true);
+      expect(
+        isMissingIndexError(
+          Object.assign(new Error('The query requires an index'), { code: 'failed-precondition' }),
+        ),
+      ).toBe(true);
+      expect(isMissingIndexError({ code: 'FAILED_PRECONDITION' })).toBe(true);
+      expect(isMissingIndexError({ code: 9 })).toBe(true);
+      expect(isMissingIndexError(Object.assign(new Error('index building'), { code: 9 }))).toBe(
+        true,
+      );
+      expect(isMissingIndexError(new Error('FAILED_PRECONDITION: index building'))).toBe(true);
+    });
+
+    it('rejects timeouts, unavailable, permission-denied, and non-object values', () => {
+      expect(isMissingIndexError(new FirestoreTimeoutError(3500))).toBe(false);
+      expect(isMissingIndexError({ code: 'unavailable' })).toBe(false);
+      expect(isMissingIndexError({ code: 14 })).toBe(false);
+      expect(isMissingIndexError({ code: 'permission-denied' })).toBe(false);
+      expect(isMissingIndexError({ code: 7 })).toBe(false);
+      expect(isMissingIndexError(new Error('UNAVAILABLE: backend down'))).toBe(false);
+      expect(isMissingIndexError(new Error('network error'))).toBe(false);
+      expect(isMissingIndexError(null)).toBe(false);
+      expect(isMissingIndexError(undefined)).toBe(false);
+      expect(isMissingIndexError('FAILED_PRECONDITION')).toBe(false);
+      expect(isMissingIndexError(9)).toBe(false);
+      expect(isMissingIndexError([])).toBe(false);
+    });
+  });
+
+  describe('FIRESTORE_LIST_LIMIT', () => {
+    it('exports the shared bounded catalog list limit', () => {
+      expect(FIRESTORE_LIST_LIMIT).toBe(200);
+    });
+  });
+
   describe('withTimeout', () => {
     it('resolves when promise settles before timeout', async () => {
       await expect(withTimeout(Promise.resolve('ok'), 100)).resolves.toBe('ok');
     });
 
-    it('rejects when promise exceeds timeout', async () => {
+    it('rejects with FirestoreTimeoutError when promise exceeds timeout', async () => {
       const never = new Promise<string>(() => undefined);
-      await expect(withTimeout(never, 5)).rejects.toThrow('Firestore read timed out after 5ms');
+      const rejection = withTimeout(never, 5);
+      await expect(rejection).rejects.toBeInstanceOf(FirestoreTimeoutError);
+      await expect(rejection).rejects.toMatchObject({
+        name: 'FirestoreTimeoutError',
+        timeoutMs: 5,
+        message: 'Firestore read timed out after 5ms',
+      });
     });
   });
 });
