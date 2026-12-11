@@ -32,6 +32,9 @@ jobs:
       - name: Probe live Firebase Hosting mirrors for 301 redirects and X-Robots-Tag
         run: node scripts/verify-hosting-redirects.mjs --retries 2 --retry-delay-ms 3000
 
+      - name: Probe live www canonical redirects, CDN caching, and Express security headers
+        run: ./infra/verify-www-redirects.sh
+
   verify-live-production:
     name: Verify Live Production Parity (meuterraco.com.br)
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
