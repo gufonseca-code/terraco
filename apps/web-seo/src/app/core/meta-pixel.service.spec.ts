@@ -11,6 +11,7 @@ import { Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConsentService, type ConsentStatus } from './consent.service';
 import { FirebaseService } from './firebase.service';
+import { WHATSAPP_NUMBER } from './lancamentos.helpers';
 import { MetaPixelService } from './meta-pixel.service';
 import type { FirebaseEnvironmentConfig } from './site.config';
 
@@ -194,7 +195,7 @@ describe('MetaPixelService', () => {
     });
 
     const whatsappLink = mockDoc.createElement('a');
-    whatsappLink.setAttribute('href', 'https://wa.me/5531999999999?text=Oi');
+    whatsappLink.setAttribute('href', `https://wa.me/${WHATSAPP_NUMBER}?text=Oi`);
     const nestedSpan = mockDoc.createElement('span');
     nestedSpan.textContent = 'Falar no WhatsApp';
     whatsappLink.appendChild(nestedSpan);
@@ -264,6 +265,67 @@ describe('MetaPixelService', () => {
           content_name: 'vereda-jardim',
           page_path: '/lancamentos/vereda-jardim',
         },
+      ],
+    ]);
+  });
+
+  it('tracks WhatsAppClick only for official Terraço wa.me URLs and ignores share links, other numbers, and malformed hrefs', () => {
+    setup({
+      enableMetaPixelTestFlag: true,
+      navigated: false,
+      url: '/lancamentos/prime-view',
+    });
+
+    consentStatus.set('accepted');
+    TestBed.tick();
+
+    const clickHref = (href: string): void => {
+      const anchor = mockDoc.createElement('a');
+      anchor.setAttribute('href', href);
+      mockDoc.body.appendChild(anchor);
+      anchor.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    };
+
+    // Valid official Terraço links
+    clickHref(`https://wa.me/${WHATSAPP_NUMBER}`);
+    clickHref(`https://wa.me/${WHATSAPP_NUMBER}/`);
+    clickHref(`https://wa.me/${WHATSAPP_NUMBER}/?text=Oi`);
+
+    // Ignored links: peer-to-peer share, other numbers, extended digits, extra path, wrong scheme/host, malformed/relative
+    const ignoredHrefs = [
+      'https://wa.me/?text=Confira%20este%20im%C3%B3vel',
+      'https://wa.me/5531999999999?text=Oi',
+      `https://wa.me/${WHATSAPP_NUMBER}0?text=Oi`,
+      `https://wa.me/${WHATSAPP_NUMBER}/extra`,
+      `http://wa.me/${WHATSAPP_NUMBER}?text=Oi`,
+      `https://sub.wa.me/${WHATSAPP_NUMBER}?text=Oi`,
+      'https://[invalid-url',
+      'not-a-valid-url',
+      '/lancamentos',
+    ];
+
+    for (const href of ignoredHrefs) {
+      expect(() => clickHref(href)).not.toThrow();
+    }
+
+    const whatsAppClicks = mockWin.fbq?.queue.filter(
+      (entry) => entry[0] === 'trackCustom' && entry[1] === 'WhatsAppClick',
+    );
+    expect(whatsAppClicks).toEqual([
+      [
+        'trackCustom',
+        'WhatsAppClick',
+        { content_name: 'prime-view', page_path: '/lancamentos/prime-view' },
+      ],
+      [
+        'trackCustom',
+        'WhatsAppClick',
+        { content_name: 'prime-view', page_path: '/lancamentos/prime-view' },
+      ],
+      [
+        'trackCustom',
+        'WhatsAppClick',
+        { content_name: 'prime-view', page_path: '/lancamentos/prime-view' },
       ],
     ]);
   });

@@ -1,10 +1,12 @@
 import { DOCUMENT, DestroyRef, Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { createConsentGatedTracker, type ConsentGatedTracker } from './consent-gated-tracker';
+import { WHATSAPP_NUMBER } from './lancamentos.helpers';
 
 const META_PIXEL_SCRIPT_ID = 'terraco-meta-pixel-js';
 const META_PIXEL_SCRIPT_URL = 'https://connect.facebook.net/en_US/fbevents.js';
-const WHATSAPP_URL_PREFIX = 'https://wa.me/';
+const WHATSAPP_OFFICIAL_PATH = `/${WHATSAPP_NUMBER}`;
+const WHATSAPP_OFFICIAL_PATH_WITH_SLASH = `/${WHATSAPP_NUMBER}/`;
 
 interface FbqFn {
   (...args: unknown[]): void;
@@ -19,6 +21,20 @@ interface MetaPixelWindow extends Window {
   fbq?: FbqFn;
   _fbq?: FbqFn;
   __TERRACO_ENABLE_META_PIXEL_FOR_TEST__?: boolean;
+}
+
+function isTerracoWhatsAppUrl(href: string): boolean {
+  try {
+    const url = new URL(href);
+    return (
+      url.protocol === 'https:' &&
+      url.hostname === 'wa.me' &&
+      (url.pathname === WHATSAPP_OFFICIAL_PATH ||
+        url.pathname === WHATSAPP_OFFICIAL_PATH_WITH_SLASH)
+    );
+  } catch {
+    return false;
+  }
 }
 
 function normalizePagePath(url: string): string {
@@ -132,7 +148,7 @@ export class MetaPixelService {
     }
 
     const href = anchor.getAttribute('href');
-    if (!href || !href.startsWith(WHATSAPP_URL_PREFIX)) {
+    if (!href || !isTerracoWhatsAppUrl(href)) {
       return;
     }
 
