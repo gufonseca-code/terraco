@@ -650,6 +650,32 @@ describe('BairroDetailPageComponent', () => {
 
     fixture.destroy();
   });
+
+  it('marks the bg-brand WhatsApp banner as a dark surface and uses inverse light CTA styling', async () => {
+    const fixture = await renderBairro('estoril');
+
+    const root = fixture.nativeElement as HTMLElement;
+    const whatsappSection = root.querySelector<HTMLElement>(
+      'section[aria-labelledby="bairro-whatsapp-heading"]',
+    );
+    expect(whatsappSection).not.toBeNull();
+
+    const bannerContainer = whatsappSection?.querySelector<HTMLElement>('.bg-brand');
+    expect(bannerContainer).not.toBeNull();
+    expect(bannerContainer?.getAttribute('data-surface')).toBe('dark');
+
+    const ctaLink = bannerContainer?.querySelector<HTMLAnchorElement>('a');
+    expect(ctaLink).not.toBeNull();
+    expect(ctaLink?.classList.contains('terraco-btn')).toBe(true);
+    expect(ctaLink?.classList.contains('bg-canvas')).toBe(true);
+    expect(ctaLink?.classList.contains('text-ink')).toBe(true);
+    expect(ctaLink?.classList.contains('font-medium')).toBe(true);
+    expect(ctaLink?.classList.contains('hover:bg-surface')).toBe(true);
+    expect(ctaLink?.classList.contains('bg-action')).toBe(false);
+    expect(ctaLink?.classList.contains('hover:bg-action-hover')).toBe(false);
+
+    fixture.destroy();
+  });
 });
 
 describe('BairroDetailPageComponent JSON-LD', () => {

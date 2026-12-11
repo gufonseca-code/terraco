@@ -95,11 +95,11 @@ export function navigateExplorerQueryParams(
   updates: ExplorerQueryParamUpdates,
   setPendingQ: (q: string | null) => void,
   getPendingQ: () => string | null,
-): void {
+): Promise<boolean> {
   const queryParams = buildMergedExplorerQueryParams(snapshot, searchInput, viewMode, updates);
   const syncedQ = queryParams['q'] ?? '';
   setPendingQ(syncedQ);
-  void router
+  return router
     .navigate([], {
       relativeTo: route,
       queryParams,

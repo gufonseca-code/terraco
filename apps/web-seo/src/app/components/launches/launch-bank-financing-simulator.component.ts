@@ -1,14 +1,19 @@
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
+  PLATFORM_ID,
   computed,
   inject,
   input,
   model,
+  output,
+  signal,
   viewChild,
 } from '@angular/core';
-import { LiveAnnouncerService, UtmService, formatCurrencyBRL, type Lancamento } from '../../core';
+import { LiveAnnouncerService, ToastService, UtmService, type Lancamento } from '../../core';
 import {
   M3ButtonDirective,
   M3GroupDirective,
@@ -16,27 +21,43 @@ import {
 } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import {
+  ANNUAL_INTEREST_RATE,
+  DEFAULT_AMORTIZATION_SYSTEM,
   DOWN_PAYMENT_PRESETS,
   FGTS_PRESETS,
-  MAX_ENTRY_RATIO,
+  INTEREST_RATE_PRESETS,
   MAX_PROPERTY_VALUE,
   MIN_PROPERTY_VALUE,
   TERM_YEAR_PRESETS,
+  buildBankFinancingCopySummary,
   calculateBankFinancing,
+  clampAnnualInterestRate,
   clampPropertyValue,
+  clampTermYears,
   formatBankFinancingAnnouncement,
-  formatDirectInccRateLabel,
-  formatPercentPtBr,
+  type AmortizationSystem,
   type KeysBalanceHandoff,
 } from './launch-simulator.calculations';
+import {
+  buildBankFinancingDisplayValues,
+  buildBankFinancingWhatsAppMessage,
+  buildDownPaymentOptions,
+  buildFgtsCapNotice,
+  buildHandoffNotice,
+  createBankFinancingFields,
+  formatAnnualRatePercentInput,
+  type DownPaymentOption,
+} from './launch-bank-financing-inputs.helpers';
+import { buildBankFinancingShareUrl } from './launch-simulator-url.helpers';
 import { GlossaryTermComponent } from './glossary-term.component';
 import { SimulatorPriceControlComponent } from './simulator-price-control.component';
 
-export interface DownPaymentOption {
-  readonly value: number;
-  readonly label: string;
-  readonly isCustom: boolean;
-}
+export type { DownPaymentOption };
+
+const COPIED_FEEDBACK_DURATION_MS = 2_000;
+const SUMMARY_COPIED_MESSAGE = 'Resumo da simulação copiado.';
+const LINK_COPIED_MESSAGE = 'Link da simulação copiado.';
+const COPY_ERROR_MESSAGE = 'Não foi possível copiar para a área de transferência.';
 
 @Component({
   selector: 'app-launch-bank-financing-simulator',
@@ -49,14 +70,17 @@ export interface DownPaymentOption {
     GlossaryTermComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    class: 'block',
-  },
+  host: { class: 'block' },
   templateUrl: './launch-bank-financing-simulator.component.html',
 })
 export class LaunchBankFinancingSimulatorComponent {
   private readonly utmService = inject(UtmService);
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
+  private readonly toast = inject(ToastService);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly isBrowser = isPlatformBrowser(this.platformId);
   private readonly handoffNoticeRef = viewChild<ElementRef<HTMLElement>>('handoffNotice');
 
   readonly item = input.required<Lancamento>();
@@ -68,100 +92,69 @@ export class LaunchBankFinancingSimulatorComponent {
   readonly downPaymentPercent = model.required<number>();
   readonly fgtsAmount = model.required<number>();
   readonly termYears = model.required<number>();
+  readonly amortizationSystem = model<AmortizationSystem>(DEFAULT_AMORTIZATION_SYSTEM);
+  readonly annualInterestRate = model<number>(ANNUAL_INTEREST_RATE);
+  readonly scenarioInteract = output<void>();
 
   readonly minPropertyValue = MIN_PROPERTY_VALUE;
   readonly effectiveMaxPropertyValue = computed(() =>
     Math.max(MAX_PROPERTY_VALUE, this.maxPropertyValue(), this.propertyValue()),
   );
-
   readonly downPaymentPresets = DOWN_PAYMENT_PRESETS;
   readonly fgtsPresets = FGTS_PRESETS;
   readonly termYearPresets = TERM_YEAR_PRESETS;
+  readonly interestRatePresets = INTEREST_RATE_PRESETS;
 
-  readonly downPaymentOptions = computed<readonly DownPaymentOption[]>(() => {
-    const options: DownPaymentOption[] = this.downPaymentPresets.map((percent) => ({
-      value: percent,
-      label: `${percent}%`,
-      isCustom: false,
-    }));
+  private readonly fgtsCustomCapped = signal(false);
+  readonly summaryCopied = signal(false);
+  readonly linkCopied = signal(false);
+  private summaryResetTimer: ReturnType<typeof setTimeout> | null = null;
+  private linkResetTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const handoff = this.handoffDownPaymentPercent();
-    const current = this.downPaymentPercent();
-    const isStandardPreset = (value: number) =>
-      this.downPaymentPresets.some((preset) => preset === value);
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.summaryResetTimer !== null) clearTimeout(this.summaryResetTimer);
+      if (this.linkResetTimer !== null) clearTimeout(this.linkResetTimer);
+    });
+  }
 
-    const customPercent =
-      handoff !== null && !isStandardPreset(handoff)
-        ? handoff
-        : !isStandardPreset(current)
-          ? current
-          : null;
+  readonly downPaymentOptions = computed<readonly DownPaymentOption[]>(() =>
+    buildDownPaymentOptions(this.downPaymentPresets, this.handoffDownPaymentPercent()),
+  );
 
-    if (
-      customPercent !== null &&
-      Number.isFinite(customPercent) &&
-      customPercent > 0 &&
-      customPercent <= 100
-    ) {
-      const label =
-        handoff !== null && customPercent === handoff
-          ? `${formatPercentPtBr(customPercent)} (obra)`
-          : formatPercentPtBr(customPercent);
-      options.push({
-        value: customPercent,
-        label,
-        isCustom: true,
-      });
-    }
+  readonly result = computed(() =>
+    calculateBankFinancing({
+      propertyValue: this.propertyValue(),
+      downPaymentPercent: this.downPaymentPercent(),
+      fgtsAmount: this.fgtsAmount(),
+      termYears: this.termYears(),
+      amortizationSystem: this.amortizationSystem(),
+      annualInterestRate: this.annualInterestRate(),
+    }),
+  );
 
-    return options;
-  });
+  readonly display = computed(() =>
+    buildBankFinancingDisplayValues(this.propertyValue(), this.result()),
+  );
 
-  readonly handoffNotice = computed(() => {
-    const context = this.handoffContext();
-    const handoffPercent = context?.downPaymentPercent ?? this.handoffDownPaymentPercent();
-    if (handoffPercent === null || !Number.isFinite(handoffPercent)) {
-      return null;
-    }
-    const clampedPercent = Math.min(100, Math.max(0, handoffPercent));
-    if (this.downPaymentPercent() !== clampedPercent) {
-      return null;
-    }
-    const inccRate = context && context.inccRate > 0 ? context.inccRate : 0;
-    const termMonths = context && context.termMonths > 0 ? context.termMonths : 0;
-    const { cashDownPayment, clampedFgts, financedAmount } = this.result();
-    return {
-      percentLabel: formatPercentPtBr(clampedPercent),
-      paidAmount: formatCurrencyBRL(cashDownPayment),
-      fgtsAmount: clampedFgts > 0 ? formatCurrencyBRL(clampedFgts) : null,
-      financedAmount: formatCurrencyBRL(financedAmount),
-      inccRate,
-      inccRateLabel: inccRate > 0 ? formatDirectInccRateLabel(inccRate) : null,
-      termMonths,
-    };
-  });
+  readonly handoffNotice = computed(() =>
+    buildHandoffNotice(
+      this.handoffContext(),
+      this.handoffDownPaymentPercent(),
+      this.downPaymentPercent(),
+      this.result(),
+    ),
+  );
 
-  readonly fgtsCapNotice = computed<string | null>(() => {
-    const maxFgts = this.result().maxFgts;
-    const hasDisabled = this.fgtsPresets.some(
-      (preset) => preset.value > 0 && preset.value > maxFgts,
-    );
-    if (!hasDisabled) {
-      return null;
-    }
-    const capPercentLabel = formatPercentPtBr(MAX_ENTRY_RATIO * 100);
-    if (maxFgts <= 0) {
-      const currentPercent = this.downPaymentPercent();
-      const percentLabel = formatPercentPtBr(currentPercent);
-      const isHandoff = this.handoffNotice() !== null;
-      const comparison = currentPercent > MAX_ENTRY_RATIO * 100 ? 'já supera' : 'já atinge';
-      const entryOrigin = isHandoff
-        ? `a entrada de ${percentLabel} na obra`
-        : `a entrada de ${percentLabel}`;
-      return `FGTS indisponível: ${entryOrigin} ${comparison} o limite combinado de ${capPercentLabel}.`;
-    }
-    return `Limite combinado de entrada (recursos + FGTS) de ${capPercentLabel}: máximo de ${formatCurrencyBRL(maxFgts)} de FGTS neste cenário.`;
-  });
+  readonly fgtsCapNotice = computed(() =>
+    buildFgtsCapNotice(
+      this.result().maxFgts,
+      this.fgtsPresets,
+      this.fgtsCustomCapped(),
+      this.downPaymentPercent(),
+      this.handoffNotice() !== null,
+    ),
+  );
 
   readonly propertyValueHint = computed(() => {
     const price = this.item().precoAPartirDe;
@@ -170,66 +163,137 @@ export class LaunchBankFinancingSimulatorComponent {
       : 'Valor de referência ajustável';
   });
 
-  readonly result = computed(() =>
-    calculateBankFinancing({
-      propertyValue: this.propertyValue(),
-      downPaymentPercent: this.downPaymentPercent(),
-      fgtsAmount: this.fgtsAmount(),
-      termYears: this.termYears(),
-    }),
+  readonly whatsappSimulationHref = computed(() =>
+    this.utmService.buildWhatsAppUrl(
+      buildBankFinancingWhatsAppMessage(
+        this.item(),
+        this.termYears(),
+        this.result(),
+        this.display(),
+        this.handoffNotice(),
+      ),
+    ),
   );
 
-  readonly formattedPropertyValue = computed(() => formatCurrencyBRL(this.propertyValue()));
-  readonly formattedCashDownPayment = computed(() =>
-    formatCurrencyBRL(this.result().cashDownPayment),
-  );
-  readonly formattedFgts = computed(() => formatCurrencyBRL(this.result().clampedFgts));
-  readonly formattedDownPaymentTotal = computed(() =>
-    formatCurrencyBRL(this.result().downPaymentTotal),
-  );
-  readonly formattedFinancedAmount = computed(() =>
-    formatCurrencyBRL(this.result().financedAmount),
-  );
-  readonly formattedMonthlyPayment = computed(() =>
-    formatCurrencyBRL(Math.round(this.result().estimatedMonthlyPayment)),
-  );
-  readonly formattedSuggestedIncome = computed(() =>
-    formatCurrencyBRL(this.result().suggestedFamilyIncome),
-  );
-
-  readonly whatsappSimulationHref = computed(() => {
-    const currentItem = this.item();
-    const fgts = this.result().clampedFgts;
-    const entryDetails =
-      fgts > 0
-        ? `${this.formattedDownPaymentTotal()} (incluindo ${this.formattedFgts()} de FGTS)`
-        : this.formattedDownPaymentTotal();
-    const handoff = this.handoffNotice();
-    const inccDetails =
-      handoff && handoff.inccRate > 0 && handoff.inccRateLabel
-        ? ` (corrigido com INCC simulado de ${handoff.inccRateLabel} em ${handoff.termMonths} meses)`
-        : '';
-    const message =
-      `Oi! Fiz uma simulação para o ${currentItem.nome} (${currentItem.bairro}): ` +
-      `imóvel de ${this.formattedPropertyValue()}${inccDetails}, entrada de ${entryDetails}, ` +
-      `prazo de ${this.termYears()} anos e parcela estimada de ${this.formattedMonthlyPayment()}/mês. ` +
-      `Gostaria de conferir a tabela atualizada e as condições de financiamento.`;
-    return this.utmService.buildWhatsAppUrl(message);
+  private readonly fields = createBankFinancingFields({
+    downPaymentPercent: this.downPaymentPercent,
+    fgtsAmount: this.fgtsAmount,
+    termYears: this.termYears,
+    annualInterestRate: this.annualInterestRate,
+    fgtsCustomCapped: this.fgtsCustomCapped,
+    getResult: () => this.result(),
+    applyHandoffPropertySync: (percent) => this.applyHandoffPropertySync(percent),
+    clampFgtsToMax: () => this.clampFgtsToMax(),
+    notifyDebounced: () => this.notifyDebouncedInteraction(),
+    notifyImmediate: () => this.notifyImmediateInteraction(),
   });
+
+  readonly downPaymentField = this.fields.downPaymentField;
+  readonly fgtsField = this.fields.fgtsField;
+  readonly termField = this.fields.termField;
+  readonly rateField = this.fields.rateField;
+
+  formatRatePresetLabel(rate: number): string {
+    return formatAnnualRatePercentInput(rate);
+  }
+
+  isRatePresetActive(presetRate: number): boolean {
+    return Math.abs(this.annualInterestRate() - presetRate) < 0.00005;
+  }
 
   isFgtsPresetDisabled(amount: number): boolean {
     return amount > 0 && amount > this.result().maxFgts;
   }
 
+  selectAmortizationSystem(system: AmortizationSystem): void {
+    this.amortizationSystem.set(system);
+    this.notifyImmediateInteraction();
+  }
+
   onPropertyPriceDebouncedChange(): void {
-    this.liveAnnouncer.announceDebounced(formatBankFinancingAnnouncement(this.result()));
+    this.clampFgtsToMax();
+    this.notifyDebouncedInteraction();
   }
 
   onPropertyPriceImmediateChange(): void {
-    this.liveAnnouncer.announce(formatBankFinancingAnnouncement(this.result()));
+    this.clampFgtsToMax();
+    this.notifyImmediateInteraction();
   }
 
   selectDownPaymentPercent(percent: number): void {
+    this.applyHandoffPropertySync(percent);
+    this.downPaymentField.resetEditing();
+    this.downPaymentPercent.set(percent);
+    this.fgtsCustomCapped.set(false);
+    this.clampFgtsToMax();
+    this.notifyImmediateInteraction();
+  }
+
+  selectFgtsAmount(amount: number): void {
+    if (this.isFgtsPresetDisabled(amount)) return;
+    this.fgtsField.resetEditing();
+    this.fgtsCustomCapped.set(false);
+    this.fgtsAmount.set(Math.min(Math.max(0, amount), this.result().maxFgts));
+    this.notifyImmediateInteraction();
+  }
+
+  selectTermYears(years: number): void {
+    this.termField.resetEditing();
+    this.termYears.set(clampTermYears(years));
+    this.notifyImmediateInteraction();
+  }
+
+  selectAnnualInterestRate(rate: number): void {
+    this.rateField.resetEditing();
+    this.annualInterestRate.set(clampAnnualInterestRate(rate));
+    this.notifyImmediateInteraction();
+  }
+
+  async copySummary(): Promise<void> {
+    if (!this.isBrowser) return;
+    const summary = buildBankFinancingCopySummary({
+      launchName: this.item().nome,
+      neighborhood: this.item().bairro,
+      propertyValue: this.propertyValue(),
+      downPaymentPercent: this.downPaymentPercent(),
+      termYears: this.termYears(),
+      result: this.result(),
+    });
+    await this.performCopy(summary, this.summaryCopied, SUMMARY_COPIED_MESSAGE, 'summary');
+  }
+
+  async copyShareLink(): Promise<void> {
+    if (!this.isBrowser) return;
+    this.scenarioInteract.emit();
+    const baseHref =
+      this.document.defaultView?.location.href ||
+      `https://meuterraco.com.br/lancamentos/${this.item().slug}`;
+    const shareUrl = buildBankFinancingShareUrl(baseHref, {
+      propertyValue: this.propertyValue(),
+      downPaymentPercent: this.downPaymentPercent(),
+      fgtsAmount: this.result().clampedFgts,
+      termYears: this.termYears(),
+      amortizationSystem: this.amortizationSystem(),
+      annualInterestRate: this.annualInterestRate(),
+    });
+    await this.performCopy(shareUrl, this.linkCopied, LINK_COPIED_MESSAGE, 'link');
+  }
+
+  focusHandoffNotice(): void {
+    this.handoffNoticeRef()?.nativeElement.focus();
+  }
+
+  private notifyDebouncedInteraction(): void {
+    this.scenarioInteract.emit();
+    this.liveAnnouncer.announceDebounced(formatBankFinancingAnnouncement(this.result()));
+  }
+
+  private notifyImmediateInteraction(): void {
+    this.scenarioInteract.emit();
+    this.liveAnnouncer.announce(formatBankFinancingAnnouncement(this.result()));
+  }
+
+  private applyHandoffPropertySync(percent: number): void {
     const context = this.handoffContext();
     if (context && context.inccRate > 0) {
       const clampedHandoffPercent = Math.min(100, Math.max(0, context.downPaymentPercent));
@@ -240,27 +304,39 @@ export class LaunchBankFinancingSimulatorComponent {
         this.propertyValue.set(context.propertyValue);
       }
     }
-    this.downPaymentPercent.set(percent);
-    if (this.fgtsAmount() > this.result().maxFgts) {
-      this.fgtsAmount.set(this.result().maxFgts);
+  }
+
+  private clampFgtsToMax(): void {
+    const maxFgts = this.result().maxFgts;
+    if (this.fgtsAmount() > maxFgts) this.fgtsAmount.set(maxFgts);
+  }
+
+  private async performCopy(
+    text: string,
+    copiedSignal: typeof this.summaryCopied,
+    successMessage: string,
+    timerKey: 'summary' | 'link',
+  ): Promise<void> {
+    const canCopy =
+      typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function';
+    try {
+      if (!canCopy) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(text);
+      copiedSignal.set(true);
+      this.toast.success(successMessage);
+      this.liveAnnouncer.announce(successMessage);
+      const reset = () => copiedSignal.set(false);
+      if (timerKey === 'summary') {
+        if (this.summaryResetTimer !== null) clearTimeout(this.summaryResetTimer);
+        this.summaryResetTimer = setTimeout(reset, COPIED_FEEDBACK_DURATION_MS);
+      } else {
+        if (this.linkResetTimer !== null) clearTimeout(this.linkResetTimer);
+        this.linkResetTimer = setTimeout(reset, COPIED_FEEDBACK_DURATION_MS);
+      }
+    } catch {
+      copiedSignal.set(false);
+      this.toast.error(COPY_ERROR_MESSAGE);
+      this.liveAnnouncer.announce(COPY_ERROR_MESSAGE);
     }
-    this.liveAnnouncer.announce(formatBankFinancingAnnouncement(this.result()));
-  }
-
-  selectFgtsAmount(amount: number): void {
-    if (this.isFgtsPresetDisabled(amount)) {
-      return;
-    }
-    this.fgtsAmount.set(Math.min(Math.max(0, amount), this.result().maxFgts));
-    this.liveAnnouncer.announce(formatBankFinancingAnnouncement(this.result()));
-  }
-
-  selectTermYears(years: number): void {
-    this.termYears.set(years);
-    this.liveAnnouncer.announce(formatBankFinancingAnnouncement(this.result()));
-  }
-
-  focusHandoffNotice(): void {
-    this.handoffNoticeRef()?.nativeElement.focus();
   }
 }

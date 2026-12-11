@@ -2,8 +2,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { terracoImageSrcset } from '../../app.config';
-import { BairrosService, LancamentosService, QUICK_NEIGHBORHOODS } from '../../core';
-import { normalizeSearchText } from '../../core/format.utils';
+import { LancamentosService, QUICK_NEIGHBORHOODS } from '../../core';
 import { FavoriteButtonComponent } from '../launches/favorite-button.component';
 import { HOME_LEAD_IMAGE_SIZES, resolveLaunchThirdSpec } from '../launches/launch-card.component';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
@@ -201,32 +200,18 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
 })
 export class HeroSearchComponent {
   private readonly lancamentosService = inject(LancamentosService);
-  private readonly bairrosService = inject(BairrosService);
 
   readonly quickNeighborhoods = QUICK_NEIGHBORHOODS;
   readonly leadImageSizes = HOME_LEAD_IMAGE_SIZES;
 
-  readonly quickNeighborhoodChips = computed(() => {
-    const bairros = this.bairrosService.bairros();
-    return this.quickNeighborhoods.map((label) => {
-      const normalized = normalizeSearchText(label);
-      const guide = bairros.find((item) => normalizeSearchText(item.nome) === normalized);
-      if (guide) {
-        return {
-          label,
-          routerLink: ['/bairros', guide.slug] as const,
-          queryParams: null,
-          rel: null,
-        };
-      }
-      return {
-        label,
-        routerLink: ['/lancamentos'] as const,
-        queryParams: { bairro: label },
-        rel: 'nofollow',
-      };
-    });
-  });
+  readonly quickNeighborhoodChips = computed(() =>
+    this.quickNeighborhoods.map((label) => ({
+      label,
+      routerLink: ['/lancamentos'] as const,
+      queryParams: { bairro: label },
+      rel: 'nofollow' as const,
+    })),
+  );
 
   readonly leadLaunch = computed(() => this.lancamentosService.lancamentos()[0] ?? null);
   readonly leadImageSrcset = computed(() => {

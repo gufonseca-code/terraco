@@ -67,12 +67,14 @@ export class ImageLightboxComponent {
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
   private readonly stageRef = viewChild<ElementRef<HTMLDivElement>>('stageRef');
   private readonly mediaStageRef = viewChild<ElementRef<HTMLElement>>('mediaStageRef');
+  private readonly panPadRef = viewChild<ElementRef<HTMLDivElement>>('panPadRef');
   private readonly imageRef = viewChild<ElementRef<HTMLImageElement>>('imageRef');
 
   private readonly contentMounted = signal(false);
   readonly showContent = computed(() => this.isOpen() || this.contentMounted());
 
   private wasDialogOpen = false;
+  private wasZoomed = false;
   private capturedOpener: HTMLElement | null = null;
   private exitCleanupTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -99,6 +101,10 @@ export class ImageLightboxComponent {
   readonly isZoomed = this.gestures.isZoomed;
   readonly canZoomIn = this.gestures.canZoomIn;
   readonly canZoomOut = this.gestures.canZoomOut;
+  readonly canPanLeft = this.gestures.canPanLeft;
+  readonly canPanRight = this.gestures.canPanRight;
+  readonly canPanUp = this.gestures.canPanUp;
+  readonly canPanDown = this.gestures.canPanDown;
   readonly zoomLabel = this.gestures.zoomLabel;
   readonly zoomPercentLabel = computed(() => `${Math.round(this.scale() * 100)}%`);
   readonly imageTransform = this.gestures.transform;
@@ -153,10 +159,21 @@ export class ImageLightboxComponent {
           if (!dialog.open) {
             dialog.showModal();
           }
+          const currentlyZoomed = this.isZoomed();
+          if (
+            this.wasZoomed &&
+            !currentlyZoomed &&
+            typeof document !== 'undefined' &&
+            (!document.activeElement || !dialog.contains(document.activeElement))
+          ) {
+            this.mediaStageRef()?.nativeElement.focus({ preventScroll: true });
+          }
+          this.wasZoomed = currentlyZoomed;
           this.wasDialogOpen = true;
           return;
         }
 
+        this.wasZoomed = false;
         if (dialog.open) {
           dialog.close();
         }
@@ -187,36 +204,49 @@ export class ImageLightboxComponent {
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
       if (this.isZoomed()) {
-        this.gestures.panBy(KEYBOARD_PAN_STEP_PX, 0);
+        this.panLeft();
       } else {
         this.previous();
       }
     } else if (event.key === 'ArrowRight') {
       event.preventDefault();
       if (this.isZoomed()) {
-        this.gestures.panBy(-KEYBOARD_PAN_STEP_PX, 0);
+        this.panRight();
       } else {
         this.next();
       }
     } else if (event.key === 'ArrowUp') {
       if (this.isZoomed()) {
         event.preventDefault();
-        this.gestures.panBy(0, KEYBOARD_PAN_STEP_PX);
+        this.panUp();
       }
     } else if (event.key === 'ArrowDown') {
       if (this.isZoomed()) {
         event.preventDefault();
-        this.gestures.panBy(0, -KEYBOARD_PAN_STEP_PX);
+        this.panDown();
       }
-    } else if (event.key === '+' || event.key === '=') {
+    } else if (
+      event.key === '+' ||
+      event.key === '=' ||
+      event.key === '-' ||
+      event.key === '_' ||
+      event.key === '0'
+    ) {
+      if (event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      const mediaStage = this.mediaStageRef()?.nativeElement;
+      if (!mediaStage || typeof document === 'undefined' || document.activeElement !== mediaStage) {
+        return;
+      }
       event.preventDefault();
-      this.zoomIn();
-    } else if (event.key === '-' || event.key === '_') {
-      event.preventDefault();
-      this.zoomOut();
-    } else if (event.key === '0') {
-      event.preventDefault();
-      this.resetZoom();
+      if (event.key === '+' || event.key === '=') {
+        this.zoomIn();
+      } else if (event.key === '-' || event.key === '_') {
+        this.zoomOut();
+      } else {
+        this.resetZoom();
+      }
     }
   }
 
@@ -244,6 +274,7 @@ export class ImageLightboxComponent {
   previous(): void {
     const total = this.totalImages();
     if (total <= 1) return;
+    this.restoreFocusIfInPanPad();
     this.gestures.reset();
     this.currentIndex.update((index) => (index - 1 + total) % total);
   }
@@ -251,6 +282,7 @@ export class ImageLightboxComponent {
   next(): void {
     const total = this.totalImages();
     if (total <= 1) return;
+    this.restoreFocusIfInPanPad();
     this.gestures.reset();
     this.currentIndex.update((index) => (index + 1) % total);
   }
@@ -261,10 +293,34 @@ export class ImageLightboxComponent {
 
   zoomOut(): void {
     this.gestures.zoomOut();
+    if (!this.isZoomed()) {
+      this.restoreFocusIfInPanPad();
+    }
   }
 
   resetZoom(): void {
+    this.restoreFocusIfInPanPad();
     this.gestures.reset();
+  }
+
+  panLeft(): void {
+    this.gestures.panBy(KEYBOARD_PAN_STEP_PX, 0);
+  }
+
+  panRight(): void {
+    this.gestures.panBy(-KEYBOARD_PAN_STEP_PX, 0);
+  }
+
+  panUp(): void {
+    this.gestures.panBy(0, KEYBOARD_PAN_STEP_PX);
+  }
+
+  panDown(): void {
+    this.gestures.panBy(0, -KEYBOARD_PAN_STEP_PX);
+  }
+
+  onPanControlPointerEvent(event: Event): void {
+    event.stopPropagation();
   }
 
   onStagePointerDown(event: PointerEvent): void {
@@ -296,6 +352,15 @@ export class ImageLightboxComponent {
     this.dialogRef()?.nativeElement.close();
     if (this.isOpen()) {
       this.closed.emit();
+    }
+  }
+
+  private restoreFocusIfInPanPad(): void {
+    if (!this.isOpen() || typeof document === 'undefined') return;
+    const panPad = this.panPadRef()?.nativeElement;
+    const active = document.activeElement;
+    if (panPad && active instanceof Node && panPad.contains(active)) {
+      this.mediaStageRef()?.nativeElement.focus({ preventScroll: true });
     }
   }
 

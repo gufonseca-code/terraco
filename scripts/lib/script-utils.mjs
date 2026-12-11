@@ -1,27 +1,10 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { parseArgs as nodeParseArgs } from 'node:util';
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
+import { ROOT_DIR, parseCliArgs } from './node-utils.mjs';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-export const ROOT_DIR = path.resolve(__dirname, '../..');
-
-/**
- * Thin wrapper around Node's built-in `node:util` `parseArgs`.
- */
-export function parseCliArgs(argv, options) {
-  const { values } = nodeParseArgs({
-    args: argv,
-    options,
-    strict: false,
-    allowPositionals: true,
-  });
-  return values;
-}
+export { ROOT_DIR, parseCliArgs };
 
 /**
  * Resolves the Firebase project ID from an explicit value or `.firebaserc`.

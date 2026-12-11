@@ -256,7 +256,8 @@ describe('ImageLightboxComponent', () => {
     expect(component.translateX()).toBe(0);
     expect(component.translateY()).toBe(0);
 
-    // Zoom via keyboard '+' and verify closing dialog resets state
+    // Zoom via keyboard '+' when stage has focus and verify closing dialog resets state
+    stage.focus();
     component.onKeydown(new KeyboardEvent('keydown', { key: '+' }));
     await fixture.whenStable();
     expect(component.scale()).toBe(1.5);
@@ -374,7 +375,8 @@ describe('ImageLightboxComponent', () => {
     expect(zoomOutBtn.disabled).toBe(false);
     expect(resetBtn.disabled).toBe(false);
 
-    // Keyboard '-' steps down and '0' resets
+    // Keyboard '-' steps down and '0' resets when stage has focus
+    stage.focus();
     component.onKeydown(new KeyboardEvent('keydown', { key: '-' }));
     await fixture.whenStable();
     expect(component.scale()).toBe(2.5);
@@ -560,5 +562,212 @@ describe('ImageLightboxComponent', () => {
       '/images/lancamentos/prime-view/gallery-2.webp',
     );
     expect(downloadLink?.getAttribute('download')).toBe('terraco-e-area-de-lazer.webp');
+  });
+
+  it('renders single-pointer pan buttons only when zoomed, pans on click, disables at bounds, and keeps focus inside dialog on reset', async () => {
+    await fixture.whenStable();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    stubDialogMethods(dialog);
+
+    fixture.componentRef.setInput('images', [MOCK_IMAGES[0]]);
+    fixture.componentRef.setInput('isOpen', true);
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    const stage = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-media-stage"]',
+    ) as HTMLElement;
+
+    // Pan pad is hidden at 1x
+    expect(fixture.nativeElement.querySelector('[data-testid="lightbox-pan-controls"]')).toBeNull();
+
+    // Zoom to 1.5x (fallback 360px => maxX = 90, maxY = 90)
+    component.zoomIn();
+    await fixture.whenStable();
+
+    const panPad = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-pan-controls"]',
+    ) as HTMLElement | null;
+    expect(panPad).not.toBeNull();
+
+    const panUpBtn = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-pan-up"]',
+    ) as HTMLButtonElement;
+    const panDownBtn = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-pan-down"]',
+    ) as HTMLButtonElement;
+    const panLeftBtn = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-pan-left"]',
+    ) as HTMLButtonElement;
+    const panRightBtn = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-pan-right"]',
+    ) as HTMLButtonElement;
+
+    for (const btn of [panUpBtn, panDownBtn, panLeftBtn, panRightBtn]) {
+      expect(btn.disabled).toBe(false);
+      expect(btn.classList.contains('terraco-m3-icon-btn')).toBe(true);
+      expect(btn.classList.contains('min-h-[44px]')).toBe(true);
+      expect(btn.classList.contains('min-w-[44px]')).toBe(true);
+      expect(btn.classList.contains('lg:min-h-[36px]')).toBe(true);
+      expect(btn.classList.contains('lg:min-w-[36px]')).toBe(true);
+    }
+
+    // Pointer events on pan controls do not propagate to backdrop dismiss
+    const closeSpy = vi.spyOn(component, 'close');
+    panLeftBtn.dispatchEvent(createPointerEvent('pointerdown', { pointerId: 1 }));
+    panLeftBtn.dispatchEvent(createPointerEvent('pointerup', { pointerId: 1 }));
+    expect(closeSpy).not.toHaveBeenCalled();
+
+    // Clicking pan buttons updates translateX/translateY and clamps + disables at bounds
+    panLeftBtn.click();
+    await fixture.whenStable();
+    expect(component.translateX()).toBe(48);
+    expect(panLeftBtn.disabled).toBe(false);
+
+    panLeftBtn.click();
+    await fixture.whenStable();
+    expect(component.translateX()).toBe(90);
+    expect(panLeftBtn.disabled).toBe(true);
+    expect(panRightBtn.disabled).toBe(false);
+
+    panRightBtn.click();
+    panRightBtn.click();
+    panRightBtn.click();
+    panRightBtn.click();
+    await fixture.whenStable();
+    expect(component.translateX()).toBe(-90);
+    expect(panRightBtn.disabled).toBe(true);
+    expect(panLeftBtn.disabled).toBe(false);
+
+    panUpBtn.click();
+    panUpBtn.click();
+    await fixture.whenStable();
+    expect(component.translateY()).toBe(90);
+    expect(panUpBtn.disabled).toBe(true);
+    expect(panDownBtn.disabled).toBe(false);
+
+    panDownBtn.click();
+    panDownBtn.click();
+    panDownBtn.click();
+    panDownBtn.click();
+    await fixture.whenStable();
+    expect(component.translateY()).toBe(-90);
+    expect(panDownBtn.disabled).toBe(true);
+    expect(panUpBtn.disabled).toBe(false);
+
+    // If a pan button holds focus when zoom resets to 1x, focus moves to #mediaStageRef inside the dialog
+    panUpBtn.focus();
+    expect(document.activeElement).toBe(panUpBtn);
+
+    component.resetZoom();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-testid="lightbox-pan-controls"]')).toBeNull();
+    expect(document.activeElement).toBe(stage);
+  });
+
+  it('scopes +, =, -, _, and 0 zoom shortcuts to focused #mediaStageRef without modifier keys', async () => {
+    await fixture.whenStable();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    stubDialogMethods(dialog);
+
+    fixture.componentRef.setInput('isOpen', true);
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    const closeBtn = fixture.nativeElement.querySelector(
+      'button[aria-label="Fechar galeria"]',
+    ) as HTMLButtonElement;
+    const stage = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-media-stage"]',
+    ) as HTMLElement;
+
+    expect(stage.getAttribute('tabindex')).toBe('0');
+    expect(stage.getAttribute('role')).toBe('group');
+    expect(stage.getAttribute('aria-label')).toBeTruthy();
+
+    // Ignored while Close button holds focus
+    closeBtn.focus();
+    expect(document.activeElement).toBe(closeBtn);
+
+    const plusWhileClose = new KeyboardEvent('keydown', { key: '+', cancelable: true });
+    component.onKeydown(plusWhileClose);
+    expect(plusWhileClose.defaultPrevented).toBe(false);
+    expect(component.scale()).toBe(1);
+
+    component.zoomIn();
+    await fixture.whenStable();
+    expect(component.scale()).toBe(1.5);
+
+    const minusWhileClose = new KeyboardEvent('keydown', { key: '-', cancelable: true });
+    component.onKeydown(minusWhileClose);
+    expect(minusWhileClose.defaultPrevented).toBe(false);
+    expect(component.scale()).toBe(1.5);
+
+    const zeroWhileClose = new KeyboardEvent('keydown', { key: '0', cancelable: true });
+    component.onKeydown(zeroWhileClose);
+    expect(zeroWhileClose.defaultPrevented).toBe(false);
+    expect(component.scale()).toBe(1.5);
+
+    // Ignored when Ctrl/Meta/Alt modifier is pressed even if stage has focus
+    stage.focus();
+    expect(document.activeElement).toBe(stage);
+
+    const ctrlPlus = new KeyboardEvent('keydown', { key: '+', ctrlKey: true, cancelable: true });
+    component.onKeydown(ctrlPlus);
+    expect(ctrlPlus.defaultPrevented).toBe(false);
+    expect(component.scale()).toBe(1.5);
+
+    const metaZero = new KeyboardEvent('keydown', { key: '0', metaKey: true, cancelable: true });
+    component.onKeydown(metaZero);
+    expect(metaZero.defaultPrevented).toBe(false);
+    expect(component.scale()).toBe(1.5);
+
+    // Works when #mediaStageRef has focus and no modifier is held
+    const plusOnStage = new KeyboardEvent('keydown', { key: '+', cancelable: true });
+    component.onKeydown(plusOnStage);
+    await fixture.whenStable();
+    expect(plusOnStage.defaultPrevented).toBe(true);
+    expect(component.scale()).toBe(2);
+
+    const minusOnStage = new KeyboardEvent('keydown', { key: '-', cancelable: true });
+    component.onKeydown(minusOnStage);
+    await fixture.whenStable();
+    expect(minusOnStage.defaultPrevented).toBe(true);
+    expect(component.scale()).toBe(1.5);
+
+    const zeroOnStage = new KeyboardEvent('keydown', { key: '0', cancelable: true });
+    component.onKeydown(zeroOnStage);
+    await fixture.whenStable();
+    expect(zeroOnStage.defaultPrevented).toBe(true);
+    expect(component.scale()).toBe(1);
+  });
+
+  it('starts desktop and mobile zoom reset accessible names with their visible text', async () => {
+    await fixture.whenStable();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    stubDialogMethods(dialog);
+
+    fixture.componentRef.setInput('isOpen', true);
+    await fixture.whenStable();
+
+    const desktopReset = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-desktop-zoom-reset"]',
+    ) as HTMLButtonElement;
+    const mobileReset = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-zoom-reset"]',
+    ) as HTMLButtonElement;
+
+    expect(desktopReset.textContent?.trim()).toBe('Resetar');
+    expect(desktopReset.getAttribute('aria-label')).toBe('Resetar zoom');
+    expect(desktopReset.getAttribute('aria-label')?.startsWith('Resetar')).toBe(true);
+
+    expect(mobileReset.textContent?.trim()).toBe('100%');
+    expect(mobileReset.getAttribute('aria-label')).toBe('100%, resetar zoom');
+
+    fixture.componentInstance.zoomIn();
+    await fixture.whenStable();
+
+    expect(mobileReset.textContent?.trim()).toBe('150%');
+    expect(mobileReset.getAttribute('aria-label')).toBe('150%, resetar zoom');
   });
 });
