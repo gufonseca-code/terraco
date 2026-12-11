@@ -1,3 +1,4 @@
+import { IMAGE_LOADER } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,6 +8,7 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
+import { terracoImageLoader } from '../../app.config';
 import { toLancamentoSummary } from '../../core';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { LaunchMapListCardComponent } from './launch-map-list-card.component';
@@ -37,7 +39,11 @@ describe('LaunchMapListCardComponent', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [TestHostComponent],
-      providers: [provideZonelessChangeDetection(), provideRouter([])],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+      ],
     });
     fixture = TestBed.createComponent(TestHostComponent);
     hostEl = fixture.nativeElement as HTMLElement;
@@ -68,6 +74,16 @@ describe('LaunchMapListCardComponent', () => {
     const img = hostEl.querySelector<HTMLImageElement>('article img')!;
     expect(img).not.toBeNull();
     expect(img.classList.contains('terraco-media-zoom')).toBe(true);
+  });
+
+  it('renders responsive srcset with -400w.webp and map-list thumbnail sizes via NgOptimizedImage', () => {
+    const img = hostEl.querySelector<HTMLImageElement>('article img');
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute('srcset')).toContain('-400w.webp 400w');
+    expect(img?.getAttribute('srcset')).toContain('-640w.webp 640w');
+    expect(img?.getAttribute('sizes')).toContain('(max-width: 1023px) calc(100vw - 48px), 176px');
+    expect(img?.getAttribute('loading')).toBe('lazy');
+    expect(img?.getAttribute('fetchpriority')).not.toBe('high');
   });
 
   it('renders No mapa with appM3Button and toggles active tonal styling matching aria-pressed', async () => {

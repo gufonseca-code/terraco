@@ -1,3 +1,4 @@
+import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type LancamentoSummary, formatCurrencyBRL } from '../../core';
@@ -9,6 +10,7 @@ import { FavoriteButtonComponent } from './favorite-button.component';
 @Component({
   selector: 'app-launch-map-list-card',
   imports: [
+    NgOptimizedImage,
     RouterLink,
     EditorialLinkComponent,
     FavoriteButtonComponent,
@@ -43,14 +45,14 @@ import { FavoriteButtonComponent } from './favorite-button.component';
         <a
           [routerLink]="['/lancamentos', item.slug]"
           [attr.aria-label]="'Conhecer ' + item.nome"
-          class="block h-full w-full"
+          class="relative block h-full w-full"
         >
           <img
-            [src]="item.imagem"
+            [ngSrc]="item.imagem"
+            ngSrcset="400w, 640w"
+            sizes="(max-width: 1023px) calc(100vw - 48px), 176px"
             [alt]="item.imagemAlt"
-            [width]="item.imagemWidth"
-            [height]="item.imagemHeight"
-            loading="lazy"
+            fill
             class="terraco-media-zoom h-full w-full object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
           />
         </a>

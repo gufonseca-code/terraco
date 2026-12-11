@@ -1,6 +1,8 @@
+import { IMAGE_LOADER } from '@angular/common';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { terracoImageLoader } from '../../app.config';
 import {
   BRL_CURRENCY_FORMATTER,
   type Lancamento,
@@ -29,7 +31,11 @@ describe('LaunchComparisonTableComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [LaunchComparisonTableComponent],
-      providers: [provideZonelessChangeDetection(), provideRouter([])],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+      ],
     });
   });
 
@@ -237,5 +243,24 @@ describe('LaunchComparisonTableComponent', () => {
     expect(pluralCells[0]?.classList.contains('bg-elevated')).toBe(true);
     expect(pluralCells[1]?.classList.contains('bg-elevated')).toBe(true);
     expect(thumbRow?.querySelector('a')?.classList.contains('max-w-xs')).toBe(false);
+  });
+
+  it('renders responsive srcset with -400w.webp and desktop comparison thumbnail sizes via NgOptimizedImage', async () => {
+    const fixture = TestBed.createComponent(LaunchComparisonTableComponent);
+    fixture.componentRef.setInput('launches', [primeView, brumadinho]);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const imgs = Array.from(
+      host.querySelectorAll<HTMLImageElement>('[data-testid="desktop-comparison-thumbnails"] img'),
+    );
+    expect(imgs).toHaveLength(2);
+    for (const img of imgs) {
+      expect(img.getAttribute('srcset')).toContain('-400w.webp 400w');
+      expect(img.getAttribute('srcset')).toContain('-640w.webp 640w');
+      expect(img.getAttribute('sizes')).toContain('(max-width: 1023px) 220px, 320px');
+      expect(img.getAttribute('loading')).toBe('lazy');
+      expect(img.getAttribute('fetchpriority')).not.toBe('high');
+    }
   });
 });

@@ -1,4 +1,4 @@
-import { isPlatformBrowser } from '@angular/common';
+import { NgOptimizedImage, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -42,6 +42,7 @@ const EMPTY_HYDRATING_SLUGS: ReadonlySet<string> = new Set();
 @Component({
   selector: 'app-favorites-comparison-dialog',
   imports: [
+    NgOptimizedImage,
     RouterLink,
     DialogBackdropDismissDirective,
     LaunchComparisonTableComponent,

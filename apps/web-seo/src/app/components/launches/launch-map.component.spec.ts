@@ -1,7 +1,9 @@
+import { IMAGE_LOADER } from '@angular/common';
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
+import { terracoImageLoader } from '../../app.config';
 import { toLancamentoSummary } from '../../core';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { LaunchMapComponent, LEAFLET_LOADER, type LeafletLoader } from './launch-map.component';
@@ -25,7 +27,11 @@ describe('LaunchMapComponent', () => {
   it('renders SSR-safe map container and attribution without initializing Leaflet on server platform', () => {
     TestBed.configureTestingModule({
       imports: [LaunchMapComponent],
-      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'server' }],
+      providers: [
+        provideRouter([]),
+        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+      ],
     });
 
     const fixture = TestBed.createComponent(LaunchMapComponent);
@@ -43,6 +49,14 @@ describe('LaunchMapComponent', () => {
     const preview = el.querySelector('[data-testid="map-preview-card"]');
     expect(preview).toBeTruthy();
     expect(preview?.textContent).toContain('Prime View');
+
+    const previewImg = preview?.querySelector<HTMLImageElement>('img');
+    expect(previewImg).not.toBeNull();
+    expect(previewImg?.getAttribute('srcset')).toContain('-400w.webp 400w');
+    expect(previewImg?.getAttribute('srcset')).toContain('-640w.webp 640w');
+    expect(previewImg?.getAttribute('sizes')).toContain('72px');
+    expect(previewImg?.getAttribute('loading')).toBe('lazy');
+    expect(previewImg?.getAttribute('fetchpriority')).not.toBe('high');
 
     const link = el.querySelector<HTMLAnchorElement>('[data-testid="map-preview-link"]');
     expect(link?.getAttribute('href')).toBe('/lancamentos/prime-view');
@@ -144,7 +158,11 @@ describe('LaunchMapComponent', () => {
   it('dismisses floating preview card on Escape key and emits null selection', () => {
     TestBed.configureTestingModule({
       imports: [LaunchMapComponent],
-      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'server' }],
+      providers: [
+        provideRouter([]),
+        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+      ],
     });
 
     const fixture = TestBed.createComponent(LaunchMapComponent);
@@ -169,7 +187,11 @@ describe('LaunchMapComponent', () => {
   it('pans map with vertical offset when a pin is selected in catalog mode', async () => {
     TestBed.configureTestingModule({
       imports: [LaunchMapComponent],
-      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
+      providers: [
+        provideRouter([]),
+        { provide: PLATFORM_ID, useValue: 'browser' },
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+      ],
     });
 
     const fixture = TestBed.createComponent(LaunchMapComponent);
@@ -409,7 +431,11 @@ describe('LaunchMapComponent', () => {
       try {
         TestBed.configureTestingModule({
           imports: [LaunchMapComponent],
-          providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
+          providers: [
+            provideRouter([]),
+            { provide: PLATFORM_ID, useValue: 'browser' },
+            { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+          ],
         });
 
         const fixture = TestBed.createComponent(LaunchMapComponent);
@@ -605,7 +631,11 @@ describe('LaunchMapComponent', () => {
   it('keeps marker DOM nodes mounted, preserves keyboard focus, and preserves zoom on hover and selection', async () => {
     TestBed.configureTestingModule({
       imports: [LaunchMapComponent],
-      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
+      providers: [
+        provideRouter([]),
+        { provide: PLATFORM_ID, useValue: 'browser' },
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+      ],
     });
 
     const fixture = TestBed.createComponent(LaunchMapComponent);

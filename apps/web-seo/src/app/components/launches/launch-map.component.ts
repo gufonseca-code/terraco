@@ -1,4 +1,4 @@
-import { isPlatformBrowser } from '@angular/common';
+import { NgOptimizedImage, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -59,7 +59,7 @@ const HINT_AUTO_DISMISS_MS = 2200;
 
 @Component({
   selector: 'app-launch-map',
-  imports: [EditorialLinkComponent, M3ButtonDirective, TerracoIconComponent],
+  imports: [NgOptimizedImage, EditorialLinkComponent, M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   host: {

@@ -114,17 +114,29 @@
               <a
                 [routerLink]="['/lancamentos', launch.slug]"
                 (click)="close()"
-                class="group block overflow-hidden rounded-sm border border-border-subtle bg-surface"
+                class="group relative block aspect-[16/10] w-full overflow-hidden rounded-sm border border-border-subtle bg-surface"
               >
-                <img
-                  [src]="launch.imagem"
-                  [alt]="launch.imagemAlt || launch.nome"
-                  [attr.width]="launch.imagemWidth"
-                  [attr.height]="launch.imagemHeight"
-                  loading="lazy"
-                  decoding="async"
-                  class="aspect-[16/10] w-full object-cover"
-                />
+                @if (isTwoColumn) {
+                  <img
+                    [ngSrc]="launch.imagem"
+                    ngSrcset="400w, 640w"
+                    sizes="calc(50vw - 28px)"
+                    [alt]="launch.imagemAlt || launch.nome"
+                    fill
+                    decoding="async"
+                    class="object-cover"
+                  />
+                } @else {
+                  <img
+                    [ngSrc]="launch.imagem"
+                    ngSrcset="400w, 640w"
+                    sizes="calc(100vw - 28px)"
+                    [alt]="launch.imagemAlt || launch.nome"
+                    fill
+                    decoding="async"
+                    class="object-cover"
+                  />
+                }
               </a>
             </div>
           }

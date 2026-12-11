@@ -1,6 +1,8 @@
+import { IMAGE_LOADER } from '@angular/common';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { terracoImageLoader } from '../app.config';
 import {
   FavoritesService,
   type Lancamento,
@@ -28,6 +30,7 @@ describe('CompararPageComponent', () => {
           { path: 'lancamentos', component: CompararPageComponent },
           { path: 'lancamentos/:slug', component: CompararPageComponent },
         ]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
       ],
     });
   });

@@ -1,7 +1,9 @@
+import { IMAGE_LOADER } from '@angular/common';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
+import { terracoImageLoader } from '../../app.config';
 import {
   CONSENT_BANNER_INSET_ID,
   FavoritesService,
@@ -107,6 +109,7 @@ describe('FavoritesTrayComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
         {
           provide: LancamentosService,
           useValue: {
@@ -354,6 +357,7 @@ describe('FavoritesTrayComponent focus lifecycle and scrollable table', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
         {
           provide: LancamentosService,
           useValue: {
@@ -629,6 +633,7 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
         {
           provide: LancamentosService,
           useValue: {
@@ -789,6 +794,7 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
         {
           provide: LancamentosService,
           useValue: {
@@ -849,6 +855,7 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
         {
           provide: LancamentosService,
           useValue: {
@@ -981,6 +988,65 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
       expect(document.activeElement).toBe(remainingRemoveButtons[0]);
     } finally {
       hostEl.remove();
+    }
+  });
+
+  it('renders responsive srcset with -400w.webp and column-aware sizes for mobile comparison dialog thumbnails', async () => {
+    mockMobileMatchMedia(true);
+
+    TestBed.configureTestingModule({
+      imports: [FavoritesTrayComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal(LANCAMENTOS),
+            getBySlug: (slug: string) => LANCAMENTOS.find((item) => item.slug === slug),
+            loadBySlug: vi.fn(() => Promise.resolve(undefined)),
+            loadBySlugs: vi.fn(() => Promise.resolve([])),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(FavoritesTrayComponent);
+    const component = fixture.componentInstance;
+    const favoritesService = TestBed.inject(FavoritesService);
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
+    dialog.close = vi.fn(() => dialog.removeAttribute('open'));
+
+    favoritesService.toggle('prime-view');
+    await fixture.whenStable();
+    component.open();
+    await fixture.whenStable();
+
+    const singleImgs = Array.from(
+      dialog.querySelectorAll<HTMLImageElement>('[data-testid="mobile-comparison-thumbnails"] img'),
+    );
+    expect(singleImgs).toHaveLength(1);
+    expect(singleImgs[0]?.getAttribute('srcset')).toContain('-400w.webp 400w');
+    expect(singleImgs[0]?.getAttribute('srcset')).toContain('-640w.webp 640w');
+    expect(singleImgs[0]?.getAttribute('sizes')).toContain('calc(100vw - 28px)');
+    expect(singleImgs[0]?.getAttribute('loading')).toBe('lazy');
+    expect(singleImgs[0]?.getAttribute('fetchpriority')).not.toBe('high');
+
+    favoritesService.toggle('horizon');
+    await fixture.whenStable();
+
+    const pairImgs = Array.from(
+      dialog.querySelectorAll<HTMLImageElement>('[data-testid="mobile-comparison-thumbnails"] img'),
+    );
+    expect(pairImgs).toHaveLength(2);
+    for (const img of pairImgs) {
+      expect(img.getAttribute('srcset')).toContain('-400w.webp 400w');
+      expect(img.getAttribute('srcset')).toContain('640w');
+      expect(img.getAttribute('sizes')).toContain('calc(50vw - 28px)');
+      expect(img.getAttribute('loading')).toBe('lazy');
+      expect(img.getAttribute('fetchpriority')).not.toBe('high');
     }
   });
 });

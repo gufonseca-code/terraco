@@ -1,3 +1,4 @@
+import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -115,7 +116,7 @@ function hasDistinctValues(values: readonly string[]): boolean {
 
 @Component({
   selector: 'app-launch-comparison-table',
-  imports: [RouterLink, M3ButtonDirective, TerracoIconComponent],
+  imports: [NgOptimizedImage, RouterLink, M3ButtonDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './launch-comparison-table.component.html',
 })

@@ -134,14 +134,16 @@
       data-testid="map-preview-card"
       [attr.aria-label]="'Prévia de ' + selected.nome"
     >
-      <img
-        [src]="selected.imagem"
-        [alt]="selected.imagemAlt"
-        width="72"
-        height="72"
-        loading="lazy"
-        class="h-[72px] w-[72px] shrink-0 rounded-md bg-surface object-cover object-center"
-      />
+      <div class="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-md bg-surface">
+        <img
+          [ngSrc]="selected.imagem"
+          ngSrcset="400w, 640w"
+          sizes="72px"
+          [alt]="selected.imagemAlt"
+          fill
+          class="object-cover object-center"
+        />
+      </div>
       <div class="min-w-0 flex-1 space-y-0.5">
         <h3 class="type-heading-sm truncate text-ink">
           {{ selected.nome }}

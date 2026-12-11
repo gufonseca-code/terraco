@@ -36,16 +36,16 @@
             [routerLink]="['/lancamentos', launch.slug]"
             (click)="onLaunchClick(launch.slug)"
             [class.max-w-xs]="launches().length === 1"
-            class="group block overflow-hidden rounded-sm border border-border-subtle bg-surface"
+            class="group relative block aspect-[16/10] w-full overflow-hidden rounded-sm border border-border-subtle bg-surface"
           >
             <img
-              [src]="launch.imagem"
+              [ngSrc]="launch.imagem"
+              ngSrcset="400w, 640w"
+              sizes="(max-width: 1023px) 220px, 320px"
               [alt]="launch.imagemAlt || launch.nome"
-              [attr.width]="launch.imagemWidth"
-              [attr.height]="launch.imagemHeight"
-              loading="lazy"
+              fill
               decoding="async"
-              class="aspect-[16/10] w-full object-cover"
+              class="object-cover"
             />
           </a>
         </td>
