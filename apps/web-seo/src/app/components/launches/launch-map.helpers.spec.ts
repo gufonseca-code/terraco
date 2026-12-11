@@ -15,6 +15,7 @@ import {
   filterMappableLaunches,
   formatCompactPricePin,
   scrollMapCardIntoView,
+  scrollMapContainerIntoView,
 } from './launch-map.helpers';
 
 describe('launch-map.helpers and geo models', () => {
@@ -185,18 +186,29 @@ describe('launch-map.helpers and geo models', () => {
       }
     });
 
-    it('falls back to scrollIntoView with block nearest and inline center on desktop vertical lists', () => {
-      const rail = document.createElement('div');
-      rail.setAttribute('data-testid', 'map-launch-list');
+    it('scrolls only inside the vertical list container on desktop without calling scrollIntoView', () => {
+      const list = document.createElement('div');
+      list.setAttribute('data-testid', 'map-launch-list');
+      list.style.overflowY = 'auto';
       const card = document.createElement('article');
       card.setAttribute('data-map-card-slug', 'upside-square');
-      rail.appendChild(card);
-      document.body.appendChild(rail);
+      list.appendChild(card);
+      document.body.appendChild(list);
 
       try {
-        Object.defineProperty(rail, 'scrollWidth', { value: 500, configurable: true });
-        Object.defineProperty(rail, 'clientWidth', { value: 500, configurable: true });
+        Object.defineProperty(list, 'scrollWidth', { value: 500, configurable: true });
+        Object.defineProperty(list, 'clientWidth', { value: 500, configurable: true });
+        Object.defineProperty(list, 'scrollHeight', { value: 1200, configurable: true });
+        Object.defineProperty(list, 'clientHeight', { value: 600, configurable: true });
+        Object.defineProperty(list, 'scrollTop', { value: 0, writable: true, configurable: true });
+        list.getBoundingClientRect = () =>
+          ({ left: 0, width: 500, top: 100, right: 500, bottom: 700, height: 600 }) as DOMRect;
+        card.getBoundingClientRect = () =>
+          ({ left: 0, width: 500, top: 800, right: 500, bottom: 1000, height: 200 }) as DOMRect;
+
+        const scrollToSpy = vi.fn();
         const scrollIntoViewSpy = vi.fn();
+        list.scrollTo = scrollToSpy;
         card.scrollIntoView = scrollIntoViewSpy;
 
         const originalMatchMedia = window.matchMedia;
@@ -207,11 +219,16 @@ describe('launch-map.helpers and geo models', () => {
 
         try {
           scrollMapCardIntoView(document, 'upside-square');
-          expect(scrollIntoViewSpy).toHaveBeenCalledWith({
-            behavior: 'smooth',
-            block: 'nearest',
-            inline: 'center',
+          expect(scrollToSpy).toHaveBeenCalledWith({ top: 500, behavior: 'smooth' });
+          expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+
+          // Honors prefers-reduced-motion: reduce
+          Object.defineProperty(window, 'matchMedia', {
+            value: vi.fn().mockReturnValue({ matches: true }),
+            configurable: true,
           });
+          scrollMapCardIntoView(document, 'upside-square');
+          expect(scrollToSpy).toHaveBeenLastCalledWith({ top: 500, behavior: 'auto' });
         } finally {
           Object.defineProperty(window, 'matchMedia', {
             value: originalMatchMedia,
@@ -219,7 +236,101 @@ describe('launch-map.helpers and geo models', () => {
           });
         }
       } finally {
-        rail.remove();
+        list.remove();
+      }
+    });
+
+    it('does not scroll the document viewport when map-launch-list has no inner scrollable overflow', () => {
+      const list = document.createElement('div');
+      list.setAttribute('data-testid', 'map-launch-list');
+      list.style.overflowX = 'visible';
+      list.style.overflowY = 'visible';
+      const card = document.createElement('article');
+      card.setAttribute('data-map-card-slug', 'brumadinho-165');
+      list.appendChild(card);
+      document.body.appendChild(list);
+
+      try {
+        Object.defineProperty(list, 'scrollWidth', { value: 390, configurable: true });
+        Object.defineProperty(list, 'clientWidth', { value: 390, configurable: true });
+        Object.defineProperty(list, 'scrollHeight', { value: 1200, configurable: true });
+        Object.defineProperty(list, 'clientHeight', { value: 1200, configurable: true });
+
+        const scrollToSpy = vi.fn();
+        const scrollIntoViewSpy = vi.fn();
+        list.scrollTo = scrollToSpy;
+        card.scrollIntoView = scrollIntoViewSpy;
+
+        scrollMapCardIntoView(document, 'brumadinho-165');
+        expect(scrollToSpy).not.toHaveBeenCalled();
+        expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+      } finally {
+        list.remove();
+      }
+    });
+  });
+
+  describe('scrollMapContainerIntoView', () => {
+    it('scrolls the map container into view on mobile when partially or fully off-screen and honors reduced motion', () => {
+      const mapContainer = document.createElement('div');
+      mapContainer.setAttribute('data-testid', 'launch-map-container');
+      document.body.appendChild(mapContainer);
+
+      const originalInnerWidth = window.innerWidth;
+      const originalInnerHeight = window.innerHeight;
+      const originalMatchMedia = window.matchMedia;
+
+      try {
+        Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+        Object.defineProperty(window, 'innerHeight', { value: 844, configurable: true });
+        Object.defineProperty(window, 'matchMedia', {
+          value: vi.fn().mockReturnValue({ matches: false }),
+          configurable: true,
+        });
+
+        const scrollIntoViewSpy = vi.fn();
+        mapContainer.scrollIntoView = scrollIntoViewSpy;
+        mapContainer.getBoundingClientRect = () =>
+          ({ top: -400, bottom: -60, left: 0, right: 390, width: 390, height: 340 }) as DOMRect;
+
+        scrollMapContainerIntoView(document);
+        expect(scrollIntoViewSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+
+        // Honors prefers-reduced-motion: reduce
+        Object.defineProperty(window, 'matchMedia', {
+          value: vi.fn().mockReturnValue({ matches: true }),
+          configurable: true,
+        });
+        scrollMapContainerIntoView(document);
+        expect(scrollIntoViewSpy).toHaveBeenLastCalledWith({ behavior: 'auto', block: 'center' });
+
+        // Does not scroll when already fully visible in viewport
+        scrollIntoViewSpy.mockClear();
+        mapContainer.getBoundingClientRect = () =>
+          ({ top: 120, bottom: 460, left: 0, right: 390, width: 390, height: 340 }) as DOMRect;
+        scrollMapContainerIntoView(document);
+        expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+
+        // Does not scroll on desktop split-view viewports (>= 1024px)
+        Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true });
+        mapContainer.getBoundingClientRect = () =>
+          ({ top: -200, bottom: 400, left: 0, right: 640, width: 640, height: 600 }) as DOMRect;
+        scrollMapContainerIntoView(document);
+        expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+      } finally {
+        Object.defineProperty(window, 'innerWidth', {
+          value: originalInnerWidth,
+          configurable: true,
+        });
+        Object.defineProperty(window, 'innerHeight', {
+          value: originalInnerHeight,
+          configurable: true,
+        });
+        Object.defineProperty(window, 'matchMedia', {
+          value: originalMatchMedia,
+          configurable: true,
+        });
+        mapContainer.remove();
       }
     });
   });

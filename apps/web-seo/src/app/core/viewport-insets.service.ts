@@ -1,6 +1,7 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import { prefersReducedMotion } from './motion.utils';
 import {
+  DOCUMENT,
   DestroyRef,
   Injectable,
   PLATFORM_ID,

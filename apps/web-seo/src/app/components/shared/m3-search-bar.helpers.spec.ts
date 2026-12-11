@@ -27,7 +27,7 @@ describe('m3-search-bar.helpers', () => {
       ]);
     });
 
-    it('appends published zero-inventory guides with nearby launch counts and skips duplicates, unpublished, or zero-nearby guides', () => {
+    it('appends published zero-inventory guides with optional nearby launch counts and skips duplicates or unpublished guides', () => {
       const result = aggregateNeighborhoods(
         [{ bairro: 'Estoril' }, { bairro: 'Prado' }, { bairro: 'Estoril' }],
         [
@@ -61,6 +61,7 @@ describe('m3-search-bar.helpers', () => {
         { name: 'Estoril', count: 2 },
         { name: 'Prado', count: 1 },
         { name: 'Buritis', count: 0, nearbyBairros: ['Estoril'], nearbyCount: 2 },
+        { name: 'Sem Vizinhos Ativos', count: 0 },
       ]);
     });
   });
@@ -140,6 +141,29 @@ describe('m3-search-bar.helpers', () => {
           match: 'Buri',
           suffix: 'tis',
         },
+      ]);
+    });
+
+    it('ranks neighborhoods with active launches ahead of zero-launch published neighborhoods when prefix priority ties', () => {
+      const mixed = [
+        { name: 'Buritis', count: 0, nearbyBairros: ['Estoril'], nearbyCount: 1 },
+        { name: 'Belo Vale', count: 0 },
+        { name: 'Barro Preto', count: 2 },
+        { name: 'Estoril', count: 1 },
+        { name: 'Alvorada', count: 0 },
+      ];
+
+      // Prefix tie ("b"): active Barro Preto ranks ahead of zero-launch Belo Vale and Buritis
+      expect(filterAndSortNeighborhoods(mixed, 'b').map((m) => m.name)).toEqual([
+        'Barro Preto',
+        'Belo Vale',
+        'Buritis',
+      ]);
+
+      // Substring tie ("i"): active Estoril ranks ahead of zero-launch Buritis
+      expect(filterAndSortNeighborhoods(mixed, 'i').map((m) => m.name)).toEqual([
+        'Estoril',
+        'Buritis',
       ]);
     });
 

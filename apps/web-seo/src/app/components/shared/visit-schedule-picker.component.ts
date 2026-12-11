@@ -243,7 +243,11 @@ export class VisitSchedulePickerComponent {
   }
 
   selectDate(isoDate: string): void {
-    if (this.selectedDate().isoDate === isoDate) {
+    const currentIso = this.schedule()?.date.isoDate ?? this.selectedDateIso();
+    if (
+      this.selectedDate().isoDate === isoDate &&
+      (currentIso === null || currentIso === isoDate)
+    ) {
       return;
     }
     this.selectedDateIso.set(isoDate);

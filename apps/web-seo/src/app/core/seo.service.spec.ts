@@ -1,5 +1,4 @@
-import { DOCUMENT } from '@angular/common';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { DOCUMENT, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';

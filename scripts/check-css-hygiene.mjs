@@ -31,8 +31,9 @@
  * Exits 1 on any violation.
  */
 
-import { readdir, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { walkFiles } from './lib/node-utils.mjs';
 import {
   RESERVED_TOKEN_ALLOWLIST,
   ROOT_DIR,
@@ -221,20 +222,6 @@ function stripThemeBlocks(css) {
   }
 
   return result.join('');
-}
-
-async function collectSourceFiles(dir) {
-  const entries = await readdir(dir, { withFileTypes: true });
-  const files = [];
-  for (const entry of entries) {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...(await collectSourceFiles(fullPath)));
-    } else if (/\.(ts|html|svg)$/.test(entry.name)) {
-      files.push(fullPath);
-    }
-  }
-  return files;
 }
 
 /**
@@ -533,7 +520,7 @@ async function main() {
     readFile(TOKENS_CSS_PATH, 'utf8'),
     readOptionalFile(THEME_CSS_PATH),
     readFile(STYLES_CSS_PATH, 'utf8'),
-    collectSourceFiles(SRC_DIR),
+    walkFiles(SRC_DIR, { filter: (filePath) => /\.(ts|html|svg)$/.test(filePath) }),
   ]);
 
   const nonSpecSrcFiles = srcFiles.filter((file) => !file.endsWith('.spec.ts'));

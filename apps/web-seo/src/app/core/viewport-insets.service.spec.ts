@@ -1,6 +1,6 @@
-import { DOCUMENT } from '@angular/common';
 import {
   Component,
+  DOCUMENT,
   ElementRef,
   PLATFORM_ID,
   provideZonelessChangeDetection,
