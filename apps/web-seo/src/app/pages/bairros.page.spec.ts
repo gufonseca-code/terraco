@@ -132,6 +132,7 @@ describe('BairrosPageComponent', () => {
       expect(guideLink).toBeDefined();
       if (!guideLink) return;
       expect(guideLink.getAttribute('href')).toBe(`/bairros/${row.bairro.slug}`);
+      expect(guideLink.classList.contains('relative')).toBe(true);
       expect(guideLink.textContent?.trim()).toBe(`Ler guia do bairro ${row.bairro.nome}`);
       expect(guideLink.querySelector('span:not(.sr-only)')?.textContent).toBe('Ler guia do bairro');
       expect(guideLink.querySelector('span.sr-only')?.textContent).toBe(` ${row.bairro.nome}`);
@@ -148,6 +149,7 @@ describe('BairrosPageComponent', () => {
         expect(launchesLink.getAttribute('href')).toBe(
           `/bairros/${row.bairro.slug}#bairro-lancamentos`,
         );
+        expect(launchesLink.classList.contains('relative')).toBe(true);
         expect(launchesLink.getAttribute('rel')).toBeNull();
         expect(launchesLink.textContent?.trim()).toBe(`Ver lançamentos ${expectedSuffix}`);
         expect(launchesLink.querySelector('span:not(.sr-only)')?.textContent).toBe(
@@ -284,7 +286,9 @@ describe('BairrosPageComponent', () => {
     expect(link).toBeTruthy();
     if (!link) return;
     expect(link.hasAttribute('aria-label')).toBe(false);
+    expect(link.classList.contains('relative')).toBe(true);
     expect(link.querySelector('img')).toBeNull();
+    expect(link.querySelector('span.sr-only')?.textContent).toBe(', ler guia do bairro Savassi');
 
     const visibleText = getVisibleText(link);
     const accessibleName = getAccessibleName(link);

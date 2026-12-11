@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
 import {
+  DOCUMENT,
   Injectable,
   PLATFORM_ID,
   provideZonelessChangeDetection,
@@ -315,5 +315,19 @@ describe('createConsentGatedTracker', () => {
     TestBed.resetTestingModule();
     vi.runAllTimers();
     expect(onPageView).toHaveBeenCalledTimes(1);
+  });
+
+  it('requires onDeactivate in ConsentGatedTrackerOptions at compile time', () => {
+    // @ts-expect-error onDeactivate is required so every tracker implements consent revocation
+    const invalidOptions: ConsentGatedTrackerOptions<MockTrackerWindow> = {
+      getId: (config) => config.measurementId,
+      testOverrideFlag: '__TEST_TRACKER_FLAG__',
+      scriptId: 'test-tracker-script',
+      getScriptUrl: (id) => `https://example.test/sdk.js?id=${encodeURIComponent(id)}`,
+      onActivate: () => undefined,
+      onPageView: () => undefined,
+    };
+
+    expect(invalidOptions.scriptId).toBe('test-tracker-script');
   });
 });

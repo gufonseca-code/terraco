@@ -5,7 +5,7 @@ import {
   type BreadcrumbItem,
 } from '../components/shared/breadcrumb.component';
 import { M3ButtonDirective } from '../components/shared/m3-tactile.directives';
-import { ConsentService, type ConsentStatus } from '../core/consent.service';
+import { ConsentService } from '../core/consent.service';
 import { LEGAL_REVISIONS, type LegalDocumentKind } from '../core/legal.data';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
@@ -24,12 +24,6 @@ interface LegalContent {
   readonly updatedAt: string;
   readonly sections: readonly LegalSection[];
 }
-
-const CONSENT_STATUS_LABELS: Record<ConsentStatus, string> = {
-  accepted: 'Aceito',
-  declined: 'Recusado',
-  pending: 'Não definido',
-};
 
 const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
   privacidade: {
@@ -218,7 +212,7 @@ export class LegalPageComponent {
 
   readonly kind = input<LegalDocumentKind>('privacidade');
   readonly content = computed(() => LEGAL_DOCUMENTS[this.kind()] ?? LEGAL_DOCUMENTS.privacidade);
-  readonly consentStatusLabel = computed(() => CONSENT_STATUS_LABELS[this.consentService.status()]);
+  readonly consentStatusLabel = this.consentService.statusLabel;
   readonly breadcrumbs = computed<readonly BreadcrumbItem[]>(() => [
     { label: 'Início', route: '/' },
     { label: this.content().title },

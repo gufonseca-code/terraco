@@ -26,6 +26,7 @@ import {
   loadBairros,
   loadLancamentos,
 } from './catalog-loader.mjs';
+import { assertNoBinaryOrBase64, buildManifestLocalPathIndex } from './lib/node-utils.mjs';
 import {
   ROOT_DIR,
   ensureEmulatorHost,
@@ -71,28 +72,6 @@ async function loadMediaManifest() {
   }
 }
 
-function assertNoBinaryOrBase64(value, fieldPath) {
-  if (value === null || value === undefined) return;
-  if (Buffer.isBuffer(value) || value instanceof Uint8Array) {
-    throw new Error(`Binary payload forbidden in Firestore at "${fieldPath}"`);
-  }
-  if (typeof value === 'string') {
-    if (/^data:[^;]+;base64,/i.test(value.trim())) {
-      throw new Error(`Base64 data URI forbidden in Firestore at "${fieldPath}"`);
-    }
-    return;
-  }
-  if (Array.isArray(value)) {
-    value.forEach((item, idx) => assertNoBinaryOrBase64(item, `${fieldPath}[${idx}]`));
-    return;
-  }
-  if (typeof value === 'object') {
-    for (const [k, v] of Object.entries(value)) {
-      assertNoBinaryOrBase64(v, `${fieldPath}.${k}`);
-    }
-  }
-}
-
 function stripUndefined(obj) {
   const cleaned = {};
   for (const [key, value] of Object.entries(obj)) {
@@ -130,40 +109,6 @@ function ensureJpegUrl(url, slug) {
     );
   }
   return url;
-}
-
-function buildManifestLocalPathIndex(manifest) {
-  const index = new Map();
-  if (manifest?.launches) {
-    for (const [slug, entry] of Object.entries(manifest.launches)) {
-      const records = [
-        entry?.cover,
-        ...(Array.isArray(entry?.gallery) ? entry.gallery : []),
-        ...(Array.isArray(entry?.plantas) ? entry.plantas : []),
-      ].filter(Boolean);
-      for (const rec of records) {
-        if (rec.localPath && rec.publicUrl) {
-          index.set(rec.localPath, rec);
-        } else if (rec.storagePath && rec.publicUrl) {
-          const filename = path.posix.basename(rec.storagePath);
-          index.set(`/images/lancamentos/${slug}/${filename}`, rec);
-        }
-      }
-    }
-  }
-  if (manifest?.og) {
-    const ogRecords = [
-      manifest.og.default,
-      ...Object.values(manifest.og.launches ?? {}),
-      ...Object.values(manifest.og.bairros ?? {}),
-    ].filter(Boolean);
-    for (const rec of ogRecords) {
-      if (rec.localPath && rec.publicUrl) {
-        index.set(rec.localPath, rec);
-      }
-    }
-  }
-  return index;
 }
 
 function resolveMediaUrl(localOrRemoteUrl, manifestIndex, useStorageUrls) {
@@ -296,7 +241,10 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
     order: typeof raw.order === 'number' ? raw.order : index,
   });
 
-  assertNoBinaryOrBase64(doc, `${COLLECTION_NAME}/${slug}`);
+  assertNoBinaryOrBase64(doc, `${COLLECTION_NAME}/${slug}`, {
+    formatBinaryError: (p) => `Binary payload forbidden in Firestore at "${p}"`,
+    formatBase64Error: (p) => `Base64 data URI forbidden in Firestore at "${p}"`,
+  });
   return doc;
 }
 
@@ -348,7 +296,10 @@ function buildBairroDocument(raw, index, manifestIndex, useStorageUrls) {
     order: typeof raw.order === 'number' ? raw.order : index,
   });
 
-  assertNoBinaryOrBase64(doc, `${BAIRROS_COLLECTION_NAME}/${slug}`);
+  assertNoBinaryOrBase64(doc, `${BAIRROS_COLLECTION_NAME}/${slug}`, {
+    formatBinaryError: (p) => `Binary payload forbidden in Firestore at "${p}"`,
+    formatBase64Error: (p) => `Base64 data URI forbidden in Firestore at "${p}"`,
+  });
   return doc;
 }
 
@@ -366,7 +317,11 @@ async function main() {
   const manifest = await loadMediaManifest();
   const shouldUseStorageUrls = Boolean(args.useStorageUrls);
   const bucket = manifest?.bucket || `${projectId}.firebasestorage.app`;
-  const manifestIndex = buildManifestLocalPathIndex(manifest);
+  const manifestIndex = buildManifestLocalPathIndex(manifest, {
+    includeSite: false,
+    requirePublicUrl: true,
+    fallbackFromStoragePath: true,
+  });
 
   const docs = launches.map((item, idx) => {
     const mediaEntry = manifest?.launches?.[item.slug] ?? null;

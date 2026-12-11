@@ -1,5 +1,11 @@
-import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DOCUMENT,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { LiveAnnouncerService } from '../../core/live-announcer.service';
 import { UtmService } from '../../core/utm.service';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';

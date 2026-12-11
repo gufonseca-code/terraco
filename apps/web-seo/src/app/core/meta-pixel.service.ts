@@ -1,5 +1,4 @@
-import { DOCUMENT } from '@angular/common';
-import { DestroyRef, Injectable, inject } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { createConsentGatedTracker, type ConsentGatedTracker } from './consent-gated-tracker';
 
@@ -55,8 +54,16 @@ export class MetaPixelService {
       getScriptUrl: () => META_PIXEL_SCRIPT_URL,
       onActivate: ({ id, win, isFirstActivation }) => {
         const fbq = this.ensureFbqStub(win);
+
+        fbq('consent', 'grant');
+
         if (isFirstActivation) {
           fbq('init', id);
+        }
+      },
+      onDeactivate: (win) => {
+        if (win?.fbq) {
+          win.fbq('consent', 'revoke');
         }
       },
       onPageView: (_url, win) => {

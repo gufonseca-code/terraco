@@ -95,7 +95,6 @@ const TOUCH_SWIPE_THRESHOLD_PX = 10;
 export interface CooperativeInteractionOptions {
   readonly coarsePointer: boolean;
   readonly isInteractive: () => boolean;
-  readonly getMode: () => LaunchMapMode;
   readonly setDraggingEnabled: (enabled: boolean) => void;
   readonly onZoomIn: () => void;
   readonly onZoomOut: () => void;
@@ -138,13 +137,10 @@ export function attachCooperativeMapInteractions(
     if (!options.isInteractive()) {
       return;
     }
-    const mode = options.getMode();
     if (event.touches.length >= 2) {
       singleFingerActive = false;
       options.onDismissHint();
-      if (mode === 'catalog') {
-        options.setDraggingEnabled(true);
-      }
+      options.setDraggingEnabled(true);
       return;
     }
     if (event.touches.length === 1) {
@@ -155,19 +151,12 @@ export function attachCooperativeMapInteractions(
       touchStartX = touch.clientX;
       touchStartY = touch.clientY;
       singleFingerActive = true;
-      if (options.coarsePointer || mode === 'catalog') {
-        options.setDraggingEnabled(false);
-      }
+      options.setDraggingEnabled(false);
     }
   };
 
   const onTouchMove = (event: TouchEvent) => {
-    if (
-      !options.isInteractive() ||
-      !singleFingerActive ||
-      event.touches.length !== 1 ||
-      options.getMode() !== 'catalog'
-    ) {
+    if (!options.isInteractive() || !singleFingerActive || event.touches.length !== 1) {
       return;
     }
     const touch = event.touches[0];
@@ -176,7 +165,7 @@ export function attachCooperativeMapInteractions(
     }
     const deltaX = Math.abs(touch.clientX - touchStartX);
     const deltaY = Math.abs(touch.clientY - touchStartY);
-    if (deltaY >= TOUCH_SWIPE_THRESHOLD_PX && deltaY >= deltaX) {
+    if (deltaX >= TOUCH_SWIPE_THRESHOLD_PX || deltaY >= TOUCH_SWIPE_THRESHOLD_PX) {
       options.onShowHint(TOUCH_PAN_HINT);
     }
   };

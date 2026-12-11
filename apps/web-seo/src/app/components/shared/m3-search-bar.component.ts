@@ -173,31 +173,40 @@ export class M3SearchBarComponent {
       return;
     }
 
-    if (!open || options.length === 0) {
+    if (options.length === 0) {
       return;
     }
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
+      if (!open) {
+        this.isFocused.set(true);
+        this.isDismissed.set(false);
+        this.activeIndex.set(event.altKey ? -1 : 0);
+        return;
+      }
       this.activeIndex.update((idx) => (idx + 1) % options.length);
       return;
     }
 
     if (event.key === 'ArrowUp') {
       event.preventDefault();
+      if (!open) {
+        this.isFocused.set(true);
+        this.isDismissed.set(false);
+        this.activeIndex.set(options.length - 1);
+        return;
+      }
       this.activeIndex.update((idx) => (idx <= 0 ? options.length - 1 : idx - 1));
       return;
     }
 
-    if (event.key === 'Home') {
-      event.preventDefault();
-      this.activeIndex.set(0);
+    if (!open) {
       return;
     }
 
-    if (event.key === 'End') {
-      event.preventDefault();
-      this.activeIndex.set(options.length - 1);
+    if (event.key === 'Home' || event.key === 'End') {
+      this.activeIndex.set(-1);
       return;
     }
 
