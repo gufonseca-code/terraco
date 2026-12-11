@@ -28,9 +28,7 @@ import { SeoService } from '../core/seo.service';
       class="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center sm:py-20"
     >
       <div class="terraco-reveal mx-auto max-w-2xl space-y-5">
-        <p class="type-ui-meta uppercase tracking-widest text-ink-muted">
-          Instabilidade temporária
-        </p>
+        <p class="type-ui-meta text-ink-muted">Instabilidade temporária</p>
         <h1 id="transient-error-heading" class="type-display-lg text-ink">
           Não foi possível carregar esta página agora
         </h1>

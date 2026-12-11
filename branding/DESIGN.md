@@ -62,6 +62,7 @@ O contraste entre uma **serifa orgânica e acolhedora** nos títulos e uma **san
 * **UI, Dados & Corpo (`typography.fontFamily.sans`):** `'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', system-ui, -apple-system, sans-serif`
   * *Uso:* Navegação, filtros interativos, metragens, valores (`R$`), prazos de entrega e botões.
   * *Precisão numérica:* Ativar `font-variant-numeric: tabular-nums` em todos os preços, áreas (`m²`), distâncias e contadores.
+  * *Eyebrows & micro-rótulos em sentence case:* Sobretítulos (*eyebrows*), rótulos de formulário e prefixos de preço usam sempre **sentence case** com tracking natural (`type-ui-meta` ou `type-ui-micro`). **Proibido** combinar `uppercase` com `tracking-wide`, `tracking-wider` ou `tracking-widest` (validado automaticamente por `npm run check-css-hygiene`).
 
 ### Escala Tipográfica
 | Token | Tamanho | Line-Height | Peso | Uso |
@@ -84,6 +85,7 @@ Para atrair um público jovem adulto e evitar o visual genérico de templates au
 1. **Menos *Cards*, Mais Superfície Viva:**
    * **Não** envolva todo conteúdo em retângulos brancos arredondados com sombra (`bg-elevated`). Deixe textos, listas, fotografias e filtros pousarem diretamente sobre `#FAF8F4` ou `#F3EFE6`, organizados por tipografia, alinhamento e linhas sutis (`1px`).
    * **Proibido *box-inside-a-box*:** Nunca coloque uma subcaixa arredondada com fundo distinto dentro de outro card (ex.: grade de especificações dentro de uma caixa cinza dentro de um card branco).
+   * **Chrome claro sempre opaco (sem *glassmorphism* sobre papel):** Cabeçalhos fixos, barras de navegação, bandejas flutuantes e controles claros usam superfícies sólidas (`bg-canvas`, `bg-surface`, `bg-elevated` ou `bg-surface-container-*`) com borda hairline `border-border-subtle` (e sombra quente quando elevados), **sem** `backdrop-blur-*`. Reservar `backdrop-blur-*` exclusivamente para overlays escuros (`bg-ink/*`) diretamente sobre fotografia ou mapa e para `dialog::backdrop` (validado automaticamente por `npm run check-css-hygiene`).
 2. **Fotografia Como Protagonista (Estilo Editorial / Airbnb):**
    * Imagens de imóveis, varandas, interiores e ruas de Belo Horizonte devem ter respiro e proporção generosa, sem molduras pesadas ou botões `w-full` espremidos no meio do card cortando a leitura.
 3. **Interação Direta & Sem Fricção (Estilo Notion / Nubank):**

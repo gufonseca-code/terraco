@@ -25,7 +25,7 @@ export type InlineErrorHeadingLevel = 'h2' | 'h3' | 'p';
     >
       <div class="max-w-xl space-y-3 text-left">
         @if (eyebrow().trim().length > 0) {
-          <p class="type-ui-meta uppercase tracking-widest text-ink-muted">
+          <p class="type-ui-meta text-ink-muted">
             {{ eyebrow() }}
           </p>
         }

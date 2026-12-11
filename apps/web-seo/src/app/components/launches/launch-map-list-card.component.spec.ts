@@ -98,4 +98,13 @@ describe('LaunchMapListCardComponent', () => {
     expect(editorialLink.querySelector('.sr-only')?.textContent?.trim()).toBe('Prime View');
     expect(editorialLink.querySelector('.terraco-link-arrow')).not.toBeNull();
   });
+
+  it('renders the price prefix in calm sentence case without uppercase or wide tracking', () => {
+    const pricePrefix = Array.from(hostEl.querySelectorAll('span')).find(
+      (span) => span.textContent?.trim() === 'A partir de',
+    );
+    expect(pricePrefix).toBeDefined();
+    expect(pricePrefix?.classList.contains('uppercase')).toBe(false);
+    expect(pricePrefix?.classList.contains('tracking-wider')).toBe(false);
+  });
 });

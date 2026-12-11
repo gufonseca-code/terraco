@@ -91,9 +91,7 @@ import { FavoriteButtonComponent } from './favorite-button.component';
         >
           <div>
             @if (item.precoAPartirDe) {
-              <span class="type-ui-micro block uppercase tracking-wider text-ink-muted">
-                A partir de
-              </span>
+              <span class="type-ui-micro block text-ink-muted"> A partir de </span>
               <span class="type-ui-label type-numeric font-bold text-ink">
                 {{ formatPrice(item.precoAPartirDe) }}
               </span>

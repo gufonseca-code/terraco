@@ -134,6 +134,16 @@ describe('FavoritesTrayComponent', () => {
     favoritesService.toggle('horizon');
     await fixture.whenStable();
 
+    const tray = fixture.nativeElement.querySelector(
+      'aside[aria-label="Lançamentos salvos"]',
+    ) as HTMLElement | null;
+    expect(tray).not.toBeNull();
+    expect(tray?.classList.contains('bg-elevated')).toBe(true);
+    expect(tray?.classList.contains('border-border-subtle')).toBe(true);
+    expect(tray?.classList.contains('shadow-floating')).toBe(true);
+    expect(tray?.classList.contains('bg-elevated/95')).toBe(false);
+    expect(tray?.classList.contains('backdrop-blur-md')).toBe(false);
+
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
     dialog.showModal = vi.fn(() => {
       dialog.setAttribute('open', '');

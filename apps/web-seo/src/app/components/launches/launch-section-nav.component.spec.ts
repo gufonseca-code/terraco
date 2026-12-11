@@ -142,6 +142,12 @@ describe('LaunchSectionNavComponent', () => {
     await fixture.whenStable();
 
     const root = fixture.nativeElement as HTMLElement;
+    expect(root.classList.contains('bg-canvas')).toBe(true);
+    expect(root.classList.contains('border-b')).toBe(true);
+    expect(root.classList.contains('border-border-subtle')).toBe(true);
+    expect(root.classList.contains('bg-canvas/95')).toBe(false);
+    expect(root.classList.contains('backdrop-blur-md')).toBe(false);
+
     const nav = root.querySelector('nav');
     expect(nav?.classList.contains('terraco-scroll-strip')).toBe(true);
 

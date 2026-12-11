@@ -111,6 +111,14 @@ describe('LaunchMapComponent', () => {
     const zoomInBtn = el.querySelector<HTMLButtonElement>('[data-testid="map-zoom-in"]')!;
     const zoomOutBtn = el.querySelector<HTMLButtonElement>('[data-testid="map-zoom-out"]')!;
 
+    for (const btn of [zoomInBtn, zoomOutBtn]) {
+      expect(btn.classList.contains('bg-surface-container-lowest')).toBe(true);
+      expect(btn.classList.contains('border-border-subtle')).toBe(true);
+      expect(btn.classList.contains('shadow-card')).toBe(true);
+      expect(btn.classList.contains('bg-surface-container-lowest/95')).toBe(false);
+      expect(btn.classList.contains('backdrop-blur-sm')).toBe(false);
+    }
+
     expect(zoomInBtn.disabled).toBe(false);
     expect(zoomOutBtn.disabled).toBe(false);
 

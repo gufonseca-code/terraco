@@ -26,6 +26,9 @@
  *  8. Zero `--ease-enter` references and zero `ease-out` / `--ease-ui` / raw `cubic-bezier(...)`
  *     curves on spatial `transform` rules.
  *  9. All reduced-motion duration tokens and reduced-motion rules resolve to `0ms`.
+ * 10. Zero micro-labels pairing `uppercase` with `tracking-wide`, `tracking-wider`, or `tracking-widest`.
+ * 11. Zero light chrome surfaces (`bg-canvas`, `bg-surface`, `bg-elevated`, `bg-surface-container-*`)
+ *     pairing `backdrop-blur-*` (preserving dark `bg-ink/*` overlays and `dialog::backdrop`).
  *
  * Uses only Node.js built-in ESM modules (zero external dependencies).
  * Exits 1 on any violation.
@@ -33,6 +36,7 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { walkFiles } from './lib/node-utils.mjs';
 import {
   RESERVED_TOKEN_ALLOWLIST,
@@ -455,6 +459,17 @@ const TAILWIND_TRANSITION_RE =
 const MOTION_REDUCE_TRANSITION_GUARD_RE =
   /(?<![a-zA-Z0-9_-])motion-reduce:(?:transition-none|duration-0)(?![a-zA-Z0-9_-])/;
 
+// Match all-caps wide-tracked micro-labels that conflict with Terraço's calm sentence-case editorial voice.
+const UPPERCASE_UTILITY_RE = /(?<![a-zA-Z0-9_-])uppercase(?![a-zA-Z0-9_-])/;
+const WIDE_TRACKING_UTILITY_RE =
+  /(?<![a-zA-Z0-9_-])tracking-(?:wide|wider|widest)(?![a-zA-Z0-9_-])/;
+
+// Match `backdrop-blur*` (excluding `backdrop-blur-none`) paired with light paper/white chrome surfaces.
+const BACKDROP_BLUR_UTILITY_RE =
+  /(?<![a-zA-Z0-9_-])backdrop-blur(?!-none(?![a-zA-Z0-9_-]))(?:-(?:[a-z0-9]+|\[[^\]]+\]))?(?![a-zA-Z0-9_-])/;
+const LIGHT_SURFACE_BG_RE =
+  /(?<![a-zA-Z0-9_-])bg-(?:canvas|surface|elevated|surface-container-[a-z0-9-]+)(?:\/(?:\d+|\[[^\]]+\]))?(?![a-zA-Z0-9_-])/;
+
 function lineNumberAt(text, index) {
   let line = 1;
   for (let i = 0; i < index; i += 1) {
@@ -463,15 +478,40 @@ function lineNumberAt(text, index) {
   return line;
 }
 
+function forEachClassCandidate(filePath, content, callback) {
+  // 1. Static HTML/SVG class attributes (works for both .html files and inline TS templates)
+  for (const match of content.matchAll(/(?<!\[)\b(?:class|svgClass|styleClass)\s*=\s*"([^"]*)"/g)) {
+    const valueOffset = match[0].indexOf('"') + 1;
+    callback(match[1], match.index + valueOffset);
+  }
+
+  // 2. Single-quoted string literals (bound [class] ternaries, host bindings, and TS class constants)
+  for (const match of content.matchAll(/'([^'\\]*(?:\\.[^'\\]*)*)'/g)) {
+    callback(match[1], match.index + 1);
+  }
+
+  // 3. Non-HTML template literals in TS files (computed class strings)
+  if (filePath.endsWith('.ts')) {
+    for (const match of content.matchAll(/`([^`\\]*(?:\\.[^`\\]*)*)`/g)) {
+      const body = match[1];
+      // Skip Angular inline HTML templates (their individual class attributes were checked above)
+      if (body.includes('<') && /\b(?:class|svgClass|styleClass)\s*=/.test(body)) {
+        continue;
+      }
+      callback(body, match.index + 1);
+    }
+  }
+}
+
 /**
  * Finds Tailwind `transition-*` utilities in Angular templates and component class
  * strings that are missing a `motion-reduce:transition-none` (or `motion-reduce:duration-0`) guard.
  */
-function findUnguardedTailwindTransitions(filePath, content) {
+export function findUnguardedTailwindTransitions(filePath, content) {
   const violations = [];
   const seenKeys = new Set();
 
-  function checkCandidate(snippet, matchIndex) {
+  forEachClassCandidate(filePath, content, (snippet, matchIndex) => {
     const transitionMatch = TAILWIND_TRANSITION_RE.exec(snippet);
     if (!transitionMatch) return;
     if (MOTION_REDUCE_TRANSITION_GUARD_RE.test(snippet)) return;
@@ -486,30 +526,70 @@ function findUnguardedTailwindTransitions(filePath, content) {
       line,
       utility: transitionMatch[0],
     });
-  }
+  });
 
-  // 1. Static HTML/SVG class attributes (works for both .html files and inline TS templates)
-  for (const match of content.matchAll(/(?<!\[)\b(?:class|svgClass|styleClass)\s*=\s*"([^"]*)"/g)) {
-    const valueOffset = match[0].indexOf('"') + 1;
-    checkCandidate(match[1], match.index + valueOffset);
-  }
+  return violations;
+}
 
-  // 2. Single-quoted string literals (bound [class] ternaries and TS class constants)
-  for (const match of content.matchAll(/'([^'\\]*(?:\\.[^'\\]*)*)'/g)) {
-    checkCandidate(match[1], match.index + 1);
-  }
+/**
+ * Finds class strings pairing `uppercase` with wide tracking (`tracking-wide`,
+ * `tracking-wider`, or `tracking-widest`), which breaks Terraço's sentence-case editorial voice.
+ */
+export function findWideTrackedUppercaseLabels(filePath, content) {
+  const violations = [];
+  const seenKeys = new Set();
 
-  // 3. Non-HTML template literals in TS files (computed class strings)
-  if (filePath.endsWith('.ts')) {
-    for (const match of content.matchAll(/`([^`\\]*(?:\\.[^`\\]*)*)`/g)) {
-      const body = match[1];
-      // Skip Angular inline HTML templates (their individual class attributes were checked above)
-      if (body.includes('<') && /\b(?:class|svgClass|styleClass)\s*=/.test(body)) {
-        continue;
-      }
-      checkCandidate(body, match.index + 1);
-    }
-  }
+  forEachClassCandidate(filePath, content, (snippet, matchIndex) => {
+    const uppercaseMatch = UPPERCASE_UTILITY_RE.exec(snippet);
+    if (!uppercaseMatch) return;
+    const trackingMatch = WIDE_TRACKING_UTILITY_RE.exec(snippet);
+    if (!trackingMatch) return;
+
+    const line = lineNumberAt(
+      content,
+      matchIndex + Math.min(uppercaseMatch.index, trackingMatch.index),
+    );
+    const key = `${line}:${trackingMatch[0]}`;
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+
+    violations.push({
+      file: path.relative(ROOT_DIR, filePath),
+      line,
+      tracking: trackingMatch[0],
+    });
+  });
+
+  return violations;
+}
+
+/**
+ * Finds light paper/white chrome surfaces (`bg-canvas`, `bg-surface`, `bg-elevated`,
+ * `bg-surface-container-*`) paired with `backdrop-blur-*`. Dark overlays (`bg-ink/*`)
+ * over photography or map tiles remain allowed.
+ */
+export function findLightSurfaceBackdropBlurs(filePath, content) {
+  const violations = [];
+  const seenKeys = new Set();
+
+  forEachClassCandidate(filePath, content, (snippet, matchIndex) => {
+    const blurMatch = BACKDROP_BLUR_UTILITY_RE.exec(snippet);
+    if (!blurMatch) return;
+    const surfaceMatch = LIGHT_SURFACE_BG_RE.exec(snippet);
+    if (!surfaceMatch) return;
+
+    const line = lineNumberAt(content, matchIndex + Math.min(blurMatch.index, surfaceMatch.index));
+    const key = `${line}:${surfaceMatch[0]}:${blurMatch[0]}`;
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+
+    violations.push({
+      file: path.relative(ROOT_DIR, filePath),
+      line,
+      surface: surfaceMatch[0],
+      blur: blurMatch[0],
+    });
+  });
 
   return violations;
 }
@@ -771,17 +851,31 @@ async function main() {
     checkRawStylingRegressions(item.relPath, blocks, errors);
   }
 
-  // 8. Unguarded Tailwind transition-* utilities in Angular templates and component class strings
+  // 8. Template & class-string hygiene checks (unguarded transitions, wide-tracked uppercase, light-surface blur)
   let checkedTemplateFiles = 0;
   for (const { filePath, content } of srcFileEntries) {
     if (filePath.endsWith('.svg')) {
       continue;
     }
     checkedTemplateFiles += 1;
-    const violations = findUnguardedTailwindTransitions(filePath, content);
-    for (const v of violations) {
+    const transitionViolations = findUnguardedTailwindTransitions(filePath, content);
+    for (const v of transitionViolations) {
       errors.push(
         `Unguarded Tailwind transition in ${v.file}:${v.line}: \`${v.utility}\` must be paired with \`motion-reduce:transition-none\`.`,
+      );
+    }
+
+    const uppercaseViolations = findWideTrackedUppercaseLabels(filePath, content);
+    for (const v of uppercaseViolations) {
+      errors.push(
+        `Wide-tracked uppercase label in ${v.file}:${v.line}: avoid pairing \`uppercase\` with \`${v.tracking}\` — use calm sentence-case typography per branding/DESIGN.md.`,
+      );
+    }
+
+    const lightBlurViolations = findLightSurfaceBackdropBlurs(filePath, content);
+    for (const v of lightBlurViolations) {
+      errors.push(
+        `Blurred light chrome surface in ${v.file}:${v.line}: avoid pairing \`${v.blur}\` with \`${v.surface}\` — use a solid opaque paper surface with hairline border per branding/DESIGN.md.`,
       );
     }
   }
@@ -908,7 +1002,9 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error('CSS hygiene check crashed:', err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((err) => {
+    console.error('CSS hygiene check crashed:', err);
+    process.exit(1);
+  });
+}

@@ -46,6 +46,12 @@ describe('InlineErrorRecoveryComponent', () => {
     expect(root.querySelector('h2')?.textContent?.trim()).toBe(
       'Não foi possível carregar os lançamentos agora',
     );
+    const eyebrow = Array.from(root.querySelectorAll('p')).find((p) =>
+      p.textContent?.includes('Instabilidade temporária'),
+    );
+    expect(eyebrow).toBeDefined();
+    expect(eyebrow?.classList.contains('uppercase')).toBe(false);
+    expect(eyebrow?.classList.contains('tracking-widest')).toBe(false);
     expect(root.textContent).toContain('Instabilidade temporária');
     expect(root.textContent).toContain('Nossos dados estão temporariamente indisponíveis.');
     expect(root.querySelector('[data-testid="secondary-action"]')?.textContent?.trim()).toBe(

@@ -37,7 +37,7 @@ const OBSERVED_SECTION_IDS = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
-      'sticky top-[var(--terraco-navbar-height,59px)] z-20 block w-full border-b border-border-subtle bg-canvas/95 backdrop-blur-md',
+      'sticky top-[var(--terraco-navbar-height,59px)] z-20 block w-full border-b border-border-subtle bg-canvas',
   },
   templateUrl: './launch-section-nav.component.html',
 })

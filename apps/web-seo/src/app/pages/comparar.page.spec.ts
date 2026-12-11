@@ -47,6 +47,14 @@ describe('CompararPageComponent', () => {
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
+    const eyebrow = Array.from(host.querySelectorAll('p')).find((p) =>
+      p.textContent?.includes('Comparativo lado a lado'),
+    );
+    expect(eyebrow).toBeDefined();
+    expect(eyebrow?.classList.contains('uppercase')).toBe(false);
+    expect(eyebrow?.classList.contains('tracking-wider')).toBe(false);
+    expect(eyebrow?.classList.contains('tracking-wide')).toBe(false);
+
     const table = host.querySelector('table');
     expect(table).not.toBeNull();
     expect(table?.textContent).toContain(primeView.nome);
@@ -171,6 +179,18 @@ describe('CompararPageComponent', () => {
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
+    const emptyEyebrow = Array.from(
+      host.querySelectorAll('[data-testid="comparar-empty-state"] p'),
+    ).find((p) => p.textContent?.includes('Comparativo lado a lado'));
+    expect(emptyEyebrow).toBeDefined();
+    expect(emptyEyebrow?.classList.contains('uppercase')).toBe(false);
+    expect(emptyEyebrow?.classList.contains('tracking-wider')).toBe(false);
+
+    const pickerLabel = host.querySelector('label[for="comparar-empty-picker-select"]');
+    expect(pickerLabel).not.toBeNull();
+    expect(pickerLabel?.classList.contains('uppercase')).toBe(false);
+    expect(pickerLabel?.classList.contains('tracking-wider')).toBe(false);
+
     const select = host.querySelector(
       '[data-testid="comparar-empty-picker-select"]',
     ) as HTMLSelectElement | null;

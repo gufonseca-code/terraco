@@ -34,7 +34,7 @@ const SCROLL_THRESHOLD_PX = 12;
       [attr.data-scrolled]="isScrolled() || mobileMenuOpen()"
       [class]="
         isScrolled() || mobileMenuOpen()
-          ? 'border-b border-border-subtle bg-canvas/90 backdrop-blur-md transition-[background-color,border-color] duration-200 motion-reduce:transition-none'
+          ? 'border-b border-border-subtle bg-canvas transition-[background-color,border-color] duration-200 motion-reduce:transition-none'
           : 'border-b border-transparent bg-canvas transition-[background-color,border-color] duration-200 motion-reduce:transition-none'
       "
     >

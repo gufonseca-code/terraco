@@ -50,6 +50,13 @@ describe('TransientErrorPageComponent', () => {
     expect(root.querySelectorAll('header[data-testid="site-header"]').length).toBe(1);
     expect(root.querySelectorAll('footer#contato').length).toBe(1);
 
+    const eyebrow = Array.from(root.querySelectorAll('main p')).find((p) =>
+      p.textContent?.includes('Instabilidade temporária'),
+    );
+    expect(eyebrow).toBeDefined();
+    expect(eyebrow?.classList.contains('uppercase')).toBe(false);
+    expect(eyebrow?.classList.contains('tracking-widest')).toBe(false);
+
     expect(root.querySelector('h1')?.textContent?.trim()).toBe(
       'Não foi possível carregar esta página agora',
     );
