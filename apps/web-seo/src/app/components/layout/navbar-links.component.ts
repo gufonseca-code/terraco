@@ -90,6 +90,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           <button
             type="button"
             data-testid="navbar-favorites-desktop"
+            aria-haspopup="dialog"
             (click)="openComparison($event)"
             [attr.aria-label]="favoritesAriaLabel()"
             class="terraco-nav-morph type-ui-meta inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-1.5 border border-border-subtle bg-surface px-3.5 py-1.5 font-medium text-ink hover:bg-surface-container-high"
@@ -111,6 +112,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           <button
             type="button"
             data-testid="navbar-favorites-mobile"
+            aria-haspopup="dialog"
             (click)="openComparison($event)"
             [attr.aria-label]="favoritesAriaLabel()"
             class="terraco-nav-morph type-ui-meta inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-1.5 border border-border-subtle bg-surface px-3 py-1.5 font-medium text-ink hover:bg-surface-container-high"
@@ -359,7 +361,10 @@ export class NavbarLinksComponent {
   }
 
   openComparison(event?: Event): void {
-    this.closeMobileMenu(false);
+    this.closeAllMenus();
+    if (this.favoritesCount() === 0) {
+      return;
+    }
     const opener = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
     this.favoritesLoader.openComparison(opener);
   }

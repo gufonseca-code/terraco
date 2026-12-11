@@ -207,4 +207,144 @@ describe('bairros-index.helpers', () => {
     expect(inventory.directMatches).toHaveLength(1);
     expect(inventory.catalogQuery).toBe('Santa Efigênia');
   });
+
+  it('does not double-count launches when aliases normalize to the same key', () => {
+    const duplicateDirect = makeBairro({
+      slug: 'santa-efigenia-dup',
+      nome: 'Santa Efigênia',
+      regiao: 'Centro-Sul / Leste',
+      matchBairros: ['Santa Efigênia', 'santa efigenia', '  SANTA EFIGÊNIA  '],
+    });
+    const duplicateNearby = makeBairro({
+      slug: 'floresta-dup',
+      nome: 'Floresta',
+      regiao: 'Centro-Sul / Leste',
+      matchBairros: ['Floresta'],
+      nearbyBairros: ['Santa Efigênia', 'santa efigenia'],
+    });
+    const pairLaunches: readonly LancamentoSummary[] = [
+      makeLaunch({ slug: 'se-1', nome: 'SE Um', bairro: 'Santa Efigênia' }),
+      makeLaunch({ slug: 'se-2', nome: 'SE Dois', bairro: 'santa efigenia' }),
+    ];
+
+    const [directRow, nearbyRow] = buildBairroIndexRows(
+      [duplicateDirect, duplicateNearby],
+      pairLaunches,
+    );
+
+    expect(directRow?.launchCount).toBe(2);
+    expect(directRow?.isNearbyOnly).toBe(false);
+    expect(directRow?.media?.url).toBe('/img/se-1.webp');
+
+    expect(nearbyRow?.launchCount).toBe(2);
+    expect(nearbyRow?.isNearbyOnly).toBe(true);
+    expect(nearbyRow?.searchQuery).toBe('Santa Efigênia');
+    expect(nearbyRow?.media?.url).toBe('/img/se-1.webp');
+  });
+
+  it('selects the earliest launch in allLaunches for media across multiple aliases', () => {
+    const multiDirect = makeBairro({
+      slug: 'multi-direct',
+      nome: 'Região Central',
+      matchBairros: ['Savassi', 'Funcionários'],
+    });
+    const multiNearby = makeBairro({
+      slug: 'multi-nearby',
+      nome: 'Lourdes',
+      matchBairros: ['Lourdes'],
+      nearbyBairros: ['Savassi', 'Funcionários'],
+    });
+    const orderedLaunches: readonly LancamentoSummary[] = [
+      makeLaunch({ slug: 'func-first', nome: 'Primeiro Funcionários', bairro: 'Funcionários' }),
+      makeLaunch({ slug: 'savassi-second', nome: 'Segundo Savassi', bairro: 'Savassi' }),
+    ];
+
+    const [directRow, nearbyRow] = buildBairroIndexRows(
+      [multiDirect, multiNearby],
+      orderedLaunches,
+    );
+
+    expect(directRow?.launchCount).toBe(2);
+    expect(directRow?.media?.url).toBe('/img/func-first.webp');
+    expect(directRow?.media?.caption).toBe('Primeiro Funcionários · Funcionários');
+
+    expect(nearbyRow?.launchCount).toBe(2);
+    expect(nearbyRow?.isNearbyOnly).toBe(true);
+    expect(nearbyRow?.searchQuery).toBe('Savassi');
+    expect(nearbyRow?.media?.url).toBe('/img/func-first.webp');
+    expect(nearbyRow?.media?.caption).toBe('Primeiro Funcionários · Funcionários');
+  });
+
+  it('trims nearbyBairros[0] and falls back to matched launch bairro when nearbyBairros[0] is whitespace', () => {
+    const trimmedNearby = makeBairro({
+      slug: 'trimmed-nearby',
+      nome: 'Gutierrez',
+      matchBairros: ['Gutierrez'],
+      nearbyBairros: ['  Estoril  '],
+    });
+    const whitespaceFirstNearby = makeBairro({
+      slug: 'whitespace-nearby',
+      nome: 'Grajaú',
+      matchBairros: ['Grajaú'],
+      nearbyBairros: ['   ', 'Estoril'],
+    });
+
+    const [trimmedRow, whitespaceRow] = buildBairroIndexRows(
+      [trimmedNearby, whitespaceFirstNearby],
+      launches,
+    );
+
+    expect(trimmedRow?.isNearbyOnly).toBe(true);
+    expect(trimmedRow?.searchQuery).toBe('Estoril');
+
+    expect(whitespaceRow?.isNearbyOnly).toBe(true);
+    expect(whitespaceRow?.searchQuery).toBe('Estoril');
+    expect(whitespaceRow?.media?.url).toBe('/img/prime-view.webp');
+
+    const whitespaceInventory = resolveBairroInventory(whitespaceFirstNearby, launches);
+    expect(whitespaceInventory.catalogQuery).toBe('Estoril');
+    expect(whitespaceInventory.primaryNearbyBairro).toBe('Estoril');
+  });
+
+  it('handles empty bairros, empty launches, and preserves both arrays in resolveBairroInventory', () => {
+    expect(buildBairroIndexRows([], launches)).toEqual([]);
+
+    const emptyLaunchRows = buildBairroIndexRows([estoril, buritis], []);
+    expect(emptyLaunchRows.map((row) => row.launchCount)).toEqual([0, 0]);
+    expect(emptyLaunchRows.map((row) => row.isNearbyOnly)).toEqual([false, false]);
+    expect(emptyLaunchRows.map((row) => row.searchQuery)).toEqual(['Estoril', 'Buritis']);
+    expect(emptyLaunchRows.map((row) => row.media)).toEqual([null, null]);
+
+    const estorilWithNearby = makeBairro({
+      slug: 'estoril-with-nearby',
+      nome: 'Estoril',
+      nearbyBairros: ['Santa Efigênia'],
+    });
+    const inventory = resolveBairroInventory(estorilWithNearby, launches);
+    expect(inventory.directMatches).toHaveLength(1);
+    expect(inventory.nearbyMatches).toHaveLength(1);
+    expect(inventory.launchCount).toBe(1);
+    expect(inventory.isNearbyOnly).toBe(false);
+  });
+
+  it('computes filter counts identically across overlapping region names and launch statuses', () => {
+    const overlappingRegion = makeBairro({
+      slug: 'multi-region',
+      nome: 'Fronteira',
+      regiao: 'Região Oeste / Centro-Sul / Noroeste',
+      matchBairros: ['Estoril'],
+    });
+    const rows = buildBairroIndexRows(
+      [estoril, buritis, santaEfigenia, serrano, overlappingRegion],
+      launches,
+    );
+
+    expect(computeBairroFilterCounts(rows)).toEqual({
+      todos: 5,
+      oeste: 3,
+      'centro-leste': 2,
+      noroeste: 2,
+      'com-lancamentos': 3,
+    });
+  });
 });

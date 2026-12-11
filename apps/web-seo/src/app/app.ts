@@ -96,6 +96,7 @@ export class AppComponent {
       return;
     }
 
+    let hasCompletedInitialNavigation = this.router.navigated;
     let showTimer: ReturnType<typeof setTimeout> | null = null;
     const clearTimer = () => {
       if (showTimer !== null) {
@@ -112,6 +113,9 @@ export class AppComponent {
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationStart) {
         clearTimer();
+        if (!hasCompletedInitialNavigation) {
+          return;
+        }
         // Delay 120ms so instant prerendered/cached navigations never flash.
         showTimer = setTimeout(() => {
           this.isNavigating.set(true);
@@ -121,6 +125,7 @@ export class AppComponent {
         event instanceof NavigationCancel ||
         event instanceof NavigationError
       ) {
+        hasCompletedInitialNavigation = true;
         clearTimer();
         this.isNavigating.set(false);
         if (event instanceof NavigationEnd) {
