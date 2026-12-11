@@ -1,0 +1,54 @@
+<button
+  #triggerRef
+  type="button"
+  appM3Button
+  [variant]="m3Variant()"
+  (click)="onShare($event)"
+  (keydown)="onTriggerKeydown($event)"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="menuOpen()"
+  [attr.aria-controls]="menuOpen() ? menuId : null"
+  [attr.aria-label]="resolvedAriaLabel()"
+  [attr.title]="copied() ? 'Link copiado' : label()"
+  [class]="buttonClasses()"
+>
+  <app-icon [name]="copied() ? 'check' : 'share'" [svgClass]="iconClasses()" />
+  @if (variant() === 'button') {
+    <span [class]="compactOnMobile() ? 'hidden sm:inline' : ''">
+      {{ copied() ? 'Link copiado' : label() }}
+    </span>
+  }
+</button>
+
+@if (menuOpen()) {
+  <div [id]="menuId" role="menu" [attr.aria-label]="resolvedAriaLabel()" [class]="menuClasses()">
+    <a
+      #menuItemRef
+      role="menuitem"
+      [attr.tabindex]="activeItemIndex() === 0 ? 0 : -1"
+      [href]="whatsappHref()"
+      target="_blank"
+      rel="noopener noreferrer"
+      (focus)="activeItemIndex.set(0)"
+      (keydown)="onMenuKeydown($event)"
+      (click)="onWhatsAppClick($event)"
+      class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-ink transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink motion-reduce:transition-none"
+    >
+      <app-icon name="whatsapp" svgClass="h-4 w-4 shrink-0 text-brand" />
+      <span>Enviar no WhatsApp</span>
+    </a>
+    <button
+      #menuItemRef
+      type="button"
+      role="menuitem"
+      [attr.tabindex]="activeItemIndex() === 1 ? 0 : -1"
+      (focus)="activeItemIndex.set(1)"
+      (keydown)="onMenuKeydown($event)"
+      (click)="onCopyClick($event)"
+      class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-ink transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink motion-reduce:transition-none"
+    >
+      <app-icon [name]="copied() ? 'check' : 'share'" svgClass="h-4 w-4 shrink-0 text-ink-muted" />
+      <span>Copiar link</span>
+    </button>
+  </div>
+}

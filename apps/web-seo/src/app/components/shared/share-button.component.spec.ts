@@ -347,6 +347,266 @@ describe('ShareButtonComponent', () => {
     expect(liveAnnouncer.message()).toBe('Link copiado');
   });
 
+  it('opens fallback menu with Enter, Space, and ArrowDown focusing Enviar no WhatsApp with roving tabindex', async () => {
+    setNavigatorShare(undefined);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    try {
+      await fixture.whenStable();
+      const trigger = hostEl.querySelector('button') as HTMLButtonElement;
+
+      for (const key of ['Enter', ' ', 'ArrowDown'] as const) {
+        trigger.focus();
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+        trigger.dispatchEvent(event);
+        await fixture.whenStable();
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(fixture.componentInstance.menuOpen()).toBe(true);
+        expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+        const whatsappLink = hostEl.querySelector('a[role="menuitem"]') as HTMLAnchorElement | null;
+        const copyItem = hostEl.querySelector(
+          'button[role="menuitem"]',
+        ) as HTMLButtonElement | null;
+        expect(whatsappLink).not.toBeNull();
+        expect(copyItem).not.toBeNull();
+        expect(document.activeElement).toBe(whatsappLink);
+        expect(whatsappLink?.getAttribute('tabindex')).toBe('0');
+        expect(copyItem?.getAttribute('tabindex')).toBe('-1');
+
+        fixture.componentInstance.closeMenu();
+        await fixture.whenStable();
+      }
+    } finally {
+      hostEl.remove();
+    }
+  });
+
+  it('opens fallback menu with ArrowUp focusing Copiar link with roving tabindex', async () => {
+    setNavigatorShare(undefined);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    try {
+      await fixture.whenStable();
+      const trigger = hostEl.querySelector('button') as HTMLButtonElement;
+      trigger.focus();
+
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowUp',
+        bubbles: true,
+        cancelable: true,
+      });
+      trigger.dispatchEvent(event);
+      await fixture.whenStable();
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(fixture.componentInstance.menuOpen()).toBe(true);
+
+      const whatsappLink = hostEl.querySelector('a[role="menuitem"]') as HTMLAnchorElement | null;
+      const copyItem = hostEl.querySelector('button[role="menuitem"]') as HTMLButtonElement | null;
+      expect(document.activeElement).toBe(copyItem);
+      expect(copyItem?.getAttribute('tabindex')).toBe('0');
+      expect(whatsappLink?.getAttribute('tabindex')).toBe('-1');
+    } finally {
+      hostEl.remove();
+    }
+  });
+
+  it('navigates open menu with ArrowDown, ArrowUp, Home, and End with wrap-around and roving tabindex', async () => {
+    setNavigatorShare(undefined);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    try {
+      await fixture.whenStable();
+      const trigger = hostEl.querySelector('button') as HTMLButtonElement;
+      trigger.focus();
+
+      trigger.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+
+      const whatsappLink = hostEl.querySelector('a[role="menuitem"]') as HTMLAnchorElement;
+      const copyItem = hostEl.querySelector('button[role="menuitem"]') as HTMLButtonElement;
+      expect(document.activeElement).toBe(whatsappLink);
+
+      // ArrowDown: 0 -> 1
+      whatsappLink.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(copyItem);
+      expect(copyItem.getAttribute('tabindex')).toBe('0');
+      expect(whatsappLink.getAttribute('tabindex')).toBe('-1');
+
+      // ArrowDown wraps: 1 -> 0
+      copyItem.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(whatsappLink);
+      expect(whatsappLink.getAttribute('tabindex')).toBe('0');
+      expect(copyItem.getAttribute('tabindex')).toBe('-1');
+
+      // ArrowUp wraps: 0 -> 1
+      whatsappLink.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(copyItem);
+      expect(copyItem.getAttribute('tabindex')).toBe('0');
+      expect(whatsappLink.getAttribute('tabindex')).toBe('-1');
+
+      // Home -> 0
+      copyItem.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(whatsappLink);
+      expect(whatsappLink.getAttribute('tabindex')).toBe('0');
+      expect(copyItem.getAttribute('tabindex')).toBe('-1');
+
+      // End -> 1
+      whatsappLink.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(copyItem);
+      expect(copyItem.getAttribute('tabindex')).toBe('0');
+      expect(whatsappLink.getAttribute('tabindex')).toBe('-1');
+    } finally {
+      hostEl.remove();
+    }
+  });
+
+  it('restores focus to trigger when activating Copiar link or Enviar no WhatsApp (including via Space)', async () => {
+    setNavigatorShare(undefined);
+    const clipboardWriteMock = vi.fn(() => Promise.resolve());
+    setNavigatorClipboard(clipboardWriteMock);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    try {
+      await fixture.whenStable();
+      const trigger = hostEl.querySelector('button') as HTMLButtonElement;
+
+      // 1. Activate Copiar link
+      trigger.focus();
+      trigger.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+
+      const copyItem = hostEl.querySelector('button[role="menuitem"]') as HTMLButtonElement;
+      expect(document.activeElement).toBe(copyItem);
+
+      copyItem.click();
+      await Promise.resolve();
+      await Promise.resolve();
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.menuOpen()).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+
+      // 2. Activate Enviar no WhatsApp with Space
+      trigger.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+
+      const whatsappLink = hostEl.querySelector('a[role="menuitem"]') as HTMLAnchorElement;
+      expect(document.activeElement).toBe(whatsappLink);
+      const clickSpy = vi.fn((e: MouseEvent) => e.preventDefault());
+      whatsappLink.addEventListener('click', clickSpy);
+
+      const spaceEvent = new KeyboardEvent('keydown', {
+        key: ' ',
+        bubbles: true,
+        cancelable: true,
+      });
+      whatsappLink.dispatchEvent(spaceEvent);
+      await fixture.whenStable();
+
+      expect(spaceEvent.defaultPrevented).toBe(true);
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+      expect(fixture.componentInstance.menuOpen()).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+    } finally {
+      hostEl.remove();
+    }
+  });
+
+  it('closes menu on Tab and Shift+Tab without trapping focus, and does not steal focus on outside click', async () => {
+    setNavigatorShare(undefined);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const outsideButton = document.createElement('button');
+    outsideButton.type = 'button';
+    outsideButton.textContent = 'Outside';
+    document.body.appendChild(hostEl);
+    document.body.appendChild(outsideButton);
+    try {
+      await fixture.whenStable();
+      const trigger = hostEl.querySelector('button') as HTMLButtonElement;
+
+      for (const shiftKey of [false, true]) {
+        trigger.focus();
+        trigger.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+        );
+        await fixture.whenStable();
+
+        const whatsappLink = hostEl.querySelector('a[role="menuitem"]') as HTMLAnchorElement;
+        expect(document.activeElement).toBe(whatsappLink);
+
+        const tabEvent = new KeyboardEvent('keydown', {
+          key: 'Tab',
+          shiftKey,
+          bubbles: true,
+          cancelable: true,
+        });
+        whatsappLink.dispatchEvent(tabEvent);
+        await fixture.whenStable();
+
+        expect(tabEvent.defaultPrevented).toBe(false);
+        expect(fixture.componentInstance.menuOpen()).toBe(false);
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      }
+
+      // Outside click closes menu without restoring focus back to trigger
+      trigger.focus();
+      trigger.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+      expect(fixture.componentInstance.menuOpen()).toBe(true);
+
+      outsideButton.focus();
+      outsideButton.click();
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.menuOpen()).toBe(false);
+      expect(document.activeElement).toBe(outsideButton);
+    } finally {
+      outsideButton.remove();
+      hostEl.remove();
+    }
+  });
+
+  it('preserves async navigator.share flow when activating trigger via Enter or Space', async () => {
+    const shareMock = vi.fn(() => Promise.resolve());
+    setNavigatorShare(shareMock);
+    await fixture.whenStable();
+
+    const trigger = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    trigger.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    await Promise.resolve();
+
+    expect(shareMock).toHaveBeenCalledTimes(1);
+    expect(fixture.componentInstance.menuOpen()).toBe(false);
+  });
+
   it('is a no-op during SSR when PLATFORM_ID is server', async () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -365,6 +625,15 @@ describe('ShareButtonComponent', () => {
 
     const button = serverFixture.nativeElement.querySelector('button') as HTMLButtonElement;
     button.click();
+    button.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+    );
+    button.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
+    );
+    button.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
     await Promise.resolve();
 
     expect(shareMock).not.toHaveBeenCalled();

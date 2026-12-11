@@ -5,11 +5,13 @@ import {
   DestroyRef,
   ElementRef,
   PLATFORM_ID,
+  afterRenderEffect,
   computed,
   inject,
   input,
   signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { LiveAnnouncerService, ToastService } from '../../core';
 import { restoreFocus } from './dialog.utils';
@@ -41,61 +43,7 @@ let nextShareMenuId = 0;
     '[class.w-full]': 'fullWidth()',
     '(document:keydown.escape)': 'onDocumentEscape($event)',
   },
-  template: `
-    <button
-      #triggerRef
-      type="button"
-      appM3Button
-      [variant]="m3Variant()"
-      (click)="onShare($event)"
-      aria-haspopup="menu"
-      [attr.aria-expanded]="menuOpen()"
-      [attr.aria-controls]="menuOpen() ? menuId : null"
-      [attr.aria-label]="resolvedAriaLabel()"
-      [attr.title]="copied() ? 'Link copiado' : label()"
-      [class]="buttonClasses()"
-    >
-      <app-icon [name]="copied() ? 'check' : 'share'" [svgClass]="iconClasses()" />
-      @if (variant() === 'button') {
-        <span [class]="compactOnMobile() ? 'hidden sm:inline' : ''">
-          {{ copied() ? 'Link copiado' : label() }}
-        </span>
-      }
-    </button>
-
-    @if (menuOpen()) {
-      <div
-        [id]="menuId"
-        role="menu"
-        [attr.aria-label]="resolvedAriaLabel()"
-        [class]="menuClasses()"
-      >
-        <a
-          role="menuitem"
-          [href]="whatsappHref()"
-          target="_blank"
-          rel="noopener noreferrer"
-          (click)="onWhatsAppClick($event)"
-          class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-ink transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink motion-reduce:transition-none"
-        >
-          <app-icon name="whatsapp" svgClass="h-4 w-4 shrink-0 text-brand" />
-          <span>Enviar no WhatsApp</span>
-        </a>
-        <button
-          type="button"
-          role="menuitem"
-          (click)="onCopyClick($event)"
-          class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-ink transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink motion-reduce:transition-none"
-        >
-          <app-icon
-            [name]="copied() ? 'check' : 'share'"
-            svgClass="h-4 w-4 shrink-0 text-ink-muted"
-          />
-          <span>Copiar link</span>
-        </button>
-      </div>
-    }
-  `,
+  templateUrl: './share-button.component.html',
 })
 export class ShareButtonComponent {
   private readonly platformId = inject(PLATFORM_ID);
@@ -117,10 +65,13 @@ export class ShareButtonComponent {
 
   readonly copied = signal(false);
   readonly menuOpen = signal(false);
+  readonly activeItemIndex = signal<number>(0);
 
   protected readonly menuId = `share-menu-${++nextShareMenuId}`;
 
   private readonly triggerRef = viewChild<ElementRef<HTMLButtonElement>>('triggerRef');
+  private readonly menuItemRefs = viewChildren<ElementRef<HTMLElement>>('menuItemRef');
+  private readonly pendingFocusIndex = signal<number | null>(null);
   private resetTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly m3Variant = computed<M3ButtonVariant>(() =>
@@ -184,6 +135,24 @@ export class ShareButtonComponent {
       }
     });
 
+    afterRenderEffect(() => {
+      if (!this.isBrowser || !this.menuOpen()) {
+        return;
+      }
+      const targetIndex = this.pendingFocusIndex();
+      if (targetIndex === null) {
+        return;
+      }
+      const items = this.menuItemRefs();
+      if (items.length === 0) {
+        return;
+      }
+      const clampedIndex = Math.min(Math.max(targetIndex, 0), items.length - 1);
+      this.pendingFocusIndex.set(null);
+      this.activeItemIndex.set(clampedIndex);
+      items[clampedIndex]?.nativeElement.focus();
+    });
+
     this.destroyRef.onDestroy(() => {
       this.clearResetTimer();
     });
@@ -193,6 +162,134 @@ export class ShareButtonComponent {
     event.preventDefault();
     event.stopPropagation();
 
+    await this.activateShare(this.isKeyboardActivation(event));
+  }
+
+  onTriggerKeydown(event: KeyboardEvent): void {
+    if (!this.isBrowser || !this.url().trim()) {
+      return;
+    }
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      event.stopPropagation();
+      const targetIndex = event.key === 'ArrowUp' ? 1 : 0;
+      this.openFallbackMenu(targetIndex);
+      return;
+    }
+
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      event.stopPropagation();
+      void this.activateShare(true);
+    }
+  }
+
+  onMenuKeydown(event: KeyboardEvent): void {
+    if (!this.menuOpen()) {
+      return;
+    }
+
+    const items = this.menuItemRefs();
+    if (items.length === 0) {
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      this.closeMenu();
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.closeMenu();
+      if (this.isBrowser) {
+        restoreFocus(this.triggerRef()?.nativeElement);
+      }
+      return;
+    }
+
+    if (event.key === ' ') {
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      const anchor = target?.closest<HTMLAnchorElement>('a[role="menuitem"]');
+      if (anchor) {
+        event.preventDefault();
+        event.stopPropagation();
+        anchor.click();
+      }
+      return;
+    }
+
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    const focusedIndex = items.findIndex((item) => item.nativeElement === activeEl);
+    const currentIndex = focusedIndex >= 0 ? focusedIndex : this.activeItemIndex();
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.focusMenuItem(currentIndex + 1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.focusMenuItem(currentIndex - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.focusMenuItem(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.focusMenuItem(items.length - 1);
+    }
+  }
+
+  onWhatsAppClick(event: MouseEvent): void {
+    event.stopPropagation();
+    this.closeMenu();
+    if (this.isBrowser) {
+      restoreFocus(this.triggerRef()?.nativeElement);
+    }
+  }
+
+  async onCopyClick(event: MouseEvent): Promise<void> {
+    event.preventDefault();
+    event.stopPropagation();
+    this.closeMenu();
+
+    if (!this.isBrowser) {
+      return;
+    }
+
+    restoreFocus(this.triggerRef()?.nativeElement);
+
+    const shareUrl = this.url().trim();
+    if (!shareUrl) {
+      return;
+    }
+
+    await this.copyToClipboard(shareUrl);
+  }
+
+  onDocumentEscape(event: Event): void {
+    if (!this.menuOpen()) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    this.closeMenu();
+    if (this.isBrowser) {
+      restoreFocus(this.triggerRef()?.nativeElement);
+    }
+  }
+
+  closeMenu(): void {
+    this.menuOpen.set(false);
+    this.pendingFocusIndex.set(null);
+    this.activeItemIndex.set(0);
+  }
+
+  private async activateShare(focusFirstItem: boolean): Promise<void> {
     if (!this.isBrowser) {
       return;
     }
@@ -224,45 +321,37 @@ export class ShareButtonComponent {
       }
     }
 
-    this.menuOpen.set(true);
+    this.openFallbackMenu(focusFirstItem ? 0 : null);
   }
 
-  onWhatsAppClick(event: MouseEvent): void {
-    event.stopPropagation();
-    this.closeMenu();
-  }
+  private openFallbackMenu(focusIndex: number | null): void {
+    this.activeItemIndex.set(focusIndex ?? 0);
 
-  async onCopyClick(event: MouseEvent): Promise<void> {
-    event.preventDefault();
-    event.stopPropagation();
-    this.closeMenu();
-
-    if (!this.isBrowser) {
-      return;
-    }
-
-    const shareUrl = this.url().trim();
-    if (!shareUrl) {
-      return;
-    }
-
-    await this.copyToClipboard(shareUrl);
-  }
-
-  onDocumentEscape(event: Event): void {
     if (!this.menuOpen()) {
+      this.pendingFocusIndex.set(focusIndex);
+      this.menuOpen.set(true);
       return;
     }
-    event.preventDefault();
-    event.stopPropagation();
-    this.closeMenu();
-    if (this.isBrowser) {
-      restoreFocus(this.triggerRef()?.nativeElement);
+
+    if (focusIndex !== null) {
+      this.focusMenuItem(focusIndex);
     }
   }
 
-  closeMenu(): void {
-    this.menuOpen.set(false);
+  private focusMenuItem(index: number): void {
+    const items = this.menuItemRefs();
+    if (items.length === 0) {
+      return;
+    }
+    const safeIndex = ((index % items.length) + items.length) % items.length;
+    this.activeItemIndex.set(safeIndex);
+    if (this.isBrowser) {
+      items[safeIndex]?.nativeElement.focus();
+    }
+  }
+
+  private isKeyboardActivation(event: Event): boolean {
+    return !(event instanceof MouseEvent) || event.detail === 0;
   }
 
   private async copyToClipboard(url: string): Promise<void> {
