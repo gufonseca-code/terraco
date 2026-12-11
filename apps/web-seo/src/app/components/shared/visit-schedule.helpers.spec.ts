@@ -158,8 +158,11 @@ describe('visit-schedule.helpers', () => {
         'Atendimento presencial agendado: Rua Brumadinho, 165, esquina com Rua Chapecó — Prado.',
       );
 
-      expect(resolveVisitVenueHint('presencial', null)).toContain(
-        'Atendimento presencial em Belo Horizonte',
+      expect(resolveVisitVenueHint('presencial', null)).toBe(
+        'Atendimento presencial em Belo Horizonte.',
+      );
+      expect(resolveVisitVenueHint('presencial', { decoradoDisponivel: true })).toBe(
+        'Atendimento presencial no decorado.',
       );
     });
   });

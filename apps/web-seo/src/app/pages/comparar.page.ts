@@ -153,9 +153,11 @@ export class CompararPageComponent {
   readonly subtitleText = computed(() => {
     const count = this.launchCount();
     if (count === 1) {
-      return '1 lançamento selecionado em Belo Horizonte. Você pode adicionar outros empreendimentos pelo catálogo.';
+      return this.showInlinePicker()
+        ? '1 lançamento em Belo Horizonte. Adicione outro empreendimento abaixo para comparar.'
+        : '1 lançamento em Belo Horizonte.';
     }
-    return `${count} lançamentos lado a lado em Belo Horizonte com plantas, metragem, entrega e condições abertas.`;
+    return `${count} lançamentos em Belo Horizonte`;
   });
 
   constructor() {

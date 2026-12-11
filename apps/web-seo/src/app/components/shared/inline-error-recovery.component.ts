@@ -69,7 +69,7 @@ export type InlineErrorHeadingLevel = 'h2' | 'h3' | 'p';
   `,
 })
 export class InlineErrorRecoveryComponent {
-  readonly eyebrow = input<string>('Instabilidade temporária');
+  readonly eyebrow = input<string>('');
   readonly heading = input.required<string>();
   readonly headingLevel = input<InlineErrorHeadingLevel>('h2');
   readonly message = input.required<string>();

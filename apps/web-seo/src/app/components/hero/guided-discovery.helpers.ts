@@ -8,10 +8,10 @@ export const OBJETIVO_OPTIONS: readonly ObjetivoOption[] = [
 
 export function buildCatalogEntrySubtitle(launchCount: number): string {
   if (launchCount === 1) {
-    return '1 lançamento aberto para você comparar no catálogo completo.';
+    return '1 lançamento em Belo Horizonte para comparar.';
   }
   if (launchCount > 1) {
-    return `Todos os ${launchCount} lançamentos abertos para você comparar no catálogo completo.`;
+    return `${launchCount} lançamentos em Belo Horizonte para comparar.`;
   }
-  return 'Veja os lançamentos abertos no catálogo completo.';
+  return 'Explore os lançamentos em Belo Horizonte.';
 }

@@ -36,10 +36,10 @@ describe('GuidedDiscoveryComponent', () => {
     const section = root.querySelector('section#descoberta-guiada');
     expect(section).not.toBeNull();
     expect(section?.querySelector('h2')?.textContent?.trim()).toBe(
-      'Filtrar por objetivo ou bairro em BH',
+      'Comece pelo seu momento ou bairro em BH',
     );
     expect(section?.textContent).toContain(
-      `Todos os ${LANCAMENTOS.length} lançamentos abertos para você comparar no catálogo completo.`,
+      `${LANCAMENTOS.length} lançamentos em Belo Horizonte para comparar.`,
     );
 
     expect(root.querySelector('[data-testid="guided-discovery-matches"]')).toBeNull();

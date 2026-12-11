@@ -48,7 +48,8 @@ describe('TrustConciergeComponent', () => {
 
     const text = section?.textContent ?? '';
     expect(text).toContain('Atendimento claro em BH');
-    expect(text).toContain('Plantas, metragens, previsão de entrega e valores');
+    expect(text).toContain('Converse direto com um corretor em Belo Horizonte pelo WhatsApp');
+    expect(text).not.toContain('abrir o WhatsApp com a mensagem pronta');
     expect(text).not.toMatch(/\b0[123]\b/);
   });
 

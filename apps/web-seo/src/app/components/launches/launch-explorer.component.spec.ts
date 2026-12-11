@@ -565,8 +565,14 @@ describe('LaunchExplorerComponent', () => {
       '[data-testid="relax-filter-tipologia"]',
     );
     const relaxQueryBtn = hostEl.querySelector<HTMLButtonElement>('[data-testid="relax-filter-q"]');
-    expect(relaxTipologiaBtn?.textContent).toContain('Remover tipologia: Studio (1 lançamento)');
-    expect(relaxQueryBtn?.textContent).toContain('Remover busca: Serrano (2 lançamentos)');
+    expect(relaxTipologiaBtn?.textContent).toContain('Tipologia: Studio (1 lançamento)');
+    expect(relaxQueryBtn?.textContent).toContain('Busca: Serrano (2 lançamentos)');
+    expect(relaxTipologiaBtn?.getAttribute('aria-label')).toBe(
+      'Remover filtro Tipologia: Studio (1 lançamento)',
+    );
+    expect(relaxQueryBtn?.getAttribute('aria-label')).toBe(
+      'Remover filtro Busca: Serrano (2 lançamentos)',
+    );
     expect(relaxTipologiaBtn?.classList.contains('terraco-m3-chip')).toBe(true);
     expect(relaxTipologiaBtn?.classList.contains('terraco-m3-chip--active')).toBe(false);
     expect(relaxQueryBtn?.classList.contains('terraco-m3-chip')).toBe(true);

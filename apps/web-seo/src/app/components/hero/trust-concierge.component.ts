@@ -72,9 +72,8 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
             </h2>
 
             <p class="mt-4 max-w-[46ch] type-body-md text-ink-inverse/80 sm:mt-5">
-              Plantas, metragens, previsão de entrega e valores ficam abertos na página antes de
-              qualquer contato. Quando quiser avançar, você conversa direto com um corretor em Belo
-              Horizonte pelo WhatsApp — online ou em visita presencial.
+              Converse direto com um corretor em Belo Horizonte pelo WhatsApp — online ou em visita
+              presencial.
             </p>
           </div>
 
@@ -83,8 +82,7 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
           >
             <h3 class="type-heading-md text-ink-inverse">Quer falar direto sobre o seu plano?</h3>
             <p class="mt-2 max-w-[52ch] type-body-md text-ink-inverse/80">
-              Escolha o assunto para abrir o WhatsApp com a mensagem pronta e falar com nossa equipe
-              em BH.
+              Escolha o assunto e fale direto com nossa equipe em BH.
             </p>
 
             <div

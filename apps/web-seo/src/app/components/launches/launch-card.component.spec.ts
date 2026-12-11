@@ -105,4 +105,24 @@ describe('LaunchCardComponent', () => {
     shareButton?.click();
     expect(cardClickSpy).not.toHaveBeenCalled();
   });
+
+  it('hides the generic "Lançamento" badge pill while keeping distinctive badges such as "Pré-lançamento"', async () => {
+    const standardLaunch = LANCAMENTOS.find((item) => item.badge === 'Lançamento');
+    const preLaunch = LANCAMENTOS.find((item) => item.badge === 'Pré-lançamento');
+    expect(standardLaunch).toBeDefined();
+    expect(preLaunch).toBeDefined();
+
+    fixture.componentRef.setInput('launch', standardLaunch!);
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('span.rounded-pill')).toBeNull();
+
+    const preLaunchFixture = TestBed.createComponent(LaunchCardComponent);
+    preLaunchFixture.componentRef.setInput('launch', preLaunch!);
+    await preLaunchFixture.whenStable();
+    const preLaunchHost = preLaunchFixture.nativeElement as HTMLElement;
+    expect(preLaunchHost.querySelector('span.rounded-pill')?.textContent?.trim()).toBe(
+      'Pré-lançamento',
+    );
+  });
 });

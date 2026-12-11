@@ -72,19 +72,47 @@ const BANNED_RULES = [
     pattern: /\b(?:sem|nem)\s+spam\b/gi,
     reason: 'Defensive anti-friction boilerplate; use calm, direct copy.',
   },
+  {
+    id: 'url-jargon-informados-na-url',
+    pattern: /\binformados\s+na\s+url\b/gi,
+    reason:
+      'Technical URL jargon in user-facing copy; refer to the shared link in plain Portuguese.',
+  },
+  {
+    id: 'meta-ux-whatsapp-mensagem-pronta',
+    pattern: /\babrir\s+o\s+whatsapp\s+com\s+a\s+mensagem\s+pronta\b/gi,
+    reason:
+      'Meta-UX mechanics narration; invite direct WhatsApp contact without explaining prefilled message mechanics.',
+  },
+  {
+    id: 'redundant-chip-remover-prefix',
+    pattern: /\bRemover\s+(?:tipologia|bairro|busca|filtro|pre[çc]o|metragem|vagas|entrega)\s*:/gi,
+    reason:
+      'Redundant "Remover " prefix on visible filter chip labels; use a concise label with a close icon and aria-label.',
+  },
 ];
 
-const DUPLICATE_SLOGAN_RULE = {
-  id: 'duplicate-atendimento-humano',
-  pattern: /\batendimento\s+humano\s+em\s+bh\b/gi,
-  maxPerFile: 1,
-  reason: 'Duplicate concierge slogan in the same file; state human support at most once.',
-};
+const DUPLICATE_PHRASE_RULES = [
+  {
+    id: 'duplicate-atendimento-humano',
+    pattern: /\batendimento\s+humano\s+em\s+bh\b/gi,
+    maxPerFile: 1,
+    reason: 'Duplicate concierge slogan in the same file; state human support at most once.',
+  },
+  {
+    id: 'duplicate-lado-a-lado',
+    pattern: /\blado\s+a\s+lado\b/gi,
+    maxPerFile: 1,
+    reason:
+      'Repeated "lado a lado" phrasing in the same file; state comparison layout at most once.',
+  },
+];
 
 /**
  * Explicit, documented exceptions aligned with branding/DESIGN.md:
  * - `hero-search.component.ts`: Main hero brand headline ("Seu próximo canto, sem burocracia.").
  * - `site.config.ts`: WhatsApp channel metadata description ("Atendimento direto e sem burocracia").
+ * - `seo.service.ts` / `seo-jsonld.builders.ts`: Mutually-exclusive empty vs. populated comparison SEO metadata branches.
  */
 const ALLOWLIST = [
   {
@@ -96,6 +124,16 @@ const ALLOWLIST = [
     relativePath: 'apps/web-seo/src/app/core/site.config.ts',
     ruleId: 'sem-burocracia',
     maxOccurrences: 1,
+  },
+  {
+    relativePath: 'apps/web-seo/src/app/core/seo.service.ts',
+    ruleId: 'duplicate-lado-a-lado',
+    maxOccurrences: 2,
+  },
+  {
+    relativePath: 'apps/web-seo/src/app/core/seo-jsonld.builders.ts',
+    ruleId: 'duplicate-lado-a-lado',
+    maxOccurrences: 2,
   },
 ];
 
@@ -171,15 +209,21 @@ async function main() {
       }
     }
 
-    const sloganMatches = [...stripped.matchAll(DUPLICATE_SLOGAN_RULE.pattern)];
-    if (sloganMatches.length > DUPLICATE_SLOGAN_RULE.maxPerFile) {
-      for (let idx = DUPLICATE_SLOGAN_RULE.maxPerFile; idx < sloganMatches.length; idx += 1) {
-        const match = sloganMatches[idx];
-        const line = lineNumberAt(stripped, match.index ?? 0);
-        const snippet = match[0].replace(/\s+/g, ' ');
-        violations.push(
-          `${relativePath}:${line} — "${snippet}" (${DUPLICATE_SLOGAN_RULE.id}: ${DUPLICATE_SLOGAN_RULE.reason})`,
-        );
+    for (const duplicateRule of DUPLICATE_PHRASE_RULES) {
+      const phraseMatches = [...stripped.matchAll(duplicateRule.pattern)];
+      const maxAllowed = Math.max(
+        duplicateRule.maxPerFile,
+        getAllowedCount(relativePath, duplicateRule.id),
+      );
+      if (phraseMatches.length > maxAllowed) {
+        for (let idx = maxAllowed; idx < phraseMatches.length; idx += 1) {
+          const match = phraseMatches[idx];
+          const line = lineNumberAt(stripped, match.index ?? 0);
+          const snippet = match[0].replace(/\s+/g, ' ');
+          violations.push(
+            `${relativePath}:${line} — "${snippet}" (${duplicateRule.id}: ${duplicateRule.reason})`,
+          );
+        }
       }
     }
   }

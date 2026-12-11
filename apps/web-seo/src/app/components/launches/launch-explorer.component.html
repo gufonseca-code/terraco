@@ -432,7 +432,7 @@
         cardTestId="lancamentos-error-recovery"
         heading="Não foi possível carregar os lançamentos agora"
         headingLevel="h2"
-        message="Nossos dados estão temporariamente indisponíveis. Tente novamente em instantes para ver os lançamentos em Belo Horizonte."
+        message="Tente novamente em instantes para ver os lançamentos em Belo Horizonte."
         [retrying]="isLoading()"
         (retry)="retryLaunches()"
       >
@@ -583,6 +583,9 @@
                     tone="brand"
                     [active]="false"
                     (click)="applyRelaxation(option.key)"
+                    [attr.aria-label]="
+                      'Remover filtro ' + option.label + ' (' + option.countLabel + ')'
+                    "
                     [attr.data-testid]="'relax-filter-' + option.key"
                     class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-3.5 py-1.5 sm:text-ui-label"
                   >

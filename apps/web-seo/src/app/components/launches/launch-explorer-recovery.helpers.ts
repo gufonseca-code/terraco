@@ -88,7 +88,7 @@ export function computeFilterRelaxationOptions(
   if (trimmedTipologia && normalizeSearchText(trimmedTipologia) !== 'todas') {
     pushIfMatches(
       'tipologia',
-      `Remover tipologia: ${trimmedTipologia}`,
+      `Tipologia: ${trimmedTipologia}`,
       filterLancamentos(
         trimmedQuery,
         trimmedActiveFilter || 'Todos',
@@ -104,7 +104,7 @@ export function computeFilterRelaxationOptions(
   if (trimmedBairro && normalizeSearchText(trimmedBairro) !== 'todos') {
     pushIfMatches(
       'bairro',
-      `Remover bairro: ${trimmedBairro}`,
+      `Bairro: ${trimmedBairro}`,
       filterLancamentos(
         trimmedQuery,
         trimmedActiveFilter || 'Todos',
@@ -120,7 +120,7 @@ export function computeFilterRelaxationOptions(
   if (trimmedQuery) {
     pushIfMatches(
       'q',
-      `Remover busca: ${trimmedQuery}`,
+      `Busca: ${trimmedQuery}`,
       filterLancamentos(
         '',
         trimmedActiveFilter || 'Todos',
@@ -136,7 +136,7 @@ export function computeFilterRelaxationOptions(
   if (trimmedActiveFilter && normalizeSearchText(trimmedActiveFilter) !== 'todos') {
     pushIfMatches(
       'activeFilter',
-      `Remover filtro: ${trimmedActiveFilter}`,
+      `Filtro: ${trimmedActiveFilter}`,
       filterLancamentos(
         trimmedQuery,
         'Todos',
@@ -153,7 +153,7 @@ export function computeFilterRelaxationOptions(
   if (maxPriceFilter !== null && priceLabel) {
     pushIfMatches(
       'maxPrice',
-      `Remover preço: ${priceLabel}`,
+      `Preço: ${priceLabel}`,
       filterLancamentos(
         trimmedQuery,
         trimmedActiveFilter || 'Todos',
@@ -170,7 +170,7 @@ export function computeFilterRelaxationOptions(
   if (minAreaFilter !== null && areaPreset) {
     pushIfMatches(
       'minArea',
-      `Remover metragem: ${areaPreset.shortLabel}`,
+      `Metragem: ${areaPreset.shortLabel}`,
       filterLancamentos(
         trimmedQuery,
         trimmedActiveFilter || 'Todos',
@@ -187,7 +187,7 @@ export function computeFilterRelaxationOptions(
   if (parkingFilter !== 'todas' && parkingPreset) {
     pushIfMatches(
       'parking',
-      `Remover vagas: ${parkingPreset.shortLabel}`,
+      `Vagas: ${parkingPreset.shortLabel}`,
       filterLancamentos(
         trimmedQuery,
         trimmedActiveFilter || 'Todos',
@@ -204,7 +204,7 @@ export function computeFilterRelaxationOptions(
   if (deliveryYearFilter !== null && deliveryLabel) {
     pushIfMatches(
       'deliveryYear',
-      `Remover entrega: ${deliveryLabel}`,
+      `Entrega: ${deliveryLabel}`,
       filterLancamentos(
         trimmedQuery,
         trimmedActiveFilter || 'Todos',

@@ -278,13 +278,13 @@ describe('launch-explorer.helpers', () => {
       expect(options).toEqual([
         {
           key: 'tipologia',
-          label: 'Remover tipologia: Studio',
+          label: 'Tipologia: Studio',
           count: 1,
           countLabel: '1 lançamento',
         },
         {
           key: 'q',
-          label: 'Remover busca: Serrano',
+          label: 'Busca: Serrano',
           count: 2,
           countLabel: '2 lançamentos',
         },
@@ -304,13 +304,13 @@ describe('launch-explorer.helpers', () => {
       expect(options).toEqual([
         {
           key: 'tipologia',
-          label: 'Remover tipologia: Studio',
+          label: 'Tipologia: Studio',
           count: 1,
           countLabel: '1 lançamento',
         },
         {
           key: 'bairro',
-          label: 'Remover bairro: Serrano',
+          label: 'Bairro: Serrano',
           count: 2,
           countLabel: '2 lançamentos',
         },
@@ -331,7 +331,7 @@ describe('launch-explorer.helpers', () => {
       expect(options).toEqual([
         {
           key: 'q',
-          label: 'Remover busca: BairroInexistenteXYZ',
+          label: 'Busca: BairroInexistenteXYZ',
           count: 1,
           countLabel: '1 lançamento',
         },
@@ -354,13 +354,13 @@ describe('launch-explorer.helpers', () => {
       expect(options).toEqual([
         {
           key: 'maxPrice',
-          label: 'Remover preço: Até R$ 500 mil',
+          label: 'Preço: Até R$ 500 mil',
           count: 1,
           countLabel: '1 lançamento',
         },
         {
           key: 'minArea',
-          label: 'Remover metragem: 100 m²+',
+          label: 'Metragem: 100 m²+',
           count: 2,
           countLabel: '2 lançamentos',
         },

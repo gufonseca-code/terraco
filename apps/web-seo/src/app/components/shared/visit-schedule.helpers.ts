@@ -131,12 +131,12 @@ export function resolveVisitVenueHint(
   if (context?.decoradoDisponivel === true) {
     return locationText
       ? `Atendimento no decorado: ${locationText}.`
-      : 'Atendimento presencial no decorado, com endereço confirmado pelo corretor no WhatsApp.';
+      : 'Atendimento presencial no decorado.';
   }
 
   return locationText
     ? `Atendimento presencial agendado: ${locationText}.`
-    : 'Atendimento presencial em Belo Horizonte, com local confirmado pelo corretor no WhatsApp.';
+    : 'Atendimento presencial em Belo Horizonte.';
 }
 
 export const VISIT_WINDOW_OPTIONS: readonly [VisitWindowOption, ...VisitWindowOption[]] = [

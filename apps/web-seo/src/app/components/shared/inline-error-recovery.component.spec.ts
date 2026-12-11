@@ -46,7 +46,7 @@ describe('InlineErrorRecoveryComponent', () => {
     expect(root.querySelector('h2')?.textContent?.trim()).toBe(
       'Não foi possível carregar os lançamentos agora',
     );
-    expect(root.textContent).toContain('Instabilidade temporária');
+    expect(root.textContent).not.toContain('Instabilidade temporária');
     expect(root.textContent).toContain('Nossos dados estão temporariamente indisponíveis.');
     expect(root.querySelector('[data-testid="secondary-action"]')?.textContent?.trim()).toBe(
       'Perguntar no WhatsApp',

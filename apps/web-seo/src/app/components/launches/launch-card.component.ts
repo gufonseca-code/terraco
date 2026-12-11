@@ -8,7 +8,12 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type LancamentoSummary, buildLaunchShareUrl, formatCurrencyBRL } from '../../core';
+import {
+  type LancamentoSummary,
+  buildLaunchShareUrl,
+  formatCurrencyBRL,
+  normalizeSearchText,
+} from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { ShareButtonComponent } from '../shared/share-button.component';
@@ -103,11 +108,11 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
         <div class="space-y-0.5">
           <div class="flex flex-wrap items-center gap-2">
             <p class="type-ui-meta text-ink-muted">{{ item.bairro }}, {{ item.cidade }}</p>
-            @if (item.badge) {
+            @if (displayBadge(); as badge) {
               <span
                 class="type-ui-micro inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 font-medium text-success-fg"
               >
-                {{ item.badge }}
+                {{ badge }}
               </span>
             }
           </div>
@@ -224,6 +229,13 @@ export class LaunchCardComponent {
   );
   readonly cardId = input<string | null>(null);
 
+  readonly displayBadge = computed<string | null>(() => {
+    const raw = this.launch().badge?.trim();
+    if (!raw || normalizeSearchText(raw) === 'lancamento') {
+      return null;
+    }
+    return raw;
+  });
   readonly thirdSpec = computed(() => resolveLaunchThirdSpec(this.launch()));
   readonly shareUrl = computed(() => buildLaunchShareUrl(this.launch().slug, this.isBrowser));
 

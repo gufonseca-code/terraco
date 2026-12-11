@@ -49,7 +49,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
             cardTestId="featured-launches-error-recovery"
             heading="Não foi possível carregar os lançamentos agora"
             headingLevel="h3"
-            message="Nossos dados estão temporariamente indisponíveis. Tente novamente em instantes para ver os lançamentos selecionados em Belo Horizonte."
+            message="Tente novamente em instantes para ver os lançamentos selecionados em Belo Horizonte."
             [retrying]="isLoading()"
             (retry)="retryLaunches()"
           />

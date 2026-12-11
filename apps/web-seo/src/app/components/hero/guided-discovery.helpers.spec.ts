@@ -7,12 +7,8 @@ describe('guided-discovery.helpers', () => {
   });
 
   it('formats catalog entry subtitle for 0, 1, and multiple launches', () => {
-    expect(buildCatalogEntrySubtitle(0)).toBe('Veja os lançamentos abertos no catálogo completo.');
-    expect(buildCatalogEntrySubtitle(1)).toBe(
-      '1 lançamento aberto para você comparar no catálogo completo.',
-    );
-    expect(buildCatalogEntrySubtitle(4)).toBe(
-      'Todos os 4 lançamentos abertos para você comparar no catálogo completo.',
-    );
+    expect(buildCatalogEntrySubtitle(0)).toBe('Explore os lançamentos em Belo Horizonte.');
+    expect(buildCatalogEntrySubtitle(1)).toBe('1 lançamento em Belo Horizonte para comparar.');
+    expect(buildCatalogEntrySubtitle(4)).toBe('4 lançamentos em Belo Horizonte para comparar.');
   });
 });

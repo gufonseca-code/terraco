@@ -56,6 +56,8 @@ describe('CompararPageComponent', () => {
     expect(host.querySelector('a[href="/lancamentos/prime-view"]')).not.toBeNull();
     expect(host.querySelector('a[href="/lancamentos/horizon"]')).not.toBeNull();
     expect(metaSpy).toHaveBeenCalledWith([primeView, horizon], ['prime-view', 'horizon']);
+    expect(host.textContent).toContain('2 lançamentos em Belo Horizonte');
+    expect(host.textContent).not.toContain('Comparativo lado a lado');
   });
 
   it('shows a notice when some requested slugs are unavailable while rendering valid launches', async () => {
@@ -80,6 +82,8 @@ describe('CompararPageComponent', () => {
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelector('table')).toBeNull();
     expect(host.querySelector('[data-testid="comparar-empty-state"]')).not.toBeNull();
+    expect(host.textContent).not.toContain('informados na URL');
+    expect(host.textContent).not.toContain('Comparativo lado a lado');
     const link = host.querySelector(
       '[data-testid="comparar-empty-catalog-link"]',
     ) as HTMLAnchorElement | null;
@@ -130,6 +134,7 @@ describe('CompararPageComponent', () => {
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).not.toContain('Quer incluir outro empreendimento?');
     const select = host.querySelector(
       '[data-testid="comparar-inline-picker-select"]',
     ) as HTMLSelectElement | null;
