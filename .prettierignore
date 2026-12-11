@@ -7,4 +7,6 @@ playwright-report/
 test-results/
 package-lock.json
 apps/web-seo/package-lock.json
+scripts/seed-launches.json
+scripts/seed-bairros.json
 scripts/media-manifest.json
