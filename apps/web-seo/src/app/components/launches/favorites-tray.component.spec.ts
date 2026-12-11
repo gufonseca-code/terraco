@@ -8,6 +8,7 @@ import {
   LancamentosService,
   LiveAnnouncerService,
   STORAGE_KEY,
+  ToastService,
   ViewportInsetsService,
   type Lancamento,
   type LancamentoSummary,
@@ -474,6 +475,33 @@ describe('FavoritesTrayComponent focus lifecycle and scrollable table', () => {
     expect(hostEl.querySelector('aside')).toBeNull();
     expect(document.activeElement).toBe(mainEl);
   });
+
+  it('shows a Desfazer undo toast on clearAll and restores slugs, tray, announcement, and tray trigger focus', async () => {
+    const toastService = TestBed.inject(ToastService);
+    const liveAnnouncer = TestBed.inject(LiveAnnouncerService);
+    const clearButton = hostEl.querySelector<HTMLButtonElement>(
+      'button[aria-label="Limpar lançamentos salvos"]',
+    )!;
+
+    clearButton.focus();
+    clearButton.click();
+    await fixture.whenStable();
+
+    expect(favoritesService.favorites()).toEqual([]);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(toastService.current()?.message).toBe('3 lançamentos removidos');
+    expect(toastService.current()?.action?.label).toBe('Desfazer');
+
+    toastService.triggerAction();
+    await fixture.whenStable();
+
+    expect(favoritesService.favorites()).toEqual(slugs);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(JSON.stringify(slugs));
+    expect(component.savedCount()).toBe(3);
+    expect(liveAnnouncer.message()).toBe('3 lançamentos salvos restaurados.');
+    const restoredTrigger = hostEl.querySelector<HTMLButtonElement>('aside button')!;
+    expect(document.activeElement).toBe(restoredTrigger);
+  });
 });
 
 describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration skeletons', () => {
@@ -563,9 +591,14 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
     const clearBtn = aside?.querySelector<HTMLButtonElement>(
       'button[aria-label="Limpar lançamentos salvos"]',
     );
+    const divider = aside?.querySelector<HTMLElement>(
+      '[data-testid="favorites-tray-clear-divider"]',
+    );
+    expect(divider).not.toBeNull();
     expect(clearBtn).not.toBeNull();
     expect(clearBtn?.classList.contains('min-h-[44px]')).toBe(true);
     expect(clearBtn?.classList.contains('min-w-[44px]')).toBe(true);
+    expect(clearBtn?.classList.contains('text-error-fg!')).toBe(true);
     expect(clearBtn?.querySelector('svg')).not.toBeNull();
 
     favoritesService.toggle('upside-square');

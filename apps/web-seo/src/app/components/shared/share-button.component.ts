@@ -1,10 +1,12 @@
 import { isPlatformBrowser } from '@angular/common';
+import { Menu, MenuItem, MenuTrigger } from '@angular/aria/menu';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
   PLATFORM_ID,
+  afterRenderEffect,
   computed,
   inject,
   input,
@@ -21,17 +23,19 @@ const COPIED_FEEDBACK_DURATION_MS = 2000;
 const COPY_SUCCESS_MESSAGE = 'Link copiado';
 const COPY_ERROR_MESSAGE = 'Não foi possível copiar o link';
 
+type ShareMenuAction = 'whatsapp' | 'copy';
+
 let nextShareMenuId = 0;
 
 /**
  * Reusable share button supporting M3 Expressive icon and tonal pill variants.
- * Uses the Web Share API when available, falls back to an anchored share menu
- * with WhatsApp co-buyer sharing and clipboard copy, and surfaces feedback
+ * Uses the Web Share API when available, falls back to an anchored `@angular/aria/menu`
+ * share menu with WhatsApp co-buyer sharing and clipboard copy, and surfaces feedback
  * through both ToastService (snackbar) and LiveAnnouncerService.
  */
 @Component({
   selector: 'app-share-button',
-  imports: [M3ButtonDirective, TerracoIconComponent],
+  imports: [M3ButtonDirective, Menu, MenuItem, MenuTrigger, TerracoIconComponent],
   hostDirectives: [OutsideClickDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -39,16 +43,20 @@ let nextShareMenuId = 0;
     '[class.inline-flex]': '!fullWidth()',
     '[class.block]': 'fullWidth()',
     '[class.w-full]': 'fullWidth()',
+    '(keydown.escape)': 'onHostEscape($event)',
     '(document:keydown.escape)': 'onDocumentEscape($event)',
   },
   template: `
     <button
       #triggerRef
+      #menuTrigger="ngMenuTrigger"
       type="button"
       appM3Button
+      ngMenuTrigger
+      [menu]="shareMenu()"
       [variant]="m3Variant()"
       (click)="onShare($event)"
-      aria-haspopup="menu"
+      [attr.aria-haspopup]="'menu'"
       [attr.aria-expanded]="menuOpen()"
       [attr.aria-controls]="menuOpen() ? menuId : null"
       [attr.aria-label]="resolvedAriaLabel()"
@@ -65,13 +73,17 @@ let nextShareMenuId = 0;
 
     @if (menuOpen()) {
       <div
+        #shareMenu="ngMenu"
+        ngMenu
         [id]="menuId"
-        role="menu"
+        [wrap]="true"
+        (itemSelected)="onMenuItemSelected($event)"
         [attr.aria-label]="resolvedAriaLabel()"
         [class]="menuClasses()"
       >
         <a
-          role="menuitem"
+          ngMenuItem
+          value="whatsapp"
           [href]="whatsappHref()"
           target="_blank"
           rel="noopener noreferrer"
@@ -83,7 +95,8 @@ let nextShareMenuId = 0;
         </a>
         <button
           type="button"
-          role="menuitem"
+          ngMenuItem
+          value="copy"
           (click)="onCopyClick($event)"
           class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-ink transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink motion-reduce:transition-none"
         >
@@ -116,11 +129,13 @@ export class ShareButtonComponent {
   readonly menuPlacement = input<'top' | 'bottom'>('bottom');
 
   readonly copied = signal(false);
-  readonly menuOpen = signal(false);
 
   protected readonly menuId = `share-menu-${++nextShareMenuId}`;
 
   private readonly triggerRef = viewChild<ElementRef<HTMLButtonElement>>('triggerRef');
+  private readonly menuTrigger = viewChild<MenuTrigger<ShareMenuAction>>('menuTrigger');
+  protected readonly shareMenu = viewChild<Menu<ShareMenuAction>>('shareMenu');
+  readonly menuOpen = computed(() => this.menuTrigger()?.expanded() ?? false);
   private resetTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly m3Variant = computed<M3ButtonVariant>(() =>
@@ -178,6 +193,13 @@ export class ShareButtonComponent {
   );
 
   constructor() {
+    afterRenderEffect({
+      write: () => {
+        this.menuOpen();
+        this.triggerRef()?.nativeElement.setAttribute('aria-haspopup', 'menu');
+      },
+    });
+
     this.outsideClick.appOutsideClick.subscribe(() => {
       if (this.menuOpen()) {
         this.closeMenu();
@@ -193,21 +215,25 @@ export class ShareButtonComponent {
     event.preventDefault();
     event.stopPropagation();
 
+    // MenuTrigger's host (click) handler runs before this template listener and
+    // toggles expanded(). If it just closed an open menu, nothing else to do.
+    if (!this.menuOpen()) {
+      return;
+    }
+
     if (!this.isBrowser) {
+      this.closeMenu();
       return;
     }
 
     const shareUrl = this.url().trim();
     if (!shareUrl) {
-      return;
-    }
-
-    if (this.menuOpen()) {
       this.closeMenu();
       return;
     }
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      this.closeMenu();
       try {
         const shareData: ShareData = {
           title: this.title(),
@@ -222,9 +248,8 @@ export class ShareButtonComponent {
         }
         // Fall back to share menu on non-abort share failures.
       }
+      this.openMenu();
     }
-
-    this.menuOpen.set(true);
   }
 
   onWhatsAppClick(event: MouseEvent): void {
@@ -236,17 +261,30 @@ export class ShareButtonComponent {
     event.preventDefault();
     event.stopPropagation();
     this.closeMenu();
+    await this.copyShareUrl();
+  }
 
-    if (!this.isBrowser) {
+  onMenuItemSelected(action: ShareMenuAction | undefined): void {
+    if (!this.isBrowser || !action) {
       return;
     }
 
-    const shareUrl = this.url().trim();
-    if (!shareUrl) {
+    if (action === 'copy') {
+      void this.copyShareUrl();
       return;
     }
 
-    await this.copyToClipboard(shareUrl);
+    if (action === 'whatsapp' && typeof window !== 'undefined') {
+      window.open(this.whatsappHref(), '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  onHostEscape(event: Event): void {
+    // MenuPattern handles Escape before the event bubbles to this host, so
+    // stopping propagation prevents an enclosing <dialog> from closing too.
+    if (event.defaultPrevented || this.menuOpen()) {
+      event.stopPropagation();
+    }
   }
 
   onDocumentEscape(event: Event): void {
@@ -261,8 +299,25 @@ export class ShareButtonComponent {
     }
   }
 
+  openMenu(): void {
+    this.menuTrigger()?.open();
+  }
+
   closeMenu(): void {
-    this.menuOpen.set(false);
+    this.menuTrigger()?.close();
+  }
+
+  private async copyShareUrl(): Promise<void> {
+    if (!this.isBrowser) {
+      return;
+    }
+
+    const shareUrl = this.url().trim();
+    if (!shareUrl) {
+      return;
+    }
+
+    await this.copyToClipboard(shareUrl);
   }
 
   private async copyToClipboard(url: string): Promise<void> {

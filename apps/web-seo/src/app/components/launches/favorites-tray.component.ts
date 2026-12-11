@@ -19,6 +19,7 @@ import {
   FavoritesService,
   LancamentosService,
   LiveAnnouncerService,
+  ToastService,
   UtmService,
   ViewportInsetsService,
 } from '../../core';
@@ -46,6 +47,7 @@ export class FavoritesTrayComponent {
   private readonly lancamentosService = inject(LancamentosService);
   private readonly utmService = inject(UtmService);
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
+  private readonly toastService = inject(ToastService);
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
@@ -76,6 +78,7 @@ export class FavoritesTrayComponent {
   private stopObservingInset: (() => void) | null = null;
   private observedTrayElement: HTMLElement | null = null;
   private pendingClearFocus = false;
+  private pendingRestoreFocus = false;
   private hydrationRunId = 0;
 
   readonly savedLaunches = this.favoritesService.resolvedFavorites;
@@ -196,9 +199,17 @@ export class FavoritesTrayComponent {
     afterRenderEffect({
       write: () => {
         const savedCount = this.savedLaunches().length;
-        if (this.pendingClearFocus && savedCount === 0 && !this.isOpen()) {
+        const isOpen = this.isOpen();
+        if (this.pendingClearFocus && savedCount === 0 && !isOpen) {
           this.pendingClearFocus = false;
           restoreFocus(null, getPageFocusFallback());
+        }
+        if (this.pendingRestoreFocus && savedCount > 0 && !isOpen) {
+          const trigger = this.trayTriggerRef()?.nativeElement ?? null;
+          if (trigger) {
+            this.pendingRestoreFocus = false;
+            restoreFocus(trigger, getPageFocusFallback());
+          }
         }
       },
     });
@@ -335,10 +346,38 @@ export class FavoritesTrayComponent {
   }
 
   clearAll(): void {
+    const previousSlugs = [...this.favoritesService.favorites()];
+    const removedCount = this.savedCount() || previousSlugs.length;
+
     this.pendingClearFocus = true;
+    this.pendingRestoreFocus = false;
     this.favoritesService.clear();
     this.dialogStatusMessage.set('');
     this.isOpen.set(false);
     this.liveAnnouncer.announce('Todos os lançamentos salvos foram removidos.');
+
+    if (previousSlugs.length === 0) {
+      return;
+    }
+
+    const removedMessage =
+      removedCount === 1 ? '1 lançamento removido' : `${removedCount} lançamentos removidos`;
+
+    this.toastService.show(removedMessage, {
+      tone: 'success',
+      action: {
+        label: 'Desfazer',
+        onAction: () => {
+          this.pendingClearFocus = false;
+          this.pendingRestoreFocus = true;
+          this.favoritesService.restore(previousSlugs);
+          const restoredMessage =
+            removedCount === 1
+              ? '1 lançamento salvo restaurado.'
+              : `${removedCount} lançamentos salvos restaurados.`;
+          this.liveAnnouncer.announce(restoredMessage);
+        },
+      },
+    });
   }
 }

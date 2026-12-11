@@ -14,7 +14,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
-import { FavoritesService, SITE_CONTACT_CHANNELS, UtmService } from '../../core';
+import { FavoritesService, SITE_CONTACT_CHANNELS, ToastService, UtmService } from '../../core';
 import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
 import { getFocusableElements, restoreFocus, trapFocusOnTab } from '../shared/dialog.utils';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
@@ -236,6 +236,7 @@ export class NavbarLinksComponent {
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly favoritesService = inject(FavoritesService);
+  private readonly toastService = inject(ToastService);
   private readonly utmService = inject(UtmService);
   private readonly currentUrl = signal<string>(this.router.url);
   private readonly mobileSheetRef = viewChild<ElementRef<HTMLDialogElement>>('mobileSheetRef');
@@ -272,6 +273,7 @@ export class NavbarLinksComponent {
           if (!dialog.open) {
             if (typeof dialog.showModal === 'function') {
               dialog.showModal();
+              this.toastService.promoteActiveToTopLayer();
             } else {
               dialog.setAttribute('open', '');
             }

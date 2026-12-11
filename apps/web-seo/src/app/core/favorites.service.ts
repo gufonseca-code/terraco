@@ -225,6 +225,30 @@ export class FavoritesService {
     this.dispatchChange();
   }
 
+  restore(slugs: readonly string[]): void {
+    if (!this.isBrowser) {
+      return;
+    }
+
+    const normalized: string[] = [];
+    const seen = new Set<string>();
+    for (const rawSlug of slugs) {
+      const slug = rawSlug.trim();
+      if (!slug || seen.has(slug)) {
+        continue;
+      }
+      seen.add(slug);
+      normalized.push(slug);
+    }
+
+    if (normalized.length === 0) {
+      this.clear();
+      return;
+    }
+
+    this.persistFavorites(normalized);
+  }
+
   private persistFavorites(next: string[]): void {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));

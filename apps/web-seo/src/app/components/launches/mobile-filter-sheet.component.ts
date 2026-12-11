@@ -11,6 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { ToastService } from '../../core';
 import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
 import {
   getPageFocusFallback,
@@ -35,6 +36,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
 })
 export class MobileFilterSheetComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toastService = inject(ToastService);
 
   readonly isOpen = input.required<boolean>();
   readonly openerElement = input<HTMLElement | null>(null);
@@ -95,6 +97,7 @@ export class MobileFilterSheetComponent {
           if (dialog && !dialog.open) {
             if (typeof dialog.showModal === 'function') {
               dialog.showModal();
+              this.toastService.promoteActiveToTopLayer();
             } else {
               dialog.setAttribute('open', '');
             }

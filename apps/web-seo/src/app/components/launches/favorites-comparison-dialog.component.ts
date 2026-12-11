@@ -17,7 +17,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type Lancamento, type LancamentoSummary } from '../../core';
+import { ToastService, type Lancamento, type LancamentoSummary } from '../../core';
 import {
   focusAdjacentOrFallback,
   getPageFocusFallback,
@@ -56,6 +56,7 @@ export class FavoritesComparisonDialogComponent {
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toastService = inject(ToastService);
 
   readonly isOpen = input.required<boolean>();
   readonly savedLaunches = input.required<readonly (Lancamento | LancamentoSummary)[]>();
@@ -160,6 +161,7 @@ export class FavoritesComparisonDialogComponent {
           this.contentMounted.set(true);
           if (dialog && !dialog.open) {
             dialog.showModal();
+            this.toastService.promoteActiveToTopLayer();
           }
           this.wasDialogOpen = true;
 

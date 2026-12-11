@@ -56,6 +56,30 @@ describe('FavoritesService', () => {
     expect(eventCount).toBe(1);
   });
 
+  it('restores a previous slug list in original order, persists to localStorage, and dispatches one change event', () => {
+    service.toggle('prime-view');
+    service.toggle('horizon');
+    service.clear();
+    expect(service.favorites()).toEqual([]);
+
+    let eventCount = 0;
+    const listener = () => {
+      eventCount += 1;
+    };
+    window.addEventListener(FAVORITES_EVENT, listener);
+
+    try {
+      service.restore(['horizon', ' prime-view ', 'horizon', '']);
+      expect(service.favorites()).toEqual(['horizon', 'prime-view']);
+      expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
+        JSON.stringify(['horizon', 'prime-view']),
+      );
+      expect(eventCount).toBe(1);
+    } finally {
+      window.removeEventListener(FAVORITES_EVENT, listener);
+    }
+  });
+
   it('preserves in-memory favorites across consecutive toggles when localStorage.setItem throws', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('Storage quota exceeded', 'QuotaExceededError');

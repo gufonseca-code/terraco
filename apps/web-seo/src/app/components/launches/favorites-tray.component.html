@@ -52,15 +52,21 @@
       ariaLabel="Compartilhar lançamentos salvos"
     />
 
+    <span
+      aria-hidden="true"
+      data-testid="favorites-tray-clear-divider"
+      class="h-5 w-px shrink-0 bg-border-subtle"
+    ></span>
+
     <button
       type="button"
       appM3Button
       variant="ghost"
       (click)="clearAll()"
       aria-label="Limpar lançamentos salvos"
-      class="type-ui-meta inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center px-0 whitespace-nowrap sm:min-w-0 sm:px-2.5"
+      class="type-ui-meta inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center px-0 whitespace-nowrap text-error-fg! hover:bg-action-soft/60! hover:text-error-fg! sm:min-w-0 sm:px-2.5 sm:text-ink-muted! sm:hover:text-error-fg!"
     >
-      <app-icon name="close" svgClass="h-4 w-4 sm:hidden" />
+      <app-icon name="close" svgClass="h-4 w-4 text-error-fg sm:hidden" />
       <span class="hidden sm:inline">Limpar</span>
     </button>
   </aside>

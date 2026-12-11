@@ -372,4 +372,59 @@ describe('ShareButtonComponent', () => {
     expect(serverFixture.componentInstance.menuOpen()).toBe(false);
     expect(serverFixture.nativeElement.querySelector('[role="menu"]')).toBeNull();
   });
+
+  it('hands off focus to the first menu item on open and supports ArrowDown, ArrowUp, Home, End, and Escape', async () => {
+    setNavigatorShare(undefined);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+
+    try {
+      await fixture.whenStable();
+      const trigger = hostEl.querySelector('button') as HTMLButtonElement;
+      trigger.focus();
+      trigger.click();
+      await fixture.whenStable();
+
+      const items = Array.from(hostEl.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+      expect(items.length).toBe(2);
+      const whatsappItem = items[0]!;
+      const copyItem = items[1]!;
+
+      // Opening the menu moves focus to the first menu item (Enviar no WhatsApp).
+      expect(document.activeElement).toBe(whatsappItem);
+
+      // ArrowDown moves focus to Copiar link.
+      whatsappItem.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(copyItem);
+
+      // ArrowDown wraps back to Enviar no WhatsApp.
+      copyItem.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(whatsappItem);
+
+      // End jumps to the last menu item (Copiar link).
+      whatsappItem.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(copyItem);
+
+      // Home jumps to the first menu item (Enviar no WhatsApp).
+      copyItem.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(whatsappItem);
+
+      // ArrowUp wraps to the last menu item (Copiar link).
+      whatsappItem.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(copyItem);
+
+      // Escape closes the menu and restores focus to the trigger.
+      copyItem.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+      expect(fixture.componentInstance.menuOpen()).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+    } finally {
+      hostEl.remove();
+    }
+  });
 });

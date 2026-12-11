@@ -13,7 +13,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { buildDownloadFilename, type LaunchMediaItem } from '../../core';
+import { ToastService, buildDownloadFilename, type LaunchMediaItem } from '../../core';
 import {
   captureActiveElement,
   getPageFocusFallback,
@@ -38,6 +38,7 @@ const KEYBOARD_PAN_STEP_PX = 48;
 })
 export class ImageLightboxComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toastService = inject(ToastService);
 
   readonly images = input.required<readonly LaunchMediaItem[]>();
   readonly initialIndex = input<number>(0);
@@ -158,6 +159,7 @@ export class ImageLightboxComponent {
 
           if (!dialog.open) {
             dialog.showModal();
+            this.toastService.promoteActiveToTopLayer();
           }
           const currentlyZoomed = this.isZoomed();
           if (
