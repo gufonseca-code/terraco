@@ -1,5 +1,5 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { DestroyRef, PLATFORM_ID, effect, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, DestroyRef, PLATFORM_ID, effect, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
@@ -29,7 +29,7 @@ export interface ConsentGatedTrackerOptions<TWindow extends Window = Window> {
    */
   readonly onActivate: (context: ConsentGatedTrackerActivationContext<TWindow>) => boolean | void;
   /** Called when consent is revoked while the tracker is active. */
-  readonly onDeactivate?: (win: TWindow | null) => void;
+  readonly onDeactivate: (win: TWindow | null) => void;
   /** Called inside a deferred macrotask (`setTimeout(..., 0)`) to emit a pageview. */
   readonly onPageView: (url: string, win: TWindow) => void;
 }
@@ -175,7 +175,7 @@ export function createConsentGatedTracker<TWindow extends Window = Window>(
   const deactivate = (): void => {
     isActive = false;
     clearPendingPageView();
-    options.onDeactivate?.(getWindow());
+    options.onDeactivate(getWindow());
   };
 
   if (isBrowser) {

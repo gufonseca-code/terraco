@@ -717,4 +717,184 @@ describe('seo-jsonld.builders', () => {
     expect(buritisPlace?.['geo']).toBeUndefined();
     expect(buritisGraph.find((node) => node['@type'] === 'ItemList')).toBeUndefined();
   });
+
+  it('builds numbered BreadcrumbList items starting with Início across all breadcrumb-emitting builders', () => {
+    const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+    const firstLaunch = LANCAMENTOS[0]!;
+    const comparisonUrl = `${SITE_URL}/comparar?comparar=${firstLaunch.slug}`;
+
+    const getBreadcrumbItems = (payload: Record<string, unknown>) => {
+      const graph = payload['@graph'] as Record<string, unknown>[];
+      const breadcrumb = graph.find((node) => node['@type'] === 'BreadcrumbList');
+      return breadcrumb?.['itemListElement'] as Record<string, unknown>[];
+    };
+
+    expect(getBreadcrumbItems(buildLancamentosJsonLd('Descrição', []))).toEqual([
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Lançamentos', item: `${SITE_URL}/lancamentos` },
+    ]);
+
+    expect(getBreadcrumbItems(buildBairrosJsonLd('Descrição', []))).toEqual([
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Bairros', item: `${SITE_URL}/bairros` },
+    ]);
+
+    expect(getBreadcrumbItems(buildBairroJsonLd(estoril, []))).toEqual([
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Bairros', item: `${SITE_URL}/bairros` },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: estoril.nome,
+        item: `${SITE_URL}/bairros/${estoril.slug}`,
+      },
+    ]);
+
+    expect(
+      getBreadcrumbItems(
+        buildLegalJsonLd(
+          '/privacidade',
+          `Política de Privacidade | ${SITE_NAME}`,
+          'Política de Privacidade',
+          'Descrição privacidade',
+        ),
+      ),
+    ).toEqual([
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Política de Privacidade',
+        item: `${SITE_URL}/privacidade`,
+      },
+    ]);
+
+    expect(getBreadcrumbItems(buildLaunchJsonLd(firstLaunch))).toEqual([
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Lançamentos', item: `${SITE_URL}/lancamentos` },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: firstLaunch.nome,
+        item: `${SITE_URL}/lancamentos/${firstLaunch.slug}`,
+      },
+    ]);
+
+    expect(getBreadcrumbItems(buildComparisonJsonLd([firstLaunch], comparisonUrl))).toEqual([
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Lançamentos', item: `${SITE_URL}/lancamentos` },
+      { '@type': 'ListItem', position: 3, name: 'Comparativo', item: comparisonUrl },
+    ]);
+  });
+
+  it('omits CollectionPage mainEntity ItemList when collections are empty and populates items when non-empty', () => {
+    const emptyLaunchesGraph = buildLancamentosJsonLd('Descrição vazia', [])['@graph'] as Record<
+      string,
+      unknown
+    >[];
+    expect(emptyLaunchesGraph[0]?.['@type']).toBe('CollectionPage');
+    expect(emptyLaunchesGraph[0]?.['mainEntity']).toBeUndefined();
+
+    const emptyBairrosGraph = buildBairrosJsonLd('Descrição vazia', [])['@graph'] as Record<
+      string,
+      unknown
+    >[];
+    expect(emptyBairrosGraph[0]?.['@type']).toBe('CollectionPage');
+    expect(emptyBairrosGraph[0]?.['mainEntity']).toBeUndefined();
+
+    const populatedLaunchesGraph = buildLancamentosJsonLd('Descrição', LANCAMENTOS.slice(0, 2))[
+      '@graph'
+    ] as Record<string, unknown>[];
+    expect(populatedLaunchesGraph[0]?.['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: 2,
+      itemListElement: LANCAMENTOS.slice(0, 2).map((item, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        url: `${SITE_URL}/lancamentos/${item.slug}`,
+        name: `${item.nome} — ${item.bairro}, ${item.cidade}`,
+      })),
+    });
+
+    const populatedBairrosGraph = buildBairrosJsonLd('Descrição', BAIRROS_BH.slice(0, 2))[
+      '@graph'
+    ] as Record<string, unknown>[];
+    expect(populatedBairrosGraph[0]?.['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: 2,
+      itemListElement: BAIRROS_BH.slice(0, 2).map((bairro, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        url: `${SITE_URL}/bairros/${bairro.slug}`,
+        name: `${bairro.nome} (${bairro.regiao}) — ${bairro.cidade}`,
+      })),
+    });
+  });
+
+  it('maps bairro FAQPage Question and Answer text from bairro.faqs', () => {
+    const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+    const graph = buildBairroJsonLd(estoril, [])['@graph'] as Record<string, unknown>[];
+    const faq = graph.find((node) => node['@type'] === 'FAQPage');
+    const mainEntity = (faq?.['mainEntity'] ?? []) as {
+      '@type'?: string;
+      name?: string;
+      acceptedAnswer?: { '@type'?: string; text?: string };
+    }[];
+
+    expect(estoril.faqs.length).toBeGreaterThan(0);
+    expect(mainEntity).toEqual(
+      estoril.faqs.map((entry) => ({
+        '@type': 'Question',
+        name: entry.pergunta,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: entry.resposta,
+        },
+      })),
+    );
+  });
+
+  it('emits BRL Offer for numeric prices including 0 and omits offers when undefined in bairro and comparison builders', () => {
+    const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+    const baseLaunch = LANCAMENTOS[0]!;
+    const zeroPriceLaunch = { ...baseLaunch, precoAPartirDe: 0 };
+    const unpricedLaunch = { ...baseLaunch, precoAPartirDe: undefined };
+    const comparisonUrl = `${SITE_URL}/comparar?comparar=${baseLaunch.slug}`;
+
+    const bairroGraph = buildBairroJsonLd(estoril, [zeroPriceLaunch, unpricedLaunch])[
+      '@graph'
+    ] as Record<string, unknown>[];
+    const bairroItems = (bairroGraph.find((node) => node['@type'] === 'ItemList')?.[
+      'itemListElement'
+    ] ?? []) as Record<string, unknown>[];
+    const bairroZeroListing = bairroItems[0]?.['item'] as Record<string, unknown>;
+    const bairroUnpricedListing = bairroItems[1]?.['item'] as Record<string, unknown>;
+
+    expect(bairroZeroListing['offers']).toEqual({
+      '@type': 'Offer',
+      priceCurrency: 'BRL',
+      price: 0,
+      availability: 'https://schema.org/PreOrder',
+      url: `${SITE_URL}/lancamentos/${baseLaunch.slug}`,
+    });
+    expect(bairroUnpricedListing['offers']).toBeUndefined();
+
+    const comparisonGraph = buildComparisonJsonLd([zeroPriceLaunch, unpricedLaunch], comparisonUrl)[
+      '@graph'
+    ] as Record<string, unknown>[];
+    const comparisonItems = (comparisonGraph.find((node) => node['@type'] === 'ItemList')?.[
+      'itemListElement'
+    ] ?? []) as Record<string, unknown>[];
+    const comparisonZeroListing = comparisonItems[0]?.['item'] as Record<string, unknown>;
+    const comparisonUnpricedListing = comparisonItems[1]?.['item'] as Record<string, unknown>;
+
+    expect(comparisonZeroListing['offers']).toEqual({
+      '@type': 'Offer',
+      priceCurrency: 'BRL',
+      price: 0,
+      availability: 'https://schema.org/PreOrder',
+      url: `${SITE_URL}/lancamentos/${baseLaunch.slug}`,
+    });
+    expect(comparisonUnpricedListing['offers']).toBeUndefined();
+  });
 });

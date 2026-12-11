@@ -24,6 +24,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { getStorage } from 'firebase-admin/storage';
 import { loadBairros } from './catalog-loader.mjs';
+import { walkFiles } from './lib/node-utils.mjs';
 import {
   ROOT_DIR,
   ensureEmulatorHost,
@@ -96,21 +97,6 @@ async function resolveProjectConfig(args) {
   const projectId = await resolveProjectId(args.projectId);
   const bucket = args.bucket || `${projectId}.firebasestorage.app`;
   return { projectId, bucket };
-}
-
-async function walkFiles(dir) {
-  if (!existsSync(dir)) return [];
-  const entries = await readdir(dir, { withFileTypes: true });
-  const results = [];
-  for (const entry of entries) {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...(await walkFiles(fullPath)));
-    } else if (entry.isFile()) {
-      results.push(fullPath);
-    }
-  }
-  return results;
 }
 
 function buildPublicUrl({ bucket, storagePath, emulatorHost, useGcsUrl }) {
@@ -463,7 +449,7 @@ function renderVariantManifestTs(variantMap) {
 }
 
 async function processLaunchImages({ args, context, ensureLaunchEntry, manifest, variantMap }) {
-  const launchFiles = (await walkFiles(LAUNCH_IMAGES_DIR))
+  const launchFiles = (await walkFiles(LAUNCH_IMAGES_DIR, { ignoreMissing: true }))
     .filter(
       (f) =>
         IMAGE_EXTENSIONS.has(path.extname(f).toLowerCase()) &&
@@ -589,7 +575,7 @@ async function processPdfDocuments({ args, context, ensureLaunchEntry }) {
   let pdfCount = 0;
 
   for (const docsDir of DOCS_SEARCH_DIRS) {
-    const docFiles = (await walkFiles(docsDir)).filter(
+    const docFiles = (await walkFiles(docsDir, { ignoreMissing: true })).filter(
       (f) => path.extname(f).toLowerCase() === PDF_EXTENSION,
     );
 

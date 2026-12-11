@@ -1,7 +1,8 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   ElementRef,
   PLATFORM_ID,
@@ -34,7 +35,7 @@ import { LaunchCardComponent } from './launch-card.component';
 import * as h from './launch-explorer.helpers';
 import { LaunchMapListCardComponent } from './launch-map-list-card.component';
 import { LaunchMapComponent } from './launch-map.component';
-import { scrollMapCardIntoView } from './launch-map.helpers';
+import { scrollMapCardIntoView, scrollMapContainerIntoView } from './launch-map.helpers';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 import { MobileFilterSheetComponent } from './mobile-filter-sheet.component';
 
@@ -253,7 +254,10 @@ export class LaunchExplorerComponent {
     if (slug && this.isBrowser) scrollMapCardIntoView(this.document, slug);
   }
 
-  onCardSelected = (slug: string): void => this.selectedLaunchSlug.set(slug);
+  onCardSelected = (slug: string): void => {
+    this.selectedLaunchSlug.set(slug);
+    if (this.isBrowser) scrollMapContainerIntoView(this.document);
+  };
   onLaunchHovered = (slug: string | null): void => this.hoveredLaunchSlug.set(slug);
 
   onSearchInputChange(term: string): void {
@@ -406,24 +410,18 @@ export class LaunchExplorerComponent {
 
   private syncQueryParams(updates: h.ExplorerQueryParamUpdates): void {
     this.searchUrlSync.cancel();
-    h.navigateExplorerQueryParams(
-      this.router,
-      this.route,
-      this.snapshot(),
-      this.searchInput(),
-      this.viewMode(),
-      updates,
-      (q) => (this.pendingUrlSearchSync = q),
-      () => this.pendingUrlSearchSync,
-    );
     this.suppressInboundPromotion = true;
-    void this.router
-      .navigate([], {
-        relativeTo: this.route,
-        queryParams,
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      })
+    void h
+      .navigateExplorerQueryParams(
+        this.router,
+        this.route,
+        this.snapshot(),
+        this.searchInput(),
+        this.viewMode(),
+        updates,
+        (q) => (this.pendingUrlSearchSync = q),
+        () => this.pendingUrlSearchSync,
+      )
       .finally(() => {
         this.suppressInboundPromotion = false;
       });

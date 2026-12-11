@@ -42,6 +42,20 @@ export class LightboxGestureController {
   readonly canZoomIn = computed(() => this.scale() < LIGHTBOX_MAX_SCALE - 0.01);
   readonly canZoomOut = computed(() => this.scale() > LIGHTBOX_MIN_SCALE + 0.01);
 
+  private readonly panBounds = computed(() => this.getPanBounds(this.scale()));
+  readonly canPanLeft = computed(
+    () => this.isZoomed() && this.translateX() < this.panBounds().maxX - 0.01,
+  );
+  readonly canPanRight = computed(
+    () => this.isZoomed() && this.translateX() > -this.panBounds().maxX + 0.01,
+  );
+  readonly canPanUp = computed(
+    () => this.isZoomed() && this.translateY() < this.panBounds().maxY - 0.01,
+  );
+  readonly canPanDown = computed(
+    () => this.isZoomed() && this.translateY() > -this.panBounds().maxY + 0.01,
+  );
+
   readonly zoomLabel = computed(() => {
     const rounded = Math.round(this.scale() * 100) / 100;
     return Number.isInteger(rounded) ? `${rounded}x` : `${Number(rounded.toFixed(2))}x`;
@@ -336,15 +350,24 @@ export class LightboxGestureController {
     return Math.min(LIGHTBOX_MAX_SCALE, Math.max(LIGHTBOX_MIN_SCALE, value));
   }
 
-  private clampPan(tx: number, ty: number, scale: number): PointerPoint {
-    if (scale <= LIGHTBOX_MIN_SCALE) {
-      return { x: 0, y: 0 };
+  private getPanBounds(scale: number): { readonly maxX: number; readonly maxY: number } {
+    if (scale <= LIGHTBOX_MIN_SCALE + 0.01) {
+      return { maxX: 0, maxY: 0 };
     }
     const { width, height } = this.callbacks.getBaseDimensions();
     const baseWidth = width > 0 ? width : FALLBACK_STAGE_DIMENSION_PX;
     const baseHeight = height > 0 ? height : FALLBACK_STAGE_DIMENSION_PX;
-    const maxX = (baseWidth * (scale - 1)) / 2;
-    const maxY = (baseHeight * (scale - 1)) / 2;
+    return {
+      maxX: (baseWidth * (scale - 1)) / 2,
+      maxY: (baseHeight * (scale - 1)) / 2,
+    };
+  }
+
+  private clampPan(tx: number, ty: number, scale: number): PointerPoint {
+    const { maxX, maxY } = this.getPanBounds(scale);
+    if (maxX === 0 && maxY === 0) {
+      return { x: 0, y: 0 };
+    }
     return {
       x: Math.min(maxX, Math.max(-maxX, tx)),
       y: Math.min(maxY, Math.max(-maxY, ty)),
