@@ -1,6 +1,15 @@
 import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import {
+  Event,
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  NavigationStart,
+  Router,
+  provideRouter,
+} from '@angular/router';
+import { Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppComponent } from './app';
 import { CONSENT_STORAGE_KEY, ConsentService } from './core/consent.service';
@@ -30,6 +39,7 @@ describe('AppComponent', () => {
   afterEach(() => {
     window.localStorage.removeItem(CONSENT_STORAGE_KEY);
     window.localStorage.removeItem(STORAGE_KEY);
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -206,6 +216,7 @@ describe('AppComponent', () => {
           provide: LancamentosService,
           useValue: {
             lancamentos: signal(LANCAMENTOS),
+            getBySlug: (slug: string) => LANCAMENTOS.find((item) => item.slug === slug),
             loadLancamentos: vi.fn(() => Promise.resolve(LANCAMENTOS)),
           },
         },
@@ -218,5 +229,145 @@ describe('AppComponent', () => {
 
     expect(fixture.componentInstance.hasFavorites()).toBe(false);
     expect(fixture.nativeElement.querySelector('app-favorites-tray')).toBeNull();
+  });
+
+  describe('navigation progress bar', () => {
+    const setupRouterEvents = (initialNavigated = false) => {
+      const events$ = new Subject<Event>();
+      const router = TestBed.inject(Router);
+      Object.defineProperty(router, 'events', {
+        value: events$.asObservable(),
+        configurable: true,
+      });
+      Object.defineProperty(router, 'navigated', {
+        value: initialNavigated,
+        configurable: true,
+      });
+      const fixture = TestBed.createComponent(AppComponent);
+      fixture.detectChanges();
+      return { fixture, events$ };
+    };
+
+    it('never sets isNavigating or renders [role="progressbar"] during initial navigation even after 120ms', () => {
+      vi.useFakeTimers();
+      const { fixture, events$ } = setupRouterEvents(false);
+
+      events$.next(new NavigationStart(1, '/'));
+      vi.advanceTimersByTime(500);
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.isNavigating()).toBe(false);
+      expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+
+      events$.next(new NavigationEnd(1, '/', '/'));
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.isNavigating()).toBe(false);
+      expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+    });
+
+    it('renders [role="progressbar"] on slow subsequent navigations and clears it on terminal events', () => {
+      vi.useFakeTimers();
+      const { fixture, events$ } = setupRouterEvents(false);
+
+      // Complete initial navigation first.
+      events$.next(new NavigationStart(1, '/'));
+      events$.next(new NavigationEnd(1, '/', '/'));
+
+      // Slow navigation ending in NavigationEnd.
+      events$.next(new NavigationStart(2, '/lancamentos'));
+      vi.advanceTimersByTime(119);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.isNavigating()).toBe(false);
+      expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+
+      vi.advanceTimersByTime(1);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.isNavigating()).toBe(true);
+      expect(fixture.nativeElement.querySelector('[role="progressbar"]')).not.toBeNull();
+
+      events$.next(new NavigationEnd(2, '/lancamentos', '/lancamentos'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.isNavigating()).toBe(false);
+      expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+
+      // Slow navigation ending in NavigationCancel.
+      events$.next(new NavigationStart(3, '/bairros'));
+      vi.advanceTimersByTime(120);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.isNavigating()).toBe(true);
+      expect(fixture.nativeElement.querySelector('[role="progressbar"]')).not.toBeNull();
+
+      events$.next(new NavigationCancel(3, '/bairros', 'cancelled'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.isNavigating()).toBe(false);
+      expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+
+      // Slow navigation ending in NavigationError.
+      events$.next(new NavigationStart(4, '/erro'));
+      vi.advanceTimersByTime(120);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.isNavigating()).toBe(true);
+      expect(fixture.nativeElement.querySelector('[role="progressbar"]')).not.toBeNull();
+
+      events$.next(new NavigationError(4, '/erro', new Error('boom')));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.isNavigating()).toBe(false);
+      expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+    });
+
+    it('keeps [role="progressbar"] hidden for subsequent navigations completing under 120ms', () => {
+      vi.useFakeTimers();
+      const { fixture, events$ } = setupRouterEvents(false);
+
+      events$.next(new NavigationStart(1, '/'));
+      events$.next(new NavigationEnd(1, '/', '/'));
+
+      events$.next(new NavigationStart(2, '/lancamentos'));
+      vi.advanceTimersByTime(80);
+      events$.next(new NavigationEnd(2, '/lancamentos', '/lancamentos'));
+      vi.advanceTimersByTime(200);
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.isNavigating()).toBe(false);
+      expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+    });
+
+    it('enables the progress bar after an initial NavigationCancel or NavigationError', () => {
+      vi.useFakeTimers();
+      const { fixture, events$ } = setupRouterEvents(false);
+
+      events$.next(new NavigationStart(1, '/'));
+      vi.advanceTimersByTime(200);
+      expect(fixture.componentInstance.isNavigating()).toBe(false);
+      events$.next(new NavigationCancel(1, '/', 'redirect'));
+
+      events$.next(new NavigationStart(2, '/lancamentos'));
+      vi.advanceTimersByTime(120);
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.isNavigating()).toBe(true);
+      expect(fixture.nativeElement.querySelector('[role="progressbar"]')).not.toBeNull();
+
+      events$.next(new NavigationError(2, '/lancamentos', new Error('network')));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.isNavigating()).toBe(false);
+    });
+
+    it('enables the progress bar immediately when router.navigated is already true on mount', () => {
+      vi.useFakeTimers();
+      const { fixture, events$ } = setupRouterEvents(true);
+
+      events$.next(new NavigationStart(2, '/lancamentos'));
+      vi.advanceTimersByTime(120);
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.isNavigating()).toBe(true);
+      expect(fixture.nativeElement.querySelector('[role="progressbar"]')).not.toBeNull();
+
+      events$.next(new NavigationEnd(2, '/lancamentos', '/lancamentos'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.isNavigating()).toBe(false);
+    });
   });
 });

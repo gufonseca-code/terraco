@@ -204,8 +204,8 @@ export class M3OptionDirective {
 
   protected readonly hostClasses = computed(() =>
     this.active()
-      ? 'terraco-dropdown-option cursor-pointer bg-surface-container font-medium text-ink hover:bg-surface-container-high'
-      : 'terraco-dropdown-option cursor-pointer font-normal text-ink hover:bg-surface-container-high data-[active=true]:bg-surface-container-high',
+      ? 'terraco-dropdown-option cursor-pointer border-2 border-brand bg-surface-container font-medium text-ink hover:bg-surface-container-high'
+      : 'terraco-dropdown-option cursor-pointer border-2 border-transparent font-normal text-ink hover:bg-surface-container-high data-[active=true]:border-brand data-[active=true]:bg-surface-container-high',
   );
 }
 

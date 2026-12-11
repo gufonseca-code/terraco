@@ -241,7 +241,7 @@ blockquote {
     outline-offset: var(--focus-ring-offset);
   }
 
-  :is(.bg-ink, .terraco-lightbox-dialog, [data-surface='dark'])
+  :is(.bg-ink, .bg-brand, .terraco-lightbox-dialog, [data-surface='dark'])
     :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline-color: var(--focus-ring-color-inverse);
   }
@@ -1121,6 +1121,7 @@ blockquote {
     border-radius var(--duration-spring-fast) var(--ease-spring-fast),
     transform var(--duration-spring-fast) var(--ease-spring-fast),
     background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
     color var(--duration-ui) var(--ease-ui);
 }
 

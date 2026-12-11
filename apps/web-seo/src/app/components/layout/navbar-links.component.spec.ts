@@ -198,6 +198,7 @@ describe('NavbarLinksComponent native modal drawer lifecycle', () => {
 describe('NavbarLinksComponent saved comparison buttons', () => {
   let fixture: ComponentFixture<NavbarLinksComponent>;
   let component: NavbarLinksComponent;
+  let router: Router;
   let hostEl: HTMLElement;
   let favoritesService: FavoritesService;
 
@@ -222,6 +223,7 @@ describe('NavbarLinksComponent saved comparison buttons', () => {
         },
       ],
     });
+    router = TestBed.inject(Router);
     favoritesService = TestBed.inject(FavoritesService);
     fixture = TestBed.createComponent(NavbarLinksComponent);
     component = fixture.componentInstance;
@@ -257,12 +259,14 @@ describe('NavbarLinksComponent saved comparison buttons', () => {
 
     expect(desktopBtn?.tagName).toBe('BUTTON');
     expect(desktopBtn?.type).toBe('button');
+    expect(desktopBtn?.getAttribute('aria-haspopup')).toBe('dialog');
     expect(desktopBtn?.getAttribute('aria-label')).toBe('Comparar 1 lançamento salvo');
     expect(desktopBtn?.textContent).toContain('Comparar');
     expect(desktopBtn?.textContent).toContain('1');
 
     expect(mobileBtn?.tagName).toBe('BUTTON');
     expect(mobileBtn?.type).toBe('button');
+    expect(mobileBtn?.getAttribute('aria-haspopup')).toBe('dialog');
     expect(mobileBtn?.getAttribute('aria-label')).toBe('Comparar 1 lançamento salvo');
     expect(mobileBtn?.textContent).toContain('Comparar');
     expect(mobileBtn?.textContent).toContain('1');
@@ -297,5 +301,39 @@ describe('NavbarLinksComponent saved comparison buttons', () => {
     expect(component.mobileMenuOpen()).toBe(false);
     expect(favoritesService.pendingComparisonOpen()).toBe(true);
     expect(favoritesService.pendingComparisonOpener()).toBe(mobileBtn);
+  });
+
+  it('opens comparison from desktop and mobile buttons without changing route or query filters', async () => {
+    favoritesService.addMany(['prime-view']);
+    await fixture.whenStable();
+
+    for (const url of ['/lancamentos?bairro=Estoril', '/bairros']) {
+      await router.navigateByUrl(url);
+      await fixture.whenStable();
+      expect(router.url).toBe(url);
+
+      for (const testId of ['navbar-favorites-desktop', 'navbar-favorites-mobile']) {
+        favoritesService.pendingComparisonOpen.set(false);
+        favoritesService.pendingComparisonOpener.set(null);
+
+        const btn = hostEl.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!;
+        btn.click();
+        await fixture.whenStable();
+
+        expect(favoritesService.pendingComparisonOpen()).toBe(true);
+        expect(favoritesService.pendingComparisonOpener()).toBe(btn);
+        expect(router.url).toBe(url);
+      }
+    }
+  });
+
+  it('does not set pendingComparisonOpen when openComparison is called with zero resolved favorites', async () => {
+    expect(component.favoritesCount()).toBe(0);
+
+    component.openComparison();
+    await fixture.whenStable();
+
+    expect(favoritesService.pendingComparisonOpen()).toBe(false);
+    expect(favoritesService.pendingComparisonOpener()).toBeNull();
   });
 });
