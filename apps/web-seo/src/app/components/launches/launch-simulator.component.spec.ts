@@ -1867,6 +1867,97 @@ describe('LaunchSimulatorComponent', () => {
     ).toContain('80%');
   });
 
+  it('renders all five bank financing numeric inputs as flat M3 outlined fields with unit slots and validation feedback', async () => {
+    await fixture.whenStable();
+
+    const fieldSelectors = [
+      { testId: 'simulator-property-value-input', prefix: 'R$', suffix: null },
+      { testId: 'down-payment-input', prefix: null, suffix: '%' },
+      { testId: 'fgts-amount-input', prefix: 'R$', suffix: null },
+      { testId: 'term-years-input', prefix: null, suffix: 'anos' },
+      { testId: 'interest-rate-input', prefix: null, suffix: '%' },
+    ] as const;
+
+    for (const spec of fieldSelectors) {
+      const input = fixture.nativeElement.querySelector(
+        `[data-testid="${spec.testId}"]`,
+      ) as HTMLInputElement | null;
+      expect(input).not.toBeNull();
+      const host = input!.closest('app-m3-numeric-field') as HTMLElement | null;
+      expect(host).not.toBeNull();
+      const frame = input!.parentElement as HTMLElement;
+
+      expect(frame.className).toContain('rounded-sm');
+      expect(frame.className).toContain('bg-surface-container-lowest');
+      expect(frame.className).not.toContain('shadow-chip');
+      expect(input!.className).not.toContain('focus:outline-none');
+
+      // Focusing exposes only numeric characters (no R$, %, or anos inside <input>)
+      input!.dispatchEvent(new FocusEvent('focus'));
+      await fixture.whenStable();
+      expect(input!.value).not.toMatch(/R\$|%|anos/);
+
+      const prefixEl = host!.querySelector('[data-testid="m3-numeric-prefix"]');
+      const suffixEl = host!.querySelector('[data-testid="m3-numeric-suffix"]');
+      expect(prefixEl?.textContent?.trim() ?? null).toBe(spec.prefix);
+      expect(suffixEl?.textContent?.trim() ?? null).toBe(spec.suffix);
+    }
+
+    // Entering an out-of-range term (45) shows error state and supporting text before clamping
+    const termInput = fixture.nativeElement.querySelector(
+      '[data-testid="term-years-input"]',
+    ) as HTMLInputElement;
+    termInput.dispatchEvent(new FocusEvent('focus'));
+    termInput.value = '45';
+    termInput.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(termInput.getAttribute('aria-invalid')).toBe('true');
+    expect(termInput.parentElement?.className).toContain('border-error-fg');
+    const termSupportingId = termInput.getAttribute('aria-describedby');
+    expect(termSupportingId).toBeTruthy();
+    const termSupporting = fixture.nativeElement.querySelector(
+      `#${termSupportingId}`,
+    ) as HTMLElement | null;
+    expect(termSupporting?.textContent?.trim()).toBe('Informe entre 10 e 35 anos');
+
+    // Committing clamps to 35 and announces the applied range adjustment
+    termInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(component.termYears()).toBe(35);
+    expect(termInput.value).toBe('35');
+    expect(termInput.getAttribute('aria-invalid')).toBe('true');
+    expect(termSupporting?.textContent?.trim()).toContain('Ajustado para 35 anos');
+  });
+
+  it('shows validation error and clamps out-of-range property value in direct flow simulator', async () => {
+    const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+    fixture.componentRef.setInput('item', upside);
+    await fixture.whenStable();
+
+    const priceInput = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-property-value-input"]',
+    ) as HTMLInputElement;
+    expect(priceInput.closest('app-m3-numeric-field')).not.toBeNull();
+    expect(priceInput.value).not.toContain('R$');
+
+    priceInput.dispatchEvent(new FocusEvent('focus'));
+    priceInput.value = '100000';
+    priceInput.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(priceInput.getAttribute('aria-invalid')).toBe('true');
+    const supportingId = priceInput.getAttribute('aria-describedby');
+    expect(supportingId).toBeTruthy();
+    const supporting = fixture.nativeElement.querySelector(`#${supportingId}`) as HTMLElement;
+    expect(supporting.textContent).toContain('Informe entre');
+
+    priceInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(priceInput.value).not.toContain('R$');
+    expect(supporting.textContent).toContain('Ajustado para');
+  });
+
   it('displays BH closing costs and opens/closes ITBI, SAC, and Price glossary popovers', async () => {
     await fixture.whenStable();
 

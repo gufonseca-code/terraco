@@ -1,0 +1,57 @@
+<div class="w-full">
+  <div [class]="frameClass()" (mousedown)="onFrameMouseDown($event)">
+    @if (prefix(); as prefixText) {
+      <span
+        aria-hidden="true"
+        class="type-ui-meta shrink-0 select-none text-ink-muted"
+        data-testid="m3-numeric-prefix"
+      >
+        {{ prefixText }}
+      </span>
+    }
+
+    <input
+      #inputEl
+      [id]="inputId()"
+      type="text"
+      [attr.inputmode]="inputMode()"
+      autocomplete="off"
+      [attr.data-testid]="testId() || null"
+      [attr.aria-label]="ariaLabel() || null"
+      [attr.aria-invalid]="invalid() ? 'true' : null"
+      [attr.aria-describedby]="resolvedAriaDescribedBy()"
+      [disabled]="disabled()"
+      [value]="value()"
+      (focus)="onFocus($event)"
+      (input)="onInput($event)"
+      (blur)="onCommit($event)"
+      (keydown.enter)="onCommit($event)"
+      class="terraco-m3-numeric-input type-ui-label type-numeric h-full w-full min-w-0 flex-1 border-0 bg-transparent p-0 text-right font-medium text-ink disabled:cursor-not-allowed disabled:text-ink-muted"
+    />
+
+    @if (suffix(); as suffixText) {
+      <span
+        aria-hidden="true"
+        class="type-ui-meta shrink-0 select-none text-ink-muted"
+        data-testid="m3-numeric-suffix"
+      >
+        {{ suffixText }}
+      </span>
+    }
+  </div>
+
+  @if (supportingText(); as message) {
+    <p
+      [id]="supportingTextId()"
+      aria-live="polite"
+      data-testid="m3-numeric-supporting"
+      [class]="
+        invalid()
+          ? 'type-ui-micro mt-1 text-right text-error-fg'
+          : 'type-ui-micro mt-1 text-right text-ink-muted'
+      "
+    >
+      {{ message }}
+    </p>
+  }
+</div>

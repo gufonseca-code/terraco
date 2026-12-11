@@ -1,5 +1,11 @@
-import { computed, linkedSignal, signal, type Signal, type WritableSignal } from '@angular/core';
+import { type WritableSignal } from '@angular/core';
 import { formatCurrencyBRL, type Lancamento } from '../../core';
+import {
+  createNumericFieldController,
+  formatDecimalPtBr,
+  formatIntegerPtBr,
+  type NumericFieldController,
+} from '../shared/m3-numeric-field.helpers';
 import {
   MAX_ANNUAL_INTEREST_RATE,
   MAX_ENTRY_RATIO,
@@ -51,83 +57,8 @@ export function formatAnnualRatePercentInput(rate: number): string {
   return formatPercentPtBr(Math.round(clampAnnualInterestRate(rate) * 10_000) / 100);
 }
 
-export interface InlineNumericFieldConfig {
-  readonly source: () => number;
-  readonly format: (value: number) => string;
-  readonly parse: (raw: string) => number | null;
-  readonly isLiveValid: (parsed: number) => boolean;
-  readonly clamp: (parsed: number) => number;
-  readonly isDifferent?: (next: number, current: number) => boolean;
-  readonly onLiveApply: (parsed: number) => void;
-  readonly onCommitApply: (clamped: number, parsed: number, changed: boolean) => void;
-}
-
-export interface InlineNumericFieldController {
-  readonly displayed: Signal<string>;
-  resetEditing(): void;
-  onFocus(): void;
-  onInput(event: Event): void;
-  onCommit(event?: Event): void;
-}
-
-export function createInlineNumericField(
-  config: InlineNumericFieldConfig,
-): InlineNumericFieldController {
-  const isEditing = signal(false);
-  const draft = linkedSignal({
-    source: config.source,
-    computation: (current) => config.format(current),
-  });
-  const displayed = computed(() => (isEditing() ? draft() : config.format(config.source())));
-
-  return {
-    displayed,
-    resetEditing(): void {
-      isEditing.set(false);
-    },
-    onFocus(): void {
-      isEditing.set(true);
-      draft.set(config.format(config.source()));
-    },
-    onInput(event: Event): void {
-      const inputEl = event.target as HTMLInputElement | null;
-      if (!inputEl) return;
-
-      isEditing.set(true);
-      draft.set(inputEl.value);
-
-      const parsed = config.parse(inputEl.value);
-      if (parsed === null || !config.isLiveValid(parsed)) return;
-
-      config.onLiveApply(parsed);
-      draft.set(inputEl.value);
-    },
-    onCommit(event?: Event): void {
-      const inputEl = event?.target as HTMLInputElement | null;
-      const raw = inputEl ? inputEl.value : draft();
-      const parsed = config.parse(raw);
-      isEditing.set(false);
-
-      if (parsed === null) {
-        const formatted = config.format(config.source());
-        draft.set(formatted);
-        if (inputEl) inputEl.value = formatted;
-        return;
-      }
-
-      const clamped = config.clamp(parsed);
-      const current = config.source();
-      const changed = config.isDifferent
-        ? config.isDifferent(clamped, current)
-        : clamped !== current;
-
-      config.onCommitApply(clamped, parsed, changed);
-
-      const formatted = config.format(clamped);
-      draft.set(formatted);
-      if (inputEl) inputEl.value = formatted;
-    },
-  };
+function formatAnnualRateNumber(rate: number): string {
+  return formatDecimalPtBr(Math.round(clampAnnualInterestRate(rate) * 10_000) / 100);
 }
 
 export interface HandoffNoticeViewModel {
@@ -273,14 +204,18 @@ export interface BankFinancingFieldsContext {
 }
 
 export function createBankFinancingFields(ctx: BankFinancingFieldsContext): {
-  readonly downPaymentField: InlineNumericFieldController;
-  readonly fgtsField: InlineNumericFieldController;
-  readonly termField: InlineNumericFieldController;
-  readonly rateField: InlineNumericFieldController;
+  readonly downPaymentField: NumericFieldController;
+  readonly fgtsField: NumericFieldController;
+  readonly termField: NumericFieldController;
+  readonly rateField: NumericFieldController;
 } {
-  const downPaymentField = createInlineNumericField({
+  const minRateLabel = formatAnnualRatePercentInput(MIN_ANNUAL_INTEREST_RATE);
+  const maxRateLabel = formatAnnualRatePercentInput(MAX_ANNUAL_INTEREST_RATE);
+  const capPercentLabel = formatPercentPtBr(MAX_ENTRY_RATIO * 100);
+
+  const downPaymentField = createNumericFieldController({
     source: () => ctx.downPaymentPercent(),
-    format: (pct) => formatPercentPtBr(pct),
+    format: (pct) => formatDecimalPtBr(pct),
     parse: parsePtBrDecimal,
     isLiveValid: (parsed) => parsed >= 0 && parsed <= 100,
     clamp: (parsed) => Math.min(100, Math.max(0, Math.round(parsed * 100) / 100)),
@@ -297,13 +232,18 @@ export function createBankFinancingFields(ctx: BankFinancingFieldsContext): {
       ctx.clampFgtsToMax();
       if (changed) ctx.notifyImmediate();
     },
+    formatRangeError: () => 'Informe entre 0% e 100%',
+    formatClampedMessage: (clamped) =>
+      `Ajustado para ${formatPercentPtBr(clamped)} (entre 0% e 100%).`,
+    formatInvalidMessage: (current) => `Valor inválido. Mantido em ${formatPercentPtBr(current)}.`,
   });
 
-  const fgtsField = createInlineNumericField({
+  const fgtsField = createNumericFieldController({
     source: () => ctx.getResult().clampedFgts,
-    format: (val) => formatCurrencyBRL(val),
+    format: formatIntegerPtBr,
+    formatEdit: (val) => String(Math.round(val)),
     parse: parseCurrencyDigits,
-    isLiveValid: () => true,
+    isLiveValid: (parsed) => parsed >= 0 && parsed <= ctx.getResult().maxFgts,
     clamp: (parsed) => Math.min(Math.max(0, parsed), ctx.getResult().maxFgts),
     onLiveApply: (parsed) => {
       const maxFgts = ctx.getResult().maxFgts;
@@ -317,11 +257,16 @@ export function createBankFinancingFields(ctx: BankFinancingFieldsContext): {
       ctx.fgtsAmount.set(clamped);
       if (changed || exceeded) ctx.notifyImmediate();
     },
+    formatRangeError: () =>
+      `Máximo de ${formatCurrencyBRL(ctx.getResult().maxFgts)} (limite de ${capPercentLabel}).`,
+    formatClampedMessage: (clamped) =>
+      `Ajustado para ${formatCurrencyBRL(clamped)} (limite combinado de ${capPercentLabel}).`,
+    formatInvalidMessage: (current) => `Valor inválido. Mantido em ${formatCurrencyBRL(current)}.`,
   });
 
-  const termField = createInlineNumericField({
+  const termField = createNumericFieldController({
     source: () => ctx.termYears(),
-    format: (years) => `${years} anos`,
+    format: (years) => String(Math.round(years)),
     parse: parseCurrencyDigits,
     isLiveValid: (parsed) => parsed >= MIN_TERM_YEARS && parsed <= MAX_TERM_YEARS,
     clamp: clampTermYears,
@@ -333,11 +278,15 @@ export function createBankFinancingFields(ctx: BankFinancingFieldsContext): {
       ctx.termYears.set(clamped);
       if (changed) ctx.notifyImmediate();
     },
+    formatRangeError: () => `Informe entre ${MIN_TERM_YEARS} e ${MAX_TERM_YEARS} anos`,
+    formatClampedMessage: (clamped) =>
+      `Ajustado para ${clamped} anos (entre ${MIN_TERM_YEARS} e ${MAX_TERM_YEARS} anos).`,
+    formatInvalidMessage: (current) => `Valor inválido. Mantido em ${current} anos.`,
   });
 
-  const rateField = createInlineNumericField({
+  const rateField = createNumericFieldController({
     source: () => ctx.annualInterestRate(),
-    format: formatAnnualRatePercentInput,
+    format: formatAnnualRateNumber,
     parse: (raw) => {
       const parsed = parsePtBrDecimal(raw);
       return parsed === null ? null : Math.round(parsed * 100) / 10_000;
@@ -354,6 +303,11 @@ export function createBankFinancingFields(ctx: BankFinancingFieldsContext): {
       ctx.annualInterestRate.set(clamped);
       if (changed) ctx.notifyImmediate();
     },
+    formatRangeError: () => `Informe entre ${minRateLabel} e ${maxRateLabel}`,
+    formatClampedMessage: (clamped) =>
+      `Ajustado para ${formatAnnualRatePercentInput(clamped)} (entre ${minRateLabel} e ${maxRateLabel}).`,
+    formatInvalidMessage: (current) =>
+      `Valor inválido. Mantido em ${formatAnnualRatePercentInput(current)}.`,
   });
 
   return { downPaymentField, fgtsField, termField, rateField };

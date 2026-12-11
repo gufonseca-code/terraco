@@ -14,6 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { LiveAnnouncerService, ToastService, UtmService, type Lancamento } from '../../core';
+import { M3NumericFieldComponent } from '../shared/m3-numeric-field.component';
 import {
   M3ButtonDirective,
   M3GroupDirective,
@@ -65,6 +66,7 @@ const COPY_ERROR_MESSAGE = 'Não foi possível copiar para a área de transferê
     M3ButtonDirective,
     M3GroupDirective,
     M3GroupItemDirective,
+    M3NumericFieldComponent,
     TerracoIconComponent,
     SimulatorPriceControlComponent,
     GlossaryTermComponent,

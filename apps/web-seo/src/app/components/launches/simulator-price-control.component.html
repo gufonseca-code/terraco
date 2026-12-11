@@ -1,23 +1,22 @@
 <div class="min-w-0 space-y-3">
-  <div class="flex items-center justify-between gap-3">
-    <label [for]="numericInputId()" class="type-ui-label font-normal text-ink">
+  <div class="flex items-start justify-between gap-3">
+    <label [for]="numericInputId()" class="type-ui-label pt-2.5 font-normal text-ink">
       {{ label() }}
     </label>
 
-    <div class="shrink-0">
-      <input
-        [id]="numericInputId()"
-        type="text"
-        inputmode="numeric"
-        autocomplete="off"
-        data-testid="simulator-property-value-input"
-        [value]="displayedInputValue()"
-        (focus)="onNumericFocus()"
-        (input)="onNumericInput($event)"
-        (blur)="onNumericCommit($event)"
-        (keydown.enter)="onNumericCommit($event)"
-        [attr.aria-label]="label()"
-        class="type-ui-label type-numeric min-h-[44px] w-[150px] rounded-md border border-border-control bg-surface-container-lowest px-3 py-1.5 text-right font-medium text-ink shadow-chip transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 motion-reduce:transition-none sm:w-[164px] lg:min-h-[40px]"
+    <div class="w-[156px] shrink-0 sm:w-[172px]">
+      <app-m3-numeric-field
+        [inputId]="numericInputId()"
+        inputMode="numeric"
+        prefix="R$"
+        testId="simulator-property-value-input"
+        [ariaLabel]="label()"
+        [value]="priceField.displayed()"
+        [invalid]="priceField.invalid()"
+        [supportingText]="priceField.supportingText()"
+        (fieldFocus)="priceField.onFocus()"
+        (fieldInput)="priceField.onInput($event)"
+        (fieldCommit)="priceField.onCommit($event)"
       />
       <span class="sr-only" aria-hidden="true" data-testid="simulator-property-value-display">
         {{ formattedValue() }}

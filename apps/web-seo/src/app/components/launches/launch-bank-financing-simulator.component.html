@@ -92,8 +92,8 @@
     />
 
     <div class="space-y-2">
-      <div class="flex items-center justify-between gap-3">
-        <div class="min-w-0">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0 pt-1">
           <label
             for="simulator-down-payment-input"
             class="type-ui-label block font-normal text-ink"
@@ -104,20 +104,21 @@
             {{ display().cashDownPayment }}
           </span>
         </div>
-        <input
-          id="simulator-down-payment-input"
-          type="text"
-          inputmode="decimal"
-          autocomplete="off"
-          data-testid="down-payment-input"
-          aria-label="Percentual de entrada em recursos próprios"
-          [value]="downPaymentField.displayed()"
-          (focus)="downPaymentField.onFocus()"
-          (input)="downPaymentField.onInput($event)"
-          (blur)="downPaymentField.onCommit($event)"
-          (keydown.enter)="downPaymentField.onCommit($event)"
-          class="type-ui-label type-numeric min-h-[44px] w-[108px] shrink-0 rounded-md border border-border-control bg-surface-container-lowest px-3 py-1.5 text-right font-medium text-ink shadow-chip transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 motion-reduce:transition-none lg:min-h-[40px]"
-        />
+        <div class="w-[120px] shrink-0 sm:w-[132px]">
+          <app-m3-numeric-field
+            inputId="simulator-down-payment-input"
+            inputMode="decimal"
+            suffix="%"
+            testId="down-payment-input"
+            ariaLabel="Percentual de entrada em recursos próprios"
+            [value]="downPaymentField.displayed()"
+            [invalid]="downPaymentField.invalid()"
+            [supportingText]="downPaymentField.supportingText()"
+            (fieldFocus)="downPaymentField.onFocus()"
+            (fieldInput)="downPaymentField.onInput($event)"
+            (fieldCommit)="downPaymentField.onCommit($event)"
+          />
+        </div>
       </div>
       <div
         role="group"
@@ -150,26 +151,27 @@
     </div>
 
     <div class="space-y-2">
-      <div class="flex items-center justify-between gap-3">
-        <label for="simulator-fgts-input" class="type-ui-label font-normal text-ink">
+      <div class="flex items-start justify-between gap-3">
+        <label for="simulator-fgts-input" class="type-ui-label pt-2.5 font-normal text-ink">
           Uso de FGTS
         </label>
-        <input
-          id="simulator-fgts-input"
-          type="text"
-          inputmode="numeric"
-          autocomplete="off"
-          data-testid="fgts-amount-input"
-          aria-label="Valor de FGTS em reais"
-          [attr.aria-describedby]="fgtsCapNotice() ? 'fgts-cap-notice' : null"
-          [disabled]="result().maxFgts <= 0"
-          [value]="fgtsField.displayed()"
-          (focus)="fgtsField.onFocus()"
-          (input)="fgtsField.onInput($event)"
-          (blur)="fgtsField.onCommit($event)"
-          (keydown.enter)="fgtsField.onCommit($event)"
-          class="type-ui-label type-numeric min-h-[44px] w-[144px] shrink-0 rounded-md border border-border-control bg-surface-container-lowest px-3 py-1.5 text-right font-medium text-ink shadow-chip transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:cursor-not-allowed disabled:bg-surface-container-low/60 disabled:text-ink-muted motion-reduce:transition-none sm:w-[156px] lg:min-h-[40px]"
-        />
+        <div class="w-[156px] shrink-0 sm:w-[172px]">
+          <app-m3-numeric-field
+            inputId="simulator-fgts-input"
+            inputMode="numeric"
+            prefix="R$"
+            testId="fgts-amount-input"
+            ariaLabel="Valor de FGTS em reais"
+            [describedBy]="fgtsCapNotice() ? 'fgts-cap-notice' : null"
+            [disabled]="result().maxFgts <= 0"
+            [value]="fgtsField.displayed()"
+            [invalid]="fgtsField.invalid()"
+            [supportingText]="fgtsField.supportingText()"
+            (fieldFocus)="fgtsField.onFocus()"
+            (fieldInput)="fgtsField.onInput($event)"
+            (fieldCommit)="fgtsField.onCommit($event)"
+          />
+        </div>
       </div>
       <div
         role="group"
@@ -205,24 +207,25 @@
     </div>
 
     <div class="space-y-2">
-      <div class="flex items-center justify-between gap-3">
-        <label for="simulator-term-input" class="type-ui-label font-normal text-ink">
+      <div class="flex items-start justify-between gap-3">
+        <label for="simulator-term-input" class="type-ui-label pt-2.5 font-normal text-ink">
           Prazo de financiamento
         </label>
-        <input
-          id="simulator-term-input"
-          type="text"
-          inputmode="numeric"
-          autocomplete="off"
-          data-testid="term-years-input"
-          aria-label="Prazo de financiamento em anos (10 a 35)"
-          [value]="termField.displayed()"
-          (focus)="termField.onFocus()"
-          (input)="termField.onInput($event)"
-          (blur)="termField.onCommit($event)"
-          (keydown.enter)="termField.onCommit($event)"
-          class="type-ui-label type-numeric min-h-[44px] w-[112px] shrink-0 rounded-md border border-border-control bg-surface-container-lowest px-3 py-1.5 text-right font-medium text-ink shadow-chip transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 motion-reduce:transition-none lg:min-h-[40px]"
-        />
+        <div class="w-[128px] shrink-0 sm:w-[144px]">
+          <app-m3-numeric-field
+            inputId="simulator-term-input"
+            inputMode="numeric"
+            suffix="anos"
+            testId="term-years-input"
+            ariaLabel="Prazo de financiamento em anos (10 a 35)"
+            [value]="termField.displayed()"
+            [invalid]="termField.invalid()"
+            [supportingText]="termField.supportingText()"
+            (fieldFocus)="termField.onFocus()"
+            (fieldInput)="termField.onInput($event)"
+            (fieldCommit)="termField.onCommit($event)"
+          />
+        </div>
       </div>
       <div
         role="group"
@@ -249,24 +252,28 @@
     </div>
 
     <div class="space-y-2">
-      <div class="flex items-center justify-between gap-3">
-        <label for="simulator-interest-rate-input" class="type-ui-label font-normal text-ink">
+      <div class="flex items-start justify-between gap-3">
+        <label
+          for="simulator-interest-rate-input"
+          class="type-ui-label pt-2.5 font-normal text-ink"
+        >
           Taxa de juros anual (% a.a.)
         </label>
-        <input
-          id="simulator-interest-rate-input"
-          type="text"
-          inputmode="decimal"
-          autocomplete="off"
-          data-testid="interest-rate-input"
-          aria-label="Taxa de juros anual em percentual (5% a 18%)"
-          [value]="rateField.displayed()"
-          (focus)="rateField.onFocus()"
-          (input)="rateField.onInput($event)"
-          (blur)="rateField.onCommit($event)"
-          (keydown.enter)="rateField.onCommit($event)"
-          class="type-ui-label type-numeric min-h-[44px] w-[112px] shrink-0 rounded-md border border-border-control bg-surface-container-lowest px-3 py-1.5 text-right font-medium text-ink shadow-chip transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 motion-reduce:transition-none lg:min-h-[40px]"
-        />
+        <div class="w-[120px] shrink-0 sm:w-[132px]">
+          <app-m3-numeric-field
+            inputId="simulator-interest-rate-input"
+            inputMode="decimal"
+            suffix="%"
+            testId="interest-rate-input"
+            ariaLabel="Taxa de juros anual em percentual (5% a 18%)"
+            [value]="rateField.displayed()"
+            [invalid]="rateField.invalid()"
+            [supportingText]="rateField.supportingText()"
+            (fieldFocus)="rateField.onFocus()"
+            (fieldInput)="rateField.onInput($event)"
+            (fieldCommit)="rateField.onCommit($event)"
+          />
+        </div>
       </div>
       <div
         role="group"

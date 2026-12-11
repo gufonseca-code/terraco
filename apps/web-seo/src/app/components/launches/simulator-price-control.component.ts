@@ -1,14 +1,10 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  input,
-  linkedSignal,
-  model,
-  output,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { formatCurrencyBRL, type LaunchFloorPlan } from '../../core';
+import { M3NumericFieldComponent } from '../shared/m3-numeric-field.component';
+import {
+  createNumericFieldController,
+  formatIntegerPtBr,
+} from '../shared/m3-numeric-field.helpers';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 import {
   calculateSliderProgressPercent,
@@ -29,7 +25,7 @@ import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
  */
 @Component({
   selector: 'app-simulator-price-control',
-  imports: [M3ChipDirective],
+  imports: [M3ChipDirective, M3NumericFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block min-w-0',
@@ -52,8 +48,6 @@ export class SimulatorPriceControlComponent {
   /** Emitted on preset chip selection or committed blur/Enter clamping (parent announces immediately). */
   readonly valueImmediateChange = output<number>();
 
-  private readonly isEditing = signal(false);
-
   readonly numericInputId = computed(() => `${this.sliderId()}-input`);
   readonly formattedValue = computed(() => formatCurrencyBRL(this.value()));
   readonly formattedMin = computed(() => formatCurrencyBRL(this.min()));
@@ -66,67 +60,28 @@ export class SimulatorPriceControlComponent {
     () => `${calculateSliderProgressPercent(this.value(), this.min(), this.max())}%`,
   );
 
-  readonly draftInputValue = linkedSignal({
-    source: this.value,
-    computation: (current) => formatCurrencyBRL(current),
-  });
-
-  readonly displayedInputValue = computed(() =>
-    this.isEditing() ? this.draftInputValue() : this.formattedValue(),
-  );
-
-  onNumericFocus(): void {
-    this.isEditing.set(true);
-    this.draftInputValue.set(this.formattedValue());
-  }
-
-  onNumericInput(event: Event): void {
-    const inputEl = event.target as HTMLInputElement | null;
-    if (!inputEl) return;
-
-    this.isEditing.set(true);
-    this.draftInputValue.set(inputEl.value);
-
-    const parsed = parseCurrencyDigits(inputEl.value);
-    if (parsed === null) return;
-
-    if (parsed >= this.min() && parsed <= this.max()) {
+  readonly priceField = createNumericFieldController({
+    source: () => this.value(),
+    format: formatIntegerPtBr,
+    formatEdit: (val) => String(Math.round(val)),
+    parse: parseCurrencyDigits,
+    isLiveValid: (parsed) => parsed >= this.min() && parsed <= this.max(),
+    clamp: (parsed) => clampPropertyValue(parsed, this.min(), this.max()),
+    onLiveApply: (parsed) => {
       this.value.set(parsed);
-      this.draftInputValue.set(inputEl.value);
       this.valueDebouncedChange.emit(parsed);
-    }
-  }
-
-  onNumericCommit(event?: Event): void {
-    const inputEl = event?.target as HTMLInputElement | null;
-    const raw = inputEl ? inputEl.value : this.draftInputValue();
-    const parsed = parseCurrencyDigits(raw);
-
-    this.isEditing.set(false);
-
-    if (parsed === null) {
-      const current = this.value();
-      this.draftInputValue.set(formatCurrencyBRL(current));
-      if (inputEl) {
-        inputEl.value = formatCurrencyBRL(current);
+    },
+    onCommitApply: (clamped, _parsed, changed) => {
+      this.value.set(clamped);
+      if (changed) {
+        this.valueImmediateChange.emit(clamped);
       }
-      return;
-    }
-
-    const clamped = clampPropertyValue(parsed, this.min(), this.max());
-    const formatted = formatCurrencyBRL(clamped);
-    const changed = clamped !== this.value();
-
-    this.value.set(clamped);
-    this.draftInputValue.set(formatted);
-    if (inputEl) {
-      inputEl.value = formatted;
-    }
-
-    if (changed) {
-      this.valueImmediateChange.emit(clamped);
-    }
-  }
+    },
+    formatRangeError: () => `Informe entre ${this.formattedMin()} e ${this.formattedMax()}`,
+    formatClampedMessage: (clamped) =>
+      `Ajustado para ${formatCurrencyBRL(clamped)} (entre ${this.formattedMin()} e ${this.formattedMax()}).`,
+    formatInvalidMessage: (current) => `Valor inválido. Mantido em ${formatCurrencyBRL(current)}.`,
+  });
 
   onSliderInput(event: Event): void {
     const inputEl = event.target as HTMLInputElement | null;
@@ -135,17 +90,15 @@ export class SimulatorPriceControlComponent {
     if (!Number.isFinite(parsed)) return;
 
     const clamped = clampPropertyValue(parsed, this.min(), this.max());
-    this.isEditing.set(false);
+    this.priceField.resetEditing();
     this.value.set(clamped);
-    this.draftInputValue.set(formatCurrencyBRL(clamped));
     this.valueDebouncedChange.emit(clamped);
   }
 
   selectPreset(presetValue: number): void {
     const clamped = clampPropertyValue(presetValue, this.min(), this.max());
-    this.isEditing.set(false);
+    this.priceField.resetEditing();
     this.value.set(clamped);
-    this.draftInputValue.set(formatCurrencyBRL(clamped));
     this.valueImmediateChange.emit(clamped);
   }
 }
