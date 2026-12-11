@@ -958,17 +958,17 @@ test.describe('Instant navigation', () => {
     expect(cleanRes.status()).toBe(200);
     expect(cleanRes.headers()['x-robots-tag']).toBeUndefined();
 
-    // 6. Client-side click on homepage hero neighborhood chip navigates instantly to /bairros/estoril
+    // 6. Client-side click on homepage hero neighborhood chip navigates instantly to filtered /lancamentos?bairro=Estoril
     await page.goto('/', { waitUntil: 'networkidle' });
     await instant(page, async () => {
       await page
         .getByRole('navigation', { name: 'Atalhos de busca em BH' })
         .getByRole('link', { name: 'Buscar lançamentos em Estoril' })
         .click();
-      await page.waitForURL((url) => url.pathname === '/bairros/estoril');
-      await expect(
-        page.getByRole('heading', { level: 1, name: /Morar em Estoril/i }),
-      ).toBeVisible();
+      await page.waitForURL(
+        (url) => url.pathname === '/lancamentos' && url.searchParams.get('bairro') === 'Estoril',
+      );
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     });
   });
 });

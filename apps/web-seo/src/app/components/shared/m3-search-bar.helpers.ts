@@ -166,19 +166,30 @@ export function aggregateNeighborhoods(
       }
     }
 
-    if (nearbyCount === 0) continue;
-
-    const entry: NeighborhoodCount = {
-      name,
-      count: 0,
-      nearbyBairros: nearbyNames,
-      nearbyCount,
-    };
+    const entry: NeighborhoodCount =
+      nearbyCount > 0
+        ? {
+            name,
+            count: 0,
+            nearbyBairros: nearbyNames,
+            nearbyCount,
+          }
+        : {
+            name,
+            count: 0,
+          };
     seenKeys.add(key);
-    normalizedNeighborhoodCache.set(entry, {
-      normalizedName: key,
-      normalizedNearbyBairros: normalizedNearby,
-    });
+    normalizedNeighborhoodCache.set(
+      entry,
+      nearbyCount > 0
+        ? {
+            normalizedName: key,
+            normalizedNearbyBairros: normalizedNearby,
+          }
+        : {
+            normalizedName: key,
+          },
+    );
     results.push(entry);
   }
 
@@ -227,6 +238,9 @@ export function filterAndSortNeighborhoods(
 
   matched.sort((a, b) => {
     if (a.starts !== b.starts) return a.starts - b.starts;
+    const aActive = a.entry.count > 0 ? 0 : 1;
+    const bActive = b.entry.count > 0 ? 0 : 1;
+    if (aActive !== bActive) return aActive - bActive;
     return PT_BR_COLLATOR.compare(a.entry.name, b.entry.name);
   });
 
