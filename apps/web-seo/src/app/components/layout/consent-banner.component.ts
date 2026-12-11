@@ -43,10 +43,28 @@ const BANNER_LEAVE_DURATION_MS = 200;
           animate.leave="terraco-toolbar-leave"
           class="pointer-events-auto mx-auto w-full max-w-2xl rounded-xl border border-border-strong/50 bg-canvas px-3 py-2.5 text-ink shadow-floating motion-reduce:animate-none sm:px-5 sm:py-3"
         >
-          <div class="flex items-center justify-between gap-3">
-            <h2 id="consent-banner-title" class="type-heading-sm min-w-0 text-ink">
+          <div
+            class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:flex sm:items-center sm:gap-2.5"
+          >
+            <h2
+              id="consent-banner-title"
+              class="col-start-1 row-start-1 type-heading-sm min-w-0 text-ink"
+            >
               Seus dados, sua escolha
             </h2>
+
+            @if (consentService.status() !== 'pending') {
+              <span
+                data-testid="consent-banner-status"
+                class="col-span-2 row-start-2 justify-self-start type-ui-micro inline-flex items-center rounded-pill px-2.5 py-0.5 font-medium"
+                [class.bg-brand-soft]="consentService.status() === 'accepted'"
+                [class.text-brand]="consentService.status() === 'accepted'"
+                [class.bg-surface]="consentService.status() === 'declined'"
+                [class.text-ink-muted]="consentService.status() === 'declined'"
+              >
+                Status atual: {{ consentService.statusLabel() }}
+              </span>
+            }
 
             <button
               type="button"
@@ -54,7 +72,7 @@ const BANNER_LEAVE_DURATION_MS = 200;
               variant="icon"
               (click)="onDismiss()"
               aria-label="Fechar aviso de cookies"
-              class="-mr-2 -my-2 inline-flex h-11 w-11 shrink-0 items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
+              class="col-start-2 row-start-1 justify-self-end sm:ml-auto -mr-2 -my-2 inline-flex h-11 w-11 shrink-0 items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
             >
               <app-icon name="close" svgClass="h-4 w-4" />
             </button>
@@ -80,9 +98,14 @@ const BANNER_LEAVE_DURATION_MS = 200;
               type="button"
               appM3Button
               variant="outline"
+              [active]="consentService.status() === 'declined'"
+              [attr.aria-pressed]="consentService.status() === 'declined' ? 'true' : 'false'"
               (click)="onDecline()"
-              class="type-ui-meta inline-flex min-h-[44px] flex-1 items-center justify-center px-4 py-2 hover:bg-elevated sm:flex-none"
+              class="type-ui-meta inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 px-4 py-2 hover:bg-elevated sm:flex-none"
             >
+              @if (consentService.status() === 'declined') {
+                <app-icon name="check" svgClass="h-3.5 w-3.5 shrink-0" />
+              }
               Recusar
             </button>
 
@@ -90,9 +113,13 @@ const BANNER_LEAVE_DURATION_MS = 200;
               type="button"
               appM3Button
               variant="ink"
+              [attr.aria-pressed]="consentService.status() === 'accepted' ? 'true' : 'false'"
               (click)="onAccept()"
-              class="type-ui-meta inline-flex min-h-[44px] flex-1 items-center justify-center px-4 py-2 sm:flex-none"
+              class="type-ui-meta inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 px-4 py-2 sm:flex-none"
             >
+              @if (consentService.status() === 'accepted') {
+                <app-icon name="check" svgClass="h-3.5 w-3.5 shrink-0" />
+              }
               Aceitar
             </button>
           </div>

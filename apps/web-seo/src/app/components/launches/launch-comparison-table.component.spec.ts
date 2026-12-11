@@ -197,4 +197,45 @@ describe('LaunchComparisonTableComponent', () => {
 
     expect(host.querySelector('[data-testid="comparison-no-differences"]')).not.toBeNull();
   });
+
+  it('renders split sticky thead rows with singular Detalhes vs plural Comparativo copy and stickyBgClass', async () => {
+    const fixture = TestBed.createComponent(LaunchComparisonTableComponent);
+    fixture.componentRef.setInput('launches', [primeView]);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const thumbRow = host.querySelector('[data-testid="desktop-comparison-thumbnails"]');
+    const headerRow = host.querySelector('[data-testid="desktop-comparison-headers"]');
+    expect(thumbRow).not.toBeNull();
+    expect(headerRow).not.toBeNull();
+    expect(thumbRow?.querySelector('a')?.classList.contains('max-w-xs')).toBe(true);
+
+    const singleCells = headerRow?.querySelectorAll('th') ?? [];
+    expect(singleCells[0]?.textContent?.trim()).toBe('Detalhes');
+    expect(singleCells[0]?.classList.contains('sticky')).toBe(true);
+    expect(singleCells[0]?.classList.contains('top-0')).toBe(true);
+    expect(singleCells[0]?.classList.contains('left-0')).toBe(true);
+    expect(singleCells[0]?.classList.contains('z-30')).toBe(true);
+    expect(singleCells[0]?.classList.contains('bg-canvas')).toBe(true);
+    expect(singleCells[1]?.classList.contains('sticky')).toBe(true);
+    expect(singleCells[1]?.classList.contains('top-0')).toBe(true);
+    expect(singleCells[1]?.classList.contains('z-20')).toBe(true);
+    expect(singleCells[1]?.classList.contains('bg-canvas')).toBe(true);
+    expect(
+      headerRow
+        ?.querySelector('button[aria-label^="Remover "]')
+        ?.classList.contains('min-w-[44px]'),
+    ).toBe(true);
+
+    fixture.componentRef.setInput('launches', [primeView, brumadinho]);
+    fixture.componentRef.setInput('stickyBgClass', 'bg-elevated');
+    await fixture.whenStable();
+
+    const pluralCells =
+      host.querySelectorAll('[data-testid="desktop-comparison-headers"] th') ?? [];
+    expect(pluralCells[0]?.textContent?.trim()).toBe('Comparativo');
+    expect(pluralCells[0]?.classList.contains('bg-elevated')).toBe(true);
+    expect(pluralCells[1]?.classList.contains('bg-elevated')).toBe(true);
+    expect(thumbRow?.querySelector('a')?.classList.contains('max-w-xs')).toBe(false);
+  });
 });

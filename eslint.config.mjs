@@ -1,5 +1,6 @@
 // @ts-check
 import eslint from '@eslint/js';
+import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 const nodeGlobals = {
@@ -16,7 +17,7 @@ const nodeGlobals = {
   setTimeout: 'readonly',
 };
 
-export default tseslint.config(
+export default defineConfig(
   {
     ignores: [
       'apps/**',
