@@ -4,7 +4,11 @@ import {
   inject,
   provideExperimentalWebMcpTools,
 } from '@angular/core';
-import { buildWhatsAppUrl, filterLancamentos } from './lancamentos.helpers';
+import {
+  buildListLaunchesBairroDescription,
+  buildWhatsAppUrl,
+  filterLancamentos,
+} from './lancamentos.helpers';
 import { LancamentosService } from './lancamentos.service';
 import { SITE_URL } from './site.config';
 import { toAbsoluteUrl } from './url.utils';
@@ -58,8 +62,7 @@ export function createTerracoWebMcpTools() {
         },
         bairro: {
           type: 'string',
-          description:
-            'Nome opcional do bairro em Belo Horizonte (ex: "Estoril", "Santa Efigênia", "Serrano", "Prado").',
+          description: buildListLaunchesBairroDescription(),
         },
       },
       additionalProperties: false,

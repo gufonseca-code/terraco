@@ -237,6 +237,27 @@ export const WHATSAPP_NUMBER = '5531995519487';
 
 export const QUICK_NEIGHBORHOODS: string[] = ['Estoril', 'Prado', 'Santa Efigênia', 'Serrano'];
 
+export function formatWebMcpNeighborhoodExamples(
+  neighborhoods: readonly string[] = QUICK_NEIGHBORHOODS,
+  quoted = false,
+): string {
+  const unique = Array.from(new Set(neighborhoods.map((item) => item.trim()).filter(Boolean)));
+  const source = unique.length > 0 ? unique : QUICK_NEIGHBORHOODS;
+  return source.map((name) => (quoted ? `"${name}"` : name)).join(', ');
+}
+
+export function buildSearchLaunchesParamDescription(
+  neighborhoods: readonly string[] = QUICK_NEIGHBORHOODS,
+): string {
+  return `Nome do bairro em BH (ex: ${formatWebMcpNeighborhoodExamples(neighborhoods)}), nome do lançamento ou tipologia (ex: 2 quartos).`;
+}
+
+export function buildListLaunchesBairroDescription(
+  neighborhoods: readonly string[] = QUICK_NEIGHBORHOODS,
+): string {
+  return `Nome opcional do bairro em Belo Horizonte (ex: ${formatWebMcpNeighborhoodExamples(neighborhoods, true)}).`;
+}
+
 const OBJECTIVE_SCORING_KEYWORDS = [
   'repasse caixa',
   'entrada parcelada',
@@ -798,7 +819,7 @@ function getNormalizedLancamentoIndex(
       quartos: normalizeSearchText(item.quartos),
       tags: new Set(item.tags.map((tag) => normalizeSearchText(tag))),
       tipologiaHaystack,
-      searchable: normalizeSearchText(
+      searchable: buildCanonicalTipologiaHaystack(
         [
           item.nome,
           item.construtora ?? '',

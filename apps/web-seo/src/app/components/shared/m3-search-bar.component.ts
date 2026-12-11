@@ -11,7 +11,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { BairrosService, LancamentosService } from '../../core';
+import {
+  BairrosService,
+  LancamentosService,
+  buildSearchLaunchesParamDescription,
+} from '../../core';
 import {
   type LaunchSearchEntry,
   type LaunchSuggestion,
@@ -49,6 +53,7 @@ export class M3SearchBarComponent {
   private readonly bairrosService = inject(BairrosService, { optional: true });
 
   readonly inputId = input<string>('terraco-search');
+  readonly searchParamDescription = buildSearchLaunchesParamDescription();
   readonly ariaLabel = input<string>('Buscar lançamentos');
   readonly labelText = input<string>('Buscar por bairro ou lançamento');
   readonly placeholder = input<string>('Bairro ou lançamento');

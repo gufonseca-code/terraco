@@ -1,6 +1,12 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { BairrosService, LancamentosService } from '../../core';
+import {
+  BairrosService,
+  LancamentosService,
+  QUICK_NEIGHBORHOODS,
+  buildSearchLaunchesParamDescription,
+  filterLancamentos,
+} from '../../core';
 import { BAIRROS_BH } from '../../core/bairros.data';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { M3SearchBarComponent } from './m3-search-bar.component';
@@ -57,6 +63,11 @@ describe('M3SearchBarComponent', () => {
     expect(form?.getAttribute('action')).toBe('/lancamentos');
     expect(form?.getAttribute('method')).toBe('get');
     expect(input).not.toBeNull();
+    expect(input?.getAttribute('toolparamdescription')).toBe(buildSearchLaunchesParamDescription());
+    for (const neighborhood of QUICK_NEIGHBORHOODS) {
+      expect(input?.getAttribute('toolparamdescription')).toContain(neighborhood);
+    }
+    expect(input?.getAttribute('toolparamdescription')).not.toContain('Buritis');
   });
 
   it('omits aria-controls when the suggestions dropdown is closed', async () => {
@@ -465,6 +476,24 @@ describe('M3SearchBarComponent', () => {
     expect(
       typologyFixture.nativeElement.querySelector('[data-testid="search-suggestions-empty"]'),
     ).toBeNull();
+
+    input.value = '1 quarto';
+    input.dispatchEvent(new Event('input'));
+    await typologyFixture.whenStable();
+
+    const autocompleteOneBedroomSlugs = typologyComponent
+      .matchingLaunches()
+      .map((l) => l.slug)
+      .sort();
+    const catalogOneBedroomSlugs = filterLancamentos('1 quarto', 'Todos', LANCAMENTOS)
+      .map((l) => l.slug)
+      .sort();
+    expect(autocompleteOneBedroomSlugs).toEqual(['horizon', 'prime-view', 'upside-square']);
+    expect(catalogOneBedroomSlugs).toEqual(autocompleteOneBedroomSlugs);
+
+    input.value = '2 quartos';
+    input.dispatchEvent(new Event('input'));
+    await typologyFixture.whenStable();
 
     const launchHighlights = Array.from(
       typologyFixture.nativeElement.querySelectorAll(

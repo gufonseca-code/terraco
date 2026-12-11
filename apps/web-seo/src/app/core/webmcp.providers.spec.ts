@@ -4,7 +4,13 @@ import { BAIRROS_BH } from './bairros.data';
 import { BairrosService, SERVER_BAIRROS_READER } from './bairros.service';
 import { FirebaseService } from './firebase.service';
 import { LANCAMENTOS } from './lancamentos.data';
-import { type Lancamento, buildWhatsAppUrl } from './lancamentos.helpers';
+import {
+  type Lancamento,
+  QUICK_NEIGHBORHOODS,
+  buildListLaunchesBairroDescription,
+  buildSearchLaunchesParamDescription,
+  buildWhatsAppUrl,
+} from './lancamentos.helpers';
 import { LancamentosService, SERVER_LAUNCHES_READER } from './lancamentos.service';
 import { FIREBASE_CONFIG, type FirebaseEnvironmentConfig, SITE_URL } from './site.config';
 import { toAbsoluteUrl } from './url.utils';
@@ -167,6 +173,35 @@ describe('webmcp.providers', () => {
     } finally {
       (injector as { destroy?: () => void }).destroy?.();
     }
+  });
+
+  it('returns Prime View, Upside Square, and Horizon from list_launches for canonical 1 quarto query', async () => {
+    const injector = createTestInjector();
+    const [listLaunchesTool] = createTerracoWebMcpTools();
+
+    try {
+      const raw = await runInInjectionContext(injector, () =>
+        listLaunchesTool.execute({ query: '1 quarto' }),
+      );
+      const parsed = JSON.parse(raw) as { slug: string }[];
+      expect(parsed.map((item) => item.slug)).toEqual(['prime-view', 'upside-square', 'horizon']);
+    } finally {
+      (injector as { destroy?: () => void }).destroy?.();
+    }
+  });
+
+  it('derives list_launches bairro description from the shared active neighborhood source without dead examples', () => {
+    const [listLaunchesTool] = createTerracoWebMcpTools();
+    const bairroDescription = listLaunchesTool.inputSchema.properties.bairro.description;
+    const searchParamDescription = buildSearchLaunchesParamDescription();
+
+    expect(bairroDescription).toBe(buildListLaunchesBairroDescription());
+    for (const neighborhood of QUICK_NEIGHBORHOODS) {
+      expect(bairroDescription).toContain(`"${neighborhood}"`);
+      expect(searchParamDescription).toContain(neighborhood);
+    }
+    expect(bairroDescription).not.toContain('Buritis');
+    expect(searchParamDescription).not.toContain('Buritis');
   });
 
   it('returns enriched buyer specifications and absolute URLs from get_launch_details', async () => {

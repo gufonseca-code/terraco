@@ -565,6 +565,49 @@ describe('LancamentosService', () => {
       );
       expect(bairroPreset.map((item) => item.slug)).toEqual(['prime-view']);
     });
+
+    it('matches canonical typology tokens from compound bedroom strings in free-text search', () => {
+      const oneBedroomLaunches = filterLancamentos('1 quarto', 'Todos', LANCAMENTOS);
+      expect(oneBedroomLaunches.map((item) => item.slug)).toEqual([
+        'prime-view',
+        'upside-square',
+        'horizon',
+      ]);
+
+      const twoSuitesFixture: LancamentoSummary = {
+        ...toLancamentoSummary(SAMPLE_FULL_LAUNCH),
+        slug: 'duas-suites-test',
+        nome: 'Residencial Duas Suítes',
+        quartos: '2 suítes',
+        tipologias: 'Apartamento tipo',
+        resumo: 'Empreendimento compacto no Estoril.',
+        tags: ['Estoril'],
+      };
+      const oneSuiteFixture: LancamentoSummary = {
+        ...toLancamentoSummary(SAMPLE_FULL_LAUNCH),
+        slug: 'uma-suite-test',
+        nome: 'Residencial Uma Suíte',
+        quartos: '1 suíte',
+        tipologias: 'Apartamento tipo',
+        resumo: 'Empreendimento compacto no Estoril.',
+        tags: ['Estoril'],
+      };
+
+      expect(
+        filterLancamentos('2 quartos', 'Todos', [twoSuitesFixture, oneSuiteFixture]).map(
+          (item) => item.slug,
+        ),
+      ).toEqual(['duas-suites-test']);
+
+      expect(
+        filterLancamentos('1 quarto', 'Todos', [twoSuitesFixture, oneSuiteFixture]).map(
+          (item) => item.slug,
+        ),
+      ).toEqual(['uma-suite-test']);
+
+      // Preserves strict neighborhood filtering without nearby fallback for zero-inventory neighborhoods
+      expect(filterLancamentos('Buritis', 'Todos', LANCAMENTOS)).toEqual([]);
+    });
   });
 
   describe('launch faqs normalization and summary projection', () => {
