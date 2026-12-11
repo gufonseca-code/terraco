@@ -284,86 +284,159 @@ describe('seo-jsonld.builders', () => {
     }
   });
 
-  it('emits AggregateOffer when price bounds exist and falls back to Offer when only precoAPartirDe is set', () => {
-    for (const launch of LANCAMENTOS) {
-      const graph = buildLaunchJsonLd(launch)['@graph'] as Record<string, unknown>[];
-      const listing = graph.find((node) => node['@type'] === 'RealEstateListing');
-      const offer = listing?.['offers'] as Record<string, unknown>;
-
-      expect(offer['@type']).toBe('AggregateOffer');
-      expect(offer['priceCurrency']).toBe('BRL');
-      expect(offer['lowPrice']).toBe(launch.precoAPartirDe);
-      expect(offer['highPrice']).toBe(launch.fluxoDireto?.valorMaximo);
-      expect(offer['offerCount']).toBe(launch.plantas?.length);
-      expect(offer['availability']).toBe('https://schema.org/PreOrder');
-    }
-
-    // Price bounds sourced only from plantas (without fluxoDireto)
+  it('emits verified AggregateOffer with per-plan offers for upside-square and single Offer without simulator bounds for unpriced launches', () => {
     const upside = LANCAMENTOS.find((l) => l.slug === 'upside-square')!;
-    const fromPlantasGraph = buildLaunchJsonLd({
-      ...upside,
-      fluxoDireto: undefined,
-      precoMaximo: undefined,
-    })['@graph'] as Record<string, unknown>[];
-    const fromPlantasListing = fromPlantasGraph.find(
-      (node) => node['@type'] === 'RealEstateListing',
-    );
-    expect(fromPlantasListing?.['offers']).toMatchObject({
+    const upsidePageUrl = `${SITE_URL}/lancamentos/${upside.slug}`;
+    const upsideGraph = buildLaunchJsonLd(upside)['@graph'] as Record<string, unknown>[];
+    const upsideListing = upsideGraph.find((node) => node['@type'] === 'RealEstateListing');
+    const upsideComplex = upsideListing?.['mainEntity'] as Record<string, unknown>;
+    const upsideUnits = upsideComplex['containsPlace'] as Record<string, unknown>[];
+    const upsideUnitIds = new Set(upsideUnits.map((unit) => unit['@id']));
+    const upsideOffer = upsideListing?.['offers'] as Record<string, unknown>;
+    const upsidePlanOffers = upsideOffer['offers'] as Record<string, unknown>[];
+
+    expect(upsideOffer).toMatchObject({
       '@type': 'AggregateOffer',
       priceCurrency: 'BRL',
       lowPrice: 596403,
       highPrice: 1979666,
-      offerCount: upside.plantas?.length,
+      offerCount: 11,
+      availability: 'https://schema.org/PreOrder',
+      url: upsidePageUrl,
+    });
+    expect(upsidePlanOffers).toHaveLength(11);
+    for (const planOffer of upsidePlanOffers) {
+      expect(planOffer['@type']).toBe('Offer');
+      expect(planOffer['priceCurrency']).toBe('BRL');
+      expect(typeof planOffer['price']).toBe('number');
+      expect(planOffer['price']).toBeGreaterThan(0);
+      expect(planOffer['availability']).toBe('https://schema.org/PreOrder');
+      expect(planOffer['url']).toBe(upsidePageUrl);
+      const itemOffered = planOffer['itemOffered'] as Record<string, unknown> | undefined;
+      expect(typeof itemOffered?.['@id']).toBe('string');
+      expect(upsideUnitIds.has(itemOffered?.['@id'])).toBe(true);
+    }
+
+    // Launches without per-plan prices or precoMaximo emit a single Offer at precoAPartirDe
+    // and never leak fluxoDireto.valorMaximo into JSON-LD
+    for (const slug of ['prime-view', 'horizon', 'brumadinho-165']) {
+      const launch = LANCAMENTOS.find((l) => l.slug === slug)!;
+      const graph = buildLaunchJsonLd(launch)['@graph'] as Record<string, unknown>[];
+      const listing = graph.find((node) => node['@type'] === 'RealEstateListing');
+      expect(listing?.['offers']).toEqual({
+        '@type': 'Offer',
+        priceCurrency: 'BRL',
+        price: launch.precoAPartirDe,
+        availability: 'https://schema.org/PreOrder',
+        url: `${SITE_URL}/lancamentos/${launch.slug}`,
+      });
+    }
+
+    // Verified precoMaximo > precoAPartirDe without per-plan prices emits AggregateOffer without invented offerCount
+    const baseLaunch = LANCAMENTOS[0]!;
+    const rangeGraph = buildLaunchJsonLd({
+      ...baseLaunch,
+      precoAPartirDe: 520000,
+      precoMaximo: 780000,
+      plantas: undefined,
+    })['@graph'] as Record<string, unknown>[];
+    const rangeListing = rangeGraph.find((node) => node['@type'] === 'RealEstateListing');
+    expect(rangeListing?.['offers']).toEqual({
+      '@type': 'AggregateOffer',
+      priceCurrency: 'BRL',
+      lowPrice: 520000,
+      highPrice: 780000,
+      availability: 'https://schema.org/PreOrder',
+      url: `${SITE_URL}/lancamentos/${baseLaunch.slug}`,
     });
 
-    // Single Offer fallback when only precoAPartirDe is present
-    const baseLaunch = LANCAMENTOS[0]!;
-    const singlePriceGraph = buildLaunchJsonLd({
-      ...baseLaunch,
-      fluxoDireto: undefined,
-      precoMaximo: undefined,
-      plantas: undefined,
+    // Multiple priced plans with the same price still emit AggregateOffer with offerCount and linked offers
+    const twoSamePricePlans = baseLaunch.plantas!.slice(0, 2).map((planta) => ({
+      ...planta,
       precoAPartirDe: 520000,
+    }));
+    const samePriceGraph = buildLaunchJsonLd({
+      ...baseLaunch,
+      precoAPartirDe: 520000,
+      precoMaximo: undefined,
+      plantas: twoSamePricePlans,
     })['@graph'] as Record<string, unknown>[];
-    const singlePriceListing = singlePriceGraph.find(
-      (node) => node['@type'] === 'RealEstateListing',
-    );
-    expect(singlePriceListing?.['offers']).toEqual({
+    const samePriceOffer = samePriceGraph.find((node) => node['@type'] === 'RealEstateListing')?.[
+      'offers'
+    ] as Record<string, unknown>;
+    expect(samePriceOffer).toMatchObject({
+      '@type': 'AggregateOffer',
+      priceCurrency: 'BRL',
+      lowPrice: 520000,
+      highPrice: 520000,
+      offerCount: 2,
+    });
+    expect(samePriceOffer['offers']).toHaveLength(2);
+
+    // Single priced floor plan matching precoAPartirDe emits a single Offer linked to its Apartment @id
+    const singlePricedPlan = { ...baseLaunch.plantas![0]!, precoAPartirDe: 520000 };
+    const singlePlanGraph = buildLaunchJsonLd({
+      ...baseLaunch,
+      precoAPartirDe: 520000,
+      precoMaximo: undefined,
+      plantas: [singlePricedPlan],
+    })['@graph'] as Record<string, unknown>[];
+    const singlePlanListing = singlePlanGraph.find((node) => node['@type'] === 'RealEstateListing');
+    expect(singlePlanListing?.['offers']).toEqual({
       '@type': 'Offer',
+      name: singlePricedPlan.titulo,
       priceCurrency: 'BRL',
       price: 520000,
       availability: 'https://schema.org/PreOrder',
       url: `${SITE_URL}/lancamentos/${baseLaunch.slug}`,
+      itemOffered: {
+        '@id': `${SITE_URL}/lancamentos/${baseLaunch.slug}#unit-${singlePricedPlan.id}`,
+      },
     });
   });
 
-  it('maps all catalog floor plans to FloorPlan nodes with QuantitativeValue areas and parsed rooms', () => {
-    let totalFloorPlans = 0;
+  it('nests Apartment units inside ApartmentComplex.containsPlace with FloorPlan and omits invalid direct unit properties', () => {
+    let totalUnits = 0;
 
     for (const launch of LANCAMENTOS) {
+      const pageUrl = `${SITE_URL}/lancamentos/${launch.slug}`;
       const graph = buildLaunchJsonLd(launch)['@graph'] as Record<string, unknown>[];
       const listing = graph.find((node) => node['@type'] === 'RealEstateListing');
       const complex = listing?.['mainEntity'] as Record<string, unknown>;
-      const floorPlans = (complex['accommodationFloorPlan'] ?? []) as Record<string, unknown>[];
 
-      expect(floorPlans).toHaveLength(launch.plantas?.length ?? 0);
-      totalFloorPlans += floorPlans.length;
+      expect(complex['floorSize']).toBeUndefined();
+      expect(complex['numberOfBedrooms']).toBeUndefined();
+      expect(complex['accommodationFloorPlan']).toBeUndefined();
 
-      for (const plan of floorPlans) {
-        expect(plan['@type']).toBe('FloorPlan');
-        expect(typeof plan['name']).toBe('string');
-        expect(typeof plan['description']).toBe('string');
-        expect(String(plan['image'])).toMatch(new RegExp(`^${SITE_URL}/`));
-        expect(plan['floorSize']).toMatchObject({
+      const units = (complex['containsPlace'] ?? []) as Record<string, unknown>[];
+      expect(units).toHaveLength(launch.plantas?.length ?? 0);
+      totalUnits += units.length;
+
+      for (const [index, unit] of units.entries()) {
+        const planta = launch.plantas![index]!;
+        expect(unit['@type']).toBe('Apartment');
+        expect(unit['@id']).toBe(`${pageUrl}#unit-${planta.id}`);
+        expect(unit['name']).toBe(planta.titulo);
+        expect(typeof unit['description']).toBe('string');
+        expect(String(unit['image'])).toMatch(new RegExp(`^${SITE_URL}/`));
+        expect(unit['floorSize']).toMatchObject({
           '@type': 'QuantitativeValue',
           unitCode: 'MTK',
         });
-        expect(typeof plan['numberOfBedrooms']).toBe('number');
-        expect(typeof plan['numberOfBathroomsTotal']).toBe('number');
+        expect(typeof unit['numberOfBedrooms']).toBe('number');
+        expect(typeof unit['numberOfBathroomsTotal']).toBe('number');
+
+        const floorPlan = unit['accommodationFloorPlan'] as Record<string, unknown>;
+        expect(Array.isArray(floorPlan)).toBe(false);
+        expect(floorPlan['@type']).toBe('FloorPlan');
+        expect(floorPlan['name']).toBe(planta.titulo);
+        expect(floorPlan['floorSize']).toEqual(unit['floorSize']);
+        expect(floorPlan['numberOfBedrooms']).toBe(unit['numberOfBedrooms']);
+        expect(floorPlan['numberOfBathroomsTotal']).toBe(unit['numberOfBathroomsTotal']);
       }
     }
 
-    expect(totalFloorPlans).toBeGreaterThanOrEqual(30);
+    expect(totalUnits).toBe(31);
 
     // Brazilian decimal single area (49,38 m²), office room (1 quarto e 1 escritório), and standard 2-bed
     const primeView = LANCAMENTOS.find((l) => l.slug === 'prime-view')!;
@@ -371,9 +444,9 @@ describe('seo-jsonld.builders', () => {
     const primeComplex = (
       primeGraph.find((n) => n['@type'] === 'RealEstateListing') as Record<string, unknown>
     )['mainEntity'] as Record<string, unknown>;
-    const primePlans = primeComplex['accommodationFloorPlan'] as Record<string, unknown>[];
+    const primeUnits = primeComplex['containsPlace'] as Record<string, unknown>[];
 
-    const tipo49 = primePlans.find((p) => p['name'] === 'Tipo 49,38 m²');
+    const tipo49 = primeUnits.find((u) => u['name'] === 'Tipo 49,38 m²');
     expect(tipo49?.['floorSize']).toEqual({
       '@type': 'QuantitativeValue',
       value: 49.38,
@@ -382,7 +455,7 @@ describe('seo-jsonld.builders', () => {
     expect(tipo49?.['numberOfBedrooms']).toBe(2);
     expect(tipo49?.['numberOfBathroomsTotal']).toBe(2);
 
-    const pcd49 = primePlans.find((p) => p['name'] === 'PCD 49,38 m²');
+    const pcd49 = primeUnits.find((u) => u['name'] === 'PCD 49,38 m²');
     expect(pcd49?.['numberOfBedrooms']).toBe(1);
     expect(pcd49?.['numberOfBathroomsTotal']).toBe(1);
 
@@ -392,9 +465,9 @@ describe('seo-jsonld.builders', () => {
     const upsideComplex = (
       upsideGraph.find((n) => n['@type'] === 'RealEstateListing') as Record<string, unknown>
     )['mainEntity'] as Record<string, unknown>;
-    const upsidePlans = upsideComplex['accommodationFloorPlan'] as Record<string, unknown>[];
+    const upsideUnits = upsideComplex['containsPlace'] as Record<string, unknown>[];
 
-    const studio30 = upsidePlans.find((p) => p['name'] === 'Studio 30 m²');
+    const studio30 = upsideUnits.find((u) => u['name'] === 'Studio 30 m²');
     expect(studio30?.['floorSize']).toEqual({
       '@type': 'QuantitativeValue',
       minValue: 30.1,
@@ -404,18 +477,56 @@ describe('seo-jsonld.builders', () => {
     expect(studio30?.['numberOfBedrooms']).toBe(0);
     expect(studio30?.['numberOfBathroomsTotal']).toBe(1);
 
-    const duasSuites = upsidePlans.find((p) => p['name'] === '2 Suítes 58 m²');
+    const duasSuites = upsideUnits.find((u) => u['name'] === '2 Suítes 58 m²');
     expect(duasSuites?.['numberOfBedrooms']).toBe(2);
     expect(duasSuites?.['numberOfBathroomsTotal']).toBe(3);
+  });
 
-    // Omits accommodationFloorPlan when plantas is empty or undefined
-    const noPlansGraph = buildLaunchJsonLd({ ...primeView, plantas: undefined })[
-      '@graph'
-    ] as Record<string, unknown>[];
-    const noPlansComplex = (
-      noPlansGraph.find((n) => n['@type'] === 'RealEstateListing') as Record<string, unknown>
-    )['mainEntity'] as Record<string, unknown>;
-    expect(noPlansComplex['accommodationFloorPlan']).toBeUndefined();
+  it('emits containedInPlace neighborhood hierarchy on ApartmentComplex for all four catalog launches', () => {
+    for (const launch of LANCAMENTOS) {
+      const graph = buildLaunchJsonLd(launch)['@graph'] as Record<string, unknown>[];
+      const listing = graph.find((n) => n['@type'] === 'RealEstateListing');
+      const complex = listing?.['mainEntity'] as Record<string, unknown>;
+
+      expect(complex['containedInPlace']).toEqual({
+        '@type': 'Place',
+        name: launch.bairro,
+        containedInPlace: {
+          '@type': 'City',
+          name: launch.cidade,
+          containedInPlace: {
+            '@type': 'State',
+            name: 'Minas Gerais',
+            containedInPlace: {
+              '@type': 'Country',
+              name: 'Brasil',
+            },
+          },
+        },
+      });
+    }
+
+    // Preserves non-MG state codes and defaults empty uf to Minas Gerais
+    const baseLaunch = LANCAMENTOS[0]!;
+    const spComplex = (
+      buildLaunchJsonLd({ ...baseLaunch, uf: 'SP' })['@graph'] as Record<string, unknown>[]
+    ).find((n) => n['@type'] === 'RealEstateListing')?.['mainEntity'] as Record<string, unknown>;
+    expect(spComplex['containedInPlace']).toMatchObject({
+      '@type': 'Place',
+      name: baseLaunch.bairro,
+      containedInPlace: {
+        '@type': 'City',
+        name: baseLaunch.cidade,
+        containedInPlace: {
+          '@type': 'State',
+          name: 'SP',
+          containedInPlace: {
+            '@type': 'Country',
+            name: 'Brasil',
+          },
+        },
+      },
+    });
   });
 
   it('flattens atomic amenities from pilares and falls back to diferenciais only when pilares is empty', () => {
@@ -488,7 +599,7 @@ describe('seo-jsonld.builders', () => {
     expect(invalidDateListing?.['dateModified']).toBeUndefined();
   });
 
-  it('emits datePosted, deduplicated multi-image arrays, floorSize in MTK, and numberOfBedrooms for all four catalog launches', () => {
+  it('emits datePosted, deduplicated multi-image arrays, and fallback Apartment specs when plantas is omitted', () => {
     expect(LANCAMENTOS).toHaveLength(4);
 
     for (const launch of LANCAMENTOS) {
@@ -510,81 +621,87 @@ describe('seo-jsonld.builders', () => {
         expect(imgUrl).toMatch(/^https:\/\//);
       }
 
-      expect(complex['floorSize']).toMatchObject({
-        '@type': 'QuantitativeValue',
-        unitCode: 'MTK',
-      });
-      expect(complex['numberOfBedrooms']).toBeDefined();
+      expect(complex['floorSize']).toBeUndefined();
+      expect(complex['numberOfBedrooms']).toBeUndefined();
     }
 
-    const bySlug = (slug: string) => {
+    const fallbackUnitBySlug = (slug: string) => {
       const launch = LANCAMENTOS.find((item) => item.slug === slug)!;
-      const graph = buildLaunchJsonLd(launch)['@graph'] as Record<string, unknown>[];
+      const graph = buildLaunchJsonLd({ ...launch, plantas: [] })['@graph'] as Record<
+        string,
+        unknown
+      >[];
       const listing = graph.find((n) => n['@type'] === 'RealEstateListing');
-      return listing?.['mainEntity'] as Record<string, unknown>;
+      const complex = listing?.['mainEntity'] as Record<string, unknown>;
+      const units = complex['containsPlace'] as Record<string, unknown>[];
+      expect(units).toHaveLength(1);
+      expect(units[0]?.['@type']).toBe('Apartment');
+      return units[0]!;
     };
 
-    expect(bySlug('prime-view')['floorSize']).toEqual({
+    expect(fallbackUnitBySlug('prime-view')['floorSize']).toEqual({
       '@type': 'QuantitativeValue',
       minValue: 49.38,
       maxValue: 103.54,
       unitCode: 'MTK',
     });
-    expect(bySlug('prime-view')['numberOfBedrooms']).toEqual({
+    expect(fallbackUnitBySlug('prime-view')['numberOfBedrooms']).toEqual({
       '@type': 'QuantitativeValue',
       minValue: 1,
       maxValue: 2,
     });
 
-    expect(bySlug('upside-square')['floorSize']).toEqual({
+    expect(fallbackUnitBySlug('upside-square')['floorSize']).toEqual({
       '@type': 'QuantitativeValue',
       minValue: 30.1,
       maxValue: 122.25,
       unitCode: 'MTK',
     });
-    expect(bySlug('upside-square')['numberOfBedrooms']).toEqual({
+    expect(fallbackUnitBySlug('upside-square')['numberOfBedrooms']).toEqual({
       '@type': 'QuantitativeValue',
       minValue: 0,
       maxValue: 2,
     });
 
-    expect(bySlug('horizon')['floorSize']).toEqual({
+    expect(fallbackUnitBySlug('horizon')['floorSize']).toEqual({
       '@type': 'QuantitativeValue',
       minValue: 52.36,
       maxValue: 83.34,
       unitCode: 'MTK',
     });
-    expect(bySlug('horizon')['numberOfBedrooms']).toEqual({
+    expect(fallbackUnitBySlug('horizon')['numberOfBedrooms']).toEqual({
       '@type': 'QuantitativeValue',
       minValue: 1,
       maxValue: 2,
     });
 
-    expect(bySlug('brumadinho-165')['floorSize']).toEqual({
+    expect(fallbackUnitBySlug('brumadinho-165')['floorSize']).toEqual({
       '@type': 'QuantitativeValue',
       minValue: 28.11,
       maxValue: 29,
       unitCode: 'MTK',
     });
-    expect(bySlug('brumadinho-165')['numberOfBedrooms']).toBe(0);
+    expect(fallbackUnitBySlug('brumadinho-165')['numberOfBedrooms']).toBe(0);
   });
 
-  it('parses studio-only, range, single-value, and unparseable metragem and quartos safely without NaN', () => {
+  it('parses studio-only, range, single-value, and unparseable metragem and quartos safely on fallback Apartment without NaN', () => {
     const baseLaunch = LANCAMENTOS[0]!;
-    const extractComplex = (overrides: Partial<typeof baseLaunch>) => {
-      const graph = buildLaunchJsonLd({ ...baseLaunch, ...overrides })['@graph'] as Record<
-        string,
-        unknown
-      >[];
+    const extractFallbackComplex = (overrides: Partial<typeof baseLaunch>) => {
+      const graph = buildLaunchJsonLd({ ...baseLaunch, plantas: undefined, ...overrides })[
+        '@graph'
+      ] as Record<string, unknown>[];
       const listing = graph.find((n) => n['@type'] === 'RealEstateListing');
       return listing?.['mainEntity'] as Record<string, unknown>;
     };
 
     // Studio-only and single-value area
-    const studioSingle = extractComplex({
-      quartos: 'Studio compacto',
-      metragem: '32,5 m²',
-    });
+    const studioSingle = (
+      extractFallbackComplex({
+        quartos: 'Studio compacto',
+        metragem: '32,5 m²',
+      })['containsPlace'] as Record<string, unknown>[]
+    )[0]!;
+    expect(studioSingle['@type']).toBe('Apartment');
     expect(studioSingle['numberOfBedrooms']).toBe(0);
     expect(studioSingle['floorSize']).toEqual({
       '@type': 'QuantitativeValue',
@@ -593,10 +710,12 @@ describe('seo-jsonld.builders', () => {
     });
 
     // Single bedroom count with parenthetical en-suite qualifier (must not become a 1..3 range)
-    const singleWithSuite = extractComplex({
-      quartos: '3 quartos (1 suíte)',
-      metragem: '95 m²',
-    });
+    const singleWithSuite = (
+      extractFallbackComplex({
+        quartos: '3 quartos (1 suíte)',
+        metragem: '95 m²',
+      })['containsPlace'] as Record<string, unknown>[]
+    )[0]!;
     expect(singleWithSuite['numberOfBedrooms']).toBe(3);
     expect(singleWithSuite['floorSize']).toEqual({
       '@type': 'QuantitativeValue',
@@ -605,10 +724,12 @@ describe('seo-jsonld.builders', () => {
     });
 
     // Range bedrooms and range area
-    const ranged = extractComplex({
-      quartos: '2 e 3 dormitórios com 1 suíte',
-      metragem: '68,2 a 112,8 m²',
-    });
+    const ranged = (
+      extractFallbackComplex({
+        quartos: '2 e 3 dormitórios com 1 suíte',
+        metragem: '68,2 a 112,8 m²',
+      })['containsPlace'] as Record<string, unknown>[]
+    )[0]!;
     expect(ranged['numberOfBedrooms']).toEqual({
       '@type': 'QuantitativeValue',
       minValue: 2,
@@ -621,20 +742,18 @@ describe('seo-jsonld.builders', () => {
       unitCode: 'MTK',
     });
 
-    // Unparseable strings safely omitted
-    const unparseable = extractComplex({
+    // Unparseable strings safely omit containsPlace
+    const unparseable = extractFallbackComplex({
       quartos: 'Sob consulta',
       metragem: 'Plantas flexíveis',
     });
-    expect(unparseable['numberOfBedrooms']).toBeUndefined();
-    expect(unparseable['floorSize']).toBeUndefined();
+    expect(unparseable['containsPlace']).toBeUndefined();
 
-    const blank = extractComplex({
+    const blank = extractFallbackComplex({
       quartos: '   ',
       metragem: '0 m²',
     });
-    expect(blank['numberOfBedrooms']).toBeUndefined();
-    expect(blank['floorSize']).toBeUndefined();
+    expect(blank['containsPlace']).toBeUndefined();
   });
 
   it('deduplicates launch JSON-LD images and caps the array at 12 entries', () => {

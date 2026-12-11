@@ -235,7 +235,17 @@ function buildFloorPlanSize(metragem: string | undefined): Record<string, unknow
   };
 }
 
-function buildFloorPlanNode(planta: LaunchFloorPlan): Record<string, unknown> {
+function buildApartmentUnitId(pageUrl: string, plantaId: string): string {
+  return `${pageUrl}#unit-${plantaId}`;
+}
+
+function buildFloorPlanDetails(planta: LaunchFloorPlan): {
+  readonly description?: string;
+  readonly imageUrl?: string;
+  readonly floorSize?: Record<string, unknown>;
+  readonly numberOfBedrooms?: number;
+  readonly numberOfBathroomsTotal?: number;
+} {
   const specs = [planta.quartos, planta.banhos, planta.metragem]
     .map((part) => part?.trim())
     .filter(Boolean)
@@ -252,13 +262,106 @@ function buildFloorPlanNode(planta: LaunchFloorPlan): Record<string, unknown> {
   const numberOfBathroomsTotal = parseFloorPlanBathrooms(planta.banhos);
 
   return {
-    '@type': 'FloorPlan',
-    name: planta.titulo,
     ...(description ? { description } : {}),
-    ...(imageUrl ? { image: imageUrl } : {}),
+    ...(imageUrl ? { imageUrl } : {}),
     ...(floorSize ? { floorSize } : {}),
     ...(numberOfBedrooms !== undefined ? { numberOfBedrooms } : {}),
     ...(numberOfBathroomsTotal !== undefined ? { numberOfBathroomsTotal } : {}),
+  };
+}
+
+function buildFloorPlanNode(
+  planta: LaunchFloorPlan,
+  details = buildFloorPlanDetails(planta),
+): Record<string, unknown> {
+  return {
+    '@type': 'FloorPlan',
+    name: planta.titulo,
+    ...(details.description ? { description: details.description } : {}),
+    ...(details.imageUrl ? { image: details.imageUrl } : {}),
+    ...(details.floorSize ? { floorSize: details.floorSize } : {}),
+    ...(details.numberOfBedrooms !== undefined
+      ? { numberOfBedrooms: details.numberOfBedrooms }
+      : {}),
+    ...(details.numberOfBathroomsTotal !== undefined
+      ? { numberOfBathroomsTotal: details.numberOfBathroomsTotal }
+      : {}),
+  };
+}
+
+function buildApartmentUnitNode(planta: LaunchFloorPlan, pageUrl: string): Record<string, unknown> {
+  const details = buildFloorPlanDetails(planta);
+
+  return {
+    '@type': 'Apartment',
+    '@id': buildApartmentUnitId(pageUrl, planta.id),
+    name: planta.titulo,
+    ...(details.description ? { description: details.description } : {}),
+    ...(details.imageUrl ? { image: details.imageUrl } : {}),
+    ...(details.floorSize ? { floorSize: details.floorSize } : {}),
+    ...(details.numberOfBedrooms !== undefined
+      ? { numberOfBedrooms: details.numberOfBedrooms }
+      : {}),
+    ...(details.numberOfBathroomsTotal !== undefined
+      ? { numberOfBathroomsTotal: details.numberOfBathroomsTotal }
+      : {}),
+    accommodationFloorPlan: buildFloorPlanNode(planta, details),
+  };
+}
+
+function buildLaunchContainsPlace(
+  item: Lancamento,
+  pageUrl: string,
+): Record<string, unknown>[] | undefined {
+  if (Array.isArray(item.plantas) && item.plantas.length > 0) {
+    return item.plantas.map((planta) => buildApartmentUnitNode(planta, pageUrl));
+  }
+
+  const floorSize = buildFloorPlanSize(item.metragem);
+  const numberOfBedrooms = parseLaunchBedrooms(item.quartos);
+  if (!floorSize && numberOfBedrooms === undefined) {
+    return undefined;
+  }
+
+  return [
+    {
+      '@type': 'Apartment',
+      '@id': `${pageUrl}#unit-summary`,
+      name: item.nome,
+      ...(floorSize ? { floorSize } : {}),
+      ...(numberOfBedrooms !== undefined ? { numberOfBedrooms } : {}),
+    },
+  ];
+}
+
+function buildCityContainedInPlace(cidade: string, uf?: string): Record<string, unknown> {
+  return {
+    '@type': 'City',
+    name: cidade,
+    containedInPlace: {
+      '@type': 'State',
+      name: !uf || uf === 'MG' ? 'Minas Gerais' : uf,
+      containedInPlace: {
+        '@type': 'Country',
+        name: 'Brasil',
+      },
+    },
+  };
+}
+
+function buildLaunchContainedInPlace(
+  item: Pick<Lancamento, 'bairro' | 'cidade' | 'uf'>,
+): Record<string, unknown> {
+  const cityPlace = buildCityContainedInPlace(item.cidade, item.uf);
+  const bairroName = item.bairro?.trim();
+  if (!bairroName) {
+    return cityPlace;
+  }
+
+  return {
+    '@type': 'Place',
+    name: bairroName,
+    containedInPlace: cityPlace,
   };
 }
 
@@ -421,20 +524,26 @@ function buildLaunchOfferNode(
 
   const availability = resolveLaunchOfferAvailability(item);
   const priceCandidates: number[] = [item.precoAPartirDe];
+  const perPlanOffers: Record<string, unknown>[] = [];
 
   if (isPositiveFiniteNumber(item.precoMaximo)) {
     priceCandidates.push(item.precoMaximo);
-  }
-  if (isPositiveFiniteNumber(item.fluxoDireto?.valorMinimo)) {
-    priceCandidates.push(item.fluxoDireto.valorMinimo);
-  }
-  if (isPositiveFiniteNumber(item.fluxoDireto?.valorMaximo)) {
-    priceCandidates.push(item.fluxoDireto.valorMaximo);
   }
   if (Array.isArray(item.plantas)) {
     for (const planta of item.plantas) {
       if (isPositiveFiniteNumber(planta.precoAPartirDe)) {
         priceCandidates.push(planta.precoAPartirDe);
+        perPlanOffers.push({
+          '@type': 'Offer',
+          name: planta.titulo,
+          priceCurrency: 'BRL',
+          price: planta.precoAPartirDe,
+          availability,
+          url: pageUrl,
+          itemOffered: {
+            '@id': buildApartmentUnitId(pageUrl, planta.id),
+          },
+        });
       }
     }
   }
@@ -442,19 +551,21 @@ function buildLaunchOfferNode(
   const lowPrice = Math.min(...priceCandidates);
   const highPrice = Math.max(...priceCandidates);
 
-  if (highPrice > lowPrice) {
-    const offerCount =
-      Array.isArray(item.plantas) && item.plantas.length > 0 ? item.plantas.length : 1;
-
+  if (highPrice > lowPrice || perPlanOffers.length > 1) {
     return {
       '@type': 'AggregateOffer',
       priceCurrency: 'BRL',
       lowPrice,
       highPrice,
-      offerCount,
+      ...(perPlanOffers.length > 0 ? { offerCount: perPlanOffers.length } : {}),
       availability,
       url: pageUrl,
+      ...(perPlanOffers.length > 0 ? { offers: perPlanOffers } : {}),
     };
+  }
+
+  if (perPlanOffers.length === 1) {
+    return perPlanOffers[0];
   }
 
   return buildBrlOffer(item.precoAPartirDe, availability, pageUrl);
@@ -568,18 +679,7 @@ export function buildBairroJsonLd(
     ? bairro.tituloSeo
     : `${bairro.tituloSeo} | ${SITE_NAME}`;
 
-  const cityPlace: Record<string, unknown> = {
-    '@type': 'City',
-    name: bairro.cidade,
-    containedInPlace: {
-      '@type': 'State',
-      name: !bairro.uf || bairro.uf === 'MG' ? 'Minas Gerais' : bairro.uf,
-      containedInPlace: {
-        '@type': 'Country',
-        name: 'Brasil',
-      },
-    },
-  };
+  const cityPlace = buildCityContainedInPlace(bairro.cidade, bairro.uf);
 
   const containedInPlace: Record<string, unknown> = bairro.regiao?.trim()
     ? {
@@ -678,14 +778,10 @@ export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
   const images = buildLaunchImages(item);
   const offers = buildLaunchOfferNode(item, pageUrl);
   const isoTimestamp = normalizeIsoDate(item.updatedAt);
-  const floorSize = buildFloorPlanSize(item.metragem);
-  const numberOfBedrooms = parseLaunchBedrooms(item.quartos);
   const geoNode = buildGeoCoordinatesNode(item.geo);
   const amenities = extractLaunchAmenities(item);
-  const floorPlans =
-    Array.isArray(item.plantas) && item.plantas.length > 0
-      ? item.plantas.map((planta) => buildFloorPlanNode(planta))
-      : undefined;
+  const containsPlace = buildLaunchContainsPlace(item, pageUrl);
+  const containedInPlace = buildLaunchContainedInPlace(item);
 
   const graph: Record<string, unknown>[] = [
     buildBreadcrumbList([
@@ -706,8 +802,6 @@ export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
         description: `${[item.quartos, `${item.metragem} (${item.tipologias})`, item.vagas].filter(Boolean).join(', ')}. ${item.resumo}`,
         url: pageUrl,
         ...(images.length > 0 ? { image: images } : {}),
-        ...(floorSize ? { floorSize } : {}),
-        ...(numberOfBedrooms !== undefined ? { numberOfBedrooms } : {}),
         ...(item.construtora?.trim()
           ? {
               additionalProperty: [
@@ -726,8 +820,9 @@ export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
           addressRegion: item.uf,
           addressCountry: 'BR',
         },
+        containedInPlace,
         ...(geoNode ? { geo: geoNode } : {}),
-        ...(floorPlans ? { accommodationFloorPlan: floorPlans } : {}),
+        ...(containsPlace ? { containsPlace } : {}),
         ...(amenities.length > 0
           ? {
               amenityFeature: amenities.map((amenity) => ({
