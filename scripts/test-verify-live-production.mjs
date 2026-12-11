@@ -11,19 +11,34 @@ import {
 import {
   DEFAULT_CANONICAL_ORIGIN,
   DEFAULT_ORIGIN,
+  EXPECTED_AI_SEARCH_CRAWLERS,
+  EXPECTED_AI_TRAINING_CRAWLERS,
   EXPECTED_ARD_SPEC_VERSION,
   EXPECTED_BAIRRO_SLUGS,
+  EXPECTED_BAIRRO_WITH_LAUNCHES_SLUGS,
   EXPECTED_BURITIS_TITLE,
+  EXPECTED_HERO_IMAGE_TESTID,
   EXPECTED_LAUNCH_SLUGS,
+  EXPECTED_NOINDEX_DIRECTIVE,
   EXPECTED_OFF_PLAN_LAUNCH_SLUGS,
+  EXPECTED_OG_IMAGE_HEIGHT,
+  EXPECTED_OG_IMAGE_TYPE,
+  EXPECTED_OG_IMAGE_WIDTH,
   EXPECTED_PREORDER_AVAILABILITY,
   EXPECTED_WEBMCP_TOOLS,
   computeRetryDelayMs,
   evaluateArdManifestResponse,
+  evaluateBairrosAltResponse,
+  evaluateFilteredCatalogNoindexResponse,
+  evaluateHeroLcpResponse,
   evaluateLaunchJsonLdResponse,
   evaluateLlmsTxtResponse,
+  evaluateOgImageResponse,
   evaluatePageTitleResponse,
+  evaluateReleaseHeaderResponse,
+  evaluateRobotsTxtResponse,
   evaluateSitemapResponse,
+  evaluateUppercaseRedirectResponse,
   parseCliArgs,
   verifyLiveProduction,
 } from './verify-live-production.mjs';
@@ -112,7 +127,7 @@ function buildValidLlmsTxt(canonicalOrigin = DEFAULT_CANONICAL_ORIGIN) {
   ].join('\n');
 }
 
-function buildValidSitemap(canonicalOrigin = DEFAULT_CANONICAL_ORIGIN) {
+function buildValidSitemap(canonicalOrigin = DEFAULT_CANONICAL_ORIGIN, includeLastMod = true) {
   const urls = [
     canonicalOrigin,
     `${canonicalOrigin}/lancamentos`,
@@ -124,11 +139,39 @@ function buildValidSitemap(canonicalOrigin = DEFAULT_CANONICAL_ORIGIN) {
   ];
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-    .map((loc) => `  <url><loc>${loc}</loc></url>`)
+    .map((loc) =>
+      includeLastMod
+        ? `  <url><loc>${loc}</loc><lastmod>2026-12-10</lastmod></url>`
+        : `  <url><loc>${loc}</loc></url>`,
+    )
     .join('\n')}\n</urlset>`;
 }
 
-function buildLaunchHtml(availability = EXPECTED_PREORDER_AVAILABILITY) {
+function buildValidRobotsTxt(canonicalOrigin = DEFAULT_CANONICAL_ORIGIN) {
+  const searchBlocks = EXPECTED_AI_SEARCH_CRAWLERS.map((bot) => `User-agent: ${bot}\nAllow: /`);
+  const trainingBlocks = EXPECTED_AI_TRAINING_CRAWLERS.map(
+    (bot) => `User-agent: ${bot}\nDisallow: /`,
+  );
+  return [
+    '# AI Search Crawlers',
+    ...searchBlocks,
+    '# AI Model Training Crawlers',
+    ...trainingBlocks,
+    'User-agent: *\nAllow: /',
+    `Sitemap: ${canonicalOrigin}/sitemap.xml\n# llms.txt: ${canonicalOrigin}/llms.txt`,
+  ].join('\n\n');
+}
+
+function buildOgMetaTags(imagePath, canonicalOrigin = DEFAULT_CANONICAL_ORIGIN) {
+  return [
+    `<meta property="og:image" content="${canonicalOrigin}${imagePath}">`,
+    `<meta property="og:image:type" content="${EXPECTED_OG_IMAGE_TYPE}">`,
+    `<meta property="og:image:width" content="${EXPECTED_OG_IMAGE_WIDTH}">`,
+    `<meta property="og:image:height" content="${EXPECTED_OG_IMAGE_HEIGHT}">`,
+  ].join('');
+}
+
+function buildLaunchHtml(slug, availability = EXPECTED_PREORDER_AVAILABILITY, ogImagePath) {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -145,7 +188,57 @@ function buildLaunchHtml(availability = EXPECTED_PREORDER_AVAILABILITY) {
     ],
   };
 
-  return `<!doctype html><html><head><title>Prime View</title><script type="application/ld+json">${JSON.stringify(jsonLd)}</script></head><body></body></html>`;
+  return `<!doctype html><html><head><title>Prime View</title>${buildOgMetaTags(ogImagePath ?? `/images/og/lancamentos/${slug}.jpg`)}<script type="application/ld+json">${JSON.stringify(jsonLd)}</script></head><body></body></html>`;
+}
+
+function buildBairroHtml(
+  slug,
+  { title, includeOffers, availability = EXPECTED_PREORDER_AVAILABILITY } = {},
+) {
+  const pageTitle = title ?? `Lançamentos em ${slug} | Terraço`;
+  const graph = [
+    {
+      '@type': 'WebPage',
+      name: pageTitle,
+    },
+  ];
+  if (includeOffers) {
+    graph.push({
+      '@type': 'ItemList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          item: {
+            '@type': 'RealEstateListing',
+            offers: {
+              '@type': 'Offer',
+              priceCurrency: 'BRL',
+              price: 484676,
+              availability,
+            },
+          },
+        },
+      ],
+    });
+  }
+
+  return `<!doctype html><html><head><title>${pageTitle}</title>${buildOgMetaTags(`/images/og/bairros/${slug}.jpg`)}<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })}</script></head><body></body></html>`;
+}
+
+function buildHomeHtml({ fetchPriority = 'high', loading = 'eager' } = {}) {
+  const fpAttr = fetchPriority ? ` fetchpriority="${fetchPriority}"` : '';
+  const loadingAttr = loading ? ` loading="${loading}"` : '';
+  return `<!doctype html><html><head><title>Terraço</title></head><body><img data-testid="${EXPECTED_HERO_IMAGE_TESTID}" src="/images/lancamentos/prime-view/cover.webp" alt="Prime View"${fpAttr}${loadingAttr}></body></html>`;
+}
+
+function buildBairrosIndexHtml({ emptyAlt = false } = {}) {
+  const secondAlt = emptyAlt ? '' : 'Vista aérea do Prado em Belo Horizonte';
+  return `<!doctype html><html><head><title>Bairros | Terraço</title></head><body><main><img src="/images/lancamentos/prime-view/cover.webp" alt="Fachada do Prime View no Estoril"><img src="/images/lancamentos/brumadinho-165/localizacao-prado.webp" alt="${secondAlt}"></main><footer><img src="/images/footer-cobogo-backdrop.svg" alt="" aria-hidden="true"></footer></body></html>`;
+}
+
+function buildFilteredCatalogHtml(robotsContent = EXPECTED_NOINDEX_DIRECTIVE) {
+  return `<!doctype html><html><head><title>Lançamentos | Terraço</title><meta name="robots" content="${robotsContent}"></head><body></body></html>`;
 }
 
 describe('verify-live-production', () => {
@@ -155,6 +248,7 @@ describe('verify-live-production', () => {
     assert.equal(defaults.canonicalOrigin, DEFAULT_CANONICAL_ORIGIN);
     assert.equal(defaults.retries, 1);
     assert.equal(defaults.cacheBust, false);
+    assert.equal(defaults.expectedRelease, '');
 
     const custom = parseCliArgs(
       [
@@ -166,6 +260,7 @@ describe('verify-live-production', () => {
         '--backoff-factor=2',
         '--max-retry-delay-ms=10000',
         '--timeout-ms=5000',
+        '--expected-release=rev-2026-12-10',
         '--cache-bust',
       ],
       {},
@@ -176,6 +271,7 @@ describe('verify-live-production', () => {
     assert.equal(custom.backoffFactor, 2);
     assert.equal(custom.maxRetryDelayMs, 10000);
     assert.equal(custom.timeoutMs, 5000);
+    assert.equal(custom.expectedRelease, 'rev-2026-12-10');
     assert.equal(custom.cacheBust, true);
 
     assert.equal(computeRetryDelayMs(1, 2000, 2, 10000), 2000);
@@ -204,7 +300,7 @@ describe('verify-live-production', () => {
     );
   });
 
-  it('detects stale llms.txt, incomplete sitemap, InStock offers, and wrong Buritis title', () => {
+  it('detects stale llms.txt, incomplete sitemap or missing lastmod, InStock offers, and wrong Buritis title', () => {
     const staleLlms = evaluateLlmsTxtResponse({
       url: 'https://meuterraco.com.br/llms.txt',
       status: 200,
@@ -217,15 +313,30 @@ describe('verify-live-production', () => {
     const incompleteSitemap = evaluateSitemapResponse({
       url: 'https://meuterraco.com.br/sitemap.xml',
       status: 200,
-      body: '<urlset><url><loc>https://meuterraco.com.br/</loc></url></urlset>',
+      body: '<urlset><url><loc>https://meuterraco.com.br/</loc><lastmod>2026-12-10</lastmod></url></urlset>',
     });
     assert.equal(incompleteSitemap.ok, false);
     assert.ok(incompleteSitemap.errors.some((err) => err.includes('/lancamentos/prime-view')));
 
+    const sitemapMissingLastMod = evaluateSitemapResponse({
+      url: 'https://meuterraco.com.br/sitemap.xml',
+      status: 200,
+      body: buildValidSitemap(DEFAULT_CANONICAL_ORIGIN, false),
+    });
+    assert.equal(sitemapMissingLastMod.ok, false);
+    assert.ok(sitemapMissingLastMod.errors.some((err) => err.includes('missing <lastmod>')));
+
+    const validSitemap = evaluateSitemapResponse({
+      url: 'https://meuterraco.com.br/sitemap.xml',
+      status: 200,
+      body: buildValidSitemap(DEFAULT_CANONICAL_ORIGIN, true),
+    });
+    assert.equal(validSitemap.ok, true);
+
     const inStockLaunch = evaluateLaunchJsonLdResponse({
       url: 'https://meuterraco.com.br/lancamentos/prime-view',
       status: 200,
-      body: buildLaunchHtml('https://schema.org/InStock'),
+      body: buildLaunchHtml('prime-view', 'https://schema.org/InStock'),
     });
     assert.equal(inStockLaunch.ok, false);
     assert.ok(inStockLaunch.errors.some((err) => err.includes('https://schema.org/PreOrder')));
@@ -240,6 +351,145 @@ describe('verify-live-production', () => {
     assert.ok(staleBuritis.errors.some((err) => err.includes('<title> mismatch')));
   });
 
+  it('validates pass and fail cases for all 8 SEO invariants and release metadata header', () => {
+    // 1. Bairros non-empty alt attributes
+    assert.equal(
+      evaluateBairrosAltResponse({
+        url: 'https://meuterraco.com.br/bairros',
+        status: 200,
+        body: buildBairrosIndexHtml({ emptyAlt: false }),
+      }).ok,
+      true,
+    );
+    const emptyAltRes = evaluateBairrosAltResponse({
+      url: 'https://meuterraco.com.br/bairros',
+      status: 200,
+      body: buildBairrosIndexHtml({ emptyAlt: true }),
+    });
+    assert.equal(emptyAltRes.ok, false);
+    assert.ok(emptyAltRes.errors.some((err) => err.includes('empty or missing alt')));
+
+    // 2. 1200x630 JPEG og:image tags
+    assert.equal(
+      evaluateOgImageResponse({
+        url: 'https://meuterraco.com.br/lancamentos/prime-view',
+        status: 200,
+        body: buildLaunchHtml('prime-view'),
+      }).ok,
+      true,
+    );
+    const webpOgRes = evaluateOgImageResponse({
+      url: 'https://meuterraco.com.br/lancamentos/prime-view',
+      status: 200,
+      body: '<html><head><meta content="https://meuterraco.com.br/images/cover.webp" property="og:image"><meta property="og:image:type" content="image/webp"><meta property="og:image:width" content="800"><meta property="og:image:height" content="480"></head></html>',
+    });
+    assert.equal(webpOgRes.ok, false);
+    assert.ok(webpOgRes.errors.some((err) => err.includes('JPEG asset')));
+    assert.ok(webpOgRes.errors.some((err) => err.includes('og:image:width mismatch')));
+
+    // 3. Filtered catalog noindex header + meta robots
+    assert.equal(
+      evaluateFilteredCatalogNoindexResponse({
+        url: 'https://meuterraco.com.br/lancamentos?q=buritis',
+        status: 200,
+        headers: { 'x-robots-tag': 'noindex, follow' },
+        body: buildFilteredCatalogHtml('noindex, follow'),
+      }).ok,
+      true,
+    );
+    const missingNoindexRes = evaluateFilteredCatalogNoindexResponse({
+      url: 'https://meuterraco.com.br/lancamentos?q=buritis',
+      status: 200,
+      headers: {},
+      body: buildFilteredCatalogHtml('index, follow'),
+    });
+    assert.equal(missingNoindexRes.ok, false);
+    assert.ok(missingNoindexRes.errors.some((err) => err.includes('missing X-Robots-Tag')));
+    assert.ok(
+      missingNoindexRes.errors.some((err) => err.includes('<meta name="robots"> mismatch')),
+    );
+
+    // 4. robots.txt AI crawler directives and /llms.txt reference
+    assert.equal(
+      evaluateRobotsTxtResponse({
+        url: 'https://meuterraco.com.br/robots.txt',
+        status: 200,
+        body: buildValidRobotsTxt(),
+      }).ok,
+      true,
+    );
+    const staleRobotsRes = evaluateRobotsTxtResponse({
+      url: 'https://meuterraco.com.br/robots.txt',
+      status: 200,
+      body: 'User-agent: *\nAllow: /\nSitemap: https://meuterraco.com.br/sitemap.xml\n',
+    });
+    assert.equal(staleRobotsRes.ok, false);
+    assert.ok(staleRobotsRes.errors.some((err) => err.includes('OAI-SearchBot')));
+    assert.ok(staleRobotsRes.errors.some((err) => err.includes('GPTBot')));
+    assert.ok(staleRobotsRes.errors.some((err) => err.includes('/llms.txt')));
+
+    // 5. Uppercase path HTTP 301 redirect to /lancamentos
+    assert.equal(
+      evaluateUppercaseRedirectResponse({
+        url: 'https://meuterraco.com.br/LANCAMENTOS',
+        status: 301,
+        headers: { location: '/lancamentos?_cb=123-1' },
+      }).ok,
+      true,
+    );
+    const wrongRedirectRes = evaluateUppercaseRedirectResponse({
+      url: 'https://meuterraco.com.br/LANCAMENTOS',
+      status: 404,
+      headers: {},
+    });
+    assert.equal(wrongRedirectRes.ok, false);
+    assert.ok(wrongRedirectRes.errors.some((err) => err.includes('expected HTTP 301')));
+
+    // 6. Homepage desktop hero LCP fetchpriority="high" without loading="lazy"
+    assert.equal(
+      evaluateHeroLcpResponse({
+        url: 'https://meuterraco.com.br/',
+        status: 200,
+        body: buildHomeHtml({ fetchPriority: 'high', loading: 'eager' }),
+      }).ok,
+      true,
+    );
+    const lazyHeroRes = evaluateHeroLcpResponse({
+      url: 'https://meuterraco.com.br/',
+      status: 200,
+      body: buildHomeHtml({ fetchPriority: '', loading: 'lazy' }),
+    });
+    assert.equal(lazyHeroRes.ok, false);
+    assert.ok(lazyHeroRes.errors.some((err) => err.includes('fetchpriority="high"')));
+    assert.ok(lazyHeroRes.errors.some((err) => err.includes('loading="lazy"')));
+
+    // 7. Release metadata header
+    assert.equal(
+      evaluateReleaseHeaderResponse({
+        url: 'https://meuterraco.com.br/',
+        status: 200,
+        headers: { 'x-app-release': 'terraco-build-2026-12-10-001' },
+        expectedRelease: 'terraco-build-2026-12-10-001',
+      }).ok,
+      true,
+    );
+    const missingReleaseRes = evaluateReleaseHeaderResponse({
+      url: 'https://meuterraco.com.br/',
+      status: 200,
+      headers: {},
+    });
+    assert.equal(missingReleaseRes.ok, false);
+    assert.ok(missingReleaseRes.errors.some((err) => err.includes('missing x-app-release')));
+    const mismatchReleaseRes = evaluateReleaseHeaderResponse({
+      url: 'https://meuterraco.com.br/',
+      status: 200,
+      headers: { 'x-app-release': 'old-rev' },
+      expectedRelease: 'new-rev',
+    });
+    assert.equal(mismatchReleaseRes.ok, false);
+    assert.ok(mismatchReleaseRes.errors.some((err) => err.includes('release mismatch')));
+  });
+
   it('stays in sync with repository catalog, WebMCP registry, and ARD builder', async () => {
     const [{ launches, bairros }, webmcpSource, builderSource] = await Promise.all([
       loadCatalog(),
@@ -247,17 +497,25 @@ describe('verify-live-production', () => {
       readFile(AI_DISCOVERY_BUILDER_PATH, 'utf8'),
     ]);
 
-    const publishedLaunchSlugs = launches
-      .filter((item) => item.published !== false)
-      .map((item) => item.slug);
-    const publishedBairroSlugs = bairros
-      .filter((item) => item.published !== false)
+    const publishedLaunches = launches.filter((item) => item.published !== false);
+    const publishedBairros = bairros.filter((item) => item.published !== false);
+    const publishedLaunchSlugs = publishedLaunches.map((item) => item.slug);
+    const publishedBairroSlugs = publishedBairros.map((item) => item.slug);
+    const bairrosWithDirectLaunches = publishedBairros
+      .filter((bairro) =>
+        publishedLaunches.some((launch) =>
+          (bairro.matchBairros ?? [bairro.nome]).some(
+            (name) => name.toLowerCase() === launch.bairro.toLowerCase(),
+          ),
+        ),
+      )
       .map((item) => item.slug);
     const registeredTools = extractWebMcpToolNames(webmcpSource);
     const buritis = bairros.find((item) => item.slug === 'buritis');
 
     assert.deepEqual(EXPECTED_LAUNCH_SLUGS, publishedLaunchSlugs);
     assert.deepEqual(EXPECTED_BAIRRO_SLUGS, publishedBairroSlugs);
+    assert.deepEqual(EXPECTED_BAIRRO_WITH_LAUNCHES_SLUGS, bairrosWithDirectLaunches);
     assert.deepEqual(EXPECTED_WEBMCP_TOOLS, registeredTools);
     assert.ok(buritis, 'buritis entry must exist in bairros.data.ts');
     assert.equal(EXPECTED_BURITIS_TITLE, buritis.tituloSeo);
@@ -272,6 +530,7 @@ describe('verify-live-production', () => {
     let requestsSeen = [];
     let attemptCount = 0;
     let mockServer;
+    const bairroWithLaunchesSet = new Set(EXPECTED_BAIRRO_WITH_LAUNCHES_SLUGS);
 
     const handler = (req, res) => {
       const parsedUrl = new URL(req.url ?? '/', 'http://127.0.0.1');
@@ -279,16 +538,22 @@ describe('verify-live-production', () => {
 
       if (mode === 'flaky-once') {
         attemptCount += 1;
-        // Total probes per attempt: ard, ai-catalog, llms, sitemap, buritis + 4 launches = 9
-        if (attemptCount <= 9) {
+        // Total unique HTTP fetches per attempt:
+        // ard, ai-catalog, llms, sitemap, robots, /, /bairros, /lancamentos?q=buritis, /LANCAMENTOS,
+        // + 4 launches + 5 bairros = 18
+        if (attemptCount <= 18) {
           res.writeHead(503, { 'Content-Type': 'text/plain' });
           res.end('rolling out');
           return;
         }
       }
 
+      const commonHeaders = {
+        'X-App-Release': 'rev-2026-12-10-abc123',
+      };
+
       if (parsedUrl.pathname === '/.well-known/ard.json') {
-        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.writeHead(200, { ...commonHeaders, 'Content-Type': 'application/json' });
         res.end(JSON.stringify(buildValidArdManifest()));
         return;
       }
@@ -298,38 +563,82 @@ describe('verify-live-production', () => {
         if (mode === 'divergent-catalog') {
           payload.entries[1].capabilities = ['list_launches'];
         }
-        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.writeHead(200, { ...commonHeaders, 'Content-Type': 'application/json' });
         res.end(JSON.stringify(payload));
         return;
       }
 
       if (parsedUrl.pathname === '/llms.txt') {
-        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.writeHead(200, { ...commonHeaders, 'Content-Type': 'text/plain; charset=utf-8' });
         res.end(buildValidLlmsTxt());
         return;
       }
 
       if (parsedUrl.pathname === '/sitemap.xml') {
-        res.writeHead(200, { 'Content-Type': 'application/xml' });
+        res.writeHead(200, { ...commonHeaders, 'Content-Type': 'application/xml' });
         res.end(buildValidSitemap());
         return;
       }
 
-      if (parsedUrl.pathname === '/bairros/buritis') {
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      if (parsedUrl.pathname === '/robots.txt') {
+        res.writeHead(200, { ...commonHeaders, 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end(buildValidRobotsTxt());
+        return;
+      }
+
+      if (parsedUrl.pathname === '/LANCAMENTOS') {
+        res.writeHead(301, {
+          ...commonHeaders,
+          Location: `/lancamentos${parsedUrl.search}`,
+        });
+        res.end();
+        return;
+      }
+
+      if (parsedUrl.pathname === '/') {
+        res.writeHead(200, { ...commonHeaders, 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(buildHomeHtml());
+        return;
+      }
+
+      if (parsedUrl.pathname === '/bairros') {
+        res.writeHead(200, { ...commonHeaders, 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(buildBairrosIndexHtml());
+        return;
+      }
+
+      if (parsedUrl.pathname === '/lancamentos' && parsedUrl.searchParams.has('q')) {
+        res.writeHead(200, {
+          ...commonHeaders,
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Robots-Tag': EXPECTED_NOINDEX_DIRECTIVE,
+        });
+        res.end(buildFilteredCatalogHtml());
+        return;
+      }
+
+      const bairroSlug = EXPECTED_BAIRRO_SLUGS.find(
+        (slug) => parsedUrl.pathname === `/bairros/${slug}`,
+      );
+      if (bairroSlug) {
+        res.writeHead(200, { ...commonHeaders, 'Content-Type': 'text/html; charset=utf-8' });
         res.end(
-          `<!doctype html><html><head><title>${EXPECTED_BURITIS_TITLE}</title></head></html>`,
+          buildBairroHtml(bairroSlug, {
+            title: bairroSlug === 'buritis' ? EXPECTED_BURITIS_TITLE : undefined,
+            includeOffers: bairroWithLaunchesSet.has(bairroSlug),
+          }),
         );
         return;
       }
 
-      if (
-        EXPECTED_OFF_PLAN_LAUNCH_SLUGS.some((slug) => parsedUrl.pathname === `/lancamentos/${slug}`)
-      ) {
+      const launchSlug = EXPECTED_OFF_PLAN_LAUNCH_SLUGS.find(
+        (slug) => parsedUrl.pathname === `/lancamentos/${slug}`,
+      );
+      if (launchSlug) {
         const availability =
           mode === 'instock-launch' ? 'https://schema.org/InStock' : EXPECTED_PREORDER_AVAILABILITY;
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(buildLaunchHtml(availability));
+        res.writeHead(200, { ...commonHeaders, 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(buildLaunchHtml(launchSlug, availability));
         return;
       }
 
@@ -351,12 +660,14 @@ describe('verify-live-production', () => {
       const result = await verifyLiveProduction({
         origin: mockServer.origin,
         cacheBust: true,
+        expectedRelease: 'rev-2026-12-10-abc123',
         nowImpl: () => 1700000000000,
       });
 
       assert.equal(result.ok, true);
       assert.equal(result.attempts, 1);
-      assert.equal(result.results.length, 9);
+      // 10 core probes + 8 launch probes (4 PreOrder + 4 OG) + 10 bairro probes (5 OG + 4 PreOrder + 1 Buritis title) = 28
+      assert.equal(result.results.length, 28);
       assert.ok(requestsSeen.every((reqUrl) => reqUrl.includes('_cb=1700000000000-1')));
     });
 
@@ -382,8 +693,10 @@ describe('verify-live-production', () => {
       });
 
       assert.equal(result.ok, false);
-      const primeView = result.results.find((entry) =>
-        entry.url.endsWith('/lancamentos/prime-view'),
+      const primeView = result.results.find(
+        (entry) =>
+          entry.label === 'Launch PreOrder JSON-LD (prime-view)' &&
+          entry.url.endsWith('/lancamentos/prime-view'),
       );
       assert.ok(primeView);
       assert.equal(primeView.ok, false);

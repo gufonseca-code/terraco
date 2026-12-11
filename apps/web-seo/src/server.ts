@@ -69,6 +69,46 @@ export function resolveBuildLastMod(
 
 export const BUILD_LAST_MOD = resolveBuildLastMod();
 
+export const RELEASE_HEADER_NAME = 'X-App-Release';
+
+const SAFE_RELEASE_ID_PATTERN = /^[A-Za-z0-9._:-]{1,64}$/;
+
+function sanitizeReleaseId(rawValue: string | undefined): string | undefined {
+  if (typeof rawValue !== 'string') {
+    return undefined;
+  }
+  const trimmed = rawValue.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'auto') {
+    return undefined;
+  }
+  return SAFE_RELEASE_ID_PATTERN.test(trimmed) ? trimmed : undefined;
+}
+
+/**
+ * Resolves a non-sensitive release identifier (commit SHA, Cloud Run revision,
+ * or deterministic server bundle build timestamp) for live deployment probes.
+ */
+export function resolveReleaseId(
+  env: Record<string, string | undefined> = process.env,
+  serverFilePath: string = fileURLToPath(import.meta.url),
+): string {
+  for (const key of ['APP_RELEASE_ID', 'COMMIT_SHA', 'GITHUB_SHA', 'K_REVISION'] as const) {
+    const candidate = sanitizeReleaseId(env[key]);
+    if (candidate) {
+      return candidate;
+    }
+  }
+
+  try {
+    const { mtime } = statSync(serverFilePath);
+    return `build-${mtime.toISOString().replace(/\.\d{3}Z$/, 'Z')}`;
+  } catch {
+    return 'unknown';
+  }
+}
+
+export const RELEASE_ID = resolveReleaseId();
+
 export const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
@@ -84,6 +124,7 @@ app.use((req, res, next) => {
   res.vary('Host');
   res.vary('X-Forwarded-Host');
   res.vary('X-Forwarded-Proto');
+  res.setHeader(RELEASE_HEADER_NAME, RELEASE_ID);
   for (const [header, value] of Object.entries(
     buildSecurityHeaders({ isHttps: isHttpsRequest(req), env: process.env }),
   )) {

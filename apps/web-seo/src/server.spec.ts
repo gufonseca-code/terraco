@@ -44,7 +44,15 @@ import { clearLlmsCache, getCachedLlmsArtifacts } from './app/core/llms';
 import { resolveSiteUrl, type FirebaseEnvironmentConfig } from './app/core/site.config';
 import { clearSitemapCache, getCachedSitemapXml } from './app/core/sitemap';
 import { CSP_SCRIPT_HASHES } from './csp-script-hashes';
-import { BUILD_LAST_MOD, CONTENT_SECURITY_POLICY, app, resolveBuildLastMod } from './server';
+import {
+  BUILD_LAST_MOD,
+  CONTENT_SECURITY_POLICY,
+  RELEASE_HEADER_NAME,
+  RELEASE_ID,
+  app,
+  resolveBuildLastMod,
+  resolveReleaseId,
+} from './server';
 import {
   appendVaryHeader,
   isMarkdownNegotiablePath,
@@ -169,6 +177,8 @@ describe('Express server security headers & CSP parity', () => {
     expect(rootRes.headers.get('content-security-policy')).toBe(CONTENT_SECURITY_POLICY);
     expect(rootRes.headers.get('cache-control')).toContain('s-maxage=300');
     expect(rootRes.headers.get('link')).toContain('</.well-known/ard.json>; rel="ard"');
+    expect(rootRes.headers.get(RELEASE_HEADER_NAME.toLowerCase())).toBe(RELEASE_ID);
+    expect(robotsRes.headers.get(RELEASE_HEADER_NAME.toLowerCase())).toBe(RELEASE_ID);
   });
 
   it('forbids unsafe-eval and wildcard https: while enforcing object-src and frame-ancestors none', () => {
@@ -326,6 +336,43 @@ describe('Express server security headers & CSP parity', () => {
       ),
     ).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(resolveBuildLastMod({}, '/nonexistent/path/server.mjs')).toBeUndefined();
+  });
+
+  it('resolves a non-sensitive release identifier from env vars or bundle mtime and rejects unsafe values', () => {
+    expect(
+      resolveReleaseId(
+        { APP_RELEASE_ID: 'abc1234', COMMIT_SHA: 'def5678' },
+        '/nonexistent/server.mjs',
+      ),
+    ).toBe('abc1234');
+    expect(
+      resolveReleaseId(
+        { APP_RELEASE_ID: 'auto', COMMIT_SHA: '1234567890abcdef' },
+        '/nonexistent/server.mjs',
+      ),
+    ).toBe('1234567890abcdef');
+    expect(
+      resolveReleaseId(
+        { APP_RELEASE_ID: 'auto', GITHUB_SHA: 'deadbeef01234567' },
+        '/nonexistent/server.mjs',
+      ),
+    ).toBe('deadbeef01234567');
+    expect(
+      resolveReleaseId(
+        { APP_RELEASE_ID: 'auto', K_REVISION: 'terraco-build-2026-12-10-001' },
+        '/nonexistent/server.mjs',
+      ),
+    ).toBe('terraco-build-2026-12-10-001');
+    expect(
+      resolveReleaseId(
+        { APP_RELEASE_ID: 'invalid value with spaces & secrets=1' },
+        resolve(import.meta.dirname, 'server.ts'),
+      ),
+    ).toMatch(/^build-\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    expect(
+      resolveReleaseId({ APP_RELEASE_ID: 'a'.repeat(65) }, '/nonexistent/path/server.mjs'),
+    ).toBe('unknown');
+    expect(resolveReleaseId({}, '/nonexistent/path/server.mjs')).toBe('unknown');
   });
 
   it('removes legacy Hosting config from firebase.json and deletes shadowed public/robots.txt', () => {

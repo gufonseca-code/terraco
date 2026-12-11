@@ -44,5 +44,5 @@ jobs:
         with:
           node-version: 24
 
-      - name: Probe live production AI manifests, sitemap, JSON-LD, and SEO metadata
+      - name: Probe live production SEO parity, AI manifests, redirects, and release metadata
         run: node scripts/verify-live-production.mjs --retries 4 --retry-delay-ms 5000 --backoff-factor 1.5 --cache-bust

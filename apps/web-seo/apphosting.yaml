@@ -26,3 +26,8 @@ env:
     availability:
       - BUILD
       - RUNTIME
+  - variable: APP_RELEASE_ID
+    value: "auto"
+    availability:
+      - BUILD
+      - RUNTIME

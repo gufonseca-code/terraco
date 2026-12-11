@@ -11,13 +11,28 @@
  *        `/.well-known/ai-catalog.json`, and `/sitemap.xml`, and includes all
  *        published launch and neighborhood URLs.
  *   3. `/sitemap.xml`:
- *      - HTTP 200, valid `<urlset>` XML including `/`, `/lancamentos`, `/bairros`,
- *        and all published launch and neighborhood URLs.
- *   4. Off-plan launch detail pages (`/lancamentos/prime-view`,
- *      `/lancamentos/upside-square`, `/lancamentos/horizon`, `/lancamentos/brumadinho-165`):
- *      - HTTP 200, JSON-LD `offers` emit `https://schema.org/PreOrder` (never `InStock`).
- *   5. `/bairros/buritis`:
- *      - HTTP 200, `<title>` matches `Morar no Buritis, Belo Horizonte | Terraço`.
+ *      - HTTP 200, valid `<urlset>` XML including all 14 indexed routes (5 static +
+ *        4 launches + 5 neighborhoods) with a valid `<lastmod>` on every `<url>`.
+ *   4. `/robots.txt`:
+ *      - HTTP 200, includes AI search/training crawler directives, default `Allow: /`,
+ *        `Sitemap`, and `/llms.txt` pointer.
+ *   5. `/LANCAMENTOS`:
+ *      - HTTP 301 redirect to `/lancamentos` (preserving canonical lowercase path).
+ *   6. `/` (homepage):
+ *      - HTTP 200, exposes non-sensitive `X-App-Release` header (matching `--expected-release`
+ *        when provided) and renders the desktop hero image (`hero-lead-cover-image`)
+ *        with `fetchpriority="high"` and without `loading="lazy"`.
+ *   7. `/bairros`:
+ *      - HTTP 200, renders `<img>` elements with zero empty or missing `alt` attributes.
+ *   8. `/lancamentos?q=buritis`:
+ *      - HTTP 200, emits both `X-Robots-Tag: noindex, follow` header and
+ *        `<meta name="robots" content="noindex, follow">`.
+ *   9. All 9 launch and neighborhood detail pages:
+ *      - HTTP 200, 1200x630 JPEG `og:image` tags (`og:image`, `og:image:type`,
+ *        `og:image:width`, `og:image:height`).
+ *      - Off-plan launch detail pages and neighborhood detail pages with direct
+ *        launches emit `https://schema.org/PreOrder` JSON-LD offers (never `InStock`).
+ *      - `/bairros/buritis` `<title>` matches `Morar no Buritis, Belo Horizonte | Terraço`.
  *
  * Read-only with zero required cloud secrets or external npm dependencies so it
  * can run safely in scheduled GitHub Actions workflows with `contents: read`.
@@ -25,7 +40,7 @@
  * Usage:
  *   node scripts/verify-live-production.mjs
  *   node scripts/verify-live-production.mjs --retries 6 --retry-delay-ms 10000 --cache-bust
- *   node scripts/verify-live-production.mjs --origin http://127.0.0.1:4100
+ *   node scripts/verify-live-production.mjs --origin http://127.0.0.1:4100 --expected-release abc1234
  */
 
 import path from 'node:path';
@@ -49,15 +64,36 @@ export const EXPECTED_OFF_PLAN_LAUNCH_SLUGS = [
   'brumadinho-165',
 ];
 export const EXPECTED_BAIRRO_SLUGS = ['estoril', 'prado', 'santa-efigenia', 'serrano', 'buritis'];
+export const EXPECTED_BAIRRO_WITH_LAUNCHES_SLUGS = [
+  'estoril',
+  'prado',
+  'santa-efigenia',
+  'serrano',
+];
 export const EXPECTED_PREORDER_AVAILABILITY = 'https://schema.org/PreOrder';
 export const EXPECTED_BURITIS_PATH = '/bairros/buritis';
 export const EXPECTED_BURITIS_TITLE = 'Morar no Buritis, Belo Horizonte | Terraço';
+export const EXPECTED_OG_IMAGE_WIDTH = '1200';
+export const EXPECTED_OG_IMAGE_HEIGHT = '630';
+export const EXPECTED_OG_IMAGE_TYPE = 'image/jpeg';
+export const EXPECTED_AI_SEARCH_CRAWLERS = ['OAI-SearchBot', 'PerplexityBot', 'Claude-SearchBot'];
+export const EXPECTED_AI_TRAINING_CRAWLERS = ['GPTBot', 'ClaudeBot', 'Google-Extended'];
+export const EXPECTED_FILTERED_CATALOG_PATH = '/lancamentos?q=buritis';
+export const EXPECTED_NOINDEX_DIRECTIVE = 'noindex, follow';
+export const EXPECTED_UPPERCASE_REDIRECT_PATH = '/LANCAMENTOS';
+export const EXPECTED_UPPERCASE_REDIRECT_TARGET = '/lancamentos';
+export const EXPECTED_HERO_IMAGE_TESTID = 'hero-lead-cover-image';
+export const EXPECTED_RELEASE_HEADER = 'x-app-release';
 
 export const DEFAULT_RETRIES = 1;
 export const DEFAULT_RETRY_DELAY_MS = 5_000;
 export const DEFAULT_BACKOFF_FACTOR = 1.5;
 export const DEFAULT_MAX_RETRY_DELAY_MS = 60_000;
 export const DEFAULT_TIMEOUT_MS = 15_000;
+
+const ISO_DATE_PATTERN =
+  /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/;
+const SAFE_RELEASE_ID_PATTERN = /^[A-Za-z0-9._:-]{1,64}$/;
 
 function normalizeOrigin(origin) {
   return origin.trim().replace(/\/+$/, '');
@@ -116,6 +152,7 @@ export function parseCliArgs(argv, env = process.env) {
     ? parsePositiveInt(env.LIVE_PRODUCTION_TIMEOUT_MS, 'LIVE_PRODUCTION_TIMEOUT_MS')
     : DEFAULT_TIMEOUT_MS;
   let cacheBust = parseBooleanEnv(env.LIVE_PRODUCTION_CACHE_BUST);
+  let expectedRelease = (env.LIVE_PRODUCTION_EXPECTED_RELEASE || '').trim();
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -161,6 +198,10 @@ export function parseCliArgs(argv, env = process.env) {
       timeoutMs = parsePositiveInt(nextValue(), '--timeout-ms');
     } else if (arg.startsWith('--timeout-ms=')) {
       timeoutMs = parsePositiveInt(arg.slice('--timeout-ms='.length), '--timeout-ms');
+    } else if (arg === '--expected-release') {
+      expectedRelease = nextValue().trim();
+    } else if (arg.startsWith('--expected-release=')) {
+      expectedRelease = arg.slice('--expected-release='.length).trim();
     } else if (arg === '--cache-bust') {
       cacheBust = true;
     } else if (arg === '--no-cache-bust') {
@@ -189,7 +230,85 @@ export function parseCliArgs(argv, env = process.env) {
     maxRetryDelayMs,
     timeoutMs,
     cacheBust,
+    expectedRelease,
   };
+}
+
+function normalizeHeaders(headers) {
+  const map = new Map();
+  if (!headers) {
+    return map;
+  }
+  if (typeof headers.entries === 'function') {
+    for (const [key, value] of headers.entries()) {
+      map.set(key.toLowerCase(), String(value));
+    }
+    return map;
+  }
+  for (const [key, value] of Object.entries(headers)) {
+    if (value !== undefined && value !== null) {
+      map.set(key.toLowerCase(), Array.isArray(value) ? value.join(', ') : String(value));
+    }
+  }
+  return map;
+}
+
+function getHeader(headers, name) {
+  const normalized = normalizeHeaders(headers);
+  return normalized.get(name.toLowerCase()) ?? null;
+}
+
+function normalizeRobotsDirective(value) {
+  return value
+    .toLowerCase()
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(', ');
+}
+
+function decodeBasicHtmlEntities(value) {
+  return value
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+}
+
+function parseHtmlAttributes(tag) {
+  const attrs = new Map();
+  const attrRegex =
+    /\s([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  const tagBody = tag.replace(/^<\s*[a-zA-Z0-9-]+/, '').replace(/\/?>$/, '');
+  for (const match of tagBody.matchAll(attrRegex)) {
+    const name = match[1].toLowerCase();
+    const rawValue = match[2] ?? match[3] ?? match[4] ?? '';
+    attrs.set(name, decodeBasicHtmlEntities(rawValue));
+  }
+  return attrs;
+}
+
+function extractMetaContent(html, attrName, attrValue) {
+  const metaRegex = /<meta\b[^>]*>/gi;
+  const targetName = attrName.toLowerCase();
+  const targetValue = attrValue.toLowerCase();
+  for (const match of html.matchAll(metaRegex)) {
+    const attrs = parseHtmlAttributes(match[0]);
+    if ((attrs.get(targetName) ?? '').trim().toLowerCase() === targetValue) {
+      return attrs.has('content') ? (attrs.get('content') ?? '').trim() : null;
+    }
+  }
+  return null;
+}
+
+function extractImgTags(html) {
+  const imgs = [];
+  for (const match of html.matchAll(/<img\b[^>]*>/gi)) {
+    imgs.push(parseHtmlAttributes(match[0]));
+  }
+  return imgs;
 }
 
 function compareSlugSets(label, actualSlugs, expectedSlugs, errors) {
@@ -417,12 +536,27 @@ export function evaluateSitemapResponse({
       errors.push('response does not contain a <urlset> XML root');
     }
 
-    const locs = new Set();
-    for (const match of body.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)) {
-      locs.add(match[1].trim());
+    const urlEntries = new Map();
+    for (const match of body.matchAll(/<url\b[^>]*>([\s\S]*?)<\/url>/gi)) {
+      const block = match[1];
+      const locMatch = /<loc>\s*([^<\s]+)\s*<\/loc>/i.exec(block);
+      if (!locMatch) {
+        errors.push('found <url> block missing <loc> element');
+        continue;
+      }
+      const loc = locMatch[1].trim();
+      const lastmodMatch = /<lastmod>\s*([^<\s]+)\s*<\/lastmod>/i.exec(block);
+      const lastmod = lastmodMatch ? lastmodMatch[1].trim() : null;
+      urlEntries.set(loc, lastmod);
+
+      if (!lastmod) {
+        errors.push(`missing <lastmod> for "${loc}"`);
+      } else if (!ISO_DATE_PATTERN.test(lastmod) || Number.isNaN(Date.parse(lastmod))) {
+        errors.push(`invalid <lastmod> "${lastmod}" for "${loc}"`);
+      }
     }
 
-    if (locs.size === 0) {
+    if (urlEntries.size === 0) {
       errors.push('sitemap contains zero <loc> entries');
     } else {
       const requiredUrls = [
@@ -437,12 +571,346 @@ export function evaluateSitemapResponse({
 
       for (const requiredUrl of requiredUrls) {
         const hasMatch =
-          locs.has(requiredUrl) ||
-          (requiredUrl === expectedCanonicalOrigin && locs.has(`${expectedCanonicalOrigin}/`));
+          urlEntries.has(requiredUrl) ||
+          (requiredUrl === expectedCanonicalOrigin &&
+            urlEntries.has(`${expectedCanonicalOrigin}/`));
         if (!hasMatch) {
           errors.push(`missing <loc> entry "${requiredUrl}"`);
         }
       }
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    url,
+    status,
+    errors,
+  };
+}
+
+export function evaluateRobotsTxtResponse({
+  url,
+  status,
+  body,
+  expectedCanonicalOrigin = DEFAULT_CANONICAL_ORIGIN,
+  expectedSearchCrawlers = EXPECTED_AI_SEARCH_CRAWLERS,
+  expectedTrainingCrawlers = EXPECTED_AI_TRAINING_CRAWLERS,
+}) {
+  const errors = [];
+
+  if (status !== 200) {
+    errors.push(`expected HTTP 200, got HTTP ${status}`);
+  } else {
+    const normalizedBody = body.replace(/\r\n/g, '\n');
+    const agentDirectives = new Map();
+    let currentAgents = [];
+    let sawRuleForCurrentGroup = false;
+
+    for (const rawLine of normalizedBody.split('\n')) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) {
+        continue;
+      }
+      const uaMatch = /^user-agent\s*:\s*(.+)$/i.exec(line);
+      if (uaMatch) {
+        const agent = uaMatch[1].trim();
+        if (sawRuleForCurrentGroup) {
+          currentAgents = [agent];
+          sawRuleForCurrentGroup = false;
+        } else {
+          currentAgents.push(agent);
+        }
+        if (!agentDirectives.has(agent)) {
+          agentDirectives.set(agent, []);
+        }
+        continue;
+      }
+
+      const ruleMatch = /^(allow|disallow)\s*:\s*(.*)$/i.exec(line);
+      if (ruleMatch && currentAgents.length > 0) {
+        sawRuleForCurrentGroup = true;
+        const directive = `${ruleMatch[1].toLowerCase()}:${ruleMatch[2].trim()}`;
+        for (const agent of currentAgents) {
+          agentDirectives.get(agent)?.push(directive);
+        }
+      }
+    }
+
+    for (const bot of expectedSearchCrawlers) {
+      const directives = agentDirectives.get(bot) ?? [];
+      if (!directives.includes('allow:/')) {
+        errors.push(`missing "User-agent: ${bot}" with "Allow: /"`);
+      }
+    }
+
+    for (const bot of expectedTrainingCrawlers) {
+      const directives = agentDirectives.get(bot) ?? [];
+      if (!directives.includes('disallow:/')) {
+        errors.push(`missing "User-agent: ${bot}" with "Disallow: /"`);
+      }
+    }
+
+    const wildcardDirectives = agentDirectives.get('*') ?? [];
+    if (!wildcardDirectives.includes('allow:/')) {
+      errors.push('missing default "User-agent: *" with "Allow: /"');
+    }
+
+    const expectedSitemap = `Sitemap: ${expectedCanonicalOrigin}/sitemap.xml`;
+    if (!normalizedBody.includes(expectedSitemap)) {
+      errors.push(`missing "${expectedSitemap}"`);
+    }
+
+    const expectedLlmsUrl = `${expectedCanonicalOrigin}/llms.txt`;
+    if (!normalizedBody.includes(expectedLlmsUrl)) {
+      errors.push(`missing /llms.txt reference "${expectedLlmsUrl}"`);
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    url,
+    status,
+    errors,
+  };
+}
+
+export function evaluateUppercaseRedirectResponse({
+  url,
+  status,
+  headers,
+  expectedCanonicalOrigin = DEFAULT_CANONICAL_ORIGIN,
+  expectedTargetPath = EXPECTED_UPPERCASE_REDIRECT_TARGET,
+}) {
+  const errors = [];
+  const location = getHeader(headers, 'location');
+
+  if (status !== 301) {
+    errors.push(`expected HTTP 301, got HTTP ${status}`);
+  }
+
+  if (!location) {
+    errors.push(`missing Location header (expected redirect to "${expectedTargetPath}")`);
+  } else {
+    try {
+      const canonical = new URL(expectedCanonicalOrigin);
+      const resolved = new URL(location, canonical);
+      if (resolved.origin !== canonical.origin) {
+        errors.push(
+          `redirect origin mismatch: expected "${canonical.origin}", got "${resolved.origin}" (Location: "${location}")`,
+        );
+      }
+      if (resolved.pathname !== expectedTargetPath) {
+        errors.push(
+          `redirect target mismatch: expected pathname "${expectedTargetPath}", got "${resolved.pathname}" (Location: "${location}")`,
+        );
+      }
+    } catch {
+      errors.push(`invalid Location header "${location}"`);
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    url,
+    status,
+    location,
+    errors,
+  };
+}
+
+export function evaluateReleaseHeaderResponse({
+  url,
+  status,
+  headers,
+  expectedRelease = '',
+  headerName = EXPECTED_RELEASE_HEADER,
+}) {
+  const errors = [];
+  const actualRelease = getHeader(headers, headerName)?.trim() ?? null;
+
+  if (status !== 200) {
+    errors.push(`expected HTTP 200, got HTTP ${status}`);
+  } else if (!actualRelease) {
+    errors.push(`missing ${headerName} response header`);
+  } else if (actualRelease.toLowerCase() === 'unknown') {
+    errors.push(`${headerName} resolved to "unknown"`);
+  } else if (!SAFE_RELEASE_ID_PATTERN.test(actualRelease)) {
+    errors.push(`${headerName} contains invalid format "${actualRelease}"`);
+  } else if (expectedRelease && actualRelease !== expectedRelease) {
+    errors.push(
+      `release mismatch on ${headerName}: expected "${expectedRelease}", got "${actualRelease}"`,
+    );
+  }
+
+  return {
+    ok: errors.length === 0,
+    url,
+    status,
+    release: actualRelease,
+    errors,
+  };
+}
+
+export function evaluateHeroLcpResponse({
+  url,
+  status,
+  body,
+  expectedTestId = EXPECTED_HERO_IMAGE_TESTID,
+}) {
+  const errors = [];
+
+  if (status !== 200) {
+    errors.push(`expected HTTP 200, got HTTP ${status}`);
+  } else {
+    const imgs = extractImgTags(body);
+    const heroImg = imgs.find((attrs) => attrs.get('data-testid') === expectedTestId);
+    if (!heroImg) {
+      errors.push(`missing hero image <img data-testid="${expectedTestId}">`);
+    } else {
+      const fetchPriority = (heroImg.get('fetchpriority') ?? '').trim().toLowerCase();
+      const loading = (heroImg.get('loading') ?? '').trim().toLowerCase();
+      if (fetchPriority !== 'high') {
+        errors.push(
+          `hero image missing fetchpriority="high" (got "${heroImg.get('fetchpriority') ?? '(absent)'}")`,
+        );
+      }
+      if (loading === 'lazy') {
+        errors.push('hero image must not have loading="lazy"');
+      }
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    url,
+    status,
+    errors,
+  };
+}
+
+export function evaluateBairrosAltResponse({ url, status, body }) {
+  const errors = [];
+
+  if (status !== 200) {
+    errors.push(`expected HTTP 200, got HTTP ${status}`);
+  } else {
+    const mainMatch = /<main\b[^>]*>([\s\S]*?)<\/main>/i.exec(body);
+    const scopeHtml = mainMatch ? mainMatch[1] : body;
+    const imgs = extractImgTags(scopeHtml).filter(
+      (attrs) => (attrs.get('aria-hidden') ?? '').trim().toLowerCase() !== 'true',
+    );
+    if (imgs.length === 0) {
+      errors.push('expected at least one content <img> element on /bairros, found 0');
+    } else {
+      const emptyAlts = [];
+      for (const attrs of imgs) {
+        const alt = attrs.get('alt');
+        if (alt === undefined || alt.trim().length === 0) {
+          emptyAlts.push(attrs.get('src') || attrs.get('ngsrc') || '(no src)');
+        }
+      }
+      if (emptyAlts.length > 0) {
+        errors.push(
+          `found ${emptyAlts.length} <img> element(s) with empty or missing alt attribute (${emptyAlts.slice(0, 3).join(', ')})`,
+        );
+      }
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    url,
+    status,
+    errors,
+  };
+}
+
+export function evaluateFilteredCatalogNoindexResponse({
+  url,
+  status,
+  headers,
+  body,
+  expectedDirective = EXPECTED_NOINDEX_DIRECTIVE,
+}) {
+  const errors = [];
+  const normalizedExpected = normalizeRobotsDirective(expectedDirective);
+
+  if (status !== 200) {
+    errors.push(`expected HTTP 200, got HTTP ${status}`);
+  } else {
+    const headerValue = getHeader(headers, 'x-robots-tag');
+    if (!headerValue) {
+      errors.push(`missing X-Robots-Tag header (expected "${expectedDirective}")`);
+    } else if (normalizeRobotsDirective(headerValue) !== normalizedExpected) {
+      errors.push(`X-Robots-Tag mismatch: expected "${expectedDirective}", got "${headerValue}"`);
+    }
+
+    const metaRobots = extractMetaContent(body, 'name', 'robots');
+    if (!metaRobots) {
+      errors.push(`missing <meta name="robots"> tag (expected "${expectedDirective}")`);
+    } else if (normalizeRobotsDirective(metaRobots) !== normalizedExpected) {
+      errors.push(
+        `<meta name="robots"> mismatch: expected "${expectedDirective}", got "${metaRobots}"`,
+      );
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    url,
+    status,
+    errors,
+  };
+}
+
+export function evaluateOgImageResponse({
+  url,
+  status,
+  body,
+  expectedCanonicalOrigin = DEFAULT_CANONICAL_ORIGIN,
+  expectedWidth = EXPECTED_OG_IMAGE_WIDTH,
+  expectedHeight = EXPECTED_OG_IMAGE_HEIGHT,
+  expectedType = EXPECTED_OG_IMAGE_TYPE,
+}) {
+  const errors = [];
+
+  if (status !== 200) {
+    errors.push(`expected HTTP 200, got HTTP ${status}`);
+  } else {
+    const ogImage = extractMetaContent(body, 'property', 'og:image');
+    const ogImageType = extractMetaContent(body, 'property', 'og:image:type');
+    const ogImageWidth = extractMetaContent(body, 'property', 'og:image:width');
+    const ogImageHeight = extractMetaContent(body, 'property', 'og:image:height');
+
+    if (!ogImage) {
+      errors.push('missing <meta property="og:image">');
+    } else {
+      const cleanImageUrl = ogImage.split(/[?#]/, 1)[0] ?? '';
+      if (!cleanImageUrl.startsWith(`${expectedCanonicalOrigin}/`)) {
+        errors.push(
+          `og:image must use canonical origin "${expectedCanonicalOrigin}", got "${ogImage}"`,
+        );
+      }
+      if (!/\.jpe?g$/i.test(cleanImageUrl)) {
+        errors.push(`og:image must point to a JPEG asset (.jpg/.jpeg), got "${ogImage}"`);
+      }
+    }
+
+    if (ogImageType !== expectedType) {
+      errors.push(
+        `og:image:type mismatch: expected "${expectedType}", got "${ogImageType ?? '(missing)'}"`,
+      );
+    }
+    if (ogImageWidth !== String(expectedWidth)) {
+      errors.push(
+        `og:image:width mismatch: expected "${expectedWidth}", got "${ogImageWidth ?? '(missing)'}"`,
+      );
+    }
+    if (ogImageHeight !== String(expectedHeight)) {
+      errors.push(
+        `og:image:height mismatch: expected "${expectedHeight}", got "${ogImageHeight ?? '(missing)'}"`,
+      );
     }
   }
 
@@ -553,16 +1021,6 @@ export function evaluateLaunchJsonLdResponse({
   };
 }
 
-function decodeBasicHtmlEntities(value) {
-  return value
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, ' ');
-}
-
 export function extractHtmlTitle(html) {
   const match = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html);
   if (!match) {
@@ -604,11 +1062,11 @@ function buildProbeUrl(origin, probePath, cacheBustToken) {
   return `${base}${separator}_cb=${encodeURIComponent(cacheBustToken)}`;
 }
 
-async function fetchTextOnce({ url, timeoutMs, fetchImpl }) {
+async function fetchTextOnce({ url, timeoutMs, fetchImpl, redirect = 'follow' }) {
   try {
     const response = await fetchImpl(url, {
       method: 'GET',
-      redirect: 'follow',
+      redirect,
       headers: {
         'Cache-Control': 'no-cache',
         Pragma: 'no-cache',
@@ -620,6 +1078,7 @@ async function fetchTextOnce({ url, timeoutMs, fetchImpl }) {
     return {
       ok: true,
       status: response.status,
+      headers: normalizeHeaders(response.headers),
       body,
       error: null,
     };
@@ -628,6 +1087,7 @@ async function fetchTextOnce({ url, timeoutMs, fetchImpl }) {
     return {
       ok: false,
       status: null,
+      headers: new Map(),
       body: '',
       error: `request failed: ${message}`,
     };
@@ -651,12 +1111,14 @@ export async function verifyLiveProduction({
   maxRetryDelayMs = DEFAULT_MAX_RETRY_DELAY_MS,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   cacheBust = false,
+  expectedRelease = '',
   expectedSpecVersion = EXPECTED_ARD_SPEC_VERSION,
   expectedTools = EXPECTED_WEBMCP_TOOLS,
   forbiddenTools = FORBIDDEN_WEBMCP_TOOLS,
   expectedLaunchSlugs = EXPECTED_LAUNCH_SLUGS,
   expectedOffPlanLaunchSlugs = EXPECTED_OFF_PLAN_LAUNCH_SLUGS,
   expectedBairroSlugs = EXPECTED_BAIRRO_SLUGS,
+  expectedBairroWithLaunchesSlugs = EXPECTED_BAIRRO_WITH_LAUNCHES_SLUGS,
   expectedBuritisPath = EXPECTED_BURITIS_PATH,
   expectedBuritisTitle = EXPECTED_BURITIS_TITLE,
   fetchImpl = fetch,
@@ -665,32 +1127,42 @@ export async function verifyLiveProduction({
 } = {}) {
   const normalizedOrigin = normalizeOrigin(origin);
   const normalizedCanonicalOrigin = normalizeOrigin(canonicalOrigin);
+  const bairroWithLaunchesSet = new Set(expectedBairroWithLaunchesSlugs);
 
   let lastResults = [];
 
   for (let attempt = 1; attempt <= retries; attempt++) {
     const cacheBustToken = cacheBust ? `${nowImpl()}-${attempt}` : '';
 
-    const runEndpoint = async (label, probePath, evaluator) => {
+    const fetchProbe = async (probePath, options = {}) => {
       const requestUrl = buildProbeUrl(normalizedOrigin, probePath, cacheBustToken);
       const displayUrl = `${normalizedOrigin}${probePath}`;
-      const fetched = await fetchTextOnce({ url: requestUrl, timeoutMs, fetchImpl });
+      const fetched = await fetchTextOnce({
+        url: requestUrl,
+        timeoutMs,
+        fetchImpl,
+        redirect: options.redirect ?? 'follow',
+      });
+      return { displayUrl, fetched };
+    };
 
-      if (!fetched.ok) {
+    const evaluateFetched = (label, probe, evaluator) => {
+      if (!probe.fetched.ok) {
         return {
           ok: false,
           label,
-          url: displayUrl,
+          url: probe.displayUrl,
           status: null,
           parsed: null,
-          errors: [fetched.error],
+          errors: [probe.fetched.error],
         };
       }
 
       const evaluation = evaluator({
-        url: displayUrl,
-        status: fetched.status,
-        body: fetched.body,
+        url: probe.displayUrl,
+        status: probe.fetched.status,
+        headers: probe.fetched.headers,
+        body: probe.fetched.body,
       });
 
       return {
@@ -699,62 +1171,65 @@ export async function verifyLiveProduction({
       };
     };
 
-    const [ardResult, aiCatalogResult, llmsResult, sitemapResult, buritisResult, ...launchResults] =
-      await Promise.all([
-        runEndpoint('ARD manifest', '/.well-known/ard.json', (res) =>
-          evaluateArdManifestResponse({
-            ...res,
-            expectedCanonicalOrigin: normalizedCanonicalOrigin,
-            expectedSpecVersion,
-            expectedTools,
-            forbiddenTools,
-            expectedLaunchSlugs,
-            expectedBairroSlugs,
-          }),
-        ),
-        runEndpoint('AI catalog mirror', '/.well-known/ai-catalog.json', (res) =>
-          evaluateArdManifestResponse({
-            ...res,
-            expectedCanonicalOrigin: normalizedCanonicalOrigin,
-            expectedSpecVersion,
-            expectedTools,
-            forbiddenTools,
-            expectedLaunchSlugs,
-            expectedBairroSlugs,
-          }),
-        ),
-        runEndpoint('llms.txt', '/llms.txt', (res) =>
-          evaluateLlmsTxtResponse({
-            ...res,
-            expectedCanonicalOrigin: normalizedCanonicalOrigin,
-            expectedSpecVersion,
-            expectedLaunchSlugs,
-            expectedBairroSlugs,
-          }),
-        ),
-        runEndpoint('sitemap.xml', '/sitemap.xml', (res) =>
-          evaluateSitemapResponse({
-            ...res,
-            expectedCanonicalOrigin: normalizedCanonicalOrigin,
-            expectedLaunchSlugs,
-            expectedBairroSlugs,
-          }),
-        ),
-        runEndpoint('Buritis SEO title', expectedBuritisPath, (res) =>
-          evaluatePageTitleResponse({
-            ...res,
-            expectedTitle: expectedBuritisTitle,
-          }),
-        ),
-        ...expectedOffPlanLaunchSlugs.map((slug) =>
-          runEndpoint(`Launch PreOrder JSON-LD (${slug})`, `/lancamentos/${slug}`, (res) =>
-            evaluateLaunchJsonLdResponse({
-              ...res,
-              expectedAvailability: EXPECTED_PREORDER_AVAILABILITY,
-            }),
-          ),
-        ),
-      ]);
+    const [
+      ardProbe,
+      aiCatalogProbe,
+      llmsProbe,
+      sitemapProbe,
+      robotsProbe,
+      homeProbe,
+      bairrosIndexProbe,
+      filteredCatalogProbe,
+      uppercaseRedirectProbe,
+      launchProbes,
+      bairroProbes,
+    ] = await Promise.all([
+      fetchProbe('/.well-known/ard.json'),
+      fetchProbe('/.well-known/ai-catalog.json'),
+      fetchProbe('/llms.txt'),
+      fetchProbe('/sitemap.xml'),
+      fetchProbe('/robots.txt'),
+      fetchProbe('/'),
+      fetchProbe('/bairros'),
+      fetchProbe(EXPECTED_FILTERED_CATALOG_PATH),
+      fetchProbe(EXPECTED_UPPERCASE_REDIRECT_PATH, { redirect: 'manual' }),
+      Promise.all(
+        expectedLaunchSlugs.map(async (slug) => ({
+          slug,
+          probe: await fetchProbe(`/lancamentos/${slug}`),
+        })),
+      ),
+      Promise.all(
+        expectedBairroSlugs.map(async (slug) => ({
+          slug,
+          probe: await fetchProbe(`/bairros/${slug}`),
+        })),
+      ),
+    ]);
+
+    const ardResult = evaluateFetched('ARD manifest', ardProbe, (res) =>
+      evaluateArdManifestResponse({
+        ...res,
+        expectedCanonicalOrigin: normalizedCanonicalOrigin,
+        expectedSpecVersion,
+        expectedTools,
+        forbiddenTools,
+        expectedLaunchSlugs,
+        expectedBairroSlugs,
+      }),
+    );
+
+    const aiCatalogResult = evaluateFetched('AI catalog mirror', aiCatalogProbe, (res) =>
+      evaluateArdManifestResponse({
+        ...res,
+        expectedCanonicalOrigin: normalizedCanonicalOrigin,
+        expectedSpecVersion,
+        expectedTools,
+        forbiddenTools,
+        expectedLaunchSlugs,
+        expectedBairroSlugs,
+      }),
+    );
 
     if (
       ardResult.parsed &&
@@ -768,13 +1243,131 @@ export async function verifyLiveProduction({
       ];
     }
 
+    const llmsResult = evaluateFetched('llms.txt', llmsProbe, (res) =>
+      evaluateLlmsTxtResponse({
+        ...res,
+        expectedCanonicalOrigin: normalizedCanonicalOrigin,
+        expectedSpecVersion,
+        expectedLaunchSlugs,
+        expectedBairroSlugs,
+      }),
+    );
+
+    const sitemapResult = evaluateFetched('sitemap.xml', sitemapProbe, (res) =>
+      evaluateSitemapResponse({
+        ...res,
+        expectedCanonicalOrigin: normalizedCanonicalOrigin,
+        expectedLaunchSlugs,
+        expectedBairroSlugs,
+      }),
+    );
+
+    const robotsResult = evaluateFetched('robots.txt', robotsProbe, (res) =>
+      evaluateRobotsTxtResponse({
+        ...res,
+        expectedCanonicalOrigin: normalizedCanonicalOrigin,
+      }),
+    );
+
+    const releaseResult = evaluateFetched('Release metadata header', homeProbe, (res) =>
+      evaluateReleaseHeaderResponse({
+        ...res,
+        expectedRelease,
+      }),
+    );
+
+    const heroLcpResult = evaluateFetched('Homepage hero LCP priority', homeProbe, (res) =>
+      evaluateHeroLcpResponse(res),
+    );
+
+    const bairrosAltResult = evaluateFetched('Bairros image alt text', bairrosIndexProbe, (res) =>
+      evaluateBairrosAltResponse(res),
+    );
+
+    const filteredCatalogResult = evaluateFetched(
+      'Filtered catalog noindex',
+      filteredCatalogProbe,
+      (res) => evaluateFilteredCatalogNoindexResponse(res),
+    );
+
+    const uppercaseRedirectResult = evaluateFetched(
+      'Uppercase path 301 redirect',
+      uppercaseRedirectProbe,
+      (res) =>
+        evaluateUppercaseRedirectResponse({
+          ...res,
+          expectedCanonicalOrigin: normalizedCanonicalOrigin,
+        }),
+    );
+
+    const offPlanSet = new Set(expectedOffPlanLaunchSlugs);
+    const launchResults = [];
+    for (const { slug, probe } of launchProbes) {
+      if (offPlanSet.has(slug)) {
+        launchResults.push(
+          evaluateFetched(`Launch PreOrder JSON-LD (${slug})`, probe, (res) =>
+            evaluateLaunchJsonLdResponse({
+              ...res,
+              expectedAvailability: EXPECTED_PREORDER_AVAILABILITY,
+            }),
+          ),
+        );
+      }
+      launchResults.push(
+        evaluateFetched(`Launch OG image (${slug})`, probe, (res) =>
+          evaluateOgImageResponse({
+            ...res,
+            expectedCanonicalOrigin: normalizedCanonicalOrigin,
+          }),
+        ),
+      );
+    }
+
+    const bairroResults = [];
+    for (const { slug, probe } of bairroProbes) {
+      bairroResults.push(
+        evaluateFetched(`Bairro OG image (${slug})`, probe, (res) =>
+          evaluateOgImageResponse({
+            ...res,
+            expectedCanonicalOrigin: normalizedCanonicalOrigin,
+          }),
+        ),
+      );
+      if (bairroWithLaunchesSet.has(slug)) {
+        bairroResults.push(
+          evaluateFetched(`Bairro PreOrder JSON-LD (${slug})`, probe, (res) =>
+            evaluateLaunchJsonLdResponse({
+              ...res,
+              expectedAvailability: EXPECTED_PREORDER_AVAILABILITY,
+            }),
+          ),
+        );
+      }
+      if (`/bairros/${slug}` === expectedBuritisPath) {
+        bairroResults.push(
+          evaluateFetched('Buritis SEO title', probe, (res) =>
+            evaluatePageTitleResponse({
+              ...res,
+              expectedTitle: expectedBuritisTitle,
+            }),
+          ),
+        );
+      }
+    }
+
     lastResults = [
+      releaseResult,
       ardResult,
       aiCatalogResult,
       llmsResult,
       sitemapResult,
+      robotsResult,
+      uppercaseRedirectResult,
+      filteredCatalogResult,
+      heroLcpResult,
+      bairrosAltResult,
       ...launchResults,
-      buritisResult,
+      ...bairroResults,
     ];
 
     if (lastResults.every((result) => result.ok)) {
@@ -806,7 +1399,8 @@ async function main() {
 
   for (const result of summary.results) {
     if (result.ok) {
-      console.log(`PASS [${result.label}] ${result.url} (HTTP ${result.status})`);
+      const detail = result.release ? ` [release=${result.release}]` : '';
+      console.log(`PASS [${result.label}] ${result.url} (HTTP ${result.status})${detail}`);
     } else {
       console.error(`FAIL [${result.label}] ${result.url}: ${result.errors.join('; ')}`);
     }
