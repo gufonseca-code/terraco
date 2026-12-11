@@ -179,8 +179,12 @@ describe('ai-discovery-builder', () => {
   });
 
   it('builds /llms.txt with exact typologies, Buritis reference status, and ARD v1.0', () => {
-    const llmsTxt = buildLlmsTxt('https://meuterraco.com.br', LANCAMENTOS, BAIRROS_BH);
+    const llmsTxt = buildLlmsTxt('https://meuterraco.com.br/', LANCAMENTOS, BAIRROS_BH);
 
+    expect(llmsTxt).toContain(
+      '- [Início](https://meuterraco.com.br): Busca rápida por bairro ou lançamento e destaques selecionados em Belo Horizonte.',
+    );
+    expect(llmsTxt).not.toContain('[Início](https://meuterraco.com.br/)');
     expect(llmsTxt).toContain(
       '[Upside Square — Santa Efigênia](https://meuterraco.com.br/lancamentos/upside-square): Studios, 1 quarto, 2 quartos (1 suíte) e 2 suítes',
     );

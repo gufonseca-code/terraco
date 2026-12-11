@@ -50,6 +50,10 @@ describe('llms-builder', () => {
     const llmsTxt = buildLlmsIndexMarkdown('https://meuterraco.com.br/', LANCAMENTOS, BAIRROS_BH);
 
     expect(llmsTxt).toContain(
+      '- [Início](https://meuterraco.com.br): Busca rápida por bairro ou lançamento e destaques selecionados em Belo Horizonte.',
+    );
+    expect(llmsTxt).not.toContain('[Início](https://meuterraco.com.br/)');
+    expect(llmsTxt).toContain(
       '[Prime View — Estoril](https://meuterraco.com.br/lancamentos/prime-view): 1 e 2 quartos com suíte, tipologias: Tipo, Garden, PCD e Cobertura Linear, 49,38 a 103,54 m², 1 e 2 vagas, a partir de R$ 484.676, entrega prevista para abril/2028',
     );
     expect(llmsTxt).toContain(
@@ -162,8 +166,10 @@ describe('llms-builder', () => {
     expect(estorilMd).toContain('## Perguntas Frequentes');
     expect(estorilMd).toContain('Como é morar no bairro Estoril em Belo Horizonte?');
 
-    const fullMd = buildLlmsFullMarkdown('https://meuterraco.com.br', LANCAMENTOS, BAIRROS_BH);
+    const fullMd = buildLlmsFullMarkdown('https://meuterraco.com.br/', LANCAMENTOS, BAIRROS_BH);
     expect(fullMd).toContain('# Terraço — Catálogo Completo em Markdown');
+    expect(fullMd).toContain('- **Site oficial:** https://meuterraco.com.br\n');
+    expect(fullMd).not.toContain('- **Site oficial:** https://meuterraco.com.br/');
     expect(fullMd).toContain('### Prime View — Estoril');
     expect(fullMd).toContain('### Upside Square — Santa Efigênia');
     expect(fullMd).toContain('### Horizon — Serrano');

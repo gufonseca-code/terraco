@@ -13,6 +13,7 @@ import { getCachedAiDiscovery } from './app/core/ai-discovery';
 import { getCachedLlmsArtifacts } from './app/core/llms';
 import { resolveSiteUrl } from './app/core/site.config';
 import { formatLastMod, getCachedSitemapXml } from './app/core/sitemap';
+import { buildCanonicalUrl } from './app/core/url.utils';
 import { createCatalogQueryNormalizationMiddleware } from './server-catalog-query';
 import {
   appendVaryHeader,
@@ -44,6 +45,7 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const SITE_URL = resolveSiteUrl();
 const CANONICAL_HOST = new URL(SITE_URL).hostname.toLowerCase();
+const CANONICAL_HOME_URL = buildCanonicalUrl('/', SITE_URL);
 
 /**
  * Resolves a deterministic `YYYY-MM-DD` build or release date for sitemap
@@ -80,6 +82,12 @@ function hasCatalogFilterQuery(query: express.Request['query']): boolean {
   return CATALOG_NOINDEX_QUERY_KEYS.some((key) => Object.prototype.hasOwnProperty.call(query, key));
 }
 
+function ensureNoindexFollowHeader(res: express.Response): void {
+  if (!res.getHeader('X-Robots-Tag')) {
+    res.setHeader('X-Robots-Tag', 'noindex, follow');
+  }
+}
+
 app.use((req, res, next) => {
   res.vary('Host');
   res.vary('X-Forwarded-Host');
@@ -91,7 +99,11 @@ app.use((req, res, next) => {
   }
   if (isNonCanonicalHost(extractEffectiveHostname(req.headers), CANONICAL_HOST)) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  } else if (req.path === '/lancamentos' && hasCatalogFilterQuery(req.query)) {
+  } else if (
+    (req.path === '/lancamentos' && hasCatalogFilterQuery(req.query)) ||
+    req.path === '/comparar' ||
+    req.path === '/comparar/'
+  ) {
     res.setHeader('X-Robots-Tag', 'noindex, follow');
   }
   next();
@@ -137,7 +149,9 @@ app.get('/robots.txt', (req, res) => {
 app.get('/llms.txt', async (_req, res, next) => {
   try {
     const artifacts = await getCachedLlmsArtifacts(SITE_URL);
+    ensureNoindexFollowHeader(res);
     res
+      .setHeader('Link', `<${CANONICAL_HOME_URL}>; rel="canonical"`)
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
       .setHeader('Cache-Control', LLMS_CACHE_CONTROL)
       .setHeader('Last-Modified', artifacts.lastModifiedHeader)
@@ -151,7 +165,9 @@ app.get('/llms.txt', async (_req, res, next) => {
 app.get('/llms-full.txt', async (_req, res, next) => {
   try {
     const artifacts = await getCachedLlmsArtifacts(SITE_URL);
+    ensureNoindexFollowHeader(res);
     res
+      .setHeader('Link', `<${CANONICAL_HOME_URL}>; rel="canonical"`)
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
       .setHeader('Cache-Control', LLMS_CACHE_CONTROL)
       .setHeader('Last-Modified', artifacts.lastModifiedHeader)
@@ -247,7 +263,14 @@ app.use(async (req, res, next) => {
       return;
     }
 
+    const canonicalPath =
+      parsedRoute.kind === 'launch'
+        ? `/lancamentos/${encodeURIComponent(parsedRoute.slug)}`
+        : `/bairros/${encodeURIComponent(parsedRoute.slug)}`;
+    const canonicalUrl = buildCanonicalUrl(canonicalPath, SITE_URL);
+    ensureNoindexFollowHeader(res);
     res
+      .setHeader('Link', `<${canonicalUrl}>; rel="canonical"`)
       .setHeader('Cache-Control', SSR_HTML_CACHE_CONTROL)
       .setHeader('Last-Modified', artifacts.lastModifiedHeader)
       .type('text/markdown; charset=utf-8')

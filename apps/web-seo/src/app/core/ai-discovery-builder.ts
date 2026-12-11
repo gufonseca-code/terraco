@@ -318,7 +318,7 @@ export function buildLlmsTxt(
     '',
     '## Páginas Principais',
     '',
-    `- [Início](${baseUrl}/): Busca rápida por bairro ou lançamento e destaques selecionados em Belo Horizonte.`,
+    `- [Início](${baseUrl}): Busca rápida por bairro ou lançamento e destaques selecionados em Belo Horizonte.`,
     `- [Catálogo de Lançamentos](${baseUrl}/lancamentos): Lista completa de empreendimentos com filtros por bairro, tipologia e busca textual.`,
     `- [Guia de Bairros](${baseUrl}/bairros): Panorama dos bairros com lançamentos ativos e bairros de referência em Belo Horizonte.`,
     '',

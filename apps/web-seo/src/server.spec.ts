@@ -620,6 +620,8 @@ describe('Express server security headers & CSP parity', () => {
     expect(llmsRes.headers.get('content-type')).toContain('charset=utf-8');
     expect(llmsRes.headers.get('cache-control')).toContain('s-maxage=300');
     expect(llmsRes.headers.get('access-control-allow-origin')).toBe('*');
+    expect(llmsRes.headers.get('x-robots-tag')).toBe('noindex, follow');
+    expect(llmsRes.headers.get('link')).toBe('<https://meuterraco.com.br>; rel="canonical"');
 
     const lastModified = llmsRes.headers.get('last-modified');
     expect(lastModified).toBeTruthy();
@@ -628,6 +630,8 @@ describe('Express server security headers & CSP parity', () => {
     expect(parsedDate.getUTCFullYear()).toBeGreaterThan(1980);
 
     const llmsBody = await llmsRes.text();
+    expect(llmsBody).toContain('- [Início](https://meuterraco.com.br):');
+    expect(llmsBody).not.toContain('[Início](https://meuterraco.com.br/)');
     expect(llmsBody).toContain('Prime View');
     expect(llmsBody).toContain('Upside Square');
     expect(llmsBody).toContain('Horizon');
@@ -639,42 +643,59 @@ describe('Express server security headers & CSP parity', () => {
     expect(fullRes.status).toBe(200);
     expect(fullRes.headers.get('content-type')).toContain('text/markdown');
     expect(fullRes.headers.get('access-control-allow-origin')).toBe('*');
+    expect(fullRes.headers.get('x-robots-tag')).toBe('noindex, follow');
+    expect(fullRes.headers.get('link')).toBe('<https://meuterraco.com.br>; rel="canonical"');
     expect(fullRes.headers.get('last-modified')).toBeTruthy();
     const fullBody = await fullRes.text();
     expect(fullBody).toContain('# Terraço — Catálogo Completo em Markdown');
+    expect(fullBody).toContain('- **Site oficial:** https://meuterraco.com.br\n');
+    expect(fullBody).not.toContain('- **Site oficial:** https://meuterraco.com.br/');
     expect(fullBody).toContain('### Upside Square — Santa Efigênia');
     expect(fullBody).toContain('Rua Domingos Vieira, nº 176');
     expect(fullBody).toContain('Como é morar no bairro Estoril em Belo Horizonte?');
 
     expect(ardRes.status).toBe(200);
+    expect(ardRes.headers.get('x-robots-tag')).toBeNull();
     const ardBody = await ardRes.text();
     expect(ardBody).toContain('/llms-full.txt');
   });
 
   it('negotiates markdown on /lancamentos/:slug and /bairros/:slug via Accept header or .md suffix and sets Vary: Accept on HTML', async () => {
-    const [launchMdRes, launchMdSuffixRes, bairroMdRes, htmlRes, notFoundMdRes, notFoundSuffixRes] =
-      await Promise.all([
-        fetch(`${baseUrl}/lancamentos/upside-square`, {
-          headers: { accept: 'text/markdown' },
-        }),
-        fetch(`${baseUrl}/lancamentos/upside-square.md`, {
-          headers: { accept: 'text/html' },
-        }),
-        fetch(`${baseUrl}/bairros/estoril`, {
-          headers: { accept: 'text/markdown, text/html;q=0.8' },
-        }),
-        fetch(`${baseUrl}/lancamentos/upside-square`, {
-          headers: { accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
-        }),
-        fetch(`${baseUrl}/lancamentos/non-existent-slug`, {
-          headers: { accept: 'text/markdown' },
-        }),
-        fetch(`${baseUrl}/bairros/non-existent-bairro.md`),
-      ]);
+    const [
+      launchMdRes,
+      launchMdSuffixRes,
+      bairroMdRes,
+      bairroMdSuffixRes,
+      htmlRes,
+      notFoundMdRes,
+      notFoundSuffixRes,
+    ] = await Promise.all([
+      fetch(`${baseUrl}/lancamentos/upside-square`, {
+        headers: { accept: 'text/markdown' },
+      }),
+      fetch(`${baseUrl}/lancamentos/upside-square.md`, {
+        headers: { accept: 'text/html' },
+      }),
+      fetch(`${baseUrl}/bairros/estoril`, {
+        headers: { accept: 'text/markdown, text/html;q=0.8' },
+      }),
+      fetch(`${baseUrl}/bairros/estoril.md`),
+      fetch(`${baseUrl}/lancamentos/upside-square`, {
+        headers: { accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
+      }),
+      fetch(`${baseUrl}/lancamentos/non-existent-slug`, {
+        headers: { accept: 'text/markdown' },
+      }),
+      fetch(`${baseUrl}/bairros/non-existent-bairro.md`),
+    ]);
 
     expect(launchMdRes.status).toBe(200);
     expect(launchMdRes.headers.get('content-type')).toContain('text/markdown');
     expect(launchMdRes.headers.get('vary')?.toLowerCase()).toContain('accept');
+    expect(launchMdRes.headers.get('x-robots-tag')).toBe('noindex, follow');
+    expect(launchMdRes.headers.get('link')).toBe(
+      '<https://meuterraco.com.br/lancamentos/upside-square>; rel="canonical"',
+    );
     const launchMdBody = await launchMdRes.text();
     expect(launchMdBody).toContain('Studios, 1 quarto, 2 quartos (1 suíte) e 2 suítes');
     expect(launchMdBody).toContain('R$ 596.403');
@@ -682,24 +703,112 @@ describe('Express server security headers & CSP parity', () => {
 
     expect(launchMdSuffixRes.status).toBe(200);
     expect(launchMdSuffixRes.headers.get('content-type')).toContain('text/markdown');
+    expect(launchMdSuffixRes.headers.get('x-robots-tag')).toBe('noindex, follow');
+    expect(launchMdSuffixRes.headers.get('link')).toBe(
+      '<https://meuterraco.com.br/lancamentos/upside-square>; rel="canonical"',
+    );
     expect(await launchMdSuffixRes.text()).toContain('# Upside Square — Santa Efigênia');
 
     expect(bairroMdRes.status).toBe(200);
     expect(bairroMdRes.headers.get('content-type')).toContain('text/markdown');
     expect(bairroMdRes.headers.get('vary')?.toLowerCase()).toContain('accept');
+    expect(bairroMdRes.headers.get('x-robots-tag')).toBe('noindex, follow');
+    expect(bairroMdRes.headers.get('link')).toBe(
+      '<https://meuterraco.com.br/bairros/estoril>; rel="canonical"',
+    );
     expect(await bairroMdRes.text()).toContain('# Estoril — Belo Horizonte (MG)');
+
+    expect(bairroMdSuffixRes.status).toBe(200);
+    expect(bairroMdSuffixRes.headers.get('content-type')).toContain('text/markdown');
+    expect(bairroMdSuffixRes.headers.get('x-robots-tag')).toBe('noindex, follow');
+    expect(bairroMdSuffixRes.headers.get('link')).toBe(
+      '<https://meuterraco.com.br/bairros/estoril>; rel="canonical"',
+    );
 
     expect(htmlRes.status).toBe(200);
     expect(htmlRes.headers.get('content-type')).toContain('text/html');
     expect(htmlRes.headers.get('vary')?.toLowerCase()).toContain('accept');
+    expect(htmlRes.headers.get('x-robots-tag')).toBeNull();
+    expect(htmlRes.headers.get('link')).toContain('</.well-known/ard.json>; rel="ard"');
     expect(await htmlRes.text()).toContain('SSR OK');
 
     expect(notFoundMdRes.status).toBe(404);
     expect(notFoundMdRes.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=300');
     expect(notFoundMdRes.headers.get('vary')?.toLowerCase()).toContain('accept');
+    expect(notFoundMdRes.headers.get('link')).toBeNull();
+    expect(notFoundMdRes.headers.get('x-robots-tag')).toBeNull();
 
     expect(notFoundSuffixRes.status).toBe(404);
     expect(notFoundSuffixRes.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=300');
+    expect(notFoundSuffixRes.headers.get('link')).toBeNull();
+    expect(notFoundSuffixRes.headers.get('x-robots-tag')).toBeNull();
+  });
+
+  it('emits X-Robots-Tag: noindex, follow on /comparar on canonical hosts and preserves noindex, nofollow on preview hosts across discovery, markdown, and /comparar routes', async () => {
+    const canonicalHeaders = { 'x-forwarded-host': 'meuterraco.com.br' };
+    const previewHeaders = { 'x-forwarded-host': 'terraco--terraco-a5ff7.us-east4.hosted.app' };
+
+    const [
+      canonicalCompararRes,
+      canonicalCompararQueryRes,
+      canonicalCompararSlashRes,
+      previewCompararRes,
+      previewLlmsRes,
+      previewLlmsFullRes,
+      previewLaunchMdRes,
+      previewBairroAcceptMdRes,
+      previewNotFoundMdRes,
+    ] = await Promise.all([
+      fetch(`${baseUrl}/comparar`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/comparar?comparar=prime-view,horizon`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/comparar/`, { headers: canonicalHeaders, redirect: 'manual' }),
+      fetch(`${baseUrl}/comparar`, { headers: previewHeaders }),
+      fetch(`${baseUrl}/llms.txt`, { headers: previewHeaders }),
+      fetch(`${baseUrl}/llms-full.txt`, { headers: previewHeaders }),
+      fetch(`${baseUrl}/lancamentos/upside-square.md`, { headers: previewHeaders }),
+      fetch(`${baseUrl}/bairros/estoril`, {
+        headers: { ...previewHeaders, accept: 'text/markdown' },
+      }),
+      fetch(`${baseUrl}/lancamentos/non-existent-slug.md`, { headers: previewHeaders }),
+    ]);
+
+    expect(canonicalCompararRes.status).toBe(200);
+    expect(canonicalCompararRes.headers.get('x-robots-tag')).toBe('noindex, follow');
+
+    expect(canonicalCompararQueryRes.status).toBe(200);
+    expect(canonicalCompararQueryRes.headers.get('x-robots-tag')).toBe('noindex, follow');
+
+    expect(canonicalCompararSlashRes.status).toBe(301);
+    expect(canonicalCompararSlashRes.headers.get('x-robots-tag')).toBe('noindex, follow');
+
+    expect(previewCompararRes.status).toBe(200);
+    expect(previewCompararRes.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+
+    expect(previewLlmsRes.status).toBe(200);
+    expect(previewLlmsRes.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(previewLlmsRes.headers.get('link')).toBe('<https://meuterraco.com.br>; rel="canonical"');
+
+    expect(previewLlmsFullRes.status).toBe(200);
+    expect(previewLlmsFullRes.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(previewLlmsFullRes.headers.get('link')).toBe(
+      '<https://meuterraco.com.br>; rel="canonical"',
+    );
+
+    expect(previewLaunchMdRes.status).toBe(200);
+    expect(previewLaunchMdRes.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(previewLaunchMdRes.headers.get('link')).toBe(
+      '<https://meuterraco.com.br/lancamentos/upside-square>; rel="canonical"',
+    );
+
+    expect(previewBairroAcceptMdRes.status).toBe(200);
+    expect(previewBairroAcceptMdRes.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(previewBairroAcceptMdRes.headers.get('link')).toBe(
+      '<https://meuterraco.com.br/bairros/estoril>; rel="canonical"',
+    );
+
+    expect(previewNotFoundMdRes.status).toBe(404);
+    expect(previewNotFoundMdRes.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(previewNotFoundMdRes.headers.get('link')).toBeNull();
   });
 
   it('serves dynamic ARD v1.0 manifests and sets Access-Control-Allow-Origin: * on all discovery routes', async () => {
