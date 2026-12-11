@@ -1,6 +1,36 @@
-import type { BairroGuide } from './bairros.types';
+export interface BairroFaqItem {
+  pergunta: string;
+  resposta: string;
+}
 
-export * from './bairros.types';
+export interface BairroMedia {
+  url: string;
+  alt: string;
+  width: number;
+  height: number;
+  caption: string;
+}
+
+export interface BairroGuide {
+  slug: string;
+  nome: string;
+  regiao: string;
+  cidade: string;
+  uf: string;
+  tituloSeo: string;
+  descricaoSeo: string;
+  resumo: string;
+  mobilidade: string;
+  servicos: string;
+  perfilImoveis: string;
+  matchBairros: string[];
+  nearbyBairros?: string[];
+  media?: BairroMedia;
+  faqs: BairroFaqItem[];
+  published?: boolean;
+  order?: number;
+  updatedAt?: string | null;
+}
 
 export const BAIRROS_BH: readonly BairroGuide[] = [
   {
@@ -9,7 +39,6 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Oeste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
-    geo: { lat: -19.9615, lng: -43.9645 },
     tituloSeo: 'Lançamentos no Estoril, Belo Horizonte | Terraço',
     descricaoSeo:
       'Guia do bairro Estoril em Belo Horizonte: mobilidade pela Av. Barão Homem de Melo, proximidade ao Buritis e lançamentos de apartamentos novos.',
@@ -25,12 +54,9 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     media: {
       url: '/images/lancamentos/prime-view/cover.webp',
       alt: 'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
-      width: 800,
-      height: 480,
+      width: 1024,
+      height: 614,
       caption: 'Prime View · Estoril',
-      ogImage: '/images/og/bairros/estoril.jpg',
-      ogImageWidth: 1200,
-      ogImageHeight: 630,
     },
     published: true,
     order: 0,
@@ -63,10 +89,9 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Oeste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
-    geo: { lat: -19.9218, lng: -43.9612 },
     tituloSeo: 'Lançamentos no Prado, Belo Horizonte | Terraço',
     descricaoSeo:
-      'Guia do bairro Prado em Belo Horizonte: acesso rápido ao Centro (3,9 km da Praça Sete), Av. Francisco Sá, Contorno, Amazonas, hospitais e studios compactos.',
+      'Guia do bairro Prado em Belo Horizonte: acesso facilitado ao Centro (3,9 km da Praça Sete), Av. Francisco Sá, Av. do Contorno, Av. Amazonas, hospitais e studios compactos.',
     resumo:
       'Bairro tradicional da Região Oeste de Belo Horizonte, a cerca de 3,9 km da Praça Sete, conhecido pela proximidade ao Centro e pela concentração de hospitais, escolas e comércio de rua.',
     mobilidade:
@@ -82,9 +107,6 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       width: 1600,
       height: 1139,
       caption: 'Brumadinho 165 · Prado',
-      ogImage: '/images/og/bairros/prado.jpg',
-      ogImageWidth: 1200,
-      ogImageHeight: 630,
     },
     published: true,
     order: 1,
@@ -117,7 +139,6 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Centro-Sul / Leste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
-    geo: { lat: -19.9238, lng: -43.9228 },
     tituloSeo: 'Lançamentos em Santa Efigênia, Belo Horizonte | Terraço',
     descricaoSeo:
       'Guia do bairro Santa Efigênia em BH: polo médico-hospitalar, metrô, Praça Floriano Peixoto, Shopping Boulevard e lançamentos de studios e 2 suítes.',
@@ -136,9 +157,6 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       width: 803,
       height: 584,
       caption: 'Upside Square · Santa Efigênia',
-      ogImage: '/images/og/bairros/santa-efigenia.jpg',
-      ogImageWidth: 1200,
-      ogImageHeight: 630,
     },
     published: true,
     order: 2,
@@ -171,7 +189,6 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Noroeste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
-    geo: { lat: -19.8925, lng: -44.0055 },
     tituloSeo: 'Lançamentos no Serrano, Belo Horizonte | Terraço',
     descricaoSeo:
       'Guia do bairro Serrano em BH: continuidade da Av. Abílio Machado ao lado do Castelo, áreas verdes preservadas e lançamentos de 2 quartos com suíte.',
@@ -187,12 +204,9 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     media: {
       url: '/images/lancamentos/horizon/cover.webp',
       alt: 'Fachada do residencial Horizon cercado por área verde no Serrano, Belo Horizonte',
-      width: 640,
-      height: 400,
+      width: 641,
+      height: 576,
       caption: 'Horizon · Serrano',
-      ogImage: '/images/og/bairros/serrano.jpg',
-      ogImageWidth: 1200,
-      ogImageHeight: 630,
     },
     published: true,
     order: 3,
@@ -210,7 +224,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       {
         pergunta: 'O Serrano tem comércio e serviços por perto?',
         resposta:
-          'Sim. A região conta com o corredor comercial da Av. Abílio Machado, um dos mais completos da Região Noroeste, além da proximidade a supermercados, escolas e restaurantes do bairro Castelo.',
+          'Sim. A região conta com o corredor comercial da Av. Abílio Machado — um dos mais completos da Região Noroeste — além da proximidade a supermercados, escolas e restaurantes do bairro Castelo.',
       },
       {
         pergunta: 'Como é o acesso do Serrano para a Pampulha e o Centro?',
@@ -225,7 +239,6 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Oeste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
-    geo: { lat: -19.9722, lng: -43.9688 },
     tituloSeo: 'Morar no Buritis, Belo Horizonte | Terraço',
     descricaoSeo:
       'Guia do bairro Buritis em BH: UniBH, Parque Aggeo Pio Sobrinho, gastronomia na Av. Professor Mário Werneck e oportunidades na região Oeste.',
@@ -245,9 +258,6 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       width: 800,
       height: 550,
       caption: 'Divisa Buritis / Estoril · Prime View',
-      ogImage: '/images/og/bairros/buritis.jpg',
-      ogImageWidth: 1200,
-      ogImageHeight: 630,
     },
     published: true,
     order: 4,
@@ -275,3 +285,11 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     ],
   },
 ];
+
+export function getBairroBySlug(slug: string): BairroGuide | undefined {
+  const normalized = slug.trim().toLowerCase();
+  if (!normalized) {
+    return undefined;
+  }
+  return BAIRROS_BH.find((bairro) => bairro.slug === normalized);
+}
