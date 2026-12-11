@@ -2,9 +2,9 @@ import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   PLATFORM_ID,
-  afterRenderEffect,
   computed,
   inject,
   output,
@@ -15,11 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { FavoritesService, SITE_CONTACT_CHANNELS, UtmService } from '../../core';
-import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
-import { getFocusableElements, restoreFocus, trapFocusOnTab } from '../shared/dialog.utils';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
-import { TerracoIconComponent } from '../shared/terraco-icon.component';
-import { TerracoStairsMarkComponent } from './terraco-logo.component';
+import { M3ChipDirective } from '../shared/m3-tactile.directives';
 
 interface PrimaryNavItem {
   readonly label: string;
@@ -35,25 +31,20 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
 
 @Component({
   selector: 'app-navbar-links',
-  imports: [
-    RouterLink,
-    DialogBackdropDismissDirective,
-    M3ButtonDirective,
-    M3ChipDirective,
-    TerracoIconComponent,
-    TerracoStairsMarkComponent,
-  ],
+  imports: [RouterLink, M3ChipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:keydown.escape)': 'onDocumentEscape()',
+    '(document:click)': 'onDocumentClick($event)',
+    '(document:keydown.escape)': 'closeAllMenus()',
   },
   template: `
     <nav
+      #navRef
       data-testid="site-navbar"
       aria-label="Navegação principal"
       class="flex w-full items-center justify-end gap-3 md:justify-between md:pl-8"
     >
-      <!-- Desktop / Tablet (md+): Clean flat links + integrated WhatsApp link with M3 Expressive shape morphing -->
+      <!-- Desktop (md+): Clean flat links + integrated Contato link with M3 Expressive shape morphing -->
       <div class="hidden items-center gap-2 md:flex">
         @for (item of primaryItems; track item.route) {
           @let active = isRouteActive(item);
@@ -63,8 +54,8 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             (click)="closeAllMenus()"
             [class]="
               active
-                ? 'terraco-nav-morph type-ui-label inline-flex min-h-[44px] items-center bg-surface px-3.5 py-1.5 text-ink lg:min-h-[38px]'
-                : 'terraco-nav-morph type-ui-label inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink lg:min-h-[38px]'
+                ? 'terraco-nav-morph inline-flex min-h-[38px] items-center bg-surface px-3.5 py-1.5 text-[14px] font-semibold leading-[1.35] text-ink'
+                : 'terraco-nav-morph inline-flex min-h-[38px] items-center px-3.5 py-1.5 text-[14px] font-medium leading-[1.35] text-ink-muted hover:bg-surface/65 hover:text-ink'
             "
           >
             {{ item.label }}
@@ -76,53 +67,63 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           target="_blank"
           rel="noopener noreferrer"
           (click)="closeAllMenus()"
-          class="terraco-nav-morph type-ui-label inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-ink-muted hover:bg-surface/65 hover:text-ink lg:min-h-[38px]"
+          class="terraco-nav-morph inline-flex min-h-[38px] items-center px-3.5 py-1.5 text-[14px] font-medium leading-[1.35] text-ink-muted hover:bg-surface/65 hover:text-ink"
         >
-          Falar no WhatsApp
+          Contato
         </a>
       </div>
 
-      <!-- Desktop / Tablet (md+): Live saved comparison trigger (only when > 0) -->
+      <!-- Desktop (md+): Live saved signal (only when > 0) -->
       <div class="hidden items-center gap-3 md:flex">
         @if (favoritesCount() > 0) {
-          <button
-            type="button"
-            data-testid="navbar-favorites-desktop"
-            aria-haspopup="dialog"
-            (click)="openComparison($event)"
-            [attr.aria-label]="favoritesAriaLabel()"
-            class="terraco-nav-morph type-ui-meta inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-1.5 border border-border-subtle bg-surface px-3.5 py-1.5 font-medium text-ink hover:bg-surface-container-high"
+          <a
+            routerLink="/lancamentos"
+            [attr.aria-label]="
+              favoritesCount() === 1
+                ? '1 lançamento salvo'
+                : favoritesCount() + ' lançamentos salvos'
+            "
+            class="terraco-nav-morph inline-flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium leading-[1.35] text-ink-muted tabular-nums hover:bg-surface hover:text-ink"
           >
-            <app-icon
-              name="heart"
-              [filled]="true"
-              svgClass="h-3.5 w-3.5 shrink-0 text-highlight-text"
-            />
-            <span>Comparar</span>
-            <span class="type-numeric">{{ favoritesCount() }}</span>
-          </button>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              class="h-3.5 w-3.5 shrink-0 text-highlight"
+            >
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+              />
+            </svg>
+            <span>{{ favoritesCount() }}</span>
+          </a>
         }
       </div>
 
-      <!-- Mobile (< md): Interactive saved comparison pill + Tactile M3E menu trigger -->
+      <!-- Mobile (< md): Optional live saved count + Tactile M3E menu trigger -->
       <div class="flex items-center gap-1.5 md:hidden">
         @if (favoritesCount() > 0) {
-          <button
-            type="button"
-            data-testid="navbar-favorites-mobile"
-            aria-haspopup="dialog"
-            (click)="openComparison($event)"
-            [attr.aria-label]="favoritesAriaLabel()"
-            class="terraco-nav-morph type-ui-meta inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-1.5 border border-border-subtle bg-surface px-3 py-1.5 font-medium text-ink hover:bg-surface-container-high"
+          <a
+            routerLink="/lancamentos"
+            [attr.aria-label]="
+              favoritesCount() === 1
+                ? '1 lançamento salvo'
+                : favoritesCount() + ' lançamentos salvos'
+            "
+            class="terraco-nav-morph inline-flex h-11 items-center gap-1 px-3 text-[13px] font-medium text-ink tabular-nums hover:bg-surface/80"
           >
-            <app-icon
-              name="heart"
-              [filled]="true"
-              svgClass="h-3.5 w-3.5 shrink-0 text-highlight-text"
-            />
-            <span>Comparar</span>
-            <span class="type-numeric">{{ favoritesCount() }}</span>
-          </button>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              class="h-3.5 w-3.5 shrink-0 text-highlight"
+            >
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+              />
+            </svg>
+            <span>{{ favoritesCount() }}</span>
+          </a>
         }
 
         <button
@@ -130,18 +131,18 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           type="button"
           (click)="toggleMobileMenu($event)"
           [attr.aria-expanded]="mobileMenuOpen()"
-          [attr.aria-controls]="mobileMenuOpen() ? 'navbar-mobile-sheet' : null"
+          aria-controls="navbar-mobile-sheet"
           [attr.aria-label]="
             mobileMenuOpen() ? 'Fechar menu de navegação' : 'Abrir menu de navegação'
           "
-          class="terraco-nav-menu-trigger cursor-pointer"
+          class="terraco-nav-menu-trigger !h-11 !w-11 cursor-pointer"
         >
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.75"
+            stroke-width="2"
             stroke-linecap="round"
             class="h-5 w-5"
           >
@@ -164,52 +165,28 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
       </div>
     </nav>
 
-    <!-- Mobile (< md): Native top-layer modal navigation drawer -->
-    <dialog
-      #mobileSheetRef
-      id="navbar-mobile-sheet"
-      tabindex="-1"
-      closedby="any"
-      aria-label="Menu de navegação"
-      appDialogBackdropDismiss
-      (appDialogBackdropDismiss)="closeMobileMenu(true)"
-      (close)="onMobileDialogClose()"
-      (keydown)="onMobileSheetKeydown($event)"
-      class="terraco-nav-drawer m-0 ml-auto h-dvh max-h-none w-[82vw] max-w-[320px] flex-col overflow-y-auto rounded-l-[24px] border-0 bg-elevated p-0 text-ink shadow-floating open:flex"
-    >
-      @if (mobileMenuOpen()) {
-        <header class="flex items-center justify-between border-b border-border-subtle px-5 py-4">
-          <div class="flex items-center gap-2.5">
-            <app-terraco-stairs-mark className="h-6 w-6 text-ink" />
-            <span class="font-display text-2xl font-medium leading-snug tracking-tight text-ink">
-              Terraço
-            </span>
-          </div>
-
-          <button
-            #closeButtonRef
-            type="button"
-            appM3Button
-            variant="icon"
-            (click)="closeMobileMenu(true)"
-            aria-label="Fechar menu de navegação"
-            class="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-surface text-ink hover:bg-surface-container-high"
-          >
-            <app-icon name="close" strokeWidth="2.1" svgClass="h-[18px] w-[18px]" />
-          </button>
-        </header>
-
-        <nav aria-label="Navegação principal" class="flex flex-col gap-1.5 px-4 py-6">
+    <!-- Mobile (< md): Expressive 24px floating drawer -->
+    @if (mobileMenuOpen()) {
+      <div
+        #mobileSheetRef
+        id="navbar-mobile-sheet"
+        role="dialog"
+        aria-label="Menu de navegação"
+        animate.enter="terraco-m3-sheet-enter"
+        animate.leave="terraco-m3-sheet-leave"
+        class="pointer-events-auto absolute inset-x-4 top-full z-40 mt-2 rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-4 shadow-floating sm:inset-x-6 md:hidden"
+      >
+        <div class="space-y-1">
           @for (item of primaryItems; track item.route) {
             @let active = isRouteActive(item);
             <a
-              [routerLink]="item.route"
+              [href]="item.route"
               appM3Chip
               tone="nav"
               [active]="active"
               [attr.aria-current]="active ? 'page' : null"
-              (click)="closeAllMenus()"
-              class="flex min-h-[48px] items-center rounded-xl px-4 text-base"
+              (click)="navigateFromMobileSheet($event, [item.route])"
+              class="flex min-h-11 items-center px-3.5 py-2.5 text-[15px]"
             >
               {{ item.label }}
             </a>
@@ -223,84 +200,44 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             tone="nav"
             [active]="false"
             (click)="closeAllMenus()"
-            class="flex min-h-[48px] items-center rounded-xl px-4 text-base"
+            class="flex min-h-11 items-center px-3.5 py-2.5 text-[15px]"
           >
-            Falar no WhatsApp
+            Contato
           </a>
-        </nav>
-      }
-    </dialog>
+        </div>
+      </div>
+    }
   `,
 })
 export class NavbarLinksComponent {
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly favoritesService = inject(FavoritesService);
   private readonly utmService = inject(UtmService);
   private readonly currentUrl = signal<string>(this.router.url);
-  private readonly mobileSheetRef = viewChild<ElementRef<HTMLDialogElement>>('mobileSheetRef');
+  private readonly navRef = viewChild<ElementRef<HTMLElement>>('navRef');
+  private readonly mobileSheetRef = viewChild<ElementRef<HTMLElement>>('mobileSheetRef');
   private readonly menuToggleRef = viewChild<ElementRef<HTMLButtonElement>>('menuToggleRef');
 
-  private wasMobileMenuOpen = false;
-  private shouldRestoreFocusOnClose = false;
+  private pendingNavTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly primaryItems = PRIMARY_NAV_ITEMS;
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly mobileOpenChange = output<boolean>();
 
-  readonly favoritesCount = computed(() => this.favoritesService.resolvedFavorites().length);
-
-  readonly favoritesAriaLabel = computed(() => {
-    const count = this.favoritesCount();
-    return count === 1 ? 'Comparar 1 lançamento salvo' : `Comparar ${count} lançamentos salvos`;
-  });
+  readonly favoritesCount = computed(() => this.favoritesService.favorites().length);
 
   readonly whatsappHref = computed(() =>
     this.utmService.buildWhatsAppUrl(SITE_CONTACT_CHANNELS.whatsapp.defaultMessage),
   );
 
   constructor() {
-    afterRenderEffect({
-      write: () => {
-        const isOpen = this.mobileMenuOpen();
-        const dialog = this.mobileSheetRef()?.nativeElement;
-        if (!dialog) {
-          return;
-        }
-
-        if (isOpen) {
-          if (!dialog.open) {
-            if (typeof dialog.showModal === 'function') {
-              dialog.showModal();
-            } else {
-              dialog.setAttribute('open', '');
-            }
-          }
-          if (!this.wasMobileMenuOpen) {
-            this.wasMobileMenuOpen = true;
-            const focusable = getFocusableElements(dialog);
-            (focusable[0] ?? dialog).focus();
-          }
-          return;
-        }
-
-        if (dialog.open) {
-          if (typeof dialog.close === 'function') {
-            dialog.close();
-          } else {
-            dialog.removeAttribute('open');
-          }
-        }
-
-        if (this.wasMobileMenuOpen) {
-          this.wasMobileMenuOpen = false;
-          const shouldRestore = this.shouldRestoreFocusOnClose;
-          this.shouldRestoreFocusOnClose = false;
-          if (shouldRestore && isPlatformBrowser(this.platformId)) {
-            restoreFocus(this.menuToggleRef()?.nativeElement);
-          }
-        }
-      },
+    this.destroyRef.onDestroy(() => {
+      if (this.pendingNavTimer !== null) {
+        clearTimeout(this.pendingNavTimer);
+        this.pendingNavTimer = null;
+      }
     });
 
     this.currentUrl.set(this.router.url);
@@ -325,50 +262,64 @@ export class NavbarLinksComponent {
 
   toggleMobileMenu(event: Event): void {
     event.stopPropagation();
-    if (this.mobileMenuOpen()) {
-      this.closeMobileMenu(true);
-      return;
-    }
-    this.shouldRestoreFocusOnClose = false;
-    this.mobileMenuOpen.set(true);
-    this.mobileOpenChange.emit(true);
+    const next = !this.mobileMenuOpen();
+    this.mobileMenuOpen.set(next);
+    this.mobileOpenChange.emit(next);
   }
 
-  closeMobileMenu(shouldRestoreFocus = false): void {
+  closeMobileMenu(restoreFocus = false): void {
     if (!this.mobileMenuOpen()) return;
-    this.shouldRestoreFocusOnClose = shouldRestoreFocus;
     this.mobileMenuOpen.set(false);
     this.mobileOpenChange.emit(false);
-  }
-
-  onMobileDialogClose(): void {
-    if (this.mobileMenuOpen()) {
-      this.closeMobileMenu(true);
+    if (restoreFocus) {
+      this.menuToggleRef()?.nativeElement.focus();
     }
   }
 
-  onMobileSheetKeydown(event: KeyboardEvent): void {
-    if (!isPlatformBrowser(this.platformId)) {
+  navigateFromMobileSheet(event: MouseEvent, commands: string[]): void {
+    // Allow modified clicks (new tab/window) to follow native link behavior.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
-    trapFocusOnTab(event, this.mobileSheetRef()?.nativeElement);
-  }
 
-  onDocumentEscape(): void {
-    this.closeMobileMenu(true);
-  }
+    event.preventDefault();
+    this.closeMobileMenu(false);
 
-  openComparison(event?: Event): void {
-    this.closeAllMenus();
-    if (this.favoritesCount() === 0) {
+    if (this.pendingNavTimer !== null) {
+      clearTimeout(this.pendingNavTimer);
+      this.pendingNavTimer = null;
+    }
+
+    const reducedMotion =
+      isPlatformBrowser(this.platformId) &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reducedMotion || !isPlatformBrowser(this.platformId)) {
+      void this.router.navigate(commands);
       return;
     }
-    const opener = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-    this.favoritesService.pendingComparisonOpener.set(opener);
-    this.favoritesService.pendingComparisonOpen.set(true);
+
+    this.pendingNavTimer = setTimeout(() => {
+      this.pendingNavTimer = null;
+      void this.router.navigate(commands);
+    }, 180);
   }
 
   closeAllMenus(): void {
     this.closeMobileMenu(false);
+  }
+
+  onDocumentClick(event: Event): void {
+    const target = event.target as Node | null;
+    if (!target) return;
+
+    const navEl = this.navRef()?.nativeElement;
+    const sheetEl = this.mobileSheetRef()?.nativeElement;
+    const insideNav = Boolean(navEl?.contains(target));
+    const insideSheet = Boolean(sheetEl?.contains(target));
+
+    if (!insideNav && !insideSheet) {
+      this.closeMobileMenu(false);
+    }
   }
 }

@@ -1,94 +1,42 @@
-import { IMAGE_LOADER } from '@angular/common';
+import { IMAGE_LOADER, type ImageLoaderConfig } from '@angular/common';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { describe, expect, it, vi } from 'vitest';
-import { terracoImageLoader } from '../../app.config';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { LANCAMENTOS, type Lancamento } from '../../core/lancamentos.data';
 import { LancamentosService } from '../../core/lancamentos.service';
 import { FeaturedLaunchesComponent } from './featured-launches.component';
 
 describe('FeaturedLaunchesComponent', () => {
-  it('keeps the featured launches section visible with an inline recovery card when listError is true and recovers on retry', async () => {
-    const lancamentosSignal = signal<readonly Lancamento[]>([]);
-    const isLoadingSignal = signal<boolean>(false);
-    const listErrorSignal = signal<boolean>(true);
-    let resolveRetry!: (value: readonly Lancamento[]) => void;
-
-    const retryList = vi.fn().mockImplementation(() => {
-      isLoadingSignal.set(true);
-      return new Promise<readonly Lancamento[]>((resolve) => {
-        resolveRetry = resolve;
+  beforeAll(() => {
+    if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        value: vi.fn(() => ({
+          matches: false,
+          media: '',
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(() => false),
+        })),
       });
-    });
-
-    TestBed.configureTestingModule({
-      imports: [FeaturedLaunchesComponent],
-      providers: [
-        provideZonelessChangeDetection(),
-        provideRouter([]),
-        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
-        {
-          provide: LancamentosService,
-          useValue: {
-            lancamentos: lancamentosSignal,
-            isLoadingList: isLoadingSignal,
-            listError: listErrorSignal,
-            retryList,
-          },
-        },
-      ],
-    });
-
-    const fixture = TestBed.createComponent(FeaturedLaunchesComponent);
-    await fixture.whenStable();
-
-    const root = fixture.nativeElement as HTMLElement;
-    const section = root.querySelector('section#lancamentos-selecionados');
-    expect(section).not.toBeNull();
-    expect(root.querySelector('h2')?.textContent?.trim()).toBe('Lançamentos selecionados em BH');
-    expect(root.querySelector('[role="alert"]')).not.toBeNull();
-
-    const retryButton = root.querySelector<HTMLButtonElement>(
-      '[data-testid="featured-launches-error-recovery"] button',
-    );
-    expect(retryButton).not.toBeNull();
-    expect(retryButton?.disabled).toBe(false);
-    expect(retryButton?.textContent?.trim()).toBe('Tentar novamente');
-
-    retryButton?.click();
-    await fixture.whenStable();
-
-    expect(retryList).toHaveBeenCalledTimes(1);
-    expect(retryButton?.disabled).toBe(true);
-    expect(retryButton?.getAttribute('aria-busy')).toBe('true');
-    expect(retryButton?.textContent?.trim()).toBe('Tentando novamente…');
-
-    lancamentosSignal.set(LANCAMENTOS);
-    listErrorSignal.set(false);
-    isLoadingSignal.set(false);
-    resolveRetry(LANCAMENTOS);
-    await fixture.whenStable();
-
-    expect(root.querySelector('[role="alert"]')).toBeNull();
-    expect(root.querySelectorAll('app-launch-card').length).toBeGreaterThan(0);
-
-    fixture.destroy();
+    }
   });
-
   it('renders only secondary launches without duplicating the hero lead launch or marking cover images as high priority', async () => {
     TestBed.configureTestingModule({
       imports: [FeaturedLaunchesComponent],
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
-        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        { provide: IMAGE_LOADER, useValue: (config: ImageLoaderConfig) => config.src },
         {
           provide: LancamentosService,
           useValue: {
             lancamentos: signal<readonly Lancamento[]>(LANCAMENTOS).asReadonly(),
             isLoadingList: signal(false).asReadonly(),
-            listError: signal(false).asReadonly(),
           },
         },
       ],
@@ -122,13 +70,12 @@ describe('FeaturedLaunchesComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
-        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        { provide: IMAGE_LOADER, useValue: (config: ImageLoaderConfig) => config.src },
         {
           provide: LancamentosService,
           useValue: {
             lancamentos: signal<readonly Lancamento[]>([LANCAMENTOS[0]!]).asReadonly(),
             isLoadingList: signal(false).asReadonly(),
-            listError: signal(false).asReadonly(),
           },
         },
       ],
