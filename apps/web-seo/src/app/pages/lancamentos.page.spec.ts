@@ -5,17 +5,18 @@ import { ActivatedRoute, convertToParamMap, type ParamMap } from '@angular/route
 import { BehaviorSubject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { LaunchExplorerComponent } from '../components/launches/launch-explorer.component';
-import { PageShellComponent } from '../components/layout/page-shell.component';
+import { FooterComponent } from '../components/layout/footer.component';
+import { NavbarComponent } from '../components/layout/navbar.component';
 import { LANCAMENTOS } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { LancamentosPageComponent } from './lancamentos.page';
 
 @Component({
-  selector: 'app-page-shell',
-  template: '<ng-content />',
+  selector: 'app-navbar',
+  template: '',
 })
-class PageShellStubComponent {}
+class NavbarStubComponent {}
 
 @Component({
   selector: 'app-launch-explorer',
@@ -23,10 +24,19 @@ class PageShellStubComponent {}
 })
 class LaunchExplorerStubComponent {}
 
+@Component({
+  selector: 'app-footer',
+  template: '',
+})
+class FooterStubComponent {}
+
 describe('LancamentosPageComponent', () => {
-  it('passes filteredLancamentos and hasActiveFilters to SeoService.updateLancamentosMeta', async () => {
+  it('passes filteredLancamentos and active filter state to SeoService.updateLancamentosMeta', async () => {
     const filteredLancamentos = signal(LANCAMENTOS);
-    const hasActiveFilters = signal(false);
+    const searchQuery = signal('');
+    const activeFilter = signal('Todos');
+    const tipologiaFilter = signal('Todas');
+    const objetivoFilter = signal<string | null>(null);
     const updateLancamentosMeta = vi.fn();
 
     TestBed.configureTestingModule({
@@ -37,7 +47,10 @@ describe('LancamentosPageComponent', () => {
           provide: LancamentosService,
           useValue: {
             filteredLancamentos,
-            hasActiveFilters,
+            searchQuery,
+            activeFilter,
+            tipologiaFilter,
+            objetivoFilter,
           },
         },
         {
@@ -49,8 +62,8 @@ describe('LancamentosPageComponent', () => {
       ],
     });
     TestBed.overrideComponent(LancamentosPageComponent, {
-      remove: { imports: [PageShellComponent, LaunchExplorerComponent] },
-      add: { imports: [PageShellStubComponent, LaunchExplorerStubComponent] },
+      remove: { imports: [NavbarComponent, LaunchExplorerComponent, FooterComponent] },
+      add: { imports: [NavbarStubComponent, LaunchExplorerStubComponent, FooterStubComponent] },
     });
 
     const fixture = TestBed.createComponent(LancamentosPageComponent);
@@ -60,15 +73,18 @@ describe('LancamentosPageComponent', () => {
 
     const estorilOnly = LANCAMENTOS.filter((item) => item.bairro === 'Estoril');
     filteredLancamentos.set(estorilOnly);
-    hasActiveFilters.set(true);
+    searchQuery.set('Estoril');
     await fixture.whenStable();
 
     expect(updateLancamentosMeta).toHaveBeenLastCalledWith(estorilOnly, { isFiltered: true });
   });
 
-  it('emits meta robots noindex, follow when visao=mapa or any filter/sort is active and index, follow for clean or tracking-only URLs', async () => {
+  it('emits meta robots noindex, follow when visao=mapa or any filter is active and index, follow for clean or tracking-only URLs', async () => {
     const filteredLancamentos = signal(LANCAMENTOS);
-    const hasActiveFilters = signal(false);
+    const searchQuery = signal('');
+    const activeFilter = signal('Todos');
+    const tipologiaFilter = signal('Todas');
+    const objetivoFilter = signal<string | null>(null);
     const queryParamMap$ = new BehaviorSubject<ParamMap>(convertToParamMap({}));
 
     TestBed.resetTestingModule();
@@ -80,7 +96,10 @@ describe('LancamentosPageComponent', () => {
           provide: LancamentosService,
           useValue: {
             filteredLancamentos,
-            hasActiveFilters,
+            searchQuery,
+            activeFilter,
+            tipologiaFilter,
+            objetivoFilter,
           },
         },
         {
@@ -93,8 +112,8 @@ describe('LancamentosPageComponent', () => {
       ],
     });
     TestBed.overrideComponent(LancamentosPageComponent, {
-      remove: { imports: [PageShellComponent, LaunchExplorerComponent] },
-      add: { imports: [PageShellStubComponent, LaunchExplorerStubComponent] },
+      remove: { imports: [NavbarComponent, LaunchExplorerComponent, FooterComponent] },
+      add: { imports: [NavbarStubComponent, LaunchExplorerStubComponent, FooterStubComponent] },
     });
 
     const fixture = TestBed.createComponent(LancamentosPageComponent);
@@ -115,7 +134,7 @@ describe('LancamentosPageComponent', () => {
     await fixture.whenStable();
     expect(meta.getTag('name="robots"')?.content).toBe('index, follow');
 
-    hasActiveFilters.set(true);
+    tipologiaFilter.set('2 quartos');
     await fixture.whenStable();
     expect(meta.getTag('name="robots"')?.content).toBe('noindex, follow');
   });

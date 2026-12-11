@@ -27,12 +27,12 @@ Adotamos uma base neutra clara e quente que valoriza a fotografia real de arquit
 
 | Token | Hex | Papel na Interface | Proporção |
 | :--- | :--- | :--- | :--- |
-| `color.canvas` | `#FAF8F4` | **Papel Limpo** — Fundo principal da página e do app (calmo e luminoso) | 65% |
-| `color.surface` | `#F3EFE6` | **Areia Clara** — Faixas tonais, superfícies de apoio e barras sutis | 15% |
-| `color.elevated` | `#FFFFFF` | **Branco Puro** — Superfícies elevadas pontuais, popovers e modais | 5% |
-| `color.ink.primary` | `#1C1B19` | **Grafite Quente** — Textos principais, títulos e wordmark | 10% |
-| `color.ink.muted` | `#5C5852` | **Grafite Médio** — Subtítulos, metadados e legendas | — |
-| `color.ink.inverse` | `#FAF8F4` | **Papel Claro** — Texto sobre superfícies escuras (`#1C1B19` ou `#1F6F50`) | — |
+| `color.bg.canvas` | `#FAF8F4` | **Papel Limpo** — Fundo principal da página e do app (calmo e luminoso) | 65% |
+| `color.bg.surface` | `#F3EFE6` | **Areia Clara** — Faixas tonais, superfícies de apoio e barras sutis | 15% |
+| `color.bg.elevated` | `#FFFFFF` | **Branco Puro** — Superfícies elevadas pontuais, popovers e modais | 5% |
+| `color.text.primary` | `#1C1B19` | **Grafite Quente** — Textos principais, títulos e wordmark | 10% |
+| `color.text.secondary` | `#5C5852` | **Grafite Médio** — Subtítulos, metadados e legendas | — |
+| `color.text.inverse` | `#FAF8F4` | **Papel Claro** — Texto sobre superfícies escuras (`#1C1B19` ou `#1F6F50`) | — |
 | `color.action.primary` | `#C84B1B` | **Terracota Ação (Primary Action)** — CTA principal de cada dobra (contraste AA com `#FFFFFF`) | 5% |
 | `color.action.primaryHover` | `#AD3E14` | Estado hover/pressed de botões principais | — |
 | `color.action.primarySoft` | `#FDECE5` | Preenchimento suave de destaque ativo ou seleção | — |
@@ -40,6 +40,7 @@ Adotamos uma base neutra clara e quente que valoriza a fotografia real de arquit
 | `color.brand.leaf` | `#1F6F50` | **Urban Leaf Green** — Badges de status, indicadores de bairro e etapas concluídas | 5% |
 | `color.brand.leafHover` | `#17573E` | Estado hover de elementos em Verde Folha | — |
 | `color.brand.leafSoft` | `#E5F2EC` | Fundo suave para tags semânticas e disponibilidade | — |
+| `color.brand.leafDeep` | `#103626` | **Verde Folha Profundo** — Superfície base do footer atrás do cobogó | — |
 | `color.brand.solar` | `#F7C957` | **Amarelo Solar** — Detalhes luminosos, destaques editoriais e ilustrações | 5% |
 | `color.brand.solarSoft` | `#FFF6DC` | Fundo suave de realce editorial | — |
 | `color.border.subtle` | `rgba(28, 27, 25, 0.10)` | **Divisória Sutil** — Linhas estruturais e separadores limpos (`1px`) | — |
@@ -56,24 +57,22 @@ Adotamos uma base neutra clara e quente que valoriza a fotografia real de arquit
 
 O contraste entre uma **serifa orgânica e acolhedora** nos títulos e uma **sans-serif geométrica limpa** nos dados cria tensão visual contemporânea sem perder legibilidade em dispositivos móveis.
 
-* **Display & Headlines (`typography.fontFamily.display`):** `'Fraunces', 'Fraunces Fallback', Georgia, serif`
+* **Display & Headlines (`font.family.display`):** `'Fraunces', Georgia, serif`
   * *Uso:* Wordmark, títulos de hero, títulos de seção e nomes de empreendimentos (`text-wrap: balance`, peso `400` ou `500`).
   * *Configuração:* `font-variation-settings: "SOFT" 100, "WONK" 1`.
-* **UI, Dados & Corpo (`typography.fontFamily.sans`):** `'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', system-ui, -apple-system, sans-serif`
+* **UI, Dados & Corpo (`font.family.sans`):** `'Plus Jakarta Sans', system-ui, -apple-system, sans-serif`
   * *Uso:* Navegação, filtros interativos, metragens, valores (`R$`), prazos de entrega e botões.
   * *Precisão numérica:* Ativar `font-variant-numeric: tabular-nums` em todos os preços, áreas (`m²`), distâncias e contadores.
 
 ### Escala Tipográfica
 | Token | Tamanho | Line-Height | Peso | Uso |
 | :--- | :--- | :--- | :--- | :--- |
-| `typography.scale.display-xl` | `clamp(2rem, 4.2vw, 3.25rem)` | `1.04` | `500` | Hero principal desktop (tracking `-0.03em`) |
-| `typography.scale.display-lg` | `clamp(1.625rem, 2.8vw, 2.25rem)` | `1.1` | `500` | Títulos de seção (tracking `-0.025em`) |
-| `typography.scale.heading-md` | `clamp(1.25rem, 2vw, 1.5rem)` | `1.2` | `500` | Títulos de empreendimentos e blocos editoriais (tracking `-0.015em`) |
-| `typography.scale.heading-sm` | `1.125rem` (`18px`) | `1.25` | `500` | Subtítulos de cards, pilares e blocos compactos (tracking `-0.015em`) |
-| `typography.scale.body-md` | `1rem` (`16px`) | `1.55` | `400` | Texto corrido e descrições principais |
-| `typography.scale.ui-label` | `0.875rem` (`14px`) | `1.35` | `500` | Botões, chips de filtro e controles |
-| `typography.scale.ui-meta` | `0.8125rem` (`13px`) | `1.4` | `400` | Rótulos técnicos, bairro, entrega e metadados |
-| `typography.scale.ui-micro` | `0.75rem` (`12px`) | `1.25` | `400` | Badges compactos, contadores e micro-rótulos técnicos |
+| `type.display.xl` | `48px–56px` | `1.04` | `500` | Hero principal desktop (tracking `-0.03em`) |
+| `type.display.lg` | `32px–40px` | `1.10` | `500` | Títulos de seção (tracking `-0.025em`) |
+| `type.heading.md` | `20px–24px` | `1.20` | `500` | Títulos de empreendimentos e blocos editoriais |
+| `type.body.md` | `16px` (`1rem`) | `1.55` | `400` | Texto corrido e descrições principais |
+| `type.ui.label` | `14px` (`0.875rem`) | `1.35` | `500` | Botões, chips de filtro e controles |
+| `type.ui.meta` | `13px` (`0.8125rem`) | `1.40` | `400` | Rótulos técnicos, bairro, entrega e metadados |
 
 ---
 
@@ -107,12 +106,12 @@ Para atrair um público jovem adulto e evitar o visual genérico de templates au
   * `radius.xl`: `28px` (containers principais pontuais)
   * `radius.pill`: `9999px` (CTAs principais, chips em repouso e barras de busca)
 * **Sombras Quentes (uso econômico):**
-  * `shadow.chip`: `0 2px 8px -2px rgba(28, 27, 25, 0.08)`
-  * `shadow.card`: `0 8px 24px -6px rgba(28, 27, 25, 0.07)`
-  * `shadow.floating`: `0 24px 56px -14px rgba(28, 27, 25, 0.14), 0 4px 12px -2px rgba(28, 27, 25, 0.05)`
+  * `shadow.chip`: `0 2px 8px rgba(28, 27, 25, 0.06)`
+  * `shadow.card`: `0 8px 24px rgba(28, 27, 25, 0.05)`
+  * `shadow.floating`: `0 16px 40px rgba(28, 27, 25, 0.08)`
 * **Movimento & Acessibilidade:**
-  * Curvas espaciais M3 Expressive (`motion.easing.springFast` em `320ms` e `motion.easing.springDefault` em `420ms`, com aprimoramento progressivo via `linear(...)`) para *shape morphing* sutil entre `pill` e `14px` em chips/toggles ativos, combinadas à curva de efeitos (`motion.easing.ui` / `motion.easing.expressiveReturn`: `cubic-bezier(0.2, 0, 0, 1)` em `200ms`) para transições rápidas de cor, borda e estado.
-  * Respeitar obrigatoriamente `@media (prefers-reduced-motion: reduce)` zerando durações (`0ms`), deslocamentos e escalas de pressão (`1`).
+  * Transições rápidas e responsivas (`150ms–250ms`, `cubic-bezier(0.2, 0, 0, 1)`) com *shape morphing* sutil entre `pill` e `14px` em chips/toggles ativos.
+  * Respeitar obrigatoriamente `@media (prefers-reduced-motion: reduce)` zerando deslocamentos e molas.
 
 ---
 
@@ -125,17 +124,17 @@ Para atrair um público jovem adulto e evitar o visual genérico de templates au
 
 ## 7. Tom de Voz & Microcopy
 
-Claro, direto e acolhedor, como conversar com alguém que conhece bem Belo Horizonte e respeita a sua decisão:
+Claro, direto e acolhedor — como conversar com alguém que conhece bem Belo Horizonte e respeita a sua decisão:
 
 | Contexto | Evitar (Imobiliário Tradicional) | Usar (**Terraço Warm Tech**) |
 | :--- | :--- | :--- |
 | **Chamada Principal** | *Encontre o imóvel dos seus sonhos.* | *Seu próximo canto em BH, sem burocracia.* |
-| **Ação Principal** | *Solicitar Atendimento* | *Buscar imóveis* / *Ver lançamentos* |
-| **Ficha Técnica** | *Consulte condições com nossos corretores.* | *Plantas, valores e entrega abertos na página, onde o preço estiver disponível; caso contrário, no WhatsApp.* |
+| **Ação Principal** | *Solicitar Atendimento* | *Explorar lançamentos* |
+| **Ficha Técnica** | *Consulte condições com nossos corretores.* | *Plantas, valores e entrega abertos na página — onde o preço estiver disponível; caso contrário, no WhatsApp.* |
 | **Contato** | *Preencha o formulário para receber contato.* | *Chame no WhatsApp só sobre o que interessa.* |
 
 ---
 
 ## 8. Arquivos de Tokens
-* [tokens.json](./tokens.json) — Fonte única de verdade (canonical schema) do Design System.
-* [tokens.css](./tokens.css) — Variáveis CSS geradas automaticamente a partir de `tokens.json` via `npm run build:tokens` e validadas no CI por `npm run check-tokens` e `npm run check-css-hygiene`.
+* [tokens.json](./tokens.json) — Definições estruturadas do Design System.
+* [tokens.css](./tokens.css) — Variáveis CSS aplicadas na aplicação web.

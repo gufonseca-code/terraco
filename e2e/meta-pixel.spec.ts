@@ -1,10 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import {
-  acceptConsentBanner,
-  declineConsentBanner,
-  getConsentBanner,
-  reopenConsentBannerFromFooter,
-} from './helpers';
 
 const EXPECTED_PIXEL_ID = '988981240606357';
 
@@ -13,7 +7,9 @@ async function setupStubbedMetaPixel(page: Page) {
   const trRequests: string[] = [];
 
   await page.addInitScript(() => {
-    window.__TERRACO_ENABLE_META_PIXEL_FOR_TEST__ = true;
+    (
+      window as unknown as { __TERRACO_ENABLE_META_PIXEL_FOR_TEST__?: boolean }
+    ).__TERRACO_ENABLE_META_PIXEL_FOR_TEST__ = true;
   });
 
   await page.route('**/*connect.facebook.net/**', async (route) => {
@@ -35,7 +31,7 @@ async function setupStubbedMetaPixel(page: Page) {
 
 async function getFbqQueue(page: Page): Promise<unknown[][] | null> {
   return page.evaluate(() => {
-    const fbq = window.fbq;
+    const fbq = (window as unknown as { fbq?: { queue?: unknown[][] } }).fbq;
     if (!fbq || !Array.isArray(fbq.queue)) {
       return null;
     }
@@ -60,7 +56,7 @@ test.describe('Consent-gated Meta Pixel & WhatsAppClick', () => {
 
     await page.goto('/');
 
-    const banner = getConsentBanner(page);
+    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
     await expect(banner).toBeVisible();
 
     expect(fbeventsRequests).toEqual([]);
@@ -68,7 +64,8 @@ test.describe('Consent-gated Meta Pixel & WhatsAppClick', () => {
     await expect(page.locator('script[src*="connect.facebook.net"]')).toHaveCount(0);
     expect(await getFbqQueue(page)).toBeNull();
 
-    await declineConsentBanner(page);
+    await banner.getByRole('button', { name: 'Recusar' }).click();
+    await expect(banner).toBeHidden();
 
     await page.locator('header').getByRole('link', { name: 'Lançamentos' }).first().click();
     await expect(page).toHaveURL(/\/lancamentos$/);
@@ -89,7 +86,10 @@ test.describe('Consent-gated Meta Pixel & WhatsAppClick', () => {
 
     await page.goto('/');
 
-    await acceptConsentBanner(page);
+    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
+    await expect(banner).toBeVisible();
+    await banner.getByRole('button', { name: 'Aceitar' }).click();
+    await expect(banner).toBeHidden();
 
     await expect.poll(() => fbeventsRequests.length).toBe(1);
     expect(fbeventsRequests[0]).toBe('https://connect.facebook.net/en_US/fbevents.js');
@@ -137,7 +137,9 @@ test.describe('Consent-gated Meta Pixel & WhatsAppClick', () => {
 
     await page.goto('/?utm_source=meta&utm_medium=cpc&utm_campaign=lancamento_bh');
 
-    await acceptConsentBanner(page);
+    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
+    await banner.getByRole('button', { name: 'Aceitar' }).click();
+    await expect(banner).toBeHidden();
 
     // Click footer WhatsApp link on home page
     const footerWaLink = page.locator('footer a[href^="https://wa.me/"]').first();
@@ -202,14 +204,21 @@ test.describe('Consent-gated Meta Pixel & WhatsAppClick', () => {
 
     await page.goto('/');
 
-    await acceptConsentBanner(page);
+    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
+    await banner.getByRole('button', { name: 'Aceitar' }).click();
+    await expect(banner).toBeHidden();
 
     await expect
       .poll(async () => getTrackCalls(await getFbqQueue(page), 'PageView').length)
       .toBe(1);
 
-    await reopenConsentBannerFromFooter(page);
-    await declineConsentBanner(page);
+    const cookiesButton = page.locator('footer').getByRole('button', { name: 'Cookies' });
+    await cookiesButton.scrollIntoViewIfNeeded();
+    await cookiesButton.click();
+
+    await expect(banner).toBeVisible();
+    await banner.getByRole('button', { name: 'Recusar' }).click();
+    await expect(banner).toBeHidden();
 
     await page.locator('header').getByRole('link', { name: 'Lançamentos' }).first().click();
     await expect(page).toHaveURL(/\/lancamentos$/);
@@ -238,7 +247,9 @@ test.describe('Consent-gated Meta Pixel & WhatsAppClick', () => {
 
     await page.goto('/');
 
-    await acceptConsentBanner(page);
+    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
+    await banner.getByRole('button', { name: 'Aceitar' }).click();
+    await expect(banner).toBeHidden();
 
     await page.locator('header').getByRole('link', { name: 'Lançamentos' }).first().click();
     await expect(page).toHaveURL(/\/lancamentos$/);
