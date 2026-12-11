@@ -98,20 +98,6 @@
         Comparar em BH
       </a>
     }
-    @if (hasHowItWorks()) {
-      <a
-        #sectionNavLink
-        data-section-id="como-funciona"
-        href="#como-funciona"
-        appM3Tab
-        [active]="activeSection() === 'como-funciona'"
-        (click)="scrollToSection($event, 'como-funciona')"
-        [attr.aria-current]="activeSection() === 'como-funciona' ? 'true' : null"
-        class="inline-flex min-h-[44px] shrink-0 items-center py-2.5 text-ui-meta whitespace-nowrap"
-      >
-        Como funciona
-      </a>
-    }
     @if (hasFaqs()) {
       <a
         #sectionNavLink

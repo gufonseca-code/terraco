@@ -26,7 +26,6 @@ const OBSERVED_SECTION_IDS = [
   'condicoes',
   'galeria',
   'outros-lancamentos',
-  'como-funciona',
   'perguntas-frequentes',
   'contato-whatsapp',
 ] as const;
@@ -56,7 +55,6 @@ export class LaunchSectionNavComponent {
   readonly hasPrice = input<boolean>(false);
   readonly hasGallery = input<boolean>(false);
   readonly hasOtherLaunches = input<boolean>(false);
-  readonly hasHowItWorks = input<boolean>(false);
   readonly hasFaqs = input<boolean>(false);
 
   readonly activeSection = linkedSignal<string, string>({
@@ -150,7 +148,6 @@ export class LaunchSectionNavComponent {
       this.hasPrice();
       this.hasGallery();
       this.hasOtherLaunches();
-      this.hasHowItWorks();
       this.hasFaqs();
 
       this.reconcileObservedTargets();

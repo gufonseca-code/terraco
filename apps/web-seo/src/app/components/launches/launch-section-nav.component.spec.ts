@@ -121,7 +121,7 @@ describe('LaunchSectionNavComponent', () => {
     });
 
     const sobre = mountSection('sobre');
-    const comoFunciona = mountSection('como-funciona');
+    const outrosLancamentos = mountSection('outros-lancamentos');
     const faq = mountSection('perguntas-frequentes');
     const whatsapp = mountSection('contato-whatsapp');
 
@@ -137,7 +137,7 @@ describe('LaunchSectionNavComponent', () => {
     fixture.componentRef.setInput('hasPlantas', true);
     fixture.componentRef.setInput('hasPrice', true);
     fixture.componentRef.setInput('hasGallery', true);
-    fixture.componentRef.setInput('hasHowItWorks', true);
+    fixture.componentRef.setInput('hasOtherLaunches', true);
     fixture.componentRef.setInput('hasFaqs', true);
     await fixture.whenStable();
 
@@ -155,11 +155,11 @@ describe('LaunchSectionNavComponent', () => {
     const observer = ControllableIntersectionObserver.instances[0];
     expect(observer).toBeDefined();
     expect(observer?.observed.has(sobre)).toBe(true);
-    expect(observer?.observed.has(comoFunciona)).toBe(true);
+    expect(observer?.observed.has(outrosLancamentos)).toBe(true);
     expect(observer?.observed.has(faq)).toBe(true);
     expect(observer?.observed.has(whatsapp)).toBe(true);
 
-    for (const target of [comoFunciona, faq, whatsapp]) {
+    for (const target of [outrosLancamentos, faq, whatsapp]) {
       observer!.trigger(target);
       await fixture.whenStable();
 
