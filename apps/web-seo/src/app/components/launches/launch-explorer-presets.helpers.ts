@@ -1,4 +1,11 @@
 import {
+  VALID_AREA_MIN,
+  VALID_DELIVERY_YEARS,
+  VALID_PARKING_VALUES,
+  VALID_PRICE_MAX,
+  VALID_SORT_VALUES,
+} from '../../core/catalog-query.contract';
+import {
   type LancamentoParkingFilter,
   type LancamentoSortBy,
 } from '../../core/lancamentos.helpers';
@@ -93,17 +100,13 @@ export const SORT_DROPDOWN_OPTIONS: readonly FilterDropdownOption[] = SORT_OPTIO
   }),
 );
 
-export const VALID_PRICE_MAX = new Set<number>(
-  PRICE_MAX_PRESETS.map((preset) => preset.numericValue),
-);
-export const VALID_AREA_MIN = new Set<number>(
-  AREA_MIN_PRESETS.map((preset) => preset.numericValue),
-);
-export const VALID_DELIVERY_YEARS = new Set<number>(
-  DELIVERY_YEAR_PRESETS.map((preset) => preset.numericValue),
-);
-export const VALID_PARKING_VALUES = new Set<string>(PARKING_PRESETS.map((preset) => preset.value));
-export const VALID_SORT_VALUES = new Set<string>(SORT_OPTIONS.map((option) => option.value));
+export {
+  VALID_AREA_MIN,
+  VALID_DELIVERY_YEARS,
+  VALID_PARKING_VALUES,
+  VALID_PRICE_MAX,
+  VALID_SORT_VALUES,
+};
 
 export function getPricePresetLabel(maxPrice: number | null): string | null {
   return PRICE_MAX_PRESETS.find((preset) => preset.numericValue === maxPrice)?.label ?? null;

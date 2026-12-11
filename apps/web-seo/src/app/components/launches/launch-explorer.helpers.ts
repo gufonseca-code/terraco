@@ -1,15 +1,24 @@
 import { type ParamMap } from '@angular/router';
+import {
+  CATALOG_EXPLORER_QUERY_KEYS,
+  DEFAULT_CATALOG_PARKING,
+  DEFAULT_CATALOG_SORT,
+  VALID_AREA_MIN,
+  VALID_DELIVERY_YEARS,
+  VALID_PARKING_VALUES,
+  VALID_PRICE_MAX,
+  VALID_SORT_VALUES,
+  normalizeCatalogViewMode,
+  parseAllowedCatalogInteger,
+  type CatalogExplorerQueryKey,
+  type ExplorerViewMode,
+} from '../../core/catalog-query.contract';
 import { normalizeSearchText } from '../../core/format.utils';
 import {
   type LancamentoParkingFilter,
   type LancamentoSortBy,
 } from '../../core/lancamentos.helpers';
 import {
-  VALID_AREA_MIN,
-  VALID_DELIVERY_YEARS,
-  VALID_PARKING_VALUES,
-  VALID_PRICE_MAX,
-  VALID_SORT_VALUES,
   getAreaPreset,
   getDeliveryPresetLabel,
   getParkingPreset,
@@ -17,12 +26,11 @@ import {
 } from './launch-explorer-presets.helpers';
 import { type FilterRelaxationKey } from './launch-explorer-recovery.helpers';
 
+export { CATALOG_EXPLORER_QUERY_KEYS, type CatalogExplorerQueryKey, type ExplorerViewMode };
 export * from './launch-explorer-neighborhood.helpers';
 export * from './launch-explorer-presets.helpers';
 export * from './launch-explorer-recovery.helpers';
 export * from './launch-explorer-sync.helpers';
-
-export type ExplorerViewMode = 'lista' | 'mapa';
 
 export interface ParsedExplorerQueryParams {
   readonly q: string;
@@ -50,15 +58,6 @@ export interface ExplorerQueryParamUpdates {
   readonly ordenar?: LancamentoSortBy;
 }
 
-function parseAllowedInteger(raw: string | null, allowed: ReadonlySet<number>): number | null {
-  const trimmed = (raw ?? '').trim();
-  if (!/^\d+$/.test(trimmed)) {
-    return null;
-  }
-  const parsed = Number.parseInt(trimmed, 10);
-  return allowed.has(parsed) ? parsed : null;
-}
-
 function normalizeRegionQueryParam(value: string): string {
   const trimmed = value.trim();
   if (!trimmed || normalizeSearchText(trimmed) === 'qualquer regiao') {
@@ -72,71 +71,56 @@ export function parseExplorerQueryParams(map: ParamMap): ParsedExplorerQueryPara
   const bairro = normalizeRegionQueryParam(map.get('bairro') ?? '');
   const tipologia = (map.get('tipologia') ?? '').trim() || 'Todas';
   const objetivo = (map.get('objetivo') ?? '').trim() || null;
-  const rawVisao = (map.get('visao') ?? '').trim().toLowerCase();
-  const visao: ExplorerViewMode = rawVisao === 'mapa' ? 'mapa' : 'lista';
-  const precoMax = parseAllowedInteger(map.get('precoMax'), VALID_PRICE_MAX);
-  const metragemMin = parseAllowedInteger(map.get('metragemMin'), VALID_AREA_MIN);
+  const visao = normalizeCatalogViewMode(map.get('visao'));
+  const precoMax = parseAllowedCatalogInteger(map.get('precoMax'), VALID_PRICE_MAX);
+  const metragemMin = parseAllowedCatalogInteger(map.get('metragemMin'), VALID_AREA_MIN);
   const rawVagas = (map.get('vagas') ?? '').trim().toLowerCase();
   const vagas: LancamentoParkingFilter = VALID_PARKING_VALUES.has(rawVagas)
     ? (rawVagas as LancamentoParkingFilter)
-    : 'todas';
-  const entrega = parseAllowedInteger(map.get('entrega'), VALID_DELIVERY_YEARS);
+    : DEFAULT_CATALOG_PARKING;
+  const entrega = parseAllowedCatalogInteger(map.get('entrega'), VALID_DELIVERY_YEARS);
   const rawOrdenar = (map.get('ordenar') ?? '').trim().toLowerCase();
   const ordenar: LancamentoSortBy = VALID_SORT_VALUES.has(rawOrdenar)
     ? (rawOrdenar as LancamentoSortBy)
-    : 'relevancia';
+    : DEFAULT_CATALOG_SORT;
 
   return { q, bairro, tipologia, objetivo, visao, precoMax, metragemMin, vagas, entrega, ordenar };
 }
 
+const EXPLORER_QUERY_PARAM_SERIALIZERS: Readonly<
+  Record<CatalogExplorerQueryKey, (updates: ExplorerQueryParamUpdates) => string | null>
+> = {
+  q: (u) => u.q || null,
+  bairro: (u) => u.bairro || null,
+  tipologia: (u) => u.tipologia || null,
+  objetivo: (u) => u.objetivo || null,
+  visao: (u) => (u.visao === 'mapa' ? 'mapa' : null),
+  precoMax: (u) =>
+    typeof u.precoMax === 'number' && VALID_PRICE_MAX.has(u.precoMax) ? String(u.precoMax) : null,
+  metragemMin: (u) =>
+    typeof u.metragemMin === 'number' && VALID_AREA_MIN.has(u.metragemMin)
+      ? String(u.metragemMin)
+      : null,
+  vagas: (u) =>
+    u.vagas && u.vagas !== DEFAULT_CATALOG_PARKING && VALID_PARKING_VALUES.has(u.vagas)
+      ? u.vagas
+      : null,
+  entrega: (u) =>
+    typeof u.entrega === 'number' && VALID_DELIVERY_YEARS.has(u.entrega) ? String(u.entrega) : null,
+  ordenar: (u) =>
+    u.ordenar && u.ordenar !== DEFAULT_CATALOG_SORT && VALID_SORT_VALUES.has(u.ordenar)
+      ? u.ordenar
+      : null,
+};
+
 export function buildExplorerQueryParamsPatch(
   updates: ExplorerQueryParamUpdates,
-): Record<string, string | null> {
-  const queryParams: Record<string, string | null> = {};
-  if ('q' in updates) {
-    queryParams['q'] = updates.q || null;
-  }
-  if ('bairro' in updates) {
-    queryParams['bairro'] = updates.bairro || null;
-  }
-  if ('tipologia' in updates) {
-    queryParams['tipologia'] = updates.tipologia || null;
-  }
-  if ('objetivo' in updates) {
-    queryParams['objetivo'] = updates.objetivo || null;
-  }
-  if ('visao' in updates) {
-    queryParams['visao'] = updates.visao === 'mapa' ? 'mapa' : null;
-  }
-  if ('precoMax' in updates) {
-    queryParams['precoMax'] =
-      typeof updates.precoMax === 'number' && VALID_PRICE_MAX.has(updates.precoMax)
-        ? String(updates.precoMax)
-        : null;
-  }
-  if ('metragemMin' in updates) {
-    queryParams['metragemMin'] =
-      typeof updates.metragemMin === 'number' && VALID_AREA_MIN.has(updates.metragemMin)
-        ? String(updates.metragemMin)
-        : null;
-  }
-  if ('vagas' in updates) {
-    queryParams['vagas'] =
-      updates.vagas && updates.vagas !== 'todas' && VALID_PARKING_VALUES.has(updates.vagas)
-        ? updates.vagas
-        : null;
-  }
-  if ('entrega' in updates) {
-    queryParams['entrega'] =
-      typeof updates.entrega === 'number' && VALID_DELIVERY_YEARS.has(updates.entrega)
-        ? String(updates.entrega)
-        : null;
-  }
-  if ('ordenar' in updates) {
-    queryParams['ordenar'] =
-      updates.ordenar && updates.ordenar !== 'relevancia' && VALID_SORT_VALUES.has(updates.ordenar)
-        ? updates.ordenar
-        : null;
+): Partial<Record<CatalogExplorerQueryKey, string | null>> {
+  const queryParams: Partial<Record<CatalogExplorerQueryKey, string | null>> = {};
+  for (const key of CATALOG_EXPLORER_QUERY_KEYS) {
+    if (key in updates) {
+      queryParams[key] = EXPLORER_QUERY_PARAM_SERIALIZERS[key](updates);
+    }
   }
   return queryParams;
 }
@@ -241,7 +225,7 @@ export function buildMergedExplorerQueryParams(
   searchInput: string,
   viewMode: ExplorerViewMode,
   updates: ExplorerQueryParamUpdates,
-): Record<string, string | null> {
+): Partial<Record<CatalogExplorerQueryKey, string | null>> {
   const currentTipologia = snapshot.tipologiaFilter.trim();
   return buildExplorerQueryParamsPatch({
     q: searchInput.trim(),

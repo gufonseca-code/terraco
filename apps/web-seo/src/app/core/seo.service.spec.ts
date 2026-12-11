@@ -315,6 +315,13 @@ describe('SeoService', () => {
 
       service.updateLancamentosMeta(LANCAMENTOS, { isFiltered: false });
       expect(getMetaContent('name="robots"')).toBe('index, follow');
+
+      service.updateLancamentosMeta(LANCAMENTOS, { isMapView: true });
+      expect(getMetaContent('name="robots"')).toBe('noindex, follow');
+      expect(getCanonicalHref()).toBe(`${SITE_URL}/lancamentos`);
+
+      service.updateLancamentosMeta(LANCAMENTOS, { isFiltered: false, isMapView: false });
+      expect(getMetaContent('name="robots"')).toBe('index, follow');
     });
 
     it('sets complete Open Graph, Twitter, robots, and canonical tags for /bairros', () => {

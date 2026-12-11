@@ -511,35 +511,36 @@ describe('Express server security headers & CSP parity', () => {
     const canonicalHeaders = { 'x-forwarded-host': 'meuterraco.com.br' };
     const previewHeaders = { 'x-forwarded-host': 'terraco--terraco-a5ff7.us-east4.hosted.app' };
 
-    const [
-      qRes,
-      bairroRes,
-      tipologiaRes,
-      objetivoRes,
-      compararRes,
-      cleanRes,
-      trackingOnlyRes,
-      previewFilteredRes,
-    ] = await Promise.all([
-      fetch(`${baseUrl}/lancamentos?q=Estoril`, { headers: canonicalHeaders }),
-      fetch(`${baseUrl}/lancamentos?bairro=Estoril`, { headers: canonicalHeaders }),
-      fetch(`${baseUrl}/lancamentos?tipologia=2%20quartos`, { headers: canonicalHeaders }),
-      fetch(`${baseUrl}/lancamentos?objetivo=Investir`, { headers: canonicalHeaders }),
+    const catalogCases = [
+      ['q', '/lancamentos?q=Estoril'],
+      ['bairro', '/lancamentos?bairro=Estoril'],
+      ['tipologia', '/lancamentos?tipologia=2%20quartos'],
+      ['objetivo', '/lancamentos?objetivo=Investir'],
+      ['visao', '/lancamentos?visao=mapa'],
+      ['visao (default)', '/lancamentos?visao=lista'],
+      ['precoMax', '/lancamentos?precoMax=500000'],
+      ['precoMax (invalid)', '/lancamentos?precoMax=999999'],
+      ['metragemMin', '/lancamentos?metragemMin=50'],
+      ['vagas', '/lancamentos?vagas=com-vaga'],
+      ['entrega', '/lancamentos?entrega=2029'],
+      ['ordenar', '/lancamentos?ordenar=menor-preco'],
+    ] as const;
+
+    const catalogResponses = await Promise.all(
+      catalogCases.map(([, path]) => fetch(`${baseUrl}${path}`, { headers: canonicalHeaders })),
+    );
+    const [compararRes, cleanRes, trackingOnlyRes, previewFilteredRes] = await Promise.all([
       fetch(`${baseUrl}/lancamentos?comparar=prime-view,horizon`, {
         headers: canonicalHeaders,
         redirect: 'manual',
       }),
       fetch(`${baseUrl}/lancamentos`, { headers: canonicalHeaders }),
-      fetch(`${baseUrl}/lancamentos?utm_source=google`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos?utm_source=google&fbclid=xyz`, { headers: canonicalHeaders }),
       fetch(`${baseUrl}/lancamentos?q=Estoril`, { headers: previewHeaders }),
     ]);
 
-    for (const [label, res] of [
-      ['q', qRes],
-      ['bairro', bairroRes],
-      ['tipologia', tipologiaRes],
-      ['objetivo', objetivoRes],
-    ] as const) {
+    for (const [index, [label]] of catalogCases.entries()) {
+      const res = catalogResponses[index]!;
       expect(res.status, label).toBe(200);
       expect(res.headers.get('x-robots-tag'), label).toBe('noindex, follow');
     }
@@ -561,7 +562,7 @@ describe('Express server security headers & CSP parity', () => {
     handleMock.mockClear();
 
     const structuredRes = await fetch(
-      `${baseUrl}/lancamentos?tipologia=2%20quartos&utm_source=partner&fbclid=xyz`,
+      `${baseUrl}/lancamentos?tipologia=2%20quartos&utm_source=partner&fbclid=xyz&precoMax=500000&ordenar=menor-preco&visao=mapa`,
     );
     expect(structuredRes.status).toBe(200);
     expect(structuredRes.headers.get('cache-control')).toBe(
@@ -570,8 +571,27 @@ describe('Express server security headers & CSP parity', () => {
     const firstReq = (
       handleMock.mock.calls[0] as unknown as [{ url?: string; originalUrl?: string }]
     )[0];
-    expect(firstReq.url).toBe('/lancamentos?tipologia=2+quartos');
-    expect(firstReq.originalUrl).toBe('/lancamentos?tipologia=2+quartos');
+    expect(firstReq.url).toBe(
+      '/lancamentos?tipologia=2+quartos&visao=mapa&precoMax=500000&ordenar=menor-preco',
+    );
+    expect(firstReq.originalUrl).toBe(
+      '/lancamentos?tipologia=2+quartos&visao=mapa&precoMax=500000&ordenar=menor-preco',
+    );
+
+    const invalidPresetRes = await fetch(
+      `${baseUrl}/lancamentos?precoMax=999999&visao=lista&vagas=todas&ordenar=relevancia`,
+      { headers: { 'x-forwarded-host': 'meuterraco.com.br' } },
+    );
+    expect(invalidPresetRes.status).toBe(200);
+    expect(invalidPresetRes.headers.get('x-robots-tag')).toBe('noindex, follow');
+    expect(invalidPresetRes.headers.get('cache-control')).toBe(
+      'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+    );
+    const invalidPresetReq = (
+      handleMock.mock.calls[1] as unknown as [{ url?: string; originalUrl?: string }]
+    )[0];
+    expect(invalidPresetReq.url).toBe('/lancamentos');
+    expect(invalidPresetReq.originalUrl).toBe('/lancamentos');
 
     const freeTextRes = await fetch(`${baseUrl}/lancamentos?q=%20Estoril%20&utm_medium=cpc`);
     expect(freeTextRes.status).toBe(200);
@@ -579,7 +599,7 @@ describe('Express server security headers & CSP parity', () => {
       'public, max-age=0, s-maxage=60, stale-while-revalidate=30',
     );
     const secondReq = (
-      handleMock.mock.calls[1] as unknown as [{ url?: string; originalUrl?: string }]
+      handleMock.mock.calls[2] as unknown as [{ url?: string; originalUrl?: string }]
     )[0];
     expect(secondReq.url).toBe('/lancamentos?q=Estoril');
     expect(secondReq.originalUrl).toBe('/lancamentos?q=Estoril');
@@ -589,7 +609,7 @@ describe('Express server security headers & CSP parity', () => {
     expect(oversizedRes.status).toBe(200);
     expect(oversizedRes.headers.get('cache-control')).toBe('private, no-store');
     const thirdReq = (
-      handleMock.mock.calls[2] as unknown as [{ url?: string; originalUrl?: string }]
+      handleMock.mock.calls[3] as unknown as [{ url?: string; originalUrl?: string }]
     )[0];
     expect(thirdReq.url).toBe(`/lancamentos?q=${'e'.repeat(80)}`);
     expect(thirdReq.originalUrl).toBe(`/lancamentos?q=${'e'.repeat(80)}`);

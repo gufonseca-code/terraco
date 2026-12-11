@@ -93,7 +93,7 @@ export class SeoService {
 
   updateLancamentosMeta(
     lancamentos: readonly LancamentoSummary[] = [],
-    options?: { readonly isFiltered?: boolean },
+    options?: { readonly isFiltered?: boolean; readonly isMapView?: boolean },
   ): void {
     const pageTitle = `Lançamentos em Belo Horizonte | ${SITE_NAME}`;
     const description =
@@ -103,7 +103,7 @@ export class SeoService {
       title: pageTitle,
       description,
       canonicalPath: '/lancamentos',
-      robots: options?.isFiltered ? 'noindex, follow' : 'index, follow',
+      robots: options?.isFiltered || options?.isMapView ? 'noindex, follow' : 'index, follow',
       imageUrl: DEFAULT_LAUNCH_OG_IMAGE_URL,
       imageWidth: DEFAULT_OG_IMAGE_WIDTH,
       imageHeight: DEFAULT_OG_IMAGE_HEIGHT,

@@ -107,4 +107,74 @@ describe('server-catalog-query', () => {
       SSR_CATALOG_NO_STORE_CACHE_CONTROL,
     );
   });
+
+  it('preserves valid values for all ten catalog query keys in deterministic order', () => {
+    const result = normalizeCatalogRequestUrl(
+      '/lancamentos?ordenar=MENOR-PRECO&entrega=2029&vagas=Com-Vaga&metragemMin=50&precoMax=500000&visao=MAPA&objetivo=Investir&tipologia=2%20quartos&bairro=Estoril&q=Prime&utm_source=google',
+    );
+
+    expect(result).toEqual({
+      isCatalogRoute: true,
+      normalizedUrl:
+        '/lancamentos?q=Prime&bairro=Estoril&tipologia=2+quartos&objetivo=Investir&visao=mapa&precoMax=500000&metragemMin=50&vagas=com-vaga&entrega=2029&ordenar=menor-preco',
+      hasAllowedFilters: true,
+      hasFreeTextQuery: true,
+      isOversized: false,
+    });
+    expect(resolveCatalogCacheControl(result, DEFAULT_CACHE_CONTROL)).toBe(
+      SSR_CATALOG_SEARCH_CACHE_CONTROL,
+    );
+  });
+
+  it('keeps default CDN cache control for valid structured filter presets without free-text q', () => {
+    const result = normalizeCatalogRequestUrl(
+      '/lancamentos?metragemMin=50&vagas=com-vaga&visao=mapa&precoMax=700000&entrega=2030&ordenar=maior-metragem',
+    );
+
+    expect(result).toEqual({
+      isCatalogRoute: true,
+      normalizedUrl:
+        '/lancamentos?visao=mapa&precoMax=700000&metragemMin=50&vagas=com-vaga&entrega=2030&ordenar=maior-metragem',
+      hasAllowedFilters: true,
+      hasFreeTextQuery: false,
+      isOversized: false,
+    });
+    expect(resolveCatalogCacheControl(result, DEFAULT_CACHE_CONTROL)).toBe(DEFAULT_CACHE_CONTROL);
+  });
+
+  it('strips default and invalid bounded preset values while preserving valid siblings', () => {
+    const onlyDefaultsAndInvalid = normalizeCatalogRequestUrl(
+      '/lancamentos?visao=lista&precoMax=999999&metragemMin=42&vagas=todas&entrega=2035&ordenar=relevancia',
+    );
+    expect(onlyDefaultsAndInvalid).toEqual({
+      isCatalogRoute: true,
+      normalizedUrl: '/lancamentos',
+      hasAllowedFilters: false,
+      hasFreeTextQuery: false,
+      isOversized: false,
+    });
+
+    const mixed = normalizeCatalogRequestUrl(
+      '/lancamentos?visao=grade&precoMax=abc&metragemMin=050&vagas=invalido&entrega=2028&ordenar=aleatorio&bairro=Estoril',
+    );
+    expect(mixed).toEqual({
+      isCatalogRoute: true,
+      normalizedUrl: '/lancamentos?bairro=Estoril&metragemMin=50&entrega=2028',
+      hasAllowedFilters: true,
+      hasFreeTextQuery: false,
+      isOversized: false,
+    });
+    expect(resolveCatalogCacheControl(mixed, DEFAULT_CACHE_CONTROL)).toBe(DEFAULT_CACHE_CONTROL);
+  });
+
+  it('still flags oversized invalid bounded parameter values as private, no-store', () => {
+    const oversizedPrice = '9'.repeat(MAX_CATALOG_QUERY_VALUE_LENGTH + 10);
+    const result = normalizeCatalogRequestUrl(`/lancamentos?precoMax=${oversizedPrice}`);
+
+    expect(result.isOversized).toBe(true);
+    expect(result.normalizedUrl).toBe('/lancamentos');
+    expect(resolveCatalogCacheControl(result, DEFAULT_CACHE_CONTROL)).toBe(
+      SSR_CATALOG_NO_STORE_CACHE_CONTROL,
+    );
+  });
 });
