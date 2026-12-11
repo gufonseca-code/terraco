@@ -288,7 +288,13 @@ export function buildLancamentoSearchTokens(
   }
 
   const baseHaystack = normalizeSearchText(
-    [item.quartos, item.tipologias, item.resumo, item.bairro, ...item.tags].join(' '),
+    [
+      item.quartos,
+      item.tipologias,
+      item.resumo,
+      item.bairro,
+      ...(Array.isArray(item.tags) ? item.tags : []),
+    ].join(' '),
   );
   const extraHaystack = normalizeSearchText(extraParts.join(' '));
 
@@ -443,7 +449,7 @@ export function toLancamentoSummary(item: Lancamento | LancamentoSummary): Lanca
     cidade: item.cidade,
     ...(isValidGeoCoordinates(item.geo) ? { geo: { lat: item.geo.lat, lng: item.geo.lng } } : {}),
     badge: item.badge,
-    tags: [...item.tags],
+    tags: Array.isArray(item.tags) ? [...item.tags] : [],
     quartos: item.quartos,
     metragem: item.metragem,
     tipologias: item.tipologias,
@@ -465,6 +471,41 @@ export function toLancamentoSummary(item: Lancamento | LancamentoSummary): Lanca
       ? { updatedAt: item.updatedAt }
       : {}),
     ...(searchTokens ? { searchTokens } : {}),
+  };
+}
+
+/**
+ * Minimal card projection for detail routes (`lancamentos/:slug` peer cards and
+ * `bairros/:slug` matching/nearby launch cards). Omits catalog-filtering and SEO
+ * fields (`searchTokens`, `specBands`, `parkingPolicy`, `maxIncludedParkingSpots`,
+ * `precoMaximo`, `ogImage*`, `order`, `published`, `updatedAt`, `construtora`,
+ * `resumo`, `tags`) so detail `ng-state` stays minimal.
+ */
+export function toLaunchCardSummary(
+  item: Lancamento | LancamentoSummary,
+  options?: { readonly includeGeo?: boolean },
+): LancamentoSummary {
+  return {
+    slug: item.slug,
+    nome: item.nome,
+    bairro: item.bairro,
+    cidade: item.cidade,
+    ...(options?.includeGeo && isValidGeoCoordinates(item.geo)
+      ? { geo: { lat: item.geo.lat, lng: item.geo.lng } }
+      : {}),
+    badge: item.badge,
+    tags: [],
+    quartos: item.quartos,
+    metragem: item.metragem,
+    tipologias: item.tipologias,
+    vagas: item.vagas,
+    ...(typeof item.precoAPartirDe === 'number' ? { precoAPartirDe: item.precoAPartirDe } : {}),
+    ...(item.entrega ? { entrega: item.entrega } : {}),
+    resumo: '',
+    imagem: item.imagem,
+    imagemWidth: item.imagemWidth,
+    imagemHeight: item.imagemHeight,
+    imagemAlt: item.imagemAlt,
   };
 }
 

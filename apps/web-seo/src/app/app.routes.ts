@@ -4,6 +4,8 @@ import {
   comparisonLaunchesResolver,
   lancamentoDetailResolver,
   lancamentosListResolver,
+  launchBairroGuideSlugResolver,
+  launchRelatedLaunchesResolver,
 } from './core/lancamentos.resolvers';
 
 export const routes: Routes = [
@@ -38,8 +40,8 @@ export const routes: Routes = [
       import('./pages/lancamento-detail.page').then((m) => m.LancamentoDetailPageComponent),
     resolve: {
       lancamento: lancamentoDetailResolver,
-      lancamentos: lancamentosListResolver,
-      bairros: bairrosListResolver,
+      relatedLaunches: launchRelatedLaunchesResolver,
+      bairroGuideSlug: launchBairroGuideSlugResolver,
     },
   },
   {

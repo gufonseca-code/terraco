@@ -1,4 +1,5 @@
-import { DOCUMENT, Injectable, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { type BairroGuide, type BairroSummary } from './bairros.types';
 import { COMPARISON_QUERY_PARAM } from './favorites.service';
@@ -66,6 +67,7 @@ export class SeoService {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   private readonly document = inject(DOCUMENT);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   updateHomeMeta(): void {
     const pageTitle = `${SITE_NAME} — Lançamentos Imobiliários em Belo Horizonte`;
@@ -133,11 +135,17 @@ export class SeoService {
 
   updateBairroMeta(bairro: BairroGuide, launches: readonly LancamentoSummary[] = []): void {
     const canonicalPath = `/bairros/${bairro.slug}`;
-    const pageTitle = bairro.tituloSeo.includes(SITE_NAME)
-      ? bairro.tituloSeo
-      : `${bairro.tituloSeo} | ${SITE_NAME}`;
+    const rawTituloSeo = bairro.tituloSeo?.trim() ?? '';
+    const rawDescricaoSeo = bairro.descricaoSeo?.trim() ?? '';
+
+    if (this.isBrowser && !rawTituloSeo && this.hasMatchingSsrHead(canonicalPath)) {
+      return;
+    }
+
+    const baseTitle = rawTituloSeo || `Morar em ${bairro.nome}, ${bairro.cidade}`;
+    const pageTitle = baseTitle.includes(SITE_NAME) ? baseTitle : `${baseTitle} | ${SITE_NAME}`;
     const description = this.truncateAtWordBoundary(
-      bairro.descricaoSeo,
+      rawDescricaoSeo || bairro.resumo || '',
       MAX_SEO_DESCRIPTION_LENGTH,
     );
 
@@ -171,6 +179,10 @@ export class SeoService {
 
   updateLancamentoDetailMeta(item: Lancamento): void {
     const canonicalPath = `/lancamentos/${item.slug}`;
+    if (this.isBrowser && !item.ogImage?.trim() && this.hasMatchingSsrHead(canonicalPath)) {
+      return;
+    }
+
     const pageTitle = this.buildLaunchPageTitle(item);
     const socialTitle = `${item.nome}, ${item.bairro} | ${SITE_NAME}`;
     const description = this.buildLaunchMetaDescription(item);
@@ -446,6 +458,20 @@ export class SeoService {
 
   private clearJsonLd(): void {
     this.document?.getElementById(JSONLD_SCRIPT_ID)?.remove();
+  }
+
+  private hasMatchingSsrHead(canonicalPath: string): boolean {
+    const head = this.document?.head;
+    if (!head) {
+      return false;
+    }
+    const canonicalHref = head
+      .querySelector<HTMLLinkElement>('link[rel="canonical"]')
+      ?.getAttribute('href');
+    if (canonicalHref !== buildCanonicalUrl(canonicalPath)) {
+      return false;
+    }
+    return Boolean(head.querySelector('meta[property="og:image"]'));
   }
 
   private setCanonical(path: string): void {

@@ -14,11 +14,10 @@ import { terracoImageLoader } from '../app.config';
 import { bairrosRoutes } from '../bairros.routes';
 import { MAIN_CONTENT_ID } from '../components/layout/page-shell.component';
 import { BAIRROS_BH, type BairroGuide } from '../core/bairros.data';
-import { bairroDetailResolver, bairrosListResolver } from '../core/bairros.resolvers';
+import { bairroDetailContextResolver, bairroDetailResolver } from '../core/bairros.resolvers';
 import { BairrosService } from '../core/bairros.service';
 import { type CatalogLoadStatus } from '../core/firestore-catalog.repository';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
-import { lancamentosListResolver } from '../core/lancamentos.resolvers';
 import { LancamentosService } from '../core/lancamentos.service';
 import { JSONLD_SCRIPT_ID, SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
@@ -590,12 +589,11 @@ describe('BairroDetailPageComponent', () => {
     fixture.destroy();
   });
 
-  it('registers lancamentos, bairros, and bairro resolvers on the bairros/:slug detail route', () => {
+  it('registers bairroDetailResolver and scoped bairroDetailContextResolver on the bairros/:slug detail route', () => {
     const detailRoute = bairrosRoutes.find((route) => route.path === ':slug');
     expect(detailRoute?.resolve).toEqual({
-      lancamentos: lancamentosListResolver,
-      bairros: bairrosListResolver,
       bairro: bairroDetailResolver,
+      bairroContext: bairroDetailContextResolver,
     });
   });
 

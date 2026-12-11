@@ -1008,28 +1008,6 @@ describe('FirestoreCatalogRepository', () => {
       collection: 'widgets',
       platformId: 'server' as unknown as object,
       transferState,
-  it('invokes optional mergeStaticDefaults on SSR and browser detail reads while leaving opt-out callers untouched', async () => {
-    const staticWithDefaults: RepoItem[] = [
-      { slug: 'alpha', name: 'Alpha Static', tags: ['static-tag'], published: true, order: 1 },
-    ];
-    const mergeStaticDefaults = vi.fn((item: RepoItem, staticItem: RepoItem): RepoItem => ({
-      ...item,
-      tags: item.tags?.length ? item.tags : staticItem.tags,
-    }));
-
-    // 1. SSR detail read merges missing defaults when hook is configured.
-    const serverReader: ServerCatalogReader<RepoItem> = {
-      loadList: vi.fn().mockResolvedValue([]),
-      loadBySlug: vi.fn().mockResolvedValue({
-        slug: 'alpha',
-        name: 'Alpha Live SSR',
-        published: true,
-      }),
-    };
-    const ssrRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
-      collection: 'widgets',
-      platformId: 'server' as unknown as object,
-      transferState: new TransferState(),
       firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
       serverReader,
       normalize,
@@ -1073,6 +1051,34 @@ describe('FirestoreCatalogRepository', () => {
     });
 
     expect(loadStaticFallback).toHaveBeenCalledTimes(1);
+  });
+
+  it('invokes optional mergeStaticDefaults on SSR and browser detail reads while leaving opt-out callers untouched', async () => {
+    const staticWithDefaults: RepoItem[] = [
+      { slug: 'alpha', name: 'Alpha Static', tags: ['static-tag'], published: true, order: 1 },
+    ];
+    const mergeStaticDefaults = vi.fn((item: RepoItem, staticItem: RepoItem): RepoItem => ({
+      ...item,
+      tags: item.tags?.length ? item.tags : staticItem.tags,
+    }));
+
+    // 1. SSR detail read merges missing defaults when hook is configured.
+    const serverReader: ServerCatalogReader<RepoItem> = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi.fn().mockResolvedValue({
+        slug: 'alpha',
+        name: 'Alpha Live SSR',
+        published: true,
+      }),
+    };
+    const ssrRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'server' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
+      serverReader,
+      normalize,
+      toSummary,
       mergeStaticDefaults,
       loadStaticFallback: async () => staticWithDefaults,
       browserReadPolicy: 'static-first',
@@ -1190,5 +1196,39 @@ describe('FirestoreCatalogRepository', () => {
     const resolved = await repo.loadBySlug('alpha');
     expect(resolved).toMatchObject({ slug: 'alpha', name: 'Alpha Live' });
     expect(resolved?.tags).toBeUndefined();
+  });
+
+  it('omits listStateKey from TransferState on SSR when loadList is called with transferList: false', async () => {
+    const transferState = new TransferState();
+    const listKey = makeStateKey<RepoSummary[]>('terraco:firestore:widgets:list');
+    const serverReader: ServerCatalogReader<RepoItem> = {
+      loadList: vi.fn().mockResolvedValue([
+        { slug: 'alpha', name: 'Alpha', published: true, order: 1 },
+        { slug: 'beta', name: 'Beta', published: true, order: 2 },
+      ]),
+      loadBySlug: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const repo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'server' as unknown as object,
+      transferState,
+      firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
+      serverReader,
+      normalize,
+      toSummary,
+      loadStaticFallback: async () => [],
+      browserReadPolicy: 'static-first',
+    });
+
+    const items = await repo.loadList({ transferList: false });
+    expect(items).toHaveLength(2);
+    expect(repo.items()).toHaveLength(2);
+    expect(transferState.hasKey(listKey)).toBe(false);
+
+    // Calling loadList() with default transferList: true later still serializes the list.
+    await repo.loadList();
+    expect(transferState.hasKey(listKey)).toBe(true);
+    expect(transferState.get(listKey, [])).toHaveLength(2);
   });
 });

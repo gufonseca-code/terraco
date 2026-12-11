@@ -26,7 +26,7 @@ import { InlineErrorRecoveryComponent } from '../components/shared/inline-error-
 import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
 import { SectionHandoffComponent } from '../components/shared/section-handoff.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
-import { type BairroSummary } from '../core/bairros.types';
+import { type BairroNeighborLink } from '../core/bairros.types';
 import { BairrosService } from '../core/bairros.service';
 import { normalizeSearchText } from '../core/format.utils';
 import { type LancamentoSummary, isValidGeoCoordinates } from '../core/lancamentos.helpers';
@@ -122,19 +122,30 @@ export class BairroDetailPageComponent {
     ];
   });
 
-  readonly isLoadingLaunches = computed<boolean>(
-    () => this.lancamentosService.isLoadingList?.() ?? false,
+  readonly scopedContext = computed(() =>
+    this.bairrosService.getScopedBairroContext?.(this.slug()),
   );
-  readonly hasLaunchesError = computed<boolean>(
-    () => this.lancamentosService.listError?.() ?? false,
-  );
+
+  readonly isLoadingLaunches = computed<boolean>(() => {
+    if (this.scopedContext() !== undefined) {
+      return false;
+    }
+    return this.lancamentosService.isLoadingList?.() ?? false;
+  });
+  readonly hasLaunchesError = computed<boolean>(() => {
+    if (this.scopedContext() !== undefined) {
+      return false;
+    }
+    return this.lancamentosService.listError?.() ?? false;
+  });
 
   readonly bairroInventory = computed<BairroInventory | null>(() => {
     const current = this.bairro();
     if (!current) {
       return null;
     }
-    return resolveBairroInventory(current, this.lancamentosService.lancamentos());
+    const launches = this.scopedContext()?.launches ?? this.lancamentosService.lancamentos();
+    return resolveBairroInventory(current, launches);
   });
 
   readonly matchingLaunches = computed<readonly LancamentoSummary[]>(
@@ -182,7 +193,19 @@ export class BairroDetailPageComponent {
     return `Sem lançamentos abertos no ${current.nome} no momento · mostrando ${optionLabel} no ${inventory.primaryNearbyBairro}`;
   });
 
-  readonly primaryNearbyBairroGuide = computed<BairroSummary | null>(() => {
+  readonly otherBairros = computed<readonly BairroNeighborLink[]>(() => {
+    const scoped = this.scopedContext();
+    if (scoped !== undefined) {
+      return scoped.otherBairros;
+    }
+    const current = this.bairro();
+    return this.bairrosService
+      .bairros()
+      .filter((item) => item.slug !== current?.slug)
+      .map((item) => ({ slug: item.slug, nome: item.nome }));
+  });
+
+  readonly primaryNearbyBairroGuide = computed<BairroNeighborLink | null>(() => {
     const current = this.bairro();
     const primaryNearby = this.bairroInventory()?.primaryNearbyBairro;
     if (!current || !primaryNearby) {
@@ -190,18 +213,10 @@ export class BairroDetailPageComponent {
     }
     const normalizedTarget = normalizeSearchText(primaryNearby);
     return (
-      this.bairrosService
-        .bairros()
-        .find(
-          (item) =>
-            item.slug !== current.slug && normalizeSearchText(item.nome) === normalizedTarget,
-        ) ?? null
+      this.otherBairros().find(
+        (item) => item.slug !== current.slug && normalizeSearchText(item.nome) === normalizedTarget,
+      ) ?? null
     );
-  });
-
-  readonly otherBairros = computed<BairroSummary[]>(() => {
-    const current = this.bairro();
-    return this.bairrosService.bairros().filter((item) => item.slug !== current?.slug);
   });
 
   readonly bairroWhatsappHref = computed(() => {

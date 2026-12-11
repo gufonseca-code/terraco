@@ -156,12 +156,47 @@ describe('LancamentosService', () => {
   });
 
   it('resolves valid slugs case-insensitively via serverReader', async () => {
-    serverReaderMock.loadBySlug.mockResolvedValueOnce(SAMPLE_FULL_LAUNCH);
+    serverReaderMock.loadBySlug.mockResolvedValueOnce({
+      ...SAMPLE_FULL_LAUNCH,
+      ogImage: '/images/og/prime-view.jpg',
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
+      precoMaximo: 750000,
+      searchTokens: 'repasse caixa',
+    });
 
     const result = await service.loadBySlug('Prime-View');
 
     expect(serverReaderMock.loadBySlug).toHaveBeenCalledWith('prime-view');
     expect(result?.slug).toBe('prime-view');
+    expect(result?.ogImage).toBe('/images/og/prime-view.jpg');
+
+    const detailKey = makeStateKey<Lancamento | null>(
+      'terraco:firestore:launches:detail:prime-view',
+    );
+    const transferred = transferState.get(detailKey, null) as unknown as Record<
+      string,
+      unknown
+    > | null;
+    expect(transferred).not.toBeNull();
+    for (const strippedKey of [
+      'specBands',
+      'parkingPolicy',
+      'maxIncludedParkingSpots',
+      'published',
+      'order',
+      'updatedAt',
+      'ogImage',
+      'ogImageWidth',
+      'ogImageHeight',
+      'searchTokens',
+      'precoMaximo',
+      'corCapa',
+      'whatsappMensagem',
+      'tags',
+    ]) {
+      expect(strippedKey in transferred!).toBe(false);
+    }
   });
 
   it('serializes only summary fields into TransferState on list load and strips detail-only keys', async () => {

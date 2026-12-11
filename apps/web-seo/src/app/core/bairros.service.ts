@@ -1,13 +1,25 @@
-import { Injectable, InjectionToken, PLATFORM_ID, TransferState, inject } from '@angular/core';
+import { isPlatformBrowser, isPlatformServer } from '@angular/common';
+import {
+  Injectable,
+  InjectionToken,
+  PLATFORM_ID,
+  TransferState,
+  inject,
+  makeStateKey,
+  signal,
+  type StateKey,
+} from '@angular/core';
 import {
   type BairroFaqItem,
   type BairroGuide,
   type BairroMedia,
+  type BairroNeighborLink,
   type BairroSummary,
   toBairroSummary,
 } from './bairros.types';
 import { FirebaseService } from './firebase.service';
 import {
+  type CatalogListLoadOptions,
   type CatalogLoadStatus,
   FirestoreCatalogRepository,
   type ServerCatalogReader,
@@ -17,11 +29,17 @@ import {
   isNonEmptyString,
   isPublishedDocument,
   isRecord,
+  normalizeSlug,
   pickNonEmptyString,
   pickValidArray,
   serializeTimestamp,
 } from './firestore.utils';
-import { isValidGeoCoordinates } from './lancamentos.helpers';
+import { type LancamentoSummary, isValidGeoCoordinates } from './lancamentos.helpers';
+
+export interface BairroDetailScopedContext {
+  readonly launches: readonly LancamentoSummary[];
+  readonly otherBairros: readonly BairroNeighborLink[];
+}
 
 export type ServerBairrosReader = ServerCatalogReader<BairroGuide>;
 
@@ -123,19 +141,44 @@ function mergeBairroStaticOgDefaults(remote: BairroGuide, fallback: BairroGuide)
   };
 }
 
+function stripUnusedBairroTransferFields(item: BairroGuide): BairroGuide {
+  const detail = { ...item } as Partial<BairroGuide>;
+  delete detail.tituloSeo;
+  delete detail.descricaoSeo;
+  delete detail.published;
+  delete detail.order;
+  delete detail.updatedAt;
+  if (detail.media) {
+    const media: BairroMedia = { ...detail.media };
+    delete media.ogImage;
+    delete media.ogImageWidth;
+    delete media.ogImageHeight;
+    detail.media = media;
+  }
+  return detail as BairroGuide;
+}
+
 @Injectable({ providedIn: 'root' })
 export class BairrosService {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly transferState = inject(TransferState);
+  private readonly scopedLaunchGuideCache = new Map<string, string | null>();
+  private readonly scopedLaunchGuideVersion = signal<number>(0);
+  private readonly scopedBairroContextCache = new Map<string, BairroDetailScopedContext>();
+  private readonly scopedBairroContextVersion = signal<number>(0);
+
   // On browser navigation, serve lazy-loaded static bairros immediately without
   // triggering a Firestore/App Check/reCAPTCHA load. Unknown slugs still fall
   // back to Firestore; live edits are picked up on SSR/prerendered loads.
   private readonly repository = new FirestoreCatalogRepository<BairroGuide, BairroSummary>({
     collection: BAIRROS_COLLECTION,
-    platformId: inject(PLATFORM_ID),
-    transferState: inject(TransferState),
+    platformId: this.platformId,
+    transferState: this.transferState,
     firebase: inject(FirebaseService),
     serverReader: inject(SERVER_BAIRROS_READER, { optional: true }),
     normalize: normalizeBairro,
     toSummary: toBairroSummary,
+    projectTransferDetail: stripUnusedBairroTransferFields,
     mergeStaticFallback: mergeBairroStaticOgDefaults,
     loadStaticFallback: () =>
       import('./bairros.data').then((module) =>
@@ -149,8 +192,82 @@ export class BairrosService {
   readonly isLoadingDetail = this.repository.isLoadingDetail;
   readonly listError = this.repository.listError;
 
-  loadBairros(): Promise<BairroSummary[]> {
-    return this.repository.loadList();
+  loadBairros(options?: CatalogListLoadOptions): Promise<BairroSummary[]> {
+    return this.repository.loadList(options);
+  }
+
+  private launchGuideSlugStateKey(launchSlug: string): StateKey<string | null> {
+    return makeStateKey<string | null>(`terraco:route:launch-bairro-guide:${launchSlug}`);
+  }
+
+  private bairroContextStateKey(slug: string): StateKey<BairroDetailScopedContext> {
+    return makeStateKey<BairroDetailScopedContext>(`terraco:route:bairro-context:${slug}`);
+  }
+
+  setScopedLaunchGuideSlug(launchSlug: string, guideSlug: string | null): void {
+    const resolved = normalizeSlug(launchSlug);
+    if (!resolved) {
+      return;
+    }
+    this.scopedLaunchGuideCache.set(resolved, guideSlug);
+    this.scopedLaunchGuideVersion.update((v) => v + 1);
+    if (isPlatformServer(this.platformId)) {
+      this.transferState.set(this.launchGuideSlugStateKey(resolved), guideSlug);
+    }
+  }
+
+  getScopedLaunchGuideSlug(launchSlug: string): string | null | undefined {
+    this.scopedLaunchGuideVersion();
+    const resolved = normalizeSlug(launchSlug);
+    if (!resolved) {
+      return undefined;
+    }
+    if (this.scopedLaunchGuideCache.has(resolved)) {
+      return this.scopedLaunchGuideCache.get(resolved);
+    }
+    if (isPlatformBrowser(this.platformId)) {
+      const key = this.launchGuideSlugStateKey(resolved);
+      if (this.transferState.hasKey(key)) {
+        const transferred = this.transferState.get(key, null);
+        this.transferState.remove(key);
+        this.scopedLaunchGuideCache.set(resolved, transferred);
+        return transferred;
+      }
+    }
+    return undefined;
+  }
+
+  setScopedBairroContext(slug: string, context: BairroDetailScopedContext): void {
+    const resolved = normalizeSlug(slug);
+    if (!resolved) {
+      return;
+    }
+    this.scopedBairroContextCache.set(resolved, context);
+    this.scopedBairroContextVersion.update((v) => v + 1);
+    if (isPlatformServer(this.platformId)) {
+      this.transferState.set(this.bairroContextStateKey(resolved), context);
+    }
+  }
+
+  getScopedBairroContext(slug: string): BairroDetailScopedContext | undefined {
+    this.scopedBairroContextVersion();
+    const resolved = normalizeSlug(slug);
+    if (!resolved) {
+      return undefined;
+    }
+    if (this.scopedBairroContextCache.has(resolved)) {
+      return this.scopedBairroContextCache.get(resolved);
+    }
+    if (isPlatformBrowser(this.platformId)) {
+      const key = this.bairroContextStateKey(resolved);
+      if (this.transferState.hasKey(key)) {
+        const transferred = this.transferState.get(key, { launches: [], otherBairros: [] });
+        this.transferState.remove(key);
+        this.scopedBairroContextCache.set(resolved, transferred);
+        return transferred;
+      }
+    }
+    return undefined;
   }
 
   loadBySlug(slug: string): Promise<BairroGuide | undefined> {

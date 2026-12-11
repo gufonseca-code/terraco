@@ -43,14 +43,16 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
         transform var(--duration-spring-fast) var(--ease-spring-fast);
     }
 
-    .m3e-plan-item:not([aria-selected='true']):not(:last-child)::after {
-      content: '';
-      position: absolute;
-      inset-inline: 0;
-      bottom: 0;
-      height: 1px;
-      background-color: var(--terraco-border-subtle);
-      pointer-events: none;
+    @media (min-width: 768px) {
+      .m3e-plan-item:not([aria-selected='true']):not(:last-child)::after {
+        content: '';
+        position: absolute;
+        inset-inline: 0;
+        bottom: 0;
+        height: 1px;
+        background-color: var(--terraco-border-subtle);
+        pointer-events: none;
+      }
     }
 
     .m3e-plan-item[aria-selected='true'] {

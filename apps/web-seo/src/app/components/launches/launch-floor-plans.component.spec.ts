@@ -481,10 +481,13 @@ describe('LaunchFloorPlansComponent', () => {
       });
     });
 
-    const mobileSelector = fixture.nativeElement.querySelector(
-      '[role="group"][aria-label="Selecionar planta"]',
+    const unifiedSelector = fixture.nativeElement.querySelector(
+      '[role="listbox"][aria-label="Lista de plantas"]',
     ) as HTMLElement | null;
-    expect(mobileSelector?.classList.contains('terraco-scroll-strip')).toBe(true);
+    expect(unifiedSelector?.classList.contains('terraco-scroll-strip')).toBe(true);
+    expect(
+      fixture.nativeElement.querySelector('[role="group"][aria-label="Selecionar planta"]'),
+    ).toBeNull();
 
     expect(restingBorderRadius).toBe('var(--radius-morph-pill)');
     expect(selectedBorderRadius).toBe('var(--radius-morph-active)');
@@ -582,7 +585,7 @@ describe('LaunchFloorPlansComponent', () => {
     expect(planDocLinks[1]?.getAttribute('download')).toBe('prime-view-memorial-descritivo.pdf');
   });
 
-  it('renders semantic hidden markup for all inactive floor plans including specs, payment examples, and lazy images', async () => {
+  it('renders each floor plan once in the unified listbox with zero hidden inactive articles and supports keyboard selection', async () => {
     const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view');
     expect(primeView).toBeDefined();
     expect(primeView?.plantas?.length).toBe(7);
@@ -591,27 +594,30 @@ describe('LaunchFloorPlansComponent', () => {
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
-    const inactiveArticles = Array.from(
-      host.querySelectorAll<HTMLElement>('[data-testid="inactive-floor-plan"]'),
+    expect(host.querySelectorAll('[data-testid="inactive-floor-plan"]')).toHaveLength(0);
+    expect(host.querySelectorAll('[role="group"][aria-label="Selecionar planta"]')).toHaveLength(0);
+
+    const listbox = host.querySelector<HTMLElement>(
+      '[role="listbox"][aria-label="Lista de plantas"]',
     );
-    expect(inactiveArticles).toHaveLength(6);
+    expect(listbox).not.toBeNull();
+    const options = Array.from(listbox?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
+    expect(options).toHaveLength(7);
 
-    for (const article of inactiveArticles) {
-      expect(article.hasAttribute('hidden')).toBe(true);
-      const img = article.querySelector('img');
-      expect(img?.getAttribute('loading')).toBe('lazy');
-      expect(img?.getAttribute('decoding')).toBe('async');
-      expect(img?.getAttribute('src')).toBeTruthy();
-      expect(img?.getAttribute('alt')).toBeTruthy();
-    }
-
-    const fullText = host.textContent ?? '';
-    for (const plan of primeView!.plantas!) {
-      expect(fullText).toContain(plan.titulo);
-      expect(fullText).toContain(plan.metragem);
-      if (plan.parcelaExemplo) {
-        expect(fullText).toContain(plan.parcelaExemplo);
+    for (let i = 0; i < primeView!.plantas!.length; i++) {
+      const plan = primeView!.plantas![i]!;
+      const optionText = options[i]?.textContent ?? '';
+      expect(optionText).toContain(plan.titulo);
+      expect(optionText).toContain(plan.metragem);
+      expect(optionText).toContain(plan.quartos);
+      if (plan.precoAPartirDe) {
+        expect(optionText).toContain('A partir de');
       }
     }
+
+    // Keyboard navigation on the unified listbox updates the active floor plan
+    listbox!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.activePlan()?.id).toBe(primeView!.plantas![1]!.id);
   });
 });

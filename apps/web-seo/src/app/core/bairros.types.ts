@@ -37,6 +37,15 @@ export interface BairroSummary {
   updatedAt?: string | null;
 }
 
+/**
+ * Minimal neighbor link serialized for `/bairros/:slug` sibling chips and
+ * nearby-guide links without embedding full `BairroSummary` objects in `ng-state`.
+ */
+export interface BairroNeighborLink {
+  readonly slug: string;
+  readonly nome: string;
+}
+
 export interface BairroGuide extends BairroSummary {
   uf: string;
   tituloSeo: string;

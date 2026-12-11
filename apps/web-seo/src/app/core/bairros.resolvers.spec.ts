@@ -8,7 +8,11 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { bairrosRoutes } from '../bairros.routes';
 import { BAIRROS_BH, type BairroGuide } from './bairros.data';
-import { bairroDetailResolver, bairrosListResolver } from './bairros.resolvers';
+import {
+  bairroDetailContextResolver,
+  bairroDetailResolver,
+  bairrosListResolver,
+} from './bairros.resolvers';
 import { BairrosService } from './bairros.service';
 import { toBairroSummary } from './bairros.types';
 
@@ -24,11 +28,11 @@ describe('bairros resolvers', () => {
   const estoril = BAIRROS_BH.find((item) => item.slug === 'estoril')!;
   const summaries = BAIRROS_BH.map(toBairroSummary);
 
-  it('registers bairrosListResolver alongside bairroDetailResolver on the :slug route', () => {
+  it('registers bairroDetailContextResolver alongside bairroDetailResolver on the :slug route without full list resolvers', () => {
     const detailRoute = bairrosRoutes.find((route) => route.path === ':slug');
-    expect(detailRoute?.resolve).toMatchObject({
-      bairros: bairrosListResolver,
+    expect(detailRoute?.resolve).toEqual({
       bairro: bairroDetailResolver,
+      bairroContext: bairroDetailContextResolver,
     });
   });
 
@@ -152,5 +156,90 @@ describe('bairros resolvers', () => {
     expect(cachedResult).toEqual(estoril);
 
     resolveLoad(estoril);
+  });
+
+  it('loads scoped bairro context on the server with transferList: false and minimal neighbor links', async () => {
+    const loadBySlug = vi.fn().mockResolvedValue(estoril);
+    const loadBairros = vi.fn().mockResolvedValue(summaries);
+    const loadLancamentos = vi.fn().mockResolvedValue([]);
+    const setScopedBairroContext = vi.fn();
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: PLATFORM_ID, useValue: 'server' },
+        {
+          provide: BairrosService,
+          useValue: {
+            loadBySlug,
+            loadBairros,
+            setScopedBairroContext,
+            getScopedBairroContext: vi.fn().mockReturnValue(null),
+            bairros: signal([]),
+          },
+        },
+        {
+          provide: (await import('./lancamentos.service')).LancamentosService,
+          useValue: {
+            loadLancamentos,
+            lancamentos: signal([]),
+          },
+        },
+      ],
+    });
+
+    const result = (await TestBed.runInInjectionContext(() =>
+      bairroDetailContextResolver(createRouteSnapshot('estoril'), dummyState),
+    )) as import('./bairros.service').BairroDetailScopedContext | null;
+
+    expect(loadBairros).toHaveBeenCalledWith({ transferList: false });
+    expect(loadLancamentos).toHaveBeenCalledWith({ transferList: false });
+    expect(setScopedBairroContext).toHaveBeenCalledWith('estoril', result);
+    expect(
+      result?.otherBairros.every((item) => Object.keys(item).sort().join(',') === 'nome,slug'),
+    ).toBe(true);
+    expect(result?.otherBairros.some((item) => item.slug === 'estoril')).toBe(false);
+  });
+
+  it('hydrates scoped bairro context on the browser without triggering full list loads', async () => {
+    const scoped = {
+      matchingLaunches: [],
+      nearbyLaunches: [],
+      otherBairros: [{ slug: 'prado', nome: 'Prado' }],
+    };
+    const loadBairros = vi.fn().mockResolvedValue(summaries);
+    const loadLancamentos = vi.fn().mockResolvedValue([]);
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: PLATFORM_ID, useValue: 'browser' },
+        {
+          provide: BairrosService,
+          useValue: {
+            getScopedBairroContext: vi.fn().mockReturnValue(scoped),
+            loadBairros,
+            bairros: signal([]),
+          },
+        },
+        {
+          provide: (await import('./lancamentos.service')).LancamentosService,
+          useValue: {
+            loadLancamentos,
+            lancamentos: signal([]),
+          },
+        },
+      ],
+    });
+
+    const result = TestBed.runInInjectionContext(() =>
+      bairroDetailContextResolver(createRouteSnapshot('estoril'), dummyState),
+    );
+
+    expect(result).toEqual(scoped);
+    expect(loadBairros).not.toHaveBeenCalled();
+    expect(loadLancamentos).not.toHaveBeenCalled();
   });
 });

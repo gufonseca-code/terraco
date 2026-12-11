@@ -145,9 +145,22 @@ describe('BairrosService', () => {
       expect(merged?.media?.ogImage).toBe(staticEstoril.media?.ogImage);
       expect(merged?.media?.ogImageWidth).toBe(staticEstoril.media?.ogImageWidth);
       expect(merged?.media?.ogImageHeight).toBe(staticEstoril.media?.ogImageHeight);
-      expect(transferState.get(ESTORIL_DETAIL_STATE_KEY, null)?.media?.ogImage).toBe(
-        staticEstoril.media?.ogImage,
-      );
+
+      const transferred = transferState.get(ESTORIL_DETAIL_STATE_KEY, null) as unknown as Record<
+        string,
+        unknown
+      > | null;
+      expect(transferred).not.toBeNull();
+      expect('tituloSeo' in transferred!).toBe(false);
+      expect('descricaoSeo' in transferred!).toBe(false);
+      expect('published' in transferred!).toBe(false);
+      expect('order' in transferred!).toBe(false);
+      expect('updatedAt' in transferred!).toBe(false);
+      const transferredMedia = transferred!['media'] as Record<string, unknown> | undefined;
+      expect(transferredMedia?.['url']).toBe(staticEstoril.media?.url);
+      expect('ogImage' in (transferredMedia ?? {})).toBe(false);
+      expect('ogImageWidth' in (transferredMedia ?? {})).toBe(false);
+      expect('ogImageHeight' in (transferredMedia ?? {})).toBe(false);
 
       const preserved = await service.loadBySlug('prado');
       expect(preserved?.nome).toBe('Prado (Live)');

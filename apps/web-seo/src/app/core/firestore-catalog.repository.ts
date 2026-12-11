@@ -26,6 +26,16 @@ export type BrowserReadPolicy = 'static-first' | 'firestore-first';
 
 export type CatalogLoadStatus = 'idle' | 'loading' | 'loaded' | 'not-found' | 'error';
 
+export interface CatalogListLoadOptions {
+  /**
+   * Controls whether the server writes the loaded list into `TransferState`.
+   * Defaults to `true` for catalog/index routes; detail routes pass `false` so
+   * SSR can render related items without serializing full catalog arrays into
+   * `ng-state`.
+   */
+  readonly transferList?: boolean;
+}
+
 export interface FirestoreCatalogRepositoryConfig<
   TFull extends CatalogItemBase,
   TSummary extends { slug: string },
@@ -89,8 +99,17 @@ export class FirestoreCatalogRepository<
     this.hydrateListFromTransferState();
   }
 
-  async loadList(): Promise<TSummary[]> {
+  async loadList(options?: CatalogListLoadOptions): Promise<TSummary[]> {
+    const transferList = options?.transferList ?? true;
     if (this.listLoaded || this.listError()) {
+      if (
+        transferList &&
+        this.listLoaded &&
+        isPlatformServer(this.config.platformId) &&
+        !this.config.transferState.hasKey(this.listStateKey)
+      ) {
+        this.writeListToTransferState(this.items());
+      }
       return this.items();
     }
 
@@ -98,11 +117,19 @@ export class FirestoreCatalogRepository<
       return this.items();
     }
 
-    return this.executeLoadList();
+    return this.executeLoadList(transferList);
   }
 
-  private executeLoadList(): Promise<TSummary[]> {
+  private executeLoadList(transferList = true): Promise<TSummary[]> {
     if (this.listInFlight) {
+      if (transferList && isPlatformServer(this.config.platformId)) {
+        return this.listInFlight.then((summaries) => {
+          if (this.listLoaded && !this.config.transferState.hasKey(this.listStateKey)) {
+            this.writeListToTransferState(summaries);
+          }
+          return summaries;
+        });
+      }
       return this.listInFlight;
     }
 
@@ -112,13 +139,13 @@ export class FirestoreCatalogRepository<
         ? this.loadStaticFallback()
             .then((staticItems) =>
               staticItems.length > 0
-                ? this.commitListResult(staticItems)
-                : this.fetchListFromFirestore('empty'),
+                ? this.commitListResult(staticItems, transferList)
+                : this.fetchListFromFirestore('empty', transferList),
             )
-            .catch(() => this.fetchListFromFirestore('failed'))
-        : this.fetchListFromFirestore('unloaded')
+            .catch(() => this.fetchListFromFirestore('failed', transferList))
+        : this.fetchListFromFirestore('unloaded', transferList)
     )
-      .catch(() => this.commitListError())
+      .catch(() => this.commitListError(transferList))
       .finally(() => {
         this.listInFlight = null;
         this.isLoadingList.set(false);
@@ -633,11 +660,14 @@ export class FirestoreCatalogRepository<
 
   private async fetchListFromFirestore(
     staticState: 'unloaded' | 'empty' | 'failed' = 'unloaded',
+    transferList = true,
   ): Promise<TSummary[]> {
     if (isPlatformServer(this.config.platformId)) {
       if (!this.config.serverReader) {
         const fallback = await this.tryLoadStaticFallback();
-        return fallback ? this.commitListResult(fallback) : this.commitListError();
+        return fallback
+          ? this.commitListResult(fallback, transferList)
+          : this.commitListError(transferList);
       }
       try {
         const items = await withTimeout(
@@ -646,15 +676,17 @@ export class FirestoreCatalogRepository<
         );
         if (items.length > 0) {
           const mergedItems = await this.mergeListWithStaticFallback(items);
-          return this.commitListResult(this.sortByOrder(mergedItems));
+          return this.commitListResult(this.sortByOrder(mergedItems), transferList);
         }
         const fallback = await this.tryLoadStaticFallback();
-        return fallback ? this.commitListResult(fallback) : this.commitListError();
+        return fallback
+          ? this.commitListResult(fallback, transferList)
+          : this.commitListError(transferList);
       } catch {
         const fallback = await this.tryLoadStaticFallback();
         return fallback && fallback.length > 0
-          ? this.commitListResult(fallback)
-          : this.commitListError();
+          ? this.commitListResult(fallback, transferList)
+          : this.commitListError(transferList);
       }
     }
 
@@ -662,13 +694,15 @@ export class FirestoreCatalogRepository<
       const db = await this.config.firebase.getFirestore();
       if (!db) {
         if (staticState === 'failed') {
-          return this.commitListError();
+          return this.commitListError(transferList);
         }
         if (staticState === 'empty') {
-          return this.commitListResult([]);
+          return this.commitListResult([], transferList);
         }
         const fallback = await this.tryLoadStaticFallback();
-        return fallback ? this.commitListResult(fallback) : this.commitListError();
+        return fallback
+          ? this.commitListResult(fallback, transferList)
+          : this.commitListError(transferList);
       }
 
       const { collection, getDocs, limit, orderBy, query, where } =
@@ -716,24 +750,26 @@ export class FirestoreCatalogRepository<
           items,
           staticState !== 'unloaded',
         );
-        return this.commitListResult(this.sortByOrder(mergedItems));
+        return this.commitListResult(this.sortByOrder(mergedItems), transferList);
       }
       if (staticState === 'failed') {
-        return this.commitListError();
+        return this.commitListError(transferList);
       }
       if (staticState === 'empty') {
-        return this.commitListResult([]);
+        return this.commitListResult([], transferList);
       }
       const fallback = await this.tryLoadStaticFallback();
-      return fallback ? this.commitListResult(fallback) : this.commitListError();
+      return fallback
+        ? this.commitListResult(fallback, transferList)
+        : this.commitListError(transferList);
     } catch {
       if (staticState !== 'unloaded') {
-        return this.commitListError();
+        return this.commitListError(transferList);
       }
       const fallback = await this.tryLoadStaticFallback();
       return fallback && fallback.length > 0
-        ? this.commitListResult(fallback)
-        : this.commitListError();
+        ? this.commitListResult(fallback, transferList)
+        : this.commitListError(transferList);
     }
   }
 
@@ -821,11 +857,8 @@ export class FirestoreCatalogRepository<
         undefined,
         staticState !== 'unloaded',
       );
-      return this.commitDetailResult(slug, merged);
       const resolvedItem =
-        staticState === 'unloaded'
-          ? await this.mergeWithStaticDefaults(slug, normalized)
-          : normalized;
+        staticState === 'unloaded' ? await this.mergeWithStaticDefaults(slug, merged) : merged;
       return this.commitDetailResult(slug, resolvedItem);
     } catch {
       if (staticState !== 'unloaded') {
@@ -837,35 +870,39 @@ export class FirestoreCatalogRepository<
     }
   }
 
-  private commitListResult(items: readonly (TFull | TSummary)[]): TSummary[] {
+  private commitListResult(items: readonly (TFull | TSummary)[], transferList = true): TSummary[] {
     const summaries = items.map(this.config.toSummary);
     this.items.set(summaries);
     this.listError.set(false);
 
-    if (isPlatformServer(this.config.platformId)) {
+    if (isPlatformServer(this.config.platformId) && transferList) {
       this.config.transferState.remove(this.listErrorStateKey);
     }
 
     if (summaries.length > 0) {
       this.listLoaded = true;
-      if (isPlatformServer(this.config.platformId)) {
-        const dedupedSummaries = summaries.filter(
-          (summary) => !this.config.transferState.hasKey(this.detailStateKey(summary.slug)),
-        );
-        if (dedupedSummaries.length > 0) {
-          this.config.transferState.set(this.listStateKey, dedupedSummaries);
-        } else {
-          this.config.transferState.remove(this.listStateKey);
-        }
+      if (isPlatformServer(this.config.platformId) && transferList) {
+        this.writeListToTransferState(summaries);
       }
     }
 
     return summaries;
   }
 
-  private commitListError(): TSummary[] {
+  private writeListToTransferState(summaries: readonly TSummary[]): void {
+    const dedupedSummaries = summaries.filter(
+      (summary) => !this.config.transferState.hasKey(this.detailStateKey(summary.slug)),
+    );
+    if (dedupedSummaries.length > 0) {
+      this.config.transferState.set(this.listStateKey, dedupedSummaries);
+    } else {
+      this.config.transferState.remove(this.listStateKey);
+    }
+  }
+
+  private commitListError(transferList = true): TSummary[] {
     this.listError.set(true);
-    if (isPlatformServer(this.config.platformId)) {
+    if (isPlatformServer(this.config.platformId) && transferList) {
       this.config.transferState.set(this.listErrorStateKey, true);
     }
     return [];

@@ -912,4 +912,57 @@ describe('SeoService', () => {
       expect(getJsonLdScripts()).toHaveLength(0);
     });
   });
+
+  describe('browser hydration with transfer-stripped SEO fields', () => {
+    it('preserves SSR head tags and JSON-LD when updateBairroMeta runs with stripped SEO fields', () => {
+      const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+      service.updateBairroMeta(estoril);
+
+      const ssrTitle = title.getTitle();
+      const ssrDescription = getMetaDescription();
+      const ssrOgImage = getMetaContent('property="og:image"');
+      const ssrJsonLd = getJsonLdScripts()[0]?.textContent;
+
+      const strippedBairro = {
+        ...estoril,
+        tituloSeo: undefined,
+        descricaoSeo: undefined,
+        media: {
+          ...estoril.media,
+          ogImage: undefined,
+          ogImageWidth: undefined,
+          ogImageHeight: undefined,
+        },
+      } as unknown as BairroGuide;
+
+      service.updateBairroMeta(strippedBairro);
+
+      expect(title.getTitle()).toBe(ssrTitle);
+      expect(getMetaDescription()).toBe(ssrDescription);
+      expect(getMetaContent('property="og:image"')).toBe(ssrOgImage);
+      expect(getJsonLdScripts()[0]?.textContent).toBe(ssrJsonLd);
+    });
+
+    it('preserves SSR head tags and JSON-LD when updateLancamentoDetailMeta runs with stripped ogImage', () => {
+      const primeView = LANCAMENTOS.find((l) => l.slug === 'prime-view')!;
+      service.updateLancamentoDetailMeta(primeView);
+
+      const ssrTitle = title.getTitle();
+      const ssrOgImage = getMetaContent('property="og:image"');
+      const ssrJsonLd = getJsonLdScripts()[0]?.textContent;
+
+      const strippedLaunch = {
+        ...primeView,
+        ogImage: undefined,
+        ogImageWidth: undefined,
+        ogImageHeight: undefined,
+      } as unknown as Lancamento;
+
+      service.updateLancamentoDetailMeta(strippedLaunch);
+
+      expect(title.getTitle()).toBe(ssrTitle);
+      expect(getMetaContent('property="og:image"')).toBe(ssrOgImage);
+      expect(getJsonLdScripts()[0]?.textContent).toBe(ssrJsonLd);
+    });
+  });
 });

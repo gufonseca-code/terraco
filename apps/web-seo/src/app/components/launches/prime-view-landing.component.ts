@@ -68,9 +68,14 @@ export class PrimeViewLandingComponent {
   readonly item = input.required<Lancamento>();
   readonly itemSlug = computed(() => this.item().slug);
 
-  readonly otherLaunches = computed<readonly LancamentoSummary[]>(() =>
-    this.lancamentosService.lancamentos().filter((launch) => launch.slug !== this.item().slug),
-  );
+  readonly otherLaunches = computed<readonly LancamentoSummary[]>(() => {
+    const slug = this.item().slug;
+    const scoped = this.lancamentosService.getScopedRelatedLaunches?.(slug);
+    if (scoped !== undefined) {
+      return scoped;
+    }
+    return this.lancamentosService.lancamentos().filter((launch) => launch.slug !== slug);
+  });
 
   readonly hasPrice = computed(() => {
     const price = this.item().precoAPartirDe;
@@ -103,6 +108,11 @@ export class PrimeViewLandingComponent {
   readonly hasFaqs = computed(() => Boolean(this.item().faqs?.length));
 
   readonly bairroGuideSlug = computed<string | null>(() => {
+    const slug = this.item().slug;
+    const scoped = this.bairrosService.getScopedLaunchGuideSlug?.(slug);
+    if (scoped !== undefined) {
+      return scoped;
+    }
     const currentBairro = this.item().bairro;
     const match = this.bairrosService
       .bairros()

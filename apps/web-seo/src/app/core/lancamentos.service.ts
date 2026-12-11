@@ -1,3 +1,4 @@
+import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import {
   Injectable,
   InjectionToken,
@@ -5,10 +6,13 @@ import {
   TransferState,
   computed,
   inject,
+  makeStateKey,
   signal,
+  type StateKey,
 } from '@angular/core';
 import { FirebaseService } from './firebase.service';
 import {
+  type CatalogListLoadOptions,
   type CatalogLoadStatus,
   FirestoreCatalogRepository,
   type ServerCatalogReader,
@@ -18,6 +22,7 @@ import {
   isNonEmptyString,
   isPublishedDocument,
   isRecord,
+  normalizeSlug,
   pickNonEmptyString,
   pickValidArray,
   serializeTimestamp,
@@ -408,14 +413,22 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
 }
 
 function stripUnusedLaunchTransferFields(item: Lancamento): Lancamento {
-  const detail: Lancamento = { ...item };
+  const detail = { ...item } as Partial<Lancamento>;
   delete detail.specBands;
   delete detail.parkingPolicy;
   delete detail.maxIncludedParkingSpots;
   delete detail.published;
   delete detail.order;
   delete detail.updatedAt;
-  return detail;
+  delete detail.ogImage;
+  delete detail.ogImageWidth;
+  delete detail.ogImageHeight;
+  delete detail.searchTokens;
+  delete detail.precoMaximo;
+  delete detail.corCapa;
+  delete detail.whatsappMensagem;
+  delete detail.tags;
+  return detail as Lancamento;
 }
 
 function mergeLaunchStaticOgDefaults(remote: Lancamento, fallback: Lancamento): Lancamento {
@@ -458,13 +471,18 @@ function mergeStaticLaunchDefaults(item: Lancamento, staticFallback: Lancamento)
 
 @Injectable({ providedIn: 'root' })
 export class LancamentosService {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly transferState = inject(TransferState);
+  private readonly scopedRelatedLaunchesCache = new Map<string, readonly LancamentoSummary[]>();
+  private readonly scopedRelatedVersion = signal<number>(0);
+
   // On browser navigation, serve lazy-loaded static launches immediately without
   // triggering a Firestore/App Check/reCAPTCHA load. Unknown slugs still fall
   // back to Firestore; live edits are picked up on SSR/prerendered loads.
   private readonly repository = new FirestoreCatalogRepository<Lancamento, LancamentoSummary>({
     collection: LAUNCHES_COLLECTION,
-    platformId: inject(PLATFORM_ID),
-    transferState: inject(TransferState),
+    platformId: this.platformId,
+    transferState: this.transferState,
     firebase: inject(FirebaseService),
     serverReader: inject(SERVER_LAUNCHES_READER, { optional: true }),
     normalize: normalizeLancamento,
@@ -538,8 +556,45 @@ export class LancamentosService {
    * Loads published launches from Cloud Firestore on SSR/prerendering and from
    * TransferState or lazy static fallback on browser hydration/SPA navigation.
    */
-  loadLancamentos(): Promise<LancamentoSummary[]> {
-    return this.repository.loadList();
+  loadLancamentos(options?: CatalogListLoadOptions): Promise<LancamentoSummary[]> {
+    return this.repository.loadList(options);
+  }
+
+  private relatedLaunchesStateKey(slug: string): StateKey<readonly LancamentoSummary[]> {
+    return makeStateKey<readonly LancamentoSummary[]>(`terraco:route:launch-related:${slug}`);
+  }
+
+  setScopedRelatedLaunches(slug: string, items: readonly LancamentoSummary[]): void {
+    const resolved = normalizeSlug(slug);
+    if (!resolved) {
+      return;
+    }
+    this.scopedRelatedLaunchesCache.set(resolved, items);
+    this.scopedRelatedVersion.update((v) => v + 1);
+    if (isPlatformServer(this.platformId)) {
+      this.transferState.set(this.relatedLaunchesStateKey(resolved), items);
+    }
+  }
+
+  getScopedRelatedLaunches(slug: string): readonly LancamentoSummary[] | undefined {
+    this.scopedRelatedVersion();
+    const resolved = normalizeSlug(slug);
+    if (!resolved) {
+      return undefined;
+    }
+    if (this.scopedRelatedLaunchesCache.has(resolved)) {
+      return this.scopedRelatedLaunchesCache.get(resolved);
+    }
+    if (isPlatformBrowser(this.platformId)) {
+      const key = this.relatedLaunchesStateKey(resolved);
+      if (this.transferState.hasKey(key)) {
+        const transferred = this.transferState.get(key, []);
+        this.transferState.remove(key);
+        this.scopedRelatedLaunchesCache.set(resolved, transferred);
+        return transferred;
+      }
+    }
+    return undefined;
   }
 
   /**
