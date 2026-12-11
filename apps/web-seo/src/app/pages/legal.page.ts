@@ -169,7 +169,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
                         appM3Button
                         variant="outline"
                         (click)="openCookiePreferences()"
-                        class="type-ui-meta inline-flex min-h-[44px] w-full items-center justify-center bg-canvas px-4 py-2 sm:w-auto"
+                        class="type-ui-meta inline-flex min-h-[44px] w-full items-center justify-center px-4 py-2 sm:w-auto"
                       >
                         Alterar preferências de cookies
                       </button>

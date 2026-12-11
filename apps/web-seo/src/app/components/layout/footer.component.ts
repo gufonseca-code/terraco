@@ -50,7 +50,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
             routerLink="/lancamentos"
             appM3Button
             variant="tonal"
-            class="inline-flex min-h-[44px] items-center justify-center bg-canvas px-5 py-3 text-body-md leading-ui-label text-ink shadow-chip hover:bg-surface focus-visible:text-ink"
+            class="inline-flex min-h-[44px] items-center justify-center px-5 py-3 text-body-md leading-ui-label shadow-chip focus-visible:text-ink"
           >
             Lançamentos
           </a>
@@ -59,8 +59,8 @@ import { TerracoLogoComponent } from './terraco-logo.component';
             target="_blank"
             rel="noopener noreferrer"
             appM3Button
-            variant="tonal"
-            class="inline-flex min-h-[44px] items-center justify-center bg-canvas px-6 py-3 text-body-md leading-ui-label text-ink shadow-chip hover:bg-surface focus-visible:text-ink"
+            variant="primary"
+            class="inline-flex min-h-[44px] items-center justify-center px-6 py-3 text-body-md leading-ui-label shadow-chip"
           >
             Falar no WhatsApp
           </a>

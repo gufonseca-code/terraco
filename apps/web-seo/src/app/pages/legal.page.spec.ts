@@ -117,6 +117,10 @@ describe('LegalPageComponent', () => {
 
     expect(preferencesBtn).toBeDefined();
     expect(preferencesBtn?.className).toContain('min-h-[44px]');
+    expect(preferencesBtn?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(preferencesBtn?.classList.contains('border-border-strong/70')).toBe(true);
+    expect(preferencesBtn?.classList.contains('bg-surface/80')).toBe(true);
+    expect(preferencesBtn?.classList.contains('bg-canvas')).toBe(false);
 
     preferencesBtn!.click();
     await fixture.whenStable();

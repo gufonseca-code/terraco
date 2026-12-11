@@ -52,6 +52,26 @@ describe('PageShellComponent', () => {
     skipLink?.click();
     await fixture.whenStable();
     expect(document.activeElement).toBe(main);
+
+    const footerLinks = Array.from(footers[0]?.querySelectorAll('a') ?? []);
+    const lancamentosCta = footerLinks.find((link) => link.textContent?.trim() === 'Lançamentos');
+    const whatsappCta = footerLinks.find(
+      (link) => link.textContent?.trim() === 'Falar no WhatsApp',
+    );
+
+    expect(lancamentosCta).toBeDefined();
+    expect(lancamentosCta?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(lancamentosCta?.classList.contains('bg-surface-container')).toBe(true);
+    expect(lancamentosCta?.classList.contains('bg-canvas')).toBe(false);
+    expect(lancamentosCta?.classList.contains('hover:bg-surface')).toBe(false);
+
+    expect(whatsappCta).toBeDefined();
+    expect(whatsappCta?.classList.contains('terraco-btn')).toBe(true);
+    expect(whatsappCta?.classList.contains('bg-action')).toBe(true);
+    expect(whatsappCta?.classList.contains('text-white')).toBe(true);
+    expect(whatsappCta?.classList.contains('bg-canvas')).toBe(false);
+    expect(whatsappCta?.classList.contains('hover:bg-surface')).toBe(false);
+    expect(whatsappCta?.classList.contains('text-ink')).toBe(false);
   });
 
   it('emits incremental hydration boundaries for footer (viewport/interaction) and cobogo backdrop (hydrate never) in SSR HTML', async () => {

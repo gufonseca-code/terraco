@@ -136,7 +136,8 @@ const BUTTON_VARIANT_CLASSES: Record<Exclude<M3ButtonVariant, 'dropdown'>, strin
   ghost:
     'terraco-btn cursor-pointer disabled:cursor-not-allowed font-medium text-ink-muted hover:bg-surface hover:text-ink',
   icon: 'terraco-m3-icon-btn cursor-pointer disabled:cursor-not-allowed',
-  inverse: 'terraco-btn cursor-pointer disabled:cursor-not-allowed',
+  inverse:
+    'terraco-btn cursor-pointer disabled:cursor-not-allowed bg-canvas text-ink font-medium hover:bg-surface',
 };
 
 const DARK_BUTTON_VARIANT_CLASSES: Partial<Record<Exclude<M3ButtonVariant, 'dropdown'>, string>> = {

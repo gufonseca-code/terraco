@@ -63,12 +63,13 @@
         <button
           type="button"
           appM3Button
-          variant="inverse"
+          variant="ghost"
+          tone="dark"
           (click)="resetZoom()"
           [disabled]="!isZoomed()"
           aria-label="Resetar zoom"
           data-testid="lightbox-desktop-zoom-reset"
-          class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-2.5 font-medium text-ink-inverse/80 enabled:hover:bg-ink-inverse/10 enabled:hover:text-ink-inverse disabled:opacity-40 lg:min-h-[36px]"
+          class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-2.5 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-ink-inverse/85 lg:min-h-[36px]"
         >
           Resetar
         </button>
@@ -83,8 +84,9 @@
           data-testid="lightbox-download-action"
           [attr.aria-label]="downloadLabel()"
           appM3Button
-          variant="inverse"
-          class="type-ui-meta inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 border border-ink-inverse/20 bg-ink/70 px-3 text-ink-inverse hover:border-ink-inverse/40 hover:bg-ink sm:px-4"
+          variant="outline"
+          tone="dark"
+          class="type-ui-meta inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 px-3 sm:px-4"
         >
           <app-icon name="download" svgClass="h-4 w-4 shrink-0" />
           <span class="hidden sm:inline">{{ downloadLabel() }}</span>

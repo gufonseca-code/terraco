@@ -427,7 +427,7 @@ describe('ImageLightboxComponent', () => {
     expect(readout.textContent?.trim()).toBe('100%');
   });
 
-  it('applies M3 inverse pill classes, disabled cursor guards, and spring media transitions', async () => {
+  it('applies M3 dark-tone ghost/outline classes, disabled cursor guards, and spring media transitions', async () => {
     await fixture.whenStable();
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
     stubDialogMethods(dialog);
@@ -456,10 +456,16 @@ describe('ImageLightboxComponent', () => {
     expect(resetBtn.classList.contains('terraco-m3-icon-btn')).toBe(false);
     expect(resetBtn.classList.contains('rounded-full')).toBe(false);
     expect(resetBtn.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+    expect(resetBtn.classList.contains('disabled:opacity-40')).toBe(true);
+    expect(resetBtn.classList.contains('text-ink-inverse/85')).toBe(true);
+    expect(resetBtn.classList.contains('bg-canvas')).toBe(false);
 
-    expect(downloadLink.classList.contains('terraco-btn')).toBe(true);
+    expect(downloadLink.classList.contains('terraco-m3-tonal-btn')).toBe(true);
     expect(downloadLink.classList.contains('terraco-m3-icon-btn')).toBe(false);
     expect(downloadLink.classList.contains('rounded-full')).toBe(false);
+    expect(downloadLink.classList.contains('border-ink-inverse/40')).toBe(true);
+    expect(downloadLink.classList.contains('text-ink-inverse/90')).toBe(true);
+    expect(downloadLink.classList.contains('bg-canvas')).toBe(false);
 
     expect(zoomOutBtn.classList.contains('disabled:cursor-not-allowed')).toBe(true);
 

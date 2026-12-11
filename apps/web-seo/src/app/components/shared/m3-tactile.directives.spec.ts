@@ -165,6 +165,10 @@ describe('M3 tactile directives', () => {
     expect(inverse.classList.contains('terraco-m3-icon-btn')).toBe(false);
     expect(inverse.classList.contains('cursor-pointer')).toBe(true);
     expect(inverse.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+    expect(inverse.classList.contains('bg-canvas')).toBe(true);
+    expect(inverse.classList.contains('text-ink')).toBe(true);
+    expect(inverse.classList.contains('font-medium')).toBe(true);
+    expect(inverse.classList.contains('hover:bg-surface')).toBe(true);
   });
 
   it('applies dropdown trigger classes without stacking .terraco-btn', async () => {
