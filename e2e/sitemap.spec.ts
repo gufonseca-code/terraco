@@ -53,8 +53,27 @@ test.describe('Sitemap generation', () => {
     expect(xml).toContain(
       `<loc>${siteUrl}/termos</loc>\n    <lastmod>${LEGAL_REVISIONS.termos.lastMod}</lastmod>`,
     );
+    const latestLaunchLastMod =
+      publishedLaunches
+        .map((item) => formatLastMod(item.updatedAt))
+        .filter((d): d is string => Boolean(d))
+        .sort()
+        .at(-1) ?? '2026-12-05';
+    const latestBairroLastMod =
+      publishedBairros
+        .map((item) => formatLastMod(item.updatedAt))
+        .filter((d): d is string => Boolean(d))
+        .sort()
+        .at(-1) ?? '2026-12-05';
+    const expectedNonLegalLastmods = [
+      latestLaunchLastMod > latestBairroLastMod ? latestLaunchLastMod : latestBairroLastMod,
+      latestLaunchLastMod,
+      ...publishedLaunches.map((item) => formatLastMod(item.updatedAt) ?? '2026-12-05'),
+      latestBairroLastMod,
+      ...publishedBairros.map((item) => formatLastMod(item.updatedAt) ?? '2026-12-05'),
+    ];
     const nonLegalLastmods = lastmods.slice(0, -2);
-    expect(nonLegalLastmods.every((d) => d === '2026-12-05')).toBe(true);
+    expect(nonLegalLastmods).toEqual(expectedNonLegalLastmods);
 
     const imageLocs = Array.from(xml.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)).map(
       (match) => match[1],

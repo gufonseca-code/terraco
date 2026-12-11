@@ -41,7 +41,7 @@ const BANNER_LEAVE_DURATION_MS = 200;
           (keydown.escape)="onDismiss()"
           animate.enter="terraco-toolbar-enter"
           animate.leave="terraco-toolbar-leave"
-          class="pointer-events-auto mx-auto w-full max-w-2xl rounded-xl border border-border-strong/50 bg-canvas px-3 py-2.5 text-ink shadow-floating motion-reduce:animate-none sm:px-5 sm:py-3"
+          class="pointer-events-auto mx-auto w-full max-w-2xl rounded-xl border border-border-strong/50 bg-canvas px-3 py-2 text-ink shadow-floating motion-reduce:animate-none sm:px-5 sm:py-3"
         >
           <div
             class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:flex sm:items-center sm:gap-2.5"
@@ -80,7 +80,7 @@ const BANNER_LEAVE_DURATION_MS = 200;
 
           <p
             id="consent-banner-description"
-            class="mt-1 type-ui-meta font-normal leading-snug text-ink-muted"
+            class="mt-0.5 type-ui-meta font-normal leading-tight text-ink-muted sm:mt-1 sm:leading-snug"
           >
             Usamos cookies de medição (Google Analytics 4) e marketing (Meta Pixel) para entender o
             uso do site e medir campanhas. Ferramentas opcionais de medição e marketing só são
@@ -93,7 +93,7 @@ const BANNER_LEAVE_DURATION_MS = 200;
             >.
           </p>
 
-          <div class="mt-2.5 flex items-center gap-2 sm:justify-end">
+          <div class="mt-2 flex items-center gap-2 sm:mt-2.5 sm:justify-end">
             <button
               type="button"
               appM3Button

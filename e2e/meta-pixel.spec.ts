@@ -166,7 +166,7 @@ test.describe('Consent-gated Meta Pixel & WhatsAppClick', () => {
     const detailPath = new URL(page.url()).pathname;
     const expectedSlug = detailPath.replace(/^\/lancamentos\//, '');
 
-    const detailWaLink = page.locator('main a[href^="https://wa.me/"]').first();
+    const detailWaLink = page.locator('#contato-whatsapp a[href^="https://wa.me/"]').first();
     await detailWaLink.scrollIntoViewIfNeeded();
     const [detailPopup] = await Promise.all([context.waitForEvent('page'), detailWaLink.click()]);
     await detailPopup.waitForLoadState('domcontentloaded');
