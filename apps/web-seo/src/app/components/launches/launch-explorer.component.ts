@@ -401,12 +401,7 @@ const TIPOLOGIA_FILTERS = [
                 stroke="#1F6F50"
                 stroke-width="2"
               />
-              <path
-                d="M90 128V52"
-                stroke="#1F6F50"
-                stroke-width="2"
-                stroke-linecap="round"
-              />
+              <path d="M90 128V52" stroke="#1F6F50" stroke-width="2" stroke-linecap="round" />
               <path
                 d="M90 92C72 90 60 78 60 64C76 64 88 74 90 92Z"
                 fill="#1F6F50"
@@ -418,7 +413,15 @@ const TIPOLOGIA_FILTERS = [
                 fill-opacity="0.72"
               />
               <circle cx="132" cy="36" r="10" fill="#F06A36" fill-opacity="0.85" />
-              <rect x="24" y="126" width="132" height="2" rx="1" fill="#1C1B19" fill-opacity="0.18" />
+              <rect
+                x="24"
+                y="126"
+                width="132"
+                height="2"
+                rx="1"
+                fill="#1C1B19"
+                fill-opacity="0.18"
+              />
             </svg>
           </div>
         }
