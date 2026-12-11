@@ -1,6 +1,6 @@
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { buildWhatsAppUrl } from './lancamentos.helpers';
+import { buildWhatsAppUrl } from './lancamentos.data';
 
 export const UTM_STORAGE_KEY = 'terraco_utm_v1';
 
