@@ -1,59 +1,390 @@
-import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DOCUMENT,
-  DestroyRef,
   ElementRef,
-  PLATFORM_ID,
   afterRenderEffect,
   computed,
-  effect,
   inject,
   linkedSignal,
-  signal,
-  untracked,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   FavoritesService,
   LancamentosService,
-  LiveAnnouncerService,
+  type Lancamento,
   UtmService,
-  ViewportInsetsService,
+  formatPriceOrConsult,
 } from '../../core';
-import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../shared/dialog.utils';
-import { M3ButtonDirective } from '../shared/m3-tactile.directives';
-import { ShareButtonComponent } from '../shared/share-button.component';
-import { TerracoIconComponent } from '../shared/terraco-icon.component';
-import { FavoritesComparisonDialogComponent } from './favorites-comparison-dialog.component';
-
-const MOBILE_VIEWPORT_QUERY = '(max-width: 639.98px)';
+import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialog.utils';
 
 @Component({
   selector: 'app-favorites-tray',
-  imports: [
-    FavoritesComparisonDialogComponent,
-    M3ButtonDirective,
-    ShareButtonComponent,
-    TerracoIconComponent,
-  ],
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './favorites-tray.component.html',
+  template: `
+    @if (savedLaunches().length > 0 && !isOpen()) {
+      <aside
+        aria-label="Lançamentos salvos"
+        animate.enter="terraco-toolbar-enter"
+        animate.leave="terraco-toolbar-leave"
+        class="fixed bottom-4 left-1/2 z-40 flex min-h-[56px] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded-pill border border-border-subtle bg-elevated px-3.5 py-2 shadow-floating sm:gap-3 sm:px-4"
+      >
+        <div class="flex items-center gap-2 pl-0.5 text-sm font-normal text-ink">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            class="h-4 w-4 shrink-0 text-highlight"
+          >
+            <path
+              d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
+            />
+          </svg>
+          <span class="whitespace-nowrap tabular-nums">
+            @if (savedCount() === 1) {
+              1 lançamento salvo
+            } @else {
+              {{ savedCount() }} lançamentos salvos
+            }
+          </span>
+        </div>
+
+        <button
+          type="button"
+          (click)="open()"
+          class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
+        >
+          {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
+        </button>
+
+        <button
+          type="button"
+          (click)="clearAll()"
+          aria-label="Limpar lançamentos salvos"
+          class="terraco-btn inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink"
+        >
+          Limpar
+        </button>
+      </aside>
+    }
+
+    <dialog
+      #dialogRef
+      closedby="any"
+      aria-labelledby="favorites-dialog-title"
+      (close)="onDialogClose()"
+      (pointerdown)="onDialogPointerDown($event)"
+      (pointerup)="onDialogPointerUp($event)"
+      class="terraco-modal-dialog m-0 mt-auto max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-lg border border-border-subtle bg-elevated p-0 text-ink shadow-floating open:flex sm:m-auto sm:rounded-lg"
+    >
+      @if (isOpen() && savedLaunches().length > 0) {
+        <header
+          class="flex items-start justify-between gap-4 border-b border-border-subtle px-5 py-4 sm:px-6 sm:py-5"
+        >
+          <div class="min-w-0">
+            <h2
+              id="favorites-dialog-title"
+              class="font-display text-xl leading-[1.2] font-medium tracking-[-0.02em] text-ink sm:text-2xl"
+            >
+              @if (savedCount() >= 2) {
+                Comparar lançamentos
+              } @else {
+                Lançamento salvo
+              }
+            </h2>
+            <p class="mt-1 text-sm font-normal text-ink-muted tabular-nums">
+              @if (savedCount() === 1) {
+                1 imóvel salvo para consulta rápida.
+              } @else {
+                {{ savedCount() }} imóveis salvos lado a lado.
+              }
+            </p>
+          </div>
+
+          <button
+            #closeButton
+            type="button"
+            autofocus
+            (click)="close()"
+            aria-label="Fechar comparador"
+            class="terraco-m3-icon-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink/25 hover:bg-surface"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="h-5 w-5"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="flex-1 overflow-auto">
+          <table class="w-full min-w-[560px] border-collapse text-left">
+            <thead>
+              <tr class="border-b border-border-subtle">
+                <th
+                  scope="col"
+                  class="sticky left-0 z-10 w-36 bg-elevated px-4 py-4 align-bottom text-[13px] font-medium text-ink-muted sm:w-44 sm:px-6"
+                >
+                  Comparativo
+                </th>
+                @for (launch of savedLaunches(); track launch.slug) {
+                  <th scope="col" class="min-w-[220px] px-4 py-4 align-top font-normal sm:px-5">
+                    <div class="flex flex-col gap-3">
+                      <a
+                        [routerLink]="['/lancamentos', launch.slug]"
+                        (click)="close()"
+                        class="group block overflow-hidden rounded-sm border border-border-subtle bg-surface"
+                      >
+                        <img
+                          [src]="launch.imagem"
+                          [alt]="launch.imagemAlt || launch.nome"
+                          [attr.width]="launch.imagemWidth"
+                          [attr.height]="launch.imagemHeight"
+                          loading="lazy"
+                          decoding="async"
+                          class="aspect-[16/10] w-full object-cover"
+                        />
+                      </a>
+
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          <a
+                            [routerLink]="['/lancamentos', launch.slug]"
+                            (click)="close()"
+                            class="font-display block text-base leading-[1.25] font-medium tracking-[-0.01em] text-ink hover:text-brand"
+                          >
+                            {{ launch.nome }}
+                          </a>
+                          <p class="mt-0.5 text-[13px] font-normal text-ink-muted">
+                            {{ launch.bairro }}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          (click)="removeLaunch(launch.slug)"
+                          [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
+                          class="terraco-btn inline-flex min-h-[36px] shrink-0 cursor-pointer items-center rounded-pill px-2.5 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+                        >
+                          Remover
+                        </button>
+                      </div>
+                    </div>
+                  </th>
+                }
+              </tr>
+            </thead>
+
+            <tbody class="divide-y divide-border-subtle text-[13px] leading-[1.5] text-ink">
+              <tr>
+                <th
+                  scope="row"
+                  class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
+                >
+                  Dormitórios
+                </th>
+                @for (launch of savedLaunches(); track launch.slug) {
+                  <td class="px-4 py-3.5 align-top font-normal sm:px-5">
+                    {{ formatValue(launch.quartos) }}
+                  </td>
+                }
+              </tr>
+
+              <tr>
+                <th
+                  scope="row"
+                  class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
+                >
+                  Metragem
+                </th>
+                @for (launch of savedLaunches(); track launch.slug) {
+                  <td class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5">
+                    {{ formatValue(launch.metragem) }}
+                  </td>
+                }
+              </tr>
+
+              <tr>
+                <th
+                  scope="row"
+                  class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
+                >
+                  Tipologias
+                </th>
+                @for (launch of savedLaunches(); track launch.slug) {
+                  <td class="px-4 py-3.5 align-top font-normal sm:px-5">
+                    {{ formatValue(launch.tipologias) }}
+                  </td>
+                }
+              </tr>
+
+              <tr>
+                <th
+                  scope="row"
+                  class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
+                >
+                  Vagas
+                </th>
+                @for (launch of savedLaunches(); track launch.slug) {
+                  <td class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5">
+                    {{ formatValue(launch.vagas) }}
+                  </td>
+                }
+              </tr>
+
+              <tr>
+                <th
+                  scope="row"
+                  class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
+                >
+                  Entrega
+                </th>
+                @for (launch of savedLaunches(); track launch.slug) {
+                  <td class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5">
+                    {{ formatValue(launch.entrega) }}
+                  </td>
+                }
+              </tr>
+
+              <tr>
+                <th
+                  scope="row"
+                  class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
+                >
+                  A partir de
+                </th>
+                @for (launch of savedLaunches(); track launch.slug) {
+                  <td class="px-4 py-3.5 align-top font-medium tabular-nums text-ink sm:px-5">
+                    {{ formatPrice(launch.precoAPartirDe) }}
+                  </td>
+                }
+              </tr>
+
+              <tr>
+                <th
+                  scope="row"
+                  class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
+                >
+                  Construtora
+                </th>
+                @for (launch of savedLaunches(); track launch.slug) {
+                  <td class="px-4 py-3.5 align-top font-normal sm:px-5">
+                    {{ formatValue(launch.construtora) }}
+                  </td>
+                }
+              </tr>
+
+              @if (hasAnySpecialConditions()) {
+                <tr>
+                  <th
+                    scope="row"
+                    class="sticky left-0 z-10 bg-elevated px-4 py-4 align-top font-medium text-ink-muted sm:px-6"
+                  >
+                    Condições especiais
+                  </th>
+                  @for (launch of savedLaunches(); track launch.slug) {
+                    <td class="px-4 py-4 align-top font-normal sm:px-5">
+                      @if (launch.condicoesEspeciais?.length) {
+                        <ul class="space-y-1.5">
+                          @for (
+                            cond of (launch.condicoesEspeciais ?? []).slice(0, 2);
+                            track $index
+                          ) {
+                            <li class="flex items-start gap-2">
+                              <span
+                                aria-hidden="true"
+                                class="mt-2 h-1.5 w-1.5 shrink-0 rounded-pill bg-accent"
+                              ></span>
+                              <span>{{ cond }}</span>
+                            </li>
+                          }
+                        </ul>
+                      } @else {
+                        <span class="text-ink-muted">Sob consulta</span>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+
+              <tr>
+                <th
+                  scope="row"
+                  class="sticky left-0 z-10 bg-elevated px-4 py-4 align-top font-medium text-ink-muted sm:px-6"
+                >
+                  Principais diferenciais
+                </th>
+                @for (launch of savedLaunches(); track launch.slug) {
+                  <td class="px-4 py-4 align-top font-normal sm:px-5">
+                    @if (launch.diferenciais.length > 0) {
+                      <ul class="space-y-1.5">
+                        @for (item of launch.diferenciais.slice(0, 3); track $index) {
+                          <li class="flex items-start gap-2">
+                            <span
+                              aria-hidden="true"
+                              class="mt-2 h-1.5 w-1.5 shrink-0 rounded-pill bg-brand"
+                            ></span>
+                            <span>{{ item }}</span>
+                          </li>
+                        }
+                      </ul>
+                    } @else {
+                      <span class="text-ink-muted">Sob consulta</span>
+                    }
+                  </td>
+                }
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <footer
+          class="flex flex-col items-stretch justify-between gap-3 border-t border-border-subtle bg-canvas px-5 py-4 sm:flex-row sm:items-center sm:px-6"
+        >
+          <p class="text-[13px] font-normal text-ink-muted">
+            Sem compromisso. Enviamos plantas, tabela e condições direto no seu WhatsApp.
+          </p>
+
+          <a
+            [href]="whatsappComparatorHref()"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-pill bg-brand px-5 text-[13px] font-medium text-ink-inverse hover:bg-brand-hover"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="h-4 w-4 shrink-0"
+            >
+              <path
+                d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"
+              />
+            </svg>
+            Receber esse comparativo no meu WhatsApp
+          </a>
+        </footer>
+      }
+    </dialog>
+  `,
 })
 export class FavoritesTrayComponent {
   private readonly favoritesService = inject(FavoritesService);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly utmService = inject(UtmService);
-  private readonly liveAnnouncer = inject(LiveAnnouncerService);
-  private readonly document = inject(DOCUMENT);
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly viewportInsets = inject(ViewportInsetsService);
-
-  readonly dialogStatusMessage = signal('');
-  readonly hydratingSlugs = signal<ReadonlySet<string>>(new Set());
-  readonly isMobileViewport = signal(false);
 
   readonly isOpen = linkedSignal<number, boolean>({
     source: () => this.savedLaunches().length,
@@ -65,54 +396,33 @@ export class FavoritesTrayComponent {
     },
   });
 
-  readonly dialogOpener = signal<HTMLElement | null>(null);
+  private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
 
-  private readonly trayRef = viewChild<ElementRef<HTMLElement>>('trayRef');
-  private readonly trayTriggerRef = viewChild<ElementRef<HTMLButtonElement>>('trayTriggerRef');
-  readonly trayTriggerElement = computed<HTMLElement | null>(
-    () => this.trayTriggerRef()?.nativeElement ?? null,
-  );
+  readonly savedLaunches = computed<Lancamento[]>(() => {
+    const favorites = this.favoritesService.favorites();
+    if (favorites.length === 0) {
+      return [];
+    }
 
-  private stopObservingInset: (() => void) | null = null;
-  private observedTrayElement: HTMLElement | null = null;
-  private pendingClearFocus = false;
-  private hydrationRunId = 0;
+    const bySlug = new Map(
+      this.lancamentosService.lancamentos().map((launch) => [launch.slug, launch]),
+    );
 
-  readonly savedLaunches = this.favoritesService.resolvedFavorites;
+    const matched: Lancamento[] = [];
+    for (const slug of favorites) {
+      const launch = bySlug.get(slug);
+      if (launch) {
+        matched.push(launch);
+      }
+    }
+    return matched;
+  });
 
   readonly savedCount = computed(() => this.savedLaunches().length);
 
-  readonly isTrayDeferredByConsent = computed(
-    () => this.isMobileViewport() && this.viewportInsets.consentBannerInset() > 0,
+  readonly hasAnySpecialConditions = computed(() =>
+    this.savedLaunches().some((launch) => (launch.condicoesEspeciais?.length ?? 0) > 0),
   );
-
-  readonly showFloatingTray = computed(
-    () => this.savedLaunches().length > 0 && !this.isOpen() && !this.isTrayDeferredByConsent(),
-  );
-
-  readonly comparisonShareUrl = computed(() =>
-    this.favoritesService.buildComparisonUrl(this.favoritesService.resolvedFavoriteSlugs()),
-  );
-
-  readonly comparisonShareTitle = computed(() => {
-    const launches = this.savedLaunches();
-    if (launches.length === 1 && launches[0]) {
-      return `${launches[0].nome} — Terraço`;
-    }
-    return `Comparativo de ${launches.length} lançamentos — Terraço`;
-  });
-
-  readonly comparisonShareText = computed(() => {
-    const launches = this.savedLaunches();
-    if (launches.length === 0) {
-      return 'Confira os lançamentos da Terraço em Belo Horizonte.';
-    }
-    if (launches.length === 1 && launches[0]) {
-      return `Confira ${launches[0].nome} (${launches[0].bairro}) na Terraço.`;
-    }
-    const names = launches.map((launch) => launch.nome).join(', ');
-    return `Compare estes lançamentos na Terraço: ${names}.`;
-  });
 
   readonly whatsappComparatorHref = computed(() => {
     const launches = this.savedLaunches();
@@ -126,7 +436,7 @@ export class FavoritesTrayComponent {
 
     if (formattedItems.length === 1) {
       return this.utmService.buildWhatsAppUrl(
-        `Oi! Salvei o lançamento ${formattedItems[0]} na Terraço e gostaria de receber as plantas, tabela e condições no meu WhatsApp.`,
+        `Oi! Salvei o lançamento ${formattedItems[0]} na Terraço e gostaria de receber o comparativo com plantas e condições no meu WhatsApp.`,
       );
     }
 
@@ -138,207 +448,78 @@ export class FavoritesTrayComponent {
     );
   });
 
+  private pressedOutsideDialog = false;
+
   constructor() {
-    this.setupMobileViewportListener();
-
-    effect(() => {
-      if (!this.favoritesService.pendingComparisonOpen()) {
-        return;
-      }
-
-      const favoriteSlugs = this.favoritesService.favorites();
-      const opener = untracked(() => this.favoritesService.pendingComparisonOpener());
-      if (favoriteSlugs.length === 0) {
-        this.favoritesService.pendingComparisonOpen.set(false);
-        this.favoritesService.pendingComparisonOpener.set(null);
-        return;
-      }
-
-      untracked(() => {
-        const knownSummarySlugs = new Set(
-          this.lancamentosService.lancamentos().map((launch) => launch.slug),
-        );
-        const missingSlugs = favoriteSlugs.filter(
-          (slug) => !this.lancamentosService.getBySlug(slug) && !knownSummarySlugs.has(slug),
-        );
-
-        this.favoritesService.pendingComparisonOpen.set(false);
-        this.favoritesService.pendingComparisonOpener.set(null);
-
-        if (this.savedLaunches().length > 0 && !this.isOpen()) {
-          this.open(opener);
-          if (missingSlugs.length > 0) {
-            void Promise.all(
-              missingSlugs.map((slug) =>
-                this.lancamentosService.loadBySlug(slug).catch(() => undefined),
-              ),
-            );
-          }
-          return;
-        }
-
-        if (missingSlugs.length === 0) {
-          return;
-        }
-
-        void Promise.all(
-          missingSlugs.map((slug) =>
-            this.lancamentosService.loadBySlug(slug).catch(() => undefined),
-          ),
-        ).then(() => {
-          if (this.savedLaunches().length > 0 && !this.isOpen()) {
-            this.open(opener);
-          }
-        });
-      });
-    });
-
     afterRenderEffect({
       write: () => {
-        const savedCount = this.savedLaunches().length;
-        if (this.pendingClearFocus && savedCount === 0 && !this.isOpen()) {
-          this.pendingClearFocus = false;
-          restoreFocus(null, getPageFocusFallback());
+        const dialog = this.dialogRef()?.nativeElement;
+        if (!dialog) {
+          return;
+        }
+        const shouldOpen = this.isOpen() && this.savedLaunches().length > 0;
+        if (shouldOpen && !dialog.open) {
+          dialog.showModal();
+        } else if (!shouldOpen && dialog.open) {
+          dialog.close();
         }
       },
     });
-
-    afterRenderEffect(() => {
-      const isTrayVisible = this.showFloatingTray();
-      const trayEl = this.trayRef()?.nativeElement ?? null;
-
-      if (isTrayVisible && trayEl && isPlatformBrowser(this.platformId)) {
-        if (this.observedTrayElement !== trayEl) {
-          this.stopObservingInset?.();
-          this.observedTrayElement = trayEl;
-          this.stopObservingInset = this.viewportInsets.observeElement(
-            'favorites-tray',
-            'bottom',
-            trayEl,
-            {
-              fallbackHeightPx: 56,
-              extraMarginPx: 16,
-            },
-          );
-        }
-      } else {
-        this.clearInsetObservation();
-      }
-    });
-
-    this.destroyRef.onDestroy(() => {
-      this.clearInsetObservation();
-    });
   }
 
-  private setupMobileViewportListener(): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
+  open(): void {
+    if (this.savedLaunches().length > 0) {
+      this.isOpen.set(true);
     }
-
-    const win = this.document.defaultView;
-    if (!win) {
-      return;
-    }
-
-    if (typeof win.matchMedia === 'function') {
-      const mediaQuery = win.matchMedia(MOBILE_VIEWPORT_QUERY);
-      this.isMobileViewport.set(mediaQuery.matches);
-      const onChange = (event: MediaQueryListEvent): void => {
-        this.isMobileViewport.set(event.matches);
-      };
-      mediaQuery.addEventListener?.('change', onChange);
-      this.destroyRef.onDestroy(() => {
-        mediaQuery.removeEventListener?.('change', onChange);
-      });
-      return;
-    }
-
-    this.isMobileViewport.set(win.innerWidth > 0 && win.innerWidth < 640);
-  }
-
-  private clearInsetObservation(): void {
-    this.stopObservingInset?.();
-    this.stopObservingInset = null;
-    this.observedTrayElement = null;
-  }
-
-  open(explicitOpener?: HTMLElement | null): void {
-    const launches = this.savedLaunches();
-    if (launches.length === 0) {
-      return;
-    }
-
-    this.dialogStatusMessage.set('');
-    if (isPlatformBrowser(this.platformId)) {
-      this.dialogOpener.set(explicitOpener ?? captureActiveElement());
-    }
-
-    const slugs = launches.map((launch) => launch.slug);
-    const missingSlugs = slugs.filter((slug) => !this.lancamentosService.getBySlug(slug));
-    const runId = ++this.hydrationRunId;
-
-    if (missingSlugs.length > 0) {
-      this.hydratingSlugs.update((current) => {
-        const next = new Set(current);
-        for (const slug of missingSlugs) {
-          next.add(slug);
-        }
-        return next;
-      });
-    }
-
-    this.isOpen.set(true);
-
-    void this.lancamentosService
-      .loadBySlugs(slugs)
-      .catch(() => undefined)
-      .finally(() => {
-        if (missingSlugs.length === 0) {
-          return;
-        }
-        if (this.hydrationRunId === runId) {
-          this.hydratingSlugs.set(new Set());
-          return;
-        }
-        this.hydratingSlugs.update((current) => {
-          const next = new Set(current);
-          for (const slug of missingSlugs) {
-            if (this.lancamentosService.getBySlug(slug)) {
-              next.delete(slug);
-            }
-          }
-          return next;
-        });
-      });
   }
 
   close(): void {
-    this.dialogStatusMessage.set('');
     this.isOpen.set(false);
   }
 
   removeLaunch(slug: string): void {
-    const launchName =
-      this.savedLaunches().find((launch) => launch.slug === slug)?.nome ?? 'Lançamento';
     this.favoritesService.toggle(slug);
-
-    const remaining = this.savedLaunches().length;
-    if (remaining > 0) {
-      const countLabel = remaining === 1 ? '1 lançamento salvo' : `${remaining} lançamentos salvos`;
-      this.dialogStatusMessage.set(`${launchName} removido dos salvos. ${countLabel}.`);
-      return;
-    }
-
-    this.dialogStatusMessage.set('');
-    this.liveAnnouncer.announce(`${launchName} removido dos salvos. Nenhum lançamento salvo.`);
   }
 
   clearAll(): void {
-    this.pendingClearFocus = true;
-    this.favoritesService.clear();
-    this.dialogStatusMessage.set('');
+    const slugs = this.savedLaunches().map((launch) => launch.slug);
+    for (const slug of slugs) {
+      this.favoritesService.toggle(slug);
+    }
     this.isOpen.set(false);
-    this.liveAnnouncer.announce('Todos os lançamentos salvos foram removidos.');
+  }
+
+  onDialogClose(): void {
+    if (this.isOpen()) {
+      this.isOpen.set(false);
+    }
+  }
+
+  onDialogPointerDown(event: PointerEvent): void {
+    if (supportsDialogClosedBy()) {
+      return;
+    }
+    const dialog = this.dialogRef()?.nativeElement;
+    this.pressedOutsideDialog = !!dialog && isPointerOutsideElement(event, dialog);
+  }
+
+  onDialogPointerUp(event: PointerEvent): void {
+    if (supportsDialogClosedBy()) {
+      return;
+    }
+    const dialog = this.dialogRef()?.nativeElement;
+    if (this.pressedOutsideDialog && dialog && isPointerOutsideElement(event, dialog)) {
+      this.close();
+    }
+    this.pressedOutsideDialog = false;
+  }
+
+  formatValue(value: string | undefined): string {
+    const trimmed = value?.trim();
+    return trimmed ? trimmed : 'Sob consulta';
+  }
+
+  formatPrice(value: number | undefined): string {
+    return formatPriceOrConsult(value);
   }
 }

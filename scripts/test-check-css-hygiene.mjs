@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
   findLightSurfaceBackdropBlurs,
   findWideTrackedUppercaseLabels,
 } from './check-css-hygiene.mjs';
-import { ROOT_DIR } from './lib/node-utils.mjs';
+
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 describe('scripts/check-css-hygiene.mjs template style rules', () => {
   const sampleHtmlPath = path.join(ROOT_DIR, 'apps/web-seo/src/app/sample.component.html');
