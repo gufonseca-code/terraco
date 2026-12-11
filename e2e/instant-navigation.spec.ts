@@ -723,7 +723,7 @@ test.describe('Instant navigation', () => {
     expect(imgBox!.height).toBeGreaterThan(0);
   });
 
-  test('prerenders homepage featured launches and hydrates mobile lead card without errors', async ({
+  test('prerenders homepage featured launches and hydrates mobile hero lead card without errors', async ({
     page,
     request,
     baseURL,
@@ -735,12 +735,14 @@ test.describe('Instant navigation', () => {
     expect(ssrHtml).toContain('id="lancamentos-selecionados"');
     expect(ssrHtml).toContain('Lançamentos selecionados em BH');
     expect(ssrHtml).not.toContain('id="featured-launches-placeholder"');
-    expect(ssrHtml).toMatch(
+    expect(ssrHtml).not.toMatch(
       /<app-launch-card\b[\s\S]*?prime-view\/cover\.webp[\s\S]*?<\/app-launch-card>/,
     );
-    expect(ssrHtml).toMatch(
-      /<img\b[^>]*prime-view\/cover\.webp[^>]*fetchpriority="high"[^>]*>|<img\b[^>]*fetchpriority="high"[^>]*prime-view\/cover\.webp[^>]*>/,
-    );
+    const highPriorityImgs = ssrHtml.match(/<img\b[^>]*fetchpriority="high"[^>]*>/gi) ?? [];
+    expect(highPriorityImgs).toHaveLength(1);
+    expect(highPriorityImgs[0]).toContain('data-testid="hero-lead-cover-image"');
+    expect(highPriorityImgs[0]).toContain('prime-view/cover.webp');
+    expect(highPriorityImgs[0]).toContain('loading="eager"');
 
     const hydrationWarnings: string[] = [];
     const onConsole = (msg: { type: () => string; text: () => string }) => {
@@ -758,20 +760,14 @@ test.describe('Instant navigation', () => {
         async () => {
           await page.goto('/');
 
-          const section = page.locator('#lancamentos-selecionados');
-          await expect(section).toBeVisible();
+          const heroLeadCard = page.locator('app-hero-search article');
+          await expect(heroLeadCard).toBeVisible();
           await expect(
-            section.getByRole('heading', {
-              level: 2,
-              name: 'Lançamentos selecionados em BH',
-            }),
+            heroLeadCard.getByRole('heading', { level: 2, name: 'Prime View' }),
           ).toBeVisible();
 
-          const leadCard = section.locator('app-launch-card').first();
-          await expect(leadCard).toBeVisible();
-
-          const leadImage = leadCard.locator(
-            'img[data-testid="lancamentos-cover-image"][data-slug="prime-view"]',
+          const leadImage = heroLeadCard.locator(
+            'img[data-testid="hero-lead-cover-image"][data-slug="prime-view"]',
           );
           await expect(leadImage).toBeVisible();
           await expect(leadImage).toHaveAttribute('fetchpriority', 'high');
@@ -782,9 +778,22 @@ test.describe('Instant navigation', () => {
           expect(imgBox!.width).toBeGreaterThan(200);
           expect(imgBox!.height).toBeGreaterThan(100);
 
-          await expect(leadCard.locator('.terraco-skeleton')).toHaveCount(0);
+          await expect(heroLeadCard.locator('.terraco-skeleton')).toHaveCount(0);
 
-          await leadCard.getByRole('link', { name: 'Conhecer Prime View' }).click();
+          const section = page.locator('#lancamentos-selecionados');
+          await expect(section).toBeVisible();
+          await expect(
+            section.getByRole('heading', {
+              level: 2,
+              name: 'Lançamentos selecionados em BH',
+            }),
+          ).toBeVisible();
+          await expect(section.locator('app-launch-card img[data-slug="prime-view"]')).toHaveCount(
+            0,
+          );
+          await expect(section.locator('app-launch-card').first()).toBeVisible();
+
+          await heroLeadCard.getByRole('link', { name: 'Conhecer Prime View' }).click();
           await page.waitForURL((url) => url.pathname === '/lancamentos/prime-view');
           await expect(page.getByRole('heading', { level: 1, name: 'Prime View' })).toBeVisible();
         },

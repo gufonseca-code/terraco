@@ -51,8 +51,17 @@ describe('HeroSearchComponent', () => {
     expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('marks the desktop hero lead image as high priority with eager loading and unified responsive sizes', async () => {
+  it('renders the hero lead launch across all viewports with a responsive spec grid and high-priority image', async () => {
     await fixture.whenStable();
+
+    const leadArticle = fixture.nativeElement.querySelector('article') as HTMLElement | null;
+    expect(leadArticle).not.toBeNull();
+    expect(leadArticle?.classList.contains('hidden')).toBe(false);
+
+    const specGrid = leadArticle?.querySelector('dl') as HTMLElement | null;
+    expect(specGrid).not.toBeNull();
+    expect(specGrid?.classList.contains('grid-cols-2')).toBe(true);
+    expect(specGrid?.classList.contains('sm:grid-cols-3')).toBe(true);
 
     const heroImg = fixture.nativeElement.querySelector(
       '[data-testid="hero-lead-cover-image"]',

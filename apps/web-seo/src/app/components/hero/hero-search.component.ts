@@ -92,7 +92,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
 
           @if (leadLaunch(); as lead) {
             @let leadSpec = leadThirdSpec();
-            <article class="hidden lg:col-span-6 lg:block">
+            <article class="lg:col-span-6">
               <div
                 [class.terraco-skeleton]="!heroLeadImg.loaded()"
                 class="group relative aspect-[16/10] overflow-hidden rounded-lg bg-surface"
@@ -156,7 +156,9 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                   </a>
                 </h2>
 
-                <dl class="grid grid-cols-3 gap-4 border-t border-border-subtle pt-3">
+                <dl
+                  class="grid grid-cols-2 gap-4 border-t border-border-subtle pt-3 sm:grid-cols-3"
+                >
                   <div class="space-y-0.5">
                     <dt class="type-ui-meta font-normal text-ink-muted">Dormitórios</dt>
                     <dd class="type-ui-label type-numeric text-ink">
@@ -170,7 +172,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     </dd>
                   </div>
                   @if (leadSpec) {
-                    <div class="space-y-0.5">
+                    <div class="col-span-2 space-y-0.5 sm:col-span-1">
                       <dt class="type-ui-meta font-normal text-ink-muted">
                         {{ leadSpec.label }}
                       </dt>

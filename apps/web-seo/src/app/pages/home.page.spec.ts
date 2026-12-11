@@ -182,25 +182,26 @@ describe('HomePageComponent SSR and initial content', () => {
     expect(preloadMatches.length).toBeLessThanOrEqual(1);
 
     const highPriorityImgs = html.match(/<img\b[^>]*fetchpriority="high"[^>]*>/gi) ?? [];
-    expect(highPriorityImgs).toHaveLength(2);
-    expect(
-      highPriorityImgs.some((img) => img.includes('data-testid="hero-lead-cover-image"')),
-    ).toBe(true);
-    expect(
-      highPriorityImgs.some((img) => img.includes('data-testid="lancamentos-cover-image"')),
-    ).toBe(true);
-    for (const img of highPriorityImgs) {
-      expect(img).toContain('loading="eager"');
-      expect(img).toContain(`sizes="${HOME_LEAD_IMAGE_SIZES}"`);
-    }
+    expect(highPriorityImgs).toHaveLength(1);
+    expect(highPriorityImgs[0]).toContain('data-testid="hero-lead-cover-image"');
+    expect(highPriorityImgs[0]).toContain('loading="eager"');
+    expect(highPriorityImgs[0]).toContain(`sizes="${HOME_LEAD_IMAGE_SIZES}"`);
 
     const launchCoverImgs =
       html.match(/<img\b[^>]*data-testid="lancamentos-cover-image"[^>]*>/gi) ?? [];
-    expect(launchCoverImgs.length).toBeGreaterThan(1);
-    for (const secondaryImg of launchCoverImgs.slice(1)) {
+    expect(launchCoverImgs.length).toBeGreaterThan(0);
+    const leadLaunch = LANCAMENTOS[0]!;
+    for (const secondaryImg of launchCoverImgs) {
       expect(secondaryImg).toContain('loading="lazy"');
       expect(secondaryImg).not.toContain('fetchpriority="high"');
+      expect(secondaryImg).not.toContain(`data-slug="${leadLaunch.slug}"`);
     }
+
+    const leadHeadingPattern = new RegExp(
+      `<h[23]\\b[^>]*>[\\s\\S]*?${leadLaunch.nome}[\\s\\S]*?</h[23]>`,
+      'gi',
+    );
+    expect(html.match(leadHeadingPattern) ?? []).toHaveLength(1);
 
     // Footer + cobogo backdrop + guided discovery + trust concierge
     const deferData = extractNghDeferData(html);

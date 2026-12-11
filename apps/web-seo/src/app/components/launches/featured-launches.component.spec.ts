@@ -75,4 +75,74 @@ describe('FeaturedLaunchesComponent', () => {
 
     fixture.destroy();
   });
+
+  it('renders only secondary launches without duplicating the hero lead launch or marking cover images as high priority', async () => {
+    TestBed.configureTestingModule({
+      imports: [FeaturedLaunchesComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal<readonly Lancamento[]>(LANCAMENTOS).asReadonly(),
+            isLoadingList: signal(false).asReadonly(),
+            listError: signal(false).asReadonly(),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(FeaturedLaunchesComponent);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const leadSlug = LANCAMENTOS[0]!.slug;
+    const expectedSecondary = LANCAMENTOS.slice(1, 6);
+    const cards = Array.from(root.querySelectorAll('app-launch-card'));
+    expect(cards).toHaveLength(expectedSecondary.length);
+
+    const coverImgs = Array.from(
+      root.querySelectorAll<HTMLImageElement>('img[data-testid="lancamentos-cover-image"]'),
+    );
+    expect(coverImgs).toHaveLength(expectedSecondary.length);
+    for (const img of coverImgs) {
+      expect(img.getAttribute('data-slug')).not.toBe(leadSlug);
+      expect(img.getAttribute('loading')).toBe('lazy');
+      expect(img.getAttribute('fetchpriority')).not.toBe('high');
+    }
+
+    fixture.destroy();
+  });
+
+  it('keeps the section heading and catalog link visible without rendering empty card containers when only one launch exists', async () => {
+    TestBed.configureTestingModule({
+      imports: [FeaturedLaunchesComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal<readonly Lancamento[]>([LANCAMENTOS[0]!]).asReadonly(),
+            isLoadingList: signal(false).asReadonly(),
+            listError: signal(false).asReadonly(),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(FeaturedLaunchesComponent);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('section#lancamentos-selecionados')).not.toBeNull();
+    expect(root.querySelector('h2')?.textContent?.trim()).toBe('Lançamentos selecionados em BH');
+    expect(root.querySelector('a[href="/lancamentos"]')).not.toBeNull();
+    expect(root.querySelectorAll('app-launch-card')).toHaveLength(0);
+
+    fixture.destroy();
+  });
 });
