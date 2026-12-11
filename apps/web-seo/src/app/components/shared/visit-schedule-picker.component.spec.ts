@@ -207,6 +207,65 @@ describe('VisitSchedulePickerComponent', () => {
     );
   });
 
+  it('emits scheduleChange when clicking the fallback first date while controlled schedule date is stale', async () => {
+    const previousDayRef = new Date('2026-12-08T15:00:00Z');
+    const currentDayRef = new Date('2026-12-10T15:00:00Z');
+    const staleDate = generateUpcomingVisitDates(previousDayRef, 7)[0]!;
+    const currentDates = generateUpcomingVisitDates(currentDayRef, 7);
+    const staleSchedule: VisitScheduleSelection = {
+      format: VISIT_FORMAT_OPTIONS[1]!,
+      date: staleDate,
+      window: VISIT_WINDOW_OPTIONS[1]!,
+    };
+
+    const fixture = setup('light', currentDayRef);
+    fixture.componentRef.setInput('schedule', staleSchedule);
+    const emissions: VisitScheduleSelection[] = [];
+    fixture.componentInstance.scheduleChange.subscribe((selection) => {
+      emissions.push(selection);
+      fixture.componentRef.setInput('schedule', selection);
+    });
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const firstDateIso = currentDates[0]!.isoDate;
+    const firstDateBtn = host.querySelector<HTMLButtonElement>(
+      `[data-visit-date="${firstDateIso}"]`,
+    );
+    expect(firstDateBtn?.getAttribute('aria-pressed')).toBe('true');
+
+    // Clicking the highlighted fallback first date must emit so the parent replaces its stale date
+    firstDateBtn?.click();
+    await fixture.whenStable();
+
+    expect(emissions).toHaveLength(1);
+    expect(emissions[0]).toMatchObject({
+      format: { key: 'videochamada' },
+      date: { isoDate: firstDateIso },
+      window: { key: 'tarde' },
+    });
+
+    // Once the parent schedule is synced to dates[0], clicking it again is a no-op
+    firstDateBtn?.click();
+    await fixture.whenStable();
+    expect(emissions).toHaveLength(1);
+  });
+
+  it('does not emit redundantly when clicking the already-active default first date in uncontrolled mode', async () => {
+    const refDate = new Date('2026-12-10T15:00:00Z');
+    const firstDateIso = generateUpcomingVisitDates(refDate, 7)[0]!.isoDate;
+    const fixture = setup('dark', refDate);
+    const emissions: VisitScheduleSelection[] = [];
+    fixture.componentInstance.scheduleChange.subscribe((selection) => emissions.push(selection));
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    host.querySelector<HTMLButtonElement>(`[data-visit-date="${firstDateIso}"]`)?.click();
+    await fixture.whenStable();
+
+    expect(emissions).toHaveLength(0);
+  });
+
   it('renders Formato da visita and Período with M3 connected button groups and Melhor dia with chips in dark and light tones', async () => {
     for (const tone of ['dark', 'light'] as const) {
       const fixture = setup(tone);

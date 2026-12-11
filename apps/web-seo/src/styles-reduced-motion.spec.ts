@@ -1,11 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import postcss, { type AtRule, type Declaration, type Node, type Root, type Rule } from 'postcss';
 
-const currentDir = dirname(fileURLToPath(import.meta.url));
-const stylesPath = resolve(currentDir, 'styles.css');
-const tokensPath = resolve(currentDir, '../../../branding/tokens.css');
+const stylesPath = resolve(import.meta.dirname, 'styles.css');
+const tokensPath = resolve(import.meta.dirname, '../../../branding/tokens.css');
 
 function isInsideReducedMotion(rule: Rule): boolean {
   let parent: Node | undefined = rule.parent;

@@ -109,33 +109,91 @@ export function createMapPinElement(
   return element;
 }
 
+const DESKTOP_SPLIT_MIN_WIDTH_PX = 1024;
+
+function isScrollableOverflow(value: string): boolean {
+  return value === 'auto' || value === 'scroll' || value === 'overlay';
+}
+
+export function getPreferredScrollBehavior(): ScrollBehavior {
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return reducedMotion ? 'auto' : 'smooth';
+}
+
 export function scrollMapCardIntoView(doc: Document, slug: string): void {
   const card = doc.querySelector<HTMLElement>(`[data-map-card-slug="${CSS.escape(slug)}"]`);
   if (!card) {
     return;
   }
-  const reducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
 
-  const rail = card.closest<HTMLElement>('[data-testid="map-launch-list"]');
-  if (rail && rail.scrollWidth > rail.clientWidth && typeof rail.scrollTo === 'function') {
-    const railRect = rail.getBoundingClientRect();
-    const cardRect = card.getBoundingClientRect();
-    const targetLeft =
-      rail.scrollLeft + (cardRect.left - railRect.left) - (railRect.width - cardRect.width) / 2;
-    const maxLeft = Math.max(0, rail.scrollWidth - rail.clientWidth);
-    const clampedLeft = Math.max(0, Math.min(targetLeft, maxLeft));
-    rail.scrollTo({ left: clampedLeft, behavior });
+  const list = card.closest<HTMLElement>('[data-testid="map-launch-list"]');
+  if (!list) {
     return;
   }
 
-  if (typeof card.scrollIntoView === 'function') {
-    card.scrollIntoView({
-      behavior,
-      block: 'nearest',
-      inline: 'center',
-    });
+  const behavior = getPreferredScrollBehavior();
+  const style =
+    typeof window !== 'undefined' && typeof window.getComputedStyle === 'function'
+      ? window.getComputedStyle(list)
+      : null;
+  const overflowX = style?.overflowX ?? '';
+  const overflowY = style?.overflowY ?? '';
+
+  const canScrollX =
+    list.scrollWidth > list.clientWidth && overflowX !== 'hidden' && overflowX !== 'clip';
+  if (canScrollX) {
+    const listRect = list.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const targetLeft =
+      list.scrollLeft + (cardRect.left - listRect.left) - (listRect.width - cardRect.width) / 2;
+    const maxLeft = Math.max(0, list.scrollWidth - list.clientWidth);
+    const clampedLeft = Math.max(0, Math.min(targetLeft, maxLeft));
+    if (typeof list.scrollTo === 'function') {
+      list.scrollTo({ left: clampedLeft, behavior });
+    } else {
+      list.scrollLeft = clampedLeft;
+    }
+    return;
   }
+
+  const canScrollY = list.scrollHeight > list.clientHeight && isScrollableOverflow(overflowY);
+  if (canScrollY) {
+    const listRect = list.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const offset = Math.max(0, (listRect.height - cardRect.height) / 2);
+    const targetTop = list.scrollTop + (cardRect.top - listRect.top) - offset;
+    const maxTop = Math.max(0, list.scrollHeight - list.clientHeight);
+    const clampedTop = Math.max(0, Math.min(targetTop, maxTop));
+    if (typeof list.scrollTo === 'function') {
+      list.scrollTo({ top: clampedTop, behavior });
+    } else {
+      list.scrollTop = clampedTop;
+    }
+  }
+}
+
+export function scrollMapContainerIntoView(doc: Document): void {
+  if (typeof window === 'undefined' || window.innerWidth >= DESKTOP_SPLIT_MIN_WIDTH_PX) {
+    return;
+  }
+
+  const mapContainer = doc.querySelector<HTMLElement>('[data-testid="launch-map-container"]');
+  if (!mapContainer || typeof mapContainer.scrollIntoView !== 'function') {
+    return;
+  }
+
+  const rect = mapContainer.getBoundingClientRect();
+  const viewportHeight = window.innerHeight || doc.documentElement.clientHeight;
+  const isFullyVisible = rect.top >= 0 && rect.bottom <= viewportHeight;
+  if (isFullyVisible) {
+    return;
+  }
+
+  mapContainer.scrollIntoView({
+    behavior: getPreferredScrollBehavior(),
+    block: 'center',
+  });
 }

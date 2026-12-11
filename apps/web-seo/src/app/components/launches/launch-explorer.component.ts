@@ -34,7 +34,7 @@ import { LaunchCardComponent } from './launch-card.component';
 import * as h from './launch-explorer.helpers';
 import { LaunchMapListCardComponent } from './launch-map-list-card.component';
 import { LaunchMapComponent } from './launch-map.component';
-import { scrollMapCardIntoView } from './launch-map.helpers';
+import { scrollMapCardIntoView, scrollMapContainerIntoView } from './launch-map.helpers';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 import { MobileFilterSheetComponent } from './mobile-filter-sheet.component';
 
@@ -236,7 +236,10 @@ export class LaunchExplorerComponent {
     if (slug && this.isBrowser) scrollMapCardIntoView(this.document, slug);
   }
 
-  onCardSelected = (slug: string): void => this.selectedLaunchSlug.set(slug);
+  onCardSelected = (slug: string): void => {
+    this.selectedLaunchSlug.set(slug);
+    if (this.isBrowser) scrollMapContainerIntoView(this.document);
+  };
   onLaunchHovered = (slug: string | null): void => this.hoveredLaunchSlug.set(slug);
 
   onSearchInputChange(term: string): void {

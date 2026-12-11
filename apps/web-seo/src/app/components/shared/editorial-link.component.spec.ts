@@ -24,6 +24,7 @@ describe('EditorialLinkComponent', () => {
     expect(anchor).not.toBeNull();
     expect(anchor.getAttribute('href')).toBe('/lancamentos/prime-view');
     expect(anchor.classList.contains('terraco-link-editorial')).toBe(true);
+    expect(anchor.classList.contains('relative')).toBe(true);
     expect(anchor.textContent?.trim()).toBe('Conhecer lançamento Prime View');
 
     const visibleSpan = anchor.querySelector('span:not(.sr-only)') as HTMLSpanElement;
@@ -84,6 +85,7 @@ describe('EditorialLinkComponent', () => {
     const svg = icon?.querySelector('svg') as SVGElement | null;
 
     expect(anchor.getAttribute('href')).toBe('https://maps.google.com/?q=BH');
+    expect(anchor.classList.contains('relative')).toBe(true);
     expect(anchor.getAttribute('target')).toBe('_blank');
     expect(anchor.getAttribute('rel')).toBe('noopener noreferrer');
     expect(anchor.textContent?.trim()).toBe('Abrir rotas no Google Maps');
@@ -104,6 +106,7 @@ describe('EditorialLinkComponent', () => {
     const svg = icon?.querySelector('svg') as SVGElement | null;
 
     expect(anchor.getAttribute('href')).toBe('#bairro-faq');
+    expect(anchor.classList.contains('relative')).toBe(true);
     expect(anchor.className).toContain('group');
     expect(icon).not.toBeNull();
     expect(svg?.getAttribute('viewBox')).toBe('0 0 24 24');
