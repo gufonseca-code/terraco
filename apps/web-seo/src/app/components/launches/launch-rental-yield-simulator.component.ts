@@ -64,16 +64,15 @@ export class LaunchRentalYieldSimulatorComponent {
     () => `${formatDecimalPtBr(this.result().annualYieldPct, 1)}%`,
   );
   readonly complianceGlossaryTerms = computed(() =>
-    extractGlossaryTermsFromText(this.rental().avisoConformidade),
+    extractGlossaryTermsFromText(this.rental().avisoConformidade, ['pre-ir', 'opex']),
   );
 
   readonly whatsappRentalHref = computed(() => {
     const currentItem = this.item();
     const message =
-      `Oi! Vi o estudo de locação do ${currentItem.nome} (${currentItem.bairro}): ` +
-      `cenário short-stay com diária de ${formatCurrencyBRL(this.rentalAdr())}, ocupação de ${this.rentalOccupancyPct()}% ` +
-      `e receita líquida estimada de ${this.formattedRentalMonthlyNet()}/mês (${this.formattedRentalYieldPct()} a.a.). ` +
-      `Gostaria de receber os detalhes completos e a convenção prevista.`;
+      `Oi! Simulei a locação por temporada do ${currentItem.nome} (${currentItem.bairro}), ` +
+      `com receita líquida estimada de ${this.formattedRentalMonthlyNet()}/mês (${this.formattedRentalYieldPct()} a.a.). ` +
+      `Pode me enviar o estudo completo e os detalhes da convenção?`;
     return this.utmService.buildWhatsAppUrl(message);
   });
 

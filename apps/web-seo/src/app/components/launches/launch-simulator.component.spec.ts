@@ -645,9 +645,11 @@ describe('LaunchSimulatorComponent', () => {
     expect(inccTrigger?.getAttribute('aria-expanded')).toBe('false');
     expect(itbiTrigger?.getAttribute('aria-expanded')).toBe('true');
     expect(fixture.nativeElement.querySelector('[data-testid="glossary-popover-incc"]')).toBeNull();
-    expect(
-      fixture.nativeElement.querySelector('[data-testid="glossary-popover-itbi"]')?.textContent,
-    ).toContain('imposto municipal');
+    const itbiPopoverText =
+      fixture.nativeElement.querySelector('[data-testid="glossary-popover-itbi"]')?.textContent ??
+      '';
+    expect(itbiPopoverText).toContain('Imposto municipal');
+    expect(itbiPopoverText.trim()).not.toMatch(/^ITBI:/);
 
     // Escape closes active popover
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -675,6 +677,9 @@ describe('LaunchSimulatorComponent', () => {
     expect(directText).toContain('Reajuste na obra (INCC)');
     expect(directText).toContain('Sem correção (0%)');
     expect(directText).not.toContain('Nominal (0%)');
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="glossary-trigger-incc"]').length,
+    ).toBe(1);
 
     // Payment model group uses stack-sm responsive class
     const paymentGroup = fixture.nativeElement.querySelector(
@@ -695,23 +700,37 @@ describe('LaunchSimulatorComponent', () => {
     expect(rentalText).not.toContain('(ADR)');
     expect(rentalText).toContain('Antes do Imposto de Renda');
     expect(rentalText).toContain('Despesas operacionais');
+    expect(rentalText).toContain(
+      'Base BH · BNBCalc / Airbtics (12 meses até set/2026 · Belo Horizonte):',
+    );
+    expect(rentalText).not.toContain('Base BH (');
 
     const adrGroup = fixture.nativeElement.querySelector('[aria-label="Diária média estimada"]');
     expect(adrGroup?.classList.contains('terraco-m3-group-stack-sm')).toBe(true);
 
-    // Glossary triggers for OpEx, pré-IR, CapEx, STJ 2026 are present
+    // Glossary triggers for OpEx and pré-IR appear once (not duplicated in footer), while CapEx and STJ 2026 remain
     expect(
-      fixture.nativeElement.querySelector('[data-testid="glossary-trigger-opex"]'),
-    ).not.toBeNull();
+      fixture.nativeElement.querySelectorAll('[data-testid="glossary-trigger-opex"]').length,
+    ).toBe(1);
     expect(
-      fixture.nativeElement.querySelector('[data-testid="glossary-trigger-pre-ir"]'),
-    ).not.toBeNull();
+      fixture.nativeElement.querySelectorAll('[data-testid="glossary-trigger-pre-ir"]').length,
+    ).toBe(1);
     expect(
-      fixture.nativeElement.querySelector('[data-testid="glossary-trigger-capex"]'),
-    ).not.toBeNull();
+      fixture.nativeElement.querySelectorAll('[data-testid="glossary-trigger-capex"]').length,
+    ).toBe(1);
     expect(
-      fixture.nativeElement.querySelector('[data-testid="glossary-trigger-stj-2026"]'),
-    ).not.toBeNull();
+      fixture.nativeElement.querySelectorAll('[data-testid="glossary-trigger-stj-2026"]').length,
+    ).toBe(1);
+
+    const rentalWaLink = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-rental-whatsapp-cta"]',
+    ) as HTMLAnchorElement | null;
+    const decodedRentalHref = decodeURIComponent(rentalWaLink?.getAttribute('href') ?? '');
+    expect(decodedRentalHref).toContain('locação por temporada');
+    expect(decodedRentalHref).toContain('/mês');
+    expect(decodedRentalHref).toContain('a.a.');
+    expect(decodedRentalHref).not.toContain('short-stay');
+    expect(decodedRentalHref).not.toContain('diária de');
   });
 
   it('hands off hybrid keys balance from direct flow to bank financing with custom (obra) preset and preserves property value', async () => {
@@ -1187,8 +1206,10 @@ describe('LaunchSimulatorComponent', () => {
         '[data-testid="simulator-whatsapp-cta"]',
       ) as HTMLAnchorElement | null;
       const decodedHref = decodeURIComponent(waLink?.getAttribute('href') ?? '');
-      expect(decodedHref).toContain('INCC simulado de 5% a.a.');
-      expect(decodedHref).toContain(`${testCase.termMonths} meses`);
+      expect(decodedHref).toContain('Simulei o financiamento do');
+      expect(decodedHref).toContain('/mês');
+      expect(decodedHref).not.toContain('INCC simulado');
+      expect(decodedHref).not.toContain('documentação');
     }
   });
 
@@ -1803,8 +1824,10 @@ describe('LaunchSimulatorComponent', () => {
     ) as HTMLAnchorElement | null;
     const decodedHref = decodeURIComponent(waLink?.getAttribute('href') ?? '');
     expect(decodedHref).toContain('Tabela Price');
-    expect(decodedHref).toContain('9,99% a.a.');
-    expect(decodedHref).toContain('24.000');
+    expect(decodedHref).toContain('30 anos');
+    expect(decodedHref).toContain('/mês');
+    expect(decodedHref).not.toContain('9,99% a.a.');
+    expect(decodedHref).not.toContain('24.000');
   });
 
   it('supports custom down payment, FGTS, term, and annual interest rate inputs while enforcing the 80% cap', async () => {
@@ -1886,6 +1909,22 @@ describe('LaunchSimulatorComponent', () => {
         ?.textContent,
     ).toContain('124.000');
 
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="glossary-trigger-itbi"]').length,
+    ).toBe(1);
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="glossary-trigger-incc"]').length,
+    ).toBe(1);
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="glossary-trigger-ipca"]').length,
+    ).toBe(1);
+
+    const footerParagraph = fixture.nativeElement.querySelector('p.border-t');
+    const footerText = (footerParagraph?.textContent ?? '').replace(/\s+/g, ' ');
+    expect(footerText).not.toContain('ITBI (3%)');
+    expect(footerText).not.toContain('1,2%');
+    expect(footerText).not.toContain('R$ 3.000');
+
     for (const term of ['sac', 'price', 'itbi'] as const) {
       const trigger = fixture.nativeElement.querySelector(
         `[data-testid="glossary-trigger-${term}"]`,
@@ -1894,9 +1933,11 @@ describe('LaunchSimulatorComponent', () => {
       trigger?.click();
       await fixture.whenStable();
       expect(trigger?.getAttribute('aria-expanded')).toBe('true');
-      expect(
-        fixture.nativeElement.querySelector(`[data-testid="glossary-popover-${term}"]`),
-      ).not.toBeNull();
+      const popover = fixture.nativeElement.querySelector(
+        `[data-testid="glossary-popover-${term}"]`,
+      );
+      expect(popover).not.toBeNull();
+      expect(popover?.textContent?.trim()).not.toMatch(/^[^.]+:/);
     }
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));

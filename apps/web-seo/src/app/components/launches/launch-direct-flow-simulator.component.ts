@@ -115,7 +115,7 @@ export class LaunchDirectFlowSimulatorComponent {
     formatDirectIntermediateRowLabel(this.fluxo().planoHibridoAnuaisMeses),
   );
   readonly complianceGlossaryTerms = computed(() =>
-    extractGlossaryTermsFromText(this.fluxo().observacao),
+    extractGlossaryTermsFromText(this.fluxo().observacao, ['incc']),
   );
 
   readonly whatsappDirectFlowHref = computed(() => {
@@ -124,9 +124,7 @@ export class LaunchDirectFlowSimulatorComponent {
       config: this.fluxo(),
       planType: this.directPlanType(),
       termMonths: this.directTermMonths(),
-      inccRate: this.directInccRate(),
       formattedValue: this.formattedDirectValue(),
-      formattedSinalInstallment: this.formattedDirectSinalInstallment(),
       formattedMonthlyBase: this.formattedDirectMonthlyBase(),
     });
     return this.utmService.buildWhatsAppUrl(message);

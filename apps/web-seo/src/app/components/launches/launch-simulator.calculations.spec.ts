@@ -45,6 +45,11 @@ import {
   parseSimulatorQueryParams,
 } from './launch-simulator-url.helpers';
 import {
+  buildBankFinancingDisplayValues,
+  buildBankFinancingWhatsAppMessage,
+} from './launch-bank-financing-inputs.helpers';
+import { SIMULATOR_GLOSSARY, extractGlossaryTermsFromText } from './launch-simulator.glossary';
+import {
   MAX_ADAPTIVE_SLIDER_STEPS,
   buildPricePresets,
   computeAdaptiveSliderStep,
@@ -613,22 +618,24 @@ describe('launch-simulator.calculations', () => {
       ).toBe('Mensais (40%) + chaves (30%)');
     });
 
-    it('builds WhatsApp messages with dynamic plan terms, INCC rate, and launch-appropriate closing copy', () => {
+    it('builds concise direct-flow WhatsApp messages with dynamic plan terms and launch-appropriate closing copy', () => {
       const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
       const primeMessage = buildDirectFlowWhatsAppMessage({
         item: primeView,
         config: primeView.fluxoDireto!,
         planType: 'hybrid',
         termMonths: 19,
-        inccRate: 0.05,
         formattedValue: 'R$ 484.676',
-        formattedSinalInstallment: 'R$ 38.774',
         formattedMonthlyBase: 'R$ 6.122',
       });
+      expect(primeMessage).toContain('Prime View');
+      expect(primeMessage).toContain('R$ 484.676');
       expect(primeMessage).toContain('mensais (24%) + 1 intermediária + chaves (65%)');
-      expect(primeMessage).toContain('INCC simulado 5% a.a.');
+      expect(primeMessage).toContain('19 meses');
+      expect(primeMessage).toContain('R$ 6.122/mês');
       expect(primeMessage).toContain('tabela atualizada e as condições comerciais');
       expect(primeMessage).not.toContain('pré-lançamento a preço de custo');
+      expect(primeMessage).not.toContain('INCC simulado');
 
       const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
       const brumadinhoMessage = buildDirectFlowWhatsAppMessage({
@@ -636,14 +643,99 @@ describe('launch-simulator.calculations', () => {
         config: brumadinho.fluxoDireto!,
         planType: 'equal',
         termMonths: 36,
-        inccRate: 0,
         formattedValue: 'R$ 298.000',
-        formattedSinalInstallment: 'R$ 29.800',
         formattedMonthlyBase: 'R$ 5.794',
       });
+      expect(brumadinhoMessage).toContain('Brumadinho 165');
       expect(brumadinhoMessage).toContain('mensais iguais (70%)');
-      expect(brumadinhoMessage).toContain('valores nominais');
+      expect(brumadinhoMessage).toContain('36 meses');
+      expect(brumadinhoMessage).toContain('R$ 5.794/mês');
       expect(brumadinhoMessage).toContain('pré-lançamento a preço de custo');
+      expect(brumadinhoMessage).not.toContain('valores nominais');
+    });
+
+    it('builds concise two-sentence bank financing WhatsApp messages without closing costs or INCC parentheticals', () => {
+      const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const sacResult = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 20,
+        fgtsAmount: 30_000,
+        termYears: 30,
+        annualInterestRate: 0.0999,
+        amortizationSystem: 'sac',
+      });
+      const sacDisplay = buildBankFinancingDisplayValues(500_000, sacResult);
+      const sacMessage = buildBankFinancingWhatsAppMessage(primeView, 30, sacResult, sacDisplay);
+      expect(sacMessage).toContain('Prime View');
+      expect(sacMessage).toContain('500.000');
+      expect(sacMessage).toContain('130.000');
+      expect(sacMessage).toContain('30.000 de FGTS');
+      expect(sacMessage).toContain('SAC');
+      expect(sacMessage).toContain('30 anos');
+      expect(sacMessage).toContain('/mês');
+      expect(sacMessage).not.toContain('documentação');
+      expect(sacMessage).not.toContain('INCC');
+      expect(sacMessage).not.toContain('9,99%');
+
+      const priceResult = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 20,
+        fgtsAmount: 0,
+        termYears: 25,
+        annualInterestRate: 0.0999,
+        amortizationSystem: 'price',
+      });
+      const priceDisplay = buildBankFinancingDisplayValues(500_000, priceResult);
+      const priceMessage = buildBankFinancingWhatsAppMessage(
+        primeView,
+        25,
+        priceResult,
+        priceDisplay,
+      );
+      expect(priceMessage).toContain('Tabela Price');
+      expect(priceMessage).toContain('25 anos');
+      expect(priceMessage).not.toContain('FGTS');
+      expect(priceMessage).not.toContain('documentação');
+    });
+  });
+
+  describe('SIMULATOR_GLOSSARY and extractGlossaryTermsFromText', () => {
+    it('strips leading term prefixes and colons from all 10 glossary definitions', () => {
+      const entries = Object.values(SIMULATOR_GLOSSARY);
+      expect(entries.length).toBe(10);
+      for (const entry of entries) {
+        expect(entry.definition).not.toMatch(new RegExp(`^${entry.label}\\b`, 'i'));
+        expect(entry.definition).not.toMatch(/^[^.]+:/);
+        expect(entry.definition.charAt(0)).toBe(entry.definition.charAt(0).toUpperCase());
+      }
+    });
+
+    it('excludes inline-rendered glossary terms from extracted compliance notes', () => {
+      const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+      const allRentalTerms = extractGlossaryTermsFromText(
+        brumadinho.potencialLocacao?.avisoConformidade,
+      );
+      expect(allRentalTerms).toContain('pre-ir');
+      expect(allRentalTerms).toContain('capex');
+      expect(allRentalTerms).toContain('stj-2026');
+
+      const dedupedRentalTerms = extractGlossaryTermsFromText(
+        brumadinho.potencialLocacao?.avisoConformidade,
+        ['pre-ir', 'opex'],
+      );
+      expect(dedupedRentalTerms).not.toContain('pre-ir');
+      expect(dedupedRentalTerms).not.toContain('opex');
+      expect(dedupedRentalTerms).toContain('capex');
+      expect(dedupedRentalTerms).toContain('stj-2026');
+
+      expect(
+        extractGlossaryTermsFromText('Simulação indicativa (pré-IR).', ['pre-ir', 'opex']),
+      ).toEqual([]);
+      expect(
+        extractGlossaryTermsFromText('Reajuste mensal pelo INCC sem juros remuneratórios.', [
+          'incc',
+        ]),
+      ).toEqual(['juros-remuneratorios']);
     });
   });
 

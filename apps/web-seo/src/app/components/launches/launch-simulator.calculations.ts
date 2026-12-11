@@ -281,39 +281,25 @@ export interface DirectFlowWhatsAppMessageParams {
   readonly config: LaunchDirectFlowConfig;
   readonly planType: DirectPlanType;
   readonly termMonths: number;
-  readonly inccRate: number;
   readonly formattedValue: string;
-  readonly formattedSinalInstallment: string;
   readonly formattedMonthlyBase: string;
 }
 
 export function buildDirectFlowWhatsAppMessage(params: DirectFlowWhatsAppMessageParams): string {
-  const {
-    item,
-    config,
-    planType,
-    termMonths,
-    inccRate,
-    formattedValue,
-    formattedSinalInstallment,
-    formattedMonthlyBase,
-  } = params;
+  const { item, config, planType, termMonths, formattedValue, formattedMonthlyBase } = params;
   const rawPlanLabel =
     planType === 'equal' ? formatDirectEqualPlanLabel(config) : formatDirectHybridPlanLabel(config);
   const planLabel = rawPlanLabel.charAt(0).toLowerCase() + rawPlanLabel.slice(1);
-  const inccLabel =
-    inccRate > 0 ? `INCC simulado ${formatDirectInccRateLabel(inccRate)}` : 'valores nominais';
   const normalizedContext = normalizeSearchText(`${item.badge} ${config.modelo}`);
   const isPreLaunchCostPrice =
     normalizedContext.includes('pre-lancamento') || normalizedContext.includes('preco de custo');
   const closingCopy = isPreLaunchCostPrice
-    ? 'Gostaria de conferir a tabela oficial de pré-lançamento a preço de custo.'
-    : 'Gostaria de conferir a tabela atualizada e as condições comerciais.';
+    ? 'Pode me enviar a tabela oficial de pré-lançamento a preço de custo?'
+    : 'Pode me enviar a tabela atualizada e as condições comerciais?';
 
   return (
-    `Oi! Simulei o fluxo direto do ${item.nome} (${item.bairro}): ` +
-    `referência de ${formattedValue}, sinal em ${config.sinalParcelas}× de ${formattedSinalInstallment}, ` +
-    `plano ${planLabel} em ${termMonths} meses (${formattedMonthlyBase}/mês, ${inccLabel}). ` +
+    `Oi! Simulei o fluxo direto do ${item.nome} (${item.bairro}) para uma unidade de ${formattedValue}, ` +
+    `no plano ${planLabel} em ${termMonths} meses (cerca de ${formattedMonthlyBase}/mês). ` +
     closingCopy
   );
 }

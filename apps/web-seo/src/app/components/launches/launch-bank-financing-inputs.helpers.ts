@@ -235,27 +235,19 @@ export function buildBankFinancingWhatsAppMessage(
   termYears: number,
   result: BankFinancingResult,
   display: BankFinancingDisplayValues,
-  handoff: HandoffNoticeViewModel | null,
 ): string {
   const entryDetails =
     result.clampedFgts > 0
-      ? `${display.downPaymentTotal} (incluindo ${display.fgts} de FGTS)`
+      ? `${display.downPaymentTotal} (com ${display.fgts} de FGTS)`
       : display.downPaymentTotal;
-  const inccDetails =
-    handoff && handoff.inccRate > 0 && handoff.inccRateLabel
-      ? ` (corrigido com INCC simulado de ${handoff.inccRateLabel} em ${handoff.termMonths} meses)`
-      : '';
-  const installmentDetails =
+  const monthlyDetails =
     result.amortizationSystem === 'sac'
-      ? `1ª parcela estimada de ${display.monthlyPayment}/mês e última de ${display.lastMonthlyPayment}/mês`
-      : `parcela fixa estimada de ${display.monthlyPayment}/mês`;
+      ? `1ª parcela estimada em ${display.monthlyPayment}/mês`
+      : `parcela estimada em ${display.monthlyPayment}/mês`;
   return (
-    `Oi! Fiz uma simulação para o ${item.nome} (${item.bairro}): ` +
-    `imóvel de ${display.propertyValue}${inccDetails}, entrada de ${entryDetails}, ` +
-    `${display.amortizationSystemLabel} (${display.annualInterestRate}), ` +
-    `prazo de ${termYears} anos, ${installmentDetails}, ` +
-    `e custos estimados de documentação em BH de ${display.totalClosingCosts}. ` +
-    `Gostaria de conferir a tabela atualizada e as condições de financiamento.`
+    `Oi! Simulei o financiamento do ${item.nome} (${item.bairro}) para um imóvel de ${display.propertyValue}, ` +
+    `com entrada de ${entryDetails}, ${display.amortizationSystemLabel} em ${termYears} anos e ${monthlyDetails}. ` +
+    `Pode me enviar a tabela atualizada e as condições?`
   );
 }
 

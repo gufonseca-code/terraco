@@ -170,7 +170,6 @@ export class LaunchBankFinancingSimulatorComponent {
         this.termYears(),
         this.result(),
         this.display(),
-        this.handoffNotice(),
       ),
     ),
   );
