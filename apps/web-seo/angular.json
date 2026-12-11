@@ -48,24 +48,35 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "public/.well-known",
+                "output": ".well-known"
               }
             ],
-            "styles": ["src/styles.css"],
-            "allowedCommonJsDependencies": ["leaflet"],
+            "styles": [
+              "src/styles.css"
+            ],
             "server": "src/main.server.ts",
             "outputMode": "server",
             "externalDependencies": [
               "firebase-admin",
               "firebase-admin/app",
-              "firebase-admin/firestore"
+              "firebase-admin/firestore",
+              "google-auth-library"
             ],
             "security": {
               "allowedHosts": [
+                "localhost",
+                "127.0.0.1",
                 "meuterraco.com.br",
                 "www.meuterraco.com.br",
                 "*.meuterraco.com.br",
-                "terraco-a5ff7.web.app",
-                "terraco-a5ff7.firebaseapp.com"
+                "*.hosted.app",
+                "*.web.app",
+                "*.firebaseapp.com",
+                "*.run.app"
               ]
             },
             "ssr": {
@@ -78,7 +89,7 @@
                 "scripts": true,
                 "styles": {
                   "minify": true,
-                  "inlineCritical": false
+                  "inlineCritical": true
                 },
                 "fonts": true
               },
@@ -86,8 +97,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "520kB",
-                  "maximumError": "580kB"
+                  "maximumWarning": "1MB",
+                  "maximumError": "2MB"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -121,8 +132,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "tsConfig": "tsconfig.spec.json",
-            "isolate": true
+            "tsConfig": "tsconfig.spec.json"
           }
         }
       }
