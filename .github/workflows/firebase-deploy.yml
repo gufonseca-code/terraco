@@ -8,6 +8,9 @@ on:
       - storage.rules
       - firestore.indexes.json
       - firebase.json
+      - .firebaserc
+      - infra/hosting-redirect/**
+      - scripts/verify-hosting-redirects.mjs
       - .github/workflows/firebase-deploy.yml
   workflow_dispatch:
     inputs:
@@ -74,9 +77,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            apps/web-seo/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Resolve Firebase deploy targets
         id: targets
@@ -89,13 +90,11 @@ jobs:
           set -euo pipefail
 
           deploy_targets=""
-          needs_web_seo_build="false"
 
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             case "$TARGET_INPUT" in
               all)
                 deploy_targets="firestore:rules,firestore:indexes,storage,hosting:web-seo"
-                needs_web_seo_build="true"
                 ;;
               firestore)
                 deploy_targets="firestore:rules,firestore:indexes"
@@ -111,7 +110,6 @@ jobs:
                 ;;
               hosting:web-seo)
                 deploy_targets="hosting:web-seo"
-                needs_web_seo_build="true"
                 ;;
               *)
                 echo "::error::Unsupported deploy target choice: $TARGET_INPUT"
@@ -135,9 +133,8 @@ jobs:
             if printf '%s\n' "$changed_files" | grep -qx 'storage.rules'; then
               targets_list+=("storage")
             fi
-            if printf '%s\n' "$changed_files" | grep -qx 'firebase.json'; then
+            if printf '%s\n' "$changed_files" | grep -Eq '^(firebase\.json|\.firebaserc|infra/hosting-redirect/.*|scripts/verify-hosting-redirects\.mjs)$'; then
               targets_list+=("hosting:web-seo")
-              needs_web_seo_build="true"
             fi
 
             if [ "${#targets_list[@]}" -gt 0 ]; then
@@ -146,8 +143,7 @@ jobs:
           fi
 
           echo "deploy_targets=$deploy_targets" >> "$GITHUB_OUTPUT"
-          echo "needs_web_seo_build=$needs_web_seo_build" >> "$GITHUB_OUTPUT"
-          echo "Resolved Firebase deploy targets: ${deploy_targets:-<none>} (build apps/web-seo: $needs_web_seo_build)"
+          echo "Resolved Firebase deploy targets: ${deploy_targets:-<none>}"
 
       - name: Verify Workload Identity Federation configuration
         if: >-
@@ -167,14 +163,16 @@ jobs:
           service_account: ${{ vars.GCP_FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
           create_credentials_file: true
 
-      - name: Build apps/web-seo before Hosting deploy
-        if: ${{ steps.targets.outputs.needs_web_seo_build == 'true' }}
-        run: |
-          npm ci && npm --prefix apps/web-seo ci
-          npm run build
-
       - name: Deploy Firebase targets to terraco-a5ff7
         if: ${{ steps.targets.outputs.deploy_targets != '' }}
         env:
           DEPLOY_TARGETS: ${{ steps.targets.outputs.deploy_targets }}
         run: npx -y firebase-tools@15.38.1 deploy --only "$DEPLOY_TARGETS" --project terraco-a5ff7 --non-interactive
+
+      - name: Verify live Firebase Hosting redirects and X-Robots-Tag headers
+        if: ${{ contains(steps.targets.outputs.deploy_targets, 'hosting:web-seo') }}
+        run: node scripts/verify-hosting-redirects.mjs --retries 5 --retry-delay-ms 5000
+
+      - name: Verify live production parity on meuterraco.com.br
+        if: ${{ contains(steps.targets.outputs.deploy_targets, 'hosting:web-seo') }}
+        run: node scripts/verify-live-production.mjs --retries 6 --retry-delay-ms 10000 --backoff-factor 1.5 --cache-bust
