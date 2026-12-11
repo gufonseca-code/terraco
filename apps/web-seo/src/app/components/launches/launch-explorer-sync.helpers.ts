@@ -48,12 +48,13 @@ export function applyExplorerQueryParamSync(
     pendingSyncedQ: string | null;
     hasPendingDebounce: boolean;
   },
+  parsedOverride?: ParsedExplorerQueryParams,
 ): {
   parsed: ParsedExplorerQueryParams;
   nextPendingSyncedQ: string | null;
   shouldOverwriteInput: boolean;
 } {
-  const parsed = parseExplorerQueryParams(map);
+  const parsed = parsedOverride ?? parseExplorerQueryParams(map);
   const isEcho = state.pendingSyncedQ !== null && parsed.q === state.pendingSyncedQ;
   const nextPendingSyncedQ = isEcho ? null : state.pendingSyncedQ;
   const preserveInput =

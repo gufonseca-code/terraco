@@ -202,26 +202,28 @@ export class LaunchExplorerComponent {
     this.destroyRef.onDestroy(() => this.searchUrlSync.cancel());
 
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((map) => {
-      const result = h.applyExplorerQueryParamSync(map, this.lancamentosService, {
-        currentInput: this.searchInput(),
-        pendingSyncedQ: this.pendingUrlSearchSync,
-        hasPendingDebounce: this.searchUrlSync.isPending(),
-      });
+      const rawParsed = h.parseExplorerQueryParams(map);
+      const { params: parsed, promoted } = this.suppressInboundPromotion
+        ? { params: rawParsed, promoted: false }
+        : h.promoteNeighborhoodQueryParam(rawParsed, this.knownNeighborhoodNames());
+      const result = h.applyExplorerQueryParamSync(
+        map,
+        this.lancamentosService,
+        {
+          currentInput: this.searchInput(),
+          pendingSyncedQ: this.pendingUrlSearchSync,
+          hasPendingDebounce: this.searchUrlSync.isPending(),
+        },
+        parsed,
+      );
       this.pendingUrlSearchSync = result.nextPendingSyncedQ;
       if (result.shouldOverwriteInput) {
         this.searchUrlSync.cancel();
         this.searchInput.set(result.parsed.q);
       }
       this.viewMode.set(result.parsed.visao);
-      const rawParsed = h.parseExplorerQueryParams(map);
-      const { params: parsed, promoted } = this.suppressInboundPromotion
-        ? { params: rawParsed, promoted: false }
-        : h.promoteNeighborhoodQueryParam(rawParsed, this.knownNeighborhoodNames());
-      h.applyExplorerParamsToService(this.lancamentosService, parsed);
-      this.searchInput.set(parsed.q);
-      this.viewMode.set(parsed.visao);
       if (promoted && this.isBrowser) {
-        this.syncQueryParams({ q: '', bairro: parsed.bairro });
+        this.syncQueryParams({ q: '', bairro: result.parsed.bairro });
       }
     });
 

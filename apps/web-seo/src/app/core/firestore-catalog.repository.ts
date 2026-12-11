@@ -544,12 +544,11 @@ export class FirestoreCatalogRepository<
               preloadedStaticBySlug,
               staticFailed,
             );
-            this.commitDetailResult(slug, merged);
             const staticMatch = mergeStaticBySlug?.get(slug);
             const resolvedItem =
               mergeStaticDefaults && staticMatch
-                ? mergeStaticDefaults(normalized, staticMatch)
-                : normalized;
+                ? mergeStaticDefaults(merged, staticMatch)
+                : merged;
             this.commitDetailResult(slug, resolvedItem);
           }
         }
@@ -821,11 +820,8 @@ export class FirestoreCatalogRepository<
         undefined,
         staticState !== 'unloaded',
       );
-      return this.commitDetailResult(slug, merged);
       const resolvedItem =
-        staticState === 'unloaded'
-          ? await this.mergeWithStaticDefaults(slug, normalized)
-          : normalized;
+        staticState === 'unloaded' ? await this.mergeWithStaticDefaults(slug, merged) : merged;
       return this.commitDetailResult(slug, resolvedItem);
     } catch {
       if (staticState !== 'unloaded') {

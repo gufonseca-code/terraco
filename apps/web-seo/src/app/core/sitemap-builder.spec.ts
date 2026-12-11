@@ -25,11 +25,9 @@ describe('sitemap-builder', () => {
   });
 
   describe('buildSitemapXml', () => {
-    it('omits <lastmod> on static routes and items without updatedAt when defaultLastMod is not passed', () => {
+    it('emits explicit legal <lastmod> dates and omits <lastmod> on undated hub and detail routes when defaultLastMod is not passed', () => {
       const undatedLaunches = LANCAMENTOS.map((item) => ({ ...item, updatedAt: undefined }));
       const xml = buildSitemapXml(siteUrl, undatedLaunches, BAIRROS_BH);
-    it('emits explicit legal <lastmod> dates and omits <lastmod> on undated hub and detail routes when defaultLastMod is not passed', () => {
-      const xml = buildSitemapXml(siteUrl, LANCAMENTOS, BAIRROS_BH);
 
       expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
       expect(xml).toContain(
