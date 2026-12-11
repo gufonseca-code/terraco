@@ -1,6 +1,36 @@
-import type { BairroGuide } from './bairros.types';
+export interface BairroFaqItem {
+  pergunta: string;
+  resposta: string;
+}
 
-export * from './bairros.types';
+export interface BairroMedia {
+  url: string;
+  alt: string;
+  width: number;
+  height: number;
+  caption: string;
+}
+
+export interface BairroGuide {
+  slug: string;
+  nome: string;
+  regiao: string;
+  cidade: string;
+  uf: string;
+  tituloSeo: string;
+  descricaoSeo: string;
+  resumo: string;
+  mobilidade: string;
+  servicos: string;
+  perfilImoveis: string;
+  matchBairros: string[];
+  nearbyBairros?: string[];
+  media?: BairroMedia;
+  faqs: BairroFaqItem[];
+  published?: boolean;
+  order?: number;
+  updatedAt?: string | null;
+}
 
 export const BAIRROS_BH: readonly BairroGuide[] = [
   {
@@ -9,7 +39,6 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Oeste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
-    geo: { lat: -19.9615, lng: -43.9645 },
     tituloSeo: 'Lançamentos no Estoril, Belo Horizonte | Terraço',
     descricaoSeo:
       'Guia do bairro Estoril em Belo Horizonte: mobilidade pela Av. Barão Homem de Melo, proximidade ao Buritis e lançamentos de apartamentos novos.',
@@ -20,17 +49,14 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     servicos:
       'Rotina bem atendida por supermercados, farmácias, padarias, escolas e academias no próprio bairro e no entorno imediato do Shopping Paragem e da Av. Professor Mário Werneck.',
     perfilImoveis:
-      'Predomínio de condomínios residenciais contemporâneos de 1 e 2 quartos com suíte, plantas entre 49 e 103 m², sala integrada com janela ampla, opções Garden ou coberturas lineares e lazer completo entregue decorado.',
+      'Predomínio de condomínios residenciais contemporâneos de 1 e 2 quartos com suíte, plantas entre 49 e 103 m², varanda ou área garden e lazer completo entregue decorado.',
     matchBairros: ['Estoril'],
     media: {
       url: '/images/lancamentos/prime-view/cover.webp',
       alt: 'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
-      width: 800,
-      height: 480,
+      width: 1024,
+      height: 614,
       caption: 'Prime View · Estoril',
-      ogImage: '/images/og/bairros/estoril.jpg',
-      ogImageWidth: 1200,
-      ogImageHeight: 630,
     },
     published: true,
     order: 0,
@@ -63,10 +89,9 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Oeste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
-    geo: { lat: -19.9218, lng: -43.9612 },
     tituloSeo: 'Lançamentos no Prado, Belo Horizonte | Terraço',
     descricaoSeo:
-      'Guia do bairro Prado em Belo Horizonte: acesso rápido ao Centro (3,9 km da Praça Sete), Av. Francisco Sá, Contorno, Amazonas, hospitais e studios compactos.',
+      'Guia do bairro Prado em Belo Horizonte: acesso facilitado ao Centro (3,9 km da Praça Sete), Av. Francisco Sá, Av. do Contorno, Av. Amazonas, hospitais e studios compactos.',
     resumo:
       'Bairro tradicional em localização estratégica na Região Oeste de Belo Horizonte, a cerca de 3,9 km da Praça Sete, com acesso facilitado ao Centro e forte presença de serviços de saúde, educação e comércio.',
     mobilidade:
@@ -74,7 +99,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     servicos:
       'Entorno completo com proximidade ao Hospital Mater Dei (Contorno), Hospital Felício Rocho, Maternidade Odete Valadares, Colégio Pio XII e supermercado VerdeMar, além de ecossistema comercial consolidado com 5.289 empresas ativas e 137 serviços de consultas médicas.',
     perfilImoveis:
-      'Forte aderência à vida urbana e à moradia prática (80,9% dos domicílios em apartamentos), com alta demanda por locação de imóveis compactos em regiões centrais, com destaque para studios de 28,11 a ~29 m² em pré-lançamento a preço de custo com layouts inteligentes e condomínio econômico.',
+      'Forte aderência à vida urbana e à moradia prática (80,9% dos domicílios em apartamentos), com alta demanda por locação de imóveis compactos em regiões centrais — destaque para studios de 28,11 a ~29 m² em pré-lançamento a preço de custo com layouts inteligentes e condomínio econômico.',
     matchBairros: ['Prado'],
     media: {
       url: '/images/lancamentos/brumadinho-165/localizacao-prado.webp',
@@ -82,9 +107,6 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       width: 1600,
       height: 1139,
       caption: 'Brumadinho 165 · Prado',
-      ogImage: '/images/og/bairros/prado.jpg',
-      ogImageWidth: 1200,
-      ogImageHeight: 630,
     },
     published: true,
     order: 1,
@@ -102,12 +124,12 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       {
         pergunta: 'Por que o Prado tem boa demanda para locação de studios compactos?',
         resposta:
-          'Imóveis compactos bem localizados concentram procura em áreas com forte oferta de serviços, mobilidade e proximidade a polos de trabalho e saúde, perfil atendido diretamente pelo Prado.',
+          'Imóveis compactos bem localizados concentram procura em áreas com forte oferta de serviços, mobilidade e proximidade a polos de trabalho e saúde — perfil atendido diretamente pelo Prado.',
       },
       {
         pergunta: 'Qual é o perfil do lançamento disponível no Prado?',
         resposta:
-          'O Brumadinho 165 (Rua Brumadinho, 165, esquina com Rua Chapecó) está em pré-lançamento a preço de custo a partir de R$ 298.000 (referência de R$ 10.630/m², compra direta em 36 ou 40 meses). Reúne 31 studios de 28,11 a ~29 m² com 5 layouts ilustrativos, elevador, rooftop com lazer, academia, espaço gourmet e lavanderia compartilhada, condomínio econômico e vagas opcionais de carro e moto.',
+          'O Brumadinho 165 (Rua Brumadinho, 165, esquina com Rua Chapecó) está em pré-lançamento a preço de custo a partir de R$ 10.000/m² (compra direta em 36 ou 40 meses). Reúne 31 studios de 28,11 a ~29 m² com 5 layouts ilustrativos, elevador, rooftop com lazer, academia, espaço gourmet e lavanderia compartilhada, condomínio econômico e vagas opcionais de carro e moto.',
       },
     ],
   },
@@ -117,7 +139,6 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Centro-Sul / Leste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
-    geo: { lat: -19.9238, lng: -43.9228 },
     tituloSeo: 'Lançamentos em Santa Efigênia, Belo Horizonte | Terraço',
     descricaoSeo:
       'Guia do bairro Santa Efigênia em BH: polo médico-hospitalar, metrô, Praça Floriano Peixoto, Shopping Boulevard e lançamentos de studios e 2 suítes.',
@@ -136,9 +157,6 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       width: 803,
       height: 584,
       caption: 'Upside Square · Santa Efigênia',
-      ogImage: '/images/og/bairros/santa-efigenia.jpg',
-      ogImageWidth: 1200,
-      ogImageHeight: 630,
     },
     published: true,
     order: 2,
@@ -171,7 +189,6 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Noroeste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
-    geo: { lat: -19.8925, lng: -44.0055 },
     tituloSeo: 'Lançamentos no Serrano, Belo Horizonte | Terraço',
     descricaoSeo:
       'Guia do bairro Serrano em BH: continuidade da Av. Abílio Machado ao lado do Castelo, áreas verdes preservadas e lançamentos de 2 quartos com suíte.',
@@ -187,12 +204,9 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     media: {
       url: '/images/lancamentos/horizon/cover.webp',
       alt: 'Fachada do residencial Horizon cercado por área verde no Serrano, Belo Horizonte',
-      width: 640,
-      height: 400,
+      width: 641,
+      height: 576,
       caption: 'Horizon · Serrano',
-      ogImage: '/images/og/bairros/serrano.jpg',
-      ogImageWidth: 1200,
-      ogImageHeight: 630,
     },
     published: true,
     order: 3,
@@ -205,12 +219,12 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       {
         pergunta: 'Qual é o diferencial dos lançamentos no Serrano?',
         resposta:
-          'Os empreendimentos recentes oferecem ótimo custo-benefício para quem busca 1 e 2 quartos com suíte em condomínio fechado — com varanda nas unidades Tipo e área privativa nas Garden —, frequentemente com vista livre para áreas verdes, lazer completo e comodidades integradas.',
+          'Os empreendimentos recentes oferecem ótimo custo-benefício para quem busca 2 quartos com suíte e varanda em condomínio fechado, frequentemente com vista livre para áreas verdes e lazer completo entregue mobiliado.',
       },
       {
         pergunta: 'O Serrano tem comércio e serviços por perto?',
         resposta:
-          'Sim. A região conta com o corredor comercial da Av. Abílio Machado, um dos mais completos da Região Noroeste, além da proximidade a supermercados, escolas e restaurantes do bairro Castelo.',
+          'Sim. A região conta com o corredor comercial da Av. Abílio Machado — um dos mais completos da Região Noroeste — além da proximidade a supermercados, escolas e restaurantes do bairro Castelo.',
       },
       {
         pergunta: 'Como é o acesso do Serrano para a Pampulha e o Centro?',
@@ -225,7 +239,6 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     regiao: 'Região Oeste',
     cidade: 'Belo Horizonte',
     uf: 'MG',
-    geo: { lat: -19.9722, lng: -43.9688 },
     tituloSeo: 'Morar no Buritis, Belo Horizonte | Terraço',
     descricaoSeo:
       'Guia do bairro Buritis em BH: UniBH, Parque Aggeo Pio Sobrinho, gastronomia na Av. Professor Mário Werneck e oportunidades na região Oeste.',
@@ -236,7 +249,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     servicos:
       'Reúne o campus do UniBH, o Parque Municipal Aggeo Pio Sobrinho, escolas tradicionais, supermercados, academias, clínicas e uma ampla variedade de bares, cafés e restaurantes.',
     perfilImoveis:
-      'Alta procura por apartamentos modernos com lazer completo na região. Pela escassez de terrenos disponíveis dentro do Buritis, muitos compradores avaliam lançamentos vizinhos no Estoril com plantas de 1 e 2 quartos com suíte, opções Garden e coberturas lineares.',
+      'Alta procura por apartamentos modernos de 2 e 3 quartos com lazer completo. Pela escassez de terrenos disponíveis dentro do Buritis, muitos compradores também avaliam lançamentos vizinhos no Estoril.',
     matchBairros: ['Buritis'],
     nearbyBairros: ['Estoril'],
     media: {
@@ -245,9 +258,6 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       width: 1600,
       height: 688,
       caption: 'Av. Professor Mário Werneck · Buritis, BH',
-      ogImage: '/images/og/bairros/buritis.jpg',
-      ogImageWidth: 1200,
-      ogImageHeight: 630,
     },
     published: true,
     order: 4,
@@ -270,8 +280,16 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       {
         pergunta: 'Como saber quando surgir um novo lançamento no Buritis?',
         resposta:
-          'Você pode abrir uma conversa no WhatsApp direto por esta página para ser avisado pela equipe da Terraço assim que um novo empreendimento no Buritis entrar em pré-lançamento.',
+          'Você pode abrir uma conversa no WhatsApp direto por esta página para ser avisado pela equipe da Terraço assim que um novo empreendimento no Buritis entrar em pré-lançamento — sem formulário nem cadastro.',
       },
     ],
   },
 ];
+
+export function getBairroBySlug(slug: string): BairroGuide | undefined {
+  const normalized = slug.trim().toLowerCase();
+  if (!normalized) {
+    return undefined;
+  }
+  return BAIRROS_BH.find((bairro) => bairro.slug === normalized);
+}

@@ -36,9 +36,6 @@ export class FirebaseService {
   private appInstance: FirebaseApp | null = null;
   private firestoreInstance: Firestore | null = null;
   private appCheckInstance: AppCheck | null = null;
-  private appInFlight: Promise<FirebaseApp | null> | null = null;
-  private firestoreInFlight: Promise<Firestore | null> | null = null;
-  private appCheckInFlight: Promise<AppCheck | null> | null = null;
 
   constructor() {
     if (
@@ -81,33 +78,22 @@ export class FirebaseService {
       return this.appInstance;
     }
 
-    if (this.appInFlight) {
-      return this.appInFlight;
-    }
+    const { getApp, getApps, initializeApp } = await import('firebase/app');
+    const existingApps = getApps();
+    this.appInstance =
+      existingApps.length > 0
+        ? getApp()
+        : initializeApp({
+            apiKey: this.config.apiKey,
+            authDomain: this.config.authDomain,
+            projectId: this.config.projectId,
+            storageBucket: this.config.storageBucket,
+            messagingSenderId: this.config.messagingSenderId,
+            appId: this.config.appId,
+            measurementId: this.config.measurementId,
+          });
 
-    const request = (async (): Promise<FirebaseApp | null> => {
-      const { getApp, getApps, initializeApp } = await import('firebase/app');
-      const existingApps = getApps();
-      this.appInstance =
-        existingApps.length > 0
-          ? getApp()
-          : initializeApp({
-              apiKey: this.config.apiKey,
-              authDomain: this.config.authDomain,
-              projectId: this.config.projectId,
-              storageBucket: this.config.storageBucket,
-              messagingSenderId: this.config.messagingSenderId,
-              appId: this.config.appId,
-              measurementId: this.config.measurementId,
-            });
-
-      return this.appInstance;
-    })().finally(() => {
-      this.appInFlight = null;
-    });
-
-    this.appInFlight = request;
-    return request;
+    return this.appInstance;
   }
 
   async getFirestore(): Promise<Firestore | null> {
@@ -119,50 +105,32 @@ export class FirebaseService {
       return this.firestoreInstance;
     }
 
-    if (this.firestoreInFlight) {
-      return this.firestoreInFlight;
+    const app = await this.getFirebaseApp();
+    if (!app) {
+      return null;
     }
 
-    const request = (async (): Promise<Firestore | null> => {
-      const appPromise = this.getFirebaseApp();
-      const firestoreModulePromise = import('firebase/firestore');
-      const appCheckPromise = isPlatformBrowser(this.platformId)
-        ? this.initAppCheck()
-        : Promise.resolve(null);
+    if (isPlatformBrowser(this.platformId)) {
+      await this.initAppCheck();
+    }
 
-      const [app, { connectFirestoreEmulator, getFirestore }] = await Promise.all([
-        appPromise,
-        firestoreModulePromise,
-        appCheckPromise,
-      ]);
+    const { connectFirestoreEmulator, getFirestore } = await import('firebase/firestore');
 
-      if (!app) {
-        return null;
-      }
+    const databaseId = this.config.firestoreDatabaseId;
+    const db =
+      databaseId && databaseId !== '(default)' ? getFirestore(app, databaseId) : getFirestore(app);
 
-      const databaseId = this.config.firestoreDatabaseId;
-      const db =
-        databaseId && databaseId !== '(default)'
-          ? getFirestore(app, databaseId)
-          : getFirestore(app);
+    if (this.config.useEmulators && !EMULATOR_CONNECTED_INSTANCES.has(db)) {
+      const { host, port } = parseHostAndPort(
+        this.config.emulators?.firestoreHost ?? '127.0.0.1:8080',
+        8080,
+      );
+      connectFirestoreEmulator(db, host, port);
+      EMULATOR_CONNECTED_INSTANCES.add(db);
+    }
 
-      if (this.config.useEmulators && !EMULATOR_CONNECTED_INSTANCES.has(db)) {
-        const { host, port } = parseHostAndPort(
-          this.config.emulators?.firestoreHost ?? '127.0.0.1:8080',
-          8080,
-        );
-        connectFirestoreEmulator(db, host, port);
-        EMULATOR_CONNECTED_INSTANCES.add(db);
-      }
-
-      this.firestoreInstance = db;
-      return db;
-    })().finally(() => {
-      this.firestoreInFlight = null;
-    });
-
-    this.firestoreInFlight = request;
-    return request;
+    this.firestoreInstance = db;
+    return db;
   }
 
   /**
@@ -176,10 +144,6 @@ export class FirebaseService {
 
     if (this.appCheckInstance) {
       return this.appCheckInstance;
-    }
-
-    if (this.appCheckInFlight) {
-      return this.appCheckInFlight;
     }
 
     const siteKey = this.config.recaptchaEnterpriseSiteKey?.trim();
@@ -199,26 +163,18 @@ export class FirebaseService {
       }
     }
 
-    const request = (async (): Promise<AppCheck | null> => {
-      const [app, { ReCaptchaEnterpriseProvider, initializeAppCheck }] = await Promise.all([
-        this.getFirebaseApp(),
-        import('firebase/app-check'),
-      ]);
-      if (!app) {
-        return null;
-      }
+    const app = await this.getFirebaseApp();
+    if (!app) {
+      return null;
+    }
 
-      this.appCheckInstance = initializeAppCheck(app, {
-        provider: new ReCaptchaEnterpriseProvider(siteKey),
-        isTokenAutoRefreshEnabled: true,
-      });
+    const { ReCaptchaEnterpriseProvider, initializeAppCheck } = await import('firebase/app-check');
 
-      return this.appCheckInstance;
-    })().finally(() => {
-      this.appCheckInFlight = null;
+    this.appCheckInstance = initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(siteKey),
+      isTokenAutoRefreshEnabled: true,
     });
 
-    this.appCheckInFlight = request;
-    return request;
+    return this.appCheckInstance;
   }
 }

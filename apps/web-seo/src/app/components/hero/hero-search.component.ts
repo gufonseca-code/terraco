@@ -1,12 +1,10 @@
-import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { DOCUMENT, NgOptimizedImage, isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { LancamentosService, QUICK_NEIGHBORHOODS } from '../../core';
 import { FavoriteButtonComponent } from '../launches/favorite-button.component';
-import { HOME_LEAD_IMAGE_SIZES, resolveLaunchThirdSpec } from '../launches/launch-card.component';
-import { EditorialLinkComponent } from '../shared/editorial-link.component';
+import { resolveLaunchThirdSpec } from '../launches/launch-card.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
-import { M3ChipDirective } from '../shared/m3-tactile.directives';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { HeroSearchFormComponent } from './hero-search-form.component';
 
@@ -15,9 +13,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
   imports: [
     NgOptimizedImage,
     RouterLink,
-    EditorialLinkComponent,
     ImageLoadedDirective,
-    M3ChipDirective,
     ViewTransitionDirective,
     HeroSearchFormComponent,
     FavoriteButtonComponent,
@@ -37,12 +33,14 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
               <h1
                 id="hero-heading"
                 appViewTransition="page-heading"
-                class="max-w-[29rem] type-display-xl text-ink"
+                class="max-w-[29rem] font-display text-[clamp(2rem,4.2vw,3.125rem)] font-medium leading-[1.05] tracking-[-0.03em] text-ink text-balance"
               >
                 Seu próximo apartamento em BH, sem burocracia.
               </h1>
 
-              <p class="max-w-[44ch] type-body-md text-ink-muted">
+              <p
+                class="max-w-[44ch] text-[15px] font-normal leading-[1.5] text-ink-muted sm:text-base"
+              >
                 Plantas, valores e bairros de BH abertos para você comparar com calma.
               </p>
             </div>
@@ -54,38 +52,43 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 aria-label="Atalhos de busca em BH"
                 class="flex max-w-lg flex-wrap items-center gap-2"
               >
-                @for (chip of quickNeighborhoodChips(); track chip.label) {
+                @for (bairro of quickNeighborhoods; track bairro) {
                   <a
-                    appM3Chip
-                    tone="light"
-                    [routerLink]="chip.routerLink"
-                    [queryParams]="chip.queryParams"
-                    [attr.rel]="chip.rel"
-                    [attr.aria-label]="'Buscar lançamentos em ' + chip.label"
-                    class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 type-ui-meta"
+                    [routerLink]="['/lancamentos']"
+                    [queryParams]="{ q: bairro }"
+                    [attr.aria-label]="'Buscar lançamentos em ' + bairro"
+                    class="inline-flex min-h-[36px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
                   >
-                    {{ chip.label }}
+                    {{ bairro }}
                   </a>
                 }
                 <a
-                  appM3Chip
-                  tone="light"
                   [routerLink]="['/lancamentos']"
                   [queryParams]="{ tipologia: '2 quartos' }"
-                  rel="nofollow"
-                  class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 type-ui-meta"
+                  class="inline-flex min-h-[36px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
                 >
                   2 quartos
                 </a>
-                <span class="hidden px-1.5 sm:inline-flex">
-                  <app-editorial-link
-                    label="Ver lançamentos"
-                    sectionJump="lancamentos-selecionados"
-                    [sectionJumpFallback]="['/lancamentos']"
-                    tone="ink"
-                    size="sm"
-                  />
-                </span>
+                <a
+                  href="#lancamentos-selecionados"
+                  (click)="scrollToFeatured($event)"
+                  class="terraco-link-editorial hidden min-h-[36px] items-center gap-1 px-1.5 text-[13px] font-medium text-ink hover:text-action-hover focus-visible:text-action-hover sm:inline-flex"
+                >
+                  <span>Ver lançamentos</span>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="terraco-link-arrow h-3.5 w-3.5 shrink-0"
+                  >
+                    <path d="M4.5 10h11" />
+                    <path d="m11 5.5 4.5 4.5-4.5 4.5" />
+                  </svg>
+                </a>
               </nav>
             </div>
           </div>
@@ -95,11 +98,11 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
             <article class="hidden lg:col-span-6 lg:block">
               <div
                 [class.terraco-skeleton]="!heroLeadImg.loaded()"
-                class="group relative aspect-[16/10] overflow-hidden rounded-lg bg-surface"
+                class="group relative aspect-[16/10] overflow-hidden rounded-[24px] bg-surface"
               >
                 <a
                   [routerLink]="['/lancamentos', lead.slug]"
-                  class="relative z-[1] block h-full w-full overflow-hidden rounded-lg"
+                  class="relative z-[1] block h-full w-full overflow-hidden rounded-[24px]"
                   [attr.aria-label]="'Conhecer ' + lead.nome"
                 >
                   <img
@@ -109,12 +112,12 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     data-testid="hero-lead-cover-image"
                     [attr.data-slug]="lead.slug"
                     [ngSrc]="lead.imagem"
-                    ngSrcset="400w, 640w, 800w, 1200w"
-                    [sizes]="leadImageSizes"
+                    sizes="(max-width: 767px) 100vw, 50vw"
                     [alt]="lead.imagemAlt"
                     fill
                     priority
-                    class="terraco-media-zoom h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+                    fetchpriority="high"
+                    class="h-full w-full rounded-[24px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                   />
                 </a>
 
@@ -126,31 +129,45 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
               <div class="mt-4 flex flex-col gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex flex-wrap items-center gap-2">
-                    <p class="type-ui-meta font-normal text-ink-muted">
+                    <p class="text-[13px] font-normal text-ink-muted">
                       {{ lead.bairro }}, {{ lead.cidade }}
                     </p>
                     @if (lead.badge) {
                       <span
-                        class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 type-ui-meta text-success-fg"
+                        class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-success-fg"
                       >
                         {{ lead.badge }}
                       </span>
                     }
                   </div>
 
-                  <app-editorial-link
-                    [routerLink]="['/lancamentos', lead.slug]"
-                    label="Ver detalhes"
-                    [contextSuffix]="lead.nome"
-                    tone="ink"
-                    size="md"
-                  />
-                </div>
-
-                <h2 class="type-heading-md text-ink">
                   <a
                     [routerLink]="['/lancamentos', lead.slug]"
-                    class="transition-colors duration-150 motion-reduce:transition-none hover:text-action-hover"
+                    class="terraco-link-editorial group inline-flex min-h-[36px] items-center gap-1.5 text-[14px] font-medium leading-[1.35] text-ink hover:text-action-hover focus-visible:text-action-hover"
+                  >
+                    <span>Conhecer lançamento</span>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="terraco-link-arrow h-4 w-4 shrink-0"
+                    >
+                      <path d="M4.5 10h11" />
+                      <path d="m11 5.5 4.5 4.5-4.5 4.5" />
+                    </svg>
+                  </a>
+                </div>
+
+                <h2
+                  class="font-display text-[1.5rem] font-medium not-italic leading-[1.16] tracking-[-0.02em] text-ink"
+                >
+                  <a
+                    [routerLink]="['/lancamentos', lead.slug]"
+                    class="transition-colors duration-150 hover:text-action-hover"
                   >
                     {{ lead.nome }}
                   </a>
@@ -158,27 +175,27 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
 
                 <dl class="grid grid-cols-3 gap-4 border-t border-border-subtle pt-3">
                   <div class="space-y-0.5">
-                    <dt class="type-ui-meta font-normal text-ink-muted">Dormitórios</dt>
-                    <dd class="type-ui-label type-numeric text-ink">
+                    <dt class="text-[13px] font-normal text-ink-muted">Dormitórios</dt>
+                    <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
                       {{ lead.quartos }}
                     </dd>
                   </div>
                   <div class="space-y-0.5">
-                    <dt class="type-ui-meta font-normal text-ink-muted">Metragem</dt>
-                    <dd class="type-ui-label type-numeric text-ink">
+                    <dt class="text-[13px] font-normal text-ink-muted">Metragem</dt>
+                    <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
                       {{ lead.metragem }}
                     </dd>
                   </div>
                   @if (leadSpec) {
                     <div class="space-y-0.5">
-                      <dt class="type-ui-meta font-normal text-ink-muted">
+                      <dt class="text-[13px] font-normal text-ink-muted">
                         {{ leadSpec.label }}
                       </dt>
                       <dd
                         [class]="
                           leadSpec.tabular
-                            ? 'type-ui-label type-numeric text-ink'
-                            : 'type-ui-label text-ink'
+                            ? 'text-[14px] font-medium leading-[1.4] text-ink tabular-nums'
+                            : 'text-[14px] font-medium leading-[1.4] text-ink'
                         "
                       >
                         {{ leadSpec.value }}
@@ -196,23 +213,35 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeroSearchComponent {
+  private readonly document = inject(DOCUMENT);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly router = inject(Router);
   private readonly lancamentosService = inject(LancamentosService);
 
   readonly quickNeighborhoods = QUICK_NEIGHBORHOODS;
-  readonly leadImageSizes = HOME_LEAD_IMAGE_SIZES;
-
-  readonly quickNeighborhoodChips = computed(() =>
-    this.quickNeighborhoods.map((label) => ({
-      label,
-      routerLink: ['/lancamentos'] as const,
-      queryParams: { bairro: label },
-      rel: 'nofollow' as const,
-    })),
-  );
 
   readonly leadLaunch = computed(() => this.lancamentosService.lancamentos()[0] ?? null);
   readonly leadThirdSpec = computed(() => {
     const lead = this.leadLaunch();
     return lead ? resolveLaunchThirdSpec(lead) : null;
   });
+
+  scrollToFeatured(event: MouseEvent): void {
+    event.preventDefault();
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const target = this.document.getElementById('lancamentos-selecionados');
+    if (!target) {
+      void this.router.navigate(['/lancamentos']);
+      return;
+    }
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  }
 }
