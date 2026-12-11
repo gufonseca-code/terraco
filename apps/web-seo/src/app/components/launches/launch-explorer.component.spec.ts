@@ -71,6 +71,27 @@ describe('LaunchExplorerComponent', () => {
     expect(nav?.getAttribute('aria-label')).toBe('Guias de bairros no catálogo');
   });
 
+  it('marks the bg-brand concierge WhatsApp banner as a dark surface and uses inverse light CTA styling', async () => {
+    await fixture.whenStable();
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const conciergeSection = hostEl.querySelector<HTMLElement>(
+      'section[aria-labelledby="catalogo-concierge-heading"]',
+    );
+    expect(conciergeSection).not.toBeNull();
+    expect(conciergeSection?.classList.contains('bg-brand')).toBe(true);
+    expect(conciergeSection?.getAttribute('data-surface')).toBe('dark');
+
+    const ctaLink = conciergeSection?.querySelector<HTMLAnchorElement>('a');
+    expect(ctaLink).not.toBeNull();
+    expect(ctaLink?.classList.contains('terraco-btn')).toBe(true);
+    expect(ctaLink?.classList.contains('bg-canvas')).toBe(true);
+    expect(ctaLink?.classList.contains('text-ink')).toBe(true);
+    expect(ctaLink?.classList.contains('font-medium')).toBe(true);
+    expect(ctaLink?.classList.contains('hover:bg-surface')).toBe(true);
+    expect(ctaLink?.classList.contains('bg-action')).toBe(false);
+    expect(ctaLink?.classList.contains('hover:bg-action-hover')).toBe(false);
+  });
+
   it('moves focus into neighborhood listbox on Enter/Space/ArrowDown and restores trigger focus on selection and Escape', async () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     document.body.appendChild(hostEl);

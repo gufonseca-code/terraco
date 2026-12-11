@@ -235,6 +235,48 @@ describe('LaunchWhatsappIntentStripComponent', () => {
     );
   });
 
+  it('resets visit schedule and resyncs picker chips when navigating to another launch slug', async () => {
+    const fixture = setup(null);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    fixture.componentInstance.selectIntent('agendar_visita');
+    await fixture.whenStable();
+
+    const dateButtons = Array.from(host.querySelectorAll<HTMLButtonElement>('[data-visit-date]'));
+    host.querySelector<HTMLButtonElement>('[data-visit-format="videochamada"]')?.click();
+    dateButtons[2]?.click();
+    host.querySelector<HTMLButtonElement>('[data-visit-window="fim_de_tarde"]')?.click();
+    await fixture.whenStable();
+
+    expect(
+      host.querySelector('[data-visit-format="videochamada"]')?.getAttribute('aria-pressed'),
+    ).toBe('true');
+
+    const nextLaunch: Lancamento = {
+      ...MOCK_LAUNCH,
+      slug: 'aurora-savassi',
+      nome: 'Aurora Savassi',
+      bairro: 'Savassi',
+    };
+    fixture.componentRef.setInput('item', nextLaunch);
+    await fixture.whenStable();
+
+    fixture.componentInstance.selectIntent('agendar_visita');
+    await fixture.whenStable();
+
+    const resetDateButtons = Array.from(
+      host.querySelectorAll<HTMLButtonElement>('[data-visit-date]'),
+    );
+    expect(
+      host.querySelector('[data-visit-format="presencial"]')?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(resetDateButtons[0]?.getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector('[data-visit-window="manha"]')?.getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+  });
+
   it('uses neutral in-person copy on pre-launch listings without a decorated model unit', async () => {
     const preLaunch: Lancamento = {
       ...MOCK_LAUNCH,

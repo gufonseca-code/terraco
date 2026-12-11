@@ -280,6 +280,53 @@ describe('LaunchFloorPlansComponent', () => {
     );
   });
 
+  it('resets visit schedule and resyncs mounted picker chips when navigating to another launch slug', async () => {
+    const fixture = setup();
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const toggleBtn = host.querySelector<HTMLButtonElement>(
+      '[data-testid="floor-plan-schedule-visit-toggle"]',
+    );
+    toggleBtn!.click();
+    await fixture.whenStable();
+
+    const dateButtons = Array.from(host.querySelectorAll<HTMLButtonElement>('[data-visit-date]'));
+    host.querySelector<HTMLButtonElement>('[data-visit-format="videochamada"]')?.click();
+    dateButtons[2]?.click();
+    host.querySelector<HTMLButtonElement>('[data-visit-window="fim_de_tarde"]')?.click();
+    await fixture.whenStable();
+
+    expect(
+      host.querySelector('[data-visit-format="videochamada"]')?.getAttribute('aria-pressed'),
+    ).toBe('true');
+
+    const nextLaunch: Lancamento = {
+      ...MOCK_LAUNCH,
+      slug: 'aurora-savassi',
+      nome: 'Aurora Savassi',
+      bairro: 'Savassi',
+    };
+    fixture.componentRef.setInput('item', nextLaunch);
+    await fixture.whenStable();
+
+    // Panel closes on launch change; reopening shows reset default chips
+    expect(toggleBtn?.getAttribute('aria-expanded')).toBe('false');
+    toggleBtn!.click();
+    await fixture.whenStable();
+
+    const resetDateButtons = Array.from(
+      host.querySelectorAll<HTMLButtonElement>('[data-visit-date]'),
+    );
+    expect(
+      host.querySelector('[data-visit-format="presencial"]')?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(resetDateButtons[0]?.getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector('[data-visit-window="manha"]')?.getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+  });
+
   it('uses neutral in-person label in inline floor-plan scheduling when launch lacks a model unit', async () => {
     const preLaunch: Lancamento = {
       ...MOCK_LAUNCH,
