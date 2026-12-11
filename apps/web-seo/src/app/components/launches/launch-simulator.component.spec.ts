@@ -595,6 +595,78 @@ describe('LaunchSimulatorComponent', () => {
     ).toContain('1.979.666');
   });
 
+  it('parses pasted pt-BR currency strings with cents without clamping in Direct Flow and Bank Financing', async () => {
+    const launchWithRange: Lancamento = {
+      ...MOCK_DIRECT_AND_RENTAL_LAUNCH,
+      slug: 'pt-br-cents-test',
+      fluxoDireto: {
+        ...MOCK_DIRECT_AND_RENTAL_LAUNCH.fluxoDireto!,
+        valorMinimo: 400_000,
+        valorPadrao: 450_000,
+        valorMaximo: 900_000,
+      },
+    };
+    fixture.componentRef.setInput('item', launchWithRange);
+    await fixture.whenStable();
+
+    const directInput = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-property-value-input"]',
+    ) as HTMLInputElement;
+    expect(directInput.getAttribute('inputmode')).toBe('numeric');
+
+    // Paste "R$ 500.000,00" in Direct Flow -> updates to 500000 without clamping to 900000
+    directInput.value = 'R$ 500.000,00';
+    directInput.dispatchEvent(new Event('input'));
+    directInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(directInput.value).toContain('500.000');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-property-value-display"]')
+        ?.textContent?.trim(),
+    ).toContain('500.000');
+
+    // Paste "R$ 484.676,50" -> rounds to 484677 and formats as "R$ 484.677" on Enter
+    directInput.value = 'R$ 484.676,50';
+    directInput.dispatchEvent(new Event('input'));
+    directInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await fixture.whenStable();
+
+    expect(directInput.value).toContain('484.677');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-property-value-display"]')
+        ?.textContent?.trim(),
+    ).toContain('484.677');
+
+    // Switch to Bank Financing and paste "R$ 500.000,00" and "R$ 484.676,50"
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+
+    const bankInput = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-property-value-input"]',
+    ) as HTMLInputElement;
+    bankInput.value = 'R$ 500.000,00';
+    bankInput.dispatchEvent(new Event('input'));
+    bankInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(bankInput.value).toContain('500.000');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-property-value-display"]')
+        ?.textContent?.trim(),
+    ).toContain('500.000');
+
+    bankInput.value = 'R$ 484.676,50';
+    bankInput.dispatchEvent(new Event('input'));
+    bankInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(bankInput.value).toContain('484.677');
+  });
+
   it('selects exact floor-plan preset price and announces updated estimate immediately', async () => {
     const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
     fixture.componentRef.setInput('item', upside);
@@ -1865,6 +1937,72 @@ describe('LaunchSimulatorComponent', () => {
     expect(
       fixture.nativeElement.querySelector('[data-testid="fgts-cap-notice"]')?.textContent,
     ).toContain('80%');
+  });
+
+  it('parses pt-BR cents, partial comma typing in FGTS, and fractional terms without false cap notices', async () => {
+    await fixture.whenStable();
+
+    const fgtsInput = fixture.nativeElement.querySelector(
+      '[data-testid="fgts-amount-input"]',
+    ) as HTMLInputElement;
+    const termInput = fixture.nativeElement.querySelector(
+      '[data-testid="term-years-input"]',
+    ) as HTMLInputElement;
+
+    expect(fgtsInput.getAttribute('inputmode')).toBe('numeric');
+    expect(termInput.getAttribute('inputmode')).toBe('numeric');
+
+    // Paste "35.000,00" into FGTS -> parses as 35000 with no false fgtsCapNotice
+    fgtsInput.value = '35.000,00';
+    fgtsInput.dispatchEvent(new Event('input'));
+    fgtsInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(component.fgtsAmount()).toBe(35_000);
+    expect(fixture.nativeElement.querySelector('[data-testid="fgts-cap-notice"]')).toBeNull();
+
+    // Paste "R$ 35.000,00" into FGTS -> parses as 35000 with no false fgtsCapNotice
+    fgtsInput.value = 'R$ 35.000,00';
+    fgtsInput.dispatchEvent(new Event('input'));
+    fgtsInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(component.fgtsAmount()).toBe(35_000);
+    expect(fixture.nativeElement.querySelector('[data-testid="fgts-cap-notice"]')).toBeNull();
+
+    // Mid-edit trailing comma "35.000," does not trigger fgtsCapNotice or inflate value
+    fgtsInput.dispatchEvent(new Event('focus'));
+    fgtsInput.value = '35.000,';
+    fgtsInput.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(component.fgtsAmount()).toBe(35_000);
+    expect(fixture.nativeElement.querySelector('[data-testid="fgts-cap-notice"]')).toBeNull();
+
+    // Negative value restores previous valid FGTS on blur
+    fgtsInput.value = '-5000';
+    fgtsInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(component.fgtsAmount()).toBe(35_000);
+    expect(fixture.nativeElement.querySelector('[data-testid="fgts-cap-notice"]')).toBeNull();
+
+    // Fractional term "25,5" rounds to 26 years on blur instead of clamping to 35 anos
+    termInput.value = '25,5';
+    termInput.dispatchEvent(new Event('input'));
+    termInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(component.termYears()).toBe(26);
+    expect(termInput.value).toBe('26 anos');
+
+    // Fractional term with suffix "25.5 anos" also resolves to 26 years
+    termInput.value = '25.5 anos';
+    termInput.dispatchEvent(new Event('input'));
+    termInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await fixture.whenStable();
+
+    expect(component.termYears()).toBe(26);
+    expect(termInput.value).toBe('26 anos');
   });
 
   it('displays BH closing costs and opens/closes ITBI, SAC, and Price glossary popovers', async () => {

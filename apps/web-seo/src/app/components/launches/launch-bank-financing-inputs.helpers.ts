@@ -16,8 +16,11 @@ import {
   type FgtsPreset,
   type KeysBalanceHandoff,
 } from './launch-simulator.calculations';
-import { parsePtBrDecimal } from './launch-simulator-url.helpers';
-import { parseCurrencyDigits } from './simulator-price-control.helpers';
+import {
+  parseBrlCurrency,
+  parsePtBrDecimal,
+  parseTermYearsInput,
+} from './simulator-numeric-parsers.helpers';
 
 export interface DownPaymentOption {
   readonly value: number;
@@ -302,7 +305,7 @@ export function createBankFinancingFields(ctx: BankFinancingFieldsContext): {
   const fgtsField = createInlineNumericField({
     source: () => ctx.getResult().clampedFgts,
     format: (val) => formatCurrencyBRL(val),
-    parse: parseCurrencyDigits,
+    parse: parseBrlCurrency,
     isLiveValid: () => true,
     clamp: (parsed) => Math.min(Math.max(0, parsed), ctx.getResult().maxFgts),
     onLiveApply: (parsed) => {
@@ -322,7 +325,7 @@ export function createBankFinancingFields(ctx: BankFinancingFieldsContext): {
   const termField = createInlineNumericField({
     source: () => ctx.termYears(),
     format: (years) => `${years} anos`,
-    parse: parseCurrencyDigits,
+    parse: parseTermYearsInput,
     isLiveValid: (parsed) => parsed >= MIN_TERM_YEARS && parsed <= MAX_TERM_YEARS,
     clamp: clampTermYears,
     onLiveApply: (parsed) => {

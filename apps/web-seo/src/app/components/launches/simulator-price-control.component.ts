@@ -14,11 +14,8 @@ import {
   calculateSliderProgressPercent,
   clampPropertyValue,
 } from './launch-simulator.calculations';
-import {
-  buildPricePresets,
-  computeAdaptiveSliderStep,
-  parseCurrencyDigits,
-} from './simulator-price-control.helpers';
+import { buildPricePresets, computeAdaptiveSliderStep } from './simulator-price-control.helpers';
+import { parseBrlCurrency } from './simulator-numeric-parsers.helpers';
 import { SIMULATOR_RANGE_STYLES } from './launch-simulator.styles';
 
 /**
@@ -87,7 +84,7 @@ export class SimulatorPriceControlComponent {
     this.isEditing.set(true);
     this.draftInputValue.set(inputEl.value);
 
-    const parsed = parseCurrencyDigits(inputEl.value);
+    const parsed = parseBrlCurrency(inputEl.value);
     if (parsed === null) return;
 
     if (parsed >= this.min() && parsed <= this.max()) {
@@ -100,7 +97,7 @@ export class SimulatorPriceControlComponent {
   onNumericCommit(event?: Event): void {
     const inputEl = event?.target as HTMLInputElement | null;
     const raw = inputEl ? inputEl.value : this.draftInputValue();
-    const parsed = parseCurrencyDigits(raw);
+    const parsed = parseBrlCurrency(raw);
 
     this.isEditing.set(false);
 

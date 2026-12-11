@@ -8,6 +8,13 @@ import {
   type AmortizationSystem,
   type SimulatorMode,
 } from './launch-simulator.calculations';
+import {
+  parseBrlCurrency,
+  parsePtBrDecimal,
+  parseTermYearsInput,
+} from './simulator-numeric-parsers.helpers';
+
+export { parsePtBrDecimal };
 
 export const SIMULATOR_QUERY_PARAM_KEYS = [
   'modo',
@@ -43,19 +50,6 @@ export interface BankFinancingShareState {
 
 const MAX_SHARED_PROPERTY_VALUE = 10_000_000;
 
-/**
- * Parses pt-BR or en-US decimal strings (e.g. "10,5%", "10.5", "25%") into a finite number.
- */
-export function parsePtBrDecimal(raw: string | null | undefined): number | null {
-  if (!raw) return null;
-  const cleaned = raw.trim().replace(/%/g, '').replace(/\s+/g, '').replace(',', '.');
-  if (!cleaned || !/^-?\d+(?:\.\d+)?$/.test(cleaned)) {
-    return null;
-  }
-  const parsed = Number.parseFloat(cleaned);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
 function readParam(
   source: ParamMap | URLSearchParams | Readonly<Record<string, string | null | undefined>>,
   key: SimulatorQueryParamKey,
@@ -89,7 +83,7 @@ export function parseSimulatorQueryParams(
 ): ParsedSimulatorQueryParams {
   const mode = parseModeParam(readParam(source, 'modo'));
 
-  const rawValor = parsePtBrDecimal(readParam(source, 'valor'));
+  const rawValor = parseBrlCurrency(readParam(source, 'valor'));
   const propertyValue =
     rawValor !== null && rawValor > 0
       ? Math.min(MAX_SHARED_PROPERTY_VALUE, Math.max(MIN_PROPERTY_VALUE, Math.round(rawValor)))
@@ -101,10 +95,10 @@ export function parseSimulatorQueryParams(
       ? Math.min(100, Math.max(0, Math.round(rawEntrada * 100) / 100))
       : undefined;
 
-  const rawFgts = parsePtBrDecimal(readParam(source, 'fgts'));
+  const rawFgts = parseBrlCurrency(readParam(source, 'fgts'));
   const fgtsAmount = rawFgts !== null ? Math.max(0, Math.round(rawFgts)) : undefined;
 
-  const rawPrazo = parsePtBrDecimal(readParam(source, 'prazo'));
+  const rawPrazo = parseTermYearsInput(readParam(source, 'prazo'));
   const termYears = rawPrazo !== null ? clampTermYears(Math.round(rawPrazo)) : undefined;
 
   const amortizationSystem = parseAmortizationParam(readParam(source, 'sistema'));

@@ -51,6 +51,11 @@ import {
   formatCompactPresetPrice,
   parseCurrencyDigits,
 } from './simulator-price-control.helpers';
+import {
+  parseBrlCurrency,
+  parsePtBrDecimal as parseSharedPtBrDecimal,
+  parseTermYearsInput,
+} from './simulator-numeric-parsers.helpers';
 
 const DIRECT_FLOW_CONFIG: LaunchDirectFlowConfig = {
   modelo: 'Obra a preço de custo',
@@ -690,6 +695,84 @@ describe('launch-simulator.calculations', () => {
       expect(parseCurrencyDigits('abc')).toBeNull();
       expect(formatCompactPresetPrice(596_403)).toBe('R$ 596 mil');
       expect(formatCompactPresetPrice(1_097_902)).toBe('R$ 1,10 mi');
+    });
+
+    it('unifies pt-BR currency, fractional term, and decimal parsing across simulator inputs', () => {
+      // BRL currency with pt-BR cents, thousands, partial comma typing, and dot decimals
+      expect(parseBrlCurrency('R$ 500.000,00')).toBe(500_000);
+      expect(parseBrlCurrency('R$ 484.676,50')).toBe(484_677);
+      expect(parseBrlCurrency('R$\u00A035.000,00')).toBe(35_000);
+      expect(parseBrlCurrency('35.000,40')).toBe(35_000);
+      expect(parseBrlCurrency('35.000,5')).toBe(35_001);
+      expect(parseBrlCurrency('35.000,')).toBe(35_000);
+      expect(parseBrlCurrency('35000,')).toBe(35_000);
+      expect(parseBrlCurrency('1.250.000,00')).toBe(1_250_000);
+      expect(parseBrlCurrency('R$ 895.839')).toBe(895_839);
+      expect(parseBrlCurrency('596403')).toBe(596_403);
+      expect(parseBrlCurrency('1.200.000')).toBe(1_200_000);
+      expect(parseBrlCurrency('35000.50')).toBe(35_001);
+      expect(parseBrlCurrency('35000.40')).toBe(35_000);
+      expect(parseBrlCurrency('35000.5')).toBe(35_001);
+      expect(parseBrlCurrency('35000.')).toBe(35_000);
+      expect(parseBrlCurrency('0,00')).toBe(0);
+
+      // Rejects negative and invalid currency strings
+      expect(parseBrlCurrency('-500.000,00')).toBeNull();
+      expect(parseBrlCurrency('R$ -100')).toBeNull();
+      expect(parseBrlCurrency('abc')).toBeNull();
+      expect(parseBrlCurrency('')).toBeNull();
+      expect(parseBrlCurrency('R$ ')).toBeNull();
+      expect(parseBrlCurrency('1,2,3')).toBeNull();
+      expect(parseBrlCurrency('1.2.3')).toBeNull();
+      expect(parseBrlCurrency('35000.500')).toBeNull();
+
+      // Backwards-compatible alias delegates to parseBrlCurrency
+      expect(parseCurrencyDigits('R$ 500.000,00')).toBe(500_000);
+      expect(parseCurrencyDigits('R$ 484.676,50')).toBe(484_677);
+
+      // Dedicated financing term parser
+      expect(parseTermYearsInput('25,5')).toBe(26);
+      expect(parseTermYearsInput('25.5 anos')).toBe(26);
+      expect(parseTermYearsInput('25,4 anos')).toBe(25);
+      expect(parseTermYearsInput('30 anos')).toBe(30);
+      expect(parseTermYearsInput('1 ano')).toBe(1);
+      expect(parseTermYearsInput('25,')).toBe(25);
+      expect(parseTermYearsInput('25.')).toBe(25);
+      expect(parseTermYearsInput('-25')).toBeNull();
+      expect(parseTermYearsInput('abc')).toBeNull();
+      expect(parseTermYearsInput('')).toBeNull();
+      expect(parseTermYearsInput('anos')).toBeNull();
+      expect(parseTermYearsInput('25%')).toBeNull();
+
+      // Shared pt-BR decimal parser (also re-exported by launch-simulator-url.helpers)
+      expect(parsePtBrDecimal).toBe(parseSharedPtBrDecimal);
+      expect(parseSharedPtBrDecimal('10,5%')).toBe(10.5);
+      expect(parseSharedPtBrDecimal('9.99')).toBe(9.99);
+      expect(parseSharedPtBrDecimal('0.105')).toBe(0.105);
+      expect(parseSharedPtBrDecimal('1.234,56')).toBe(1_234.56);
+      expect(parseSharedPtBrDecimal('25,')).toBe(25);
+      expect(parseSharedPtBrDecimal('-10,5')).toBeNull();
+      expect(parseSharedPtBrDecimal('')).toBeNull();
+      expect(parseSharedPtBrDecimal('1,2,3')).toBeNull();
+
+      // Query params support pt-BR formatted currency and fractional terms consistently
+      const ptBrQuery = parseSimulatorQueryParams({
+        modo: 'financiamento',
+        valor: 'R$ 500.000,00',
+        fgts: '35.000,40',
+        prazo: '25,5',
+        entrada: '25,5%',
+        juros: '0.105',
+      });
+      expect(ptBrQuery).toEqual({
+        hasAnyParam: true,
+        mode: 'financing',
+        propertyValue: 500_000,
+        fgtsAmount: 35_000,
+        termYears: 26,
+        downPaymentPercent: 25.5,
+        annualInterestRate: 0.105,
+      });
     });
   });
 

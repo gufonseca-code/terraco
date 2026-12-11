@@ -1,4 +1,5 @@
 import { formatCurrencyBRL, type LaunchFloorPlan } from '../../core';
+import { parseBrlCurrency } from './simulator-numeric-parsers.helpers';
 
 export interface PricePreset {
   readonly label: string;
@@ -37,13 +38,13 @@ export function computeAdaptiveSliderStep(
 }
 
 /**
- * Parses a BRL currency input string (e.g. "R$ 895.839" or "895839") into an integer amount.
+ * Parses a BRL currency input string (e.g. "R$ 895.839", "R$ 500.000,00", or "895839")
+ * into a rounded integer amount.
+ *
+ * Backwards-compatible alias for `parseBrlCurrency`.
  */
 export function parseCurrencyDigits(raw: string): number | null {
-  const digits = raw.replace(/\D+/g, '');
-  if (!digits) return null;
-  const parsed = Number.parseInt(digits, 10);
-  return Number.isFinite(parsed) ? parsed : null;
+  return parseBrlCurrency(raw);
 }
 
 /**
