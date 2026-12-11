@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import {
   PLATFORM_ID,
   TransferState,
@@ -293,8 +292,7 @@ describe('LancamentosService', () => {
   });
 
   it('does not statically import LANCAMENTOS in lancamentos.service.ts', () => {
-    const currentDir = dirname(fileURLToPath(import.meta.url));
-    const source = readFileSync(resolve(currentDir, 'lancamentos.service.ts'), 'utf8');
+    const source = readFileSync(resolve(import.meta.dirname, 'lancamentos.service.ts'), 'utf8');
     expect(source).not.toMatch(/import\s+[\s\S]*?from\s+['"]\.\/lancamentos\.data['"]/);
   });
 

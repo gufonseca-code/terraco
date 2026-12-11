@@ -104,12 +104,12 @@ export function navigateExplorerQueryParams(
   setPendingQ: (q: string | null) => void,
   getPendingQ: () => string | null,
   setSuppressInboundPromotion?: (suppress: boolean) => void,
-): void {
+): Promise<boolean> {
   const queryParams = buildMergedExplorerQueryParams(snapshot, searchInput, viewMode, updates);
   const syncedQ = queryParams['q'] ?? '';
   setPendingQ(syncedQ);
   setSuppressInboundPromotion?.(true);
-  void router
+  return router
     .navigate([], {
       relativeTo: route,
       queryParams,
@@ -166,7 +166,7 @@ export function createExplorerSyncController(
     },
     navigate(snapshot, searchInput, viewMode, updates) {
       searchUrlSync.cancel();
-      navigateExplorerQueryParams(
+      void navigateExplorerQueryParams(
         router,
         route,
         snapshot,

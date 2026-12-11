@@ -14,6 +14,12 @@ export const CONSENT_STORAGE_KEY = 'terraco-consent';
 export type ConsentStatus = 'pending' | 'accepted' | 'declined';
 export type PersistedConsentChoice = 'accepted' | 'declined';
 
+export const CONSENT_STATUS_LABELS: Readonly<Record<ConsentStatus, string>> = {
+  accepted: 'Aceito',
+  declined: 'Recusado',
+  pending: 'Não definido',
+};
+
 export interface StoredConsent {
   readonly choice: PersistedConsentChoice;
   readonly timestamp: string;
@@ -27,6 +33,9 @@ export class ConsentService {
 
   /** Current LGPD measurement/marketing consent state. */
   readonly status = signal<ConsentStatus>('pending');
+
+  /** Localized Portuguese label describing the current consent state. */
+  readonly statusLabel = computed(() => CONSENT_STATUS_LABELS[this.status()]);
 
   /** Whether the visitor has explicitly accepted measurement/marketing cookies. */
   readonly hasAccepted = computed(() => this.status() === 'accepted');

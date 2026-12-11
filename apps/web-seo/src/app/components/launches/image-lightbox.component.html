@@ -66,7 +66,7 @@
           variant="inverse"
           (click)="resetZoom()"
           [disabled]="!isZoomed()"
-          aria-label="Redefinir zoom"
+          aria-label="Resetar zoom"
           data-testid="lightbox-desktop-zoom-reset"
           class="type-ui-meta inline-flex min-h-[44px] items-center justify-center px-2.5 font-medium text-ink-inverse/80 enabled:hover:bg-ink-inverse/10 enabled:hover:text-ink-inverse disabled:opacity-40 lg:min-h-[36px]"
         >
@@ -124,13 +124,16 @@
 
       <figure
         #mediaStageRef
+        tabindex="0"
+        role="group"
+        aria-label="Área da imagem ampliável"
         data-testid="lightbox-media-stage"
         (pointerdown)="onStagePointerDown($event)"
         (pointermove)="onStagePointerMove($event)"
         (pointerup)="onStagePointerUp($event)"
         (pointercancel)="onStagePointerCancel($event)"
         (wheel)="onStageWheel($event)"
-        class="flex max-h-full w-full max-w-full touch-none flex-col items-center justify-center overflow-hidden select-none sm:px-16"
+        class="flex max-h-full w-full max-w-full touch-none flex-col items-center justify-center overflow-hidden rounded-md select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-inverse/80 sm:px-16"
       >
         <img
           #imageRef
@@ -157,6 +160,70 @@
         >
           <app-icon name="chevron-right" svgClass="h-5 w-5 shrink-0" />
         </button>
+      }
+
+      @if (isZoomed()) {
+        <div
+          #panPadRef
+          role="group"
+          aria-label="Mover imagem ampliada"
+          data-testid="lightbox-pan-controls"
+          (pointerdown)="onPanControlPointerEvent($event)"
+          (pointerup)="onPanControlPointerEvent($event)"
+          class="absolute right-3 bottom-3 z-20 grid grid-cols-3 grid-rows-3 place-items-center gap-0.5 rounded-2xl border border-ink-inverse/20 bg-ink/80 p-1 shadow-floating backdrop-blur-md sm:right-4 sm:bottom-4"
+        >
+          <button
+            type="button"
+            appM3Button
+            variant="icon"
+            (click)="panUp()"
+            [disabled]="!canPanUp()"
+            aria-label="Mover imagem para cima"
+            data-testid="lightbox-pan-up"
+            class="col-start-2 row-start-1 inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 enabled:hover:bg-ink-inverse/10 enabled:hover:text-ink-inverse disabled:opacity-40 lg:min-h-[36px] lg:min-w-[36px]"
+          >
+            <app-icon name="chevron-up" svgClass="h-4 w-4 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            appM3Button
+            variant="icon"
+            (click)="panLeft()"
+            [disabled]="!canPanLeft()"
+            aria-label="Mover imagem para a esquerda"
+            data-testid="lightbox-pan-left"
+            class="col-start-1 row-start-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 enabled:hover:bg-ink-inverse/10 enabled:hover:text-ink-inverse disabled:opacity-40 lg:min-h-[36px] lg:min-w-[36px]"
+          >
+            <app-icon name="chevron-left" svgClass="h-4 w-4 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            appM3Button
+            variant="icon"
+            (click)="panRight()"
+            [disabled]="!canPanRight()"
+            aria-label="Mover imagem para a direita"
+            data-testid="lightbox-pan-right"
+            class="col-start-3 row-start-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 enabled:hover:bg-ink-inverse/10 enabled:hover:text-ink-inverse disabled:opacity-40 lg:min-h-[36px] lg:min-w-[36px]"
+          >
+            <app-icon name="chevron-right" svgClass="h-4 w-4 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            appM3Button
+            variant="icon"
+            (click)="panDown()"
+            [disabled]="!canPanDown()"
+            aria-label="Mover imagem para baixo"
+            data-testid="lightbox-pan-down"
+            class="col-start-2 row-start-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse/90 enabled:hover:bg-ink-inverse/10 enabled:hover:text-ink-inverse disabled:opacity-40 lg:min-h-[36px] lg:min-w-[36px]"
+          >
+            <app-icon name="chevron-down" svgClass="h-4 w-4 shrink-0" />
+          </button>
+        </div>
       }
     </div>
 
@@ -205,7 +272,7 @@
           variant="icon"
           (click)="resetZoom()"
           [disabled]="!isZoomed()"
-          aria-label="Redefinir zoom"
+          [attr.aria-label]="zoomPercentLabel() + ', resetar zoom'"
           aria-live="polite"
           aria-atomic="true"
           data-testid="lightbox-zoom-reset"
