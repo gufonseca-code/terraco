@@ -166,8 +166,9 @@ export interface LaunchSpecBand {
 
 /**
  * Lightweight list projection serialized into `TransferState` for catalog,
- * home, and neighborhood list routes. Omits detail-only fields (`pilares`,
- * `galeria`, `plantas`, `fluxoDireto`, `potencialLocacao`, `comparativoMercado`,
+ * home, and neighborhood list routes. Keeps up to 4 deduplicated preview photos
+ * in `galeriaPreview` while omitting detail-only fields (`pilares`, `galeria`,
+ * `plantas`, `fluxoDireto`, `potencialLocacao`, `comparativoMercado`,
  * `entorno`, `diferenciais`, `condicoesEspeciais`, etc.).
  */
 export interface LancamentoSummary {
@@ -194,6 +195,7 @@ export interface LancamentoSummary {
   imagemWidth: number;
   imagemHeight: number;
   imagemAlt: string;
+  galeriaPreview?: readonly LaunchMediaItem[];
   ogImage?: string;
   ogImageWidth?: number;
   ogImageHeight?: number;
@@ -430,11 +432,56 @@ function estimateUnpricedBandMinPrice(
   return buildingBasePrice * scale;
 }
 
+const MAX_GALERIA_PREVIEW_ITEMS = 4;
+
+function buildGaleriaPreview(
+  item: Lancamento | LancamentoSummary,
+): readonly LaunchMediaItem[] | undefined {
+  const source =
+    'galeria' in item && Array.isArray(item.galeria) && item.galeria.length > 0
+      ? item.galeria
+      : Array.isArray(item.galeriaPreview) && item.galeriaPreview.length > 0
+        ? item.galeriaPreview
+        : null;
+
+  if (!source) {
+    return undefined;
+  }
+
+  const coverUrl = item.imagem.trim();
+  const seenUrls = new Set<string>(coverUrl ? [coverUrl] : []);
+  const preview: LaunchMediaItem[] = [];
+
+  for (const media of source) {
+    const url = media.url?.trim();
+    if (!url || seenUrls.has(url)) {
+      continue;
+    }
+    seenUrls.add(url);
+    preview.push({
+      url,
+      alt: media.alt,
+      ...(typeof media.width === 'number' && Number.isFinite(media.width) && media.width > 0
+        ? { width: media.width }
+        : {}),
+      ...(typeof media.height === 'number' && Number.isFinite(media.height) && media.height > 0
+        ? { height: media.height }
+        : {}),
+    });
+    if (preview.length >= MAX_GALERIA_PREVIEW_ITEMS) {
+      break;
+    }
+  }
+
+  return preview.length > 0 ? preview : undefined;
+}
+
 export function toLancamentoSummary(item: Lancamento | LancamentoSummary): LancamentoSummary {
   const searchTokens = buildLancamentoSearchTokens(item);
   const parkingInfo = resolveParkingInfo(item);
   const specBands = buildLaunchSpecBands(item);
   const precoMaximo = resolveLancamentoMaxPrice(item);
+  const galeriaPreview = buildGaleriaPreview(item);
   return {
     slug: item.slug,
     nome: item.nome,
@@ -459,6 +506,7 @@ export function toLancamentoSummary(item: Lancamento | LancamentoSummary): Lanca
     imagemWidth: item.imagemWidth,
     imagemHeight: item.imagemHeight,
     imagemAlt: item.imagemAlt,
+    ...(galeriaPreview ? { galeriaPreview } : {}),
     ...(typeof item.order === 'number' ? { order: item.order } : {}),
     ...(item.published === false ? { published: false } : {}),
     ...(typeof item.updatedAt === 'string' && item.updatedAt.length > 0

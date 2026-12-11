@@ -616,6 +616,34 @@ describe('lancamentos.data helpers', () => {
         minPrice: 895839,
       });
     });
+
+    it('projects up to 4 deduplicated galeriaPreview items while keeping full galeria omitted', () => {
+      for (const launch of LANCAMENTOS) {
+        const summary = toLancamentoSummary(launch);
+        expect('galeria' in summary).toBe(false);
+        const preview = summary.galeriaPreview ?? [];
+        expect(preview.length).toBeLessThanOrEqual(4);
+        const urls = preview.map((media) => media.url);
+        expect(urls).not.toContain(launch.imagem);
+        expect(new Set(urls).size).toBe(urls.length);
+      }
+
+      const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const primeViewSummary = toLancamentoSummary(primeView);
+      expect(primeViewSummary.galeriaPreview).toHaveLength(4);
+      expect(primeViewSummary.galeriaPreview?.[0]?.url).toBe(primeView.galeria?.[0]?.url);
+
+      const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+      const brumadinhoSummary = toLancamentoSummary(brumadinho);
+      expect(brumadinhoSummary.galeriaPreview).toHaveLength(3);
+      expect(brumadinhoSummary.galeriaPreview?.map((media) => media.url)).not.toContain(
+        brumadinho.imagem,
+      );
+
+      // Idempotent when re-projecting an already projected summary
+      const reprojected = toLancamentoSummary(primeViewSummary);
+      expect(reprojected.galeriaPreview).toEqual(primeViewSummary.galeriaPreview);
+    });
   });
 
   describe('catalog and neighborhood guide spec integrity', () => {

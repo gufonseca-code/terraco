@@ -6,12 +6,19 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type LancamentoSummary, buildLaunchShareUrl, formatCurrencyBRL } from '../../core';
+import {
+  type LancamentoSummary,
+  type LaunchMediaItem,
+  buildLaunchShareUrl,
+  formatCurrencyBRL,
+} from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { ShareButtonComponent } from '../shared/share-button.component';
+import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import {
   ViewTransitionDirective,
   ViewTransitionStateService,
@@ -54,6 +61,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
     ViewTransitionDirective,
     FavoriteButtonComponent,
     ShareButtonComponent,
+    TerracoIconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -64,6 +72,9 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
   template: `
     @let item = launch();
     @let spec = thirdSpec();
+    @let slide = activeSlide();
+    @let totalSlides = slides().length;
+    @let currentSlideIndex = activeSlideIndex();
     <article [attr.id]="cardId()" class="terraco-reveal-delay group flex h-full flex-col">
       <div class="relative aspect-[16/10] rounded-lg bg-surface">
         <a
@@ -78,13 +89,13 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
             <img
               #coverImg="appImageLoaded"
               appImageLoaded
-              [appImageLoadedKey]="item.slug"
+              [appImageLoadedKey]="item.slug + ':' + slide.url"
               data-testid="lancamentos-cover-image"
               [attr.data-slug]="item.slug"
-              [ngSrc]="item.imagem"
+              [ngSrc]="slide.url"
               ngSrcset="400w, 640w, 800w, 1200w"
               [sizes]="sizes()"
-              [alt]="item.imagemAlt"
+              [alt]="slide.alt"
               fill
               [priority]="priority()"
               appViewTransition="launch-image"
@@ -97,6 +108,52 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
         <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
           <app-favorite-button [slug]="item.slug" [nome]="item.nome" />
         </div>
+
+        @if (hasCarousel()) {
+          <button
+            type="button"
+            data-testid="launch-card-carousel-prev"
+            aria-label="Foto anterior"
+            (pointerdown)="onControlPointerDown($event)"
+            (keydown.enter)="onControlKeydown($event)"
+            (click)="prevSlide($event)"
+            class="absolute top-1/2 left-2.5 z-10 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-pill border border-border-subtle/70 bg-elevated/85 text-ink shadow-chip backdrop-blur-xs transition-colors duration-150 hover:bg-elevated focus-visible:bg-elevated motion-reduce:transition-none lg:h-9 lg:w-9"
+          >
+            <app-icon name="chevron-left" svgClass="h-4 w-4 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            data-testid="launch-card-carousel-next"
+            aria-label="Próxima foto"
+            (pointerdown)="onControlPointerDown($event)"
+            (keydown.enter)="onControlKeydown($event)"
+            (click)="nextSlide($event)"
+            class="absolute top-1/2 right-2.5 z-10 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-pill border border-border-subtle/70 bg-elevated/85 text-ink shadow-chip backdrop-blur-xs transition-colors duration-150 hover:bg-elevated focus-visible:bg-elevated motion-reduce:transition-none lg:h-9 lg:w-9"
+          >
+            <app-icon name="chevron-right" svgClass="h-4 w-4 shrink-0" />
+          </button>
+
+          <div
+            data-testid="launch-card-carousel-dots"
+            class="pointer-events-none absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-pill bg-ink/55 px-2.5 py-1.5 backdrop-blur-xs"
+          >
+            @for (dotSlide of slides(); track dotSlide.url; let idx = $index) {
+              <span
+                aria-hidden="true"
+                [attr.data-active]="idx === currentSlideIndex ? 'true' : 'false'"
+                [class]="
+                  idx === currentSlideIndex
+                    ? 'h-2 w-2 rounded-pill bg-elevated'
+                    : 'h-1.5 w-1.5 rounded-pill bg-elevated/55'
+                "
+              ></span>
+            }
+            <span class="sr-only" aria-live="polite" aria-atomic="true">
+              Foto {{ currentSlideIndex + 1 }} de {{ totalSlides }}
+            </span>
+          </div>
+        }
       </div>
 
       <div class="mt-3.5 flex flex-1 flex-col gap-3">
@@ -226,6 +283,73 @@ export class LaunchCardComponent {
 
   readonly thirdSpec = computed(() => resolveLaunchThirdSpec(this.launch()));
   readonly shareUrl = computed(() => buildLaunchShareUrl(this.launch().slug, this.isBrowser));
+
+  readonly slides = computed<readonly [LaunchMediaItem, ...LaunchMediaItem[]]>(() => {
+    const item = this.launch();
+    const cover: LaunchMediaItem = {
+      url: item.imagem,
+      alt: item.imagemAlt,
+      width: item.imagemWidth,
+      height: item.imagemHeight,
+    };
+    const previews = item.galeriaPreview;
+    if (!previews || previews.length === 0) {
+      return [cover];
+    }
+
+    const seenUrls = new Set<string>([item.imagem.trim()]);
+    const result: [LaunchMediaItem, ...LaunchMediaItem[]] = [cover];
+    for (const media of previews) {
+      const url = media.url?.trim();
+      if (!url || seenUrls.has(url)) {
+        continue;
+      }
+      seenUrls.add(url);
+      result.push(media);
+    }
+    return result;
+  });
+
+  readonly hasCarousel = computed(() => this.slides().length > 1);
+
+  readonly activeSlideIndex = linkedSignal<string, number>({
+    source: () => this.launch().slug,
+    computation: () => 0,
+  });
+
+  readonly activeSlide = computed<LaunchMediaItem>(() => {
+    const list = this.slides();
+    const index = this.activeSlideIndex();
+    return list[index] ?? list[0];
+  });
+
+  onControlPointerDown(event: Event): void {
+    event.stopPropagation();
+  }
+
+  onControlKeydown(event: Event): void {
+    event.stopPropagation();
+  }
+
+  prevSlide(event: MouseEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const total = this.slides().length;
+    if (total <= 1) {
+      return;
+    }
+    this.activeSlideIndex.update((idx) => (idx - 1 + total) % total);
+  }
+
+  nextSlide(event: MouseEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const total = this.slides().length;
+    if (total <= 1) {
+      return;
+    }
+    this.activeSlideIndex.update((idx) => (idx + 1) % total);
+  }
 
   activateTransition(): void {
     this.viewTransitionState.activate(this.launch().slug);

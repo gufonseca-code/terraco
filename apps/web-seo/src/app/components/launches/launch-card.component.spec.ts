@@ -4,6 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { terracoImageLoader } from '../../app.config';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
+import { toLancamentoSummary } from '../../core/lancamentos.helpers';
+import { ViewTransitionStateService } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
 
 describe('LaunchCardComponent', () => {
@@ -104,5 +106,122 @@ describe('LaunchCardComponent', () => {
     host.addEventListener('click', cardClickSpy);
     shareButton?.click();
     expect(cardClickSpy).not.toHaveBeenCalled();
+  });
+
+  it('navigates slides with wraparound, updates image and label, and resets on slug change', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view');
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165');
+    if (!primeView || !brumadinho) {
+      throw new Error('Expected prime-view and brumadinho-165 fixtures');
+    }
+
+    const summary = toLancamentoSummary(primeView);
+    fixture.componentRef.setInput('launch', summary);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const prevBtn = host.querySelector(
+      '[data-testid="launch-card-carousel-prev"]',
+    ) as HTMLButtonElement | null;
+    const nextBtn = host.querySelector(
+      '[data-testid="launch-card-carousel-next"]',
+    ) as HTMLButtonElement | null;
+    const dotsContainer = host.querySelector(
+      '[data-testid="launch-card-carousel-dots"]',
+    ) as HTMLElement | null;
+
+    expect(prevBtn).not.toBeNull();
+    expect(nextBtn).not.toBeNull();
+    expect(prevBtn?.getAttribute('aria-label')).toBe('Foto anterior');
+    expect(nextBtn?.getAttribute('aria-label')).toBe('Próxima foto');
+    expect(dotsContainer?.querySelectorAll('[data-active]').length).toBe(5);
+    expect(dotsContainer?.textContent?.trim()).toBe('Foto 1 de 5');
+
+    const getCoverImg = () =>
+      host.querySelector('[data-testid="lancamentos-cover-image"]') as HTMLImageElement;
+
+    expect(getCoverImg().getAttribute('alt')).toBe(summary.imagemAlt);
+
+    // Advance to slide 2
+    nextBtn?.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.activeSlideIndex()).toBe(1);
+    expect(dotsContainer?.textContent?.trim()).toBe('Foto 2 de 5');
+    expect(getCoverImg().getAttribute('alt')).toBe(summary.galeriaPreview?.[0]?.alt);
+    expect(getCoverImg().getAttribute('srcset')).toContain('400w');
+
+    // Wrap backward from slide 1 to slide 5 (last)
+    prevBtn?.click();
+    prevBtn?.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.activeSlideIndex()).toBe(4);
+    expect(dotsContainer?.textContent?.trim()).toBe('Foto 5 de 5');
+    expect(getCoverImg().getAttribute('alt')).toBe(summary.galeriaPreview?.[3]?.alt);
+
+    // Wrap forward from last slide back to slide 1
+    nextBtn?.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.activeSlideIndex()).toBe(0);
+    expect(dotsContainer?.textContent?.trim()).toBe('Foto 1 de 5');
+
+    // Move to slide 2 then swap launch slug -> activeSlideIndex resets to 0
+    nextBtn?.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.activeSlideIndex()).toBe(1);
+
+    const brumadinhoSummary = toLancamentoSummary(brumadinho);
+    fixture.componentRef.setInput('launch', brumadinhoSummary);
+    await fixture.whenStable();
+    expect(fixture.componentInstance.activeSlideIndex()).toBe(0);
+    expect(host.querySelectorAll('[data-active]').length).toBe(4);
+    expect(dotsContainer?.textContent?.trim()).toBe('Foto 1 de 4');
+  });
+
+  it('isolates carousel clicks and pointerdown events from card navigation and view transitions', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view');
+    if (!primeView) {
+      throw new Error('Expected prime-view fixture');
+    }
+
+    const viewTransitionState = TestBed.inject(ViewTransitionStateService);
+    const activateSpy = vi.spyOn(viewTransitionState, 'activate');
+
+    fixture.componentRef.setInput('launch', toLancamentoSummary(primeView));
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const nextBtn = host.querySelector(
+      '[data-testid="launch-card-carousel-next"]',
+    ) as HTMLButtonElement;
+    const prevBtn = host.querySelector(
+      '[data-testid="launch-card-carousel-prev"]',
+    ) as HTMLButtonElement;
+
+    const cardClickSpy = vi.fn();
+    host.addEventListener('click', cardClickSpy);
+
+    nextBtn.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    nextBtn.click();
+    prevBtn.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    prevBtn.click();
+
+    expect(cardClickSpy).not.toHaveBeenCalled();
+    expect(activateSpy).not.toHaveBeenCalled();
+  });
+
+  it('hides all carousel controls and dots when a launch has no galeriaPreview items', async () => {
+    const launch = LANCAMENTOS[0];
+    if (!launch) {
+      throw new Error('Expected LANCAMENTOS[0] fixture');
+    }
+    const singleImageSummary = { ...toLancamentoSummary(launch), galeriaPreview: undefined };
+    fixture.componentRef.setInput('launch', singleImageSummary);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('[data-testid="launch-card-carousel-prev"]')).toBeNull();
+    expect(host.querySelector('[data-testid="launch-card-carousel-next"]')).toBeNull();
+    expect(host.querySelector('[data-testid="launch-card-carousel-dots"]')).toBeNull();
+    expect(host.querySelector('[data-testid="lancamentos-cover-image"]')).not.toBeNull();
   });
 });
