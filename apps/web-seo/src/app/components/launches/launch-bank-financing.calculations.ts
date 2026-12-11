@@ -172,9 +172,9 @@ export function calculateBankFinancing(input: BankFinancingInput): BankFinancing
 
   const itbi = propertyValue > 0 ? Math.round(propertyValue * itbiRate) : 0;
   const registro = propertyValue > 0 ? Math.round(propertyValue * registryRate) : 0;
-  const vistoria = propertyValue > 0 ? Math.round(appraisalFee) : 0;
+  const vistoria = financedAmount > 0 ? Math.round(appraisalFee) : 0;
   const totalClosingCosts = itbi + registro + vistoria;
-  const totalCashNeeded = downPaymentTotal + totalClosingCosts;
+  const totalCashNeeded = cashDownPayment + totalClosingCosts;
 
   return {
     amortizationSystem,
@@ -234,6 +234,17 @@ export function buildBankFinancingCopySummary(params: BankFinancingCopySummaryPa
       ? `Entrada total: ${formatCurrencyBRL(result.downPaymentTotal)} (${formatPercentPtBr(downPaymentPercent)} em recursos próprios + ${formatCurrencyBRL(result.clampedFgts)} de FGTS)`
       : `Entrada total: ${formatCurrencyBRL(result.downPaymentTotal)} (${formatPercentPtBr(downPaymentPercent)})`;
 
+  const closingCostParts = [
+    `ITBI ${formatCurrencyBRL(result.itbi)}`,
+    `Registro ${formatCurrencyBRL(result.registro)}`,
+    ...(result.vistoria > 0 ? [`Vistoria ${formatCurrencyBRL(result.vistoria)}`] : []),
+  ];
+  const closingCostsLine = `Custos estimados (BH): ${closingCostParts.join(' + ')} = ${formatCurrencyBRL(result.totalClosingCosts)}`;
+  const totalCashLine =
+    result.clampedFgts > 0
+      ? `Total estimado em recursos próprios (entrada + custos): ${formatCurrencyBRL(result.totalCashNeeded)} + ${formatCurrencyBRL(result.clampedFgts)} de FGTS`
+      : `Total estimado em recursos próprios (entrada + custos): ${formatCurrencyBRL(result.totalCashNeeded)}`;
+
   return [
     `Simulação Terraço — ${launchName} (${neighborhood})`,
     `Valor do imóvel: ${formatCurrencyBRL(propertyValue)}`,
@@ -242,8 +253,8 @@ export function buildBankFinancingCopySummary(params: BankFinancingCopySummaryPa
     `Valor financiado: ${formatCurrencyBRL(result.financedAmount)}`,
     installmentLine,
     `Renda familiar sugerida: ${formatCurrencyBRL(result.suggestedFamilyIncome)}`,
-    `Custos estimados (BH): ITBI ${formatCurrencyBRL(result.itbi)} + Registro ${formatCurrencyBRL(result.registro)} + Vistoria ${formatCurrencyBRL(result.vistoria)} = ${formatCurrencyBRL(result.totalClosingCosts)}`,
-    `Total estimado à vista (entrada + custos): ${formatCurrencyBRL(result.totalCashNeeded)}`,
+    closingCostsLine,
+    totalCashLine,
   ].join('\n');
 }
 

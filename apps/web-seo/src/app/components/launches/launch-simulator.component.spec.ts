@@ -1885,6 +1885,53 @@ describe('LaunchSimulatorComponent', () => {
       fixture.nativeElement.querySelector('[data-testid="simulator-total-cash-needed"]')
         ?.textContent,
     ).toContain('124.000');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-total-cash-fgts"]'),
+    ).toBeNull();
+
+    // Selecting FGTS keeps totalCashNeeded in own resources and renders the muted FGTS sub-row
+    const fgtsPreset60k = fixture.nativeElement.querySelector(
+      '[data-testid="fgts-preset-60000"]',
+    ) as HTMLButtonElement | null;
+    expect(fgtsPreset60k).not.toBeNull();
+    fgtsPreset60k?.click();
+    await fixture.whenStable();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-total-cash-needed"]')
+        ?.textContent,
+    ).toContain('124.000');
+    const fgtsSubRow = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-total-cash-fgts"]',
+    )?.textContent;
+    expect(fgtsSubRow).toContain('+');
+    expect(fgtsSubRow).toContain('60.000');
+
+    // Setting 100% down payment (zero-loan) waives vistoria and hides its row while keeping ITBI + registro
+    const downPaymentInput = fixture.nativeElement.querySelector(
+      '[data-testid="down-payment-input"]',
+    ) as HTMLInputElement;
+    downPaymentInput.value = '100';
+    downPaymentInput.dispatchEvent(new Event('input'));
+    downPaymentInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(component.financedAmount()).toBe(0);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-closing-vistoria"]'),
+    ).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-closing-itbi"]')?.textContent,
+    ).toContain('15.000');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-closing-registro"]')
+        ?.textContent,
+    ).toContain('6.000');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-total-cash-needed"]')
+        ?.textContent,
+    ).toContain('521.000');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-total-cash-fgts"]'),
+    ).toBeNull();
 
     for (const term of ['sac', 'price', 'itbi'] as const) {
       const trigger = fixture.nativeElement.querySelector(

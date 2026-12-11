@@ -385,7 +385,20 @@ describe('launch-simulator.calculations', () => {
       expect(result.vistoria).toBe(3_000);
       expect(result.totalClosingCosts).toBe(24_000);
       expect(result.downPaymentTotal).toBe(170_000);
-      expect(result.totalCashNeeded).toBe(194_000);
+      expect(result.totalCashNeeded).toBe(149_000);
+
+      const zeroLoan = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 100,
+        fgtsAmount: 0,
+        termYears: 30,
+      });
+      expect(zeroLoan.financedAmount).toBe(0);
+      expect(zeroLoan.itbi).toBe(15_000);
+      expect(zeroLoan.registro).toBe(6_000);
+      expect(zeroLoan.vistoria).toBe(0);
+      expect(zeroLoan.totalClosingCosts).toBe(21_000);
+      expect(zeroLoan.totalCashNeeded).toBe(521_000);
 
       const customClosing = calculateBankFinancing({
         propertyValue: 500_000,
@@ -429,7 +442,31 @@ describe('launch-simulator.calculations', () => {
       expect(summary).toContain('Tabela SAC');
       expect(summary).toContain('10,5% a.a.');
       expect(summary).toContain('ITBI');
-      expect(summary).toContain('194.000');
+      expect(summary).toContain('Vistoria');
+      expect(summary).toContain('Total estimado em recursos próprios (entrada + custos):');
+      expect(summary).toContain('149.000');
+      expect(summary).toContain('45.000 de FGTS');
+
+      const zeroLoanResult = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 100,
+        fgtsAmount: 0,
+        termYears: 30,
+      });
+      const zeroLoanSummary = buildBankFinancingCopySummary({
+        launchName: 'Prime View',
+        neighborhood: 'Estoril',
+        propertyValue: 500_000,
+        downPaymentPercent: 100,
+        termYears: 30,
+        result: zeroLoanResult,
+      });
+      expect(zeroLoanSummary).toContain('ITBI');
+      expect(zeroLoanSummary).toContain('Registro');
+      expect(zeroLoanSummary).not.toContain('Vistoria');
+      expect(zeroLoanSummary).toContain('Total estimado em recursos próprios (entrada + custos):');
+      expect(zeroLoanSummary).toContain('521.000');
+      expect(zeroLoanSummary).not.toContain('de FGTS');
     });
   });
 

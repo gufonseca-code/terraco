@@ -386,20 +386,22 @@
             </dd>
           </div>
 
-          <div class="flex items-baseline justify-between gap-3">
-            <dt class="type-ui-meta text-ink-muted">Vistoria bancária</dt>
-            <dd
-              data-testid="simulator-closing-vistoria"
-              class="type-ui-label type-numeric font-normal text-ink"
-            >
-              {{ display().vistoria }}
-            </dd>
-          </div>
+          @if (result().vistoria > 0) {
+            <div class="flex items-baseline justify-between gap-3">
+              <dt class="type-ui-meta text-ink-muted">Vistoria bancária</dt>
+              <dd
+                data-testid="simulator-closing-vistoria"
+                class="type-ui-label type-numeric font-normal text-ink"
+              >
+                {{ display().vistoria }}
+              </dd>
+            </div>
+          }
 
           <div
             class="flex items-baseline justify-between gap-3 border-t border-border-subtle pt-2.5"
           >
-            <dt class="type-ui-meta font-medium text-ink">Total estimado à vista</dt>
+            <dt class="type-ui-meta font-medium text-ink">Total em recursos próprios</dt>
             <dd
               data-testid="simulator-total-cash-needed"
               class="type-ui-label type-numeric font-medium text-ink"
@@ -407,6 +409,18 @@
               {{ display().totalCashNeeded }}
             </dd>
           </div>
+
+          @if (result().clampedFgts > 0) {
+            <div class="flex items-baseline justify-between gap-3">
+              <dt class="type-ui-meta text-ink-muted">Mais uso de FGTS</dt>
+              <dd
+                data-testid="simulator-total-cash-fgts"
+                class="type-ui-meta type-numeric text-ink-muted"
+              >
+                + {{ display().fgts }}
+              </dd>
+            </div>
+          }
         </dl>
       </div>
     </div>
@@ -459,6 +473,6 @@
     variant="inline"
   />/<app-glossary-term term="ipca" variant="inline" />) e aprovação de crédito variam conforme o
   banco e a tabela vigente. Estimativas de <app-glossary-term term="itbi" variant="inline" /> (3%),
-  registro em cartório (1,2%) e vistoria bancária (R$ 3.000) usam referências indicativas de Belo
-  Horizonte e podem variar conforme município, banco e escritura.
+  registro em cartório (1,2%) e vistoria bancária (R$ 3.000, quando há financiamento) usam
+  referências indicativas de Belo Horizonte e podem variar conforme município, banco e escritura.
 </p>
