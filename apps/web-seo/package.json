@@ -23,7 +23,6 @@
     "@angular/common": "^22.3.2",
     "@angular/compiler": "^22.3.2",
     "@angular/core": "^22.3.2",
-    "@angular/forms": "^22.3.2",
     "@angular/platform-browser": "^22.3.2",
     "@angular/platform-server": "^22.3.2",
     "@angular/router": "^22.3.2",
@@ -33,7 +32,6 @@
     "express": "^5.1.0",
     "firebase": "^13.4.0",
     "firebase-admin": "^14.5.1",
-    "google-auth-library": "^11.3.4",
     "leaflet": "^1.9.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"

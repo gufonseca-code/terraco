@@ -96,7 +96,7 @@ describe('M3SearchBarComponent', () => {
     expect(fixture.nativeElement.querySelector('[role="listbox"]')).toBeNull();
   });
 
-  it('navigates suggestions with ArrowDown, ArrowUp, Home, End and selects on Enter', async () => {
+  it('navigates suggestions with ArrowDown/ArrowUp, preserves native Home/End caret movement, and selects on Enter', async () => {
     await fixture.whenStable();
     const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
     const selected: string[] = [];
@@ -113,28 +113,162 @@ describe('M3SearchBarComponent', () => {
       'Estoril',
     ]);
 
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    const firstDown = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true });
+    input.dispatchEvent(firstDown);
     await fixture.whenStable();
+    expect(firstDown.defaultPrevented).toBe(true);
     expect(component.activeIndex()).toBe(0);
     expect(input.getAttribute('aria-activedescendant')).toBe(component.optionId(0));
 
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    const endEvent = new KeyboardEvent('keydown', { key: 'End', cancelable: true });
+    input.dispatchEvent(endEvent);
     await fixture.whenStable();
+    expect(endEvent.defaultPrevented).toBe(false);
+    expect(component.activeIndex()).toBe(-1);
+    expect(input.getAttribute('aria-activedescendant')).toBeNull();
+
+    // Enter after Home/End does not select a stale option
+    const enterAfterEnd = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+    input.dispatchEvent(enterAfterEnd);
+    await fixture.whenStable();
+    expect(enterAfterEnd.defaultPrevented).toBe(false);
+    expect(selected).toEqual([]);
+
+    const upEvent = new KeyboardEvent('keydown', { key: 'ArrowUp', cancelable: true });
+    input.dispatchEvent(upEvent);
+    await fixture.whenStable();
+    expect(upEvent.defaultPrevented).toBe(true);
     expect(component.activeIndex()).toBe(2);
 
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    const secondUp = new KeyboardEvent('keydown', { key: 'ArrowUp', cancelable: true });
+    input.dispatchEvent(secondUp);
     await fixture.whenStable();
     expect(component.activeIndex()).toBe(1);
 
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
+    const homeEvent = new KeyboardEvent('keydown', { key: 'Home', cancelable: true });
+    input.dispatchEvent(homeEvent);
+    await fixture.whenStable();
+    expect(homeEvent.defaultPrevented).toBe(false);
+    expect(component.activeIndex()).toBe(-1);
+    expect(input.getAttribute('aria-activedescendant')).toBeNull();
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
     await fixture.whenStable();
     expect(component.activeIndex()).toBe(0);
 
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    const enterEvent = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+    input.dispatchEvent(enterEvent);
     await fixture.whenStable();
 
+    expect(enterEvent.defaultPrevented).toBe(true);
     expect(selected).toEqual(['Santa Efigênia']);
     expect(component.query()).toBe('Santa Efigênia');
+    expect(component.isDropdownVisible()).toBe(false);
+  });
+
+  it('reopens dismissed suggestions with ArrowDown, Alt+ArrowDown, and ArrowUp and restores ARIA attributes', async () => {
+    await fixture.whenStable();
+    const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
+
+    component.onFocus();
+    input.value = 's';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(component.allSuggestions()).toHaveLength(3);
+
+    // Dismiss with Escape, then reopen with ArrowDown -> highlights first option (index 0)
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.isDropdownVisible()).toBe(false);
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(input.getAttribute('aria-controls')).toBeNull();
+
+    const arrowDown = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true });
+    input.dispatchEvent(arrowDown);
+    await fixture.whenStable();
+    expect(arrowDown.defaultPrevented).toBe(true);
+    expect(component.isDropdownVisible()).toBe(true);
+    expect(component.activeIndex()).toBe(0);
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(input.getAttribute('aria-controls')).toBe(component.listboxId());
+    expect(input.getAttribute('aria-activedescendant')).toBe(component.optionId(0));
+
+    // Dismiss with Escape, then reopen with Alt+ArrowDown -> opens without highlighting an option (-1)
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.isDropdownVisible()).toBe(false);
+
+    const altArrowDown = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      altKey: true,
+      cancelable: true,
+    });
+    input.dispatchEvent(altArrowDown);
+    await fixture.whenStable();
+    expect(altArrowDown.defaultPrevented).toBe(true);
+    expect(component.isDropdownVisible()).toBe(true);
+    expect(component.activeIndex()).toBe(-1);
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(input.getAttribute('aria-controls')).toBe(component.listboxId());
+    expect(input.getAttribute('aria-activedescendant')).toBeNull();
+
+    // Dismiss with Escape, then reopen with ArrowUp -> highlights last option
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.isDropdownVisible()).toBe(false);
+
+    const arrowUp = new KeyboardEvent('keydown', { key: 'ArrowUp', cancelable: true });
+    input.dispatchEvent(arrowUp);
+    await fixture.whenStable();
+    expect(arrowUp.defaultPrevented).toBe(true);
+    expect(component.isDropdownVisible()).toBe(true);
+    expect(component.activeIndex()).toBe(2);
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(input.getAttribute('aria-controls')).toBe(component.listboxId());
+    expect(input.getAttribute('aria-activedescendant')).toBe(component.optionId(2));
+
+    // Outside click clears isFocused while input retains DOM focus -> ArrowDown still reopens
+    component.onOutsideClick();
+    await fixture.whenStable();
+    expect(component.isDropdownVisible()).toBe(false);
+
+    const reopenAfterOutside = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true });
+    input.dispatchEvent(reopenAfterOutside);
+    await fixture.whenStable();
+    expect(reopenAfterOutside.defaultPrevented).toBe(true);
+    expect(component.isDropdownVisible()).toBe(true);
+    expect(component.activeIndex()).toBe(0);
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(input.getAttribute('aria-controls')).toBe(component.listboxId());
+  });
+
+  it('ignores ArrowDown and ArrowUp without preventing default when no suggestions match', async () => {
+    await fixture.whenStable();
+    const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
+
+    component.onFocus();
+    input.value = 'Savassi';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(component.allSuggestions()).toHaveLength(0);
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.isDropdownVisible()).toBe(false);
+
+    const arrowDown = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true });
+    input.dispatchEvent(arrowDown);
+    await fixture.whenStable();
+    expect(arrowDown.defaultPrevented).toBe(false);
+    expect(component.isDismissed()).toBe(true);
+    expect(component.isDropdownVisible()).toBe(false);
+
+    const arrowUp = new KeyboardEvent('keydown', { key: 'ArrowUp', cancelable: true });
+    input.dispatchEvent(arrowUp);
+    await fixture.whenStable();
+    expect(arrowUp.defaultPrevented).toBe(false);
+    expect(component.isDismissed()).toBe(true);
     expect(component.isDropdownVisible()).toBe(false);
   });
 
@@ -257,13 +391,35 @@ describe('M3SearchBarComponent', () => {
     expect(groupedComponent.matchingLaunches().map((l) => l.name)).toEqual(['Prime View']);
     expect(groupedComponent.allSuggestions()).toHaveLength(2);
 
-    // ArrowDown twice moves from Bairros[0] (Estoril) to Lançamentos[0] (Prime View)
+    // First ArrowDown activates Bairros[0] (Estoril) with high-contrast border-brand
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    await groupedFixture.whenStable();
+
+    const neighborhoodOption = groupedFixture.nativeElement.querySelector(
+      `#${groupedComponent.optionId(0)}`,
+    ) as HTMLElement | null;
+    const launchOption = groupedFixture.nativeElement.querySelector(
+      `#${groupedComponent.optionId(1)}`,
+    ) as HTMLElement | null;
+
+    expect(groupedComponent.activeIndex()).toBe(0);
+    expect(input.getAttribute('aria-activedescendant')).toBe(groupedComponent.optionId(0));
+    expect(neighborhoodOption?.classList.contains('border-2')).toBe(true);
+    expect(neighborhoodOption?.classList.contains('border-brand')).toBe(true);
+    expect(launchOption?.classList.contains('border-2')).toBe(true);
+    expect(launchOption?.classList.contains('border-transparent')).toBe(true);
+    expect(launchOption?.classList.contains('border-brand')).toBe(false);
+
+    // Second ArrowDown moves from Bairros[0] (Estoril) to Lançamentos[0] (Prime View)
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     await groupedFixture.whenStable();
 
     expect(groupedComponent.activeIndex()).toBe(1);
     expect(input.getAttribute('aria-activedescendant')).toBe(groupedComponent.optionId(1));
+    expect(neighborhoodOption?.classList.contains('border-transparent')).toBe(true);
+    expect(neighborhoodOption?.classList.contains('border-brand')).toBe(false);
+    expect(launchOption?.classList.contains('border-2')).toBe(true);
+    expect(launchOption?.classList.contains('border-brand')).toBe(true);
 
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     await groupedFixture.whenStable();

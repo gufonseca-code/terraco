@@ -1,13 +1,9 @@
 import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs as nodeParseArgs } from 'node:util';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-export const ROOT_DIR = path.resolve(__dirname, '../..');
+export const ROOT_DIR = path.resolve(import.meta.dirname, '../..');
 
 const BASE64_DATA_URI_RE = /^data:[^;]+;base64,/i;
 
