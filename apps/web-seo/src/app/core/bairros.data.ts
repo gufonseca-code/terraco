@@ -20,7 +20,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     servicos:
       'Rotina bem atendida por supermercados, farmácias, padarias, escolas e academias no próprio bairro e no entorno imediato do Shopping Paragem e da Av. Professor Mário Werneck.',
     perfilImoveis:
-      'Predomínio de condomínios residenciais contemporâneos de 1 e 2 quartos com suíte, plantas entre 49 e 103 m², sala integrada com janela ampla, opções Garden ou coberturas lineares e lazer completo entregue decorado.',
+      'Predomínio de condomínios residenciais contemporâneos de 1 e 2 quartos com suíte, incluindo plantas tipo, opções com área externa privativa e coberturas lineares voltadas para quem busca tranquilidade residencial perto do Buritis.',
     matchBairros: ['Estoril'],
     media: {
       url: '/images/lancamentos/prime-view/cover.webp',
@@ -51,9 +51,9 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
           'Sim. O Estoril faz divisa imediata com o Buritis, ficando a poucos minutos de carro de supermercados, escolas, do Shopping Paragem e do polo gastronômico da Av. Professor Mário Werneck.',
       },
       {
-        pergunta: 'Qual é o perfil dos lançamentos imobiliários no Estoril?',
+        pergunta: 'Qual é o perfil dos imóveis novos no Estoril?',
         resposta:
-          'Os lançamentos recentes no Estoril concentram apartamentos de 1 e 2 quartos com suíte, opções Garden e coberturas lineares, com foco em segurança 24h, vista panorâmica e lazer completo no condomínio.',
+          'Os empreendimentos recentes no Estoril priorizam apartamentos de 1 e 2 quartos com suíte, além de unidades Garden e coberturas lineares, geralmente em terrenos amplos com portaria 24h e área de lazer no próprio condomínio.',
       },
     ],
   },
@@ -68,17 +68,17 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     descricaoSeo:
       'Guia do bairro Prado em Belo Horizonte: acesso rápido ao Centro (3,9 km da Praça Sete), Av. Francisco Sá, Contorno, Amazonas, hospitais e studios compactos.',
     resumo:
-      'Bairro tradicional em localização estratégica na Região Oeste de Belo Horizonte, a cerca de 3,9 km da Praça Sete, com acesso facilitado ao Centro e forte presença de serviços de saúde, educação e comércio.',
+      'Bairro tradicional da Região Oeste de Belo Horizonte, a cerca de 3,9 km da Praça Sete, conhecido pela proximidade ao Centro e pela concentração de hospitais, escolas e comércio de rua.',
     mobilidade:
-      'Posição estratégica com ligação direta à Av. Francisco Sá, Av. do Contorno e Av. Amazonas, garantindo deslocamento rápido ao Centro de Belo Horizonte (3,9 km da Praça Sete) e aos principais corredores da cidade.',
+      'Ligação direta com a Av. Francisco Sá, Av. do Contorno e Av. Amazonas, o que encurta o trajeto diário até o Centro (3,9 km da Praça Sete) e conecta o bairro aos principais corredores de transporte da capital.',
     servicos:
-      'Entorno completo com proximidade ao Hospital Mater Dei (Contorno), Hospital Felício Rocho, Maternidade Odete Valadares, Colégio Pio XII e supermercado VerdeMar, além de ecossistema comercial consolidado com 5.289 empresas ativas e 137 serviços de consultas médicas.',
+      'Rotina bem servida pela proximidade ao Hospital Mater Dei (Contorno), Hospital Felício Rocho, Maternidade Odete Valadares, Colégio Pio XII e supermercado VerdeMar, somada a uma rede local ativa de comércio e clínicas médicas.',
     perfilImoveis:
-      'Forte aderência à vida urbana e à moradia prática (80,9% dos domicílios em apartamentos), com alta demanda por locação de imóveis compactos em regiões centrais, com destaque para studios de 28,11 a ~29 m² em pré-lançamento a preço de custo com layouts inteligentes e condomínio econômico.',
+      'Bairro majoritariamente vertical (80,9% dos domicílios em apartamentos) que mistura edifícios residenciais tradicionais com projetos compactos mais recentes — especialmente studios voltados para moradia prática e locação próxima ao Centro e à área hospitalar.',
     matchBairros: ['Prado'],
     media: {
       url: '/images/lancamentos/brumadinho-165/localizacao-prado.webp',
-      alt: 'Vista aérea da localização estratégica do Brumadinho 165 no Prado, próximo ao Hospital Mater Dei, Hospital Felício Rocho, Colégio Pio XII, VerdeMar e Av. Amazonas',
+      alt: 'Vista aérea da localização do Brumadinho 165 no Prado, próximo ao Hospital Mater Dei, Hospital Felício Rocho, Colégio Pio XII, VerdeMar e Av. Amazonas',
       width: 1600,
       height: 1139,
       caption: 'Brumadinho 165 · Prado',
@@ -90,9 +90,9 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     order: 1,
     faqs: [
       {
-        pergunta: 'Como é a localização e o acesso do bairro Prado em BH?',
+        pergunta: 'Como é o acesso do bairro Prado ao Centro de Belo Horizonte?',
         resposta:
-          'O Prado fica em posição estratégica a apenas 3,9 km da Praça Sete, com acesso facilitado ao Centro de Belo Horizonte pelas avenidas Francisco Sá, do Contorno e Amazonas.',
+          'O Prado fica a cerca de 3,9 km da Praça Sete, com saída direta pelas avenidas Francisco Sá, do Contorno e Amazonas, facilitando deslocamentos de carro, ônibus ou bicicleta para a região central.',
       },
       {
         pergunta: 'Quais serviços e referências ficam próximos ao Prado?',
@@ -100,14 +100,14 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
           'A região conta com acesso próximo a importantes polos de serviços e saúde, como o Hospital Mater Dei, o Hospital Felício Rocho, o Colégio Pio XII e o supermercado VerdeMar.',
       },
       {
-        pergunta: 'Por que o Prado tem boa demanda para locação de studios compactos?',
+        pergunta: 'Por que o Prado atrai quem busca studios e apartamentos compactos?',
         resposta:
-          'Imóveis compactos bem localizados concentram procura em áreas com forte oferta de serviços, mobilidade e proximidade a polos de trabalho e saúde, perfil atendido diretamente pelo Prado.',
+          'A combinação de transporte acessível, comércio de bairro e proximidade a hospitais e ao Centro mantém procura constante tanto de moradores individuais quanto de quem busca imóvel para locação.',
       },
       {
-        pergunta: 'Qual é o perfil do lançamento disponível no Prado?',
+        pergunta: 'Que tipo de empreendimento novo costuma surgir no Prado?',
         resposta:
-          'O Brumadinho 165 (Rua Brumadinho, 165, esquina com Rua Chapecó) está em pré-lançamento a preço de custo a partir de R$ 298.000 (referência de R$ 10.630/m², compra direta em 36 ou 40 meses). Reúne 31 studios de 28,11 a ~29 m² com 5 layouts ilustrativos, elevador, rooftop com lazer, academia, espaço gourmet e lavanderia compartilhada, condomínio econômico e vagas opcionais de carro e moto.',
+          'Por ser um bairro já consolidado e com lotes urbanos disputados, os projetos recentes no Prado tendem a ter escala mais enxuta, priorizando studios compactos, áreas comuns funcionais e custo condominial controlado.',
       },
     ],
   },
@@ -128,7 +128,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     servicos:
       'Concentra importantes hospitais (Hospital da Unimed, Santa Casa, Hospital das Clínicas e Faculdade de Medicina da UFMG), além do Shopping Boulevard, escolas, cafés e comércio de rua consolidado.',
     perfilImoveis:
-      'Forte demanda de moradia prática e locação de curta ou longa duração, com destaque para torres únicas contemporâneas que reúnem studios, 1 quarto e apartamentos de 2 suítes.',
+      'Bairro que combina prédios residenciais tradicionais com empreendimentos contemporâneos voltados para rotina a pé: studios, apartamentos de 1 quarto e opções de 2 suítes procurados tanto para moradia quanto para locação.',
     matchBairros: ['Santa Efigênia'],
     media: {
       url: '/images/lancamentos/upside-square/piscina-vista-ampla.webp',
@@ -156,7 +156,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       {
         pergunta: 'Quais tipos de apartamentos novos existem no Santa Efigênia?',
         resposta:
-          'Os projetos recentes priorizam plantas versáteis entre 30 e 122 m², combinando studios compactos, unidades de 1 quarto e opções de 2 suítes com lazer completo, coworking e serviços compartilhados.',
+          'A oferta recente no bairro reúne desde studios compactos e unidades de 1 quarto até apartamentos de 2 suítes e opções com terraço descoberto, normalmente em condomínios com coworking, lavanderia compartilhada e lazer no prédio.',
       },
       {
         pergunta: 'Quais áreas de lazer e conveniência ficam próximas ao bairro?',
@@ -182,7 +182,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     servicos:
       'Comércio de bairro completo ao longo da Av. Abílio Machado e da Rua Serrana, com supermercados, bancos, farmácias, escolas, academias e acesso rápido aos serviços do Castelo e da Pampulha.',
     perfilImoveis:
-      'Excelente relação entre metragem, lazer e valor por metro quadrado, com destaque para apartamentos novos de 1 e 2 quartos com suíte, varanda, garagem e condomínios cercados por área verde.',
+      'Boa relação entre metragem, lazer e valor por metro quadrado na Região Noroeste, reunindo condomínios novos de 1 e 2 quartos com suíte, garagem e contato visual com áreas verdes do entorno.',
     matchBairros: ['Serrano'],
     media: {
       url: '/images/lancamentos/horizon/cover.webp',
@@ -203,9 +203,9 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
           'O Serrano fica na Região Noroeste de BH, na continuidade da Av. Abílio Machado, fazendo divisa com o bairro Castelo, o Jardim Alvorada e o município de Contagem.',
       },
       {
-        pergunta: 'Qual é o diferencial dos lançamentos no Serrano?',
+        pergunta: 'O que costuma atrair compradores nos lançamentos do Serrano?',
         resposta:
-          'Os empreendimentos recentes oferecem ótimo custo-benefício para quem busca 1 e 2 quartos com suíte em condomínio fechado — com varanda nas unidades Tipo e área privativa nas Garden —, frequentemente com vista livre para áreas verdes, lazer completo e comodidades integradas.',
+          'Quem escolhe o Serrano geralmente busca melhor custo-benefício por metro quadrado sem abrir mão de condomínio com lazer, plantas de 1 e 2 quartos com suíte, opções com varanda ou área privativa descoberta e proximidade a áreas verdes.',
       },
       {
         pergunta: 'O Serrano tem comércio e serviços por perto?',
@@ -236,7 +236,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     servicos:
       'Reúne o campus do UniBH, o Parque Municipal Aggeo Pio Sobrinho, escolas tradicionais, supermercados, academias, clínicas e uma ampla variedade de bares, cafés e restaurantes.',
     perfilImoveis:
-      'Alta procura por apartamentos modernos com lazer completo na região. Pela escassez de terrenos disponíveis dentro do Buritis, muitos compradores avaliam lançamentos vizinhos no Estoril com plantas de 1 e 2 quartos com suíte, opções Garden e coberturas lineares.',
+      'Mercado residencial consolidado com alta procura por apartamentos de 1 e 2 quartos em condomínios com lazer. Como restam poucos terrenos amplos no próprio Buritis, muitos compradores estendem a busca ao Estoril vizinho para manter a rotina na região.',
     matchBairros: ['Buritis'],
     nearbyBairros: ['Estoril'],
     media: {

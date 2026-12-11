@@ -41,6 +41,8 @@ const VALID_DIRECT_PLANS = new Set(['equal', 'hybrid']);
 const MS_PER_DAY = 86_400_000;
 const PERCENT_TOLERANCE = 1e-6;
 const PRICE_PER_SQM_ROUNDING_TOLERANCE = 0.02;
+const MAX_DIFERENCIAL_CHARS = 110;
+const MAX_DIFERENCIAL_WORDS = 16;
 const BRL_AMOUNT_REGEX = /R\$\s*(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+(?:,\d+)?)/gi;
 
 function extractBrlAmounts(text) {
@@ -561,6 +563,25 @@ async function main() {
     }
     if (!Array.isArray(launch?.diferenciais) || launch.diferenciais.length === 0) {
       errors.push(`${label}: diferenciais must be a non-empty array`);
+    } else {
+      for (const [dIdx, item] of launch.diferenciais.entries()) {
+        if (!isNonEmptyString(item)) {
+          errors.push(`${label}.diferenciais[${dIdx}]: must be a non-empty string`);
+          continue;
+        }
+        const trimmed = item.trim();
+        const wordCount = trimmed.split(/\s+/).length;
+        if (trimmed.length > MAX_DIFERENCIAL_CHARS) {
+          errors.push(
+            `${label}.diferenciais[${dIdx}]: exceeds ${MAX_DIFERENCIAL_CHARS} characters (${trimmed.length} chars) — keep comparison bullets concise`,
+          );
+        }
+        if (wordCount > MAX_DIFERENCIAL_WORDS) {
+          errors.push(
+            `${label}.diferenciais[${dIdx}]: exceeds ${MAX_DIFERENCIAL_WORDS} words (${wordCount} words) — keep comparison bullets concise`,
+          );
+        }
+      }
     }
     if (!Array.isArray(launch?.faqs) || launch.faqs.length === 0) {
       errors.push(`${label}: faqs must be a non-empty array`);

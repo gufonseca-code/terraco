@@ -40,10 +40,10 @@ export const LANCAMENTOS: Lancamento[] = [
     ogImageHeight: 630,
     updatedAt: '2026-12-10T00:00:00.000Z',
     diferenciais: [
-      'Lazer completo entregue mobiliado e decorado: piscinas adulto e infantil, prainha, solarium, salão de festas, churrasqueira, espaço gourmet, espaço fogo, academia, Crossfit Zone, Praça dos Esportes, espaço kids, playground, espaço piquenique, pet place e Mind Space',
-      'Praticidade no dia a dia: coworking, espaço influencer, Novomarket, guarda-entregas, bicicletário com bike wash, horta e pomar compartilhados, ferramentas compartilhadas, app Novolar Conecta e previsão de Wi-Fi nas áreas comuns',
-      'Segurança e sustentabilidade (Selo Sempre Verde): portaria 24h com eclusa de veículos e pedestres, câmeras, previsão de placas fotovoltaicas, LED com sensor, dual flux, economizadores e previsão de medição individualizada de água',
-      'Acabamento dos apartamentos: sala integrada com janela ampla, porcelanato na sala, cozinha e banheiros, bancadas em granito e previsão de ar-condicionado nos quartos',
+      'Áreas comuns entregues mobiliadas e decoradas em terreno de 5.855,90 m²',
+      'Lazer com piscinas, academia, Crossfit Zone, espaço gourmet e pet place',
+      'Coworking, Novomarket, guarda-entregas, bike wash e ferramentas compartilhadas',
+      'Portaria 24h com eclusa, Selo Sempre Verde e previsão de ar-condicionado',
     ],
     pilares: [
       {
@@ -405,24 +405,24 @@ export const LANCAMENTOS: Lancamento[] = [
     ],
     faqs: [
       {
-        pergunta: 'Qual é a previsão de entrega e quem constrói o Prime View?',
+        pergunta: 'Como funciona o pagamento direto e o reajuste pelo INCC no Prime View?',
         resposta:
-          'A entrega está prevista para abril/2028 pela Novolar · Grupo Patrimar, com Memorial de Incorporação registrado sob R-4 na matrícula 167.015 (1º Ofício de Registro de Imóveis de BH) e Patrimônio de Afetação AV-6.',
+          'Na tabela de referência direta com a incorporadora (sem juros remuneratórios), o fluxo parte de 8% de sinal, 24% distribuídos em 19 parcelas mensais, 3% em parcela anual no mês 10 e 65% nas chaves. O saldo durante a obra é corrigido pelo INCC, e despesas como ITBI e escritura são pagas à parte.',
       },
       {
-        pergunta: 'Quais plantas e metragens estão disponíveis no Prime View?',
+        pergunta: 'As áreas comuns já vêm mobiliadas e o que entra no acabamento do apartamento?',
         resposta:
-          'São 7 opções de plantas entre 49,38 e 103,54 m², incluindo apartamentos Tipo de 2 quartos com suíte, unidades Garden de 1 e 2 quartos com área externa privativa, planta PCD de 1 quarto com escritório e Cobertura Linear de 103,54 m².',
+          'As áreas comuns são entregues mobiliadas e decoradas. Já os apartamentos são entregues com porcelanato na sala, cozinha e banheiros, bancadas em granito e previsão para ar-condicionado nos quartos — mobiliário interno e decoração das perspectivas não acompanham a unidade.',
       },
       {
-        pergunta: 'O condomínio oferece quantas vagas e lazer entregue decorado?',
+        pergunta: 'O que garante a segurança jurídica da compra na planta no Prime View?',
         resposta:
-          'As unidades contam com 1 ou 2 vagas conforme a tipologia. As áreas comuns são entregues mobiliadas e decoradas em terreno de 5.855,90 m² com 2 torres, incluindo piscinas adulto e infantil, academia, Crossfit Zone, coworking, Novomarket, pet place e portaria 24h.',
+          'O empreendimento possui Memorial de Incorporação registrado (R-4 da matrícula 167.015 no 1º Ofício de Registro de Imóveis de BH) e Patrimônio de Afetação (AV-6), que separa contabilmente os recursos da obra do patrimônio geral da incorporadora.',
       },
       {
-        pergunta: 'Onde fica o Prime View no Estoril e o que há por perto?',
+        pergunta: 'É possível visitar o apartamento decorado antes de reservar uma unidade?',
         resposta:
-          'Fica na Rua Paulo Piedade Campos, 2160, no Estoril, a 2 minutos a pé da saída para a Av. Barão Homem de Melo e a poucos minutos de carro do Shopping Paragem (4 min), EPA Supermercado (5 min), Av. Raja Gabaglia (5 min) e UniBH (7 min).',
+          'Sim. O Prime View tem decorado disponível para visitação. Você pode agendar horário direto pelo WhatsApp nesta página e solicitar na mesma conversa a tabela atualizada de unidades e vagas (1 ou 2 vagas conforme a tipologia).',
       },
     ],
     published: true,
@@ -432,7 +432,7 @@ export const LANCAMENTOS: Lancamento[] = [
     slug: 'upside-square',
     nome: 'Upside Square',
     construtora: 'Patrimar',
-    tagline: 'Essencial é viver bem.',
+    tagline: 'Torre única certificada EDGE a poucos minutos a pé da Praça Floriano Peixoto.',
     bairro: 'Santa Efigênia',
     cidade: 'Belo Horizonte',
     uf: 'MG',
@@ -453,7 +453,7 @@ export const LANCAMENTOS: Lancamento[] = [
     entradaMinima: 47712,
     entrega: 'Março/2030',
     resumo:
-      'Torre única do 4º ao 21º pavimento em terreno de 1.453,35 m² no coração de Santa Efigênia, assinada por Torres Miranda (Arquitetura), Piacesi (Áreas Comuns) e Forma Garden (Paisagismo). Conta com certificação internacional EDGE, plantas de 30,10 a 122,25 m² e mobilidade a pé para a Praça Floriano Peixoto, Hospital da Unimed e Shopping Boulevard.',
+      'Torre única do 4º ao 21º pavimento em terreno de 1.453,35 m² no bairro Santa Efigênia, com arquitetura de Torres Miranda, áreas comuns de Piacesi e paisagismo da Forma Garden. Conta com certificação internacional EDGE, plantas de 30,10 a 122,25 m² e mobilidade a pé para a Praça Floriano Peixoto, Hospital da Unimed e Shopping Boulevard.',
     corCapa: 'ipe',
     imagem: '/images/lancamentos/upside-square/cover.webp',
     imagemWidth: 640,
@@ -465,10 +465,10 @@ export const LANCAMENTOS: Lancamento[] = [
     ogImageHeight: 630,
     updatedAt: '2026-12-10T00:00:00.000Z',
     diferenciais: [
-      'Lazer completo: piscina climatizada, solarium, fitness, fitness externo, espaço grill, espaço gourmet, terraço gourmet, espaço fogo e playground',
-      'Praticidade incluída e pay-per-use: I-storage/guarda-entregas, lavanderia compartilhada, coworking/espaço conteúdo, bicicletário, 2 e-bikes e 2 patinetes elétricos compartilhados, tool sharing, pet place, app Meu Patrimar, Grab & Go, manutenção básica e Maid Service',
-      'Segurança e sustentabilidade (Certificação EDGE): guarita 24h, antecâmara para pedestres, delivery independente, CFTV, Patrimar Access com biometria e reconhecimento facial, 25% de economia de energia, 26% de economia de água, placas fotovoltaicas, dual flux e previsão de recarga para carro elétrico',
-      'Infraestrutura nos apartamentos: medição individualizada de água e previsão para ar-condicionado',
+      'Torre única com certificação EDGE: 25% menos energia e 26% menos água',
+      'Piscina climatizada, fitness interno e externo, terraço gourmet e coworking',
+      'E-bikes e patinetes compartilhados, lavanderia, I-storage e serviços pay-per-use',
+      'Guarita 24h com reconhecimento facial e previsão de recarga elétrica',
     ],
     pilares: [
       {
@@ -926,24 +926,24 @@ export const LANCAMENTOS: Lancamento[] = [
     },
     faqs: [
       {
-        pergunta: 'Qual é a previsão de entrega e quem assina o projeto do Upside Square?',
+        pergunta: 'A taxa de mobiliário das áreas comuns está incluída no valor do apartamento?',
         resposta:
-          'A entrega está prevista para março/2030 pela Patrimar, em torre única do 4º ao 21º pavimento com arquitetura de Torres Miranda, áreas comuns assinadas por Piacesi e paisagismo da Forma Garden.',
+          'Não. Conforme a tabela de referência vigente, o mobiliário das áreas comuns (R$ 15.535, parcelados em 12 mensais a partir de 10/08/2028) é cobrado à parte e não entra no valor principal da unidade, assim como ITBI, escritura e eventuais vagas opcionais.',
       },
       {
-        pergunta: 'Quais tipologias e metragens o Upside Square oferece em Santa Efigênia?',
+        pergunta: 'Como funciona a vaga de garagem no Upside Square?',
         resposta:
-          'São plantas de 30,10 a 122,25 m² entre Studios, apartamentos de 1 quarto, 2 quartos (1 suíte), 2 suítes com lavabo, unidades Garden e High Garden no 15º andar com terraço panorâmico descoberto.',
+          'As vagas não são padronizadas para todas as plantas: a disponibilidade e a inclusão ou compra opcional variam conforme a tipologia escolhida e são confirmadas unidade a unidade na tabela vigente pelo WhatsApp.',
       },
       {
-        pergunta: 'O que significa a certificação EDGE e quais serviços o condomínio inclui?',
+        pergunta: 'Como é o fluxo de pagamento durante a obra e quais unidades exigem consulta?',
         resposta:
-          'A certificação internacional EDGE atesta 25% de economia de energia e 26% de economia de água, com placas fotovoltaicas e previsão para recarga de carro elétrico. O condomínio inclui piscina climatizada, coworking, lavanderia compartilhada, e-bikes, patinetes elétricos e serviços pay-per-use como Grab & Go e Maid Service.',
+          'O fluxo de referência tem 37 meses (8% de sinal, 10% em parcelas mensais, 5 intermediárias e 68% nas chaves), sem juros remuneratórios e com correção pelo INCC. As plantas Studio Garden 40 m² e Garden 2 Suítes 62 m² não têm valor publicado e têm preço confirmado sob consulta.',
       },
       {
-        pergunta: 'Como funciona a localização e a questão de vagas no Upside Square?',
+        pergunta: 'Quais serviços do condomínio são cobrados à parte e há decorado para visita?',
         resposta:
-          'Localizado na Rua Domingos Vieira, 176, em Santa Efigênia, fica a 3 minutos a pé da Praça Floriano Peixoto, 5 minutos do Hospital da Unimed e 7 minutos do Shopping Boulevard. A disponibilidade de vagas varia conforme a tipologia e é confirmada sob consulta na tabela vigente.',
+          'Lavanderia compartilhada, coworking, I-storage, bicicletário, e-bikes e patinetes elétricos estão incluídos na estrutura do condomínio; Grab & Go, manutenção básica e Maid Service operam no modelo pay-per-use. Há apartamento decorado disponível mediante agendamento pelo WhatsApp.',
       },
     ],
     published: true,
@@ -953,7 +953,7 @@ export const LANCAMENTOS: Lancamento[] = [
     slug: 'horizon',
     nome: 'Horizon',
     construtora: 'Novolar · Grupo Patrimar',
-    tagline: 'Seu novo ponto alto.',
+    tagline: 'Torre única no Serrano junto à área verde preservada, com varanda nas unidades Tipo.',
     bairro: 'Serrano',
     cidade: 'Belo Horizonte',
     uf: 'MG',
@@ -986,10 +986,10 @@ export const LANCAMENTOS: Lancamento[] = [
     ogImageHeight: 630,
     updatedAt: '2026-12-10T00:00:00.000Z',
     diferenciais: [
-      'Lazer completo: piscinas adulto e infantil, prainha, solarium, salão de festas com varanda, churrasqueira, espaço gourmet com varanda/terraço, espaço kids, playground, sauna e descanso, espaço massagem, spa, ducha e academia',
-      'Comodidades inclusas e sob demanda: bicicletário, bike wash, ferramentas compartilhadas, coworking, espaço beauty, espaço massagem, guarda-entregas, app Novolar Conecta, além de Novomarket e lavanderia sob demanda',
-      'Segurança e sustentabilidade (Selo Sempre Verde): portaria 24h, eclusa de veículos e pedestres, hall enclausurado, câmeras, fechadura eletromagnética, previsão para placas fotovoltaicas, LED com sensor, dual flux, economizadores e previsão de medição individualizada de água e gás',
-      'Acabamento dos apartamentos: salas integradas, varanda nas unidades Tipo e área privativa descoberta nas unidades Garden, porcelanato na sala, varanda, cozinha e banheiros, bancadas em granito e previsão para ar-condicionado na sala e suíte',
+      'Torre única com 4 elevadores cercada por Área de Preservação Permanente',
+      'Varanda nas unidades Tipo e área privativa descoberta nas unidades Garden',
+      'Lazer com piscinas, sauna, spa, academia, espaço kids e salão com varanda',
+      'Coworking, espaço beauty, bike wash, portaria 24h e Selo Sempre Verde',
     ],
     pilares: [
       {
@@ -1311,24 +1311,25 @@ export const LANCAMENTOS: Lancamento[] = [
     ],
     faqs: [
       {
-        pergunta: 'Quando está prevista a entrega do Horizon e qual é a estrutura do condomínio?',
+        pergunta:
+          'Como funcionam as vagas de garagem entre unidades Tipo, Garden e PNE no Horizon?',
         resposta:
-          'A entrega está prevista para novembro/2028 pela Novolar · Grupo Patrimar. O Horizon é uma torre única em terreno de 6.673 m² com 4 elevadores, cercada por Área de Preservação Permanente no bairro Serrano.',
+          'As unidades Tipo têm 1 vaga de garagem, as unidades Garden contam com 2 vagas e as unidades PNE são comercializadas sem vaga. A configuração exata de cada andar e final é confirmada na tabela atualizada antes da reserva.',
       },
       {
-        pergunta: 'Quais plantas, varandas e vagas estão disponíveis no Horizon?',
+        pergunta: 'Como funciona o fluxo direto de pagamento e o INCC durante a obra do Horizon?',
         resposta:
-          'São 6 opções de plantas entre 52,36 e 83,34 m², com apartamentos Tipo de 2 quartos com suíte e varanda e unidades Garden de 1 e 2 quartos com área privativa descoberta (com varanda na Unidade 108). O condomínio oferece 1 vaga nas unidades tipo, 2 vagas nas garden e unidades PNE sem vaga.',
+          'Na tabela de referência da Novolar, o fluxo direto prevê 5% de sinal, 21% em 20 parcelas mensais, 3 parcelas anuais de 3% (meses 6, 12 e 18) e 65% nas chaves, sem juros remuneratórios e com correção pelo INCC. O valor inicial de R$ 451.315 refere-se à Unidade 106 (Garden de 1 quarto).',
       },
       {
-        pergunta: 'Quais itens de lazer e comodidades o Horizon entrega?',
+        pergunta: 'Todas as unidades do Horizon têm varanda e quais acabamentos vêm entregues?',
         resposta:
-          'O lazer inclui piscinas adulto e infantil, prainha, solarium, salão de festas e espaço gourmet com varanda, academia, sauna com descanso, spa, espaço massagem e espaço kids. Entre as comodidades estão coworking, espaço beauty, bike wash, ferramentas compartilhadas, guarda-entregas, além de Novomarket e lavanderia sob demanda.',
+          'As unidades Tipo têm varanda; as unidades Garden têm área privativa descoberta (a Unidade 108 combina área privativa em L e varanda). Os apartamentos vêm com porcelanato na sala, varanda, cozinha e banheiros, bancadas em granito e previsão de ar-condicionado na sala e na suíte.',
       },
       {
-        pergunta: 'Onde fica o Horizon no Serrano e o que há no entorno?',
+        pergunta: 'Quais serviços são cobrados sob demanda e como agendar visita ao decorado?',
         resposta:
-          'Fica na Rua Imperial, 250, no Serrano, a 1 minuto da Praça Sol Nascente, 2 minutos do comércio da Av. Abílio Machado e do Villefort Atacado e Varejo, e a até 4 minutos de escolas (Colégio CEM e Chromos), Drogaria Araújo, EPA Supermercados e Topázio Mall.',
+          'Coworking, espaço beauty, espaço massagem, bike wash, ferramentas compartilhadas e guarda-entregas integram o condomínio; Novomarket e lavanderia funcionam sob demanda. O Horizon conta com decorado aberto para visita mediante agendamento pelo WhatsApp.',
       },
     ],
     published: true,
@@ -1360,7 +1361,7 @@ export const LANCAMENTOS: Lancamento[] = [
     precoMetroQuadrado: 'Ref. R$ 10.630/m²',
     entrega: 'Pré-lançamento (chaves no mês 36 ou 40)',
     resumo:
-      'Empreendimento boutique em esquina estratégica do Prado (Rua Brumadinho, 165 com Rua Chapecó), a 3,9 km da Praça Sete. Reúne 31 studios compactos de 28,11 a ~29 m² em 5 variações ilustrativas de layout, com rooftop de convivência, academia, espaço gourmet e lavanderia compartilhada, elevador e condomínio econômico. Comercializado em pré-lançamento a preço de custo, direto com a incorporadora, a partir de R$ 298.000 (tabela de referência inicial em R$ 10.630/m²).',
+      'Edifício compacto de 31 unidades na esquina da Rua Brumadinho, 165 com a Rua Chapecó, no Prado, a 3,9 km da Praça Sete. Reúne studios de 28,11 a ~29 m² em 5 variações ilustrativas de layout, com rooftop de convivência, academia, espaço gourmet e lavanderia compartilhada, elevador e condomínio econômico. Comercializado em pré-lançamento a preço de custo, direto com a incorporadora, a partir de R$ 298.000 (tabela de referência inicial em R$ 10.630/m²).',
     corCapa: 'moss',
     imagem: '/images/lancamentos/brumadinho-165/cover.webp',
     imagemWidth: 800,
@@ -1372,12 +1373,10 @@ export const LANCAMENTOS: Lancamento[] = [
     ogImageHeight: 630,
     updatedAt: '2026-12-10T00:00:00.000Z',
     diferenciais: [
-      'Pré-lançamento a preço de custo a partir de R$ 298.000 (tabela de referência inicial em R$ 10.630/m²), com compra direta em 36 ou 40 meses',
-      '31 studios exclusivos de 28,11 a ~29 m² (média comercial de 28,5 m²) com 5 variações ilustrativas de layout e aproveitamento inteligente',
-      'Rooftop de convivência e lazer ao ar livre com academia, espaço gourmet com bancada e churrasqueira, lavanderia compartilhada e sanitários comuns',
-      'Elevador, escada enclausurada e condomínio econômico pela escala enxuta do edifício em lote de esquina',
-      '12 vagas de carro e 18 vagas de moto opcionais, vendidas separadamente',
-      'A 3,9 km da Praça Sete, cercado por Av. Francisco Sá, Av. Amazonas e Av. do Contorno, junto ao polo hospitalar Mater Dei, Felício Rocho e Maternidade Odete Valadares',
+      'Pré-lançamento a preço de custo, compra direta em 36 ou 40 meses',
+      '31 studios de 28,11 a ~29 m² em edifício de escala enxuta com elevador',
+      'Rooftop com academia, espaço gourmet, churrasqueira e lavanderia compartilhada',
+      '12 vagas de carro e 18 de moto opcionais, vendidas à parte',
     ],
     pilares: [
       {
@@ -1423,11 +1422,11 @@ export const LANCAMENTOS: Lancamento[] = [
         id: 'acabamentos',
         label: 'Design & Entrega',
         itens: [
-          'Aproveitamento inteligente com zonas de dormir, estar/home office, refeições, kitchenette e banho',
+          'Distribuição integrada com zonas de dormir, estar/home office, refeições, kitchenette e banho',
           'Plantas integradas em conceito aberto pensadas para rotina urbana ou locação',
           'Torre contemporânea de esquina com faixas horizontais de iluminação natural',
           'Plantas e perspectivas 3D ilustrativas sujeitas ao projeto e memorial descritivo',
-          'Transparência na entrega: acabamentos internos e mobiliário não inclusos no valor base',
+          'Acabamentos internos e mobiliário não inclusos no valor base da unidade',
         ],
       },
       {
@@ -1566,7 +1565,6 @@ export const LANCAMENTOS: Lancamento[] = [
     avisosLegais: [
       'Material informativo e analítico: não constitui garantia de rentabilidade, laudo de avaliação ou aprovação de financiamento.',
       'Plantas e perspectiva 3D do rooftop são ilustrativas e sujeitas ao projeto executivo e memorial descritivo; acabamentos internos, mobiliário e vagas de garagem não estão inclusos no valor base.',
-      '12 vagas de carro, conforme book atualizado do produto.',
     ],
     whatsappMensagem:
       'Oi! Gostaria de receber a tabela de pré-lançamento a preço de custo e condições do Brumadinho 165 (Prado).',
@@ -1591,7 +1589,7 @@ export const LANCAMENTOS: Lancamento[] = [
       },
       {
         url: '/images/lancamentos/brumadinho-165/localizacao-prado.webp',
-        alt: 'Mapa aéreo da localização estratégica do Brumadinho 165 no Prado, próximo ao Hospital Mater Dei, Hospital Felício Rocho, Colégio Pio XII, VerdeMar, Av. Francisco Sá, Av. do Contorno e Av. Amazonas',
+        alt: 'Mapa aéreo da localização do Brumadinho 165 no Prado, próximo ao Hospital Mater Dei, Hospital Felício Rocho, Colégio Pio XII, VerdeMar, Av. Francisco Sá, Av. do Contorno e Av. Amazonas',
         width: 1600,
         height: 1139,
       },
@@ -1670,24 +1668,24 @@ export const LANCAMENTOS: Lancamento[] = [
     ],
     faqs: [
       {
-        pergunta: 'Como funciona o modelo a preço de custo e o pagamento direto do Brumadinho 165?',
+        pergunta: 'Como funciona o pagamento direto a preço de custo e o reajuste pelo INCC?',
         resposta:
-          'O Brumadinho 165 é comercializado em pré-lançamento a preço de custo, direto com a incorporadora e sem juros remuneratórios, a partir de R$ 298.000 (tabela de referência inicial em R$ 10.630/m²). O fluxo prevê sinal de 30% dividido em 3 parcelas e saldo de 70% em 36 ou 40 meses, em parcelas mensais iguais ou plano híbrido, com correção pelo INCC.',
+          'O pagamento é feito diretamente à incorporadora, sem juros remuneratórios: sinal de 30% em 3 parcelas iguais sem correção e saldo de 70% em 36 ou 40 meses (mensais iguais ou plano híbrido com 2 anuais de 10% e 10% nas chaves), corrigido pelo INCC. A tabela exata por unidade é confirmada no evento de lançamento.',
       },
       {
-        pergunta: 'Quantas unidades, qual metragem e quais layouts o Brumadinho 165 oferece?',
+        pergunta: 'As vagas de garagem estão incluídas no preço base do Brumadinho 165?',
         resposta:
-          'São apenas 31 studios exclusivos de 28,11 a ~29 m² (média comercial de 28,5 m²), com 5 variações ilustrativas de layout em conceito aberto, elevador e condomínio econômico pela escala enxuta do edifício.',
+          'Não. O edifício prevê 12 vagas de carro e 18 vagas de moto opcionais, comercializadas separadamente. Isso permite escolher se faz sentido incluir vaga conforme o objetivo de moradia ou locação.',
       },
       {
-        pergunta: 'O Brumadinho 165 tem vagas de garagem e área de lazer no rooftop?',
+        pergunta: 'O que vem incluído na entrega da unidade e o que fica por conta do comprador?',
         resposta:
-          'Sim. São 12 vagas de carro e 18 vagas de moto opcionais, vendidas separadamente. O rooftop reúne convivência ao ar livre com vista urbana do Prado, academia, espaço gourmet com bancada e churrasqueira e lavanderia compartilhada.',
+          'As plantas humanizadas e a perspectiva 3D do rooftop são ilustrativas e seguem o projeto executivo e o memorial descritivo. Acabamentos internos, mobiliário, vagas opcionais, ITBI e escritura não estão incluídos no valor base.',
       },
       {
-        pergunta: 'Qual é a localização do Brumadinho 165 e o perfil de uso dos studios?',
+        pergunta: 'Há apartamento decorado para visita e pode operar locação de curta duração?',
         resposta:
-          'Fica na esquina da Rua Brumadinho, 165 com a Rua Chapecó, no Prado, a 3,9 km da Praça Sete, com acesso direto às avenidas Francisco Sá, Amazonas e do Contorno e próximo aos hospitais Mater Dei, Felício Rocho e Maternidade Odete Valadares. Atende tanto moradia prática quanto locação tradicional (e curta duração condicionada à convenção condominial e regras municipais).',
+          'Por estar em fase de pré-lançamento, ainda não há unidade decorada — o atendimento, o material completo e o convite do evento são enviados pelo WhatsApp. A locação tradicional é livre, enquanto a curta duração (short-stay) depende de aprovação expressa na convenção condominial e regras municipais.',
       },
     ],
     published: true,
