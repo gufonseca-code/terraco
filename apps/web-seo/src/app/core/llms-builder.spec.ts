@@ -61,9 +61,16 @@ describe('llms-builder', () => {
     expect(llmsTxt).toContain(
       '[Brumadinho 165 — Prado](https://meuterraco.com.br/lancamentos/brumadinho-165): Studios compactos, tipologias: Studio (5 layouts ilustrativos), 28,11 a ~29 m², 12 carro e 18 moto (opcionais), a partir de R$ 298.000, entrega prevista para Pré-lançamento (chaves no mês 36 ou 40)',
     );
+    expect(llmsTxt).toContain('[Buritis](https://meuterraco.com.br/bairros/buritis):');
+    expect(llmsTxt).toContain(
+      'Sem lançamentos ativos no momento dentro do bairro; opções vizinhas em Estoril (Prime View).',
+    );
+    expect(llmsTxt).toContain('[Estoril](https://meuterraco.com.br/bairros/estoril):');
+    expect(llmsTxt).toContain('Lançamento ativo: Prime View.');
     expect(llmsTxt).toContain('https://meuterraco.com.br/llms-full.txt');
     expect(llmsTxt).toContain('https://meuterraco.com.br/.well-known/ard.json');
     expect(llmsTxt).toContain('ARD v1.0');
+    expect(llmsTxt).not.toContain('ARD v0.91');
   });
 
   it('excludes unpublished launches, unpublished neighborhoods, and empty slugs from all outputs', () => {

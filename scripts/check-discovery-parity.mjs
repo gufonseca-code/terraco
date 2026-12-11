@@ -34,6 +34,7 @@ export const AI_DISCOVERY_BUILDER_PATH = path.join(
   ROOT_DIR,
   'apps/web-seo/src/app/core/ai-discovery-builder.ts',
 );
+export const LLMS_BUILDER_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/app/core/llms-builder.ts');
 export const FORMAT_UTILS_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/app/core/format.utils.ts');
 export const SERVER_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/server.ts');
 
@@ -215,7 +216,12 @@ export function extractWebMcpToolNames(sourceText, filePath = WEBMCP_PROVIDERS_P
   return toolNames;
 }
 
-function loadDiscoveryBuilderModule(builderSource, formatUtilsSource, webmcpSource) {
+function loadDiscoveryBuilderModules(
+  builderSource,
+  llmsBuilderSource,
+  formatUtilsSource,
+  webmcpSource,
+) {
   const webmcpFile = ts.createSourceFile(
     WEBMCP_PROVIDERS_PATH,
     webmcpSource,
@@ -252,18 +258,34 @@ function loadDiscoveryBuilderModule(builderSource, formatUtilsSource, webmcpSour
     throw new Error('Unexpected import in format.utils.ts');
   });
 
-  return executeCjsModule(AI_DISCOVERY_BUILDER_PATH, builderSource, (specifier) => {
+  const aiDiscoveryBuilderExports = executeCjsModule(
+    AI_DISCOVERY_BUILDER_PATH,
+    builderSource,
+    (specifier) => {
+      if (specifier === './webmcp.providers') {
+        return {
+          WEBMCP_LAUNCH_CAPABILITIES: launchCapabilities,
+          WEBMCP_NEIGHBORHOOD_CAPABILITIES: neighborhoodCapabilities,
+        };
+      }
+      throw new Error(`Unexpected runtime import "${specifier}" in ai-discovery-builder.ts`);
+    },
+  );
+
+  const llmsBuilderExports = executeCjsModule(LLMS_BUILDER_PATH, llmsBuilderSource, (specifier) => {
+    if (specifier === './ai-discovery-builder') {
+      return aiDiscoveryBuilderExports;
+    }
     if (specifier === './format.utils') {
       return formatUtilsExports;
     }
-    if (specifier === './webmcp.providers') {
-      return {
-        WEBMCP_LAUNCH_CAPABILITIES: launchCapabilities,
-        WEBMCP_NEIGHBORHOOD_CAPABILITIES: neighborhoodCapabilities,
-      };
-    }
-    throw new Error(`Unexpected runtime import "${specifier}" in ai-discovery-builder.ts`);
+    throw new Error(`Unexpected runtime import "${specifier}" in llms-builder.ts`);
   });
+
+  return {
+    aiDiscoveryBuilder: aiDiscoveryBuilderExports,
+    llmsBuilder: llmsBuilderExports,
+  };
 }
 
 function compareSlugSets(label, actualSlugs, expectedSlugs, errors) {
@@ -408,14 +430,21 @@ export async function runDiscoveryParityCheck() {
     }
   }
 
-  const [{ launches, bairros }, webmcpSource, builderSource, formatUtilsSource, serverSource] =
-    await Promise.all([
-      loadCatalog(),
-      readFile(WEBMCP_PROVIDERS_PATH, 'utf8'),
-      readFile(AI_DISCOVERY_BUILDER_PATH, 'utf8'),
-      readFile(FORMAT_UTILS_PATH, 'utf8'),
-      readFile(SERVER_PATH, 'utf8'),
-    ]);
+  const [
+    { launches, bairros },
+    webmcpSource,
+    builderSource,
+    llmsBuilderSource,
+    formatUtilsSource,
+    serverSource,
+  ] = await Promise.all([
+    loadCatalog(),
+    readFile(WEBMCP_PROVIDERS_PATH, 'utf8'),
+    readFile(AI_DISCOVERY_BUILDER_PATH, 'utf8'),
+    readFile(LLMS_BUILDER_PATH, 'utf8'),
+    readFile(FORMAT_UTILS_PATH, 'utf8'),
+    readFile(SERVER_PATH, 'utf8'),
+  ]);
 
   const registeredTools = extractWebMcpToolNames(webmcpSource);
   if (registeredTools.length === 0) {
@@ -434,9 +463,19 @@ export async function runDiscoveryParityCheck() {
       'apps/web-seo/src/server.ts: expected AI discovery routes to use getCachedAiDiscovery',
     );
   }
+  const llmsRouteMatch = /app\.get\(\s*['"]\/llms\.txt['"][\s\S]*?\n\}\);/.exec(serverSource);
+  if (!llmsRouteMatch || !llmsRouteMatch[0].includes('getCachedLlmsArtifacts')) {
+    errors.push(
+      'apps/web-seo/src/server.ts: expected /llms.txt route to use getCachedLlmsArtifacts',
+    );
+  }
 
-  const { buildAiDiscoveryArtifacts } = loadDiscoveryBuilderModule(
+  const {
+    aiDiscoveryBuilder: { buildAiDiscoveryArtifacts },
+    llmsBuilder: { buildLlmsIndexMarkdown },
+  } = loadDiscoveryBuilderModules(
     builderSource,
+    llmsBuilderSource,
     formatUtilsSource,
     webmcpSource,
   );
@@ -463,7 +502,7 @@ export async function runDiscoveryParityCheck() {
     );
   }
 
-  const llmsTxt = artifacts.llmsTxt;
+  const llmsTxt = buildLlmsIndexMarkdown('https://meuterraco.com.br', launches, bairros);
   const llmsLaunchSlugs = extractUrlSlugs(llmsTxt, 'lancamentos');
   const llmsBairroSlugs = extractUrlSlugs(llmsTxt, 'bairros');
   compareSlugSets('dynamic SSR /llms.txt launches', llmsLaunchSlugs, launchSlugs, errors);

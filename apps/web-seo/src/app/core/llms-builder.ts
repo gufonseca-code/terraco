@@ -1,7 +1,7 @@
 import { ARD_SPEC_VERSION } from './ai-discovery-builder';
-import type { BairroGuide } from './bairros.types';
+import type { BairroGuide, BairroSummary } from './bairros.types';
 import { BRL_CURRENCY_FORMATTER, normalizeSearchText } from './format.utils';
-import type { Lancamento, LaunchPilarGroup } from './lancamentos.helpers';
+import type { Lancamento, LancamentoSummary, LaunchPilarGroup } from './lancamentos.helpers';
 
 export interface BuildLlmsArtifactsOptions {
   readonly fallbackLastModified?: Date;
@@ -16,11 +16,11 @@ export interface LlmsArtifacts {
   readonly lastModifiedHeader: string;
 }
 
-function getPublishedLaunches(lancamentos: readonly Lancamento[]): Lancamento[] {
+function getPublishedLaunches<T extends LancamentoSummary>(lancamentos: readonly T[]): T[] {
   return lancamentos.filter((item) => item.published !== false && item.slug.trim().length > 0);
 }
 
-function getPublishedBairros(bairros: readonly BairroGuide[]): BairroGuide[] {
+function getPublishedBairros<T extends BairroSummary>(bairros: readonly T[]): T[] {
   return bairros.filter((bairro) => bairro.published !== false && bairro.slug.trim().length > 0);
 }
 
@@ -99,9 +99,9 @@ export function computeCatalogLastModified(
 }
 
 function buildLaunchesByNormalizedBairro(
-  publishedLaunches: readonly Lancamento[],
-): Map<string, Lancamento[]> {
-  const map = new Map<string, Lancamento[]>();
+  publishedLaunches: readonly LancamentoSummary[],
+): Map<string, LancamentoSummary[]> {
+  const map = new Map<string, LancamentoSummary[]>();
   for (const launch of publishedLaunches) {
     const key = normalizeSearchText(launch.bairro);
     const existing = map.get(key);
@@ -115,15 +115,15 @@ function buildLaunchesByNormalizedBairro(
 }
 
 function findDirectBairroLaunches(
-  bairro: BairroGuide,
-  launchesByNormalizedBairro: ReadonlyMap<string, readonly Lancamento[]>,
-): Lancamento[] {
+  bairro: BairroSummary,
+  launchesByNormalizedBairro: ReadonlyMap<string, readonly LancamentoSummary[]>,
+): LancamentoSummary[] {
   const matchKeys =
     bairro.matchBairros.length > 0
       ? bairro.matchBairros.map((name) => normalizeSearchText(name)).filter(Boolean)
       : [normalizeSearchText(bairro.nome)];
 
-  const directLaunches: Lancamento[] = [];
+  const directLaunches: LancamentoSummary[] = [];
   const seenSlugs = new Set<string>();
   for (const key of matchKeys) {
     for (const launch of launchesByNormalizedBairro.get(key) ?? []) {
@@ -136,7 +136,7 @@ function findDirectBairroLaunches(
   return directLaunches;
 }
 
-function formatLaunchIndexLine(baseUrl: string, item: Lancamento): string {
+function formatLaunchIndexLine(baseUrl: string, item: LancamentoSummary): string {
   const slug = item.slug.trim();
   const url = `${baseUrl}/lancamentos/${encodeURIComponent(slug)}`;
   const specParts: string[] = [];
@@ -173,8 +173,8 @@ function formatLaunchIndexLine(baseUrl: string, item: Lancamento): string {
 
 function formatBairroIndexLine(
   baseUrl: string,
-  bairro: BairroGuide,
-  launchesByNormalizedBairro: ReadonlyMap<string, readonly Lancamento[]>,
+  bairro: BairroSummary,
+  launchesByNormalizedBairro: ReadonlyMap<string, readonly LancamentoSummary[]>,
 ): string {
   const slug = bairro.slug.trim();
   const url = `${baseUrl}/bairros/${encodeURIComponent(slug)}`;
@@ -414,7 +414,7 @@ function formatLaunchDetailBody(
 function formatBairroDetailBody(
   baseUrl: string,
   bairro: BairroGuide,
-  launchesByNormalizedBairro: ReadonlyMap<string, readonly Lancamento[]>,
+  launchesByNormalizedBairro: ReadonlyMap<string, readonly LancamentoSummary[]>,
   headingPrefix: '#' | '###',
 ): string[] {
   const slug = bairro.slug.trim();
@@ -481,8 +481,8 @@ function formatBairroDetailBody(
  */
 export function buildLlmsIndexMarkdown(
   siteUrl: string,
-  lancamentos: readonly Lancamento[],
-  bairros: readonly BairroGuide[],
+  lancamentos: readonly LancamentoSummary[],
+  bairros: readonly BairroSummary[],
 ): string {
   const baseUrl = siteUrl.replace(/\/+$/, '');
   const publishedLaunches = getPublishedLaunches(lancamentos);
