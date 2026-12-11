@@ -14,12 +14,6 @@ export const CONSENT_STORAGE_KEY = 'terraco-consent';
 export type ConsentStatus = 'pending' | 'accepted' | 'declined';
 export type PersistedConsentChoice = 'accepted' | 'declined';
 
-export const CONSENT_STATUS_LABELS: Readonly<Record<ConsentStatus, string>> = {
-  accepted: 'Aceito',
-  declined: 'Recusado',
-  pending: 'Não definido',
-};
-
 export interface StoredConsent {
   readonly choice: PersistedConsentChoice;
   readonly timestamp: string;
@@ -34,17 +28,11 @@ export class ConsentService {
   /** Current LGPD measurement/marketing consent state. */
   readonly status = signal<ConsentStatus>('pending');
 
-  /** Localized Portuguese label describing the current consent state. */
-  readonly statusLabel = computed(() => CONSENT_STATUS_LABELS[this.status()]);
-
   /** Whether the visitor has explicitly accepted measurement/marketing cookies. */
   readonly hasAccepted = computed(() => this.status() === 'accepted');
 
   /** Controls visibility of the consent banner; starts false for SSR/hydration parity. */
   readonly bannerOpen = signal(false);
-
-  /** Whether the current banner opening was triggered by an explicit user action (e.g. Footer Cookies). */
-  readonly bannerOpenedByUser = signal(false);
 
   constructor() {
     if (!this.isBrowser) {
@@ -71,7 +59,6 @@ export class ConsentService {
   accept(): void {
     this.persistChoice('accepted');
     this.status.set('accepted');
-    this.bannerOpenedByUser.set(false);
     this.bannerOpen.set(false);
   }
 
@@ -79,19 +66,17 @@ export class ConsentService {
   decline(): void {
     this.persistChoice('declined');
     this.status.set('declined');
-    this.bannerOpenedByUser.set(false);
     this.bannerOpen.set(false);
   }
 
   /** Closes the banner for the current session without persisting a choice. */
   dismiss(): void {
-    this.bannerOpenedByUser.set(false);
+    this.status.set('declined');
     this.bannerOpen.set(false);
   }
 
   /** Reopens the consent banner so the visitor can review or change their choice. */
   openBanner(): void {
-    this.bannerOpenedByUser.set(true);
     this.bannerOpen.set(true);
   }
 
@@ -99,11 +84,9 @@ export class ConsentService {
     const stored = this.readStoredConsent();
     if (stored) {
       this.status.set(stored.choice);
-      this.bannerOpenedByUser.set(false);
       this.bannerOpen.set(false);
     } else {
       this.status.set('pending');
-      this.bannerOpenedByUser.set(false);
       this.bannerOpen.set(true);
     }
   }

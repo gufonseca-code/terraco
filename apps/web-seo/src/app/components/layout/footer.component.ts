@@ -2,44 +2,29 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { ConsentService, UtmService } from '../../core';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
-import {
-  type NeighborhoodGuideLink,
-  NeighborhoodGuidesNavComponent,
-} from '../shared/neighborhood-guides-nav.component';
 import { FooterCobogoBackdropComponent } from './footer-cobogo-backdrop.component';
 import { TerracoLogoComponent } from './terraco-logo.component';
 
 @Component({
   selector: 'app-footer',
-  imports: [
-    RouterLink,
-    M3ButtonDirective,
-    NeighborhoodGuidesNavComponent,
-    FooterCobogoBackdropComponent,
-    TerracoLogoComponent,
-  ],
+  imports: [RouterLink, M3ButtonDirective, FooterCobogoBackdropComponent, TerracoLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    class: 'block',
-  },
   template: `
     <footer
       id="contato"
-      class="terraco-cobogo-surface terraco-defer-render--footer relative isolate mt-auto overflow-hidden border-t border-border-subtle"
+      class="terraco-cobogo-surface terraco-defer-render--footer relative isolate mt-auto overflow-hidden border-t border-border-subtle scroll-mt-24"
     >
-      @defer (on immediate; hydrate never) {
-        <app-footer-cobogo-backdrop />
-      }
+      <app-footer-cobogo-backdrop />
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute inset-0 bg-canvas/85 md:hidden"
+        class="pointer-events-none absolute inset-0 bg-gradient-to-b from-canvas/62 via-canvas/70 to-canvas/40 md:hidden"
       ></div>
       <div
         class="relative z-10 mx-auto flex max-w-7xl flex-col gap-6 px-4 py-14 sm:px-6 sm:py-16 lg:px-8 md:flex-row md:items-end md:justify-between"
       >
         <div class="max-w-md space-y-3">
           <app-terraco-logo />
-          <p class="type-body-md text-ink/85">
+          <p class="text-base font-normal leading-[1.55] text-ink/85">
             Curadoria de lançamentos residenciais em Belo Horizonte, com atendimento direto no
             WhatsApp.
           </p>
@@ -50,7 +35,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
             routerLink="/lancamentos"
             appM3Button
             variant="tonal"
-            class="inline-flex min-h-[44px] items-center justify-center bg-canvas px-5 py-3 text-body-md leading-ui-label text-ink shadow-chip hover:bg-surface focus-visible:text-ink"
+            class="inline-flex min-h-[44px] items-center justify-center bg-canvas px-5 py-3 text-[15px] leading-[1.35] text-ink shadow-chip hover:bg-surface focus-visible:text-ink"
           >
             Lançamentos
           </a>
@@ -60,25 +45,33 @@ import { TerracoLogoComponent } from './terraco-logo.component';
             rel="noopener noreferrer"
             appM3Button
             variant="tonal"
-            class="inline-flex min-h-[44px] items-center justify-center bg-canvas px-6 py-3 text-body-md leading-ui-label text-ink shadow-chip hover:bg-surface focus-visible:text-ink"
+            class="inline-flex min-h-[44px] items-center justify-center bg-canvas px-6 py-3 text-[15px] leading-[1.35] text-ink shadow-chip hover:bg-surface focus-visible:text-ink"
           >
             Falar no WhatsApp
           </a>
         </div>
       </div>
 
-      <div class="relative z-10 border-t border-ink/12 bg-canvas">
+      <div class="relative z-10 border-t border-ink/12 bg-canvas/76 backdrop-blur-[3px]">
         <div
-          class="type-ui-label mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 font-normal text-ink/80 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8"
+          class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 text-sm font-normal text-ink/80 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8"
         >
-          <app-neighborhood-guides-nav
-            ariaLabel="Guias de bairros no rodapé"
-            heading="Bairros em BH"
-            [guides]="neighborhoodGuides"
-            variant="footer"
-          />
+          <nav
+            aria-label="Guias de bairros em BH"
+            class="flex flex-wrap items-center gap-x-5 gap-y-1"
+          >
+            <span class="text-ink/75">Bairros em BH</span>
+            @for (guide of neighborhoodGuides; track guide.route) {
+              <a
+                [routerLink]="guide.route"
+                class="terraco-link-nav inline-flex min-h-[44px] items-center px-3 text-ink/85 hover:text-ink focus-visible:text-ink"
+              >
+                {{ guide.label }}
+              </a>
+            }
+          </nav>
 
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 type-numeric text-ink/80">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums text-ink/80">
             <a
               routerLink="/privacidade"
               class="terraco-link-nav inline-flex min-h-[44px] items-center px-1 text-ink/85 hover:text-ink focus-visible:text-ink"
@@ -110,13 +103,13 @@ export class FooterComponent {
   private readonly consentService = inject(ConsentService);
   private readonly utmService = inject(UtmService);
 
-  readonly neighborhoodGuides: readonly NeighborhoodGuideLink[] = [
+  readonly neighborhoodGuides = [
     { label: 'Estoril', route: '/bairros/estoril' },
     { label: 'Prado', route: '/bairros/prado' },
     { label: 'Santa Efigênia', route: '/bairros/santa-efigenia' },
     { label: 'Serrano', route: '/bairros/serrano' },
     { label: 'Buritis', route: '/bairros/buritis' },
-  ];
+  ] as const;
 
   readonly whatsappHref = computed(() =>
     this.utmService.buildWhatsAppUrl('Oi! Gostaria de conversar sobre um lançamento na Terraço.'),

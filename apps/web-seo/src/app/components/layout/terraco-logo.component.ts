@@ -70,7 +70,7 @@ export class TerracoLogoComponent {
 
   readonly stepClasses = computed(
     () =>
-      `h-7 w-7 transition-colors duration-200 ease-[var(--ease-expressive-return)] motion-reduce:transition-none ${
+      `h-7 w-7 transition-colors duration-200 ease-[var(--ease-expressive-return)] ${
         this.inverted()
           ? 'text-ink-inverse'
           : 'text-ink group-hover:text-highlight group-focus-visible:text-highlight'
@@ -79,12 +79,15 @@ export class TerracoLogoComponent {
 
   readonly linkClasses = computed(() =>
     [
-      'terraco-logo group inline-flex min-h-[44px] items-center gap-1.5 rounded-sm py-0.5 shrink-0 transition-transform duration-[var(--duration-press)] ease-[var(--ease-expressive-return)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100',
+      'terraco-logo group inline-flex items-center gap-1.5 rounded-sm py-0.5 shrink-0 transition-transform duration-150 ease-[var(--ease-expressive-return)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100',
       this.className(),
     ]
       .filter(Boolean)
       .join(' '),
   );
 
-  readonly wordmarkClasses = computed(() => `type-heading-md ${this.textColor()}`);
+  readonly wordmarkClasses = computed(
+    () =>
+      `font-display text-2xl font-medium tracking-[-0.015em] leading-[1.15] ${this.textColor()}`,
+  );
 }
