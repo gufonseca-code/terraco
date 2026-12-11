@@ -1,20 +1,17 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
   afterRenderEffect,
   computed,
-  inject,
   input,
   output,
-  signal,
   viewChild,
 } from '@angular/core';
 import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
 import {
+  createDialogExitTransitionController,
   getPageFocusFallback,
-  hasActiveCssTransition,
   restoreFocus,
   trapFocusOnTab,
 } from '../shared/dialog.utils';
@@ -34,8 +31,6 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
   templateUrl: './mobile-filter-sheet.component.html',
 })
 export class MobileFilterSheetComponent {
-  private readonly destroyRef = inject(DestroyRef);
-
   readonly isOpen = input.required<boolean>();
   readonly openerElement = input<HTMLElement | null>(null);
   readonly resultCount = input.required<number>();
@@ -66,8 +61,10 @@ export class MobileFilterSheetComponent {
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
   private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
 
-  private readonly contentMounted = signal(false);
-  readonly showContent = computed(() => this.isOpen() || this.contentMounted());
+  private readonly exitTransition = createDialogExitTransitionController({
+    isOpen: () => this.isOpen(),
+  });
+  readonly showContent = this.exitTransition.showContent;
 
   readonly resultsCtaLabel = computed(() => {
     const count = this.resultCount();
@@ -81,7 +78,6 @@ export class MobileFilterSheetComponent {
   });
 
   private wasDialogOpen = false;
-  private exitCleanupTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     afterRenderEffect({
@@ -90,8 +86,7 @@ export class MobileFilterSheetComponent {
         const shouldOpen = this.isOpen();
 
         if (shouldOpen) {
-          this.clearExitCleanupTimer();
-          this.contentMounted.set(true);
+          this.exitTransition.markOpened();
           if (dialog && !dialog.open) {
             if (typeof dialog.showModal === 'function') {
               dialog.showModal();
@@ -119,17 +114,9 @@ export class MobileFilterSheetComponent {
           this.wasDialogOpen = false;
           restoreFocus(this.openerElement(), getPageFocusFallback());
 
-          if (hasActiveCssTransition(dialog)) {
-            this.scheduleExitCleanup();
-          } else {
-            this.contentMounted.set(false);
-          }
+          this.exitTransition.handleClosed(dialog);
         }
       },
-    });
-
-    this.destroyRef.onDestroy(() => {
-      this.clearExitCleanupTimer();
     });
   }
 
@@ -155,28 +142,6 @@ export class MobileFilterSheetComponent {
   }
 
   onDialogTransitionEnd(event: TransitionEvent): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    if (!dialog || event.target !== dialog || dialog.open || this.isOpen()) {
-      return;
-    }
-    this.clearExitCleanupTimer();
-    this.contentMounted.set(false);
-  }
-
-  private scheduleExitCleanup(): void {
-    this.clearExitCleanupTimer();
-    this.exitCleanupTimer = setTimeout(() => {
-      this.exitCleanupTimer = null;
-      if (!this.isOpen()) {
-        this.contentMounted.set(false);
-      }
-    }, 450);
-  }
-
-  private clearExitCleanupTimer(): void {
-    if (this.exitCleanupTimer !== null) {
-      clearTimeout(this.exitCleanupTimer);
-      this.exitCleanupTimer = null;
-    }
+    this.exitTransition.onTransitionEnd(event, this.dialogRef()?.nativeElement);
   }
 }

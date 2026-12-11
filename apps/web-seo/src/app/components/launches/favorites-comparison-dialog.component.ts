@@ -19,9 +19,9 @@ import {
 import { RouterLink } from '@angular/router';
 import { type Lancamento, type LancamentoSummary } from '../../core';
 import {
+  createDialogExitTransitionController,
   focusAdjacentOrFallback,
   getPageFocusFallback,
-  hasActiveCssTransition,
   restoreFocus,
 } from '../shared/dialog.utils';
 import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
@@ -129,13 +129,14 @@ export class FavoritesComparisonDialogComponent {
     () => this.hasAnySpecialConditions() || this.isAnyHydrating(),
   );
 
-  private readonly contentMounted = signal(false);
-  readonly showContent = computed(() => this.isOpen() || this.contentMounted());
+  private readonly exitTransition = createDialogExitTransitionController({
+    isOpen: () => this.isOpen(),
+  });
+  readonly showContent = this.exitTransition.showContent;
 
   private wasDialogOpen = false;
   private pendingRemovalIndex: number | null = null;
   private pendingPaginationFocus: 'prev' | 'next' | null = null;
-  private exitCleanupTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     this.setupMobileViewportListener();
@@ -156,8 +157,7 @@ export class FavoritesComparisonDialogComponent {
         this.mobileStartIndex();
 
         if (shouldOpen) {
-          this.clearExitCleanupTimer();
-          this.contentMounted.set(true);
+          this.exitTransition.markOpened();
           if (dialog && !dialog.open) {
             dialog.showModal();
           }
@@ -200,17 +200,9 @@ export class FavoritesComparisonDialogComponent {
             restoreFocus(null, getPageFocusFallback());
           }
 
-          if (savedCount > 0 && hasActiveCssTransition(dialog)) {
-            this.scheduleExitCleanup();
-          } else {
-            this.contentMounted.set(false);
-          }
+          this.exitTransition.handleClosed(dialog, savedCount > 0);
         }
       },
-    });
-
-    this.destroyRef.onDestroy(() => {
-      this.clearExitCleanupTimer();
     });
   }
 
@@ -300,29 +292,7 @@ export class FavoritesComparisonDialogComponent {
   }
 
   onDialogTransitionEnd(event: TransitionEvent): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    if (!dialog || event.target !== dialog || dialog.open || this.isOpen()) {
-      return;
-    }
-    this.clearExitCleanupTimer();
-    this.contentMounted.set(false);
-  }
-
-  private scheduleExitCleanup(): void {
-    this.clearExitCleanupTimer();
-    this.exitCleanupTimer = setTimeout(() => {
-      this.exitCleanupTimer = null;
-      if (!this.isOpen()) {
-        this.contentMounted.set(false);
-      }
-    }, 450);
-  }
-
-  private clearExitCleanupTimer(): void {
-    if (this.exitCleanupTimer !== null) {
-      clearTimeout(this.exitCleanupTimer);
-      this.exitCleanupTimer = null;
-    }
+    this.exitTransition.onTransitionEnd(event, this.dialogRef()?.nativeElement);
   }
 
   getCondicoesEspeciais(launch: Lancamento | LancamentoSummary): readonly string[] {

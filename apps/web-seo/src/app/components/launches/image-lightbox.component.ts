@@ -1,23 +1,20 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
   afterRenderEffect,
   computed,
   effect,
-  inject,
   input,
   linkedSignal,
   output,
-  signal,
   viewChild,
 } from '@angular/core';
 import { buildDownloadFilename, type LaunchMediaItem } from '../../core';
 import {
   captureActiveElement,
+  createDialogExitTransitionController,
   getPageFocusFallback,
-  hasActiveCssTransition,
   restoreFocus,
 } from '../shared/dialog.utils';
 import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
@@ -37,8 +34,6 @@ const KEYBOARD_PAN_STEP_PX = 48;
   templateUrl: './image-lightbox.component.html',
 })
 export class ImageLightboxComponent {
-  private readonly destroyRef = inject(DestroyRef);
-
   readonly images = input.required<readonly LaunchMediaItem[]>();
   readonly initialIndex = input<number>(0);
   readonly isOpen = input<boolean>(false);
@@ -70,13 +65,14 @@ export class ImageLightboxComponent {
   private readonly panPadRef = viewChild<ElementRef<HTMLDivElement>>('panPadRef');
   private readonly imageRef = viewChild<ElementRef<HTMLImageElement>>('imageRef');
 
-  private readonly contentMounted = signal(false);
-  readonly showContent = computed(() => this.isOpen() || this.contentMounted());
+  private readonly exitTransition = createDialogExitTransitionController({
+    isOpen: () => this.isOpen(),
+  });
+  readonly showContent = this.exitTransition.showContent;
 
   private wasDialogOpen = false;
   private wasZoomed = false;
   private capturedOpener: HTMLElement | null = null;
-  private exitCleanupTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly totalImages = computed(() => this.images().length);
   readonly hasMultiple = computed(() => this.totalImages() > 1);
@@ -149,8 +145,7 @@ export class ImageLightboxComponent {
 
         const shouldOpen = this.isOpen() && this.currentImage() !== null;
         if (shouldOpen) {
-          this.clearExitCleanupTimer();
-          this.contentMounted.set(true);
+          this.exitTransition.markOpened();
 
           if (!this.wasDialogOpen) {
             this.capturedOpener = this.openerElement() ? null : captureActiveElement();
@@ -184,17 +179,9 @@ export class ImageLightboxComponent {
           this.capturedOpener = null;
           restoreFocus(opener, this.fallbackFocusTarget() ?? getPageFocusFallback());
 
-          if (hasActiveCssTransition(dialog)) {
-            this.scheduleExitCleanup();
-          } else {
-            this.contentMounted.set(false);
-          }
+          this.exitTransition.handleClosed(dialog);
         }
       },
-    });
-
-    this.destroyRef.onDestroy(() => {
-      this.clearExitCleanupTimer();
     });
   }
 
@@ -263,12 +250,7 @@ export class ImageLightboxComponent {
   }
 
   onDialogTransitionEnd(event: TransitionEvent): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    if (!dialog || event.target !== dialog || dialog.open || this.isOpen()) {
-      return;
-    }
-    this.clearExitCleanupTimer();
-    this.contentMounted.set(false);
+    this.exitTransition.onTransitionEnd(event, this.dialogRef()?.nativeElement);
   }
 
   previous(): void {
@@ -361,23 +343,6 @@ export class ImageLightboxComponent {
     const active = document.activeElement;
     if (panPad && active instanceof Node && panPad.contains(active)) {
       this.mediaStageRef()?.nativeElement.focus({ preventScroll: true });
-    }
-  }
-
-  private scheduleExitCleanup(): void {
-    this.clearExitCleanupTimer();
-    this.exitCleanupTimer = setTimeout(() => {
-      this.exitCleanupTimer = null;
-      if (!this.isOpen()) {
-        this.contentMounted.set(false);
-      }
-    }, 450);
-  }
-
-  private clearExitCleanupTimer(): void {
-    if (this.exitCleanupTimer !== null) {
-      clearTimeout(this.exitCleanupTimer);
-      this.exitCleanupTimer = null;
     }
   }
 

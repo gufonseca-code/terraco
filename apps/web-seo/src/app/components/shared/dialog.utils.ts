@@ -1,3 +1,5 @@
+import { DestroyRef, type Signal, computed, inject, signal } from '@angular/core';
+
 /**
  * Feature-detects native `<dialog closedby="...">` support so callers only run
  * the pointerdown/pointerup light-dismiss fallback when native support is absent.
@@ -21,6 +23,81 @@ export function hasActiveCssTransition(element: HTMLElement | null | undefined):
   }
   const durations = window.getComputedStyle(element).transitionDuration.split(',');
   return durations.some((value) => Number.parseFloat(value) > 0);
+}
+
+export const DEFAULT_EXIT_CLEANUP_FALLBACK_MS = 450;
+
+export interface DialogExitTransitionControllerOptions {
+  readonly isOpen: () => boolean;
+  readonly fallbackMs?: number;
+  readonly destroyRef?: DestroyRef;
+}
+
+export interface DialogExitTransitionController {
+  readonly showContent: Signal<boolean>;
+  markOpened(): void;
+  handleClosed(dialog: HTMLDialogElement | null | undefined, allowDeferredUnmount?: boolean): void;
+  onTransitionEnd(event: TransitionEvent, dialog: HTMLDialogElement | null | undefined): void;
+  destroy(): void;
+}
+
+/**
+ * Coordinates deferred content unmounting for native `<dialog>` exit transitions.
+ * Keeps inner content mounted while CSS discrete exit transitions run, unmounts
+ * on matching `transitionend` or after the fallback timeout, and cleans up timers
+ * automatically when the owning `DestroyRef` is destroyed.
+ */
+export function createDialogExitTransitionController(
+  options: DialogExitTransitionControllerOptions,
+): DialogExitTransitionController {
+  const fallbackMs = options.fallbackMs ?? DEFAULT_EXIT_CLEANUP_FALLBACK_MS;
+  const destroyRef = options.destroyRef ?? inject(DestroyRef);
+
+  const contentMounted = signal(false);
+  const showContent = computed(() => options.isOpen() || contentMounted());
+  let exitCleanupTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const clearTimer = (): void => {
+    if (exitCleanupTimer !== null) {
+      clearTimeout(exitCleanupTimer);
+      exitCleanupTimer = null;
+    }
+  };
+
+  destroyRef.onDestroy(() => clearTimer());
+
+  return {
+    showContent,
+    markOpened(): void {
+      clearTimer();
+      contentMounted.set(true);
+    },
+    handleClosed(dialog: HTMLDialogElement | null | undefined, allowDeferredUnmount = true): void {
+      if (allowDeferredUnmount && hasActiveCssTransition(dialog)) {
+        clearTimer();
+        exitCleanupTimer = setTimeout(() => {
+          exitCleanupTimer = null;
+          if (!options.isOpen()) {
+            contentMounted.set(false);
+          }
+        }, fallbackMs);
+        return;
+      }
+
+      clearTimer();
+      contentMounted.set(false);
+    },
+    onTransitionEnd(event: TransitionEvent, dialog: HTMLDialogElement | null | undefined): void {
+      if (!dialog || event.target !== dialog || dialog.open || options.isOpen()) {
+        return;
+      }
+      clearTimer();
+      contentMounted.set(false);
+    },
+    destroy(): void {
+      clearTimer();
+    },
+  };
 }
 
 /**
