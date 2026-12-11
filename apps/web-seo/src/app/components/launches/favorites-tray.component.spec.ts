@@ -983,4 +983,76 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
       hostEl.remove();
     }
   });
+
+  it('renders Estágio, Preço por m², Entrada mínima, and Somente diferenças toggle in the mobile comparison dialog', async () => {
+    mockMobileMatchMedia(true);
+
+    TestBed.configureTestingModule({
+      imports: [FavoritesTrayComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal(LANCAMENTOS),
+            getBySlug: (slug: string) => LANCAMENTOS.find((l) => l.slug === slug),
+            loadBySlug: vi.fn(() => Promise.resolve(undefined)),
+            loadBySlugs: vi.fn(() => Promise.resolve([])),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(FavoritesTrayComponent);
+    const component = fixture.componentInstance;
+    const favoritesService = TestBed.inject(FavoritesService);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+
+    try {
+      const dialog = hostEl.querySelector('dialog') as HTMLDialogElement;
+      dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
+      dialog.close = vi.fn(() => dialog.removeAttribute('open'));
+
+      favoritesService.addMany(['prime-view', 'brumadinho-165']);
+      await fixture.whenStable();
+      component.open();
+      await fixture.whenStable();
+
+      expect(dialog.querySelector('table')).toBeNull();
+      expect(dialog.querySelector('[data-testid="mobile-comparison-matrix"]')).not.toBeNull();
+      expect(dialog.querySelector('[data-testid="comparison-row-estagio"]')).not.toBeNull();
+      expect(dialog.querySelector('[data-testid="comparison-row-preco-m2"]')).not.toBeNull();
+      expect(dialog.querySelector('[data-testid="comparison-row-entrada"]')).not.toBeNull();
+
+      const diffToggle = dialog.querySelector<HTMLButtonElement>(
+        '[data-testid="comparison-diff-toggle"]',
+      );
+      expect(diffToggle).not.toBeNull();
+      expect(diffToggle?.getAttribute('aria-pressed')).toBe('false');
+
+      diffToggle?.click();
+      await fixture.whenStable();
+
+      expect(diffToggle?.getAttribute('aria-pressed')).toBe('true');
+
+      // Removing a launch on mobile restores focus to the adjacent remaining remove button
+      const removeButtons = Array.from(
+        dialog.querySelectorAll<HTMLButtonElement>('button[aria-label^="Remover "]'),
+      );
+      expect(removeButtons.length).toBe(2);
+      removeButtons[0]?.focus();
+      removeButtons[0]?.click();
+      await fixture.whenStable();
+
+      const remainingRemoveButtons = Array.from(
+        dialog.querySelectorAll<HTMLButtonElement>('button[aria-label^="Remover "]'),
+      );
+      expect(remainingRemoveButtons.length).toBe(1);
+      expect(document.activeElement).toBe(remainingRemoveButtons[0]);
+    } finally {
+      hostEl.remove();
+    }
+  });
 });

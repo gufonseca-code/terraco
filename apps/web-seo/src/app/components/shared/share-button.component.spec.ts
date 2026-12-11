@@ -372,4 +372,73 @@ describe('ShareButtonComponent', () => {
     expect(serverFixture.componentInstance.menuOpen()).toBe(false);
     expect(serverFixture.nativeElement.querySelector('[role="menu"]')).toBeNull();
   });
+
+  it('copies url directly without opening a menu or calling navigator.share when mode is copy', async () => {
+    const shareMock = vi.fn(() => Promise.resolve());
+    const clipboardWriteMock = vi.fn(() => Promise.resolve());
+    setNavigatorShare(shareMock);
+    setNavigatorClipboard(clipboardWriteMock);
+    fixture.componentRef.setInput('variant', 'button');
+    fixture.componentRef.setInput('mode', 'copy');
+    fixture.componentRef.setInput('label', 'Copiar link');
+    await fixture.whenStable();
+
+    vi.useFakeTimers();
+    const announceSpy = vi.spyOn(liveAnnouncer, 'announce');
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    expect(button.textContent?.trim()).toBe('Copiar link');
+    expect(button.getAttribute('aria-haspopup')).toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBeNull();
+    expect(button.getAttribute('aria-controls')).toBeNull();
+
+    button.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    expect(shareMock).not.toHaveBeenCalled();
+    expect(clipboardWriteMock).toHaveBeenCalledTimes(1);
+    expect(clipboardWriteMock).toHaveBeenCalledWith(
+      'https://meuterraco.com.br/lancamentos/prime-view',
+    );
+    expect(fixture.componentInstance.menuOpen()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[role="menu"]')).toBeNull();
+    expect(fixture.componentInstance.copied()).toBe(true);
+    expect(button.textContent?.trim()).toBe('Link copiado');
+    expect(toastService.current()).toEqual({
+      id: 1,
+      message: 'Link copiado',
+      tone: 'success',
+    });
+    expect(announceSpy).toHaveBeenCalledWith('Link copiado');
+
+    vi.advanceTimersByTime(2000);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.copied()).toBe(false);
+    expect(button.textContent?.trim()).toBe('Copiar link');
+  });
+
+  it('shows error toast in copy mode when clipboard write fails', async () => {
+    const clipboardWriteMock = vi.fn(() => Promise.reject(new Error('Denied')));
+    setNavigatorClipboard(clipboardWriteMock);
+    fixture.componentRef.setInput('variant', 'button');
+    fixture.componentRef.setInput('mode', 'copy');
+    await fixture.whenStable();
+
+    const announceSpy = vi.spyOn(liveAnnouncer, 'announce');
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    button.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.copied()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[role="menu"]')).toBeNull();
+    expect(toastService.current()).toEqual({
+      id: 1,
+      message: 'Não foi possível copiar o link',
+      tone: 'error',
+    });
+    expect(announceSpy).toHaveBeenCalledWith('Não foi possível copiar o link');
+  });
 });

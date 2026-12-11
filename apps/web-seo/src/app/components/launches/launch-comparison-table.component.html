@@ -26,332 +26,848 @@
   </div>
 }
 
-<table class="w-full min-w-[560px] border-collapse text-left">
-  <thead>
-    <tr data-testid="desktop-comparison-thumbnails">
-      <td aria-hidden="true" [class]="stickyThumbnailSpacerClass()"></td>
-      @for (launch of launches(); track launch.slug) {
-        <td class="min-w-[220px] px-4 pt-4 pb-2 align-top sm:px-5">
-          <a
-            [routerLink]="['/lancamentos', launch.slug]"
-            (click)="onLaunchClick(launch.slug)"
-            [class.max-w-xs]="launches().length === 1"
-            class="group block overflow-hidden rounded-sm border border-border-subtle bg-surface"
+@if (isMobileViewport()) {
+  @let mobileLaunches = displayedMobileLaunches();
+  @let isTwoColumn = mobileLaunches.length >= 2;
+
+  @if (hasMobilePagination()) {
+    <div
+      data-testid="mobile-comparison-pagination"
+      class="flex items-center justify-between gap-2 border-b border-border-subtle bg-canvas/70 px-4 py-2"
+    >
+      <span class="type-ui-meta type-numeric font-medium text-ink-muted">
+        Comparando
+        <strong class="font-semibold text-ink"
+          >{{ mobileRangeStart() }}–{{ mobileRangeEnd() }}</strong
+        >
+        de
+        <strong class="font-semibold text-ink">{{ launches().length }}</strong>
+      </span>
+
+      <div class="flex items-center gap-1.5">
+        <button
+          #prevMobilePairButton
+          type="button"
+          appM3Button
+          variant="icon"
+          [disabled]="!canGoPrevMobilePair()"
+          (click)="prevMobilePair()"
+          aria-label="Ver par anterior de lançamentos"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-border-subtle bg-elevated text-ink disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <app-icon name="chevron-left" svgClass="h-4 w-4" />
+        </button>
+        <button
+          #nextMobilePairButton
+          type="button"
+          appM3Button
+          variant="icon"
+          [disabled]="!canGoNextMobilePair()"
+          (click)="nextMobilePair()"
+          aria-label="Ver próximo par de lançamentos"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-border-subtle bg-elevated text-ink disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <app-icon name="chevron-right" svgClass="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  }
+
+  <div
+    data-testid="mobile-comparison-thumbnails"
+    class="grid"
+    [class.grid-cols-2]="isTwoColumn"
+    [class.grid-cols-1]="!isTwoColumn"
+    [class.divide-x]="isTwoColumn"
+    [class.divide-border-subtle]="isTwoColumn"
+  >
+    @for (launch of mobileLaunches; track launch.slug) {
+      <div class="min-w-0 px-3.5 pt-3.5 pb-1">
+        <a
+          [routerLink]="['/lancamentos', launch.slug]"
+          (click)="onLaunchClick(launch.slug)"
+          class="group block overflow-hidden rounded-sm border border-border-subtle bg-surface"
+        >
+          <img
+            [src]="launch.imagem"
+            [alt]="launch.imagemAlt || launch.nome"
+            [attr.width]="launch.imagemWidth"
+            [attr.height]="launch.imagemHeight"
+            loading="lazy"
+            decoding="async"
+            class="aspect-[16/10] w-full object-cover"
+          />
+        </a>
+      </div>
+    }
+  </div>
+
+  <div
+    data-testid="mobile-comparison-matrix"
+    role="table"
+    [attr.aria-labelledby]="ariaLabelledBy()"
+    [attr.aria-label]="ariaLabelledBy() ? null : ariaLabel()"
+    class="w-full min-w-0"
+  >
+    <div role="rowgroup" class="sticky top-0 z-20">
+      <div
+        data-testid="mobile-comparison-headers"
+        role="row"
+        [class]="mobileStickyHeaderRowClass()"
+        [class.grid-cols-2]="isTwoColumn"
+        [class.grid-cols-1]="!isTwoColumn"
+      >
+        <div role="columnheader" class="sr-only">Especificação</div>
+        @for (launch of mobileLaunches; track launch.slug) {
+          <div
+            role="columnheader"
+            class="flex min-w-0 flex-col px-3.5 pt-2.5 pb-1"
+            [class.border-l]="isTwoColumn && $index === 1"
+            [class.border-border-subtle]="isTwoColumn && $index === 1"
           >
-            <img
-              [src]="launch.imagem"
-              [alt]="launch.imagemAlt || launch.nome"
-              [attr.width]="launch.imagemWidth"
-              [attr.height]="launch.imagemHeight"
-              loading="lazy"
-              decoding="async"
-              class="aspect-[16/10] w-full object-cover"
-            />
-          </a>
-        </td>
-      }
-    </tr>
-    <tr data-testid="desktop-comparison-headers">
-      <th scope="col" [class]="stickyHeaderCellClass()">
-        @if (launches().length === 1) {
-          Detalhes
-        } @else {
-          Comparativo
-        }
-      </th>
-      @for (launch of launches(); track launch.slug) {
-        <th scope="col" [class]="stickyLaunchHeaderCellClass()">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
+            <h3 class="m-0">
               <a
                 [routerLink]="['/lancamentos', launch.slug]"
                 (click)="onLaunchClick(launch.slug)"
-                class="type-heading-sm block text-ink hover:text-brand"
+                class="type-heading-sm block break-words text-ink hover:text-brand"
               >
                 {{ launch.nome }}
               </a>
-              <p class="type-ui-meta mt-0.5 text-ink-muted">
-                {{ launch.bairro }}
-              </p>
+            </h3>
+            <p class="type-ui-meta mt-0.5 break-words text-ink-muted">
+              {{ launch.bairro }}
+            </p>
+
+            <div>
+              <button
+                #removeButton
+                type="button"
+                appM3Button
+                variant="ghost"
+                (click)="onRemoveClick(launch.slug, $index)"
+                [attr.aria-label]="'Remover ' + launch.nome + ' ' + removeAriaSuffix()"
+                class="type-ui-meta inline-flex min-h-[44px] min-w-[44px] items-center px-0 text-ink-muted underline decoration-border-strong underline-offset-4 hover:text-ink"
+              >
+                {{ removeLabel() }}
+              </button>
             </div>
-
-            <button
-              #removeButton
-              type="button"
-              appM3Button
-              variant="ghost"
-              (click)="onRemoveClick(launch.slug, $index)"
-              [attr.aria-label]="'Remover ' + launch.nome + ' ' + removeAriaSuffix()"
-              class="type-ui-meta inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center px-2.5"
-            >
-              {{ removeLabel() }}
-            </button>
           </div>
-        </th>
+        }
+      </div>
+    </div>
+
+    <div role="rowgroup" class="divide-y divide-border-subtle">
+      @if (isDifferencesOnlyActive() && !hasAnyVisibleDifference()) {
+        <div role="row" data-testid="comparison-no-differences" class="px-4 py-6 text-center">
+          <div role="cell" class="type-ui-meta text-ink-muted">
+            Todos os atributos comparados são iguais entre os lançamentos selecionados.
+          </div>
+        </div>
       }
-    </tr>
-  </thead>
 
-  <tbody class="type-ui-meta divide-y divide-border-subtle text-ink">
-    @if (isDifferencesOnlyActive() && !hasAnyVisibleDifference()) {
-      <tr data-testid="comparison-no-differences">
-        <td
-          [attr.colspan]="launches().length + 1"
-          class="px-4 py-6 text-center text-ink-muted sm:px-6"
+      @if (shouldShowRow('estagio')) {
+        <div
+          role="row"
+          data-testid="comparison-row-estagio"
+          [attr.data-row-diff]="isRowHighlighted('estagio') ? 'true' : null"
+          [class]="getMobileRowClass('estagio')"
+          [class.grid-cols-2]="isTwoColumn"
+          [class.grid-cols-1]="!isTwoColumn"
         >
-          Todos os atributos comparados são iguais entre os lançamentos selecionados.
-        </td>
-      </tr>
-    }
-
-    @if (shouldShowRow('estagio')) {
-      <tr
-        data-testid="comparison-row-estagio"
-        [attr.data-row-diff]="isRowHighlighted('estagio') ? 'true' : null"
-        [class]="getRowClass('estagio')"
-      >
-        <th scope="row" [class]="getStickyRowHeaderClass('estagio')">Estágio</th>
-        @for (launch of launches(); track launch.slug) {
-          <td class="px-4 py-3.5 align-top font-normal sm:px-5">
-            <span
-              class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 font-medium text-ink"
+          <div role="rowheader" [class]="getMobileRowHeaderClass('estagio')">Estágio</div>
+          @for (launch of mobileLaunches; track launch.slug) {
+            <div
+              role="cell"
+              class="type-ui-meta min-w-0 break-words font-normal text-ink"
+              [class.pr-3]="isTwoColumn && $index === 0"
+              [class.pl-3]="isTwoColumn && $index === 1"
+              [class.border-l]="isTwoColumn && $index === 1"
+              [class.border-border-subtle]="isTwoColumn && $index === 1"
             >
-              {{ formatValue(launch.badge) }}
-            </span>
-          </td>
-        }
-      </tr>
-    }
+              <span
+                class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 font-medium text-ink"
+              >
+                {{ formatValue(launch.badge) }}
+              </span>
+            </div>
+          }
+        </div>
+      }
 
-    @if (shouldShowRow('quartos')) {
-      <tr
-        data-testid="comparison-row-quartos"
-        [attr.data-row-diff]="isRowHighlighted('quartos') ? 'true' : null"
-        [class]="getRowClass('quartos')"
-      >
-        <th scope="row" [class]="getStickyRowHeaderClass('quartos')">Dormitórios</th>
+      @if (shouldShowRow('quartos')) {
+        <div
+          role="row"
+          data-testid="comparison-row-quartos"
+          [attr.data-row-diff]="isRowHighlighted('quartos') ? 'true' : null"
+          [class]="getMobileRowClass('quartos')"
+          [class.grid-cols-2]="isTwoColumn"
+          [class.grid-cols-1]="!isTwoColumn"
+        >
+          <div role="rowheader" [class]="getMobileRowHeaderClass('quartos')">Dormitórios</div>
+          @for (launch of mobileLaunches; track launch.slug) {
+            <div
+              role="cell"
+              class="type-ui-meta type-numeric min-w-0 break-words font-normal text-ink"
+              [class.pr-3]="isTwoColumn && $index === 0"
+              [class.pl-3]="isTwoColumn && $index === 1"
+              [class.border-l]="isTwoColumn && $index === 1"
+              [class.border-border-subtle]="isTwoColumn && $index === 1"
+            >
+              {{ formatValue(launch.quartos) }}
+            </div>
+          }
+        </div>
+      }
+
+      @if (shouldShowRow('metragem')) {
+        <div
+          role="row"
+          data-testid="comparison-row-metragem"
+          [attr.data-row-diff]="isRowHighlighted('metragem') ? 'true' : null"
+          [class]="getMobileRowClass('metragem')"
+          [class.grid-cols-2]="isTwoColumn"
+          [class.grid-cols-1]="!isTwoColumn"
+        >
+          <div role="rowheader" [class]="getMobileRowHeaderClass('metragem')">Metragem</div>
+          @for (launch of mobileLaunches; track launch.slug) {
+            <div
+              role="cell"
+              class="type-ui-meta type-numeric min-w-0 break-words font-normal text-ink"
+              [class.pr-3]="isTwoColumn && $index === 0"
+              [class.pl-3]="isTwoColumn && $index === 1"
+              [class.border-l]="isTwoColumn && $index === 1"
+              [class.border-border-subtle]="isTwoColumn && $index === 1"
+            >
+              {{ formatValue(launch.metragem) }}
+            </div>
+          }
+        </div>
+      }
+
+      @if (shouldShowRow('tipologias')) {
+        <div
+          role="row"
+          data-testid="comparison-row-tipologias"
+          [attr.data-row-diff]="isRowHighlighted('tipologias') ? 'true' : null"
+          [class]="getMobileRowClass('tipologias')"
+          [class.grid-cols-2]="isTwoColumn"
+          [class.grid-cols-1]="!isTwoColumn"
+        >
+          <div role="rowheader" [class]="getMobileRowHeaderClass('tipologias')">Tipologias</div>
+          @for (launch of mobileLaunches; track launch.slug) {
+            <div
+              role="cell"
+              class="type-ui-meta min-w-0 break-words font-normal text-ink"
+              [class.pr-3]="isTwoColumn && $index === 0"
+              [class.pl-3]="isTwoColumn && $index === 1"
+              [class.border-l]="isTwoColumn && $index === 1"
+              [class.border-border-subtle]="isTwoColumn && $index === 1"
+            >
+              {{ formatValue(launch.tipologias) }}
+            </div>
+          }
+        </div>
+      }
+
+      @if (shouldShowRow('vagas')) {
+        <div
+          role="row"
+          data-testid="comparison-row-vagas"
+          [attr.data-row-diff]="isRowHighlighted('vagas') ? 'true' : null"
+          [class]="getMobileRowClass('vagas')"
+          [class.grid-cols-2]="isTwoColumn"
+          [class.grid-cols-1]="!isTwoColumn"
+        >
+          <div role="rowheader" [class]="getMobileRowHeaderClass('vagas')">Vagas</div>
+          @for (launch of mobileLaunches; track launch.slug) {
+            <div
+              role="cell"
+              class="type-ui-meta type-numeric min-w-0 break-words font-normal text-ink"
+              [class.pr-3]="isTwoColumn && $index === 0"
+              [class.pl-3]="isTwoColumn && $index === 1"
+              [class.border-l]="isTwoColumn && $index === 1"
+              [class.border-border-subtle]="isTwoColumn && $index === 1"
+            >
+              {{ formatValue(launch.vagas) }}
+            </div>
+          }
+        </div>
+      }
+
+      @if (shouldShowRow('entrega')) {
+        <div
+          role="row"
+          data-testid="comparison-row-entrega"
+          [attr.data-row-diff]="isRowHighlighted('entrega') ? 'true' : null"
+          [class]="getMobileRowClass('entrega')"
+          [class.grid-cols-2]="isTwoColumn"
+          [class.grid-cols-1]="!isTwoColumn"
+        >
+          <div role="rowheader" [class]="getMobileRowHeaderClass('entrega')">Entrega</div>
+          @for (launch of mobileLaunches; track launch.slug) {
+            <div
+              role="cell"
+              class="type-ui-meta type-numeric min-w-0 break-words font-normal text-ink"
+              [class.pr-3]="isTwoColumn && $index === 0"
+              [class.pl-3]="isTwoColumn && $index === 1"
+              [class.border-l]="isTwoColumn && $index === 1"
+              [class.border-border-subtle]="isTwoColumn && $index === 1"
+            >
+              {{ formatValue(launch.entrega) }}
+            </div>
+          }
+        </div>
+      }
+
+      @if (shouldShowRow('preco')) {
+        <div
+          role="row"
+          data-testid="comparison-row-preco"
+          [attr.data-row-diff]="isRowHighlighted('preco') ? 'true' : null"
+          [class]="getMobileRowClass('preco')"
+          [class.grid-cols-2]="isTwoColumn"
+          [class.grid-cols-1]="!isTwoColumn"
+        >
+          <div role="rowheader" [class]="getMobileRowHeaderClass('preco')">A partir de</div>
+          @for (launch of mobileLaunches; track launch.slug) {
+            <div
+              role="cell"
+              class="type-ui-label type-numeric min-w-0 break-words font-semibold text-ink"
+              [class.pr-3]="isTwoColumn && $index === 0"
+              [class.pl-3]="isTwoColumn && $index === 1"
+              [class.border-l]="isTwoColumn && $index === 1"
+              [class.border-border-subtle]="isTwoColumn && $index === 1"
+            >
+              {{ formatPrice(launch.precoAPartirDe) }}
+            </div>
+          }
+        </div>
+      }
+
+      @if (shouldShowRow('precoMetroQuadrado')) {
+        <div
+          role="row"
+          data-testid="comparison-row-preco-m2"
+          [attr.data-row-diff]="isRowHighlighted('precoMetroQuadrado') ? 'true' : null"
+          [class]="getMobileRowClass('precoMetroQuadrado')"
+          [class.grid-cols-2]="isTwoColumn"
+          [class.grid-cols-1]="!isTwoColumn"
+        >
+          <div role="rowheader" [class]="getMobileRowHeaderClass('precoMetroQuadrado')">
+            Preço por m²
+          </div>
+          @for (launch of mobileLaunches; track launch.slug) {
+            <div
+              role="cell"
+              class="type-ui-meta type-numeric min-w-0 break-words font-normal text-ink"
+              [class.pr-3]="isTwoColumn && $index === 0"
+              [class.pl-3]="isTwoColumn && $index === 1"
+              [class.border-l]="isTwoColumn && $index === 1"
+              [class.border-border-subtle]="isTwoColumn && $index === 1"
+            >
+              @if (isSlugHydrating(launch.slug) && !hasExplicitPricePerSqm(launch)) {
+                <div aria-hidden="true" data-testid="comparison-skeleton-preco-m2" class="py-0.5">
+                  <div class="terraco-skeleton h-4 w-28 rounded-sm"></div>
+                </div>
+              } @else {
+                {{ formatPricePerSqm(launch) }}
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (shouldShowRow('entradaMinima')) {
+        <div
+          role="row"
+          data-testid="comparison-row-entrada"
+          [attr.data-row-diff]="isRowHighlighted('entradaMinima') ? 'true' : null"
+          [class]="getMobileRowClass('entradaMinima')"
+          [class.grid-cols-2]="isTwoColumn"
+          [class.grid-cols-1]="!isTwoColumn"
+        >
+          <div role="rowheader" [class]="getMobileRowHeaderClass('entradaMinima')">
+            Entrada mínima
+          </div>
+          @for (launch of mobileLaunches; track launch.slug) {
+            @let entradaMinima = getEntradaMinima(launch);
+            <div
+              role="cell"
+              class="type-ui-meta type-numeric min-w-0 break-words font-normal text-ink"
+              [class.pr-3]="isTwoColumn && $index === 0"
+              [class.pl-3]="isTwoColumn && $index === 1"
+              [class.border-l]="isTwoColumn && $index === 1"
+              [class.border-border-subtle]="isTwoColumn && $index === 1"
+            >
+              @if (isSlugHydrating(launch.slug) && entradaMinima === undefined) {
+                <div aria-hidden="true" data-testid="comparison-skeleton-entrada" class="py-0.5">
+                  <div class="terraco-skeleton h-4 w-24 rounded-sm"></div>
+                </div>
+              } @else {
+                {{ formatPrice(entradaMinima) }}
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (shouldShowRow('construtora')) {
+        <div
+          role="row"
+          data-testid="comparison-row-construtora"
+          [attr.data-row-diff]="isRowHighlighted('construtora') ? 'true' : null"
+          [class]="getMobileRowClass('construtora')"
+          [class.grid-cols-2]="isTwoColumn"
+          [class.grid-cols-1]="!isTwoColumn"
+        >
+          <div role="rowheader" [class]="getMobileRowHeaderClass('construtora')">Construtora</div>
+          @for (launch of mobileLaunches; track launch.slug) {
+            <div
+              role="cell"
+              class="type-ui-meta min-w-0 break-words font-normal text-ink"
+              [class.pr-3]="isTwoColumn && $index === 0"
+              [class.pl-3]="isTwoColumn && $index === 1"
+              [class.border-l]="isTwoColumn && $index === 1"
+              [class.border-border-subtle]="isTwoColumn && $index === 1"
+            >
+              {{ formatValue(launch.construtora) }}
+            </div>
+          }
+        </div>
+      }
+
+      @if (showSpecialConditionsRow() && shouldShowRow('condicoesEspeciais')) {
+        <div
+          role="row"
+          data-testid="comparison-row-condicoes"
+          [attr.data-row-diff]="isRowHighlighted('condicoesEspeciais') ? 'true' : null"
+          [class]="getMobileRowClass('condicoesEspeciais', true)"
+          [class.grid-cols-2]="isTwoColumn"
+          [class.grid-cols-1]="!isTwoColumn"
+        >
+          <div role="rowheader" [class]="getMobileRowHeaderClass('condicoesEspeciais')">
+            Condições especiais
+          </div>
+          @for (launch of mobileLaunches; track launch.slug) {
+            @let condicoes = getCondicoesEspeciais(launch);
+            <div
+              role="cell"
+              class="type-ui-meta min-w-0 break-words font-normal text-ink"
+              [class.pr-3]="isTwoColumn && $index === 0"
+              [class.pl-3]="isTwoColumn && $index === 1"
+              [class.border-l]="isTwoColumn && $index === 1"
+              [class.border-border-subtle]="isTwoColumn && $index === 1"
+            >
+              @if (isSlugHydrating(launch.slug) && condicoes.length === 0) {
+                <div
+                  aria-hidden="true"
+                  data-testid="comparison-skeleton-condicoes"
+                  class="space-y-2 py-0.5"
+                >
+                  <div class="terraco-skeleton h-3.5 w-full rounded-sm"></div>
+                  <div class="terraco-skeleton h-3.5 w-3/4 rounded-sm"></div>
+                </div>
+              } @else if (condicoes.length > 0) {
+                <ul class="space-y-1.5">
+                  @for (cond of condicoes.slice(0, 2); track $index) {
+                    <li class="flex items-start gap-2">
+                      <span
+                        aria-hidden="true"
+                        class="mt-2 h-1.5 w-1.5 shrink-0 rounded-pill bg-accent"
+                      ></span>
+                      <span class="min-w-0 break-words">{{ cond }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <span class="text-ink-muted">Sob consulta</span>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (shouldShowRow('diferenciais')) {
+        <div
+          role="row"
+          data-testid="comparison-row-diferenciais"
+          [attr.data-row-diff]="isRowHighlighted('diferenciais') ? 'true' : null"
+          [class]="getMobileRowClass('diferenciais', true)"
+          [class.grid-cols-2]="isTwoColumn"
+          [class.grid-cols-1]="!isTwoColumn"
+        >
+          <div role="rowheader" [class]="getMobileRowHeaderClass('diferenciais')">
+            Principais diferenciais
+          </div>
+          @for (launch of mobileLaunches; track launch.slug) {
+            @let diferenciais = getDiferenciais(launch);
+            <div
+              role="cell"
+              class="type-ui-meta min-w-0 break-words font-normal text-ink"
+              [class.pr-3]="isTwoColumn && $index === 0"
+              [class.pl-3]="isTwoColumn && $index === 1"
+              [class.border-l]="isTwoColumn && $index === 1"
+              [class.border-border-subtle]="isTwoColumn && $index === 1"
+            >
+              @if (isSlugHydrating(launch.slug) && diferenciais.length === 0) {
+                <div
+                  aria-hidden="true"
+                  data-testid="comparison-skeleton-diferenciais"
+                  class="space-y-2 py-0.5"
+                >
+                  <div class="terraco-skeleton h-3.5 w-full rounded-sm"></div>
+                  <div class="terraco-skeleton h-3.5 w-5/6 rounded-sm"></div>
+                  <div class="terraco-skeleton h-3.5 w-2/3 rounded-sm"></div>
+                </div>
+              } @else if (diferenciais.length > 0) {
+                <ul class="space-y-1.5">
+                  @for (item of diferenciais.slice(0, 3); track $index) {
+                    <li class="flex items-start gap-2">
+                      <span
+                        aria-hidden="true"
+                        class="mt-2 h-1.5 w-1.5 shrink-0 rounded-pill bg-brand"
+                      ></span>
+                      <span class="min-w-0 break-words">{{ item }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <span class="text-ink-muted">Sob consulta</span>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+} @else {
+  <table class="w-full min-w-[560px] border-collapse text-left">
+    <thead>
+      <tr data-testid="desktop-comparison-thumbnails">
+        <td aria-hidden="true" [class]="stickyThumbnailSpacerClass()"></td>
         @for (launch of launches(); track launch.slug) {
-          <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
-            {{ formatValue(launch.quartos) }}
+          <td class="min-w-[220px] px-4 pt-4 pb-2 align-top sm:px-5">
+            <a
+              [routerLink]="['/lancamentos', launch.slug]"
+              (click)="onLaunchClick(launch.slug)"
+              [class.max-w-xs]="launches().length === 1"
+              class="group block overflow-hidden rounded-sm border border-border-subtle bg-surface"
+            >
+              <img
+                [src]="launch.imagem"
+                [alt]="launch.imagemAlt || launch.nome"
+                [attr.width]="launch.imagemWidth"
+                [attr.height]="launch.imagemHeight"
+                loading="lazy"
+                decoding="async"
+                class="aspect-[16/10] w-full object-cover"
+              />
+            </a>
           </td>
         }
       </tr>
-    }
-
-    @if (shouldShowRow('metragem')) {
-      <tr
-        data-testid="comparison-row-metragem"
-        [attr.data-row-diff]="isRowHighlighted('metragem') ? 'true' : null"
-        [class]="getRowClass('metragem')"
-      >
-        <th scope="row" [class]="getStickyRowHeaderClass('metragem')">Metragem</th>
-        @for (launch of launches(); track launch.slug) {
-          <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
-            {{ formatValue(launch.metragem) }}
-          </td>
-        }
-      </tr>
-    }
-
-    @if (shouldShowRow('tipologias')) {
-      <tr
-        data-testid="comparison-row-tipologias"
-        [attr.data-row-diff]="isRowHighlighted('tipologias') ? 'true' : null"
-        [class]="getRowClass('tipologias')"
-      >
-        <th scope="row" [class]="getStickyRowHeaderClass('tipologias')">Tipologias</th>
-        @for (launch of launches(); track launch.slug) {
-          <td class="px-4 py-3.5 align-top font-normal sm:px-5">
-            {{ formatValue(launch.tipologias) }}
-          </td>
-        }
-      </tr>
-    }
-
-    @if (shouldShowRow('vagas')) {
-      <tr
-        data-testid="comparison-row-vagas"
-        [attr.data-row-diff]="isRowHighlighted('vagas') ? 'true' : null"
-        [class]="getRowClass('vagas')"
-      >
-        <th scope="row" [class]="getStickyRowHeaderClass('vagas')">Vagas</th>
-        @for (launch of launches(); track launch.slug) {
-          <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
-            {{ formatValue(launch.vagas) }}
-          </td>
-        }
-      </tr>
-    }
-
-    @if (shouldShowRow('entrega')) {
-      <tr
-        data-testid="comparison-row-entrega"
-        [attr.data-row-diff]="isRowHighlighted('entrega') ? 'true' : null"
-        [class]="getRowClass('entrega')"
-      >
-        <th scope="row" [class]="getStickyRowHeaderClass('entrega')">Entrega</th>
-        @for (launch of launches(); track launch.slug) {
-          <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
-            {{ formatValue(launch.entrega) }}
-          </td>
-        }
-      </tr>
-    }
-
-    @if (shouldShowRow('preco')) {
-      <tr
-        data-testid="comparison-row-preco"
-        [attr.data-row-diff]="isRowHighlighted('preco') ? 'true' : null"
-        [class]="getRowClass('preco')"
-      >
-        <th scope="row" [class]="getStickyRowHeaderClass('preco')">A partir de</th>
-        @for (launch of launches(); track launch.slug) {
-          <td class="type-numeric px-4 py-3.5 align-top font-medium text-ink sm:px-5">
-            {{ formatPrice(launch.precoAPartirDe) }}
-          </td>
-        }
-      </tr>
-    }
-
-    @if (shouldShowRow('precoMetroQuadrado')) {
-      <tr
-        data-testid="comparison-row-preco-m2"
-        [attr.data-row-diff]="isRowHighlighted('precoMetroQuadrado') ? 'true' : null"
-        [class]="getRowClass('precoMetroQuadrado')"
-      >
-        <th scope="row" [class]="getStickyRowHeaderClass('precoMetroQuadrado')">Preço por m²</th>
-        @for (launch of launches(); track launch.slug) {
-          <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
-            @if (isSlugHydrating(launch.slug) && !hasExplicitPricePerSqm(launch)) {
-              <div aria-hidden="true" data-testid="comparison-skeleton-preco-m2" class="py-0.5">
-                <div class="terraco-skeleton h-4 w-32 rounded-sm"></div>
-              </div>
-            } @else {
-              {{ formatPricePerSqm(launch) }}
-            }
-          </td>
-        }
-      </tr>
-    }
-
-    @if (shouldShowRow('entradaMinima')) {
-      <tr
-        data-testid="comparison-row-entrada"
-        [attr.data-row-diff]="isRowHighlighted('entradaMinima') ? 'true' : null"
-        [class]="getRowClass('entradaMinima')"
-      >
-        <th scope="row" [class]="getStickyRowHeaderClass('entradaMinima')">Entrada mínima</th>
-        @for (launch of launches(); track launch.slug) {
-          @let entradaMinima = getEntradaMinima(launch);
-          <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
-            @if (isSlugHydrating(launch.slug) && entradaMinima === undefined) {
-              <div aria-hidden="true" data-testid="comparison-skeleton-entrada" class="py-0.5">
-                <div class="terraco-skeleton h-4 w-28 rounded-sm"></div>
-              </div>
-            } @else {
-              {{ formatPrice(entradaMinima) }}
-            }
-          </td>
-        }
-      </tr>
-    }
-
-    @if (shouldShowRow('construtora')) {
-      <tr
-        data-testid="comparison-row-construtora"
-        [attr.data-row-diff]="isRowHighlighted('construtora') ? 'true' : null"
-        [class]="getRowClass('construtora')"
-      >
-        <th scope="row" [class]="getStickyRowHeaderClass('construtora')">Construtora</th>
-        @for (launch of launches(); track launch.slug) {
-          <td class="px-4 py-3.5 align-top font-normal sm:px-5">
-            {{ formatValue(launch.construtora) }}
-          </td>
-        }
-      </tr>
-    }
-
-    @if (showSpecialConditionsRow() && shouldShowRow('condicoesEspeciais')) {
-      <tr
-        data-testid="comparison-row-condicoes"
-        [attr.data-row-diff]="isRowHighlighted('condicoesEspeciais') ? 'true' : null"
-        [class]="getRowClass('condicoesEspeciais')"
-      >
-        <th scope="row" [class]="getStickyRowHeaderClass('condicoesEspeciais', true)">
-          Condições especiais
+      <tr data-testid="desktop-comparison-headers">
+        <th scope="col" [class]="stickyHeaderCellClass()">
+          @if (launches().length === 1) {
+            Detalhes
+          } @else {
+            Comparativo
+          }
         </th>
         @for (launch of launches(); track launch.slug) {
-          @let condicoes = getCondicoesEspeciais(launch);
-          <td class="px-4 py-4 align-top font-normal sm:px-5">
-            @if (isSlugHydrating(launch.slug) && condicoes.length === 0) {
-              <div
-                aria-hidden="true"
-                data-testid="comparison-skeleton-condicoes"
-                class="space-y-2 py-0.5"
-              >
-                <div class="terraco-skeleton h-3.5 w-full rounded-sm"></div>
-                <div class="terraco-skeleton h-3.5 w-3/4 rounded-sm"></div>
+          <th scope="col" [class]="stickyLaunchHeaderCellClass()">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <a
+                  [routerLink]="['/lancamentos', launch.slug]"
+                  (click)="onLaunchClick(launch.slug)"
+                  class="type-heading-sm block text-ink hover:text-brand"
+                >
+                  {{ launch.nome }}
+                </a>
+                <p class="type-ui-meta mt-0.5 text-ink-muted">
+                  {{ launch.bairro }}
+                </p>
               </div>
-            } @else if (condicoes.length > 0) {
-              <ul class="space-y-1.5">
-                @for (cond of condicoes.slice(0, 2); track $index) {
-                  <li class="flex items-start gap-2">
-                    <span
-                      aria-hidden="true"
-                      class="mt-2 h-1.5 w-1.5 shrink-0 rounded-pill bg-accent"
-                    ></span>
-                    <span>{{ cond }}</span>
-                  </li>
-                }
-              </ul>
-            } @else {
-              <span class="text-ink-muted">Sob consulta</span>
-            }
-          </td>
-        }
-      </tr>
-    }
 
-    @if (shouldShowRow('diferenciais')) {
-      <tr
-        data-testid="comparison-row-diferenciais"
-        [attr.data-row-diff]="isRowHighlighted('diferenciais') ? 'true' : null"
-        [class]="getRowClass('diferenciais')"
-      >
-        <th scope="row" [class]="getStickyRowHeaderClass('diferenciais', true)">
-          Principais diferenciais
-        </th>
-        @for (launch of launches(); track launch.slug) {
-          @let diferenciais = getDiferenciais(launch);
-          <td class="px-4 py-4 align-top font-normal sm:px-5">
-            @if (isSlugHydrating(launch.slug) && diferenciais.length === 0) {
-              <div
-                aria-hidden="true"
-                data-testid="comparison-skeleton-diferenciais"
-                class="space-y-2 py-0.5"
+              <button
+                #removeButton
+                type="button"
+                appM3Button
+                variant="ghost"
+                (click)="onRemoveClick(launch.slug, $index)"
+                [attr.aria-label]="'Remover ' + launch.nome + ' ' + removeAriaSuffix()"
+                class="type-ui-meta inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center px-2.5"
               >
-                <div class="terraco-skeleton h-3.5 w-full rounded-sm"></div>
-                <div class="terraco-skeleton h-3.5 w-5/6 rounded-sm"></div>
-                <div class="terraco-skeleton h-3.5 w-2/3 rounded-sm"></div>
-              </div>
-            } @else if (diferenciais.length > 0) {
-              <ul class="space-y-1.5">
-                @for (item of diferenciais.slice(0, 3); track $index) {
-                  <li class="flex items-start gap-2">
-                    <span
-                      aria-hidden="true"
-                      class="mt-2 h-1.5 w-1.5 shrink-0 rounded-pill bg-brand"
-                    ></span>
-                    <span>{{ item }}</span>
-                  </li>
-                }
-              </ul>
-            } @else {
-              <span class="text-ink-muted">Sob consulta</span>
-            }
-          </td>
+                {{ removeLabel() }}
+              </button>
+            </div>
+          </th>
         }
       </tr>
-    }
-  </tbody>
-</table>
+    </thead>
+
+    <tbody class="type-ui-meta divide-y divide-border-subtle text-ink">
+      @if (isDifferencesOnlyActive() && !hasAnyVisibleDifference()) {
+        <tr data-testid="comparison-no-differences">
+          <td
+            [attr.colspan]="launches().length + 1"
+            class="px-4 py-6 text-center text-ink-muted sm:px-6"
+          >
+            Todos os atributos comparados são iguais entre os lançamentos selecionados.
+          </td>
+        </tr>
+      }
+
+      @if (shouldShowRow('estagio')) {
+        <tr
+          data-testid="comparison-row-estagio"
+          [attr.data-row-diff]="isRowHighlighted('estagio') ? 'true' : null"
+          [class]="getRowClass('estagio')"
+        >
+          <th scope="row" [class]="getStickyRowHeaderClass('estagio')">Estágio</th>
+          @for (launch of launches(); track launch.slug) {
+            <td class="px-4 py-3.5 align-top font-normal sm:px-5">
+              <span
+                class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 font-medium text-ink"
+              >
+                {{ formatValue(launch.badge) }}
+              </span>
+            </td>
+          }
+        </tr>
+      }
+
+      @if (shouldShowRow('quartos')) {
+        <tr
+          data-testid="comparison-row-quartos"
+          [attr.data-row-diff]="isRowHighlighted('quartos') ? 'true' : null"
+          [class]="getRowClass('quartos')"
+        >
+          <th scope="row" [class]="getStickyRowHeaderClass('quartos')">Dormitórios</th>
+          @for (launch of launches(); track launch.slug) {
+            <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
+              {{ formatValue(launch.quartos) }}
+            </td>
+          }
+        </tr>
+      }
+
+      @if (shouldShowRow('metragem')) {
+        <tr
+          data-testid="comparison-row-metragem"
+          [attr.data-row-diff]="isRowHighlighted('metragem') ? 'true' : null"
+          [class]="getRowClass('metragem')"
+        >
+          <th scope="row" [class]="getStickyRowHeaderClass('metragem')">Metragem</th>
+          @for (launch of launches(); track launch.slug) {
+            <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
+              {{ formatValue(launch.metragem) }}
+            </td>
+          }
+        </tr>
+      }
+
+      @if (shouldShowRow('tipologias')) {
+        <tr
+          data-testid="comparison-row-tipologias"
+          [attr.data-row-diff]="isRowHighlighted('tipologias') ? 'true' : null"
+          [class]="getRowClass('tipologias')"
+        >
+          <th scope="row" [class]="getStickyRowHeaderClass('tipologias')">Tipologias</th>
+          @for (launch of launches(); track launch.slug) {
+            <td class="px-4 py-3.5 align-top font-normal sm:px-5">
+              {{ formatValue(launch.tipologias) }}
+            </td>
+          }
+        </tr>
+      }
+
+      @if (shouldShowRow('vagas')) {
+        <tr
+          data-testid="comparison-row-vagas"
+          [attr.data-row-diff]="isRowHighlighted('vagas') ? 'true' : null"
+          [class]="getRowClass('vagas')"
+        >
+          <th scope="row" [class]="getStickyRowHeaderClass('vagas')">Vagas</th>
+          @for (launch of launches(); track launch.slug) {
+            <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
+              {{ formatValue(launch.vagas) }}
+            </td>
+          }
+        </tr>
+      }
+
+      @if (shouldShowRow('entrega')) {
+        <tr
+          data-testid="comparison-row-entrega"
+          [attr.data-row-diff]="isRowHighlighted('entrega') ? 'true' : null"
+          [class]="getRowClass('entrega')"
+        >
+          <th scope="row" [class]="getStickyRowHeaderClass('entrega')">Entrega</th>
+          @for (launch of launches(); track launch.slug) {
+            <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
+              {{ formatValue(launch.entrega) }}
+            </td>
+          }
+        </tr>
+      }
+
+      @if (shouldShowRow('preco')) {
+        <tr
+          data-testid="comparison-row-preco"
+          [attr.data-row-diff]="isRowHighlighted('preco') ? 'true' : null"
+          [class]="getRowClass('preco')"
+        >
+          <th scope="row" [class]="getStickyRowHeaderClass('preco')">A partir de</th>
+          @for (launch of launches(); track launch.slug) {
+            <td class="type-numeric px-4 py-3.5 align-top font-medium text-ink sm:px-5">
+              {{ formatPrice(launch.precoAPartirDe) }}
+            </td>
+          }
+        </tr>
+      }
+
+      @if (shouldShowRow('precoMetroQuadrado')) {
+        <tr
+          data-testid="comparison-row-preco-m2"
+          [attr.data-row-diff]="isRowHighlighted('precoMetroQuadrado') ? 'true' : null"
+          [class]="getRowClass('precoMetroQuadrado')"
+        >
+          <th scope="row" [class]="getStickyRowHeaderClass('precoMetroQuadrado')">Preço por m²</th>
+          @for (launch of launches(); track launch.slug) {
+            <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
+              @if (isSlugHydrating(launch.slug) && !hasExplicitPricePerSqm(launch)) {
+                <div aria-hidden="true" data-testid="comparison-skeleton-preco-m2" class="py-0.5">
+                  <div class="terraco-skeleton h-4 w-32 rounded-sm"></div>
+                </div>
+              } @else {
+                {{ formatPricePerSqm(launch) }}
+              }
+            </td>
+          }
+        </tr>
+      }
+
+      @if (shouldShowRow('entradaMinima')) {
+        <tr
+          data-testid="comparison-row-entrada"
+          [attr.data-row-diff]="isRowHighlighted('entradaMinima') ? 'true' : null"
+          [class]="getRowClass('entradaMinima')"
+        >
+          <th scope="row" [class]="getStickyRowHeaderClass('entradaMinima')">Entrada mínima</th>
+          @for (launch of launches(); track launch.slug) {
+            @let entradaMinima = getEntradaMinima(launch);
+            <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
+              @if (isSlugHydrating(launch.slug) && entradaMinima === undefined) {
+                <div aria-hidden="true" data-testid="comparison-skeleton-entrada" class="py-0.5">
+                  <div class="terraco-skeleton h-4 w-28 rounded-sm"></div>
+                </div>
+              } @else {
+                {{ formatPrice(entradaMinima) }}
+              }
+            </td>
+          }
+        </tr>
+      }
+
+      @if (shouldShowRow('construtora')) {
+        <tr
+          data-testid="comparison-row-construtora"
+          [attr.data-row-diff]="isRowHighlighted('construtora') ? 'true' : null"
+          [class]="getRowClass('construtora')"
+        >
+          <th scope="row" [class]="getStickyRowHeaderClass('construtora')">Construtora</th>
+          @for (launch of launches(); track launch.slug) {
+            <td class="px-4 py-3.5 align-top font-normal sm:px-5">
+              {{ formatValue(launch.construtora) }}
+            </td>
+          }
+        </tr>
+      }
+
+      @if (showSpecialConditionsRow() && shouldShowRow('condicoesEspeciais')) {
+        <tr
+          data-testid="comparison-row-condicoes"
+          [attr.data-row-diff]="isRowHighlighted('condicoesEspeciais') ? 'true' : null"
+          [class]="getRowClass('condicoesEspeciais')"
+        >
+          <th scope="row" [class]="getStickyRowHeaderClass('condicoesEspeciais', true)">
+            Condições especiais
+          </th>
+          @for (launch of launches(); track launch.slug) {
+            @let condicoes = getCondicoesEspeciais(launch);
+            <td class="px-4 py-4 align-top font-normal sm:px-5">
+              @if (isSlugHydrating(launch.slug) && condicoes.length === 0) {
+                <div
+                  aria-hidden="true"
+                  data-testid="comparison-skeleton-condicoes"
+                  class="space-y-2 py-0.5"
+                >
+                  <div class="terraco-skeleton h-3.5 w-full rounded-sm"></div>
+                  <div class="terraco-skeleton h-3.5 w-3/4 rounded-sm"></div>
+                </div>
+              } @else if (condicoes.length > 0) {
+                <ul class="space-y-1.5">
+                  @for (cond of condicoes.slice(0, 2); track $index) {
+                    <li class="flex items-start gap-2">
+                      <span
+                        aria-hidden="true"
+                        class="mt-2 h-1.5 w-1.5 shrink-0 rounded-pill bg-accent"
+                      ></span>
+                      <span>{{ cond }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <span class="text-ink-muted">Sob consulta</span>
+              }
+            </td>
+          }
+        </tr>
+      }
+
+      @if (shouldShowRow('diferenciais')) {
+        <tr
+          data-testid="comparison-row-diferenciais"
+          [attr.data-row-diff]="isRowHighlighted('diferenciais') ? 'true' : null"
+          [class]="getRowClass('diferenciais')"
+        >
+          <th scope="row" [class]="getStickyRowHeaderClass('diferenciais', true)">
+            Principais diferenciais
+          </th>
+          @for (launch of launches(); track launch.slug) {
+            @let diferenciais = getDiferenciais(launch);
+            <td class="px-4 py-4 align-top font-normal sm:px-5">
+              @if (isSlugHydrating(launch.slug) && diferenciais.length === 0) {
+                <div
+                  aria-hidden="true"
+                  data-testid="comparison-skeleton-diferenciais"
+                  class="space-y-2 py-0.5"
+                >
+                  <div class="terraco-skeleton h-3.5 w-full rounded-sm"></div>
+                  <div class="terraco-skeleton h-3.5 w-5/6 rounded-sm"></div>
+                  <div class="terraco-skeleton h-3.5 w-2/3 rounded-sm"></div>
+                </div>
+              } @else if (diferenciais.length > 0) {
+                <ul class="space-y-1.5">
+                  @for (item of diferenciais.slice(0, 3); track $index) {
+                    <li class="flex items-start gap-2">
+                      <span
+                        aria-hidden="true"
+                        class="mt-2 h-1.5 w-1.5 shrink-0 rounded-pill bg-brand"
+                      ></span>
+                      <span>{{ item }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <span class="text-ink-muted">Sob consulta</span>
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+}

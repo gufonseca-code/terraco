@@ -238,4 +238,151 @@ describe('LaunchComparisonTableComponent', () => {
     expect(pluralCells[1]?.classList.contains('bg-elevated')).toBe(true);
     expect(thumbRow?.querySelector('a')?.classList.contains('max-w-xs')).toBe(false);
   });
+
+  describe('mobile responsive layout', () => {
+    const originalMatchMedia = window.matchMedia;
+
+    function mockMobileMatchMedia(matches: boolean): void {
+      const mql = {
+        matches,
+        media: '(max-width: 639.98px)',
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(() => true),
+      };
+
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: vi.fn(() => mql),
+      });
+    }
+
+    afterEach(() => {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+      vi.restoreAllMocks();
+    });
+
+    it('renders 2 side-by-side columns with pair pagination, all 12 rows, and differences toggle on mobile', async () => {
+      mockMobileMatchMedia(true);
+
+      const fixture = TestBed.createComponent(LaunchComparisonTableComponent);
+      const emittedStatus: string[] = [];
+      fixture.componentInstance.statusMessageChanged.subscribe((msg) => emittedStatus.push(msg));
+      fixture.componentRef.setInput('launches', [primeView, brumadinho, horizon]);
+      fixture.componentRef.setInput('ariaLabel', 'Tabela comparativa de lançamentos');
+      const host = fixture.nativeElement as HTMLElement;
+      document.body.appendChild(host);
+
+      try {
+        await fixture.whenStable();
+
+        expect(host.querySelector('table')).toBeNull();
+        const matrix = host.querySelector('[data-testid="mobile-comparison-matrix"]');
+        expect(matrix).not.toBeNull();
+        expect(matrix?.getAttribute('aria-label')).toBe('Tabela comparativa de lançamentos');
+
+        // All 12 attribute rows are present (Estágio, Dormitórios, Metragem, Tipologias, Vagas, Entrega, A partir de, Preço por m², Entrada mínima, Construtora, Condições especiais, Principais diferenciais)
+        const expectedRowIds = [
+          'comparison-row-estagio',
+          'comparison-row-quartos',
+          'comparison-row-metragem',
+          'comparison-row-tipologias',
+          'comparison-row-vagas',
+          'comparison-row-entrega',
+          'comparison-row-preco',
+          'comparison-row-preco-m2',
+          'comparison-row-entrada',
+          'comparison-row-construtora',
+          'comparison-row-diferenciais',
+        ];
+        for (const testId of expectedRowIds) {
+          expect(host.querySelector(`[data-testid="${testId}"]`)).not.toBeNull();
+        }
+        expect(host.querySelector('[data-testid="comparison-diff-toggle"]')).not.toBeNull();
+
+        // Pair pagination controls and boundary focus handoff
+        const pagination = host.querySelector('[data-testid="mobile-comparison-pagination"]');
+        expect(normalizeSpaces(pagination?.textContent ?? '')).toContain('Comparando 1–2 de 3');
+
+        const prevBtn = pagination?.querySelector<HTMLButtonElement>(
+          'button[aria-label="Ver par anterior de lançamentos"]',
+        );
+        const nextBtn = pagination?.querySelector<HTMLButtonElement>(
+          'button[aria-label="Ver próximo par de lançamentos"]',
+        );
+        expect(prevBtn?.disabled).toBe(true);
+        expect(nextBtn?.disabled).toBe(false);
+
+        nextBtn?.focus();
+        nextBtn?.click();
+        await fixture.whenStable();
+
+        expect(normalizeSpaces(pagination?.textContent ?? '')).toContain('Comparando 2–3 de 3');
+        expect(nextBtn?.disabled).toBe(true);
+        expect(prevBtn?.disabled).toBe(false);
+        expect(document.activeElement).toBe(prevBtn);
+        expect(emittedStatus[emittedStatus.length - 1]).toBe(
+          `Comparando 2–3 de 3: ${brumadinho.nome}, ${horizon.nome}.`,
+        );
+
+        prevBtn?.click();
+        await fixture.whenStable();
+
+        expect(normalizeSpaces(pagination?.textContent ?? '')).toContain('Comparando 1–2 de 3');
+        expect(document.activeElement).toBe(nextBtn);
+      } finally {
+        host.remove();
+      }
+    });
+
+    it('filters identical rows and shows skeletons in mobile mode', async () => {
+      mockMobileMatchMedia(true);
+
+      const unhydratedSummary: LancamentoSummary = {
+        ...toLancamentoSummary(primeView),
+        precoAPartirDe: undefined,
+      };
+      const cloneWithDifferentRooms: Lancamento = {
+        ...primeView,
+        slug: 'prime-view-clone',
+        nome: 'Prime View Clone',
+        quartos: '4 quartos com suíte',
+      };
+
+      const fixture = TestBed.createComponent(LaunchComparisonTableComponent);
+      fixture.componentRef.setInput('launches', [unhydratedSummary, cloneWithDifferentRooms]);
+      fixture.componentRef.setInput('hydratingSlugs', new Set([unhydratedSummary.slug]));
+      await fixture.whenStable();
+
+      const host = fixture.nativeElement as HTMLElement;
+      expect(host.querySelector('[data-testid="comparison-skeleton-preco-m2"]')).not.toBeNull();
+      expect(host.querySelector('[data-testid="comparison-skeleton-entrada"]')).not.toBeNull();
+      expect(host.querySelector('[data-testid="comparison-skeleton-condicoes"]')).not.toBeNull();
+      expect(host.querySelector('[data-testid="comparison-skeleton-diferenciais"]')).not.toBeNull();
+
+      fixture.componentRef.setInput('launches', [primeView, cloneWithDifferentRooms]);
+      fixture.componentRef.setInput('hydratingSlugs', new Set<string>());
+      await fixture.whenStable();
+
+      const toggle = host.querySelector<HTMLButtonElement>(
+        '[data-testid="comparison-diff-toggle"]',
+      );
+      toggle?.click();
+      await fixture.whenStable();
+
+      expect(host.querySelector('[data-testid="comparison-row-estagio"]')).toBeNull();
+      expect(host.querySelector('[data-testid="comparison-row-preco"]')).toBeNull();
+      expect(
+        host.querySelector('[data-testid="comparison-row-quartos"]')?.getAttribute('data-row-diff'),
+      ).toBe('true');
+    });
+  });
 });

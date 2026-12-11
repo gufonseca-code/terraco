@@ -39,11 +39,12 @@
             @if (comparisonShareUrl()) {
               <app-share-button
                 variant="button"
+                mode="copy"
                 [title]="comparisonShareTitle()"
                 [text]="comparisonShareText()"
                 [url]="comparisonShareUrl()"
                 label="Copiar link"
-                ariaLabel="Compartilhar ou copiar link do comparativo"
+                ariaLabel="Copiar link do comparativo"
               />
             }
 
@@ -96,6 +97,28 @@
             }}
           </p>
 
+          @if (showSavedFavoritesRecovery()) {
+            <div class="mt-6 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                appM3Button
+                variant="primary"
+                (click)="loadSavedFavorites()"
+                data-testid="comparar-load-favorites"
+                class="type-ui-label inline-flex min-h-[44px] items-center justify-center gap-2 px-5"
+              >
+                <app-icon name="heart" svgClass="h-4 w-4 shrink-0" />
+                <span>
+                  {{
+                    savedFavoriteCount() === 1
+                      ? 'Carregar seu favorito salvo'
+                      : 'Carregar seus ' + savedFavoriteCount() + ' favoritos salvos'
+                  }}
+                </span>
+              </button>
+            </div>
+          }
+
           @if (showInlinePicker()) {
             <div
               data-testid="comparar-empty-picker"
@@ -125,7 +148,7 @@
               <button
                 type="button"
                 appM3Button
-                variant="primary"
+                [variant]="showSavedFavoritesRecovery() ? 'tonal' : 'primary'"
                 [disabled]="!selectedPickerSlug()"
                 (click)="onAddLaunch(selectedPickerSlug())"
                 data-testid="comparar-empty-picker-add"
@@ -141,7 +164,7 @@
             <a
               routerLink="/lancamentos"
               appM3Button
-              [variant]="showInlinePicker() ? 'tonal' : 'primary'"
+              [variant]="showInlinePicker() || showSavedFavoritesRecovery() ? 'tonal' : 'primary'"
               data-testid="comparar-empty-catalog-link"
               class="type-ui-label inline-flex min-h-[44px] items-center gap-2 px-5"
             >
@@ -203,12 +226,14 @@
           </div>
         }
 
-        <div class="overflow-x-auto border-y border-border-subtle">
+        <div class="overflow-x-clip border-y border-border-subtle sm:overflow-x-auto">
           <app-launch-comparison-table
             [launches]="launches()"
             stickyBgClass="bg-canvas"
             removeAriaSuffix="do comparativo"
+            ariaLabel="Tabela comparativa de lançamentos"
             (removeRequested)="onRemoveLaunch($event.slug)"
+            (statusMessageChanged)="onTableStatusMessage($event)"
           />
         </div>
       </div>

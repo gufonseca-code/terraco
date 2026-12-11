@@ -48,9 +48,9 @@ let nextShareMenuId = 0;
       appM3Button
       [variant]="m3Variant()"
       (click)="onShare($event)"
-      aria-haspopup="menu"
-      [attr.aria-expanded]="menuOpen()"
-      [attr.aria-controls]="menuOpen() ? menuId : null"
+      [attr.aria-haspopup]="mode() === 'menu' ? 'menu' : null"
+      [attr.aria-expanded]="mode() === 'menu' ? menuOpen() : null"
+      [attr.aria-controls]="mode() === 'menu' && menuOpen() ? menuId : null"
       [attr.aria-label]="resolvedAriaLabel()"
       [attr.title]="copied() ? 'Link copiado' : label()"
       [class]="buttonClasses()"
@@ -63,7 +63,7 @@ let nextShareMenuId = 0;
       }
     </button>
 
-    @if (menuOpen()) {
+    @if (mode() === 'menu' && menuOpen()) {
       <div
         [id]="menuId"
         role="menu"
@@ -109,6 +109,7 @@ export class ShareButtonComponent {
   readonly text = input<string>('');
   readonly url = input.required<string>();
   readonly variant = input<'icon' | 'button'>('icon');
+  readonly mode = input<'menu' | 'copy'>('menu');
   readonly label = input<string>('Compartilhar');
   readonly ariaLabel = input<string>('');
   readonly compactOnMobile = input<boolean>(false);
@@ -199,6 +200,12 @@ export class ShareButtonComponent {
 
     const shareUrl = this.url().trim();
     if (!shareUrl) {
+      return;
+    }
+
+    if (this.mode() === 'copy') {
+      this.closeMenu();
+      await this.copyToClipboard(shareUrl);
       return;
     }
 

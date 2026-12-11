@@ -91,6 +91,28 @@ export class CompararPageComponent {
   );
   readonly hadRequestedSlugs = computed(() => this.requestedSlugs().length > 0);
 
+  readonly savedFavoriteSlugs = computed<readonly string[]>(() => {
+    if (!this.browserReady()) {
+      return [];
+    }
+    const resolved = this.favoritesService.resolvedFavoriteSlugs();
+    if (resolved.length > 0) {
+      return resolved.slice(0, MAX_COMPARISON_SLUGS);
+    }
+    const rawFavorites = this.favoritesService.favorites();
+    if (rawFavorites.length === 0) {
+      return [];
+    }
+    const catalogSlugs = new Set(this.catalogLaunches().map((launch) => launch.slug));
+    return rawFavorites.filter((slug) => catalogSlugs.has(slug)).slice(0, MAX_COMPARISON_SLUGS);
+  });
+
+  readonly savedFavoriteCount = computed(() => this.savedFavoriteSlugs().length);
+
+  readonly showSavedFavoritesRecovery = computed(
+    () => !this.hadRequestedSlugs() && this.savedFavoriteCount() > 0,
+  );
+
   readonly allSavedToFavorites = computed(() => {
     if (!this.browserReady()) {
       return false;
@@ -166,6 +188,30 @@ export class CompararPageComponent {
     effect(() => {
       this.seoService.updateComparisonMeta(this.launches(), this.requestedSlugs());
     });
+  }
+
+  loadSavedFavorites(): void {
+    const slugs = this.savedFavoriteSlugs();
+    if (slugs.length === 0) {
+      return;
+    }
+
+    const message =
+      slugs.length === 1
+        ? '1 favorito salvo carregado no comparativo.'
+        : `${slugs.length} favoritos salvos carregados no comparativo.`;
+    this.liveAnnouncer.announce(message);
+
+    void this.router.navigate(['/comparar'], {
+      queryParams: { [COMPARISON_QUERY_PARAM]: slugs.join(',') },
+      replaceUrl: true,
+    });
+  }
+
+  onTableStatusMessage(message: string): void {
+    if (message) {
+      this.liveAnnouncer.announce(message);
+    }
   }
 
   saveAllToFavorites(): void {

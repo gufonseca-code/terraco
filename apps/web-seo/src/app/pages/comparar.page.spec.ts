@@ -227,4 +227,94 @@ describe('CompararPageComponent', () => {
     fixture.componentInstance.onAddLaunch('launch-7');
     expect(navigateSpy).not.toHaveBeenCalled();
   });
+
+  it('shows a primary saved-favorites recovery button on empty /comparar without query params and loads all saved launches in one click', async () => {
+    const favoritesService = TestBed.inject(FavoritesService);
+    const router = TestBed.inject(Router);
+    const liveAnnouncer = TestBed.inject(LiveAnnouncerService);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const announceSpy = vi.spyOn(liveAnnouncer, 'announce');
+
+    favoritesService.addMany(['prime-view', 'upside-square', 'horizon']);
+
+    const fixture = TestBed.createComponent(CompararPageComponent);
+    fixture.componentRef.setInput('comparar', undefined);
+    fixture.componentRef.setInput('comparisonLaunches', []);
+    fixture.componentRef.setInput(
+      'lancamentos',
+      LANCAMENTOS.map((item) => toLancamentoSummary(item)),
+    );
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const recoveryBtn = host.querySelector<HTMLButtonElement>(
+      '[data-testid="comparar-load-favorites"]',
+    );
+    expect(recoveryBtn).not.toBeNull();
+    expect(recoveryBtn?.textContent?.trim()).toBe('Carregar seus 3 favoritos salvos');
+
+    recoveryBtn?.click();
+    await fixture.whenStable();
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/comparar'], {
+      queryParams: { comparar: 'prime-view,upside-square,horizon' },
+      replaceUrl: true,
+    });
+    expect(announceSpy).toHaveBeenCalledWith('3 favoritos salvos carregados no comparativo.');
+    expect(favoritesService.favorites()).toEqual(['prime-view', 'upside-square', 'horizon']);
+  });
+
+  it('hides the saved-favorites recovery button when invalid query params were requested', async () => {
+    const favoritesService = TestBed.inject(FavoritesService);
+    favoritesService.addMany(['prime-view', 'horizon']);
+
+    const fixture = TestBed.createComponent(CompararPageComponent);
+    fixture.componentRef.setInput('comparar', 'slug-inexistente');
+    fixture.componentRef.setInput('comparisonLaunches', []);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('[data-testid="comparar-load-favorites"]')).toBeNull();
+  });
+
+  it('copies the comparison URL directly on first click of Copiar link without opening a share menu', async () => {
+    const originalClipboard = Object.getOwnPropertyDescriptor(Navigator.prototype, 'clipboard');
+    const clipboardWriteMock = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      writable: true,
+      value: { writeText: clipboardWriteMock },
+    });
+
+    try {
+      const fixture = TestBed.createComponent(CompararPageComponent);
+      fixture.componentRef.setInput('comparar', 'prime-view,horizon');
+      fixture.componentRef.setInput('comparisonLaunches', [primeView, horizon]);
+      await fixture.whenStable();
+
+      const host = fixture.nativeElement as HTMLElement;
+      const copyButton = host.querySelector<HTMLButtonElement>('app-share-button button');
+      expect(copyButton).not.toBeNull();
+      expect(copyButton?.textContent?.trim()).toBe('Copiar link');
+      expect(copyButton?.getAttribute('aria-haspopup')).toBeNull();
+
+      copyButton?.click();
+      await Promise.resolve();
+      await Promise.resolve();
+      fixture.detectChanges();
+
+      expect(clipboardWriteMock).toHaveBeenCalledTimes(1);
+      expect(clipboardWriteMock).toHaveBeenCalledWith(
+        expect.stringContaining('/comparar?comparar=prime-view,horizon'),
+      );
+      expect(host.querySelector('[role="menu"]')).toBeNull();
+      expect(copyButton?.textContent?.trim()).toBe('Link copiado');
+    } finally {
+      if (originalClipboard) {
+        Object.defineProperty(navigator, 'clipboard', originalClipboard);
+      } else {
+        delete (navigator as { clipboard?: unknown }).clipboard;
+      }
+    }
+  });
 });
