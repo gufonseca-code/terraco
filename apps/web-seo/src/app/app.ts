@@ -19,16 +19,11 @@ import {
 } from '@angular/router';
 import { FavoritesTrayComponent } from './components/launches/favorites-tray.component';
 import { ConsentBannerComponent } from './components/layout/consent-banner.component';
-import { SnackbarComponent } from './components/shared/snackbar.component';
-import { ConsentService } from './core/consent.service';
-import { COMPARISON_QUERY_PARAM, FavoritesService } from './core/favorites.service';
-import { FocusNavigationService } from './core/focus-navigation.service';
-import { LancamentosService } from './core/lancamentos.service';
-import { LiveAnnouncerService } from './core/live-announcer.service';
+import { FavoritesService } from './core/favorites.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, FavoritesTrayComponent, ConsentBannerComponent, SnackbarComponent],
+  imports: [RouterOutlet, FavoritesTrayComponent, ConsentBannerComponent],
   template: `
     @if (isNavigating()) {
       <div
@@ -39,32 +34,11 @@ import { LiveAnnouncerService } from './core/live-announcer.service';
         class="terraco-skeleton pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 bg-accent"
       ></div>
     }
-    <div
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-      class="sr-only"
-      data-testid="route-announcer"
-    >
-      {{ routeAnnouncement() }}
-    </div>
     <router-outlet />
     @defer (when hasFavorites()) {
       <app-favorites-tray />
     }
-    @defer (when consentBannerOpen()) {
-      <app-consent-banner />
-    }
-    <app-snackbar />
-    <div
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-      data-testid="live-announcer-status"
-      class="sr-only"
-    >
-      {{ liveAnnouncer.message() }}
-    </div>
+    <app-consent-banner />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -72,19 +46,10 @@ export class AppComponent {
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly consentService = inject(ConsentService);
   private readonly favoritesService = inject(FavoritesService);
-  private readonly focusNavigation = inject(FocusNavigationService);
-  private readonly lancamentosService = inject(LancamentosService);
-  protected readonly liveAnnouncer = inject(LiveAnnouncerService);
 
   readonly isNavigating = signal(false);
-  readonly consentBannerOpen = this.consentService.bannerOpen.asReadonly();
-  readonly hasFavorites = computed(() => this.favoritesService.resolvedFavorites().length > 0);
-  readonly routeAnnouncement = this.focusNavigation.routeAnnouncement;
-
-  private lastProcessedComparisonParam: string | null = null;
-  private comparisonHydrationRunId = 0;
+  readonly hasFavorites = computed(() => this.favoritesService.favorites().length > 0);
 
   constructor() {
     if (!isPlatformBrowser(this.platformId)) {
@@ -115,81 +80,7 @@ export class AppComponent {
       ) {
         clearTimer();
         this.isNavigating.set(false);
-        if (event instanceof NavigationEnd) {
-          this.handleComparisonQueryParam(event.urlAfterRedirects);
-        }
       }
     });
-  }
-
-  private handleComparisonQueryParam(url: string): void {
-    const urlTree = this.router.parseUrl(url);
-    const primarySegments = urlTree.root.children['primary']?.segments ?? [];
-    if (primarySegments[0]?.path === 'comparar') {
-      this.lastProcessedComparisonParam = null;
-      return;
-    }
-
-    const rawParam = urlTree.queryParamMap.get(COMPARISON_QUERY_PARAM);
-    if (!rawParam) {
-      this.lastProcessedComparisonParam = null;
-      return;
-    }
-
-    if (rawParam === this.lastProcessedComparisonParam) {
-      return;
-    }
-
-    const candidateSlugs = this.favoritesService.parseComparisonParam(rawParam);
-    if (candidateSlugs.length === 0) {
-      return;
-    }
-
-    this.lastProcessedComparisonParam = rawParam;
-    const runId = ++this.comparisonHydrationRunId;
-
-    void this.hydrateComparisonSlugs(candidateSlugs, runId);
-  }
-
-  private async hydrateComparisonSlugs(slugs: readonly string[], runId: number): Promise<void> {
-    const knownSummarySlugs = new Set(
-      this.lancamentosService.lancamentos().map((launch) => launch.slug),
-    );
-    const missingSlugs = slugs.filter(
-      (slug) => !this.lancamentosService.getBySlug(slug) && !knownSummarySlugs.has(slug),
-    );
-
-    const loadedSlugs = new Set<string>();
-    if (missingSlugs.length > 0) {
-      try {
-        const loaded = await this.lancamentosService.loadBySlugs(missingSlugs);
-        for (const item of loaded) {
-          loadedSlugs.add(item.slug);
-        }
-      } catch {
-        // Ignore transient lookup errors and fall back to already-known slugs.
-      }
-    }
-
-    if (this.comparisonHydrationRunId !== runId) {
-      return;
-    }
-
-    const refreshedSummarySlugs = new Set(
-      this.lancamentosService.lancamentos().map((launch) => launch.slug),
-    );
-    const validSlugs = slugs.filter(
-      (slug) =>
-        loadedSlugs.has(slug) ||
-        Boolean(this.lancamentosService.getBySlug(slug)) ||
-        refreshedSummarySlugs.has(slug),
-    );
-
-    if (validSlugs.length === 0) {
-      return;
-    }
-
-    this.favoritesService.addMany(validSlugs);
-    this.favoritesService.pendingComparisonOpen.set(true);
   }
 }

@@ -1,38 +1,33 @@
 import { Directive, computed, input } from '@angular/core';
 
 export type M3ChipTone = 'light' | 'canvas' | 'dark' | 'brand' | 'nav';
-export type M3ButtonTone = 'light' | 'dark';
-export type M3ButtonVariant =
-  'primary' | 'moss' | 'ink' | 'tonal' | 'outline' | 'ghost' | 'icon' | 'inverse' | 'dropdown';
-export type M3GroupLayout = 'flex' | 'grid' | 'stack-sm';
-export type M3MediaTileCursor = 'pointer' | 'zoom-in';
+export type M3ButtonVariant = 'primary' | 'tonal' | 'outline' | 'icon';
 
 const CHIP_TONE_CLASSES: Record<
   M3ChipTone,
   { readonly active: string; readonly inactive: string }
 > = {
   light: {
-    active: 'border border-transparent bg-ink text-ink-inverse font-medium shadow-chip',
+    active: 'border border-transparent bg-[#1C1B19] text-[#FAF8F4] font-medium shadow-chip',
     inactive:
-      'border border-border-control bg-surface-container text-ink font-normal hover:border-ink-muted hover:bg-surface-container-high',
+      'border border-transparent bg-[#F3EFE6] text-[#1C1B19] font-normal hover:bg-[#EAE3D5]',
   },
   canvas: {
-    active: 'border border-transparent bg-ink text-ink-inverse font-medium shadow-chip',
-    inactive:
-      'border border-border-control bg-surface-container-low text-ink font-normal hover:border-ink-muted hover:bg-surface-container-lowest',
+    active: 'border border-transparent bg-[#1C1B19] text-[#FAF8F4] font-medium shadow-chip',
+    inactive: 'border border-transparent bg-canvas text-[#1C1B19] font-normal hover:bg-elevated',
   },
   dark: {
-    active: 'border border-transparent bg-surface-container text-ink font-medium shadow-chip',
+    active: 'border border-transparent bg-[#F3EFE6] text-[#1C1B19] font-semibold shadow-chip',
     inactive:
-      'border border-transparent bg-white/[0.08] text-ink-inverse/85 font-normal hover:bg-white/[0.14] hover:text-ink-inverse',
+      'border border-transparent bg-white/[0.08] text-[#FAF8F4]/85 font-normal hover:bg-white/[0.14] hover:text-[#FAF8F4]',
   },
   brand: {
-    active: 'border border-brand/35 bg-brand-soft text-brand font-medium',
+    active: 'border border-brand/35 bg-[#E5F2EC] text-[#1F6F50] font-medium',
     inactive:
-      'border border-border-control bg-surface/80 text-ink font-medium hover:border-ink-muted hover:bg-surface',
+      'border border-border-subtle bg-surface/80 text-ink font-medium hover:border-border-strong hover:bg-surface',
   },
   nav: {
-    active: 'bg-ink font-medium text-ink-inverse shadow-chip',
+    active: 'bg-surface font-medium text-ink shadow-chip',
     inactive: 'bg-transparent font-normal text-ink-muted hover:bg-surface/60 hover:text-ink',
   },
 };
@@ -60,97 +55,18 @@ export class M3ChipDirective {
   });
 }
 
-/**
- * Reusable Material 3 Expressive (M3E) tab and section-nav indicator directive.
- * Renders an underline active indicator at scale 1.0 without chip scaling.
- */
-@Directive({
-  selector: '[appM3Tab]',
-  host: {
-    '[class]': 'hostClasses()',
-  },
-})
-export class M3TabDirective {
-  readonly active = input<boolean>(false);
-
-  protected readonly hostClasses = computed(() =>
-    this.active()
-      ? 'terraco-m3-tab terraco-m3-tab--active cursor-pointer font-medium text-ink'
-      : 'terraco-m3-tab cursor-pointer font-normal text-ink-muted hover:text-ink',
-  );
-}
-
-/**
- * Reusable Material 3 Expressive (M3E) connected button group container directive.
- * Applies pill outer caps, 3px inner seams, and responsive flex or grid layout.
- */
-@Directive({
-  selector: '[appM3Group]',
-  host: {
-    '[class]': 'hostClasses()',
-  },
-})
-export class M3GroupDirective {
-  readonly layout = input<M3GroupLayout>('flex');
-
-  protected readonly hostClasses = computed(() => {
-    const layout = this.layout();
-    if (layout === 'grid') return 'terraco-m3-group-grid';
-    if (layout === 'stack-sm') return 'terraco-m3-group-stack-sm';
-    return 'terraco-m3-group';
-  });
-}
-
-/**
- * Reusable Material 3 Expressive (M3E) connected button group item directive.
- * Applies 8px inner corners, full-pill active morphing, and AA contrast tones.
- */
-@Directive({
-  selector: '[appM3GroupItem]',
-  host: {
-    '[class]': 'hostClasses()',
-  },
-})
-export class M3GroupItemDirective {
-  readonly active = input<boolean>(false);
-  readonly tone = input<M3ChipTone>('canvas');
-
-  protected readonly hostClasses = computed(() => {
-    const palette = CHIP_TONE_CLASSES[this.tone()];
-    const stateClasses = this.active()
-      ? `terraco-m3-group-item--active ${palette.active}`
-      : palette.inactive;
-    return `terraco-m3-group-item cursor-pointer disabled:cursor-not-allowed disabled:border-border-subtle disabled:bg-surface-container-low/60 disabled:text-ink-muted disabled:opacity-60 disabled:hover:border-border-subtle disabled:hover:bg-surface-container-low/60 ${stateClasses}`;
-  });
-}
-
-const BUTTON_VARIANT_CLASSES: Record<Exclude<M3ButtonVariant, 'dropdown'>, string> = {
-  primary:
-    'terraco-btn cursor-pointer disabled:cursor-not-allowed bg-action text-white font-medium hover:bg-action-hover',
-  moss: 'terraco-btn terraco-btn-moss cursor-pointer disabled:cursor-not-allowed bg-brand text-ink-inverse font-medium hover:bg-brand-hover',
-  ink: 'terraco-btn cursor-pointer disabled:cursor-not-allowed bg-ink text-ink-inverse font-medium hover:bg-ink/90',
+const BUTTON_VARIANT_CLASSES: Record<M3ButtonVariant, string> = {
+  primary: 'terraco-btn cursor-pointer bg-action text-white font-medium hover:bg-action-hover',
   tonal:
-    'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-border-control bg-surface-container text-ink font-medium hover:border-ink-muted hover:bg-surface-container-high',
+    'terraco-m3-tonal-btn cursor-pointer bg-[#F3EFE6] text-[#1C1B19] font-medium hover:bg-[#EAE3D5]',
   outline:
-    'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-border-strong/70 bg-surface/80 text-ink font-medium hover:bg-surface',
-  ghost:
-    'terraco-btn cursor-pointer disabled:cursor-not-allowed font-medium text-ink-muted hover:bg-surface hover:text-ink',
-  icon: 'terraco-m3-icon-btn cursor-pointer disabled:cursor-not-allowed',
-  inverse: 'terraco-btn cursor-pointer disabled:cursor-not-allowed',
-};
-
-const DARK_BUTTON_VARIANT_CLASSES: Partial<Record<Exclude<M3ButtonVariant, 'dropdown'>, string>> = {
-  tonal:
-    'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-ink-inverse/35 bg-white/[0.10] text-ink-inverse font-medium hover:border-ink-inverse/55 hover:bg-white/[0.16]',
-  outline:
-    'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-ink-inverse/40 bg-transparent text-ink-inverse/90 font-medium hover:border-ink-inverse/65 hover:bg-ink-inverse/10 hover:text-ink-inverse',
-  ghost:
-    'terraco-btn cursor-pointer disabled:cursor-not-allowed font-medium text-ink-inverse/85 hover:bg-ink-inverse/10 hover:text-ink-inverse',
+    'terraco-m3-tonal-btn cursor-pointer border border-border-strong/70 bg-surface/80 text-ink font-medium hover:bg-surface',
+  icon: 'terraco-m3-icon-btn cursor-pointer',
 };
 
 /**
  * Reusable Material 3 Expressive (M3E) action button directive.
- * Centralizes primary Terracota, moss, ink, tonal, outline, ghost, icon, inverse, and dropdown trigger physics.
+ * Centralizes primary Terracota, tonal, outline, and icon button tactile physics.
  */
 @Directive({
   selector: '[appM3Button]',
@@ -160,77 +76,6 @@ const DARK_BUTTON_VARIANT_CLASSES: Partial<Record<Exclude<M3ButtonVariant, 'drop
 })
 export class M3ButtonDirective {
   readonly variant = input<M3ButtonVariant>('primary');
-  readonly tone = input<M3ButtonTone>('light');
-  readonly active = input<boolean>(false);
 
-  protected readonly hostClasses = computed(() => {
-    const variant = this.variant();
-    if (variant === 'dropdown') {
-      return this.active()
-        ? 'terraco-dropdown-trigger cursor-pointer disabled:cursor-not-allowed border border-brand bg-brand font-medium text-ink-inverse'
-        : 'terraco-dropdown-trigger cursor-pointer disabled:cursor-not-allowed border border-border-subtle bg-elevated font-medium text-ink hover:border-ink/25 hover:bg-surface/60';
-    }
-    if (variant === 'ghost' && this.active()) {
-      return 'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed bg-action-soft font-medium text-action ring-1 ring-inset ring-action/35 hover:bg-action-soft';
-    }
-    if (variant === 'outline' && this.active()) {
-      return 'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-ink-muted bg-surface-container text-ink font-medium hover:bg-surface-container-high';
-    }
-    if (this.tone() === 'dark') {
-      return DARK_BUTTON_VARIANT_CLASSES[variant] ?? BUTTON_VARIANT_CLASSES[variant];
-    }
-    return BUTTON_VARIANT_CLASSES[variant];
-  });
+  protected readonly hostClasses = computed(() => BUTTON_VARIANT_CLASSES[this.variant()]);
 }
-
-/**
- * Reusable Material 3 Expressive (M3E) listbox/suggestion option directive.
- * Applies spring scale press feedback, shape compression, and active/hover tonal states.
- */
-@Directive({
-  selector: '[appM3Option]',
-  host: {
-    '[class]': 'hostClasses()',
-  },
-})
-export class M3OptionDirective {
-  readonly active = input<boolean>(false);
-
-  protected readonly hostClasses = computed(() =>
-    this.active()
-      ? 'terraco-dropdown-option cursor-pointer bg-surface-container font-medium text-ink hover:bg-surface-container-high'
-      : 'terraco-dropdown-option cursor-pointer font-normal text-ink hover:bg-surface-container-high data-[active=true]:bg-surface-container-high',
-  );
-}
-
-/**
- * Reusable Material 3 Expressive (M3E) interactive media tile directive.
- * Applies spring scale press feedback to launch gallery and hero photo triggers.
- */
-@Directive({
-  selector: '[appM3MediaTile]',
-  host: {
-    '[class]': 'hostClasses()',
-  },
-})
-export class M3MediaTileDirective {
-  readonly cursor = input<M3MediaTileCursor>('pointer');
-
-  protected readonly hostClasses = computed(() =>
-    this.cursor() === 'zoom-in'
-      ? 'terraco-m3-media-tile cursor-zoom-in'
-      : 'terraco-m3-media-tile cursor-pointer',
-  );
-}
-
-/**
- * Reusable Material 3 Expressive (M3E) accordion trigger directive.
- * Applies tactile press scale and tonal transition physics to FAQ disclosure triggers.
- */
-@Directive({
-  selector: '[appM3AccordionTrigger]',
-  host: {
-    class: 'terraco-m3-accordion-trigger cursor-pointer',
-  },
-})
-export class M3AccordionTriggerDirective {}

@@ -1,37 +1,24 @@
-import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
-  PLATFORM_ID,
   afterRenderEffect,
   inject,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ConsentService } from '../../core/consent.service';
-import { prefersReducedMotion } from '../../core/motion.utils';
-import { CONSENT_BANNER_INSET_ID, ViewportInsetsService } from '../../core/viewport-insets.service';
-import { captureActiveElement, getPageFocusFallback, restoreFocus } from '../shared/dialog.utils';
-import { M3ButtonDirective } from '../shared/m3-tactile.directives';
-import { TerracoIconComponent } from '../shared/terraco-icon.component';
-
-const BANNER_LEAVE_DURATION_MS = 200;
 
 @Component({
   selector: 'app-consent-banner',
-  imports: [RouterLink, M3ButtonDirective, TerracoIconComponent],
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'onDocumentEscape()',
   },
   template: `
     @if (consentService.bannerOpen()) {
-      <div
-        #bannerWrapper
-        class="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:pt-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
-      >
+      <div class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4">
         <section
           #bannerRef
           role="region"
@@ -41,57 +28,65 @@ const BANNER_LEAVE_DURATION_MS = 200;
           (keydown.escape)="onDismiss()"
           animate.enter="terraco-toolbar-enter"
           animate.leave="terraco-toolbar-leave"
-          class="pointer-events-auto mx-auto w-full max-w-2xl rounded-xl border border-border-strong/50 bg-canvas px-3 py-2.5 text-ink shadow-floating motion-reduce:animate-none sm:px-5 sm:py-3"
+          class="pointer-events-auto relative mx-auto w-full max-w-xl rounded-xl border border-border-strong/50 bg-canvas p-3.5 text-ink shadow-floating outline-none motion-reduce:animate-none sm:flex sm:items-end sm:justify-between sm:gap-4 sm:p-4"
         >
-          <div class="flex items-center justify-between gap-3">
-            <h2 id="consent-banner-title" class="type-heading-sm min-w-0 text-ink">
+          <button
+            type="button"
+            (click)="onDismiss()"
+            aria-label="Fechar aviso de cookies"
+            class="terraco-m3-icon-btn absolute right-2.5 top-2.5 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="h-4 w-4"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+
+          <div class="min-w-0 flex-1">
+            <h2
+              id="consent-banner-title"
+              class="pr-9 font-display text-[1.0625rem] font-medium leading-[1.2] tracking-[-0.02em] text-ink sm:pr-0 sm:text-[1.125rem]"
+            >
               Seus dados, sua escolha
             </h2>
 
-            <button
-              type="button"
-              appM3Button
-              variant="icon"
-              (click)="onDismiss()"
-              aria-label="Fechar aviso de cookies"
-              class="-mr-2 -my-2 inline-flex h-11 w-11 shrink-0 items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
+            <p
+              id="consent-banner-description"
+              class="mt-1.5 text-[13px] font-normal leading-[1.45] text-ink-muted sm:mt-1"
             >
-              <app-icon name="close" svgClass="h-4 w-4" />
-            </button>
+              Usamos cookies de medição para entender como o site é usado e melhorar os lançamentos
+              que mostramos. Nada é carregado antes da sua escolha. Saiba mais na nossa
+              <a
+                routerLink="/privacidade"
+                class="font-medium text-brand underline decoration-brand/40 underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand-hover hover:decoration-brand-hover"
+              >
+                Política de Privacidade</a
+              >.
+            </p>
           </div>
 
-          <p
-            id="consent-banner-description"
-            class="mt-1 type-ui-meta font-normal leading-snug text-ink-muted"
-          >
-            Usamos cookies de medição (Google Analytics 4) e marketing (Meta Pixel) para entender o
-            uso do site e medir campanhas. Ferramentas opcionais de medição e marketing só são
-            carregadas após o seu aceite. Saiba mais na nossa
-            <a
-              routerLink="/privacidade"
-              class="font-medium text-brand underline decoration-brand/40 underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand-hover hover:decoration-brand-hover"
-            >
-              Política de Privacidade</a
-            >.
-          </p>
-
-          <div class="mt-2.5 flex items-center gap-2 sm:justify-end">
+          <div class="mt-3 flex shrink-0 items-center gap-2 sm:mt-0">
             <button
               type="button"
-              appM3Button
-              variant="outline"
               (click)="onDecline()"
-              class="type-ui-meta inline-flex min-h-[44px] flex-1 items-center justify-center px-4 py-2 hover:bg-elevated sm:flex-none"
+              class="terraco-m3-tonal-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center border border-border-strong bg-surface px-4 py-2 text-[13px] font-medium leading-[1.3] text-ink hover:bg-elevated sm:flex-none"
             >
               Recusar
             </button>
 
             <button
               type="button"
-              appM3Button
-              variant="ink"
               (click)="onAccept()"
-              class="type-ui-meta inline-flex min-h-[44px] flex-1 items-center justify-center px-4 py-2 sm:flex-none"
+              class="terraco-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center bg-action px-4 py-2 text-[13px] font-medium leading-[1.3] text-white hover:bg-action-hover sm:flex-none"
             >
               Aceitar
             </button>
@@ -103,150 +98,40 @@ const BANNER_LEAVE_DURATION_MS = 200;
 })
 export class ConsentBannerComponent {
   protected readonly consentService = inject(ConsentService);
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly viewportInsets = inject(ViewportInsetsService);
   private readonly bannerRef = viewChild<ElementRef<HTMLElement>>('bannerRef');
-  private readonly bannerWrapper = viewChild<ElementRef<HTMLElement>>('bannerWrapper');
-  private shouldRestoreFocusOnClose = false;
-  private previousFocus: HTMLElement | null = null;
-  private stopObservingInset: (() => void) | null = null;
-  private observedElement: HTMLElement | null = null;
-  private cancelPendingInsetTeardown: (() => void) | null = null;
+  private wasOpen = false;
 
   constructor() {
     afterRenderEffect(() => {
       const isOpen = this.consentService.bannerOpen();
-      const openedByUser = this.consentService.bannerOpenedByUser();
-      const element = this.bannerRef()?.nativeElement ?? null;
-      const wrapper = this.bannerWrapper()?.nativeElement ?? null;
+      const element = this.bannerRef()?.nativeElement;
 
       if (isOpen && element) {
-        this.cancelScheduledInsetTeardown();
-
-        if (isPlatformBrowser(this.platformId) && this.observedElement !== element) {
-          this.stopObservingInset?.();
-          this.observedElement = element;
-          this.stopObservingInset = this.viewportInsets.observeElement(
-            CONSENT_BANNER_INSET_ID,
-            'bottom',
-            element,
-            {
-              fallbackHeightPx: 120,
-              marginElement: wrapper,
-              marginProperty: 'paddingTop',
-            },
-          );
-        }
-
-        if (openedByUser && !this.shouldRestoreFocusOnClose) {
-          const active = captureActiveElement();
-          this.previousFocus = active && !element.contains(active) ? active : null;
+        if (!this.wasOpen) {
           element.focus({ preventScroll: true });
-          this.shouldRestoreFocusOnClose = true;
+          this.wasOpen = true;
         }
-      } else {
-        this.shouldRestoreFocusOnClose = false;
-        this.scheduleInsetTeardown();
+      } else if (!isOpen) {
+        this.wasOpen = false;
       }
     });
-
-    this.destroyRef.onDestroy(() => {
-      this.clearInsetObservation();
-    });
-  }
-
-  private scheduleInsetTeardown(): void {
-    if (!this.stopObservingInset) {
-      return;
-    }
-
-    if (!isPlatformBrowser(this.platformId) || prefersReducedMotion()) {
-      this.clearInsetObservation();
-      return;
-    }
-
-    if (this.cancelPendingInsetTeardown) {
-      return;
-    }
-
-    const leavingElement = this.observedElement;
-    const finish = (): void => {
-      this.clearInsetObservation();
-    };
-
-    const handleAnimationEnd = (event: Event): void => {
-      if (event.target === leavingElement) {
-        finish();
-      }
-    };
-
-    leavingElement?.addEventListener('animationend', handleAnimationEnd);
-    const timerId = window.setTimeout(finish, BANNER_LEAVE_DURATION_MS);
-
-    this.cancelPendingInsetTeardown = () => {
-      leavingElement?.removeEventListener('animationend', handleAnimationEnd);
-      window.clearTimeout(timerId);
-    };
-  }
-
-  private cancelScheduledInsetTeardown(): void {
-    this.cancelPendingInsetTeardown?.();
-    this.cancelPendingInsetTeardown = null;
-  }
-
-  private clearInsetObservation(): void {
-    this.cancelScheduledInsetTeardown();
-    this.stopObservingInset?.();
-    this.stopObservingInset = null;
-    this.observedElement = null;
   }
 
   protected onAccept(): void {
-    const shouldRestore = this.shouldRestoreFocusOnClose;
-    this.shouldRestoreFocusOnClose = false;
     this.consentService.accept();
-    if (shouldRestore) {
-      this.restorePreviousFocus();
-    } else {
-      this.previousFocus = null;
-    }
   }
 
   protected onDecline(): void {
-    const shouldRestore = this.shouldRestoreFocusOnClose;
-    this.shouldRestoreFocusOnClose = false;
     this.consentService.decline();
-    if (shouldRestore) {
-      this.restorePreviousFocus();
-    } else {
-      this.previousFocus = null;
-    }
   }
 
   protected onDismiss(): void {
-    const shouldRestore = this.shouldRestoreFocusOnClose;
-    this.shouldRestoreFocusOnClose = false;
     this.consentService.dismiss();
-    if (shouldRestore) {
-      this.restorePreviousFocus();
-    } else {
-      this.previousFocus = null;
-    }
   }
 
   protected onDocumentEscape(): void {
     if (this.consentService.bannerOpen()) {
       this.onDismiss();
     }
-  }
-
-  private restorePreviousFocus(): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-    const target = this.previousFocus;
-    this.previousFocus = null;
-    restoreFocus(target, () => getPageFocusFallback(), { preventScroll: true });
   }
 }

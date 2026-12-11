@@ -1,34 +1,63 @@
-import { type Routes } from '@angular/router';
-import { bairrosListResolver } from './core/bairros.resolvers';
-import {
-  comparisonLaunchesResolver,
-  lancamentoDetailResolver,
-  lancamentosListResolver,
-} from './core/lancamentos.resolvers';
+import { isPlatformServer } from '@angular/common';
+import { PLATFORM_ID, inject } from '@angular/core';
+import { type ResolveFn, type Routes } from '@angular/router';
+import { type BairroGuide } from './core/bairros.data';
+import { BairrosService } from './core/bairros.service';
+import { type Lancamento } from './core/lancamentos.data';
+import { LancamentosService } from './core/lancamentos.service';
+import { HomePageComponent } from './pages/home.page';
+
+const lancamentosListResolver: ResolveFn<Lancamento[]> = () => {
+  const service = inject(LancamentosService);
+  if (isPlatformServer(inject(PLATFORM_ID))) {
+    return service.loadLancamentos();
+  }
+  void service.loadLancamentos();
+  return service.lancamentos();
+};
+
+const lancamentoDetailResolver: ResolveFn<Lancamento | undefined> = (route) => {
+  const service = inject(LancamentosService);
+  const slug = route.paramMap.get('slug') ?? '';
+  if (isPlatformServer(inject(PLATFORM_ID))) {
+    return service.loadBySlug(slug);
+  }
+  void service.loadBySlug(slug);
+  return service.getBySlug(slug);
+};
+
+const bairrosListResolver: ResolveFn<BairroGuide[]> = () => {
+  const service = inject(BairrosService);
+  if (isPlatformServer(inject(PLATFORM_ID))) {
+    return service.loadBairros();
+  }
+  void service.loadBairros();
+  return service.bairros();
+};
+
+const bairroDetailResolver: ResolveFn<BairroGuide | undefined> = (route) => {
+  const service = inject(BairrosService);
+  const slug = route.paramMap.get('slug') ?? '';
+  if (isPlatformServer(inject(PLATFORM_ID))) {
+    return service.loadBySlug(slug);
+  }
+  void service.loadBySlug(slug);
+  return service.getBySlug(slug);
+};
 
 export const routes: Routes = [
   {
     path: '',
-    loadComponent: () => import('./pages/home.page').then((m) => m.HomePageComponent),
+    component: HomePageComponent,
     resolve: {
       lancamentos: lancamentosListResolver,
-      bairros: bairrosListResolver,
     },
-  },
-  {
-    path: 'comparar',
-    loadComponent: () => import('./pages/comparar.page').then((m) => m.CompararPageComponent),
-    resolve: {
-      comparisonLaunches: comparisonLaunchesResolver,
-    },
-    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
   },
   {
     path: 'lancamentos',
     loadComponent: () => import('./pages/lancamentos.page').then((m) => m.LancamentosPageComponent),
     resolve: {
       lancamentos: lancamentosListResolver,
-      bairros: bairrosListResolver,
     },
   },
   {
@@ -37,13 +66,24 @@ export const routes: Routes = [
       import('./pages/lancamento-detail.page').then((m) => m.LancamentoDetailPageComponent),
     resolve: {
       lancamento: lancamentoDetailResolver,
+    },
+  },
+  {
+    path: 'bairros',
+    loadComponent: () => import('./pages/bairros.page').then((m) => m.BairrosPageComponent),
+    resolve: {
       lancamentos: lancamentosListResolver,
       bairros: bairrosListResolver,
     },
   },
   {
-    path: 'bairros',
-    loadChildren: () => import('./bairros.routes').then((m) => m.bairrosRoutes),
+    path: 'bairros/:slug',
+    loadComponent: () =>
+      import('./pages/bairro-detail.page').then((m) => m.BairroDetailPageComponent),
+    resolve: {
+      lancamentos: lancamentosListResolver,
+      bairro: bairroDetailResolver,
+    },
   },
   {
     path: 'privacidade',
