@@ -388,7 +388,9 @@ export function resolveParkingInfo(
   };
 }
 
-function resolveLancamentoMaxPrice(item: Lancamento | LancamentoSummary): number | undefined {
+export function resolveLancamentoMaxPrice(
+  item: Lancamento | LancamentoSummary,
+): number | undefined {
   if (
     typeof item.precoMaximo === 'number' &&
     Number.isFinite(item.precoMaximo) &&

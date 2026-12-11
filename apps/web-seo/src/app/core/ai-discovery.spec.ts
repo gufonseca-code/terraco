@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ARD_SPEC_VERSION,
   buildArdManifest,
-  buildLlmsTxt,
   clearAiDiscoveryCache,
   generateAiDiscovery,
   getCachedAiDiscovery,
@@ -13,26 +12,8 @@ import type { ServerBairrosReader } from './bairros.service';
 import { LANCAMENTOS } from './lancamentos.data';
 import type { Lancamento } from './lancamentos.helpers';
 import { type ServerLaunchesReader, normalizeLancamento } from './lancamentos.service';
-import type { FirebaseEnvironmentConfig } from './site.config';
+import { clearLlmsCache, getCachedLlmsArtifacts } from './llms';
 import { WEBMCP_TOOL_REGISTRY, createTerracoWebMcpTools } from './webmcp.providers';
-
-const UNCONFIGURED_FIREBASE: FirebaseEnvironmentConfig = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
-  measurementId: '',
-  metaPixelId: '',
-  firestoreDatabaseId: '(default)',
-  recaptchaEnterpriseSiteKey: '',
-  useEmulators: false,
-  emulators: {
-    firestoreHost: '127.0.0.1:8080',
-    storageHost: '127.0.0.1:9199',
-  },
-};
 
 function makeLaunch(slug: string, overrides: Partial<Lancamento> = {}): Lancamento {
   return normalizeLancamento(slug, {
@@ -57,7 +38,7 @@ function makeBairrosReader(bairros: readonly BairroGuide[] = BAIRROS_BH): Server
 }
 
 describe('ai-discovery-builder', () => {
-  it('builds ARD v1.0 manifest whose capabilities match the exported WebMCP tool registry exactly', () => {
+  it('builds ARD v1.0 manifest whose capabilities match the exported WebMCP tool registry and documents markdown and filter routes', () => {
     const manifest = buildArdManifest('https://meuterraco.com.br/', LANCAMENTOS, BAIRROS_BH);
     expect(manifest.specVersion).toBe(ARD_SPEC_VERSION);
     expect(manifest.specVersion).toBe('1.0');
@@ -85,6 +66,11 @@ describe('ai-discovery-builder', () => {
     );
     expect(launchesEntry && 'data' in launchesEntry && 'launches' in launchesEntry.data).toBe(true);
     if (launchesEntry && 'data' in launchesEntry && 'launches' in launchesEntry.data) {
+      expect(launchesEntry.data.markdownUrlTemplate).toBe(
+        'https://meuterraco.com.br/lancamentos/:slug.md',
+      );
+      expect(launchesEntry.data.contentNegotiation.acceptHeader).toBe('text/markdown');
+      expect(launchesEntry.data.queryParameters).toEqual(['q', 'bairro', 'tipologia', 'objetivo']);
       expect(launchesEntry.data.launches.map((item) => item.slug)).toEqual([
         'prime-view',
         'upside-square',
@@ -105,6 +91,25 @@ describe('ai-discovery-builder', () => {
         startingPrice: sourcePrimeView?.precoAPartirDe ?? null,
         url: 'https://meuterraco.com.br/lancamentos/prime-view',
       });
+    }
+
+    const neighborhoodsEntry = manifest.entries.find(
+      (entry) => entry.identifier === 'urn:air:meuterraco.com.br:web:neighborhood-guides',
+    );
+    expect(
+      neighborhoodsEntry &&
+        'data' in neighborhoodsEntry &&
+        'neighborhoods' in neighborhoodsEntry.data,
+    ).toBe(true);
+    if (
+      neighborhoodsEntry &&
+      'data' in neighborhoodsEntry &&
+      'neighborhoods' in neighborhoodsEntry.data
+    ) {
+      expect(neighborhoodsEntry.data.markdownUrlTemplate).toBe(
+        'https://meuterraco.com.br/bairros/:slug.md',
+      );
+      expect(neighborhoodsEntry.data.contentNegotiation.acceptHeader).toBe('text/markdown');
     }
   });
 
@@ -145,7 +150,7 @@ describe('ai-discovery-builder', () => {
     }
   });
 
-  it('excludes unpublished launches and neighborhoods from ARD and llms.txt', () => {
+  it('excludes unpublished launches and neighborhoods from ARD manifest', () => {
     const unpublishedLaunch = makeLaunch('rascunho-oculto', {
       nome: 'Rascunho Oculto',
       published: false,
@@ -166,48 +171,23 @@ describe('ai-discovery-builder', () => {
       [...LANCAMENTOS, unpublishedLaunch],
       [...BAIRROS_BH, unpublishedBairro],
     );
-    const llmsTxt = buildLlmsTxt(
-      'https://meuterraco.com.br',
-      [...LANCAMENTOS, unpublishedLaunch],
-      [...BAIRROS_BH, unpublishedBairro],
-    );
 
     expect(JSON.stringify(manifest)).not.toContain('rascunho-oculto');
     expect(JSON.stringify(manifest)).not.toContain('bairro-oculto');
-    expect(llmsTxt).not.toContain('Rascunho Oculto');
-    expect(llmsTxt).not.toContain('Bairro Oculto');
-  });
-
-  it('builds /llms.txt with exact typologies, Buritis reference status, and ARD v1.0', () => {
-    const llmsTxt = buildLlmsTxt('https://meuterraco.com.br', LANCAMENTOS, BAIRROS_BH);
-
-    expect(llmsTxt).toContain(
-      '[Upside Square — Santa Efigênia](https://meuterraco.com.br/lancamentos/upside-square): Studios, 1 quarto, 2 quartos (1 suíte) e 2 suítes',
-    );
-    expect(llmsTxt).toContain(
-      '[Horizon — Serrano](https://meuterraco.com.br/lancamentos/horizon): 1 e 2 quartos com suíte',
-    );
-    expect(llmsTxt).toContain('[Buritis](https://meuterraco.com.br/bairros/buritis):');
-    expect(llmsTxt).toContain(
-      'Sem lançamentos ativos no momento dentro do bairro; opções vizinhas em Estoril (Prime View).',
-    );
-    expect(llmsTxt).toContain('[Estoril](https://meuterraco.com.br/bairros/estoril):');
-    expect(llmsTxt).toContain('Lançamento ativo: Prime View.');
-    expect(llmsTxt).toContain('ARD v1.0');
-    expect(llmsTxt).not.toContain('ARD v0.91');
   });
 });
 
 describe('ai-discovery caching and coalescing', () => {
   beforeEach(() => {
     clearAiDiscoveryCache();
+    clearLlmsCache();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('coalesces concurrent getCachedAiDiscovery calls into 1 Injector.create and 1 Firestore read', async () => {
+  it('coalesces concurrent getCachedAiDiscovery and getCachedLlmsArtifacts calls into 0 Injector.create calls and 1 Firestore read', async () => {
     let resolveList!: (items: Lancamento[]) => void;
     const loadList = vi.fn(
       () =>
@@ -222,38 +202,58 @@ describe('ai-discovery caching and coalescing', () => {
     const bairrosReader = makeBairrosReader();
     const injectorCreateSpy = vi.spyOn(Injector, 'create');
 
-    const promises = Array.from({ length: 10 }, () =>
+    const ardPromises = Array.from({ length: 5 }, () =>
       getCachedAiDiscovery('https://meuterraco.com.br', {
         serverLaunchesReader: reader,
         serverBairrosReader: bairrosReader,
-        firebaseConfig: UNCONFIGURED_FIREBASE,
+      }),
+    );
+    const llmsPromises = Array.from({ length: 5 }, () =>
+      getCachedLlmsArtifacts('https://meuterraco.com.br', {
+        serverLaunchesReader: reader,
+        serverBairrosReader: bairrosReader,
       }),
     );
 
-    expect(injectorCreateSpy).toHaveBeenCalledTimes(1);
+    expect(injectorCreateSpy).not.toHaveBeenCalled();
     expect(loadList).toHaveBeenCalledTimes(1);
+    expect(bairrosReader.loadList).toHaveBeenCalledTimes(1);
 
-    resolveList([makeLaunch('prime-view', { nome: 'Prime View', bairro: 'Estoril' })]);
+    resolveList([
+      makeLaunch('prime-view', {
+        nome: 'Prime View',
+        bairro: 'Estoril',
+        updatedAt: '2026-08-15T12:00:00.000Z',
+      }),
+    ]);
 
-    const results = await Promise.all(promises);
-    expect(results).toHaveLength(10);
-    for (const artifact of results) {
+    const [ardResults, llmsResults] = await Promise.all([
+      Promise.all(ardPromises),
+      Promise.all(llmsPromises),
+    ]);
+    expect(ardResults).toHaveLength(5);
+    expect(llmsResults).toHaveLength(5);
+    for (const artifact of ardResults) {
       expect(artifact.ardJson).toContain('"slug": "prime-view"');
-      expect(artifact.llmsTxt).toContain('[Prime View — Estoril]');
-      expect(artifact).toBe(results[0]);
+      expect(artifact.lastModifiedHeader).toBe('Sat, 15 Aug 2026 12:00:00 GMT');
+      expect(artifact).toBe(ardResults[0]);
+    }
+    for (const llmsArtifact of llmsResults) {
+      expect(llmsArtifact.llmsTxt).toContain('[Prime View — Estoril]');
+      expect(llmsArtifact.lastModifiedHeader).toBe('Sat, 15 Aug 2026 12:00:00 GMT');
+      expect(llmsArtifact).toBe(llmsResults[0]);
     }
 
     const cached = await getCachedAiDiscovery('https://meuterraco.com.br/', {
       serverLaunchesReader: reader,
       serverBairrosReader: bairrosReader,
-      firebaseConfig: UNCONFIGURED_FIREBASE,
     });
-    expect(cached).toBe(results[0]);
-    expect(injectorCreateSpy).toHaveBeenCalledTimes(1);
+    expect(cached).toBe(ardResults[0]);
+    expect(injectorCreateSpy).not.toHaveBeenCalled();
     expect(loadList).toHaveBeenCalledTimes(1);
   });
 
-  it('refreshes cached discovery artifacts after TTL expires', async () => {
+  it('refreshes cached discovery artifacts after TTL expires without calling Injector.create', async () => {
     let currentTime = 10_000;
     const now = () => currentTime;
     const loadList = vi
@@ -274,69 +274,59 @@ describe('ai-discovery caching and coalescing', () => {
     const v1 = await getCachedAiDiscovery('https://meuterraco.com.br', {
       serverLaunchesReader: reader,
       serverBairrosReader: bairrosReader,
-      firebaseConfig: UNCONFIGURED_FIREBASE,
       ttlMs: 300_000,
       now,
     });
-    expect(v1.llmsTxt).toContain('1 e 2 quartos com suíte');
-    expect(injectorCreateSpy).toHaveBeenCalledTimes(1);
+    expect(v1.ardJson).toContain('1 e 2 quartos com suíte');
+    expect(injectorCreateSpy).not.toHaveBeenCalled();
 
     currentTime = 309_999;
     const stillCached = await getCachedAiDiscovery('https://meuterraco.com.br', {
       serverLaunchesReader: reader,
       serverBairrosReader: bairrosReader,
-      firebaseConfig: UNCONFIGURED_FIREBASE,
       ttlMs: 300_000,
       now,
     });
     expect(stillCached).toBe(v1);
-    expect(injectorCreateSpy).toHaveBeenCalledTimes(1);
+    expect(loadList).toHaveBeenCalledTimes(1);
 
     currentTime = 310_000;
     const v2 = await getCachedAiDiscovery('https://meuterraco.com.br', {
       serverLaunchesReader: reader,
       serverBairrosReader: bairrosReader,
-      firebaseConfig: UNCONFIGURED_FIREBASE,
       ttlMs: 300_000,
       now,
     });
-    expect(v2.llmsTxt).toContain('2 e 3 quartos com suíte');
-    expect(injectorCreateSpy).toHaveBeenCalledTimes(2);
+    expect(v2.ardJson).toContain('2 e 3 quartos com suíte');
+    expect(injectorCreateSpy).not.toHaveBeenCalled();
     expect(loadList).toHaveBeenCalledTimes(2);
   });
 
-  it('clears in-flight promise without caching errors when discovery generation fails', async () => {
-    const reader: ServerLaunchesReader = {
-      loadList: vi.fn().mockResolvedValue([makeLaunch('prime-view', { nome: 'Prime View' })]),
+  it('falls back to static catalog when Firestore readers fail or return empty lists', async () => {
+    const failingLaunchesReader: ServerLaunchesReader = {
+      loadList: vi.fn().mockRejectedValue(new Error('Firestore unavailable')),
       loadBySlug: vi.fn().mockResolvedValue(undefined),
     };
-    const bairrosReader = makeBairrosReader();
-    const originalCreate = Injector.create.bind(Injector);
-    const injectorCreateSpy = vi
-      .spyOn(Injector, 'create')
-      .mockImplementationOnce(() => {
-        throw new Error('injector failure');
-      })
-      .mockImplementation(originalCreate);
+    const emptyBairrosReader: ServerBairrosReader = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi.fn().mockResolvedValue(undefined),
+    };
+    const injectorCreateSpy = vi.spyOn(Injector, 'create');
 
-    await expect(
-      getCachedAiDiscovery('https://meuterraco.com.br', {
-        serverLaunchesReader: reader,
-        serverBairrosReader: bairrosReader,
-        firebaseConfig: UNCONFIGURED_FIREBASE,
-      }),
-    ).rejects.toThrow('injector failure');
-
-    const recovered = await getCachedAiDiscovery('https://meuterraco.com.br', {
-      serverLaunchesReader: reader,
-      serverBairrosReader: bairrosReader,
-      firebaseConfig: UNCONFIGURED_FIREBASE,
+    const artifacts = await generateAiDiscovery('https://meuterraco.com.br', {
+      serverLaunchesReader: failingLaunchesReader,
+      serverBairrosReader: emptyBairrosReader,
+      now: () => Date.parse('2026-09-10T10:00:00.000Z'),
     });
-    expect(recovered.ardManifest.specVersion).toBe('1.0');
-    expect(injectorCreateSpy).toHaveBeenCalledTimes(2);
+
+    expect(injectorCreateSpy).not.toHaveBeenCalled();
+    expect(artifacts.ardManifest.specVersion).toBe('1.0');
+    expect(artifacts.ardJson).toContain('"slug": "prime-view"');
+    expect(artifacts.ardJson).toContain('"slug": "brumadinho-165"');
+    expect(artifacts.lastModifiedHeader).toBeTruthy();
   });
 
-  it('keeps generateAiDiscovery uncached when invoked directly', async () => {
+  it('keeps generateAiDiscovery uncached and avoids Injector.create when invoked directly', async () => {
     const loadList = vi.fn().mockResolvedValue([makeLaunch('prime-view', { nome: 'Prime View' })]);
     const reader: ServerLaunchesReader = {
       loadList,
@@ -348,15 +338,13 @@ describe('ai-discovery caching and coalescing', () => {
     await generateAiDiscovery('https://meuterraco.com.br', {
       serverLaunchesReader: reader,
       serverBairrosReader: bairrosReader,
-      firebaseConfig: UNCONFIGURED_FIREBASE,
     });
     await generateAiDiscovery('https://meuterraco.com.br', {
       serverLaunchesReader: reader,
       serverBairrosReader: bairrosReader,
-      firebaseConfig: UNCONFIGURED_FIREBASE,
     });
 
-    expect(injectorCreateSpy).toHaveBeenCalledTimes(2);
+    expect(injectorCreateSpy).not.toHaveBeenCalled();
     expect(loadList).toHaveBeenCalledTimes(2);
   });
 });

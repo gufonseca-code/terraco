@@ -141,7 +141,7 @@ app.get('/llms.txt', async (_req, res, next) => {
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
       .setHeader('Cache-Control', LLMS_CACHE_CONTROL)
       .setHeader('Last-Modified', artifacts.lastModifiedHeader)
-      .type('text/plain; charset=utf-8')
+      .type('text/markdown; charset=utf-8')
       .send(artifacts.llmsTxt);
   } catch (error) {
     next(error);
@@ -164,10 +164,11 @@ app.get('/llms-full.txt', async (_req, res, next) => {
 
 app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], async (_req, res, next) => {
   try {
-    const { ardJson } = await getCachedAiDiscovery(SITE_URL);
+    const { ardJson, lastModifiedHeader } = await getCachedAiDiscovery(SITE_URL);
     res
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
-      .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+      .setHeader('Cache-Control', LLMS_CACHE_CONTROL)
+      .setHeader('Last-Modified', lastModifiedHeader)
       .type('application/json; charset=utf-8')
       .send(ardJson);
   } catch (error) {

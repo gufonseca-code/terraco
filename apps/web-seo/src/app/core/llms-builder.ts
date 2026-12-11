@@ -1,7 +1,26 @@
 import { ARD_SPEC_VERSION } from './ai-discovery-builder';
 import type { BairroGuide } from './bairros.types';
 import { BRL_CURRENCY_FORMATTER, normalizeSearchText } from './format.utils';
-import type { Lancamento, LaunchPilarGroup } from './lancamentos.helpers';
+import {
+  buildWhatsAppUrl,
+  isValidGeoCoordinates,
+  resolveLancamentoMaxPrice,
+  type DirectPlanType,
+  type Lancamento,
+  type LaunchPilarGroup,
+} from './lancamentos.helpers';
+
+const PT_BR_PERCENT_NUMBER_FORMATTER = new Intl.NumberFormat('pt-BR', {
+  maximumFractionDigits: 2,
+});
+
+function formatPercent(value: number): string {
+  return `${PT_BR_PERCENT_NUMBER_FORMATTER.format(value)}%`;
+}
+
+function formatDirectPlanLabel(plan: DirectPlanType): string {
+  return plan === 'equal' ? 'Mensais iguais (equal)' : 'Híbrido (hybrid)';
+}
 
 export interface BuildLlmsArtifactsOptions {
   readonly fallbackLastModified?: Date;
@@ -259,6 +278,9 @@ function formatLaunchDetailBody(
   if (item.endereco.trim()) {
     lines.push(`- **Endereço:** ${item.endereco.trim()}`);
   }
+  if (isValidGeoCoordinates(item.geo)) {
+    lines.push(`- **Coordenadas:** ${item.geo.lat}, ${item.geo.lng}`);
+  }
   if (item.construtora?.trim()) {
     lines.push(`- **Construtora / Incorporadora:** ${item.construtora.trim()}`);
   }
@@ -282,7 +304,7 @@ function formatLaunchDetailBody(
   if (startingPrice) {
     lines.push(`- **Preço a partir de:** ${startingPrice}`);
   }
-  const maxPrice = formatCurrencyBrlPlain(item.precoMaximo);
+  const maxPrice = formatCurrencyBrlPlain(resolveLancamentoMaxPrice(item));
   if (maxPrice) {
     lines.push(`- **Preço até:** ${maxPrice}`);
   }
@@ -304,6 +326,29 @@ function formatLaunchDetailBody(
   }
   if (item.registro?.trim()) {
     lines.push(`- **Registro de incorporação:** ${item.registro.trim()}`);
+  }
+  if (item.visita) {
+    const visitParts: string[] = [];
+    if (typeof item.visita.decoradoDisponivel === 'boolean') {
+      visitParts.push(
+        item.visita.decoradoDisponivel
+          ? 'Apartamento decorado disponível para visita presencial'
+          : 'Sem apartamento decorado disponível (atendimento sob consulta)',
+      );
+    }
+    if (item.visita.localPresencial?.trim()) {
+      visitParts.push(`Local presencial: ${item.visita.localPresencial.trim()}`);
+    }
+    if (visitParts.length > 0) {
+      lines.push(`- **Visitas:** ${visitParts.join(' · ')}`);
+    }
+  }
+  if (parseValidTimestampMs(item.updatedAt) !== null && item.updatedAt) {
+    lines.push(`- **Atualizado em:** ${item.updatedAt.trim()}`);
+  }
+  const contactMessage = item.whatsappMensagem?.trim();
+  if (contactMessage) {
+    lines.push(`- **Contato via WhatsApp:** ${buildWhatsAppUrl(contactMessage)}`);
   }
   lines.push('');
 
@@ -379,13 +424,194 @@ function formatLaunchDetailBody(
       }
     }
     if (item.fluxoDireto) {
-      const minVal = formatCurrencyBrlPlain(item.fluxoDireto.valorMinimo);
-      const maxVal = formatCurrencyBrlPlain(item.fluxoDireto.valorMaximo);
+      const flow = item.fluxoDireto;
+      const minVal = formatCurrencyBrlPlain(flow.valorMinimo);
+      const maxVal = formatCurrencyBrlPlain(flow.valorMaximo);
       const range = minVal && maxVal ? ` (${minVal} a ${maxVal})` : '';
-      lines.push(`- **Modelo:** ${item.fluxoDireto.modelo.trim()}${range}`);
-      if (item.fluxoDireto.observacao.trim()) {
-        lines.push(`- ${item.fluxoDireto.observacao.trim()}`);
+      lines.push(`- **Modelo:** ${flow.modelo.trim()}${range}`);
+
+      if (
+        typeof flow.sinalPercentual === 'number' &&
+        Number.isFinite(flow.sinalPercentual) &&
+        flow.sinalPercentual > 0
+      ) {
+        const parcelasNote =
+          typeof flow.sinalParcelas === 'number' &&
+          Number.isFinite(flow.sinalParcelas) &&
+          flow.sinalParcelas > 0
+            ? flow.sinalParcelas === 1
+              ? ' (à vista / 1 parcela)'
+              : ` em ${flow.sinalParcelas} parcelas`
+            : '';
+        lines.push(`- **Sinal:** ${formatPercent(flow.sinalPercentual)}${parcelasNote}`);
       }
+
+      if (flow.prazosMeses.length > 0) {
+        const prazos = flow.prazosMeses.map((months) => `${months} meses`).join(', ');
+        lines.push(`- **Prazos disponíveis:** ${prazos}`);
+      }
+
+      if (flow.planosDisponiveis && flow.planosDisponiveis.length > 0) {
+        const plans = flow.planosDisponiveis.map(formatDirectPlanLabel).join(', ');
+        lines.push(`- **Planos disponíveis:** ${plans}`);
+      }
+
+      if (flow.planoPadrao) {
+        lines.push(`- **Plano padrão:** ${formatDirectPlanLabel(flow.planoPadrao)}`);
+      }
+
+      const hybridParts: string[] = [];
+      if (
+        typeof flow.planoHibridoMensalPercentual === 'number' &&
+        Number.isFinite(flow.planoHibridoMensalPercentual) &&
+        flow.planoHibridoMensalPercentual > 0
+      ) {
+        hybridParts.push(`${formatPercent(flow.planoHibridoMensalPercentual)} em parcelas mensais`);
+      }
+      if (
+        typeof flow.planoHibridoAnualPercentual === 'number' &&
+        Number.isFinite(flow.planoHibridoAnualPercentual) &&
+        flow.planoHibridoAnualPercentual > 0
+      ) {
+        const monthsNote =
+          flow.planoHibridoAnuaisMeses.length > 0
+            ? ` (meses ${flow.planoHibridoAnuaisMeses.join(', ')})`
+            : '';
+        hybridParts.push(
+          `${formatPercent(flow.planoHibridoAnualPercentual)} por parcela intermediária/anual${monthsNote}`,
+        );
+      }
+      if (
+        typeof flow.planoHibridoChavesPercentual === 'number' &&
+        Number.isFinite(flow.planoHibridoChavesPercentual) &&
+        flow.planoHibridoChavesPercentual > 0
+      ) {
+        hybridParts.push(`${formatPercent(flow.planoHibridoChavesPercentual)} nas chaves`);
+      }
+      if (hybridParts.length > 0) {
+        lines.push(`- **Composição do plano híbrido:** ${hybridParts.join(' · ')}`);
+      }
+
+      if (
+        typeof flow.inccSimuladoAnual === 'number' &&
+        Number.isFinite(flow.inccSimuladoAnual) &&
+        flow.inccSimuladoAnual >= 0
+      ) {
+        lines.push(
+          `- **INCC simulado anual:** ${formatPercent(flow.inccSimuladoAnual * 100)} a.a.`,
+        );
+      }
+
+      if (flow.tabelaValidadeAte?.trim()) {
+        lines.push(`- **Validade da tabela de referência:** ${flow.tabelaValidadeAte.trim()}`);
+      }
+
+      if (flow.observacao.trim()) {
+        lines.push(`- ${flow.observacao.trim()}`);
+      }
+    }
+    lines.push('');
+  }
+
+  if (item.potencialLocacao) {
+    const rental = item.potencialLocacao;
+    lines.push(`${sectionHeading} Potencial de Locação`, '');
+
+    if (rental.longaDuracao.length > 0) {
+      lines.push(`${subHeading} Locação de Longa Duração`, '');
+      for (const option of rental.longaDuracao) {
+        const monthly = formatCurrencyBrlPlain(option.mensalBruto);
+        const annual = formatCurrencyBrlPlain(option.anualBruto);
+        const values = [monthly ? `${monthly}/mês bruto` : '', annual ? `${annual}/ano bruto` : '']
+          .filter(Boolean)
+          .join(' · ');
+        const detail = option.detalhe?.trim() ? ` (${option.detalhe.trim()})` : '';
+        lines.push(`- **${option.configuracao.trim()}**: ${values}${detail}`);
+      }
+      lines.push('');
+    }
+
+    if (rental.curtaDuracao) {
+      const shortStay = rental.curtaDuracao;
+      lines.push(`${subHeading} Premissas de Curta Duração (Short-Stay)`, '');
+      if (shortStay.fonteMercado.trim()) {
+        lines.push(`- **Fonte de mercado:** ${shortStay.fonteMercado.trim()}`);
+      }
+      lines.push(
+        `- **Anúncios ativos em BH:** ${shortStay.anunciosAtivosBh} (crescimento anual de oferta: ${formatPercent(shortStay.crescimentoOfertaAnualPct)})`,
+      );
+      const avgDailyRate = formatCurrencyBrlPlain(shortStay.diariaMediaBh);
+      const dailyOptions = shortStay.diariasOpcoes
+        .map((value) => formatCurrencyBrlPlain(value))
+        .filter((value): value is string => Boolean(value));
+      if (avgDailyRate) {
+        const optionsNote =
+          dailyOptions.length > 0 ? ` (opções simuladas: ${dailyOptions.join(', ')})` : '';
+        lines.push(`- **Diária média em BH:** ${avgDailyRate}${optionsNote}`);
+      }
+      const occupancyOptions = shortStay.ocupacoesOpcoesPct.map(formatPercent).join(', ');
+      lines.push(
+        `- **Ocupação base em BH:** ${formatPercent(shortStay.ocupacaoBaseBhPct)} · **Ocupação padrão simulada:** ${formatPercent(shortStay.ocupacaoPadraoPct)}${occupancyOptions ? ` (opções: ${occupancyOptions})` : ''}`,
+      );
+      const refValue = formatCurrencyBrlPlain(shortStay.valorReferenciaPadrao);
+      const refOptions = shortStay.valoresReferenciaOpcoes
+        .map((value) => formatCurrencyBrlPlain(value))
+        .filter((value): value is string => Boolean(value));
+      if (refValue) {
+        const optionsNote = refOptions.length > 0 ? ` (opções: ${refOptions.join(', ')})` : '';
+        lines.push(`- **Valor de referência padrão:** ${refValue}${optionsNote}`);
+      }
+      lines.push(
+        `- **Despesas operacionais (OpEx) padrão:** ${formatPercent(shortStay.opexPadraoPct)} · **Base mensal:** ${shortStay.diasPorMes} dias/mês`,
+      );
+      lines.push('');
+    }
+
+    if (rental.avisoConformidade.trim()) {
+      lines.push(`_${rental.avisoConformidade.trim()}_`, '');
+    }
+  }
+
+  if (
+    (item.comparativoMercado && item.comparativoMercado.length > 0) ||
+    item.comparativoObservacao?.trim()
+  ) {
+    lines.push(`${sectionHeading} Comparativo de Mercado`, '');
+    for (const benchmark of item.comparativoMercado ?? []) {
+      const highlight = benchmark.destaque ? ' [referência]' : '';
+      const parts = [
+        benchmark.areaReferencia.trim(),
+        benchmark.precoMetroQuadrado.trim(),
+        benchmark.detalhe?.trim() ?? '',
+      ].filter(Boolean);
+      lines.push(
+        `- **${benchmark.nome.trim()}** (${benchmark.bairro.trim()})${highlight}: ${parts.join(' · ')}`,
+      );
+    }
+    if (item.comparativoObservacao?.trim()) {
+      lines.push('', `_${item.comparativoObservacao.trim()}_`);
+    }
+    lines.push('');
+  }
+
+  if (item.contextoBairro) {
+    const context = item.contextoBairro;
+    lines.push(`${sectionHeading} Contexto do Bairro`, '');
+    if (context.titulo.trim()) {
+      lines.push(`- **Título:** ${context.titulo.trim()}`);
+    }
+    if (context.fonte.trim()) {
+      lines.push(`- **Fonte:** ${context.fonte.trim()}`);
+    }
+    for (const indicator of context.indicadores) {
+      const value = indicator.valor.trim();
+      const label = indicator.rotulo.trim();
+      if (value || label) {
+        lines.push(`- **${value}** — ${label}`);
+      }
+    }
+    if (context.resumoDemanda.trim()) {
+      lines.push('', context.resumoDemanda.trim());
     }
     lines.push('');
   }
@@ -428,6 +654,16 @@ function formatBairroDetailBody(
     '',
     `- **URL canônica:** ${canonicalUrl}`,
     `- **Região:** ${bairro.regiao}`,
+  ];
+
+  if (isValidGeoCoordinates(bairro.geo)) {
+    lines.push(`- **Coordenadas:** ${bairro.geo.lat}, ${bairro.geo.lng}`);
+  }
+  if (parseValidTimestampMs(bairro.updatedAt) !== null && bairro.updatedAt) {
+    lines.push(`- **Atualizado em:** ${bairro.updatedAt.trim()}`);
+  }
+
+  lines.push(
     '',
     `${sectionHeading} Visão Geral`,
     '',
@@ -445,7 +681,7 @@ function formatBairroDetailBody(
     '',
     bairro.perfilImoveis.trim(),
     '',
-  ];
+  );
 
   lines.push(`${sectionHeading} Lançamentos no Bairro`, '');
   if (directLaunches.length > 0) {
@@ -504,7 +740,7 @@ export function buildLlmsIndexMarkdown(
     '## Páginas Principais',
     '',
     `- [Início](${baseUrl}/): Busca rápida por bairro ou lançamento e destaques selecionados em Belo Horizonte.`,
-    `- [Catálogo de Lançamentos](${baseUrl}/lancamentos): Lista completa de empreendimentos com filtros por bairro, tipologia e busca textual.`,
+    `- [Catálogo de Lançamentos](${baseUrl}/lancamentos): Lista completa de empreendimentos com filtros via query string (\`q\`, \`bairro\`, \`tipologia\`, \`objetivo\`).`,
     `- [Guia de Bairros](${baseUrl}/bairros): Panorama dos bairros com lançamentos ativos e bairros de referência em Belo Horizonte.`,
     '',
     '## Lançamentos em Belo Horizonte',
@@ -517,7 +753,9 @@ export function buildLlmsIndexMarkdown(
     '',
     '## Descoberta para Agentes de IA',
     '',
-    `- [Catálogo Completo em Markdown (llms-full.txt)](${baseUrl}/llms-full.txt): Versão completa com endereços, plantas, pilares de lazer, entorno, condições especiais e FAQs de todos os lançamentos e bairros.`,
+    `- [Catálogo Completo em Markdown (llms-full.txt)](${baseUrl}/llms-full.txt): Versão completa com endereços, coordenadas, plantas, pilares de lazer, entorno, fluxo direto, potencial de locação, comparativo de mercado, contexto do bairro, condições especiais e FAQs de todos os lançamentos e bairros.`,
+    `- **Rotas Markdown por item:** \`${baseUrl}/lancamentos/:slug.md\` e \`${baseUrl}/bairros/:slug.md\` retornam a ficha completa em Markdown de cada lançamento ou guia de bairro.`,
+    `- **Negociação de conteúdo:** Envie \`Accept: text/markdown\` (com peso superior a \`text/html\`) em \`/lancamentos/:slug\` ou \`/bairros/:slug\` para receber diretamente a versão em Markdown.`,
     `- [ARD Manifest](${baseUrl}/.well-known/ard.json): Catálogo Agentic Resource Discovery (ARD v${ARD_SPEC_VERSION}) com os recursos estruturados do domínio.`,
     `- [AI Catalog](${baseUrl}/.well-known/ai-catalog.json): Espelho estruturado do catálogo ARD v${ARD_SPEC_VERSION} para agentes de IA.`,
     `- [Sitemap XML](${baseUrl}/sitemap.xml): Mapa completo de URLs indexáveis do Terraço.`,

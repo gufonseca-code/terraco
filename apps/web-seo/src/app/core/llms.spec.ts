@@ -1,4 +1,6 @@
+import { Injector } from '@angular/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getCachedAiDiscovery } from './ai-discovery';
 import { BAIRROS_BH, type BairroGuide } from './bairros.data';
 import type { ServerBairrosReader } from './bairros.service';
 import type { Lancamento } from './lancamentos.helpers';
@@ -57,13 +59,19 @@ describe('llms server cache & fallback', () => {
     };
     const bairrosReader = makeBairrosReader();
 
+    const injectorCreateSpy = vi.spyOn(Injector, 'create');
     const promises = Array.from({ length: 8 }, () =>
       getCachedLlmsArtifacts('https://meuterraco.com.br', {
         serverLaunchesReader: launchesReader,
         serverBairrosReader: bairrosReader,
       }),
     );
+    const ardPromise = getCachedAiDiscovery('https://meuterraco.com.br', {
+      serverLaunchesReader: launchesReader,
+      serverBairrosReader: bairrosReader,
+    });
 
+    expect(injectorCreateSpy).not.toHaveBeenCalled();
     expect(loadList).toHaveBeenCalledTimes(1);
     expect(bairrosReader.loadList).toHaveBeenCalledTimes(1);
 
@@ -74,13 +82,16 @@ describe('llms server cache & fallback', () => {
       }),
     ]);
 
-    const results = await Promise.all(promises);
+    const [results, ardResult] = await Promise.all([Promise.all(promises), ardPromise]);
     expect(results).toHaveLength(8);
     for (const item of results) {
       expect(item).toBe(results[0]);
       expect(item.llmsTxt).toContain('[Prime View — Estoril]');
       expect(item.lastModifiedHeader).toBe('Sat, 15 Aug 2026 12:00:00 GMT');
     }
+    expect(ardResult.ardJson).toContain('"slug": "prime-view"');
+    expect(ardResult.lastModifiedHeader).toBe('Sat, 15 Aug 2026 12:00:00 GMT');
+    expect(injectorCreateSpy).not.toHaveBeenCalled();
 
     const cachedTrailingSlash = await getCachedLlmsArtifacts('https://meuterraco.com.br/', {
       serverLaunchesReader: launchesReader,

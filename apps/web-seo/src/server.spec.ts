@@ -115,7 +115,6 @@ describe('Express server security headers & CSP parity', () => {
       getCachedAiDiscovery(siteUrl, {
         serverLaunchesReader,
         serverBairrosReader,
-        firebaseConfig: UNCONFIGURED_FIREBASE,
       }),
       getCachedSitemapXml(siteUrl, {
         serverLaunchesReader,
@@ -616,7 +615,7 @@ describe('Express server security headers & CSP parity', () => {
     ]);
 
     expect(llmsRes.status).toBe(200);
-    expect(llmsRes.headers.get('content-type')).toContain('text/plain');
+    expect(llmsRes.headers.get('content-type')).toContain('text/markdown');
     expect(llmsRes.headers.get('content-type')).toContain('charset=utf-8');
     expect(llmsRes.headers.get('cache-control')).toContain('s-maxage=300');
     expect(llmsRes.headers.get('access-control-allow-origin')).toBe('*');
@@ -647,6 +646,12 @@ describe('Express server security headers & CSP parity', () => {
     expect(fullBody).toContain('Como é morar no bairro Estoril em Belo Horizonte?');
 
     expect(ardRes.status).toBe(200);
+    expect(ardRes.headers.get('cache-control')).toContain('s-maxage=300');
+    const ardLastModified = ardRes.headers.get('last-modified');
+    expect(ardLastModified).toBeTruthy();
+    const parsedArdDate = new Date(ardLastModified!);
+    expect(Number.isNaN(parsedArdDate.getTime())).toBe(false);
+    expect(parsedArdDate.getUTCFullYear()).toBeGreaterThan(1980);
     const ardBody = await ardRes.text();
     expect(ardBody).toContain('/llms-full.txt');
   });
@@ -727,6 +732,16 @@ describe('Express server security headers & CSP parity', () => {
     ] as const) {
       expect(res.status, label).toBe(200);
       expect(res.headers.get('access-control-allow-origin'), label).toBe('*');
+    }
+
+    for (const [label, res] of [
+      ['/.well-known/ard.json', ardRes],
+      ['/.well-known/ai-catalog.json', aiCatalogRes],
+    ] as const) {
+      expect(res.headers.get('cache-control'), label).toContain('s-maxage=300');
+      const headerDate = res.headers.get('last-modified');
+      expect(headerDate, label).toBeTruthy();
+      expect(Number.isNaN(Date.parse(headerDate!)), label).toBe(false);
     }
 
     const [llmsBody, ardBody, aiCatalogBody] = await Promise.all([

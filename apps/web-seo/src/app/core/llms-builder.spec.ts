@@ -64,6 +64,18 @@ describe('llms-builder', () => {
     expect(llmsTxt).toContain('https://meuterraco.com.br/llms-full.txt');
     expect(llmsTxt).toContain('https://meuterraco.com.br/.well-known/ard.json');
     expect(llmsTxt).toContain('ARD v1.0');
+    expect(llmsTxt).toContain('https://meuterraco.com.br/lancamentos/:slug.md');
+    expect(llmsTxt).toContain('https://meuterraco.com.br/bairros/:slug.md');
+    expect(llmsTxt).toContain('Accept: text/markdown');
+    expect(llmsTxt).toContain('`q`');
+    expect(llmsTxt).toContain('`bairro`');
+    expect(llmsTxt).toContain('`tipologia`');
+    expect(llmsTxt).toContain('`objetivo`');
+    expect(llmsTxt).toContain('[Buritis](https://meuterraco.com.br/bairros/buritis):');
+    expect(llmsTxt).toContain(
+      'Sem lançamentos ativos no momento dentro do bairro; opções vizinhas em Estoril (Prime View).',
+    );
+    expect(llmsTxt).toContain('Lançamento ativo: Prime View.');
   });
 
   it('excludes unpublished launches, unpublished neighborhoods, and empty slugs from all outputs', () => {
@@ -142,17 +154,82 @@ describe('llms-builder', () => {
     const primeMd = buildLaunchMarkdown('https://meuterraco.com.br', primeView);
     expect(primeMd).toContain('Memorial de Incorporação R-4 da matrícula 167.015');
     expect(primeMd).toContain('## Condições Especiais e Pagamento');
+    expect(primeMd).toContain('2026-12-31');
+    expect(primeMd).toContain('Apartamento decorado disponível para visita presencial');
+    expect(primeMd).toContain('https://wa.me/');
   });
 
-  it('builds complete per-bairro markdown and /llms-full.txt with FAQs and active launches', () => {
+  it('emits enriched fields for brumadinho-165 in standalone markdown and /llms-full.txt without leaking internal field names', () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165');
+    if (!brumadinho) {
+      throw new Error('Expected brumadinho-165 fixture');
+    }
+
+    const md = buildLaunchMarkdown('https://meuterraco.com.br', brumadinho);
+    const fullMd = buildLlmsFullMarkdown('https://meuterraco.com.br', LANCAMENTOS, BAIRROS_BH);
+
+    for (const doc of [md, fullMd]) {
+      // geo coordinates
+      expect(doc).toContain('-19.9209, -43.9615');
+      // precoMaximo fallback from fluxoDireto.valorMaximo
+      expect(doc).toContain('R$ 420.000');
+      // structured fluxoDireto terms
+      expect(doc).toContain('30% em 3 parcelas');
+      expect(doc).toContain('36 meses, 40 meses');
+      expect(doc).toContain('Mensais iguais (equal), Híbrido (hybrid)');
+      expect(doc).toContain('40% em parcelas mensais');
+      expect(doc).toContain('10% por parcela intermediária/anual (meses 12, 24)');
+      expect(doc).toContain('10% nas chaves');
+      expect(doc).toContain('5% a.a.');
+      // tabelaValidadeAte (from prime-view/upside-square/horizon in fullMd; tested directly below too)
+      // potencialLocacao
+      expect(doc).toContain('Potencial de Locação');
+      expect(doc).toContain('Studio sem vaga');
+      expect(doc).toContain('R$ 2.200/mês bruto');
+      expect(doc).toContain('BNBCalc / Airbtics');
+      expect(doc).toContain('2811');
+      expect(doc).toContain('jurisprudência STJ 2026');
+      // comparativoMercado + comparativoObservacao
+      expect(doc).toContain('Comparativo de Mercado');
+      expect(doc).toContain('Aldea Barroca');
+      expect(doc).toContain('R$ 14.760/m²');
+      expect(doc).toContain('Levantamento de referência de mercado (2026)');
+      // contextoBairro
+      expect(doc).toContain('Contexto do Bairro');
+      expect(doc).toContain('Por que o Prado sustenta demanda real');
+      expect(doc).toContain('PBH / IBGE (Censo 2022)');
+      expect(doc).toContain('12.922');
+      expect(doc).toContain('8.127 hab./km²');
+      // visita, updatedAt, WhatsApp URL
+      expect(doc).toContain('Sem apartamento decorado disponível');
+      expect(doc).toContain('2026-12-10T00:00:00.000Z');
+      expect(doc).toContain('https://wa.me/');
+      // privacy guardrails
+      expect(doc).not.toContain('parkingPolicy');
+      expect(doc).not.toContain('searchTokens');
+      expect(doc).not.toContain('corCapa');
+      expect(doc).not.toContain('whatsappMensagem');
+    }
+
+    expect(fullMd).toContain('2026-12-31');
+  });
+
+  it('builds complete per-bairro markdown and /llms-full.txt with geo, updatedAt, FAQs, and active launches', () => {
     const estoril = BAIRROS_BH.find((bairro) => bairro.slug === 'estoril');
     if (!estoril) {
       throw new Error('Expected estoril fixture');
     }
 
-    const estorilMd = buildBairroMarkdown('https://meuterraco.com.br', estoril, LANCAMENTOS);
+    const datedEstoril: BairroGuide = {
+      ...estoril,
+      updatedAt: '2026-12-08T00:00:00.000Z',
+    };
+
+    const estorilMd = buildBairroMarkdown('https://meuterraco.com.br', datedEstoril, LANCAMENTOS);
     expect(estorilMd).toContain('# Estoril — Belo Horizonte (MG)');
     expect(estorilMd).toContain('https://meuterraco.com.br/bairros/estoril');
+    expect(estorilMd).toContain('-19.9615, -43.9645');
+    expect(estorilMd).toContain('2026-12-08T00:00:00.000Z');
     expect(estorilMd).toContain('## Mobilidade');
     expect(estorilMd).toContain('## Serviços e Comércio');
     expect(estorilMd).toContain('## Perfil dos Imóveis');
