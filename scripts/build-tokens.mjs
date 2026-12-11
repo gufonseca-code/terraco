@@ -10,11 +10,8 @@
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-export const ROOT_DIR = path.resolve(__dirname, '..');
+export const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 export const TOKENS_JSON_PATH = path.join(ROOT_DIR, 'branding/tokens.json');
 export const TOKENS_CSS_PATH = path.join(ROOT_DIR, 'branding/tokens.css');
 export const THEME_CSS_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/generated/theme.css');
@@ -456,7 +453,7 @@ async function main() {
   );
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   main().catch((err) => {
     console.error('Failed to build tokens:', err);
     process.exit(1);

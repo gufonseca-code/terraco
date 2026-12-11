@@ -61,17 +61,11 @@
                       : 'shrink-0 rounded-pill bg-surface-container px-2.5 py-0.5 type-ui-meta text-ink type-numeric transition-colors duration-150 motion-reduce:transition-none'
                   "
                 >
-                  @if (item.count === 0 && item.nearbyCount && item.nearbyCount > 0) {
-                    {{ item.nearbyCount }}
-                    {{ item.nearbyCount === 1 ? 'próximo' : 'próximos' }}
-                    @if (item.nearbyBairros; as nearbyBairros) {
-                      @if (nearbyBairros.length > 0) {
-                        · {{ nearbyBairros.join(', ') }}
-                      }
-                    }
-                  } @else {
+                  @if (item.count > 0) {
                     {{ item.count }}
                     {{ item.count === 1 ? 'lançamento' : 'lançamentos' }}
+                  } @else {
+                    Ver próximos
                   }
                 </span>
               </li>

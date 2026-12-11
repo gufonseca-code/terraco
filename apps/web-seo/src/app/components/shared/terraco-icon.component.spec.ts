@@ -12,6 +12,7 @@ const ALL_ICON_NAMES: readonly TerracoIconName[] = [
   'arrow-right',
   'arrow-down',
   'arrow-up-right',
+  'chevron-up',
   'chevron-down',
   'chevron-left',
   'chevron-right',
