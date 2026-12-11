@@ -41,9 +41,11 @@ npm run check-copy-hygiene
 npm run check-content-parity
 npm run typecheck
 npm run firestore:seed:dry-run
+npm audit --audit-level=high
+npm run check-audit:web-seo
 ```
 
-- `npm run firestore:seed:dry-run` runs on `pull_request` events in CI.
+- `npm run firestore:seed:dry-run` runs on both `push` and `pull_request` events in CI.
 - If `npm run format:check` fails, run `npm run format` to auto-format files with Prettier.
 - If `branding/tokens.json` changes, regenerate `branding/tokens.css` with `npm run build:tokens`.
 
@@ -75,16 +77,16 @@ npm run test:rules
 
 - For changes to `firestore.rules`, `storage.rules`, `firestore.indexes.json`, or `firebase.json`, always run `npm run validate:firebase-config && npm run test:rules` locally to match the blocking `firebase-rules` CI job and `.github/workflows/firebase-deploy.yml`.
 
-### 5. Firestore Rules & Playwright E2E (`e2e` job)
+### 5. Firestore & Storage Rules & Playwright E2E (`e2e` job)
 
-CI installs Playwright Chromium (and its OS dependencies) and runs Firestore rules tests, emulator seeding, and Playwright E2E tests inside the Firebase Firestore Emulator:
+CI installs Playwright Chromium (and its OS dependencies) and runs Firestore & Storage rules tests, emulator seeding, and Playwright E2E tests inside the Firebase Emulators:
 
 ```bash
 # One-time browser + OS dependency setup (or `npx playwright install-deps chromium` if cached)
 npx playwright install --with-deps chromium
 
-# Full CI-equivalent emulator-backed Firestore rules + E2E run (requires Java for Firestore Emulator)
-npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules && npm run firestore:seed:emulator && npm run test:e2e"
+# Full CI-equivalent emulator-backed Firestore & Storage rules + E2E run (requires Java for Firebase Emulators)
+npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:firestore-rules && npm run test:storage-rules && npm run firestore:seed:emulator && npm run test:e2e"
 ```
 
 **Local debugging fallback (without Java / Firestore Emulator):**
@@ -100,10 +102,6 @@ PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
 These checks run in CI with `continue-on-error: true` and report findings without failing the workflow:
 
 ```bash
-# Security audit (runs at the end of the `lint` job)
-npm audit --audit-level=high
-npm --prefix apps/web-seo audit --audit-level=high
-
 # Lighthouse CI (runs in the `lighthouse` job on pull requests after `npm run build`)
 npx -y @lhci/cli@0.14.0 autorun
 ```

@@ -2,13 +2,15 @@
 /**
  * Semantic documentation parity check for Terraço.
  *
- * Verifies factual claims in `README.md` against the live codebase:
+ * Verifies factual claims in `README.md`, `AGENTS.md`, and `GEMINI.md` against the live codebase:
  *   1. `e2e/` Playwright spec file count and listed `*.spec.ts` files.
  *   2. Active router features in `apps/web-seo/src/app/app.config.ts`
  *      (and absence of stale features such as `PreloadAllModules`).
  *   3. Prerendered / SSR routes in `apps/web-seo/src/app/app.routes.server.ts`
  *      and catalog counts (`LANCAMENTOS`, `BAIRROS_BH`).
  *   4. Stale design/copy claims (`Warm Brutalism`, English 404 copy).
+ *   5. CI workflow parity between `.github/workflows/e2e.yml`, `AGENTS.md`, and `GEMINI.md`
+ *      (blocking security audits, `firestore:seed:dry-run` trigger, and `emulators:exec` command).
  *
  * Uses only Node.js built-in ESM modules + repository `typescript` devDependency.
  */
@@ -22,6 +24,9 @@ import { loadCatalog, ROOT_DIR } from './catalog-loader.mjs';
 const __filename = fileURLToPath(import.meta.url);
 
 const README_PATH = path.join(ROOT_DIR, 'README.md');
+const AGENTS_PATH = path.join(ROOT_DIR, 'AGENTS.md');
+const GEMINI_PATH = path.join(ROOT_DIR, 'GEMINI.md');
+const E2E_WORKFLOW_PATH = path.join(ROOT_DIR, '.github/workflows/e2e.yml');
 const E2E_DIR = path.join(ROOT_DIR, 'e2e');
 const APP_CONFIG_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/app/app.config.ts');
 const SERVER_ROUTES_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/app/app.routes.server.ts');
@@ -128,18 +133,147 @@ function extractServerRoutes(sourceText, filePath = SERVER_ROUTES_PATH) {
   return routes;
 }
 
+/**
+ * Extracts single-line step `run:` commands from a GitHub Actions workflow file.
+ */
+function extractWorkflowRunCommands(workflowText) {
+  const commands = [];
+  for (const match of workflowText.matchAll(/^\s*run:\s*(.+)$/gm)) {
+    const command = match[1].trim();
+    if (command && command !== '|' && command !== '>') {
+      commands.push(command);
+    }
+  }
+  return commands;
+}
+
+/**
+ * Splits `AGENTS.md` into the non-blocking CI section and the remaining content.
+ */
+function splitAgentsNonBlockingSection(agentsMd) {
+  const headingMatch = /^##\s+Non-Blocking\b[^\n]*$/im.exec(agentsMd);
+  if (!headingMatch) {
+    return {
+      nonBlockingSection: '',
+      blockingContent: agentsMd,
+    };
+  }
+
+  const start = headingMatch.index;
+  const afterHeading = start + headingMatch[0].length;
+  const nextHeadingMatch = /^##\s+/m.exec(agentsMd.slice(afterHeading));
+  const end = nextHeadingMatch ? afterHeading + nextHeadingMatch.index : agentsMd.length;
+
+  return {
+    nonBlockingSection: agentsMd.slice(start, end),
+    blockingContent: `${agentsMd.slice(0, start)}${agentsMd.slice(end)}`,
+  };
+}
+
+/**
+ * Validates CI workflow parity between `.github/workflows/e2e.yml`, `AGENTS.md`, and `GEMINI.md`.
+ */
+export function checkCiDocsParity({ agentsMd, geminiMd, e2eWorkflow }) {
+  const errors = [];
+  const runCommands = extractWorkflowRunCommands(e2eWorkflow);
+  const { nonBlockingSection, blockingContent } = splitAgentsNonBlockingSection(agentsMd);
+
+  // 5a. Blocking security audits in e2e.yml must be documented outside the non-blocking section
+  const blockingAuditCommands = ['npm audit --audit-level=high', 'npm run check-audit:web-seo'];
+  const geminiLintLine = geminiMd.split('\n').find((line) => /\(`lint`\s+job\)/i.test(line));
+
+  for (const auditCmd of blockingAuditCommands) {
+    if (!runCommands.includes(auditCmd)) {
+      errors.push(`.github/workflows/e2e.yml: missing expected blocking audit step "${auditCmd}"`);
+      continue;
+    }
+
+    if (!blockingContent.includes(auditCmd)) {
+      errors.push(
+        `AGENTS.md: must list blocking security audit "${auditCmd}" outside the non-blocking section`,
+      );
+    }
+    if (nonBlockingSection.includes(auditCmd)) {
+      errors.push(
+        `AGENTS.md: lists blocking security audit "${auditCmd}" inside the non-blocking section`,
+      );
+    }
+    if (geminiLintLine && !geminiLintLine.includes(auditCmd)) {
+      errors.push(`GEMINI.md: \`lint\` job summary omits blocking security audit "${auditCmd}"`);
+    }
+  }
+
+  if (/npm\s+--prefix\s+apps\/web-seo\s+audit\b/.test(nonBlockingSection)) {
+    errors.push(
+      'AGENTS.md: lists raw "npm --prefix apps/web-seo audit" inside the non-blocking section (use blocking "npm run check-audit:web-seo")',
+    );
+  }
+
+  // 5b. firestore:seed:dry-run runs unconditionally on push and pull_request in e2e.yml
+  const seedDryRunCmd = 'npm run firestore:seed:dry-run';
+  if (runCommands.includes(seedDryRunCmd)) {
+    if (!blockingContent.includes(seedDryRunCmd)) {
+      errors.push(
+        `AGENTS.md: missing "${seedDryRunCmd}" in blocking CI checks (present in .github/workflows/e2e.yml)`,
+      );
+    }
+    for (const line of agentsMd.split('\n')) {
+      if (
+        line.includes(seedDryRunCmd) &&
+        /\bpull_request\b/i.test(line) &&
+        !/\bpush\b/i.test(line)
+      ) {
+        errors.push(
+          `AGENTS.md: restricts "${seedDryRunCmd}" to pull_request events, but .github/workflows/e2e.yml runs it on both push and pull_request`,
+        );
+      }
+    }
+  }
+
+  // 5c. emulators:exec E2E command in AGENTS.md and GEMINI.md must match e2e.yml exactly
+  const emulatorsExecCmd = runCommands.find((cmd) => cmd.includes('emulators:exec'));
+  if (!emulatorsExecCmd) {
+    errors.push('.github/workflows/e2e.yml: failed to extract `emulators:exec` E2E command');
+  } else {
+    if (!agentsMd.includes(emulatorsExecCmd)) {
+      errors.push(
+        `AGENTS.md: E2E command does not match .github/workflows/e2e.yml (${emulatorsExecCmd})`,
+      );
+    }
+    if (!geminiMd.includes(emulatorsExecCmd)) {
+      errors.push(
+        `GEMINI.md: E2E command does not match .github/workflows/e2e.yml (${emulatorsExecCmd})`,
+      );
+    }
+  }
+
+  return errors;
+}
+
 export async function runDocsParityCheck() {
   const errors = [];
 
-  const [readme, e2eEntries, appConfigSource, serverRoutesSource, notFoundSource, catalog] =
-    await Promise.all([
-      readFile(README_PATH, 'utf8'),
-      readdir(E2E_DIR, { withFileTypes: true }),
-      readFile(APP_CONFIG_PATH, 'utf8'),
-      readFile(SERVER_ROUTES_PATH, 'utf8'),
-      readFile(NOT_FOUND_PAGE_PATH, 'utf8'),
-      loadCatalog(),
-    ]);
+  const [
+    readme,
+    agentsMd,
+    geminiMd,
+    e2eWorkflow,
+    e2eEntries,
+    appConfigSource,
+    serverRoutesSource,
+    notFoundSource,
+    catalog,
+  ] = await Promise.all([
+    readFile(README_PATH, 'utf8'),
+    readFile(AGENTS_PATH, 'utf8'),
+    readFile(GEMINI_PATH, 'utf8'),
+    readFile(E2E_WORKFLOW_PATH, 'utf8'),
+    readdir(E2E_DIR, { withFileTypes: true }),
+    readFile(APP_CONFIG_PATH, 'utf8'),
+    readFile(SERVER_ROUTES_PATH, 'utf8'),
+    readFile(NOT_FOUND_PAGE_PATH, 'utf8'),
+    loadCatalog(),
+  ]);
 
   // 1. Validate e2e/*.spec.ts count and listed spec filenames
   const actualSpecs = e2eEntries
@@ -256,9 +390,12 @@ export async function runDocsParityCheck() {
     }
   }
 
+  // 5. Validate CI workflow parity in AGENTS.md and GEMINI.md
+  errors.push(...checkCiDocsParity({ agentsMd, geminiMd, e2eWorkflow }));
+
   return {
     errors,
-    summary: `${actualSpecs.length} E2E specs, ${activeRouterFeatures.size} router features, and ${serverRoutes.length} server routes verified against README.md`,
+    summary: `${actualSpecs.length} E2E specs, ${activeRouterFeatures.size} router features, ${serverRoutes.length} server routes, and CI workflow parity verified across README.md, AGENTS.md, and GEMINI.md`,
   };
 }
 
