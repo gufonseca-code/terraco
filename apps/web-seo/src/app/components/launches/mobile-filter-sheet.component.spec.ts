@@ -168,4 +168,49 @@ describe('MobileFilterSheetComponent', () => {
       hostEl.remove();
     }
   });
+
+  it('uses M3 bottom sheet styling, decorative drag handle, contrasting close button, and safe-area footer padding', async () => {
+    const fixture = TestBed.createComponent(MobileFilterSheetHostComponent);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+
+    try {
+      await fixture.whenStable();
+      const dialog = hostEl.querySelector<HTMLDialogElement>('dialog#mobile-filters-sheet')!;
+      dialog.showModal = vi.fn(() => dialog.setAttribute('open', '')) as unknown as () => void;
+      dialog.close = vi.fn(() => dialog.removeAttribute('open')) as unknown as () => void;
+
+      fixture.componentInstance.open.set(true);
+      await fixture.whenStable();
+
+      expect(dialog.classList.contains('terraco-bottom-sheet')).toBe(true);
+      expect(dialog.classList.contains('terraco-modal-dialog')).toBe(false);
+      expect(dialog.classList.contains('bg-canvas')).toBe(true);
+      expect(dialog.classList.contains('bg-elevated')).toBe(false);
+      expect(dialog.classList.contains('border-t')).toBe(true);
+      expect(dialog.classList.contains('border')).toBe(false);
+
+      const handle = dialog.querySelector<HTMLElement>('[aria-hidden="true"].h-1.w-8.rounded-pill');
+      expect(handle).not.toBeNull();
+      const header = dialog.querySelector('header');
+      expect(header).not.toBeNull();
+      expect(
+        Boolean(
+          handle &&
+          header &&
+          handle.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+      ).toBe(true);
+
+      const closeBtn = dialog.querySelector<HTMLButtonElement>(
+        'button[aria-label="Fechar filtros"]',
+      )!;
+      expect(closeBtn.classList.contains('bg-surface')).toBe(true);
+
+      const footer = dialog.querySelector('footer')!;
+      expect(footer.className).toContain('pb-[calc(1rem+env(safe-area-inset-bottom,0px))]');
+    } finally {
+      hostEl.remove();
+    }
+  });
 });

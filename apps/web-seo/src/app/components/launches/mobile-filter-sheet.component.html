@@ -9,9 +9,14 @@
   (keydown)="onDialogKeydown($event)"
   (transitionend)="onDialogTransitionEnd($event)"
   (appDialogBackdropDismiss)="close()"
-  class="terraco-modal-dialog m-0 mt-auto max-h-[88dvh] w-full max-w-none flex-col overflow-hidden rounded-t-xl border border-border-subtle bg-elevated p-0 text-ink shadow-floating open:flex"
+  class="terraco-bottom-sheet m-0 mt-auto max-h-[88dvh] w-full max-w-none flex-col overflow-hidden rounded-t-xl border-t border-border-subtle bg-canvas p-0 text-ink shadow-floating open:flex"
 >
   @if (showContent()) {
+    <div
+      aria-hidden="true"
+      class="mx-auto mt-3 mb-1 h-1 w-8 shrink-0 rounded-pill bg-border-strong"
+    ></div>
+
     <header class="flex items-center justify-between gap-4 border-b border-border-subtle px-5 py-4">
       <div class="min-w-0">
         <h2 id="mobile-filters-sheet-title" class="type-heading-md text-ink">Filtros</h2>
@@ -34,7 +39,7 @@
         autofocus
         (click)="close()"
         aria-label="Fechar filtros"
-        class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink/25 hover:bg-surface"
+        class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-border-subtle bg-surface text-ink hover:border-ink/25 hover:bg-surface-container-high"
       >
         <app-icon name="close" svgClass="h-5 w-5" />
       </button>
@@ -165,7 +170,7 @@
     </div>
 
     <footer
-      class="flex items-center justify-between gap-3 border-t border-border-subtle bg-canvas px-5 py-4"
+      class="flex items-center justify-between gap-3 border-t border-border-subtle bg-canvas px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
     >
       <button
         type="button"

@@ -197,6 +197,48 @@ dialog::backdrop {
   }
 }
 
+.terraco-bottom-sheet {
+  opacity: 0;
+  transform: translate3d(0, 100%, 0);
+  transition:
+    opacity var(--duration-ui) var(--ease-ui),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    overlay var(--duration-spring-fast) var(--ease-spring-fast) allow-discrete,
+    display var(--duration-spring-fast) var(--ease-spring-fast) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+
+.terraco-bottom-sheet[open] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@starting-style {
+  .terraco-bottom-sheet[open] {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+}
+
+.terraco-bottom-sheet::backdrop {
+  background-color: rgba(28, 27, 25, 0);
+  transition:
+    background-color var(--duration-ui) var(--ease-ui),
+    overlay var(--duration-ui) var(--ease-ui) allow-discrete,
+    display var(--duration-ui) var(--ease-ui) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+
+.terraco-bottom-sheet[open]::backdrop {
+  background-color: rgba(28, 27, 25, 0.32);
+}
+
+@starting-style {
+  .terraco-bottom-sheet[open]::backdrop {
+    background-color: rgba(28, 27, 25, 0);
+  }
+}
+
 body {
   background-color: var(--terraco-canvas);
   color: var(--terraco-ink);
@@ -1629,14 +1671,17 @@ blockquote {
   }
 
   .terraco-modal-dialog,
+  .terraco-bottom-sheet,
   .terraco-lightbox-dialog,
   .terraco-lightbox-media,
   .terraco-modal-dialog::backdrop,
+  .terraco-bottom-sheet::backdrop,
   .terraco-lightbox-dialog::backdrop {
     transition: none !important;
   }
 
   .terraco-modal-dialog,
+  .terraco-bottom-sheet,
   .terraco-lightbox-dialog {
     transform: none !important;
   }
