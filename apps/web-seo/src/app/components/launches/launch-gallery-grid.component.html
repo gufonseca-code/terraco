@@ -24,6 +24,7 @@
   >
     @for (media of featuredImages(); track media.url; let i = $index) {
       @let portrait = isPortrait(media);
+      @let mediaSrcset = responsiveSrcset(media.url);
       <button
         type="button"
         appM3MediaTile
@@ -39,8 +40,11 @@
       >
         <img
           [ngSrc]="media.url"
-          ngSrcset="400w, 640w, 800w, 1200w"
-          sizes="(max-width: 390px) 82vw, (max-width: 767px) 320px, 33vw"
+          [ngSrcset]="mediaSrcset!"
+          [disableOptimizedSrcset]="!mediaSrcset"
+          [sizes]="
+            mediaSrcset ? '(max-width: 390px) 82vw, (max-width: 767px) 320px, 33vw' : undefined
+          "
           [alt]="media.alt"
           fill
           decoding="async"

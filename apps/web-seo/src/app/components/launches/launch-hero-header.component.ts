@@ -10,6 +10,12 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  TERRACO_IMAGE_INTRINSIC_WIDTHS,
+  TERRACO_IMAGE_WIDTH_VARIANTS,
+  buildResponsiveSrcset,
+  terracoImageLoader,
+} from '../../app.config';
+import {
   buildLaunchShareUrl,
   formatCurrencyBRL,
   type Lancamento,
@@ -22,6 +28,11 @@ import { ShareButtonComponent } from '../shared/share-button.component';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { FavoriteButtonComponent } from './favorite-button.component';
+
+const HERO_IMAGE_SIZES =
+  '(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 50vw';
+const HERO_PREVIEW_SIZES = '(min-width: 1280px) 176px, 15vw';
+const HERO_PREVIEW_MAX_WIDTH = 640;
 
 interface HeroMetricItem {
   readonly label: string;
@@ -64,6 +75,57 @@ export class LaunchHeroHeaderComponent {
   readonly navigateToSection = output<{ event: MouseEvent; sectionId: string }>();
 
   readonly shareUrl = computed(() => buildLaunchShareUrl(this.item().slug, this.isBrowser));
+  readonly heroImageSizes = HERO_IMAGE_SIZES;
+  readonly previewImageSizes = HERO_PREVIEW_SIZES;
+  readonly heroImageSrcset = computed(() => buildResponsiveSrcset(this.item().imagem));
+
+  previewSrc(src: string): string {
+    return terracoImageLoader({ src, width: 400 });
+  }
+
+  previewSrcset(src: string): string | null {
+    if (!Object.hasOwn(TERRACO_IMAGE_WIDTH_VARIANTS, src)) {
+      return null;
+    }
+
+    const variants = TERRACO_IMAGE_WIDTH_VARIANTS[src] ?? [];
+    if (variants.length === 0) {
+      return null;
+    }
+
+    const intrinsicWidth = Object.hasOwn(TERRACO_IMAGE_INTRINSIC_WIDTHS, src)
+      ? TERRACO_IMAGE_INTRINSIC_WIDTHS[src]
+      : undefined;
+
+    const candidateWidths = new Set<number>();
+    for (const width of variants) {
+      if (
+        width > 0 &&
+        width <= HERO_PREVIEW_MAX_WIDTH &&
+        (intrinsicWidth === undefined || width < intrinsicWidth)
+      ) {
+        candidateWidths.add(width);
+      }
+    }
+
+    if (
+      typeof intrinsicWidth === 'number' &&
+      Number.isFinite(intrinsicWidth) &&
+      intrinsicWidth > 0 &&
+      intrinsicWidth <= HERO_PREVIEW_MAX_WIDTH
+    ) {
+      candidateWidths.add(intrinsicWidth);
+    }
+
+    if (candidateWidths.size === 0) {
+      return null;
+    }
+
+    return Array.from(candidateWidths)
+      .sort((a, b) => a - b)
+      .map((width) => `${terracoImageLoader({ src, width })} ${width}w`)
+      .join(', ');
+  }
 
   readonly breadcrumbs = computed<readonly BreadcrumbItem[]>(() => [
     { label: 'Início', route: '/' },

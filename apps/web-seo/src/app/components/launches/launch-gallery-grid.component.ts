@@ -1,5 +1,6 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { buildResponsiveSrcset } from '../../app.config';
 import { type LaunchMediaItem } from '../../core';
 import { M3ButtonDirective, M3MediaTileDirective } from '../shared/m3-tactile.directives';
 
@@ -20,6 +21,7 @@ export class LaunchGalleryGridComponent {
   readonly totalCount = input.required<number>();
 
   readonly openLightbox = output<number>();
+  readonly responsiveSrcset = buildResponsiveSrcset;
 
   isPortrait(media: LaunchMediaItem): boolean {
     const width = media.width;

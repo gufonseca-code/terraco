@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { buildResponsiveSrcset } from '../app.config';
 import { BairroDecisionProfileCtaComponent } from '../components/bairros/bairro-decision-profile-cta.component';
 import { PageShellComponent } from '../components/layout/page-shell.component';
 import {
@@ -67,6 +68,7 @@ export class BairrosPageComponent {
     () => this.lancamentosService.listError?.() ?? false,
   );
   readonly boundaryAttempt = signal<number>(0);
+  readonly responsiveSrcset = buildResponsiveSrcset;
   readonly breadcrumbs: readonly BreadcrumbItem[] = [
     { label: 'Início', route: '/' },
     { label: 'Bairros' },

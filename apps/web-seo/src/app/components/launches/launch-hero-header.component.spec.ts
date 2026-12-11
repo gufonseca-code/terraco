@@ -1,8 +1,9 @@
-import { IMAGE_LOADER, type ImageLoaderConfig } from '@angular/common';
+import { IMAGE_LOADER } from '@angular/common';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
+import { terracoImageLoader } from '../../app.config';
 import { LANCAMENTOS, type Lancamento } from '../../core/lancamentos.data';
 import { LaunchHeroHeaderComponent } from './launch-hero-header.component';
 
@@ -39,7 +40,7 @@ describe('LaunchHeroHeaderComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
-        { provide: IMAGE_LOADER, useValue: (config: ImageLoaderConfig) => config.src },
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
       ],
     });
 
@@ -139,5 +140,78 @@ describe('LaunchHeroHeaderComponent', () => {
     cta?.click();
     await fixture.whenStable();
     expect(navigated).toEqual(['condicoes', 'plantas']);
+  });
+
+  it('emits manifest-driven hero srcset without duplicate URLs and omits srcset for unmapped images', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    const fixture = setup(primeView);
+    await fixture.whenStable();
+
+    const heroImg = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="launch-hero-image"]',
+    ) as HTMLImageElement | null;
+    expect(heroImg).not.toBeNull();
+    expect(heroImg?.getAttribute('srcset')).toBe(
+      '/images/lancamentos/prime-view/cover-400w.webp 400w, /images/lancamentos/prime-view/cover-640w.webp 640w, /images/lancamentos/prime-view/cover.webp 800w',
+    );
+
+    const unmappedFixture = setup(MINIMAL_UNPRICED_LAUNCH);
+    await unmappedFixture.whenStable();
+
+    const unmappedHeroImg = (unmappedFixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="launch-hero-image"]',
+    ) as HTMLImageElement | null;
+    expect(unmappedHeroImg).not.toBeNull();
+    expect(unmappedHeroImg?.getAttribute('src')).toBe('/images/cover.webp');
+    expect(unmappedHeroImg?.getAttribute('srcset')).toBeNull();
+  });
+
+  it('renders secondary hero previews as lazy low-priority WebP images without GIF placeholders', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    const fixture = setup(primeView);
+    fixture.componentRef.setInput('heroSecondaryImages', [
+      {
+        url: '/images/lancamentos/prime-view/vista-aerea.webp',
+        alt: 'Vista aérea do Prime View',
+        width: 800,
+        height: 1280,
+      },
+      {
+        url: '/images/lancamentos/brumadinho-165/layout-01.webp',
+        alt: 'Layout compacto',
+        width: 340,
+        height: 400,
+      },
+    ]);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelectorAll('picture')).toHaveLength(0);
+    expect(host.querySelectorAll('img[src^="data:image/gif"]')).toHaveLength(0);
+
+    const vistaImg = host.querySelector(
+      'button[aria-label="Ampliar foto: Vista aérea do Prime View"] img',
+    ) as HTMLImageElement | null;
+    expect(vistaImg).not.toBeNull();
+    expect(vistaImg?.getAttribute('src')).toBe(
+      '/images/lancamentos/prime-view/vista-aerea-400w.webp',
+    );
+    expect(vistaImg?.getAttribute('srcset')).toBe(
+      '/images/lancamentos/prime-view/vista-aerea-400w.webp 400w, /images/lancamentos/prime-view/vista-aerea-640w.webp 640w',
+    );
+    expect(vistaImg?.getAttribute('sizes')).toBe('(min-width: 1280px) 176px, 15vw');
+    expect(vistaImg?.getAttribute('loading')).toBe('lazy');
+    expect(vistaImg?.getAttribute('fetchpriority')).toBe('low');
+    expect(vistaImg?.getAttribute('decoding')).toBe('async');
+
+    const zeroVariantImg = host.querySelector(
+      'button[aria-label="Ampliar foto: Layout compacto"] img',
+    ) as HTMLImageElement | null;
+    expect(zeroVariantImg).not.toBeNull();
+    expect(zeroVariantImg?.getAttribute('src')).toBe(
+      '/images/lancamentos/brumadinho-165/layout-01.webp',
+    );
+    expect(zeroVariantImg?.getAttribute('srcset')).toBeNull();
+    expect(zeroVariantImg?.getAttribute('sizes')).toBeNull();
   });
 });

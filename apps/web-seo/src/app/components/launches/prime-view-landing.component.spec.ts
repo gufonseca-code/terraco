@@ -16,6 +16,7 @@ import {
 import { provideServerRendering, renderApplication } from '@angular/platform-server';
 import { provideRouter } from '@angular/router';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { terracoImageLoader } from '../../app.config';
 import { BAIRROS_BH } from '../../core/bairros.data';
 import { BairrosService } from '../../core/bairros.service';
 import { LANCAMENTOS, type Lancamento } from '../../core/lancamentos.data';
@@ -23,9 +24,6 @@ import { LancamentosService } from '../../core/lancamentos.service';
 import { UtmService } from '../../core/utm.service';
 import { extractNghDeferData } from '../../testing/ssr-hydration-test.utils';
 import { PrimeViewLandingComponent } from './prime-view-landing.component';
-
-const TRANSPARENT_PIXEL_GIF =
-  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 const MOCK_LAUNCH_WITH_CONTEXT: Lancamento = {
   slug: 'prime-view',
@@ -194,31 +192,32 @@ describe('PrimeViewLandingComponent', () => {
       fixture.componentRef.setInput('item', primeView);
     });
 
-    it('gates secondary hero preview images behind a desktop media query with lazy low-priority fallback', async () => {
+    it('renders secondary hero preview images with responsive WebP srcset and zero GIF placeholders', async () => {
       await fixture.whenStable();
 
       const secondaryPreviews = component.heroSecondaryImages();
       expect(secondaryPreviews.length).toBeGreaterThan(0);
 
-      const pictures = Array.from(
-        fixture.nativeElement.querySelectorAll('picture'),
-      ) as HTMLPictureElement[];
-      expect(pictures).toHaveLength(secondaryPreviews.length);
+      const host = fixture.nativeElement as HTMLElement;
+      expect(host.querySelectorAll('picture')).toHaveLength(0);
+      expect(host.querySelectorAll('img[src^="data:image/gif"]')).toHaveLength(0);
 
-      secondaryPreviews.forEach((preview, index) => {
-        const picture = pictures[index];
-        expect(picture).toBeDefined();
-        if (!picture) return;
-        const source = picture.querySelector('source');
-        const img = picture.querySelector('img');
+      secondaryPreviews.forEach((preview) => {
+        const previewButton = host.querySelector(
+          `button[aria-label="Ampliar foto: ${preview.alt}"]`,
+        ) as HTMLButtonElement | null;
+        expect(previewButton).not.toBeNull();
 
-        expect(source).not.toBeNull();
-        expect(source?.getAttribute('media')).toBe('(min-width: 1024px)');
-        expect(source?.getAttribute('srcset')).toBe(preview.url);
-
+        const img = previewButton?.querySelector('img') as HTMLImageElement | null;
         expect(img).not.toBeNull();
-        expect(img?.getAttribute('src')).toBe(TRANSPARENT_PIXEL_GIF);
-        expect(img?.getAttribute('src')).not.toBe(preview.url);
+
+        const expected400 = terracoImageLoader({ src: preview.url, width: 400 });
+        const expected640 = terracoImageLoader({ src: preview.url, width: 640 });
+
+        expect(img?.getAttribute('src')).toBe(expected400);
+        expect(img?.getAttribute('src')).not.toContain('data:image/gif');
+        expect(img?.getAttribute('srcset')).toBe(`${expected400} 400w, ${expected640} 640w`);
+        expect(img?.getAttribute('sizes')).toBe('(min-width: 1280px) 176px, 15vw');
         expect(img?.getAttribute('loading')).toBe('lazy');
         expect(img?.getAttribute('fetchpriority')).toBe('low');
         expect(img?.getAttribute('decoding')).toBe('async');

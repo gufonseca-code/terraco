@@ -19,61 +19,66 @@
       <!-- Mosaico fotográfico protagonista -->
       <div class="lg:col-span-7">
         <div class="grid gap-3 lg:grid-cols-12">
-          <div
-            [class.terraco-skeleton]="!heroImg.loaded()"
-            [class]="
-              heroSecondaryImages().length > 0
-                ? 'group relative aspect-[16/7] w-full min-w-0 overflow-hidden rounded-lg bg-surface sm:aspect-[16/10] lg:col-span-9'
-                : 'group relative aspect-[16/7] w-full min-w-0 overflow-hidden rounded-lg bg-surface sm:aspect-[16/10] lg:col-span-12'
-            "
-          >
-            <img
-              #heroImg="appImageLoaded"
-              appImageLoaded
-              [appImageLoadedKey]="item().slug"
-              data-testid="launch-hero-image"
-              [ngSrc]="item().imagem"
-              ngSrcset="400w, 640w, 800w, 1200w"
-              sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 50vw"
-              [alt]="item().imagemAlt"
-              fill
-              priority
-              appViewTransition="launch-image"
-              [vtSlug]="item().slug"
-              [vtActive]="true"
-              class="terraco-media-zoom relative z-[1] h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
-            />
+          @let heroSrcset = heroImageSrcset();
+          @for (heroSrc of [item().imagem]; track heroSrc) {
+            <div
+              [class.terraco-skeleton]="!heroImg.loaded()"
+              [class]="
+                heroSecondaryImages().length > 0
+                  ? 'group relative aspect-[16/7] w-full min-w-0 overflow-hidden rounded-lg bg-surface sm:aspect-[16/10] lg:col-span-9'
+                  : 'group relative aspect-[16/7] w-full min-w-0 overflow-hidden rounded-lg bg-surface sm:aspect-[16/10] lg:col-span-12'
+              "
+            >
+              <img
+                #heroImg="appImageLoaded"
+                appImageLoaded
+                [appImageLoadedKey]="item().slug"
+                data-testid="launch-hero-image"
+                [ngSrc]="heroSrc"
+                [ngSrcset]="heroSrcset!"
+                [disableOptimizedSrcset]="!heroSrcset"
+                [sizes]="heroSrcset ? heroImageSizes : undefined"
+                [alt]="item().imagemAlt"
+                fill
+                priority
+                appViewTransition="launch-image"
+                [vtSlug]="item().slug"
+                [vtActive]="true"
+                class="terraco-media-zoom relative z-[1] h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+              />
 
-            @if (galleryCount() > 0) {
-              <button
-                type="button"
-                appM3MediaTile
-                cursor="zoom-in"
-                (click)="openGallery.emit(0)"
-                [attr.aria-label]="'Abrir galeria de imagens de ' + item().nome"
-                class="absolute inset-0 z-[2] focus-visible:outline-offset-[-2px]"
-              ></button>
+              @if (galleryCount() > 0) {
+                <button
+                  type="button"
+                  appM3MediaTile
+                  cursor="zoom-in"
+                  (click)="openGallery.emit(0)"
+                  [attr.aria-label]="'Abrir galeria de imagens de ' + item().nome"
+                  class="absolute inset-0 z-[2] focus-visible:outline-offset-[-2px]"
+                ></button>
 
-              <button
-                type="button"
-                appM3Button
-                variant="tonal"
-                (click)="openGallery.emit(0)"
-                class="type-ui-meta absolute right-3 bottom-3 z-10 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated px-3.5 py-1 font-medium text-ink shadow-chip hover:border-border-strong hover:bg-elevated lg:min-h-[38px]"
-              >
-                <app-icon name="gallery" svgClass="h-3.5 w-3.5 shrink-0" />
-                <span class="type-numeric"> {{ galleryCount() }} fotos </span>
-              </button>
-            }
+                <button
+                  type="button"
+                  appM3Button
+                  variant="tonal"
+                  (click)="openGallery.emit(0)"
+                  class="type-ui-meta absolute right-3 bottom-3 z-10 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated px-3.5 py-1 font-medium text-ink shadow-chip hover:border-border-strong hover:bg-elevated lg:min-h-[38px]"
+                >
+                  <app-icon name="gallery" svgClass="h-3.5 w-3.5 shrink-0" />
+                  <span class="type-numeric"> {{ galleryCount() }} fotos </span>
+                </button>
+              }
 
-            <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
-              <app-favorite-button [slug]="item().slug" [nome]="item().nome" />
+              <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
+                <app-favorite-button [slug]="item().slug" [nome]="item().nome" />
+              </div>
             </div>
-          </div>
+          }
 
           @if (heroSecondaryImages().length > 0) {
             <div class="hidden lg:col-span-3 lg:flex lg:flex-col lg:gap-3">
               @for (preview of heroSecondaryImages(); track preview.url) {
+                @let srcset = previewSrcset(preview.url);
                 <button
                   type="button"
                   appM3MediaTile
@@ -81,19 +86,18 @@
                   [attr.aria-label]="'Ampliar foto: ' + preview.alt"
                   class="group relative flex-1 overflow-hidden rounded-md bg-surface"
                 >
-                  <picture class="block h-full w-full">
-                    <source media="(min-width: 1024px)" [attr.srcset]="preview.url" />
-                    <img
-                      src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-                      [alt]="preview.alt"
-                      [attr.width]="preview.width ?? null"
-                      [attr.height]="preview.height ?? null"
-                      loading="lazy"
-                      fetchpriority="low"
-                      decoding="async"
-                      class="terraco-media-zoom h-full w-full rounded-md object-cover object-center group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
-                    />
-                  </picture>
+                  <img
+                    [src]="previewSrc(preview.url)"
+                    [attr.srcset]="srcset"
+                    [attr.sizes]="srcset ? previewImageSizes : null"
+                    [alt]="preview.alt"
+                    [attr.width]="preview.width ?? null"
+                    [attr.height]="preview.height ?? null"
+                    loading="lazy"
+                    fetchpriority="low"
+                    decoding="async"
+                    class="terraco-media-zoom absolute inset-0 h-full w-full rounded-md object-cover object-center group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
+                  />
                 </button>
               }
             </div>

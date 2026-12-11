@@ -1,6 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { buildResponsiveSrcset } from '../../app.config';
 import { LancamentosService, QUICK_NEIGHBORHOODS } from '../../core';
 import { FavoriteButtonComponent } from '../launches/favorite-button.component';
 import { HOME_LEAD_IMAGE_SIZES, resolveLaunchThirdSpec } from '../launches/launch-card.component';
@@ -92,36 +93,40 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
 
           @if (leadLaunch(); as lead) {
             @let leadSpec = leadThirdSpec();
+            @let leadSrcset = leadImageSrcset();
             <article class="hidden lg:col-span-6 lg:block">
-              <div
-                [class.terraco-skeleton]="!heroLeadImg.loaded()"
-                class="group relative aspect-[16/10] overflow-hidden rounded-lg bg-surface"
-              >
-                <a
-                  [routerLink]="['/lancamentos', lead.slug]"
-                  class="relative z-[1] block h-full w-full overflow-hidden rounded-lg"
-                  [attr.aria-label]="'Conhecer ' + lead.nome"
+              @for (leadSrc of [lead.imagem]; track leadSrc) {
+                <div
+                  [class.terraco-skeleton]="!heroLeadImg.loaded()"
+                  class="group relative aspect-[16/10] overflow-hidden rounded-lg bg-surface"
                 >
-                  <img
-                    #heroLeadImg="appImageLoaded"
-                    appImageLoaded
-                    [appImageLoadedKey]="lead.slug"
-                    data-testid="hero-lead-cover-image"
-                    [attr.data-slug]="lead.slug"
-                    [ngSrc]="lead.imagem"
-                    ngSrcset="400w, 640w, 800w, 1200w"
-                    [sizes]="leadImageSizes"
-                    [alt]="lead.imagemAlt"
-                    fill
-                    priority
-                    class="terraco-media-zoom h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
-                  />
-                </a>
+                  <a
+                    [routerLink]="['/lancamentos', lead.slug]"
+                    class="relative z-[1] block h-full w-full overflow-hidden rounded-lg"
+                    [attr.aria-label]="'Conhecer ' + lead.nome"
+                  >
+                    <img
+                      #heroLeadImg="appImageLoaded"
+                      appImageLoaded
+                      [appImageLoadedKey]="lead.slug"
+                      data-testid="hero-lead-cover-image"
+                      [attr.data-slug]="lead.slug"
+                      [ngSrc]="leadSrc"
+                      [ngSrcset]="leadSrcset!"
+                      [disableOptimizedSrcset]="!leadSrcset"
+                      [sizes]="leadSrcset ? leadImageSizes : undefined"
+                      [alt]="lead.imagemAlt"
+                      fill
+                      priority
+                      class="terraco-media-zoom h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+                    />
+                  </a>
 
-                <div class="absolute top-3.5 right-3.5 z-10">
-                  <app-favorite-button [slug]="lead.slug" [nome]="lead.nome" />
+                  <div class="absolute top-3.5 right-3.5 z-10">
+                    <app-favorite-button [slug]="lead.slug" [nome]="lead.nome" />
+                  </div>
                 </div>
-              </div>
+              }
 
               <div class="mt-4 flex flex-col gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -211,6 +216,10 @@ export class HeroSearchComponent {
   );
 
   readonly leadLaunch = computed(() => this.lancamentosService.lancamentos()[0] ?? null);
+  readonly leadImageSrcset = computed(() => {
+    const lead = this.leadLaunch();
+    return lead ? buildResponsiveSrcset(lead.imagem) : undefined;
+  });
   readonly leadThirdSpec = computed(() => {
     const lead = this.leadLaunch();
     return lead ? resolveLaunchThirdSpec(lead) : null;

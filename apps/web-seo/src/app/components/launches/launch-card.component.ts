@@ -8,6 +8,7 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { buildResponsiveSrcset } from '../../app.config';
 import { type LancamentoSummary, buildLaunchShareUrl, formatCurrencyBRL } from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
@@ -71,27 +72,31 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
           class="relative z-[1] block h-full w-full rounded-lg"
           [attr.aria-label]="'Conhecer ' + item.nome"
         >
-          <span
-            [class.terraco-skeleton]="!coverImg.loaded()"
-            class="relative block h-full w-full overflow-hidden rounded-lg"
-          >
-            <img
-              #coverImg="appImageLoaded"
-              appImageLoaded
-              [appImageLoadedKey]="item.slug"
-              data-testid="lancamentos-cover-image"
-              [attr.data-slug]="item.slug"
-              [ngSrc]="item.imagem"
-              ngSrcset="400w, 640w, 800w, 1200w"
-              [sizes]="sizes()"
-              [alt]="item.imagemAlt"
-              fill
-              [priority]="priority()"
-              appViewTransition="launch-image"
-              [vtSlug]="item.slug"
-              class="terraco-media-zoom h-full w-full object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
-            />
-          </span>
+          @let coverSrcset = imageSrcset();
+          @for (coverSrc of [item.imagem]; track coverSrc) {
+            <span
+              [class.terraco-skeleton]="!coverImg.loaded()"
+              class="relative block h-full w-full overflow-hidden rounded-lg"
+            >
+              <img
+                #coverImg="appImageLoaded"
+                appImageLoaded
+                [appImageLoadedKey]="item.slug"
+                data-testid="lancamentos-cover-image"
+                [attr.data-slug]="item.slug"
+                [ngSrc]="coverSrc"
+                [ngSrcset]="coverSrcset!"
+                [disableOptimizedSrcset]="!coverSrcset"
+                [sizes]="coverSrcset ? sizes() : undefined"
+                [alt]="item.imagemAlt"
+                fill
+                [priority]="priority()"
+                appViewTransition="launch-image"
+                [vtSlug]="item.slug"
+                class="terraco-media-zoom h-full w-full object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+              />
+            </span>
+          }
         </a>
 
         <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
@@ -226,6 +231,7 @@ export class LaunchCardComponent {
 
   readonly thirdSpec = computed(() => resolveLaunchThirdSpec(this.launch()));
   readonly shareUrl = computed(() => buildLaunchShareUrl(this.launch().slug, this.isBrowser));
+  readonly imageSrcset = computed(() => buildResponsiveSrcset(this.launch().imagem));
 
   activateTransition(): void {
     this.viewTransitionState.activate(this.launch().slug);

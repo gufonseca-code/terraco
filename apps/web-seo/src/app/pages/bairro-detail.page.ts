@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { type Params, RouterLink } from '@angular/router';
+import { buildResponsiveSrcset } from '../app.config';
 import { BairroDetailSkeletonComponent } from '../components/bairros/bairro-detail-skeleton.component';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { LaunchMapComponent } from '../components/launches/launch-map.component';
@@ -79,6 +80,7 @@ export class BairroDetailPageComponent {
 
   readonly slug = input<string>('');
   readonly boundaryAttempt = signal<number>(0);
+  readonly responsiveSrcset = buildResponsiveSrcset;
 
   readonly bairro = computed(() => this.bairrosService.getBySlug(this.slug()));
   readonly isLoadingBairro = computed<boolean>(
