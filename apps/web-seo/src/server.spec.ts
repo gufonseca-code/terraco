@@ -89,7 +89,12 @@ interface FirebaseConfig {
     rules: string;
   };
   emulators?: Record<string, unknown>;
-  hosting?: unknown;
+  hosting?: {
+    target?: string;
+    public?: string;
+    rewrites?: unknown;
+    redirects?: { destination?: string; type?: number }[];
+  }[];
 }
 
 describe('Express server security headers & CSP parity', () => {
@@ -328,11 +333,22 @@ describe('Express server security headers & CSP parity', () => {
     expect(resolveBuildLastMod({}, '/nonexistent/path/server.mjs')).toBeUndefined();
   });
 
-  it('removes legacy Hosting config from firebase.json and deletes shadowed public/robots.txt', () => {
+  it('keeps firebase.json Hosting as a redirect-only target and deletes shadowed public/robots.txt', () => {
     const firebaseJsonPath = resolve(import.meta.dirname, '../../../firebase.json');
     const firebaseConfig = JSON.parse(readFileSync(firebaseJsonPath, 'utf-8')) as FirebaseConfig;
 
-    expect(firebaseConfig.hosting).toBeUndefined();
+    // The site itself is served by App Hosting; the single Firebase Hosting
+    // target exists only to 301-redirect www (and any other hosted path) to
+    // the canonical apex origin. It must never serve the app (no rewrites).
+    expect(firebaseConfig.hosting).toHaveLength(1);
+    expect(firebaseConfig.hosting?.[0]?.target).toBe('web-seo');
+    expect(firebaseConfig.hosting?.[0]?.public).toBe('infra/hosting-redirect');
+    expect(firebaseConfig.hosting?.[0]?.rewrites).toBeUndefined();
+    expect(firebaseConfig.hosting?.[0]?.redirects?.length).toBeGreaterThan(0);
+    for (const redirect of firebaseConfig.hosting?.[0]?.redirects ?? []) {
+      expect(redirect.destination).toContain('https://meuterraco.com.br');
+      expect(redirect.type).toBe(301);
+    }
     expect(firebaseConfig.apphosting?.backendId).toBe('terraco');
     expect(firebaseConfig.apphosting?.rootDir).toBe('/apps/web-seo');
     expect(firebaseConfig.firestore?.rules).toBe('firestore.rules');

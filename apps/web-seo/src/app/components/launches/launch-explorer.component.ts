@@ -74,12 +74,12 @@ export class LaunchExplorerComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
-  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly utmService = inject(UtmService);
-  private readonly searchUrlSync = h.createDebouncedTask();
-  private pendingUrlSearchSync: string | null = null;
+  readonly searchUrlSync = h.createDebouncedTask();
+  pendingUrlSearchSync: string | null = null;
 
   readonly lancamentos = this.lancamentosService.lancamentos;
   readonly breadcrumbs: readonly BreadcrumbItem[] = h.EXPLORER_BREADCRUMBS;
@@ -110,6 +110,15 @@ export class LaunchExplorerComponent {
   readonly parkingMenuOpen = signal(false);
   readonly deliveryMenuOpen = signal(false);
   readonly sortMenuOpen = signal(false);
+  private readonly dropdownMenus = {
+    neighborhood: this.neighborhoodMenuOpen,
+    tipologia: this.tipologiaMenuOpen,
+    price: this.priceMenuOpen,
+    area: this.areaMenuOpen,
+    parking: this.parkingMenuOpen,
+    delivery: this.deliveryMenuOpen,
+    sort: this.sortMenuOpen,
+  };
   readonly mobileFiltersOpen = signal(false);
   readonly viewMode = signal<h.ExplorerViewMode>('lista');
   readonly isMapView = computed(() => this.viewMode() === 'mapa');
@@ -123,7 +132,7 @@ export class LaunchExplorerComponent {
   readonly neighborhoodOptions = computed(() =>
     h.buildNeighborhoodOptions(this.quickNeighborhoods()),
   );
-  private readonly knownNeighborhoodNames = computed(() =>
+  readonly knownNeighborhoodNames = computed(() =>
     h.collectKnownNeighborhoodNames(
       this.quickNeighborhoods(),
       this.lancamentos(),
@@ -132,7 +141,7 @@ export class LaunchExplorerComponent {
     ),
   );
 
-  private readonly snapshot = computed(() => h.readExplorerFilterSnapshot(this.lancamentosService));
+  readonly snapshot = computed(() => h.readExplorerFilterSnapshot(this.lancamentosService));
   readonly hasActiveNeighborhood = computed(() => this.bairroFilter().trim().length > 0);
   readonly selectedValues = computed(() =>
     h.buildExplorerSelectedValues(this.quickNeighborhoods(), this.snapshot()),
@@ -193,49 +202,19 @@ export class LaunchExplorerComponent {
     viewChild<FilterDropdownComponent>('tipologiaDropdownRef');
   readonly mobileFiltersTriggerRef =
     viewChild<ElementRef<HTMLButtonElement>>('mobileFiltersTriggerRef');
-  private readonly activeFilterChips =
-    viewChildren<ElementRef<HTMLButtonElement>>('activeFilterChip');
-  private readonly pendingChipFocusIndex = signal<number | null>(null);
-  private suppressInboundPromotion = false;
+  readonly activeFilterChips = viewChildren<ElementRef<HTMLButtonElement>>('activeFilterChip');
+  readonly pendingChipFocusIndex = signal<number | null>(null);
+  suppressInboundPromotion = false;
 
   constructor() {
     this.destroyRef.onDestroy(() => this.searchUrlSync.cancel());
 
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((map) => {
-      const result = h.applyExplorerQueryParamSync(map, this.lancamentosService, {
-        currentInput: this.searchInput(),
-        pendingSyncedQ: this.pendingUrlSearchSync,
-        hasPendingDebounce: this.searchUrlSync.isPending(),
-      });
-      this.pendingUrlSearchSync = result.nextPendingSyncedQ;
-      if (result.shouldOverwriteInput) {
-        this.searchUrlSync.cancel();
-        this.searchInput.set(result.parsed.q);
-      }
-      this.viewMode.set(result.parsed.visao);
-      const rawParsed = h.parseExplorerQueryParams(map);
-      const { params: parsed, promoted } = this.suppressInboundPromotion
-        ? { params: rawParsed, promoted: false }
-        : h.promoteNeighborhoodQueryParam(rawParsed, this.knownNeighborhoodNames());
-      h.applyExplorerParamsToService(this.lancamentosService, parsed);
-      this.searchInput.set(parsed.q);
-      this.viewMode.set(parsed.visao);
-      if (promoted && this.isBrowser) {
-        this.syncQueryParams({ q: '', bairro: parsed.bairro });
-      }
+      h.handleExplorerQueryParamMap(map, this.lancamentosService, this);
     });
 
     afterRenderEffect(() => {
-      const removedIndex = this.pendingChipFocusIndex();
-      if (removedIndex === null) return;
-      this.pendingChipFocusIndex.set(null);
-      if (!this.isBrowser) return;
-      h.restoreDismissedChipFocus(
-        this.document,
-        this.activeFilterChips().map((ref) => ref.nativeElement),
-        removedIndex,
-        this.mobileFiltersTriggerRef()?.nativeElement,
-      );
+      h.handleExplorerDismissedChipFocus(this, this.document);
     });
   }
 
@@ -272,18 +251,7 @@ export class LaunchExplorerComponent {
   }
 
   closeOtherMenus(except?: DropdownKey): void {
-    h.closeDropdownStates(
-      {
-        neighborhood: this.neighborhoodMenuOpen,
-        tipologia: this.tipologiaMenuOpen,
-        price: this.priceMenuOpen,
-        area: this.areaMenuOpen,
-        parking: this.parkingMenuOpen,
-        delivery: this.deliveryMenuOpen,
-        sort: this.sortMenuOpen,
-      },
-      except,
-    );
+    h.closeDropdownStates(this.dropdownMenus, except);
   }
 
   openMobileFilters(): void {
@@ -408,22 +376,7 @@ export class LaunchExplorerComponent {
     this.syncQueryParams(h.applyExplorerPresetOption(this.lancamentosService, kind, value));
   }
 
-  private syncQueryParams(updates: h.ExplorerQueryParamUpdates): void {
-    this.searchUrlSync.cancel();
-    this.suppressInboundPromotion = true;
-    void h
-      .navigateExplorerQueryParams(
-        this.router,
-        this.route,
-        this.snapshot(),
-        this.searchInput(),
-        this.viewMode(),
-        updates,
-        (q) => (this.pendingUrlSearchSync = q),
-        () => this.pendingUrlSearchSync,
-      )
-      .finally(() => {
-        this.suppressInboundPromotion = false;
-      });
+  syncQueryParams(updates: h.ExplorerQueryParamUpdates): void {
+    h.syncExplorerQueryParams(this.router, this.route, this, updates);
   }
 }

@@ -28,8 +28,6 @@ describe('sitemap-builder', () => {
     it('omits <lastmod> on static routes and items without updatedAt when defaultLastMod is not passed', () => {
       const undatedLaunches = LANCAMENTOS.map((item) => ({ ...item, updatedAt: undefined }));
       const xml = buildSitemapXml(siteUrl, undatedLaunches, BAIRROS_BH);
-    it('emits explicit legal <lastmod> dates and omits <lastmod> on undated hub and detail routes when defaultLastMod is not passed', () => {
-      const xml = buildSitemapXml(siteUrl, LANCAMENTOS, BAIRROS_BH);
 
       expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
       expect(xml).toContain(
@@ -52,6 +50,51 @@ describe('sitemap-builder', () => {
 
       const lastmods = Array.from(xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)).map((m) => m[1]);
       expect(lastmods).toEqual([
+        LEGAL_REVISIONS.privacidade.lastMod,
+        LEGAL_REVISIONS.termos.lastMod,
+      ]);
+    });
+
+    it('emits explicit legal <lastmod> dates and omits <lastmod> on undated hub and detail routes when defaultLastMod is not passed', () => {
+      const xml = buildSitemapXml(siteUrl, LANCAMENTOS, BAIRROS_BH);
+      // All four launches carry updatedAt 2026-12-10, so the home and
+      // /lancamentos hubs derive that date; the bairros have no updatedAt.
+      const launchLastMod = formatLastMod(LANCAMENTOS[0]?.updatedAt);
+      expect(launchLastMod).toBe('2026-12-10');
+
+      expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+      expect(xml).toContain(
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+      );
+      expect(xml).toContain(
+        `<loc>https://meuterraco.com.br</loc>\n    <lastmod>${launchLastMod}</lastmod>`,
+      );
+      expect(xml).toContain(
+        `<loc>https://meuterraco.com.br/lancamentos</loc>\n    <lastmod>${launchLastMod}</lastmod>`,
+      );
+      expect(xml).toContain('<loc>https://meuterraco.com.br/bairros</loc>\n  </url>');
+      expect(xml).toContain(
+        `<loc>https://meuterraco.com.br/privacidade</loc>\n    <lastmod>${LEGAL_REVISIONS.privacidade.lastMod}</lastmod>`,
+      );
+      expect(xml).toContain(
+        `<loc>https://meuterraco.com.br/termos</loc>\n    <lastmod>${LEGAL_REVISIONS.termos.lastMod}</lastmod>`,
+      );
+      expect(xml).toContain(
+        `<loc>https://meuterraco.com.br/lancamentos/prime-view</loc>\n    <lastmod>${launchLastMod}</lastmod>`,
+      );
+      expect(xml).toContain('<loc>https://meuterraco.com.br/bairros/estoril</loc>\n  </url>');
+      expect(xml).toContain(
+        '<image:loc>https://meuterraco.com.br/images/lancamentos/prime-view/cover.webp</image:loc>',
+      );
+
+      const lastmods = Array.from(xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)).map((m) => m[1]);
+      expect(lastmods).toEqual([
+        launchLastMod,
+        launchLastMod,
+        launchLastMod,
+        launchLastMod,
+        launchLastMod,
+        launchLastMod,
         LEGAL_REVISIONS.privacidade.lastMod,
         LEGAL_REVISIONS.termos.lastMod,
       ]);

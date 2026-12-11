@@ -15,8 +15,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadCatalog } from './catalog-loader.mjs';
-import { pathToFileURL } from 'node:url';
 import { loadBairros, loadLancamentos } from './catalog-loader.mjs';
 import { ROOT_DIR } from './lib/script-utils.mjs';
 import { verifyCspScriptHashes } from './sync-csp-hashes.mjs';
@@ -198,6 +196,8 @@ function verifyDetailSocialMeta(html, routeLabel, errors) {
   if (!twitterImageAlt) {
     errors.push(`${routeLabel}: missing or empty meta name="twitter:image:alt"`);
   }
+}
+
 function hasElementId(html, id) {
   const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`\\bid=["']${escaped}["']`).test(html);
@@ -233,6 +233,10 @@ function hasFaqPageJsonLd(html) {
       }
     } catch {
       // Ignore malformed JSON-LD blocks here; other checks cover them
+    }
+  }
+  return false;
+}
 export function extractMainHtml(html) {
   const match = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
   return match ? match[1] : null;
@@ -312,6 +316,8 @@ export function verifyLaunchFaqAndStickyNav(slug, html, expectedFaqs, errors) {
       }
     }
   }
+}
+
 function findMatchingBairroGuide(launch, bairros) {
   const byMatchList = bairros.find(
     (guide) => Array.isArray(guide.matchBairros) && guide.matchBairros.includes(launch.bairro),
@@ -670,17 +676,6 @@ export async function main() {
       }
     }
 
-    const plantas = Array.isArray(launch.plantas) ? launch.plantas : [];
-    for (const planta of plantas) {
-      if (!htmlContainsText(html, planta.titulo)) {
-        errors.push(
-          `/lancamentos/${launch.slug}: missing floor plan "${planta.titulo}" in prerendered HTML`,
-        );
-      } else {
-        totalVerifiedFloorPlans += 1;
-      }
-    }
-
     const launchRouteLabel = `/lancamentos/${launch.slug}`;
     const launchGraph = extractJsonLdGraph(html, launchRouteLabel, errors);
     if (launchGraph) {
@@ -941,11 +936,9 @@ export async function main() {
   );
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-const isMainModule =
-  typeof process.argv[1] === 'string' && import.meta.url === pathToFileURL(process.argv[1]).href;
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
-if (isMainModule) {
+if (isMain) {
   main().catch((err) => {
     console.error('Prerender HTML verification errored:', err);
     process.exit(1);

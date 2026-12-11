@@ -42,6 +42,16 @@ function flushMicrotasksAndTimers(ms = 50): Promise<void> {
   });
 }
 
+async function waitFor(condition: () => boolean, timeoutMs = 1000): Promise<void> {
+  const start = Date.now();
+  while (!condition()) {
+    if (Date.now() - start > timeoutMs) {
+      throw new Error('waitFor timed out waiting for the expected route-change state');
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
+
 describe('FocusNavigationService', () => {
   let service: FocusNavigationService;
   let doc: Document;
@@ -267,7 +277,9 @@ describe('FocusNavigationService', () => {
       // Subsequent route change
       doc.title = 'Lançamentos | Terraço';
       mockRouter.events$.next(new NavigationEnd(2, '/lancamentos', '/lancamentos'));
-      await flushMicrotasksAndTimers(50);
+      await waitFor(
+        () => doc.activeElement === h1 && service.routeAnnouncement() === 'Lançamentos | Terraço',
+      );
 
       expect(h1.getAttribute('tabindex')).toBe('-1');
       expect(doc.activeElement).toBe(h1);
@@ -287,7 +299,9 @@ describe('FocusNavigationService', () => {
 
       doc.title = 'Página | Terraço';
       mockRouter.events$.next(new NavigationEnd(2, '/termos', '/termos'));
-      await flushMicrotasksAndTimers(50);
+      await waitFor(
+        () => doc.activeElement === main && service.routeAnnouncement() === 'Página | Terraço',
+      );
 
       expect(doc.activeElement).toBe(main);
       expect(service.routeAnnouncement()).toBe('Página | Terraço');
@@ -308,7 +322,7 @@ describe('FocusNavigationService', () => {
 
       doc.title = 'Terraço';
       mockRouter.events$.next(new NavigationEnd(2, '/#descoberta-guiada', '/#descoberta-guiada'));
-      await flushMicrotasksAndTimers(50);
+      await waitFor(() => doc.activeElement === target);
 
       expect(doc.activeElement).toBe(target);
       expect(target.getAttribute('tabindex')).toBe('-1');
@@ -363,7 +377,9 @@ describe('FocusNavigationService', () => {
       expect(doc.activeElement).not.toBe(h1);
 
       resolveTransition();
-      await flushMicrotasksAndTimers(50);
+      await waitFor(
+        () => doc.activeElement === h1 && service.routeAnnouncement() === 'Prime View | Terraço',
+      );
 
       expect(doc.activeElement).toBe(h1);
       expect(service.routeAnnouncement()).toBe('Prime View | Terraço');

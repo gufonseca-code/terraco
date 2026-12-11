@@ -371,6 +371,7 @@ describe('server-security', () => {
         ),
       ).toBe(false);
 
+      // Spoofed leftmost entries are ignored: the trusted rightmost hop is canonical.
       expect(
         isRequestHostAllowed(
           {
@@ -379,13 +380,13 @@ describe('server-security', () => {
           },
           { env: prodEnv },
         ),
-      ).toBe(false);
+      ).toBe(true);
 
       expect(
         isRequestHostAllowed(
           {
             host: 'meuterraco.com.br',
-            'x-forwarded-host': 'STAGING.MEUTERRACO.COM.BR:443, proxy.internal',
+            'x-forwarded-host': 'proxy.internal, STAGING.MEUTERRACO.COM.BR:443',
           },
           { env: prodEnv },
         ),
@@ -408,7 +409,7 @@ describe('server-security', () => {
           { host: 'meuterraco.com.br', 'x-forwarded-host': ', meuterraco.com.br' },
           { env: prodEnv },
         ),
-      ).toBe(false);
+      ).toBe(true);
       expect(
         isRequestHostAllowed(
           { host: 'meuterraco.com.br', 'x-forwarded-host': 'meuterraco.com.br/evil' },

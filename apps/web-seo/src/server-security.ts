@@ -81,13 +81,39 @@ type ParsedHeaderResult =
 function parseHostHeaderValue(
   rawHeader: string | readonly string[] | undefined,
 ): ParsedHeaderResult {
-  const raw = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
-  if (typeof raw !== 'string' || raw.trim() === '') {
+  // Trust the rightmost proxy hop, matching parseHostname/extractEffectiveHostname
+  // and isHttpsRequest: a client can spoof leftmost entries, but the trusted
+  // reverse proxy appends the real host last.
+  const rawValues = Array.isArray(rawHeader)
+    ? rawHeader
+    : typeof rawHeader === 'string'
+      ? [rawHeader]
+      : [];
+
+  let rightmostEntry = '';
+  for (let i = rawValues.length - 1; i >= 0; i--) {
+    const value = rawValues[i];
+    if (typeof value !== 'string') {
+      continue;
+    }
+    const parts = value.split(',');
+    for (let j = parts.length - 1; j >= 0; j--) {
+      const candidate = parts[j]?.trim() ?? '';
+      if (candidate) {
+        rightmostEntry = candidate;
+        break;
+      }
+    }
+    if (rightmostEntry) {
+      break;
+    }
+  }
+
+  if (!rightmostEntry) {
     return { status: 'absent' };
   }
 
-  const firstEntry = raw.split(',')[0] ?? '';
-  const hostname = parseValidatedHostEntry(firstEntry);
+  const hostname = parseValidatedHostEntry(rightmostEntry);
   if (!hostname) {
     return { status: 'invalid' };
   }

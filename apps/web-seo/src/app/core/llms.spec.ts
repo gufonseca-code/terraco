@@ -167,6 +167,6 @@ describe('llms server cache & fallback', () => {
     expect(artifacts.llmsTxt).toContain('Brumadinho 165');
     expect(artifacts.launchesBySlug.has('upside-square')).toBe(true);
     expect(artifacts.bairrosBySlug.has('estoril')).toBe(true);
-    expect(artifacts.lastModifiedHeader).toBe('Thu, 10 Sep 2026 10:00:00 GMT');
+    expect(artifacts.lastModifiedHeader).toBe('Thu, 10 Dec 2026 00:00:00 GMT');
   });
 });

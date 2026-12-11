@@ -289,7 +289,7 @@ describe('FavoritesTrayComponent', () => {
     await fixture.whenStable();
 
     expect(component.savedCount()).toBe(1);
-    expect(component.comparisonShareUrl()).toContain('/lancamentos?comparar=prime-view');
+    expect(component.comparisonShareUrl()).toContain('/comparar?comparar=prime-view');
     expect(component.comparisonShareUrl()).not.toContain('removed-slug');
   });
 
