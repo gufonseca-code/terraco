@@ -34,6 +34,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     },
     published: true,
     order: 0,
+    updatedAt: '2026-12-10T00:00:00.000Z',
     faqs: [
       {
         pergunta: 'Como é morar no bairro Estoril em Belo Horizonte?',
@@ -88,6 +89,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     },
     published: true,
     order: 1,
+    updatedAt: '2026-12-10T00:00:00.000Z',
     faqs: [
       {
         pergunta: 'Como é a localização e o acesso do bairro Prado em BH?',
@@ -142,6 +144,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     },
     published: true,
     order: 2,
+    updatedAt: '2026-12-10T00:00:00.000Z',
     faqs: [
       {
         pergunta: 'Por que o Santa Efigênia é tão procurado para morar e investir?',
@@ -196,6 +199,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     },
     published: true,
     order: 3,
+    updatedAt: '2026-12-10T00:00:00.000Z',
     faqs: [
       {
         pergunta: 'Onde fica localizado o bairro Serrano em Belo Horizonte?',
@@ -251,6 +255,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     },
     published: true,
     order: 4,
+    updatedAt: '2026-12-10T00:00:00.000Z',
     faqs: [
       {
         pergunta: 'Por que o Buritis é um dos bairros mais buscados de BH?',

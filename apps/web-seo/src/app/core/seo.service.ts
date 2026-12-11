@@ -110,7 +110,9 @@ export class SeoService {
       imageAlt: `Lançamentos imobiliários em Belo Horizonte — ${SITE_NAME}`,
     });
 
-    this.upsertJsonLd(buildLancamentosJsonLd(description, lancamentos));
+    this.upsertJsonLd(
+      buildLancamentosJsonLd(description, lancamentos, { isFiltered: options?.isFiltered }),
+    );
   }
 
   updateBairrosIndexMeta(bairros: readonly BairroSummary[]): void {

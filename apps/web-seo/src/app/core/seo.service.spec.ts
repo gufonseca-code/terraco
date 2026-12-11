@@ -9,8 +9,10 @@ import {
   DEFAULT_LAUNCH_OG_IMAGE_URL,
   DEFAULT_OG_IMAGE_HEIGHT,
   DEFAULT_OG_IMAGE_WIDTH,
+  ORGANIZATION_ID,
   SITE_NAME,
   SITE_URL,
+  WEBSITE_ID,
 } from './site.config';
 
 const MIN_TITLE_LENGTH = 30;
@@ -296,7 +298,7 @@ describe('SeoService', () => {
       );
     });
 
-    it('sets robots to noindex, follow while preserving canonical /lancamentos and filtered ItemList when catalog is filtered', () => {
+    it('sets robots to noindex, follow while preserving canonical /lancamentos and SearchResultsPage JSON-LD when catalog is filtered', () => {
       const estorilLaunches = LANCAMENTOS.filter((item) => item.bairro === 'Estoril');
       expect(estorilLaunches.length).toBeGreaterThan(0);
       expect(estorilLaunches.length).toBeLessThan(LANCAMENTOS.length);
@@ -307,14 +309,35 @@ describe('SeoService', () => {
       expect(getCanonicalHref()).toBe(`${SITE_URL}/lancamentos`);
 
       const graph = getSingleJsonLdGraph();
-      const collection = graph.find((node) => node['@type'] === 'CollectionPage');
-      expect(collection?.['mainEntity']).toMatchObject({
+      const searchPage = graph.find((node) => node['@type'] === 'SearchResultsPage');
+      expect(searchPage).toBeDefined();
+      expect(graph.find((node) => node['@type'] === 'CollectionPage')).toBeUndefined();
+      expect(searchPage?.['name']).toBe(
+        `Resultados de busca: Lançamentos em Belo Horizonte | ${SITE_NAME}`,
+      );
+      expect(searchPage?.['description']).not.toBe(getMetaDescription());
+      expect(searchPage?.['mainEntity']).toMatchObject({
         '@type': 'ItemList',
         numberOfItems: estorilLaunches.length,
       });
+      const firstListItem = (
+        (searchPage?.['mainEntity'] as Record<string, unknown>)['itemListElement'] as Record<
+          string,
+          unknown
+        >[]
+      )[0];
+      expect(firstListItem?.['item']).toMatchObject({
+        '@type': 'RealEstateListing',
+        provider: { '@id': ORGANIZATION_ID },
+      });
+      expect(graph.find((node) => node['@id'] === ORGANIZATION_ID)).toBeDefined();
+      expect(graph.find((node) => node['@id'] === WEBSITE_ID)).toBeDefined();
 
       service.updateLancamentosMeta(LANCAMENTOS, { isFiltered: false });
       expect(getMetaContent('name="robots"')).toBe('index, follow');
+      const unfilteredGraph = getSingleJsonLdGraph();
+      expect(unfilteredGraph.find((node) => node['@type'] === 'CollectionPage')).toBeDefined();
+      expect(unfilteredGraph.find((node) => node['@type'] === 'SearchResultsPage')).toBeUndefined();
     });
 
     it('sets complete Open Graph, Twitter, robots, and canonical tags for /bairros', () => {
@@ -887,6 +910,52 @@ describe('SeoService', () => {
       expect(scripts).toHaveLength(1);
       expect(scripts[0]?.textContent).not.toContain('</script>');
       expect(scripts[0]?.textContent).toContain('\\u003c/script>');
+    });
+
+    it('emits shared #organization and #website nodes on all non-home routes and dateModified on static neighborhood routes', () => {
+      const firstLaunch = LANCAMENTOS[0]!;
+      const secondLaunch = LANCAMENTOS[1]!;
+
+      const routes: readonly [string, () => void][] = [
+        ['/lancamentos', () => service.updateLancamentosMeta(LANCAMENTOS)],
+        ['/bairros', () => service.updateBairrosIndexMeta(BAIRROS_BH)],
+        [`/lancamentos/${firstLaunch.slug}`, () => service.updateLancamentoDetailMeta(firstLaunch)],
+        ['/privacidade', () => service.updateLegalMeta('privacidade')],
+        [
+          '/comparar',
+          () => service.updateComparisonMeta([firstLaunch, secondLaunch], [firstLaunch.slug]),
+        ],
+      ];
+
+      for (const [label, applyMeta] of routes) {
+        applyMeta();
+        const graph = getSingleJsonLdGraph();
+        expect(
+          graph.find(
+            (node) => node['@type'] === 'RealEstateAgent' && node['@id'] === ORGANIZATION_ID,
+          ),
+          `${label}: missing #organization node`,
+        ).toBeDefined();
+        expect(
+          graph.find((node) => node['@type'] === 'WebSite' && node['@id'] === WEBSITE_ID),
+          `${label}: missing #website node`,
+        ).toBeDefined();
+      }
+
+      for (const bairro of BAIRROS_BH) {
+        service.updateBairroMeta(bairro, []);
+        const graph = getSingleJsonLdGraph();
+        const webPage = graph.find((node) => node['@type'] === 'WebPage');
+        expect(webPage?.['dateModified']).toBe(bairro.updatedAt);
+        expect(
+          graph.find(
+            (node) => node['@type'] === 'RealEstateAgent' && node['@id'] === ORGANIZATION_ID,
+          ),
+        ).toBeDefined();
+        expect(
+          graph.find((node) => node['@type'] === 'WebSite' && node['@id'] === WEBSITE_ID),
+        ).toBeDefined();
+      }
     });
   });
 

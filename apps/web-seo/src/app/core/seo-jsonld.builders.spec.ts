@@ -671,10 +671,13 @@ describe('seo-jsonld.builders', () => {
     expect(noImageComplex['image']).toBeUndefined();
   });
 
-  it('emits Place and WebPage nodes with GeoCoordinates and optional dateModified for all 5 bairros including buritis', () => {
+  it('emits Place and WebPage nodes with GeoCoordinates and dateModified for all 5 bairros including buritis', () => {
     expect(BAIRROS_BH).toHaveLength(5);
 
     for (const bairro of BAIRROS_BH) {
+      expect(typeof bairro.updatedAt).toBe('string');
+      expect(Number.isNaN(Date.parse(bairro.updatedAt!))).toBe(false);
+
       const graph = buildBairroJsonLd(bairro, [])['@graph'] as Record<string, unknown>[];
       const pageUrl = `${SITE_URL}/bairros/${bairro.slug}`;
       const webPage = graph.find((node) => node['@type'] === 'WebPage');
@@ -687,8 +690,8 @@ describe('seo-jsonld.builders', () => {
         inLanguage: 'pt-BR',
         isPartOf: { '@id': `${SITE_URL}/#website` },
         about: { '@id': `${pageUrl}#place` },
+        dateModified: bairro.updatedAt,
       });
-      expect(webPage?.['dateModified']).toBeUndefined();
 
       expect(place).toMatchObject({
         '@type': 'Place',
@@ -716,6 +719,12 @@ describe('seo-jsonld.builders', () => {
     expect(buritisWebPage?.['dateModified']).toBe(updatedTimestamp);
     expect(buritisPlace?.['geo']).toBeUndefined();
     expect(buritisGraph.find((node) => node['@type'] === 'ItemList')).toBeUndefined();
+
+    const undatedBuritisGraph = buildBairroJsonLd({ ...buritis, updatedAt: undefined }, [])[
+      '@graph'
+    ] as Record<string, unknown>[];
+    const undatedWebPage = undatedBuritisGraph.find((node) => node['@type'] === 'WebPage');
+    expect(undatedWebPage?.['dateModified']).toBeUndefined();
   });
 
   it('builds numbered BreadcrumbList items starting with Início across all breadcrumb-emitting builders', () => {
@@ -811,8 +820,23 @@ describe('seo-jsonld.builders', () => {
       itemListElement: LANCAMENTOS.slice(0, 2).map((item, index) => ({
         '@type': 'ListItem',
         position: index + 1,
+        name: item.nome,
         url: `${SITE_URL}/lancamentos/${item.slug}`,
-        name: `${item.nome} — ${item.bairro}, ${item.cidade}`,
+        item: {
+          '@type': 'RealEstateListing',
+          name: `${item.nome} — ${item.bairro}, ${item.cidade}`,
+          description: item.resumo,
+          url: `${SITE_URL}/lancamentos/${item.slug}`,
+          image: `${SITE_URL}${item.imagem}`,
+          offers: {
+            '@type': 'Offer',
+            priceCurrency: 'BRL',
+            price: item.precoAPartirDe,
+            availability: resolveLaunchOfferAvailability(item),
+            url: `${SITE_URL}/lancamentos/${item.slug}`,
+          },
+          provider: { '@id': ORGANIZATION_ID },
+        },
       })),
     });
 
@@ -896,5 +920,133 @@ describe('seo-jsonld.builders', () => {
       url: `${SITE_URL}/lancamentos/${baseLaunch.slug}`,
     });
     expect(comparisonUnpricedListing['offers']).toBeUndefined();
+  });
+
+  it('defines #organization and #website nodes inline with zero unresolved @id references across all builders', () => {
+    const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+    const firstLaunch = LANCAMENTOS[0]!;
+    const comparisonUrl = `${SITE_URL}/comparar?comparar=${firstLaunch.slug}`;
+
+    const payloads: readonly [string, Record<string, unknown>][] = [
+      ['home', buildHomeJsonLd('Descrição home')],
+      ['lancamentos', buildLancamentosJsonLd('Descrição lançamentos', LANCAMENTOS)],
+      [
+        'lancamentos-filtered',
+        buildLancamentosJsonLd('Descrição lançamentos', [firstLaunch], { isFiltered: true }),
+      ],
+      ['bairros', buildBairrosJsonLd('Descrição bairros', BAIRROS_BH)],
+      ['bairro-detail', buildBairroJsonLd(estoril, LANCAMENTOS)],
+      [
+        'legal',
+        buildLegalJsonLd(
+          '/privacidade',
+          `Política de Privacidade | ${SITE_NAME}`,
+          'Política de Privacidade',
+          'Descrição privacidade',
+        ),
+      ],
+      ['launch-detail', buildLaunchJsonLd(firstLaunch)],
+      ['comparison', buildComparisonJsonLd(LANCAMENTOS.slice(0, 2), comparisonUrl)],
+    ];
+
+    const collectIdReferences = (value: unknown, refs: Set<string>): void => {
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          collectIdReferences(item, refs);
+        }
+        return;
+      }
+      if (!value || typeof value !== 'object') {
+        return;
+      }
+      const record = value as Record<string, unknown>;
+      const keys = Object.keys(record);
+      if (keys.length === 1 && keys[0] === '@id' && typeof record['@id'] === 'string') {
+        refs.add(record['@id']);
+        return;
+      }
+      for (const nested of Object.values(record)) {
+        collectIdReferences(nested, refs);
+      }
+    };
+
+    for (const [label, payload] of payloads) {
+      const graph = payload['@graph'] as Record<string, unknown>[];
+      const definedIds = new Set(
+        graph
+          .map((node) => node['@id'])
+          .filter((id): id is string => typeof id === 'string' && id.length > 0),
+      );
+      const referencedIds = new Set<string>();
+      collectIdReferences(graph, referencedIds);
+
+      const agent = graph.find(
+        (node) => node['@type'] === 'RealEstateAgent' && node['@id'] === ORGANIZATION_ID,
+      );
+      const website = graph.find(
+        (node) => node['@type'] === 'WebSite' && node['@id'] === WEBSITE_ID,
+      );
+
+      expect(agent, `${label}: missing #organization RealEstateAgent node`).toBeDefined();
+      expect(website, `${label}: missing #website WebSite node`).toBeDefined();
+      expect(website?.['publisher']).toEqual({ '@id': ORGANIZATION_ID });
+
+      for (const ref of referencedIds) {
+        expect(definedIds.has(ref), `${label}: unresolved @id reference "${ref}"`).toBe(true);
+      }
+    }
+  });
+
+  it('emits SearchResultsPage with filtered metadata and rich RealEstateListing items when buildLancamentosJsonLd is filtered', () => {
+    const baseLaunch = LANCAMENTOS[0]!;
+    const unpricedExternalLaunch = {
+      ...baseLaunch,
+      imagem: 'https://cdn.example.com/launches/custom.webp',
+      precoAPartirDe: undefined,
+    };
+    const unfilteredDescription = 'Descrição completa do catálogo';
+
+    const filteredGraph = buildLancamentosJsonLd(
+      unfilteredDescription,
+      [baseLaunch, unpricedExternalLaunch],
+      { isFiltered: true },
+    )['@graph'] as Record<string, unknown>[];
+    const searchPage = filteredGraph.find((node) => node['@type'] === 'SearchResultsPage');
+
+    expect(searchPage).toBeDefined();
+    expect(filteredGraph.find((node) => node['@type'] === 'CollectionPage')).toBeUndefined();
+    expect(searchPage?.['url']).toBe(`${SITE_URL}/lancamentos`);
+    expect(searchPage?.['name']).toBe(
+      `Resultados de busca: Lançamentos em Belo Horizonte | ${SITE_NAME}`,
+    );
+    expect(searchPage?.['description']).not.toBe(unfilteredDescription);
+    expect(searchPage?.['description']).toContain('2 empreendimentos encontrados');
+
+    const mainEntity = searchPage?.['mainEntity'] as Record<string, unknown>;
+    const items = (mainEntity?.['itemListElement'] ?? []) as Record<string, unknown>[];
+    expect(items).toHaveLength(2);
+
+    const firstListing = items[0]?.['item'] as Record<string, unknown>;
+    expect(firstListing['@type']).toBe('RealEstateListing');
+    expect(firstListing['image']).toBe(`${SITE_URL}${baseLaunch.imagem}`);
+    expect(firstListing['offers']).toMatchObject({
+      '@type': 'Offer',
+      priceCurrency: 'BRL',
+      price: baseLaunch.precoAPartirDe,
+    });
+    expect(firstListing['provider']).toEqual({ '@id': ORGANIZATION_ID });
+
+    const secondListing = items[1]?.['item'] as Record<string, unknown>;
+    expect(secondListing['image']).toBe('https://cdn.example.com/launches/custom.webp');
+    expect(secondListing['offers']).toBeUndefined();
+
+    const emptyFilteredGraph = buildLancamentosJsonLd(unfilteredDescription, [], {
+      isFiltered: true,
+    })['@graph'] as Record<string, unknown>[];
+    const emptySearchPage = emptyFilteredGraph.find(
+      (node) => node['@type'] === 'SearchResultsPage',
+    );
+    expect(emptySearchPage?.['mainEntity']).toBeUndefined();
+    expect(emptySearchPage?.['description']).toContain('nenhum empreendimento encontrado');
   });
 });
