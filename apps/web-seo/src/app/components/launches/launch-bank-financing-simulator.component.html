@@ -399,7 +399,16 @@
           <div
             class="flex items-baseline justify-between gap-3 border-t border-border-subtle pt-2.5"
           >
-            <dt class="type-ui-meta font-medium text-ink">Total estimado à vista</dt>
+            <dt
+              data-testid="simulator-total-cash-needed-label"
+              class="type-ui-meta font-medium text-ink"
+            >
+              {{
+                result().clampedFgts > 0
+                  ? 'Total estimado à vista (sem FGTS)'
+                  : 'Total estimado à vista'
+              }}
+            </dt>
             <dd
               data-testid="simulator-total-cash-needed"
               class="type-ui-label type-numeric font-medium text-ink"

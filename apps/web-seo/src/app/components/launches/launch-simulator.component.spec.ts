@@ -1882,6 +1882,11 @@ describe('LaunchSimulatorComponent', () => {
         ?.textContent,
     ).toContain('3.000');
     expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-total-cash-needed-label"]')
+        ?.textContent?.trim(),
+    ).toBe('Total estimado à vista');
+    expect(
       fixture.nativeElement.querySelector('[data-testid="simulator-total-cash-needed"]')
         ?.textContent,
     ).toContain('124.000');
@@ -1902,6 +1907,31 @@ describe('LaunchSimulatorComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('[data-testid="glossary-popover-itbi"]')).toBeNull();
+  });
+
+  it('excludes FGTS from totalCashNeeded and clarifies summary label when FGTS is positive', async () => {
+    await fixture.whenStable();
+
+    const fgtsInput = fixture.nativeElement.querySelector(
+      '[data-testid="fgts-amount-input"]',
+    ) as HTMLInputElement;
+    fgtsInput.value = '60000';
+    fgtsInput.dispatchEvent(new Event('input'));
+    fgtsInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(component.fgtsAmount()).toBe(60_000);
+    expect(component.cashDownPayment()).toBe(100_000);
+    expect(component.financedAmount()).toBe(340_000);
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-total-cash-needed-label"]')
+        ?.textContent?.trim(),
+    ).toBe('Total estimado à vista (sem FGTS)');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-total-cash-needed"]')
+        ?.textContent,
+    ).toContain('124.000');
   });
 
   it('copies plain-text summary and shareable URL with LiveAnnouncerService confirmation', async () => {

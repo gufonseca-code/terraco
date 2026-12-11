@@ -174,7 +174,7 @@ export function calculateBankFinancing(input: BankFinancingInput): BankFinancing
   const registro = propertyValue > 0 ? Math.round(propertyValue * registryRate) : 0;
   const vistoria = propertyValue > 0 ? Math.round(appraisalFee) : 0;
   const totalClosingCosts = itbi + registro + vistoria;
-  const totalCashNeeded = downPaymentTotal + totalClosingCosts;
+  const totalCashNeeded = cashDownPayment + totalClosingCosts;
 
   return {
     amortizationSystem,
@@ -243,7 +243,7 @@ export function buildBankFinancingCopySummary(params: BankFinancingCopySummaryPa
     installmentLine,
     `Renda familiar sugerida: ${formatCurrencyBRL(result.suggestedFamilyIncome)}`,
     `Custos estimados (BH): ITBI ${formatCurrencyBRL(result.itbi)} + Registro ${formatCurrencyBRL(result.registro)} + Vistoria ${formatCurrencyBRL(result.vistoria)} = ${formatCurrencyBRL(result.totalClosingCosts)}`,
-    `Total estimado à vista (entrada + custos): ${formatCurrencyBRL(result.totalCashNeeded)}`,
+    `Total estimado à vista (recursos próprios + custos): ${formatCurrencyBRL(result.totalCashNeeded)}`,
   ].join('\n');
 }
 

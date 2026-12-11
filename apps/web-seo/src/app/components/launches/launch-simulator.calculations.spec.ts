@@ -385,7 +385,26 @@ describe('launch-simulator.calculations', () => {
       expect(result.vistoria).toBe(3_000);
       expect(result.totalClosingCosts).toBe(24_000);
       expect(result.downPaymentTotal).toBe(170_000);
-      expect(result.totalCashNeeded).toBe(194_000);
+      expect(result.totalCashNeeded).toBe(149_000);
+
+      const zeroCashWithFgts = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 0,
+        fgtsAmount: 45_000,
+        termYears: 30,
+      });
+      expect(zeroCashWithFgts.cashDownPayment).toBe(0);
+      expect(zeroCashWithFgts.clampedFgts).toBe(45_000);
+      expect(zeroCashWithFgts.downPaymentTotal).toBe(45_000);
+      expect(zeroCashWithFgts.totalCashNeeded).toBe(zeroCashWithFgts.totalClosingCosts);
+
+      const zeroProperty = calculateBankFinancing({
+        propertyValue: 0,
+        downPaymentPercent: 20,
+        fgtsAmount: 45_000,
+        termYears: 30,
+      });
+      expect(zeroProperty.totalCashNeeded).toBe(0);
 
       const customClosing = calculateBankFinancing({
         propertyValue: 500_000,
@@ -429,7 +448,8 @@ describe('launch-simulator.calculations', () => {
       expect(summary).toContain('Tabela SAC');
       expect(summary).toContain('10,5% a.a.');
       expect(summary).toContain('ITBI');
-      expect(summary).toContain('194.000');
+      expect(summary).toContain('Total estimado à vista (recursos próprios + custos)');
+      expect(summary).toContain('149.000');
     });
   });
 
