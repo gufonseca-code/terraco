@@ -395,7 +395,158 @@ describe('LaunchMapComponent', () => {
     expect(el.querySelector('[data-testid="map-interaction-hint"]')).toBeNull();
   });
 
-  it('disables single-finger dragging on coarse touch pointers in neighborhood mode and guards catalog swipes with two-finger hint', async () => {
+  it.each(['catalog', 'neighborhood', 'single'] as const)(
+    'supports cooperative two-finger panning and single-finger hint on coarse pointers in %s mode',
+    async (mode) => {
+      const originalMatchMedia = window.matchMedia;
+      Object.defineProperty(window, 'matchMedia', {
+        value: vi.fn((query: string) => ({
+          matches: query === '(pointer: coarse)',
+        })),
+        configurable: true,
+      });
+
+      try {
+        TestBed.configureTestingModule({
+          imports: [LaunchMapComponent],
+          providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
+        });
+
+        const fixture = TestBed.createComponent(LaunchMapComponent);
+        const summaries = LANCAMENTOS.map(toLancamentoSummary);
+        const launches = mode === 'single' ? [summaries[0]!] : summaries;
+        fixture.componentRef.setInput('mode', mode);
+        fixture.componentRef.setInput('launches', launches);
+        fixture.detectChanges();
+
+        const pin = await waitForMapReady(fixture, `map-pin-${launches[0]!.slug}`);
+        const mapInstance = (
+          fixture.componentInstance as unknown as {
+            mapInstance: { dragging: { enabled: () => boolean } };
+          }
+        ).mapInstance;
+        expect(mapInstance.dragging.enabled()).toBe(false);
+        expect(fixture.componentInstance.touchScrollGuarded()).toBe(true);
+
+        const el = fixture.nativeElement as HTMLElement;
+        const canvas = el.querySelector<HTMLElement>('[data-testid="launch-map-canvas"]')!;
+
+        const dispatchTouch = (
+          type: 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel',
+          touches: { clientX: number; clientY: number }[],
+        ) => {
+          const event = new Event(type, { bubbles: true });
+          Object.defineProperty(event, 'touches', { value: touches });
+          canvas.dispatchEvent(event);
+          fixture.detectChanges();
+        };
+
+        // Small single-finger jitter (< 10px) does not show the hint
+        dispatchTouch('touchstart', [{ clientX: 120, clientY: 200 }]);
+        dispatchTouch('touchmove', [{ clientX: 125, clientY: 205 }]);
+        expect(el.querySelector('[data-testid="map-interaction-hint"]')).toBeNull();
+        expect(mapInstance.dragging.enabled()).toBe(false);
+
+        // Single-finger vertical swipe (> 10px) shows localized hint while keeping dragging disabled
+        dispatchTouch('touchmove', [{ clientX: 122, clientY: 250 }]);
+        expect(el.querySelector('[data-testid="map-interaction-hint"]')?.textContent?.trim()).toBe(
+          'Use dois dedos para mover o mapa',
+        );
+        expect(mapInstance.dragging.enabled()).toBe(false);
+
+        // Two-finger touch enables dragging and immediately dismisses the hint
+        dispatchTouch('touchstart', [
+          { clientX: 100, clientY: 200 },
+          { clientX: 180, clientY: 200 },
+        ]);
+        expect(mapInstance.dragging.enabled()).toBe(true);
+        expect(el.querySelector('[data-testid="map-interaction-hint"]')).toBeNull();
+
+        // Dropping below two fingers on touchend disables dragging again
+        dispatchTouch('touchend', [{ clientX: 100, clientY: 200 }]);
+        expect(mapInstance.dragging.enabled()).toBe(false);
+
+        // Single-finger horizontal swipe (> 10px) also shows localized hint while keeping dragging disabled
+        dispatchTouch('touchstart', [{ clientX: 120, clientY: 200 }]);
+        dispatchTouch('touchmove', [{ clientX: 165, clientY: 202 }]);
+        expect(el.querySelector('[data-testid="map-interaction-hint"]')?.textContent?.trim()).toBe(
+          'Use dois dedos para mover o mapa',
+        );
+        expect(mapInstance.dragging.enabled()).toBe(false);
+
+        // Two-finger touch followed by touchcancel also restores drag lock
+        dispatchTouch('touchstart', [
+          { clientX: 100, clientY: 200 },
+          { clientX: 180, clientY: 200 },
+        ]);
+        expect(mapInstance.dragging.enabled()).toBe(true);
+        dispatchTouch('touchcancel', []);
+        expect(mapInstance.dragging.enabled()).toBe(false);
+
+        // Pin clicks (in interactive modes) and zoom buttons remain functional
+        if (mode !== 'single') {
+          pin.click();
+          fixture.detectChanges();
+          expect(el.querySelector('[data-testid="map-preview-card"]')).toBeTruthy();
+        }
+        expect(el.querySelector<HTMLButtonElement>('[data-testid="map-zoom-in"]')?.disabled).toBe(
+          false,
+        );
+      } finally {
+        Object.defineProperty(window, 'matchMedia', {
+          value: originalMatchMedia,
+          configurable: true,
+        });
+      }
+    },
+  );
+
+  it('keeps dragging enabled on fine pointers after touch gestures end', async () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      value: vi.fn(() => ({
+        matches: false,
+      })),
+      configurable: true,
+    });
+
+    try {
+      TestBed.configureTestingModule({
+        imports: [LaunchMapComponent],
+        providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
+      });
+
+      const fixture = TestBed.createComponent(LaunchMapComponent);
+      const prime = toLancamentoSummary(LANCAMENTOS[0]!);
+      fixture.componentRef.setInput('mode', 'single');
+      fixture.componentRef.setInput('launches', [prime]);
+      fixture.detectChanges();
+
+      await waitForMapReady(fixture, `map-pin-${prime.slug}`);
+      const mapInstance = (
+        fixture.componentInstance as unknown as {
+          mapInstance: { dragging: { enabled: () => boolean } };
+        }
+      ).mapInstance;
+      expect(mapInstance.dragging.enabled()).toBe(true);
+      expect(fixture.componentInstance.touchScrollGuarded()).toBe(false);
+
+      const el = fixture.nativeElement as HTMLElement;
+      const canvas = el.querySelector<HTMLElement>('[data-testid="launch-map-canvas"]')!;
+
+      const endEvent = new Event('touchend', { bubbles: true });
+      Object.defineProperty(endEvent, 'touches', { value: [] });
+      canvas.dispatchEvent(endEvent);
+      expect(mapInstance.dragging.enabled()).toBe(true);
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        value: originalMatchMedia,
+        configurable: true,
+      });
+    }
+  });
+
+  it('auto-dismisses the touch pan hint after 2200ms in detail map modes', async () => {
     const originalMatchMedia = window.matchMedia;
     Object.defineProperty(window, 'matchMedia', {
       value: vi.fn((query: string) => ({
@@ -405,97 +556,44 @@ describe('LaunchMapComponent', () => {
     });
 
     try {
-      // 1) Neighborhood mode on coarse pointer: dragging disabled from init
       TestBed.configureTestingModule({
         imports: [LaunchMapComponent],
         providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
       });
 
-      const neighborhoodFixture = TestBed.createComponent(LaunchMapComponent);
-      const summaries = LANCAMENTOS.map(toLancamentoSummary);
-      neighborhoodFixture.componentRef.setInput('mode', 'neighborhood');
-      neighborhoodFixture.componentRef.setInput('launches', summaries);
-      neighborhoodFixture.detectChanges();
+      const fixture = TestBed.createComponent(LaunchMapComponent);
+      const prime = toLancamentoSummary(LANCAMENTOS[0]!);
+      fixture.componentRef.setInput('mode', 'neighborhood');
+      fixture.componentRef.setInput('launches', [prime]);
+      fixture.detectChanges();
 
-      await waitForMapReady(neighborhoodFixture, `map-pin-${summaries[0]!.slug}`);
+      await waitForMapReady(fixture, `map-pin-${prime.slug}`);
 
-      const neighborhoodMap = (
-        neighborhoodFixture.componentInstance as unknown as {
-          mapInstance: { dragging: { enabled: () => boolean } };
-        }
-      ).mapInstance;
-      expect(neighborhoodMap.dragging.enabled()).toBe(false);
-      expect(neighborhoodFixture.componentInstance.touchScrollGuarded()).toBe(true);
+      vi.useFakeTimers();
+      try {
+        const el = fixture.nativeElement as HTMLElement;
+        const canvas = el.querySelector<HTMLElement>('[data-testid="launch-map-canvas"]')!;
 
-      TestBed.resetTestingModule();
+        const startEvent = new Event('touchstart', { bubbles: true });
+        Object.defineProperty(startEvent, 'touches', { value: [{ clientX: 120, clientY: 200 }] });
+        canvas.dispatchEvent(startEvent);
 
-      // 2) Catalog mode on coarse pointer: single-finger vertical swipe shows two-finger hint; two fingers enable dragging
-      TestBed.configureTestingModule({
-        imports: [LaunchMapComponent],
-        providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
-      });
+        const moveEvent = new Event('touchmove', { bubbles: true });
+        Object.defineProperty(moveEvent, 'touches', { value: [{ clientX: 120, clientY: 240 }] });
+        canvas.dispatchEvent(moveEvent);
+        fixture.detectChanges();
 
-      const catalogFixture = TestBed.createComponent(LaunchMapComponent);
-      catalogFixture.componentRef.setInput('mode', 'catalog');
-      catalogFixture.componentRef.setInput('launches', summaries);
-      catalogFixture.detectChanges();
+        expect(el.querySelector('[data-testid="map-interaction-hint"]')?.textContent?.trim()).toBe(
+          'Use dois dedos para mover o mapa',
+        );
 
-      const pin = await waitForMapReady(catalogFixture, `map-pin-${summaries[0]!.slug}`);
-      const catalogMap = (
-        catalogFixture.componentInstance as unknown as {
-          mapInstance: { dragging: { enabled: () => boolean } };
-        }
-      ).mapInstance;
-      expect(catalogMap.dragging.enabled()).toBe(false);
+        vi.advanceTimersByTime(2200);
+        fixture.detectChanges();
 
-      const el = catalogFixture.nativeElement as HTMLElement;
-      const canvas = el.querySelector<HTMLElement>('[data-testid="launch-map-canvas"]')!;
-
-      const startEvent = new Event('touchstart', { bubbles: true });
-      Object.defineProperty(startEvent, 'touches', {
-        value: [{ clientX: 120, clientY: 200 }],
-      });
-      canvas.dispatchEvent(startEvent);
-
-      const moveEvent = new Event('touchmove', { bubbles: true });
-      Object.defineProperty(moveEvent, 'touches', {
-        value: [{ clientX: 122, clientY: 250 }],
-      });
-      canvas.dispatchEvent(moveEvent);
-      catalogFixture.detectChanges();
-
-      expect(el.querySelector('[data-testid="map-interaction-hint"]')?.textContent).toContain(
-        'dois dedos',
-      );
-      expect(catalogMap.dragging.enabled()).toBe(false);
-
-      // Two-finger touch enables dragging and dismisses the hint
-      const twoFingerStart = new Event('touchstart', { bubbles: true });
-      Object.defineProperty(twoFingerStart, 'touches', {
-        value: [
-          { clientX: 100, clientY: 200 },
-          { clientX: 180, clientY: 200 },
-        ],
-      });
-      canvas.dispatchEvent(twoFingerStart);
-      catalogFixture.detectChanges();
-
-      expect(catalogMap.dragging.enabled()).toBe(true);
-      expect(el.querySelector('[data-testid="map-interaction-hint"]')).toBeNull();
-
-      // Releasing fingers disables single-finger dragging again
-      const endEvent = new Event('touchend', { bubbles: true });
-      Object.defineProperty(endEvent, 'touches', { value: [] });
-      canvas.dispatchEvent(endEvent);
-      expect(catalogMap.dragging.enabled()).toBe(false);
-
-      // Pin clicks and zoom buttons remain active
-      pin.click();
-      catalogFixture.detectChanges();
-      expect(el.querySelector('[data-testid="map-preview-card"]')).toBeTruthy();
-      expect(el.querySelector<HTMLButtonElement>('[data-testid="map-zoom-in"]')?.disabled).toBe(
-        false,
-      );
+        expect(el.querySelector('[data-testid="map-interaction-hint"]')).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
     } finally {
       Object.defineProperty(window, 'matchMedia', {
         value: originalMatchMedia,
