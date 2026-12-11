@@ -150,16 +150,10 @@ export class LaunchWhatsappIntentStripComponent {
 
   selectIntent(intent: LaunchIntentKey): void {
     this.selectedIntent.set(intent);
-    if (intent === 'agendar_visita') {
-      this.liveAnnouncer.announce(
-        `Agendamento de visita selecionado. ${this.selectedIntentMessage()}`,
-      );
-    }
   }
 
   onVisitScheduleChange(schedule: VisitScheduleSelection): void {
     this.visitSchedule.set(schedule);
-    this.liveAnnouncer.announce(`Mensagem atualizada: ${this.selectedIntentMessage()}`);
   }
 
   onDownloadIcs(): void {

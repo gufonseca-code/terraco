@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { BairrosService, LancamentosService } from '../../core';
+import { BairrosService, LancamentosService, LiveAnnouncerService } from '../../core';
 import {
   type LaunchSearchEntry,
   type LaunchSuggestion,
@@ -47,6 +47,7 @@ import { TerracoIconComponent } from './terraco-icon.component';
 export class M3SearchBarComponent {
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService, { optional: true });
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
 
   readonly inputId = input<string>('terraco-search');
   readonly ariaLabel = input<string>('Buscar lançamentos');
@@ -158,6 +159,26 @@ export class M3SearchBarComponent {
     this.isDismissed.set(false);
     this.activeIndex.set(-1);
     this.value.set(nextValue);
+
+    const trimmed = nextValue.trim();
+    if (!trimmed) {
+      this.liveAnnouncer.clear();
+      return;
+    }
+
+    const total = this.allSuggestions().length;
+    if (total === 0) {
+      this.liveAnnouncer.announceDebounced(
+        `Nenhum bairro, lançamento ou tipologia encontrado para "${trimmed}".`,
+      );
+      return;
+    }
+
+    this.liveAnnouncer.announceDebounced(
+      total === 1
+        ? `1 sugestão encontrada para "${trimmed}".`
+        : `${total} sugestões encontradas para "${trimmed}".`,
+    );
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -169,6 +190,7 @@ export class M3SearchBarComponent {
         event.preventDefault();
         this.isDismissed.set(true);
         this.activeIndex.set(-1);
+        this.liveAnnouncer.clear();
       }
       return;
     }
@@ -248,6 +270,7 @@ export class M3SearchBarComponent {
     this.isDismissed.set(false);
     this.activeIndex.set(-1);
     this.value.set('');
+    this.liveAnnouncer.clear();
     this.cleared.emit();
     this.focusInput();
   }

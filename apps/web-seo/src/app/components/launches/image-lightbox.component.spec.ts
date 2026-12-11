@@ -561,4 +561,59 @@ describe('ImageLightboxComponent', () => {
     );
     expect(downloadLink?.getAttribute('download')).toBe('terraco-e-area-de-lazer.webp');
   });
+
+  it('mounts a persistent modal status region inside dialog, announces slide changes atomically, and links img to figcaption inside figure', async () => {
+    await fixture.whenStable();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    stubDialogMethods(dialog);
+
+    // Persistent sr-only status region exists inside <dialog> even before opening
+    const statusRegion = dialog.querySelector(
+      '[data-testid="lightbox-status"]',
+    ) as HTMLElement | null;
+    expect(statusRegion).not.toBeNull();
+    expect(statusRegion?.getAttribute('role')).toBe('status');
+    expect(statusRegion?.getAttribute('aria-live')).toBe('polite');
+    expect(statusRegion?.getAttribute('aria-atomic')).toBe('true');
+    expect(statusRegion?.classList.contains('sr-only')).toBe(true);
+    expect(statusRegion?.textContent?.trim()).toBe('');
+
+    fixture.componentRef.setInput('isOpen', true);
+    await fixture.whenStable();
+
+    // Visual counter is hidden from screen readers to prevent duplicate speech
+    const visualCounter = dialog.querySelector('p.type-numeric') as HTMLElement | null;
+    expect(visualCounter?.textContent?.trim()).toBe('1 / 2');
+    expect(visualCounter?.getAttribute('aria-hidden')).toBe('true');
+    expect(visualCounter?.getAttribute('aria-live')).toBeNull();
+
+    // Caption is exposed as <figcaption> inside <figure> and linked to <img> without duplicating alt
+    const figure = dialog.querySelector('figure') as HTMLElement | null;
+    const caption = figure?.querySelector(
+      'figcaption[data-testid="lightbox-caption"]',
+    ) as HTMLElement | null;
+    const img = figure?.querySelector(
+      'img[data-testid="lightbox-active-image"]',
+    ) as HTMLImageElement | null;
+    expect(caption).not.toBeNull();
+    expect(caption?.textContent?.trim()).toBe('Fachada do Prime View');
+    expect(caption?.id).toBe(fixture.componentInstance.captionId);
+    expect(img?.getAttribute('alt')).toBe('');
+    expect(img?.getAttribute('aria-labelledby')).toBe(caption?.id);
+
+    // Navigating slides announces both position and media.alt atomically
+    fixture.componentInstance.next();
+    await fixture.whenStable();
+    expect(statusRegion?.textContent?.trim()).toBe('Imagem 2 de 2: Terraço e área de lazer');
+    expect(caption?.textContent?.trim()).toBe('Terraço e área de lazer');
+
+    fixture.componentInstance.previous();
+    await fixture.whenStable();
+    expect(statusRegion?.textContent?.trim()).toBe('Imagem 1 de 2: Fachada do Prime View');
+
+    // Closing clears the modal status announcement
+    fixture.componentRef.setInput('isOpen', false);
+    await fixture.whenStable();
+    expect(statusRegion?.textContent?.trim()).toBe('');
+  });
 });

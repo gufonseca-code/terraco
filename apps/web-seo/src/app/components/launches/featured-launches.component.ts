@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { LancamentosService, ScrollRevealDirective } from '../../core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { LancamentosService, LiveAnnouncerService, ScrollRevealDirective } from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { InlineErrorRecoveryComponent } from '../shared/inline-error-recovery.component';
 import { HOME_LEAD_IMAGE_SIZES, LaunchCardComponent } from './launch-card.component';
@@ -153,6 +153,8 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
 })
 export class FeaturedLaunchesComponent {
   private readonly lancamentosService = inject(LancamentosService);
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
+  private wasShowingLoading = false;
 
   readonly leadImageSizes = HOME_LEAD_IMAGE_SIZES;
 
@@ -163,6 +165,16 @@ export class FeaturedLaunchesComponent {
   );
   readonly leadLaunch = computed(() => this.featuredLaunches()[0] ?? null);
   readonly secondaryLaunches = computed(() => this.featuredLaunches().slice(1));
+
+  constructor() {
+    effect(() => {
+      const showing = !this.listError() && this.isLoading() && this.featuredLaunches().length === 0;
+      if (showing && !this.wasShowingLoading) {
+        this.liveAnnouncer.announce('Carregando lançamentos selecionados.');
+      }
+      this.wasShowingLoading = showing;
+    });
+  }
 
   retryLaunches(): void {
     void this.lancamentosService.retryList?.();

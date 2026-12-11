@@ -1,7 +1,12 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { type Lancamento, type LaunchFloorPlan, UtmService } from '../../core';
+import {
+  type Lancamento,
+  type LaunchFloorPlan,
+  LiveAnnouncerService,
+  UtmService,
+} from '../../core';
 import { LaunchWhatsappIntentStripComponent } from './launch-whatsapp-intent-strip.component';
 
 const MOCK_LAUNCH: Lancamento = {
@@ -255,5 +260,40 @@ describe('LaunchWhatsappIntentStripComponent', () => {
       host.querySelector('[data-testid="launch-whatsapp-preview"]')?.textContent ?? '';
     expect(preview).toContain('visita presencial do Brumadinho 165 (Prado)');
     expect(preview).not.toContain('no decorado');
+  });
+
+  it('exposes role="status" aria-live="polite" aria-atomic="true" on preview paragraph without duplicating LiveAnnouncerService calls on chip clicks', async () => {
+    const fixture = setup(MOCK_PLAN);
+    const liveAnnouncer = TestBed.inject(LiveAnnouncerService);
+    const announceSpy = vi.spyOn(liveAnnouncer, 'announce');
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const previewEl = host.querySelector(
+      '[data-testid="launch-whatsapp-preview"]',
+    ) as HTMLElement | null;
+
+    expect(previewEl).not.toBeNull();
+    expect(previewEl?.getAttribute('role')).toBe('status');
+    expect(previewEl?.getAttribute('aria-live')).toBe('polite');
+    expect(previewEl?.getAttribute('aria-atomic')).toBe('true');
+
+    fixture.componentInstance.selectIntent('duvida_plantas');
+    await fixture.whenStable();
+    expect(previewEl?.textContent).toContain('Tenho uma dúvida sobre a planta');
+
+    fixture.componentInstance.selectIntent('agendar_visita');
+    await fixture.whenStable();
+    expect(previewEl?.textContent).toContain('agendar uma visita');
+
+    fixture.componentInstance.selectIntent('conhecer_bairro');
+    await fixture.whenStable();
+    expect(previewEl?.textContent).toContain('localização e o entorno');
+
+    fixture.componentInstance.onClearPlan();
+    await fixture.whenStable();
+    expect(previewEl?.textContent).not.toContain('2 quartos com suíte');
+
+    expect(announceSpy).not.toHaveBeenCalled();
   });
 });

@@ -148,13 +148,7 @@
       }
     </div>
   } @else if (trimmedQuery()) {
-    <div
-      [id]="listboxId()"
-      role="status"
-      aria-live="polite"
-      class="px-3 py-3 text-left"
-      data-testid="search-suggestions-empty"
-    >
+    <div [id]="listboxId()" class="px-3 py-3 text-left" data-testid="search-suggestions-empty">
       <p class="type-ui-label font-medium text-ink">
         Nenhum bairro, lançamento ou tipologia encontrado para "{{ trimmedQuery() }}"
       </p>

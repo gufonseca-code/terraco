@@ -2,7 +2,12 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import postcss, { type AtRule, type Rule } from 'postcss';
 import { describe, expect, it, vi } from 'vitest';
-import { type Lancamento, type LaunchFloorPlan, UtmService } from '../../core';
+import {
+  type Lancamento,
+  type LaunchFloorPlan,
+  LiveAnnouncerService,
+  UtmService,
+} from '../../core';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
 
@@ -566,5 +571,49 @@ describe('LaunchFloorPlansComponent', () => {
         expect(fullText).toContain(plan.parcelaExemplo);
       }
     }
+  });
+
+  it('displays filteredPlans().length and announces category filtering and plan selection via LiveAnnouncerService', async () => {
+    const fixture = setup();
+    const component = fixture.componentInstance;
+    const liveAnnouncer = TestBed.inject(LiveAnnouncerService);
+    const announceSpy = vi.spyOn(liveAnnouncer, 'announce');
+    await fixture.whenStable();
+
+    const countEl = fixture.nativeElement.querySelector(
+      '[data-testid="floor-plans-count"]',
+    ) as HTMLElement | null;
+    expect(countEl?.textContent?.replace(/\s+/g, ' ').trim()).toBe('2 plantas disponíveis');
+
+    component.selectCategory('2 quartos');
+    await fixture.whenStable();
+
+    expect(countEl?.textContent?.replace(/\s+/g, ' ').trim()).toBe('1 planta disponível');
+    expect(announceSpy).toHaveBeenLastCalledWith(
+      'Categoria 2 quartos: 1 planta disponível. Planta selecionada: 2 quartos com suíte, 64 m².',
+    );
+
+    component.selectCategory('Todas');
+    await fixture.whenStable();
+
+    expect(countEl?.textContent?.replace(/\s+/g, ' ').trim()).toBe('2 plantas disponíveis');
+    expect(announceSpy).toHaveBeenLastCalledWith(
+      'Todas as categorias: 2 plantas disponíveis. Planta selecionada: Studio 32 m², 32 m².',
+    );
+
+    // Selecting a plan directly announces title and area
+    component.selectPlan('2q-64');
+    await fixture.whenStable();
+    expect(announceSpy).toHaveBeenLastCalledWith('Planta selecionada: 2 quartos com suíte, 64 m².');
+
+    // Listbox valueChange announces when plan changes and skips no-op re-emission
+    const callCountBefore = announceSpy.mock.calls.length;
+    component.onPlanSelectionChange(['2q-64']);
+    expect(announceSpy).toHaveBeenCalledTimes(callCountBefore);
+
+    component.onPlanSelectionChange(['studio-32']);
+    await fixture.whenStable();
+    expect(announceSpy).toHaveBeenCalledTimes(callCountBefore + 1);
+    expect(announceSpy).toHaveBeenLastCalledWith('Planta selecionada: Studio 32 m², 32 m².');
   });
 });

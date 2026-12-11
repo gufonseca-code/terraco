@@ -9,11 +9,20 @@
   [backdropTargets]="backdropTargets()"
   class="terraco-lightbox-dialog m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0 text-ink-inverse open:flex open:flex-col open:items-center open:justify-between open:px-0 open:py-4 sm:open:p-6"
 >
+  <div
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    data-testid="lightbox-status"
+    class="sr-only"
+  >
+    {{ slideAnnouncement() }}
+  </div>
   @if (showContent() && currentImage(); as media) {
     <div
       class="grid w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-3 px-4 sm:grid-cols-[1fr_auto_1fr] sm:px-0"
     >
-      <p class="type-ui-label type-numeric font-normal text-ink-inverse/85" aria-live="polite">
+      <p aria-hidden="true" class="type-ui-label type-numeric font-normal text-ink-inverse/85">
         {{ currentIndex() + 1 }} / {{ totalImages() }}
       </p>
 
@@ -130,13 +139,14 @@
         (pointerup)="onStagePointerUp($event)"
         (pointercancel)="onStagePointerCancel($event)"
         (wheel)="onStageWheel($event)"
-        class="flex max-h-full w-full max-w-full touch-none flex-col items-center justify-center overflow-hidden select-none sm:px-16"
+        class="flex max-h-full w-full max-w-full touch-none flex-col items-center justify-center gap-3 overflow-hidden select-none sm:px-16"
       >
         <img
           #imageRef
           data-testid="lightbox-active-image"
           [src]="media.url"
-          [alt]="media.alt"
+          alt=""
+          [attr.aria-labelledby]="media.alt ? captionId : null"
           [attr.width]="media.width ?? null"
           [attr.height]="media.height ?? null"
           draggable="false"
@@ -144,6 +154,16 @@
           [style.transform]="imageTransform()"
           [class]="imageClass()"
         />
+        @if (media.alt) {
+          <figcaption
+            [id]="captionId"
+            data-testid="lightbox-caption"
+            (pointerdown)="$event.stopPropagation()"
+            class="relative z-10 max-w-[340px] shrink-0 px-4 text-center type-ui-meta leading-snug text-ink-inverse/85 select-text sm:max-w-xl sm:px-0 sm:type-ui-label sm:leading-relaxed sm:font-normal sm:text-ink-inverse/90"
+          >
+            {{ media.alt }}
+          </figcaption>
+        }
       </figure>
 
       @if (hasMultiple()) {
@@ -161,14 +181,6 @@
     </div>
 
     <div class="flex w-full max-w-2xl flex-col items-center gap-3 px-4 text-center sm:px-0">
-      @if (media.alt) {
-        <p
-          class="type-ui-meta sm:type-ui-label max-w-[340px] leading-snug text-ink-inverse/85 sm:max-w-xl sm:leading-relaxed sm:font-normal sm:text-ink-inverse/90"
-        >
-          {{ media.alt }}
-        </p>
-      }
-
       <nav
         aria-label="Controles da visualização"
         data-testid="lightbox-mobile-controls"

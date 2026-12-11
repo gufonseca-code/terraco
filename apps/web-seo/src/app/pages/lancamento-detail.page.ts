@@ -11,6 +11,7 @@ import { LaunchDetailSkeletonComponent } from '../components/launches/launch-ske
 import { PrimeViewLandingComponent } from '../components/launches/prime-view-landing.component';
 import { PageShellComponent } from '../components/layout/page-shell.component';
 import { LancamentosService } from '../core/lancamentos.service';
+import { LiveAnnouncerService } from '../core/live-announcer.service';
 import { SeoService } from '../core/seo.service';
 import { NotFoundPageComponent } from './not-found.page';
 import { TransientErrorPageComponent } from './transient-error.page';
@@ -49,7 +50,9 @@ import { TransientErrorPageComponent } from './transient-error.page';
 })
 export class LancamentoDetailPageComponent {
   private readonly lancamentosService = inject(LancamentosService);
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
   private readonly seoService = inject(SeoService);
+  private wasShowingLoading = false;
 
   readonly isLoading = this.lancamentosService.isLoadingDetail;
   readonly boundaryAttempt = signal<number>(0);
@@ -63,6 +66,14 @@ export class LancamentoDetailPageComponent {
   readonly isError = computed(() => this.detailStatus() === 'error');
 
   constructor() {
+    effect(() => {
+      const showing = this.isLoading() && !this.item();
+      if (showing && !this.wasShowingLoading) {
+        this.liveAnnouncer.announce('Carregando detalhes do lançamento.');
+      }
+      this.wasShowingLoading = showing;
+    });
+
     effect(() => {
       const current = this.item();
       if (current) {

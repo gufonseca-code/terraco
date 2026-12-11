@@ -8,9 +8,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   },
   template: `
     <article
-      role="status"
-      aria-busy="true"
-      aria-label="Carregando lançamento"
+      aria-hidden="true"
       animate.enter="terraco-reveal"
       animate.leave="terraco-chip-leave"
       class="flex flex-col gap-3.5"
@@ -45,9 +43,7 @@ export class LaunchCardSkeletonComponent {}
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
-      role="status"
-      aria-busy="true"
-      aria-label="Carregando lançamento"
+      aria-hidden="true"
       animate.enter="terraco-reveal"
       animate.leave="terraco-chip-leave"
       class="flex flex-1 flex-col justify-start bg-canvas pt-3 pb-6 sm:pt-7 sm:pb-10 lg:pt-10 lg:pb-12"

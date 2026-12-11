@@ -1,6 +1,12 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { BairrosService, LancamentosService } from '../../core';
+import { vi } from 'vitest';
+import {
+  BairrosService,
+  DEFAULT_ANNOUNCE_DEBOUNCE_MS,
+  LancamentosService,
+  LiveAnnouncerService,
+} from '../../core';
 import { BAIRROS_BH } from '../../core/bairros.data';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { M3SearchBarComponent } from './m3-search-bar.component';
@@ -478,5 +484,61 @@ describe('M3SearchBarComponent', () => {
     ) as HTMLElement | null;
     expect(emptyState).not.toBeNull();
     expect(emptyState?.textContent).toContain('Savassi');
+  });
+
+  it('announces debounced suggestion counts and zero-match state via LiveAnnouncerService and cancels stale announcements on clear', async () => {
+    await fixture.whenStable();
+    const liveAnnouncer = TestBed.inject(LiveAnnouncerService);
+    const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
+
+    vi.useFakeTimers();
+    try {
+      component.onFocus();
+
+      // Multiple matches ("s" matches Santa Efigênia, Buritis, Estoril)
+      input.value = 's';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(liveAnnouncer.message()).toBe('');
+
+      vi.advanceTimersByTime(DEFAULT_ANNOUNCE_DEBOUNCE_MS);
+      expect(liveAnnouncer.message()).toBe('3 sugestões encontradas para "s".');
+
+      // Single match ("Estoril")
+      input.value = 'Estoril';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      vi.advanceTimersByTime(DEFAULT_ANNOUNCE_DEBOUNCE_MS);
+      expect(liveAnnouncer.message()).toBe('1 sugestão encontrada para "Estoril".');
+
+      // Zero matches ("Savassi") without inline duplicate aria-live
+      input.value = 'Savassi';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      const emptyState = fixture.nativeElement.querySelector(
+        '[data-testid="search-suggestions-empty"]',
+      ) as HTMLElement | null;
+      expect(emptyState?.getAttribute('role')).toBeNull();
+      expect(emptyState?.getAttribute('aria-live')).toBeNull();
+
+      vi.advanceTimersByTime(DEFAULT_ANNOUNCE_DEBOUNCE_MS);
+      expect(liveAnnouncer.message()).toBe(
+        'Nenhum bairro, lançamento ou tipologia encontrado para "Savassi".',
+      );
+
+      // Clearing before debounce completes cancels stale announcements
+      input.value = 'Buritis';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      component.handleClear();
+      fixture.detectChanges();
+
+      vi.advanceTimersByTime(DEFAULT_ANNOUNCE_DEBOUNCE_MS);
+      expect(liveAnnouncer.message()).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

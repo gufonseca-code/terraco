@@ -15,6 +15,7 @@ import { type CatalogLoadStatus } from '../core/firestore-catalog.repository';
 import { lancamentoDetailResolver, lancamentosListResolver } from '../core/lancamentos.resolvers';
 import { LANCAMENTOS, type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
+import { LiveAnnouncerService } from '../core/live-announcer.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 import { LancamentoDetailPageComponent } from './lancamento-detail.page';
@@ -137,6 +138,9 @@ describe('LancamentoDetailPageComponent', () => {
       ],
     });
 
+    const liveAnnouncer = TestBed.inject(LiveAnnouncerService);
+    const announceSpy = vi.spyOn(liveAnnouncer, 'announce');
+
     const fixture = TestBed.createComponent(LancamentoDetailPageComponent);
     fixture.componentRef.setInput('slug', 'dynamic-launch');
     await fixture.whenStable();
@@ -145,6 +149,8 @@ describe('LancamentoDetailPageComponent', () => {
     expect(root.querySelector('app-launch-detail-skeleton')).not.toBeNull();
     expect(root.querySelector('app-not-found-page')).toBeNull();
     expect(root.querySelector('app-prime-view-landing')).toBeNull();
+    expect(announceSpy).toHaveBeenCalledTimes(1);
+    expect(announceSpy).toHaveBeenCalledWith('Carregando detalhes do lançamento.');
     expect(updateNotFoundMeta).not.toHaveBeenCalled();
     expect(updateLancamentoDetailMeta).not.toHaveBeenCalled();
 
@@ -152,6 +158,8 @@ describe('LancamentoDetailPageComponent', () => {
     currentItem.set(SAMPLE_LAUNCH);
     isLoadingDetail.set(false);
     await fixture.whenStable();
+
+    expect(announceSpy).toHaveBeenCalledTimes(1);
 
     expect(root.querySelector('app-launch-detail-skeleton')).toBeNull();
     expect(root.querySelector('app-prime-view-landing')).not.toBeNull();

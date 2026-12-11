@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { terracoImageLoader } from '../../app.config';
 import { LANCAMENTOS, type Lancamento } from '../../core/lancamentos.data';
 import { LancamentosService } from '../../core/lancamentos.service';
+import { LiveAnnouncerService } from '../../core/live-announcer.service';
 import { FeaturedLaunchesComponent } from './featured-launches.component';
 
 describe('FeaturedLaunchesComponent', () => {
@@ -73,6 +74,49 @@ describe('FeaturedLaunchesComponent', () => {
     expect(root.querySelector('[role="alert"]')).toBeNull();
     expect(root.querySelectorAll('app-launch-card').length).toBeGreaterThan(0);
 
+    fixture.destroy();
+  });
+
+  it('announces loading once via LiveAnnouncerService while rendering decorative skeletons', async () => {
+    const lancamentosSignal = signal<readonly Lancamento[]>([]);
+    const isLoadingSignal = signal<boolean>(true);
+    const listErrorSignal = signal<boolean>(false);
+
+    TestBed.configureTestingModule({
+      imports: [FeaturedLaunchesComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: lancamentosSignal,
+            isLoadingList: isLoadingSignal,
+            listError: listErrorSignal,
+          },
+        },
+      ],
+    });
+
+    const liveAnnouncer = TestBed.inject(LiveAnnouncerService);
+    const announceSpy = vi.spyOn(liveAnnouncer, 'announce');
+
+    const fixture = TestBed.createComponent(FeaturedLaunchesComponent);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('app-launch-card-skeleton')).toHaveLength(2);
+    expect(root.querySelector('[role="status"]')).toBeNull();
+    expect(root.querySelector('[aria-busy="true"]')).toBeNull();
+    expect(announceSpy).toHaveBeenCalledTimes(1);
+    expect(announceSpy).toHaveBeenCalledWith('Carregando lançamentos selecionados.');
+
+    lancamentosSignal.set(LANCAMENTOS);
+    isLoadingSignal.set(false);
+    await fixture.whenStable();
+
+    expect(announceSpy).toHaveBeenCalledTimes(1);
     fixture.destroy();
   });
 });

@@ -9,9 +9,9 @@
         </p>
       </div>
 
-      <p class="type-ui-meta type-numeric text-ink-muted">
-        {{ plans().length }}
-        {{ plans().length === 1 ? 'planta disponível' : 'plantas disponíveis' }}
+      <p data-testid="floor-plans-count" class="type-ui-meta type-numeric text-ink-muted">
+        {{ filteredPlans().length }}
+        {{ filteredPlans().length === 1 ? 'planta disponível' : 'plantas disponíveis' }}
       </p>
     </div>
 

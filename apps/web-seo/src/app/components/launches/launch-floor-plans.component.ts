@@ -3,11 +3,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   linkedSignal,
   output,
 } from '@angular/core';
 import {
+  LiveAnnouncerService,
   formatPriceOrConsult,
   type Lancamento,
   type LaunchFloorPlan,
@@ -73,6 +75,8 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
   templateUrl: './launch-floor-plans.component.html',
 })
 export class LaunchFloorPlansComponent {
+  private readonly liveAnnouncer = inject(LiveAnnouncerService);
+
   readonly item = input.required<Lancamento>();
   readonly inquirePlan = output<LaunchFloorPlan>();
   private readonly itemSlug = computed(() => this.item().slug);
@@ -150,19 +154,33 @@ export class LaunchFloorPlansComponent {
 
   onPlanSelectionChange(values: readonly string[]): void {
     const nextId = values[0];
-    if (nextId) {
-      this.selectedPlanId.set(nextId);
+    if (!nextId || nextId === this.activePlan()?.id) {
+      return;
     }
+    this.selectPlan(nextId);
   }
 
   selectCategory(category: string): void {
     this.selectedCategory.set(category);
-    const firstInCat = this.filteredPlans()[0];
+    const filtered = this.filteredPlans();
+    const firstInCat = filtered[0] ?? null;
     this.selectedPlanId.set(firstInCat ? firstInCat.id : null);
+
+    const countLabel =
+      filtered.length === 1 ? '1 planta disponível' : `${filtered.length} plantas disponíveis`;
+    const categoryLabel = category === 'Todas' ? 'Todas as categorias' : `Categoria ${category}`;
+    const activeSummary = firstInCat
+      ? ` Planta selecionada: ${firstInCat.titulo}, ${firstInCat.metragem}.`
+      : '';
+    this.liveAnnouncer.announce(`${categoryLabel}: ${countLabel}.${activeSummary}`);
   }
 
   selectPlan(planId: string): void {
     this.selectedPlanId.set(planId);
+    const active = this.activePlan();
+    if (active) {
+      this.liveAnnouncer.announce(`Planta selecionada: ${active.titulo}, ${active.metragem}.`);
+    }
   }
 
   openActivePlanLightbox(): void {

@@ -26,6 +26,7 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { LightboxGestureController } from './image-lightbox.gestures';
 
 const KEYBOARD_PAN_STEP_PX = 48;
+let nextLightboxCaptionId = 0;
 
 @Component({
   selector: 'app-image-lightbox',
@@ -69,6 +70,9 @@ export class ImageLightboxComponent {
   private readonly mediaStageRef = viewChild<ElementRef<HTMLElement>>('mediaStageRef');
   private readonly imageRef = viewChild<ElementRef<HTMLImageElement>>('imageRef');
 
+  readonly captionId = `lightbox-caption-${++nextLightboxCaptionId}`;
+  readonly slideAnnouncement = signal('');
+
   private readonly contentMounted = signal(false);
   readonly showContent = computed(() => this.isOpen() || this.contentMounted());
 
@@ -108,7 +112,7 @@ export class ImageLightboxComponent {
     const transitionClass = this.isGesturing()
       ? 'transition-none'
       : 'terraco-lightbox-media motion-reduce:transition-none';
-    return `max-h-[72dvh] w-full max-w-full rounded-md object-contain shadow-floating will-change-transform sm:max-h-[78vh] sm:w-auto ${cursorClass} ${transitionClass}`;
+    return `max-h-[66dvh] w-full max-w-full rounded-md object-contain shadow-floating will-change-transform sm:max-h-[72vh] sm:w-auto ${cursorClass} ${transitionClass}`;
   });
 
   readonly currentImage = computed<LaunchMediaItem | null>(() => {
@@ -132,8 +136,11 @@ export class ImageLightboxComponent {
   constructor() {
     effect(() => {
       this.currentIndex();
-      this.isOpen();
+      const open = this.isOpen();
       this.gestures.reset();
+      if (!open) {
+        this.slideAnnouncement.set('');
+      }
     });
 
     afterRenderEffect({
@@ -227,6 +234,7 @@ export class ImageLightboxComponent {
 
   onDialogClose(): void {
     this.gestures.reset();
+    this.slideAnnouncement.set('');
     if (this.isOpen()) {
       this.closed.emit();
     }
@@ -246,6 +254,7 @@ export class ImageLightboxComponent {
     if (total <= 1) return;
     this.gestures.reset();
     this.currentIndex.update((index) => (index - 1 + total) % total);
+    this.announceCurrentSlide();
   }
 
   next(): void {
@@ -253,6 +262,7 @@ export class ImageLightboxComponent {
     if (total <= 1) return;
     this.gestures.reset();
     this.currentIndex.update((index) => (index + 1) % total);
+    this.announceCurrentSlide();
   }
 
   zoomIn(): void {
@@ -293,10 +303,22 @@ export class ImageLightboxComponent {
 
   close(): void {
     this.gestures.reset();
+    this.slideAnnouncement.set('');
     this.dialogRef()?.nativeElement.close();
     if (this.isOpen()) {
       this.closed.emit();
     }
+  }
+
+  private announceCurrentSlide(): void {
+    const total = this.totalImages();
+    const media = this.currentImage();
+    if (total <= 0 || !media) {
+      return;
+    }
+    const position = `Imagem ${this.currentIndex() + 1} de ${total}`;
+    const alt = media.alt.trim();
+    this.slideAnnouncement.set(alt ? `${position}: ${alt}` : position);
   }
 
   private scheduleExitCleanup(): void {
