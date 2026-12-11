@@ -1,6 +1,6 @@
 import { Directive, computed, input } from '@angular/core';
 
-export type M3ChipTone = 'light' | 'canvas' | 'dark' | 'brand' | 'nav';
+export type M3ChipTone = 'light' | 'canvas' | 'dark' | 'brand' | 'nav' | 'paused';
 export type M3ButtonTone = 'light' | 'dark';
 export type M3ButtonVariant =
   'primary' | 'moss' | 'ink' | 'tonal' | 'outline' | 'ghost' | 'icon' | 'inverse' | 'dropdown';
@@ -34,6 +34,12 @@ const CHIP_TONE_CLASSES: Record<
   nav: {
     active: 'bg-ink font-medium text-ink-inverse shadow-chip',
     inactive: 'bg-transparent font-normal text-ink-muted hover:bg-surface/60 hover:text-ink',
+  },
+  paused: {
+    active:
+      'border border-dashed border-border-strong bg-surface-container-low text-ink-muted font-normal hover:border-ink-muted hover:bg-surface-container',
+    inactive:
+      'border border-dashed border-border-strong bg-surface-container-low text-ink-muted font-normal hover:border-ink-muted hover:bg-surface-container',
   },
 };
 

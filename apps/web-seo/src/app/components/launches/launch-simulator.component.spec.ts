@@ -1405,6 +1405,8 @@ describe('LaunchSimulatorComponent', () => {
     expect(
       rentalPanel?.querySelector('[data-testid="simulator-rental-yield"]')?.textContent,
     ).toBeTruthy();
+  });
+
   it('preserves all 4 direct flow inputs and calculated total across tab switches without duplicate testids', async () => {
     const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
     fixture.componentRef.setInput('item', brumadinho);

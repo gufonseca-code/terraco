@@ -481,6 +481,81 @@ describe('lancamentos.data helpers', () => {
         rankLancamentosByObjetivo(LANCAMENTOS, 'Investir').map((i) => i.slug),
       );
     });
+
+    it('breaks ties in non-relevance sortLancamentos modes using scoreLancamentoForObjetivo', () => {
+      const base = LANCAMENTOS[0];
+      if (!base) {
+        throw new Error('Expected LANCAMENTOS[0] fixture');
+      }
+
+      const lowInvestir = {
+        ...base,
+        slug: 'tie-low-investir',
+        bairro: 'Serrano',
+        quartos: '2 quartos',
+        tipologias: '2 quartos',
+        resumo: 'Condomínio familiar com 2 quartos',
+        tags: ['2 quartos'],
+        condicoesEspeciais: [],
+        diferenciais: [],
+        searchTokens: undefined,
+        precoAPartirDe: 400_000,
+        metragem: '45 a 60 m²',
+        entrega: 'Novembro/2028',
+      };
+      const highInvestir = {
+        ...base,
+        slug: 'tie-high-investir',
+        bairro: 'Estoril',
+        quartos: 'Studio e 1 quarto',
+        tipologias: 'Studio e 1 quarto',
+        resumo: 'Compacto para locacao short-stay com coworking',
+        tags: ['Studio', 'Coworking'],
+        condicoesEspeciais: [],
+        diferenciais: [],
+        searchTokens: undefined,
+        precoAPartirDe: 400_000,
+        metragem: '45 a 60 m²',
+        entrega: 'Novembro/2028',
+      };
+
+      expect(scoreLancamentoForObjetivo(highInvestir, 'Investir')).toBeGreaterThan(
+        scoreLancamentoForObjetivo(lowInvestir, 'Investir'),
+      );
+
+      const tied = [lowInvestir, highInvestir];
+
+      // Without objetivo, stable input order is preserved
+      expect(sortLancamentos(tied, 'menor-preco', null).map((item) => item.slug)).toEqual([
+        'tie-low-investir',
+        'tie-high-investir',
+      ]);
+
+      // With objetivo, higher objective score wins equal primary-key ties across all non-relevance sorts
+      expect(sortLancamentos(tied, 'menor-preco', 'Investir').map((item) => item.slug)).toEqual([
+        'tie-high-investir',
+        'tie-low-investir',
+      ]);
+      expect(sortLancamentos(tied, 'maior-preco', 'Investir').map((item) => item.slug)).toEqual([
+        'tie-high-investir',
+        'tie-low-investir',
+      ]);
+      expect(sortLancamentos(tied, 'maior-metragem', 'Investir').map((item) => item.slug)).toEqual([
+        'tie-high-investir',
+        'tie-low-investir',
+      ]);
+      expect(sortLancamentos(tied, 'entrega-proxima', 'Investir').map((item) => item.slug)).toEqual(
+        ['tie-high-investir', 'tie-low-investir'],
+      );
+
+      // Primary sort key still wins over objective score when keys differ
+      const cheaperLowInvestir = { ...lowInvestir, precoAPartirDe: 350_000 };
+      expect(
+        sortLancamentos([highInvestir, cheaperLowInvestir], 'menor-preco', 'Investir').map(
+          (item) => item.slug,
+        ),
+      ).toEqual(['tie-low-investir', 'tie-high-investir']);
+    });
   });
 
   describe('scoreLancamentoForObjetivo and rankLancamentosByObjetivo', () => {

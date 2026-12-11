@@ -934,6 +934,8 @@ export function sortLancamentos<T extends LancamentoSummary>(
     return rankLancamentosByObjetivo(items, objetivoFilter);
   }
 
+  const normalizedObjetivo = normalizeSearchText(objetivoFilter ?? '');
+
   return items
     .map((item, index) => {
       const normalized = getNormalizedLancamentoIndex(item);
@@ -950,42 +952,51 @@ export function sortLancamentos<T extends LancamentoSummary>(
         maxArea: normalized.maxArea,
         minArea: normalized.minArea,
         deliverySortKey: normalized.deliverySortKey,
+        objetivoScore: normalizedObjetivo
+          ? scoreNormalizedLancamentoForObjetivo(
+              item,
+              normalizedObjetivo,
+              normalized.objectiveHaystack,
+            )
+          : 0,
       };
     })
     .sort((a, b) => {
+      const tieBreak = b.objetivoScore - a.objetivoScore || a.index - b.index;
+
       if (sortBy === 'menor-preco') {
-        if (a.price === null && b.price === null) return a.index - b.index;
+        if (a.price === null && b.price === null) return tieBreak;
         if (a.price === null) return 1;
         if (b.price === null) return -1;
-        return a.price - b.price || a.index - b.index;
+        return a.price - b.price || tieBreak;
       }
 
       if (sortBy === 'maior-preco') {
-        if (a.price === null && b.price === null) return a.index - b.index;
+        if (a.price === null && b.price === null) return tieBreak;
         if (a.price === null) return 1;
         if (b.price === null) return -1;
-        return b.price - a.price || a.index - b.index;
+        return b.price - a.price || tieBreak;
       }
 
       if (sortBy === 'maior-metragem') {
-        if (a.maxArea === null && b.maxArea === null) return a.index - b.index;
+        if (a.maxArea === null && b.maxArea === null) return tieBreak;
         if (a.maxArea === null) return 1;
         if (b.maxArea === null) return -1;
         if (b.maxArea !== a.maxArea) return b.maxArea - a.maxArea;
         if (a.minArea !== null && b.minArea !== null && b.minArea !== a.minArea) {
           return b.minArea - a.minArea;
         }
-        return a.index - b.index;
+        return tieBreak;
       }
 
       if (sortBy === 'entrega-proxima') {
-        if (a.deliverySortKey === null && b.deliverySortKey === null) return a.index - b.index;
+        if (a.deliverySortKey === null && b.deliverySortKey === null) return tieBreak;
         if (a.deliverySortKey === null) return 1;
         if (b.deliverySortKey === null) return -1;
-        return a.deliverySortKey - b.deliverySortKey || a.index - b.index;
+        return a.deliverySortKey - b.deliverySortKey || tieBreak;
       }
 
-      return a.index - b.index;
+      return tieBreak;
     })
     .map((entry) => entry.item);
 }

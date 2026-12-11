@@ -263,17 +263,46 @@
                   #activeFilterChip
                   type="button"
                   appM3Chip
-                  tone="canvas"
-                  [active]="true"
+                  [tone]="isObjetivoPaused() ? 'paused' : 'canvas'"
+                  [active]="!isObjetivoPaused()"
+                  data-testid="objetivo-chip"
+                  [attr.data-paused]="isObjetivoPaused() ? 'true' : 'false'"
                   animate.enter="terraco-chip-enter"
                   animate.leave="terraco-chip-leave"
                   (click)="dismissActiveFilterChip($event, 'objetivo')"
-                  [attr.aria-label]="'Remover filtro de objetivo ' + objetivo"
+                  [attr.aria-label]="
+                    isObjetivoPaused()
+                      ? 'Remover filtro de objetivo ' + objetivo + ' (ativo em Relevância)'
+                      : 'Remover filtro de objetivo ' + objetivo
+                  "
                   class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
                 >
-                  <span>Objetivo: {{ objetivo }}</span>
-                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
+                  <span>
+                    @if (isObjetivoPaused()) {
+                      Objetivo: {{ objetivo }} · ativo em Relevância
+                    } @else {
+                      Objetivo: {{ objetivo }}
+                    }
+                  </span>
+                  <app-icon
+                    name="close"
+                    [svgClass]="
+                      isObjetivoPaused()
+                        ? 'h-3.5 w-3.5 shrink-0 text-ink-muted'
+                        : 'h-3.5 w-3.5 shrink-0 text-ink-inverse/80'
+                    "
+                  />
                 </button>
+                @if (isObjetivoPaused()) {
+                  <button
+                    type="button"
+                    data-testid="restore-relevance-sort"
+                    (click)="restoreRelevanceSort()"
+                    class="type-ui-meta inline-flex min-h-[44px] cursor-pointer items-center px-2 py-1.5 font-medium text-brand underline decoration-brand/40 underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand-hover hover:decoration-brand lg:min-h-[36px]"
+                  >
+                    Voltar para Relevância
+                  </button>
+                }
               }
 
               <button
