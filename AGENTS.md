@@ -26,7 +26,7 @@ Git hooks are managed from the monorepo root (never inside `apps/web-seo/package
 
 ## Blocking CI Checks (`.github/workflows/e2e.yml`)
 
-All commands in the `lint`, `build`, `unit`, `firebase-rules`, and `e2e` jobs block pull requests to `main`.
+All commands in the `lint`, `build`, `unit`, `firebase-rules`, and `e2e` jobs block pull requests to both `dev` and `main`.
 
 ### 1. Lint, Format, Parity & Typecheck (`lint` job)
 
