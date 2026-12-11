@@ -138,6 +138,18 @@ describe('ConsentService', () => {
     expect(service.bannerOpen()).toBe(false);
   });
 
+  it('exposes localized Portuguese statusLabel for pending, accepted, and declined states', () => {
+    setup();
+
+    expect(service.statusLabel()).toBe('Não definido');
+
+    service.accept();
+    expect(service.statusLabel()).toBe('Aceito');
+
+    service.decline();
+    expect(service.statusLabel()).toBe('Recusado');
+  });
+
   it('stays neutral and closed on the server platform', () => {
     setup('server');
 

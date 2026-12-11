@@ -165,6 +165,77 @@ describe('ConsentBannerComponent focus lifecycle', () => {
     );
     expect(text).not.toContain('Nada é carregado antes da sua escolha');
   });
+
+  it('hides status badge and sets aria-pressed="false" without checkmarks on first visit (pending)', () => {
+    expect(consentService.status()).toBe('pending');
+    expect(hostEl.querySelector('[data-testid="consent-banner-status"]')).toBeNull();
+
+    const declineBtn = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button')).find(
+      (btn) => btn.textContent?.trim() === 'Recusar',
+    )!;
+    const acceptBtn = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button')).find(
+      (btn) => btn.textContent?.trim() === 'Aceitar',
+    )!;
+
+    expect(declineBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(acceptBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(declineBtn.querySelector('app-icon[name="check"]')).toBeNull();
+    expect(acceptBtn.querySelector('app-icon[name="check"]')).toBeNull();
+  });
+
+  it('shows Status atual: Aceito badge and marks Aceitar active when reopened after accepting', async () => {
+    consentService.accept();
+    await fixture.whenStable();
+
+    consentService.openBanner();
+    await fixture.whenStable();
+
+    const statusBadge = hostEl.querySelector<HTMLElement>('[data-testid="consent-banner-status"]');
+    expect(statusBadge).not.toBeNull();
+    expect(statusBadge?.textContent?.trim()).toBe('Status atual: Aceito');
+    expect(statusBadge?.classList.contains('bg-brand-soft')).toBe(true);
+    expect(statusBadge?.classList.contains('text-brand')).toBe(true);
+    expect(statusBadge?.classList.contains('bg-surface')).toBe(false);
+
+    const declineBtn = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button')).find(
+      (btn) => btn.textContent?.trim() === 'Recusar',
+    )!;
+    const acceptBtn = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button')).find(
+      (btn) => btn.textContent?.trim() === 'Aceitar',
+    )!;
+
+    expect(acceptBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(acceptBtn.querySelector('app-icon[name="check"]')).not.toBeNull();
+    expect(declineBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(declineBtn.querySelector('app-icon[name="check"]')).toBeNull();
+  });
+
+  it('shows Status atual: Recusado badge and marks Recusar active when reopened after declining', async () => {
+    consentService.decline();
+    await fixture.whenStable();
+
+    consentService.openBanner();
+    await fixture.whenStable();
+
+    const statusBadge = hostEl.querySelector<HTMLElement>('[data-testid="consent-banner-status"]');
+    expect(statusBadge).not.toBeNull();
+    expect(statusBadge?.textContent?.trim()).toBe('Status atual: Recusado');
+    expect(statusBadge?.classList.contains('bg-surface')).toBe(true);
+    expect(statusBadge?.classList.contains('text-ink-muted')).toBe(true);
+    expect(statusBadge?.classList.contains('bg-brand-soft')).toBe(false);
+
+    const declineBtn = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button')).find(
+      (btn) => btn.textContent?.trim() === 'Recusar',
+    )!;
+    const acceptBtn = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button')).find(
+      (btn) => btn.textContent?.trim() === 'Aceitar',
+    )!;
+
+    expect(declineBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(declineBtn.querySelector('app-icon[name="check"]')).not.toBeNull();
+    expect(acceptBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(acceptBtn.querySelector('app-icon[name="check"]')).toBeNull();
+  });
 });
 
 describe('ConsentBannerComponent viewport inset registration', () => {
