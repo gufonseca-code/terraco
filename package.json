@@ -33,8 +33,6 @@
     "test": "npm --prefix apps/web-seo run test",
     "validate:firebase-config": "node scripts/validate-firebase-config.mjs",
     "test:rules": "npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 \"node --test scripts/test-firebase-rules.mjs\"",
-    "test:firestore-rules": "node --test scripts/test-firestore-rules.mjs",
-    "test:storage-rules": "node --test scripts/test-storage-rules.mjs",
     "test:hosting-redirects": "node --test scripts/test-verify-hosting-redirects.mjs",
     "test:www-redirects": "node --test scripts/test-verify-www-redirects.mjs",
     "test:live-production": "node --test scripts/test-verify-live-production.mjs",

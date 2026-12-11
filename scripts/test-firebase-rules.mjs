@@ -19,7 +19,15 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { deleteObject, getBytes, getMetadata, ref, uploadBytes } from 'firebase/storage';
+import {
+  deleteObject,
+  getBytes,
+  getMetadata,
+  list,
+  listAll,
+  ref,
+  uploadBytes,
+} from 'firebase/storage';
 import { ROOT_DIR, resolveProjectId } from './lib/script-utils.mjs';
 
 function parseHostPort(rawHost, fallbackHost, fallbackPort) {
@@ -67,16 +75,19 @@ const PUBLIC_STORAGE_PATHS = [
   {
     label: '/launches/{slug}/images/{fileName}',
     path: 'launches/prime-view/images/hero.webp',
+    prefix: 'launches/prime-view/images',
     contentType: 'image/webp',
   },
   {
     label: '/launches/{slug}/docs/{fileName}',
     path: 'launches/prime-view/docs/book.pdf',
+    prefix: 'launches/prime-view/docs',
     contentType: 'application/pdf',
   },
   {
     label: '/site/images/{fileName}',
     path: 'site/images/og-cover.webp',
+    prefix: 'site/images',
     contentType: 'image/webp',
   },
 ];
@@ -86,6 +97,15 @@ const DENIED_STORAGE_PATHS = [
   'launches/prime-view/images/nested/sub.webp',
   'site/docs/internal.pdf',
   'leads/export.csv',
+  'private/secret.txt',
+];
+
+const DENIED_STORAGE_PREFIXES = [
+  'launches/prime-view/private',
+  'launches/prime-view/images/nested',
+  'site/docs',
+  'leads',
+  'private',
 ];
 
 before(async () => {
@@ -306,8 +326,34 @@ describe('Storage security rules (storage.rules)', () => {
         await assertFails(uploadBytes(ref(storage, entry.path), payload));
         await assertFails(deleteObject(ref(storage, entry.path)));
       });
+
+      it(`denies unauthenticated prefix listing on ${entry.prefix}`, async () => {
+        const storage = testEnv.unauthenticatedContext().storage();
+        await assertFails(list(ref(storage, entry.prefix)));
+        await assertFails(listAll(ref(storage, entry.prefix)));
+      });
+
+      it(`denies authenticated prefix listing on ${entry.prefix}`, async () => {
+        const storage = testEnv.authenticatedContext('user-123').storage();
+        await assertFails(list(ref(storage, entry.prefix)));
+        await assertFails(listAll(ref(storage, entry.prefix)));
+      });
     });
   }
+
+  describe('bucket root listing', () => {
+    it('denies unauthenticated root bucket listing', async () => {
+      const storage = testEnv.unauthenticatedContext().storage();
+      await assertFails(list(ref(storage)));
+      await assertFails(listAll(ref(storage)));
+    });
+
+    it('denies authenticated root bucket listing', async () => {
+      const storage = testEnv.authenticatedContext('user-123').storage();
+      await assertFails(list(ref(storage)));
+      await assertFails(listAll(ref(storage)));
+    });
+  });
 
   describe('unmatched paths (default deny)', () => {
     for (const filePath of DENIED_STORAGE_PATHS) {
@@ -325,6 +371,20 @@ describe('Storage security rules (storage.rules)', () => {
         await assertFails(getBytes(ref(storage, filePath)));
         await assertFails(uploadBytes(ref(storage, filePath), payload));
         await assertFails(deleteObject(ref(storage, filePath)));
+      });
+    }
+
+    for (const prefix of DENIED_STORAGE_PREFIXES) {
+      it(`denies unauthenticated prefix listing on ${prefix}`, async () => {
+        const storage = testEnv.unauthenticatedContext().storage();
+        await assertFails(list(ref(storage, prefix)));
+        await assertFails(listAll(ref(storage, prefix)));
+      });
+
+      it(`denies authenticated prefix listing on ${prefix}`, async () => {
+        const storage = testEnv.authenticatedContext('user-123').storage();
+        await assertFails(list(ref(storage, prefix)));
+        await assertFails(listAll(ref(storage, prefix)));
       });
     }
   });

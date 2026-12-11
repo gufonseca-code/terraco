@@ -75,16 +75,16 @@ npm run test:rules
 
 - For changes to `firestore.rules`, `storage.rules`, `firestore.indexes.json`, or `firebase.json`, always run `npm run validate:firebase-config && npm run test:rules` locally to match the blocking `firebase-rules` CI job and `.github/workflows/firebase-deploy.yml`.
 
-### 5. Firestore Rules & Playwright E2E (`e2e` job)
+### 5. Playwright E2E (`e2e` job)
 
-CI installs Playwright Chromium (and its OS dependencies) and runs Firestore rules tests, emulator seeding, and Playwright E2E tests inside the Firebase Firestore Emulator:
+CI installs Playwright Chromium (and its OS dependencies) and runs emulator seeding and Playwright E2E tests inside the Firebase Firestore Emulator:
 
 ```bash
 # One-time browser + OS dependency setup (or `npx playwright install-deps chromium` if cached)
 npx playwright install --with-deps chromium
 
-# Full CI-equivalent emulator-backed Firestore rules + E2E run (requires Java for Firestore Emulator)
-npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules && npm run firestore:seed:emulator && npm run test:e2e"
+# Full CI-equivalent emulator-backed E2E run (requires Java for Firestore Emulator)
+npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run firestore:seed:emulator && npm run test:e2e"
 ```
 
 **Local debugging fallback (without Java / Firestore Emulator):**

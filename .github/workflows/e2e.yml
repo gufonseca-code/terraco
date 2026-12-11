@@ -163,6 +163,12 @@ jobs:
       - name: Install root dependencies
         run: npm ci
 
+      - name: Cache Firebase Emulators
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/firebase/emulators
+          key: ${{ runner.os }}-firebase-emulators-firebase-tools@15.38.1
+
       - name: Validate Firebase JSON configuration
         run: npm run validate:firebase-config
 
@@ -212,10 +218,16 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
-      - name: Run Firestore & Storage rules and Playwright E2E tests against Firebase Emulators
+      - name: Cache Firebase Emulators
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/firebase/emulators
+          key: ${{ runner.os }}-firebase-emulators-firebase-tools@15.38.1
+
+      - name: Run Playwright E2E tests against Firestore Emulator
         env:
           PLAYWRIGHT_SKIP_BUILD: '1'
-        run: npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:firestore-rules && npm run test:storage-rules && npm run firestore:seed:emulator && npm run test:e2e"
+        run: npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run firestore:seed:emulator && npm run test:e2e"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

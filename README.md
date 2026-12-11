@@ -10,7 +10,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 - **Styling & Design System (`branding/`):** Tailwind CSS `4` (`@tailwindcss/postcss`), canonical design tokens (`branding/tokens.json` as single source of truth, `branding/tokens.css` generated via `npm run build:tokens`, and `branding/DESIGN.md`)
 - **Typography:** `Fraunces` (variable display serif) and `Plus Jakarta Sans` (body & geometric UI sans)
 - **Cloud & Hosting (`firebase.json`, `.firebaserc`, `apps/web-seo/apphosting.yaml`):** Firebase project `terraco-a5ff7`, **Firebase App Hosting** (`terraco` backend in `us-east4` at `https://terraco--terraco-a5ff7.us-east4.hosted.app`, connected to `gufonseca-code/terraco`), Firebase Hosting (`web-seo` target), and Firebase Emulator Suite (`auth`, `firestore`, `hosting`, `storage`)
-- **CI & Verification (`.github/workflows/e2e.yml`, `.github/workflows/firebase-deploy.yml`, `e2e/`):** GitHub Actions CI with 6 jobs — `lint` (ESLint, Prettier, data/token/CSS/touch-target/copy/content parity checks, TypeScript typecheck, Firestore seed dry-run, and non-blocking `npm audit`), `build` (Angular SSR/prerender build, prerender verification, and SSR smoke check), `unit` (Angular unit tests and release verification script tests), `firebase-rules` (Firebase JSON config validation and Firestore/Storage security rules unit tests), `e2e` (Firestore rules + emulator-seeded Playwright `@playwright/test` suite across 8 spec files: `consent-banner.spec.ts`, `focus-obscuration.spec.ts`, `instant-navigation.spec.ts`, `meta-pixel.spec.ts`, `mobile-a11y.spec.ts`, `reduced-motion.spec.ts`, `security-headers.spec.ts`, and `sitemap.spec.ts`), and informational `lighthouse` (Lighthouse CI on PRs)
+- **CI & Verification (`.github/workflows/e2e.yml`, `.github/workflows/firebase-deploy.yml`, `e2e/`):** GitHub Actions CI with 6 jobs — `lint` (ESLint, Prettier, data/token/CSS/touch-target/copy/content parity checks, TypeScript typecheck, Firestore seed dry-run, and non-blocking `npm audit`), `build` (Angular SSR/prerender build, prerender verification, and SSR smoke check), `unit` (Angular unit tests and release verification script tests), `firebase-rules` (Firebase JSON config validation and Firestore/Storage security rules unit tests), `e2e` (emulator-seeded Playwright `@playwright/test` suite across 8 spec files: `consent-banner.spec.ts`, `focus-obscuration.spec.ts`, `instant-navigation.spec.ts`, `meta-pixel.spec.ts`, `mobile-a11y.spec.ts`, `reduced-motion.spec.ts`, `security-headers.spec.ts`, and `sitemap.spec.ts`), and informational `lighthouse` (Lighthouse CI on PRs)
 
 ---
 
@@ -128,9 +128,9 @@ npm run start -- --port 3105
 npm run validate:firebase-config
 npm run test:rules
 
-# Run Firestore rules and Playwright E2E tests against the Firestore Emulator (`e2e` job; requires Java)
+# Run emulator seeding and Playwright E2E tests against the Firestore Emulator (`e2e` job; requires Java)
 npx playwright install --with-deps chromium
-npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules && npm run firestore:seed:emulator && npm run test:e2e"
+npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run firestore:seed:emulator && npm run test:e2e"
 
 # Standalone Playwright E2E fallback for local debugging (without Firestore Emulator)
 PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
