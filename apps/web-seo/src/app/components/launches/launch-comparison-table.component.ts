@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import {
   BRL_CURRENCY_FORMATTER,
   type Lancamento,
+  type LancamentoComparison,
   type LancamentoSummary,
   formatPriceOrConsult,
   normalizeSearchText,
@@ -19,6 +20,8 @@ import {
 } from '../../core';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
+
+export type ComparisonLaunchItem = Lancamento | LancamentoComparison | LancamentoSummary;
 
 const EMPTY_HYDRATING_SLUGS: ReadonlySet<string> = new Set();
 
@@ -36,21 +39,17 @@ export type ComparisonRowKey =
   | 'condicoesEspeciais'
   | 'diferenciais';
 
-export function getLaunchSpecialConditions(
-  launch: Lancamento | LancamentoSummary,
-): readonly string[] {
+export function getLaunchSpecialConditions(launch: ComparisonLaunchItem): readonly string[] {
   return 'condicoesEspeciais' in launch && Array.isArray(launch.condicoesEspeciais)
     ? launch.condicoesEspeciais
     : [];
 }
 
-export function getLaunchHighlights(launch: Lancamento | LancamentoSummary): readonly string[] {
+export function getLaunchHighlights(launch: ComparisonLaunchItem): readonly string[] {
   return 'diferenciais' in launch && Array.isArray(launch.diferenciais) ? launch.diferenciais : [];
 }
 
-export function getLaunchMinimumDownPayment(
-  launch: Lancamento | LancamentoSummary,
-): number | undefined {
+export function getLaunchMinimumDownPayment(launch: ComparisonLaunchItem): number | undefined {
   if (
     'entradaMinima' in launch &&
     typeof launch.entradaMinima === 'number' &&
@@ -62,7 +61,7 @@ export function getLaunchMinimumDownPayment(
   return undefined;
 }
 
-export function hasExplicitPricePerSqm(launch: Lancamento | LancamentoSummary): boolean {
+export function hasExplicitPricePerSqm(launch: ComparisonLaunchItem): boolean {
   return (
     'precoMetroQuadrado' in launch &&
     typeof launch.precoMetroQuadrado === 'string' &&
@@ -70,7 +69,7 @@ export function hasExplicitPricePerSqm(launch: Lancamento | LancamentoSummary): 
   );
 }
 
-export function formatComparisonPricePerSqm(launch: Lancamento | LancamentoSummary): string {
+export function formatComparisonPricePerSqm(launch: ComparisonLaunchItem): string {
   if ('precoMetroQuadrado' in launch && typeof launch.precoMetroQuadrado === 'string') {
     const explicit = launch.precoMetroQuadrado.trim();
     if (explicit) {
@@ -120,7 +119,7 @@ function hasDistinctValues(values: readonly string[]): boolean {
   templateUrl: './launch-comparison-table.component.html',
 })
 export class LaunchComparisonTableComponent {
-  readonly launches = input.required<readonly (Lancamento | LancamentoSummary)[]>();
+  readonly launches = input.required<readonly ComparisonLaunchItem[]>();
   readonly hydratingSlugs = input<ReadonlySet<string>>(EMPTY_HYDRATING_SLUGS);
   readonly stickyBgClass = input<string>('bg-canvas');
   readonly removeLabel = input<string>('Remover');
@@ -302,23 +301,23 @@ export class LaunchComparisonTableComponent {
     this.launchNavigated.emit(slug);
   }
 
-  getCondicoesEspeciais(launch: Lancamento | LancamentoSummary): readonly string[] {
+  getCondicoesEspeciais(launch: ComparisonLaunchItem): readonly string[] {
     return getLaunchSpecialConditions(launch);
   }
 
-  getDiferenciais(launch: Lancamento | LancamentoSummary): readonly string[] {
+  getDiferenciais(launch: ComparisonLaunchItem): readonly string[] {
     return getLaunchHighlights(launch);
   }
 
-  getEntradaMinima(launch: Lancamento | LancamentoSummary): number | undefined {
+  getEntradaMinima(launch: ComparisonLaunchItem): number | undefined {
     return getLaunchMinimumDownPayment(launch);
   }
 
-  hasExplicitPricePerSqm(launch: Lancamento | LancamentoSummary): boolean {
+  hasExplicitPricePerSqm(launch: ComparisonLaunchItem): boolean {
     return hasExplicitPricePerSqm(launch);
   }
 
-  formatPricePerSqm(launch: Lancamento | LancamentoSummary): string {
+  formatPricePerSqm(launch: ComparisonLaunchItem): string {
     return formatComparisonPricePerSqm(launch);
   }
 

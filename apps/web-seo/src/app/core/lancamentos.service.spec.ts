@@ -12,10 +12,14 @@ import { FirebaseService } from './firebase.service';
 import { LANCAMENTOS } from './lancamentos.data';
 import {
   type Lancamento,
+  type LancamentoComparison,
   type LancamentoSummary,
+  MAX_COMPARISON_HIGHLIGHTS,
+  MAX_COMPARISON_SPECIAL_CONDITIONS,
   expandRegiaoKeywords,
   expandTipologiaKeywords,
   filterLancamentos,
+  toLancamentoComparison,
   toLancamentoSummary,
 } from './lancamentos.helpers';
 import {
@@ -691,6 +695,186 @@ describe('LancamentosService', () => {
       expect(preserved?.ogImage).toBe('https://cdn.example.com/horizon-custom.jpg');
       expect(preserved?.ogImageWidth).toBe(1600);
       expect(preserved?.ogImageHeight).toBe(900);
+    });
+  });
+
+  describe('loadComparisonBySlugs & LancamentoComparison TransferState projection', () => {
+    const FORBIDDEN_COMPARISON_KEYS = [
+      'plantas',
+      'galeria',
+      'faqs',
+      'pilares',
+      'entorno',
+      'fluxoDireto',
+      'potencialLocacao',
+      'comparativoMercado',
+      'contextoBairro',
+      'avisosLegais',
+      'whatsappMensagem',
+      'estrutura',
+    ] as const;
+
+    it('projects only the 24 comparison fields, slices condicoesEspeciais (2) and diferenciais (3), and meets the <= 7,620 B TransferState budget for all 4 bundled launches', async () => {
+      const slugs = ['prime-view', 'upside-square', 'horizon', 'brumadinho-165'] as const;
+      const bundledBySlug = new Map(LANCAMENTOS.map((item) => [item.slug, item]));
+      serverReaderMock.loadBySlug.mockImplementation(async (slug: string) =>
+        bundledBySlug.get(slug),
+      );
+
+      const results = await service.loadComparisonBySlugs(slugs);
+      expect(results.map((item) => item.slug)).toEqual([...slugs]);
+
+      const transferredBySlug: Record<string, LancamentoComparison | null> = {};
+      for (const slug of slugs) {
+        const compKey = makeStateKey<LancamentoComparison | null>(
+          `terraco:firestore:launches:comparison:${slug}`,
+        );
+        const detailKey = makeStateKey<Lancamento | null>(
+          `terraco:firestore:launches:detail:${slug}`,
+        );
+
+        expect(transferState.hasKey(compKey)).toBe(true);
+        expect(transferState.hasKey(detailKey)).toBe(false);
+        expect(service.getBySlug(slug)).toBeUndefined();
+
+        const stored = transferState.get(compKey, null);
+        expect(stored).not.toBeNull();
+        transferredBySlug[slug] = stored;
+
+        const record = stored as unknown as Record<string, unknown>;
+        for (const forbidden of FORBIDDEN_COMPARISON_KEYS) {
+          expect(forbidden in record).toBe(false);
+        }
+
+        if (stored?.condicoesEspeciais) {
+          expect(stored.condicoesEspeciais.length).toBeLessThanOrEqual(
+            MAX_COMPARISON_SPECIAL_CONDITIONS,
+          );
+        }
+        expect(stored?.diferenciais.length ?? 0).toBeLessThanOrEqual(MAX_COMPARISON_HIGHLIGHTS);
+      }
+
+      const fullBaselineBytes = slugs.reduce(
+        (total, slug) => total + Buffer.byteLength(JSON.stringify(bundledBySlug.get(slug)), 'utf8'),
+        0,
+      );
+      const comparisonItemsBytes = slugs.reduce(
+        (total, slug) => total + Buffer.byteLength(JSON.stringify(transferredBySlug[slug]), 'utf8'),
+        0,
+      );
+      const comparisonTransferEntriesBytes = Buffer.byteLength(
+        JSON.stringify(
+          Object.fromEntries(
+            slugs.map((slug) => [
+              `terraco:firestore:launches:comparison:${slug}`,
+              transferredBySlug[slug],
+            ]),
+          ),
+        ),
+        'utf8',
+      );
+
+      expect(fullBaselineBytes).toBeGreaterThan(50_000);
+      expect(comparisonItemsBytes).toBeLessThanOrEqual(7_620);
+      expect(comparisonTransferEntriesBytes).toBeLessThanOrEqual(9_145);
+    });
+
+    it('keeps detailCache unpolluted after loadComparisonBySlugs so loadBySlug fetches full detail records', async () => {
+      const staticPrimeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      serverReaderMock.loadBySlug.mockResolvedValue(staticPrimeView);
+
+      const comparison = await service.loadComparisonBySlugs(['prime-view']);
+      expect(comparison).toHaveLength(1);
+      expect(service.getBySlug('prime-view')).toBeUndefined();
+
+      const fullDetail = await service.loadBySlug('prime-view');
+      expect(fullDetail?.plantas?.length).toBeGreaterThan(0);
+      expect(fullDetail?.galeria?.length).toBeGreaterThan(0);
+      expect(fullDetail?.faqs?.length).toBeGreaterThan(0);
+      expect(service.getBySlug('prime-view')?.plantas?.length).toBeGreaterThan(0);
+    });
+
+    it('handles missing slugs gracefully without throwing or polluting detailCache', async () => {
+      const staticPrimeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      serverReaderMock.loadBySlug.mockImplementation(async (slug: string) =>
+        slug === 'prime-view' ? staticPrimeView : undefined,
+      );
+
+      const results = await service.loadComparisonBySlugs([
+        'prime-view',
+        'slug-inexistente',
+        'prime-view',
+        'invalid/slug',
+      ]);
+
+      expect(results.map((item) => item.slug)).toEqual(['prime-view']);
+      const missingKey = makeStateKey<LancamentoComparison | null>(
+        'terraco:firestore:launches:comparison:slug-inexistente',
+      );
+      expect(transferState.hasKey(missingKey)).toBe(true);
+      expect(transferState.get(missingKey, undefined)).toBeNull();
+      expect(service.getBySlug('prime-view')).toBeUndefined();
+      expect(service.getBySlug('slug-inexistente')).toBeUndefined();
+    });
+
+    it('hydrates comparison items from TransferState on browser with 0 Firestore reads and keeps detailCache empty for SPA navigation', async () => {
+      TestBed.resetTestingModule();
+      const staticPrimeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const staticHorizon = LANCAMENTOS.find((item) => item.slug === 'horizon')!;
+      const browserTransferState = new TransferState();
+      browserTransferState.set(
+        makeStateKey<LancamentoComparison | null>(
+          'terraco:firestore:launches:comparison:prime-view',
+        ),
+        toLancamentoComparison(staticPrimeView),
+      );
+      browserTransferState.set(
+        makeStateKey<LancamentoComparison | null>('terraco:firestore:launches:comparison:horizon'),
+        toLancamentoComparison(staticHorizon),
+      );
+      const browserFirestoreMock = vi.fn().mockResolvedValue(null);
+
+      TestBed.configureTestingModule({
+        providers: [
+          provideZonelessChangeDetection(),
+          { provide: PLATFORM_ID, useValue: 'browser' },
+          { provide: TransferState, useValue: browserTransferState },
+          { provide: FirebaseService, useValue: { getFirestore: browserFirestoreMock } },
+        ],
+      });
+
+      const browserService = TestBed.inject(LancamentosService);
+      const compared = await browserService.loadComparisonBySlugs(['prime-view', 'horizon']);
+
+      expect(compared.map((item) => item.slug)).toEqual(['prime-view', 'horizon']);
+      expect(browserFirestoreMock).not.toHaveBeenCalled();
+      expect(browserService.getBySlug('prime-view')).toBeUndefined();
+
+      // Navigating from /comparar to /lancamentos/prime-view loads the full Lancamento record
+      const fullDetail = await browserService.loadBySlug('prime-view');
+      expect(fullDetail?.plantas?.length).toBeGreaterThan(0);
+      expect(fullDetail?.galeria?.length).toBeGreaterThan(0);
+      expect(fullDetail?.faqs?.length).toBeGreaterThan(0);
+    });
+
+    it('does not add comparison-only fields to terraco:firestore:launches:list', async () => {
+      serverReaderMock.loadList.mockResolvedValueOnce(LANCAMENTOS);
+
+      await service.loadLancamentos();
+      const listPayload = transferState.get(LAUNCHES_LIST_KEY, []);
+      expect(listPayload.length).toBe(LANCAMENTOS.length);
+
+      for (const summary of listPayload) {
+        const record = summary as unknown as Record<string, unknown>;
+        for (const comparisonOnlyKey of [
+          'entradaMinima',
+          'precoMetroQuadrado',
+          'diferenciais',
+          'condicoesEspeciais',
+        ]) {
+          expect(comparisonOnlyKey in record).toBe(false);
+        }
+      }
     });
   });
 });

@@ -203,6 +203,43 @@ export interface LancamentoSummary {
   searchTokens?: string;
 }
 
+export const MAX_COMPARISON_SPECIAL_CONDITIONS = 2;
+export const MAX_COMPARISON_HIGHLIGHTS = 3;
+
+/**
+ * Dedicated 24-field projection serialized into SSR `TransferState` for `/comparar`.
+ * Includes only the fields read by `CompararPageComponent`,
+ * `LaunchComparisonTableComponent`, `SeoService.updateComparisonMeta`, and
+ * `buildComparisonJsonLd`, omitting detail-only fields (`plantas`, `galeria`,
+ * `faqs`, `pilares`, `entorno`, `fluxoDireto`, `potencialLocacao`, etc.).
+ */
+export interface LancamentoComparison {
+  slug: string;
+  nome: string;
+  construtora?: string;
+  bairro: string;
+  cidade: string;
+  badge: string;
+  quartos: string;
+  metragem: string;
+  tipologias: string;
+  vagas: string;
+  precoAPartirDe?: number;
+  entradaMinima?: number;
+  precoMetroQuadrado?: string;
+  entrega?: string;
+  resumo: string;
+  imagem: string;
+  imagemWidth: number;
+  imagemHeight: number;
+  imagemAlt: string;
+  ogImage?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
+  diferenciais: string[];
+  condicoesEspeciais?: string[];
+}
+
 export interface Lancamento extends LancamentoSummary {
   tagline: string;
   uf: string;
@@ -465,6 +502,45 @@ export function toLancamentoSummary(item: Lancamento | LancamentoSummary): Lanca
       ? { updatedAt: item.updatedAt }
       : {}),
     ...(searchTokens ? { searchTokens } : {}),
+  };
+}
+
+export function toLancamentoComparison(
+  item: Lancamento | LancamentoComparison,
+): LancamentoComparison {
+  const condicoesEspeciais =
+    Array.isArray(item.condicoesEspeciais) && item.condicoesEspeciais.length > 0
+      ? item.condicoesEspeciais.slice(0, MAX_COMPARISON_SPECIAL_CONDITIONS)
+      : undefined;
+  const diferenciais = Array.isArray(item.diferenciais)
+    ? item.diferenciais.slice(0, MAX_COMPARISON_HIGHLIGHTS)
+    : [];
+
+  return {
+    slug: item.slug,
+    nome: item.nome,
+    ...(item.construtora ? { construtora: item.construtora } : {}),
+    bairro: item.bairro,
+    cidade: item.cidade,
+    badge: item.badge,
+    quartos: item.quartos,
+    metragem: item.metragem,
+    tipologias: item.tipologias,
+    vagas: item.vagas,
+    ...(typeof item.precoAPartirDe === 'number' ? { precoAPartirDe: item.precoAPartirDe } : {}),
+    ...(typeof item.entradaMinima === 'number' ? { entradaMinima: item.entradaMinima } : {}),
+    ...(item.precoMetroQuadrado ? { precoMetroQuadrado: item.precoMetroQuadrado } : {}),
+    ...(item.entrega ? { entrega: item.entrega } : {}),
+    resumo: item.resumo,
+    imagem: item.imagem,
+    imagemWidth: item.imagemWidth,
+    imagemHeight: item.imagemHeight,
+    imagemAlt: item.imagemAlt,
+    ...(item.ogImage ? { ogImage: item.ogImage } : {}),
+    ...(typeof item.ogImageWidth === 'number' ? { ogImageWidth: item.ogImageWidth } : {}),
+    ...(typeof item.ogImageHeight === 'number' ? { ogImageHeight: item.ogImageHeight } : {}),
+    diferenciais,
+    ...(condicoesEspeciais ? { condicoesEspeciais } : {}),
   };
 }
 

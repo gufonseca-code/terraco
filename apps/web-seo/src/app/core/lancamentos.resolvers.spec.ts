@@ -8,7 +8,11 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { bairroDetailResolver, bairrosListResolver } from './bairros.resolvers';
 import { BairrosService } from './bairros.service';
-import { lancamentoDetailResolver, lancamentosListResolver } from './lancamentos.resolvers';
+import {
+  comparisonLaunchesResolver,
+  lancamentoDetailResolver,
+  lancamentosListResolver,
+} from './lancamentos.resolvers';
 import { LancamentosService } from './lancamentos.service';
 
 describe('Catalog browser resolvers error handling', () => {
@@ -79,5 +83,62 @@ describe('Catalog browser resolvers error handling', () => {
     } finally {
       process.off('unhandledRejection', onUnhandled);
     }
+  });
+});
+
+describe('comparisonLaunchesResolver', () => {
+  it('delegates parsed slugs to LancamentosService.loadComparisonBySlugs instead of loadBySlugs', async () => {
+    const loadComparisonBySlugs = vi.fn().mockResolvedValue([{ slug: 'prime-view' }]);
+    const loadBySlugs = vi.fn();
+
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: LancamentosService,
+          useValue: {
+            loadComparisonBySlugs,
+            loadBySlugs,
+          },
+        },
+      ],
+    });
+
+    const route = {
+      queryParamMap: convertToParamMap({ comparar: 'prime-view,horizon' }),
+    } as ActivatedRouteSnapshot;
+    const state = {} as RouterStateSnapshot;
+
+    const result = await TestBed.runInInjectionContext(() =>
+      comparisonLaunchesResolver(route, state),
+    );
+
+    expect(result).toEqual([{ slug: 'prime-view' }]);
+    expect(loadComparisonBySlugs).toHaveBeenCalledWith(['prime-view', 'horizon']);
+    expect(loadBySlugs).not.toHaveBeenCalled();
+  });
+
+  it('returns an empty array without calling the service when no valid slugs are present', () => {
+    const loadComparisonBySlugs = vi.fn();
+
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: LancamentosService,
+          useValue: {
+            loadComparisonBySlugs,
+          },
+        },
+      ],
+    });
+
+    const route = {
+      queryParamMap: convertToParamMap({}),
+    } as ActivatedRouteSnapshot;
+    const state = {} as RouterStateSnapshot;
+
+    const result = TestBed.runInInjectionContext(() => comparisonLaunchesResolver(route, state));
+
+    expect(result).toEqual([]);
+    expect(loadComparisonBySlugs).not.toHaveBeenCalled();
   });
 });

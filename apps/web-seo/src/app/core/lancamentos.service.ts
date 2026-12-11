@@ -25,6 +25,7 @@ import {
 import {
   type DirectPlanType,
   type Lancamento,
+  type LancamentoComparison,
   type LancamentoParkingFilter,
   type LancamentoParkingPolicy,
   type LancamentoSortBy,
@@ -48,6 +49,7 @@ import {
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
   isValidGeoCoordinates,
+  toLancamentoComparison,
   toLancamentoSummary,
 } from './lancamentos.helpers';
 
@@ -461,7 +463,11 @@ export class LancamentosService {
   // On browser navigation, serve lazy-loaded static launches immediately without
   // triggering a Firestore/App Check/reCAPTCHA load. Unknown slugs still fall
   // back to Firestore; live edits are picked up on SSR/prerendered loads.
-  private readonly repository = new FirestoreCatalogRepository<Lancamento, LancamentoSummary>({
+  private readonly repository = new FirestoreCatalogRepository<
+    Lancamento,
+    LancamentoSummary,
+    LancamentoComparison
+  >({
     collection: LAUNCHES_COLLECTION,
     platformId: inject(PLATFORM_ID),
     transferState: inject(TransferState),
@@ -469,6 +475,7 @@ export class LancamentosService {
     serverReader: inject(SERVER_LAUNCHES_READER, { optional: true }),
     normalize: normalizeLancamento,
     toSummary: toLancamentoSummary,
+    toComparison: toLancamentoComparison,
     projectTransferDetail: stripUnusedLaunchTransferFields,
     mergeStaticFallback: mergeLaunchStaticOgDefaults,
     mergeStaticDefaults: mergeStaticLaunchDefaults,
@@ -558,6 +565,14 @@ export class LancamentosService {
    */
   loadBySlugs(slugs: readonly string[]): Promise<Lancamento[]> {
     return this.repository.loadBySlugs(slugs);
+  }
+
+  /**
+   * Loads dedicated 24-field comparison projections for `/comparar` using an
+   * isolated cache and `TransferState` key so `detailCache` stays unpolluted.
+   */
+  loadComparisonBySlugs(slugs: readonly string[]): Promise<LancamentoComparison[]> {
+    return this.repository.loadComparisonBySlugs(slugs);
   }
 
   setSearchQuery(q: string): void {

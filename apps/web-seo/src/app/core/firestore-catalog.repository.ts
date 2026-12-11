@@ -29,6 +29,7 @@ export type CatalogLoadStatus = 'idle' | 'loading' | 'loaded' | 'not-found' | 'e
 export interface FirestoreCatalogRepositoryConfig<
   TFull extends CatalogItemBase,
   TSummary extends { slug: string },
+  TComparison extends { slug: string } = TFull,
 > {
   collection: string;
   stateKeyPrefix?: string;
@@ -38,12 +39,18 @@ export interface FirestoreCatalogRepositoryConfig<
   serverReader: ServerCatalogReader<TFull> | null;
   normalize: (slug: string, raw: Record<string, unknown>) => TFull;
   toSummary: (item: TFull | TSummary) => TSummary;
+  toComparison?: (item: TFull) => TComparison;
   loadStaticFallback: () => Promise<readonly TFull[]>;
   browserReadPolicy: BrowserReadPolicy;
   maxListItems?: number;
   projectTransferDetail?: (item: TFull) => TFull;
   mergeStaticFallback?: (remoteItem: TFull, staticItem: TFull) => TFull;
   mergeStaticDefaults?: (item: TFull, staticFallback: TFull) => TFull;
+}
+
+interface SlugCommitSink<TFull> {
+  readonly commitResult: (slug: string, item: TFull | null) => void;
+  readonly commitError: (slug: string) => void;
 }
 
 const FIRESTORE_IN_QUERY_MAX_ITEMS = 30;
@@ -56,6 +63,7 @@ const FIRESTORE_IN_QUERY_MAX_ITEMS = 30;
 export class FirestoreCatalogRepository<
   TFull extends CatalogItemBase,
   TSummary extends { slug: string },
+  TComparison extends { slug: string } = TFull,
 > {
   readonly items = signal<TSummary[]>([]);
   readonly isLoadingList = signal<boolean>(false);
@@ -74,9 +82,13 @@ export class FirestoreCatalogRepository<
   private readonly detailStatusMap = new Map<string, CatalogLoadStatus>();
   private readonly detailVersion = signal<number>(0);
   private readonly detailInFlight = new Map<string, Promise<TFull | undefined>>();
+  private readonly comparisonCache = new Map<string, TComparison | null>();
+  private readonly comparisonInFlight = new Map<string, Promise<TComparison | undefined>>();
   private activeDetailLoads = 0;
 
-  constructor(private readonly config: FirestoreCatalogRepositoryConfig<TFull, TSummary>) {
+  constructor(
+    private readonly config: FirestoreCatalogRepositoryConfig<TFull, TSummary, TComparison>,
+  ) {
     this.stateKeyPrefix = config.stateKeyPrefix ?? config.collection;
     this.listStateKey = makeStateKey<TSummary[]>(`terraco:firestore:${this.stateKeyPrefix}:list`);
     this.listErrorStateKey = makeStateKey<boolean>(
@@ -239,6 +251,86 @@ export class FirestoreCatalogRepository<
     return resolvedItems;
   }
 
+  /**
+   * Loads comparison projections for the requested slugs using an isolated
+   * cache and `TransferState` key (`terraco:firestore:<prefix>:comparison:<slug>`)
+   * so `detailCache` and `terraco:firestore:<prefix>:detail:<slug>` stay
+   * unpolluted.
+   */
+  async loadComparisonBySlugs(slugs: readonly string[]): Promise<TComparison[]> {
+    const uniqueSlugs: string[] = [];
+    const seen = new Set<string>();
+    for (const rawSlug of slugs) {
+      const normalized = normalizeSlug(rawSlug);
+      if (normalized && !seen.has(normalized)) {
+        seen.add(normalized);
+        uniqueSlugs.push(normalized);
+      }
+    }
+
+    if (uniqueSlugs.length === 0) {
+      return [];
+    }
+
+    const inFlightPromises: Promise<TComparison | undefined>[] = [];
+    const uncachedSlugs: string[] = [];
+
+    for (const slug of uniqueSlugs) {
+      if (this.comparisonCache.has(slug)) {
+        continue;
+      }
+      if (this.detailCache.has(slug)) {
+        this.commitComparisonResult(slug, this.detailCache.get(slug) ?? null);
+        continue;
+      }
+      if (this.hydrateComparisonFromTransferState(slug)) {
+        continue;
+      }
+      const existing = this.comparisonInFlight.get(slug);
+      if (existing) {
+        inFlightPromises.push(existing);
+        continue;
+      }
+      uncachedSlugs.push(slug);
+    }
+
+    if (uncachedSlugs.length > 0) {
+      const comparisonSink: SlugCommitSink<TFull> = {
+        commitResult: (slug, item) => {
+          this.commitComparisonResult(slug, item);
+        },
+        commitError: () => undefined,
+      };
+      const batchRequest = this.resolveUncachedSlugs(uncachedSlugs, comparisonSink).finally(() => {
+        for (const slug of uncachedSlugs) {
+          this.comparisonInFlight.delete(slug);
+        }
+      });
+
+      for (const slug of uncachedSlugs) {
+        this.comparisonInFlight.set(
+          slug,
+          batchRequest.then(() => this.comparisonCache.get(slug) ?? undefined),
+        );
+      }
+
+      inFlightPromises.push(batchRequest.then(() => undefined));
+    }
+
+    if (inFlightPromises.length > 0) {
+      await Promise.all(inFlightPromises);
+    }
+
+    const resolvedItems: TComparison[] = [];
+    for (const slug of uniqueSlugs) {
+      const cached = this.comparisonCache.get(slug);
+      if (cached) {
+        resolvedItems.push(cached);
+      }
+    }
+    return resolvedItems;
+  }
+
   getBySlug(slug: string): TFull | undefined {
     this.detailVersion();
     const resolved = normalizeSlug(slug);
@@ -330,6 +422,56 @@ export class FirestoreCatalogRepository<
     return makeStateKey<CatalogLoadStatus>(
       `terraco:firestore:${this.stateKeyPrefix}:detail-status:${slug}`,
     );
+  }
+
+  private comparisonStateKey(slug: string): StateKey<TComparison | null> {
+    return makeStateKey<TComparison | null>(
+      `terraco:firestore:${this.stateKeyPrefix}:comparison:${slug}`,
+    );
+  }
+
+  private projectComparison(item: TFull): TComparison {
+    return this.config.toComparison
+      ? this.config.toComparison(item)
+      : (item as unknown as TComparison);
+  }
+
+  private hydrateComparisonFromTransferState(slug: string): boolean {
+    if (!isPlatformBrowser(this.config.platformId)) {
+      return false;
+    }
+
+    const stateKey = this.comparisonStateKey(slug);
+    if (!this.config.transferState.hasKey(stateKey)) {
+      return false;
+    }
+
+    const transferred = this.config.transferState.get(stateKey, null);
+    this.config.transferState.remove(stateKey);
+    this.comparisonCache.set(slug, transferred);
+    return true;
+  }
+
+  private commitComparisonResult(slug: string, item: TFull | null): TComparison | undefined {
+    const projected = item ? this.projectComparison(item) : null;
+    this.comparisonCache.set(slug, projected);
+
+    if (isPlatformServer(this.config.platformId)) {
+      this.config.transferState.set(this.comparisonStateKey(slug), projected);
+    }
+
+    return projected ?? undefined;
+  }
+
+  private defaultDetailSink(): SlugCommitSink<TFull> {
+    return {
+      commitResult: (slug, item) => {
+        this.commitDetailResult(slug, item);
+      },
+      commitError: (slug) => {
+        this.commitDetailError(slug);
+      },
+    };
   }
 
   private setDetailStatus(slug: string, status: CatalogLoadStatus): void {
@@ -437,73 +579,77 @@ export class FirestoreCatalogRepository<
     return staticMatch ? merge(item, staticMatch) : item;
   }
 
-  private async resolveUncachedSlugs(slugs: readonly string[]): Promise<void> {
+  private async resolveUncachedSlugs(
+    slugs: readonly string[],
+    sink: SlugCommitSink<TFull> = this.defaultDetailSink(),
+  ): Promise<void> {
     if (isPlatformServer(this.config.platformId)) {
       if (!this.config.serverReader) {
         const staticBySlug = await this.getStaticBySlugMap();
         if (!staticBySlug) {
           for (const slug of slugs) {
-            this.commitDetailError(slug);
+            sink.commitError(slug);
           }
           return;
         }
         for (const slug of slugs) {
-          this.commitDetailResult(slug, staticBySlug.get(slug) ?? null);
+          sink.commitResult(slug, staticBySlug.get(slug) ?? null);
         }
         return;
       }
 
-      await Promise.all(slugs.map((slug) => this.fetchBySlugFromFirestore(slug, 'unloaded')));
+      await Promise.all(slugs.map((slug) => this.fetchBySlugFromFirestore(slug, 'unloaded', sink)));
       return;
     }
 
     if (this.config.browserReadPolicy === 'static-first') {
       const staticBySlug = await this.getStaticBySlugMap();
       if (!staticBySlug) {
-        await this.fetchBySlugsFromFirestore(slugs, null, true);
+        await this.fetchBySlugsFromFirestore(slugs, null, true, sink);
         return;
       }
       const remainingSlugs: string[] = [];
       for (const slug of slugs) {
         const staticMatch = staticBySlug.get(slug);
         if (staticMatch) {
-          this.commitDetailResult(slug, staticMatch);
+          sink.commitResult(slug, staticMatch);
         } else {
           remainingSlugs.push(slug);
         }
       }
 
       if (remainingSlugs.length > 0) {
-        await this.fetchBySlugsFromFirestore(remainingSlugs, staticBySlug, false);
+        await this.fetchBySlugsFromFirestore(remainingSlugs, staticBySlug, false, sink);
       }
       return;
     }
 
-    await this.fetchBySlugsFromFirestore(slugs);
+    await this.fetchBySlugsFromFirestore(slugs, undefined, false, sink);
   }
 
   private async fetchBySlugsFromFirestore(
     slugs: readonly string[],
     preloadedStaticBySlug?: Map<string, TFull> | null,
     staticFailed = false,
+    sink: SlugCommitSink<TFull> = this.defaultDetailSink(),
   ): Promise<void> {
     const db = await this.config.firebase.getFirestore().catch(() => null);
     if (!db) {
       if (staticFailed) {
         for (const slug of slugs) {
-          this.commitDetailError(slug);
+          sink.commitError(slug);
         }
         return;
       }
       const staticBySlug = preloadedStaticBySlug ?? (await this.getStaticBySlugMap());
       if (!staticBySlug) {
         for (const slug of slugs) {
-          this.commitDetailError(slug);
+          sink.commitError(slug);
         }
         return;
       }
       for (const slug of slugs) {
-        this.commitDetailResult(slug, staticBySlug.get(slug) ?? null);
+        sink.commitResult(slug, staticBySlug.get(slug) ?? null);
       }
       return;
     }
@@ -535,7 +681,7 @@ export class FirestoreCatalogRepository<
           matchedSlugs.add(slug);
           const raw = docSnap.data() as Record<string, unknown>;
           if (!isPublishedDocument(raw)) {
-            this.commitDetailResult(slug, null);
+            sink.commitResult(slug, null);
           } else {
             const normalized = this.config.normalize(docSnap.id, raw);
             const merged = await this.mergeItemWithStaticFallback(
@@ -544,13 +690,12 @@ export class FirestoreCatalogRepository<
               preloadedStaticBySlug,
               staticFailed,
             );
-            this.commitDetailResult(slug, merged);
             const staticMatch = mergeStaticBySlug?.get(slug);
             const resolvedItem =
               mergeStaticDefaults && staticMatch
-                ? mergeStaticDefaults(normalized, staticMatch)
-                : normalized;
-            this.commitDetailResult(slug, resolvedItem);
+                ? mergeStaticDefaults(merged, staticMatch)
+                : merged;
+            sink.commitResult(slug, resolvedItem);
           }
         }
 
@@ -560,7 +705,7 @@ export class FirestoreCatalogRepository<
             ? null
             : (mergeStaticBySlug ?? (await this.getStaticBySlugMap()));
           for (const slug of missingSlugs) {
-            this.commitDetailResult(slug, staticBySlug?.get(slug) ?? null);
+            sink.commitResult(slug, staticBySlug?.get(slug) ?? null);
           }
         }
       } catch {
@@ -570,9 +715,9 @@ export class FirestoreCatalogRepository<
         for (const slug of chunk) {
           const fallback = staticBySlug?.get(slug);
           if (fallback) {
-            this.commitDetailResult(slug, fallback);
+            sink.commitResult(slug, fallback);
           } else {
-            this.commitDetailError(slug);
+            sink.commitError(slug);
           }
         }
       }
@@ -740,15 +885,31 @@ export class FirestoreCatalogRepository<
   private async fetchBySlugFromFirestore(
     slug: string,
     staticState: 'unloaded' | 'miss' | 'failed' = 'unloaded',
+    sink?: SlugCommitSink<TFull>,
   ): Promise<TFull | undefined> {
+    const commitResult = (item: TFull | null): TFull | undefined => {
+      if (sink) {
+        sink.commitResult(slug, item);
+        return item ?? undefined;
+      }
+      return this.commitDetailResult(slug, item);
+    };
+    const commitError = (): undefined => {
+      if (sink) {
+        sink.commitError(slug);
+        return undefined;
+      }
+      return this.commitDetailError(slug);
+    };
+
     if (isPlatformServer(this.config.platformId)) {
       if (!this.config.serverReader) {
         const staticFallback = await this.tryLoadStaticFallback();
         if (!staticFallback) {
-          return this.commitDetailError(slug);
+          return commitError();
         }
         const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
-        return this.commitDetailResult(slug, fallback);
+        return commitResult(fallback);
       }
       try {
         const item = await withTimeout(
@@ -758,18 +919,18 @@ export class FirestoreCatalogRepository<
         if (item) {
           const mergedFallback = await this.mergeItemWithStaticFallback(slug, item);
           const merged = await this.mergeWithStaticDefaults(slug, mergedFallback);
-          return this.commitDetailResult(slug, merged);
+          return commitResult(merged);
         }
         const staticFallback = await this.tryLoadStaticFallback();
         if (!staticFallback) {
-          return this.commitDetailError(slug);
+          return commitError();
         }
         const resolved = staticFallback.find((fallback) => fallback.slug === slug) ?? null;
-        return this.commitDetailResult(slug, resolved);
+        return commitResult(resolved);
       } catch {
         const staticFallback = await this.tryLoadStaticFallback();
         const fallback = staticFallback?.find((item) => item.slug === slug) ?? null;
-        return fallback ? this.commitDetailResult(slug, fallback) : this.commitDetailError(slug);
+        return fallback ? commitResult(fallback) : commitError();
       }
     }
 
@@ -777,17 +938,17 @@ export class FirestoreCatalogRepository<
       const db = await this.config.firebase.getFirestore();
       if (!db) {
         if (staticState === 'failed') {
-          return this.commitDetailError(slug);
+          return commitError();
         }
         if (staticState === 'miss') {
-          return this.commitDetailResult(slug, null);
+          return commitResult(null);
         }
         const staticFallback = await this.tryLoadStaticFallback();
         if (!staticFallback) {
-          return this.commitDetailError(slug);
+          return commitError();
         }
         const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
-        return this.commitDetailResult(slug, fallback);
+        return commitResult(fallback);
       }
 
       const { doc, getDoc } = await import('firebase/firestore');
@@ -796,22 +957,22 @@ export class FirestoreCatalogRepository<
 
       if (!snap.exists()) {
         if (snap.metadata?.fromCache && staticState === 'failed') {
-          return this.commitDetailError(slug);
+          return commitError();
         }
         if (staticState !== 'unloaded') {
-          return this.commitDetailResult(slug, null);
+          return commitResult(null);
         }
         const staticFallback = await this.tryLoadStaticFallback();
         if (!staticFallback) {
-          return this.commitDetailError(slug);
+          return commitError();
         }
         const fallback = staticFallback.find((item) => item.slug === slug) ?? null;
-        return this.commitDetailResult(slug, fallback);
+        return commitResult(fallback);
       }
 
       const raw = snap.data() as Record<string, unknown>;
       if (!isPublishedDocument(raw)) {
-        return this.commitDetailResult(slug, null);
+        return commitResult(null);
       }
 
       const normalized = this.config.normalize(snap.id, raw);
@@ -821,19 +982,16 @@ export class FirestoreCatalogRepository<
         undefined,
         staticState !== 'unloaded',
       );
-      return this.commitDetailResult(slug, merged);
       const resolvedItem =
-        staticState === 'unloaded'
-          ? await this.mergeWithStaticDefaults(slug, normalized)
-          : normalized;
-      return this.commitDetailResult(slug, resolvedItem);
+        staticState === 'unloaded' ? await this.mergeWithStaticDefaults(slug, merged) : merged;
+      return commitResult(resolvedItem);
     } catch {
       if (staticState !== 'unloaded') {
-        return this.commitDetailError(slug);
+        return commitError();
       }
       const staticFallback = await this.tryLoadStaticFallback();
       const fallback = staticFallback?.find((item) => item.slug === slug) ?? null;
-      return fallback ? this.commitDetailResult(slug, fallback) : this.commitDetailError(slug);
+      return fallback ? commitResult(fallback) : commitError();
     }
   }
 

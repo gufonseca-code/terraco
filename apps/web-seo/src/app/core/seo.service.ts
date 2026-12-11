@@ -2,7 +2,11 @@ import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { type BairroGuide, type BairroSummary } from './bairros.types';
 import { COMPARISON_QUERY_PARAM } from './favorites.service';
-import { type Lancamento, type LancamentoSummary } from './lancamentos.helpers';
+import {
+  type Lancamento,
+  type LancamentoComparison,
+  type LancamentoSummary,
+} from './lancamentos.helpers';
 import {
   buildBairroJsonLd,
   buildBairrosJsonLd,
@@ -203,7 +207,10 @@ export class SeoService {
     this.upsertJsonLd(buildLaunchJsonLd(item));
   }
 
-  updateComparisonMeta(launches: readonly Lancamento[], slugs: readonly string[] = []): void {
+  updateComparisonMeta(
+    launches: readonly LancamentoComparison[],
+    slugs: readonly string[] = [],
+  ): void {
     const resolvedSlugs =
       launches.length > 0
         ? launches.map((launch) => launch.slug)
@@ -522,7 +529,10 @@ export class SeoService {
     return chosen;
   }
 
-  private buildComparisonTitle(launches: readonly Lancamento[], enforceMaxLength: boolean): string {
+  private buildComparisonTitle(
+    launches: readonly LancamentoComparison[],
+    enforceMaxLength: boolean,
+  ): string {
     const suffix = ` | ${SITE_NAME}`;
     if (launches.length === 0) {
       return `Comparar lançamentos em Belo Horizonte${suffix}`;
@@ -552,7 +562,7 @@ export class SeoService {
     return `${this.truncateAtWordBoundary(`Comparar ${names}`, maxPrefix)}${suffix}`;
   }
 
-  private buildComparisonDescription(launches: readonly Lancamento[]): string {
+  private buildComparisonDescription(launches: readonly LancamentoComparison[]): string {
     if (launches.length === 0) {
       return 'Compare lançamentos imobiliários em Belo Horizonte lado a lado: metragem, dormitórios, vagas, previsão de entrega e condições especiais.';
     }

@@ -21,7 +21,7 @@ import { TerracoIconComponent } from '../components/shared/terraco-icon.componen
 import {
   COMPARISON_QUERY_PARAM,
   FavoritesService,
-  type Lancamento,
+  type LancamentoComparison,
   type LancamentoSummary,
   LancamentosService,
   LiveAnnouncerService,
@@ -56,7 +56,7 @@ export class CompararPageComponent {
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
 
   readonly comparar = input<string | undefined>(undefined);
-  readonly comparisonLaunches = input<readonly Lancamento[]>([]);
+  readonly comparisonLaunches = input<readonly LancamentoComparison[]>([]);
   readonly lancamentos = input<readonly LancamentoSummary[]>([]);
 
   readonly maxComparisonSlugs = MAX_COMPARISON_SLUGS;

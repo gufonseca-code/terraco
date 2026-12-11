@@ -3,6 +3,7 @@ import { normalizeSearchText } from './format.utils';
 import {
   type GeoCoordinates,
   type Lancamento,
+  type LancamentoComparison,
   type LancamentoSummary,
   type LaunchFloorPlan,
   WHATSAPP_NUMBER,
@@ -383,7 +384,7 @@ function buildCollectionPageJsonLd(config: CollectionPageConfig): Record<string,
 }
 
 function buildLaunchListItem(
-  launch: LancamentoSummary,
+  launch: LancamentoSummary | LancamentoComparison,
   position: number,
   imageUrl: string,
 ): Record<string, unknown> {
@@ -761,7 +762,7 @@ export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
 }
 
 export function buildComparisonJsonLd(
-  launches: readonly Lancamento[],
+  launches: readonly LancamentoComparison[],
   pageUrl: string,
   options: { readonly title?: string; readonly description?: string } = {},
 ): Record<string, unknown> {
