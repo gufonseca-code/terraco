@@ -14,6 +14,7 @@ import {
   formatCurrencyBRL,
   type Lancamento,
   type LaunchMediaItem,
+  type LaunchMediaMode,
 } from '../../core';
 import { BreadcrumbComponent, type BreadcrumbItem } from '../shared/breadcrumb.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
@@ -58,9 +59,12 @@ export class LaunchHeroHeaderComponent {
   readonly galleryCount = input<number>(0);
   readonly heroSecondaryImages = input<readonly LaunchMediaItem[]>([]);
   readonly hasPlantas = input<boolean>(false);
+  readonly hasVideos = input<boolean>(false);
+  readonly hasTour360 = input<boolean>(false);
 
   readonly openGallery = output<number>();
   readonly openMedia = output<LaunchMediaItem>();
+  readonly openMediaMode = output<LaunchMediaMode>();
   readonly navigateToSection = output<{ event: MouseEvent; sectionId: string }>();
 
   readonly shareUrl = computed(() => buildLaunchShareUrl(this.item().slug, this.isBrowser));

@@ -6,8 +6,11 @@
     [galleryCount]="galleryImages().length"
     [heroSecondaryImages]="heroSecondaryImages()"
     [hasPlantas]="hasPlantas()"
+    [hasVideos]="hasVideos()"
+    [hasTour360]="hasTour360()"
     (openGallery)="openLightbox($event)"
     (openMedia)="openLightboxForMedia($event)"
+    (openMediaMode)="openMediaHub($event)"
     (navigateToSection)="scrollToSection($event.event, $event.sectionId)"
   />
 
@@ -160,8 +163,13 @@
           @defer (on immediate; hydrate on viewport; hydrate on interaction) {
             <app-launch-gallery-grid
               [featuredImages]="featuredGalleryImages()"
+              [allImages]="galleryImages()"
               [totalCount]="galleryImages().length"
-              (openLightbox)="openLightbox($event)"
+              [videos]="galleryVideos()"
+              [tour360]="galleryTour360()"
+              [launchSlug]="itemSlug()"
+              (openCategoryLightbox)="openLightboxForCategory($event)"
+              (openMediaHub)="openMediaHub($event)"
             />
           }
         }
@@ -239,6 +247,11 @@
     <app-image-lightbox
       [images]="galleryImages()"
       [initialIndex]="lightboxIndex()"
+      [initialCategory]="lightboxCategory()"
+      [initialMode]="lightboxMode()"
+      [enableCategories]="true"
+      [videos]="galleryVideos()"
+      [tour360]="galleryTour360()"
       [isOpen]="lightboxOpen()"
       [openerElement]="lightboxOpener()"
       (closed)="closeLightbox()"

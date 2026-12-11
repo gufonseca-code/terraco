@@ -44,26 +44,68 @@
               class="terraco-media-zoom relative z-[1] h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
             />
 
-            @if (galleryCount() > 0) {
-              <button
-                type="button"
-                appM3MediaTile
-                cursor="zoom-in"
-                (click)="openGallery.emit(0)"
-                [attr.aria-label]="'Abrir galeria de imagens de ' + item().nome"
-                class="absolute inset-0 z-[2] focus-visible:outline-offset-[-2px]"
-              ></button>
+            @if (galleryCount() > 0 || hasVideos() || hasTour360()) {
+              @if (galleryCount() > 0) {
+                <button
+                  type="button"
+                  appM3MediaTile
+                  cursor="zoom-in"
+                  (click)="openGallery.emit(0)"
+                  [attr.aria-label]="'Abrir galeria de imagens de ' + item().nome"
+                  class="absolute inset-0 z-[2] focus-visible:outline-offset-[-2px]"
+                ></button>
+              }
 
-              <button
-                type="button"
-                appM3Button
-                variant="tonal"
-                (click)="openGallery.emit(0)"
-                class="type-ui-meta absolute right-3 bottom-3 z-10 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated px-3.5 py-1 font-medium text-ink shadow-chip hover:border-border-strong hover:bg-elevated lg:min-h-[38px]"
+              <div
+                role="group"
+                aria-label="Mídias do empreendimento"
+                data-testid="hero-media-switcher"
+                class="absolute right-3 bottom-3 z-10 flex flex-wrap items-center justify-end gap-1.5"
               >
-                <app-icon name="gallery" svgClass="h-3.5 w-3.5 shrink-0" />
-                <span class="type-numeric"> {{ galleryCount() }} fotos </span>
-              </button>
+                @if (galleryCount() > 0) {
+                  <button
+                    type="button"
+                    appM3Button
+                    variant="tonal"
+                    data-testid="hero-media-photos-pill"
+                    (click)="openGallery.emit(0)"
+                    class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated px-3.5 py-1 font-medium text-ink shadow-chip hover:border-border-strong hover:bg-elevated lg:min-h-[38px]"
+                  >
+                    <app-icon name="gallery" svgClass="h-3.5 w-3.5 shrink-0" />
+                    <span class="type-numeric"> {{ galleryCount() }} fotos </span>
+                  </button>
+                }
+
+                @if (hasVideos()) {
+                  <button
+                    type="button"
+                    appM3Button
+                    variant="tonal"
+                    data-testid="hero-media-video-pill"
+                    (click)="openMediaMode.emit('video')"
+                    [attr.aria-label]="'Assistir vídeo do ' + item().nome"
+                    class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated px-3.5 py-1 font-medium text-ink shadow-chip hover:border-border-strong hover:bg-elevated lg:min-h-[38px]"
+                  >
+                    <app-icon name="video" svgClass="h-3.5 w-3.5 shrink-0" />
+                    <span>Vídeo</span>
+                  </button>
+                }
+
+                @if (hasTour360()) {
+                  <button
+                    type="button"
+                    appM3Button
+                    variant="tonal"
+                    data-testid="hero-media-tour360-pill"
+                    (click)="openMediaMode.emit('tour360')"
+                    [attr.aria-label]="'Abrir tour 360° do ' + item().nome"
+                    class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated px-3.5 py-1 font-medium text-ink shadow-chip hover:border-border-strong hover:bg-elevated lg:min-h-[38px]"
+                  >
+                    <app-icon name="tour-360" svgClass="h-3.5 w-3.5 shrink-0" />
+                    <span>Tour 360°</span>
+                  </button>
+                }
+              </div>
             }
 
             <div class="absolute top-3 right-3 z-10 flex items-center gap-2">

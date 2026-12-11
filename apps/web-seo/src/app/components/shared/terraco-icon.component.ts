@@ -22,6 +22,7 @@ export type TerracoIconName =
   | 'calendar'
   | 'share'
   | 'sliders'
+  | 'tour-360'
   | 'video'
   | 'whatsapp';
 

@@ -472,6 +472,112 @@ describe('LancamentosService', () => {
       });
       expect(invalidPlan.fluxoDireto).toBeUndefined();
     });
+
+    it('preserves valid gallery categories, keeps legacy untagged photos, and validates allowlisted video/360 embeds', () => {
+      const normalized = normalizeLancamento('prime-view', {
+        ...SAMPLE_FULL_LAUNCH,
+        galeria: [
+          {
+            url: '/images/lancamentos/prime-view/fachada.webp',
+            alt: 'Fachada',
+            category: 'fachada',
+          },
+          {
+            url: '/images/lancamentos/prime-view/legado.webp',
+            alt: 'Legado sem categoria',
+          },
+          {
+            url: '/images/lancamentos/prime-view/invalida.webp',
+            alt: 'Categoria inválida',
+            category: 'garagem',
+          },
+        ],
+        videos: [
+          {
+            title: 'Tour guiado Prime View',
+            url: 'https://www.youtube-nocookie.com/embed/abc123',
+            posterUrl: '/images/lancamentos/prime-view/cover.webp',
+            duration: '2:15',
+          },
+          {
+            title: 'Vídeo Vimeo válido',
+            url: 'https://player.vimeo.com/video/123456',
+          },
+          {
+            title: 'Origem não permitida',
+            url: 'https://evil.example.com/embed/abc',
+          },
+          {
+            title: 'HTTP inseguro',
+            url: 'http://www.youtube-nocookie.com/embed/abc123',
+          },
+          {
+            title: 'Javascript URI',
+            url: 'javascript:alert(1)',
+          },
+        ],
+        tour360: {
+          title: 'Tour 360° do decorado',
+          url: 'https://my.matterport.com/show/?m=xyz789',
+          posterUrl: '/images/lancamentos/prime-view/cover.webp',
+        },
+      });
+
+      expect(normalized.galeria).toEqual([
+        {
+          url: '/images/lancamentos/prime-view/fachada.webp',
+          alt: 'Fachada',
+          category: 'fachada',
+        },
+        {
+          url: '/images/lancamentos/prime-view/legado.webp',
+          alt: 'Legado sem categoria',
+        },
+      ]);
+
+      expect(normalized.videos).toEqual([
+        {
+          title: 'Tour guiado Prime View',
+          url: 'https://www.youtube-nocookie.com/embed/abc123',
+          posterUrl: '/images/lancamentos/prime-view/cover.webp',
+          duration: '2:15',
+        },
+        {
+          title: 'Vídeo Vimeo válido',
+          url: 'https://player.vimeo.com/video/123456',
+        },
+      ]);
+
+      expect(normalized.tour360).toEqual({
+        title: 'Tour 360° do decorado',
+        url: 'https://my.matterport.com/show/?m=xyz789',
+        posterUrl: '/images/lancamentos/prime-view/cover.webp',
+      });
+
+      const rejectedTour = normalizeLancamento('prime-view', {
+        ...SAMPLE_FULL_LAUNCH,
+        tour360: {
+          title: 'Tour inválido',
+          url: 'https://untrusted.example.com/tour',
+        },
+      });
+      expect(rejectedTour.tour360).toBeUndefined();
+
+      const summary = toLancamentoSummary(normalized);
+      expect('videos' in summary).toBe(false);
+      expect('tour360' in summary).toBe(false);
+    });
+
+    it('tags every bundled gallery photo across all launches with a valid category', () => {
+      for (const launch of LANCAMENTOS) {
+        for (const media of launch.galeria ?? []) {
+          expect(
+            media.category,
+            `${launch.slug} photo ${media.url} should have a gallery category`,
+          ).toMatch(/^(apartamento|lazer|fachada|implantacao)$/);
+        }
+      }
+    });
   });
 
   describe('guided preset expansion & filterLancamentos', () => {

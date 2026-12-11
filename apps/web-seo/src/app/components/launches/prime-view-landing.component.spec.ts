@@ -246,6 +246,31 @@ describe('PrimeViewLandingComponent', () => {
         component.galleryImages().findIndex((media) => media.url === firstPreview.url),
       );
     });
+
+    it('opens the lightbox scoped to a category or media mode when triggered from gallery or hero', async () => {
+      fixture.componentRef.setInput('item', {
+        ...primeView!,
+        videos: [
+          {
+            title: 'Tour guiado Prime View',
+            url: 'https://www.youtube-nocookie.com/embed/abc123',
+          },
+        ],
+      });
+      await fixture.whenStable();
+
+      component.openLightboxForCategory({ category: 'apartamento', index: 1 });
+      await fixture.whenStable();
+      expect(component.lightboxOpen()).toBe(true);
+      expect(component.lightboxMode()).toBe('photos');
+      expect(component.lightboxCategory()).toBe('apartamento');
+      expect(component.lightboxIndex()).toBe(1);
+
+      component.openMediaHub('video');
+      await fixture.whenStable();
+      expect(component.lightboxOpen()).toBe(true);
+      expect(component.lightboxMode()).toBe('video');
+    });
   });
 });
 
@@ -430,6 +455,10 @@ describe('PrimeViewLandingComponent SSR and initial content', () => {
           html,
           `SSR HTML for ${launch.slug} should not render app-next-journey`,
         ).not.toContain('<app-next-journey');
+        expect(
+          html,
+          `SSR HTML for ${launch.slug} should not mount any third-party iframe during SSR`,
+        ).not.toContain('<iframe');
         expect(
           html,
           `SSR HTML for ${launch.slug} should not have empty plantas placeholder`,

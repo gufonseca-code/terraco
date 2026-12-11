@@ -1,11 +1,104 @@
 import { BRL_CURRENCY_FORMATTER, normalizeSearchText } from './format.utils';
 import type { UtmParams } from './utm.service';
 
+export type LaunchMediaCategory = 'apartamento' | 'lazer' | 'fachada' | 'implantacao';
+
+export type LaunchMediaCategoryFilter = 'all' | LaunchMediaCategory;
+
+export type LaunchMediaMode = 'photos' | 'video' | 'tour360';
+
+export interface GalleryCategoryOption {
+  readonly id: LaunchMediaCategoryFilter;
+  readonly label: string;
+  readonly count: number;
+}
+
+export const LAUNCH_MEDIA_CATEGORIES: readonly LaunchMediaCategory[] = [
+  'apartamento',
+  'lazer',
+  'fachada',
+  'implantacao',
+] as const;
+
+export const LAUNCH_MEDIA_CATEGORY_LABELS: Readonly<Record<LaunchMediaCategory, string>> = {
+  apartamento: 'Apartamento',
+  lazer: 'Lazer',
+  fachada: 'Fachada',
+  implantacao: 'Implantação',
+};
+
+export function buildGalleryCategoryOptions(
+  images: readonly LaunchMediaItem[],
+): readonly GalleryCategoryOption[] {
+  const counts = new Map<LaunchMediaCategory, number>();
+  for (const image of images) {
+    if (image.category && isLaunchMediaCategory(image.category)) {
+      counts.set(image.category, (counts.get(image.category) ?? 0) + 1);
+    }
+  }
+
+  const options: GalleryCategoryOption[] = [{ id: 'all', label: 'Todas', count: images.length }];
+  for (const category of LAUNCH_MEDIA_CATEGORIES) {
+    const count = counts.get(category) ?? 0;
+    if (count > 0) {
+      options.push({
+        id: category,
+        label: LAUNCH_MEDIA_CATEGORY_LABELS[category],
+        count,
+      });
+    }
+  }
+  return options;
+}
+
+export const ALLOWED_MEDIA_EMBED_ORIGINS: readonly string[] = [
+  'https://www.youtube-nocookie.com',
+  'https://player.vimeo.com',
+  'https://my.matterport.com',
+  'https://roundme.com',
+] as const;
+
+const ALLOWED_MEDIA_EMBED_ORIGIN_SET = new Set<string>(ALLOWED_MEDIA_EMBED_ORIGINS);
+
+export function isLaunchMediaCategory(value: unknown): value is LaunchMediaCategory {
+  return (
+    value === 'apartamento' || value === 'lazer' || value === 'fachada' || value === 'implantacao'
+  );
+}
+
+export function isAllowedMediaEmbedUrl(value: unknown): value is string {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return false;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' || parsed.username !== '' || parsed.password !== '') {
+      return false;
+    }
+    return ALLOWED_MEDIA_EMBED_ORIGIN_SET.has(parsed.origin);
+  } catch {
+    return false;
+  }
+}
+
 export interface LaunchMediaItem {
   url: string;
   alt: string;
   width?: number;
   height?: number;
+  category?: LaunchMediaCategory;
+}
+
+export interface LaunchEmbedMediaItem {
+  readonly url: string;
+  readonly title: string;
+  readonly posterUrl?: string;
+  readonly posterAlt?: string;
+  readonly duration?: string;
 }
 
 export interface LaunchDocItem {
@@ -226,6 +319,8 @@ export interface Lancamento extends LancamentoSummary {
   avisosLegais?: readonly string[];
   whatsappMensagem: string;
   galeria?: LaunchMediaItem[];
+  videos?: LaunchEmbedMediaItem[];
+  tour360?: LaunchEmbedMediaItem;
   plantas?: LaunchFloorPlan[];
   faqs?: readonly LaunchFaqItem[];
   bookUrl?: string;

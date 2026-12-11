@@ -13,11 +13,15 @@ import {
   LancamentosService,
   UtmService,
   ViewportInsetsService,
+  isAllowedMediaEmbedUrl,
   type BairroSummary,
   type Lancamento,
   type LancamentoSummary,
+  type LaunchEmbedMediaItem,
   type LaunchFloorPlan,
+  type LaunchMediaCategoryFilter,
   type LaunchMediaItem,
+  type LaunchMediaMode,
 } from '../../core';
 import { captureActiveElement } from '../shared/dialog.utils';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
@@ -87,6 +91,18 @@ export class PrimeViewLandingComponent {
 
   readonly galleryImages = computed<readonly LaunchMediaItem[]>(() => this.item().galeria ?? []);
 
+  readonly galleryVideos = computed<readonly LaunchEmbedMediaItem[]>(() =>
+    (this.item().videos ?? []).filter((video) => isAllowedMediaEmbedUrl(video.url)),
+  );
+
+  readonly galleryTour360 = computed<LaunchEmbedMediaItem | null>(() => {
+    const tour = this.item().tour360;
+    return tour && isAllowedMediaEmbedUrl(tour.url) ? tour : null;
+  });
+
+  readonly hasVideos = computed(() => this.galleryVideos().length > 0);
+  readonly hasTour360 = computed(() => this.galleryTour360() !== null);
+
   readonly featuredGalleryImages = computed<readonly LaunchMediaItem[]>(() =>
     this.galleryImages().slice(0, 8),
   );
@@ -98,7 +114,9 @@ export class PrimeViewLandingComponent {
       .slice(0, 2);
   });
 
-  readonly hasGallery = computed(() => this.galleryImages().length > 0);
+  readonly hasGallery = computed(
+    () => this.galleryImages().length > 0 || this.hasVideos() || this.hasTour360(),
+  );
 
   readonly hasFaqs = computed(() => Boolean(this.item().faqs?.length));
 
@@ -117,6 +135,14 @@ export class PrimeViewLandingComponent {
   readonly lightboxIndex = linkedSignal({
     source: this.itemSlug,
     computation: () => 0,
+  });
+  readonly lightboxCategory = linkedSignal<string, LaunchMediaCategoryFilter>({
+    source: this.itemSlug,
+    computation: () => 'all',
+  });
+  readonly lightboxMode = linkedSignal<string, LaunchMediaMode>({
+    source: this.itemSlug,
+    computation: () => 'photos',
   });
   readonly lightboxOpener = linkedSignal<string, HTMLElement | null>({
     source: this.itemSlug,
@@ -149,16 +175,33 @@ export class PrimeViewLandingComponent {
     this.selectedPlanForWhatsapp.set(null);
   }
 
-  openLightbox(index: number): void {
+  openLightbox(index: number, category: LaunchMediaCategoryFilter = 'all'): void {
     if (!this.hasGallery()) return;
     this.lightboxOpener.set(captureActiveElement());
+    this.lightboxMode.set('photos');
+    this.lightboxCategory.set(category);
     this.lightboxIndex.set(index);
+    this.lightboxOpen.set(true);
+  }
+
+  openLightboxForCategory(payload: { category: LaunchMediaCategoryFilter; index: number }): void {
+    this.openLightbox(payload.index, payload.category);
+  }
+
+  openMediaHub(mode: LaunchMediaMode): void {
+    if (mode === 'video' && !this.hasVideos()) return;
+    if (mode === 'tour360' && !this.hasTour360()) return;
+    if (mode === 'photos' && this.galleryImages().length === 0) return;
+    this.lightboxOpener.set(captureActiveElement());
+    this.lightboxMode.set(mode);
+    this.lightboxCategory.set('all');
+    this.lightboxIndex.set(0);
     this.lightboxOpen.set(true);
   }
 
   openLightboxForMedia(media: LaunchMediaItem): void {
     const idx = this.galleryImages().findIndex((item) => item.url === media.url);
-    this.openLightbox(idx >= 0 ? idx : 0);
+    this.openLightbox(idx >= 0 ? idx : 0, 'all');
   }
 
   closeLightbox(): void {

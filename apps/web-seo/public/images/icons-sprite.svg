@@ -94,6 +94,11 @@
     <path d="M9 8h6" />
     <path d="M17 16h6" />
   </symbol>
+  <symbol id="tour-360" viewBox="0 0 24 24">
+    <ellipse cx="12" cy="12" rx="9" ry="4.5" />
+    <path d="M12 3a9 9 0 0 1 0 18" />
+    <path d="M12 3a9 9 0 0 0 0 18" stroke-dasharray="2.5 2.5" />
+  </symbol>
   <symbol id="video" viewBox="0 0 24 24">
     <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
     <path d="M4 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" />

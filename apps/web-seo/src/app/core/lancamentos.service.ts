@@ -31,6 +31,7 @@ import {
   type LancamentoSummary,
   type LaunchDirectFlowConfig,
   type LaunchDocItem,
+  type LaunchEmbedMediaItem,
   type LaunchEntornoItem,
   type LaunchFaqItem,
   type LaunchFloorPlan,
@@ -47,6 +48,8 @@ import {
   type LaunchVisitCapabilities,
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
+  isAllowedMediaEmbedUrl,
+  isLaunchMediaCategory,
   isValidGeoCoordinates,
   toLancamentoSummary,
 } from './lancamentos.helpers';
@@ -137,8 +140,30 @@ function isLaunchMediaItem(value: unknown): value is LaunchMediaItem {
     isNonEmptyString(value['url']) &&
     typeof value['alt'] === 'string' &&
     (value['width'] === undefined || isFiniteNumber(value['width'])) &&
-    (value['height'] === undefined || isFiniteNumber(value['height']))
+    (value['height'] === undefined || isFiniteNumber(value['height'])) &&
+    (value['category'] === undefined || isLaunchMediaCategory(value['category']))
   );
+}
+
+function isLaunchEmbedMediaItem(value: unknown): value is LaunchEmbedMediaItem {
+  return (
+    isRecord(value) &&
+    isAllowedMediaEmbedUrl(value['url']) &&
+    isNonEmptyString(value['title']) &&
+    (value['posterUrl'] === undefined || isNonEmptyString(value['posterUrl'])) &&
+    (value['posterAlt'] === undefined || typeof value['posterAlt'] === 'string') &&
+    (value['duration'] === undefined || isNonEmptyString(value['duration']))
+  );
+}
+
+function normalizeTour360(value: unknown): LaunchEmbedMediaItem | undefined {
+  if (isLaunchEmbedMediaItem(value)) {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.find(isLaunchEmbedMediaItem);
+  }
+  return undefined;
 }
 
 function isLaunchFloorPlan(value: unknown): value is LaunchFloorPlan {
@@ -315,6 +340,8 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const comparativoMercado = pickValidArray(raw['comparativoMercado'], isLaunchMarketBenchmarkItem);
   const avisosLegais = pickValidArray(raw['avisosLegais'], isNonEmptyString);
   const galeria = pickValidArray(raw['galeria'], isLaunchMediaItem);
+  const videos = pickValidArray(raw['videos'], isLaunchEmbedMediaItem);
+  const tour360 = normalizeTour360(raw['tour360']);
   const plantas = pickValidArray(raw['plantas'], isLaunchFloorPlan);
   const faqs = pickValidArray(raw['faqs'], isLaunchFaqItem);
   const plantasUrls = pickValidArray(raw['plantasUrls'], isLaunchDocItem);
@@ -396,6 +423,8 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     ...(avisosLegais.length > 0 ? { avisosLegais } : {}),
     whatsappMensagem: pickNonEmptyString(raw['whatsappMensagem']),
     ...(galeria.length > 0 ? { galeria } : {}),
+    ...(videos.length > 0 ? { videos } : {}),
+    ...(tour360 ? { tour360 } : {}),
     ...(plantas.length > 0 ? { plantas } : {}),
     ...(faqs.length > 0 ? { faqs } : {}),
     ...(bookUrl ? { bookUrl } : {}),

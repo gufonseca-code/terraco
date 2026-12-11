@@ -251,6 +251,15 @@ export const BASE_CSP_SCRIPT_SRC: readonly string[] = [
   'https://www.gstatic.com/recaptcha/',
 ];
 
+export const BASE_CSP_FRAME_SRC: readonly string[] = [
+  "'self'",
+  'https://www.google.com',
+  'https://www.youtube-nocookie.com',
+  'https://player.vimeo.com',
+  'https://my.matterport.com',
+  'https://roundme.com',
+];
+
 export const STRICT_TRANSPORT_SECURITY = 'max-age=31536000; includeSubDomains';
 
 export function buildContentSecurityPolicy(
@@ -263,7 +272,7 @@ export function buildContentSecurityPolicy(
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: https://tile.openstreetmap.org https://firebasestorage.googleapis.com https://www.google-analytics.com https://www.facebook.com https://www.google.com",
     resolveCspConnectSrc(env),
-    "frame-src 'self' https://www.google.com",
+    `frame-src ${BASE_CSP_FRAME_SRC.join(' ')}`,
     "object-src 'none'",
     "frame-ancestors 'none'",
     "base-uri 'self'",

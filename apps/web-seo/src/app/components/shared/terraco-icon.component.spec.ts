@@ -30,6 +30,7 @@ const ALL_ICON_NAMES: readonly TerracoIconName[] = [
   'calendar',
   'share',
   'sliders',
+  'tour-360',
   'video',
   'whatsapp',
 ];

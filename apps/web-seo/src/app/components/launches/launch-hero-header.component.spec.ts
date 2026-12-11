@@ -140,4 +140,38 @@ describe('LaunchHeroHeaderComponent', () => {
     await fixture.whenStable();
     expect(navigated).toEqual(['condicoes', 'plantas']);
   });
+
+  it('hides Vídeo and Tour 360° hero pills when absent and emits openMediaMode when present', async () => {
+    const launch = LANCAMENTOS[0]!;
+    const fixture = setup(launch);
+    fixture.componentRef.setInput('galleryCount', 26);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('[data-testid="hero-media-photos-pill"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="hero-media-video-pill"]')).toBeNull();
+    expect(host.querySelector('[data-testid="hero-media-tour360-pill"]')).toBeNull();
+
+    const emittedModes: string[] = [];
+    fixture.componentInstance.openMediaMode.subscribe((mode) => emittedModes.push(mode));
+
+    fixture.componentRef.setInput('hasVideos', true);
+    fixture.componentRef.setInput('hasTour360', true);
+    await fixture.whenStable();
+
+    const videoPill = host.querySelector(
+      '[data-testid="hero-media-video-pill"]',
+    ) as HTMLButtonElement | null;
+    const tourPill = host.querySelector(
+      '[data-testid="hero-media-tour360-pill"]',
+    ) as HTMLButtonElement | null;
+    expect(videoPill).not.toBeNull();
+    expect(tourPill).not.toBeNull();
+
+    videoPill?.click();
+    tourPill?.click();
+    await fixture.whenStable();
+
+    expect(emittedModes).toEqual(['video', 'tour360']);
+  });
 });

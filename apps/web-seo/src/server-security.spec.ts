@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   BASE_ALLOWED_HOSTS,
   BASE_CSP_CONNECT_SRC,
+  BASE_CSP_FRAME_SRC,
   CONTENT_SECURITY_POLICY,
   DEV_ALLOWED_HOSTS,
   STRICT_TRANSPORT_SECURITY,
@@ -219,6 +220,38 @@ describe('server-security', () => {
     expect(devEmulatorCsp).toContain('http://127.0.0.1:8080');
     expect(devEmulatorCsp).toContain("object-src 'none'");
     expect(devEmulatorCsp).toContain("frame-ancestors 'none'");
+  });
+
+  it('allowlists approved video/360 embed origins in frame-src and stays in sync with firebase.json', () => {
+    const expectedFrameSrc = `frame-src ${BASE_CSP_FRAME_SRC.join(' ')}`;
+    expect(BASE_CSP_FRAME_SRC).toEqual([
+      "'self'",
+      'https://www.google.com',
+      'https://www.youtube-nocookie.com',
+      'https://player.vimeo.com',
+      'https://my.matterport.com',
+      'https://roundme.com',
+    ]);
+    expect(CONTENT_SECURITY_POLICY).toContain(expectedFrameSrc);
+
+    const firebaseJsonPath = resolve(import.meta.dirname, '../../../firebase.json');
+    const firebaseConfig = JSON.parse(readFileSync(firebaseJsonPath, 'utf-8')) as {
+      hosting?: {
+        target?: string;
+        headers?: {
+          source?: string;
+          headers?: { key?: string; value?: string }[];
+        }[];
+      }[];
+    };
+    const webSeoHosting = firebaseConfig.hosting?.find((entry) => entry.target === 'web-seo');
+    const rootHeaders = webSeoHosting?.headers?.find((entry) => entry.source === '**');
+    const cspHeader = rootHeaders?.headers?.find(
+      (header) => header.key === 'Content-Security-Policy',
+    );
+
+    expect(cspHeader?.value).toBeDefined();
+    expect(cspHeader?.value).toContain(expectedFrameSrc);
   });
 
   it('detects HTTPS requests across req.secure and rightmost single, comma-separated, or array x-forwarded-proto headers', () => {

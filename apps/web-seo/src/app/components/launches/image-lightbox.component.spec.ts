@@ -1,7 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LaunchMediaItem } from '../../core';
+import type { LaunchEmbedMediaItem, LaunchMediaItem } from '../../core';
 import { ImageLightboxComponent } from './image-lightbox.component';
 
 const MOCK_IMAGES: readonly LaunchMediaItem[] = [
@@ -769,5 +769,144 @@ describe('ImageLightboxComponent', () => {
 
     expect(mobileReset.textContent?.trim()).toBe('150%');
     expect(mobileReset.getAttribute('aria-label')).toBe('150%, resetar zoom');
+  });
+
+  it('filters photos by category inside the lightbox, opens scoped to initialCategory, and navigates with ArrowLeft/ArrowRight', async () => {
+    await fixture.whenStable();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    stubDialogMethods(dialog);
+
+    const categorizedImages: readonly LaunchMediaItem[] = [
+      {
+        url: '/images/lancamentos/prime-view/fachada.webp',
+        alt: 'Fachada principal',
+        category: 'fachada',
+      },
+      {
+        url: '/images/lancamentos/prime-view/sala.webp',
+        alt: 'Sala integrada',
+        category: 'apartamento',
+      },
+      {
+        url: '/images/lancamentos/prime-view/suite.webp',
+        alt: 'Suíte master',
+        category: 'apartamento',
+      },
+      {
+        url: '/images/lancamentos/prime-view/piscina.webp',
+        alt: 'Piscina adulto',
+        category: 'lazer',
+      },
+    ];
+
+    fixture.componentRef.setInput('images', categorizedImages);
+    fixture.componentRef.setInput('enableCategories', true);
+    fixture.componentRef.setInput('initialCategory', 'apartamento');
+    fixture.componentRef.setInput('initialIndex', 0);
+    fixture.componentRef.setInput('isOpen', true);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const chips = Array.from(
+      host.querySelectorAll('[data-testid="lightbox-category-chips"] button'),
+    ) as HTMLButtonElement[];
+    expect(chips.map((btn) => btn.getAttribute('data-category'))).toEqual([
+      'all',
+      'apartamento',
+      'lazer',
+      'fachada',
+    ]);
+
+    const counter = host.querySelector('[data-testid="lightbox-counter"]') as HTMLElement;
+    expect(counter.textContent?.trim()).toBe('1 / 2');
+    expect(fixture.componentInstance.currentImage()?.alt).toBe('Sala integrada');
+
+    // ArrowRight cycles within the active category
+    fixture.componentInstance.onKeydown(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true }),
+    );
+    await fixture.whenStable();
+    expect(counter.textContent?.trim()).toBe('2 / 2');
+    expect(fixture.componentInstance.currentImage()?.alt).toBe('Suíte master');
+
+    // Clicking Lazer switches to the 1 lazer photo and resets index to 0
+    const lazerChip = chips.find((btn) => btn.getAttribute('data-category') === 'lazer')!;
+    lazerChip.click();
+    await fixture.whenStable();
+    expect(counter.textContent?.trim()).toBe('1 / 1');
+    expect(fixture.componentInstance.currentImage()?.alt).toBe('Piscina adulto');
+  });
+
+  it('supports click-to-load video and 360° tour embeds with allowlist validation and restrictive iframe attributes', async () => {
+    await fixture.whenStable();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    stubDialogMethods(dialog);
+
+    const videos: readonly LaunchEmbedMediaItem[] = [
+      {
+        title: 'Tour guiado Prime View',
+        url: 'https://www.youtube-nocookie.com/embed/abc123',
+        posterUrl: '/images/lancamentos/prime-view/gallery-1.webp',
+        duration: '2:15',
+      },
+      {
+        title: 'Origem não permitida',
+        url: 'https://malicious.example.com/embed/bad',
+      },
+    ];
+    const tour360: LaunchEmbedMediaItem = {
+      title: 'Tour 360° do decorado',
+      url: 'https://my.matterport.com/show/?m=xyz789',
+      posterUrl: '/images/lancamentos/prime-view/gallery-2.webp',
+    };
+
+    fixture.componentRef.setInput('videos', videos);
+    fixture.componentRef.setInput('tour360', tour360);
+    fixture.componentRef.setInput('initialMode', 'video');
+    fixture.componentRef.setInput('isOpen', true);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    // Disallowed video URL is rejected; zero iframes before explicit click
+    expect(fixture.componentInstance.validVideos()).toHaveLength(1);
+    expect(host.querySelector('[data-testid="lightbox-embed-stage"]')).not.toBeNull();
+    expect(host.querySelector('iframe')).toBeNull();
+
+    const activateBtn = host.querySelector(
+      '[data-testid="lightbox-embed-activate-btn"]',
+    ) as HTMLButtonElement;
+    activateBtn.click();
+    await fixture.whenStable();
+
+    const iframe = host.querySelector(
+      '[data-testid="lightbox-embed-iframe"]',
+    ) as HTMLIFrameElement | null;
+    expect(iframe).not.toBeNull();
+    expect(iframe?.getAttribute('sandbox')).toBe(
+      'allow-scripts allow-same-origin allow-presentation allow-popups',
+    );
+    expect(iframe?.getAttribute('loading')).toBe('lazy');
+    expect(iframe?.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin');
+    expect(iframe?.getAttribute('allow')).toBe('fullscreen');
+
+    // Switch to Tour 360° -> unmounts video iframe until user clicks to activate tour
+    const tourTab = host.querySelector(
+      '[data-testid="lightbox-mode-tour360"]',
+    ) as HTMLButtonElement;
+    tourTab.click();
+    await fixture.whenStable();
+    expect(host.querySelector('iframe')).toBeNull();
+
+    const activateTourBtn = host.querySelector(
+      '[data-testid="lightbox-embed-activate-btn"]',
+    ) as HTMLButtonElement;
+    activateTourBtn.click();
+    await fixture.whenStable();
+    expect(host.querySelector('[data-testid="lightbox-embed-iframe"]')).not.toBeNull();
+
+    // Closing dialog unmounts iframe cleanly
+    fixture.componentRef.setInput('isOpen', false);
+    await fixture.whenStable();
+    expect(host.querySelector('iframe')).toBeNull();
   });
 });
