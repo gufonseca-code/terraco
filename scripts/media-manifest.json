@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T03:55:53.088Z",
+  "generatedAt": "2026-12-11T01:48:26.371Z",
   "projectId": "terraco-a5ff7",
   "bucket": "terraco-a5ff7.firebasestorage.app",
   "mode": "local",
@@ -1428,7 +1428,23 @@
       "plantasUrls": []
     }
   },
-  "site": {},
+  "site": {
+    "bairro-buritis": {
+      "localPath": "/images/bairros/buritis-mario-werneck.webp",
+      "storagePath": "bairros/buritis/buritis-mario-werneck.webp",
+      "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/bairros%2Fburitis%2Fburitis-mario-werneck.webp?alt=media",
+      "width": 1600,
+      "height": 688,
+      "originalBytes": 149948,
+      "webpBytes": 140466,
+      "variants": [
+        400,
+        640,
+        800,
+        1200
+      ]
+    }
+  },
   "og": {
     "default": {
       "localPath": "/images/og/default.jpg",
@@ -1511,7 +1527,7 @@
         "publicUrl": "https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/og%2Fbairros%2Fburitis.jpg?alt=media",
         "width": 1200,
         "height": 630,
-        "jpegBytes": 98787
+        "jpegBytes": 111175
       }
     }
   }

@@ -9,6 +9,7 @@ import {
   isValidGeoCoordinates,
   parseAreaRange,
 } from './lancamentos.helpers';
+import { LANCAMENTOS_CATALOG_FAQS } from './lancamentos-guide.data';
 import {
   DEFAULT_LAUNCH_OG_IMAGE_URL,
   ORGANIZATION_ID,
@@ -38,6 +39,7 @@ interface CollectionPageConfig {
   readonly description: string;
   readonly breadcrumbLabel: string;
   readonly items: readonly CollectionListItem[];
+  readonly faqs?: readonly FaqEntry[];
 }
 
 interface FaqEntry {
@@ -348,37 +350,42 @@ function buildFaqPage(faqs: readonly FaqEntry[]): Record<string, unknown> {
 
 function buildCollectionPageJsonLd(config: CollectionPageConfig): Record<string, unknown> {
   const collectionUrl = buildCanonicalUrl(config.path);
+  const graph: Record<string, unknown>[] = [
+    {
+      '@type': 'CollectionPage',
+      '@id': `${collectionUrl}#collection`,
+      url: collectionUrl,
+      name: config.name,
+      description: config.description,
+      inLanguage: 'pt-BR',
+      isPartOf: {
+        '@id': WEBSITE_ID,
+      },
+      ...(config.items.length > 0
+        ? {
+            mainEntity: {
+              '@type': 'ItemList',
+              numberOfItems: config.items.length,
+              itemListElement: config.items.map((entry, index) => ({
+                '@type': 'ListItem',
+                position: index + 1,
+                url: entry.url,
+                name: entry.name,
+              })),
+            },
+          }
+        : {}),
+    },
+    buildBreadcrumbList([{ name: config.breadcrumbLabel, item: collectionUrl }]),
+  ];
+
+  if (Array.isArray(config.faqs) && config.faqs.length > 0) {
+    graph.push(buildFaqPage(config.faqs));
+  }
 
   return {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'CollectionPage',
-        '@id': `${collectionUrl}#collection`,
-        url: collectionUrl,
-        name: config.name,
-        description: config.description,
-        inLanguage: 'pt-BR',
-        isPartOf: {
-          '@id': WEBSITE_ID,
-        },
-        ...(config.items.length > 0
-          ? {
-              mainEntity: {
-                '@type': 'ItemList',
-                numberOfItems: config.items.length,
-                itemListElement: config.items.map((entry, index) => ({
-                  '@type': 'ListItem',
-                  position: index + 1,
-                  url: entry.url,
-                  name: entry.name,
-                })),
-              },
-            }
-          : {}),
-      },
-      buildBreadcrumbList([{ name: config.breadcrumbLabel, item: collectionUrl }]),
-    ],
+    '@graph': graph,
   };
 }
 
@@ -523,6 +530,7 @@ export function buildHomeJsonLd(description: string): Record<string, unknown> {
 export function buildLancamentosJsonLd(
   description: string,
   lancamentos: readonly LancamentoSummary[],
+  faqs: readonly FaqEntry[] = LANCAMENTOS_CATALOG_FAQS,
 ): Record<string, unknown> {
   return buildCollectionPageJsonLd({
     path: '/lancamentos',
@@ -533,6 +541,7 @@ export function buildLancamentosJsonLd(
       url: buildCanonicalUrl(`/lancamentos/${item.slug}`),
       name: `${item.nome} — ${item.bairro}, ${item.cidade}`,
     })),
+    faqs,
   });
 }
 
@@ -555,6 +564,7 @@ export function buildBairrosJsonLd(
 export function buildBairroJsonLd(
   bairro: BairroGuide,
   launches: readonly LancamentoSummary[] = [],
+  nearbyLaunches: readonly LancamentoSummary[] = [],
 ): Record<string, unknown> {
   const pageUrl = buildCanonicalUrl(`/bairros/${bairro.slug}`);
   const placeId = `${pageUrl}#place`;
@@ -635,6 +645,17 @@ export function buildBairroJsonLd(
       url: pageUrl,
       numberOfItems: launches.length,
       itemListElement: launches.map((launch, index) =>
+        buildLaunchListItem(launch, index + 1, toAbsoluteUrl(launch.imagem)),
+      ),
+    });
+  } else if (nearbyLaunches.length > 0) {
+    graph.push({
+      '@type': 'ItemList',
+      name: `Lançamentos imobiliários próximos ao ${bairro.nome}, ${bairro.cidade}`,
+      description: `Opções de lançamentos em bairros vizinhos ao ${bairro.nome}, em ${bairro.cidade}.`,
+      url: pageUrl,
+      numberOfItems: nearbyLaunches.length,
+      itemListElement: nearbyLaunches.map((launch, index) =>
         buildLaunchListItem(launch, index + 1, toAbsoluteUrl(launch.imagem)),
       ),
     });

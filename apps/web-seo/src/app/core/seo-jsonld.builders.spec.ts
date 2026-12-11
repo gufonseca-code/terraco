@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BAIRROS_BH } from './bairros.data';
 import { LANCAMENTOS } from './lancamentos.data';
+import { LANCAMENTOS_CATALOG_FAQS } from './lancamentos-guide.data';
 import {
   buildBairroJsonLd,
   buildBairrosJsonLd,
@@ -896,5 +897,72 @@ describe('seo-jsonld.builders', () => {
       url: `${SITE_URL}/lancamentos/${baseLaunch.slug}`,
     });
     expect(comparisonUnpricedListing['offers']).toBeUndefined();
+  });
+
+  it('includes a FAQPage node matching LANCAMENTOS_CATALOG_FAQS in buildLancamentosJsonLd', () => {
+    const graph = buildLancamentosJsonLd('Descrição catálogo', LANCAMENTOS)['@graph'] as Record<
+      string,
+      unknown
+    >[];
+    const collection = graph.find((node) => node['@type'] === 'CollectionPage');
+    const breadcrumb = graph.find((node) => node['@type'] === 'BreadcrumbList');
+    const faq = graph.find((node) => node['@type'] === 'FAQPage');
+    const mainEntity = (faq?.['mainEntity'] ?? []) as {
+      '@type'?: string;
+      name?: string;
+      acceptedAnswer?: { '@type'?: string; text?: string };
+    }[];
+
+    expect(collection).toBeDefined();
+    expect(breadcrumb).toBeDefined();
+    expect(faq).toBeDefined();
+    expect(mainEntity).toEqual(
+      LANCAMENTOS_CATALOG_FAQS.map((entry) => ({
+        '@type': 'Question',
+        name: entry.pergunta,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: entry.resposta,
+        },
+      })),
+    );
+  });
+
+  it('emits a clearly labeled nearby ItemList when direct bairro launches are empty and nearby launches exist', () => {
+    const buritis = BAIRROS_BH.find((b) => b.slug === 'buritis')!;
+    const estorilLaunches = LANCAMENTOS.filter((l) => l.bairro === 'Estoril');
+    expect(estorilLaunches.length).toBeGreaterThan(0);
+
+    const nearbyGraph = buildBairroJsonLd(buritis, [], estorilLaunches)['@graph'] as Record<
+      string,
+      unknown
+    >[];
+    const nearbyItemList = nearbyGraph.find((node) => node['@type'] === 'ItemList');
+    expect(nearbyItemList).toBeDefined();
+    expect(nearbyItemList?.['name']).toBe(
+      `Lançamentos imobiliários próximos ao ${buritis.nome}, ${buritis.cidade}`,
+    );
+    expect(nearbyItemList?.['name']).not.toBe(
+      `Lançamentos imobiliários em ${buritis.nome}, ${buritis.cidade}`,
+    );
+    expect(nearbyItemList?.['numberOfItems']).toBe(estorilLaunches.length);
+
+    const listItems = (nearbyItemList?.['itemListElement'] ?? []) as Record<string, unknown>[];
+    const firstListing = listItems[0]?.['item'] as Record<string, unknown> | undefined;
+    expect(firstListing?.['name']).toContain('Estoril');
+    expect(firstListing?.['name']).not.toContain('Buritis');
+
+    // Direct launches take precedence over nearby launches
+    const directGraph = buildBairroJsonLd(buritis, estorilLaunches, estorilLaunches)[
+      '@graph'
+    ] as Record<string, unknown>[];
+    const directItemList = directGraph.find((node) => node['@type'] === 'ItemList');
+    expect(directItemList?.['name']).toBe(
+      `Lançamentos imobiliários em ${buritis.nome}, ${buritis.cidade}`,
+    );
+
+    // Omitting both direct and nearby launches omits ItemList
+    const emptyGraph = buildBairroJsonLd(buritis, [], [])['@graph'] as Record<string, unknown>[];
+    expect(emptyGraph.find((node) => node['@type'] === 'ItemList')).toBeUndefined();
   });
 });

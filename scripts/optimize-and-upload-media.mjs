@@ -521,19 +521,26 @@ async function processNeighborhoodOgImages({ args, context, manifest, variantMap
       !Object.hasOwn(variantMap, mediaUrl) &&
       !VARIANT_FILENAME_RE.test(path.basename(sourcePath))
     ) {
-      const metadata = await sharp(sourcePath).rotate().metadata();
-      const sourceWidth = metadata.width || 0;
-      if (sourceWidth > 0) {
-        const storagePath = `bairros/${slug}/${path.basename(sourcePath)}`;
-        variantMap[mediaUrl] = await emitImageWidthVariants({
-          filePath: sourcePath,
-          sourceWidth,
-          localPath: mediaUrl,
-          storagePath,
-          args,
-          context,
-        });
-      }
+      const storagePath = `bairros/${slug}/${path.basename(sourcePath)}`;
+      const record = await processWebpImage({
+        filePath: sourcePath,
+        storagePath,
+        localPath: mediaUrl,
+        writeLocalPath: sourcePath,
+        args,
+        context,
+      });
+      const variantWidths = await emitImageWidthVariants({
+        filePath: sourcePath,
+        sourceWidth: record.width,
+        localPath: mediaUrl,
+        storagePath,
+        args,
+        context,
+      });
+      variantMap[mediaUrl] = variantWidths;
+      record.variants = variantWidths;
+      manifest.site[`bairro-${slug}`] = record;
     }
 
     manifest.og.bairros[slug] = await emitOgJpeg({

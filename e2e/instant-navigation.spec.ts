@@ -262,7 +262,7 @@ test.describe('Instant navigation', () => {
       '<title>Terraço — Lançamentos Imobiliários em Belo Horizonte</title>',
     );
     expect(homeHtml).toContain('property="og:title"');
-    expect(homeHtml).toContain('Seu próximo canto, sem burocracia.');
+    expect(homeHtml).toContain('Seu próximo apartamento em BH, sem burocracia.');
 
     const lancamentosRes = await request.get('/lancamentos');
     expect(lancamentosRes.status()).toBe(200);

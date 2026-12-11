@@ -83,7 +83,7 @@ const DUPLICATE_SLOGAN_RULE = {
 
 /**
  * Explicit, documented exceptions aligned with branding/DESIGN.md:
- * - `hero-search.component.ts`: Main hero brand headline ("Seu próximo canto, sem burocracia.").
+ * - `hero-search.component.ts`: Main hero brand headline ("Seu próximo apartamento em BH, sem burocracia.").
  * - `site.config.ts`: WhatsApp channel metadata description ("Atendimento direto e sem burocracia").
  */
 const ALLOWLIST = [

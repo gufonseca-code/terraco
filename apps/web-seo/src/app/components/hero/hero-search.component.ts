@@ -39,7 +39,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 appViewTransition="page-heading"
                 class="max-w-[29rem] type-display-xl text-ink"
               >
-                Seu próximo canto, sem burocracia.
+                Seu próximo apartamento em BH, sem burocracia.
               </h1>
 
               <p class="max-w-[44ch] type-body-md text-ink-muted">

@@ -8,6 +8,7 @@ export * from './firebase.service';
 export * from './firestore-catalog.repository';
 export * from './catalog-store';
 export * from './lancamentos.helpers';
+export * from './lancamentos-guide.data';
 export * from './bairros.types';
 export * from './bairros.service';
 export * from './lancamentos.service';

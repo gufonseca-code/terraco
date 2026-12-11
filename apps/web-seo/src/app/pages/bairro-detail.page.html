@@ -172,17 +172,28 @@
           <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
               <div class="max-w-2xl space-y-2">
-                <h2 id="bairro-lancamentos-heading" class="type-display-lg text-ink">
-                  Lançamentos em {{ current.nome }}
-                </h2>
                 @if (
                   !isLoadingLaunches() && !hasLaunchesError() && matchingLaunches().length === 0
                 ) {
-                  <p class="type-body-md text-ink-muted">
-                    No momento não temos um lançamento aberto dentro do
-                    {{ current.nome }}, mas você pode ser avisado primeiro no WhatsApp ou conhecer
-                    opções a poucos minutos de distância.
-                  </p>
+                  <h2 id="bairro-lancamentos-heading" class="type-display-lg text-ink">
+                    Sem lançamentos abertos no {{ current.nome }} hoje
+                  </h2>
+                  @if (bairroInventory()?.primaryNearbyBairro; as primaryNearby) {
+                    <p class="type-body-md text-ink-muted">
+                      Novos empreendimentos no bairro entram em breve. Enquanto isso, veja opções
+                      vizinhas no {{ primaryNearby }} a poucos minutos ou peça para ser avisado no
+                      WhatsApp.
+                    </p>
+                  } @else {
+                    <p class="type-body-md text-ink-muted">
+                      Novos empreendimentos no bairro entram em breve. Peça para ser avisado no
+                      WhatsApp assim que surgir uma novidade na região.
+                    </p>
+                  }
+                } @else {
+                  <h2 id="bairro-lancamentos-heading" class="type-display-lg text-ink">
+                    Lançamentos em {{ current.nome }}
+                  </h2>
                 }
               </div>
 
@@ -281,27 +292,87 @@
               }
             } @else {
               @defer (on immediate; hydrate on viewport; hydrate on interaction) {
-                <div class="mt-8 space-y-6">
-                  @if (nearbyLaunches().length > 0) {
-                    <div class="space-y-5">
-                      <div
-                        class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6"
-                      >
-                        <h3 class="type-heading-md text-ink">
-                          A poucos minutos do {{ current.nome }}
-                        </h3>
-                        @if (primaryNearbyBairroGuide(); as nearbyGuide) {
+                <div class="mt-8 space-y-8">
+                  <div
+                    data-testid="bairro-zero-inventory-strip"
+                    class="grid grid-cols-1 border-y border-border-subtle md:grid-cols-2"
+                  >
+                    <div class="py-6 md:border-r md:border-border-subtle md:pr-8 lg:pr-10">
+                      <h3 class="type-heading-md text-ink">
+                        Aviso prioritário para o {{ current.nome }}
+                      </h3>
+                      <p class="mt-2 max-w-[46ch] type-body-md text-ink-muted">
+                        Receba plantas e condições iniciais assim que um novo empreendimento abrir
+                        no {{ current.nome }}.
+                      </p>
+                      <div class="mt-5">
+                        <a
+                          [href]="bairroAlertWhatsappHref()"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          appM3Button
+                          variant="primary"
+                          class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-5 py-2.5"
+                        >
+                          Receber aviso no WhatsApp
+                        </a>
+                      </div>
+                    </div>
+
+                    <div
+                      class="flex flex-col justify-between border-t border-border-subtle py-6 md:border-t-0 md:pl-8 lg:pl-10"
+                    >
+                      @if (primaryNearbyLaunch(); as nearbyLaunch) {
+                        <div>
+                          <h3 class="type-heading-md text-ink">
+                            A poucos minutos do {{ current.nome }}
+                          </h3>
+                          @if (primaryNearbyLaunchSummary(); as summary) {
+                            <p class="mt-2 type-body-md text-ink-muted">
+                              {{ summary }}
+                            </p>
+                          }
+                        </div>
+                        <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
                           <app-editorial-link
-                            [label]="'Ler guia do ' + nearbyGuide.nome"
-                            [routerLink]="['/bairros', nearbyGuide.slug]"
+                            [label]="'Ver detalhes no ' + nearbyLaunch.bairro"
+                            [routerLink]="['/lancamentos', nearbyLaunch.slug]"
                             tone="ink"
                             size="md"
-                            linkTestId="bairro-nearby-guide-link"
-                            class="shrink-0"
                           />
-                        }
-                      </div>
+                          @if (primaryNearbyBairroGuide(); as nearbyGuide) {
+                            <app-editorial-link
+                              [label]="'Ler guia do ' + nearbyGuide.nome"
+                              [routerLink]="['/bairros', nearbyGuide.slug]"
+                              tone="muted"
+                              size="md"
+                              weight="normal"
+                              linkTestId="bairro-nearby-guide-link"
+                            />
+                          }
+                        </div>
+                      } @else {
+                        <div>
+                          <h3 class="type-heading-md text-ink">Explore outros bairros de BH</h3>
+                          <p class="mt-2 type-body-md text-ink-muted">
+                            Compare lançamentos ativos em toda Belo Horizonte com plantas e prazos
+                            abertos no catálogo.
+                          </p>
+                        </div>
+                        <div class="mt-5">
+                          <app-editorial-link
+                            label="Ver todos os lançamentos em BH"
+                            routerLink="/lancamentos"
+                            tone="ink"
+                            size="md"
+                          />
+                        </div>
+                      }
+                    </div>
+                  </div>
 
+                  @if (nearbyLaunches().length > 0) {
+                    <div class="space-y-5">
                       <div
                         class="terraco-mobile-rail md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
                       >
@@ -315,23 +386,6 @@
                       </div>
                     </div>
                   }
-
-                  <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2">
-                    <app-editorial-link
-                      [label]="'Receber aviso no WhatsApp sobre ' + current.nome"
-                      [href]="bairroWhatsappHref()"
-                      [external]="true"
-                      tone="brand"
-                      size="md"
-                    />
-                    <app-editorial-link
-                      label="Ver todos os lançamentos em BH"
-                      routerLink="/lancamentos"
-                      tone="muted"
-                      size="md"
-                      weight="normal"
-                    />
-                  </div>
                 </div>
               }
             }

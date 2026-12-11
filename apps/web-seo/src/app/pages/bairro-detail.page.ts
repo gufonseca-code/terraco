@@ -28,7 +28,7 @@ import { SectionHandoffComponent } from '../components/shared/section-handoff.co
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
 import { type BairroSummary } from '../core/bairros.types';
 import { BairrosService } from '../core/bairros.service';
-import { normalizeSearchText } from '../core/format.utils';
+import { BRL_CURRENCY_FORMATTER, normalizeSearchText } from '../core/format.utils';
 import { type LancamentoSummary, isValidGeoCoordinates } from '../core/lancamentos.helpers';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
@@ -145,6 +145,22 @@ export class BairroDetailPageComponent {
     () => this.bairroInventory()?.nearbyMatches ?? [],
   );
 
+  readonly primaryNearbyLaunch = computed<LancamentoSummary | null>(
+    () => this.nearbyLaunches()[0] ?? null,
+  );
+
+  readonly primaryNearbyLaunchSummary = computed<string | null>(() => {
+    const launch = this.primaryNearbyLaunch();
+    if (!launch) {
+      return null;
+    }
+    const parts = [launch.nome, launch.bairro, launch.quartos];
+    if (typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0) {
+      parts.push(`a partir de ${BRL_CURRENCY_FORMATTER.format(launch.precoAPartirDe)}`);
+    }
+    return parts.filter(Boolean).join(' · ');
+  });
+
   readonly mapLaunches = computed<readonly LancamentoSummary[]>(() =>
     [...this.matchingLaunches(), ...this.nearbyLaunches()].filter((item) =>
       isValidGeoCoordinates(item.geo),
@@ -212,6 +228,14 @@ export class BairroDetailPageComponent {
     return this.utmService.buildWhatsAppUrl(message);
   });
 
+  readonly bairroAlertWhatsappHref = computed(() => {
+    const current = this.bairro();
+    const message = current
+      ? `Olá! Gostaria de receber aviso no WhatsApp assim que abrir um novo lançamento no bairro ${current.nome}, em Belo Horizonte.`
+      : 'Olá! Gostaria de receber aviso no WhatsApp sobre novos lançamentos em Belo Horizonte.';
+    return this.utmService.buildWhatsAppUrl(message);
+  });
+
   readonly faqItems = computed<readonly FaqAccordionItem[]>(() => {
     const current = this.bairro();
     if (!current) {
@@ -227,7 +251,7 @@ export class BairroDetailPageComponent {
     effect(() => {
       const current = this.bairro();
       if (current) {
-        this.seoService.updateBairroMeta(current, this.matchingLaunches());
+        this.seoService.updateBairroMeta(current, this.matchingLaunches(), this.nearbyLaunches());
       } else if (this.isError()) {
         this.seoService.updateTransientErrorMeta?.();
       } else if (!this.isLoadingBairro()) {

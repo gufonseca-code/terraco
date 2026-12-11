@@ -131,7 +131,11 @@ export class SeoService {
     this.upsertJsonLd(buildBairrosJsonLd(description, bairros));
   }
 
-  updateBairroMeta(bairro: BairroGuide, launches: readonly LancamentoSummary[] = []): void {
+  updateBairroMeta(
+    bairro: BairroGuide,
+    launches: readonly LancamentoSummary[] = [],
+    nearbyLaunches: readonly LancamentoSummary[] = [],
+  ): void {
     const canonicalPath = `/bairros/${bairro.slug}`;
     const pageTitle = bairro.tituloSeo.includes(SITE_NAME)
       ? bairro.tituloSeo
@@ -166,7 +170,7 @@ export class SeoService {
       imageHeight: socialImage.height,
       imageAlt: socialImageAlt,
     });
-    this.upsertJsonLd(buildBairroJsonLd(bairro, launches));
+    this.upsertJsonLd(buildBairroJsonLd(bairro, launches, nearbyLaunches));
   }
 
   updateLancamentoDetailMeta(item: Lancamento): void {

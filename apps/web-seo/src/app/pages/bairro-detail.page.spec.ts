@@ -322,7 +322,7 @@ describe('BairroDetailPageComponent', () => {
     expect(root.querySelector('app-transient-error-page')).toBeNull();
     expect(root.querySelector('app-not-found-page')).toBeNull();
     expect(root.querySelector('h1')?.textContent).toContain('Morar em Estoril, Belo Horizonte');
-    expect(updateBairroMeta).toHaveBeenCalledWith(estoril, expect.any(Array));
+    expect(updateBairroMeta).toHaveBeenCalledWith(estoril, expect.any(Array), expect.any(Array));
     expect(updateTransientErrorMeta).not.toHaveBeenCalled();
     expect(updateNotFoundMeta).not.toHaveBeenCalled();
 
@@ -434,6 +434,13 @@ describe('BairroDetailPageComponent', () => {
     );
 
     const nearbySection = root.querySelector('section#bairro-lancamentos');
+    expect(nearbySection?.querySelector('#bairro-lancamentos-heading')?.textContent?.trim()).toBe(
+      'Sem lançamentos abertos no Buritis hoje',
+    );
+    const heroImg = root.querySelector<HTMLImageElement>('figure img');
+    expect(heroImg?.getAttribute('src')).toContain('/images/bairros/buritis-mario-werneck');
+    expect(heroImg?.getAttribute('src')).not.toContain('/images/lancamentos/prime-view/piscina');
+
     const nearbyGuideLink = nearbySection?.querySelector<HTMLAnchorElement>(
       '[data-testid="bairro-nearby-guide-link"]',
     );
@@ -702,7 +709,7 @@ describe('BairroDetailPageComponent JSON-LD', () => {
     return fixture;
   }
 
-  it('omits ItemList on /bairros/buritis when the neighborhood has no matching launches', async () => {
+  it('emits a nearby ItemList on /bairros/buritis when direct launches are empty and nearby Estoril launches exist', async () => {
     const fixture = await renderBairro('buritis');
 
     expect(doc?.getElementById('bairro-jsonld')).toBeNull();
@@ -710,6 +717,28 @@ describe('BairroDetailPageComponent JSON-LD', () => {
     expect(jsonLd).not.toBeNull();
     expect(jsonLd?.['@context']).toBe('https://schema.org');
 
+    const types = jsonLd?.['@graph'].map((node) => node['@type']);
+    expect(types).toContain('WebPage');
+    expect(types).toContain('Place');
+    expect(types).toContain('BreadcrumbList');
+    expect(types).toContain('FAQPage');
+    expect(types).toContain('ItemList');
+
+    const itemList = jsonLd?.['@graph'].find((node) => node['@type'] === 'ItemList');
+    expect(itemList?.['name']).toBe('Lançamentos imobiliários próximos ao Buritis, Belo Horizonte');
+    const itemListElement = (itemList?.['itemListElement'] ?? []) as Record<string, unknown>[];
+    expect(itemListElement.length).toBeGreaterThan(0);
+    const firstListing = itemListElement[0]?.['item'] as Record<string, unknown> | undefined;
+    expect(firstListing?.['name']).toContain('Estoril');
+
+    fixture.destroy();
+  });
+
+  it('omits ItemList when a neighborhood has neither direct nor nearby launches', async () => {
+    const fixture = await renderBairro('serrano', BAIRROS_BH, []);
+
+    const jsonLd = readBairroJsonLd(doc!);
+    expect(jsonLd).not.toBeNull();
     const types = jsonLd?.['@graph'].map((node) => node['@type']);
     expect(types).toContain('BreadcrumbList');
     expect(types).toContain('FAQPage');

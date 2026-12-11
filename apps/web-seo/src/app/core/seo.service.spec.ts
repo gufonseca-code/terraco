@@ -860,6 +860,43 @@ describe('SeoService', () => {
       expect(getJsonLdScripts()).toHaveLength(0);
     });
 
+    it('emits FAQPage alongside CollectionPage and BreadcrumbList on /lancamentos', () => {
+      service.updateLancamentosMeta(LANCAMENTOS);
+
+      const graph = getSingleJsonLdGraph();
+      expect(graph.find((node) => node['@type'] === 'CollectionPage')).toBeDefined();
+      expect(graph.find((node) => node['@type'] === 'BreadcrumbList')).toBeDefined();
+      const faq = graph.find((node) => node['@type'] === 'FAQPage');
+      expect(faq).toBeDefined();
+      expect(Array.isArray(faq?.['mainEntity'])).toBe(true);
+      expect((faq?.['mainEntity'] as unknown[]).length).toBeGreaterThanOrEqual(4);
+    });
+
+    it('emits direct ItemList for direct-inventory neighborhoods and nearby ItemList for zero-inventory neighborhoods', () => {
+      const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+      const buritis = BAIRROS_BH.find((b) => b.slug === 'buritis')!;
+      const estorilLaunches = LANCAMENTOS.filter((l) => l.bairro === 'Estoril');
+
+      service.updateBairroMeta(estoril, estorilLaunches, []);
+      const estorilGraph = getSingleJsonLdGraph();
+      const estorilItemList = estorilGraph.find((node) => node['@type'] === 'ItemList');
+      expect(estorilItemList?.['name']).toBe('Lançamentos imobiliários em Estoril, Belo Horizonte');
+
+      service.updateBairroMeta(buritis, [], estorilLaunches);
+      expect(title.getTitle()).toBe(`Morar no Buritis, Belo Horizonte | ${SITE_NAME}`);
+      const buritisGraph = getSingleJsonLdGraph();
+      const buritisItemList = buritisGraph.find((node) => node['@type'] === 'ItemList');
+      expect(buritisItemList).toBeDefined();
+      expect(buritisItemList?.['name']).toBe(
+        'Lançamentos imobiliários próximos ao Buritis, Belo Horizonte',
+      );
+      expect(buritisItemList?.['numberOfItems']).toBe(estorilLaunches.length);
+
+      service.updateBairroMeta(buritis, [], []);
+      const emptyBuritisGraph = getSingleJsonLdGraph();
+      expect(emptyBuritisGraph.find((node) => node['@type'] === 'ItemList')).toBeUndefined();
+    });
+
     it('removes bairro JSON-LD when navigating directly from /bairros/:slug to a 404 state', () => {
       const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
       const estorilLaunches = LANCAMENTOS.filter((l) => l.bairro === 'Estoril');
