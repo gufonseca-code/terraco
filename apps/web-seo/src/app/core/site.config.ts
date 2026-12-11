@@ -1,15 +1,24 @@
 import { InjectionToken } from '@angular/core';
-import { WHATSAPP_NUMBER } from './lancamentos.helpers';
-import { DEFAULT_SITE_URL, resolveSiteUrl, SITE_URL } from './url.utils';
-
-export { DEFAULT_SITE_URL, resolveSiteUrl, SITE_URL };
 
 export const SITE_NAME = 'Terraço';
-export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
-export const WEBSITE_ID = `${SITE_URL}/#website`;
-export const SITE_LOGO_PATH = '/apple-touch-icon.png';
-export const SITE_LOGO_URL = `${SITE_URL}${SITE_LOGO_PATH}`;
-export const SITE_TELEPHONE = `+${WHATSAPP_NUMBER}`;
+
+export const DEFAULT_SITE_URL = 'https://meuterraco.com.br';
+
+/**
+ * Resolves the canonical site URL from server environment variables when available,
+ * falling back to the official production domain. Safe for browser bundles.
+ */
+export function resolveSiteUrl(fallback: string = DEFAULT_SITE_URL): string {
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
+    ?.env;
+  const raw = env?.['NEXT_PUBLIC_SITE_URL'] ?? env?.['SITE_URL'] ?? fallback;
+  return raw.replace(/\/+$/, '');
+}
+
+export const SITE_URL = resolveSiteUrl();
+
+// Future plan: mobile app is not yet built. Keep links disabled.
+export const ENABLE_FLUTTER_APP_LINKS = false;
 
 export interface ContactChannelsConfig {
   readonly whatsapp: {
@@ -44,11 +53,8 @@ export const SITE_CONTACT_CHANNELS: ContactChannelsConfig = {
   },
 };
 
-export const DEFAULT_OG_IMAGE_PATH = '/images/og/default.jpg';
-export const DEFAULT_OG_IMAGE_WIDTH = 1200;
-export const DEFAULT_OG_IMAGE_HEIGHT = 630;
-
-export const DEFAULT_LAUNCH_OG_IMAGE_URL = `${SITE_URL}${DEFAULT_OG_IMAGE_PATH}`;
+export const DEFAULT_LAUNCH_OG_IMAGE_URL =
+  'https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fprime-view.webp?alt=media';
 
 export interface FirebaseEmulatorEndpoints {
   readonly authHost?: string;

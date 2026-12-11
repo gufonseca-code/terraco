@@ -1,3 +1,4 @@
+import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import {
   Injectable,
   InjectionToken,
@@ -5,54 +6,38 @@ import {
   TransferState,
   computed,
   inject,
+  makeStateKey,
   signal,
 } from '@angular/core';
+import {
+  FIRESTORE_READ_TIMEOUT_MS,
+  pickNonEmptyArray,
+  pickNonEmptyString,
+  serializeTimestamp,
+  withTimeout,
+} from './firestore.utils';
 import { FirebaseService } from './firebase.service';
 import {
-  type CatalogLoadStatus,
-  FirestoreCatalogRepository,
-  type ServerCatalogReader,
-} from './firestore-catalog.repository';
-import {
-  isFiniteNumber,
-  isNonEmptyString,
-  isPublishedDocument,
-  isRecord,
-  pickNonEmptyString,
-  pickValidArray,
-  serializeTimestamp,
-} from './firestore.utils';
-import {
-  type DirectPlanType,
   type Lancamento,
-  type LancamentoParkingFilter,
-  type LancamentoParkingPolicy,
-  type LancamentoSortBy,
-  type LancamentoSummary,
   type LaunchDirectFlowConfig,
   type LaunchDocItem,
   type LaunchEntornoItem,
-  type LaunchFaqItem,
   type LaunchFloorPlan,
   type LaunchMarketBenchmarkItem,
   type LaunchMediaItem,
   type LaunchNeighborhoodContext,
-  type LaunchNeighborhoodStat,
   type LaunchPilarGroup,
-  type LaunchPilarSubgroup,
-  type LaunchRentalOption,
   type LaunchRentalStudy,
-  type LaunchShortStayConfig,
-  type LaunchSpecBand,
-  type LaunchVisitCapabilities,
+  LANCAMENTOS,
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
-  isValidGeoCoordinates,
   normalizeLaunchMonthlyCostEstimate,
-  toLancamentoSummary,
-} from './lancamentos.helpers';
+} from './lancamentos.data';
 
-export type ServerLaunchesReader = ServerCatalogReader<Lancamento>;
+export interface ServerLaunchesReader {
+  loadList(): Promise<Lancamento[]>;
+  loadBySlug(slug: string): Promise<Lancamento | undefined>;
+}
 
 export const SERVER_LAUNCHES_READER = new InjectionToken<ServerLaunchesReader>(
   'terraco.server.launchesReader',
@@ -60,241 +45,14 @@ export const SERVER_LAUNCHES_READER = new InjectionToken<ServerLaunchesReader>(
 
 const LAUNCHES_COLLECTION = 'launches';
 
-function isLancamentoParkingPolicy(value: unknown): value is LancamentoParkingPolicy {
-  return value === 'included' || value === 'optional' || value === 'on-request' || value === 'none';
-}
+const LAUNCHES_LIST_STATE_KEY = makeStateKey<Lancamento[]>('terraco:firestore:launches:list');
 
-function isLaunchSpecBand(value: unknown): value is LaunchSpecBand {
-  return (
-    isRecord(value) &&
-    isFiniteNumber(value['minArea']) &&
-    value['minArea'] > 0 &&
-    isFiniteNumber(value['maxArea']) &&
-    value['maxArea'] >= value['minArea'] &&
-    (value['minPrice'] === undefined ||
-      (isFiniteNumber(value['minPrice']) && value['minPrice'] > 0))
-  );
-}
-
-function isFiniteNumberArray(value: unknown): value is number[] {
-  return Array.isArray(value) && value.every(isFiniteNumber);
-}
-
-function isLaunchPilarId(value: unknown): value is LaunchPilarGroup['id'] {
-  return (
-    value === 'lazer' ||
-    value === 'praticidade' ||
-    value === 'seguranca' ||
-    value === 'acabamentos' ||
-    value === 'uso'
-  );
-}
-
-function isLaunchPilarSubgroup(value: unknown): value is LaunchPilarSubgroup {
-  return (
-    isRecord(value) &&
-    isNonEmptyString(value['titulo']) &&
-    Array.isArray(value['itens']) &&
-    value['itens'].every(isNonEmptyString)
-  );
-}
-
-function isLaunchPilarGroup(value: unknown): value is LaunchPilarGroup {
-  return (
-    isRecord(value) &&
-    isLaunchPilarId(value['id']) &&
-    isNonEmptyString(value['label']) &&
-    Array.isArray(value['itens']) &&
-    value['itens'].every(isNonEmptyString) &&
-    (value['subgrupos'] === undefined ||
-      (Array.isArray(value['subgrupos']) && value['subgrupos'].every(isLaunchPilarSubgroup)))
-  );
-}
-
-function isLaunchEntornoItem(value: unknown): value is LaunchEntornoItem {
-  return (
-    isRecord(value) &&
-    isNonEmptyString(value['local']) &&
-    isNonEmptyString(value['tempo']) &&
-    (value['modo'] === undefined || value['modo'] === 'a-pe' || value['modo'] === 'carro')
-  );
-}
-
-function isLaunchMarketBenchmarkItem(value: unknown): value is LaunchMarketBenchmarkItem {
-  return (
-    isRecord(value) &&
-    isNonEmptyString(value['nome']) &&
-    isNonEmptyString(value['bairro']) &&
-    isNonEmptyString(value['areaReferencia']) &&
-    isNonEmptyString(value['precoMetroQuadrado']) &&
-    (value['detalhe'] === undefined || typeof value['detalhe'] === 'string') &&
-    (value['destaque'] === undefined || typeof value['destaque'] === 'boolean')
-  );
-}
-
-function isLaunchMediaItem(value: unknown): value is LaunchMediaItem {
-  return (
-    isRecord(value) &&
-    isNonEmptyString(value['url']) &&
-    typeof value['alt'] === 'string' &&
-    (value['width'] === undefined || isFiniteNumber(value['width'])) &&
-    (value['height'] === undefined || isFiniteNumber(value['height']))
-  );
-}
-
-function isLaunchFloorPlan(value: unknown): value is LaunchFloorPlan {
-  return (
-    isRecord(value) &&
-    isNonEmptyString(value['id']) &&
-    isNonEmptyString(value['titulo']) &&
-    isNonEmptyString(value['categoria']) &&
-    isNonEmptyString(value['metragem']) &&
-    isNonEmptyString(value['quartos']) &&
-    isNonEmptyString(value['banhos']) &&
-    (value['unidades'] === undefined || typeof value['unidades'] === 'string') &&
-    (value['destaque'] === undefined || typeof value['destaque'] === 'string') &&
-    (value['precoAPartirDe'] === undefined || isFiniteNumber(value['precoAPartirDe'])) &&
-    (value['entradaExemplo'] === undefined || isFiniteNumber(value['entradaExemplo'])) &&
-    (value['parcelaExemplo'] === undefined || typeof value['parcelaExemplo'] === 'string') &&
-    isNonEmptyString(value['imagem']) &&
-    isFiniteNumber(value['width']) &&
-    isFiniteNumber(value['height']) &&
-    typeof value['alt'] === 'string'
-  );
-}
-
-function isLaunchDocItem(value: unknown): value is LaunchDocItem {
-  return isRecord(value) && isNonEmptyString(value['titulo']) && isNonEmptyString(value['url']);
-}
-
-function isLaunchFaqItem(value: unknown): value is LaunchFaqItem {
-  return (
-    isRecord(value) && isNonEmptyString(value['pergunta']) && isNonEmptyString(value['resposta'])
-  );
-}
-
-function isDirectPlanType(value: unknown): value is DirectPlanType {
-  return value === 'equal' || value === 'hybrid';
-}
-
-function isLaunchDirectFlowConfig(value: unknown): value is LaunchDirectFlowConfig {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  const planosDisponiveis = value['planosDisponiveis'];
-  const hasValidPlanosDisponiveis =
-    planosDisponiveis === undefined ||
-    (Array.isArray(planosDisponiveis) &&
-      planosDisponiveis.length > 0 &&
-      planosDisponiveis.every(isDirectPlanType));
-
-  const planoPadrao = value['planoPadrao'];
-  const hasValidPlanoPadrao =
-    planoPadrao === undefined ||
-    (isDirectPlanType(planoPadrao) &&
-      (planosDisponiveis === undefined ||
-        (Array.isArray(planosDisponiveis) && planosDisponiveis.includes(planoPadrao))));
-
-  return (
-    isNonEmptyString(value['modelo']) &&
-    isFiniteNumber(value['valorPadrao']) &&
-    isFiniteNumber(value['valorMinimo']) &&
-    isFiniteNumber(value['valorMaximo']) &&
-    isFiniteNumber(value['passo']) &&
-    isFiniteNumber(value['sinalPercentual']) &&
-    isFiniteNumber(value['sinalParcelas']) &&
-    isFiniteNumberArray(value['prazosMeses']) &&
-    value['prazosMeses'].length > 0 &&
-    hasValidPlanosDisponiveis &&
-    hasValidPlanoPadrao &&
-    isFiniteNumber(value['planoHibridoMensalPercentual']) &&
-    isFiniteNumber(value['planoHibridoAnualPercentual']) &&
-    isFiniteNumberArray(value['planoHibridoAnuaisMeses']) &&
-    isFiniteNumber(value['planoHibridoChavesPercentual']) &&
-    isFiniteNumber(value['inccSimuladoAnual']) &&
-    (value['tabelaValidadeAte'] === undefined || isNonEmptyString(value['tabelaValidadeAte'])) &&
-    typeof value['observacao'] === 'string'
-  );
-}
-
-function isLaunchRentalOption(value: unknown): value is LaunchRentalOption {
-  return (
-    isRecord(value) &&
-    isNonEmptyString(value['configuracao']) &&
-    isFiniteNumber(value['mensalBruto']) &&
-    isFiniteNumber(value['anualBruto']) &&
-    (value['detalhe'] === undefined || typeof value['detalhe'] === 'string')
-  );
-}
-
-function isLaunchShortStayConfig(value: unknown): value is LaunchShortStayConfig {
-  return (
-    isRecord(value) &&
-    isNonEmptyString(value['fonteMercado']) &&
-    isFiniteNumber(value['anunciosAtivosBh']) &&
-    isFiniteNumber(value['crescimentoOfertaAnualPct']) &&
-    isFiniteNumber(value['diariaMediaBh']) &&
-    isFiniteNumber(value['ocupacaoBaseBhPct']) &&
-    isFiniteNumber(value['valorReferenciaPadrao']) &&
-    isFiniteNumberArray(value['valoresReferenciaOpcoes']) &&
-    value['valoresReferenciaOpcoes'].length > 0 &&
-    isFiniteNumberArray(value['diariasOpcoes']) &&
-    value['diariasOpcoes'].length > 0 &&
-    isFiniteNumberArray(value['ocupacoesOpcoesPct']) &&
-    value['ocupacoesOpcoesPct'].length > 0 &&
-    isFiniteNumber(value['ocupacaoPadraoPct']) &&
-    isFiniteNumber(value['opexPadraoPct']) &&
-    isFiniteNumber(value['diasPorMes'])
-  );
-}
-
-function isLaunchRentalStudy(value: unknown): value is LaunchRentalStudy {
-  return (
-    isRecord(value) &&
-    Array.isArray(value['longaDuracao']) &&
-    value['longaDuracao'].every(isLaunchRentalOption) &&
-    (value['curtaDuracao'] === undefined || isLaunchShortStayConfig(value['curtaDuracao'])) &&
-    typeof value['avisoConformidade'] === 'string'
-  );
-}
-
-function isLaunchNeighborhoodStat(value: unknown): value is LaunchNeighborhoodStat {
-  return isRecord(value) && isNonEmptyString(value['valor']) && isNonEmptyString(value['rotulo']);
-}
-
-function isLaunchNeighborhoodContext(value: unknown): value is LaunchNeighborhoodContext {
-  return (
-    isRecord(value) &&
-    isNonEmptyString(value['titulo']) &&
-    isNonEmptyString(value['fonte']) &&
-    Array.isArray(value['indicadores']) &&
-    value['indicadores'].every(isLaunchNeighborhoodStat) &&
-    typeof value['resumoDemanda'] === 'string'
-  );
-}
-
-function normalizeLaunchVisitCapabilities(value: unknown): LaunchVisitCapabilities | undefined {
-  if (!isRecord(value)) {
-    return undefined;
-  }
-
-  const decoradoDisponivel =
-    typeof value['decoradoDisponivel'] === 'boolean' ? value['decoradoDisponivel'] : undefined;
-  const localPresencial = pickNonEmptyString(value['localPresencial']).trim();
-
-  if (decoradoDisponivel === undefined && !localPresencial) {
-    return undefined;
-  }
-
-  return {
-    ...(decoradoDisponivel !== undefined ? { decoradoDisponivel } : {}),
-    ...(localPresencial ? { localPresencial } : {}),
-  };
+function launchDetailStateKey(slug: string) {
+  return makeStateKey<Lancamento | null>(`terraco:firestore:launches:detail:${slug}`);
 }
 
 export function normalizeLancamento(slug: string, raw: Record<string, unknown>): Lancamento {
-  const resolvedSlug = isNonEmptyString(raw['slug']) ? raw['slug'] : slug;
+  const resolvedSlug = typeof raw['slug'] === 'string' && raw['slug'] ? raw['slug'] : slug;
 
   const corCapaRaw = raw['corCapa'];
   const corCapa: Lancamento['corCapa'] =
@@ -310,44 +68,34 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const comparativoObservacao = pickNonEmptyString(raw['comparativoObservacao']);
   const bookUrl = pickNonEmptyString(raw['bookUrl']);
 
-  const pilares = pickValidArray(raw['pilares'], isLaunchPilarGroup);
-  const entorno = pickValidArray(raw['entorno'], isLaunchEntornoItem);
-  const condicoesEspeciais = pickValidArray(raw['condicoesEspeciais'], isNonEmptyString);
-  const comparativoMercado = pickValidArray(raw['comparativoMercado'], isLaunchMarketBenchmarkItem);
-  const avisosLegais = pickValidArray(raw['avisosLegais'], isNonEmptyString);
-  const galeria = pickValidArray(raw['galeria'], isLaunchMediaItem);
-  const plantas = pickValidArray(raw['plantas'], isLaunchFloorPlan);
-  const faqs = pickValidArray(raw['faqs'], isLaunchFaqItem);
-  const plantasUrls = pickValidArray(raw['plantasUrls'], isLaunchDocItem);
+  const pilares = pickNonEmptyArray<LaunchPilarGroup>(raw['pilares']);
+  const entorno = pickNonEmptyArray<LaunchEntornoItem>(raw['entorno']);
+  const condicoesEspeciais = pickNonEmptyArray<string>(raw['condicoesEspeciais']);
+  const comparativoMercado = pickNonEmptyArray<LaunchMarketBenchmarkItem>(
+    raw['comparativoMercado'],
+  );
+  const avisosLegais = pickNonEmptyArray<string>(raw['avisosLegais']).map(String);
+  const galeria = pickNonEmptyArray<LaunchMediaItem>(raw['galeria']);
+  const plantas = pickNonEmptyArray<LaunchFloorPlan>(raw['plantas']);
+  const plantasUrls = pickNonEmptyArray<LaunchDocItem>(raw['plantasUrls']);
 
-  const fluxoDireto = isLaunchDirectFlowConfig(raw['fluxoDireto']) ? raw['fluxoDireto'] : undefined;
-  const potencialLocacao = isLaunchRentalStudy(raw['potencialLocacao'])
-    ? raw['potencialLocacao']
-    : undefined;
-  const contextoBairro = isLaunchNeighborhoodContext(raw['contextoBairro'])
-    ? raw['contextoBairro']
-    : undefined;
-  const visita = normalizeLaunchVisitCapabilities(raw['visita']);
-
-  const precoAPartirDe = isFiniteNumber(raw['precoAPartirDe']) ? raw['precoAPartirDe'] : undefined;
-  const precoMaximo =
-    isFiniteNumber(raw['precoMaximo']) && raw['precoMaximo'] > 0 ? raw['precoMaximo'] : undefined;
-  const custosMensaisEstimados = normalizeLaunchMonthlyCostEstimate(raw['custosMensaisEstimados']);
-  const entradaMinima = isFiniteNumber(raw['entradaMinima']) ? raw['entradaMinima'] : undefined;
-  const parkingPolicy = isLancamentoParkingPolicy(raw['parkingPolicy'])
-    ? raw['parkingPolicy']
-    : undefined;
-  const maxIncludedParkingSpots =
-    isFiniteNumber(raw['maxIncludedParkingSpots']) && raw['maxIncludedParkingSpots'] >= 0
-      ? Math.floor(raw['maxIncludedParkingSpots'])
+  const fluxoDireto =
+    raw['fluxoDireto'] && typeof raw['fluxoDireto'] === 'object'
+      ? (raw['fluxoDireto'] as LaunchDirectFlowConfig)
       : undefined;
-  const specBands = pickValidArray(raw['specBands'], isLaunchSpecBand);
-  const geo = isValidGeoCoordinates(raw['geo'])
-    ? { lat: raw['geo'].lat, lng: raw['geo'].lng }
-    : undefined;
-  const ogImage = pickNonEmptyString(raw['ogImage']);
-  const ogImageWidth = isFiniteNumber(raw['ogImageWidth']) ? raw['ogImageWidth'] : undefined;
-  const ogImageHeight = isFiniteNumber(raw['ogImageHeight']) ? raw['ogImageHeight'] : undefined;
+  const potencialLocacao =
+    raw['potencialLocacao'] && typeof raw['potencialLocacao'] === 'object'
+      ? (raw['potencialLocacao'] as LaunchRentalStudy)
+      : undefined;
+  const contextoBairro =
+    raw['contextoBairro'] && typeof raw['contextoBairro'] === 'object'
+      ? (raw['contextoBairro'] as LaunchNeighborhoodContext)
+      : undefined;
+
+  const precoAPartirDe =
+    typeof raw['precoAPartirDe'] === 'number' ? raw['precoAPartirDe'] : undefined;
+  const entradaMinima = typeof raw['entradaMinima'] === 'number' ? raw['entradaMinima'] : undefined;
+  const custosMensaisEstimados = normalizeLaunchMonthlyCostEstimate(raw['custosMensaisEstimados']);
 
   return {
     slug: resolvedSlug,
@@ -356,37 +104,29 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     tagline: pickNonEmptyString(raw['tagline']),
     bairro: pickNonEmptyString(raw['bairro']),
     cidade: pickNonEmptyString(raw['cidade']),
-    ...(geo ? { geo } : {}),
     uf: pickNonEmptyString(raw['uf']),
     endereco: pickNonEmptyString(raw['endereco']),
     ...(estrutura ? { estrutura } : {}),
     ...(projetos ? { projetos } : {}),
     ...(registro ? { registro } : {}),
     badge: pickNonEmptyString(raw['badge']) || 'Lançamento',
-    tags: pickValidArray(raw['tags'], isNonEmptyString),
+    tags: pickNonEmptyArray<string>(raw['tags']).map(String),
     quartos: pickNonEmptyString(raw['quartos']),
     metragem: pickNonEmptyString(raw['metragem']),
     tipologias: pickNonEmptyString(raw['tipologias']),
     vagas: pickNonEmptyString(raw['vagas']),
-    ...(parkingPolicy ? { parkingPolicy } : {}),
-    ...(maxIncludedParkingSpots !== undefined ? { maxIncludedParkingSpots } : {}),
-    ...(specBands.length > 0 ? { specBands } : {}),
-    ...(precoAPartirDe !== undefined ? { precoAPartirDe } : {}),
-    ...(precoMaximo !== undefined ? { precoMaximo } : {}),
+    ...(typeof precoAPartirDe === 'number' ? { precoAPartirDe } : {}),
+    ...(typeof entradaMinima === 'number' ? { entradaMinima } : {}),
     ...(custosMensaisEstimados ? { custosMensaisEstimados } : {}),
-    ...(entradaMinima !== undefined ? { entradaMinima } : {}),
     ...(precoMetroQuadrado ? { precoMetroQuadrado } : {}),
     ...(entrega ? { entrega } : {}),
     resumo: pickNonEmptyString(raw['resumo']),
     corCapa,
     imagem: pickNonEmptyString(raw['imagem']),
-    imagemWidth: isFiniteNumber(raw['imagemWidth']) ? raw['imagemWidth'] : 1024,
-    imagemHeight: isFiniteNumber(raw['imagemHeight']) ? raw['imagemHeight'] : 614,
+    imagemWidth: typeof raw['imagemWidth'] === 'number' ? raw['imagemWidth'] : 1024,
+    imagemHeight: typeof raw['imagemHeight'] === 'number' ? raw['imagemHeight'] : 614,
     imagemAlt: pickNonEmptyString(raw['imagemAlt']),
-    ...(ogImage ? { ogImage } : {}),
-    ...(ogImageWidth !== undefined ? { ogImageWidth } : {}),
-    ...(ogImageHeight !== undefined ? { ogImageHeight } : {}),
-    diferenciais: pickValidArray(raw['diferenciais'], isNonEmptyString),
+    diferenciais: pickNonEmptyArray<string>(raw['diferenciais']).map(String),
     ...(pilares.length > 0 ? { pilares } : {}),
     ...(entorno.length > 0 ? { entorno } : {}),
     ...(condicoesEspeciais.length > 0 ? { condicoesEspeciais } : {}),
@@ -400,105 +140,31 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     whatsappMensagem: pickNonEmptyString(raw['whatsappMensagem']),
     ...(galeria.length > 0 ? { galeria } : {}),
     ...(plantas.length > 0 ? { plantas } : {}),
-    ...(faqs.length > 0 ? { faqs } : {}),
     ...(bookUrl ? { bookUrl } : {}),
     ...(plantasUrls.length > 0 ? { plantasUrls } : {}),
-    ...(visita ? { visita } : {}),
     ...(typeof raw['published'] === 'boolean' ? { published: raw['published'] } : {}),
-    ...(isFiniteNumber(raw['order']) ? { order: raw['order'] } : {}),
+    ...(typeof raw['order'] === 'number' ? { order: raw['order'] } : {}),
     ...(raw['updatedAt'] !== undefined ? { updatedAt: serializeTimestamp(raw['updatedAt']) } : {}),
-  };
-}
-
-function stripUnusedLaunchTransferFields(item: Lancamento): Lancamento {
-  const detail: Lancamento = { ...item };
-  delete detail.specBands;
-  delete detail.parkingPolicy;
-  delete detail.maxIncludedParkingSpots;
-  delete detail.published;
-  delete detail.order;
-  delete detail.updatedAt;
-  return detail;
-}
-
-function mergeLaunchStaticOgDefaults(remote: Lancamento, fallback: Lancamento): Lancamento {
-  const ogImage = remote.ogImage?.trim() || fallback.ogImage?.trim();
-  const ogImageWidth =
-    isFiniteNumber(remote.ogImageWidth) && remote.ogImageWidth > 0
-      ? remote.ogImageWidth
-      : fallback.ogImageWidth;
-  const ogImageHeight =
-    isFiniteNumber(remote.ogImageHeight) && remote.ogImageHeight > 0
-      ? remote.ogImageHeight
-      : fallback.ogImageHeight;
-
-  if (
-    ogImage === remote.ogImage &&
-    ogImageWidth === remote.ogImageWidth &&
-    ogImageHeight === remote.ogImageHeight
-  ) {
-    return remote;
-  }
-
-  return {
-    ...remote,
-    ...(ogImage ? { ogImage } : {}),
-    ...(ogImageWidth !== undefined ? { ogImageWidth } : {}),
-    ...(ogImageHeight !== undefined ? { ogImageHeight } : {}),
-  };
-}
-
-function mergeStaticLaunchDefaults(item: Lancamento, staticFallback: Lancamento): Lancamento {
-  const needsFaqs =
-    !(Array.isArray(item.faqs) && item.faqs.length > 0) && !!staticFallback.faqs?.length;
-  const needsMonthlyCosts = !item.custosMensaisEstimados && !!staticFallback.custosMensaisEstimados;
-  if (!needsFaqs && !needsMonthlyCosts) {
-    return item;
-  }
-  return {
-    ...item,
-    ...(needsFaqs ? { faqs: staticFallback.faqs } : {}),
-    ...(needsMonthlyCosts ? { custosMensaisEstimados: staticFallback.custosMensaisEstimados } : {}),
   };
 }
 
 @Injectable({ providedIn: 'root' })
 export class LancamentosService {
-  // On browser navigation, serve lazy-loaded static launches immediately without
-  // triggering a Firestore/App Check/reCAPTCHA load. Unknown slugs still fall
-  // back to Firestore; live edits are picked up on SSR/prerendered loads.
-  private readonly repository = new FirestoreCatalogRepository<Lancamento, LancamentoSummary>({
-    collection: LAUNCHES_COLLECTION,
-    platformId: inject(PLATFORM_ID),
-    transferState: inject(TransferState),
-    firebase: inject(FirebaseService),
-    serverReader: inject(SERVER_LAUNCHES_READER, { optional: true }),
-    normalize: normalizeLancamento,
-    toSummary: toLancamentoSummary,
-    projectTransferDetail: stripUnusedLaunchTransferFields,
-    mergeStaticFallback: mergeLaunchStaticOgDefaults,
-    mergeStaticDefaults: mergeStaticLaunchDefaults,
-    loadStaticFallback: () =>
-      import('./lancamentos.data').then((module) =>
-        module.LANCAMENTOS.filter((l) => isPublishedDocument(l)),
-      ),
-    browserReadPolicy: 'static-first',
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly transferState = inject(TransferState);
+  private readonly firebase = inject(FirebaseService);
+  private readonly serverReader = inject(SERVER_LAUNCHES_READER, {
+    optional: true,
   });
+  private readonly initialData: Lancamento[] = LANCAMENTOS.filter((l) => l.published !== false);
 
-  readonly lancamentos = this.repository.items;
-  readonly isLoadingList = this.repository.isLoadingList;
-  readonly isLoadingDetail = this.repository.isLoadingDetail;
-  readonly listError = this.repository.listError;
+  readonly lancamentos = signal<Lancamento[]>([]);
+  readonly isLoadingList = signal<boolean>(false);
+  readonly isLoadingDetail = signal<boolean>(false);
   readonly searchQuery = signal<string>('');
-  readonly bairroFilter = signal<string>('');
   readonly activeFilter = signal<string>('Todos');
   readonly tipologiaFilter = signal<string>('Todas');
   readonly objetivoFilter = signal<string | null>(null);
-  readonly maxPriceFilter = signal<number | null>(null);
-  readonly minAreaFilter = signal<number | null>(null);
-  readonly parkingFilter = signal<LancamentoParkingFilter>('todas');
-  readonly deliveryYearFilter = signal<number | null>(null);
-  readonly sortBy = signal<LancamentoSortBy>('relevancia');
 
   readonly quickNeighborhoods = computed<string[]>(() => {
     const items = this.lancamentos();
@@ -508,71 +174,115 @@ export class LancamentosService {
     return Array.from(new Set(items.map((item) => item.bairro.trim()).filter(Boolean)));
   });
 
-  readonly hasActiveFilters = computed<boolean>(
-    () =>
-      this.searchQuery().trim().length > 0 ||
-      this.bairroFilter().trim().length > 0 ||
-      this.activeFilter() !== 'Todos' ||
-      this.tipologiaFilter() !== 'Todas' ||
-      this.objetivoFilter() !== null ||
-      this.maxPriceFilter() !== null ||
-      this.minAreaFilter() !== null ||
-      this.parkingFilter() !== 'todas' ||
-      this.deliveryYearFilter() !== null ||
-      this.sortBy() !== 'relevancia',
-  );
-
-  readonly filteredLancamentos = computed<LancamentoSummary[]>(() =>
+  readonly filteredLancamentos = computed(() =>
     filterLancamentos(
       this.searchQuery(),
       this.activeFilter(),
       this.lancamentos(),
       this.tipologiaFilter(),
       this.objetivoFilter(),
-      this.bairroFilter(),
-      {
-        maxPrice: this.maxPriceFilter(),
-        minArea: this.minAreaFilter(),
-        parking: this.parkingFilter(),
-        deliveryYear: this.deliveryYearFilter(),
-        sortBy: this.sortBy(),
-      },
     ),
   );
 
-  /**
-   * Loads published launches from Cloud Firestore on SSR/prerendering and from
-   * TransferState or lazy static fallback on browser hydration/SPA navigation.
-   */
-  loadLancamentos(): Promise<LancamentoSummary[]> {
-    return this.repository.loadList();
+  private listLoaded = false;
+  private listInFlight: Promise<Lancamento[]> | null = null;
+  private readonly detailCache = new Map<string, Lancamento | null>();
+  private readonly detailInFlight = new Map<string, Promise<Lancamento | undefined>>();
+
+  constructor() {
+    // Hydrate immediately from SSR TransferState on browser with 0 Firestore reads.
+    if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(LAUNCHES_LIST_STATE_KEY)) {
+      const transferred = this.transferState.get(LAUNCHES_LIST_STATE_KEY, this.initialData);
+      this.transferState.remove(LAUNCHES_LIST_STATE_KEY);
+      if (transferred.length > 0) {
+        this.lancamentos.set(transferred);
+        for (const item of transferred) {
+          this.detailCache.set(item.slug, item);
+        }
+        this.listLoaded = true;
+      }
+    }
   }
 
   /**
-   * Loads a single launch by slug, resolving from in-memory cache, SSR
-   * TransferState, or the lazy static chunk on the browser before falling back
-   * to Firestore for unknown dynamic slugs.
+   * Loads published launches from Cloud Firestore using a single `getDocs` call
+   * (no `onSnapshot` listeners) with Angular TransferState + in-memory cache
+   * to guarantee 0 duplicate reads on browser hydration.
    */
-  loadBySlug(slug: string): Promise<Lancamento | undefined> {
-    return this.repository.loadBySlug(slug);
+  async loadLancamentos(): Promise<Lancamento[]> {
+    if (this.listLoaded) {
+      return this.lancamentos();
+    }
+
+    if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(LAUNCHES_LIST_STATE_KEY)) {
+      const transferred = this.transferState.get(LAUNCHES_LIST_STATE_KEY, this.initialData);
+      this.transferState.remove(LAUNCHES_LIST_STATE_KEY);
+      if (transferred.length > 0) {
+        this.lancamentos.set(transferred);
+        for (const item of transferred) {
+          this.detailCache.set(item.slug, item);
+        }
+        this.listLoaded = true;
+        return this.lancamentos();
+      }
+    }
+
+    if (this.listInFlight) {
+      return this.listInFlight;
+    }
+
+    const request = this.fetchLancamentosFromFirestore().finally(() => {
+      this.listInFlight = null;
+    });
+    this.listInFlight = request;
+    return request;
   }
 
   /**
-   * Loads multiple launches by slug, resolving cached and bundled static
-   * launches in one pass and batching unknown dynamic slugs into Firestore `in`
-   * queries (up to 30 slugs per chunk).
+   * Loads a single launch by slug using `getDoc` (1 document read max, no
+   * `onSnapshot`), checking in-memory cache and SSR TransferState first so
+   * browser hydration performs 0 Firestore reads.
    */
-  loadBySlugs(slugs: readonly string[]): Promise<Lancamento[]> {
-    return this.repository.loadBySlugs(slugs);
+  async loadBySlug(slug: string): Promise<Lancamento | undefined> {
+    if (!slug) {
+      return undefined;
+    }
+
+    if (this.detailCache.has(slug)) {
+      return this.detailCache.get(slug) ?? undefined;
+    }
+
+    if (this.listLoaded) {
+      const fromList = this.lancamentos().find((item) => item.slug === slug);
+      this.detailCache.set(slug, fromList ?? null);
+      return fromList;
+    }
+
+    const stateKey = launchDetailStateKey(slug);
+    if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(stateKey)) {
+      const transferred = this.transferState.get(stateKey, null);
+      this.transferState.remove(stateKey);
+      this.detailCache.set(slug, transferred);
+      if (transferred) {
+        this.upsertIntoSignal(transferred);
+      }
+      return transferred ?? undefined;
+    }
+
+    const existingInFlight = this.detailInFlight.get(slug);
+    if (existingInFlight) {
+      return existingInFlight;
+    }
+
+    const request = this.fetchLaunchBySlugFromFirestore(slug).finally(() => {
+      this.detailInFlight.delete(slug);
+    });
+    this.detailInFlight.set(slug, request);
+    return request;
   }
 
   setSearchQuery(q: string): void {
     this.searchQuery.set(q);
-  }
-
-  setBairroFilter(bairro: string): void {
-    const trimmed = bairro.trim();
-    this.bairroFilter.set(trimmed && trimmed.toLowerCase() !== 'todos' ? trimmed : '');
   }
 
   setActiveFilter(filter: string): void {
@@ -589,45 +299,188 @@ export class LancamentosService {
     this.objetivoFilter.set(trimmed.length > 0 ? trimmed : null);
   }
 
-  setMaxPriceFilter(maxPrice: number | null): void {
-    this.maxPriceFilter.set(
-      typeof maxPrice === 'number' && Number.isFinite(maxPrice) && maxPrice > 0 ? maxPrice : null,
-    );
-  }
-
-  setMinAreaFilter(minArea: number | null): void {
-    this.minAreaFilter.set(
-      typeof minArea === 'number' && Number.isFinite(minArea) && minArea > 0 ? minArea : null,
-    );
-  }
-
-  setParkingFilter(parking: LancamentoParkingFilter): void {
-    this.parkingFilter.set(parking || 'todas');
-  }
-
-  setDeliveryYearFilter(year: number | null): void {
-    this.deliveryYearFilter.set(
-      typeof year === 'number' && Number.isFinite(year) && year > 0 ? year : null,
-    );
-  }
-
-  setSortBy(sortBy: LancamentoSortBy): void {
-    this.sortBy.set(sortBy || 'relevancia');
-  }
-
   getBySlug(slug: string): Lancamento | undefined {
-    return this.repository.getBySlug(slug);
+    if (!slug) {
+      return undefined;
+    }
+    if (this.detailCache.has(slug)) {
+      return this.detailCache.get(slug) ?? undefined;
+    }
+    return this.lancamentos().find((item) => item.slug === slug);
   }
 
-  getDetailStatus(slug: string): CatalogLoadStatus {
-    return this.repository.getDetailStatus(slug);
+  private mergeStaticLaunchDefaults(item: Lancamento): Lancamento {
+    if (item.custosMensaisEstimados) {
+      return item;
+    }
+    const staticFallback = this.initialData.find((fallback) => fallback.slug === item.slug);
+    if (!staticFallback?.custosMensaisEstimados) {
+      return item;
+    }
+    return {
+      ...item,
+      custosMensaisEstimados: staticFallback.custosMensaisEstimados,
+    };
   }
 
-  retryBySlug(slug: string): Promise<Lancamento | undefined> {
-    return this.repository.retryBySlug(slug);
+  private mergeWithInitialData(items: Lancamento[]): Lancamento[] {
+    const mergedBySlug = new Map<string, Lancamento>();
+    for (const fallbackItem of this.initialData) {
+      if (fallbackItem.published !== false) {
+        mergedBySlug.set(fallbackItem.slug, fallbackItem);
+      }
+    }
+    for (const remoteItem of items) {
+      mergedBySlug.set(remoteItem.slug, this.mergeStaticLaunchDefaults(remoteItem));
+    }
+    const merged = Array.from(mergedBySlug.values()).sort(
+      (a, b) => (a.order ?? 999) - (b.order ?? 999),
+    );
+    return merged.length > 0 ? merged : this.initialData;
   }
 
-  retryList(): Promise<LancamentoSummary[]> {
-    return this.repository.retryList();
+  private async fetchLancamentosFromFirestore(): Promise<Lancamento[]> {
+    if (isPlatformServer(this.platformId) && this.serverReader) {
+      this.isLoadingList.set(true);
+      try {
+        const items = await withTimeout(this.serverReader.loadList(), FIRESTORE_READ_TIMEOUT_MS);
+        return this.commitListResult(this.mergeWithInitialData(items));
+      } catch {
+        // Fall through to Web SDK / initialData fallback if Admin ADC is unavailable locally.
+      } finally {
+        this.isLoadingList.set(false);
+      }
+    }
+
+    const db = await this.firebase.getFirestore();
+    if (!db) {
+      return this.commitListResult(this.initialData);
+    }
+
+    this.isLoadingList.set(true);
+    try {
+      const { collection, getDocs, orderBy, query, where } = await import('firebase/firestore');
+      const colRef = collection(db, LAUNCHES_COLLECTION);
+      let items: Lancamento[];
+
+      try {
+        const orderedQuery = query(colRef, where('published', '==', true), orderBy('order', 'asc'));
+        const snap = await withTimeout(getDocs(orderedQuery), FIRESTORE_READ_TIMEOUT_MS);
+        items = snap.docs.map((docSnap) =>
+          normalizeLancamento(docSnap.id, docSnap.data() as Record<string, unknown>),
+        );
+      } catch {
+        // Fallback when composite index is still building: single collection read + in-memory filter/sort.
+        const snap = await withTimeout(getDocs(colRef), FIRESTORE_READ_TIMEOUT_MS);
+        items = snap.docs
+          .map((docSnap) =>
+            normalizeLancamento(docSnap.id, docSnap.data() as Record<string, unknown>),
+          )
+          .filter((item) => item.published !== false)
+          .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+      }
+
+      return this.commitListResult(this.mergeWithInitialData(items));
+    } catch {
+      return this.commitListResult(this.initialData);
+    } finally {
+      this.isLoadingList.set(false);
+    }
+  }
+
+  private async fetchLaunchBySlugFromFirestore(slug: string): Promise<Lancamento | undefined> {
+    if (isPlatformServer(this.platformId) && this.serverReader) {
+      this.isLoadingDetail.set(true);
+      try {
+        const item = await withTimeout(
+          this.serverReader.loadBySlug(slug),
+          FIRESTORE_READ_TIMEOUT_MS,
+        );
+        const resolved = item
+          ? this.mergeStaticLaunchDefaults(item)
+          : (this.initialData.find(
+              (fallback: Lancamento) => fallback.slug === slug && fallback.published !== false,
+            ) ?? null);
+        return this.commitDetailResult(slug, resolved);
+      } catch {
+        // Fall through to Web SDK / initialData fallback if Admin ADC is unavailable locally.
+      } finally {
+        this.isLoadingDetail.set(false);
+      }
+    }
+
+    const db = await this.firebase.getFirestore();
+    if (!db) {
+      const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
+      return this.commitDetailResult(slug, fallback);
+    }
+
+    this.isLoadingDetail.set(true);
+    try {
+      const { doc, getDoc } = await import('firebase/firestore');
+      const docRef = doc(db, LAUNCHES_COLLECTION, slug);
+      const snap = await withTimeout(getDoc(docRef), FIRESTORE_READ_TIMEOUT_MS);
+
+      if (!snap.exists()) {
+        // Check static fallback only if the catalog has not been seeded yet for a known static slug.
+        const staticFallback =
+          this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, staticFallback);
+      }
+
+      const raw = snap.data() as Record<string, unknown>;
+      if (raw['published'] === false) {
+        return this.commitDetailResult(slug, null);
+      }
+
+      const normalized = this.mergeStaticLaunchDefaults(normalizeLancamento(snap.id, raw));
+      return this.commitDetailResult(slug, normalized);
+    } catch {
+      const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
+      return fallback ? this.commitDetailResult(slug, fallback) : undefined;
+    } finally {
+      this.isLoadingDetail.set(false);
+    }
+  }
+
+  private commitListResult(items: Lancamento[]): Lancamento[] {
+    this.lancamentos.set(items);
+    for (const item of items) {
+      this.detailCache.set(item.slug, item);
+    }
+
+    if (items.length > 0) {
+      this.listLoaded = true;
+      if (isPlatformServer(this.platformId)) {
+        this.transferState.set(LAUNCHES_LIST_STATE_KEY, items);
+      }
+    }
+
+    return items;
+  }
+
+  private commitDetailResult(slug: string, item: Lancamento | null): Lancamento | undefined {
+    this.detailCache.set(slug, item);
+    if (item) {
+      this.upsertIntoSignal(item);
+    }
+
+    if (isPlatformServer(this.platformId)) {
+      this.transferState.set(launchDetailStateKey(slug), item);
+    }
+
+    return item ?? undefined;
+  }
+
+  private upsertIntoSignal(item: Lancamento): void {
+    this.lancamentos.update((current) => {
+      const idx = current.findIndex((existing) => existing.slug === item.slug);
+      if (idx === -1) {
+        return [...current, item];
+      }
+      const next = [...current];
+      next[idx] = item;
+      return next;
+    });
   }
 }
