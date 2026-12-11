@@ -182,6 +182,37 @@ describe('lancamentos.data helpers', () => {
       expect(filterLancamentos('', 'Todos', oneSuiteFixture, '1 quarto')).toHaveLength(1);
     });
 
+    it('matches canonical typology aliases in free-text queries (1 quarto and 2 quartos)', () => {
+      const freeTextOneBedroom = filterLancamentos('1 quarto', 'Todos', LANCAMENTOS);
+      const oneBedroomSlugs = freeTextOneBedroom.map((item) => item.slug);
+      expect(oneBedroomSlugs).toEqual(
+        expect.arrayContaining(['prime-view', 'horizon', 'upside-square']),
+      );
+      expect(oneBedroomSlugs).toHaveLength(3);
+
+      const freeTextTwoBedrooms = filterLancamentos('2 quartos', 'Todos', LANCAMENTOS);
+      const twoBedroomSlugs = freeTextTwoBedrooms.map((item) => item.slug);
+      expect(twoBedroomSlugs).toContain('upside-square');
+      expect(twoBedroomSlugs).toContain('prime-view');
+      expect(twoBedroomSlugs).toContain('horizon');
+
+      const baseLaunch = LANCAMENTOS[0];
+      if (!baseLaunch) {
+        throw new Error('Expected LANCAMENTOS[0] fixture');
+      }
+      const oneSuiteFixture = [
+        {
+          ...baseLaunch,
+          slug: 'studio-suite-free-text',
+          quartos: '1 suíte',
+          tipologias: 'Tipo 1 Suíte',
+          resumo: 'Apartamento de 1 suíte.',
+          tags: ['Lançamento'],
+        },
+      ];
+      expect(filterLancamentos('1 quarto', 'Todos', oneSuiteFixture)).toHaveLength(1);
+    });
+
     it('combines decoupled query, bairroFilter, and tipologiaFilter independently', () => {
       const result = filterLancamentos(
         'Upside',

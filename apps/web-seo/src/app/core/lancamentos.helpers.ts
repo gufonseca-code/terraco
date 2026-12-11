@@ -798,7 +798,7 @@ function getNormalizedLancamentoIndex(
       quartos: normalizeSearchText(item.quartos),
       tags: new Set(item.tags.map((tag) => normalizeSearchText(tag))),
       tipologiaHaystack,
-      searchable: normalizeSearchText(
+      searchable: buildCanonicalTipologiaHaystack(
         [
           item.nome,
           item.construtora ?? '',
