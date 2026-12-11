@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { BAIRROS_BH } from '../../core/bairros.data';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import {
+  EMPTY_SHEET_QUERY_UPDATES,
   buildExplorerQueryParamsPatch,
+  buildMergedExplorerQueryParams,
   collectKnownNeighborhoodNames,
   computeFilterRelaxationOptions,
   countActiveSheetFilters,
@@ -16,6 +18,7 @@ import {
   parseExplorerQueryParams,
   parseParkingOptionValue,
   promoteNeighborhoodQueryParam,
+  resetExplorerSheetFilters,
   resolveKnownNeighborhoodName,
   resolveMatchedBairroGuide,
   resolveNearbyRecoveryLaunches,
@@ -517,6 +520,66 @@ describe('launch-explorer.helpers', () => {
       };
       expect(hasActiveFilterChips(snapshot)).toBe(true);
       expect(countActiveSheetFilters(snapshot)).toBe(6);
+    });
+
+    it('resets only the 6 sheet facets in resetExplorerSheetFilters and EMPTY_SHEET_QUERY_UPDATES', () => {
+      const state = {
+        bairro: 'Estoril',
+        tipologia: '2 quartos',
+        maxPrice: 500000 as number | null,
+        minArea: 50 as number | null,
+        parking: 'com-vaga' as 'todas' | 'com-vaga' | 'com-vaga-ou-opcional' | '2-ou-mais',
+        deliveryYear: 2028 as number | null,
+      };
+
+      resetExplorerSheetFilters({
+        setBairroFilter: (v) => (state.bairro = v),
+        setTipologiaFilter: (v) => (state.tipologia = v),
+        setMaxPriceFilter: (v) => (state.maxPrice = v),
+        setMinAreaFilter: (v) => (state.minArea = v),
+        setParkingFilter: (v) => (state.parking = v),
+        setDeliveryYearFilter: (v) => (state.deliveryYear = v),
+      });
+
+      expect(state).toEqual({
+        bairro: '',
+        tipologia: 'Todas',
+        maxPrice: null,
+        minArea: null,
+        parking: 'todas',
+        deliveryYear: null,
+      });
+
+      const merged = buildMergedExplorerQueryParams(
+        {
+          ...emptySnapshot,
+          searchQuery: 'Prime',
+          objetivoFilter: 'Investir',
+          sortBy: 'menor-preco',
+          bairroFilter: 'Estoril',
+          tipologiaFilter: '2 quartos',
+          maxPriceFilter: 500000,
+          minAreaFilter: 50,
+          parkingFilter: 'com-vaga',
+          deliveryYearFilter: 2028,
+        },
+        'Prime',
+        'mapa',
+        EMPTY_SHEET_QUERY_UPDATES,
+      );
+
+      expect(merged).toEqual({
+        q: 'Prime',
+        objetivo: 'Investir',
+        visao: 'mapa',
+        ordenar: 'menor-preco',
+        bairro: null,
+        tipologia: null,
+        precoMax: null,
+        metragemMin: null,
+        vagas: null,
+        entrega: null,
+      });
     });
   });
 

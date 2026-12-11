@@ -65,6 +65,7 @@ export class MobileFilterSheetComponent {
 
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
   private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
+  private readonly applyButtonRef = viewChild<ElementRef<HTMLButtonElement>>('applyButton');
 
   private readonly contentMounted = signal(false);
   readonly showContent = computed(() => this.isOpen() || this.contentMounted());
@@ -139,6 +140,13 @@ export class MobileFilterSheetComponent {
 
   close(): void {
     this.closed.emit();
+  }
+
+  requestClearFilters(): void {
+    const nextFocusTarget =
+      this.applyButtonRef()?.nativeElement ?? this.closeButtonRef()?.nativeElement;
+    nextFocusTarget?.focus();
+    this.clearFiltersRequested.emit();
   }
 
   onDialogClose(): void {

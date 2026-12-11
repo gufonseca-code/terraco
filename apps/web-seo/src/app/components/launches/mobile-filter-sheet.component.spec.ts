@@ -136,17 +136,27 @@ describe('MobileFilterSheetComponent', () => {
       expect(fixture.componentInstance.selectedNeighborhood()).toBe('Estoril');
       expect(applyBtn.textContent?.trim()).toBe('Ver 1 lançamento');
 
-      // Clear button becomes enabled and emits clearFiltersRequested
+      // Clear button becomes enabled, emits clearFiltersRequested, and moves focus to apply CTA before disabling
       const clearBtn = dialog.querySelector<HTMLButtonElement>(
         '[data-testid="mobile-filters-clear"]',
       )!;
       expect(clearBtn.disabled).toBe(false);
+      clearBtn.focus();
+      expect(document.activeElement).toBe(clearBtn);
+
       clearBtn.click();
+      fixture.componentInstance.activeFilterCount.set(0);
+      fixture.componentInstance.resultCount.set(0);
       await fixture.whenStable();
+
       expect(fixture.componentInstance.clearCount()).toBe(1);
+      expect(clearBtn.disabled).toBe(true);
+      expect(applyBtn.disabled).toBe(false);
+      expect(applyBtn.textContent?.trim()).toBe('Nenhum lançamento encontrado');
+      expect(document.activeElement).toBe(applyBtn);
+      expect(dialog.contains(document.activeElement)).toBe(true);
 
       // Trap Tab focus from last focusable element back to first focusable element
-      applyBtn.focus();
       const tabEvent = new KeyboardEvent('keydown', {
         key: 'Tab',
         bubbles: true,

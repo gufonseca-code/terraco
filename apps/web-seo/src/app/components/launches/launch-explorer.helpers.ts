@@ -141,60 +141,10 @@ export function buildExplorerQueryParamsPatch(
   return queryParams;
 }
 
-export const EMPTY_EXPLORER_QUERY_UPDATES: ExplorerQueryParamUpdates = {
-  q: '',
-  bairro: '',
-  tipologia: '',
-  objetivo: '',
-  precoMax: null,
-  metragemMin: null,
-  vagas: 'todas',
-  entrega: null,
-  ordenar: 'relevancia',
-};
-
-export const DEFAULT_EXPLORER_PARAMS: ParsedExplorerQueryParams = {
-  q: '',
-  bairro: '',
-  tipologia: 'Todas',
-  objetivo: null,
-  visao: 'lista',
-  precoMax: null,
-  metragemMin: null,
-  vagas: 'todas',
-  entrega: null,
-  ordenar: 'relevancia',
-};
-
 export function formatExplorerConciergeMessage(term: string): string {
   return term
     ? `Olá! Estava vendo os lançamentos em BH (${term}) e gostaria de conversar sobre opções com esse perfil.`
     : 'Olá! Estava vendo o catálogo de lançamentos em BH e gostaria de ajuda para encontrar o perfil ideal para mim.';
-}
-
-export function applyExplorerParamsToService(
-  service: {
-    setSearchQuery(v: string): void;
-    setBairroFilter(v: string): void;
-    setTipologiaFilter(v: string): void;
-    setObjetivoFilter(v: string | null): void;
-    setMaxPriceFilter(v: number | null): void;
-    setMinAreaFilter(v: number | null): void;
-    setParkingFilter(v: LancamentoParkingFilter): void;
-    setDeliveryYearFilter(v: number | null): void;
-    setSortBy(v: LancamentoSortBy): void;
-  },
-  params: ParsedExplorerQueryParams,
-): void {
-  service.setSearchQuery(params.q);
-  service.setBairroFilter(params.bairro);
-  service.setTipologiaFilter(params.tipologia);
-  service.setObjetivoFilter(params.objetivo);
-  service.setMaxPriceFilter(params.precoMax);
-  service.setMinAreaFilter(params.metragemMin);
-  service.setParkingFilter(params.vagas);
-  service.setDeliveryYearFilter(params.entrega);
-  service.setSortBy(params.ordenar);
 }
 
 export interface ExplorerFilterSnapshot {
