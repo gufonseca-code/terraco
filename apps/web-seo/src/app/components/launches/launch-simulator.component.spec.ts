@@ -693,8 +693,11 @@ describe('LaunchSimulatorComponent', () => {
     expect(rentalText).not.toContain('Long-stay');
     expect(rentalText).not.toContain('Short-stay');
     expect(rentalText).not.toContain('(ADR)');
-    expect(rentalText).toContain('Antes do Imposto de Renda');
+    expect(rentalText).toContain('Rentabilidade líquida anual (pré-IR)');
     expect(rentalText).toContain('Despesas operacionais');
+    expect(rentalText).toContain(
+      'Referências brutas de locação tradicional no Prado e estimativas líquidas operacionais de locação por temporada com base em Belo Horizonte.',
+    );
 
     const adrGroup = fixture.nativeElement.querySelector('[aria-label="Diária média estimada"]');
     expect(adrGroup?.classList.contains('terraco-m3-group-stack-sm')).toBe(true);
@@ -709,9 +712,46 @@ describe('LaunchSimulatorComponent', () => {
     expect(
       fixture.nativeElement.querySelector('[data-testid="glossary-trigger-capex"]'),
     ).not.toBeNull();
-    expect(
-      fixture.nativeElement.querySelector('[data-testid="glossary-trigger-stj-2026"]'),
-    ).not.toBeNull();
+    const stjTrigger = fixture.nativeElement.querySelector(
+      '[data-testid="glossary-trigger-stj-2026"]',
+    ) as HTMLButtonElement | null;
+    expect(stjTrigger).not.toBeNull();
+
+    // Clicking STJ 2026 opens the aligned opt-in legal definition
+    stjTrigger?.click();
+    await fixture.whenStable();
+    const stjPopoverText =
+      fixture.nativeElement.querySelector('[data-testid="glossary-popover-stj-2026"]')
+        ?.textContent ?? '';
+    expect(stjPopoverText).toContain('barrar locações de curta temporada');
+    expect(stjPopoverText).toContain('convenção condominial autoriza expressamente');
+    expect(stjPopoverText).not.toContain('quando a convenção proíbe');
+  });
+
+  it('shows only gross neighborhood traditional copy in rental header when curtaDuracao is omitted', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    const traditionalOnly = {
+      ...brumadinho,
+      potencialLocacao: {
+        ...brumadinho.potencialLocacao!,
+        curtaDuracao: undefined,
+      },
+    };
+    fixture.componentRef.setInput('item', traditionalOnly);
+    await fixture.whenStable();
+
+    component.setSimulatorMode('rental');
+    await fixture.whenStable();
+
+    const subtitleText = (
+      fixture.nativeElement.querySelector('#simulator-heading + p')?.textContent ?? ''
+    )
+      .replace(/\s+/g, ' ')
+      .trim();
+    expect(subtitleText).toBe('Referências brutas de locação tradicional no Prado.');
+    expect(subtitleText).not.toContain('temporada');
+    expect(subtitleText).not.toContain('Belo Horizonte');
+    expect(subtitleText).not.toContain('líquidas');
   });
 
   it('hands off hybrid keys balance from direct flow to bank financing with custom (obra) preset and preserves property value', async () => {

@@ -21,7 +21,12 @@
             @if (simulatorMode() === 'financing') {
               Ajuste valor, entrada, FGTS e prazo para estimar o financiamento do {{ item().nome }}.
             } @else if (simulatorMode() === 'rental' && rentalStudy()) {
-              Referências brutas de locação tradicional e curta duração no {{ item().bairro }}.
+              @if (rentalStudy()?.curtaDuracao) {
+                Referências brutas de locação tradicional no {{ item().bairro }} e estimativas
+                líquidas operacionais de locação por temporada com base em {{ item().cidade }}.
+              } @else {
+                Referências brutas de locação tradicional no {{ item().bairro }}.
+              }
             } @else {
               Sinal de {{ fluxo.sinalPercentual }}% em {{ fluxo.sinalParcelas }}× sem correção e
               saldo em {{ directTermSummary() }} para o {{ item().nome }}.

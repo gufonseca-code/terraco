@@ -88,7 +88,7 @@ export const SIMULATOR_GLOSSARY: Record<SimulatorGlossaryTermId, SimulatorGlossa
     id: 'stj-2026',
     label: 'STJ 2026',
     definition:
-      'STJ 2026: entendimento do Superior Tribunal de Justiça segundo o qual condomínios residenciais podem restringir locações de curta temporada quando a convenção proíbe.',
+      'STJ 2026: entendimento do Superior Tribunal de Justiça segundo o qual condomínios residenciais podem barrar locações de curta temporada, salvo quando a convenção condominial autoriza expressamente a prática, além da observância à legislação municipal.',
     matchers: ['stj 2026'],
   },
 };
