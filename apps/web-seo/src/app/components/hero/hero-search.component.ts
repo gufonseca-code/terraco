@@ -93,29 +93,31 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
           @if (leadLaunch(); as lead) {
             @let leadSpec = leadThirdSpec();
             <article class="hidden lg:col-span-6 lg:block">
-              <div
-                [class.terraco-skeleton]="!heroLeadImg.loaded()"
-                class="group relative aspect-[16/10] overflow-hidden rounded-lg bg-surface"
-              >
+              <div class="group relative aspect-[16/10] rounded-lg bg-surface">
                 <a
                   [routerLink]="['/lancamentos', lead.slug]"
-                  class="relative z-[1] block h-full w-full overflow-hidden rounded-lg"
+                  class="relative z-[1] block h-full w-full rounded-lg"
                   [attr.aria-label]="'Conhecer ' + lead.nome"
                 >
-                  <img
-                    #heroLeadImg="appImageLoaded"
-                    appImageLoaded
-                    [appImageLoadedKey]="lead.slug"
-                    data-testid="hero-lead-cover-image"
-                    [attr.data-slug]="lead.slug"
-                    [ngSrc]="lead.imagem"
-                    ngSrcset="400w, 640w, 800w, 1200w"
-                    [sizes]="leadImageSizes"
-                    [alt]="lead.imagemAlt"
-                    fill
-                    priority
-                    class="terraco-media-zoom h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
-                  />
+                  <span
+                    [class.terraco-skeleton]="!heroLeadImg.loaded()"
+                    class="relative block h-full w-full overflow-hidden rounded-lg"
+                  >
+                    <img
+                      #heroLeadImg="appImageLoaded"
+                      appImageLoaded
+                      [appImageLoadedKey]="lead.slug"
+                      data-testid="hero-lead-cover-image"
+                      [attr.data-slug]="lead.slug"
+                      [ngSrc]="lead.imagem"
+                      ngSrcset="400w, 640w, 800w, 1200w"
+                      [sizes]="leadImageSizes"
+                      [alt]="lead.imagemAlt"
+                      fill
+                      priority
+                      class="terraco-media-zoom h-full w-full object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+                    />
+                  </span>
                 </a>
 
                 <div class="absolute top-3.5 right-3.5 z-10">

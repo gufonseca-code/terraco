@@ -1,5 +1,123 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openStackedOverlays, waitForTwoAnimationFrames } from './helpers';
+
+const REQUIRED_OUTWARD_RING_PX = 4;
+
+interface FocusBleedMetrics {
+  readonly outlineWidthPx: number;
+  readonly outlineOffsetPx: number;
+  readonly outlineColor: string;
+  readonly borderTopLeftRadius: string;
+  readonly borderBottomLeftRadius: string;
+  readonly clippedByAncestor: string | null;
+  readonly minTopClearancePx: number;
+  readonly minBottomClearancePx: number;
+  readonly minLeftClearancePx: number;
+  readonly minRightClearancePx: number;
+}
+
+async function measureFocusRingBleed(
+  locator: Locator,
+  options?: { readonly requiredClearancePx?: number; readonly checkHorizontal?: boolean },
+): Promise<FocusBleedMetrics> {
+  const required = options?.requiredClearancePx ?? REQUIRED_OUTWARD_RING_PX;
+  const checkHorizontal = options?.checkHorizontal ?? true;
+
+  return locator.evaluate(
+    (el, { minPx, checkX }) => {
+      const style = window.getComputedStyle(el);
+      const outlineWidthPx = Number.parseFloat(style.outlineWidth) || 0;
+      const outlineOffsetPx = Number.parseFloat(style.outlineOffset) || 0;
+      const rect = el.getBoundingClientRect();
+
+      let minTop = Number.POSITIVE_INFINITY;
+      let minBottom = Number.POSITIVE_INFINITY;
+      let minLeft = Number.POSITIVE_INFINITY;
+      let minRight = Number.POSITIVE_INFINITY;
+      let clippedByAncestor: string | null = null;
+
+      let parent = el.parentElement;
+      while (parent && parent !== document.documentElement) {
+        const ps = window.getComputedStyle(parent);
+        const clipsY =
+          ps.overflowY === 'hidden' ||
+          ps.overflowY === 'clip' ||
+          ps.overflowY === 'auto' ||
+          ps.overflowY === 'scroll';
+        const clipsX =
+          ps.overflowX === 'hidden' ||
+          ps.overflowX === 'clip' ||
+          ps.overflowX === 'auto' ||
+          ps.overflowX === 'scroll';
+
+        if (clipsY || clipsX) {
+          const pRect = parent.getBoundingClientRect();
+          const topClear = rect.top - pRect.top;
+          const bottomClear = pRect.bottom - rect.bottom;
+          const leftClear = rect.left - pRect.left;
+          const rightClear = pRect.right - rect.right;
+
+          if (clipsY) {
+            minTop = Math.min(minTop, topClear);
+            minBottom = Math.min(minBottom, bottomClear);
+            if ((topClear < minPx - 0.5 || bottomClear < minPx - 0.5) && !clippedByAncestor) {
+              clippedByAncestor = `${parent.tagName.toLowerCase()}.${Array.from(parent.classList).join('.')} (top=${topClear.toFixed(1)}px, bottom=${bottomClear.toFixed(1)}px)`;
+            }
+          }
+          if (clipsX && checkX) {
+            minLeft = Math.min(minLeft, leftClear);
+            minRight = Math.min(minRight, rightClear);
+            if ((leftClear < minPx - 0.5 || rightClear < minPx - 0.5) && !clippedByAncestor) {
+              clippedByAncestor = `${parent.tagName.toLowerCase()}.${Array.from(parent.classList).join('.')} (left=${leftClear.toFixed(1)}px, right=${rightClear.toFixed(1)}px)`;
+            }
+          }
+        }
+        parent = parent.parentElement;
+      }
+
+      return {
+        outlineWidthPx,
+        outlineOffsetPx,
+        outlineColor: style.outlineColor,
+        borderTopLeftRadius: style.borderTopLeftRadius,
+        borderBottomLeftRadius: style.borderBottomLeftRadius,
+        clippedByAncestor,
+        minTopClearancePx: Number.isFinite(minTop) ? minTop : 999,
+        minBottomClearancePx: Number.isFinite(minBottom) ? minBottom : 999,
+        minLeftClearancePx: Number.isFinite(minLeft) ? minLeft : 999,
+        minRightClearancePx: Number.isFinite(minRight) ? minRight : 999,
+      };
+    },
+    { minPx: required, checkX: checkHorizontal },
+  );
+}
+
+async function dismissConsentIfPresent(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      'terraco-consent',
+      JSON.stringify({ choice: 'declined', timestamp: new Date().toISOString() }),
+    );
+  });
+}
+
+async function expectZeroHorizontalOverflow(page: Page, context: string): Promise<void> {
+  const metrics = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(
+    metrics.scrollWidth,
+    `Horizontal overflow detected on ${context}: scrollWidth=${metrics.scrollWidth} > innerWidth=${metrics.innerWidth}`,
+  ).toBeLessThanOrEqual(metrics.innerWidth);
+}
+
+async function keyboardFocus(page: Page, target: Locator): Promise<void> {
+  await target.scrollIntoViewIfNeeded();
+  await page.keyboard.press('Tab');
+  await target.focus();
+  await expect(target).toBeFocused();
+}
 
 interface ObscurationViolation {
   readonly step: number;
@@ -272,5 +390,195 @@ test.describe('Dynamic scroll-padding & focus-not-obscured (WCAG 2.4.11 / 2.4.12
         bottomVar: '0px',
         bodyPaddingBottom: '0px',
       });
+  });
+});
+
+test.describe('Focus-safe bleed margins across shared primitives', () => {
+  test('desktop (1280x800): hero cover link and dark visit disclosure render unclipped focus rings with zero overflow', async ({
+    page,
+  }) => {
+    await dismissConsentIfPresent(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+
+    // 1. Desktop hero cover link on /
+    const heroCoverLink = page
+      .locator('app-hero-search article a')
+      .filter({ has: page.getByTestId('hero-lead-cover-image') });
+    await expect(heroCoverLink).toBeVisible();
+    await keyboardFocus(page, heroCoverLink);
+
+    const heroMetrics = await measureFocusRingBleed(heroCoverLink);
+    expect(heroMetrics.outlineWidthPx).toBe(2);
+    expect(heroMetrics.outlineOffsetPx).toBe(2);
+    expect(heroMetrics.clippedByAncestor).toBeNull();
+
+    // 2. Dark visit disclosure inside #como-funciona on /
+    const concierge = page.locator('#como-funciona');
+    await concierge.scrollIntoViewIfNeeded();
+    const visitIntentChip = concierge.getByRole('button', { name: 'Agendar visita' });
+    await visitIntentChip.click();
+
+    const disclosure = page.getByTestId('home-visit-disclosure');
+    await expect(disclosure).toHaveAttribute('data-expanded', 'true');
+
+    const presencialBtn = disclosure.locator('[data-visit-format="presencial"]');
+    await expect(presencialBtn).toBeVisible();
+    await keyboardFocus(page, presencialBtn);
+
+    const formatMetrics = await measureFocusRingBleed(presencialBtn);
+    expect(formatMetrics.outlineWidthPx).toBe(2);
+    expect(formatMetrics.outlineOffsetPx).toBe(2);
+    expect(formatMetrics.outlineColor).toBe('rgb(247, 201, 87)'); // #F7C957
+    expect(formatMetrics.clippedByAncestor).toBeNull();
+
+    // Active date chip (scale 1.02) and bottom window control remain unclipped
+    const activeDateChip = disclosure.locator('[data-visit-date][aria-pressed="true"]').first();
+    await keyboardFocus(page, activeDateChip);
+    const dateMetrics = await measureFocusRingBleed(activeDateChip);
+    expect(dateMetrics.clippedByAncestor).toBeNull();
+
+    const firstWindowBtn = disclosure.locator('[data-visit-window]').first();
+    await keyboardFocus(page, firstWindowBtn);
+    const windowMetrics = await measureFocusRingBleed(firstWindowBtn);
+    expect(windowMetrics.clippedByAncestor).toBeNull();
+
+    await expectZeroHorizontalOverflow(page, '/ desktop 1280x800');
+  });
+
+  test('desktop (1280x800): FAQ accordions and launch WhatsApp visit disclosure render unclipped outward focus rings', async ({
+    page,
+  }) => {
+    await dismissConsentIfPresent(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/lancamentos/prime-view');
+
+    // 1. FAQ accordion triggers on launch detail page (collapsed & expanded)
+    const faqSection = page.locator('#perguntas-frequentes');
+    await faqSection.scrollIntoViewIfNeeded();
+    const firstFaqTrigger = faqSection.locator('button.terraco-m3-accordion-trigger').first();
+    await expect(firstFaqTrigger).toBeVisible();
+    await keyboardFocus(page, firstFaqTrigger);
+
+    const collapsedMetrics = await measureFocusRingBleed(firstFaqTrigger);
+    expect(collapsedMetrics.outlineWidthPx).toBe(2);
+    expect(collapsedMetrics.outlineOffsetPx).toBe(2);
+    expect(collapsedMetrics.borderTopLeftRadius).toBe('24px');
+    expect(collapsedMetrics.clippedByAncestor).toBeNull();
+
+    // Expand first FAQ item -> trigger inherits 24px corners and remains unclipped
+    await expect(async () => {
+      if ((await firstFaqTrigger.getAttribute('aria-expanded')) !== 'true') {
+        await firstFaqTrigger.click();
+      }
+      await expect(firstFaqTrigger).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+    await keyboardFocus(page, firstFaqTrigger);
+
+    const expandedMetrics = await measureFocusRingBleed(firstFaqTrigger);
+    expect(expandedMetrics.outlineWidthPx).toBe(2);
+    expect(expandedMetrics.outlineOffsetPx).toBe(2);
+    expect(expandedMetrics.borderTopLeftRadius).toBe('24px');
+    expect(expandedMetrics.borderBottomLeftRadius).toBe('24px');
+    expect(expandedMetrics.clippedByAncestor).toBeNull();
+
+    // 2. Dark visit disclosure inside #contato-whatsapp
+    const whatsappSection = page.locator('#contato-whatsapp');
+    await whatsappSection.scrollIntoViewIfNeeded();
+    const launchDisclosure = page.getByTestId('launch-whatsapp-visit-disclosure');
+    await expect(async () => {
+      if ((await launchDisclosure.getAttribute('data-expanded')) !== 'true') {
+        await whatsappSection.getByRole('button', { name: 'Agendar visita' }).click();
+      }
+      await expect(launchDisclosure).toHaveAttribute('data-expanded', 'true', { timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+
+    const launchFormatBtn = launchDisclosure.locator('[data-visit-format]').first();
+    await keyboardFocus(page, launchFormatBtn);
+    const launchFormatMetrics = await measureFocusRingBleed(launchFormatBtn);
+    expect(launchFormatMetrics.outlineColor).toBe('rgb(247, 201, 87)');
+    expect(launchFormatMetrics.clippedByAncestor).toBeNull();
+
+    await expectZeroHorizontalOverflow(page, '/lancamentos/prime-view desktop 1280x800');
+
+    // 3. FAQ accordion on neighborhood page (/bairros/estoril)
+    await page.goto('/bairros/estoril');
+    const bairroFaqTrigger = page
+      .locator('app-faq-accordion button.terraco-m3-accordion-trigger')
+      .first();
+    await bairroFaqTrigger.scrollIntoViewIfNeeded();
+    await keyboardFocus(page, bairroFaqTrigger);
+    const bairroFaqMetrics = await measureFocusRingBleed(bairroFaqTrigger);
+    expect(bairroFaqMetrics.outlineWidthPx).toBe(2);
+    expect(bairroFaqMetrics.outlineOffsetPx).toBe(2);
+    expect(bairroFaqMetrics.borderTopLeftRadius).toBe('24px');
+    expect(bairroFaqMetrics.clippedByAncestor).toBeNull();
+  });
+
+  test('mobile (390x844): mobile rails, scroll strips, and gallery carousel preserve focus rings with zero horizontal overflow', async ({
+    page,
+  }) => {
+    await dismissConsentIfPresent(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    // 1. Catalog .terraco-mobile-rail on /lancamentos
+    await page.goto('/lancamentos');
+    const firstRailLink = page
+      .locator('[data-testid="lancamentos-grid"] app-launch-card a')
+      .first();
+    await expect(firstRailLink).toBeVisible();
+    await keyboardFocus(page, firstRailLink);
+
+    const railMetrics = await measureFocusRingBleed(firstRailLink, { checkHorizontal: false });
+    expect(railMetrics.minTopClearancePx).toBeGreaterThanOrEqual(REQUIRED_OUTWARD_RING_PX);
+    expect(railMetrics.minBottomClearancePx).toBeGreaterThanOrEqual(REQUIRED_OUTWARD_RING_PX);
+    await expectZeroHorizontalOverflow(page, '/lancamentos mobile 390x844');
+
+    // 2. Launch detail scroll strips & mobile gallery carousel on /lancamentos/prime-view
+    await page.goto('/lancamentos/prime-view');
+
+    // Sticky section nav (.terraco-scroll-strip)
+    const firstSectionLink = page.locator('nav[aria-label="Seções do empreendimento"] a').first();
+    await expect(firstSectionLink).toBeVisible();
+    await keyboardFocus(page, firstSectionLink);
+    const sectionNavMetrics = await measureFocusRingBleed(firstSectionLink, {
+      checkHorizontal: false,
+    });
+    expect(sectionNavMetrics.minTopClearancePx).toBeGreaterThanOrEqual(REQUIRED_OUTWARD_RING_PX);
+    expect(sectionNavMetrics.minBottomClearancePx).toBeGreaterThanOrEqual(REQUIRED_OUTWARD_RING_PX);
+    expect(sectionNavMetrics.minLeftClearancePx).toBeGreaterThanOrEqual(REQUIRED_OUTWARD_RING_PX);
+
+    // #pilares tablist (.terraco-scroll-strip)
+    const firstPilarTab = page
+      .getByRole('tablist', { name: 'Dimensões do empreendimento' })
+      .getByRole('tab')
+      .first();
+    await keyboardFocus(page, firstPilarTab);
+    const pilarMetrics = await measureFocusRingBleed(firstPilarTab, { checkHorizontal: false });
+    expect(pilarMetrics.minTopClearancePx).toBeGreaterThanOrEqual(REQUIRED_OUTWARD_RING_PX);
+    expect(pilarMetrics.minBottomClearancePx).toBeGreaterThanOrEqual(REQUIRED_OUTWARD_RING_PX);
+    expect(pilarMetrics.minLeftClearancePx).toBeGreaterThanOrEqual(REQUIRED_OUTWARD_RING_PX);
+
+    // Mobile floor plan selector (.terraco-scroll-strip)
+    const firstPlanChip = page.locator('[aria-label="Selecionar planta"] button').first();
+    await keyboardFocus(page, firstPlanChip);
+    const planMetrics = await measureFocusRingBleed(firstPlanChip, { checkHorizontal: false });
+    expect(planMetrics.minTopClearancePx).toBeGreaterThanOrEqual(REQUIRED_OUTWARD_RING_PX);
+    expect(planMetrics.minBottomClearancePx).toBeGreaterThanOrEqual(REQUIRED_OUTWARD_RING_PX);
+    expect(planMetrics.minLeftClearancePx).toBeGreaterThanOrEqual(REQUIRED_OUTWARD_RING_PX);
+
+    // Mobile gallery carousel
+    const firstGalleryTile = page
+      .locator('#galeria button[appm3mediatile], #galeria button.terraco-m3-media-tile')
+      .first();
+    await keyboardFocus(page, firstGalleryTile);
+    const galleryMetrics = await measureFocusRingBleed(firstGalleryTile, {
+      checkHorizontal: false,
+    });
+    expect(galleryMetrics.minTopClearancePx).toBeGreaterThanOrEqual(REQUIRED_OUTWARD_RING_PX);
+    expect(galleryMetrics.minBottomClearancePx).toBeGreaterThanOrEqual(REQUIRED_OUTWARD_RING_PX);
+    expect(galleryMetrics.minLeftClearancePx).toBeGreaterThanOrEqual(REQUIRED_OUTWARD_RING_PX);
+
+    await expectZeroHorizontalOverflow(page, '/lancamentos/prime-view mobile 390x844');
   });
 });

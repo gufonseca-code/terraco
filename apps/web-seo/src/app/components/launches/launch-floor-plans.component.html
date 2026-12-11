@@ -52,7 +52,7 @@
       <div
         role="group"
         aria-label="Selecionar planta"
-        class="terraco-scroll-strip -mx-4 flex scroll-px-4 items-center gap-2 pl-4 pr-8 pb-1 sm:-mx-6 sm:scroll-px-6 sm:pl-6 sm:pr-10 md:hidden"
+        class="terraco-scroll-strip -mx-4 flex scroll-px-4 items-center gap-2 pl-4 pr-8 sm:-mx-6 sm:scroll-px-6 sm:pl-6 sm:pr-10 md:hidden"
       >
         @for (plan of filteredPlans(); track plan.id) {
           @let isSelected = activePlan()?.id === plan.id;

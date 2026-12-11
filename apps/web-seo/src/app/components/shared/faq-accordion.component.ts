@@ -32,7 +32,7 @@ export interface FaqAccordionItem {
               [attr.aria-expanded]="isOpen"
               [attr.aria-controls]="idPrefix() + '-panel-' + i"
               (click)="toggle(i)"
-              class="flex min-h-[56px] w-full items-center justify-between gap-4 px-5 py-4 text-left type-body-md font-medium text-ink focus-visible:outline-offset-[-2px]"
+              class="flex min-h-[56px] w-full items-center justify-between gap-4 px-5 py-4 text-left type-body-md font-medium text-ink"
             >
               <span>{{ item.question }}</span>
               <span aria-hidden="true" class="terraco-m3-accordion-icon">

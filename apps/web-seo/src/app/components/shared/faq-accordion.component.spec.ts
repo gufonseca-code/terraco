@@ -176,4 +176,14 @@ describe('FaqAccordionComponent', () => {
     expect(downEvent.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(trigger);
   });
+
+  it('does not override global outward focus ring with an inset outline offset on triggers', () => {
+    const triggers = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button[id]'));
+    expect(triggers.length).toBe(3);
+
+    for (const trigger of triggers) {
+      expect(trigger.className).not.toContain('outline-offset-[-2px]');
+      expect(trigger.classList.contains('terraco-m3-accordion-trigger')).toBe(true);
+    }
+  });
 });

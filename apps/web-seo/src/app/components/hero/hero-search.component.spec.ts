@@ -99,4 +99,28 @@ describe('HeroSearchComponent', () => {
     expect(typologyChip?.getAttribute('href')).toBe('/lancamentos?tipologia=2%20quartos');
     expect(typologyChip?.getAttribute('rel')).toBe('nofollow');
   });
+
+  it('keeps overflow-hidden on an inner span inside the hero cover link so outward focus rings are never clipped', async () => {
+    await fixture.whenStable();
+
+    const heroImg = fixture.nativeElement.querySelector(
+      '[data-testid="hero-lead-cover-image"]',
+    ) as HTMLImageElement | null;
+    expect(heroImg).not.toBeNull();
+
+    const innerSpan = heroImg?.parentElement as HTMLElement | null;
+    const coverLink = innerSpan?.parentElement as HTMLAnchorElement | null;
+    const outerWrapper = coverLink?.parentElement as HTMLElement | null;
+
+    expect(innerSpan?.tagName).toBe('SPAN');
+    expect(innerSpan?.classList.contains('overflow-hidden')).toBe(true);
+    expect(innerSpan?.classList.contains('rounded-lg')).toBe(true);
+
+    expect(coverLink?.tagName).toBe('A');
+    expect(coverLink?.classList.contains('overflow-hidden')).toBe(false);
+    expect(coverLink?.classList.contains('rounded-lg')).toBe(true);
+
+    expect(outerWrapper?.tagName).toBe('DIV');
+    expect(outerWrapper?.classList.contains('overflow-hidden')).toBe(false);
+  });
 });

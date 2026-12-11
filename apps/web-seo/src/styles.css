@@ -236,6 +236,11 @@ blockquote {
 
 /* Anel de foco consistente e imediato (em @layer base para permitir override por utilitários) */
 @layer base {
+  /* Espaço de respiro externo para o anel :focus-visible (4px) + folga de chips ativos scale(1.02) */
+  html {
+    --focus-ring-bleed: calc(var(--focus-ring-width) + var(--focus-ring-offset) + 2px);
+  }
+
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: var(--focus-ring-offset);
@@ -558,7 +563,9 @@ blockquote {
     position: relative;
     display: flex;
     gap: 1.25rem;
+    margin-top: calc(-1 * var(--focus-ring-bleed));
     margin-inline: -1rem;
+    padding-top: var(--focus-ring-bleed);
     padding-inline: 1rem;
     padding-bottom: 0.5rem;
     overflow-x: auto;
@@ -591,7 +598,9 @@ blockquote {
   @media (min-width: 768px) {
     .terraco-mobile-rail {
       display: grid;
+      margin-top: 0;
       margin-inline: 0;
+      padding-top: 0;
       padding-inline: 0;
       padding-bottom: 0;
       overflow-x: visible;
@@ -610,8 +619,13 @@ blockquote {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
+    scroll-padding-inline-start: var(--focus-ring-bleed);
     scrollbar-width: none;
     -ms-overflow-style: none;
+    margin-block: calc(-1 * var(--focus-ring-bleed));
+    margin-inline-start: calc(-1 * var(--focus-ring-bleed));
+    padding-block: var(--focus-ring-bleed);
+    padding-inline-start: var(--focus-ring-bleed);
     padding-inline-end: 2rem;
     -webkit-mask-image: linear-gradient(
       to right,
@@ -868,12 +882,15 @@ blockquote {
   border: 1px solid var(--terraco-border-subtle);
   background-color: var(--terraco-elevated);
   border-radius: var(--radius-sm);
-  overflow: hidden;
   transition:
     border-radius var(--duration-spring-fast) var(--ease-spring-fast),
     border-color var(--duration-ui) var(--ease-ui),
     background-color var(--duration-ui) var(--ease-ui),
     box-shadow var(--duration-ui) var(--ease-ui);
+}
+
+.terraco-m3-accordion-item > h3 {
+  border-radius: inherit;
 }
 
 .terraco-m3-accordion-group > .terraco-m3-accordion-item:first-child {
@@ -972,10 +989,19 @@ blockquote {
 .terraco-m3-disclosure-body {
   min-height: 0;
   overflow: hidden;
+  margin-inline: calc(-1 * var(--focus-ring-bleed));
+  padding-inline: var(--focus-ring-bleed);
+}
+
+.terraco-m3-disclosure-panel[data-expanded='true'] > .terraco-m3-disclosure-body {
+  margin-bottom: calc(-1 * var(--focus-ring-bleed));
+  padding-bottom: var(--focus-ring-bleed);
 }
 
 .terraco-m3-accordion-trigger {
+  border-radius: inherit;
   transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
     color var(--duration-ui) var(--ease-ui),
     background-color var(--duration-ui) var(--ease-ui),
     transform var(--duration-spring-fast) var(--ease-spring-fast);
