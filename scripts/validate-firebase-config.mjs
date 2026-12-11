@@ -9,10 +9,7 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { ROOT_DIR } from './lib/script-utils.mjs';
-
-const __filename = fileURLToPath(import.meta.url);
 
 const VALID_QUERY_SCOPES = new Set(['COLLECTION', 'COLLECTION_GROUP']);
 const VALID_FIELD_ORDERS = new Set(['ASCENDING', 'DESCENDING']);
@@ -228,7 +225,7 @@ export async function validateFirebaseConfig() {
   return { errors };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   validateFirebaseConfig()
     .then(({ errors }) => {
       if (errors.length > 0) {

@@ -15,11 +15,8 @@
 
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { loadCatalog, ROOT_DIR } from './catalog-loader.mjs';
-
-const __filename = fileURLToPath(import.meta.url);
 
 const README_PATH = path.join(ROOT_DIR, 'README.md');
 const E2E_DIR = path.join(ROOT_DIR, 'e2e');
@@ -262,7 +259,7 @@ export async function runDocsParityCheck() {
   };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   runDocsParityCheck()
     .then(({ errors, summary }) => {
       if (errors.length > 0) {

@@ -4,10 +4,9 @@ import { accessSync, constants } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const execFileAsync = promisify(execFile);
 const SCRIPT_PATH = path.join(ROOT_DIR, 'infra/verify-www-redirects.sh');
 const EXPECTED_CACHE_CONTROL = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';

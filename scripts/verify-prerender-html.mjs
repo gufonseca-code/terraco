@@ -14,9 +14,7 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { loadCatalog } from './catalog-loader.mjs';
-import { pathToFileURL } from 'node:url';
 import { loadBairros, loadLancamentos } from './catalog-loader.mjs';
 import { ROOT_DIR } from './lib/script-utils.mjs';
 import { verifyCspScriptHashes } from './sync-csp-hashes.mjs';
@@ -941,9 +939,8 @@ export async function main() {
   );
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 const isMainModule =
-  typeof process.argv[1] === 'string' && import.meta.url === pathToFileURL(process.argv[1]).href;
+  typeof process.argv[1] === 'string' && path.resolve(process.argv[1]) === import.meta.filename;
 
 if (isMainModule) {
   main().catch((err) => {

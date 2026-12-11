@@ -8,7 +8,6 @@ import compression from 'compression';
 import express from 'express';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { getCachedAiDiscovery } from './app/core/ai-discovery';
 import { getCachedLlmsArtifacts } from './app/core/llms';
 import { resolveSiteUrl } from './app/core/site.config';
@@ -52,7 +51,7 @@ const CANONICAL_HOST = new URL(SITE_URL).hostname.toLowerCase();
  */
 export function resolveBuildLastMod(
   env: Record<string, string | undefined> = process.env,
-  serverFilePath: string = fileURLToPath(import.meta.url),
+  serverFilePath: string = import.meta.filename,
 ): string | undefined {
   const envDate = formatLastMod(env['SITE_BUILD_DATE']);
   if (envDate) {

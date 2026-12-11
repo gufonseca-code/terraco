@@ -20,11 +20,8 @@
 
 import { access, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { loadCatalog, ROOT_DIR } from './catalog-loader.mjs';
-
-const __filename = fileURLToPath(import.meta.url);
 
 export const WEBMCP_PROVIDERS_PATH = path.join(
   ROOT_DIR,
@@ -484,7 +481,7 @@ export async function runDiscoveryParityCheck() {
   };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   runDiscoveryParityCheck()
     .then(({ errors, summary }) => {
       if (errors.length > 0) {

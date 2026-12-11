@@ -11,9 +11,8 @@
 
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const APP_DIR = path.join(ROOT_DIR, 'apps/web-seo/src/app');
 const MIN_TOUCH_HEIGHT_PX = 44;
 

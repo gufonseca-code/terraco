@@ -11,7 +11,6 @@
  */
 
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_ORIGINS = [
   'https://terraco-a5ff7.web.app',
@@ -299,7 +298,7 @@ async function main() {
   );
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename;
 
 if (isMain) {
   main().catch((err) => {
