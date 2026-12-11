@@ -983,4 +983,164 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
       hostEl.remove();
     }
   });
+
+  it('renders Estágio, Preço por m², Entrada mínima, Somente diferenças filter, and restores focus on mobile launch removal', async () => {
+    mockMobileMatchMedia(true);
+
+    TestBed.configureTestingModule({
+      imports: [FavoritesTrayComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal<Lancamento[]>(LANCAMENTOS),
+            getBySlug: (slug: string) => LANCAMENTOS.find((l) => l.slug === slug),
+            loadBySlug: vi.fn(() => Promise.resolve(undefined)),
+            loadBySlugs: vi.fn(() => Promise.resolve([])),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(FavoritesTrayComponent);
+    const component = fixture.componentInstance;
+    const favoritesService = TestBed.inject(FavoritesService);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+
+    try {
+      const dialog = hostEl.querySelector('dialog') as HTMLDialogElement;
+      dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
+      dialog.close = vi.fn(() => dialog.removeAttribute('open'));
+
+      favoritesService.addMany(['prime-view', 'brumadinho-165', 'horizon']);
+      await fixture.whenStable();
+
+      component.open();
+      await fixture.whenStable();
+
+      expect(dialog.querySelector('[data-testid="comparison-row-estagio"]')?.textContent).toContain(
+        'Estágio',
+      );
+      expect(
+        dialog.querySelector('[data-testid="comparison-row-preco-m2"]')?.textContent,
+      ).toContain('Preço por m²');
+      expect(dialog.querySelector('[data-testid="comparison-row-entrada"]')?.textContent).toContain(
+        'Entrada mínima',
+      );
+
+      const diffToggle = dialog.querySelector<HTMLButtonElement>(
+        '[data-testid="comparison-diff-toggle"]',
+      );
+      const statusRegion = dialog.querySelector('[data-testid="favorites-dialog-status"]');
+      expect(diffToggle).not.toBeNull();
+      expect(diffToggle?.getAttribute('aria-pressed')).toBe('false');
+
+      diffToggle?.click();
+      await fixture.whenStable();
+
+      expect(diffToggle?.getAttribute('aria-pressed')).toBe('true');
+      expect(statusRegion?.textContent?.trim()).toBe(
+        'Exibindo somente atributos diferentes entre os lançamentos.',
+      );
+
+      // Removing the first launch on mobile restores focus to the next remaining Remover button
+      const mobileRemoveButtons = Array.from(
+        dialog.querySelectorAll<HTMLButtonElement>('button[aria-label^="Remover "]'),
+      );
+      expect(mobileRemoveButtons.length).toBe(2);
+      mobileRemoveButtons[0]?.focus();
+      mobileRemoveButtons[0]?.click();
+      await fixture.whenStable();
+
+      const remainingRemoveButtons = Array.from(
+        dialog.querySelectorAll<HTMLButtonElement>('button[aria-label^="Remover "]'),
+      );
+      expect(remainingRemoveButtons.length).toBe(2);
+      expect(document.activeElement).toBe(remainingRemoveButtons[0]);
+    } finally {
+      hostEl.remove();
+    }
+  });
+
+  it('shows mobile hydration skeletons for Preço por m² and Entrada mínima until loadBySlugs settles', async () => {
+    mockMobileMatchMedia(true);
+
+    const summaries: LancamentoSummary[] = MOCK_LAUNCHES.slice(0, 2).map((item) => ({
+      slug: item.slug,
+      nome: item.nome,
+      tagline: item.tagline,
+      bairro: item.bairro,
+      cidade: item.cidade,
+      uf: item.uf,
+      badge: item.badge,
+      tags: item.tags,
+      quartos: item.quartos,
+      metragem: item.metragem,
+      tipologias: item.tipologias,
+      vagas: item.vagas,
+      resumo: item.resumo,
+      corCapa: item.corCapa,
+      imagem: item.imagem,
+      imagemWidth: item.imagemWidth,
+      imagemHeight: item.imagemHeight,
+      imagemAlt: item.imagemAlt,
+    }));
+
+    const detailCache = signal<ReadonlyMap<string, Lancamento>>(new Map());
+    let resolveLoad!: (value: Lancamento[]) => void;
+    const pendingLoad = new Promise<Lancamento[]>((resolve) => {
+      resolveLoad = resolve;
+    });
+
+    TestBed.configureTestingModule({
+      imports: [FavoritesTrayComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal<readonly LancamentoSummary[]>(summaries),
+            getBySlug: (slug: string) => detailCache().get(slug),
+            loadBySlug: vi.fn(() => Promise.resolve(undefined)),
+            loadBySlugs: vi.fn(() => pendingLoad),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(FavoritesTrayComponent);
+    const component = fixture.componentInstance;
+    const favoritesService = TestBed.inject(FavoritesService);
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
+    dialog.close = vi.fn(() => dialog.removeAttribute('open'));
+
+    favoritesService.toggle('prime-view');
+    favoritesService.toggle('upside-square');
+    await fixture.whenStable();
+
+    component.open();
+    await fixture.whenStable();
+
+    expect(dialog.querySelectorAll('[data-testid="comparison-skeleton-preco-m2"]').length).toBe(2);
+    expect(dialog.querySelectorAll('[data-testid="comparison-skeleton-entrada"]').length).toBe(2);
+
+    resolveLoad([]);
+    await pendingLoad;
+    await Promise.resolve();
+    await fixture.whenStable();
+
+    expect(dialog.querySelectorAll('[data-testid="comparison-skeleton-preco-m2"]').length).toBe(0);
+    expect(dialog.querySelectorAll('[data-testid="comparison-skeleton-entrada"]').length).toBe(0);
+    expect(dialog.querySelector('[data-testid="comparison-row-preco-m2"]')?.textContent).toContain(
+      'Sob consulta',
+    );
+    expect(dialog.querySelector('[data-testid="comparison-row-entrada"]')?.textContent).toContain(
+      'Sob consulta',
+    );
+  });
 });

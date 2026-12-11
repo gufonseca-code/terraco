@@ -238,4 +238,163 @@ describe('LaunchComparisonTableComponent', () => {
     expect(pluralCells[1]?.classList.contains('bg-elevated')).toBe(true);
     expect(thumbRow?.querySelector('a')?.classList.contains('max-w-xs')).toBe(false);
   });
+
+  describe('mobile-pair layout', () => {
+    it('renders all 12 comparison rows and combines pair pagination with the Somente diferenças toggle', async () => {
+      const fixture = TestBed.createComponent(LaunchComparisonTableComponent);
+      fixture.componentRef.setInput('layout', 'mobile-pair');
+      fixture.componentRef.setInput('launches', [primeView, brumadinho, horizon]);
+      await fixture.whenStable();
+
+      const host = fixture.nativeElement as HTMLElement;
+      expect(host.querySelector('table')).toBeNull();
+      expect(host.querySelector('[data-testid="mobile-comparison-matrix"]')).not.toBeNull();
+
+      const toolbar = host.querySelector('[data-testid="comparison-diff-toolbar"]');
+      const pagination = toolbar?.querySelector('[data-testid="mobile-comparison-pagination"]');
+      const toggle = toolbar?.querySelector(
+        '[data-testid="comparison-diff-toggle"]',
+      ) as HTMLButtonElement | null;
+      expect(toolbar).not.toBeNull();
+      expect(pagination).not.toBeNull();
+      expect(pagination?.textContent).toContain('1–2 de 3');
+      expect(toggle).not.toBeNull();
+      expect(toggle?.classList.contains('min-h-[44px]')).toBe(true);
+
+      const prevBtn = pagination?.querySelector<HTMLButtonElement>(
+        'button[aria-label="Ver par anterior de lançamentos"]',
+      );
+      const nextBtn = pagination?.querySelector<HTMLButtonElement>(
+        'button[aria-label="Ver próximo par de lançamentos"]',
+      );
+      expect(prevBtn?.classList.contains('min-h-[44px]')).toBe(true);
+      expect(prevBtn?.classList.contains('min-w-[44px]')).toBe(true);
+      expect(nextBtn?.classList.contains('min-h-[44px]')).toBe(true);
+      expect(nextBtn?.classList.contains('min-w-[44px]')).toBe(true);
+
+      // Verify all key decision rows are present in mobile mode
+      const stageRow = host.querySelector('[data-testid="comparison-row-estagio"]');
+      const pricePerSqmRow = host.querySelector('[data-testid="comparison-row-preco-m2"]');
+      const downPaymentRow = host.querySelector('[data-testid="comparison-row-entrada"]');
+
+      expect(stageRow?.textContent).toContain('Estágio');
+      expect(stageRow?.textContent).toContain(primeView.badge);
+      expect(stageRow?.textContent).toContain(brumadinho.badge);
+
+      expect(pricePerSqmRow?.textContent).toContain('Preço por m²');
+      expect(normalizeSpaces(pricePerSqmRow?.textContent ?? '')).toContain('Aprox. R$ 9.815/m²');
+      expect(pricePerSqmRow?.textContent).toContain('Ref. R$ 10.630/m²');
+
+      expect(downPaymentRow?.textContent).toContain('Entrada mínima');
+      expect(normalizeSpaces(downPaymentRow?.textContent ?? '')).toContain('R$ 38.774');
+      expect(normalizeSpaces(downPaymentRow?.textContent ?? '')).toContain('R$ 89.400');
+
+      const rowTestIds = [
+        'comparison-row-estagio',
+        'comparison-row-quartos',
+        'comparison-row-metragem',
+        'comparison-row-tipologias',
+        'comparison-row-vagas',
+        'comparison-row-entrega',
+        'comparison-row-preco',
+        'comparison-row-preco-m2',
+        'comparison-row-entrada',
+        'comparison-row-construtora',
+        'comparison-row-diferenciais',
+      ];
+      for (const id of rowTestIds) {
+        expect(host.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
+      }
+    });
+
+    it('recomputes rowDifferences per visible mobile pair and emits polite status announcements', async () => {
+      const cloneOfBrumadinho: Lancamento = {
+        ...brumadinho,
+        slug: 'brumadinho-copy',
+        nome: 'Brumadinho Copy',
+      };
+
+      const fixture = TestBed.createComponent(LaunchComparisonTableComponent);
+      const announcements: string[] = [];
+      fixture.componentInstance.statusAnnouncement.subscribe((msg) => announcements.push(msg));
+
+      fixture.componentRef.setInput('layout', 'mobile-pair');
+      fixture.componentRef.setInput('launches', [primeView, brumadinho, cloneOfBrumadinho]);
+      await fixture.whenStable();
+
+      const host = fixture.nativeElement as HTMLElement;
+      const toggle = host.querySelector(
+        '[data-testid="comparison-diff-toggle"]',
+      ) as HTMLButtonElement;
+      const nextBtn = host.querySelector(
+        'button[aria-label="Ver próximo par de lançamentos"]',
+      ) as HTMLButtonElement;
+
+      // Pair 1–2 (Prime View vs Brumadinho 165) has differences
+      toggle.click();
+      await fixture.whenStable();
+
+      expect(toggle.getAttribute('aria-pressed')).toBe('true');
+      expect(toggle.classList.contains('terraco-btn-moss')).toBe(true);
+      expect(host.querySelector('[data-testid="comparison-no-differences"]')).toBeNull();
+      const priceRow = host.querySelector('[data-testid="comparison-row-preco"]');
+      expect(priceRow?.getAttribute('data-row-diff')).toBe('true');
+      expect(announcements[announcements.length - 1]).toBe(
+        'Exibindo somente atributos diferentes entre os lançamentos.',
+      );
+
+      // Page to Pair 2–3 (Brumadinho 165 vs Brumadinho Copy) -> all attributes identical
+      nextBtn.click();
+      await fixture.whenStable();
+
+      expect(host.querySelector('[data-testid="comparison-row-preco"]')).toBeNull();
+      expect(host.querySelector('[data-testid="comparison-row-estagio"]')).toBeNull();
+      const noDiffNotice = host.querySelector('[data-testid="comparison-no-differences"]');
+      expect(noDiffNotice?.textContent).toContain(
+        'Todos os atributos comparados são iguais entre os lançamentos selecionados.',
+      );
+      expect(announcements[announcements.length - 1]).toBe(
+        'Comparando 2–3 de 3: Brumadinho 165, Brumadinho Copy.',
+      );
+
+      // Disable differences filter -> all rows reappear
+      toggle.click();
+      await fixture.whenStable();
+
+      expect(host.querySelector('[data-testid="comparison-no-differences"]')).toBeNull();
+      expect(host.querySelector('[data-testid="comparison-row-estagio"]')).not.toBeNull();
+      expect(announcements[announcements.length - 1]).toBe(
+        'Exibindo todos os atributos dos lançamentos.',
+      );
+    });
+
+    it('renders hydration skeletons for Preço por m² and Entrada mínima in mobile-pair mode and falls back to Sob consulta', async () => {
+      const unhydratedSummary: LancamentoSummary = {
+        ...toLancamentoSummary(primeView),
+        precoAPartirDe: undefined,
+      };
+
+      const fixture = TestBed.createComponent(LaunchComparisonTableComponent);
+      fixture.componentRef.setInput('layout', 'mobile-pair');
+      fixture.componentRef.setInput('launches', [unhydratedSummary, brumadinho]);
+      fixture.componentRef.setInput('hydratingSlugs', new Set([unhydratedSummary.slug]));
+      await fixture.whenStable();
+
+      const host = fixture.nativeElement as HTMLElement;
+      expect(host.querySelector('[data-testid="comparison-skeleton-preco-m2"]')).not.toBeNull();
+      expect(host.querySelector('[data-testid="comparison-skeleton-entrada"]')).not.toBeNull();
+
+      fixture.componentRef.setInput('hydratingSlugs', new Set<string>());
+      await fixture.whenStable();
+
+      expect(host.querySelector('[data-testid="comparison-skeleton-preco-m2"]')).toBeNull();
+      expect(host.querySelector('[data-testid="comparison-skeleton-entrada"]')).toBeNull();
+      expect(host.querySelector('[data-testid="comparison-row-preco-m2"]')?.textContent).toContain(
+        'Sob consulta',
+      );
+      expect(host.querySelector('[data-testid="comparison-row-entrada"]')?.textContent).toContain(
+        'Sob consulta',
+      );
+    });
+  });
 });
