@@ -1,5 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import {
   DEFAULT_ANNOUNCE_DEBOUNCE_MS,
@@ -294,7 +295,7 @@ describe('LaunchSimulatorComponent', () => {
     const flexGroups = fixture.nativeElement.querySelectorAll('.terraco-m3-group');
     const gridGroups = fixture.nativeElement.querySelectorAll('.terraco-m3-group-grid');
     expect(flexGroups.length).toBe(2);
-    expect(gridGroups.length).toBe(1);
+    expect(gridGroups.length).toBe(3);
     expect(fixture.nativeElement.querySelectorAll('.terraco-m3-group-item').length).toBeGreaterThan(
       0,
     );
@@ -1674,13 +1675,13 @@ describe('LaunchSimulatorComponent', () => {
     expect(component.rentalOccupancyPct()).toBe(56);
   });
 
-  it('discloses rate, Tabela Price, 30% income rule, omitted costs, glossary popovers, announcement, and WhatsApp link in bank financing mode', async () => {
+  it('discloses rate, amortization system, 30% income rule, omitted costs, glossary popovers, announcement, and WhatsApp link in bank financing mode', async () => {
     await fixture.whenStable();
 
     const normalize = (value: string | null | undefined) =>
       (value ?? '').replace(/\s+/g, ' ').trim();
 
-    // Summary card shows 30% income commitment rule and simulated rate + Tabela Price
+    // Summary card shows 30% income commitment rule and simulated rate + default Tabela SAC
     const summaryDts = Array.from(fixture.nativeElement.querySelectorAll('dl dt')).map((el) =>
       normalize((el as HTMLElement).textContent),
     );
@@ -1691,29 +1692,29 @@ describe('LaunchSimulatorComponent', () => {
       '[data-testid="simulator-financing-assumptions"]',
     ) as HTMLElement | null;
     expect(assumptionsRow).not.toBeNull();
-    const assumptionsText = normalize(assumptionsRow?.textContent);
-    expect(assumptionsText).toContain('9,99% a.a.');
-    expect(assumptionsText).toContain('Tabela Price');
+    expect(normalize(assumptionsRow?.textContent)).toContain('9,99% a.a.');
+    expect(normalize(assumptionsRow?.textContent)).toContain('Tabela SAC');
 
-    // Footer disclaimer discloses rate, Tabela Price, TR, MIP, DFI, and bank admin fees
+    // Footer disclaimer discloses rate, amortization system, TR, MIP, DFI, bank admin fees, and BH closing costs
     const disclaimer = fixture.nativeElement.querySelector(
       '[data-testid="simulator-financing-disclaimer"]',
     ) as HTMLElement | null;
     expect(disclaimer).not.toBeNull();
     const disclaimerText = normalize(disclaimer?.textContent);
     expect(disclaimerText).toContain('9,99% a.a.');
-    expect(disclaimerText).toContain('Tabela Price');
+    expect(disclaimerText).toContain('Tabela SAC');
     expect(disclaimerText).toContain('TR');
     expect(disclaimerText).toContain('MIP');
     expect(disclaimerText).toContain('DFI');
     expect(disclaimerText).toContain('tarifas administrativas');
+    expect(disclaimerText).toContain('ITBI');
 
     // Inline glossary triggers open on click and close on Escape
-    const summaryPriceTrigger = assumptionsRow?.querySelector(
-      '[data-testid="glossary-trigger-tabela-price"]',
+    const summarySacTrigger = assumptionsRow?.querySelector(
+      '[data-testid="glossary-trigger-sac"]',
     ) as HTMLButtonElement | null;
-    const footerPriceTrigger = disclaimer?.querySelector(
-      '[data-testid="glossary-trigger-tabela-price"]',
+    const footerSacTrigger = disclaimer?.querySelector(
+      '[data-testid="glossary-trigger-sac"]',
     ) as HTMLButtonElement | null;
     const trTrigger = disclaimer?.querySelector(
       '[data-testid="glossary-trigger-tr"]',
@@ -1722,21 +1723,21 @@ describe('LaunchSimulatorComponent', () => {
       '[data-testid="glossary-trigger-mip-dfi"]',
     ) as HTMLButtonElement | null;
 
-    expect(summaryPriceTrigger).not.toBeNull();
-    expect(footerPriceTrigger).not.toBeNull();
+    expect(summarySacTrigger).not.toBeNull();
+    expect(footerSacTrigger).not.toBeNull();
     expect(trTrigger).not.toBeNull();
     expect(mipDfiTrigger).not.toBeNull();
 
-    summaryPriceTrigger?.click();
+    summarySacTrigger?.click();
     await fixture.whenStable();
-    expect(summaryPriceTrigger?.getAttribute('aria-expanded')).toBe('true');
+    expect(summarySacTrigger?.getAttribute('aria-expanded')).toBe('true');
     expect(
-      assumptionsRow?.querySelector('[data-testid="glossary-popover-tabela-price"]')?.textContent,
-    ).toContain('SAC');
+      assumptionsRow?.querySelector('[data-testid="glossary-popover-sac"]')?.textContent,
+    ).toContain('Amortização Constante');
 
     trTrigger?.click();
     await fixture.whenStable();
-    expect(summaryPriceTrigger?.getAttribute('aria-expanded')).toBe('false');
+    expect(summarySacTrigger?.getAttribute('aria-expanded')).toBe('false');
     expect(trTrigger?.getAttribute('aria-expanded')).toBe('true');
     expect(disclaimer?.querySelector('[data-testid="glossary-popover-tr"]')?.textContent).toContain(
       'Taxa Referencial',
@@ -1755,24 +1756,256 @@ describe('LaunchSimulatorComponent', () => {
     expect(mipDfiTrigger?.getAttribute('aria-expanded')).toBe('false');
     expect(disclaimer?.querySelector('[data-testid="glossary-popover-mip-dfi"]')).toBeNull();
 
-    // WhatsApp CTA encodes rate and Tabela Price
+    // Switching to Tabela Price updates summary row, footer disclaimer, glossary trigger, WhatsApp CTA, and announcement
+    const priceBtn = fixture.nativeElement.querySelector(
+      '[data-testid="amortization-price"]',
+    ) as HTMLButtonElement | null;
+    priceBtn?.click();
+    await fixture.whenStable();
+
+    expect(normalize(assumptionsRow?.textContent)).toContain('Tabela Price');
+    expect(normalize(disclaimer?.textContent)).toContain('Tabela Price');
+    expect(assumptionsRow?.querySelector('[data-testid="glossary-trigger-price"]')).not.toBeNull();
+
     const waLink = fixture.nativeElement.querySelector(
       '[data-testid="simulator-whatsapp-cta"]',
     ) as HTMLAnchorElement | null;
     const decodedHref = decodeURIComponent(waLink?.getAttribute('href') ?? '');
     expect(decodedHref).toContain('9,99% a.a.');
     expect(decodedHref).toContain('Tabela Price');
+    expect(liveAnnouncer.message()).toContain('Tabela Price (9,99% a.a.)');
+  });
 
-    // Screen-reader announcement includes rate and Tabela Price on control update
-    const termButtons = Array.from(
-      fixture.nativeElement.querySelectorAll(
-        '[aria-label="Prazo de financiamento em anos"] button',
-      ),
-    ) as HTMLButtonElement[];
-    const button20 = termButtons.find((btn) => btn.textContent?.trim() === '20 anos');
-    expect(button20).toBeTruthy();
-    button20?.click();
+  it('toggles between Tabela SAC and Tabela Price and updates first/last installments and WhatsApp link', async () => {
     await fixture.whenStable();
-    expect(liveAnnouncer.message()).toContain('9,99% ao ano na Tabela Price');
+
+    const sacBtn = fixture.nativeElement.querySelector(
+      '[data-testid="amortization-sac"]',
+    ) as HTMLButtonElement | null;
+    const priceBtn = fixture.nativeElement.querySelector(
+      '[data-testid="amortization-price"]',
+    ) as HTMLButtonElement | null;
+    expect(sacBtn?.getAttribute('aria-pressed')).toBe('true');
+    expect(priceBtn?.getAttribute('aria-pressed')).toBe('false');
+
+    const sacFirstText = fixture.nativeElement
+      .querySelector('[data-testid="simulator-monthly-payment"]')
+      ?.textContent?.trim();
+    const sacLastEl = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-last-payment"]',
+    ) as HTMLElement | null;
+    expect(sacLastEl).not.toBeNull();
+    expect(sacLastEl?.textContent).toContain('Última parcela estimada');
+
+    priceBtn?.click();
+    await fixture.whenStable();
+
+    expect(component.amortizationSystem()).toBe('price');
+    expect(priceBtn?.getAttribute('aria-pressed')).toBe('true');
+    expect(sacBtn?.getAttribute('aria-pressed')).toBe('false');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-last-payment"]'),
+    ).toBeNull();
+
+    const priceMonthlyText = fixture.nativeElement
+      .querySelector('[data-testid="simulator-monthly-payment"]')
+      ?.textContent?.trim();
+    expect(priceMonthlyText).not.toBe(sacFirstText);
+
+    const waLink = fixture.nativeElement.querySelector(
+      '[data-testid="simulator-whatsapp-cta"]',
+    ) as HTMLAnchorElement | null;
+    const decodedHref = decodeURIComponent(waLink?.getAttribute('href') ?? '');
+    expect(decodedHref).toContain('Tabela Price');
+    expect(decodedHref).toContain('9,99% a.a.');
+    expect(decodedHref).toContain('24.000');
+  });
+
+  it('supports custom down payment, FGTS, term, and annual interest rate inputs while enforcing the 80% cap', async () => {
+    await fixture.whenStable();
+
+    const downInput = fixture.nativeElement.querySelector(
+      '[data-testid="down-payment-input"]',
+    ) as HTMLInputElement;
+    const fgtsInput = fixture.nativeElement.querySelector(
+      '[data-testid="fgts-amount-input"]',
+    ) as HTMLInputElement;
+    const termInput = fixture.nativeElement.querySelector(
+      '[data-testid="term-years-input"]',
+    ) as HTMLInputElement;
+    const rateInput = fixture.nativeElement.querySelector(
+      '[data-testid="interest-rate-input"]',
+    ) as HTMLInputElement;
+
+    // 25% down payment, R$ 45.000 FGTS, 15 years, 10,5% a.a.
+    downInput.value = '25';
+    downInput.dispatchEvent(new Event('input'));
+    downInput.dispatchEvent(new Event('blur'));
+
+    fgtsInput.value = '45000';
+    fgtsInput.dispatchEvent(new Event('input'));
+    fgtsInput.dispatchEvent(new Event('blur'));
+
+    termInput.value = '15';
+    termInput.dispatchEvent(new Event('input'));
+    termInput.dispatchEvent(new Event('blur'));
+
+    rateInput.value = '10,5';
+    rateInput.dispatchEvent(new Event('input'));
+    rateInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(component.downPaymentPercent()).toBe(25);
+    expect(component.fgtsAmount()).toBe(45_000);
+    expect(component.termYears()).toBe(15);
+    expect(component.annualInterestRate()).toBeCloseTo(0.105, 5);
+    expect(component.financedAmount()).toBe(330_000);
+
+    // Out-of-range term and rate clamp cleanly on blur
+    termInput.value = '5';
+    termInput.dispatchEvent(new Event('blur'));
+    rateInput.value = '25';
+    rateInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(component.termYears()).toBe(10);
+    expect(component.annualInterestRate()).toBe(0.18);
+
+    // Typing FGTS beyond 80% combined cap clamps to maxFgts and shows fgtsCapNotice
+    fgtsInput.value = '350000';
+    fgtsInput.dispatchEvent(new Event('input'));
+    fgtsInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(component.fgtsAmount()).toBe(275_000);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="fgts-cap-notice"]')?.textContent,
+    ).toContain('80%');
+  });
+
+  it('displays BH closing costs and opens/closes ITBI, SAC, and Price glossary popovers', async () => {
+    await fixture.whenStable();
+
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-closing-itbi"]')?.textContent,
+    ).toContain('15.000');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-closing-registro"]')
+        ?.textContent,
+    ).toContain('6.000');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-closing-vistoria"]')
+        ?.textContent,
+    ).toContain('3.000');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="simulator-total-cash-needed"]')
+        ?.textContent,
+    ).toContain('124.000');
+
+    for (const term of ['sac', 'price', 'itbi'] as const) {
+      const trigger = fixture.nativeElement.querySelector(
+        `[data-testid="glossary-trigger-${term}"]`,
+      ) as HTMLButtonElement | null;
+      expect(trigger).not.toBeNull();
+      trigger?.click();
+      await fixture.whenStable();
+      expect(trigger?.getAttribute('aria-expanded')).toBe('true');
+      expect(
+        fixture.nativeElement.querySelector(`[data-testid="glossary-popover-${term}"]`),
+      ).not.toBeNull();
+    }
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-testid="glossary-popover-itbi"]')).toBeNull();
+  });
+
+  it('copies plain-text summary and shareable URL with LiveAnnouncerService confirmation', async () => {
+    await fixture.whenStable();
+
+    const writeTextMock = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
+    const originalClipboard = navigator.clipboard;
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+
+    try {
+      const copySummaryBtn = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-copy-summary"]',
+      ) as HTMLButtonElement | null;
+      const copyLinkBtn = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-copy-link"]',
+      ) as HTMLButtonElement | null;
+      expect(copySummaryBtn).not.toBeNull();
+      expect(copyLinkBtn).not.toBeNull();
+
+      copySummaryBtn?.click();
+      await fixture.whenStable();
+      expect(writeTextMock).toHaveBeenCalledTimes(1);
+      const copiedSummary = writeTextMock.mock.calls[0]?.[0] as string;
+      expect(copiedSummary).toContain('Prime View (Estoril)');
+      expect(copiedSummary).toContain('Tabela SAC');
+      expect(copiedSummary).toContain('ITBI');
+      expect(liveAnnouncer.message()).toContain('Resumo da simulação copiado.');
+
+      copyLinkBtn?.click();
+      await fixture.whenStable();
+      expect(writeTextMock).toHaveBeenCalledTimes(2);
+      const copiedUrl = writeTextMock.mock.calls[1]?.[0] as string;
+      const urlParams = new URL(copiedUrl).searchParams;
+      expect(urlParams.get('modo')).toBe('financiamento');
+      expect(urlParams.get('valor')).toBe('500000');
+      expect(urlParams.get('entrada')).toBe('20');
+      expect(urlParams.get('fgts')).toBe('0');
+      expect(urlParams.get('prazo')).toBe('30');
+      expect(urlParams.get('sistema')).toBe('sac');
+      expect(urlParams.get('juros')).toBe('9.99');
+      expect(liveAnnouncer.message()).toContain('Link da simulação copiado.');
+    } finally {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: originalClipboard,
+        configurable: true,
+      });
+    }
+  });
+
+  it('restores exact bank financing state from URL query parameters on load', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [LaunchSimulatorComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              queryParamMap: convertToParamMap({
+                modo: 'financiamento',
+                valor: '650000',
+                entrada: '25',
+                fgts: '45000',
+                prazo: '25',
+                sistema: 'price',
+                juros: '10.5',
+              }),
+            },
+          },
+        },
+      ],
+    });
+
+    const restoredFixture = TestBed.createComponent(LaunchSimulatorComponent);
+    const restoredComponent = restoredFixture.componentInstance;
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    restoredFixture.componentRef.setInput('item', primeView);
+    await restoredFixture.whenStable();
+
+    expect(restoredComponent.simulatorMode()).toBe('financing');
+    expect(restoredComponent.propertyValue()).toBe(650_000);
+    expect(restoredComponent.downPaymentPercent()).toBe(25);
+    expect(restoredComponent.fgtsAmount()).toBe(45_000);
+    expect(restoredComponent.termYears()).toBe(25);
+    expect(restoredComponent.amortizationSystem()).toBe('price');
+    expect(restoredComponent.annualInterestRate()).toBeCloseTo(0.105, 5);
   });
 });

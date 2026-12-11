@@ -1,51 +1,18 @@
-import { formatCurrencyBRL, type DirectPlanType, type LaunchDirectFlowConfig } from '../../core';
-import { formatDecimalPtBr, formatPercentPtBr } from './launch-simulator.formatting';
-
-export {
-  buildDirectFlowWhatsAppMessage,
-  formatCompactThousandBRL,
-  formatDecimalPtBr,
-  formatDirectDefaultValueHint,
-  formatDirectEqualPlanLabel,
-  formatDirectHybridPlanLabel,
-  formatDirectInccRateLabel,
-  formatDirectIntermediateCountLabel,
-  formatDirectIntermediateRowLabel,
-  formatDirectMonthList,
-  formatDirectTermSummary,
+import {
+  formatCurrencyBRL,
+  normalizeSearchText,
+  type DirectPlanType,
+  type Lancamento,
+  type LaunchDirectFlowConfig,
+} from '../../core';
+import {
+  DEFAULT_PROPERTY_VALUE,
+  MAX_PROPERTY_VALUE,
+  MIN_PROPERTY_VALUE,
   formatPercentPtBr,
-  getDirectBalancePercent,
-  getPreKeysEquityPercent,
-  type DirectFlowWhatsAppMessageParams,
-} from './launch-simulator.formatting';
+} from './launch-bank-financing.calculations';
 
-export const MIN_PROPERTY_VALUE = 250_000;
-export const MAX_PROPERTY_VALUE = 2_000_000;
-export const PROPERTY_VALUE_STEP = 10_000;
-export const DEFAULT_PROPERTY_VALUE = 450_000;
-export const MAX_ENTRY_RATIO = 0.8;
-export const ANNUAL_INTEREST_RATE = 0.0999;
-export const MONTHLY_INTEREST_RATE = Math.pow(1 + ANNUAL_INTEREST_RATE, 1 / 12) - 1;
-export const INCOME_COMMITMENT_PERCENT = 30;
-export const SUGGESTED_INCOME_MULTIPLIER =
-  Math.round((100 / INCOME_COMMITMENT_PERCENT) * 100) / 100;
-export const BANK_FINANCING_AMORTIZATION_LABEL = 'Tabela Price';
-
-export const DOWN_PAYMENT_PRESETS = [10, 20, 30] as const;
-
-export interface FgtsPreset {
-  readonly value: number;
-  readonly label: string;
-}
-
-export const FGTS_PRESETS: readonly FgtsPreset[] = [
-  { value: 0, label: 'R$ 0' },
-  { value: 30_000, label: 'R$ 30 mil' },
-  { value: 60_000, label: 'R$ 60 mil' },
-  { value: 100_000, label: 'R$ 100 mil' },
-];
-
-export const TERM_YEAR_PRESETS = [20, 30, 35] as const;
+export * from './launch-bank-financing.calculations';
 
 export type SimulatorMode = 'direct' | 'financing' | 'rental';
 export type { DirectPlanType };
@@ -106,23 +73,6 @@ export interface KeysBalanceHandoff {
   readonly termMonths: number;
 }
 
-export interface BankFinancingInput {
-  readonly propertyValue: number;
-  readonly downPaymentPercent: number;
-  readonly fgtsAmount: number;
-  readonly termYears: number;
-}
-
-export interface BankFinancingResult {
-  readonly cashDownPayment: number;
-  readonly maxFgts: number;
-  readonly clampedFgts: number;
-  readonly downPaymentTotal: number;
-  readonly financedAmount: number;
-  readonly estimatedMonthlyPayment: number;
-  readonly suggestedFamilyIncome: number;
-}
-
 export interface ShortStayInput {
   readonly acquisitionValue: number;
   readonly adr: number;
@@ -162,6 +112,14 @@ export function resolveInitialPropertyValue(price: number | undefined): number {
     return clampPropertyValue(price, MIN_PROPERTY_VALUE, MAX_PROPERTY_VALUE);
   }
   return DEFAULT_PROPERTY_VALUE;
+}
+
+export function formatDirectTermSummary(prazosMeses: readonly number[]): string {
+  if (prazosMeses.length === 0) return '';
+  if (prazosMeses.length === 1) return `${prazosMeses[0]} meses`;
+  if (prazosMeses.length === 2) return `${prazosMeses[0]} ou ${prazosMeses[1]} meses`;
+  const head = prazosMeses.slice(0, -1).join(', ');
+  return `${head} ou ${prazosMeses[prazosMeses.length - 1]} meses`;
 }
 
 export function calculateInccFactor(inccRate: number, months: number): number {
@@ -222,42 +180,6 @@ export function calculateDirectFlow(input: DirectFlowInput): DirectFlowResult {
   };
 }
 
-export function calculateBankFinancing(input: BankFinancingInput): BankFinancingResult {
-  const propertyValue = Math.max(0, Number.isFinite(input.propertyValue) ? input.propertyValue : 0);
-  const downPaymentPercent = Math.min(
-    100,
-    Math.max(0, Number.isFinite(input.downPaymentPercent) ? input.downPaymentPercent : 0),
-  );
-  const rawFgts = Number.isFinite(input.fgtsAmount) ? input.fgtsAmount : 0;
-  const termYears = Math.max(0, Number.isFinite(input.termYears) ? input.termYears : 0);
-
-  const cashDownPayment = Math.round(propertyValue * (downPaymentPercent / 100));
-  const maxTotalEntry = Math.round(propertyValue * MAX_ENTRY_RATIO);
-  const maxFgts = Math.max(0, maxTotalEntry - cashDownPayment);
-  const clampedFgts = Math.min(Math.max(0, rawFgts), maxFgts);
-  const downPaymentTotal = cashDownPayment + clampedFgts;
-  const financedAmount = Math.max(0, propertyValue - downPaymentTotal);
-
-  const months = termYears * 12;
-  let estimatedMonthlyPayment = 0;
-  if (financedAmount > 0 && months > 0) {
-    const factor = Math.pow(1 + MONTHLY_INTEREST_RATE, months);
-    estimatedMonthlyPayment = (financedAmount * (MONTHLY_INTEREST_RATE * factor)) / (factor - 1);
-  }
-
-  const suggestedFamilyIncome = Math.round(estimatedMonthlyPayment * SUGGESTED_INCOME_MULTIPLIER);
-
-  return {
-    cashDownPayment,
-    maxFgts,
-    clampedFgts,
-    downPaymentTotal,
-    financedAmount,
-    estimatedMonthlyPayment,
-    suggestedFamilyIncome,
-  };
-}
-
 export function calculateShortStayRental(input: ShortStayInput): ShortStayResult {
   const acquisitionValue = Math.max(
     0,
@@ -284,23 +206,116 @@ export function calculateShortStayRental(input: ShortStayInput): ShortStayResult
   };
 }
 
-export function formatBankFinancingAnnualRateLabel(annualRate = ANNUAL_INTEREST_RATE): string {
-  const pct = Number.isFinite(annualRate) ? Math.round(annualRate * 100 * 100) / 100 : 0;
+export function formatCompactThousandBRL(value: number): string {
+  const thousands = value / 1000;
+  return Number.isInteger(thousands) ? `R$ ${thousands} mil` : formatCurrencyBRL(value);
+}
+
+export function formatDecimalPtBr(value: number, digits = 1): string {
+  return value.toLocaleString('pt-BR', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
+export function getDirectBalancePercent(config: LaunchDirectFlowConfig): number {
+  const raw = 100 - config.sinalPercentual;
+  return Math.max(0, Number.isFinite(raw) ? Math.round(raw * 100) / 100 : 0);
+}
+
+export function getPreKeysEquityPercent(config: LaunchDirectFlowConfig): number {
+  const raw = 100 - config.planoHibridoChavesPercentual;
+  return Math.min(100, Math.max(0, Number.isFinite(raw) ? Math.round(raw * 100) / 100 : 0));
+}
+
+export function formatDirectDefaultValueHint(config: LaunchDirectFlowConfig): string {
+  return `Padrão da tabela: ${formatCompactThousandBRL(config.valorPadrao)}`;
+}
+
+export function formatDirectEqualPlanLabel(config: LaunchDirectFlowConfig): string {
+  return `Mensais iguais (${formatPercentPtBr(getDirectBalancePercent(config))})`;
+}
+
+export function formatDirectIntermediateCountLabel(months: readonly number[]): string {
+  const count = months.length;
+  if (count === 0) return '';
+  const isAnnualSchedule = months.every((month) => month > 0 && month % 12 === 0);
+  if (isAnnualSchedule) {
+    return `${count} ${count === 1 ? 'anual' : 'anuais'}`;
+  }
+  return `${count} ${count === 1 ? 'intermediária' : 'intermediárias'}`;
+}
+
+export function formatDirectMonthList(months: readonly number[]): string {
+  if (months.length === 0) return '';
+  if (months.length === 1) return `mês ${months[0]}`;
+  if (months.length === 2) return `meses ${months[0]} e ${months[1]}`;
+  const head = months.slice(0, -1).join(', ');
+  return `meses ${head} e ${months[months.length - 1]}`;
+}
+
+export function formatDirectIntermediateRowLabel(months: readonly number[]): string {
+  if (months.length === 0) return '';
+  return `${formatDirectIntermediateCountLabel(months)} (${formatDirectMonthList(months)})`;
+}
+
+export function formatDirectHybridPlanLabel(config: LaunchDirectFlowConfig): string {
+  const parts: string[] = [`Mensais (${formatPercentPtBr(config.planoHibridoMensalPercentual)})`];
+  const intermediateLabel = formatDirectIntermediateCountLabel(config.planoHibridoAnuaisMeses);
+  if (intermediateLabel) {
+    parts.push(intermediateLabel);
+  }
+  if (config.planoHibridoChavesPercentual > 0) {
+    parts.push(`chaves (${formatPercentPtBr(config.planoHibridoChavesPercentual)})`);
+  }
+  return parts.join(' + ');
+}
+
+export function formatDirectInccRateLabel(inccAnnualRate: number): string {
+  const pct = Number.isFinite(inccAnnualRate) ? Math.round(inccAnnualRate * 100 * 100) / 100 : 0;
   return `${formatPercentPtBr(pct)} a.a.`;
 }
 
-export function formatBankFinancingSuggestedIncomeLabel(
-  incomeCommitmentPercent = INCOME_COMMITMENT_PERCENT,
-): string {
-  return `Renda familiar sugerida (até ${formatPercentPtBr(incomeCommitmentPercent)})`;
+export interface DirectFlowWhatsAppMessageParams {
+  readonly item: Pick<Lancamento, 'nome' | 'bairro' | 'badge'>;
+  readonly config: LaunchDirectFlowConfig;
+  readonly planType: DirectPlanType;
+  readonly termMonths: number;
+  readonly inccRate: number;
+  readonly formattedValue: string;
+  readonly formattedSinalInstallment: string;
+  readonly formattedMonthlyBase: string;
 }
 
-export function formatBankFinancingAnnouncement(result: BankFinancingResult): string {
-  const monthlyPayment = formatCurrencyBRL(Math.round(result.estimatedMonthlyPayment));
-  const financedAmount = formatCurrencyBRL(result.financedAmount);
-  const downPaymentTotal = formatCurrencyBRL(result.downPaymentTotal);
-  const annualRate = formatPercentPtBr(ANNUAL_INTEREST_RATE * 100);
-  return `Parcela estimada de ${monthlyPayment} por mês (${annualRate} ao ano na ${BANK_FINANCING_AMORTIZATION_LABEL}). Valor financiado de ${financedAmount}, entrada total de ${downPaymentTotal}.`;
+export function buildDirectFlowWhatsAppMessage(params: DirectFlowWhatsAppMessageParams): string {
+  const {
+    item,
+    config,
+    planType,
+    termMonths,
+    inccRate,
+    formattedValue,
+    formattedSinalInstallment,
+    formattedMonthlyBase,
+  } = params;
+  const rawPlanLabel =
+    planType === 'equal' ? formatDirectEqualPlanLabel(config) : formatDirectHybridPlanLabel(config);
+  const planLabel = rawPlanLabel.charAt(0).toLowerCase() + rawPlanLabel.slice(1);
+  const inccLabel =
+    inccRate > 0 ? `INCC simulado ${formatDirectInccRateLabel(inccRate)}` : 'valores nominais';
+  const normalizedContext = normalizeSearchText(`${item.badge} ${config.modelo}`);
+  const isPreLaunchCostPrice =
+    normalizedContext.includes('pre-lancamento') || normalizedContext.includes('preco de custo');
+  const closingCopy = isPreLaunchCostPrice
+    ? 'Gostaria de conferir a tabela oficial de pré-lançamento a preço de custo.'
+    : 'Gostaria de conferir a tabela atualizada e as condições comerciais.';
+
+  return (
+    `Oi! Simulei o fluxo direto do ${item.nome} (${item.bairro}): ` +
+    `referência de ${formattedValue}, sinal em ${config.sinalParcelas}× de ${formattedSinalInstallment}, ` +
+    `plano ${planLabel} em ${termMonths} meses (${formattedMonthlyBase}/mês, ${inccLabel}). ` +
+    closingCopy
+  );
 }
 
 export function formatDirectFlowAnnouncement(

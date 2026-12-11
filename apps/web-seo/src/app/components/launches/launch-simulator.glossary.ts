@@ -5,8 +5,9 @@ export type SimulatorGlossaryTermId =
   | 'incc'
   | 'ipca'
   | 'itbi'
+  | 'sac'
+  | 'price'
   | 'juros-remuneratorios'
-  | 'tabela-price'
   | 'tr'
   | 'mip-dfi'
   | 'opex'
@@ -43,19 +44,26 @@ export const SIMULATOR_GLOSSARY: Record<SimulatorGlossaryTermId, SimulatorGlossa
       'ITBI: imposto municipal pago na transferência do imóvel para o nome do comprador, calculado sobre o valor da compra.',
     matchers: ['itbi'],
   },
+  sac: {
+    id: 'sac',
+    label: 'SAC',
+    definition:
+      'SAC (Sistema de Amortização Constante): a amortização da dívida é fixa todo mês e os juros caem sobre o saldo devedor, fazendo as parcelas começarem maiores e diminuírem ao longo do prazo.',
+    matchers: ['sac', 'tabela sac'],
+  },
+  price: {
+    id: 'price',
+    label: 'Price',
+    definition:
+      'Tabela Price: as parcelas são fixas ao longo de todo o financiamento (sem considerar correção monetária), começando menores que na SAC, mas com mais juros pagos no total.',
+    matchers: ['price', 'tabela price'],
+  },
   'juros-remuneratorios': {
     id: 'juros-remuneratorios',
     label: 'Juros remuneratórios',
     definition:
       'Juros remuneratórios: juros cobrados sobre o capital emprestado ao longo do tempo, além da correção monetária. No fluxo direto durante a obra, não há incidência.',
     matchers: ['juros remuneratorios'],
-  },
-  'tabela-price': {
-    id: 'tabela-price',
-    label: 'Tabela Price',
-    definition:
-      'Tabela Price: sistema de amortização com parcelas iniciais fixas (sem contar correção monetária), diferente da tabela SAC, em que as parcelas começam mais altas e diminuem ao longo do prazo.',
-    matchers: ['tabela price'],
   },
   tr: {
     id: 'tr',
@@ -103,12 +111,13 @@ export const SIMULATOR_GLOSSARY: Record<SimulatorGlossaryTermId, SimulatorGlossa
 
 const GLOSSARY_SCAN_ORDER: readonly SimulatorGlossaryTermId[] = [
   'juros-remuneratorios',
-  'tabela-price',
   'tr',
   'mip-dfi',
   'incc',
   'ipca',
   'itbi',
+  'sac',
+  'price',
   'pre-ir',
   'opex',
   'capex',
