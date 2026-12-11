@@ -864,87 +864,123 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
     const fixture = TestBed.createComponent(FavoritesTrayComponent);
     const component = fixture.componentInstance;
     const favoritesService = TestBed.inject(FavoritesService);
-    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
-    dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
-    dialog.close = vi.fn(() => dialog.removeAttribute('open'));
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
 
-    // Dynamic viewport height on <dialog>
-    expect(dialog.classList.contains('max-h-[88dvh]')).toBe(true);
-    expect(dialog.classList.contains('max-h-[90vh]')).toBe(false);
+    try {
+      const dialog = hostEl.querySelector('dialog') as HTMLDialogElement;
+      dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
+      dialog.close = vi.fn(() => dialog.removeAttribute('open'));
 
-    // 1 saved launch on mobile -> singular copy + split scrolling thumbnails and sticky identity headers
-    favoritesService.toggle('prime-view');
-    await fixture.whenStable();
-    component.open();
-    await fixture.whenStable();
+      // Dynamic viewport height on <dialog>
+      expect(dialog.classList.contains('max-h-[88dvh]')).toBe(true);
+      expect(dialog.classList.contains('max-h-[90vh]')).toBe(false);
 
-    const footer = dialog.querySelector('footer');
-    expect(footer?.classList.contains('pb-[calc(1rem+env(safe-area-inset-bottom,0px))]')).toBe(
-      true,
-    );
+      // 1 saved launch on mobile -> singular copy + split scrolling thumbnails and sticky identity headers
+      favoritesService.toggle('prime-view');
+      await fixture.whenStable();
+      component.open();
+      await fixture.whenStable();
 
-    const mobileThumbnails = dialog.querySelector('[data-testid="mobile-comparison-thumbnails"]');
-    const mobileHeaders = dialog.querySelector('[data-testid="mobile-comparison-headers"]');
-    expect(mobileThumbnails).not.toBeNull();
-    expect(mobileThumbnails?.classList.contains('sticky')).toBe(false);
-    expect(mobileThumbnails?.querySelectorAll('img').length).toBe(1);
-    expect(mobileHeaders?.classList.contains('sticky')).toBe(true);
-    expect(mobileHeaders?.classList.contains('top-0')).toBe(true);
-    expect(mobileHeaders?.classList.contains('z-20')).toBe(true);
-    expect(mobileHeaders?.classList.contains('bg-elevated')).toBe(true);
-    expect(mobileHeaders?.querySelectorAll('img').length).toBe(0);
+      const footer = dialog.querySelector('footer');
+      expect(footer?.classList.contains('pb-[calc(1rem+env(safe-area-inset-bottom,0px))]')).toBe(
+        true,
+      );
 
-    const shareButtonSingle = footer?.querySelector<HTMLButtonElement>('app-share-button button');
-    const whatsappLinkSingle = footer?.querySelector<HTMLAnchorElement>('a[href]');
-    expect(shareButtonSingle?.getAttribute('aria-label')).toBe(
-      'Compartilhar link do lançamento salvo',
-    );
-    expect(whatsappLinkSingle?.textContent?.trim()).toBe(
-      'Receber plantas e condições no meu WhatsApp',
-    );
-    expect(decodeURIComponent(component.whatsappComparatorHref())).toContain(
-      'as plantas, tabela e condições no meu WhatsApp',
-    );
+      const mobileThumbnails = dialog.querySelector('[data-testid="mobile-comparison-thumbnails"]');
+      const mobileHeaders = dialog.querySelector('[data-testid="mobile-comparison-headers"]');
+      expect(mobileThumbnails).not.toBeNull();
+      expect(mobileThumbnails?.classList.contains('sticky')).toBe(false);
+      expect(mobileThumbnails?.querySelectorAll('img').length).toBe(1);
+      expect(mobileHeaders?.classList.contains('sticky')).toBe(true);
+      expect(mobileHeaders?.classList.contains('top-0')).toBe(true);
+      expect(mobileHeaders?.classList.contains('z-20')).toBe(true);
+      expect(mobileHeaders?.classList.contains('bg-elevated')).toBe(true);
+      expect(mobileHeaders?.querySelectorAll('img').length).toBe(0);
 
-    // Switch to desktop with 1 saved launch -> Detalhes corner cell + split thead
-    media.trigger(false);
-    await fixture.whenStable();
+      const shareButtonSingle = footer?.querySelector<HTMLButtonElement>('app-share-button button');
+      const whatsappLinkSingle = footer?.querySelector<HTMLAnchorElement>('a[href]');
+      expect(shareButtonSingle?.getAttribute('aria-label')).toBe(
+        'Compartilhar link do lançamento salvo',
+      );
+      expect(whatsappLinkSingle?.textContent?.trim()).toBe(
+        'Receber plantas e condições no meu WhatsApp',
+      );
+      expect(decodeURIComponent(component.whatsappComparatorHref())).toContain(
+        'as plantas, tabela e condições no meu WhatsApp',
+      );
 
-    const desktopThumbRow = dialog.querySelector('[data-testid="desktop-comparison-thumbnails"]');
-    const desktopHeaderRow = dialog.querySelector('[data-testid="desktop-comparison-headers"]');
-    expect(desktopThumbRow).not.toBeNull();
-    expect(desktopThumbRow?.querySelectorAll('img').length).toBe(1);
-    expect(desktopHeaderRow).not.toBeNull();
-    expect(desktopHeaderRow?.querySelectorAll('img').length).toBe(0);
+      // Switch to desktop with 1 saved launch -> single table, Detalhes corner cell + split thead
+      media.trigger(false);
+      await fixture.whenStable();
 
-    const desktopHeaderCells = desktopHeaderRow?.querySelectorAll('th') ?? [];
-    const cornerCell = desktopHeaderCells[0];
-    const firstLaunchCell = desktopHeaderCells[1];
-    expect(cornerCell?.textContent?.trim()).toBe('Detalhes');
-    expect(cornerCell?.classList.contains('sticky')).toBe(true);
-    expect(cornerCell?.classList.contains('top-0')).toBe(true);
-    expect(cornerCell?.classList.contains('left-0')).toBe(true);
-    expect(cornerCell?.classList.contains('z-30')).toBe(true);
-    expect(cornerCell?.classList.contains('bg-elevated')).toBe(true);
-    expect(firstLaunchCell?.classList.contains('sticky')).toBe(true);
-    expect(firstLaunchCell?.classList.contains('top-0')).toBe(true);
-    expect(firstLaunchCell?.classList.contains('z-20')).toBe(true);
-    expect(firstLaunchCell?.classList.contains('bg-elevated')).toBe(true);
+      expect(dialog.querySelectorAll('table').length).toBe(1);
+      expect(dialog.querySelectorAll('button[aria-label^="Remover "]').length).toBe(
+        component.savedCount(),
+      );
 
-    // Add 2nd saved launch -> plural comparison copy restored
-    favoritesService.toggle('upside-square');
-    await fixture.whenStable();
+      const desktopThumbRow = dialog.querySelector('[data-testid="desktop-comparison-thumbnails"]');
+      const desktopHeaderRow = dialog.querySelector('[data-testid="desktop-comparison-headers"]');
+      expect(desktopThumbRow).not.toBeNull();
+      expect(desktopThumbRow?.querySelectorAll('img').length).toBe(1);
+      expect(desktopThumbRow?.querySelector('a')?.classList.contains('max-w-xs')).toBe(true);
+      expect(desktopHeaderRow).not.toBeNull();
+      expect(desktopHeaderRow?.querySelectorAll('img').length).toBe(0);
 
-    const cornerCellPlural = dialog.querySelector('[data-testid="desktop-comparison-headers"] th');
-    const shareButtonPlural = footer?.querySelector<HTMLButtonElement>('app-share-button button');
-    const whatsappLinkPlural = footer?.querySelector<HTMLAnchorElement>('a[href]');
-    expect(cornerCellPlural?.textContent?.trim()).toBe('Comparativo');
-    expect(shareButtonPlural?.getAttribute('aria-label')).toBe('Compartilhar link do comparativo');
-    expect(whatsappLinkPlural?.textContent?.trim()).toBe(
-      'Receber esse comparativo no meu WhatsApp',
-    );
-    expect(decodeURIComponent(component.whatsappComparatorHref())).toContain(
-      'Pode me enviar esse comparativo no meu WhatsApp?',
-    );
+      const desktopHeaderCells = desktopHeaderRow?.querySelectorAll('th') ?? [];
+      const cornerCell = desktopHeaderCells[0];
+      const firstLaunchCell = desktopHeaderCells[1];
+      expect(cornerCell?.textContent?.trim()).toBe('Detalhes');
+      expect(cornerCell?.classList.contains('sticky')).toBe(true);
+      expect(cornerCell?.classList.contains('top-0')).toBe(true);
+      expect(cornerCell?.classList.contains('left-0')).toBe(true);
+      expect(cornerCell?.classList.contains('z-30')).toBe(true);
+      expect(cornerCell?.classList.contains('bg-elevated')).toBe(true);
+      expect(firstLaunchCell?.classList.contains('sticky')).toBe(true);
+      expect(firstLaunchCell?.classList.contains('top-0')).toBe(true);
+      expect(firstLaunchCell?.classList.contains('z-20')).toBe(true);
+      expect(firstLaunchCell?.classList.contains('bg-elevated')).toBe(true);
+
+      // Add 2nd saved launch -> plural comparison copy restored and single table with 2 remove buttons
+      favoritesService.toggle('upside-square');
+      await fixture.whenStable();
+
+      expect(dialog.querySelectorAll('table').length).toBe(1);
+      const desktopRemoveButtons = Array.from(
+        dialog.querySelectorAll<HTMLButtonElement>('button[aria-label^="Remover "]'),
+      );
+      expect(desktopRemoveButtons.length).toBe(component.savedCount());
+      expect(desktopRemoveButtons[0]?.classList.contains('min-w-[44px]')).toBe(true);
+
+      const cornerCellPlural = dialog.querySelector(
+        '[data-testid="desktop-comparison-headers"] th',
+      );
+      const shareButtonPlural = footer?.querySelector<HTMLButtonElement>('app-share-button button');
+      const whatsappLinkPlural = footer?.querySelector<HTMLAnchorElement>('a[href]');
+      expect(cornerCellPlural?.textContent?.trim()).toBe('Comparativo');
+      expect(shareButtonPlural?.getAttribute('aria-label')).toBe(
+        'Compartilhar link do comparativo',
+      );
+      expect(whatsappLinkPlural?.textContent?.trim()).toBe(
+        'Receber esse comparativo no meu WhatsApp',
+      );
+      expect(decodeURIComponent(component.whatsappComparatorHref())).toContain(
+        'Pode me enviar esse comparativo no meu WhatsApp?',
+      );
+
+      // Removing a launch on desktop hands off focus to the adjacent remaining remove button
+      desktopRemoveButtons[0]?.focus();
+      desktopRemoveButtons[0]?.click();
+      await fixture.whenStable();
+
+      const remainingRemoveButtons = Array.from(
+        dialog.querySelectorAll<HTMLButtonElement>('button[aria-label^="Remover "]'),
+      );
+      expect(remainingRemoveButtons.length).toBe(component.savedCount());
+      expect(remainingRemoveButtons.length).toBe(1);
+      expect(document.activeElement).toBe(remainingRemoveButtons[0]);
+    } finally {
+      hostEl.remove();
+    }
   });
 });

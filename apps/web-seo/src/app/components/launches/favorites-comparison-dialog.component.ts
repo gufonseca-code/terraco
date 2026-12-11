@@ -148,10 +148,9 @@ export class FavoritesComparisonDialogComponent {
         const closeButton = this.closeButtonRef()?.nativeElement ?? null;
         const prevMobilePairButton = this.prevMobilePairButtonRef()?.nativeElement ?? null;
         const nextMobilePairButton = this.nextMobilePairButtonRef()?.nativeElement ?? null;
-        const removeButtons = [
-          ...this.removeButtons().map((ref) => ref.nativeElement),
-          ...(this.comparisonTableRef()?.getRemoveButtonElements() ?? []),
-        ];
+        const removeButtons = this.isMobileViewport()
+          ? this.removeButtons().map((ref) => ref.nativeElement)
+          : (this.comparisonTableRef()?.getRemoveButtonElements() ?? []);
         // Track mobileStartIndex so boundary pagination focus runs after the view updates.
         this.mobileStartIndex();
 

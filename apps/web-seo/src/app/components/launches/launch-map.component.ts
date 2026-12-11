@@ -316,7 +316,6 @@ export class LaunchMapComponent {
       coarsePointer,
       isInteractive: () =>
         !this.destroyed && this.mapStateSignal() === 'ready' && !!this.mapInstance,
-      getMode: () => this.mode(),
       setDraggingEnabled: (enabled) =>
         enabled ? this.mapInstance?.dragging?.enable() : this.mapInstance?.dragging?.disable(),
       onZoomIn: () => this.zoomIn(),
