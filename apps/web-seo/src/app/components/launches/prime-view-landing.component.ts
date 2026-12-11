@@ -103,11 +103,11 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
       <!-- Primeira dobra limpa e protagonista sobre #FAF8F4 -->
       <section
         aria-labelledby="launch-heading"
-        class="bg-canvas pt-3 pb-6 sm:pt-7 sm:pb-10 lg:pt-10 lg:pb-12"
+        class="bg-canvas pt-2 pb-6 sm:pt-7 sm:pb-10 lg:pt-10 lg:pb-12"
       >
         <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div
-            class="terraco-reveal mb-2.5 flex flex-wrap items-center justify-between gap-3 sm:mb-5"
+            class="terraco-reveal mb-1.5 flex flex-wrap items-center justify-between gap-3 sm:mb-5"
           >
             <nav aria-label="Navegação estrutural">
               <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
@@ -143,7 +143,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
           </div>
 
           <div
-            class="terraco-reveal-delay grid gap-3.5 sm:gap-7 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-12"
+            class="terraco-reveal-delay grid gap-2.5 sm:gap-7 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-12"
           >
             <!-- Mosaico fotográfico protagonista -->
             <div class="lg:col-span-7">
@@ -152,8 +152,8 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                   [class.terraco-skeleton]="!heroImg.loaded()"
                   [class]="
                     heroSecondaryImages().length > 0
-                      ? 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-9 lg:rounded-[24px]'
-                      : 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-12 lg:rounded-[24px]'
+                      ? 'group relative aspect-[11/5] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-9 lg:rounded-[24px]'
+                      : 'group relative aspect-[11/5] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-12 lg:rounded-[24px]'
                   "
                 >
                   <img
@@ -224,6 +224,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                           [alt]="preview.alt"
                           [attr.width]="preview.width ?? null"
                           [attr.height]="preview.height ?? null"
+                          loading="lazy"
                           decoding="async"
                           class="h-full w-full rounded-[18px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
                         />
@@ -235,8 +236,8 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
             </div>
 
             <!-- Painel editorial e CTA único em Terracota -->
-            <div class="flex min-w-0 flex-col gap-2.5 sm:gap-4 lg:col-span-5">
-              <div class="space-y-1.5">
+            <div class="flex min-w-0 flex-col gap-2 sm:gap-4 lg:col-span-5">
+              <div class="space-y-1 sm:space-y-1.5">
                 <div class="flex flex-wrap items-center gap-2">
                   <p class="text-[13px] font-normal text-ink-muted sm:text-[14px]">
                     @if (bairroGuideSlug(); as guideSlug) {
@@ -276,7 +277,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
 
               <!-- Ficha técnica dinâmica (somente campos disponíveis) -->
               <dl
-                class="grid grid-cols-2 gap-x-3 gap-y-1.5 border-y border-border-subtle py-2 sm:gap-x-5 sm:gap-y-3 sm:py-3.5"
+                class="grid grid-cols-2 gap-x-3 gap-y-1 border-y border-border-subtle py-1.5 sm:gap-x-5 sm:gap-y-3 sm:py-3.5"
               >
                 @for (metric of heroMetrics(); track metric.label) {
                   <div class="sm:space-y-0.5">
