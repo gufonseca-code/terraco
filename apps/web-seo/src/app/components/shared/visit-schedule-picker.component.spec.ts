@@ -266,7 +266,7 @@ describe('VisitSchedulePickerComponent', () => {
     expect(emissions).toHaveLength(0);
   });
 
-  it('renders Formato da visita and Período with M3 connected button groups and Melhor dia with chips in dark and light tones', async () => {
+  it('renders Formato da visita and Período with stack-sm M3 connected button groups and Melhor dia with chips in dark and light tones', async () => {
     for (const tone of ['dark', 'light'] as const) {
       const fixture = setup(tone);
       await fixture.whenStable();
@@ -276,20 +276,35 @@ describe('VisitSchedulePickerComponent', () => {
       const dateGroup = host.querySelector('[data-testid="visit-picker-date-group"]');
       const windowGroup = host.querySelector('[data-testid="visit-picker-window-group"]');
 
-      expect(formatGroup?.classList.contains('terraco-m3-group')).toBe(true);
-      expect(windowGroup?.classList.contains('terraco-m3-group')).toBe(true);
+      expect(formatGroup?.classList.contains('terraco-m3-group-stack-sm')).toBe(true);
+      expect(formatGroup?.classList.contains('terraco-m3-group')).toBe(false);
+      expect(windowGroup?.classList.contains('terraco-m3-group-stack-sm')).toBe(true);
+      expect(windowGroup?.classList.contains('terraco-m3-group')).toBe(false);
       expect(dateGroup?.classList.contains('terraco-m3-group')).toBe(false);
+      expect(dateGroup?.classList.contains('terraco-m3-group-stack-sm')).toBe(false);
 
       const formatButtons = Array.from(host.querySelectorAll('[data-visit-format]'));
       const dateButtons = Array.from(host.querySelectorAll('[data-visit-date]'));
       const windowButtons = Array.from(host.querySelectorAll('[data-visit-window]'));
 
-      expect(formatButtons.every((btn) => btn.classList.contains('terraco-m3-group-item'))).toBe(
-        true,
-      );
-      expect(windowButtons.every((btn) => btn.classList.contains('terraco-m3-group-item'))).toBe(
-        true,
-      );
+      expect(
+        formatButtons.every(
+          (btn) =>
+            btn.classList.contains('terraco-m3-group-item') &&
+            !btn.classList.contains('w-auto') &&
+            btn.classList.contains('justify-center') &&
+            btn.classList.contains('text-center'),
+        ),
+      ).toBe(true);
+      expect(
+        windowButtons.every(
+          (btn) =>
+            btn.classList.contains('terraco-m3-group-item') &&
+            !btn.classList.contains('w-auto') &&
+            btn.classList.contains('justify-center') &&
+            btn.classList.contains('text-center'),
+        ),
+      ).toBe(true);
       expect(dateButtons.every((btn) => btn.classList.contains('terraco-m3-chip'))).toBe(true);
       expect(host.querySelector('[data-testid="visit-picker-venue-hint"]')).not.toBeNull();
       expect(

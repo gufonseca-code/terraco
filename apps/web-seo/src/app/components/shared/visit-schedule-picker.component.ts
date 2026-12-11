@@ -43,9 +43,9 @@ let nextPickerInstanceId = 0;
         <div
           role="group"
           appM3Group
+          layout="stack-sm"
           [attr.aria-labelledby]="formatLabelId"
           data-testid="visit-picker-format-group"
-          class="items-center"
         >
           @for (option of formatOptions(); track option.key) {
             @let active = selectedFormatKey() === option.key;
@@ -57,7 +57,7 @@ let nextPickerInstanceId = 0;
               (click)="selectFormat(option.key)"
               [attr.aria-pressed]="active"
               [attr.data-visit-format]="option.key"
-              class="inline-flex min-h-[44px] w-auto items-center px-3.5 py-2 text-left text-ui-meta leading-ui-meta lg:min-h-[38px]"
+              class="inline-flex min-h-[44px] items-center justify-center px-3.5 py-2 text-center text-ui-meta leading-ui-meta lg:min-h-[38px]"
             >
               <span>{{ option.label }}</span>
             </button>
@@ -97,9 +97,9 @@ let nextPickerInstanceId = 0;
         <div
           role="group"
           appM3Group
+          layout="stack-sm"
           [attr.aria-labelledby]="windowLabelId"
           data-testid="visit-picker-window-group"
-          class="items-center"
         >
           @for (option of windowOptions; track option.key) {
             @let active = selectedWindowKey() === option.key;
@@ -111,7 +111,7 @@ let nextPickerInstanceId = 0;
               (click)="selectWindow(option.key)"
               [attr.aria-pressed]="active"
               [attr.data-visit-window]="option.key"
-              class="type-numeric inline-flex min-h-[44px] w-auto items-center px-3.5 py-2 text-left text-ui-meta leading-ui-meta lg:min-h-[38px]"
+              class="type-numeric inline-flex min-h-[44px] items-center justify-center px-3.5 py-2 text-center text-ui-meta leading-ui-meta lg:min-h-[38px]"
             >
               <span>{{ option.label }}</span>
             </button>
