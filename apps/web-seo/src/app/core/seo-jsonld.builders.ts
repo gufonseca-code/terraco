@@ -22,6 +22,29 @@ import { buildCanonicalUrl, toAbsoluteUrl } from './url.utils';
 
 export type LaunchOfferAvailability = 'https://schema.org/InStock' | 'https://schema.org/PreOrder';
 
+interface BreadcrumbItem {
+  readonly name: string;
+  readonly item: string;
+}
+
+interface CollectionListItem {
+  readonly url: string;
+  readonly name: string;
+}
+
+interface CollectionPageConfig {
+  readonly path: string;
+  readonly name: string;
+  readonly description: string;
+  readonly breadcrumbLabel: string;
+  readonly items: readonly CollectionListItem[];
+}
+
+interface FaqEntry {
+  readonly pergunta: string;
+  readonly resposta: string;
+}
+
 const READY_TO_MOVE_PATTERN = /\b(pronto|pronta|imediata|imediato|entregue)\b/;
 const ISO_DATE_PATTERN =
   /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/;
@@ -271,6 +294,123 @@ function extractLaunchAmenities(item: Pick<Lancamento, 'pilares' | 'diferenciais
   return Array.from(seen);
 }
 
+function buildBrlOffer(
+  price: number | undefined,
+  availability: LaunchOfferAvailability,
+  url: string,
+): Record<string, unknown> | undefined {
+  if (typeof price !== 'number') {
+    return undefined;
+  }
+
+  return {
+    '@type': 'Offer',
+    priceCurrency: 'BRL',
+    price,
+    availability,
+    url,
+  };
+}
+
+function buildProviderReference(): Record<string, unknown> {
+  return {
+    '@id': ORGANIZATION_ID,
+  };
+}
+
+function buildBreadcrumbList(items: readonly BreadcrumbItem[]): Record<string, unknown> {
+  const trail: readonly BreadcrumbItem[] = [{ name: 'Início', item: SITE_URL }, ...items];
+
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: trail.map((entry, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: entry.name,
+      item: entry.item,
+    })),
+  };
+}
+
+function buildFaqPage(faqs: readonly FaqEntry[]): Record<string, unknown> {
+  return {
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.pergunta,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.resposta,
+      },
+    })),
+  };
+}
+
+function buildCollectionPageJsonLd(config: CollectionPageConfig): Record<string, unknown> {
+  const collectionUrl = buildCanonicalUrl(config.path);
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${collectionUrl}#collection`,
+        url: collectionUrl,
+        name: config.name,
+        description: config.description,
+        inLanguage: 'pt-BR',
+        isPartOf: {
+          '@id': WEBSITE_ID,
+        },
+        ...(config.items.length > 0
+          ? {
+              mainEntity: {
+                '@type': 'ItemList',
+                numberOfItems: config.items.length,
+                itemListElement: config.items.map((entry, index) => ({
+                  '@type': 'ListItem',
+                  position: index + 1,
+                  url: entry.url,
+                  name: entry.name,
+                })),
+              },
+            }
+          : {}),
+      },
+      buildBreadcrumbList([{ name: config.breadcrumbLabel, item: collectionUrl }]),
+    ],
+  };
+}
+
+function buildLaunchListItem(
+  launch: LancamentoSummary,
+  position: number,
+  imageUrl: string,
+): Record<string, unknown> {
+  const launchUrl = buildCanonicalUrl(`/lancamentos/${launch.slug}`);
+  const offers = buildBrlOffer(
+    launch.precoAPartirDe,
+    resolveLaunchOfferAvailability(launch),
+    launchUrl,
+  );
+
+  return {
+    '@type': 'ListItem',
+    position,
+    name: launch.nome,
+    url: launchUrl,
+    item: {
+      '@type': 'RealEstateListing',
+      name: `${launch.nome} — ${launch.bairro}, ${launch.cidade}`,
+      description: launch.resumo,
+      url: launchUrl,
+      image: imageUrl,
+      ...(offers ? { offers } : {}),
+      provider: buildProviderReference(),
+    },
+  };
+}
+
 function buildLaunchOfferNode(
   item: Lancamento,
   pageUrl: string,
@@ -317,13 +457,7 @@ function buildLaunchOfferNode(
     };
   }
 
-  return {
-    '@type': 'Offer',
-    priceCurrency: 'BRL',
-    price: item.precoAPartirDe,
-    availability,
-    url: pageUrl,
-  };
+  return buildBrlOffer(item.precoAPartirDe, availability, pageUrl);
 }
 
 export function buildHomeJsonLd(description: string): Record<string, unknown> {
@@ -390,110 +524,32 @@ export function buildLancamentosJsonLd(
   description: string,
   lancamentos: readonly LancamentoSummary[],
 ): Record<string, unknown> {
-  const collectionUrl = buildCanonicalUrl('/lancamentos');
-
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'CollectionPage',
-        '@id': `${collectionUrl}#collection`,
-        url: collectionUrl,
-        name: `Lançamentos em Belo Horizonte | ${SITE_NAME}`,
-        description,
-        inLanguage: 'pt-BR',
-        isPartOf: {
-          '@id': WEBSITE_ID,
-        },
-        ...(lancamentos.length > 0
-          ? {
-              mainEntity: {
-                '@type': 'ItemList',
-                numberOfItems: lancamentos.length,
-                itemListElement: lancamentos.map((item, index) => ({
-                  '@type': 'ListItem',
-                  position: index + 1,
-                  url: buildCanonicalUrl(`/lancamentos/${item.slug}`),
-                  name: `${item.nome} — ${item.bairro}, ${item.cidade}`,
-                })),
-              },
-            }
-          : {}),
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Início',
-            item: SITE_URL,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Lançamentos',
-            item: collectionUrl,
-          },
-        ],
-      },
-    ],
-  };
+  return buildCollectionPageJsonLd({
+    path: '/lancamentos',
+    name: `Lançamentos em Belo Horizonte | ${SITE_NAME}`,
+    description,
+    breadcrumbLabel: 'Lançamentos',
+    items: lancamentos.map((item) => ({
+      url: buildCanonicalUrl(`/lancamentos/${item.slug}`),
+      name: `${item.nome} — ${item.bairro}, ${item.cidade}`,
+    })),
+  });
 }
 
 export function buildBairrosJsonLd(
   description: string,
   bairros: readonly BairroSummary[],
 ): Record<string, unknown> {
-  const collectionUrl = buildCanonicalUrl('/bairros');
-
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'CollectionPage',
-        '@id': `${collectionUrl}#collection`,
-        url: collectionUrl,
-        name: `Bairros em Belo Horizonte | ${SITE_NAME}`,
-        description,
-        inLanguage: 'pt-BR',
-        isPartOf: {
-          '@id': WEBSITE_ID,
-        },
-        ...(bairros.length > 0
-          ? {
-              mainEntity: {
-                '@type': 'ItemList',
-                numberOfItems: bairros.length,
-                itemListElement: bairros.map((bairro, index) => ({
-                  '@type': 'ListItem',
-                  position: index + 1,
-                  url: buildCanonicalUrl(`/bairros/${bairro.slug}`),
-                  name: `${bairro.nome} (${bairro.regiao}) — ${bairro.cidade}`,
-                })),
-              },
-            }
-          : {}),
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Início',
-            item: SITE_URL,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Bairros',
-            item: collectionUrl,
-          },
-        ],
-      },
-    ],
-  };
+  return buildCollectionPageJsonLd({
+    path: '/bairros',
+    name: `Bairros em Belo Horizonte | ${SITE_NAME}`,
+    description,
+    breadcrumbLabel: 'Bairros',
+    items: bairros.map((bairro) => ({
+      url: buildCanonicalUrl(`/bairros/${bairro.slug}`),
+      name: `${bairro.nome} (${bairro.regiao}) — ${bairro.cidade}`,
+    })),
+  });
 }
 
 export function buildBairroJsonLd(
@@ -565,40 +621,11 @@ export function buildBairroJsonLd(
       containedInPlace,
       ...(geoNode ? { geo: geoNode } : {}),
     },
-    {
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: 'Início',
-          item: SITE_URL,
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: 'Bairros',
-          item: buildCanonicalUrl('/bairros'),
-        },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: bairro.nome,
-          item: pageUrl,
-        },
-      ],
-    },
-    {
-      '@type': 'FAQPage',
-      mainEntity: bairro.faqs.map((faq) => ({
-        '@type': 'Question',
-        name: faq.pergunta,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: faq.resposta,
-        },
-      })),
-    },
+    buildBreadcrumbList([
+      { name: 'Bairros', item: buildCanonicalUrl('/bairros') },
+      { name: bairro.nome, item: pageUrl },
+    ]),
+    buildFaqPage(bairro.faqs),
   ];
 
   if (launches.length > 0) {
@@ -607,38 +634,9 @@ export function buildBairroJsonLd(
       name: `Lançamentos imobiliários em ${bairro.nome}, ${bairro.cidade}`,
       url: pageUrl,
       numberOfItems: launches.length,
-      itemListElement: launches.map((launch, index) => {
-        const launchUrl = buildCanonicalUrl(`/lancamentos/${launch.slug}`);
-        const imageUrl = toAbsoluteUrl(launch.imagem);
-
-        return {
-          '@type': 'ListItem',
-          position: index + 1,
-          name: launch.nome,
-          url: launchUrl,
-          item: {
-            '@type': 'RealEstateListing',
-            name: `${launch.nome} — ${launch.bairro}, ${launch.cidade}`,
-            description: launch.resumo,
-            url: launchUrl,
-            image: imageUrl,
-            ...(typeof launch.precoAPartirDe === 'number'
-              ? {
-                  offers: {
-                    '@type': 'Offer',
-                    price: launch.precoAPartirDe,
-                    priceCurrency: 'BRL',
-                    availability: resolveLaunchOfferAvailability(launch),
-                    url: launchUrl,
-                  },
-                }
-              : {}),
-            provider: {
-              '@id': ORGANIZATION_ID,
-            },
-          },
-        };
-      }),
+      itemListElement: launches.map((launch, index) =>
+        buildLaunchListItem(launch, index + 1, toAbsoluteUrl(launch.imagem)),
+      ),
     });
   }
 
@@ -670,23 +668,7 @@ export function buildLegalJsonLd(
           '@id': WEBSITE_ID,
         },
       },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Início',
-            item: SITE_URL,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: breadcrumbLabel,
-            item: pageUrl,
-          },
-        ],
-      },
+      buildBreadcrumbList([{ name: breadcrumbLabel, item: pageUrl }]),
     ],
   };
 }
@@ -706,29 +688,10 @@ export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
       : undefined;
 
   const graph: Record<string, unknown>[] = [
-    {
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: 'Início',
-          item: SITE_URL,
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: 'Lançamentos',
-          item: buildCanonicalUrl('/lancamentos'),
-        },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: item.nome,
-          item: pageUrl,
-        },
-      ],
-    },
+    buildBreadcrumbList([
+      { name: 'Lançamentos', item: buildCanonicalUrl('/lancamentos') },
+      { name: item.nome, item: pageUrl },
+    ]),
     {
       '@type': 'RealEstateListing',
       name: `${item.nome} — ${item.bairro}, ${item.cidade}`,
@@ -783,24 +746,12 @@ export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
             },
           }
         : {}),
-      provider: {
-        '@id': ORGANIZATION_ID,
-      },
+      provider: buildProviderReference(),
     },
   ];
 
   if (item.faqs && item.faqs.length > 0) {
-    graph.push({
-      '@type': 'FAQPage',
-      mainEntity: item.faqs.map((faq) => ({
-        '@type': 'Question',
-        name: faq.pergunta,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: faq.resposta,
-        },
-      })),
-    });
+    graph.push(buildFaqPage(item.faqs));
   }
 
   return {
@@ -846,29 +797,10 @@ export function buildComparisonJsonLd(
           }
         : {}),
     },
-    {
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: 'Início',
-          item: SITE_URL,
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: 'Lançamentos',
-          item: buildCanonicalUrl('/lancamentos'),
-        },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'Comparativo',
-          item: pageUrl,
-        },
-      ],
-    },
+    buildBreadcrumbList([
+      { name: 'Lançamentos', item: buildCanonicalUrl('/lancamentos') },
+      { name: 'Comparativo', item: pageUrl },
+    ]),
   ];
 
   if (launches.length > 0) {
@@ -878,38 +810,13 @@ export function buildComparisonJsonLd(
       name: pageTitle,
       url: pageUrl,
       numberOfItems: launches.length,
-      itemListElement: launches.map((launch, index) => {
-        const launchUrl = buildCanonicalUrl(`/lancamentos/${launch.slug}`);
-        const imageUrl = toAbsoluteUrl(launch.ogImage?.trim() || launch.imagem);
-
-        return {
-          '@type': 'ListItem',
-          position: index + 1,
-          name: launch.nome,
-          url: launchUrl,
-          item: {
-            '@type': 'RealEstateListing',
-            name: `${launch.nome} — ${launch.bairro}, ${launch.cidade}`,
-            description: launch.resumo,
-            url: launchUrl,
-            image: imageUrl,
-            ...(typeof launch.precoAPartirDe === 'number'
-              ? {
-                  offers: {
-                    '@type': 'Offer',
-                    price: launch.precoAPartirDe,
-                    priceCurrency: 'BRL',
-                    availability: resolveLaunchOfferAvailability(launch),
-                    url: launchUrl,
-                  },
-                }
-              : {}),
-            provider: {
-              '@id': ORGANIZATION_ID,
-            },
-          },
-        };
-      }),
+      itemListElement: launches.map((launch, index) =>
+        buildLaunchListItem(
+          launch,
+          index + 1,
+          toAbsoluteUrl(launch.ogImage?.trim() || launch.imagem),
+        ),
+      ),
     });
   }
 
