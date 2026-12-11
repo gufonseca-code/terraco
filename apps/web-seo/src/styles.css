@@ -1,1 +1,1681 @@
-PLACEHOLDER_CSS
+@import 'tailwindcss';
+@import '../../../branding/tokens.css';
+@import './generated/theme.css';
+
+@utility type-display-xl {
+  font-family: var(--font-display);
+  font-variation-settings:
+    'SOFT' 100,
+    'WONK' 1;
+  font-size: var(--text-display-xl);
+  line-height: var(--leading-display-xl);
+  letter-spacing: var(--tracking-display-xl);
+  font-weight: 500;
+  font-style: normal;
+  text-wrap: balance;
+}
+
+@utility type-display-lg {
+  font-family: var(--font-display);
+  font-variation-settings:
+    'SOFT' 100,
+    'WONK' 1;
+  font-size: var(--text-display-lg);
+  line-height: var(--leading-display-lg);
+  letter-spacing: var(--tracking-display-lg);
+  font-weight: 500;
+  font-style: normal;
+  text-wrap: balance;
+}
+
+@utility type-heading-md {
+  font-family: var(--font-display);
+  font-variation-settings:
+    'SOFT' 100,
+    'WONK' 1;
+  font-size: var(--text-heading-md);
+  line-height: var(--leading-heading-md);
+  letter-spacing: var(--tracking-heading-md);
+  font-weight: 500;
+  font-style: normal;
+  text-wrap: balance;
+}
+
+@utility type-heading-sm {
+  font-family: var(--font-display);
+  font-variation-settings:
+    'SOFT' 100,
+    'WONK' 1;
+  font-size: var(--text-heading-sm);
+  line-height: var(--leading-heading-sm);
+  letter-spacing: var(--tracking-heading-sm);
+  font-weight: 500;
+  font-style: normal;
+  text-wrap: balance;
+}
+
+@utility type-body-md {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
+  font-weight: 400;
+}
+
+@utility type-ui-label {
+  font-family: var(--font-sans);
+  font-size: var(--text-ui-label);
+  line-height: var(--leading-ui-label);
+  font-weight: 500;
+}
+
+@utility type-ui-meta {
+  font-family: var(--font-sans);
+  font-size: var(--text-ui-meta);
+  line-height: var(--leading-ui-meta);
+  font-weight: 400;
+}
+
+@utility type-ui-micro {
+  font-family: var(--font-sans);
+  font-size: var(--text-ui-micro);
+  line-height: var(--leading-ui-micro);
+  font-weight: 400;
+}
+
+@utility type-numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+html {
+  scroll-padding-top: calc(var(--terraco-top-inset, 5.5rem) + 1rem);
+  scroll-padding-bottom: calc(var(--terraco-bottom-inset, 0px) + 1rem);
+  scrollbar-color: var(--terraco-border-strong) var(--terraco-canvas);
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.terraco-lightbox-dialog {
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity var(--duration-ui) var(--ease-ui),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    overlay var(--duration-ui) var(--ease-ui) allow-discrete,
+    display var(--duration-ui) var(--ease-ui) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+
+.terraco-lightbox-dialog[open] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@starting-style {
+  .terraco-lightbox-dialog[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.terraco-lightbox-dialog::backdrop {
+  background-color: rgba(28, 27, 25, 0);
+  backdrop-filter: blur(0px);
+  transition:
+    background-color var(--duration-ui) var(--ease-ui),
+    backdrop-filter var(--duration-ui) var(--ease-ui),
+    overlay var(--duration-ui) var(--ease-ui) allow-discrete,
+    display var(--duration-ui) var(--ease-ui) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+
+.terraco-lightbox-dialog[open]::backdrop {
+  background-color: rgba(28, 27, 25, 0.9);
+  backdrop-filter: blur(4px);
+}
+
+@starting-style {
+  .terraco-lightbox-dialog[open]::backdrop {
+    background-color: rgba(28, 27, 25, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+.terraco-lightbox-media {
+  transition: transform var(--duration-spring-fast) var(--ease-spring-fast);
+}
+
+.terraco-modal-dialog {
+  opacity: 0;
+  transform: translateY(16px) scale(0.97);
+  transition:
+    opacity var(--duration-ui) var(--ease-ui),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    overlay var(--duration-ui) var(--ease-ui) allow-discrete,
+    display var(--duration-ui) var(--ease-ui) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+
+.terraco-modal-dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  .terraco-modal-dialog[open] {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+.terraco-modal-dialog::backdrop {
+  background-color: rgba(28, 27, 25, 0);
+  backdrop-filter: blur(0px);
+  transition:
+    background-color var(--duration-ui) var(--ease-ui),
+    backdrop-filter var(--duration-ui) var(--ease-ui),
+    overlay var(--duration-ui) var(--ease-ui) allow-discrete,
+    display var(--duration-ui) var(--ease-ui) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+
+.terraco-modal-dialog[open]::backdrop {
+  background-color: rgba(28, 27, 25, 0.7);
+  backdrop-filter: blur(4px);
+}
+
+@starting-style {
+  .terraco-modal-dialog[open]::backdrop {
+    background-color: rgba(28, 27, 25, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+body {
+  background-color: var(--terraco-canvas);
+  color: var(--terraco-ink);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  padding-bottom: var(--terraco-bottom-inset, 0px);
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-variation-settings:
+    'SOFT' 100,
+    'WONK' 1;
+  font-weight: 500;
+  font-style: normal;
+  text-wrap: balance;
+}
+
+p,
+blockquote {
+  text-wrap: pretty;
+}
+
+::selection {
+  background-color: var(--terraco-solar-soft);
+  color: var(--terraco-ink);
+}
+
+/* Superfície base do footer atrás do backdrop SVG risograph de cobogó e folhagens */
+.terraco-cobogo-surface {
+  background-color: var(--terraco-canvas);
+}
+
+/* Anel de foco consistente e imediato (em @layer base para permitir override por utilitários) */
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  :is(.bg-ink, .bg-brand, .terraco-lightbox-dialog, [data-surface='dark'])
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline-color: var(--focus-ring-color-inverse);
+  }
+}
+
+/* Link de salto para navegação por teclado */
+.skip-link {
+  position: absolute;
+  left: 1.5rem;
+  top: 50%;
+  z-index: 40;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  clip-path: none;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-pill);
+  background-color: var(--terraco-leaf);
+  color: var(--terraco-ink-inverse);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1;
+  box-shadow: var(--shadow-card);
+}
+
+/* M3 Expressive: Botões CTA primários e de superfície com shape morphing + micro-compressão */
+.terraco-btn {
+  border-radius: var(--radius-morph-pill);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-btn:not(:disabled):hover {
+    border-radius: var(--radius-md);
+    transform: translateY(-1.5px);
+    box-shadow: var(--shadow-chip);
+  }
+}
+
+.terraco-btn:not(:disabled):active {
+  border-radius: var(--radius-m3-md);
+  transform: scale(var(--scale-press));
+  box-shadow: none;
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+/* M3 Expressive: Botão Tonal (#F3EFE6) com shape morphing pill -> 14px (hover) -> 12px (active) */
+.terraco-m3-tonal-btn {
+  border-radius: var(--radius-morph-pill);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-m3-tonal-btn:hover {
+    border-radius: var(--radius-morph-active);
+    transform: translateY(-1.5px);
+    box-shadow: var(--shadow-chip);
+  }
+}
+
+.terraco-m3-tonal-btn:active {
+  border-radius: var(--radius-m3-md);
+  transform: scale(var(--scale-press));
+  box-shadow: none;
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+/* Sombra Moss sutil para CTAs primários em Verde Musgo */
+.terraco-btn-moss:focus-visible {
+  box-shadow: var(--shadow-moss);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-btn-moss:hover {
+    box-shadow: var(--shadow-moss);
+  }
+}
+
+.terraco-btn-moss:active {
+  box-shadow: none;
+}
+
+/* M3 Expressive: Tactile Shape-Morphing Controls in Integrated Navbar (zero layout shift) */
+.terraco-nav-morph {
+  border-radius: var(--radius-morph-pill);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-nav-morph:hover {
+    border-radius: var(--radius-m3-md);
+  }
+}
+
+.terraco-nav-morph:active,
+.terraco-nav-morph[aria-current='page'],
+.terraco-nav-morph[aria-expanded='true'] {
+  border-radius: var(--radius-m3-md);
+}
+
+.terraco-nav-morph:active {
+  transform: scale(0.97);
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+/* M3 Expressive: Tactile Mobile Menu Trigger (pill -> 12px squircle) */
+.terraco-nav-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-morph-pill);
+  border: 1px solid transparent;
+  background-color: var(--terraco-surface);
+  color: var(--terraco-ink);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-nav-menu-trigger:hover {
+    border-radius: var(--radius-morph-active);
+  }
+}
+
+.terraco-nav-menu-trigger[aria-expanded='true'] {
+  border-radius: var(--radius-m3-md);
+  border-color: var(--terraco-border-subtle);
+}
+
+.terraco-nav-menu-trigger:active {
+  border-radius: var(--radius-m3-md);
+  transform: scale(var(--scale-press-icon));
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+/* Barras do ícone hambúrguer -> X (60fps GPU-composited) */
+.terraco-m3-burger-line {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--duration-spring-fast) var(--ease-spring-fast);
+}
+
+.terraco-nav-menu-trigger[aria-expanded='true'] .terraco-m3-burger-line--top {
+  transform: translateY(4px) rotate(45deg);
+}
+
+.terraco-nav-menu-trigger[aria-expanded='true'] .terraco-m3-burger-line--bottom {
+  transform: translateY(-4px) rotate(-45deg);
+}
+
+/* Gaveta modal lateral de navegação mobile (<dialog> na top layer) */
+.terraco-nav-drawer {
+  opacity: 0;
+  transform: translate3d(100%, 0, 0);
+  transition:
+    opacity var(--duration-ui) var(--ease-ui),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    overlay var(--duration-ui) var(--ease-ui) allow-discrete,
+    display var(--duration-ui) var(--ease-ui) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+
+.terraco-nav-drawer[open] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@starting-style {
+  .terraco-nav-drawer[open] {
+    opacity: 0;
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.terraco-nav-drawer::backdrop {
+  background-color: rgba(28, 27, 25, 0);
+  backdrop-filter: blur(0px);
+  transition:
+    background-color var(--duration-ui) var(--ease-ui),
+    backdrop-filter var(--duration-ui) var(--ease-ui),
+    overlay var(--duration-ui) var(--ease-ui) allow-discrete,
+    display var(--duration-ui) var(--ease-ui) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+
+.terraco-nav-drawer[open]::backdrop {
+  background-color: rgba(28, 27, 25, 0.45);
+  backdrop-filter: blur(1px);
+}
+
+@starting-style {
+  .terraco-nav-drawer[open]::backdrop {
+    background-color: rgba(28, 27, 25, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+/* M3 Expressive: Icon Action Button (circle -> 14px/12px squircle on hover/press) */
+.terraco-m3-icon-btn {
+  border-radius: var(--radius-morph-pill);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-m3-icon-btn:not(:disabled):hover {
+    border-radius: var(--radius-morph-active);
+    transform: translateY(-1px) scale(1.03);
+  }
+}
+
+.terraco-m3-icon-btn:not(:disabled):active {
+  border-radius: var(--radius-m3-md);
+  transform: scale(var(--scale-press-icon));
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+/* Sublinhado fino na cor do próprio link (nunca amarelo) + variantes M3E para links */
+.terraco-link-nav {
+  border-radius: var(--radius-morph-pill);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-link-nav:hover {
+    border-radius: var(--radius-m3-md);
+    background-color: var(--terraco-surface);
+  }
+
+  .bg-surface .terraco-link-nav:hover {
+    background-color: var(--terraco-surface-hover-on-tonal);
+  }
+
+  .bg-ink .terraco-link-nav:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+}
+
+.terraco-link-nav:focus-visible {
+  border-radius: var(--radius-m3-md);
+}
+
+.terraco-link-nav:active {
+  border-radius: var(--radius-m3-md);
+  transform: scale(0.97);
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+.terraco-link-editorial {
+  transition:
+    color var(--duration-ui) var(--ease-ui),
+    transform var(--duration-spring-fast) var(--ease-spring-fast);
+}
+
+.terraco-link-editorial:active {
+  transform: scale(0.97);
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+.terraco-link-editorial .terraco-link-arrow {
+  transition: transform var(--duration-spring-fast) var(--ease-spring-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-link-editorial:hover .terraco-link-arrow {
+    transform: translateX(4px);
+  }
+}
+
+.terraco-link-editorial:focus-visible .terraco-link-arrow {
+  transform: translateX(4px);
+}
+
+/* Ocultar scrollbar visual mantendo rolagem horizontal tátil em trilhas mobile */
+.terraco-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.terraco-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@layer components {
+  /* Trilho horizontal mobile com snap (~82% da largura do card para insinuar o próximo);
+     retorna para grade multi-coluna a partir do breakpoint md (768px). */
+  .terraco-mobile-rail {
+    position: relative;
+    display: flex;
+    gap: 1.25rem;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    padding-bottom: 0.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1rem;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .terraco-mobile-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .terraco-mobile-rail-item {
+    position: relative;
+    width: 82vw;
+    max-width: 332px;
+    flex-shrink: 0;
+    scroll-snap-align: start;
+  }
+
+  @media (min-width: 640px) {
+    .terraco-mobile-rail {
+      margin-inline: -1.5rem;
+      padding-inline: 1.5rem;
+      scroll-padding-inline: 1.5rem;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .terraco-mobile-rail {
+      display: grid;
+      margin-inline: 0;
+      padding-inline: 0;
+      padding-bottom: 0;
+      overflow-x: visible;
+      scroll-snap-type: none;
+      scroll-padding-inline: 0;
+    }
+
+    .terraco-mobile-rail-item {
+      width: auto;
+      max-width: none;
+    }
+  }
+
+  /* Trilho horizontal com scroll-snap tátil e fade de overflow na borda final */
+  .terraco-scroll-strip {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-inline-end: 2rem;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      var(--terraco-ink) 0%,
+      var(--terraco-ink) calc(100% - 2rem),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      var(--terraco-ink) 0%,
+      var(--terraco-ink) calc(100% - 2rem),
+      transparent 100%
+    );
+  }
+
+  .terraco-scroll-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .terraco-scroll-strip > * {
+    scroll-snap-align: start;
+  }
+}
+
+/* M3 Expressive: Underline Tab & Section-Nav Indicator (sem scale ativo) */
+.terraco-m3-tab {
+  position: relative;
+  transition: color var(--duration-ui) var(--ease-ui);
+}
+
+.terraco-m3-tab::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background-color: var(--terraco-ink);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition:
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    opacity var(--duration-ui) var(--ease-ui);
+  pointer-events: none;
+}
+
+.terraco-m3-tab[aria-selected='true']::after,
+.terraco-m3-tab[aria-current='true']::after,
+.terraco-m3-tab[aria-current='page']::after,
+.terraco-m3-tab--active::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+/* M3 Expressive: Filter / Intent Chip com Shape Morphing (24px -> 14px ativo, 12px press) */
+.terraco-m3-chip {
+  border-radius: var(--radius-morph-pill);
+  backface-visibility: hidden;
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-m3-chip:hover {
+    border-radius: var(--radius-md);
+    transform: translate3d(0, -1px, 0);
+  }
+}
+
+.terraco-m3-chip[aria-pressed='true'],
+.terraco-m3-chip[aria-selected='true'],
+.terraco-m3-chip[aria-expanded='true'],
+.terraco-m3-chip--active {
+  border-radius: var(--radius-morph-active);
+  transform: scale(var(--scale-active-chip)) translateZ(0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-m3-chip[aria-pressed='true']:hover,
+  .terraco-m3-chip[aria-selected='true']:hover,
+  .terraco-m3-chip[aria-expanded='true']:hover,
+  .terraco-m3-chip--active:hover {
+    border-radius: var(--radius-morph-active);
+    transform: translate3d(0, -1px, 0) scale(var(--scale-active-chip));
+  }
+}
+
+.terraco-m3-chip:active {
+  border-radius: var(--radius-m3-md);
+  transform: scale(var(--scale-press-chip)) translateZ(0);
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+/* M3 Expressive: Connected Button Group (gap 3px, pontas 24px, internas 8px) */
+.terraco-m3-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.terraco-m3-group-item {
+  border-radius: var(--radius-sm);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui),
+    transform var(--duration-spring-fast) var(--ease-spring-fast);
+}
+
+.terraco-m3-group > .terraco-m3-group-item:first-child {
+  border-top-left-radius: var(--radius-morph-pill);
+  border-bottom-left-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group > .terraco-m3-group-item:last-child {
+  border-top-right-radius: var(--radius-morph-pill);
+  border-bottom-right-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group > .terraco-m3-group-item[aria-pressed='true'],
+.terraco-m3-group > .terraco-m3-group-item[aria-selected='true'],
+.terraco-m3-group > .terraco-m3-group-item--active {
+  border-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group-item:not(:disabled):active {
+  transform: scale(0.975);
+}
+
+/* Variante de Connected Group que faz wrap em grid 2x2 no mobile e vira linha única em sm+ */
+.terraco-m3-group-grid {
+  display: grid;
+  gap: 3px;
+}
+
+.terraco-m3-group-grid > .terraco-m3-group-item[aria-pressed='true'],
+.terraco-m3-group-grid > .terraco-m3-group-item--active {
+  border-radius: var(--radius-morph-pill);
+}
+
+@media (min-width: 640px) {
+  .terraco-m3-group-grid > .terraco-m3-group-item:first-child {
+    border-top-left-radius: var(--radius-morph-pill);
+    border-bottom-left-radius: var(--radius-morph-pill);
+  }
+
+  .terraco-m3-group-grid > .terraco-m3-group-item:last-child {
+    border-top-right-radius: var(--radius-morph-pill);
+    border-bottom-right-radius: var(--radius-morph-pill);
+  }
+}
+
+/* Variante de Connected Group que empilha verticalmente no mobile (<640px) e vira linha conectada em sm+ */
+.terraco-m3-group-stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.terraco-m3-group-stack-sm > .terraco-m3-group-item {
+  width: 100%;
+}
+
+.terraco-m3-group-stack-sm > .terraco-m3-group-item:first-child {
+  border-top-left-radius: var(--radius-morph-pill);
+  border-top-right-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group-stack-sm > .terraco-m3-group-item:last-child {
+  border-bottom-left-radius: var(--radius-morph-pill);
+  border-bottom-right-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-group-stack-sm > .terraco-m3-group-item[aria-pressed='true'],
+.terraco-m3-group-stack-sm > .terraco-m3-group-item--active {
+  border-radius: var(--radius-morph-pill);
+}
+
+@media (min-width: 640px) {
+  .terraco-m3-group-stack-sm {
+    flex-direction: row;
+  }
+
+  .terraco-m3-group-stack-sm > .terraco-m3-group-item {
+    width: auto;
+    flex: 1 1 0%;
+  }
+
+  .terraco-m3-group-stack-sm > .terraco-m3-group-item:first-child {
+    border-top-left-radius: var(--radius-morph-pill);
+    border-bottom-left-radius: var(--radius-morph-pill);
+    border-top-right-radius: var(--radius-sm);
+  }
+
+  .terraco-m3-group-stack-sm > .terraco-m3-group-item:last-child {
+    border-top-right-radius: var(--radius-morph-pill);
+    border-bottom-right-radius: var(--radius-morph-pill);
+    border-bottom-left-radius: var(--radius-sm);
+  }
+
+  .terraco-m3-group-stack-sm > .terraco-m3-group-item[aria-pressed='true'],
+  .terraco-m3-group-stack-sm > .terraco-m3-group-item--active {
+    border-radius: var(--radius-morph-pill);
+  }
+}
+
+/* M3 Expressive: Toggle Icon Button (24px circle -> 14px squircle + scale highlight) */
+.terraco-m3-icon-toggle {
+  border-radius: var(--radius-morph-pill);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-m3-icon-toggle:hover {
+    border-radius: var(--radius-md);
+    transform: translateY(-1px) scale(1.03);
+  }
+}
+
+.terraco-m3-icon-toggle[aria-pressed='true'] {
+  border-radius: var(--radius-morph-active);
+  transform: scale(1.04);
+}
+
+.terraco-m3-icon-toggle:active {
+  border-radius: var(--radius-m3-md);
+  transform: scale(var(--scale-press-icon));
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+/* M3 Expressive: Connected Accordion (FAQ Bairros) */
+.terraco-m3-accordion-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.terraco-m3-accordion-item {
+  border: 1px solid var(--terraco-border-subtle);
+  background-color: var(--terraco-elevated);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    border-color var(--duration-ui) var(--ease-ui),
+    background-color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
+}
+
+.terraco-m3-accordion-group > .terraco-m3-accordion-item:first-child {
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+}
+
+.terraco-m3-accordion-group > .terraco-m3-accordion-item:last-child {
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-m3-accordion-item:hover {
+    border-color: var(--terraco-border-strong);
+  }
+}
+
+.terraco-m3-accordion-item[data-expanded='true'] {
+  border-radius: var(--radius-lg);
+  border-color: var(--terraco-border-brand-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.terraco-m3-accordion-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background-color: var(--terraco-surface);
+  color: var(--terraco-ink-muted);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui);
+}
+
+[aria-expanded='true'] .terraco-m3-accordion-icon {
+  border-radius: var(--radius-sm);
+  background-color: var(--terraco-leaf);
+  color: var(--terraco-ink-inverse);
+}
+
+.terraco-m3-accordion-chevron {
+  transition: transform var(--duration-spring-fast) var(--ease-spring-fast);
+}
+
+[aria-expanded='true'] .terraco-m3-accordion-chevron {
+  transform: rotate(180deg);
+}
+
+.terraco-m3-accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--duration-spring-fast) var(--ease-spring-fast),
+    opacity var(--duration-ui) var(--ease-ui);
+}
+
+.terraco-m3-accordion-item[data-expanded='true'] .terraco-m3-accordion-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.terraco-m3-accordion-body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* M3 Expressive: Spring Grid-Row Disclosure Panel */
+.terraco-m3-disclosure-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--duration-spring-fast) var(--ease-spring-fast),
+    opacity var(--duration-ui) var(--ease-ui),
+    visibility 0ms linear var(--duration-spring-fast);
+}
+
+.terraco-m3-disclosure-panel[data-expanded='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--duration-spring-fast) var(--ease-spring-fast),
+    opacity var(--duration-ui) var(--ease-ui),
+    visibility 0ms linear 0ms;
+}
+
+.terraco-m3-disclosure-body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.terraco-m3-accordion-trigger {
+  transition:
+    color var(--duration-ui) var(--ease-ui),
+    background-color var(--duration-ui) var(--ease-ui),
+    transform var(--duration-spring-fast) var(--ease-spring-fast);
+}
+
+.terraco-m3-accordion-trigger:active {
+  transform: scale(0.99);
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+/* M3 Expressive: Search Bar com Shape Morphing (28px pill -> 24px foco -> 24px/14px docked) */
+.terraco-m3-search {
+  border-radius: var(--radius-xl);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    border-color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui),
+    background-color var(--duration-ui) var(--ease-ui);
+}
+
+.terraco-m3-search:focus-within {
+  border-radius: var(--radius-lg);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@supports selector(:has(*)) {
+  .terraco-m3-search:focus-within {
+    outline: none;
+  }
+
+  .terraco-m3-search:has(input:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
+}
+
+.terraco-m3-search--open,
+.terraco-m3-search--open:focus-within {
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+  border-bottom-left-radius: var(--radius-morph-active);
+  border-bottom-right-radius: var(--radius-morph-active);
+}
+
+.terraco-m3-search input,
+.terraco-m3-search input:focus,
+.terraco-m3-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* M3 Expressive: Dropdown Triggers (física via .terraco-btn; cores via utilitários Tailwind) */
+.terraco-dropdown-chevron {
+  transition: transform var(--duration-spring-fast) var(--ease-spring-fast);
+}
+
+.terraco-dropdown-trigger[aria-expanded='true'] .terraco-dropdown-chevron {
+  transform: rotate(180deg) translateZ(0);
+}
+
+/* M3 Expressive: Dropdown triggers de filtro — shape morphing, anel de foco consistente e estados táteis (padronizado com os demais botões da landing) */
+.terraco-dropdown-trigger {
+  border-radius: var(--radius-morph-pill);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-dropdown-trigger:hover {
+    border-radius: var(--radius-md);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-chip);
+  }
+}
+
+.terraco-dropdown-trigger:active {
+  border-radius: var(--radius-m3-md);
+  transform: scale(var(--scale-press));
+  box-shadow: none;
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+.terraco-dropdown-trigger[aria-expanded='true'] {
+  border-radius: var(--radius-morph-active);
+  box-shadow: var(--shadow-chip);
+}
+
+@keyframes terraco-dropdown-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes terraco-dropdown-slide-in {
+  from {
+    transform: translate3d(0, -6px, 0) scale(0.96);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes terraco-dropdown-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.97);
+  }
+}
+
+.terraco-dropdown-panel-enter {
+  transform-origin: top center;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  animation:
+    terraco-dropdown-fade-in var(--duration-ui) var(--ease-ui) both,
+    terraco-dropdown-slide-in var(--duration-spring-fast) var(--ease-spring-fast) both;
+}
+
+.terraco-dropdown-panel-leave {
+  transform-origin: top center;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  animation: terraco-dropdown-out var(--duration-exit) var(--ease-ui) both;
+}
+
+/* M3 Expressive: Listbox / Search Suggestion Option */
+.terraco-dropdown-option {
+  border-radius: var(--radius-m3-md);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui),
+    color var(--duration-ui) var(--ease-ui);
+}
+
+.terraco-dropdown-option:active {
+  border-radius: var(--radius-sm);
+  transform: scale(0.98);
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+/* M3 Expressive: Interactive Media Tile (gallery and hero photo triggers) */
+.terraco-m3-media-tile {
+  transition:
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color var(--duration-ui) var(--ease-ui),
+    box-shadow var(--duration-ui) var(--ease-ui);
+}
+
+.terraco-m3-media-tile:active {
+  transform: scale(0.98);
+  background-color: color-mix(in srgb, var(--terraco-ink) 8%, transparent);
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-expressive-return);
+}
+
+/* M3 Expressive: Shared spatial spring zoom for editorial/launch media images */
+.terraco-media-zoom {
+  transition: transform var(--duration-spring-fast) var(--ease-spring-fast);
+}
+
+/* M3 Expressive: Floating Toolbar (Effects no opacity + Spatial spring no transform) */
+@keyframes terraco-toolbar-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes terraco-toolbar-slide-in {
+  from {
+    transform: translateY(16px) scale(0.95);
+  }
+  to {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes terraco-toolbar-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
+.terraco-toolbar-enter {
+  animation:
+    terraco-toolbar-fade-in var(--duration-ui) var(--ease-ui) both,
+    terraco-toolbar-slide-in var(--duration-spring-default) var(--ease-spring-default) both;
+}
+
+.terraco-toolbar-leave {
+  animation: terraco-toolbar-out var(--duration-ui) var(--ease-ui) both;
+}
+
+/* Degraus ascendentes reutilizáveis (60fps, GPU-composited via transform + opacity) */
+.terraco-stairs {
+  --stairs-duration: 1050ms;
+  --stairs-ease: var(--ease-spring-fast);
+}
+
+.terraco-stairs-step {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  transition:
+    transform var(--duration-spring-fast) var(--ease-spring-fast),
+    opacity var(--duration-ui) var(--ease-ui);
+}
+
+.terraco-stairs-step--4 {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes terraco-stair-exit-transform {
+  0% {
+    transform: translate3d(0, 0, 0) scaleX(1);
+  }
+  60%,
+  100% {
+    transform: translate3d(0, -14.5px, 0) scaleX(0.58);
+  }
+}
+
+@keyframes terraco-stair-exit-opacity {
+  0% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes terraco-stair-climb-2 {
+  0%,
+  4% {
+    transform: translate3d(0, 0, 0) scaleX(1);
+  }
+  68%,
+  100% {
+    transform: translate3d(0, -14.5px, 0) scaleX(0.7027);
+  }
+}
+
+@keyframes terraco-stair-climb-3 {
+  0%,
+  8% {
+    transform: translate3d(0, 0, 0) scaleX(1);
+  }
+  73%,
+  100% {
+    transform: translate3d(0, -14.5px, 0) scaleX(0.7708);
+  }
+}
+
+@keyframes terraco-stair-enter-transform {
+  0%,
+  12% {
+    transform: translate3d(0, 0, 0) scaleX(1.12);
+  }
+  78%,
+  100% {
+    transform: translate3d(0, -14.5px, 0) scaleX(1);
+  }
+}
+
+@keyframes terraco-stair-enter-opacity {
+  0%,
+  12% {
+    opacity: 0;
+  }
+  78%,
+  100% {
+    opacity: 1;
+  }
+}
+
+.terraco-stairs:focus-visible .terraco-stairs-step,
+.terraco-stairs--active .terraco-stairs-step,
+[data-stairs-active='true'] .terraco-stairs-step {
+  will-change: transform, opacity;
+}
+
+.terraco-stairs:focus-visible .terraco-stairs-step--1,
+.terraco-stairs--active .terraco-stairs-step--1,
+[data-stairs-active='true'] .terraco-stairs-step--1 {
+  animation:
+    terraco-stair-exit-transform var(--stairs-duration, 1050ms)
+      var(--stairs-ease, var(--ease-spring-fast)) infinite,
+    terraco-stair-exit-opacity var(--stairs-duration, 1050ms) var(--ease-ui) infinite;
+}
+
+.terraco-stairs:focus-visible .terraco-stairs-step--2,
+.terraco-stairs--active .terraco-stairs-step--2,
+[data-stairs-active='true'] .terraco-stairs-step--2 {
+  animation: terraco-stair-climb-2 var(--stairs-duration, 1050ms)
+    var(--stairs-ease, var(--ease-spring-fast)) infinite;
+}
+
+.terraco-stairs:focus-visible .terraco-stairs-step--3,
+.terraco-stairs--active .terraco-stairs-step--3,
+[data-stairs-active='true'] .terraco-stairs-step--3 {
+  animation: terraco-stair-climb-3 var(--stairs-duration, 1050ms)
+    var(--stairs-ease, var(--ease-spring-fast)) infinite;
+}
+
+.terraco-stairs:focus-visible .terraco-stairs-step--4,
+.terraco-stairs--active .terraco-stairs-step--4,
+[data-stairs-active='true'] .terraco-stairs-step--4 {
+  animation:
+    terraco-stair-enter-transform var(--stairs-duration, 1050ms)
+      var(--stairs-ease, var(--ease-spring-fast)) infinite,
+    terraco-stair-enter-opacity var(--stairs-duration, 1050ms) var(--ease-ui) infinite;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .terraco-stairs:hover .terraco-stairs-step {
+    will-change: transform, opacity;
+  }
+
+  .terraco-stairs:hover .terraco-stairs-step--1 {
+    animation:
+      terraco-stair-exit-transform var(--stairs-duration, 1050ms)
+        var(--stairs-ease, var(--ease-spring-fast)) infinite,
+      terraco-stair-exit-opacity var(--stairs-duration, 1050ms) var(--ease-ui) infinite;
+  }
+
+  .terraco-stairs:hover .terraco-stairs-step--2 {
+    animation: terraco-stair-climb-2 var(--stairs-duration, 1050ms)
+      var(--stairs-ease, var(--ease-spring-fast)) infinite;
+  }
+
+  .terraco-stairs:hover .terraco-stairs-step--3 {
+    animation: terraco-stair-climb-3 var(--stairs-duration, 1050ms)
+      var(--stairs-ease, var(--ease-spring-fast)) infinite;
+  }
+
+  .terraco-stairs:hover .terraco-stairs-step--4 {
+    animation:
+      terraco-stair-enter-transform var(--stairs-duration, 1050ms)
+        var(--stairs-ease, var(--ease-spring-fast)) infinite,
+      terraco-stair-enter-opacity var(--stairs-duration, 1050ms) var(--ease-ui) infinite;
+  }
+}
+
+/* Entrada arquitetônica única e contida */
+@keyframes terraco-rise {
+  from {
+    opacity: 0.01;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.terraco-reveal {
+  animation: terraco-rise var(--duration-spring-default) var(--ease-spring-default) both;
+}
+
+.terraco-reveal-delay {
+  animation: terraco-rise var(--duration-spring-default) var(--ease-spring-default)
+    calc(var(--duration-ui) * 0.45) both;
+}
+
+.terraco-defer-render {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 520px;
+}
+
+.terraco-defer-render--footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 280px;
+}
+
+.terraco-scroll-pending {
+  opacity: 0;
+  transform: translateY(14px);
+  will-change: opacity, transform;
+}
+
+.terraco-scroll-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--duration-spring-default) var(--ease-ui),
+    transform var(--duration-spring-default) var(--ease-spring-default);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes terraco-scroll-reveal {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    [appScrollReveal] {
+      animation: terraco-scroll-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry var(--terraco-reveal-start, 0%) entry var(--terraco-reveal-end, 28%);
+    }
+  }
+}
+
+@keyframes terraco-chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes terraco-chip-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.terraco-chip-enter {
+  animation: terraco-chip-in var(--duration-spring-fast) var(--ease-spring-fast) both;
+}
+
+.terraco-chip-leave {
+  animation: terraco-chip-out var(--duration-exit) var(--ease-ui) both;
+}
+
+/* Skeleton loading quente (Areia Suave + brilho Creme Papel) */
+@keyframes terraco-skeleton-shimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.terraco-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--terraco-surface);
+}
+
+.terraco-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 253, 249, 0.72) 50%,
+    transparent 100%
+  );
+  animation: terraco-skeleton-shimmer 1.4s var(--ease-ui) infinite;
+  will-change: transform;
+}
+
+/* Transições suaves do Angular Router (View Transitions API) */
+@keyframes terraco-vt-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes terraco-vt-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+[data-testid='site-header'] {
+  view-transition-name: terraco-navbar;
+}
+
+::view-transition-old(terraco-navbar),
+::view-transition-new(terraco-navbar) {
+  animation: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: var(--duration-spring-fast);
+  animation-timing-function: var(--ease-spring-fast);
+}
+
+::view-transition-image-pair(*) {
+  isolation: auto;
+}
+
+::view-transition-old(root) {
+  animation: terraco-vt-out var(--duration-exit) var(--ease-ui) both;
+}
+
+::view-transition-new(root) {
+  animation: terraco-vt-in var(--duration-ui) var(--ease-ui) both;
+}
+
+@keyframes terraco-letter-jump {
+  0% {
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  35% {
+    transform: translate3d(0, -7px, 0) scale3d(0.985, 1.03, 1);
+    animation-timing-function: cubic-bezier(0.55, 0.03, 0.85, 0.35);
+  }
+  62% {
+    transform: translate3d(0, 0.75px, 0) scale3d(1.025, 0.965, 1);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  79% {
+    transform: translate3d(0, -1.75px, 0) scale3d(0.995, 1.01, 1);
+    animation-timing-function: cubic-bezier(0.5, 0.05, 0.85, 0.4);
+  }
+  91% {
+    transform: translate3d(0, 0.25px, 0) scale3d(1.005, 0.992, 1);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  }
+}
+
+.animate-letter-jump {
+  display: inline-block;
+  transform-origin: 50% 80%;
+  backface-visibility: hidden;
+  animation: terraco-letter-jump var(--duration-spring-default) linear both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  .terraco-mobile-rail,
+  .terraco-scroll-strip {
+    scroll-behavior: auto;
+  }
+
+  .terraco-skeleton::after {
+    animation: none !important;
+    display: none;
+    will-change: auto !important;
+  }
+
+  .animate-letter-jump,
+  .terraco-reveal,
+  .terraco-reveal-delay,
+  .terraco-scroll-pending,
+  .terraco-scroll-visible,
+  .terraco-chip-enter,
+  .terraco-chip-leave,
+  .terraco-toolbar-enter,
+  .terraco-toolbar-leave,
+  .terraco-dropdown-panel-enter,
+  .terraco-dropdown-panel-leave,
+  .terraco-nav-drawer[open] {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    will-change: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  /* State-communicating icons & underline indicators: instant state snap without suppressing state transforms */
+  .terraco-m3-tab,
+  .terraco-m3-tab::after,
+  .terraco-m3-burger-line,
+  .terraco-m3-accordion-chevron,
+  .terraco-dropdown-chevron {
+    animation: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  /* Decorative & tactile controls: disable transitions and hover/press transforms */
+  .terraco-btn,
+  .terraco-btn-moss,
+  .terraco-m3-tonal-btn,
+  .terraco-m3-chip,
+  .terraco-m3-group-item,
+  .terraco-m3-icon-toggle,
+  .terraco-m3-search,
+  .terraco-dropdown-trigger,
+  .terraco-dropdown-option,
+  .terraco-nav-morph,
+  .terraco-nav-menu-trigger,
+  .terraco-m3-icon-btn,
+  .terraco-m3-accordion-item,
+  .terraco-m3-accordion-icon,
+  .terraco-m3-accordion-panel,
+  .terraco-m3-disclosure-panel,
+  .terraco-m3-accordion-trigger,
+  .terraco-m3-media-tile,
+  .terraco-media-zoom,
+  .terraco-link-nav,
+  .terraco-link-editorial,
+  .terraco-link-editorial .terraco-link-arrow,
+  .terraco-stairs-step {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+
+  .terraco-modal-dialog,
+  .terraco-lightbox-dialog,
+  .terraco-nav-drawer,
+  .terraco-lightbox-media,
+  .terraco-modal-dialog::backdrop,
+  .terraco-lightbox-dialog::backdrop,
+  .terraco-nav-drawer::backdrop {
+    transition: none !important;
+  }
+
+  .terraco-modal-dialog,
+  .terraco-lightbox-dialog,
+  .terraco-nav-drawer {
+    transform: none !important;
+  }
+
+  .terraco-m3-disclosure-panel,
+  .terraco-m3-disclosure-panel[data-expanded='true'] {
+    transition-duration: 0ms !important;
+  }
+
+  .terraco-stairs-step--4 {
+    opacity: 0 !important;
+  }
+}
