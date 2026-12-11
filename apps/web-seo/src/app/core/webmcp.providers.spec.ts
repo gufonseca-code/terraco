@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Injector, PLATFORM_ID, TransferState, runInInjectionContext } from '@angular/core';
 import { describe, expect, it, vi } from 'vitest';
 import { BAIRROS_BH } from './bairros.data';
@@ -14,6 +17,7 @@ import {
   WEBMCP_TOOL_NAMES,
   WEBMCP_TOOL_REGISTRY,
   createTerracoWebMcpTools,
+  provideTerracoWebMcpTools,
 } from './webmcp.providers';
 
 const UNCONFIGURED_FIREBASE: FirebaseEnvironmentConfig = {
@@ -376,6 +380,61 @@ describe('webmcp.providers', () => {
         getNeighborhoodDetailsTool.execute({ slug: '' }),
       );
       expect(JSON.parse(blankRaw)).toEqual({ error: 'Bairro não encontrado: ' });
+    } finally {
+      (injector as { destroy?: () => void }).destroy?.();
+    }
+  });
+
+  it('does not statically import launch or neighborhood services/helpers in webmcp.providers.ts', () => {
+    const currentDir = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(resolve(currentDir, 'webmcp.providers.ts'), 'utf8');
+    expect(source).not.toMatch(
+      /import\s+(?!type\b)[^;]*?from\s+['"]\.\/(?:lancamentos\.(?:resolvers|service|helpers)|bairros\.(?:resolvers|service))['"]/,
+    );
+  });
+
+  it('returns EnvironmentProviders from provideTerracoWebMcpTools and resolves LancamentosService lazily on execution', async () => {
+    const providers = provideTerracoWebMcpTools();
+    expect(providers).toBeDefined();
+
+    const loadLancamentos = vi.fn().mockResolvedValue([...LANCAMENTOS]);
+    const loadBySlug = vi
+      .fn()
+      .mockImplementation(async (slug: string) => LANCAMENTOS.find((item) => item.slug === slug));
+    const serviceFactory = vi.fn(() => ({
+      loadLancamentos,
+      loadBySlug,
+    }));
+
+    const injector = Injector.create({
+      providers: [
+        {
+          provide: LancamentosService,
+          useFactory: serviceFactory,
+        },
+      ],
+    });
+
+    try {
+      const [listLaunchesTool, getLaunchDetailsTool] = createTerracoWebMcpTools();
+      // Creating tool definitions must not eagerly instantiate LancamentosService.
+      expect(serviceFactory).not.toHaveBeenCalled();
+
+      const listRaw = await runInInjectionContext(injector, () =>
+        listLaunchesTool.execute({ bairro: 'Estoril' }),
+      );
+      expect(serviceFactory).toHaveBeenCalledTimes(1);
+      expect(loadLancamentos).toHaveBeenCalledTimes(1);
+      const listParsed = JSON.parse(listRaw) as { slug: string }[];
+      expect(listParsed.map((item) => item.slug)).toEqual(['prime-view']);
+
+      const detailRaw = await runInInjectionContext(injector, () =>
+        getLaunchDetailsTool.execute({ slug: 'prime-view' }),
+      );
+      expect(loadBySlug).toHaveBeenCalledWith('prime-view');
+      const detailParsed = JSON.parse(detailRaw) as { slug: string; url: string };
+      expect(detailParsed.slug).toBe('prime-view');
+      expect(detailParsed.url).toBe(`${SITE_URL}/lancamentos/prime-view`);
     } finally {
       (injector as { destroy?: () => void }).destroy?.();
     }

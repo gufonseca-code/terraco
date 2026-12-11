@@ -9,41 +9,24 @@ import {
   untracked,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import {
+  COMPARISON_QUERY_PARAM,
+  FAVORITES_EVENT,
+  MAX_COMPARISON_SLUGS,
+  STORAGE_KEY,
+  parseComparisonParam,
+} from './favorites.utils';
 import { type Lancamento, type LancamentoSummary } from './lancamentos.helpers';
 import { LancamentosService } from './lancamentos.service';
 import { SITE_URL } from './site.config';
 
-export const STORAGE_KEY = 'terraco:favoritos';
-export const FAVORITES_EVENT = 'terraco-favorites-change';
-export const COMPARISON_QUERY_PARAM = 'comparar';
-export const MAX_COMPARISON_SLUGS = 6;
-
-export function parseComparisonParam(
-  raw: string | null | undefined,
-  maxItems: number = MAX_COMPARISON_SLUGS,
-): string[] {
-  if (!raw) {
-    return [];
-  }
-
-  const limit = Math.max(0, maxItems);
-  const seen = new Set<string>();
-  const result: string[] = [];
-
-  for (const part of raw.split(',')) {
-    const slug = part.trim();
-    if (!slug || seen.has(slug)) {
-      continue;
-    }
-    seen.add(slug);
-    result.push(slug);
-    if (result.length >= limit) {
-      break;
-    }
-  }
-
-  return result;
-}
+export {
+  COMPARISON_QUERY_PARAM,
+  FAVORITES_EVENT,
+  MAX_COMPARISON_SLUGS,
+  STORAGE_KEY,
+  parseComparisonParam,
+};
 
 @Injectable({ providedIn: 'root' })
 export class FavoritesService {

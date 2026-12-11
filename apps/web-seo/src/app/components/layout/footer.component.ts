@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ConsentService, UtmService } from '../../core';
+import { ConsentService } from '../../core/consent.service';
+import { UtmService } from '../../core/utm.service';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 import {
   type NeighborhoodGuideLink,

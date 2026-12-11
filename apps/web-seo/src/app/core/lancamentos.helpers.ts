@@ -1,4 +1,5 @@
 import { BRL_CURRENCY_FORMATTER, normalizeSearchText } from './format.utils';
+import { WHATSAPP_NUMBER } from './site.config';
 import type { UtmParams } from './utm.service';
 
 export interface LaunchMediaItem {
@@ -233,7 +234,7 @@ export interface Lancamento extends LancamentoSummary {
   visita?: LaunchVisitCapabilities;
 }
 
-export const WHATSAPP_NUMBER = '5531995519487';
+export { WHATSAPP_NUMBER };
 
 export const QUICK_NEIGHBORHOODS: string[] = ['Estoril', 'Prado', 'Santa Efigênia', 'Serrano'];
 

@@ -3,7 +3,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injector,
   PLATFORM_ID,
+  PendingTasks,
   computed,
   inject,
   signal,
@@ -21,9 +23,9 @@ import { FavoritesTrayComponent } from './components/launches/favorites-tray.com
 import { ConsentBannerComponent } from './components/layout/consent-banner.component';
 import { SnackbarComponent } from './components/shared/snackbar.component';
 import { ConsentService } from './core/consent.service';
-import { COMPARISON_QUERY_PARAM, FavoritesService } from './core/favorites.service';
+import { FavoritesLoaderService } from './core/favorites-loader.service';
+import { COMPARISON_QUERY_PARAM, parseComparisonParam } from './core/favorites.utils';
 import { FocusNavigationService } from './core/focus-navigation.service';
-import { LancamentosService } from './core/lancamentos.service';
 import { LiveAnnouncerService } from './core/live-announcer.service';
 
 @Component({
@@ -72,15 +74,18 @@ export class AppComponent {
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly pendingTasks = inject(PendingTasks);
   private readonly consentService = inject(ConsentService);
-  private readonly favoritesService = inject(FavoritesService);
+  private readonly favoritesLoader = inject(FavoritesLoaderService);
   private readonly focusNavigation = inject(FocusNavigationService);
-  private readonly lancamentosService = inject(LancamentosService);
   protected readonly liveAnnouncer = inject(LiveAnnouncerService);
+
+  private destroyed = false;
 
   readonly isNavigating = signal(false);
   readonly consentBannerOpen = this.consentService.bannerOpen.asReadonly();
-  readonly hasFavorites = computed(() => this.favoritesService.resolvedFavorites().length > 0);
+  readonly hasFavorites = computed(() => this.favoritesLoader.resolvedCount() > 0);
   readonly routeAnnouncement = this.focusNavigation.routeAnnouncement;
 
   private lastProcessedComparisonParam: string | null = null;
@@ -99,7 +104,10 @@ export class AppComponent {
       }
     };
 
-    this.destroyRef.onDestroy(clearTimer);
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+      clearTimer();
+    });
 
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationStart) {
@@ -140,7 +148,7 @@ export class AppComponent {
       return;
     }
 
-    const candidateSlugs = this.favoritesService.parseComparisonParam(rawParam);
+    const candidateSlugs = parseComparisonParam(rawParam);
     if (candidateSlugs.length === 0) {
       return;
     }
@@ -148,21 +156,30 @@ export class AppComponent {
     this.lastProcessedComparisonParam = rawParam;
     const runId = ++this.comparisonHydrationRunId;
 
-    void this.hydrateComparisonSlugs(candidateSlugs, runId);
+    void this.pendingTasks.run(() => this.hydrateComparisonSlugs(candidateSlugs, runId));
   }
 
   private async hydrateComparisonSlugs(slugs: readonly string[], runId: number): Promise<void> {
+    const [favoritesService, { LancamentosService }] = await Promise.all([
+      this.favoritesLoader.load(),
+      import('./core/lancamentos.service'),
+    ]);
+    if (this.destroyed || !favoritesService || this.comparisonHydrationRunId !== runId) {
+      return;
+    }
+
+    const lancamentosService = this.injector.get(LancamentosService);
     const knownSummarySlugs = new Set(
-      this.lancamentosService.lancamentos().map((launch) => launch.slug),
+      lancamentosService.lancamentos().map((launch) => launch.slug),
     );
     const missingSlugs = slugs.filter(
-      (slug) => !this.lancamentosService.getBySlug(slug) && !knownSummarySlugs.has(slug),
+      (slug) => !lancamentosService.getBySlug(slug) && !knownSummarySlugs.has(slug),
     );
 
     const loadedSlugs = new Set<string>();
     if (missingSlugs.length > 0) {
       try {
-        const loaded = await this.lancamentosService.loadBySlugs(missingSlugs);
+        const loaded = await lancamentosService.loadBySlugs(missingSlugs);
         for (const item of loaded) {
           loadedSlugs.add(item.slug);
         }
@@ -176,12 +193,12 @@ export class AppComponent {
     }
 
     const refreshedSummarySlugs = new Set(
-      this.lancamentosService.lancamentos().map((launch) => launch.slug),
+      lancamentosService.lancamentos().map((launch) => launch.slug),
     );
     const validSlugs = slugs.filter(
       (slug) =>
         loadedSlugs.has(slug) ||
-        Boolean(this.lancamentosService.getBySlug(slug)) ||
+        Boolean(lancamentosService.getBySlug(slug)) ||
         refreshedSummarySlugs.has(slug),
     );
 
@@ -189,7 +206,7 @@ export class AppComponent {
       return;
     }
 
-    this.favoritesService.addMany(validSlugs);
-    this.favoritesService.pendingComparisonOpen.set(true);
+    favoritesService.addMany(validSlugs);
+    favoritesService.pendingComparisonOpen.set(true);
   }
 }

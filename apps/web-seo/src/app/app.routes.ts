@@ -1,46 +1,18 @@
 import { type Routes } from '@angular/router';
-import { bairrosListResolver } from './core/bairros.resolvers';
-import {
-  comparisonLaunchesResolver,
-  lancamentoDetailResolver,
-  lancamentosListResolver,
-} from './core/lancamentos.resolvers';
 
 export const routes: Routes = [
   {
     path: '',
-    loadComponent: () => import('./pages/home.page').then((m) => m.HomePageComponent),
-    resolve: {
-      lancamentos: lancamentosListResolver,
-      bairros: bairrosListResolver,
-    },
+    pathMatch: 'full',
+    loadChildren: () => import('./home.routes').then((m) => m.homeRoutes),
   },
   {
     path: 'comparar',
-    loadComponent: () => import('./pages/comparar.page').then((m) => m.CompararPageComponent),
-    resolve: {
-      comparisonLaunches: comparisonLaunchesResolver,
-      lancamentos: lancamentosListResolver,
-    },
-    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+    loadChildren: () => import('./comparar.routes').then((m) => m.compararRoutes),
   },
   {
     path: 'lancamentos',
-    loadComponent: () => import('./pages/lancamentos.page').then((m) => m.LancamentosPageComponent),
-    resolve: {
-      lancamentos: lancamentosListResolver,
-      bairros: bairrosListResolver,
-    },
-  },
-  {
-    path: 'lancamentos/:slug',
-    loadComponent: () =>
-      import('./pages/lancamento-detail.page').then((m) => m.LancamentoDetailPageComponent),
-    resolve: {
-      lancamento: lancamentoDetailResolver,
-      lancamentos: lancamentosListResolver,
-      bairros: bairrosListResolver,
-    },
+    loadChildren: () => import('./lancamentos.routes').then((m) => m.lancamentosRoutes),
   },
   {
     path: 'bairros',

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ToastService } from '../../core';
+import { ToastService } from '../../core/toast.service';
 import { TerracoIconComponent } from './terraco-icon.component';
 
 /**

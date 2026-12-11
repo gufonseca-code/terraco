@@ -416,16 +416,5 @@ export class LaunchExplorerComponent {
       (q) => (this.pendingUrlSearchSync = q),
       () => this.pendingUrlSearchSync,
     );
-    this.suppressInboundPromotion = true;
-    void this.router
-      .navigate([], {
-        relativeTo: this.route,
-        queryParams,
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      })
-      .finally(() => {
-        this.suppressInboundPromotion = false;
-      });
   }
 }

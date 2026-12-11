@@ -4,8 +4,6 @@ import {
   inject,
   provideExperimentalWebMcpTools,
 } from '@angular/core';
-import { buildWhatsAppUrl, filterLancamentos } from './lancamentos.helpers';
-import { LancamentosService } from './lancamentos.service';
 import { SITE_URL } from './site.config';
 import { toAbsoluteUrl } from './url.utils';
 
@@ -68,7 +66,12 @@ export function createTerracoWebMcpTools() {
       readOnlyHint: true,
     },
     execute: async (input?: { query?: string; bairro?: string }) => {
-      const lancamentosService = inject(LancamentosService);
+      const injector = inject(Injector);
+      const [{ LancamentosService }, { filterLancamentos }] = await Promise.all([
+        import('./lancamentos.service'),
+        import('./lancamentos.helpers'),
+      ]);
+      const lancamentosService = injector.get(LancamentosService);
       const all = await lancamentosService.loadLancamentos();
       const query = typeof input?.query === 'string' ? input.query.trim() : '';
       const bairro = typeof input?.bairro === 'string' ? input.bairro.trim() : '';
@@ -112,7 +115,12 @@ export function createTerracoWebMcpTools() {
       readOnlyHint: true,
     },
     execute: async (input?: { slug?: string }) => {
-      const lancamentosService = inject(LancamentosService);
+      const injector = inject(Injector);
+      const [{ LancamentosService }, { buildWhatsAppUrl }] = await Promise.all([
+        import('./lancamentos.service'),
+        import('./lancamentos.helpers'),
+      ]);
+      const lancamentosService = injector.get(LancamentosService);
       const slug = typeof input?.slug === 'string' ? input.slug.trim() : '';
       if (!slug) {
         return JSON.stringify({ error: `Lançamento não encontrado: ${slug}` });

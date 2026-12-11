@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { type BairroGuide, type BairroSummary } from './bairros.types';
-import { COMPARISON_QUERY_PARAM } from './favorites.service';
+import { COMPARISON_QUERY_PARAM } from './favorites.utils';
 import { type Lancamento, type LancamentoSummary } from './lancamentos.helpers';
 import {
   buildBairroJsonLd,

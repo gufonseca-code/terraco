@@ -159,16 +159,12 @@ describe('AppComponent', () => {
   });
 
   it('does not auto-mutate favorites or open the tray modal when navigating directly to /comparar?comparar=', async () => {
-  it('keeps hasFavorites false when localStorage contains only removed slugs', async () => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(['removed-slug']));
-
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([{ path: 'comparar', component: DummyRouteComponent }]),
-        provideRouter([{ path: 'lancamentos', component: DummyRouteComponent }]),
         {
           provide: LancamentosService,
           useValue: {
@@ -195,6 +191,28 @@ describe('AppComponent', () => {
 
     expect(favoritesService.favorites()).toEqual([]);
     expect(favoritesService.pendingComparisonOpen()).toBe(false);
+  });
+
+  it('keeps hasFavorites false when localStorage contains only removed slugs', async () => {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(['removed-slug']));
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [AppComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([{ path: 'lancamentos', component: DummyRouteComponent }]),
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: signal(LANCAMENTOS),
+            getBySlug: (slug: string) => LANCAMENTOS.find((item) => item.slug === slug),
+            loadBySlug: vi.fn((slug: string) =>
+              Promise.resolve(LANCAMENTOS.find((item) => item.slug === slug)),
+            ),
+            loadBySlugs: vi.fn((slugs: readonly string[]) =>
+              Promise.resolve(LANCAMENTOS.filter((item) => slugs.includes(item.slug))),
+            ),
             loadLancamentos: vi.fn(() => Promise.resolve(LANCAMENTOS)),
           },
         },

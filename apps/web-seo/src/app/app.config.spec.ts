@@ -81,13 +81,21 @@ describe('appConfig', () => {
     expect(appConfigSource).not.toContain('provideHttpClient');
   });
 
-  it('lazily loads the home route without an eager component', () => {
+  it('lazily loads the home route without an eager component', async () => {
     const router = TestBed.inject(Router);
     const homeRoute = router.config.find((route) => route.path === '');
 
     expect(homeRoute).toBeDefined();
     expect(homeRoute?.component).toBeUndefined();
-    expect(typeof homeRoute?.loadComponent).toBe('function');
+    expect(homeRoute?.loadComponent).toBeUndefined();
+    expect(homeRoute?.pathMatch).toBe('full');
+    expect(typeof homeRoute?.loadChildren).toBe('function');
+
+    const loaded = (await homeRoute?.loadChildren?.()) as Routes;
+    expect(Array.isArray(loaded)).toBe(true);
+    expect(loaded.map((route) => route.path)).toEqual(['']);
+    expect(loaded[0]?.component).toBeUndefined();
+    expect(typeof loaded[0]?.loadComponent).toBe('function');
   });
 
   it('lazily loads the bairros feature routes via loadChildren', async () => {

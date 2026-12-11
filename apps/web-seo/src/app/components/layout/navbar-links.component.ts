@@ -14,7 +14,9 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
-import { FavoritesService, SITE_CONTACT_CHANNELS, UtmService } from '../../core';
+import { FavoritesLoaderService } from '../../core/favorites-loader.service';
+import { SITE_CONTACT_CHANNELS } from '../../core/site.config';
+import { UtmService } from '../../core/utm.service';
 import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
 import { getFocusableElements, restoreFocus, trapFocusOnTab } from '../shared/dialog.utils';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
@@ -233,7 +235,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
 export class NavbarLinksComponent {
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
-  private readonly favoritesService = inject(FavoritesService);
+  private readonly favoritesLoader = inject(FavoritesLoaderService);
   private readonly utmService = inject(UtmService);
   private readonly currentUrl = signal<string>(this.router.url);
   private readonly mobileSheetRef = viewChild<ElementRef<HTMLDialogElement>>('mobileSheetRef');
@@ -246,7 +248,7 @@ export class NavbarLinksComponent {
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly mobileOpenChange = output<boolean>();
 
-  readonly favoritesCount = computed(() => this.favoritesService.resolvedFavorites().length);
+  readonly favoritesCount = this.favoritesLoader.resolvedCount;
 
   readonly favoritesAriaLabel = computed(() => {
     const count = this.favoritesCount();
@@ -359,8 +361,7 @@ export class NavbarLinksComponent {
   openComparison(event?: Event): void {
     this.closeMobileMenu(false);
     const opener = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-    this.favoritesService.pendingComparisonOpener.set(opener);
-    this.favoritesService.pendingComparisonOpen.set(true);
+    this.favoritesLoader.openComparison(opener);
   }
 
   closeAllMenus(): void {

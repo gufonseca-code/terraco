@@ -1,9 +1,9 @@
 import { InjectionToken } from '@angular/core';
-import { WHATSAPP_NUMBER } from './lancamentos.helpers';
 import { DEFAULT_SITE_URL, resolveSiteUrl, SITE_URL } from './url.utils';
 
 export { DEFAULT_SITE_URL, resolveSiteUrl, SITE_URL };
 
+export const WHATSAPP_NUMBER = '5531995519487';
 export const SITE_NAME = 'Terraço';
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 export const WEBSITE_ID = `${SITE_URL}/#website`;

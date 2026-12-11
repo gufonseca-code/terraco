@@ -10,6 +10,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { terracoImageLoader } from '../app.config';
 import { routes } from '../app.routes';
+import { lancamentosRoutes } from '../lancamentos.routes';
 import { bairrosListResolver } from '../core/bairros.resolvers';
 import { type CatalogLoadStatus } from '../core/firestore-catalog.repository';
 import { lancamentoDetailResolver, lancamentosListResolver } from '../core/lancamentos.resolvers';
@@ -91,7 +92,10 @@ describe('lancamentoDetailResolver', () => {
 
 describe('lancamentos/:slug route resolvers', () => {
   it('registers detail and list resolvers so SSR prerenders cross-links', () => {
-    const detailRoute = routes.find((route) => route.path === 'lancamentos/:slug');
+    const lancamentosRootRoute = routes.find((route) => route.path === 'lancamentos');
+    expect(typeof lancamentosRootRoute?.loadChildren).toBe('function');
+
+    const detailRoute = lancamentosRoutes.find((route) => route.path === ':slug');
     expect(detailRoute?.resolve).toEqual({
       lancamento: lancamentoDetailResolver,
       lancamentos: lancamentosListResolver,
