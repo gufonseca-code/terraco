@@ -12,6 +12,7 @@ import {
   inject,
   input,
   linkedSignal,
+  signal,
   viewChild,
   viewChildren,
 } from '@angular/core';
@@ -63,6 +64,7 @@ export class LaunchSectionNavComponent {
     source: this.itemSlug,
     computation: () => 'sobre',
   });
+  readonly hasOverflowEnd = signal(false);
 
   private readonly sectionNav = viewChild<ElementRef<HTMLElement>>('sectionNav');
   private readonly sectionNavLinks = viewChildren<ElementRef<HTMLAnchorElement>>('sectionNavLink');
@@ -70,6 +72,7 @@ export class LaunchSectionNavComponent {
   private ignoreScrollSpyUntil = 0;
   private intersectionObserver: IntersectionObserver | null = null;
   private mutationObserver: MutationObserver | null = null;
+  private resizeObserver: ResizeObserver | null = null;
   private readonly observedTargets = new Set<HTMLElement>();
   private scheduledSyncFrameId: number | null = null;
   private scheduledSyncMicrotask = false;
@@ -84,6 +87,8 @@ export class LaunchSectionNavComponent {
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
       this.cancelScheduledReconciliation();
+      this.resizeObserver?.disconnect();
+      this.resizeObserver = null;
       this.mutationObserver?.disconnect();
       this.mutationObserver = null;
       this.intersectionObserver?.disconnect();
@@ -107,6 +112,26 @@ export class LaunchSectionNavComponent {
         stopObservingInset?.();
       });
 
+      const navEl = this.sectionNav()?.nativeElement;
+      if (navEl) {
+        const onNavScroll = () => {
+          this.updateOverflowState();
+        };
+        navEl.addEventListener('scroll', onNavScroll, { passive: true });
+        this.destroyRef.onDestroy(() => {
+          navEl.removeEventListener('scroll', onNavScroll);
+        });
+
+        if (typeof ResizeObserver !== 'undefined') {
+          this.resizeObserver = new ResizeObserver(() => {
+            this.updateOverflowState();
+          });
+          this.resizeObserver.observe(navEl);
+        }
+
+        this.updateOverflowState();
+      }
+
       if (typeof IntersectionObserver === 'undefined') {
         return;
       }
@@ -114,6 +139,9 @@ export class LaunchSectionNavComponent {
       this.intersectionObserver = new IntersectionObserver(
         (entries) => {
           if (typeof performance !== 'undefined' && performance.now() < this.ignoreScrollSpyUntil) {
+            return;
+          }
+          if (this.tryActivateBottomSection()) {
             return;
           }
           const visible = entries
@@ -127,6 +155,17 @@ export class LaunchSectionNavComponent {
       );
 
       this.reconcileObservedTargets();
+
+      const win = this.document.defaultView;
+      if (win) {
+        const onWindowScroll = () => {
+          this.tryActivateBottomSection();
+        };
+        win.addEventListener('scroll', onWindowScroll, { passive: true });
+        this.destroyRef.onDestroy(() => {
+          win.removeEventListener('scroll', onWindowScroll);
+        });
+      }
 
       if (typeof MutationObserver !== 'undefined') {
         const mutationRoot = hostEl.parentElement ?? this.document.body;
@@ -154,6 +193,7 @@ export class LaunchSectionNavComponent {
       this.hasFaqs();
 
       this.reconcileObservedTargets();
+      this.updateOverflowState();
     });
 
     afterRenderEffect({
@@ -279,5 +319,65 @@ export class LaunchSectionNavComponent {
         this.observedTargets.add(target);
       }
     }
+  }
+
+  private updateOverflowState(): void {
+    if (this.destroyed) {
+      return;
+    }
+    const navEl = this.sectionNav()?.nativeElement;
+    if (!navEl) {
+      this.hasOverflowEnd.set(false);
+      return;
+    }
+    const remainingScroll = navEl.scrollWidth - navEl.clientWidth - navEl.scrollLeft;
+    this.hasOverflowEnd.set(remainingScroll > 1);
+  }
+
+  private isAtBottomOfDocument(): boolean {
+    const win = this.document.defaultView;
+    const docEl = this.document.documentElement;
+    if (!win || !docEl) {
+      return false;
+    }
+    const scrollHeight = docEl.scrollHeight;
+    const clientHeight = win.innerHeight || docEl.clientHeight;
+    if (scrollHeight <= clientHeight) {
+      return false;
+    }
+    const scrollTop = win.scrollY ?? docEl.scrollTop ?? 0;
+    return scrollTop + clientHeight >= scrollHeight - 2;
+  }
+
+  private getLastObservedSectionId(): string | null {
+    for (let i = OBSERVED_SECTION_IDS.length - 1; i >= 0; i -= 1) {
+      const id = OBSERVED_SECTION_IDS[i];
+      if (!id) {
+        continue;
+      }
+      const node = this.document.getElementById(id);
+      if (node && node.isConnected && this.observedTargets.has(node)) {
+        return id;
+      }
+    }
+    return null;
+  }
+
+  private tryActivateBottomSection(): boolean {
+    if (this.destroyed) {
+      return false;
+    }
+    if (typeof performance !== 'undefined' && performance.now() < this.ignoreScrollSpyUntil) {
+      return false;
+    }
+    if (!this.isAtBottomOfDocument()) {
+      return false;
+    }
+    const lastObservedId = this.getLastObservedSectionId();
+    if (!lastObservedId) {
+      return false;
+    }
+    this.activeSection.set(lastObservedId);
+    return true;
   }
 }

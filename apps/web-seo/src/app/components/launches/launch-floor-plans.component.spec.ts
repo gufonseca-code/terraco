@@ -402,7 +402,7 @@ describe('LaunchFloorPlansComponent', () => {
     expect(component.lightboxIndex()).toBe(0);
   });
 
-  it('renders floor plan items and guards .m3e-plan-item:active under prefers-reduced-motion', async () => {
+  it('renders gap-separated M3 floor plan cards with consistent 16px radius, zero ::after dividers, and reduced-motion guard', async () => {
     const launchWithPlans = LANCAMENTOS.find((item) => (item.plantas?.length ?? 0) > 0);
     if (!launchWithPlans) {
       throw new Error('Expected at least one launch fixture with floor plans');
@@ -417,10 +417,10 @@ describe('LaunchFloorPlansComponent', () => {
     const selectedItem = planItems[0] as HTMLElement;
     expect(selectedItem.classList.contains('bg-elevated')).toBe(true);
     expect(selectedItem.classList.contains('border-border-control')).toBe(true);
+    expect(selectedItem.classList.contains('shadow-card')).toBe(true);
     if (planItems.length > 1) {
       const unselectedItem = planItems[1] as HTMLElement;
-      expect(unselectedItem.classList.contains('bg-transparent')).toBe(true);
-      expect(unselectedItem.classList.contains('border-transparent')).toBe(true);
+      expect(unselectedItem.classList.contains('border-border-subtle')).toBe(true);
     }
 
     const root = postcss.parse(collectComponentCss());
@@ -429,6 +429,7 @@ describe('LaunchFloorPlansComponent', () => {
     let selectedBorderRadius: string | undefined;
     let activeBorderRadius: string | undefined;
     let activeScaleTransform: string | undefined;
+    let hasDividerAfterRule = false;
     let reducedMotionActiveTransition: string | undefined;
     let reducedMotionActiveTransform: string | undefined;
     let reducedMotionActiveBorderRadius: string | undefined;
@@ -441,6 +442,9 @@ describe('LaunchFloorPlansComponent', () => {
         (parent as AtRule).params.includes('prefers-reduced-motion: reduce');
 
       const selectors = rule.selectors;
+      if (selectors.some((sel) => /\.m3e-plan-item.*::after/.test(sel))) {
+        hasDividerAfterRule = true;
+      }
       const matchesResting = selectors.some((sel) =>
         /^\.m3e-plan-item(?:\[_ngcontent-[^\]]+\])?$/.test(sel),
       );
@@ -486,9 +490,10 @@ describe('LaunchFloorPlansComponent', () => {
     ) as HTMLElement | null;
     expect(mobileSelector?.classList.contains('terraco-scroll-strip')).toBe(true);
 
-    expect(restingBorderRadius).toBe('var(--radius-morph-pill)');
-    expect(selectedBorderRadius).toBe('var(--radius-morph-active)');
-    expect(activeBorderRadius).toBe('var(--radius-m3-md)');
+    expect(restingBorderRadius).toBe('var(--radius-md)');
+    expect(selectedBorderRadius).toBeUndefined();
+    expect(activeBorderRadius).toBeUndefined();
+    expect(hasDividerAfterRule).toBe(false);
     expect(activeScaleTransform).toBe('scale(0.985)');
     expect(reducedMotionActiveTransition).toBe('none');
     expect(reducedMotionActiveTransform).toBe('none');

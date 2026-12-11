@@ -140,4 +140,45 @@ describe('LaunchHeroHeaderComponent', () => {
     await fixture.whenStable();
     expect(navigated).toEqual(['condicoes', 'plantas']);
   });
+
+  it('exposes a single focusable gallery button with aria-hidden photo count badge and accessible name', async () => {
+    const launch = LANCAMENTOS[0]!;
+    const fixture = setup(launch);
+    fixture.componentRef.setInput('galleryCount', 12);
+
+    const emitted: number[] = [];
+    fixture.componentInstance.openGallery.subscribe((index) => emitted.push(index));
+
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const heroImg = host.querySelector('[data-testid="launch-hero-image"]');
+    const mediaContainer = heroImg?.parentElement as HTMLElement | null;
+    expect(mediaContainer).not.toBeNull();
+
+    const galleryButtons = Array.from(
+      mediaContainer!.querySelectorAll<HTMLButtonElement>('button'),
+    ).filter((btn) => !btn.closest('app-favorite-button'));
+    expect(galleryButtons).toHaveLength(1);
+
+    const trigger = galleryButtons[0]!;
+    expect(trigger.getAttribute('aria-label')).toBe(
+      `Abrir galeria de imagens de ${launch.nome} (12 fotos)`,
+    );
+
+    const badge = trigger.querySelector<HTMLElement>('span[aria-hidden="true"]');
+    expect(badge).not.toBeNull();
+    expect(badge?.textContent).toContain('12 fotos');
+
+    trigger.click();
+    await fixture.whenStable();
+    expect(emitted).toEqual([0]);
+
+    fixture.componentRef.setInput('galleryCount', 1);
+    await fixture.whenStable();
+    expect(trigger.getAttribute('aria-label')).toBe(
+      `Abrir galeria de imagens de ${launch.nome} (1 foto)`,
+    );
+    expect(badge?.textContent).toContain('1 foto');
+  });
 });

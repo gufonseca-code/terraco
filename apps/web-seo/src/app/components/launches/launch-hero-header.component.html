@@ -50,19 +50,24 @@
                 appM3MediaTile
                 cursor="zoom-in"
                 (click)="openGallery.emit(0)"
-                [attr.aria-label]="'Abrir galeria de imagens de ' + item().nome"
-                class="absolute inset-0 z-[2] focus-visible:outline-offset-[-2px]"
-              ></button>
-
-              <button
-                type="button"
-                appM3Button
-                variant="tonal"
-                (click)="openGallery.emit(0)"
-                class="type-ui-meta absolute right-3 bottom-3 z-10 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated px-3.5 py-1 font-medium text-ink shadow-chip hover:border-border-strong hover:bg-elevated lg:min-h-[38px]"
+                [attr.aria-label]="
+                  'Abrir galeria de imagens de ' +
+                  item().nome +
+                  ' (' +
+                  galleryCount() +
+                  (galleryCount() === 1 ? ' foto)' : ' fotos)')
+                "
+                class="group/hero-trigger absolute inset-0 z-[2] focus-visible:outline-offset-[-2px]"
               >
-                <app-icon name="gallery" svgClass="h-3.5 w-3.5 shrink-0" />
-                <span class="type-numeric"> {{ galleryCount() }} fotos </span>
+                <span
+                  aria-hidden="true"
+                  class="type-ui-meta pointer-events-none absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-subtle bg-elevated px-3.5 py-1 font-medium text-ink shadow-chip transition-colors motion-reduce:transition-none group-hover/hero-trigger:border-border-strong group-hover/hero-trigger:bg-elevated lg:min-h-[38px]"
+                >
+                  <app-icon name="gallery" svgClass="h-3.5 w-3.5 shrink-0" />
+                  <span class="type-numeric">
+                    {{ galleryCount() }} {{ galleryCount() === 1 ? 'foto' : 'fotos' }}
+                  </span>
+                </span>
               </button>
             }
 

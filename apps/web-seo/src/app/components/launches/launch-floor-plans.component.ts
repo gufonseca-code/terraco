@@ -34,31 +34,16 @@ import { LaunchFloorPlanDetailsComponent } from './launch-floor-plan-details.com
   styles: `
     .m3e-plan-item {
       position: relative;
-      border-radius: var(--radius-morph-pill);
+      border-radius: var(--radius-md);
       transition:
-        border-radius var(--duration-spring-fast) var(--ease-spring-fast),
         background-color var(--duration-ui) var(--ease-ui),
         border-color var(--duration-ui) var(--ease-ui),
+        box-shadow var(--duration-ui) var(--ease-ui),
         color var(--duration-ui) var(--ease-ui),
         transform var(--duration-spring-fast) var(--ease-spring-fast);
     }
 
-    .m3e-plan-item:not([aria-selected='true']):not(:last-child)::after {
-      content: '';
-      position: absolute;
-      inset-inline: 0;
-      bottom: 0;
-      height: 1px;
-      background-color: var(--terraco-border-subtle);
-      pointer-events: none;
-    }
-
-    .m3e-plan-item[aria-selected='true'] {
-      border-radius: var(--radius-morph-active);
-    }
-
     .m3e-plan-item:active {
-      border-radius: var(--radius-m3-md);
       transform: scale(0.985);
     }
 

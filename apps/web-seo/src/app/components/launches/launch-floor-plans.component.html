@@ -79,7 +79,7 @@
         }
       </div>
 
-      <!-- Desktop/Tablet (>= md): Lista editorial direta sobre bg-surface com divisórias sutis -->
+      <!-- Desktop/Tablet (>= md): Cards M3 separados por gap com elevação clara no item ativo -->
       <div
         ngListbox
         [value]="activePlanSelection()"
@@ -87,7 +87,7 @@
         orientation="vertical"
         [multi]="false"
         selectionMode="follow"
-        class="hidden md:grid md:grid-cols-2 md:gap-x-4 md:gap-y-1 lg:col-span-5 lg:block lg:max-h-[560px] lg:overflow-y-auto"
+        class="hidden md:grid md:grid-cols-2 md:gap-3 lg:col-span-5 lg:max-h-[560px] lg:grid-cols-1 lg:gap-2.5 lg:overflow-y-auto"
         aria-label="Lista de plantas"
       >
         @for (plan of filteredPlans(); track plan.id) {
@@ -98,8 +98,8 @@
             [label]="plan.titulo"
             [class]="
               isSelected
-                ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-border-control bg-elevated px-4 py-4 text-left text-ink shadow-chip'
-                : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-transparent px-4 py-4 text-left text-ink hover:bg-surface-container-high/55'
+                ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-border-control bg-elevated px-4 py-4 text-left text-ink shadow-card ring-1 ring-inset ring-ink/10'
+                : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-border-subtle bg-surface-container-low/70 px-4 py-4 text-left text-ink hover:border-border-control hover:bg-surface-container-lowest'
             "
           >
             <div class="flex items-start justify-between gap-3">

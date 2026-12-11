@@ -75,6 +75,34 @@ class ControllableMutationObserver implements MutationObserver {
   }
 }
 
+class ControllableResizeObserver implements ResizeObserver {
+  static instances: ControllableResizeObserver[] = [];
+
+  readonly observed = new Set<Element>();
+  disconnected = false;
+
+  constructor(private readonly callback: ResizeObserverCallback) {
+    ControllableResizeObserver.instances.push(this);
+  }
+
+  observe(target: Element): void {
+    this.observed.add(target);
+  }
+
+  unobserve(target: Element): void {
+    this.observed.delete(target);
+  }
+
+  disconnect(): void {
+    this.disconnected = true;
+    this.observed.clear();
+  }
+
+  trigger(): void {
+    this.callback([], this);
+  }
+}
+
 function flushAnimationFrame(): Promise<void> {
   return new Promise((resolve) => {
     window.requestAnimationFrame(() => resolve());
@@ -84,6 +112,7 @@ function flushAnimationFrame(): Promise<void> {
 describe('LaunchSectionNavComponent', () => {
   const originalIntersectionObserver = globalThis.IntersectionObserver;
   const originalMutationObserver = globalThis.MutationObserver;
+  const originalResizeObserver = globalThis.ResizeObserver;
   const createdSections: HTMLElement[] = [];
 
   function mountSection(id: string, tagName: 'section' | 'div' = 'section'): HTMLElement {
@@ -100,6 +129,7 @@ describe('LaunchSectionNavComponent', () => {
     }
     ControllableIntersectionObserver.instances = [];
     ControllableMutationObserver.instances = [];
+    ControllableResizeObserver.instances = [];
     Object.defineProperty(globalThis, 'IntersectionObserver', {
       writable: true,
       configurable: true,
@@ -109,6 +139,11 @@ describe('LaunchSectionNavComponent', () => {
       writable: true,
       configurable: true,
       value: originalMutationObserver,
+    });
+    Object.defineProperty(globalThis, 'ResizeObserver', {
+      writable: true,
+      configurable: true,
+      value: originalResizeObserver,
     });
     vi.restoreAllMocks();
   });
@@ -416,5 +451,157 @@ describe('LaunchSectionNavComponent', () => {
     expect(ControllableIntersectionObserver.instances.length).toBe(0);
     expect(ControllableMutationObserver.instances.length).toBe(0);
     expect(() => fixture.destroy()).not.toThrow();
+  });
+
+  it('toggles terraco-scroll-strip--overflow-end via ResizeObserver and nav scroll events', async () => {
+    Object.defineProperty(globalThis, 'ResizeObserver', {
+      writable: true,
+      configurable: true,
+      value: ControllableResizeObserver,
+    });
+
+    TestBed.configureTestingModule({
+      imports: [LaunchSectionNavComponent],
+      providers: [provideZonelessChangeDetection(), { provide: PLATFORM_ID, useValue: 'browser' }],
+    });
+
+    const fixture = TestBed.createComponent(LaunchSectionNavComponent);
+    fixture.componentRef.setInput('itemSlug', 'prime-view');
+    await fixture.whenStable();
+
+    const nav = (fixture.nativeElement as HTMLElement).querySelector('nav') as HTMLElement;
+    expect(nav.classList.contains('terraco-scroll-strip')).toBe(true);
+    expect(nav.classList.contains('terraco-scroll-strip--overflow-end')).toBe(false);
+
+    const resizeObserver = ControllableResizeObserver.instances.find((obs) =>
+      obs.observed.has(nav),
+    );
+    expect(resizeObserver).toBeDefined();
+
+    const mockScrollWidth = 800;
+    let mockClientWidth = 400;
+    let mockScrollLeft = 0;
+    Object.defineProperty(nav, 'scrollWidth', { configurable: true, get: () => mockScrollWidth });
+    Object.defineProperty(nav, 'clientWidth', { configurable: true, get: () => mockClientWidth });
+    Object.defineProperty(nav, 'scrollLeft', { configurable: true, get: () => mockScrollLeft });
+
+    // Resize triggers horizontal overflow -> fade mask class applied.
+    resizeObserver!.trigger();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.hasOverflowEnd()).toBe(true);
+    expect(nav.classList.contains('terraco-scroll-strip--overflow-end')).toBe(true);
+
+    // Scrolling to the end clears the fade mask so the last tab stays at full opacity.
+    mockScrollLeft = 400;
+    nav.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.hasOverflowEnd()).toBe(false);
+    expect(nav.classList.contains('terraco-scroll-strip--overflow-end')).toBe(false);
+
+    // Scrolling back toward the start re-enables the fade mask.
+    mockScrollLeft = 100;
+    nav.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.hasOverflowEnd()).toBe(true);
+
+    // Widening viewport so all tabs fit removes the fade mask.
+    mockClientWidth = 900;
+    mockScrollLeft = 0;
+    resizeObserver!.trigger();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.hasOverflowEnd()).toBe(false);
+    expect(nav.classList.contains('terraco-scroll-strip--overflow-end')).toBe(false);
+
+    fixture.destroy();
+    expect(resizeObserver?.disconnected).toBe(true);
+  });
+
+  it('activates the last observed section (#contato-whatsapp) when scrolled to bottom of document', async () => {
+    Object.defineProperty(globalThis, 'IntersectionObserver', {
+      writable: true,
+      configurable: true,
+      value: ControllableIntersectionObserver,
+    });
+
+    const sobre = mountSection('sobre');
+    const faq = mountSection('perguntas-frequentes');
+    mountSection('contato-whatsapp');
+
+    const originalScrollHeight = Object.getOwnPropertyDescriptor(
+      document.documentElement,
+      'scrollHeight',
+    );
+    const originalInnerHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+    const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
+
+    const mockScrollHeight = 3000;
+    const mockInnerHeight = 800;
+    let mockScrollY = 0;
+    Object.defineProperty(document.documentElement, 'scrollHeight', {
+      configurable: true,
+      get: () => mockScrollHeight,
+    });
+    Object.defineProperty(window, 'innerHeight', {
+      configurable: true,
+      get: () => mockInnerHeight,
+    });
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      get: () => mockScrollY,
+    });
+
+    try {
+      TestBed.configureTestingModule({
+        imports: [LaunchSectionNavComponent],
+        providers: [
+          provideZonelessChangeDetection(),
+          { provide: PLATFORM_ID, useValue: 'browser' },
+        ],
+      });
+
+      const fixture = TestBed.createComponent(LaunchSectionNavComponent);
+      fixture.componentRef.setInput('itemSlug', 'prime-view');
+      fixture.componentRef.setInput('hasFaqs', true);
+      await fixture.whenStable();
+
+      const observer = ControllableIntersectionObserver.instances[0];
+      observer!.trigger(faq);
+      await fixture.whenStable();
+      expect(fixture.componentInstance.activeSection()).toBe('perguntas-frequentes');
+
+      // Scroll to bottom of document -> #contato-whatsapp activates with aria-current="true".
+      mockScrollY = 2200;
+      window.dispatchEvent(new Event('scroll'));
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.activeSection()).toBe('contato-whatsapp');
+      const whatsappLink = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+        'a[data-section-id="contato-whatsapp"]',
+      );
+      expect(whatsappLink?.getAttribute('aria-current')).toBe('true');
+
+      // Even if an earlier section fires IntersectionObserver at bottom of page, bottom fallback holds.
+      observer!.trigger(sobre);
+      await fixture.whenStable();
+      expect(fixture.componentInstance.activeSection()).toBe('contato-whatsapp');
+
+      // Scrolling back up allows IntersectionObserver to highlight earlier sections again.
+      mockScrollY = 400;
+      observer!.trigger(sobre);
+      await fixture.whenStable();
+      expect(fixture.componentInstance.activeSection()).toBe('sobre');
+    } finally {
+      if (originalScrollHeight) {
+        Object.defineProperty(document.documentElement, 'scrollHeight', originalScrollHeight);
+      } else {
+        delete (document.documentElement as unknown as Record<string, unknown>)['scrollHeight'];
+      }
+      if (originalInnerHeight) {
+        Object.defineProperty(window, 'innerHeight', originalInnerHeight);
+      }
+      if (originalScrollY) {
+        Object.defineProperty(window, 'scrollY', originalScrollY);
+      }
+    }
   });
 });

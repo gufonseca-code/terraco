@@ -3,6 +3,7 @@
     #sectionNav
     aria-label="Seções do empreendimento"
     class="terraco-scroll-strip flex items-center gap-6 sm:gap-7"
+    [class.terraco-scroll-strip--overflow-end]="hasOverflowEnd()"
   >
     <a
       #sectionNavLink
