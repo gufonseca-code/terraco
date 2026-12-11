@@ -9,7 +9,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { ToastService } from '../../core';
-import { TerracoIconComponent } from './terraco-icon.component';
 
 type PopoverElement = HTMLElement & {
   showPopover: () => void;
@@ -39,7 +38,6 @@ function isPopoverOpen(element: HTMLElement): boolean {
  */
 @Component({
   selector: 'app-snackbar',
-  imports: [TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (toast(); as currentToast) {
@@ -61,15 +59,35 @@ function isPopoverOpen(element: HTMLElement): boolean {
         "
       >
         <div class="flex min-w-0 items-center gap-2">
-          <app-icon
-            [name]="currentToast.tone === 'error' ? 'close' : 'check'"
-            [svgClass]="
-              currentToast.tone === 'error'
-                ? 'h-4 w-4 shrink-0 text-highlight'
-                : 'h-4 w-4 shrink-0 text-brand-soft'
-            "
-          />
-          <span class="type-ui-meta truncate font-medium">
+          @if (currentToast.tone === 'error') {
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="h-4 w-4 shrink-0 text-highlight"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          } @else {
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="h-4 w-4 shrink-0 text-success-bg"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          }
+          <span class="truncate text-[13px] leading-[1.4] font-medium">
             {{ currentToast.message }}
           </span>
         </div>
@@ -80,7 +98,7 @@ function isPopoverOpen(element: HTMLElement): boolean {
               type="button"
               data-testid="snackbar-action"
               (click)="onActionClick()"
-              class="type-ui-meta inline-flex min-h-[44px] items-center justify-center rounded-pill px-2.5 font-semibold whitespace-nowrap text-brand-soft transition-opacity hover:opacity-85 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+              class="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-pill px-2.5 text-[13px] leading-[1.4] font-semibold whitespace-nowrap text-success-bg transition-opacity hover:opacity-85 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
             >
               {{ action.label }}
             </button>

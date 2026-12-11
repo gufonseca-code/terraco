@@ -8,7 +8,6 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { prefersReducedMotion } from './motion.utils';
 
 /**
  * Reveals below-the-fold elements smoothly on scroll in the browser while
@@ -34,7 +33,7 @@ export class ScrollRevealDirective {
 
     afterNextRender(() => {
       const node = this.el.nativeElement;
-      const reducedMotion = prefersReducedMotion();
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       if (reducedMotion || typeof IntersectionObserver === 'undefined') {
         return;
@@ -46,11 +45,8 @@ export class ScrollRevealDirective {
         CSS.supports('(animation-timeline: view()) and (animation-range: entry)')
       ) {
         const delay = this.revealDelayMs();
-        if (Number.isFinite(delay) && delay > 0) {
-          const offsetPct = Math.min(24, Math.max(1, Math.round(delay / 15)));
-          const endPct = Math.min(60, 28 + offsetPct);
-          node.style.setProperty('--terraco-reveal-start', `${offsetPct}%`);
-          node.style.setProperty('--terraco-reveal-end', `${endPct}%`);
+        if (delay > 0) {
+          node.style.animationDelay = `${delay}ms`;
         }
         return;
       }
