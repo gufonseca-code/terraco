@@ -899,7 +899,10 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
       expect(mobileHeaders?.querySelectorAll('img').length).toBe(0);
 
       const shareButtonSingle = footer?.querySelector<HTMLButtonElement>('app-share-button button');
+      const shareHostSingle = footer?.querySelector<HTMLElement>('app-share-button');
       const whatsappLinkSingle = footer?.querySelector<HTMLAnchorElement>('a[href]');
+      expect(shareHostSingle?.classList.contains('w-full')).toBe(true);
+      expect(shareButtonSingle?.classList.contains('w-full')).toBe(true);
       expect(shareButtonSingle?.getAttribute('aria-label')).toBe(
         'Compartilhar link do lançamento salvo',
       );
@@ -909,6 +912,36 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
       expect(decodeURIComponent(component.whatsappComparatorHref())).toContain(
         'as plantas, tabela e condições no meu WhatsApp',
       );
+
+      // Opening the share menu inside the dialog and pressing Escape closes only the share menu
+      const originalShare = Object.getOwnPropertyDescriptor(Navigator.prototype, 'share');
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        writable: true,
+        value: undefined,
+      });
+      try {
+        shareButtonSingle?.click();
+        await fixture.whenStable();
+        const shareMenu = footer?.querySelector<HTMLElement>('[role="menu"]');
+        expect(shareMenu).not.toBeNull();
+        expect(shareMenu?.getAttribute('popover')).toBe('auto');
+
+        shareMenu?.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+        await fixture.whenStable();
+
+        expect(footer?.querySelector('[role="menu"]')).toBeNull();
+        expect(component.isOpen()).toBe(true);
+        expect(document.activeElement).toBe(shareButtonSingle);
+      } finally {
+        if (originalShare) {
+          Object.defineProperty(navigator, 'share', originalShare);
+        } else {
+          delete (navigator as { share?: unknown }).share;
+        }
+      }
 
       // Switch to desktop with 1 saved launch -> single table, Detalhes corner cell + split thead
       media.trigger(false);

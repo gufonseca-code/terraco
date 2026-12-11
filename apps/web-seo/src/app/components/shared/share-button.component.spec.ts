@@ -134,7 +134,7 @@ describe('ShareButtonComponent', () => {
 
     const whatsappLink = menu?.querySelector('a[role="menuitem"]') as HTMLAnchorElement | null;
     expect(whatsappLink).not.toBeNull();
-    expect(whatsappLink?.textContent?.trim()).toBe('Enviar no WhatsApp');
+    expect(whatsappLink?.textContent?.trim()).toBe('Compartilhar no WhatsApp');
     expect(whatsappLink?.getAttribute('target')).toBe('_blank');
     expect(whatsappLink?.getAttribute('rel')).toBe('noopener noreferrer');
     expect(whatsappLink?.classList.contains('min-h-[44px]')).toBe(true);
@@ -371,5 +371,258 @@ describe('ShareButtonComponent', () => {
     expect(clipboardWriteMock).not.toHaveBeenCalled();
     expect(serverFixture.componentInstance.menuOpen()).toBe(false);
     expect(serverFixture.nativeElement.querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it('moves focus to first menu item on keyboard open and supports ArrowDown, ArrowUp, Home, and End navigation', async () => {
+    setNavigatorShare(undefined);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    try {
+      await fixture.whenStable();
+      const trigger = hostEl.querySelector('button') as HTMLButtonElement;
+      trigger.focus();
+
+      trigger.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.menuOpen()).toBe(true);
+      const menu = hostEl.querySelector('[role="menu"]') as HTMLElement;
+      const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+      expect(items).toHaveLength(2);
+      expect(document.activeElement).toBe(items[0]);
+
+      menu.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(items[1]);
+
+      menu.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(items[0]);
+
+      menu.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(items[1]);
+
+      menu.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(items[0]);
+    } finally {
+      hostEl.remove();
+    }
+  });
+
+  it('closes the share menu when focus leaves the host via focusout without a pointer click', async () => {
+    setNavigatorShare(undefined);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const outsideButton = document.createElement('button');
+    outsideButton.type = 'button';
+    outsideButton.textContent = 'Outside';
+    document.body.append(hostEl, outsideButton);
+    try {
+      await fixture.whenStable();
+      const trigger = hostEl.querySelector('button') as HTMLButtonElement;
+      trigger.click();
+      await fixture.whenStable();
+      expect(fixture.componentInstance.menuOpen()).toBe(true);
+
+      const menu = hostEl.querySelector('[role="menu"]') as HTMLElement;
+      menu.dispatchEvent(
+        new FocusEvent('focusout', { bubbles: true, relatedTarget: outsideButton }),
+      );
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.menuOpen()).toBe(false);
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    } finally {
+      hostEl.remove();
+      outsideButton.remove();
+    }
+  });
+
+  it('restores keyboard focus to the trigger after Copiar link click, keyboard Enter activation, and WhatsApp click', async () => {
+    setNavigatorShare(undefined);
+    const clipboardWriteMock = vi.fn(() => Promise.resolve());
+    setNavigatorClipboard(clipboardWriteMock);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    try {
+      await fixture.whenStable();
+      const trigger = hostEl.querySelector('button') as HTMLButtonElement;
+
+      // Click Copiar link -> restores focus to trigger
+      trigger.click();
+      await fixture.whenStable();
+      const copyItem = hostEl.querySelector('button[role="menuitem"]') as HTMLButtonElement;
+      copyItem.focus();
+      copyItem.click();
+      await Promise.resolve();
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.menuOpen()).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+      expect(clipboardWriteMock).toHaveBeenCalledTimes(1);
+
+      // Keyboard Enter on Copiar link -> copies and restores focus to trigger
+      trigger.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+      const menu = hostEl.querySelector('[role="menu"]') as HTMLElement;
+      menu.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+      await fixture.whenStable();
+      menu.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+      await Promise.resolve();
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.menuOpen()).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+      expect(clipboardWriteMock).toHaveBeenCalledTimes(2);
+
+      // Click WhatsApp item -> closes menu and restores focus to trigger
+      trigger.click();
+      await fixture.whenStable();
+      const whatsappItem = hostEl.querySelector('a[role="menuitem"]') as HTMLAnchorElement;
+      whatsappItem.focus();
+      whatsappItem.addEventListener('click', (e) => e.preventDefault(), { once: true });
+      whatsappItem.click();
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.menuOpen()).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+    } finally {
+      hostEl.remove();
+    }
+  });
+
+  it('prevents Escape from bubbling to a parent <dialog closedby="any"> while open and restores trigger focus', async () => {
+    setNavigatorShare(undefined);
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('closedby', 'any');
+    dialog.setAttribute('open', '');
+    const dialogEscapeSpy = vi.fn();
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        dialogEscapeSpy();
+      }
+    });
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    dialog.appendChild(hostEl);
+    document.body.appendChild(dialog);
+    try {
+      await fixture.whenStable();
+      const trigger = hostEl.querySelector('button') as HTMLButtonElement;
+      trigger.click();
+      await fixture.whenStable();
+
+      const menu = hostEl.querySelector('[role="menu"]') as HTMLElement;
+      expect(menu.getAttribute('popover')).toBe('auto');
+
+      const escapeEvent = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      menu.dispatchEvent(escapeEvent);
+      await fixture.whenStable();
+
+      expect(escapeEvent.defaultPrevented).toBe(true);
+      expect(dialogEscapeSpy).not.toHaveBeenCalled();
+      expect(dialog.hasAttribute('open')).toBe(true);
+      expect(fixture.componentInstance.menuOpen()).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+    } finally {
+      dialog.remove();
+    }
+  });
+
+  it('supports configurable menuAlign and clamps horizontal overflow within 16px viewport gutters', async () => {
+    setNavigatorShare(undefined);
+    const originalInnerWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      writable: true,
+      value: 390,
+    });
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    try {
+      fixture.componentRef.setInput('menuAlign', 'start');
+      await fixture.whenStable();
+
+      const trigger = hostEl.querySelector('button') as HTMLButtonElement;
+
+      // Simulate menu overflowing past the right edge of a 390px viewport
+      const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        x: 240,
+        y: 120,
+        left: 240,
+        right: 456,
+        top: 120,
+        bottom: 220,
+        width: 216,
+        height: 100,
+        toJSON: () => ({}),
+      } as DOMRect);
+
+      trigger.click();
+      await fixture.whenStable();
+
+      const menu = hostEl.querySelector('[role="menu"]') as HTMLElement;
+      expect(menu.classList.contains('left-0')).toBe(true);
+      expect(menu.classList.contains('right-0')).toBe(false);
+      // maxRight = 390 - 16 = 374; delta = 374 - 456 = -82
+      expect(fixture.componentInstance.horizontalShiftPx()).toBe(-82);
+
+      // Close and reopen with menuAlign="end" overflowing past the left edge
+      fixture.componentInstance.closeMenu();
+      await fixture.whenStable();
+
+      rectSpy.mockReturnValue({
+        x: -40,
+        y: 120,
+        left: -40,
+        right: 176,
+        top: 120,
+        bottom: 220,
+        width: 216,
+        height: 100,
+        toJSON: () => ({}),
+      } as DOMRect);
+
+      fixture.componentRef.setInput('menuAlign', 'end');
+      await fixture.whenStable();
+
+      trigger.click();
+      await fixture.whenStable();
+
+      const endMenu = hostEl.querySelector('[role="menu"]') as HTMLElement;
+      expect(endMenu.classList.contains('right-0')).toBe(true);
+      expect(endMenu.classList.contains('left-0')).toBe(false);
+      // left = -40 < 16 -> delta = 16 - (-40) = 56
+      expect(fixture.componentInstance.horizontalShiftPx()).toBe(56);
+    } finally {
+      hostEl.remove();
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        writable: true,
+        value: originalInnerWidth,
+      });
+    }
   });
 });

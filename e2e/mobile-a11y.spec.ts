@@ -331,7 +331,9 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
       await trayShareBtn.click();
       const shareMenu = tray.getByRole('menu', { name: 'Compartilhar lançamentos salvos' });
       await expect(shareMenu).toBeVisible();
-      await expect(shareMenu.getByRole('menuitem', { name: 'Enviar no WhatsApp' })).toBeVisible();
+      await expect(
+        shareMenu.getByRole('menuitem', { name: 'Compartilhar no WhatsApp' }),
+      ).toBeVisible();
       await expect(shareMenu.getByRole('menuitem', { name: 'Copiar link' })).toBeVisible();
       const menuBox = await shareMenu.boundingBox();
       expect(menuBox).not.toBeNull();

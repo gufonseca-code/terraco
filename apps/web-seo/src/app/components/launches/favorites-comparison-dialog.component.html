@@ -494,6 +494,7 @@
           <app-share-button
             variant="button"
             menuPlacement="top"
+            [fullWidth]="isMobileViewport()"
             [title]="comparisonShareTitle()"
             [text]="comparisonShareText()"
             [url]="comparisonShareUrl()"

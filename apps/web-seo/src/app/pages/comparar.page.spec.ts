@@ -227,4 +227,53 @@ describe('CompararPageComponent', () => {
     fixture.componentInstance.onAddLaunch('launch-7');
     expect(navigateSpy).not.toHaveBeenCalled();
   });
+
+  it('displays distinct Compartilhar and Receber no meu WhatsApp labels with left-aligned share menu', async () => {
+    const originalShare = Object.getOwnPropertyDescriptor(Navigator.prototype, 'share');
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      writable: true,
+      value: undefined,
+    });
+    try {
+      const fixture = TestBed.createComponent(CompararPageComponent);
+      fixture.componentRef.setInput('comparar', 'prime-view,horizon');
+      fixture.componentRef.setInput('comparisonLaunches', [primeView, horizon]);
+      await fixture.whenStable();
+
+      const host = fixture.nativeElement as HTMLElement;
+      const saveButton = host.querySelector(
+        '[data-testid="comparar-save-favorites"]',
+      ) as HTMLButtonElement | null;
+      const shareTrigger = host.querySelector(
+        'app-share-button button',
+      ) as HTMLButtonElement | null;
+      const advisorCta = host.querySelector(
+        '[data-testid="comparar-whatsapp-cta"]',
+      ) as HTMLAnchorElement | null;
+
+      expect(saveButton?.textContent?.trim()).toBe('Salvar nos favoritos');
+      expect(shareTrigger?.textContent?.trim()).toBe('Compartilhar');
+      expect(advisorCta?.textContent?.trim()).toBe('Receber no meu WhatsApp');
+
+      shareTrigger?.click();
+      await fixture.whenStable();
+
+      const menu = host.querySelector('app-share-button [role="menu"]') as HTMLElement | null;
+      expect(menu).not.toBeNull();
+      expect(menu?.classList.contains('left-0')).toBe(true);
+      expect(menu?.getAttribute('popover')).toBe('auto');
+
+      const items = Array.from(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []).map(
+        (el) => el.textContent?.trim(),
+      );
+      expect(items).toEqual(['Compartilhar no WhatsApp', 'Copiar link']);
+    } finally {
+      if (originalShare) {
+        Object.defineProperty(navigator, 'share', originalShare);
+      } else {
+        delete (navigator as { share?: unknown }).share;
+      }
+    }
+  });
 });

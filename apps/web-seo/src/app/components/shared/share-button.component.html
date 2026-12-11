@@ -1,0 +1,69 @@
+<button
+  #triggerRef
+  type="button"
+  appM3Button
+  ngMenuTrigger
+  [menu]="menuDirective()"
+  [variant]="m3Variant()"
+  (click)="onShare($event)"
+  (keydown.escape)="onEscape($event)"
+  [attr.aria-haspopup]="'menu'"
+  [attr.aria-expanded]="menuOpen()"
+  [attr.aria-controls]="menuOpen() ? menuId : null"
+  [attr.aria-label]="resolvedAriaLabel()"
+  [attr.title]="copied() ? 'Link copiado' : label()"
+  [class]="buttonClasses()"
+>
+  <app-icon [name]="copied() ? 'check' : 'share'" [svgClass]="iconClasses()" />
+  @if (variant() === 'button') {
+    <span [class]="compactOnMobile() ? 'hidden sm:inline' : ''">
+      {{ copied() ? 'Link copiado' : label() }}
+    </span>
+  }
+</button>
+
+@if (menuOpen()) {
+  <div
+    #menuRef
+    ngMenu
+    tabindex="-1"
+    [id]="menuId"
+    popover="auto"
+    [attr.aria-label]="resolvedAriaLabel()"
+    (itemSelected)="onMenuItemSelected($event)"
+    (keydown.escape)="onEscape($event)"
+    (toggle)="onPopoverToggle($event)"
+    [class]="menuClasses()"
+    [style.margin-left.px]="popoverPosition() ? null : horizontalShiftPx()"
+    [style.display]="nativePopoverSupported ? null : 'block'"
+    [style.position]="popoverPosition() ? 'fixed' : null"
+    [style.top.px]="popoverPosition()?.top ?? null"
+    [style.left.px]="popoverPosition()?.left ?? null"
+    [style.right]="popoverPosition() ? 'auto' : null"
+    [style.bottom]="popoverPosition() ? 'auto' : null"
+    [style.margin]="popoverPosition() ? '0' : null"
+  >
+    <a
+      ngMenuItem
+      value="whatsapp"
+      [href]="whatsappHref()"
+      target="_blank"
+      rel="noopener noreferrer"
+      (click)="onWhatsAppClick($event)"
+      class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-ink transition-colors hover:bg-surface-container data-[active=true]:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink motion-reduce:transition-none"
+    >
+      <app-icon name="whatsapp" svgClass="h-4 w-4 shrink-0 text-brand" />
+      <span>Compartilhar no WhatsApp</span>
+    </a>
+    <button
+      type="button"
+      ngMenuItem
+      value="copy"
+      (click)="onCopyClick($event)"
+      class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-ink transition-colors hover:bg-surface-container data-[active=true]:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink motion-reduce:transition-none"
+    >
+      <app-icon [name]="copied() ? 'check' : 'share'" svgClass="h-4 w-4 shrink-0 text-ink-muted" />
+      <span>Copiar link</span>
+    </button>
+  </div>
+}

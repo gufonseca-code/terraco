@@ -1,10 +1,13 @@
+import { Menu, MenuItem, MenuTrigger } from '@angular/aria/menu';
 import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   ElementRef,
   PLATFORM_ID,
+  afterRenderEffect,
   computed,
   inject,
   input,
@@ -15,23 +18,34 @@ import { LiveAnnouncerService, ToastService } from '../../core';
 import { restoreFocus } from './dialog.utils';
 import { M3ButtonDirective, type M3ButtonVariant } from './m3-tactile.directives';
 import { OutsideClickDirective } from './outside-click.directive';
+import {
+  type PopoverPosition,
+  applyFixedPopoverPosition,
+  computeHorizontalClampDelta,
+  focusActiveMenuItem,
+  hasNativePopoverSupport,
+  hideNativePopover,
+  openNativePopover,
+} from './popover-position.utils';
 import { TerracoIconComponent } from './terraco-icon.component';
 
 const COPIED_FEEDBACK_DURATION_MS = 2000;
 const COPY_SUCCESS_MESSAGE = 'Link copiado';
 const COPY_ERROR_MESSAGE = 'Não foi possível copiar o link';
 
+type ShareMenuAction = 'whatsapp' | 'copy';
+
 let nextShareMenuId = 0;
 
 /**
  * Reusable share button supporting M3 Expressive icon and tonal pill variants.
- * Uses the Web Share API when available, falls back to an anchored share menu
- * with WhatsApp co-buyer sharing and clipboard copy, and surfaces feedback
+ * Uses the Web Share API when available, falls back to an Angular ARIA popover
+ * menu with WhatsApp co-buyer sharing and clipboard copy, and surfaces feedback
  * through both ToastService (snackbar) and LiveAnnouncerService.
  */
 @Component({
   selector: 'app-share-button',
-  imports: [M3ButtonDirective, TerracoIconComponent],
+  imports: [Menu, MenuItem, MenuTrigger, M3ButtonDirective, TerracoIconComponent],
   hostDirectives: [OutsideClickDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -39,65 +53,16 @@ let nextShareMenuId = 0;
     '[class.inline-flex]': '!fullWidth()',
     '[class.block]': 'fullWidth()',
     '[class.w-full]': 'fullWidth()',
-    '(document:keydown.escape)': 'onDocumentEscape($event)',
+    '(document:keydown.escape)': 'onEscape($event)',
+    '(window:resize)': 'onViewportChange()',
+    '(window:scroll)': 'onViewportChange()',
+    '(focusout)': 'onHostFocusOut($event)',
   },
-  template: `
-    <button
-      #triggerRef
-      type="button"
-      appM3Button
-      [variant]="m3Variant()"
-      (click)="onShare($event)"
-      aria-haspopup="menu"
-      [attr.aria-expanded]="menuOpen()"
-      [attr.aria-controls]="menuOpen() ? menuId : null"
-      [attr.aria-label]="resolvedAriaLabel()"
-      [attr.title]="copied() ? 'Link copiado' : label()"
-      [class]="buttonClasses()"
-    >
-      <app-icon [name]="copied() ? 'check' : 'share'" [svgClass]="iconClasses()" />
-      @if (variant() === 'button') {
-        <span [class]="compactOnMobile() ? 'hidden sm:inline' : ''">
-          {{ copied() ? 'Link copiado' : label() }}
-        </span>
-      }
-    </button>
-
-    @if (menuOpen()) {
-      <div
-        [id]="menuId"
-        role="menu"
-        [attr.aria-label]="resolvedAriaLabel()"
-        [class]="menuClasses()"
-      >
-        <a
-          role="menuitem"
-          [href]="whatsappHref()"
-          target="_blank"
-          rel="noopener noreferrer"
-          (click)="onWhatsAppClick($event)"
-          class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-ink transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink motion-reduce:transition-none"
-        >
-          <app-icon name="whatsapp" svgClass="h-4 w-4 shrink-0 text-brand" />
-          <span>Enviar no WhatsApp</span>
-        </a>
-        <button
-          type="button"
-          role="menuitem"
-          (click)="onCopyClick($event)"
-          class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-ink transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink motion-reduce:transition-none"
-        >
-          <app-icon
-            [name]="copied() ? 'check' : 'share'"
-            svgClass="h-4 w-4 shrink-0 text-ink-muted"
-          />
-          <span>Copiar link</span>
-        </button>
-      </div>
-    }
-  `,
+  templateUrl: './share-button.component.html',
 })
 export class ShareButtonComponent {
+  private readonly document = inject(DOCUMENT);
+  private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
@@ -114,13 +79,23 @@ export class ShareButtonComponent {
   readonly compactOnMobile = input<boolean>(false);
   readonly fullWidth = input<boolean>(false);
   readonly menuPlacement = input<'top' | 'bottom'>('bottom');
+  readonly menuAlign = input<'start' | 'end'>('end');
 
   readonly copied = signal(false);
-  readonly menuOpen = signal(false);
+  readonly horizontalShiftPx = signal<number>(0);
+  readonly popoverPosition = signal<PopoverPosition | null>(null);
 
   protected readonly menuId = `share-menu-${++nextShareMenuId}`;
+  protected readonly nativePopoverSupported = this.isBrowser && hasNativePopoverSupport();
 
   private readonly triggerRef = viewChild<ElementRef<HTMLButtonElement>>('triggerRef');
+  private readonly menuRef = viewChild<ElementRef<HTMLElement>>('menuRef');
+  private readonly menuTrigger = viewChild<MenuTrigger<ShareMenuAction>>(MenuTrigger);
+  protected readonly menuDirective = viewChild<Menu<ShareMenuAction>>(Menu);
+
+  readonly menuOpen = computed(() => this.menuTrigger()?.expanded() ?? false);
+
+  private wasOpen = false;
   private resetTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly m3Variant = computed<M3ButtonVariant>(() =>
@@ -169,7 +144,8 @@ export class ShareButtonComponent {
       this.menuPlacement() === 'top'
         ? 'bottom-full mb-2 origin-bottom'
         : 'top-full mt-2 origin-top';
-    return `absolute right-0 z-50 min-w-[216px] max-w-[calc(100vw-2rem)] rounded-lg border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating ${placementClasses}`;
+    const alignClasses = this.menuAlign() === 'start' ? 'left-0 right-auto' : 'right-0 left-auto';
+    return `absolute z-50 min-w-[216px] max-w-[calc(100vw-2rem)] rounded-lg border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating ${alignClasses} ${placementClasses}`;
   });
 
   readonly iconClasses = computed(
@@ -184,6 +160,38 @@ export class ShareButtonComponent {
       }
     });
 
+    afterRenderEffect(() => {
+      const triggerEl = this.triggerRef()?.nativeElement;
+      if (triggerEl && triggerEl.getAttribute('aria-haspopup') !== 'menu') {
+        triggerEl.setAttribute('aria-haspopup', 'menu');
+      }
+
+      const isOpen = this.menuOpen();
+      if (!isOpen) {
+        this.wasOpen = false;
+        if (this.horizontalShiftPx() !== 0) {
+          this.horizontalShiftPx.set(0);
+        }
+        if (this.popoverPosition() !== null) {
+          this.popoverPosition.set(null);
+        }
+        return;
+      }
+
+      const menuEl = this.menuRef()?.nativeElement;
+      if (!menuEl) {
+        return;
+      }
+
+      if (!this.wasOpen) {
+        this.wasOpen = true;
+        this.syncMenuPosition(menuEl);
+        if (this.isBrowser) {
+          focusActiveMenuItem(menuEl, this.document);
+        }
+      }
+    });
+
     this.destroyRef.onDestroy(() => {
       this.clearResetTimer();
     });
@@ -194,20 +202,21 @@ export class ShareButtonComponent {
     event.stopPropagation();
 
     if (!this.isBrowser) {
+      event.stopImmediatePropagation();
+      this.closeMenu();
       return;
     }
 
     const shareUrl = this.url().trim();
     if (!shareUrl) {
-      return;
-    }
-
-    if (this.menuOpen()) {
+      event.stopImmediatePropagation();
       this.closeMenu();
       return;
     }
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      event.stopImmediatePropagation();
+      this.closeMenu();
       try {
         const shareData: ShareData = {
           title: this.title(),
@@ -221,22 +230,130 @@ export class ShareButtonComponent {
           return;
         }
         // Fall back to share menu on non-abort share failures.
+        this.menuTrigger()?.open();
       }
     }
-
-    this.menuOpen.set(true);
   }
 
   onWhatsAppClick(event: MouseEvent): void {
     event.stopPropagation();
     this.closeMenu();
+    this.focusTrigger();
   }
 
   async onCopyClick(event: MouseEvent): Promise<void> {
     event.preventDefault();
     event.stopPropagation();
     this.closeMenu();
+    this.focusTrigger();
+    await this.performCopy();
+  }
 
+  async onMenuItemSelected(action: ShareMenuAction | undefined): Promise<void> {
+    if (!action) {
+      return;
+    }
+    this.closeMenu();
+    this.focusTrigger();
+
+    if (!this.isBrowser) {
+      return;
+    }
+
+    if (action === 'whatsapp') {
+      const win = this.document.defaultView;
+      win?.open(this.whatsappHref(), '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    if (action === 'copy') {
+      await this.performCopy();
+    }
+  }
+
+  onEscape(event: Event): void {
+    if (!this.menuOpen()) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    this.closeMenu();
+    this.focusTrigger();
+  }
+
+  onHostFocusOut(event: FocusEvent): void {
+    if (!this.menuOpen()) {
+      return;
+    }
+    const relatedTarget = event.relatedTarget as Node | null;
+    if (relatedTarget && this.hostRef.nativeElement.contains(relatedTarget)) {
+      return;
+    }
+    this.closeMenu();
+  }
+
+  onPopoverToggle(event: Event): void {
+    const toggleEvent = event as Event & { newState?: string };
+    if (toggleEvent.newState !== 'closed' || !this.menuOpen()) {
+      return;
+    }
+    this.menuTrigger()?.close();
+    const active = this.isBrowser ? this.document.activeElement : null;
+    if (!active || active === this.document.body || active === this.document.documentElement) {
+      this.focusTrigger();
+    }
+  }
+
+  onViewportChange(): void {
+    const menuEl = this.menuOpen() ? this.menuRef()?.nativeElement : null;
+    if (menuEl) {
+      this.syncMenuPosition(menuEl, false);
+    }
+  }
+
+  closeMenu(): void {
+    hideNativePopover(this.menuRef()?.nativeElement);
+    this.menuTrigger()?.close();
+  }
+
+  private focusTrigger(): void {
+    if (this.isBrowser) {
+      restoreFocus(this.triggerRef()?.nativeElement);
+    }
+  }
+
+  private syncMenuPosition(menuEl: HTMLElement, openPopover = true): void {
+    const win = this.isBrowser ? this.document.defaultView : null;
+    if (!win) {
+      return;
+    }
+    if (this.nativePopoverSupported) {
+      if (openPopover) {
+        openNativePopover(menuEl);
+      }
+      const triggerEl = this.triggerRef()?.nativeElement;
+      if (!triggerEl) {
+        return;
+      }
+      const pos = applyFixedPopoverPosition(
+        menuEl,
+        triggerEl,
+        win,
+        this.menuAlign(),
+        this.menuPlacement(),
+      );
+      if (pos) {
+        this.popoverPosition.set(pos);
+      }
+      return;
+    }
+    const delta = computeHorizontalClampDelta(menuEl, win);
+    if (delta !== 0) {
+      this.horizontalShiftPx.update((current) => Math.round(current + delta));
+    }
+  }
+
+  private async performCopy(): Promise<void> {
     if (!this.isBrowser) {
       return;
     }
@@ -247,22 +364,6 @@ export class ShareButtonComponent {
     }
 
     await this.copyToClipboard(shareUrl);
-  }
-
-  onDocumentEscape(event: Event): void {
-    if (!this.menuOpen()) {
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    this.closeMenu();
-    if (this.isBrowser) {
-      restoreFocus(this.triggerRef()?.nativeElement);
-    }
-  }
-
-  closeMenu(): void {
-    this.menuOpen.set(false);
   }
 
   private async copyToClipboard(url: string): Promise<void> {
