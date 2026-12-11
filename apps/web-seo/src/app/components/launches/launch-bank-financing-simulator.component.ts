@@ -35,6 +35,8 @@ import {
   clampPropertyValue,
   clampTermYears,
   formatBankFinancingAnnouncement,
+  resolveActiveKeysHandoff,
+  resolveShareDownPaymentPercent,
   type AmortizationSystem,
   type KeysBalanceHandoff,
 } from './launch-simulator.calculations';
@@ -122,16 +124,27 @@ export class LaunchBankFinancingSimulatorComponent {
     buildDownPaymentOptions(this.downPaymentPresets, this.handoffDownPaymentPercent()),
   );
 
-  readonly result = computed(() =>
-    calculateBankFinancing({
+  private readonly activeHandoff = computed(() =>
+    resolveActiveKeysHandoff(
+      this.handoffContext(),
+      this.propertyValue(),
+      this.downPaymentPercent(),
+    ),
+  );
+
+  readonly result = computed(() => {
+    const handoff = this.activeHandoff();
+    return calculateBankFinancing({
       propertyValue: this.propertyValue(),
       downPaymentPercent: this.downPaymentPercent(),
       fgtsAmount: this.fgtsAmount(),
       termYears: this.termYears(),
       amortizationSystem: this.amortizationSystem(),
       annualInterestRate: this.annualInterestRate(),
-    }),
-  );
+      fixedCashDownPayment: handoff?.preKeysPaidAmount,
+      fixedKeysBalance: handoff?.keysBalanceAmount,
+    });
+  });
 
   readonly display = computed(() =>
     buildBankFinancingDisplayValues(this.propertyValue(), this.result()),
@@ -141,6 +154,7 @@ export class LaunchBankFinancingSimulatorComponent {
     buildHandoffNotice(
       this.handoffContext(),
       this.handoffDownPaymentPercent(),
+      this.propertyValue(),
       this.downPaymentPercent(),
       this.result(),
     ),
@@ -270,7 +284,10 @@ export class LaunchBankFinancingSimulatorComponent {
       `https://meuterraco.com.br/lancamentos/${this.item().slug}`;
     const shareUrl = buildBankFinancingShareUrl(baseHref, {
       propertyValue: this.propertyValue(),
-      downPaymentPercent: this.downPaymentPercent(),
+      downPaymentPercent: resolveShareDownPaymentPercent(
+        this.activeHandoff(),
+        this.downPaymentPercent(),
+      ),
       fgtsAmount: this.result().clampedFgts,
       termYears: this.termYears(),
       amortizationSystem: this.amortizationSystem(),

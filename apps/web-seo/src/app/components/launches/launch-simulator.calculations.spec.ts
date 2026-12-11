@@ -35,8 +35,10 @@ import {
   formatPercentPtBr,
   getDirectBalancePercent,
   getPreKeysEquityPercent,
+  resolveActiveKeysHandoff,
   resolveDirectPlanConfig,
   resolveInitialPropertyValue,
+  resolveShareDownPaymentPercent,
 } from './launch-simulator.calculations';
 import {
   buildBankFinancingQueryParams,
@@ -149,7 +151,21 @@ describe('launch-simulator.calculations', () => {
       expect(result.projectedTotal).toBeGreaterThan(298_000);
     });
 
-    it('exposes INCC-compounded projectedKeysBalloon matching bank financing handoff across all four launches', () => {
+    it('exposes schedule-derived projectedPreKeysPaid and projectedKeysBalloon matching bank financing handoff across all four launches', () => {
+      const expectedAt5Pct: Record<
+        string,
+        {
+          readonly paid: number;
+          readonly total: number;
+          readonly financed?: number;
+        }
+      > = {
+        'prime-view': { paid: 175_097, total: 515_438 },
+        'upside-square': { paid: 202_093, total: 673_485, financed: 471_392 },
+        horizon: { paid: 164_161, total: 482_367 },
+        'brumadinho-165': { paid: 282_171, total: 316_668, financed: 34_497 },
+      };
+
       const upside = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
       const upsideTerm = upside.fluxoDireto!.prazosMeses[0] ?? 37;
       const upsideDirect = calculateDirectFlow({
@@ -161,6 +177,8 @@ describe('launch-simulator.calculations', () => {
       });
       expect(upsideDirect.keysBalloon).toBe(405_554);
       expect(upsideDirect.projectedKeysBalloon).toBe(471_392);
+      expect(upsideDirect.projectedPreKeysPaid).toBe(202_093);
+      expect(upsideDirect.projectedTotal).toBe(673_485);
 
       const upsideNominal = calculateDirectFlow({
         propertyValue: upside.fluxoDireto!.valorPadrao,
@@ -179,23 +197,46 @@ describe('launch-simulator.calculations', () => {
         if (!launch.fluxoDireto) continue;
         const termMonths = launch.fluxoDireto.prazosMeses[0] ?? 36;
         const inccRate = launch.fluxoDireto.inccSimuladoAnual;
-        const direct = calculateDirectFlow({
-          propertyValue: launch.fluxoDireto.valorPadrao,
-          planType: 'hybrid',
-          termMonths,
-          inccRate,
-          config: launch.fluxoDireto,
-        });
-        const adjustedPropertyValue = Math.round(
-          launch.fluxoDireto.valorPadrao * calculateInccFactor(inccRate, termMonths),
-        );
-        const bank = calculateBankFinancing({
-          propertyValue: adjustedPropertyValue,
-          downPaymentPercent: getPreKeysEquityPercent(launch.fluxoDireto),
-          fgtsAmount: 0,
-          termYears: 30,
-        });
-        expect(Math.abs(bank.financedAmount - direct.projectedKeysBalloon)).toBeLessThanOrEqual(1);
+
+        for (const rate of [0, inccRate]) {
+          const direct = calculateDirectFlow({
+            propertyValue: launch.fluxoDireto.valorPadrao,
+            planType: 'hybrid',
+            termMonths,
+            inccRate: rate,
+            config: launch.fluxoDireto,
+          });
+          const bank = calculateBankFinancing({
+            propertyValue: direct.projectedTotal,
+            downPaymentPercent: getPreKeysEquityPercent(launch.fluxoDireto),
+            fgtsAmount: 0,
+            termYears: 30,
+            fixedCashDownPayment: direct.projectedPreKeysPaid,
+            fixedKeysBalance: direct.projectedKeysBalloon,
+          });
+          expect(Math.abs(bank.cashDownPayment - direct.projectedPreKeysPaid)).toBeLessThanOrEqual(
+            1,
+          );
+          expect(Math.abs(bank.financedAmount - direct.projectedKeysBalloon)).toBeLessThanOrEqual(
+            1,
+          );
+          expect(bank.itbi).toBe(Math.round(direct.projectedTotal * 0.03));
+          expect(bank.registro).toBe(Math.round(direct.projectedTotal * 0.012));
+
+          if (rate === 0) {
+            expect(direct.projectedTotal).toBe(launch.fluxoDireto.valorPadrao);
+            expect(bank.financedAmount).toBe(direct.keysBalloon);
+          } else {
+            const expected = expectedAt5Pct[launch.slug];
+            expect(expected).toBeDefined();
+            expect(direct.projectedPreKeysPaid).toBe(expected!.paid);
+            expect(direct.projectedTotal).toBe(expected!.total);
+            expect(bank.cashDownPayment).toBe(expected!.paid);
+            if (expected!.financed !== undefined) {
+              expect(bank.financedAmount).toBe(expected!.financed);
+            }
+          }
+        }
       }
     });
 
@@ -399,6 +440,54 @@ describe('launch-simulator.calculations', () => {
       expect(customClosing.vistoria).toBe(2_500);
       expect(customClosing.totalClosingCosts).toBe(17_500);
       expect(customClosing.totalCashNeeded).toBe(117_500);
+    });
+
+    it('supports explicit handoff fixedCashDownPayment and fixedKeysBalance with FGTS cap and closing costs on propertyValue', () => {
+      const primeWithFgts = calculateBankFinancing({
+        propertyValue: 515_438,
+        downPaymentPercent: 35,
+        fgtsAmount: 30_000,
+        termYears: 30,
+        fixedCashDownPayment: 175_097,
+        fixedKeysBalance: 340_341,
+      });
+      expect(primeWithFgts.cashDownPayment).toBe(175_097);
+      expect(primeWithFgts.maxFgts).toBe(Math.round(515_438 * 0.8) - 175_097);
+      expect(primeWithFgts.clampedFgts).toBe(30_000);
+      expect(primeWithFgts.downPaymentTotal).toBe(205_097);
+      expect(primeWithFgts.financedAmount).toBe(310_341);
+      expect(primeWithFgts.itbi).toBe(Math.round(515_438 * 0.03));
+      expect(primeWithFgts.registro).toBe(Math.round(515_438 * 0.012));
+
+      const brumadinhoCapped = calculateBankFinancing({
+        propertyValue: 316_668,
+        downPaymentPercent: 90,
+        fgtsAmount: 30_000,
+        termYears: 30,
+        fixedCashDownPayment: 282_171,
+        fixedKeysBalance: 34_497,
+      });
+      expect(brumadinhoCapped.cashDownPayment).toBe(282_171);
+      expect(brumadinhoCapped.maxFgts).toBe(0);
+      expect(brumadinhoCapped.clampedFgts).toBe(0);
+      expect(brumadinhoCapped.financedAmount).toBe(34_497);
+      expect(brumadinhoCapped.itbi).toBe(9_500);
+      expect(brumadinhoCapped.registro).toBe(3_800);
+
+      const handoff = {
+        propertyValue: 316_668,
+        nominalPropertyValue: 298_000,
+        preKeysPaidAmount: 282_171,
+        keysBalanceAmount: 34_497,
+        downPaymentPercent: 90,
+        inccRate: 0.05,
+        termMonths: 36,
+      };
+      expect(resolveActiveKeysHandoff(handoff, 316_668, 90)).toBe(handoff);
+      expect(resolveActiveKeysHandoff(handoff, 320_000, 90)).toBeNull();
+      expect(resolveActiveKeysHandoff(handoff, 316_668, 20)).toBeNull();
+      expect(resolveShareDownPaymentPercent(handoff, 90)).toBe(89.11);
+      expect(resolveShareDownPaymentPercent(null, 20)).toBe(20);
     });
 
     it('formats announcements and copy summaries with amortization system, rate, installments, and closing costs', () => {

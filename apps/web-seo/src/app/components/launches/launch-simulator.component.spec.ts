@@ -1171,6 +1171,9 @@ describe('LaunchSimulatorComponent', () => {
       await fixture.whenStable();
 
       expect(component.simulatorMode()).toBe('financing');
+      expect(component.propertyValue()).toBe(projectedFlow.projectedTotal);
+      expect(component.cashDownPayment()).toBe(projectedFlow.projectedPreKeysPaid);
+      expect(component.financedAmount()).toBe(projectedFlow.projectedKeysBalloon);
       if (testCase.expectedFinanced !== undefined) {
         expect(component.financedAmount()).toBe(testCase.expectedFinanced);
       }
@@ -1180,15 +1183,25 @@ describe('LaunchSimulatorComponent', () => {
       );
       expect(noticeText).toContain('INCC de 5% a.a.');
       expect(noticeText).toContain(`(${testCase.termMonths} meses)`);
+      expect(noticeText).toContain(
+        normalize(formatCurrencyBRL(projectedFlow.projectedPreKeysPaid)),
+      );
+      expect(noticeText).toContain(
+        normalize(formatCurrencyBRL(projectedFlow.projectedKeysBalloon)),
+      );
       expect(liveAnnouncer.message()).toContain('INCC de 5% a.a.');
       expect(liveAnnouncer.message()).toContain(`${testCase.termMonths} meses`);
 
       const waLink = fixture.nativeElement.querySelector(
         '[data-testid="simulator-whatsapp-cta"]',
       ) as HTMLAnchorElement | null;
-      const decodedHref = decodeURIComponent(waLink?.getAttribute('href') ?? '');
+      const decodedHref = normalize(decodeURIComponent(waLink?.getAttribute('href') ?? ''));
       expect(decodedHref).toContain('INCC simulado de 5% a.a.');
       expect(decodedHref).toContain(`${testCase.termMonths} meses`);
+      expect(decodedHref).toContain(normalize(formatCurrencyBRL(projectedFlow.projectedTotal)));
+      expect(decodedHref).toContain(
+        normalize(formatCurrencyBRL(projectedFlow.projectedPreKeysPaid)),
+      );
     }
   });
 
@@ -1223,16 +1236,20 @@ describe('LaunchSimulatorComponent', () => {
     ).click();
     await fixture.whenStable();
 
-    const expectedCompounded = Math.round(
-      upside.fluxoDireto!.valorMaximo * Math.pow(1.05, 37 / 12),
-    );
-    expect(expectedCompounded).toBeGreaterThan(2_000_000);
-    expect(component.propertyValue()).toBe(expectedCompounded);
+    const expectedProjected = calculateDirectFlow({
+      propertyValue: upside.fluxoDireto!.valorMaximo,
+      planType: 'hybrid',
+      termMonths: 37,
+      inccRate: upside.fluxoDireto!.inccSimuladoAnual,
+      config: upside.fluxoDireto!,
+    }).projectedTotal;
+    expect(expectedProjected).toBeGreaterThan(2_000_000);
+    expect(component.propertyValue()).toBe(expectedProjected);
 
     const bankSlider = fixture.nativeElement.querySelector(
       '#simulator-property-value',
     ) as HTMLInputElement | null;
-    expect(Number(bankSlider?.max)).toBe(expectedCompounded);
+    expect(Number(bankSlider?.max)).toBe(expectedProjected);
   });
 
   it('defaults safely to hybrid-only read-only mode when planosDisponiveis and planoPadrao are omitted', async () => {
@@ -1330,9 +1347,19 @@ describe('LaunchSimulatorComponent', () => {
     ).click();
     await fixture.whenStable();
 
-    expect(component.propertyValue()).toBe(344_972);
-    expect(component.cashDownPayment()).toBe(310_475);
+    expect(component.propertyValue()).toBe(316_668);
+    expect(component.cashDownPayment()).toBe(282_171);
     expect(component.financedAmount()).toBe(34_497);
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-closing-itbi"]')
+        ?.textContent?.trim(),
+    ).toContain('9.500');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="simulator-closing-registro"]')
+        ?.textContent?.trim(),
+    ).toContain('3.800');
 
     const fgts0 = fixture.nativeElement.querySelector(
       '[data-testid="fgts-preset-0"]',
@@ -1381,6 +1408,59 @@ describe('LaunchSimulatorComponent', () => {
       expect(btn.disabled).toBe(false);
       expect(btn.getAttribute('aria-disabled')).toBeNull();
     }
+  });
+
+  it('reduces financedAmount by exact FGTS after 5% INCC handoff and clears handoff override when editing property value', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector('[data-testid="direct-incc-5"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="direct-keys-handoff"]',
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    expect(component.propertyValue()).toBe(515_438);
+    expect(component.cashDownPayment()).toBe(175_097);
+    expect(component.financedAmount()).toBe(340_341);
+
+    const fgts30k = fixture.nativeElement.querySelector(
+      '[data-testid="fgts-preset-30000"]',
+    ) as HTMLButtonElement;
+    fgts30k.click();
+    await fixture.whenStable();
+
+    expect(component.cashDownPayment()).toBe(175_097);
+    expect(component.financedAmount()).toBe(310_341);
+
+    const noticeWithFgts = fixture.nativeElement.querySelector(
+      '[data-testid="keys-handoff-notice"]',
+    ) as HTMLElement | null;
+    expect(noticeWithFgts).not.toBeNull();
+    expect(noticeWithFgts?.textContent).toContain('35% pago na obra');
+    expect(noticeWithFgts?.textContent).toContain('175.097');
+    expect(noticeWithFgts?.textContent).toContain('30.000 de FGTS');
+    expect(noticeWithFgts?.textContent).toContain('310.341');
+
+    // Editing property value clears handoff override and restores standard percentage calculation
+    const bankSlider = fixture.nativeElement.querySelector(
+      '#simulator-property-value',
+    ) as HTMLInputElement;
+    bankSlider.value = '600000';
+    bankSlider.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(component.propertyValue()).toBe(600_000);
+    expect(component.cashDownPayment()).toBe(210_000);
+    expect(component.financedAmount()).toBe(360_000);
+    expect(fixture.nativeElement.querySelector('[data-testid="keys-handoff-notice"]')).toBeNull();
   });
 
   it('mounts zero rental yield simulators on direct and financing tabs and exactly one bound instance on rental tab', async () => {

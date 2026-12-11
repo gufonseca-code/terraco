@@ -53,6 +53,8 @@ export interface BankFinancingInput {
   readonly amortizationSystem?: AmortizationSystem;
   readonly annualInterestRate?: number;
   readonly closingCostConfig?: Partial<ClosingCostConfig>;
+  readonly fixedCashDownPayment?: number;
+  readonly fixedKeysBalance?: number;
 }
 
 export interface BankFinancingResult {
@@ -112,12 +114,21 @@ export function calculateBankFinancing(input: BankFinancingInput): BankFinancing
   );
   const monthlyRate = Math.pow(1 + annualInterestRate, 1 / 12) - 1;
 
-  const cashDownPayment = Math.round(propertyValue * (downPaymentPercent / 100));
+  const hasFixedCashDownPayment =
+    typeof input.fixedCashDownPayment === 'number' && Number.isFinite(input.fixedCashDownPayment);
+  const hasFixedKeysBalance =
+    typeof input.fixedKeysBalance === 'number' && Number.isFinite(input.fixedKeysBalance);
+
+  const cashDownPayment = hasFixedCashDownPayment
+    ? Math.max(0, Math.round(input.fixedCashDownPayment!))
+    : Math.round(propertyValue * (downPaymentPercent / 100));
   const maxTotalEntry = Math.round(propertyValue * MAX_ENTRY_RATIO);
   const maxFgts = Math.max(0, maxTotalEntry - cashDownPayment);
   const clampedFgts = Math.min(Math.max(0, rawFgts), maxFgts);
   const downPaymentTotal = cashDownPayment + clampedFgts;
-  const financedAmount = Math.max(0, propertyValue - downPaymentTotal);
+  const financedAmount = hasFixedKeysBalance
+    ? Math.max(0, Math.round(input.fixedKeysBalance!) - clampedFgts)
+    : Math.max(0, propertyValue - downPaymentTotal);
 
   const months = termYears > 0 ? Math.round(termYears * 12) : 0;
   let sacFirstInstallment = 0;

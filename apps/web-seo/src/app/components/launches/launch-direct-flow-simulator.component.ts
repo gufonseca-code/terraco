@@ -23,7 +23,6 @@ import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import {
   buildDirectFlowWhatsAppMessage,
   calculateDirectFlow,
-  calculateInccFactor,
   formatDirectDefaultValueHint,
   formatDirectEqualPlanLabel,
   formatDirectFlowAnnouncement,
@@ -169,20 +168,19 @@ export class LaunchDirectFlowSimulatorComponent {
   }
 
   handoffKeysBalance(): void {
-    if (this.directPlanType() !== 'hybrid' || this.result().keysBalloon <= 0) {
+    const result = this.result();
+    if (this.directPlanType() !== 'hybrid' || result.keysBalloon <= 0) {
       return;
     }
     const nominalPropertyValue = this.directPropertyValue();
     const inccRate = this.directInccRate();
     const termMonths = this.directTermMonths();
-    const adjustedPropertyValue =
-      inccRate > 0
-        ? Math.round(nominalPropertyValue * calculateInccFactor(inccRate, termMonths))
-        : nominalPropertyValue;
 
     this.keysBalanceHandoff.emit({
-      propertyValue: adjustedPropertyValue,
+      propertyValue: result.projectedTotal,
       nominalPropertyValue,
+      preKeysPaidAmount: result.projectedPreKeysPaid,
+      keysBalanceAmount: result.projectedKeysBalloon,
       downPaymentPercent: getPreKeysEquityPercent(this.fluxo()),
       inccRate,
       termMonths,

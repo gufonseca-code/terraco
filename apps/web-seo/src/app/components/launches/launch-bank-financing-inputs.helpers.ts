@@ -12,6 +12,7 @@ import {
   formatAnnualInterestRateLabel,
   formatDirectInccRateLabel,
   formatPercentPtBr,
+  resolveActiveKeysHandoff,
   type BankFinancingResult,
   type FgtsPreset,
   type KeysBalanceHandoff,
@@ -143,9 +144,18 @@ export interface HandoffNoticeViewModel {
 export function buildHandoffNotice(
   context: KeysBalanceHandoff | null,
   handoffDownPaymentPercent: number | null,
+  currentPropertyValue: number,
   currentDownPaymentPercent: number,
   result: BankFinancingResult,
 ): HandoffNoticeViewModel | null {
+  if (context !== null) {
+    const active = resolveActiveKeysHandoff(
+      context,
+      currentPropertyValue,
+      currentDownPaymentPercent,
+    );
+    if (!active) return null;
+  }
   const handoffPercent = context?.downPaymentPercent ?? handoffDownPaymentPercent;
   if (handoffPercent === null || !Number.isFinite(handoffPercent)) return null;
   const clampedPercent = Math.min(100, Math.max(0, handoffPercent));

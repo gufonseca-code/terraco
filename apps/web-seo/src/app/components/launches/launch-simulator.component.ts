@@ -28,19 +28,20 @@ import {
   ANNUAL_INTEREST_RATE,
   DEFAULT_AMORTIZATION_SYSTEM,
   MAX_PROPERTY_VALUE,
-  MIN_PROPERTY_VALUE,
   calculateBankFinancing,
   calculateDirectFlow,
   calculateShortStayRental,
-  clampPropertyValue,
   formatBankFinancingAnnouncement,
   formatDirectFlowAnnouncement,
   formatDirectInccRateLabel,
   formatDirectTermSummary,
   formatPercentPtBr,
   formatShortStayRentalAnnouncement,
+  normalizeKeysBalanceHandoff,
+  resolveActiveKeysHandoff,
   resolveDirectPlanConfig,
   resolveInitialPropertyValue,
+  resolveShareDownPaymentPercent,
   type AmortizationSystem,
   type DirectPlanType,
   type KeysBalanceHandoff,
@@ -211,16 +212,27 @@ export class LaunchSimulatorComponent {
         : ANNUAL_INTEREST_RATE,
   });
 
-  private readonly bankFinancing = computed(() =>
-    calculateBankFinancing({
+  private readonly activeHandoff = computed(() =>
+    resolveActiveKeysHandoff(
+      this.handoffContext(),
+      this.propertyValue(),
+      this.downPaymentPercent(),
+    ),
+  );
+
+  private readonly bankFinancing = computed(() => {
+    const handoff = this.activeHandoff();
+    return calculateBankFinancing({
       propertyValue: this.propertyValue(),
       downPaymentPercent: this.downPaymentPercent(),
       fgtsAmount: this.fgtsAmount(),
       termYears: this.termYears(),
       amortizationSystem: this.amortizationSystem(),
       annualInterestRate: this.annualInterestRate(),
-    }),
-  );
+      fixedCashDownPayment: handoff?.preKeysPaidAmount,
+      fixedKeysBalance: handoff?.keysBalanceAmount,
+    });
+  });
 
   readonly cashDownPayment = computed(() => this.bankFinancing().cashDownPayment);
   readonly financedAmount = computed(() => this.bankFinancing().financedAmount);
@@ -272,32 +284,19 @@ export class LaunchSimulatorComponent {
   }
 
   onKeysBalanceHandoff(event: KeysBalanceHandoff): void {
-    const maxBound = Math.max(MAX_PROPERTY_VALUE, event.propertyValue);
-    const clampedValue = clampPropertyValue(event.propertyValue, MIN_PROPERTY_VALUE, maxBound);
-    const clampedDownPayment = Math.min(100, Math.max(0, event.downPaymentPercent));
-    const safeInccRate = event.inccRate > 0 && Number.isFinite(event.inccRate) ? event.inccRate : 0;
-    const safeTermMonths =
-      event.termMonths > 0 && Number.isFinite(event.termMonths) ? event.termMonths : 0;
-    const clampedNominal = clampPropertyValue(event.nominalPropertyValue);
-
-    this.propertyValue.set(clampedValue);
-    this.downPaymentPercent.set(clampedDownPayment);
-    this.handoffContext.set({
-      propertyValue: clampedValue,
-      nominalPropertyValue: clampedNominal,
-      downPaymentPercent: clampedDownPayment,
-      inccRate: safeInccRate,
-      termMonths: safeTermMonths,
-    });
+    const handoff = normalizeKeysBalanceHandoff(event);
+    this.propertyValue.set(handoff.propertyValue);
+    this.downPaymentPercent.set(handoff.downPaymentPercent);
+    this.handoffContext.set(handoff);
     this.fgtsAmount.set(0);
     this.simulatorMode.set('financing');
 
     const inccAnnouncement =
-      safeInccRate > 0
-        ? ` com INCC de ${formatDirectInccRateLabel(safeInccRate)} em ${safeTermMonths} meses`
+      handoff.inccRate > 0
+        ? ` com INCC de ${formatDirectInccRateLabel(handoff.inccRate)} em ${handoff.termMonths} meses`
         : ' em valores nominais';
     this.liveAnnouncer.announce(
-      `Saldo das chaves transferido para financiamento bancário${inccAnnouncement}, com ${formatPercentPtBr(clampedDownPayment)} pago na obra. ${formatBankFinancingAnnouncement(this.bankFinancing())}`,
+      `Saldo das chaves transferido para financiamento bancário${inccAnnouncement}, com ${formatPercentPtBr(handoff.downPaymentPercent)} pago na obra. ${formatBankFinancingAnnouncement(this.bankFinancing())}`,
     );
     afterNextRender(
       () => {
@@ -322,7 +321,10 @@ export class LaunchSimulatorComponent {
     }
     const queryParams = buildBankFinancingQueryParams({
       propertyValue: this.propertyValue(),
-      downPaymentPercent: this.downPaymentPercent(),
+      downPaymentPercent: resolveShareDownPaymentPercent(
+        this.activeHandoff(),
+        this.downPaymentPercent(),
+      ),
       fgtsAmount: this.bankFinancing().clampedFgts,
       termYears: this.termYears(),
       amortizationSystem: this.amortizationSystem(),

@@ -61,6 +61,7 @@ export interface DirectFlowResult {
   readonly monthlyBase: number;
   readonly annualBalloon: number;
   readonly keysBalloon: number;
+  readonly projectedPreKeysPaid: number;
   readonly projectedKeysBalloon: number;
   readonly projectedTotal: number;
 }
@@ -68,9 +69,54 @@ export interface DirectFlowResult {
 export interface KeysBalanceHandoff {
   readonly propertyValue: number;
   readonly nominalPropertyValue: number;
+  readonly preKeysPaidAmount: number;
+  readonly keysBalanceAmount: number;
   readonly downPaymentPercent: number;
   readonly inccRate: number;
   readonly termMonths: number;
+}
+
+export function resolveActiveKeysHandoff(
+  context: KeysBalanceHandoff | null,
+  propertyValue: number,
+  downPaymentPercent: number,
+): KeysBalanceHandoff | null {
+  if (!context) return null;
+  const clampedPercent = Math.min(100, Math.max(0, context.downPaymentPercent));
+  if (downPaymentPercent !== clampedPercent || propertyValue !== context.propertyValue) {
+    return null;
+  }
+  return context;
+}
+
+export function normalizeKeysBalanceHandoff(event: KeysBalanceHandoff): KeysBalanceHandoff {
+  const maxBound = Math.max(MAX_PROPERTY_VALUE, event.propertyValue);
+  return {
+    propertyValue: clampPropertyValue(event.propertyValue, MIN_PROPERTY_VALUE, maxBound),
+    nominalPropertyValue: clampPropertyValue(event.nominalPropertyValue),
+    preKeysPaidAmount:
+      Number.isFinite(event.preKeysPaidAmount) && event.preKeysPaidAmount >= 0
+        ? Math.round(event.preKeysPaidAmount)
+        : 0,
+    keysBalanceAmount:
+      Number.isFinite(event.keysBalanceAmount) && event.keysBalanceAmount >= 0
+        ? Math.round(event.keysBalanceAmount)
+        : 0,
+    downPaymentPercent: Math.min(100, Math.max(0, event.downPaymentPercent)),
+    inccRate: event.inccRate > 0 && Number.isFinite(event.inccRate) ? event.inccRate : 0,
+    termMonths: event.termMonths > 0 && Number.isFinite(event.termMonths) ? event.termMonths : 0,
+  };
+}
+
+export function resolveShareDownPaymentPercent(
+  activeHandoff: KeysBalanceHandoff | null,
+  downPaymentPercent: number,
+): number {
+  if (activeHandoff && activeHandoff.inccRate > 0 && activeHandoff.propertyValue > 0) {
+    const effective = (activeHandoff.preKeysPaidAmount / activeHandoff.propertyValue) * 100;
+    return Math.min(100, Math.max(0, Math.round(effective * 100) / 100));
+  }
+  return downPaymentPercent;
 }
 
 export interface ShortStayInput {
@@ -147,19 +193,29 @@ export function calculateDirectFlow(input: DirectFlowInput): DirectFlowResult {
   const keysBalloon =
     planType === 'hybrid' ? Math.round(price * (config.planoHibridoChavesPercentual / 100)) : 0;
 
+  let preKeys = price * (config.sinalPercentual / 100);
+  if (inccRate > 0 && Number.isFinite(inccRate)) {
+    for (let t = 1; t <= termMonths; t += 1) {
+      preKeys += monthlyBase * calculateInccFactor(inccRate, t);
+    }
+  } else if (termMonths > 0) {
+    preKeys += price * monthlyRatio;
+  }
+
+  if (planType === 'hybrid') {
+    const annual = price * (config.planoHibridoAnualPercentual / 100);
+    for (const month of config.planoHibridoAnuaisMeses) {
+      preKeys += annual * calculateInccFactor(inccRate, month);
+    }
+  }
+
+  const projectedPreKeysPaid = Math.round(preKeys);
   let projectedKeysBalloon = keysBalloon;
   let projectedTotal = price;
   if (inccRate > 0 && Number.isFinite(inccRate)) {
-    let total = price * (config.sinalPercentual / 100);
-    for (let t = 1; t <= termMonths; t += 1) {
-      total += monthlyBase * calculateInccFactor(inccRate, t);
-    }
+    let total = preKeys;
 
     if (planType === 'hybrid') {
-      const annual = price * (config.planoHibridoAnualPercentual / 100);
-      for (const month of config.planoHibridoAnuaisMeses) {
-        total += annual * calculateInccFactor(inccRate, month);
-      }
       const keys = price * (config.planoHibridoChavesPercentual / 100);
       const compoundedKeys = keys * calculateInccFactor(inccRate, termMonths);
       projectedKeysBalloon = Math.round(compoundedKeys);
@@ -175,6 +231,7 @@ export function calculateDirectFlow(input: DirectFlowInput): DirectFlowResult {
     monthlyBase,
     annualBalloon,
     keysBalloon,
+    projectedPreKeysPaid,
     projectedKeysBalloon,
     projectedTotal,
   };
