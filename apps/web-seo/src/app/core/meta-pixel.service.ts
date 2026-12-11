@@ -55,8 +55,16 @@ export class MetaPixelService {
       getScriptUrl: () => META_PIXEL_SCRIPT_URL,
       onActivate: ({ id, win, isFirstActivation }) => {
         const fbq = this.ensureFbqStub(win);
+
+        fbq('consent', 'grant');
+
         if (isFirstActivation) {
           fbq('init', id);
+        }
+      },
+      onDeactivate: (win) => {
+        if (win?.fbq) {
+          win.fbq('consent', 'revoke');
         }
       },
       onPageView: (_url, win) => {

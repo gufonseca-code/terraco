@@ -59,6 +59,7 @@ describe('Focus ring static guard', () => {
 
     const darkSurfaceRule = inverseFocusRules.find((rule) => rule.selector.includes('.bg-ink'));
     expect(darkSurfaceRule).toBeDefined();
+    expect(darkSurfaceRule?.selector).toContain('.bg-brand');
     expect(darkSurfaceRule?.selector).toContain('.terraco-lightbox-dialog');
     expect(darkSurfaceRule?.selector).toContain("[data-surface='dark']");
   });

@@ -7,6 +7,7 @@ import {
   PLATFORM_ID,
   afterNextRender,
   afterRenderEffect,
+  effect,
   inject,
   input,
   linkedSignal,
@@ -67,8 +68,29 @@ export class LaunchSectionNavComponent {
 
   private ignoreScrollSpyUntil = 0;
   private lastSyncedSection: string | null = null;
+  private intersectionObserver: IntersectionObserver | null = null;
+  private mutationObserver: MutationObserver | null = null;
+  private readonly observedTargets = new Set<HTMLElement>();
+  private scheduledSyncFrameId: number | null = null;
+  private scheduledSyncMicrotask = false;
+  private destroyed = false;
 
   constructor() {
+    effect(() => {
+      this.itemSlug();
+      this.ignoreScrollSpyUntil = 0;
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+      this.cancelScheduledReconciliation();
+      this.mutationObserver?.disconnect();
+      this.mutationObserver = null;
+      this.intersectionObserver?.disconnect();
+      this.intersectionObserver = null;
+      this.observedTargets.clear();
+    });
+
     afterNextRender(() => {
       if (!isPlatformBrowser(this.platformId)) {
         return;
@@ -89,15 +111,7 @@ export class LaunchSectionNavComponent {
         return;
       }
 
-      const targets = OBSERVED_SECTION_IDS.map((id) => this.document.getElementById(id)).filter(
-        (node): node is HTMLElement => Boolean(node),
-      );
-
-      if (targets.length === 0) {
-        return;
-      }
-
-      const observer = new IntersectionObserver(
+      this.intersectionObserver = new IntersectionObserver(
         (entries) => {
           if (typeof performance !== 'undefined' && performance.now() < this.ignoreScrollSpyUntil) {
             return;
@@ -112,13 +126,34 @@ export class LaunchSectionNavComponent {
         { rootMargin: '-18% 0px -62% 0px', threshold: 0 },
       );
 
-      for (const target of targets) {
-        observer.observe(target);
-      }
+      this.reconcileObservedTargets();
 
-      this.destroyRef.onDestroy(() => {
-        observer.disconnect();
-      });
+      if (typeof MutationObserver !== 'undefined') {
+        const mutationRoot = hostEl.parentElement ?? this.document.body;
+        if (mutationRoot) {
+          this.mutationObserver = new MutationObserver(() => {
+            this.scheduleTargetReconciliation();
+          });
+          this.mutationObserver.observe(mutationRoot, {
+            childList: true,
+            subtree: true,
+          });
+        }
+      }
+    });
+
+    afterRenderEffect(() => {
+      this.itemSlug();
+      this.hasPilares();
+      this.hasEntorno();
+      this.hasPlantas();
+      this.hasPrice();
+      this.hasGallery();
+      this.hasOtherLaunches();
+      this.hasHowItWorks();
+      this.hasFaqs();
+
+      this.reconcileObservedTargets();
     });
 
     afterRenderEffect({
@@ -182,5 +217,75 @@ export class LaunchSectionNavComponent {
       offset: getStickyOffset,
       settleDelayMs: 550,
     });
+  }
+
+  private scheduleTargetReconciliation(): void {
+    if (
+      this.destroyed ||
+      !this.intersectionObserver ||
+      this.scheduledSyncFrameId !== null ||
+      this.scheduledSyncMicrotask
+    ) {
+      return;
+    }
+
+    const win = this.document.defaultView;
+    if (win && typeof win.requestAnimationFrame === 'function') {
+      this.scheduledSyncFrameId = win.requestAnimationFrame(() => {
+        this.scheduledSyncFrameId = null;
+        this.reconcileObservedTargets();
+      });
+      return;
+    }
+
+    this.scheduledSyncMicrotask = true;
+    queueMicrotask(() => {
+      if (!this.scheduledSyncMicrotask) {
+        return;
+      }
+      this.scheduledSyncMicrotask = false;
+      this.reconcileObservedTargets();
+    });
+  }
+
+  private cancelScheduledReconciliation(): void {
+    if (this.scheduledSyncFrameId !== null) {
+      const win = this.document.defaultView;
+      if (win && typeof win.cancelAnimationFrame === 'function') {
+        win.cancelAnimationFrame(this.scheduledSyncFrameId);
+      }
+      this.scheduledSyncFrameId = null;
+    }
+    this.scheduledSyncMicrotask = false;
+  }
+
+  private reconcileObservedTargets(): void {
+    this.cancelScheduledReconciliation();
+
+    if (this.destroyed || !this.intersectionObserver) {
+      return;
+    }
+
+    const nextTargets = new Set<HTMLElement>();
+    for (const id of OBSERVED_SECTION_IDS) {
+      const node = this.document.getElementById(id);
+      if (node) {
+        nextTargets.add(node);
+      }
+    }
+
+    for (const target of Array.from(this.observedTargets)) {
+      if (!nextTargets.has(target) || !target.isConnected) {
+        this.intersectionObserver.unobserve(target);
+        this.observedTargets.delete(target);
+      }
+    }
+
+    for (const target of nextTargets) {
+      if (!this.observedTargets.has(target)) {
+        this.intersectionObserver.observe(target);
+        this.observedTargets.add(target);
+      }
+    }
   }
 }

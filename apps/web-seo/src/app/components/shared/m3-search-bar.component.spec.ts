@@ -257,13 +257,35 @@ describe('M3SearchBarComponent', () => {
     expect(groupedComponent.matchingLaunches().map((l) => l.name)).toEqual(['Prime View']);
     expect(groupedComponent.allSuggestions()).toHaveLength(2);
 
-    // ArrowDown twice moves from Bairros[0] (Estoril) to Lançamentos[0] (Prime View)
+    // First ArrowDown activates Bairros[0] (Estoril) with high-contrast border-brand
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    await groupedFixture.whenStable();
+
+    const neighborhoodOption = groupedFixture.nativeElement.querySelector(
+      `#${groupedComponent.optionId(0)}`,
+    ) as HTMLElement | null;
+    const launchOption = groupedFixture.nativeElement.querySelector(
+      `#${groupedComponent.optionId(1)}`,
+    ) as HTMLElement | null;
+
+    expect(groupedComponent.activeIndex()).toBe(0);
+    expect(input.getAttribute('aria-activedescendant')).toBe(groupedComponent.optionId(0));
+    expect(neighborhoodOption?.classList.contains('border-2')).toBe(true);
+    expect(neighborhoodOption?.classList.contains('border-brand')).toBe(true);
+    expect(launchOption?.classList.contains('border-2')).toBe(true);
+    expect(launchOption?.classList.contains('border-transparent')).toBe(true);
+    expect(launchOption?.classList.contains('border-brand')).toBe(false);
+
+    // Second ArrowDown moves from Bairros[0] (Estoril) to Lançamentos[0] (Prime View)
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     await groupedFixture.whenStable();
 
     expect(groupedComponent.activeIndex()).toBe(1);
     expect(input.getAttribute('aria-activedescendant')).toBe(groupedComponent.optionId(1));
+    expect(neighborhoodOption?.classList.contains('border-transparent')).toBe(true);
+    expect(neighborhoodOption?.classList.contains('border-brand')).toBe(false);
+    expect(launchOption?.classList.contains('border-2')).toBe(true);
+    expect(launchOption?.classList.contains('border-brand')).toBe(true);
 
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     await groupedFixture.whenStable();
