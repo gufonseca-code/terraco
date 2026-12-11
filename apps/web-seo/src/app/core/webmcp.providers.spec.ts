@@ -4,7 +4,7 @@ import { BAIRROS_BH } from './bairros.data';
 import { BairrosService, SERVER_BAIRROS_READER } from './bairros.service';
 import { FirebaseService } from './firebase.service';
 import { LANCAMENTOS } from './lancamentos.data';
-import { type Lancamento, buildWhatsAppUrl } from './lancamentos.helpers';
+import { type Lancamento, buildWhatsAppUrl, filterLancamentos } from './lancamentos.helpers';
 import { LancamentosService, SERVER_LAUNCHES_READER } from './lancamentos.service';
 import { FIREBASE_CONFIG, type FirebaseEnvironmentConfig, SITE_URL } from './site.config';
 import { toAbsoluteUrl } from './url.utils';
@@ -164,6 +164,136 @@ describe('webmcp.providers', () => {
       );
       const mismatched = JSON.parse(mismatchedRaw) as { slug: string }[];
       expect(mismatched).toEqual([]);
+    } finally {
+      (injector as { destroy?: () => void }).destroy?.();
+    }
+  });
+
+  it('supports hyphenated neighborhood slugs from list_neighborhoods as bairro inputs in list_launches', async () => {
+    const injector = createTestInjector();
+    const [listLaunchesTool, , listNeighborhoodsTool] = createTerracoWebMcpTools();
+
+    try {
+      const neighborhoodsRaw = await runInInjectionContext(injector, () =>
+        listNeighborhoodsTool.execute(),
+      );
+      const neighborhoods = JSON.parse(neighborhoodsRaw) as {
+        slug: string;
+        nome: string;
+      }[];
+
+      for (const neighborhood of neighborhoods) {
+        const bySlugRaw = await runInInjectionContext(injector, () =>
+          listLaunchesTool.execute({ bairro: neighborhood.slug }),
+        );
+        const byNameRaw = await runInInjectionContext(injector, () =>
+          listLaunchesTool.execute({ bairro: neighborhood.nome }),
+        );
+        expect(JSON.parse(bySlugRaw)).toEqual(JSON.parse(byNameRaw));
+      }
+
+      const santaRaw = await runInInjectionContext(injector, () =>
+        listLaunchesTool.execute({ bairro: 'santa-efigenia' }),
+      );
+      const santa = JSON.parse(santaRaw) as { slug: string }[];
+      expect(santa.map((item) => item.slug)).toEqual(['upside-square']);
+    } finally {
+      (injector as { destroy?: () => void }).destroy?.();
+    }
+  });
+
+  it('returns matching launches for multi-term and advertised AI discovery representative queries', async () => {
+    const injector = createTestInjector();
+    const [listLaunchesTool] = createTerracoWebMcpTools();
+
+    try {
+      const cases: readonly { query: string; expectedSlugs: readonly string[] }[] = [
+        { query: '2 quartos Estoril', expectedSlugs: ['prime-view'] },
+        {
+          query: 'Buscar apartamentos de 2 quartos na planta no Estoril em BH',
+          expectedSlugs: ['prime-view'],
+        },
+        {
+          query: 'Detalhes de metragem, plantas e vagas do Prime View',
+          expectedSlugs: ['prime-view'],
+        },
+        {
+          query: 'Comparar lançamentos imobiliários em Santa Efigênia e Serrano',
+          expectedSlugs: ['upside-square', 'horizon'],
+        },
+      ];
+
+      for (const { query, expectedSlugs } of cases) {
+        const raw = await runInInjectionContext(injector, () =>
+          listLaunchesTool.execute({ query }),
+        );
+        const parsed = JSON.parse(raw) as { slug: string }[];
+        expect(parsed.map((item) => item.slug)).toEqual(expectedSlugs);
+      }
+    } finally {
+      (injector as { destroy?: () => void }).destroy?.();
+    }
+  });
+
+  it('exposes all catalog filter and sort parameters on list_launches schema with additionalProperties false and matches filterLancamentos', async () => {
+    const injector = createTestInjector();
+    const [listLaunchesTool] = createTerracoWebMcpTools();
+
+    expect(listLaunchesTool.inputSchema.additionalProperties).toBe(false);
+    expect(Object.keys(listLaunchesTool.inputSchema.properties).sort()).toEqual([
+      'bairro',
+      'deliveryYear',
+      'maxPrice',
+      'minArea',
+      'objetivo',
+      'parking',
+      'query',
+      'sortBy',
+      'tipologia',
+    ]);
+
+    try {
+      const scenarios = [
+        { tipologia: 'Studio' as const },
+        { objetivo: 'Investir' as const },
+        { maxPrice: 500_000 },
+        { minArea: 70 },
+        { parking: 'com-vaga' as const },
+        { parking: '2-ou-mais' as const },
+        { deliveryYear: 2028 },
+        { sortBy: 'menor-preco' as const },
+        { sortBy: 'maior-metragem' as const },
+        { sortBy: 'entrega-proxima' as const },
+        {
+          tipologia: '2 quartos' as const,
+          maxPrice: 500_000,
+          minArea: 50,
+          parking: 'com-vaga' as const,
+          deliveryYear: 2028,
+          sortBy: 'menor-preco' as const,
+        },
+      ];
+
+      for (const input of scenarios) {
+        const raw = await runInInjectionContext(injector, () => listLaunchesTool.execute(input));
+        const parsed = JSON.parse(raw) as { slug: string }[];
+        const expected = filterLancamentos(
+          '',
+          'Todos',
+          LANCAMENTOS,
+          input.tipologia ?? 'Todas',
+          input.objetivo ?? null,
+          '',
+          {
+            maxPrice: input.maxPrice ?? null,
+            minArea: input.minArea ?? null,
+            parking: input.parking ?? 'todas',
+            deliveryYear: input.deliveryYear ?? null,
+            sortBy: input.sortBy ?? 'relevancia',
+          },
+        );
+        expect(parsed.map((item) => item.slug)).toEqual(expected.map((item) => item.slug));
+      }
     } finally {
       (injector as { destroy?: () => void }).destroy?.();
     }

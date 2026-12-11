@@ -1,4 +1,8 @@
-import { formatPriceOrConsult, normalizeSearchText } from './format.utils';
+import {
+  formatPriceOrConsult,
+  normalizeNeighborhoodKey,
+  normalizeSearchText,
+} from './format.utils';
 
 describe('format.utils', () => {
   describe('normalizeSearchText', () => {
@@ -9,6 +13,16 @@ describe('format.utils', () => {
 
     it('returns empty string for whitespace-only input', () => {
       expect(normalizeSearchText('   ')).toBe('');
+    });
+  });
+
+  describe('normalizeNeighborhoodKey', () => {
+    it('normalizes hyphenated slugs, underscores, diacritics, and extra whitespace identically', () => {
+      expect(normalizeNeighborhoodKey('santa-efigenia')).toBe('santa efigenia');
+      expect(normalizeNeighborhoodKey('Santa Efigênia')).toBe('santa efigenia');
+      expect(normalizeNeighborhoodKey('  Santa_Efigênia-- ')).toBe('santa efigenia');
+      expect(normalizeNeighborhoodKey('Estoril / Buritis')).toBe('estoril / buritis');
+      expect(normalizeNeighborhoodKey('   ')).toBe('');
     });
   });
 

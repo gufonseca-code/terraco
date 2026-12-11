@@ -9,6 +9,14 @@ export function normalizeSearchText(value: string): string {
     .trim();
 }
 
+/**
+ * Normaliza nomes ou slugs de bairros para comparação (minúsculas, sem acentos,
+ * hífens e underscores convertidos em espaços simples).
+ */
+export function normalizeNeighborhoodKey(value: string): string {
+  return normalizeSearchText(value).replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 export const BRL_CURRENCY_FORMATTER = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
   currency: 'BRL',

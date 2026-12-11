@@ -11,7 +11,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { BairrosService, LancamentosService } from '../../core';
+import { BairrosService, LancamentosService, filterLancamentos } from '../../core';
+import { formatWebMcpLaunchSummaries } from '../../core/webmcp.providers';
 import {
   type LaunchSearchEntry,
   type LaunchSuggestion,
@@ -245,11 +246,52 @@ export class M3SearchBarComponent {
 
   handleSubmit(event: Event): void {
     event.preventDefault();
-    const trimmed = this.query().trim();
+    const trimmed = this.readSubmittedQuery(event).trim();
     this.query.set(trimmed);
+    this.value.set(trimmed);
     this.isDismissed.set(true);
     this.activeIndex.set(-1);
     this.submitted.emit(trimmed);
+
+    const webMcpEvent = event as Event & {
+      readonly agentInvoked?: boolean;
+      respondWith?: (response: Promise<unknown> | unknown) => void;
+    };
+    if (typeof webMcpEvent.respondWith === 'function' && webMcpEvent.agentInvoked !== false) {
+      webMcpEvent.respondWith(this.resolveWebMcpSearchResponse(trimmed));
+    }
+  }
+
+  private readSubmittedQuery(event: Event): string {
+    const form =
+      event.currentTarget instanceof HTMLFormElement
+        ? event.currentTarget
+        : event.target instanceof HTMLFormElement
+          ? event.target
+          : null;
+
+    if (form) {
+      const formDataValue = new FormData(form).get('q');
+      if (typeof formDataValue === 'string') {
+        return formDataValue;
+      }
+    }
+
+    const liveInputValue = this.inputRef()?.nativeElement.value;
+    if (typeof liveInputValue === 'string' && liveInputValue.length > 0) {
+      return liveInputValue;
+    }
+
+    return this.query();
+  }
+
+  private async resolveWebMcpSearchResponse(query: string): Promise<string> {
+    const all =
+      typeof this.lancamentosService.loadLancamentos === 'function'
+        ? await this.lancamentosService.loadLancamentos()
+        : this.lancamentosService.lancamentos();
+    const filtered = filterLancamentos(query, 'Todos', all);
+    return JSON.stringify(formatWebMcpLaunchSummaries(filtered));
   }
 
   handleClear(): void {

@@ -17,6 +17,7 @@ import {
   expandTipologiaKeywords,
   filterLancamentos,
   toLancamentoSummary,
+  tokenizeSearchQuery,
 } from './lancamentos.helpers';
 import {
   LancamentosService,
@@ -564,6 +565,57 @@ describe('LancamentosService', () => {
         'Estoril / Buritis',
       );
       expect(bairroPreset.map((item) => item.slug)).toEqual(['prime-view']);
+    });
+
+    it('normalizes hyphenated neighborhood slugs in expandRegiaoKeywords and filterLancamentos', () => {
+      expect(expandRegiaoKeywords('santa-efigenia')).toEqual(['santa efigenia']);
+
+      const bySlug = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'santa-efigenia');
+      const byName = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'Santa Efigênia');
+      expect(bySlug.map((item) => item.slug)).toEqual(['upside-square']);
+      expect(bySlug.map((item) => item.slug)).toEqual(byName.map((item) => item.slug));
+    });
+
+    it('matches multi-term natural queries with stop-word stripping and rejects unmatched terms', () => {
+      expect(
+        tokenizeSearchQuery('Buscar apartamentos de 2 quartos na planta no Estoril em BH'),
+      ).toEqual(['2', 'quartos', 'estoril']);
+
+      expect(
+        filterLancamentos('2 quartos Estoril', 'Todos', LANCAMENTOS).map((item) => item.slug),
+      ).toEqual(['prime-view']);
+
+      expect(
+        filterLancamentos(
+          'Buscar apartamentos de 2 quartos na planta no Estoril em BH',
+          'Todos',
+          LANCAMENTOS,
+        ).map((item) => item.slug),
+      ).toEqual(['prime-view']);
+
+      expect(
+        filterLancamentos(
+          'Detalhes de metragem, plantas e vagas do Prime View',
+          'Todos',
+          LANCAMENTOS,
+        ).map((item) => item.slug),
+      ).toEqual(['prime-view']);
+
+      expect(
+        filterLancamentos(
+          'Comparar lançamentos imobiliários em Santa Efigênia e Serrano',
+          'Todos',
+          LANCAMENTOS,
+        ).map((item) => item.slug),
+      ).toEqual(['upside-square', 'horizon']);
+
+      expect(filterLancamentos('2 quartos Savassi', 'Todos', LANCAMENTOS)).toEqual([]);
+      expect(
+        filterLancamentos('prime-view', 'Todos', LANCAMENTOS).map((item) => item.slug),
+      ).toEqual(['prime-view']);
+      expect(
+        filterLancamentos('santa-efigenia', 'Todos', LANCAMENTOS).map((item) => item.slug),
+      ).toEqual(['upside-square']);
     });
   });
 

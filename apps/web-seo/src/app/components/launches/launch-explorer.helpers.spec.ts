@@ -595,6 +595,36 @@ describe('launch-explorer.helpers', () => {
       expect(
         doesQueryConflictWithBairro('varanda gourmet', 'Prado', knownNeighborhoods, LANCAMENTOS),
       ).toBe(false);
+      expect(
+        doesQueryConflictWithBairro('2 quartos Estoril', 'Prado', knownNeighborhoods, LANCAMENTOS),
+      ).toBe(true);
+      expect(
+        doesQueryConflictWithBairro(
+          '2 quartos Estoril',
+          'Estoril',
+          knownNeighborhoods,
+          LANCAMENTOS,
+        ),
+      ).toBe(false);
+      expect(
+        doesQueryConflictWithBairro(
+          'santa-efigenia',
+          'Santa Efigênia',
+          knownNeighborhoods,
+          LANCAMENTOS,
+        ),
+      ).toBe(false);
+      expect(
+        doesQueryConflictWithBairro('santa-efigenia', 'Prado', knownNeighborhoods, LANCAMENTOS),
+      ).toBe(true);
+      expect(
+        doesQueryConflictWithBairro(
+          'Detalhes de metragem, plantas e vagas do Prime View',
+          'Prado',
+          knownNeighborhoods,
+          LANCAMENTOS,
+        ),
+      ).toBe(true);
     });
   });
 });

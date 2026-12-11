@@ -1,4 +1,8 @@
-import { BRL_CURRENCY_FORMATTER, normalizeSearchText } from './format.utils';
+import {
+  BRL_CURRENCY_FORMATTER,
+  normalizeNeighborhoodKey,
+  normalizeSearchText,
+} from './format.utils';
 import type { UtmParams } from './utm.service';
 
 export interface LaunchMediaItem {
@@ -728,12 +732,115 @@ export function expandTipologiaKeywords(tipologia: string): readonly string[] {
   return expanded ?? [normalized];
 }
 
+const PT_GRAMMATICAL_STOP_WORDS: ReadonlySet<string> = new Set([
+  'a',
+  'o',
+  'as',
+  'os',
+  'ao',
+  'aos',
+  'de',
+  'do',
+  'da',
+  'dos',
+  'das',
+  'em',
+  'no',
+  'na',
+  'nos',
+  'nas',
+  'com',
+  'sem',
+  'para',
+  'pra',
+  'por',
+  'pelo',
+  'pela',
+  'e',
+  'ou',
+  'um',
+  'uma',
+  'uns',
+  'umas',
+  'que',
+  'qual',
+  'quais',
+  'como',
+  'mais',
+  'menos',
+  'ate',
+  'entre',
+  'sobre',
+]);
+
+const CATALOG_INTENT_STOP_WORDS: ReadonlySet<string> = new Set([
+  'buscar',
+  'busca',
+  'procurar',
+  'encontrar',
+  'listar',
+  'mostrar',
+  'ver',
+  'comparar',
+  'detalhe',
+  'detalhes',
+  'informacao',
+  'informacoes',
+  'guia',
+  'apartamento',
+  'apartamentos',
+  'apto',
+  'aptos',
+  'imovel',
+  'imoveis',
+  'imobiliario',
+  'imobiliarios',
+  'lancamento',
+  'lancamentos',
+  'empreendimento',
+  'empreendimentos',
+  'planta',
+  'plantas',
+  'metragem',
+  'vaga',
+  'vagas',
+  'bairro',
+  'bairros',
+  'bh',
+  'belo',
+  'horizonte',
+  'mg',
+]);
+
+export function tokenizeSearchQuery(query: string): readonly string[] {
+  const normalized = normalizeSearchText(query);
+  if (!normalized || normalized === 'todos' || normalized === 'qualquer regiao') {
+    return [];
+  }
+
+  const rawTokens = normalized.split(/[^a-z0-9]+/).filter(Boolean);
+  if (rawTokens.length === 0) {
+    return [];
+  }
+
+  const nonGrammatical = rawTokens.filter((token) => !PT_GRAMMATICAL_STOP_WORDS.has(token));
+  const meaningful = nonGrammatical.filter((token) => !CATALOG_INTENT_STOP_WORDS.has(token));
+
+  if (meaningful.length > 0) {
+    return meaningful;
+  }
+  if (nonGrammatical.length > 0) {
+    return nonGrammatical;
+  }
+  return rawTokens;
+}
+
 export function expandRegiaoKeywords(query: string): readonly string[] {
   const trimmed = query.trim();
   if (!trimmed || trimmed.toLowerCase() === 'todos') {
     return [];
   }
-  const normalized = normalizeSearchText(trimmed);
+  const normalized = normalizeNeighborhoodKey(trimmed);
   if (!normalized || normalized === 'todos' || normalized === 'qualquer regiao') {
     return [];
   }
@@ -794,7 +901,7 @@ function getNormalizedLancamentoIndex(
     const { deliveryYear, deliverySortKey } = parseDeliveryInfo(item.entrega);
 
     cached = {
-      bairro: normalizeSearchText(item.bairro),
+      bairro: normalizeNeighborhoodKey(item.bairro),
       quartos: normalizeSearchText(item.quartos),
       tags: new Set(item.tags.map((tag) => normalizeSearchText(tag))),
       tipologiaHaystack,
@@ -999,9 +1106,44 @@ export function filterLancamentos<T extends LancamentoSummary>(
   bairroFilter = '',
   options?: LancamentoFilterOptions,
 ): T[] {
-  const queryKeywords = expandRegiaoKeywords(query);
+  const normalizedQueryKey = normalizeNeighborhoodKey(query);
+  const queryRegionPreset =
+    normalizedQueryKey && normalizedQueryKey in REGIAO_PRESET_KEYWORDS
+      ? REGIAO_PRESET_KEYWORDS[normalizedQueryKey]
+      : undefined;
+  const queryTokens = queryRegionPreset !== undefined ? [] : tokenizeSearchQuery(query);
+  const hasQueryFilter =
+    (queryRegionPreset !== undefined && queryRegionPreset.length > 0) || queryTokens.length > 0;
+
+  let multiNeighborhoodMatches: ReadonlySet<string> | null = null;
+  let remainingQueryTokens: readonly string[] = queryTokens;
+  if (queryRegionPreset === undefined && queryTokens.length > 1) {
+    const spacedQuery = ` ${queryTokens.join(' ')} `;
+    const catalogBairros = new Set<string>();
+    for (const item of items) {
+      const b = getNormalizedLancamentoIndex(item).bairro;
+      if (b) {
+        catalogBairros.add(b);
+      }
+    }
+    const mentionedBairros: string[] = [];
+    for (const bairro of catalogBairros) {
+      if (spacedQuery.includes(` ${bairro} `)) {
+        mentionedBairros.push(bairro);
+      }
+    }
+    if (mentionedBairros.length >= 2) {
+      multiNeighborhoodMatches = new Set(mentionedBairros);
+      const bairroTokenSet = new Set(
+        mentionedBairros.flatMap((bairro) => bairro.split(/\s+/).filter(Boolean)),
+      );
+      remainingQueryTokens = queryTokens.filter((token) => !bairroTokenSet.has(token));
+    }
+  }
+
   const isAllFilter = activeFilter === 'Todos';
   const normalizedActiveFilter = isAllFilter ? '' : normalizeSearchText(activeFilter);
+  const normalizedActiveBairro = isAllFilter ? '' : normalizeNeighborhoodKey(activeFilter);
   const tipologiaKeywords = expandTipologiaKeywords(tipologiaFilter);
   const hasTipologiaFilter = tipologiaKeywords.length > 0;
   const bairroKeywords = expandRegiaoKeywords(bairroFilter);
@@ -1032,7 +1174,7 @@ export function filterLancamentos<T extends LancamentoSummary>(
     isAllFilter &&
     !hasTipologiaFilter &&
     !hasBairroFilter &&
-    queryKeywords.length === 0 &&
+    !hasQueryFilter &&
     !hasExtraFilters
   ) {
     return sortLancamentos(items, sortBy, objetivoFilter);
@@ -1042,7 +1184,7 @@ export function filterLancamentos<T extends LancamentoSummary>(
     const index = getNormalizedLancamentoIndex(item);
     const matchesFilter =
       isAllFilter ||
-      index.bairro === normalizedActiveFilter ||
+      index.bairro === normalizedActiveBairro ||
       index.quartos.includes(normalizedActiveFilter) ||
       index.tags.has(normalizedActiveFilter);
 
@@ -1134,9 +1276,20 @@ export function filterLancamentos<T extends LancamentoSummary>(
       }
     }
 
-    if (queryKeywords.length === 0) return true;
+    if (!hasQueryFilter) return true;
 
-    return queryKeywords.some((keyword) => index.searchable.includes(keyword));
+    if (queryRegionPreset !== undefined) {
+      return queryRegionPreset.some((keyword) => index.searchable.includes(keyword));
+    }
+
+    if (multiNeighborhoodMatches !== null) {
+      if (!multiNeighborhoodMatches.has(index.bairro)) {
+        return false;
+      }
+      return remainingQueryTokens.every((token) => index.searchable.includes(token));
+    }
+
+    return queryTokens.every((token) => index.searchable.includes(token));
   });
 
   return sortLancamentos(filtered, sortBy, objetivoFilter);

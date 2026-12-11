@@ -9,6 +9,7 @@ import {
   applyExplorerParamsToService,
   buildMergedExplorerQueryParams,
   parseExplorerQueryParams,
+  promoteNeighborhoodQueryParam,
 } from './launch-explorer.helpers';
 import { resolveExplorerFocusFallback } from './launch-explorer-presets.helpers';
 
@@ -75,6 +76,37 @@ export function closeDropdownStates<K extends string>(
   }
 }
 
+export type ExplorerDropdownKey =
+  'neighborhood' | 'tipologia' | 'price' | 'area' | 'parking' | 'delivery' | 'sort';
+
+export interface ExplorerMenuSignals {
+  readonly neighborhoodMenuOpen: WritableSignal<boolean>;
+  readonly tipologiaMenuOpen: WritableSignal<boolean>;
+  readonly priceMenuOpen: WritableSignal<boolean>;
+  readonly areaMenuOpen: WritableSignal<boolean>;
+  readonly parkingMenuOpen: WritableSignal<boolean>;
+  readonly deliveryMenuOpen: WritableSignal<boolean>;
+  readonly sortMenuOpen: WritableSignal<boolean>;
+}
+
+export function closeExplorerMenus(
+  target: ExplorerMenuSignals,
+  except?: ExplorerDropdownKey,
+): void {
+  closeDropdownStates(
+    {
+      neighborhood: target.neighborhoodMenuOpen,
+      tipologia: target.tipologiaMenuOpen,
+      price: target.priceMenuOpen,
+      area: target.areaMenuOpen,
+      parking: target.parkingMenuOpen,
+      delivery: target.deliveryMenuOpen,
+      sort: target.sortMenuOpen,
+    },
+    except,
+  );
+}
+
 export function restoreDismissedChipFocus(
   document: Document,
   chips: readonly HTMLButtonElement[],
@@ -109,4 +141,40 @@ export function navigateExplorerQueryParams(
     .finally(() => {
       if (getPendingQ() === syncedQ) setPendingQ(null);
     });
+}
+
+export interface InboundRouteSyncContext {
+  readonly service: Parameters<typeof applyExplorerParamsToService>[0] & { searchQuery(): string };
+  readonly currentInput: string;
+  readonly pendingSyncedQ: string | null;
+  readonly searchUrlSync: DebouncedTask;
+  readonly suppressInboundPromotion: boolean;
+  readonly knownNeighborhoods: readonly string[];
+  readonly isBrowser: boolean;
+  readonly setPendingSyncedQ: (q: string | null) => void;
+  readonly setSearchInput: (q: string) => void;
+  readonly setViewMode: (mode: ExplorerViewMode) => void;
+  readonly syncQueryParams: (updates: ExplorerQueryParamUpdates) => void;
+}
+
+export function syncInboundExplorerQueryParams(map: ParamMap, ctx: InboundRouteSyncContext): void {
+  const res = applyExplorerQueryParamSync(map, ctx.service, {
+    currentInput: ctx.currentInput,
+    pendingSyncedQ: ctx.pendingSyncedQ,
+    hasPendingDebounce: ctx.searchUrlSync.isPending(),
+  });
+  ctx.setPendingSyncedQ(res.nextPendingSyncedQ);
+  if (res.shouldOverwriteInput) {
+    ctx.searchUrlSync.cancel();
+    ctx.setSearchInput(res.parsed.q);
+  }
+  const { params: parsed, promoted } = ctx.suppressInboundPromotion
+    ? { params: res.parsed, promoted: false }
+    : promoteNeighborhoodQueryParam(res.parsed, ctx.knownNeighborhoods);
+  if (promoted) {
+    applyExplorerParamsToService(ctx.service, parsed);
+    ctx.setSearchInput(parsed.q);
+    if (ctx.isBrowser) ctx.syncQueryParams({ q: '', bairro: parsed.bairro });
+  }
+  ctx.setViewMode(parsed.visao);
 }
