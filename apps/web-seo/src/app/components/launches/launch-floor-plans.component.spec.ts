@@ -194,6 +194,10 @@ describe('LaunchFloorPlansComponent', () => {
     expect(panel?.getAttribute('data-expanded')).toBe('true');
     expect(panel?.hasAttribute('inert')).toBe(false);
     expect(host.querySelector('[data-testid="floor-plan-visit-ics"]')).not.toBeNull();
+    expect(
+      panel?.querySelector('.bg-surface-container-lowest, .bg-elevated, .shadow-card'),
+    ).toBeNull();
+    expect(panel?.querySelector('.border-t.border-border-subtle')).not.toBeNull();
 
     const dateButtons = Array.from(host.querySelectorAll<HTMLButtonElement>('[data-visit-date]'));
     const chosenDateIso = dateButtons[1]?.getAttribute('data-visit-date') ?? '';

@@ -268,6 +268,12 @@ describe('LaunchMapComponent', () => {
 
     const fallback = el.querySelector('[data-testid="map-error-fallback"]');
     expect(fallback).toBeTruthy();
+    expect(fallback?.getAttribute('role')).toBe('alert');
+    expect(fallback?.classList.contains('bg-surface')).toBe(true);
+    expect(
+      fallback?.querySelector('.bg-surface-container-lowest, .bg-elevated, .shadow-card'),
+    ).toBeNull();
+    expect(fallback?.querySelector('.rounded-full')).toBeNull();
     expect(fallback?.textContent).toContain('Tentar novamente');
     expect(fallback?.textContent).toContain('Abrir no Google Maps');
 
