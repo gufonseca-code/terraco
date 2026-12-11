@@ -99,7 +99,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
               svgClass="h-3.5 w-3.5 shrink-0 text-highlight-text"
             />
             <span>Comparar</span>
-            <span class="type-numeric">{{ favoritesCount() }}</span>
+            <span class="type-numeric">{{ ' ' + favoritesCount() }}</span>
           </button>
         }
       </div>
@@ -121,7 +121,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
               svgClass="h-3.5 w-3.5 shrink-0 text-highlight-text"
             />
             <span>Comparar</span>
-            <span class="type-numeric">{{ favoritesCount() }}</span>
+            <span class="type-numeric">{{ ' ' + favoritesCount() }}</span>
           </button>
         }
 

@@ -247,6 +247,9 @@ describe('NavbarLinksComponent saved comparison buttons', () => {
   });
 
   it('renders native desktop and mobile comparison buttons with resolved count excluding removed slugs', async () => {
+    const normalizeText = (el: HTMLElement | null): string =>
+      (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
     favoritesService.addMany(['prime-view', 'removed-launch']);
     await fixture.whenStable();
 
@@ -261,19 +264,34 @@ describe('NavbarLinksComponent saved comparison buttons', () => {
     expect(desktopBtn?.type).toBe('button');
     expect(desktopBtn?.getAttribute('aria-haspopup')).toBe('dialog');
     expect(desktopBtn?.getAttribute('aria-label')).toBe('Comparar 1 lançamento salvo');
-    expect(desktopBtn?.textContent).toContain('Comparar');
-    expect(desktopBtn?.textContent).toContain('1');
+    expect(normalizeText(desktopBtn)).toBe('Comparar 1');
+    expect(desktopBtn?.getAttribute('aria-label')?.startsWith(normalizeText(desktopBtn))).toBe(
+      true,
+    );
 
     expect(mobileBtn?.tagName).toBe('BUTTON');
     expect(mobileBtn?.type).toBe('button');
     expect(mobileBtn?.getAttribute('aria-haspopup')).toBe('dialog');
     expect(mobileBtn?.getAttribute('aria-label')).toBe('Comparar 1 lançamento salvo');
-    expect(mobileBtn?.textContent).toContain('Comparar');
-    expect(mobileBtn?.textContent).toContain('1');
+    expect(normalizeText(mobileBtn)).toBe('Comparar 1');
+    expect(mobileBtn?.getAttribute('aria-label')?.startsWith(normalizeText(mobileBtn))).toBe(true);
     expect(mobileBtn?.classList.contains('min-h-[44px]')).toBe(true);
     expect(mobileBtn?.classList.contains('min-w-[44px]')).toBe(true);
     expect(desktopBtn?.classList.contains('min-h-[44px]')).toBe(true);
     expect(desktopBtn?.classList.contains('min-w-[44px]')).toBe(true);
+
+    favoritesService.addMany(['horizon']);
+    await fixture.whenStable();
+
+    expect(desktopBtn?.getAttribute('aria-label')).toBe('Comparar 2 lançamentos salvos');
+    expect(normalizeText(desktopBtn)).toBe('Comparar 2');
+    expect(desktopBtn?.getAttribute('aria-label')?.startsWith(normalizeText(desktopBtn))).toBe(
+      true,
+    );
+
+    expect(mobileBtn?.getAttribute('aria-label')).toBe('Comparar 2 lançamentos salvos');
+    expect(normalizeText(mobileBtn)).toBe('Comparar 2');
+    expect(mobileBtn?.getAttribute('aria-label')?.startsWith(normalizeText(mobileBtn))).toBe(true);
   });
 
   it('closes any open mobile navigation drawer and triggers pendingComparisonOpen with opener ref', async () => {
