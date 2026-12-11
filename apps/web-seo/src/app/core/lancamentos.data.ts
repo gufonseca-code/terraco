@@ -1,6 +1,195 @@
-import type { Lancamento } from './lancamentos.helpers';
+import { normalizeSearchText } from './format.utils';
+import type { UtmParams } from './utm.service';
 
-export * from './lancamentos.helpers';
+export interface LaunchMediaItem {
+  url: string;
+  alt: string;
+  width?: number;
+  height?: number;
+}
+
+export interface LaunchDocItem {
+  titulo: string;
+  url: string;
+}
+
+export interface LaunchEntornoItem {
+  local: string;
+  tempo: string;
+  modo?: 'a-pe' | 'carro';
+}
+
+export interface LaunchPilarSubgroup {
+  titulo: string;
+  itens: string[];
+}
+
+export interface LaunchPilarGroup {
+  id: 'lazer' | 'praticidade' | 'seguranca' | 'acabamentos' | 'uso';
+  label: string;
+  itens: string[];
+  subgrupos?: LaunchPilarSubgroup[];
+}
+
+export interface LaunchDirectFlowConfig {
+  readonly modelo: string;
+  readonly valorPadrao: number;
+  readonly valorMinimo: number;
+  readonly valorMaximo: number;
+  readonly passo: number;
+  readonly sinalPercentual: number;
+  readonly sinalParcelas: number;
+  readonly prazosMeses: readonly number[];
+  readonly planoHibridoMensalPercentual: number;
+  readonly planoHibridoAnualPercentual: number;
+  readonly planoHibridoAnuaisMeses: readonly number[];
+  readonly planoHibridoChavesPercentual: number;
+  readonly inccSimuladoAnual: number;
+  readonly observacao: string;
+}
+
+export interface LaunchRentalOption {
+  readonly configuracao: string;
+  readonly mensalBruto: number;
+  readonly anualBruto: number;
+  readonly detalhe?: string;
+}
+
+export interface LaunchShortStayConfig {
+  readonly fonteMercado: string;
+  readonly anunciosAtivosBh: number;
+  readonly crescimentoOfertaAnualPct: number;
+  readonly diariaMediaBh: number;
+  readonly ocupacaoBaseBhPct: number;
+  readonly valorReferenciaPadrao: number;
+  readonly valoresReferenciaOpcoes: readonly number[];
+  readonly diariasOpcoes: readonly number[];
+  readonly ocupacoesOpcoesPct: readonly number[];
+  readonly ocupacaoPadraoPct: number;
+  readonly opexPadraoPct: number;
+  readonly diasPorMes: number;
+}
+
+export interface LaunchRentalStudy {
+  readonly longaDuracao: readonly LaunchRentalOption[];
+  readonly curtaDuracao?: LaunchShortStayConfig;
+  readonly avisoConformidade: string;
+}
+
+export interface LaunchMarketBenchmarkItem {
+  readonly nome: string;
+  readonly bairro: string;
+  readonly areaReferencia: string;
+  readonly precoMetroQuadrado: string;
+  readonly detalhe?: string;
+  readonly destaque?: boolean;
+}
+
+export interface LaunchNeighborhoodStat {
+  readonly valor: string;
+  readonly rotulo: string;
+}
+
+export interface LaunchNeighborhoodContext {
+  readonly titulo: string;
+  readonly fonte: string;
+  readonly indicadores: readonly LaunchNeighborhoodStat[];
+  readonly resumoDemanda: string;
+}
+
+export interface LaunchFloorPlan {
+  id: string;
+  titulo: string;
+  categoria: string;
+  metragem: string;
+  quartos: string;
+  banhos: string;
+  unidades?: string;
+  destaque?: string;
+  precoAPartirDe?: number;
+  entradaExemplo?: number;
+  parcelaExemplo?: string;
+  imagem: string;
+  width: number;
+  height: number;
+  alt: string;
+}
+
+export interface Lancamento {
+  slug: string;
+  nome: string;
+  construtora?: string;
+  tagline: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
+  endereco: string;
+  estrutura?: string;
+  projetos?: string;
+  registro?: string;
+  badge: string;
+  tags: string[];
+  quartos: string;
+  metragem: string;
+  tipologias: string;
+  vagas: string;
+  precoAPartirDe?: number;
+  entradaMinima?: number;
+  precoMetroQuadrado?: string;
+  entrega?: string;
+  resumo: string;
+  corCapa: 'moss' | 'ipe' | 'guava';
+  imagem: string;
+  imagemWidth: number;
+  imagemHeight: number;
+  imagemAlt: string;
+  diferenciais: string[];
+  pilares?: LaunchPilarGroup[];
+  entorno?: LaunchEntornoItem[];
+  condicoesEspeciais?: string[];
+  plantasObservacao?: string;
+  fluxoDireto?: LaunchDirectFlowConfig;
+  potencialLocacao?: LaunchRentalStudy;
+  comparativoMercado?: readonly LaunchMarketBenchmarkItem[];
+  comparativoObservacao?: string;
+  contextoBairro?: LaunchNeighborhoodContext;
+  avisosLegais?: readonly string[];
+  whatsappMensagem: string;
+  galeria?: LaunchMediaItem[];
+  plantas?: LaunchFloorPlan[];
+  bookUrl?: string;
+  plantasUrls?: LaunchDocItem[];
+  published?: boolean;
+  order?: number;
+  publishedAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export const WHATSAPP_NUMBER = '5531995519487';
+
+export function buildWhatsAppUrl(mensagem: string, utmParams?: UtmParams): string {
+  const params = new URLSearchParams();
+  if (utmParams?.utmSource) {
+    params.set('utm_source', utmParams.utmSource);
+  }
+  if (utmParams?.utmMedium) {
+    params.set('utm_medium', utmParams.utmMedium);
+  }
+  if (utmParams?.utmCampaign) {
+    params.set('utm_campaign', utmParams.utmCampaign);
+  }
+  const utmQuery = params.toString();
+  const base = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
+  return utmQuery ? `${base}&${utmQuery}` : base;
+}
+
+export function formatCurrencyBRL(value: number): string {
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: 0,
+  }).format(value);
+}
 
 export const LANCAMENTOS: Lancamento[] = [
   {
@@ -12,8 +201,6 @@ export const LANCAMENTOS: Lancamento[] = [
     cidade: 'Belo Horizonte',
     uf: 'MG',
     endereco: 'Rua Paulo Piedade Campos, 2160',
-    visita: { decoradoDisponivel: true },
-    geo: { lat: -19.9612, lng: -43.9631 },
     estrutura: 'Terreno de 5.855,90 m² · 2 torres · 2 elevadores por torre',
     registro:
       'Memorial de Incorporação R-4 da matrícula 167.015 (1º Ofício de Registro de Imóveis de BH) · Patrimônio de Afetação AV-6 · CRECI Patrimar 54.815',
@@ -23,8 +210,6 @@ export const LANCAMENTOS: Lancamento[] = [
     metragem: '49,38 a 103,54 m²',
     tipologias: 'Tipo, Garden, PCD e Cobertura Linear',
     vagas: '1 e 2 vagas',
-    parkingPolicy: 'included',
-    maxIncludedParkingSpots: 2,
     precoAPartirDe: 484676,
     entradaMinima: 38774,
     entrega: 'abril/2028',
@@ -35,10 +220,6 @@ export const LANCAMENTOS: Lancamento[] = [
     imagemWidth: 800,
     imagemHeight: 480,
     imagemAlt: 'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
-    ogImage: '/images/og/lancamentos/prime-view.jpg',
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
-    updatedAt: '2026-12-10T00:00:00.000Z',
     diferenciais: [
       'Lazer completo entregue mobiliado e decorado: piscinas adulto e infantil, prainha, solarium, salão de festas, churrasqueira, espaço gourmet, espaço fogo, academia, Crossfit Zone, Praça dos Esportes, espaço kids, playground, espaço piquenique, pet place e Mind Space',
       'Praticidade no dia a dia: coworking, espaço influencer, Novomarket, guarda-entregas, bicicletário com bike wash, horta e pomar compartilhados, ferramentas compartilhadas, app Novolar Conecta e previsão de Wi-Fi nas áreas comuns',
@@ -134,14 +315,11 @@ export const LANCAMENTOS: Lancamento[] = [
       sinalPercentual: 8,
       sinalParcelas: 1,
       prazosMeses: [19],
-      planosDisponiveis: ['hybrid'],
-      planoPadrao: 'hybrid',
       planoHibridoMensalPercentual: 24,
       planoHibridoAnualPercentual: 3,
       planoHibridoAnuaisMeses: [10],
       planoHibridoChavesPercentual: 65,
       inccSimuladoAnual: 0.05,
-      tabelaValidadeAte: '2026-12-31',
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vaga opcional, ITBI ou escritura. Tabela de referência válida até 31/12/2026.',
     },
@@ -403,28 +581,6 @@ export const LANCAMENTOS: Lancamento[] = [
         alt: 'Planta humanizada da Cobertura Linear 103,54 m² (2 quartos com suíte) do Prime View',
       },
     ],
-    faqs: [
-      {
-        pergunta: 'Qual é a previsão de entrega e quem constrói o Prime View?',
-        resposta:
-          'A entrega está prevista para abril/2028 pela Novolar · Grupo Patrimar, com Memorial de Incorporação registrado sob R-4 na matrícula 167.015 (1º Ofício de Registro de Imóveis de BH) e Patrimônio de Afetação AV-6.',
-      },
-      {
-        pergunta: 'Quais plantas e metragens estão disponíveis no Prime View?',
-        resposta:
-          'São 7 opções de plantas entre 49,38 e 103,54 m², incluindo apartamentos Tipo de 2 quartos com suíte, unidades Garden de 1 e 2 quartos com área externa privativa, planta PCD de 1 quarto com escritório e Cobertura Linear de 103,54 m².',
-      },
-      {
-        pergunta: 'O condomínio oferece quantas vagas e lazer entregue decorado?',
-        resposta:
-          'As unidades contam com 1 ou 2 vagas conforme a tipologia. As áreas comuns são entregues mobiliadas e decoradas em terreno de 5.855,90 m² com 2 torres, incluindo piscinas adulto e infantil, academia, Crossfit Zone, coworking, Novomarket, pet place e portaria 24h.',
-      },
-      {
-        pergunta: 'Onde fica o Prime View no Estoril e o que há por perto?',
-        resposta:
-          'Fica na Rua Paulo Piedade Campos, 2160, no Estoril, a 2 minutos a pé da saída para a Av. Barão Homem de Melo e a poucos minutos de carro do Shopping Paragem (4 min), EPA Supermercado (5 min), Av. Raja Gabaglia (5 min) e UniBH (7 min).',
-      },
-    ],
     published: true,
     order: 1,
   },
@@ -437,18 +593,14 @@ export const LANCAMENTOS: Lancamento[] = [
     cidade: 'Belo Horizonte',
     uf: 'MG',
     endereco: 'Rua Domingos Vieira, nº 176',
-    visita: { decoradoDisponivel: true },
-    geo: { lat: -19.9242, lng: -43.9235 },
     estrutura: 'Torre única · Terreno de 1.453,35 m² · 4º ao 21º pavimento',
     projetos: 'Torres Miranda (Arquitetura), Piacesi (Áreas Comuns) e Forma Garden (Paisagismo)',
     badge: 'Lançamento',
     tags: ['Certificado EDGE', 'Torre única', 'Lazer completo'],
-    quartos: 'Studios, 1 quarto, 2 quartos (1 suíte) e 2 suítes',
+    quartos: 'Studios, 1 quarto e 2 suítes',
     metragem: '30,10 a 122,25 m²',
-    tipologias: 'Studio, 1 Quarto, 2 Quartos (1 Suíte), 2 Suítes, Garden e High Garden',
+    tipologias: 'Studio, 1 Quarto, 2 Suítes, Garden e High Garden',
     vagas: 'Sob consulta conforme tipologia',
-    parkingPolicy: 'on-request',
-    maxIncludedParkingSpots: 0,
     precoAPartirDe: 596403,
     entradaMinima: 47712,
     entrega: 'Março/2030',
@@ -460,10 +612,6 @@ export const LANCAMENTOS: Lancamento[] = [
     imagemHeight: 400,
     imagemAlt:
       'Fachada contemporânea do residencial Upside Square no bairro Santa Efigênia, Belo Horizonte',
-    ogImage: '/images/og/lancamentos/upside-square.jpg',
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
-    updatedAt: '2026-12-10T00:00:00.000Z',
     diferenciais: [
       'Lazer completo: piscina climatizada, solarium, fitness, fitness externo, espaço grill, espaço gourmet, terraço gourmet, espaço fogo e playground',
       'Praticidade incluída e pay-per-use: I-storage/guarda-entregas, lavanderia compartilhada, coworking/espaço conteúdo, bicicletário, 2 e-bikes e 2 patinetes elétricos compartilhados, tool sharing, pet place, app Meu Patrimar, Grab & Go, manutenção básica e Maid Service',
@@ -547,9 +695,8 @@ export const LANCAMENTOS: Lancamento[] = [
     ],
     condicoesEspeciais: [
       'Studios a partir de R$ 596.403 (Studio 502 · 30,10 m² · entrada a partir de R$ 47.712)',
-      'Valores de referência publicados para Studios, 1 quarto, 2 quartos (1 suíte), 2 suítes, Garden e High Garden (de R$ 596.403 a R$ 1.979.666)',
-      'Fluxo de obra estruturado em 37 meses (8% sinal + 10% mensais + 5 intermediárias + 68% chaves) com entrega prevista para março de 2030',
-      'Unidades sem valor publicado na tabela de referência (Studio Garden 40 m² e Garden 2 Suítes 62 m²) disponíveis sob consulta',
+      'Fluxo de obra estruturado com entrega prevista para março de 2030',
+      'Opções de 1 quarto, 2 suítes, Garden e High Garden com tabela disponível sob consulta',
     ],
     whatsappMensagem:
       'Oi! Gostaria de receber as plantas, valores e condições do Upside Square (Santa Efigênia).',
@@ -699,7 +846,7 @@ export const LANCAMENTOS: Lancamento[] = [
         destaque: 'Ambiente integrado com bancada gourmet',
         precoAPartirDe: 596403,
         entradaExemplo: 47712,
-        parcelaExemplo: '37x R$ 1.612 + 5 interm.',
+        parcelaExemplo: '34x R$ 965 + 5 interm.',
         imagem: '/images/lancamentos/upside-square/planta-studio-30m2.webp',
         width: 600,
         height: 654,
@@ -715,8 +862,8 @@ export const LANCAMENTOS: Lancamento[] = [
         unidades: 'Final 11 (apts 511 a 1411)',
         destaque: 'Layout longitudinal funcional',
         precoAPartirDe: 648270,
-        entradaExemplo: 51862,
-        parcelaExemplo: '37x R$ 1.752 + 5 interm.',
+        entradaExemplo: 51861,
+        parcelaExemplo: '34x R$ 1.049 + 5 interm.',
         imagem: '/images/lancamentos/upside-square/planta-studio-32m2.webp',
         width: 640,
         height: 438,
@@ -732,8 +879,8 @@ export const LANCAMENTOS: Lancamento[] = [
         unidades: 'Final 10 (apts 510 a 1410)',
         destaque: 'Área de estar ampliada',
         precoAPartirDe: 674151,
-        entradaExemplo: 53932,
-        parcelaExemplo: '37x R$ 1.822 + 5 interm.',
+        entradaExemplo: 53931,
+        parcelaExemplo: '34x R$ 1.091 + 5 interm.',
         imagem: '/images/lancamentos/upside-square/planta-studio-33m2.webp',
         width: 679,
         height: 440,
@@ -750,7 +897,7 @@ export const LANCAMENTOS: Lancamento[] = [
         destaque: 'Terraço descoberto privativo',
         precoAPartirDe: 643021,
         entradaExemplo: 51442,
-        parcelaExemplo: '37x R$ 1.738 + 5 interm.',
+        parcelaExemplo: '34x R$ 1.040 + 5 interm.',
         imagem: '/images/lancamentos/upside-square/planta-studio-garden-39m2.webp',
         width: 542,
         height: 630,
@@ -780,8 +927,8 @@ export const LANCAMENTOS: Lancamento[] = [
         unidades: 'Apts 1603 a 2103',
         destaque: 'Andares altos com quarto separado',
         precoAPartirDe: 927678,
-        entradaExemplo: 74214,
-        parcelaExemplo: '37x R$ 2.507 + 5 interm.',
+        entradaExemplo: 74213,
+        parcelaExemplo: '34x R$ 1.501 + 5 interm.',
         imagem: '/images/lancamentos/upside-square/planta-1-quarto-40m2.webp',
         width: 328,
         height: 834,
@@ -798,7 +945,7 @@ export const LANCAMENTOS: Lancamento[] = [
         destaque: 'Terraço descoberto amplo',
         precoAPartirDe: 895839,
         entradaExemplo: 71667,
-        parcelaExemplo: '37x R$ 2.421 + 5 interm.',
+        parcelaExemplo: '34x R$ 1.449 + 5 interm.',
         imagem: '/images/lancamentos/upside-square/planta-garden-1-quarto-58m2.webp',
         width: 496,
         height: 717,
@@ -815,7 +962,7 @@ export const LANCAMENTOS: Lancamento[] = [
         destaque: '2 suítes independentes + lavabo',
         precoAPartirDe: 1097902,
         entradaExemplo: 87832,
-        parcelaExemplo: '37x R$ 2.967 + 5 interm.',
+        parcelaExemplo: '34x R$ 1.776 + 5 interm.',
         imagem: '/images/lancamentos/upside-square/planta-2-suites-58m2.webp',
         width: 660,
         height: 401,
@@ -846,7 +993,7 @@ export const LANCAMENTOS: Lancamento[] = [
         destaque: 'Terraço descoberto + lavabo',
         precoAPartirDe: 1186754,
         entradaExemplo: 94940,
-        parcelaExemplo: '37x R$ 3.207 + 5 interm.',
+        parcelaExemplo: '34x R$ 1.920 + 5 interm.',
         imagem: '/images/lancamentos/upside-square/planta-garden-2-suites-66m2.webp',
         width: 340,
         height: 625,
@@ -863,7 +1010,7 @@ export const LANCAMENTOS: Lancamento[] = [
         destaque: 'Terraço panorâmico em andar alto',
         precoAPartirDe: 1104158,
         entradaExemplo: 88333,
-        parcelaExemplo: '37x R$ 2.984 + 5 interm.',
+        parcelaExemplo: '34x R$ 1.786 + 5 interm.',
         imagem: '/images/lancamentos/upside-square/planta-high-garden-1-quarto-62m2.webp',
         width: 355,
         height: 629,
@@ -879,8 +1026,8 @@ export const LANCAMENTOS: Lancamento[] = [
         unidades: 'Apt 1501 (15º andar)',
         destaque: 'Amplo terraço descoberto em L',
         precoAPartirDe: 1812864,
-        entradaExemplo: 145029,
-        parcelaExemplo: '37x R$ 4.900 + 5 interm.',
+        entradaExemplo: 145028,
+        parcelaExemplo: '34x R$ 2.933 + 5 interm.',
         imagem: '/images/lancamentos/upside-square/planta-high-garden-1-suite-109m2.webp',
         width: 440,
         height: 601,
@@ -896,8 +1043,8 @@ export const LANCAMENTOS: Lancamento[] = [
         unidades: 'Apt 1502 (15º andar)',
         destaque: 'Maior terraço panorâmico da torre',
         precoAPartirDe: 1979666,
-        entradaExemplo: 158373,
-        parcelaExemplo: '37x R$ 5.350 + 5 interm.',
+        entradaExemplo: 158375,
+        parcelaExemplo: '34x R$ 3.202 + 5 interm.',
         imagem: '/images/lancamentos/upside-square/planta-high-garden-2-suites-122m2.webp',
         width: 508,
         height: 782,
@@ -913,39 +1060,14 @@ export const LANCAMENTOS: Lancamento[] = [
       sinalPercentual: 8,
       sinalParcelas: 1,
       prazosMeses: [37],
-      planosDisponiveis: ['hybrid'],
-      planoPadrao: 'hybrid',
       planoHibridoMensalPercentual: 10,
       planoHibridoAnualPercentual: 2.8,
       planoHibridoAnuaisMeses: [6, 12, 18, 24, 30],
       planoHibridoChavesPercentual: 68,
       inccSimuladoAnual: 0.05,
-      tabelaValidadeAte: '2026-12-31',
       observacao:
-        'Simulação comercial direta com a incorporadora (sem juros remuneratórios), baseada na tabela de referência vigente (válida até 31/12/2026). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura. O mobiliário das áreas comuns (R$ 15.535 em 12 parcelas mensais a partir de 10/08/2028) é cobrado à parte e não compõe o valor total.',
+        'Simulação comercial direta com a incorporadora (sem juros remuneratórios), baseada na Tabela nº 03/2026 (válida até 30/11/2026). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura. O mobiliário das áreas comuns (R$ 15.535 em 12 parcelas mensais a partir de 10/08/2028) é cobrado à parte e não compõe o valor total.',
     },
-    faqs: [
-      {
-        pergunta: 'Qual é a previsão de entrega e quem assina o projeto do Upside Square?',
-        resposta:
-          'A entrega está prevista para março/2030 pela Patrimar, em torre única do 4º ao 21º pavimento com arquitetura de Torres Miranda, áreas comuns assinadas por Piacesi e paisagismo da Forma Garden.',
-      },
-      {
-        pergunta: 'Quais tipologias e metragens o Upside Square oferece em Santa Efigênia?',
-        resposta:
-          'São plantas de 30,10 a 122,25 m² entre Studios, apartamentos de 1 quarto, 2 quartos (1 suíte), 2 suítes com lavabo, unidades Garden e High Garden no 15º andar com terraço panorâmico descoberto.',
-      },
-      {
-        pergunta: 'O que significa a certificação EDGE e quais serviços o condomínio inclui?',
-        resposta:
-          'A certificação internacional EDGE atesta 25% de economia de energia e 26% de economia de água, com placas fotovoltaicas e previsão para recarga de carro elétrico. O condomínio inclui piscina climatizada, coworking, lavanderia compartilhada, e-bikes, patinetes elétricos e serviços pay-per-use como Grab & Go e Maid Service.',
-      },
-      {
-        pergunta: 'Como funciona a localização e a questão de vagas no Upside Square?',
-        resposta:
-          'Localizado na Rua Domingos Vieira, 176, em Santa Efigênia, fica a 3 minutos a pé da Praça Floriano Peixoto, 5 minutos do Hospital da Unimed e 7 minutos do Shopping Boulevard. A disponibilidade de vagas varia conforme a tipologia e é confirmada sob consulta na tabela vigente.',
-      },
-    ],
     published: true,
     order: 2,
   },
@@ -958,8 +1080,6 @@ export const LANCAMENTOS: Lancamento[] = [
     cidade: 'Belo Horizonte',
     uf: 'MG',
     endereco: 'Rua Imperial, nº 250',
-    visita: { decoradoDisponivel: true },
-    geo: { lat: -19.8935, lng: -44.0068 },
     estrutura:
       'Torre única · Terreno de 6.673 m² · 4 elevadores · Área de preservação permanente no entorno',
     badge: 'Lançamento',
@@ -968,28 +1088,22 @@ export const LANCAMENTOS: Lancamento[] = [
     metragem: '52,36 a 83,34 m²',
     tipologias: 'Tipo com varanda e Garden',
     vagas: '1 vaga (2 nas garden; PNE sem vaga)',
-    parkingPolicy: 'included',
-    maxIncludedParkingSpots: 2,
     precoAPartirDe: 451315,
     entradaMinima: 22566,
     entrega: 'novembro/2028',
     resumo:
-      'Torre única em terreno de 6.673 m² com 4 elevadores e área de preservação permanente no entorno no bairro Serrano. Oferece 6 plantas entre apartamentos Tipo com varanda e Garden de 52,36 a 83,34 m², lazer completo e comodidades integradas a poucos minutos da Av. Abílio Machado. Preço de partida referente à Unidade 106 (Garden de 1 quarto, 52,36 m²).',
+      'Torre única em terreno de 6.673 m² com 4 elevadores e área de preservação permanente no entorno no bairro Serrano. Oferece 6 plantas entre apartamentos Tipo com varanda e Garden de 52,36 a 83,34 m², lazer completo e comodidades integradas a poucos minutos da Av. Abílio Machado. Preço de partida referente ao apto 111 (Garden de 1 quarto, 52,71 m²).',
     corCapa: 'guava',
     imagem: '/images/lancamentos/horizon/cover.webp',
     imagemWidth: 640,
     imagemHeight: 400,
     imagemAlt:
       'Fachada da torre única do residencial Horizon cercado por área verde no bairro Serrano, Belo Horizonte',
-    ogImage: '/images/og/lancamentos/horizon.jpg',
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
-    updatedAt: '2026-12-10T00:00:00.000Z',
     diferenciais: [
       'Lazer completo: piscinas adulto e infantil, prainha, solarium, salão de festas com varanda, churrasqueira, espaço gourmet com varanda/terraço, espaço kids, playground, sauna e descanso, espaço massagem, spa, ducha e academia',
       'Comodidades inclusas e sob demanda: bicicletário, bike wash, ferramentas compartilhadas, coworking, espaço beauty, espaço massagem, guarda-entregas, app Novolar Conecta, além de Novomarket e lavanderia sob demanda',
       'Segurança e sustentabilidade (Selo Sempre Verde): portaria 24h, eclusa de veículos e pedestres, hall enclausurado, câmeras, fechadura eletromagnética, previsão para placas fotovoltaicas, LED com sensor, dual flux, economizadores e previsão de medição individualizada de água e gás',
-      'Acabamento dos apartamentos: salas integradas, varanda nas unidades Tipo e área privativa descoberta nas unidades Garden, porcelanato na sala, varanda, cozinha e banheiros, bancadas em granito e previsão para ar-condicionado na sala e suíte',
+      'Acabamento dos apartamentos: salas integradas, varandas em todas as unidades, porcelanato na sala, varanda, cozinha e banheiros, bancadas em granito e previsão para ar-condicionado na sala e suíte',
     ],
     pilares: [
       {
@@ -1048,7 +1162,7 @@ export const LANCAMENTOS: Lancamento[] = [
         label: 'Apartamento & Acabamentos',
         itens: [
           'Salas integradas',
-          'Varanda nas unidades Tipo e área privativa descoberta nas unidades Garden',
+          'Varandas em todas as unidades',
           'Porcelanato na sala, varanda, cozinha e banheiros',
           'Bancadas em granito',
           'Previsão para ar-condicionado na sala e suíte',
@@ -1084,14 +1198,11 @@ export const LANCAMENTOS: Lancamento[] = [
       sinalPercentual: 5,
       sinalParcelas: 1,
       prazosMeses: [20],
-      planosDisponiveis: ['hybrid'],
-      planoPadrao: 'hybrid',
       planoHibridoMensalPercentual: 21,
       planoHibridoAnualPercentual: 3,
       planoHibridoAnuaisMeses: [6, 12, 18],
       planoHibridoChavesPercentual: 65,
       inccSimuladoAnual: 0.05,
-      tabelaValidadeAte: '2026-12-31',
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vaga opcional, ITBI ou escritura. Tabela de referência válida até 31/12/2026.',
     },
@@ -1309,42 +1420,17 @@ export const LANCAMENTOS: Lancamento[] = [
         alt: 'Planta humanizada do apartamento Garden 83,34 m² (2 quartos com suíte e varanda, Unidade 108) do Horizon',
       },
     ],
-    faqs: [
-      {
-        pergunta: 'Quando está prevista a entrega do Horizon e qual é a estrutura do condomínio?',
-        resposta:
-          'A entrega está prevista para novembro/2028 pela Novolar · Grupo Patrimar. O Horizon é uma torre única em terreno de 6.673 m² com 4 elevadores, cercada por Área de Preservação Permanente no bairro Serrano.',
-      },
-      {
-        pergunta: 'Quais plantas, varandas e vagas estão disponíveis no Horizon?',
-        resposta:
-          'São 6 opções de plantas entre 52,36 e 83,34 m², com apartamentos Tipo de 2 quartos com suíte e varanda e unidades Garden de 1 e 2 quartos com área privativa descoberta (com varanda na Unidade 108). O condomínio oferece 1 vaga nas unidades tipo, 2 vagas nas garden e unidades PNE sem vaga.',
-      },
-      {
-        pergunta: 'Quais itens de lazer e comodidades o Horizon entrega?',
-        resposta:
-          'O lazer inclui piscinas adulto e infantil, prainha, solarium, salão de festas e espaço gourmet com varanda, academia, sauna com descanso, spa, espaço massagem e espaço kids. Entre as comodidades estão coworking, espaço beauty, bike wash, ferramentas compartilhadas, guarda-entregas, além de Novomarket e lavanderia sob demanda.',
-      },
-      {
-        pergunta: 'Onde fica o Horizon no Serrano e o que há no entorno?',
-        resposta:
-          'Fica na Rua Imperial, 250, no Serrano, a 1 minuto da Praça Sol Nascente, 2 minutos do comércio da Av. Abílio Machado e do Villefort Atacado e Varejo, e a até 4 minutos de escolas (Colégio CEM e Chromos), Drogaria Araújo, EPA Supermercados e Topázio Mall.',
-      },
-    ],
     published: true,
     order: 3,
   },
   {
     slug: 'brumadinho-165',
     nome: 'Brumadinho 165',
-    construtora: 'Incorporadora parceira (pré-lançamento sob consulta)',
     tagline: 'Studios compactos a preço de custo, direto com a incorporadora no Prado.',
     bairro: 'Prado',
     cidade: 'Belo Horizonte',
     uf: 'MG',
     endereco: 'Rua Brumadinho, 165, esquina com Rua Chapecó',
-    visita: { decoradoDisponivel: false },
-    geo: { lat: -19.9209, lng: -43.9615 },
     estrutura:
       '31 studios exclusivos · 28,11 a ~29 m² (média comercial 28,5 m²) · 5 opções de layout · Elevador · Rooftop com lazer e academia · Condomínio econômico',
     badge: 'Pré-lançamento',
@@ -1353,26 +1439,19 @@ export const LANCAMENTOS: Lancamento[] = [
     metragem: '28,11 a ~29 m²',
     tipologias: 'Studio (5 layouts ilustrativos)',
     vagas: '12 carro e 18 moto (opcionais)',
-    parkingPolicy: 'optional',
-    maxIncludedParkingSpots: 0,
     precoAPartirDe: 298000,
     entradaMinima: 89400,
-    precoMetroQuadrado: 'Ref. R$ 10.630/m²',
-    entrega: 'Pré-lançamento (chaves no mês 36 ou 40)',
+    precoMetroQuadrado: 'A partir de R$ 10.000/m²',
     resumo:
-      'Empreendimento boutique em esquina estratégica do Prado (Rua Brumadinho, 165 com Rua Chapecó), a 3,9 km da Praça Sete. Reúne 31 studios compactos de 28,11 a ~29 m² em 5 variações ilustrativas de layout, com rooftop de convivência, academia, espaço gourmet e lavanderia compartilhada, elevador e condomínio econômico. Comercializado em pré-lançamento a preço de custo, direto com a incorporadora, a partir de R$ 298.000 (tabela de referência inicial em R$ 10.630/m²).',
+      'Empreendimento boutique em esquina estratégica do Prado (Rua Brumadinho, 165 com Rua Chapecó), a 3,9 km da Praça Sete. Reúne 31 studios compactos de 28,11 a ~29 m² em 5 variações ilustrativas de layout, com rooftop de convivência, academia, espaço gourmet e lavanderia compartilhada, elevador e condomínio econômico. Comercializado em pré-lançamento a preço de custo, direto com a incorporadora, com valor promocional a partir de R$ 10.000/m² (tabela de referência inicial em R$ 10.630/m²).',
     corCapa: 'moss',
     imagem: '/images/lancamentos/brumadinho-165/cover.webp',
     imagemWidth: 800,
     imagemHeight: 1047,
     imagemAlt:
       'Fachada contemporânea do Brumadinho 165 na esquina da Rua Brumadinho com Rua Chapecó, no Prado, Belo Horizonte',
-    ogImage: '/images/og/lancamentos/brumadinho-165.jpg',
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
-    updatedAt: '2026-12-10T00:00:00.000Z',
     diferenciais: [
-      'Pré-lançamento a preço de custo a partir de R$ 298.000 (tabela de referência inicial em R$ 10.630/m²), com compra direta em 36 ou 40 meses',
+      'Pré-lançamento a preço de custo a partir de R$ 10.000/m² (tabela de referência inicial em R$ 10.630/m²), com compra direta em 36 ou 40 meses',
       '31 studios exclusivos de 28,11 a ~29 m² (média comercial de 28,5 m²) com 5 variações ilustrativas de layout e aproveitamento inteligente',
       'Rooftop de convivência e lazer ao ar livre com academia, espaço gourmet com bancada e churrasqueira, lavanderia compartilhada e sanitários comuns',
       'Elevador, escada enclausurada e condomínio econômico pela escala enxuta do edifício em lote de esquina',
@@ -1453,7 +1532,7 @@ export const LANCAMENTOS: Lancamento[] = [
       { local: 'VerdeMar', tempo: 'Entorno próximo' },
     ],
     condicoesEspeciais: [
-      'Pré-lançamento a preço de custo a partir de R$ 298.000 (tabela de referência inicial do estudo em R$ 10.630/m²)',
+      'Pré-lançamento a preço de custo a partir de R$ 10.000/m² (tabela de referência inicial do estudo em R$ 10.630/m²)',
       'Compra direta com a incorporadora: sinal de 30% dividido em 3 parcelas iguais sem correção',
       'Saldo de 70% em 36 ou 40 meses: opção em mensais iguais (70%) ou híbrida (40% mensais + 2 anuais de 10% + 10% nas chaves)',
       'Sem juros remuneratórios no fluxo direto; correção monetária simulada pelo INCC (cenários de 0% nominal e 5% a.a. ilustrativo)',
@@ -1464,14 +1543,12 @@ export const LANCAMENTOS: Lancamento[] = [
     fluxoDireto: {
       modelo: 'Compra direta com a incorporadora',
       valorPadrao: 298000,
-      valorMinimo: 298000,
+      valorMinimo: 280000,
       valorMaximo: 420000,
       passo: 2000,
       sinalPercentual: 30,
       sinalParcelas: 3,
       prazosMeses: [36, 40],
-      planosDisponiveis: ['equal', 'hybrid'],
-      planoPadrao: 'equal',
       planoHibridoMensalPercentual: 40,
       planoHibridoAnualPercentual: 10,
       planoHibridoAnuaisMeses: [12, 24],
@@ -1516,14 +1593,14 @@ export const LANCAMENTOS: Lancamento[] = [
         diasPorMes: 30.4,
       },
       avisoConformidade:
-        'Simulação comercial indicativa (pré-IR). Não representa garantia de rentabilidade. Não inclui mobília, acabamentos, ITBI, escritura, taxas extras de condomínio ou CapEx. A operação em curta duração (short-stay) depende de previsão expressa na convenção condominial e legislação municipal (jurisprudência STJ 2026).',
+        'Simulação comercial indicativa (pré-IR) — não representa garantia de rentabilidade. Não inclui mobília, acabamentos, ITBI, escritura, taxas extras de condomínio ou CapEx. A operação em curta duração (short-stay) depende de previsão expressa na convenção condominial e legislação municipal (jurisprudência STJ 2026).',
     },
     comparativoMercado: [
       {
         nome: 'Brumadinho 165',
         bairro: 'Prado',
         areaReferencia: '28,11 m² (ref.)',
-        precoMetroQuadrado: 'R$ 10.630/m²',
+        precoMetroQuadrado: 'R$ 10.000 a R$ 10.630/m²',
         detalhe: 'Pré-lançamento a preço de custo (sem vaga) · base 1,00×',
         destaque: true,
       },
@@ -1574,8 +1651,8 @@ export const LANCAMENTOS: Lancamento[] = [
       {
         url: '/images/lancamentos/brumadinho-165/cover.webp',
         alt: 'Perspectiva da fachada do Brumadinho 165 na esquina da Rua Brumadinho com Rua Chapecó, no Prado',
-        width: 800,
-        height: 1047,
+        width: 1400,
+        height: 1833,
       },
       {
         url: '/images/lancamentos/brumadinho-165/rooftop-convivencia.webp',
@@ -1668,29 +1745,148 @@ export const LANCAMENTOS: Lancamento[] = [
         alt: 'Planta humanizada Layout 05 do studio de aproximadamente 29 m² do Brumadinho 165',
       },
     ],
-    faqs: [
-      {
-        pergunta: 'Como funciona o modelo a preço de custo e o pagamento direto do Brumadinho 165?',
-        resposta:
-          'O Brumadinho 165 é comercializado em pré-lançamento a preço de custo, direto com a incorporadora e sem juros remuneratórios, a partir de R$ 298.000 (tabela de referência inicial em R$ 10.630/m²). O fluxo prevê sinal de 30% dividido em 3 parcelas e saldo de 70% em 36 ou 40 meses, em parcelas mensais iguais ou plano híbrido, com correção pelo INCC.',
-      },
-      {
-        pergunta: 'Quantas unidades, qual metragem e quais layouts o Brumadinho 165 oferece?',
-        resposta:
-          'São apenas 31 studios exclusivos de 28,11 a ~29 m² (média comercial de 28,5 m²), com 5 variações ilustrativas de layout em conceito aberto, elevador e condomínio econômico pela escala enxuta do edifício.',
-      },
-      {
-        pergunta: 'O Brumadinho 165 tem vagas de garagem e área de lazer no rooftop?',
-        resposta:
-          'Sim. São 12 vagas de carro e 18 vagas de moto opcionais, vendidas separadamente. O rooftop reúne convivência ao ar livre com vista urbana do Prado, academia, espaço gourmet com bancada e churrasqueira e lavanderia compartilhada.',
-      },
-      {
-        pergunta: 'Qual é a localização do Brumadinho 165 e o perfil de uso dos studios?',
-        resposta:
-          'Fica na esquina da Rua Brumadinho, 165 com a Rua Chapecó, no Prado, a 3,9 km da Praça Sete, com acesso direto às avenidas Francisco Sá, Amazonas e do Contorno e próximo aos hospitais Mater Dei, Felício Rocho e Maternidade Odete Valadares. Atende tanto moradia prática quanto locação tradicional (e curta duração condicionada à convenção condominial e regras municipais).',
-      },
-    ],
     published: true,
     order: 4,
   },
 ];
+
+export const QUICK_NEIGHBORHOODS: string[] = ['Estoril', 'Prado', 'Santa Efigênia', 'Serrano'];
+
+export function scoreLancamentoForObjetivo(
+  item: Lancamento,
+  objetivo: string | null | undefined,
+): number {
+  const normalizedObjetivo = normalizeSearchText(objetivo ?? '');
+  if (!normalizedObjetivo) {
+    return 0;
+  }
+
+  const haystack = normalizeSearchText(
+    [
+      item.quartos,
+      item.tipologias,
+      item.resumo,
+      item.bairro,
+      ...item.tags,
+      ...(item.condicoesEspeciais ?? []),
+      ...item.diferenciais,
+    ].join(' '),
+  );
+
+  let score = 0;
+
+  if (normalizedObjetivo.includes('aluguel')) {
+    if (haystack.includes('repasse caixa') || haystack.includes('entrada parcelada')) {
+      score += 3;
+    }
+    if (haystack.includes('itbi') || haystack.includes('fgts') || haystack.includes('bonus')) {
+      score += 2;
+    }
+    if (typeof item.precoAPartirDe === 'number' && item.precoAPartirDe > 0) {
+      if (item.precoAPartirDe <= 450_000) score += 3;
+      else if (item.precoAPartirDe <= 650_000) score += 1;
+    }
+    if (haystack.includes('1 quarto') || haystack.includes('2 quartos')) {
+      score += 1;
+    }
+    return score;
+  }
+
+  if (normalizedObjetivo.includes('upgrade')) {
+    if (haystack.includes('cobertura') || haystack.includes('garden')) score += 3;
+    if (haystack.includes('suite')) score += 2;
+    if (haystack.includes('2 vagas') || haystack.includes('lazer completo')) score += 2;
+    if (haystack.includes('vista panoramica') || haystack.includes('varanda')) score += 1;
+    return score;
+  }
+
+  if (normalizedObjetivo.includes('investir')) {
+    if (haystack.includes('studio') || haystack.includes('1 quarto')) score += 3;
+    if (haystack.includes('coworking') || haystack.includes('novomarket')) score += 2;
+    if (
+      haystack.includes('preco de custo') ||
+      haystack.includes('locacao') ||
+      haystack.includes('short-stay')
+    ) {
+      score += 2;
+    }
+    if (
+      haystack.includes('santa efigenia') ||
+      haystack.includes('estoril') ||
+      haystack.includes('prado')
+    ) {
+      score += 2;
+    }
+    if (haystack.includes('edge') || haystack.includes('patrimar')) score += 1;
+    return score;
+  }
+
+  return 0;
+}
+
+export function rankLancamentosByObjetivo(
+  items: readonly Lancamento[],
+  objetivo: string | null | undefined,
+): Lancamento[] {
+  const normalizedObjetivo = normalizeSearchText(objetivo ?? '');
+  if (!normalizedObjetivo) {
+    return [...items];
+  }
+
+  return [...items]
+    .map((item, index) => ({
+      item,
+      index,
+      score: scoreLancamentoForObjetivo(item, normalizedObjetivo),
+    }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map((entry) => entry.item);
+}
+
+export function filterLancamentos(
+  query: string,
+  activeFilter: string,
+  items: readonly Lancamento[] = LANCAMENTOS,
+  tipologiaFilter = 'Todas',
+  objetivoFilter: string | null = null,
+): Lancamento[] {
+  const normalized = normalizeSearchText(query);
+  const normalizedTipologia = normalizeSearchText(tipologiaFilter);
+
+  const filtered = items.filter((item) => {
+    const matchesFilter =
+      activeFilter === 'Todos' ||
+      normalizeSearchText(item.quartos).includes(normalizeSearchText(activeFilter)) ||
+      item.tags.some((tag) => normalizeSearchText(tag) === normalizeSearchText(activeFilter));
+
+    if (!matchesFilter) return false;
+
+    if (normalizedTipologia && normalizedTipologia !== 'todas') {
+      const tipologiaHaystack = normalizeSearchText(
+        `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`,
+      );
+      if (!tipologiaHaystack.includes(normalizedTipologia)) {
+        return false;
+      }
+    }
+
+    if (!normalized) return true;
+
+    const searchable = normalizeSearchText(
+      [
+        item.nome,
+        item.construtora ?? '',
+        item.bairro,
+        item.cidade,
+        item.quartos,
+        item.tipologias,
+        item.resumo,
+        ...item.tags,
+      ].join(' '),
+    );
+
+    return searchable.includes(normalized);
+  });
+
+  return rankLancamentosByObjetivo(filtered, objetivoFilter);
+}

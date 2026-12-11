@@ -1,7 +1,5 @@
-import type { BairroSummary } from './bairros.types';
-import type { LancamentoSummary } from './lancamentos.helpers';
-import { LEGAL_LAST_MOD_BY_PATH } from './legal.data';
-import { toAbsoluteUrl } from './url.utils';
+import type { BairroGuide } from './bairros.data';
+import type { Lancamento } from './lancamentos.data';
 
 interface SitemapEntry {
   loc: string;
@@ -15,6 +13,21 @@ export interface BuildSitemapOptions {
 
 const STATIC_PATHS: readonly string[] = ['', '/lancamentos', '/bairros', '/privacidade', '/termos'];
 
+const LEGAL_LAST_MOD_BY_PATH: Readonly<Record<string, string>> = {
+  '/privacidade': '2026-12-05',
+  '/termos': '2026-12-05',
+};
+
+function maxLastMod(a: string | undefined, b: string | undefined): string | undefined {
+  if (!a) {
+    return b;
+  }
+  if (!b) {
+    return a;
+  }
+  return a >= b ? a : b;
+}
+
 function escapeXml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
@@ -22,6 +35,18 @@ function escapeXml(value: string): string {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&apos;');
+}
+
+function toAbsoluteUrl(baseUrl: string, pathOrUrl: string): string | undefined {
+  const trimmed = pathOrUrl.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return `${baseUrl}${normalizedPath}`;
 }
 
 /**
@@ -40,11 +65,10 @@ export function formatLastMod(updatedAt: string | null | undefined): string | un
   }
 
   const dateOnlyMatch = /^(\d{4}-\d{2}-\d{2})$/.exec(trimmed);
-  const dateOnly = dateOnlyMatch?.[1];
-  if (dateOnly) {
-    const parsed = new Date(`${dateOnly}T00:00:00.000Z`);
-    if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(dateOnly)) {
-      return dateOnly;
+  if (dateOnlyMatch) {
+    const parsed = new Date(`${dateOnlyMatch[1]}T00:00:00.000Z`);
+    if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(dateOnlyMatch[1])) {
+      return dateOnlyMatch[1];
     }
     return undefined;
   }
@@ -57,16 +81,6 @@ export function formatLastMod(updatedAt: string | null | undefined): string | un
   return parsed.toISOString().slice(0, 10);
 }
 
-function maxLastMod(a: string | undefined, b: string | undefined): string | undefined {
-  if (!a) {
-    return b;
-  }
-  if (!b) {
-    return a;
-  }
-  return a >= b ? a : b;
-}
-
 /**
  * Builds valid Sitemaps.org XML from published launches, published bairros,
  * and static routes, deriving hub `<lastmod>` dates from published content,
@@ -76,8 +90,8 @@ function maxLastMod(a: string | undefined, b: string | undefined): string | unde
  */
 export function buildSitemapXml(
   siteUrl: string,
-  lancamentos: readonly LancamentoSummary[],
-  bairros: readonly BairroSummary[],
+  lancamentos: readonly Lancamento[],
+  bairros: readonly BairroGuide[],
   options?: BuildSitemapOptions,
 ): string {
   const baseUrl = siteUrl.replace(/\/+$/, '');
@@ -98,7 +112,7 @@ export function buildSitemapXml(
     launchEntries.push({
       loc: `${baseUrl}/lancamentos/${encodeURIComponent(slug)}`,
       lastmod: itemLastMod,
-      image: toAbsoluteUrl(item.imagem, baseUrl) || undefined,
+      image: toAbsoluteUrl(baseUrl, item.imagem),
     });
   }
 
@@ -130,6 +144,7 @@ export function buildSitemapXml(
   };
 
   const entries: SitemapEntry[] = [];
+
   for (const path of STATIC_PATHS) {
     entries.push({ loc: `${baseUrl}${path}`, lastmod: staticLastModByPath[path] });
 
