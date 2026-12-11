@@ -1,5 +1,4 @@
-import { DOCUMENT } from '@angular/common';
-import { Injectable, inject } from '@angular/core';
+import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { type BairroGuide, type BairroSummary } from './bairros.types';
 import { COMPARISON_QUERY_PARAM } from './favorites.service';
