@@ -63,7 +63,14 @@ describe('llms-builder', () => {
     );
     expect(llmsTxt).toContain('https://meuterraco.com.br/llms-full.txt');
     expect(llmsTxt).toContain('https://meuterraco.com.br/.well-known/ard.json');
+    expect(llmsTxt).toContain('[Buritis](https://meuterraco.com.br/bairros/buritis):');
+    expect(llmsTxt).toContain(
+      'Sem lançamentos ativos no momento dentro do bairro; opções vizinhas em Estoril (Prime View).',
+    );
+    expect(llmsTxt).toContain('[Estoril](https://meuterraco.com.br/bairros/estoril):');
+    expect(llmsTxt).toContain('Lançamento ativo: Prime View.');
     expect(llmsTxt).toContain('ARD v1.0');
+    expect(llmsTxt).not.toContain('ARD v0.91');
   });
 
   it('excludes unpublished launches, unpublished neighborhoods, and empty slugs from all outputs', () => {
