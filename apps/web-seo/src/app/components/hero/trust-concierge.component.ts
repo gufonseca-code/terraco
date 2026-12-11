@@ -1,5 +1,11 @@
-import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DOCUMENT,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import type { ContactChannelMode } from '../../core/lead.types';
 import { LiveAnnouncerService } from '../../core/live-announcer.service';
 import { UtmService } from '../../core/utm.service';
