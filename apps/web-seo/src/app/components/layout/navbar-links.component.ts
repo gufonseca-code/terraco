@@ -2,6 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   PLATFORM_ID,
   afterRenderEffect,
@@ -16,10 +17,14 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { FavoritesService, SITE_CONTACT_CHANNELS, UtmService } from '../../core';
 import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
-import { getFocusableElements, restoreFocus, trapFocusOnTab } from '../shared/dialog.utils';
+import {
+  getFocusableElements,
+  hasActiveCssTransition,
+  restoreFocus,
+  trapFocusOnTab,
+} from '../shared/dialog.utils';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
-import { TerracoStairsMarkComponent } from './terraco-logo.component';
 
 interface PrimaryNavItem {
   readonly label: string;
@@ -41,7 +46,6 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     M3ButtonDirective,
     M3ChipDirective,
     TerracoIconComponent,
-    TerracoStairsMarkComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -174,18 +178,12 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
       appDialogBackdropDismiss
       (appDialogBackdropDismiss)="closeMobileMenu(true)"
       (close)="onMobileDialogClose()"
+      (transitionend)="onMobileSheetTransitionEnd($event)"
       (keydown)="onMobileSheetKeydown($event)"
       class="terraco-nav-drawer m-0 ml-auto h-dvh max-h-none w-[82vw] max-w-[320px] flex-col overflow-y-auto rounded-l-[24px] border-0 bg-elevated p-0 text-ink shadow-floating open:flex"
     >
-      @if (mobileMenuOpen()) {
-        <header class="flex items-center justify-between border-b border-border-subtle px-5 py-4">
-          <div class="flex items-center gap-2.5">
-            <app-terraco-stairs-mark className="h-6 w-6 text-ink" />
-            <span class="font-display text-2xl font-medium leading-snug tracking-tight text-ink">
-              Terraço
-            </span>
-          </div>
-
+      @if (showMobileMenuContent()) {
+        <header class="flex items-center justify-end border-b border-border-subtle px-5 py-4">
           <button
             #closeButtonRef
             type="button"
@@ -237,15 +235,19 @@ export class NavbarLinksComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly favoritesService = inject(FavoritesService);
   private readonly utmService = inject(UtmService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly currentUrl = signal<string>(this.router.url);
   private readonly mobileSheetRef = viewChild<ElementRef<HTMLDialogElement>>('mobileSheetRef');
   private readonly menuToggleRef = viewChild<ElementRef<HTMLButtonElement>>('menuToggleRef');
 
   private wasMobileMenuOpen = false;
   private shouldRestoreFocusOnClose = false;
+  private exitCleanupTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly primaryItems = PRIMARY_NAV_ITEMS;
   readonly mobileMenuOpen = signal<boolean>(false);
+  private readonly contentMounted = signal(false);
+  readonly showMobileMenuContent = computed(() => this.mobileMenuOpen() || this.contentMounted());
   readonly mobileOpenChange = output<boolean>();
 
   readonly favoritesCount = computed(() => this.favoritesService.resolvedFavorites().length);
@@ -269,6 +271,8 @@ export class NavbarLinksComponent {
         }
 
         if (isOpen) {
+          this.clearExitCleanupTimer();
+          this.contentMounted.set(true);
           if (!dialog.open) {
             if (typeof dialog.showModal === 'function') {
               dialog.showModal();
@@ -299,8 +303,21 @@ export class NavbarLinksComponent {
           if (shouldRestore && isPlatformBrowser(this.platformId)) {
             restoreFocus(this.menuToggleRef()?.nativeElement);
           }
+          // Mantém o conteúdo montado durante a transição de saída para a
+          // gaveta deslizar para fora; desmonta quando a transição termina
+          // (ou após o fallback de 450ms). Sem transição ativa (ex.: testes,
+          // reduced motion), desmonta de imediato.
+          if (hasActiveCssTransition(dialog)) {
+            this.scheduleExitCleanup();
+          } else {
+            this.contentMounted.set(false);
+          }
         }
       },
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.clearExitCleanupTimer();
     });
 
     this.currentUrl.set(this.router.url);
@@ -344,6 +361,32 @@ export class NavbarLinksComponent {
   onMobileDialogClose(): void {
     if (this.mobileMenuOpen()) {
       this.closeMobileMenu(true);
+    }
+  }
+
+  onMobileSheetTransitionEnd(event: TransitionEvent): void {
+    const dialog = this.mobileSheetRef()?.nativeElement;
+    if (!dialog || event.target !== dialog || dialog.open || this.mobileMenuOpen()) {
+      return;
+    }
+    this.clearExitCleanupTimer();
+    this.contentMounted.set(false);
+  }
+
+  private scheduleExitCleanup(): void {
+    this.clearExitCleanupTimer();
+    this.exitCleanupTimer = setTimeout(() => {
+      this.exitCleanupTimer = null;
+      if (!this.mobileMenuOpen()) {
+        this.contentMounted.set(false);
+      }
+    }, 450);
+  }
+
+  private clearExitCleanupTimer(): void {
+    if (this.exitCleanupTimer !== null) {
+      clearTimeout(this.exitCleanupTimer);
+      this.exitCleanupTimer = null;
     }
   }
 
