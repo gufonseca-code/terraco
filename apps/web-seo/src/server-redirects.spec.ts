@@ -579,8 +579,7 @@ describe('server-redirects', () => {
       expect(rootRes.status).toBe(301);
       expect(rootRes.headers.get('location')).toBe('https://meuterraco.com.br/');
       expect(rootRes.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
-      expect(rootRes.headers.get('vary')).toContain('Host');
-      expect(rootRes.headers.get('vary')).toContain('X-Forwarded-Host');
+      expect(rootRes.headers.get('vary') ?? '').not.toMatch(/\b(?:Host|X-Forwarded-Host)\b/i);
 
       const pathRes = await fetch(`${baseUrl}/lancamentos`, {
         redirect: 'manual',
@@ -590,8 +589,7 @@ describe('server-redirects', () => {
       expect(pathRes.status).toBe(301);
       expect(pathRes.headers.get('location')).toBe('https://meuterraco.com.br/lancamentos');
       expect(pathRes.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
-      expect(pathRes.headers.get('vary')).toContain('Host');
-      expect(pathRes.headers.get('vary')).toContain('X-Forwarded-Host');
+      expect(pathRes.headers.get('vary') ?? '').not.toMatch(/\b(?:Host|X-Forwarded-Host)\b/i);
     });
 
     it('returns 301 with Cache-Control for all trailing-slash routes with query strings preserved', async () => {

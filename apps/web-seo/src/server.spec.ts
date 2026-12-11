@@ -47,9 +47,13 @@ import { CSP_SCRIPT_HASHES } from './csp-script-hashes';
 import { BUILD_LAST_MOD, CONTENT_SECURITY_POLICY, app, resolveBuildLastMod } from './server';
 import {
   appendVaryHeader,
+  buildCanonicalPath,
+  buildMarkdownPath,
   isMarkdownNegotiablePath,
+  parseComparisonSlugs,
   parseMarkdownNegotiableRoute,
   prefersMarkdownAccept,
+  resolveMarkdownAlternatePath,
 } from './server-markdown';
 import {
   AI_SEARCH_CRAWLERS,
@@ -90,6 +94,23 @@ interface FirebaseConfig {
   };
   emulators?: Record<string, unknown>;
   hosting?: unknown;
+}
+
+function parseVaryTokens(varyHeader: string | null): string[] {
+  if (!varyHeader) {
+    return [];
+  }
+  return varyHeader
+    .split(',')
+    .map((token) => token.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function expectNoDisallowedVaryTokens(res: globalThis.Response, label?: string): void {
+  const tokens = parseVaryTokens(res.headers.get('vary'));
+  for (const disallowed of ['host', 'x-forwarded-host', 'x-forwarded-proto', 'accept']) {
+    expect(tokens, label).not.toContain(disallowed);
+  }
 }
 
 describe('Express server security headers & CSP parity', () => {
@@ -168,7 +189,10 @@ describe('Express server security headers & CSP parity', () => {
 
     expect(rootRes.headers.get('content-security-policy')).toBe(CONTENT_SECURITY_POLICY);
     expect(rootRes.headers.get('cache-control')).toContain('s-maxage=300');
-    expect(rootRes.headers.get('link')).toContain('</.well-known/ard.json>; rel="ard"');
+    const rootLink = rootRes.headers.get('link') ?? '';
+    expect(rootLink).toContain('</index.md>; rel="alternate"; type="text/markdown"');
+    expect(rootLink).toContain('</llms.txt>; rel="describedby"; type="text/plain"');
+    expect(rootLink).toContain('</.well-known/ard.json>; rel="ard"');
   });
 
   it('forbids unsafe-eval and wildcard https: while enforcing object-src and frame-ancestors none', () => {
@@ -368,19 +392,21 @@ describe('Express server security headers & CSP parity', () => {
 
     expect(canonicalRoot.status).toBe(200);
     expect(canonicalRoot.headers.get('x-robots-tag')).toBeNull();
-    expect(canonicalRoot.headers.get('vary')).toContain('Host');
-    expect(canonicalRoot.headers.get('vary')).toContain('X-Forwarded-Host');
-    expect(canonicalRoot.headers.get('vary')).toContain('X-Forwarded-Proto');
+    expect(canonicalRoot.headers.get('cache-control')).toBe(
+      'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+    );
+    expectNoDisallowedVaryTokens(canonicalRoot, 'canonicalRoot');
 
     expect(canonicalRobots.headers.get('x-robots-tag')).toBeNull();
-    expect(canonicalRobots.headers.get('vary')).toContain('Host');
-    expect(canonicalRobots.headers.get('vary')).toContain('X-Forwarded-Host');
+    expect(canonicalRobots.headers.get('cache-control')).toBe(
+      'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+    );
+    expectNoDisallowedVaryTokens(canonicalRobots, 'canonicalRobots');
     expect(await canonicalRobots.text()).toContain('Allow: /');
 
     expect(spoofedCanonicalRobots.status).toBe(200);
     expect(spoofedCanonicalRobots.headers.get('x-robots-tag')).toBeNull();
-    expect(spoofedCanonicalRobots.headers.get('vary')).toContain('Host');
-    expect(spoofedCanonicalRobots.headers.get('vary')).toContain('X-Forwarded-Host');
+    expectNoDisallowedVaryTokens(spoofedCanonicalRobots, 'spoofedCanonicalRobots');
     expect(await spoofedCanonicalRobots.text()).toContain('Allow: /');
 
     expect(loopbackRobots.headers.get('x-robots-tag')).toBeNull();
@@ -388,16 +414,17 @@ describe('Express server security headers & CSP parity', () => {
 
     expect(previewRoot.status).toBe(200);
     expect(previewRoot.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(previewRoot.headers.get('cache-control')).toBe('private, no-store');
     expect(previewRobots.status).toBe(200);
     expect(previewRobots.headers.get('x-robots-tag')).toBe('noindex, nofollow');
-    expect(previewRobots.headers.get('vary')).toContain('Host');
-    expect(previewRobots.headers.get('vary')).toContain('X-Forwarded-Host');
+    expect(previewRobots.headers.get('cache-control')).toBe('private, no-store');
+    expectNoDisallowedVaryTokens(previewRobots, 'previewRobots');
     const previewRobotsBody = await previewRobots.text();
     expect(previewRobotsBody).toBe(NON_CANONICAL_ROBOTS_TXT);
     expect(previewRobotsBody).not.toContain('Allow: /');
   });
 
-  it('redirects mirror hosts with 301, Vary headers, and X-Robots-Tag: noindex, nofollow across all paths', async () => {
+  it('redirects mirror hosts with 301, X-Robots-Tag: noindex, nofollow, and CDN-safe Vary headers across all paths', async () => {
     for (const mirrorHost of [
       'terraco-a5ff7.web.app',
       'terraco-a5ff7.firebaseapp.com',
@@ -411,13 +438,12 @@ describe('Express server security headers & CSP parity', () => {
         expect(res.status, `${mirrorHost}${path}`).toBe(301);
         expect(res.headers.get('location')).toBe(`https://meuterraco.com.br${path}`);
         expect(res.headers.get('x-robots-tag')).toBe('noindex, nofollow');
-        expect(res.headers.get('vary')).toContain('Host');
-        expect(res.headers.get('vary')).toContain('X-Forwarded-Host');
+        expectNoDisallowedVaryTokens(res, `${mirrorHost}${path}`);
       }
     }
   });
 
-  it('preserves Vary: Accept-Encoding alongside Host, X-Forwarded-Host, and X-Forwarded-Proto on compressed SSR responses', async () => {
+  it('emits only CDN-safe Vary: Accept-Encoding on compressed publicly cached SSR responses', async () => {
     handleMock.mockResolvedValueOnce(
       new Response(`<!doctype html><html><body>${'SSR OK '.repeat(300)}</body></html>`, {
         status: 200,
@@ -432,11 +458,10 @@ describe('Express server security headers & CSP parity', () => {
       },
     });
     expect(res.status).toBe(200);
-    const vary = res.headers.get('vary') ?? '';
-    expect(vary).toContain('Accept-Encoding');
-    expect(vary).toContain('Host');
-    expect(vary).toContain('X-Forwarded-Host');
-    expect(vary).toContain('X-Forwarded-Proto');
+    expect(res.headers.get('cache-control')).toBe(
+      'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+    );
+    expect(parseVaryTokens(res.headers.get('vary'))).toEqual(['accept-encoding']);
   });
 
   it('configures trust proxy and emits HSTS only for HTTPS or rightmost forwarded HTTPS requests', async () => {
@@ -457,7 +482,7 @@ describe('Express server security headers & CSP parity', () => {
     expect(forwardedHttpsRes.headers.get('strict-transport-security')).toBe(
       STRICT_TRANSPORT_SECURITY,
     );
-    expect(forwardedHttpsRes.headers.get('vary')).toContain('X-Forwarded-Proto');
+    expect(forwardedHttpsRes.headers.get('vary') ?? '').not.toContain('X-Forwarded-Proto');
   });
 
   it('sets Cache-Control: no-store, no-cache, must-revalidate and Retry-After: 30 on 503/5xx SSR responses while keeping 404 cache headers', async () => {
@@ -651,55 +676,155 @@ describe('Express server security headers & CSP parity', () => {
     expect(ardBody).toContain('/llms-full.txt');
   });
 
-  it('negotiates markdown on /lancamentos/:slug and /bairros/:slug via Accept header or .md suffix and sets Vary: Accept on HTML', async () => {
-    const [launchMdRes, launchMdSuffixRes, bairroMdRes, htmlRes, notFoundMdRes, notFoundSuffixRes] =
-      await Promise.all([
-        fetch(`${baseUrl}/lancamentos/upside-square`, {
-          headers: { accept: 'text/markdown' },
-        }),
-        fetch(`${baseUrl}/lancamentos/upside-square.md`, {
-          headers: { accept: 'text/html' },
-        }),
-        fetch(`${baseUrl}/bairros/estoril`, {
-          headers: { accept: 'text/markdown, text/html;q=0.8' },
-        }),
-        fetch(`${baseUrl}/lancamentos/upside-square`, {
-          headers: { accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
-        }),
-        fetch(`${baseUrl}/lancamentos/non-existent-slug`, {
-          headers: { accept: 'text/markdown' },
-        }),
-        fetch(`${baseUrl}/bairros/non-existent-bairro.md`),
-      ]);
+  it('serves explicit .md endpoints for all eight public route groups with CORS, canonical Link, noindex, and CDN-safe headers', async () => {
+    const cases: readonly {
+      readonly path: string;
+      readonly expectedCanonical: string;
+      readonly expectedSnippet: string;
+      readonly expectedCacheControl: string;
+    }[] = [
+      {
+        path: '/index.md',
+        expectedCanonical: 'https://meuterraco.com.br',
+        expectedSnippet: '# Terraço — Lançamentos Imobiliários em Belo Horizonte',
+        expectedCacheControl: 'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+      },
+      {
+        path: '/lancamentos.md',
+        expectedCanonical: 'https://meuterraco.com.br/lancamentos',
+        expectedSnippet: 'Prime View',
+        expectedCacheControl: 'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+      },
+      {
+        path: '/bairros.md',
+        expectedCanonical: 'https://meuterraco.com.br/bairros',
+        expectedSnippet: 'Estoril',
+        expectedCacheControl: 'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+      },
+      {
+        path: '/comparar.md',
+        expectedCanonical: 'https://meuterraco.com.br/comparar',
+        expectedSnippet: 'Lançamentos Disponíveis para Comparação',
+        expectedCacheControl: 'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+      },
+      {
+        path: '/comparar.md?comparar=prime-view,horizon',
+        expectedCanonical: 'https://meuterraco.com.br/comparar?comparar=prime-view,horizon',
+        expectedSnippet: '# Comparativo: Prime View vs Horizon — Terraço',
+        expectedCacheControl: 'private, no-store',
+      },
+      {
+        path: '/privacidade.md',
+        expectedCanonical: 'https://meuterraco.com.br/privacidade',
+        expectedSnippet: '# Política de Privacidade — Terraço',
+        expectedCacheControl: 'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+      },
+      {
+        path: '/termos.md',
+        expectedCanonical: 'https://meuterraco.com.br/termos',
+        expectedSnippet: '# Termos de Uso — Terraço',
+        expectedCacheControl: 'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+      },
+      {
+        path: '/lancamentos/upside-square.md',
+        expectedCanonical: 'https://meuterraco.com.br/lancamentos/upside-square',
+        expectedSnippet: '# Upside Square — Santa Efigênia',
+        expectedCacheControl: 'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+      },
+      {
+        path: '/bairros/estoril.md',
+        expectedCanonical: 'https://meuterraco.com.br/bairros/estoril',
+        expectedSnippet: '# Estoril — Belo Horizonte (MG)',
+        expectedCacheControl: 'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+      },
+    ];
 
-    expect(launchMdRes.status).toBe(200);
-    expect(launchMdRes.headers.get('content-type')).toContain('text/markdown');
-    expect(launchMdRes.headers.get('vary')?.toLowerCase()).toContain('accept');
-    const launchMdBody = await launchMdRes.text();
-    expect(launchMdBody).toContain('Studios, 1 quarto, 2 quartos (1 suíte) e 2 suítes');
-    expect(launchMdBody).toContain('R$ 596.403');
-    expect(launchMdBody).toContain('Março/2030');
+    for (const testCase of cases) {
+      const res = await fetch(`${baseUrl}${testCase.path}`, {
+        headers: { accept: 'text/html' },
+      });
+      expect(res.status, testCase.path).toBe(200);
+      expect(res.headers.get('content-type'), testCase.path).toBe('text/markdown; charset=utf-8');
+      expect(res.headers.get('access-control-allow-origin'), testCase.path).toBe('*');
+      expect(res.headers.get('link'), testCase.path).toBe(
+        `<${testCase.expectedCanonical}>; rel="canonical"`,
+      );
+      expect(res.headers.get('x-robots-tag'), testCase.path).toBe('noindex, follow');
+      expect(res.headers.get('cache-control'), testCase.path).toBe(testCase.expectedCacheControl);
+      expect(res.headers.get('last-modified'), testCase.path).toBeTruthy();
+      expectNoDisallowedVaryTokens(res, testCase.path);
+      const body = await res.text();
+      expect(body, testCase.path).toContain(testCase.expectedSnippet);
+    }
 
-    expect(launchMdSuffixRes.status).toBe(200);
-    expect(launchMdSuffixRes.headers.get('content-type')).toContain('text/markdown');
-    expect(await launchMdSuffixRes.text()).toContain('# Upside Square — Santa Efigênia');
+    const notFoundSuffixRes = await fetch(`${baseUrl}/bairros/non-existent-bairro.md`);
+    expect(notFoundSuffixRes.status).toBe(404);
+    expect(notFoundSuffixRes.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=300');
+    expect(notFoundSuffixRes.headers.get('access-control-allow-origin')).toBe('*');
+    expect(notFoundSuffixRes.headers.get('x-robots-tag')).toBe('noindex, follow');
+    expectNoDisallowedVaryTokens(notFoundSuffixRes, '404 .md');
+  });
 
-    expect(bairroMdRes.status).toBe(200);
-    expect(bairroMdRes.headers.get('content-type')).toContain('text/markdown');
-    expect(bairroMdRes.headers.get('vary')?.toLowerCase()).toContain('accept');
-    expect(await bairroMdRes.text()).toContain('# Estoril — Belo Horizonte (MG)');
+  it('redirects Accept: text/markdown (including equal-weight) on canonical HTML routes to .md with 302 and private, no-store while keeping HTML CDN-cacheable', async () => {
+    const [
+      homeRedirect,
+      lancamentosRedirect,
+      launchRedirect,
+      bairroRedirect,
+      compararRedirect,
+      htmlRes,
+    ] = await Promise.all([
+      fetch(`${baseUrl}/`, {
+        redirect: 'manual',
+        headers: { accept: 'text/markdown, text/html' },
+      }),
+      fetch(`${baseUrl}/lancamentos`, {
+        redirect: 'manual',
+        headers: { accept: 'text/html, text/markdown' },
+      }),
+      fetch(`${baseUrl}/lancamentos/upside-square`, {
+        redirect: 'manual',
+        headers: { accept: 'text/markdown' },
+      }),
+      fetch(`${baseUrl}/bairros/estoril`, {
+        redirect: 'manual',
+        headers: { accept: 'text/markdown, text/html;q=0.8' },
+      }),
+      fetch(`${baseUrl}/comparar?comparar=prime-view,horizon`, {
+        redirect: 'manual',
+        headers: { accept: 'text/markdown, text/html' },
+      }),
+      fetch(`${baseUrl}/lancamentos/upside-square`, {
+        headers: { accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
+      }),
+    ]);
+
+    for (const [label, res, expectedLocation] of [
+      ['/', homeRedirect, '/index.md'],
+      ['/lancamentos', lancamentosRedirect, '/lancamentos.md'],
+      ['/lancamentos/upside-square', launchRedirect, '/lancamentos/upside-square.md'],
+      ['/bairros/estoril', bairroRedirect, '/bairros/estoril.md'],
+      ['/comparar?comparar=...', compararRedirect, '/comparar.md?comparar=prime-view,horizon'],
+    ] as const) {
+      expect(res.status, label).toBe(302);
+      expect(res.headers.get('location'), label).toBe(expectedLocation);
+      expect(res.headers.get('cache-control'), label).toBe('private, no-store');
+      expect(res.headers.get('vary')?.toLowerCase(), label).toContain('accept');
+    }
 
     expect(htmlRes.status).toBe(200);
     expect(htmlRes.headers.get('content-type')).toContain('text/html');
-    expect(htmlRes.headers.get('vary')?.toLowerCase()).toContain('accept');
+    expect(htmlRes.headers.get('cache-control')).toBe(
+      'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+    );
+    expectNoDisallowedVaryTokens(htmlRes, 'htmlRes');
+    const htmlLink = htmlRes.headers.get('link') ?? '';
+    expect(htmlLink).toContain(
+      '</lancamentos/upside-square.md>; rel="alternate"; type="text/markdown"',
+    );
+    expect(htmlLink).toContain('</llms.txt>; rel="describedby"; type="text/plain"');
+    expect(htmlLink).toContain('</.well-known/ard.json>; rel="ard"');
     expect(await htmlRes.text()).toContain('SSR OK');
-
-    expect(notFoundMdRes.status).toBe(404);
-    expect(notFoundMdRes.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=300');
-    expect(notFoundMdRes.headers.get('vary')?.toLowerCase()).toContain('accept');
-
-    expect(notFoundSuffixRes.status).toBe(404);
-    expect(notFoundSuffixRes.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=300');
   });
 
   it('serves dynamic ARD v1.0 manifests and sets Access-Control-Allow-Origin: * on all discovery routes', async () => {
@@ -780,21 +905,66 @@ describe('Express server security headers & CSP parity', () => {
 });
 
 describe('server-markdown negotiation helpers', () => {
-  it('evaluates Accept header quality preferences accurately', () => {
+  it('evaluates Accept header quality preferences accurately including equal-weight headers', () => {
     expect(prefersMarkdownAccept('text/markdown')).toBe(true);
     expect(prefersMarkdownAccept('text/markdown, text/html;q=0.9')).toBe(true);
     expect(prefersMarkdownAccept('text/html;q=0.5, text/markdown;q=0.8')).toBe(true);
     expect(prefersMarkdownAccept('text/markdown; charset=utf-8, */*;q=0.5')).toBe(true);
+    expect(prefersMarkdownAccept('text/html, text/markdown')).toBe(true);
+    expect(prefersMarkdownAccept('text/markdown, text/html')).toBe(true);
+    expect(prefersMarkdownAccept('text/html;q=0.8, text/markdown;q=0.8')).toBe(true);
 
     expect(prefersMarkdownAccept(undefined)).toBe(false);
     expect(prefersMarkdownAccept('*/*')).toBe(false);
     expect(prefersMarkdownAccept('text/html,application/xhtml+xml,*/*;q=0.8')).toBe(false);
-    expect(prefersMarkdownAccept('text/html, text/markdown')).toBe(false);
     expect(prefersMarkdownAccept('text/html;q=0.9, text/markdown;q=0.8')).toBe(false);
     expect(prefersMarkdownAccept('text/markdown;q=0')).toBe(false);
+    expect(prefersMarkdownAccept('text/markdown;q=0, text/html;q=0')).toBe(false);
   });
 
-  it('parses negotiable launch and bairro routes and appends Vary tokens cleanly', () => {
+  it('parses all public routes and their .md counterparts cleanly', () => {
+    expect(parseMarkdownNegotiableRoute('/')).toEqual({ kind: 'home', explicitMd: false });
+    expect(parseMarkdownNegotiableRoute('/index.md')).toEqual({ kind: 'home', explicitMd: true });
+    expect(parseMarkdownNegotiableRoute('/lancamentos')).toEqual({
+      kind: 'lancamentos',
+      explicitMd: false,
+    });
+    expect(parseMarkdownNegotiableRoute('/lancamentos.md')).toEqual({
+      kind: 'lancamentos',
+      explicitMd: true,
+    });
+    expect(parseMarkdownNegotiableRoute('/bairros')).toEqual({
+      kind: 'bairros',
+      explicitMd: false,
+    });
+    expect(parseMarkdownNegotiableRoute('/bairros.md')).toEqual({
+      kind: 'bairros',
+      explicitMd: true,
+    });
+    expect(parseMarkdownNegotiableRoute('/comparar')).toEqual({
+      kind: 'comparar',
+      explicitMd: false,
+    });
+    expect(parseMarkdownNegotiableRoute('/comparar.md')).toEqual({
+      kind: 'comparar',
+      explicitMd: true,
+    });
+    expect(parseMarkdownNegotiableRoute('/privacidade')).toEqual({
+      kind: 'privacidade',
+      explicitMd: false,
+    });
+    expect(parseMarkdownNegotiableRoute('/privacidade.md')).toEqual({
+      kind: 'privacidade',
+      explicitMd: true,
+    });
+    expect(parseMarkdownNegotiableRoute('/termos')).toEqual({
+      kind: 'termos',
+      explicitMd: false,
+    });
+    expect(parseMarkdownNegotiableRoute('/termos.md')).toEqual({
+      kind: 'termos',
+      explicitMd: true,
+    });
     expect(parseMarkdownNegotiableRoute('/lancamentos/upside-square')).toEqual({
       kind: 'launch',
       slug: 'upside-square',
@@ -810,13 +980,24 @@ describe('server-markdown negotiation helpers', () => {
       slug: 'estoril',
       explicitMd: false,
     });
-    expect(parseMarkdownNegotiableRoute('/lancamentos')).toBeNull();
-    expect(parseMarkdownNegotiableRoute('/')).toBeNull();
+    expect(parseMarkdownNegotiableRoute('/index')).toBeNull();
+    expect(parseMarkdownNegotiableRoute('/rota-desconhecida')).toBeNull();
+
+    expect(buildMarkdownPath({ kind: 'home', explicitMd: false })).toBe('/index.md');
+    expect(buildCanonicalPath({ kind: 'home', explicitMd: true })).toBe('/');
+    expect(resolveMarkdownAlternatePath('/')).toBe('/index.md');
+    expect(resolveMarkdownAlternatePath('/lancamentos')).toBe('/lancamentos.md');
+    expect(resolveMarkdownAlternatePath('/index.md')).toBeNull();
+
+    expect(parseComparisonSlugs('prime-view, HORIZON, prime-view')).toEqual([
+      'prime-view',
+      'horizon',
+    ]);
 
     expect(isMarkdownNegotiablePath('/lancamentos/upside-square')).toBe(true);
     expect(isMarkdownNegotiablePath('/lancamentos/upside-square.md')).toBe(false);
     expect(isMarkdownNegotiablePath('/bairros/estoril')).toBe(true);
-    expect(isMarkdownNegotiablePath('/')).toBe(false);
+    expect(isMarkdownNegotiablePath('/')).toBe(true);
 
     const headers = new Headers({ Vary: 'Accept-Encoding' });
     appendVaryHeader(headers, 'Accept');

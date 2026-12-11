@@ -5,7 +5,12 @@ import type { Lancamento } from './lancamentos.helpers';
 import { normalizeLancamento } from './lancamentos.service';
 import {
   buildBairroMarkdown,
+  buildBairrosIndexMarkdown,
+  buildComparisonMarkdown,
+  buildHomeMarkdown,
+  buildLancamentosIndexMarkdown,
   buildLaunchMarkdown,
+  buildLegalMarkdown,
   buildLlmsArtifacts,
   buildLlmsFullMarkdown,
   buildLlmsIndexMarkdown,
@@ -192,5 +197,57 @@ describe('llms-builder', () => {
       fallback,
     );
     expect(fallbackResult.toISOString()).toBe(fallback.toISOString());
+  });
+
+  it('builds standalone markdown documents for /index.md, /lancamentos.md, /bairros.md, /privacidade.md, and /termos.md', () => {
+    const homeMd = buildHomeMarkdown('https://meuterraco.com.br/', LANCAMENTOS, BAIRROS_BH);
+    expect(homeMd).toContain('# Terraço — Lançamentos Imobiliários em Belo Horizonte');
+    expect(homeMd).toContain('https://meuterraco.com.br/lancamentos.md');
+    expect(homeMd).toContain('https://meuterraco.com.br/bairros.md');
+    expect(homeMd).toContain('https://meuterraco.com.br/comparar.md');
+    expect(homeMd).toContain('https://meuterraco.com.br/privacidade.md');
+    expect(homeMd).toContain('https://meuterraco.com.br/termos.md');
+    expect(homeMd).toContain('Prime View');
+
+    const lancamentosMd = buildLancamentosIndexMarkdown('https://meuterraco.com.br', LANCAMENTOS);
+    expect(lancamentosMd).toContain('# Lançamentos Imobiliários em Belo Horizonte — Terraço');
+    expect(lancamentosMd).toContain('https://meuterraco.com.br/lancamentos/prime-view.md');
+
+    const bairrosMd = buildBairrosIndexMarkdown(
+      'https://meuterraco.com.br',
+      LANCAMENTOS,
+      BAIRROS_BH,
+    );
+    expect(bairrosMd).toContain('# Guias de Bairros em Belo Horizonte — Terraço');
+    expect(bairrosMd).toContain('https://meuterraco.com.br/bairros/estoril.md');
+
+    const privacidadeMd = buildLegalMarkdown('https://meuterraco.com.br', 'privacidade');
+    expect(privacidadeMd).toContain('# Política de Privacidade — Terraço');
+    expect(privacidadeMd).toContain('1. O que coletamos e para quê');
+    expect(privacidadeMd).toContain('LGPD');
+
+    const termosMd = buildLegalMarkdown('https://meuterraco.com.br', 'termos');
+    expect(termosMd).toContain('# Termos de Uso — Terraço');
+    expect(termosMd).toContain('1. Finalidade do site');
+  });
+
+  it('builds dynamic /comparar.md with side-by-side table for matched slugs and summary list when empty', () => {
+    const summaryMd = buildComparisonMarkdown('https://meuterraco.com.br', [], [], LANCAMENTOS);
+    expect(summaryMd).toContain('# Comparar Lançamentos em Belo Horizonte — Terraço');
+    expect(summaryMd).toContain('## Lançamentos Disponíveis para Comparação');
+    expect(summaryMd).toContain('`prime-view`');
+
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    const horizon = LANCAMENTOS.find((item) => item.slug === 'horizon')!;
+    const comparedMd = buildComparisonMarkdown(
+      'https://meuterraco.com.br',
+      [primeView, horizon],
+      ['prime-view', 'horizon', 'slug-inexistente'],
+      LANCAMENTOS,
+    );
+    expect(comparedMd).toContain('# Comparativo: Prime View vs Horizon — Terraço');
+    expect(comparedMd).toContain('| Critério | Prime View | Horizon |');
+    expect(comparedMd).toContain('https://meuterraco.com.br/comparar?comparar=prime-view,horizon');
+    expect(comparedMd).toContain('`slug-inexistente`');
   });
 });

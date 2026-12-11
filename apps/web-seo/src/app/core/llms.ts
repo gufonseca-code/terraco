@@ -9,7 +9,12 @@ import { createServerLaunchesReader } from './server-launches.reader';
 
 export {
   buildBairroMarkdown,
+  buildBairrosIndexMarkdown,
+  buildComparisonMarkdown,
+  buildHomeMarkdown,
+  buildLancamentosIndexMarkdown,
   buildLaunchMarkdown,
+  buildLegalMarkdown,
   buildLlmsArtifacts,
   buildLlmsFullMarkdown,
   buildLlmsIndexMarkdown,

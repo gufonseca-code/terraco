@@ -278,7 +278,9 @@ export class SeoService {
     const head = this.document?.head;
     if (head) {
       head
-        .querySelectorAll('link[rel="canonical"], meta[property^="og:"], meta[name^="twitter:"]')
+        .querySelectorAll(
+          'link[rel="canonical"], link[rel="alternate"][type="text/markdown"], meta[property^="og:"], meta[name^="twitter:"]',
+        )
         .forEach((node) => node.remove());
     }
   }
@@ -296,7 +298,9 @@ export class SeoService {
     const head = this.document?.head;
     if (head) {
       head
-        .querySelectorAll('link[rel="canonical"], meta[property^="og:"], meta[name^="twitter:"]')
+        .querySelectorAll(
+          'link[rel="canonical"], link[rel="alternate"][type="text/markdown"], meta[property^="og:"], meta[name^="twitter:"]',
+        )
         .forEach((node) => node.remove());
     }
   }
@@ -461,6 +465,29 @@ export class SeoService {
       head.appendChild(link);
     }
     link.setAttribute('href', buildCanonicalUrl(path));
+
+    let markdownLink = head.querySelector<HTMLLinkElement>(
+      'link[rel="alternate"][type="text/markdown"]',
+    );
+    if (!markdownLink) {
+      markdownLink = this.document.createElement('link');
+      markdownLink.setAttribute('rel', 'alternate');
+      markdownLink.setAttribute('type', 'text/markdown');
+      head.appendChild(markdownLink);
+    }
+    markdownLink.setAttribute('href', buildCanonicalUrl(this.buildMarkdownAlternatePath(path)));
+  }
+
+  private buildMarkdownAlternatePath(path: string): string {
+    const trimmed = path.trim();
+    const queryIndex = trimmed.indexOf('?');
+    const rawPathname = (queryIndex === -1 ? trimmed : trimmed.slice(0, queryIndex)) || '/';
+    const query = queryIndex === -1 ? '' : trimmed.slice(queryIndex);
+    const normalizedPathname = rawPathname.startsWith('/') ? rawPathname : `/${rawPathname}`;
+    const stripped =
+      normalizedPathname.length > 1 ? normalizedPathname.replace(/\/+$/, '') : normalizedPathname;
+    const mdPathname = stripped === '/' ? '/index.md' : `${stripped}.md`;
+    return `${mdPathname}${query}`;
   }
 
   private buildLaunchPageTitle(item: Lancamento): string {

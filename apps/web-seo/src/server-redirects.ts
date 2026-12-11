@@ -227,14 +227,16 @@ export function createCanonicalRedirectMiddleware(
 ): RequestHandler {
   const cacheControl = options.cacheControl ?? DEFAULT_REDIRECT_CACHE_CONTROL;
   return (req, res, next) => {
-    res.vary('Host');
-    res.vary('X-Forwarded-Host');
     const redirectTarget = resolveCanonicalRedirect(req, options);
     if (redirectTarget) {
       if (cacheControl) {
         res.setHeader('Cache-Control', cacheControl);
       }
-      res.redirect(301, redirectTarget);
+      res
+        .status(301)
+        .setHeader('Location', redirectTarget)
+        .type('text/plain; charset=utf-8')
+        .send(`Moved Permanently. Redirecting to ${redirectTarget}\n`);
       return;
     }
     next();

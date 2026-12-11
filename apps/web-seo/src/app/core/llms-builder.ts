@@ -2,6 +2,7 @@ import { ARD_SPEC_VERSION } from './ai-discovery-builder';
 import type { BairroGuide } from './bairros.types';
 import { BRL_CURRENCY_FORMATTER, normalizeSearchText } from './format.utils';
 import type { Lancamento, LaunchPilarGroup } from './lancamentos.helpers';
+import { LEGAL_DOCUMENTS, type LegalDocumentKind } from './legal.data';
 
 export interface BuildLlmsArtifactsOptions {
   readonly fallbackLastModified?: Date;
@@ -10,7 +11,14 @@ export interface BuildLlmsArtifactsOptions {
 export interface LlmsArtifacts {
   readonly llmsTxt: string;
   readonly llmsFullTxt: string;
+  readonly indexMd: string;
+  readonly lancamentosMd: string;
+  readonly bairrosMd: string;
+  readonly privacidadeMd: string;
+  readonly termosMd: string;
   readonly launchesBySlug: ReadonlyMap<string, string>;
+  readonly launchesDataBySlug: ReadonlyMap<string, Lancamento>;
+  readonly publishedLaunches: readonly Lancamento[];
   readonly bairrosBySlug: ReadonlyMap<string, string>;
   readonly lastModified: Date;
   readonly lastModifiedHeader: string;
@@ -590,8 +598,286 @@ export function buildLlmsFullMarkdown(
 }
 
 /**
- * Builds all markdown artifacts (`/llms.txt`, `/llms-full.txt`, per-launch and
- * per-bairro markdown lookup maps, and `Last-Modified` metadata) from live catalog data.
+ * Builds the standalone `/index.md` markdown document for the homepage.
+ */
+export function buildHomeMarkdown(
+  siteUrl: string,
+  lancamentos: readonly Lancamento[],
+  bairros: readonly BairroGuide[],
+): string {
+  const baseUrl = siteUrl.replace(/\/+$/, '');
+  const publishedLaunches = getPublishedLaunches(lancamentos);
+  const publishedBairros = getPublishedBairros(bairros);
+  const launchesByNormalizedBairro = buildLaunchesByNormalizedBairro(publishedLaunches);
+
+  const launchLines = publishedLaunches.map((item) => formatLaunchIndexLine(baseUrl, item));
+  const bairroLines = publishedBairros.map((bairro) =>
+    formatBairroIndexLine(baseUrl, bairro, launchesByNormalizedBairro),
+  );
+
+  const sections: string[] = [
+    '# Terraço — Lançamentos Imobiliários em Belo Horizonte',
+    '',
+    '> Curadoria de lançamentos imobiliários residenciais em Belo Horizonte (MG), com plantas claras, informações transparentes de metragem, vagas, preços e entrega, e atendimento direto no WhatsApp.',
+    '',
+    `- **URL canônica:** ${baseUrl}`,
+    `- **Lançamentos publicados:** ${publishedLaunches.length}`,
+    `- **Guias de bairros publicados:** ${publishedBairros.length}`,
+    '',
+    'O Terraço reúne empreendimentos selecionados em bairros estratégicos de Belo Horizonte, permitindo explorar plantas, áreas privativas, diferenciais de lazer e condições comerciais sem cadastros obrigatórios.',
+    '',
+    '## Páginas Principais',
+    '',
+    `- [Catálogo de Lançamentos](${baseUrl}/lancamentos) ([Markdown](${baseUrl}/lancamentos.md)): Lista completa de empreendimentos com filtros por bairro, tipologia e busca textual.`,
+    `- [Guia de Bairros](${baseUrl}/bairros) ([Markdown](${baseUrl}/bairros.md)): Panorama dos bairros com lançamentos ativos e bairros de referência em Belo Horizonte.`,
+    `- [Comparar Lançamentos](${baseUrl}/comparar) ([Markdown](${baseUrl}/comparar.md)): Comparação lado a lado de metragem, dormitórios, vagas, preços e prazos de entrega.`,
+    `- [Política de Privacidade](${baseUrl}/privacidade) ([Markdown](${baseUrl}/privacidade.md)): Transparência sobre dados, cookies opcionais e atendimento via WhatsApp.`,
+    `- [Termos de Uso](${baseUrl}/termos) ([Markdown](${baseUrl}/termos.md)): Condições gerais de navegação e caráter informativo do catálogo.`,
+    '',
+    '## Lançamentos em Belo Horizonte',
+    '',
+    ...launchLines,
+    '',
+    '## Bairros Atendidos',
+    '',
+    ...bairroLines,
+    '',
+    '## Descoberta para Agentes de IA',
+    '',
+    `- [Índice LLMs (llms.txt)](${baseUrl}/llms.txt)`,
+    `- [Catálogo Completo (llms-full.txt)](${baseUrl}/llms-full.txt)`,
+    `- [ARD Manifest](${baseUrl}/.well-known/ard.json)`,
+    `- [Sitemap XML](${baseUrl}/sitemap.xml)`,
+    '',
+  ];
+
+  return sections.join('\n');
+}
+
+/**
+ * Builds the standalone `/lancamentos.md` markdown document listing all published launches.
+ */
+export function buildLancamentosIndexMarkdown(
+  siteUrl: string,
+  lancamentos: readonly Lancamento[],
+): string {
+  const baseUrl = siteUrl.replace(/\/+$/, '');
+  const publishedLaunches = getPublishedLaunches(lancamentos);
+  const launchLines = publishedLaunches.map((item) => formatLaunchIndexLine(baseUrl, item));
+
+  const lines: string[] = [
+    '# Lançamentos Imobiliários em Belo Horizonte — Terraço',
+    '',
+    '> Curadoria de lançamentos imobiliários em Belo Horizonte: studios, 1 e 2 quartos com suíte, plantas claras e atendimento direto no WhatsApp.',
+    '',
+    `- **URL canônica:** ${baseUrl}/lancamentos`,
+    `- **Total de lançamentos publicados:** ${publishedLaunches.length}`,
+    `- **Comparar lançamentos:** ${baseUrl}/comparar.md`,
+    '',
+    '## Empreendimentos Publicados',
+    '',
+    ...(launchLines.length > 0
+      ? launchLines
+      : ['Nenhum lançamento publicado disponível no momento.']),
+    '',
+    '## Acesso em Markdown por Empreendimento',
+    '',
+    ...publishedLaunches.map(
+      (item) =>
+        `- [${item.nome} (${item.bairro})](${baseUrl}/lancamentos/${encodeURIComponent(item.slug.trim())}.md)`,
+    ),
+    '',
+  ];
+
+  return lines.join('\n');
+}
+
+/**
+ * Builds the standalone `/bairros.md` markdown document listing all published neighborhood guides.
+ */
+export function buildBairrosIndexMarkdown(
+  siteUrl: string,
+  lancamentos: readonly Lancamento[],
+  bairros: readonly BairroGuide[],
+): string {
+  const baseUrl = siteUrl.replace(/\/+$/, '');
+  const publishedLaunches = getPublishedLaunches(lancamentos);
+  const publishedBairros = getPublishedBairros(bairros);
+  const launchesByNormalizedBairro = buildLaunchesByNormalizedBairro(publishedLaunches);
+  const bairroLines = publishedBairros.map((bairro) =>
+    formatBairroIndexLine(baseUrl, bairro, launchesByNormalizedBairro),
+  );
+
+  const lines: string[] = [
+    '# Guias de Bairros em Belo Horizonte — Terraço',
+    '',
+    '> Panorama completo dos bairros atendidos em Belo Horizonte, com mobilidade, comércio, perfil dos imóveis e lançamentos ativos.',
+    '',
+    `- **URL canônica:** ${baseUrl}/bairros`,
+    `- **Total de bairros publicados:** ${publishedBairros.length}`,
+    '',
+    '## Bairros Atendidos',
+    '',
+    ...(bairroLines.length > 0
+      ? bairroLines
+      : ['Nenhum guia de bairro publicado disponível no momento.']),
+    '',
+    '## Acesso em Markdown por Bairro',
+    '',
+    ...publishedBairros.map(
+      (bairro) =>
+        `- [${bairro.nome} (${bairro.regiao})](${baseUrl}/bairros/${encodeURIComponent(bairro.slug.trim())}.md)`,
+    ),
+    '',
+  ];
+
+  return lines.join('\n');
+}
+
+/**
+ * Builds a standalone markdown document for `/privacidade.md` or `/termos.md`
+ * from the shared `LEGAL_DOCUMENTS` source of truth.
+ */
+export function buildLegalMarkdown(siteUrl: string, kind: LegalDocumentKind): string {
+  const baseUrl = siteUrl.replace(/\/+$/, '');
+  const doc = LEGAL_DOCUMENTS[kind];
+  const canonicalUrl = `${baseUrl}/${kind}`;
+
+  const lines: string[] = [
+    `# ${doc.title} — Terraço`,
+    '',
+    `> ${doc.subtitle}`,
+    '',
+    `- **URL canônica:** ${canonicalUrl}`,
+    `- **Atualização:** ${doc.updatedAt}`,
+    '',
+  ];
+
+  for (const section of doc.sections) {
+    lines.push(`## ${section.title}`, '');
+    for (const paragraph of section.paragraphs) {
+      lines.push(paragraph, '');
+    }
+  }
+
+  return lines.join('\n');
+}
+
+function escapeMarkdownTableCell(value: string | undefined): string {
+  const cleaned = (value ?? '').trim().replace(/\s+/g, ' ');
+  return cleaned ? cleaned.replace(/\|/g, '\\|') : '—';
+}
+
+/**
+ * Builds a dynamic `/comparar.md` markdown document comparing the requested
+ * launches side by side, or listing available launches when no slugs match or
+ * none are provided.
+ */
+export function buildComparisonMarkdown(
+  siteUrl: string,
+  matchedLaunches: readonly Lancamento[],
+  requestedSlugs: readonly string[],
+  allPublishedLaunches: readonly Lancamento[],
+): string {
+  const baseUrl = siteUrl.replace(/\/+$/, '');
+  const publishedLaunches = getPublishedLaunches(allPublishedLaunches);
+
+  if (matchedLaunches.length === 0) {
+    const lines: string[] = [
+      '# Comparar Lançamentos em Belo Horizonte — Terraço',
+      '',
+      '> Compare lançamentos imobiliários em Belo Horizonte lado a lado: metragem, dormitórios, vagas, previsão de entrega e condições comerciais.',
+      '',
+      `- **URL canônica:** ${baseUrl}/comparar`,
+      `- **Uso em Markdown:** informe até 6 slugs separados por vírgula via \`${baseUrl}/comparar.md?comparar=slug1,slug2\`.`,
+      '',
+    ];
+
+    if (requestedSlugs.length > 0) {
+      lines.push(
+        `Nenhum lançamento encontrado para os slugs informados: ${requestedSlugs.map((slug) => `\`${slug}\``).join(', ')}.`,
+        '',
+      );
+    }
+
+    lines.push('## Lançamentos Disponíveis para Comparação', '');
+    if (publishedLaunches.length > 0) {
+      for (const launch of publishedLaunches) {
+        lines.push(`${formatLaunchIndexLine(baseUrl, launch)} (slug: \`${launch.slug.trim()}\`)`);
+      }
+    } else {
+      lines.push('Nenhum lançamento publicado disponível no momento.');
+    }
+    lines.push('');
+
+    return lines.join('\n');
+  }
+
+  const encodedSlugs = matchedLaunches
+    .map((launch) => encodeURIComponent(launch.slug.trim()))
+    .join(',');
+  const canonicalUrl = `${baseUrl}/comparar?comparar=${encodedSlugs}`;
+  const matchedSlugSet = new Set(matchedLaunches.map((launch) => launch.slug.trim().toLowerCase()));
+  const missingSlugs = requestedSlugs.filter((slug) => !matchedSlugSet.has(slug.toLowerCase()));
+  const names = matchedLaunches.map((launch) => launch.nome).join(' vs ');
+
+  const headerCells = [
+    'Critério',
+    ...matchedLaunches.map((launch) => escapeMarkdownTableCell(launch.nome)),
+  ];
+  const dividerCells = headerCells.map(() => '---');
+  const rows: readonly [string, (launch: Lancamento) => string | undefined][] = [
+    ['Bairro', (launch) => launch.bairro],
+    ['Endereço', (launch) => launch.endereco],
+    ['Status', (launch) => launch.badge],
+    ['Construtora', (launch) => launch.construtora],
+    ['Quartos / Unidades', (launch) => launch.quartos],
+    ['Tipologias', (launch) => launch.tipologias],
+    ['Metragem', (launch) => launch.metragem],
+    ['Vagas', (launch) => launch.vagas],
+    ['Preço a partir de', (launch) => formatCurrencyBrlPlain(launch.precoAPartirDe)],
+    ['Preço por m²', (launch) => launch.precoMetroQuadrado],
+    ['Previsão de entrega', (launch) => launch.entrega],
+  ];
+
+  const lines: string[] = [
+    `# Comparativo: ${names} — Terraço`,
+    '',
+    `- **URL canônica:** ${canonicalUrl}`,
+    `- **Empreendimentos comparados:** ${matchedLaunches.length}`,
+    '',
+    '## Tabela Comparativa',
+    '',
+    `| ${headerCells.join(' | ')} |`,
+    `| ${dividerCells.join(' | ')} |`,
+    ...rows.map(
+      ([label, getter]) =>
+        `| ${label} | ${matchedLaunches.map((launch) => escapeMarkdownTableCell(getter(launch))).join(' | ')} |`,
+    ),
+    '',
+    '## Fichas Completas em Markdown',
+    '',
+    ...matchedLaunches.map((launch) => {
+      const slug = encodeURIComponent(launch.slug.trim());
+      return `- [${launch.nome} — ${launch.bairro}](${baseUrl}/lancamentos/${slug}.md) ([HTML](${baseUrl}/lancamentos/${slug}))`;
+    }),
+    '',
+  ];
+
+  if (missingSlugs.length > 0) {
+    lines.push(
+      `> Slugs não encontrados no catálogo: ${missingSlugs.map((slug) => `\`${slug}\``).join(', ')}.`,
+      '',
+    );
+  }
+
+  return lines.join('\n');
+}
+
+/**
+ * Builds all markdown artifacts (`/llms.txt`, `/llms-full.txt`, standalone page
+ * markdown documents, per-launch and per-bairro markdown lookup maps, and
+ * `Last-Modified` metadata) from live catalog data.
  */
 export function buildLlmsArtifacts(
   siteUrl: string,
@@ -605,9 +891,11 @@ export function buildLlmsArtifacts(
   const launchesByNormalizedBairro = buildLaunchesByNormalizedBairro(publishedLaunches);
 
   const launchesBySlug = new Map<string, string>();
+  const launchesDataBySlug = new Map<string, Lancamento>();
   for (const launch of publishedLaunches) {
     const slug = launch.slug.trim().toLowerCase();
     launchesBySlug.set(slug, formatLaunchDetailBody(baseUrl, launch, '#').join('\n'));
+    launchesDataBySlug.set(slug, launch);
   }
 
   const bairrosBySlug = new Map<string, string>();
@@ -628,7 +916,14 @@ export function buildLlmsArtifacts(
   return {
     llmsTxt: buildLlmsIndexMarkdown(baseUrl, publishedLaunches, publishedBairros),
     llmsFullTxt: buildLlmsFullMarkdown(baseUrl, publishedLaunches, publishedBairros),
+    indexMd: buildHomeMarkdown(baseUrl, publishedLaunches, publishedBairros),
+    lancamentosMd: buildLancamentosIndexMarkdown(baseUrl, publishedLaunches),
+    bairrosMd: buildBairrosIndexMarkdown(baseUrl, publishedLaunches, publishedBairros),
+    privacidadeMd: buildLegalMarkdown(baseUrl, 'privacidade'),
+    termosMd: buildLegalMarkdown(baseUrl, 'termos'),
     launchesBySlug,
+    launchesDataBySlug,
+    publishedLaunches,
     bairrosBySlug,
     lastModified,
     lastModifiedHeader: lastModified.toUTCString(),

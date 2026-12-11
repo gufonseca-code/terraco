@@ -10,15 +10,18 @@ import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getCachedAiDiscovery } from './app/core/ai-discovery';
-import { getCachedLlmsArtifacts } from './app/core/llms';
+import { buildComparisonMarkdown, getCachedLlmsArtifacts } from './app/core/llms';
 import { resolveSiteUrl } from './app/core/site.config';
 import { formatLastMod, getCachedSitemapXml } from './app/core/sitemap';
+import { buildCanonicalUrl } from './app/core/url.utils';
 import { createCatalogQueryNormalizationMiddleware } from './server-catalog-query';
 import {
-  appendVaryHeader,
-  isMarkdownNegotiablePath,
+  buildCanonicalPath,
+  buildMarkdownPath,
+  parseComparisonSlugs,
   parseMarkdownNegotiableRoute,
   prefersMarkdownAccept,
+  resolveMarkdownAlternatePath,
 } from './server-markdown';
 import {
   createCanonicalRedirectMiddleware,
@@ -80,16 +83,28 @@ function hasCatalogFilterQuery(query: express.Request['query']): boolean {
   return CATALOG_NOINDEX_QUERY_KEYS.some((key) => Object.prototype.hasOwnProperty.call(query, key));
 }
 
+const PRIVATE_NO_STORE_CACHE_CONTROL = 'private, no-store';
+
+function isNonCanonicalResponse(res: express.Response): boolean {
+  return res.locals['isNonCanonicalHost'] === true;
+}
+
+function resolveCacheControl(res: express.Response, publicCacheControl: string): string {
+  return isNonCanonicalResponse(res) ? PRIVATE_NO_STORE_CACHE_CONTROL : publicCacheControl;
+}
+
 app.use((req, res, next) => {
-  res.vary('Host');
-  res.vary('X-Forwarded-Host');
-  res.vary('X-Forwarded-Proto');
   for (const [header, value] of Object.entries(
     buildSecurityHeaders({ isHttps: isHttpsRequest(req), env: process.env }),
   )) {
     res.setHeader(header, value);
   }
-  if (isNonCanonicalHost(extractEffectiveHostname(req.headers), CANONICAL_HOST)) {
+  const nonCanonicalHost = isNonCanonicalHost(
+    extractEffectiveHostname(req.headers),
+    CANONICAL_HOST,
+  );
+  res.locals['isNonCanonicalHost'] = nonCanonicalHost;
+  if (nonCanonicalHost) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   } else if (req.path === '/lancamentos' && hasCatalogFilterQuery(req.query)) {
     res.setHeader('X-Robots-Tag', 'noindex, follow');
@@ -126,10 +141,8 @@ app.get('/robots.txt', (req, res) => {
     : buildRobotsTxt(SITE_URL);
 
   res
-    .vary('Host')
-    .vary('X-Forwarded-Host')
     .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
-    .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+    .setHeader('Cache-Control', resolveCacheControl(res, SEO_STATIC_CACHE_CONTROL))
     .type('text/plain')
     .send(body);
 });
@@ -139,7 +152,7 @@ app.get('/llms.txt', async (_req, res, next) => {
     const artifacts = await getCachedLlmsArtifacts(SITE_URL);
     res
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
-      .setHeader('Cache-Control', LLMS_CACHE_CONTROL)
+      .setHeader('Cache-Control', resolveCacheControl(res, LLMS_CACHE_CONTROL))
       .setHeader('Last-Modified', artifacts.lastModifiedHeader)
       .type('text/plain; charset=utf-8')
       .send(artifacts.llmsTxt);
@@ -153,7 +166,7 @@ app.get('/llms-full.txt', async (_req, res, next) => {
     const artifacts = await getCachedLlmsArtifacts(SITE_URL);
     res
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
-      .setHeader('Cache-Control', LLMS_CACHE_CONTROL)
+      .setHeader('Cache-Control', resolveCacheControl(res, LLMS_CACHE_CONTROL))
       .setHeader('Last-Modified', artifacts.lastModifiedHeader)
       .type('text/markdown; charset=utf-8')
       .send(artifacts.llmsFullTxt);
@@ -167,7 +180,7 @@ app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], async (_req, 
     const { ardJson } = await getCachedAiDiscovery(SITE_URL);
     res
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
-      .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+      .setHeader('Cache-Control', resolveCacheControl(res, SEO_STATIC_CACHE_CONTROL))
       .type('application/json; charset=utf-8')
       .send(ardJson);
   } catch (error) {
@@ -183,7 +196,7 @@ app.get('/sitemap.xml', async (_req, res, next) => {
     );
     res
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
-      .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+      .setHeader('Cache-Control', resolveCacheControl(res, SEO_STATIC_CACHE_CONTROL))
       .type('application/xml')
       .send(xml);
   } catch (error) {
@@ -203,18 +216,18 @@ app.use(
     index: false,
     redirect: false,
     setHeaders: (res, filePath) => {
-      if (HASHED_ASSET_PATTERN.test(filePath)) {
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      } else {
-        res.setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL);
-      }
+      const publicPolicy = HASHED_ASSET_PATTERN.test(filePath)
+        ? 'public, max-age=31536000, immutable'
+        : SEO_STATIC_CACHE_CONTROL;
+      res.setHeader('Cache-Control', resolveCacheControl(res as express.Response, publicPolicy));
     },
   }),
 );
 
 /**
- * Negotiate markdown for launch and neighborhood routes when the client
- * explicitly requests `.md` or prefers `text/markdown` over `text/html`.
+ * Serve explicit `.md` endpoints for all public routes with CDN-safe headers,
+ * and redirect origin-level `Accept: text/markdown` requests on canonical HTML
+ * routes to their `.md` counterparts with `302 Found` and `private, no-store`.
  */
 app.use(async (req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -226,29 +239,93 @@ app.use(async (req, res, next) => {
     return next();
   }
 
-  if (!parsedRoute.explicitMd && !prefersMarkdownAccept(req.headers.accept)) {
-    return next();
+  if (!parsedRoute.explicitMd) {
+    if (!prefersMarkdownAccept(req.headers.accept)) {
+      return next();
+    }
+    const rawUrl = req.originalUrl || req.url || req.path;
+    const queryIndex = rawUrl.indexOf('?');
+    const query = queryIndex === -1 ? '' : rawUrl.slice(queryIndex);
+    const redirectTarget = `${buildMarkdownPath(parsedRoute)}${query}`;
+    res
+      .vary('Accept')
+      .setHeader('Cache-Control', PRIVATE_NO_STORE_CACHE_CONTROL)
+      .redirect(302, redirectTarget);
+    return;
   }
 
   try {
     const artifacts = await getCachedLlmsArtifacts(SITE_URL);
-    const markdown =
-      parsedRoute.kind === 'launch'
-        ? artifacts.launchesBySlug.get(parsedRoute.slug)
-        : artifacts.bairrosBySlug.get(parsedRoute.slug);
+    let markdown: string | undefined;
+    let canonicalPath = buildCanonicalPath(parsedRoute);
+    let cacheControl = resolveCacheControl(res, SSR_HTML_CACHE_CONTROL);
 
-    res.vary('Accept');
+    switch (parsedRoute.kind) {
+      case 'home':
+        markdown = artifacts.indexMd;
+        break;
+      case 'lancamentos':
+        markdown = artifacts.lancamentosMd;
+        break;
+      case 'bairros':
+        markdown = artifacts.bairrosMd;
+        break;
+      case 'privacidade':
+        markdown = artifacts.privacidadeMd;
+        break;
+      case 'termos':
+        markdown = artifacts.termosMd;
+        break;
+      case 'launch':
+        markdown = parsedRoute.slug ? artifacts.launchesBySlug.get(parsedRoute.slug) : undefined;
+        break;
+      case 'bairro':
+        markdown = parsedRoute.slug ? artifacts.bairrosBySlug.get(parsedRoute.slug) : undefined;
+        break;
+      case 'comparar': {
+        const rawUrl = req.originalUrl || req.url || req.path;
+        const hasQueryParams = rawUrl.includes('?') || Object.keys(req.query).length > 0;
+        const requestedSlugs = parseComparisonSlugs(req.query['comparar']);
+        const matchedLaunches = requestedSlugs
+          .map((slug) => artifacts.launchesDataBySlug.get(slug))
+          .filter((item): item is NonNullable<typeof item> => item !== undefined);
+        markdown = buildComparisonMarkdown(
+          SITE_URL,
+          matchedLaunches,
+          requestedSlugs,
+          artifacts.publishedLaunches,
+        );
+        if (matchedLaunches.length > 0) {
+          const encodedSlugs = matchedLaunches
+            .map((launch) => encodeURIComponent(launch.slug.trim()))
+            .join(',');
+          canonicalPath = `/comparar?comparar=${encodedSlugs}`;
+        }
+        if (hasQueryParams) {
+          cacheControl = PRIVATE_NO_STORE_CACHE_CONTROL;
+        }
+        break;
+      }
+    }
+
+    res.setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN);
+    if (!isNonCanonicalResponse(res)) {
+      res.setHeader('X-Robots-Tag', 'noindex, follow');
+    }
+
     if (!markdown) {
       res
         .status(404)
-        .setHeader('Cache-Control', SSR_NOT_FOUND_CACHE_CONTROL)
+        .setHeader('Cache-Control', resolveCacheControl(res, SSR_NOT_FOUND_CACHE_CONTROL))
         .type('text/plain; charset=utf-8')
         .send('Not Found\n');
       return;
     }
 
+    const canonicalUrl = buildCanonicalUrl(canonicalPath, SITE_URL);
     res
-      .setHeader('Cache-Control', SSR_HTML_CACHE_CONTROL)
+      .setHeader('Cache-Control', cacheControl)
+      .setHeader('Link', `<${canonicalUrl}>; rel="canonical"`)
       .setHeader('Last-Modified', artifacts.lastModifiedHeader)
       .type('text/markdown; charset=utf-8')
       .send(markdown);
@@ -277,14 +354,13 @@ app.use((req, res, next) => {
         return next();
       }
       const headers = new Headers(response.headers);
-      if (isMarkdownNegotiablePath(req.path)) {
-        appendVaryHeader(headers, 'Accept');
-      }
       if (response.status >= 500) {
         headers.set('Cache-Control', SSR_SERVER_ERROR_CACHE_CONTROL);
         if (!headers.has('retry-after')) {
           headers.set('Retry-After', SSR_SERVER_ERROR_RETRY_AFTER);
         }
+      } else if (isNonCanonicalResponse(res)) {
+        headers.set('Cache-Control', PRIVATE_NO_STORE_CACHE_CONTROL);
       } else if (!headers.has('cache-control')) {
         if (response.status >= 200 && response.status < 300) {
           const catalogCacheControl =
@@ -297,6 +373,18 @@ app.use((req, res, next) => {
         }
       }
       if (response.status >= 200 && response.status < 300) {
+        const markdownAlternatePath = resolveMarkdownAlternatePath(req.path);
+        if (markdownAlternatePath) {
+          let alternateHref = markdownAlternatePath;
+          if (req.path === '/comparar') {
+            const slugs = parseComparisonSlugs(req.query['comparar']);
+            if (slugs.length > 0) {
+              alternateHref = `${markdownAlternatePath}?comparar=${slugs.map((slug) => encodeURIComponent(slug)).join(',')}`;
+            }
+          }
+          headers.append('Link', `<${alternateHref}>; rel="alternate"; type="text/markdown"`);
+        }
+        headers.append('Link', '</llms.txt>; rel="describedby"; type="text/plain"');
         headers.append('Link', '</.well-known/ard.json>; rel="ard"');
       }
       const responseVary = headers.get('vary');

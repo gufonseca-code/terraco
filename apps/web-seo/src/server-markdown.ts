@@ -1,10 +1,21 @@
-export type MarkdownRouteKind = 'launch' | 'bairro';
+export type MarkdownRouteKind =
+  'home' | 'lancamentos' | 'bairros' | 'comparar' | 'privacidade' | 'termos' | 'launch' | 'bairro';
 
 export interface ParsedMarkdownRoute {
   readonly kind: MarkdownRouteKind;
-  readonly slug: string;
+  readonly slug?: string;
   readonly explicitMd: boolean;
 }
+
+const STATIC_ROUTE_KINDS: Readonly<Record<string, MarkdownRouteKind>> = {
+  lancamentos: 'lancamentos',
+  bairros: 'bairros',
+  comparar: 'comparar',
+  privacidade: 'privacidade',
+  termos: 'termos',
+};
+
+export const MAX_MARKDOWN_COMPARISON_SLUGS = 6;
 
 function parseQualityValue(params: readonly string[]): number {
   for (const param of params) {
@@ -26,7 +37,7 @@ function parseQualityValue(params: readonly string[]): number {
 
 /**
  * Returns `true` when the HTTP `Accept` header explicitly requests
- * `text/markdown` with a positive quality weight strictly higher than
+ * `text/markdown` with a positive quality weight greater than or equal to
  * `text/html` (defaulting absent `text/html` to `0`).
  */
 export function prefersMarkdownAccept(acceptHeader: string | string[] | undefined): boolean {
@@ -64,20 +75,48 @@ export function prefersMarkdownAccept(acceptHeader: string | string[] | undefine
     }
   }
 
-  return markdownQ > 0 && markdownQ > htmlQ;
+  return markdownQ > 0 && markdownQ >= htmlQ;
 }
 
 /**
- * Parses `/lancamentos/:slug`, `/lancamentos/:slug.md`, `/bairros/:slug`, and
- * `/bairros/:slug.md` into a normalized route descriptor.
+ * Parses all public HTML routes (`/`, `/lancamentos`, `/bairros`, `/comparar`,
+ * `/privacidade`, `/termos`, `/lancamentos/:slug`, `/bairros/:slug`) and their
+ * explicit `.md` counterparts (`/index.md` and `<path>.md`) into a normalized
+ * route descriptor.
  */
 export function parseMarkdownNegotiableRoute(pathname: string): ParsedMarkdownRoute | null {
-  const match = /^\/(lancamentos|bairros)\/([^/]+?)(?:\/)?$/.exec(pathname);
+  if (pathname === '/') {
+    return { kind: 'home', explicitMd: false };
+  }
+
+  const normalizedLower = pathname.toLowerCase();
+  if (normalizedLower === '/index.md') {
+    return { kind: 'home', explicitMd: true };
+  }
+
+  const singleSegmentMatch = /^\/([^/]+?)(?:\/)?$/.exec(pathname);
+  if (singleSegmentMatch?.[1]) {
+    const rawSegment = singleSegmentMatch[1];
+    const hasTrailingSlash = pathname.endsWith('/');
+    const lowerSegment = rawSegment.toLowerCase();
+    const explicitMd = !hasTrailingSlash && lowerSegment.endsWith('.md');
+    const key = explicitMd ? lowerSegment.slice(0, -3) : lowerSegment;
+    const staticKind = STATIC_ROUTE_KINDS[key];
+    if (staticKind) {
+      return {
+        kind: staticKind,
+        explicitMd,
+      };
+    }
+    return null;
+  }
+
+  const match = /^\/(lancamentos|bairros)\/([^/]+?)(?:\/)?$/i.exec(pathname);
   if (!match) {
     return null;
   }
 
-  const section = match[1];
+  const section = match[1]?.toLowerCase();
   const rawSegment = match[2];
   if (!section || !rawSegment) {
     return null;
@@ -103,6 +142,102 @@ export function parseMarkdownNegotiableRoute(pathname: string): ParsedMarkdownRo
     slug: decodedSlug,
     explicitMd,
   };
+}
+
+/**
+ * Builds the explicit `.md` path for a parsed markdown route.
+ */
+export function buildMarkdownPath(route: ParsedMarkdownRoute): string {
+  switch (route.kind) {
+    case 'home':
+      return '/index.md';
+    case 'lancamentos':
+      return '/lancamentos.md';
+    case 'bairros':
+      return '/bairros.md';
+    case 'comparar':
+      return '/comparar.md';
+    case 'privacidade':
+      return '/privacidade.md';
+    case 'termos':
+      return '/termos.md';
+    case 'launch':
+      return `/lancamentos/${encodeURIComponent(route.slug ?? '')}.md`;
+    case 'bairro':
+      return `/bairros/${encodeURIComponent(route.slug ?? '')}.md`;
+  }
+}
+
+/**
+ * Builds the canonical HTML path for a parsed markdown route.
+ */
+export function buildCanonicalPath(route: ParsedMarkdownRoute): string {
+  switch (route.kind) {
+    case 'home':
+      return '/';
+    case 'lancamentos':
+      return '/lancamentos';
+    case 'bairros':
+      return '/bairros';
+    case 'comparar':
+      return '/comparar';
+    case 'privacidade':
+      return '/privacidade';
+    case 'termos':
+      return '/termos';
+    case 'launch':
+      return `/lancamentos/${encodeURIComponent(route.slug ?? '')}`;
+    case 'bairro':
+      return `/bairros/${encodeURIComponent(route.slug ?? '')}`;
+  }
+}
+
+/**
+ * Resolves the explicit `.md` alternate path for a canonical HTML pathname,
+ * or `null` if the pathname is not a public markdown-supported HTML route.
+ */
+export function resolveMarkdownAlternatePath(pathname: string): string | null {
+  const parsed = parseMarkdownNegotiableRoute(pathname);
+  if (!parsed || parsed.explicitMd) {
+    return null;
+  }
+  return buildMarkdownPath(parsed);
+}
+
+/**
+ * Parses a comma-separated `comparar` query parameter into deduplicated,
+ * lowercased launch slugs capped at `maxItems`.
+ */
+export function parseComparisonSlugs(
+  raw: unknown,
+  maxItems: number = MAX_MARKDOWN_COMPARISON_SLUGS,
+): string[] {
+  const rawValue = Array.isArray(raw)
+    ? raw.filter((entry): entry is string => typeof entry === 'string').join(',')
+    : typeof raw === 'string'
+      ? raw
+      : '';
+  if (!rawValue.trim()) {
+    return [];
+  }
+
+  const limit = Math.max(0, maxItems);
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const part of rawValue.split(',')) {
+    const slug = part.trim().toLowerCase();
+    if (!slug || seen.has(slug)) {
+      continue;
+    }
+    seen.add(slug);
+    result.push(slug);
+    if (result.length >= limit) {
+      break;
+    }
+  }
+
+  return result;
 }
 
 /**

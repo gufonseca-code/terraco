@@ -79,6 +79,13 @@ describe('SeoService', () => {
     return document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? null;
   }
 
+  function getMarkdownAlternateHref(): string | null {
+    return (
+      document.head.querySelector<HTMLLinkElement>('link[rel="alternate"][type="text/markdown"]')
+        ?.href ?? null
+    );
+  }
+
   function expectSeoBounds(routeLabel: string): void {
     const pageTitle = title.getTitle();
     const description = getMetaDescription();
@@ -237,6 +244,7 @@ describe('SeoService', () => {
       expect(title.getTitle()).toBe(expectedTitle);
       expect(getMetaContent('name="robots"')).toBe('index, follow');
       expect(getCanonicalHref()).toBe(`${SITE_URL}/`);
+      expect(getMarkdownAlternateHref()).toBe(`${SITE_URL}/index.md`);
 
       expect(getMetaContent('property="og:type"')).toBe('website');
       expect(getMetaContent('property="og:locale"')).toBe('pt_BR');
@@ -276,6 +284,7 @@ describe('SeoService', () => {
       expect(getMetaContent('name="description"')).toBe(expectedDescription);
       expect(getMetaContent('name="robots"')).toBe('index, follow');
       expect(getCanonicalHref()).toBe(`${SITE_URL}/lancamentos`);
+      expect(getMarkdownAlternateHref()).toBe(`${SITE_URL}/lancamentos.md`);
 
       expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/lancamentos`);
       expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
@@ -328,6 +337,7 @@ describe('SeoService', () => {
       expect(getMetaContent('name="description"')).toBe(expectedDescription);
       expect(getMetaContent('name="robots"')).toBe('index, follow');
       expect(getCanonicalHref()).toBe(`${SITE_URL}/bairros`);
+      expect(getMarkdownAlternateHref()).toBe(`${SITE_URL}/bairros.md`);
 
       expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/bairros`);
       expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
@@ -358,6 +368,7 @@ describe('SeoService', () => {
 
         expect(getMetaContent('name="robots"')).toBe('index, follow');
         expect(getCanonicalHref()).toBe(`${SITE_URL}/lancamentos/${lancamento.slug}`);
+        expect(getMarkdownAlternateHref()).toBe(`${SITE_URL}/lancamentos/${lancamento.slug}.md`);
         expect(getMetaContent('property="og:url"')).toBe(
           `${SITE_URL}/lancamentos/${lancamento.slug}`,
         );
@@ -430,6 +441,7 @@ describe('SeoService', () => {
       expect(getMetaContent('name="description"')).toBe(expectedDescription);
       expect(getMetaContent('name="robots"')).toBe('index, follow');
       expect(getCanonicalHref()).toBe(`${SITE_URL}/privacidade`);
+      expect(getMarkdownAlternateHref()).toBe(`${SITE_URL}/privacidade.md`);
       expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/privacidade`);
       expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
       expect(getMetaContent('property="og:description"')).toBe(expectedDescription);
@@ -463,6 +475,7 @@ describe('SeoService', () => {
       expect(getMetaContent('name="description"')).toBe(expectedDescription);
       expect(getMetaContent('name="robots"')).toBe('index, follow');
       expect(getCanonicalHref()).toBe(`${SITE_URL}/termos`);
+      expect(getMarkdownAlternateHref()).toBe(`${SITE_URL}/termos.md`);
       expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/termos`);
       expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
       expect(getMetaContent('property="og:description"')).toBe(expectedDescription);
@@ -491,6 +504,7 @@ describe('SeoService', () => {
 
         expect(getMetaContent('name="robots"')).toBe('index, follow');
         expect(getCanonicalHref()).toBe(`${SITE_URL}/bairros/${bairro.slug}`);
+        expect(getMarkdownAlternateHref()).toBe(`${SITE_URL}/bairros/${bairro.slug}.md`);
         expect(getMetaContent('property="og:url"')).toBe(`${SITE_URL}/bairros/${bairro.slug}`);
         expect(getMetaContent('property="og:title"')).toBe(bairro.tituloSeo);
         expect(getMetaContent('property="og:description"')).toBe(bairro.descricaoSeo);
@@ -602,9 +616,13 @@ describe('SeoService', () => {
       expect(getMetaContent('property="og:image:type"')).toBeNull();
       expect(getMetaContent('name="twitter:image:alt"')).toBeNull();
       expect(getCanonicalHref()).toBeNull();
+      expect(getMarkdownAlternateHref()).toBeNull();
       expect(document.head.querySelectorAll('meta[property^="og:"]')).toHaveLength(0);
       expect(document.head.querySelectorAll('meta[name^="twitter:"]')).toHaveLength(0);
       expect(document.head.querySelectorAll('link[rel="canonical"]')).toHaveLength(0);
+      expect(
+        document.head.querySelectorAll('link[rel="alternate"][type="text/markdown"]'),
+      ).toHaveLength(0);
     });
   });
 
@@ -629,6 +647,9 @@ describe('SeoService', () => {
       );
       expect(getMetaContent('name="twitter:card"')).toBe('summary_large_image');
       expect(getCanonicalHref()).toBe(`${SITE_URL}/comparar?comparar=prime-view,horizon`);
+      expect(getMarkdownAlternateHref()).toBe(
+        `${SITE_URL}/comparar.md?comparar=prime-view,horizon`,
+      );
 
       const graph = getSingleJsonLdGraph();
       const webPage = graph.find((node) => node['@type'] === 'WebPage');
