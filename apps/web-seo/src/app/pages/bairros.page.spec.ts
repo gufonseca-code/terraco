@@ -326,6 +326,19 @@ describe('BairrosPageComponent', () => {
     expect(Object.keys(deferData)).toHaveLength(3);
     expect(html).toMatch(/<app-bairro-decision-profile-cta\b[^>]*ngb="d\d+"/);
     expect(html).toMatch(/<app-footer\b[^>]*ngb="d\d+"/);
+
+    // Only the first mobile rail card renders <img> in SSR; off-screen cards keep skeleton + links
+    const ssrCardImgs = (html.match(/<img\b[^>]*>/gi) ?? []).filter((img) =>
+      img.includes('/images/lancamentos/'),
+    );
+    expect(ssrCardImgs).toHaveLength(1);
+    expect(ssrCardImgs[0]).toContain('fetchpriority="high"');
+    expect(ssrCardImgs[0]).toContain('(max-width: 767px) 320px');
+    expect(html).toContain('terraco-skeleton');
+    for (const bairro of BAIRROS_BH) {
+      expect(html).toContain(`/bairros/${bairro.slug}`);
+      expect(html).toContain(bairro.nome);
+    }
   });
 
   it('shows a neutral loading pill instead of Pré-lançamento while launches load', async () => {

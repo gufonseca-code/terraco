@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T03:55:53.088Z",
+  "generatedAt": "2026-12-10T23:54:03.954Z",
   "projectId": "terraco-a5ff7",
   "bucket": "terraco-a5ff7.firebasestorage.app",
   "mode": "local",
@@ -15,6 +15,7 @@
         "webpBytes": 62026,
         "variants": [
           400,
+          480,
           640
         ]
       },
@@ -29,6 +30,7 @@
           "webpBytes": 266224,
           "variants": [
             400,
+            480,
             640,
             800,
             1200
@@ -44,6 +46,7 @@
           "webpBytes": 86558,
           "variants": [
             400,
+            480,
             640,
             800,
             1200
@@ -59,6 +62,7 @@
           "webpBytes": 125348,
           "variants": [
             400,
+            480,
             640,
             800,
             1200
@@ -85,7 +89,8 @@
           "originalBytes": 9996,
           "webpBytes": 7032,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -108,6 +113,7 @@
           "webpBytes": 34052,
           "variants": [
             400,
+            480,
             640,
             800
           ]
@@ -136,7 +142,8 @@
         "originalBytes": 24494,
         "webpBytes": 25980,
         "variants": [
-          400
+          400,
+          480
         ]
       },
       "gallery": [
@@ -149,7 +156,8 @@
           "originalBytes": 27152,
           "webpBytes": 24478,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -161,7 +169,8 @@
           "originalBytes": 17940,
           "webpBytes": 16178,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -185,7 +194,8 @@
           "originalBytes": 21574,
           "webpBytes": 19056,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -197,7 +207,8 @@
           "originalBytes": 20098,
           "webpBytes": 17906,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -221,7 +232,8 @@
           "originalBytes": 14654,
           "webpBytes": 13494,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -233,7 +245,8 @@
           "originalBytes": 15468,
           "webpBytes": 13486,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -245,7 +258,8 @@
           "originalBytes": 43048,
           "webpBytes": 39830,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -257,7 +271,8 @@
           "originalBytes": 21560,
           "webpBytes": 18448,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -269,7 +284,8 @@
           "originalBytes": 41720,
           "webpBytes": 39526,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -293,7 +309,8 @@
           "originalBytes": 66994,
           "webpBytes": 61644,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -305,7 +322,8 @@
           "originalBytes": 27400,
           "webpBytes": 27276,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -317,7 +335,8 @@
           "originalBytes": 35716,
           "webpBytes": 32656,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -329,7 +348,8 @@
           "originalBytes": 30330,
           "webpBytes": 29738,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -341,7 +361,8 @@
           "originalBytes": 30774,
           "webpBytes": 28602,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -353,7 +374,8 @@
           "originalBytes": 50232,
           "webpBytes": 44866,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -365,7 +387,8 @@
           "originalBytes": 40104,
           "webpBytes": 36368,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -389,7 +412,8 @@
           "originalBytes": 15738,
           "webpBytes": 14134,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -401,7 +425,8 @@
           "originalBytes": 20928,
           "webpBytes": 18300,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -413,7 +438,8 @@
           "originalBytes": 30174,
           "webpBytes": 29956,
           "variants": [
-            400
+            400,
+            480
           ]
         }
       ],
@@ -487,7 +513,8 @@
           "originalBytes": 12418,
           "webpBytes": 12436,
           "variants": [
-            400
+            400,
+            480
           ]
         }
       ],
@@ -505,6 +532,7 @@
         "webpBytes": 36562,
         "variants": [
           400,
+          480,
           640
         ]
       },
@@ -519,6 +547,7 @@
           "webpBytes": 118138,
           "variants": [
             400,
+            480,
             640,
             800,
             1200
@@ -534,6 +563,7 @@
           "webpBytes": 68348,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -547,6 +577,7 @@
           "webpBytes": 39432,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -560,6 +591,7 @@
           "webpBytes": 69474,
           "variants": [
             400,
+            480,
             640,
             800,
             1200
@@ -575,6 +607,7 @@
           "webpBytes": 293642,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -588,6 +621,7 @@
           "webpBytes": 147850,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -601,6 +635,7 @@
           "webpBytes": 33340,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -614,6 +649,7 @@
           "webpBytes": 190210,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -627,6 +663,7 @@
           "webpBytes": 73760,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -640,6 +677,7 @@
           "webpBytes": 42346,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -653,6 +691,7 @@
           "webpBytes": 34374,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -666,6 +705,7 @@
           "webpBytes": 38420,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -679,6 +719,7 @@
           "webpBytes": 103286,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -692,6 +733,7 @@
           "webpBytes": 31994,
           "variants": [
             400,
+            480,
             640,
             800
           ]
@@ -706,6 +748,7 @@
           "webpBytes": 69234,
           "variants": [
             400,
+            480,
             640,
             800
           ]
@@ -720,6 +763,7 @@
           "webpBytes": 100762,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -733,6 +777,7 @@
           "webpBytes": 341946,
           "variants": [
             400,
+            480,
             640,
             800,
             1200
@@ -748,6 +793,7 @@
           "webpBytes": 96930,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -761,6 +807,7 @@
           "webpBytes": 69650,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -774,6 +821,7 @@
           "webpBytes": 90970,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -787,6 +835,7 @@
           "webpBytes": 45236,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -800,6 +849,7 @@
           "webpBytes": 139968,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -813,6 +863,7 @@
           "webpBytes": 92830,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -826,6 +877,7 @@
           "webpBytes": 159644,
           "variants": [
             400,
+            480,
             640,
             800,
             1200
@@ -841,6 +893,7 @@
           "webpBytes": 103654,
           "variants": [
             400,
+            480,
             640,
             800,
             1200
@@ -856,6 +909,7 @@
           "webpBytes": 283926,
           "variants": [
             400,
+            480,
             640
           ]
         }
@@ -871,6 +925,7 @@
           "webpBytes": 22626,
           "variants": [
             400,
+            480,
             640,
             800,
             1200
@@ -885,7 +940,8 @@
           "originalBytes": 22814,
           "webpBytes": 19582,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -898,6 +954,7 @@
           "webpBytes": 39038,
           "variants": [
             400,
+            480,
             640,
             800,
             1200
@@ -913,6 +970,7 @@
           "webpBytes": 35750,
           "variants": [
             400,
+            480,
             640,
             800,
             1200
@@ -928,6 +986,7 @@
           "webpBytes": 33712,
           "variants": [
             400,
+            480,
             640,
             800,
             1200
@@ -942,7 +1001,8 @@
           "originalBytes": 16126,
           "webpBytes": 15874,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -955,6 +1015,7 @@
           "webpBytes": 27634,
           "variants": [
             400,
+            480,
             640,
             800,
             1200
@@ -974,7 +1035,8 @@
         "originalBytes": 20302,
         "webpBytes": 21760,
         "variants": [
-          400
+          400,
+          480
         ]
       },
       "gallery": [
@@ -988,6 +1050,7 @@
           "webpBytes": 98390,
           "variants": [
             400,
+            480,
             640,
             800
           ]
@@ -1002,6 +1065,7 @@
           "webpBytes": 36740,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -1015,6 +1079,7 @@
           "webpBytes": 30490,
           "variants": [
             400,
+            480,
             640,
             800
           ]
@@ -1029,6 +1094,7 @@
           "webpBytes": 36234,
           "variants": [
             400,
+            480,
             640,
             800
           ]
@@ -1043,6 +1109,7 @@
           "webpBytes": 53166,
           "variants": [
             400,
+            480,
             640,
             800
           ]
@@ -1057,6 +1124,7 @@
           "webpBytes": 99426,
           "variants": [
             400,
+            480,
             640,
             800
           ]
@@ -1071,6 +1139,7 @@
           "webpBytes": 110110,
           "variants": [
             400,
+            480,
             640,
             800
           ]
@@ -1085,6 +1154,7 @@
           "webpBytes": 203596,
           "variants": [
             400,
+            480,
             640,
             800
           ]
@@ -1109,6 +1179,7 @@
           "webpBytes": 33614,
           "variants": [
             400,
+            480,
             640,
             800
           ]
@@ -1123,6 +1194,7 @@
           "webpBytes": 22812,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -1146,6 +1218,7 @@
           "webpBytes": 34898,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -1159,6 +1232,7 @@
           "webpBytes": 105874,
           "variants": [
             400,
+            480,
             640,
             800
           ]
@@ -1185,6 +1259,7 @@
           "webpBytes": 45022,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -1198,6 +1273,7 @@
           "webpBytes": 68268,
           "variants": [
             400,
+            480,
             640,
             800
           ]
@@ -1211,7 +1287,8 @@
           "originalBytes": 87924,
           "webpBytes": 74262,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -1224,6 +1301,7 @@
           "webpBytes": 32872,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -1237,6 +1315,7 @@
           "webpBytes": 39396,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -1250,6 +1329,7 @@
           "webpBytes": 40508,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -1263,6 +1343,7 @@
           "webpBytes": 158012,
           "variants": [
             400,
+            480,
             640,
             800
           ]
@@ -1289,6 +1370,7 @@
           "webpBytes": 18364,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -1301,7 +1383,8 @@
           "originalBytes": 21180,
           "webpBytes": 18470,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -1314,6 +1397,7 @@
           "webpBytes": 22524,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -1358,7 +1442,8 @@
           "originalBytes": 27634,
           "webpBytes": 23212,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -1370,7 +1455,8 @@
           "originalBytes": 22828,
           "webpBytes": 19246,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -1382,7 +1468,8 @@
           "originalBytes": 23844,
           "webpBytes": 20252,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -1395,6 +1482,7 @@
           "webpBytes": 12550,
           "variants": [
             400,
+            480,
             640
           ]
         },
@@ -1407,7 +1495,8 @@
           "originalBytes": 24614,
           "webpBytes": 20708,
           "variants": [
-            400
+            400,
+            480
           ]
         },
         {
@@ -1420,6 +1509,7 @@
           "webpBytes": 15954,
           "variants": [
             400,
+            480,
             640
           ]
         }

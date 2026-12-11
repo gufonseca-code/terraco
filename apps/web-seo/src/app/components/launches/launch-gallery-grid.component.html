@@ -37,9 +37,11 @@
             : 'group relative h-[240px] w-auto max-w-[82vw] shrink-0 snap-start aspect-[var(--gallery-mobile-ratio)] overflow-hidden rounded-lg bg-surface text-left sm:h-[280px] md:h-auto md:w-full md:max-w-none md:aspect-[4/3]'
         "
       >
+        @let srcset = resolveImageSrcset(media.url);
         <img
           [ngSrc]="media.url"
-          ngSrcset="400w, 640w, 800w, 1200w"
+          [ngSrcset]="srcset!"
+          [disableOptimizedSrcset]="!srcset"
           sizes="(max-width: 390px) 82vw, (max-width: 767px) 320px, 33vw"
           [alt]="media.alt"
           fill

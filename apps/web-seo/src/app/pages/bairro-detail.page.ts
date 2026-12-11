@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { type Params, RouterLink } from '@angular/router';
+import { BAIRRO_HERO_IMAGE_SIZES, terracoImageSrcset } from '../app.config';
 import { BairroDetailSkeletonComponent } from '../components/bairros/bairro-detail-skeleton.component';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { LaunchMapComponent } from '../components/launches/launch-map.component';
@@ -31,6 +32,7 @@ import { BairrosService } from '../core/bairros.service';
 import { normalizeSearchText } from '../core/format.utils';
 import { type LancamentoSummary, isValidGeoCoordinates } from '../core/lancamentos.helpers';
 import { LancamentosService } from '../core/lancamentos.service';
+import { MobileRailImageGateDirective } from '../core/mobile-rail-image-gate.directive';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 import { type BairroInventory, resolveBairroInventory } from './bairros-index.helpers';
@@ -64,6 +66,7 @@ interface CatalogLinkTarget {
     InlineErrorRecoveryComponent,
     M3ButtonDirective,
     M3ChipDirective,
+    MobileRailImageGateDirective,
     SectionHandoffComponent,
     ViewTransitionDirective,
     RouterLink,
@@ -79,6 +82,7 @@ export class BairroDetailPageComponent {
 
   readonly slug = input<string>('');
   readonly boundaryAttempt = signal<number>(0);
+  readonly heroImageSizes = BAIRRO_HERO_IMAGE_SIZES;
 
   readonly bairro = computed(() => this.bairrosService.getBySlug(this.slug()));
   readonly isLoadingBairro = computed<boolean>(
@@ -243,5 +247,9 @@ export class BairroDetailPageComponent {
 
   retryLaunches(): void {
     void this.lancamentosService.retryList?.();
+  }
+
+  resolveImageSrcset(url: string): string | undefined {
+    return terracoImageSrcset(url);
   }
 }

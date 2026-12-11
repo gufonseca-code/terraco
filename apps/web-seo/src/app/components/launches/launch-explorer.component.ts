@@ -14,7 +14,13 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { BairrosService, LancamentosService, QUICK_NEIGHBORHOODS, UtmService } from '../../core';
+import {
+  BairrosService,
+  LancamentosService,
+  MobileRailImageGateDirective,
+  QUICK_NEIGHBORHOODS,
+  UtmService,
+} from '../../core';
 import { BreadcrumbComponent, type BreadcrumbItem } from '../shared/breadcrumb.component';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { FilterDropdownComponent } from '../shared/filter-dropdown.component';
@@ -61,6 +67,7 @@ type DropdownKey =
     M3GroupItemDirective,
     M3SearchBarComponent,
     MobileFilterSheetComponent,
+    MobileRailImageGateDirective,
     NeighborhoodGuidesNavComponent,
     TerracoIconComponent,
     ViewTransitionDirective,
@@ -416,16 +423,5 @@ export class LaunchExplorerComponent {
       (q) => (this.pendingUrlSearchSync = q),
       () => this.pendingUrlSearchSync,
     );
-    this.suppressInboundPromotion = true;
-    void this.router
-      .navigate([], {
-        relativeTo: this.route,
-        queryParams,
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      })
-      .finally(() => {
-        this.suppressInboundPromotion = false;
-      });
   }
 }

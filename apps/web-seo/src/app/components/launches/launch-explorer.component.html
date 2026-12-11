@@ -498,12 +498,15 @@
           data-testid="lancamentos-grid"
           class="terraco-mobile-rail mt-5 sm:mt-8 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
         >
-          @for (launch of filteredLancamentos(); track launch.slug) {
+          @for (launch of filteredLancamentos(); track launch.slug; let idx = $index) {
             <app-launch-card
+              #railGate="mobileRailGate"
+              [appMobileRailGate]="idx"
+              [renderImage]="railGate.shouldLoad()"
               class="terraco-mobile-rail-item"
               [launch]="launch"
               headingLevel="h2"
-              [priority]="$index === 0"
+              [priority]="idx === 0"
               [cardId]="$first ? 'resultados-lancamentos' : null"
             />
           }
@@ -625,8 +628,11 @@
             Lançamentos em bairros próximos
           </h2>
           <div class="terraco-mobile-rail mt-6 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8">
-            @for (launch of nearbyRecoveryLaunches(); track launch.slug) {
+            @for (launch of nearbyRecoveryLaunches(); track launch.slug; let idx = $index) {
               <app-launch-card
+                #railGate="mobileRailGate"
+                [appMobileRailGate]="idx"
+                [renderImage]="railGate.shouldLoad()"
                 class="terraco-mobile-rail-item"
                 [launch]="launch"
                 headingLevel="h3"

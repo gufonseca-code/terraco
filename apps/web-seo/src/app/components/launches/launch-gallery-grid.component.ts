@@ -1,5 +1,6 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { terracoImageSrcset } from '../../app.config';
 import { type LaunchMediaItem } from '../../core';
 import { M3ButtonDirective, M3MediaTileDirective } from '../shared/m3-tactile.directives';
 
@@ -20,6 +21,10 @@ export class LaunchGalleryGridComponent {
   readonly totalCount = input.required<number>();
 
   readonly openLightbox = output<number>();
+
+  resolveImageSrcset(url: string): string | undefined {
+    return terracoImageSrcset(url);
+  }
 
   isPortrait(media: LaunchMediaItem): boolean {
     const width = media.width;

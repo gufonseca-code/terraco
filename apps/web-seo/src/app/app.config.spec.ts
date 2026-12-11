@@ -5,7 +5,12 @@ import { type EnvironmentProviders, type Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { PreloadAllModules, PreloadingStrategy, Router, type Routes } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { appConfig, TERRACO_IMAGE_WIDTH_VARIANTS, terracoImageLoader } from './app.config';
+import {
+  appConfig,
+  TERRACO_IMAGE_WIDTH_VARIANTS,
+  terracoImageLoader,
+  terracoImageSrcset,
+} from './app.config';
 
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 const LAUNCH_IMAGES_DIR = path.join(PUBLIC_DIR, 'images/lancamentos');
@@ -128,9 +133,23 @@ describe('terracoImageLoader', () => {
     expect(
       terracoImageLoader({
         src: '/images/lancamentos/prime-view/cover.webp',
+        width: 450,
+      }),
+    ).toBe('/images/lancamentos/prime-view/cover-480w.webp');
+
+    expect(
+      terracoImageLoader({
+        src: '/images/lancamentos/prime-view/cover.webp',
         width: 500,
       }),
     ).toBe('/images/lancamentos/prime-view/cover-640w.webp');
+
+    expect(
+      terracoImageLoader({
+        src: '/images/lancamentos/horizon/cover.webp',
+        width: 480,
+      }),
+    ).toBe('/images/lancamentos/horizon/cover-480w.webp');
 
     expect(
       terracoImageLoader({
@@ -254,5 +273,26 @@ describe('terracoImageLoader', () => {
         expect(existsSync(variantFile), `Missing variant image: ${variantFile}`).toBe(true);
       }
     }
+  });
+});
+
+describe('terracoImageSrcset', () => {
+  it('advertises only generated width variants for each asset and omits unscaled fallbacks', () => {
+    expect(terracoImageSrcset('/images/lancamentos/prime-view/cover.webp')).toBe(
+      '400w, 480w, 640w',
+    );
+    expect(terracoImageSrcset('/images/lancamentos/horizon/cover.webp')).toBe('400w, 480w');
+    expect(terracoImageSrcset('/images/lancamentos/upside-square/cover.webp')).toBe('400w, 480w');
+    expect(terracoImageSrcset('/images/lancamentos/brumadinho-165/localizacao-prado.webp')).toBe(
+      '400w, 480w, 640w, 800w, 1200w',
+    );
+  });
+
+  it('returns undefined for assets without variants, unmapped paths, and remote URLs', () => {
+    expect(terracoImageSrcset('/images/lancamentos/brumadinho-165/layout-01.webp')).toBeUndefined();
+    expect(terracoImageSrcset('/images/lancamentos/unknown/missing.webp')).toBeUndefined();
+    expect(
+      terracoImageSrcset('https://firebasestorage.googleapis.com/v0/b/terraco/o/gallery.webp'),
+    ).toBeUndefined();
   });
 });

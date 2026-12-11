@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { BAIRRO_CARD_IMAGE_SIZES, terracoImageSrcset } from '../app.config';
 import { BairroDecisionProfileCtaComponent } from '../components/bairros/bairro-decision-profile-cta.component';
 import { PageShellComponent } from '../components/layout/page-shell.component';
 import {
@@ -21,6 +22,7 @@ import { ViewTransitionDirective } from '../components/shared/view-transition.di
 import { BairrosService } from '../core/bairros.service';
 import { type BairroMedia } from '../core/bairros.types';
 import { LancamentosService } from '../core/lancamentos.service';
+import { MobileRailImageGateDirective } from '../core/mobile-rail-image-gate.directive';
 import { SeoService } from '../core/seo.service';
 import {
   BAIRRO_FILTERS,
@@ -44,6 +46,7 @@ import {
     InlineErrorRecoveryComponent,
     M3ButtonDirective,
     M3ChipDirective,
+    MobileRailImageGateDirective,
     PageShellComponent,
     ViewTransitionDirective,
   ],
@@ -72,6 +75,7 @@ export class BairrosPageComponent {
     { label: 'Bairros' },
   ];
   readonly filters = BAIRRO_FILTERS;
+  readonly cardImageSizes = BAIRRO_CARD_IMAGE_SIZES;
 
   readonly selectedFilter = signal<BairroFilterId>('todos');
 
@@ -99,6 +103,10 @@ export class BairrosPageComponent {
 
   resolveMediaAlt(media: BairroMedia, bairroNome: string): string {
     return resolveBairroMediaAlt(media, bairroNome);
+  }
+
+  resolveImageSrcset(url: string): string | undefined {
+    return terracoImageSrcset(url);
   }
 
   setFilter(id: BairroFilterId): void {

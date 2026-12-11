@@ -2,7 +2,7 @@ import { IMAGE_LOADER } from '@angular/common';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { terracoImageLoader } from '../../app.config';
+import { LAUNCH_CARD_DEFAULT_SIZES, terracoImageLoader } from '../../app.config';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import { LaunchCardComponent } from './launch-card.component';
 
@@ -58,23 +58,55 @@ describe('LaunchCardComponent', () => {
       '[data-testid="lancamentos-cover-image"]',
     ) as HTMLImageElement | null;
     expect(coverImg).not.toBeNull();
-    expect(coverImg?.getAttribute('sizes')).toContain(
-      '(max-width: 405px) 82vw, (max-width: 767px) 332px, (max-width: 1023px) 50vw, 33vw',
-    );
-    expect(coverImg?.getAttribute('srcset')).toContain('400w');
-    expect(coverImg?.getAttribute('srcset')).toContain('640w');
+    expect(coverImg?.getAttribute('sizes')).toContain(LAUNCH_CARD_DEFAULT_SIZES);
+    const srcset = coverImg?.getAttribute('srcset') ?? '';
+    expect(srcset).toContain('400w');
+    expect(srcset).toContain('480w');
+    expect(srcset).toContain('640w');
+    expect(srcset).not.toContain(`${launch.imagem} `);
 
     const customFixture = TestBed.createComponent(LaunchCardComponent);
     customFixture.componentRef.setInput('launch', launch);
-    customFixture.componentRef.setInput('sizes', '(max-width: 639px) calc(100vw - 32px), 588px');
+    customFixture.componentRef.setInput('sizes', '(max-width: 639px) 320px, 588px');
     await customFixture.whenStable();
 
     const customCoverImg = customFixture.nativeElement.querySelector(
       '[data-testid="lancamentos-cover-image"]',
     ) as HTMLImageElement | null;
-    expect(customCoverImg?.getAttribute('sizes')).toContain(
-      '(max-width: 639px) calc(100vw - 32px), 588px',
-    );
+    expect(customCoverImg?.getAttribute('sizes')).toContain('(max-width: 639px) 320px, 588px');
+  });
+
+  it('never advertises unscaled cover.webp in srcset for 640px-native covers like horizon', async () => {
+    const horizon = LANCAMENTOS.find((item) => item.slug === 'horizon');
+    expect(horizon).toBeDefined();
+    if (!horizon) return;
+
+    fixture.componentRef.setInput('launch', horizon);
+    await fixture.whenStable();
+
+    const coverImg = fixture.nativeElement.querySelector(
+      '[data-testid="lancamentos-cover-image"]',
+    ) as HTMLImageElement | null;
+    const srcset = coverImg?.getAttribute('srcset') ?? '';
+    expect(srcset).toContain('/images/lancamentos/horizon/cover-400w.webp 400w');
+    expect(srcset).toContain('/images/lancamentos/horizon/cover-480w.webp 480w');
+    expect(srcset).not.toContain('/images/lancamentos/horizon/cover.webp');
+  });
+
+  it('renders a skeleton placeholder without <img> when renderImage is false while preserving link and metadata', async () => {
+    const launch = LANCAMENTOS[0];
+    if (!launch) {
+      throw new Error('Expected LANCAMENTOS[0] fixture');
+    }
+    fixture.componentRef.setInput('launch', launch);
+    fixture.componentRef.setInput('renderImage', false);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="lancamentos-cover-image"]')).toBeNull();
+    expect(root.querySelector('.terraco-skeleton')).not.toBeNull();
+    expect(root.querySelector(`a[href="/lancamentos/${launch.slug}"]`)).not.toBeNull();
+    expect(root.textContent).toContain(launch.nome);
   });
 
   it('keeps only the favorite button on the cover photo and places the share button in the card footer', async () => {

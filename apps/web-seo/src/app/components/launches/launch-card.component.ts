@@ -8,6 +8,7 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LAUNCH_CARD_DEFAULT_SIZES, terracoImageSrcset } from '../../app.config';
 import { type LancamentoSummary, buildLaunchShareUrl, formatCurrencyBRL } from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
@@ -19,7 +20,7 @@ import {
 import { FavoriteButtonComponent } from './favorite-button.component';
 
 export const HOME_LEAD_IMAGE_SIZES =
-  '(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 588px';
+  '(max-width: 639px) 320px, (max-width: 1023px) calc(100vw - 48px), 588px';
 
 export interface LaunchThirdSpec {
   label: string;
@@ -71,27 +72,36 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
           class="relative z-[1] block h-full w-full rounded-lg"
           [attr.aria-label]="'Conhecer ' + item.nome"
         >
-          <span
-            [class.terraco-skeleton]="!coverImg.loaded()"
-            class="relative block h-full w-full overflow-hidden rounded-lg"
-          >
-            <img
-              #coverImg="appImageLoaded"
-              appImageLoaded
-              [appImageLoadedKey]="item.slug"
-              data-testid="lancamentos-cover-image"
-              [attr.data-slug]="item.slug"
-              [ngSrc]="item.imagem"
-              ngSrcset="400w, 640w, 800w, 1200w"
-              [sizes]="sizes()"
-              [alt]="item.imagemAlt"
-              fill
-              [priority]="priority()"
-              appViewTransition="launch-image"
-              [vtSlug]="item.slug"
-              class="terraco-media-zoom h-full w-full object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
-            />
-          </span>
+          @if (renderImage()) {
+            @let srcset = coverSrcset();
+            <span
+              [class.terraco-skeleton]="!coverImg.loaded()"
+              class="relative block h-full w-full overflow-hidden rounded-lg"
+            >
+              <img
+                #coverImg="appImageLoaded"
+                appImageLoaded
+                [appImageLoadedKey]="item.slug"
+                data-testid="lancamentos-cover-image"
+                [attr.data-slug]="item.slug"
+                [ngSrc]="item.imagem"
+                [ngSrcset]="srcset!"
+                [disableOptimizedSrcset]="!srcset"
+                [sizes]="sizes()"
+                [alt]="item.imagemAlt"
+                fill
+                [priority]="priority()"
+                appViewTransition="launch-image"
+                [vtSlug]="item.slug"
+                class="terraco-media-zoom h-full w-full object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+              />
+            </span>
+          } @else {
+            <span
+              class="terraco-skeleton relative block h-full w-full overflow-hidden rounded-lg"
+              aria-hidden="true"
+            ></span>
+          }
         </a>
 
         <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
@@ -219,11 +229,11 @@ export class LaunchCardComponent {
   readonly launch = input.required<LancamentoSummary>();
   readonly headingLevel = input<'h2' | 'h3' | 'h4'>('h2');
   readonly priority = input<boolean>(false);
-  readonly sizes = input<string>(
-    '(max-width: 405px) 82vw, (max-width: 767px) 332px, (max-width: 1023px) 50vw, 33vw',
-  );
+  readonly renderImage = input<boolean>(true);
+  readonly sizes = input<string>(LAUNCH_CARD_DEFAULT_SIZES);
   readonly cardId = input<string | null>(null);
 
+  readonly coverSrcset = computed(() => terracoImageSrcset(this.launch().imagem));
   readonly thirdSpec = computed(() => resolveLaunchThirdSpec(this.launch()));
   readonly shareUrl = computed(() => buildLaunchShareUrl(this.launch().slug, this.isBrowser));
 

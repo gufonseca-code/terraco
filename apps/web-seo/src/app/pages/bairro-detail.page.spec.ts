@@ -9,7 +9,7 @@ import {
 import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { terracoImageLoader } from '../app.config';
+import { BAIRRO_HERO_IMAGE_SIZES, terracoImageLoader } from '../app.config';
 import { bairrosRoutes } from '../bairros.routes';
 import { MAIN_CONTENT_ID } from '../components/layout/page-shell.component';
 import { BAIRROS_BH, type BairroGuide } from '../core/bairros.data';
@@ -148,10 +148,12 @@ describe('BairroDetailPageComponent', () => {
     expect(main).not.toBeNull();
     expect(heading?.textContent).toContain('Morar em Estoril, Belo Horizonte');
     expect(root.querySelector('app-not-found-page')).toBeNull();
-    expect(heroImg?.getAttribute('sizes')).toBe(
-      '(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), (max-width: 1280px) calc(100vw - 64px), 1216px',
-    );
-    expect(heroImg?.getAttribute('srcset')).toContain('400w');
+    expect(heroImg?.getAttribute('sizes')).toBe(BAIRRO_HERO_IMAGE_SIZES);
+    const heroSrcset = heroImg?.getAttribute('srcset') ?? '';
+    expect(heroSrcset).toContain('400w');
+    expect(heroSrcset).toContain('480w');
+    expect(heroSrcset).toContain('640w');
+    expect(heroSrcset).not.toContain('/images/lancamentos/prime-view/cover.webp');
     expect(heroImg?.getAttribute('fetchpriority')).toBe('high');
 
     const cardImgs = Array.from(
@@ -161,6 +163,8 @@ describe('BairroDetailPageComponent', () => {
     for (const cardImg of cardImgs) {
       expect(cardImg.getAttribute('fetchpriority')).not.toBe('high');
       expect(cardImg.getAttribute('loading')).toBe('lazy');
+      expect(cardImg.getAttribute('srcset')).toBe(heroSrcset);
+      expect(cardImg.getAttribute('sizes')).toContain('(max-width: 767px) 320px');
     }
 
     const { mains, headers, footers } = getTopLevelLandmarks(root);

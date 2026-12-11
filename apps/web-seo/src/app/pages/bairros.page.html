@@ -81,6 +81,8 @@
           @boundary {
             @for (row of filteredRows(); track row.bairro.slug; let idx = $index) {
               <article
+                #railGate="mobileRailGate"
+                [appMobileRailGate]="idx"
                 class="terraco-mobile-rail-item flex flex-col gap-4 md:grid md:gap-6 md:py-10 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-12"
               >
                 <div class="lg:col-span-5">
@@ -89,15 +91,24 @@
                       [routerLink]="['/bairros', row.bairro.slug]"
                       class="group relative block aspect-[16/10] overflow-hidden rounded-lg bg-surface"
                     >
-                      <img
-                        [ngSrc]="media.url"
-                        [alt]="resolveMediaAlt(media, row.bairro.nome)"
-                        fill
-                        sizes="(max-width: 405px) 82vw, (max-width: 767px) 332px, (max-width: 1023px) calc(100vw - 48px), 480px"
-                        ngSrcset="400w, 640w, 800w, 1200w"
-                        [priority]="idx === 0"
-                        class="terraco-media-zoom h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
-                      />
+                      @if (railGate.shouldLoad()) {
+                        @let srcset = resolveImageSrcset(media.url);
+                        <img
+                          [ngSrc]="media.url"
+                          [alt]="resolveMediaAlt(media, row.bairro.nome)"
+                          fill
+                          [sizes]="cardImageSizes"
+                          [ngSrcset]="srcset!"
+                          [disableOptimizedSrcset]="!srcset"
+                          [priority]="idx === 0"
+                          class="terraco-media-zoom h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+                        />
+                      } @else {
+                        <span
+                          class="terraco-skeleton block h-full w-full rounded-lg"
+                          aria-hidden="true"
+                        ></span>
+                      }
                       @if (hasVisibleCaption(media)) {
                         <span
                           class="pointer-events-none absolute bottom-3 left-3 inline-flex items-center rounded-pill bg-ink px-3 py-1 type-ui-meta font-normal text-ink-inverse"

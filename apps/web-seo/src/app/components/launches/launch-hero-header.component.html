@@ -27,13 +27,15 @@
                 : 'group relative aspect-[16/7] w-full min-w-0 overflow-hidden rounded-lg bg-surface sm:aspect-[16/10] lg:col-span-12'
             "
           >
+            @let srcset = heroSrcset();
             <img
               #heroImg="appImageLoaded"
               appImageLoaded
               [appImageLoadedKey]="item().slug"
               data-testid="launch-hero-image"
               [ngSrc]="item().imagem"
-              ngSrcset="400w, 640w, 800w, 1200w"
+              [ngSrcset]="srcset!"
+              [disableOptimizedSrcset]="!srcset"
               sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 50vw"
               [alt]="item().imagemAlt"
               fill

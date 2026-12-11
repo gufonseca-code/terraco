@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { LancamentosService, ScrollRevealDirective } from '../../core';
+import {
+  LancamentosService,
+  MobileRailImageGateDirective,
+  ScrollRevealDirective,
+} from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { InlineErrorRecoveryComponent } from '../shared/inline-error-recovery.component';
 import { HOME_LEAD_IMAGE_SIZES, LaunchCardComponent } from './launch-card.component';
@@ -18,6 +22,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
     InlineErrorRecoveryComponent,
     LaunchCardComponent,
     LaunchCardSkeletonComponent,
+    MobileRailImageGateDirective,
     ScrollRevealDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -137,8 +142,11 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
                   : 'terraco-no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto border-t border-border-subtle px-4 pt-8 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:mt-10 md:grid md:grid-cols-2 md:gap-8 md:overflow-visible md:px-0 md:pt-10 md:pb-0 lg:mt-8 lg:border-t-0 lg:pt-0'
               "
             >
-              @for (launch of secondaryLaunches(); track launch.slug) {
+              @for (launch of secondaryLaunches(); track launch.slug; let idx = $index) {
                 <app-launch-card
+                  #railGate="mobileRailGate"
+                  [appMobileRailGate]="idx"
+                  [renderImage]="railGate.shouldLoad()"
                   [launch]="launch"
                   headingLevel="h3"
                   class="w-[82vw] max-w-[332px] shrink-0 snap-start md:w-auto md:max-w-none"

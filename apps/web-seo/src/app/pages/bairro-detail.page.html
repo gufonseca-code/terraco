@@ -110,13 +110,15 @@
                 <div
                   class="relative aspect-[16/9] max-h-[460px] w-full overflow-hidden rounded-lg border border-border-subtle bg-surface sm:aspect-[21/9]"
                 >
+                  @let heroSrcset = resolveImageSrcset(media.url);
                   <img
                     [ngSrc]="media.url"
-                    ngSrcset="400w, 640w, 800w, 1200w"
+                    [ngSrcset]="heroSrcset!"
+                    [disableOptimizedSrcset]="!heroSrcset"
                     [alt]="media.alt"
                     fill
                     priority
-                    sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), (max-width: 1280px) calc(100vw - 64px), 1216px"
+                    [sizes]="heroImageSizes"
                     class="h-full w-full object-cover object-center"
                   />
                 </div>
@@ -270,8 +272,11 @@
                 <div
                   class="terraco-mobile-rail mt-8 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
                 >
-                  @for (launch of matchingLaunches(); track launch.slug) {
+                  @for (launch of matchingLaunches(); track launch.slug; let idx = $index) {
                     <app-launch-card
+                      #railGate="mobileRailGate"
+                      [appMobileRailGate]="idx"
+                      [renderImage]="railGate.shouldLoad()"
                       class="terraco-mobile-rail-item"
                       [launch]="launch"
                       headingLevel="h3"
@@ -305,8 +310,11 @@
                       <div
                         class="terraco-mobile-rail md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
                       >
-                        @for (launch of nearbyLaunches(); track launch.slug) {
+                        @for (launch of nearbyLaunches(); track launch.slug; let idx = $index) {
                           <app-launch-card
+                            #railGate="mobileRailGate"
+                            [appMobileRailGate]="idx"
+                            [renderImage]="railGate.shouldLoad()"
                             class="terraco-mobile-rail-item"
                             [launch]="launch"
                             headingLevel="h4"

@@ -9,6 +9,7 @@ import {
   output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { terracoImageSrcset } from '../../app.config';
 import {
   buildLaunchShareUrl,
   formatCurrencyBRL,
@@ -64,6 +65,7 @@ export class LaunchHeroHeaderComponent {
   readonly navigateToSection = output<{ event: MouseEvent; sectionId: string }>();
 
   readonly shareUrl = computed(() => buildLaunchShareUrl(this.item().slug, this.isBrowser));
+  readonly heroSrcset = computed(() => terracoImageSrcset(this.item().imagem));
 
   readonly breadcrumbs = computed<readonly BreadcrumbItem[]>(() => [
     { label: 'Início', route: '/' },

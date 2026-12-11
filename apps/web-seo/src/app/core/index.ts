@@ -20,3 +20,4 @@ export * from './toast.service';
 export * from './seo.service';
 export * from './viewport-insets.service';
 export * from './scroll-reveal.directive';
+export * from './mobile-rail-image-gate.directive';

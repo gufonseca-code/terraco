@@ -1,6 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { terracoImageSrcset } from '../../app.config';
 import { BairrosService, LancamentosService, QUICK_NEIGHBORHOODS } from '../../core';
 import { normalizeSearchText } from '../../core/format.utils';
 import { FavoriteButtonComponent } from '../launches/favorite-button.component';
@@ -103,6 +104,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                   class="relative z-[1] block h-full w-full overflow-hidden rounded-lg"
                   [attr.aria-label]="'Conhecer ' + lead.nome"
                 >
+                  @let leadSrcset = leadImageSrcset();
                   <img
                     #heroLeadImg="appImageLoaded"
                     appImageLoaded
@@ -110,7 +112,8 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     data-testid="hero-lead-cover-image"
                     [attr.data-slug]="lead.slug"
                     [ngSrc]="lead.imagem"
-                    ngSrcset="400w, 640w, 800w, 1200w"
+                    [ngSrcset]="leadSrcset!"
+                    [disableOptimizedSrcset]="!leadSrcset"
                     [sizes]="leadImageSizes"
                     [alt]="lead.imagemAlt"
                     fill
@@ -226,6 +229,10 @@ export class HeroSearchComponent {
   });
 
   readonly leadLaunch = computed(() => this.lancamentosService.lancamentos()[0] ?? null);
+  readonly leadImageSrcset = computed(() => {
+    const lead = this.leadLaunch();
+    return lead ? terracoImageSrcset(lead.imagem) : undefined;
+  });
   readonly leadThirdSpec = computed(() => {
     const lead = this.leadLaunch();
     return lead ? resolveLaunchThirdSpec(lead) : null;

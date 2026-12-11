@@ -34,7 +34,15 @@ import {
 
 const FREE_TIER_REGIONS = new Set(['us-central1', 'us-west1', 'us-east1']);
 const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.tiff']);
-const IMAGE_VARIANT_WIDTHS = [400, 640, 800, 1200];
+const IMAGE_VARIANT_WIDTHS = [400, 480, 640, 800, 1200];
+const COMPACT_VARIANT_MAX_BYTES = new Map([
+  [400, 30 * 1024],
+  [480, 36 * 1024],
+  [640, 44 * 1024],
+]);
+const COMPACT_VARIANT_START_QUALITY_CAP = 76;
+const COMPACT_VARIANT_MIN_QUALITY = 36;
+const COMPACT_VARIANT_QUALITY_STEP = 4;
 const VARIANT_FILENAME_RE = /-\d+w\.webp$/i;
 const PDF_EXTENSION = '.pdf';
 
@@ -388,6 +396,44 @@ async function emitOgJpeg({ sourcePath, outputRelPath, label, args, context }) {
   };
 }
 
+async function encodeImageWidthVariant(filePath, targetWidth, baseQuality) {
+  const maxBytes = COMPACT_VARIANT_MAX_BYTES.get(targetWidth);
+  if (!maxBytes) {
+    return sharp(filePath)
+      .rotate()
+      .resize({
+        width: targetWidth,
+        withoutEnlargement: true,
+        fit: 'inside',
+      })
+      .webp({ quality: baseQuality, effort: 5 })
+      .toBuffer({ resolveWithObject: true });
+  }
+
+  let currentQuality = Math.min(baseQuality, COMPACT_VARIANT_START_QUALITY_CAP);
+  let lastEncoded = null;
+
+  while (currentQuality >= COMPACT_VARIANT_MIN_QUALITY) {
+    const encoded = await sharp(filePath)
+      .rotate()
+      .resize({
+        width: targetWidth,
+        withoutEnlargement: true,
+        fit: 'inside',
+      })
+      .webp({ quality: currentQuality, effort: 6, smartSubsample: true })
+      .toBuffer({ resolveWithObject: true });
+
+    lastEncoded = encoded;
+    if (encoded.data.length <= maxBytes) {
+      return encoded;
+    }
+    currentQuality -= COMPACT_VARIANT_QUALITY_STEP;
+  }
+
+  return lastEncoded;
+}
+
 async function emitImageWidthVariants({
   filePath,
   sourceWidth,
@@ -404,15 +450,7 @@ async function emitImageWidthVariants({
       continue;
     }
 
-    const { data, info } = await sharp(filePath)
-      .rotate()
-      .resize({
-        width: targetWidth,
-        withoutEnlargement: true,
-        fit: 'inside',
-      })
-      .webp({ quality: args.quality, effort: 5 })
-      .toBuffer({ resolveWithObject: true });
+    const { data, info } = await encodeImageWidthVariant(filePath, targetWidth, args.quality);
 
     if (info.width >= sourceWidth) {
       continue;

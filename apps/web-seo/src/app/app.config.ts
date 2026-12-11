@@ -28,6 +28,24 @@ import { GENERATED_IMAGE_WIDTH_VARIANTS } from './image-variants.generated';
 export const TERRACO_IMAGE_WIDTH_VARIANTS: Readonly<Record<string, readonly number[]>> =
   GENERATED_IMAGE_WIDTH_VARIANTS;
 
+export const BAIRRO_HERO_IMAGE_SIZES =
+  '(max-width: 639px) 320px, (max-width: 1023px) calc(100vw - 48px), (max-width: 1280px) calc(100vw - 64px), 1216px';
+
+export const BAIRRO_CARD_IMAGE_SIZES =
+  '(max-width: 767px) 320px, (max-width: 1023px) calc(100vw - 48px), 480px';
+
+export const LAUNCH_CARD_DEFAULT_SIZES = '(max-width: 767px) 320px, (max-width: 1023px) 50vw, 33vw';
+
+export function terracoImageSrcset(src: string): string | undefined {
+  const variants = Object.hasOwn(TERRACO_IMAGE_WIDTH_VARIANTS, src)
+    ? TERRACO_IMAGE_WIDTH_VARIANTS[src]
+    : undefined;
+  if (!variants || variants.length === 0) {
+    return undefined;
+  }
+  return variants.map((width) => `${width}w`).join(', ');
+}
+
 export function terracoImageLoader(config: ImageLoaderConfig): string {
   if (typeof config.width === 'number' && config.width > 0) {
     const variants = Object.hasOwn(TERRACO_IMAGE_WIDTH_VARIANTS, config.src)
