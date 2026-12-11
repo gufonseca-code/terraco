@@ -325,7 +325,7 @@ describe('lancamentos.data helpers', () => {
       });
       expect(includedParking.map((item) => item.slug)).toEqual(['prime-view', 'horizon']);
 
-      // Included or optional parking surfaces Brumadinho 165 and Upside Square while excluding 'none'
+      // Included or optional parking surfaces Brumadinho 165 while excluding 'on-request' and 'none'
       const includedOrOptionalParking = filterLancamentos(
         '',
         'Todos',
@@ -339,7 +339,6 @@ describe('lancamentos.data helpers', () => {
       );
       expect(includedOrOptionalParking.map((item) => item.slug)).toEqual([
         'prime-view',
-        'upside-square',
         'horizon',
         'brumadinho-165',
       ]);

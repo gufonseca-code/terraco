@@ -1117,7 +1117,11 @@ export function filterLancamentos<T extends LancamentoSummary>(
       return false;
     }
 
-    if (parking === 'com-vaga-ou-opcional' && index.parkingPolicy === 'none') {
+    if (
+      parking === 'com-vaga-ou-opcional' &&
+      index.parkingPolicy !== 'included' &&
+      index.parkingPolicy !== 'optional'
+    ) {
       return false;
     }
 
