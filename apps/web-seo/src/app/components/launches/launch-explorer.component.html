@@ -132,7 +132,7 @@
               aria-label="Filtros ativos"
               data-testid="active-filter-chips"
             >
-              @if (searchQuery().trim(); as activeSearch) {
+              @for (chip of activeFilterChipItems(); track chip.key; let i = $index) {
                 <button
                   #activeFilterChip
                   type="button"
@@ -141,137 +141,11 @@
                   [active]="true"
                   animate.enter="terraco-chip-enter"
                   animate.leave="terraco-chip-leave"
-                  (click)="dismissActiveFilterChip($event, 'q')"
-                  [attr.aria-label]="'Remover filtro de busca ' + activeSearch"
+                  (click)="removeActiveFilterChip(chip.key, i)"
+                  [attr.aria-label]="chip.visibleLabel + ', remover filtro'"
                   class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
                 >
-                  <span>Busca: {{ activeSearch }}</span>
-                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
-                </button>
-              }
-
-              @if (bairroFilter().trim(); as activeBairro) {
-                <button
-                  #activeFilterChip
-                  type="button"
-                  appM3Chip
-                  tone="canvas"
-                  [active]="true"
-                  animate.enter="terraco-chip-enter"
-                  animate.leave="terraco-chip-leave"
-                  (click)="dismissActiveFilterChip($event, 'bairro')"
-                  [attr.aria-label]="'Remover filtro de bairro ' + activeBairro"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
-                >
-                  <span>Bairro: {{ activeBairro }}</span>
-                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
-                </button>
-              }
-
-              @if (tipologiaFilter() !== 'Todas') {
-                <button
-                  #activeFilterChip
-                  type="button"
-                  appM3Chip
-                  tone="canvas"
-                  [active]="true"
-                  animate.enter="terraco-chip-enter"
-                  animate.leave="terraco-chip-leave"
-                  (click)="dismissActiveFilterChip($event, 'tipologia')"
-                  [attr.aria-label]="'Remover filtro de tipologia ' + tipologiaFilter()"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
-                >
-                  <span>Tipologia: {{ tipologiaFilter() }}</span>
-                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
-                </button>
-              }
-
-              @if (activePresets().price; as activePrice) {
-                <button
-                  #activeFilterChip
-                  type="button"
-                  appM3Chip
-                  tone="canvas"
-                  [active]="true"
-                  animate.enter="terraco-chip-enter"
-                  animate.leave="terraco-chip-leave"
-                  (click)="dismissActiveFilterChip($event, 'price')"
-                  [attr.aria-label]="'Remover filtro de preço ' + activePrice"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
-                >
-                  <span>Preço: {{ activePrice }}</span>
-                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
-                </button>
-              }
-
-              @if (activePresets().area; as activeArea) {
-                <button
-                  #activeFilterChip
-                  type="button"
-                  appM3Chip
-                  tone="canvas"
-                  [active]="true"
-                  animate.enter="terraco-chip-enter"
-                  animate.leave="terraco-chip-leave"
-                  (click)="dismissActiveFilterChip($event, 'area')"
-                  [attr.aria-label]="'Remover filtro de metragem ' + activeArea.label"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
-                >
-                  <span>Metragem: {{ activeArea.shortLabel }}</span>
-                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
-                </button>
-              }
-
-              @if (activePresets().parking; as activeParking) {
-                <button
-                  #activeFilterChip
-                  type="button"
-                  appM3Chip
-                  tone="canvas"
-                  [active]="true"
-                  animate.enter="terraco-chip-enter"
-                  animate.leave="terraco-chip-leave"
-                  (click)="dismissActiveFilterChip($event, 'parking')"
-                  [attr.aria-label]="'Remover filtro de vagas ' + activeParking.label"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
-                >
-                  <span>Vagas: {{ activeParking.shortLabel }}</span>
-                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
-                </button>
-              }
-
-              @if (activePresets().delivery; as activeDelivery) {
-                <button
-                  #activeFilterChip
-                  type="button"
-                  appM3Chip
-                  tone="canvas"
-                  [active]="true"
-                  animate.enter="terraco-chip-enter"
-                  animate.leave="terraco-chip-leave"
-                  (click)="dismissActiveFilterChip($event, 'delivery')"
-                  [attr.aria-label]="'Remover filtro de entrega ' + activeDelivery"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
-                >
-                  <span>Entrega: {{ activeDelivery }}</span>
-                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
-                </button>
-              }
-
-              @if (objetivoFilter(); as objetivo) {
-                <button
-                  #activeFilterChip
-                  type="button"
-                  appM3Chip
-                  tone="canvas"
-                  [active]="true"
-                  animate.enter="terraco-chip-enter"
-                  animate.leave="terraco-chip-leave"
-                  (click)="dismissActiveFilterChip($event, 'objetivo')"
-                  [attr.aria-label]="'Remover filtro de objetivo ' + objetivo"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
-                >
-                  <span>Objetivo: {{ objetivo }}</span>
+                  <span>{{ chip.visibleLabel }}</span>
                   <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
                 </button>
               }

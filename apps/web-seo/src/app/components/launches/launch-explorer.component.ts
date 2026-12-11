@@ -77,8 +77,6 @@ export class LaunchExplorerComponent {
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly utmService = inject(UtmService);
-  private readonly searchUrlSync = h.createDebouncedTask();
-  private pendingUrlSearchSync: string | null = null;
 
   readonly lancamentos = this.lancamentosService.lancamentos;
   readonly breadcrumbs: readonly BreadcrumbItem[] = h.EXPLORER_BREADCRUMBS;
@@ -118,7 +116,6 @@ export class LaunchExplorerComponent {
     const slug = this.selectedLaunchSlug();
     return slug && this.filteredLancamentos().some((i) => i.slug === slug) ? slug : null;
   });
-
   readonly neighborhoodOptions = computed(() =>
     h.buildNeighborhoodOptions(this.quickNeighborhoods()),
   );
@@ -130,14 +127,12 @@ export class LaunchExplorerComponent {
       QUICK_NEIGHBORHOODS,
     ),
   );
-
   private readonly snapshot = computed(() => h.readExplorerFilterSnapshot(this.lancamentosService));
   readonly hasActiveNeighborhood = computed(() => this.bairroFilter().trim().length > 0);
   readonly selectedValues = computed(() =>
     h.buildExplorerSelectedValues(this.quickNeighborhoods(), this.snapshot()),
   );
   readonly activePresets = computed(() => h.buildExplorerActivePresets(this.snapshot()));
-
   readonly selectedNeighborhoodLabel = computed(
     () => `Bairro: ${this.selectedValues().neighborhood}`,
   );
@@ -156,6 +151,7 @@ export class LaunchExplorerComponent {
   readonly searchedTerm = computed(() => h.formatExplorerSearchedTerm(this.snapshot()));
   readonly emptyStateHeading = computed(() => h.formatExplorerEmptyStateHeading(this.snapshot()));
   readonly hasActiveFilters = computed(() => h.hasActiveExplorerFilters(this.snapshot()));
+  readonly activeFilterChipItems = computed(() => h.buildActiveFilterChips(this.snapshot()));
   readonly hasActiveFilterChips = computed(() => h.hasActiveFilterChips(this.snapshot()));
   readonly activeSheetFilterCount = computed(() => h.countActiveSheetFilters(this.snapshot()));
   readonly whatsappConciergeHref = computed(() =>
@@ -184,7 +180,6 @@ export class LaunchExplorerComponent {
           relaxationOptionCount: this.relaxationOptions().length,
         }),
   );
-
   private readonly searchBarRef = viewChild<M3SearchBarComponent>('searchBarRef');
   private readonly neighborhoodDropdownRef =
     viewChild<FilterDropdownComponent>('neighborhoodDropdownRef');
@@ -195,34 +190,22 @@ export class LaunchExplorerComponent {
   private readonly activeFilterChips =
     viewChildren<ElementRef<HTMLButtonElement>>('activeFilterChip');
   private readonly pendingChipFocusIndex = signal<number | null>(null);
-  private suppressInboundPromotion = false;
+  private readonly urlSync = h.createExplorerUrlSync({
+    router: this.router,
+    route: this.route,
+    service: this.lancamentosService,
+    isBrowser: this.isBrowser,
+    searchInput: this.searchInput,
+    viewMode: this.viewMode,
+    snapshot: () => this.snapshot(),
+    knownNeighborhoodNames: () => this.knownNeighborhoodNames(),
+  });
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.searchUrlSync.cancel());
-
-    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((map) => {
-      const result = h.applyExplorerQueryParamSync(map, this.lancamentosService, {
-        currentInput: this.searchInput(),
-        pendingSyncedQ: this.pendingUrlSearchSync,
-        hasPendingDebounce: this.searchUrlSync.isPending(),
-      });
-      this.pendingUrlSearchSync = result.nextPendingSyncedQ;
-      if (result.shouldOverwriteInput) {
-        this.searchUrlSync.cancel();
-        this.searchInput.set(result.parsed.q);
-      }
-      this.viewMode.set(result.parsed.visao);
-      const rawParsed = h.parseExplorerQueryParams(map);
-      const { params: parsed, promoted } = this.suppressInboundPromotion
-        ? { params: rawParsed, promoted: false }
-        : h.promoteNeighborhoodQueryParam(rawParsed, this.knownNeighborhoodNames());
-      h.applyExplorerParamsToService(this.lancamentosService, parsed);
-      this.searchInput.set(parsed.q);
-      this.viewMode.set(parsed.visao);
-      if (promoted && this.isBrowser) {
-        this.syncQueryParams({ q: '', bairro: parsed.bairro });
-      }
-    });
+    this.destroyRef.onDestroy(() => this.urlSync.cancel());
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed())
+      .subscribe((map) => this.urlSync.handleQueryParamMap(map));
 
     afterRenderEffect(() => {
       const removedIndex = this.pendingChipFocusIndex();
@@ -259,27 +242,20 @@ export class LaunchExplorerComponent {
   onSearchInputChange(term: string): void {
     this.searchInput.set(term);
     this.lancamentosService.setSearchQuery(term);
-    if (this.isBrowser) {
-      this.searchUrlSync.schedule(
-        () => this.syncQueryParams({ q: this.searchInput().trim() }),
-        SEARCH_URL_SYNC_DEBOUNCE_MS,
-      );
-    }
+    this.urlSync.scheduleSearchSync(SEARCH_URL_SYNC_DEBOUNCE_MS);
   }
 
   closeOtherMenus(except?: DropdownKey): void {
-    h.closeDropdownStates(
-      {
-        neighborhood: this.neighborhoodMenuOpen,
-        tipologia: this.tipologiaMenuOpen,
-        price: this.priceMenuOpen,
-        area: this.areaMenuOpen,
-        parking: this.parkingMenuOpen,
-        delivery: this.deliveryMenuOpen,
-        sort: this.sortMenuOpen,
-      },
-      except,
-    );
+    const menus: Record<DropdownKey, typeof this.neighborhoodMenuOpen> = {
+      neighborhood: this.neighborhoodMenuOpen,
+      tipologia: this.tipologiaMenuOpen,
+      price: this.priceMenuOpen,
+      area: this.areaMenuOpen,
+      parking: this.parkingMenuOpen,
+      delivery: this.deliveryMenuOpen,
+      sort: this.sortMenuOpen,
+    };
+    h.closeDropdownStates(menus, except);
   }
 
   openMobileFilters(): void {
@@ -287,11 +263,9 @@ export class LaunchExplorerComponent {
     this.mobileFiltersOpen.set(true);
   }
 
-  dismissActiveFilterChip(event: Event, key: h.ActiveFilterChipKey): void {
-    const chips = this.activeFilterChips().map((ref) => ref.nativeElement);
-    const removedIndex = h.findDismissedChipIndex(event, chips);
+  removeActiveFilterChip(key: h.ActiveFilterChipKey, index: number): void {
     h.applyActiveFilterChipDismissal(key, this);
-    this.pendingChipFocusIndex.set(removedIndex);
+    this.pendingChipFocusIndex.set(index >= 0 ? index : 0);
   }
 
   selectNeighborhoodOption(bairro: string, focusTrigger = true): void {
@@ -312,53 +286,32 @@ export class LaunchExplorerComponent {
   selectParkingOption = (value: string): void => this.commitPresetOption('parking', value);
   selectDeliveryOption = (value: string): void => this.commitPresetOption('delivery', value);
   selectSortOption = (value: string): void => this.commitPresetOption('sort', value);
-
-  onSearchSubmitted(term: string): void {
-    const trimmed = term.trim();
-    this.searchInput.set(trimmed);
-    this.lancamentosService.setActiveFilter('Todos');
-    this.lancamentosService.setSearchQuery(trimmed);
-    this.syncQueryParams({ q: trimmed });
-  }
-
-  onAutocompleteNeighborhoodSelected(bairro: string): void {
-    const trimmed = bairro.trim();
-    this.searchInput.set('');
-    this.lancamentosService.setActiveFilter('Todos');
-    this.lancamentosService.setSearchQuery('');
-    this.lancamentosService.setBairroFilter(trimmed);
-    this.syncQueryParams({ q: '', bairro: trimmed });
-  }
-
-  onAutocompleteLaunchSelected(launch: LaunchSuggestion): void {
-    const trimmedName = launch.name.trim();
-    this.searchInput.set(trimmedName);
-    this.lancamentosService.setActiveFilter('Todos');
-    this.lancamentosService.setSearchQuery(trimmedName);
-    const clearBairro = h.doesLaunchConflictWithBairro(this.bairroFilter(), launch.bairro);
-    if (clearBairro) this.lancamentosService.setBairroFilter('');
-    this.syncQueryParams(clearBairro ? { q: trimmedName, bairro: '' } : { q: trimmedName });
-  }
-
-  selectNeighborhood(bairro: string): void {
-    const trimmed = bairro.trim();
-    const activeQuery = this.searchInput().trim() || this.searchQuery().trim();
-    const shouldClearQuery = h.doesQueryConflictWithBairro(
-      activeQuery,
-      trimmed,
-      this.knownNeighborhoodNames(),
-      this.lancamentos(),
+  onSearchSubmitted = (term: string): void =>
+    this.syncQueryParams(h.commitSearchSubmission(this.lancamentosService, this.searchInput, term));
+  onAutocompleteNeighborhoodSelected = (bairro: string): void =>
+    this.syncQueryParams(
+      h.commitAutocompleteNeighborhoodSelection(this.lancamentosService, this.searchInput, bairro),
     );
-    this.lancamentosService.setActiveFilter('Todos');
-    this.lancamentosService.setBairroFilter(trimmed);
-    if (shouldClearQuery) {
-      this.searchInput.set('');
-      this.lancamentosService.setSearchQuery('');
-      this.syncQueryParams({ bairro: trimmed, q: '' });
-      return;
-    }
-    this.syncQueryParams({ bairro: trimmed });
-  }
+  onAutocompleteLaunchSelected = (launch: LaunchSuggestion): void =>
+    this.syncQueryParams(
+      h.commitAutocompleteLaunchSelection(
+        this.lancamentosService,
+        this.searchInput,
+        this.bairroFilter(),
+        launch,
+      ),
+    );
+  selectNeighborhood = (bairro: string): void =>
+    this.syncQueryParams(
+      h.commitNeighborhoodSelection(
+        this.lancamentosService,
+        this.searchInput,
+        this.searchInput().trim() || this.searchQuery().trim(),
+        bairro,
+        this.knownNeighborhoodNames(),
+        this.lancamentos(),
+      ),
+    );
 
   clearBairro(): void {
     this.lancamentosService.setBairroFilter('');
@@ -382,19 +335,13 @@ export class LaunchExplorerComponent {
     this.syncQueryParams({ objetivo: '' });
   }
 
-  applyRelaxation(key: h.FilterRelaxationKey): void {
+  applyRelaxation = (key: h.FilterRelaxationKey): void =>
     h.applyExplorerRelaxation(key, this, () => this.lancamentosService.setActiveFilter('Todos'));
-  }
-
-  retryLaunches = (): void => {
-    void this.lancamentosService.retryList?.();
-  };
+  retryLaunches = (): void => void this.lancamentosService.retryList?.();
 
   clearFilters(): void {
     this.closeOtherMenus();
-    this.searchInput.set('');
-    this.lancamentosService.setActiveFilter('Todos');
-    h.applyExplorerParamsToService(this.lancamentosService, h.DEFAULT_EXPLORER_PARAMS);
+    h.commitClearFilters(this.lancamentosService, this.searchInput);
     this.syncQueryParams(h.EMPTY_EXPLORER_QUERY_UPDATES);
     this.searchBarRef()?.focusInput();
   }
@@ -405,27 +352,6 @@ export class LaunchExplorerComponent {
   }
 
   private syncQueryParams(updates: h.ExplorerQueryParamUpdates): void {
-    this.searchUrlSync.cancel();
-    h.navigateExplorerQueryParams(
-      this.router,
-      this.route,
-      this.snapshot(),
-      this.searchInput(),
-      this.viewMode(),
-      updates,
-      (q) => (this.pendingUrlSearchSync = q),
-      () => this.pendingUrlSearchSync,
-    );
-    this.suppressInboundPromotion = true;
-    void this.router
-      .navigate([], {
-        relativeTo: this.route,
-        queryParams,
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      })
-      .finally(() => {
-        this.suppressInboundPromotion = false;
-      });
+    this.urlSync.sync(updates);
   }
 }

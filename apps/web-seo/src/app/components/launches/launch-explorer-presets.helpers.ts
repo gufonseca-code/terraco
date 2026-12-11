@@ -132,6 +132,41 @@ export function getSortOptionLabel(sortBy: LancamentoSortBy): string {
 export type ActiveFilterChipKey =
   'q' | 'bairro' | 'tipologia' | 'price' | 'area' | 'parking' | 'delivery' | 'objetivo';
 
+export interface ActiveFilterChip {
+  readonly key: ActiveFilterChipKey;
+  readonly visibleLabel: string;
+}
+
+export interface ActiveFilterChipState extends ExplorerSelectionSnapshot {
+  readonly searchQuery: string;
+  readonly objetivoFilter: string | null;
+}
+
+export function buildActiveFilterChips(state: ActiveFilterChipState): readonly ActiveFilterChip[] {
+  const chips: ActiveFilterChip[] = [];
+  const activeSearch = state.searchQuery.trim();
+  if (activeSearch) chips.push({ key: 'q', visibleLabel: `Busca: ${activeSearch}` });
+  const activeBairro = state.bairroFilter.trim();
+  if (activeBairro) chips.push({ key: 'bairro', visibleLabel: `Bairro: ${activeBairro}` });
+  if (state.tipologiaFilter !== 'Todas') {
+    chips.push({ key: 'tipologia', visibleLabel: `Tipologia: ${state.tipologiaFilter}` });
+  }
+  const activePrice = getPricePresetLabel(state.maxPriceFilter);
+  if (activePrice) chips.push({ key: 'price', visibleLabel: `Preço: ${activePrice}` });
+  const activeArea = getAreaPreset(state.minAreaFilter);
+  if (activeArea) chips.push({ key: 'area', visibleLabel: `Metragem: ${activeArea.shortLabel}` });
+  const activeParking = getParkingPreset(state.parkingFilter);
+  if (activeParking) {
+    chips.push({ key: 'parking', visibleLabel: `Vagas: ${activeParking.shortLabel}` });
+  }
+  const activeDelivery = getDeliveryPresetLabel(state.deliveryYearFilter);
+  if (activeDelivery) chips.push({ key: 'delivery', visibleLabel: `Entrega: ${activeDelivery}` });
+  if (state.objetivoFilter) {
+    chips.push({ key: 'objetivo', visibleLabel: `Objetivo: ${state.objetivoFilter}` });
+  }
+  return chips;
+}
+
 export interface ActiveFilterChipTarget {
   selectTipologia(tipologia: string): void;
   clearBairro(): void;
@@ -177,12 +212,6 @@ export function resolveExplorerFocusFallback(
     return mobileTrigger;
   }
   return doc.getElementById('explorer-search');
-}
-
-export function findDismissedChipIndex(event: Event, chips: readonly HTMLButtonElement[]): number {
-  const currentChip = event.currentTarget instanceof HTMLButtonElement ? event.currentTarget : null;
-  const index = currentChip ? chips.indexOf(currentChip) : 0;
-  return index >= 0 ? index : 0;
 }
 
 export interface ExplorerSelectionSnapshot {
