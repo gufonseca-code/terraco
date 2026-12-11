@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
+import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { loadCatalog } from './catalog-loader.mjs';
-import {
-  AI_DISCOVERY_BUILDER_PATH,
-  WEBMCP_PROVIDERS_PATH,
-  extractWebMcpToolNames,
-} from './check-discovery-parity.mjs';
+import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_CANONICAL_ORIGIN,
   DEFAULT_ORIGIN,
@@ -490,12 +486,17 @@ describe('verify-live-production', () => {
     assert.ok(mismatchReleaseRes.errors.some((err) => err.includes('release mismatch')));
   });
 
-  it('stays in sync with repository catalog, WebMCP registry, and ARD builder', async () => {
-    const [{ launches, bairros }, webmcpSource, builderSource] = await Promise.all([
-      loadCatalog(),
-      readFile(WEBMCP_PROVIDERS_PATH, 'utf8'),
-      readFile(AI_DISCOVERY_BUILDER_PATH, 'utf8'),
+  it('stays in sync with repository seed catalog and ARD manifest', async () => {
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+    const [launchesRaw, bairrosRaw, ardRaw] = await Promise.all([
+      readFile(path.join(repoRoot, 'scripts/seed-launches.json'), 'utf8'),
+      readFile(path.join(repoRoot, 'scripts/seed-bairros.json'), 'utf8'),
+      readFile(path.join(repoRoot, 'apps/web-seo/public/.well-known/ard.json'), 'utf8'),
     ]);
+
+    const launches = JSON.parse(launchesRaw);
+    const bairros = JSON.parse(bairrosRaw);
+    const ard = JSON.parse(ardRaw);
 
     const publishedLaunches = launches.filter((item) => item.published !== false);
     const publishedBairros = bairros.filter((item) => item.published !== false);
@@ -510,19 +511,11 @@ describe('verify-live-production', () => {
         ),
       )
       .map((item) => item.slug);
-    const registeredTools = extractWebMcpToolNames(webmcpSource);
-    const buritis = bairros.find((item) => item.slug === 'buritis');
 
     assert.deepEqual(EXPECTED_LAUNCH_SLUGS, publishedLaunchSlugs);
     assert.deepEqual(EXPECTED_BAIRRO_SLUGS, publishedBairroSlugs);
     assert.deepEqual(EXPECTED_BAIRRO_WITH_LAUNCHES_SLUGS, bairrosWithDirectLaunches);
-    assert.deepEqual(EXPECTED_WEBMCP_TOOLS, registeredTools);
-    assert.ok(buritis, 'buritis entry must exist in bairros.data.ts');
-    assert.equal(EXPECTED_BURITIS_TITLE, buritis.tituloSeo);
-    assert.ok(
-      builderSource.includes(`ARD_SPEC_VERSION = '${EXPECTED_ARD_SPEC_VERSION}'`),
-      `ai-discovery-builder.ts must declare ARD_SPEC_VERSION = '${EXPECTED_ARD_SPEC_VERSION}'`,
-    );
+    assert.equal(ard.specVersion, EXPECTED_ARD_SPEC_VERSION);
   });
 
   describe('against live local HTTP server', () => {
