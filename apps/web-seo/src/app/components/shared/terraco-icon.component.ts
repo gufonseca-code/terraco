@@ -22,7 +22,9 @@ export type TerracoIconName =
   | 'share'
   | 'sliders'
   | 'video'
-  | 'whatsapp';
+  | 'whatsapp'
+  | 'file-text'
+  | 'printer';
 
 export const ICON_SPRITE_PATH = '/images/icons-sprite.svg';
 

@@ -22,6 +22,7 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { loadCatalog } from './catalog-loader.mjs';
 import { parseCliArgs, ROOT_DIR } from './lib/script-utils.mjs';
@@ -297,6 +298,77 @@ function validateDirectFlow(launch, label, options, errors, warnings) {
   } else if (observacaoIsoDate) {
     errors.push(
       `${field('tabelaValidadeAte')}: observacao embeds validity date ${observacaoDateMatch[1]}/${observacaoDateMatch[2]}/${observacaoDateMatch[3]} without a structured tabelaValidadeAte: '${observacaoIsoDate}' field`,
+    );
+  }
+}
+
+export function validateFloorPlanPricing(launch, label, errors) {
+  if (!Array.isArray(launch?.plantas) || launch.plantas.length === 0) {
+    return;
+  }
+
+  const fluxo = launch?.fluxoDireto;
+  const hasFluxoBounds =
+    fluxo &&
+    typeof fluxo === 'object' &&
+    isFiniteNumber(fluxo.valorMinimo) &&
+    isFiniteNumber(fluxo.valorMaximo) &&
+    fluxo.valorMinimo > 0 &&
+    fluxo.valorMaximo >= fluxo.valorMinimo;
+
+  let pricedPlanCount = 0;
+
+  for (const [pIdx, planta] of launch.plantas.entries()) {
+    const planLabel = `${label}.plantas[${pIdx}]`;
+
+    if (planta?.precoAPartirDe !== undefined) {
+      if (!isFiniteNumber(planta.precoAPartirDe) || planta.precoAPartirDe <= 0) {
+        errors.push(
+          `${planLabel}.precoAPartirDe: must be a positive finite number (got ${planta.precoAPartirDe})`,
+        );
+      } else {
+        pricedPlanCount += 1;
+      }
+    }
+
+    const hasMin = planta?.precoFaixaMin !== undefined;
+    const hasMax = planta?.precoFaixaMax !== undefined;
+    if (hasMin || hasMax) {
+      if (
+        !isFiniteNumber(planta?.precoFaixaMin) ||
+        planta.precoFaixaMin <= 0 ||
+        !isFiniteNumber(planta?.precoFaixaMax) ||
+        planta.precoFaixaMax <= 0
+      ) {
+        errors.push(
+          `${planLabel}: precoFaixaMin (${planta?.precoFaixaMin}) and precoFaixaMax (${planta?.precoFaixaMax}) must both be positive finite numbers when either is provided`,
+        );
+      } else if (planta.precoFaixaMin > planta.precoFaixaMax) {
+        errors.push(
+          `${planLabel}: precoFaixaMin (${planta.precoFaixaMin}) cannot exceed precoFaixaMax (${planta.precoFaixaMax})`,
+        );
+      } else if (
+        hasFluxoBounds &&
+        (planta.precoFaixaMin < fluxo.valorMinimo || planta.precoFaixaMax > fluxo.valorMaximo)
+      ) {
+        errors.push(
+          `${planLabel}: precoFaixa [${planta.precoFaixaMin}, ${planta.precoFaixaMax}] falls outside fluxoDireto bounds [${fluxo.valorMinimo}, ${fluxo.valorMaximo}]`,
+        );
+      }
+    }
+  }
+
+  const isPublished = launch?.published !== false;
+  const hasHeroPrice = isFiniteNumber(launch?.precoAPartirDe) && launch.precoAPartirDe > 0;
+
+  if (
+    isPublished &&
+    hasHeroPrice &&
+    pricedPlanCount === 0 &&
+    !isNonEmptyString(launch?.precoStatus)
+  ) {
+    errors.push(
+      `${label}: published launch defines hero precoAPartirDe (${launch.precoAPartirDe}) but leaves all ${launch.plantas.length} floor plans without precoAPartirDe and omits a precoStatus rationale`,
     );
   }
 }
@@ -644,6 +716,7 @@ async function main() {
 
     assertNoBinaryOrBase64(launch, label, errors);
     validateDirectFlow(launch, label, options, errors, warnings);
+    validateFloorPlanPricing(launch, label, errors);
 
     queueImageCheck({
       owner: `${label}.cover`,
@@ -967,7 +1040,9 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error('Catalog integrity check crashed:', err);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error('Catalog integrity check crashed:', err);
+    process.exit(1);
+  });
+}

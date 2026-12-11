@@ -119,9 +119,13 @@
             <div
               class="type-ui-meta flex items-center justify-between gap-2 border-t border-border-subtle/70 pt-2"
             >
-              @if (plan.precoAPartirDe) {
+              @if (plan.precoAPartirDe; as preco) {
                 <span class="type-numeric font-medium text-ink">
-                  A partir de {{ formatPrice(plan.precoAPartirDe) }}
+                  A partir de {{ formatPrice(preco) }}
+                </span>
+              } @else if (getPlanPriceRange(plan); as range) {
+                <span class="type-numeric font-medium text-ink">
+                  Faixa {{ formatPrice(range.min) }} a {{ formatPrice(range.max) }}
                 </span>
               } @else {
                 <span class="font-normal text-ink-muted"> Valor sob consulta </span>
@@ -189,6 +193,11 @@
                 <dt>A partir de</dt>
                 <dd>{{ formatPrice(preco) }}</dd>
               </div>
+            } @else if (getPlanPriceRange(plan); as range) {
+              <div>
+                <dt>Faixa do empreendimento</dt>
+                <dd>{{ formatPrice(range.min) }} a {{ formatPrice(range.max) }}</dd>
+              </div>
             }
             @if (plan.entradaExemplo || plan.parcelaExemplo) {
               <div>
@@ -218,7 +227,7 @@
       [initialIndex]="lightboxIndex()"
       [isOpen]="lightboxOpen()"
       [openerElement]="lightboxOpener()"
-      downloadLabel="Baixar planta"
+      downloadLabel="Baixar imagem"
       (closed)="closeLightbox()"
     />
   }

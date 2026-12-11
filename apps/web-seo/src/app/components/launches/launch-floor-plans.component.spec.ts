@@ -132,7 +132,11 @@ describe('LaunchFloorPlansComponent', () => {
     const host = fixture.nativeElement as HTMLElement;
     const directWaLinksOutsideDisclosure = Array.from(
       host.querySelectorAll('a[href^="https://wa.me"]'),
-    ).filter((el) => !el.closest('[data-testid="floor-plan-visit-panel"][inert]'));
+    ).filter(
+      (el) =>
+        !el.closest('[data-testid="floor-plan-visit-panel"][inert]') &&
+        !el.matches('[data-testid="launch-book-request-action"]'),
+    );
     expect(directWaLinksOutsideDisclosure).toHaveLength(0);
     expect(host.textContent).not.toContain('O que você precisa agora:');
 
@@ -448,7 +452,7 @@ describe('LaunchFloorPlansComponent', () => {
     expect(reducedMotionActiveBorderRadius).toBeUndefined();
   });
 
-  it('renders a Baixar planta download anchor with slugified filename and updates when switching plans', async () => {
+  it('renders a labeled WebP download anchor with dimensions, slugified filename, and same-origin direct download', async () => {
     const fixture = setup();
     const component = fixture.componentInstance;
     await fixture.whenStable();
@@ -462,9 +466,10 @@ describe('LaunchFloorPlansComponent', () => {
     expect(downloadLink?.classList.contains('absolute')).toBe(false);
     expect(downloadLink?.getAttribute('href')).toBe('/images/plantas/studio-32.webp');
     expect(downloadLink?.getAttribute('download')).toBe('prime-view-studio-32-m2.webp');
-    expect(downloadLink?.getAttribute('target')).toBe('_blank');
-    expect(downloadLink?.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(downloadLink?.textContent).toContain('Baixar planta');
+    expect(downloadLink?.getAttribute('target')).toBeNull();
+    expect(downloadLink?.getAttribute('rel')).toBeNull();
+    expect(downloadLink?.textContent).toContain('Baixar imagem (WebP)');
+    expect(downloadLink?.textContent).toContain('1200×900 px');
 
     component.selectPlan('2q-64');
     await fixture.whenStable();
@@ -474,14 +479,35 @@ describe('LaunchFloorPlansComponent', () => {
     expect(component.lightboxOpen()).toBe(false);
   });
 
-  it('omits the documents block when bookUrl and plantasUrls are absent or empty', async () => {
+  it('always renders Materiais e documentos with printable sheet action and WhatsApp book request when bookUrl is empty', async () => {
     const fixture = setup({ ...MOCK_LAUNCH, bookUrl: undefined, plantasUrls: [] });
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('[data-testid="floor-plan-documents"]')).toBeNull();
+    const docsBlock = fixture.nativeElement.querySelector(
+      '[data-testid="floor-plan-documents"]',
+    ) as HTMLElement | null;
+    expect(docsBlock).not.toBeNull();
+    expect(docsBlock?.textContent).toContain('Materiais e documentos');
+
+    const printBtn = docsBlock?.querySelector<HTMLButtonElement>(
+      '[data-testid="floor-plan-print-sheet-action"]',
+    );
+    expect(printBtn?.textContent).toContain('Gerar ficha técnica (PDF)');
+
+    const bookRequestLink = docsBlock?.querySelector<HTMLAnchorElement>(
+      '[data-testid="launch-book-request-action"]',
+    );
+    expect(bookRequestLink).not.toBeNull();
+    expect(bookRequestLink?.textContent).toContain('Solicitar book oficial');
+    expect(decodeURIComponent(bookRequestLink?.href ?? '')).toContain('Prime View');
+
+    const statusNote = docsBlock?.querySelector<HTMLElement>(
+      '[data-testid="floor-plan-documents-status"]',
+    );
+    expect(statusNote?.textContent).toContain('Book da incorporadora em preparação');
   });
 
-  it('renders bookUrl and plantasUrls download links when populated', async () => {
+  it('renders bookUrl and plantasUrls download links with PDF badges when populated', async () => {
     const fixture = setup({
       ...MOCK_LAUNCH,
       bookUrl: 'https://storage.googleapis.com/terraco/prime-view/book-digital.pdf?alt=media',
@@ -502,12 +528,14 @@ describe('LaunchFloorPlansComponent', () => {
       '[data-testid="floor-plan-documents"]',
     ) as HTMLElement | null;
     expect(docsBlock).not.toBeNull();
+    expect(docsBlock?.querySelector('[data-testid="launch-book-request-action"]')).toBeNull();
 
     const bookLink = docsBlock?.querySelector(
       '[data-testid="launch-book-download"]',
     ) as HTMLAnchorElement | null;
     expect(bookLink).not.toBeNull();
     expect(bookLink?.textContent).toContain('Baixar book do empreendimento');
+    expect(bookLink?.textContent).toContain('PDF');
     expect(bookLink?.getAttribute('href')).toBe(
       'https://storage.googleapis.com/terraco/prime-view/book-digital.pdf?alt=media',
     );
@@ -521,6 +549,7 @@ describe('LaunchFloorPlansComponent', () => {
     expect(planDocLinks).toHaveLength(2);
 
     expect(planDocLinks[0]?.textContent).toContain('Caderno de plantas (PDF)');
+    expect(planDocLinks[0]?.textContent).toContain('PDF');
     expect(planDocLinks[0]?.getAttribute('href')).toBe(
       'https://storage.googleapis.com/terraco/prime-view/caderno-plantas.pdf',
     );
@@ -529,10 +558,102 @@ describe('LaunchFloorPlansComponent', () => {
     expect(planDocLinks[0]?.getAttribute('rel')).toBe('noopener noreferrer');
 
     expect(planDocLinks[1]?.textContent).toContain('Memorial descritivo');
+    expect(planDocLinks[1]?.textContent).toContain('PDF');
     expect(planDocLinks[1]?.getAttribute('href')).toBe(
       'https://storage.googleapis.com/terraco/prime-view/memorial.pdf',
     );
     expect(planDocLinks[1]?.getAttribute('download')).toBe('prime-view-memorial-descritivo.pdf');
+  });
+
+  it('shows launch price range and Simular esta faixa link when a plan lacks a fixed precoAPartirDe', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    const fixture = setup(primeView);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).not.toContain('Valor sob consulta');
+    expect(host.textContent).toContain('Faixa R$');
+
+    const rangeBox = host.querySelector('[data-testid="floor-plan-price-range"]');
+    expect(rangeBox).not.toBeNull();
+    expect(rangeBox?.textContent).toContain('484.676');
+    expect(rangeBox?.textContent).toContain('1.114.288');
+
+    const simLink = host.querySelector<HTMLAnchorElement>(
+      '[data-testid="floor-plan-simulate-range"]',
+    );
+    expect(simLink).not.toBeNull();
+    expect(simLink?.getAttribute('href')).toBe('#condicoes');
+    expect(simLink?.textContent).toContain('Simular esta faixa');
+  });
+
+  it('opens the client-side printable technical sheet with plan specs, price, and registration data', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    const fixture = setup(primeView);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const dialog = host.querySelector<HTMLDialogElement>(
+      '[data-testid="floor-plan-print-sheet-dialog"]',
+    );
+    expect(dialog).not.toBeNull();
+    dialog!.showModal = vi.fn(() => dialog!.setAttribute('open', ''));
+    dialog!.close = vi.fn(() => dialog!.removeAttribute('open'));
+
+    const printActionBtn = host.querySelector<HTMLButtonElement>(
+      '[data-testid="floor-plan-print-sheet-action"]',
+    );
+    printActionBtn!.click();
+    await fixture.whenStable();
+
+    expect(dialog!.showModal).toHaveBeenCalledTimes(1);
+    const sheetContent = host.querySelector<HTMLElement>(
+      '[data-testid="floor-plan-print-sheet-content"]',
+    );
+    expect(sheetContent).not.toBeNull();
+    expect(sheetContent?.textContent).toContain('Prime View');
+    expect(sheetContent?.textContent).toContain('Tipo 49,38 m²');
+    expect(sheetContent?.textContent).toContain('abril/2028');
+    expect(sheetContent?.textContent).toContain('167.015');
+
+    const sheetImg = host.querySelector<HTMLImageElement>(
+      '[data-testid="floor-plan-print-sheet-image"]',
+    );
+    expect(sheetImg?.getAttribute('src')).toBe(
+      '/images/lancamentos/prime-view/planta-tipo-49m2.webp',
+    );
+
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    try {
+      host
+        .querySelector<HTMLButtonElement>('[data-testid="floor-plan-print-sheet-print-btn"]')
+        ?.click();
+      expect(printSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      printSpy.mockRestore();
+    }
+
+    host
+      .querySelector<HTMLButtonElement>('[data-testid="floor-plan-print-sheet-close-btn"]')
+      ?.click();
+    await fixture.whenStable();
+    expect(dialog!.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('never renders Valor sob consulta across any published launch with hero pricing', async () => {
+    for (const launch of LANCAMENTOS) {
+      if (launch.published === false || !launch.precoAPartirDe || !launch.plantas?.length) continue;
+      const fixture = setup(launch);
+      await fixture.whenStable();
+      expect(
+        fixture.nativeElement.textContent,
+        `${launch.slug} should not show Valor sob consulta`,
+      ).not.toContain('Valor sob consulta');
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="floor-plan-documents"]'),
+        `${launch.slug} must render Materiais e documentos`,
+      ).not.toBeNull();
+    }
   });
 
   it('renders semantic hidden markup for all inactive floor plans including specs, payment examples, and lazy images', async () => {

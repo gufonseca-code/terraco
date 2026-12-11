@@ -124,12 +124,55 @@ export interface LaunchFloorPlan {
   unidades?: string;
   destaque?: string;
   precoAPartirDe?: number;
+  precoFaixaMin?: number;
+  precoFaixaMax?: number;
   entradaExemplo?: number;
   parcelaExemplo?: string;
   imagem: string;
   width: number;
   height: number;
   alt: string;
+}
+
+export interface FloorPlanPriceRange {
+  readonly min: number;
+  readonly max: number;
+}
+
+/**
+ * Resolve a faixa de preço verificada de uma planta: prioriza os limites próprios
+ * da planta (`precoFaixaMin`/`precoFaixaMax`) e faz fallback para a faixa oficial
+ * do simulador direto (`fluxoDireto.valorMinimo`/`valorMaximo`).
+ */
+export function resolveFloorPlanPriceRange(
+  plan: Pick<LaunchFloorPlan, 'precoFaixaMin' | 'precoFaixaMax'>,
+  launch: Pick<Lancamento, 'fluxoDireto'>,
+): FloorPlanPriceRange | null {
+  if (
+    typeof plan.precoFaixaMin === 'number' &&
+    typeof plan.precoFaixaMax === 'number' &&
+    Number.isFinite(plan.precoFaixaMin) &&
+    Number.isFinite(plan.precoFaixaMax) &&
+    plan.precoFaixaMin > 0 &&
+    plan.precoFaixaMax >= plan.precoFaixaMin
+  ) {
+    return { min: plan.precoFaixaMin, max: plan.precoFaixaMax };
+  }
+
+  const fluxo = launch.fluxoDireto;
+  if (
+    fluxo &&
+    typeof fluxo.valorMinimo === 'number' &&
+    typeof fluxo.valorMaximo === 'number' &&
+    Number.isFinite(fluxo.valorMinimo) &&
+    Number.isFinite(fluxo.valorMaximo) &&
+    fluxo.valorMinimo > 0 &&
+    fluxo.valorMaximo >= fluxo.valorMinimo
+  ) {
+    return { min: fluxo.valorMinimo, max: fluxo.valorMaximo };
+  }
+
+  return null;
 }
 
 export interface GeoCoordinates {
@@ -212,6 +255,7 @@ export interface Lancamento extends LancamentoSummary {
   registro?: string;
   entradaMinima?: number;
   precoMetroQuadrado?: string;
+  precoStatus?: string;
   corCapa: 'moss' | 'ipe' | 'guava';
   diferenciais: string[];
   pilares?: LaunchPilarGroup[];

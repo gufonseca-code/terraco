@@ -78,16 +78,16 @@
         <a
           [href]="media.url"
           [attr.download]="downloadFilename()"
-          target="_blank"
-          rel="noopener noreferrer"
+          [attr.target]="isCurrentImageSameOrigin() ? null : '_blank'"
+          [attr.rel]="isCurrentImageSameOrigin() ? null : 'noopener noreferrer'"
           data-testid="lightbox-download-action"
-          [attr.aria-label]="downloadLabel()"
+          [attr.aria-label]="resolvedDownloadLabel()"
           appM3Button
           variant="inverse"
           class="type-ui-meta inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 border border-ink-inverse/20 bg-ink/70 px-3 text-ink-inverse hover:border-ink-inverse/40 hover:bg-ink sm:px-4"
         >
           <app-icon name="download" svgClass="h-4 w-4 shrink-0" />
-          <span class="hidden sm:inline">{{ downloadLabel() }}</span>
+          <span class="hidden sm:inline">{{ resolvedDownloadLabel() }}</span>
         </a>
 
         <button

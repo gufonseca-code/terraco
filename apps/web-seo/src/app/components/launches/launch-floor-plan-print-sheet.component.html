@@ -1,0 +1,192 @@
+<dialog
+  #dialogRef
+  closedby="any"
+  [attr.aria-label]="dialogAriaLabel()"
+  (close)="onDialogClose()"
+  (appDialogBackdropDismiss)="close()"
+  [backdropTargets]="backdropTargets()"
+  data-testid="floor-plan-print-sheet-dialog"
+  class="terraco-modal-dialog terraco-print-sheet-dialog m-auto max-h-[92dvh] w-[min(100%-2rem,50rem)] overflow-y-auto rounded-lg border border-border-subtle bg-elevated p-0 text-ink shadow-floating"
+>
+  @if (isOpen()) {
+    <div
+      data-testid="floor-plan-print-sheet-toolbar"
+      class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-surface px-5 py-3.5 print:hidden sm:px-7"
+    >
+      <div class="min-w-0">
+        <p class="type-ui-label text-ink">Ficha técnica pronta para imprimir</p>
+        <p class="type-ui-meta text-ink-muted">
+          Use “Salvar como PDF” na janela de impressão do navegador.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          appM3Button
+          variant="ink"
+          (click)="onPrint()"
+          data-testid="floor-plan-print-sheet-print-btn"
+          class="type-ui-meta inline-flex min-h-[44px] items-center gap-2 px-4 py-2 font-medium lg:min-h-[38px]"
+        >
+          <app-icon name="printer" svgClass="h-4 w-4 shrink-0" />
+          <span>Imprimir / Salvar PDF</span>
+        </button>
+
+        <button
+          type="button"
+          autofocus
+          appM3Button
+          variant="icon"
+          (click)="close()"
+          aria-label="Fechar ficha técnica"
+          data-testid="floor-plan-print-sheet-close-btn"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-border-control bg-elevated text-ink hover:bg-surface-container lg:min-h-[38px] lg:min-w-[38px]"
+        >
+          <app-icon name="close" svgClass="h-4 w-4 shrink-0" />
+        </button>
+      </div>
+    </div>
+
+    <article
+      data-testid="floor-plan-print-sheet-content"
+      class="terraco-print-sheet space-y-6 p-6 sm:p-8"
+    >
+      <header
+        class="flex flex-col gap-3 border-b border-border-subtle pb-5 sm:flex-row sm:items-start sm:justify-between"
+      >
+        <div class="space-y-1">
+          <p class="type-ui-micro font-medium uppercase tracking-wider text-ink-muted">
+            Terraço · Ficha Técnica de Planta
+          </p>
+          <h2 class="type-display-lg text-ink">{{ item().nome }}</h2>
+          <p class="type-ui-label font-normal text-ink-muted">
+            {{ item().bairro }}, {{ item().cidade }}/{{ item().uf }} · {{ item().endereco }}
+          </p>
+          @if (item().construtora) {
+            <p class="type-ui-meta text-ink-muted">Incorporação: {{ item().construtora }}</p>
+          }
+        </div>
+
+        <div class="sm:text-right">
+          @if (plan().precoAPartirDe; as preco) {
+            <p class="type-ui-meta text-ink-muted">A partir de</p>
+            <p class="type-heading-md type-numeric text-ink">{{ formatPrice(preco) }}</p>
+          } @else if (priceRange(); as range) {
+            <p class="type-ui-meta text-ink-muted">Faixa do empreendimento</p>
+            <p class="type-heading-sm type-numeric text-ink">
+              {{ formatPrice(range.min) }} a {{ formatPrice(range.max) }}
+            </p>
+          } @else {
+            <p class="type-ui-meta text-ink-muted">Valor</p>
+            <p class="type-ui-label text-ink">Sob consulta</p>
+          }
+
+          @if (item().entrega) {
+            <p class="type-ui-meta type-numeric mt-1 text-ink-muted">
+              Entrega prevista: {{ item().entrega }}
+            </p>
+          }
+        </div>
+      </header>
+
+      <section class="space-y-3">
+        <div>
+          <h3 class="type-heading-md type-numeric text-ink">{{ plan().titulo }}</h3>
+          @if (plan().destaque || plan().unidades) {
+            <p class="type-ui-meta type-numeric mt-0.5 text-ink-muted">
+              {{ plan().destaque }}
+              @if (plan().destaque && plan().unidades) {
+                <span> · </span>
+              }
+              @if (plan().unidades) {
+                <span>{{ plan().unidades }}</span>
+              }
+            </p>
+          }
+        </div>
+
+        <figure
+          class="flex items-center justify-center rounded-md border border-border-subtle bg-canvas p-4"
+        >
+          <img
+            data-testid="floor-plan-print-sheet-image"
+            [src]="plan().imagem"
+            [alt]="plan().alt"
+            [attr.width]="plan().width"
+            [attr.height]="plan().height"
+            class="max-h-[380px] w-auto object-contain"
+          />
+        </figure>
+      </section>
+
+      <dl class="grid grid-cols-2 gap-4 border-y border-border-subtle py-4 sm:grid-cols-4">
+        <div>
+          <dt class="type-ui-meta text-ink-muted">Área privativa</dt>
+          <dd class="type-ui-label type-numeric mt-0.5 text-ink">{{ plan().metragem }}</dd>
+        </div>
+        <div>
+          <dt class="type-ui-meta text-ink-muted">Configuração</dt>
+          <dd class="type-ui-label type-numeric mt-0.5 text-ink">{{ plan().quartos }}</dd>
+        </div>
+        <div>
+          <dt class="type-ui-meta text-ink-muted">Banhos</dt>
+          <dd class="type-ui-label type-numeric mt-0.5 text-ink">{{ plan().banhos }}</dd>
+        </div>
+        <div>
+          <dt class="type-ui-meta text-ink-muted">Vagas</dt>
+          <dd class="type-ui-label type-numeric mt-0.5 text-ink">{{ item().vagas }}</dd>
+        </div>
+      </dl>
+
+      @if (plan().entradaExemplo || plan().parcelaExemplo || item().fluxoDireto) {
+        <section class="space-y-1.5">
+          <h4 class="type-ui-meta font-medium uppercase tracking-wider text-ink-muted">
+            Referência de pagamento
+          </h4>
+          @if (plan().entradaExemplo || plan().parcelaExemplo) {
+            <p class="type-ui-label type-numeric text-ink">
+              @if (plan().entradaExemplo; as entrada) {
+                Entrada {{ formatPrice(entrada) }}
+              }
+              @if (plan().entradaExemplo && plan().parcelaExemplo) {
+                <span> · </span>
+              }
+              @if (plan().parcelaExemplo) {
+                {{ plan().parcelaExemplo }}
+              }
+            </p>
+          } @else if (item().fluxoDireto; as fluxo) {
+            <p class="type-ui-label type-numeric text-ink">
+              {{ fluxo.modelo }} · Sinal de {{ fluxo.sinalPercentual }}% · Faixa de
+              {{ formatPrice(fluxo.valorMinimo) }} a {{ formatPrice(fluxo.valorMaximo) }}
+            </p>
+          }
+
+          @if (item().fluxoDireto?.observacao; as obs) {
+            <p class="type-ui-meta text-ink-muted">{{ obs }}</p>
+          }
+        </section>
+      }
+
+      @if (item().registro || item().plantasObservacao || item().avisosLegais?.length) {
+        <footer class="space-y-2 border-t border-border-subtle pt-4">
+          @if (item().registro; as registro) {
+            <p
+              data-testid="floor-plan-print-sheet-registro"
+              class="type-ui-meta type-numeric text-ink"
+            >
+              <span class="font-medium">Registro:</span> {{ registro }}
+            </p>
+          }
+          @if (item().plantasObservacao; as obsPlanta) {
+            <p class="type-ui-meta text-ink-muted">{{ obsPlanta }}</p>
+          }
+          @for (aviso of item().avisosLegais ?? []; track aviso) {
+            <p class="type-ui-micro text-ink-muted">{{ aviso }}</p>
+          }
+        </footer>
+      }
+    </article>
+  }
+</dialog>

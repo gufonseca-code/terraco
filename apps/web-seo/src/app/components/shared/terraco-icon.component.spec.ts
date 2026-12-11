@@ -31,6 +31,8 @@ const ALL_ICON_NAMES: readonly TerracoIconName[] = [
   'sliders',
   'video',
   'whatsapp',
+  'file-text',
+  'printer',
 ];
 
 describe('TerracoIconComponent', () => {

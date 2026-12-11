@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,7 +14,12 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { buildDownloadFilename, type LaunchMediaItem } from '../../core';
+import {
+  buildDownloadFilename,
+  formatImageDownloadLabel,
+  isSameOriginUrl,
+  type LaunchMediaItem,
+} from '../../core';
 import {
   captureActiveElement,
   getPageFocusFallback,
@@ -37,6 +43,7 @@ const KEYBOARD_PAN_STEP_PX = 48;
   templateUrl: './image-lightbox.component.html',
 })
 export class ImageLightboxComponent {
+  private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly images = input.required<readonly LaunchMediaItem[]>();
@@ -122,6 +129,19 @@ export class ImageLightboxComponent {
     const media = this.currentImage();
     if (!media) return 'imagem';
     return buildDownloadFilename(media.alt, media.url, 'imagem');
+  });
+
+  readonly resolvedDownloadLabel = computed(() => {
+    const media = this.currentImage();
+    const base = this.downloadLabel();
+    if (!media) return base;
+    return formatImageDownloadLabel(base, media.url, media.width, media.height);
+  });
+
+  readonly isCurrentImageSameOrigin = computed(() => {
+    const media = this.currentImage();
+    if (!media) return false;
+    return isSameOriginUrl(media.url, this.document.defaultView?.location?.origin);
   });
 
   readonly dialogAriaLabel = computed(() => {

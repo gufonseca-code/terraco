@@ -153,6 +153,8 @@ function isLaunchFloorPlan(value: unknown): value is LaunchFloorPlan {
     (value['unidades'] === undefined || typeof value['unidades'] === 'string') &&
     (value['destaque'] === undefined || typeof value['destaque'] === 'string') &&
     (value['precoAPartirDe'] === undefined || isFiniteNumber(value['precoAPartirDe'])) &&
+    (value['precoFaixaMin'] === undefined || isFiniteNumber(value['precoFaixaMin'])) &&
+    (value['precoFaixaMax'] === undefined || isFiniteNumber(value['precoFaixaMax'])) &&
     (value['entradaExemplo'] === undefined || isFiniteNumber(value['entradaExemplo'])) &&
     (value['parcelaExemplo'] === undefined || typeof value['parcelaExemplo'] === 'string') &&
     isNonEmptyString(value['imagem']) &&
@@ -332,6 +334,7 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const precoMaximo =
     isFiniteNumber(raw['precoMaximo']) && raw['precoMaximo'] > 0 ? raw['precoMaximo'] : undefined;
   const entradaMinima = isFiniteNumber(raw['entradaMinima']) ? raw['entradaMinima'] : undefined;
+  const precoStatus = pickNonEmptyString(raw['precoStatus']);
   const parkingPolicy = isLancamentoParkingPolicy(raw['parkingPolicy'])
     ? raw['parkingPolicy']
     : undefined;
@@ -373,6 +376,7 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     ...(precoMaximo !== undefined ? { precoMaximo } : {}),
     ...(entradaMinima !== undefined ? { entradaMinima } : {}),
     ...(precoMetroQuadrado ? { precoMetroQuadrado } : {}),
+    ...(precoStatus ? { precoStatus } : {}),
     ...(entrega ? { entrega } : {}),
     resumo: pickNonEmptyString(raw['resumo']),
     corCapa,

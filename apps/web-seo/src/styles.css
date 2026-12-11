@@ -1647,3 +1647,45 @@ blockquote {
     opacity: 0 !important;
   }
 }
+
+@media print {
+  body.terraco-printing-sheet {
+    background-color: var(--terraco-elevated);
+    color: var(--terraco-ink);
+    padding-bottom: 0;
+  }
+
+  body.terraco-printing-sheet * {
+    visibility: hidden;
+  }
+
+  body.terraco-printing-sheet .terraco-print-sheet-dialog,
+  body.terraco-printing-sheet .terraco-print-sheet-dialog .terraco-print-sheet,
+  body.terraco-printing-sheet .terraco-print-sheet-dialog .terraco-print-sheet * {
+    visibility: visible;
+  }
+
+  .terraco-print-sheet-dialog {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background-color: var(--terraco-elevated);
+    box-shadow: none;
+    overflow: visible;
+    opacity: 1;
+    transform: none;
+  }
+
+  .terraco-print-sheet-dialog::backdrop {
+    display: none;
+  }
+
+  .terraco-print-sheet {
+    padding: 0;
+  }
+}

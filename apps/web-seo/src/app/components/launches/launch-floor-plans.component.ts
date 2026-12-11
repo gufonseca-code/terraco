@@ -8,10 +8,12 @@ import {
   output,
 } from '@angular/core';
 import {
+  type FloorPlanPriceRange,
   formatPriceOrConsult,
   type Lancamento,
   type LaunchFloorPlan,
   type LaunchMediaItem,
+  resolveFloorPlanPriceRange,
 } from '../../core';
 import { captureActiveElement } from '../shared/dialog.utils';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
@@ -146,6 +148,10 @@ export class LaunchFloorPlansComponent {
 
   formatPrice(value: number): string {
     return formatPriceOrConsult(value);
+  }
+
+  getPlanPriceRange(plan: LaunchFloorPlan): FloorPlanPriceRange | null {
+    return resolveFloorPlanPriceRange(plan, this.item());
   }
 
   onPlanSelectionChange(values: readonly string[]): void {

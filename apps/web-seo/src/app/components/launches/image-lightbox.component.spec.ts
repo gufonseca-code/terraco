@@ -532,12 +532,12 @@ describe('ImageLightboxComponent', () => {
     expect(component.translateX()).toBe(180);
   });
 
-  it('renders a download link for the active image with slugified filename and safe external attributes', async () => {
+  it('renders a format-labeled download link with same-origin direct download and safe external attributes for remote images', async () => {
     await fixture.whenStable();
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
     stubDialogMethods(dialog);
 
-    fixture.componentRef.setInput('downloadLabel', 'Baixar planta');
+    fixture.componentRef.setInput('downloadLabel', 'Baixar imagem');
     fixture.componentRef.setInput('isOpen', true);
     await fixture.whenStable();
 
@@ -549,9 +549,9 @@ describe('ImageLightboxComponent', () => {
       '/images/lancamentos/prime-view/gallery-1.webp',
     );
     expect(downloadLink?.getAttribute('download')).toBe('fachada-do-prime-view.webp');
-    expect(downloadLink?.getAttribute('target')).toBe('_blank');
-    expect(downloadLink?.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(downloadLink?.textContent).toContain('Baixar planta');
+    expect(downloadLink?.getAttribute('target')).toBeNull();
+    expect(downloadLink?.getAttribute('rel')).toBeNull();
+    expect(downloadLink?.textContent).toContain('Baixar imagem (WebP · 1200×800 px)');
 
     fixture.componentInstance.next();
     await fixture.whenStable();
@@ -560,5 +560,19 @@ describe('ImageLightboxComponent', () => {
       '/images/lancamentos/prime-view/gallery-2.webp',
     );
     expect(downloadLink?.getAttribute('download')).toBe('terraco-e-area-de-lazer.webp');
+
+    fixture.componentRef.setInput('images', [
+      {
+        url: 'https://storage.googleapis.com/terraco/prime-view/remote-plan.webp',
+        alt: 'Planta remota',
+        width: 1400,
+        height: 900,
+      },
+    ]);
+    await fixture.whenStable();
+
+    expect(downloadLink?.getAttribute('target')).toBe('_blank');
+    expect(downloadLink?.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(downloadLink?.textContent).toContain('Baixar imagem (WebP · 1400×900 px)');
   });
 });
