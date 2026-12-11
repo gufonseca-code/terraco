@@ -90,7 +90,7 @@ describe('HomePageComponent SSR and initial content', () => {
     const text = root.textContent ?? '';
 
     expect(text).toContain('Lançamentos selecionados em BH');
-    expect(text).toContain('Filtrar por objetivo ou bairro em BH');
+    expect(text).toContain('Explorar por objetivo ou bairro em BH');
     expect(text).toContain('Atendimento claro em BH');
     expect(root.querySelector('app-next-journey')).toBeNull();
 
@@ -163,7 +163,7 @@ describe('HomePageComponent SSR and initial content', () => {
     }
 
     expect(html).toContain('Lançamentos selecionados em BH');
-    expect(html).toContain('Filtrar por objetivo ou bairro em BH');
+    expect(html).toContain('Explorar por objetivo ou bairro em BH');
     expect(html).toContain('Atendimento claro em BH');
     expect(html).not.toContain('<app-next-journey');
     expect(html).toContain('/lancamentos/prime-view');

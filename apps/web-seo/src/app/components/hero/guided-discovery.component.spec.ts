@@ -36,7 +36,7 @@ describe('GuidedDiscoveryComponent', () => {
     const section = root.querySelector('section#descoberta-guiada');
     expect(section).not.toBeNull();
     expect(section?.querySelector('h2')?.textContent?.trim()).toBe(
-      'Filtrar por objetivo ou bairro em BH',
+      'Explorar por objetivo ou bairro em BH',
     );
     expect(section?.textContent).toContain(
       `Todos os ${LANCAMENTOS.length} lançamentos abertos para você comparar no catálogo completo.`,

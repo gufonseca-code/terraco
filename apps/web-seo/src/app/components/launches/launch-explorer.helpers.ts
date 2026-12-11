@@ -71,7 +71,6 @@ export function parseExplorerQueryParams(map: ParamMap): ParsedExplorerQueryPara
   const q = normalizeRegionQueryParam(map.get('q') ?? '');
   const bairro = normalizeRegionQueryParam(map.get('bairro') ?? '');
   const tipologia = (map.get('tipologia') ?? '').trim() || 'Todas';
-  const objetivo = (map.get('objetivo') ?? '').trim() || null;
   const rawVisao = (map.get('visao') ?? '').trim().toLowerCase();
   const visao: ExplorerViewMode = rawVisao === 'mapa' ? 'mapa' : 'lista';
   const precoMax = parseAllowedInteger(map.get('precoMax'), VALID_PRICE_MAX);
@@ -85,6 +84,8 @@ export function parseExplorerQueryParams(map: ParamMap): ParsedExplorerQueryPara
   const ordenar: LancamentoSortBy = VALID_SORT_VALUES.has(rawOrdenar)
     ? (rawOrdenar as LancamentoSortBy)
     : 'relevancia';
+  const rawObjetivo = (map.get('objetivo') ?? '').trim() || null;
+  const objetivo = ordenar === 'relevancia' ? rawObjetivo : null;
 
   return { q, bairro, tipologia, objetivo, visao, precoMax, metragemMin, vagas, entrega, ordenar };
 }
@@ -263,7 +264,7 @@ export function hasActiveFilterChips(state: ExplorerFilterSnapshot): boolean {
     state.searchQuery.trim().length > 0 ||
     state.bairroFilter.trim().length > 0 ||
     state.tipologiaFilter !== 'Todas' ||
-    state.objetivoFilter !== null ||
+    (state.objetivoFilter !== null && state.sortBy === 'relevancia') ||
     state.maxPriceFilter !== null ||
     state.minAreaFilter !== null ||
     state.parkingFilter !== 'todas' ||
@@ -321,7 +322,6 @@ export function formatExplorerEmptyStateHeading(state: ExplorerFilterSnapshot): 
   const activeFilter = state.activeFilter.trim();
   const hasNonLocationFilters =
     state.tipologiaFilter !== 'Todas' ||
-    state.objetivoFilter !== null ||
     state.maxPriceFilter !== null ||
     state.minAreaFilter !== null ||
     state.parkingFilter !== 'todas' ||

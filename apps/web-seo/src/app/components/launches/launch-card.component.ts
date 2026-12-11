@@ -86,7 +86,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
               [sizes]="sizes()"
               [alt]="item.imagemAlt"
               fill
-              [priority]="priority()"
+              [priority]="resolvedPriority()"
               appViewTransition="launch-image"
               [vtSlug]="item.slug"
               class="terraco-media-zoom h-full w-full object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
@@ -219,6 +219,14 @@ export class LaunchCardComponent {
   readonly launch = input.required<LancamentoSummary>();
   readonly headingLevel = input<'h2' | 'h3' | 'h4'>('h2');
   readonly priority = input<boolean>(false);
+  private initialPriority: boolean | null = null;
+  readonly resolvedPriority = computed(() => {
+    const current = this.priority();
+    if (this.initialPriority === null) {
+      this.initialPriority = current;
+    }
+    return this.initialPriority;
+  });
   readonly sizes = input<string>(
     '(max-width: 405px) 82vw, (max-width: 767px) 332px, (max-width: 1023px) 50vw, 33vw',
   );

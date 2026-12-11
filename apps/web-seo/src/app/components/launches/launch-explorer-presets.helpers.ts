@@ -259,6 +259,7 @@ export const EXPLORER_BREADCRUMBS = [
 export type ExplorerPresetOptionKind = 'price' | 'area' | 'parking' | 'delivery' | 'sort';
 
 export interface ExplorerPresetSetterTarget {
+  setObjetivoFilter(value: string | null): void;
   setMaxPriceFilter(value: number | null): void;
   setMinAreaFilter(value: number | null): void;
   setParkingFilter(value: LancamentoParkingFilter): void;
@@ -295,6 +296,10 @@ export function applyExplorerPresetOption(
     case 'sort': {
       const ordenar = parseSortOptionValue(value);
       service.setSortBy(ordenar);
+      if (ordenar !== 'relevancia') {
+        service.setObjetivoFilter(null);
+        return { ordenar, objetivo: '' };
+      }
       return { ordenar };
     }
   }

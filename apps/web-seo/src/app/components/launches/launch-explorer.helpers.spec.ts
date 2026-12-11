@@ -1,8 +1,9 @@
 import { convertToParamMap } from '@angular/router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BAIRROS_BH } from '../../core/bairros.data';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import {
+  applyExplorerPresetOption,
   buildExplorerQueryParamsPatch,
   collectKnownNeighborhoodNames,
   computeFilterRelaxationOptions,
@@ -38,7 +39,7 @@ describe('launch-explorer.helpers', () => {
       });
     });
 
-    it('parses q, bairro, tipologia, objetivo, visao, numeric filters, and sort independently', () => {
+    it('parses q, bairro, tipologia, visao, numeric filters, and sort independently and clears objetivo when ordenar is non-relevance', () => {
       expect(
         parseExplorerQueryParams(
           convertToParamMap({
@@ -58,13 +59,33 @@ describe('launch-explorer.helpers', () => {
         q: 'Upside',
         bairro: 'Santa Efigênia',
         tipologia: '2 quartos',
-        objetivo: 'Investir',
+        objetivo: null,
         visao: 'mapa',
         precoMax: 500000,
         metragemMin: 50,
         vagas: 'com-vaga',
         entrega: 2028,
         ordenar: 'menor-preco',
+      });
+
+      expect(
+        parseExplorerQueryParams(
+          convertToParamMap({
+            objetivo: ' Investir ',
+            ordenar: 'invalido',
+          }),
+        ),
+      ).toEqual({
+        q: '',
+        bairro: '',
+        tipologia: 'Todas',
+        objetivo: 'Investir',
+        visao: 'lista',
+        precoMax: null,
+        metragemMin: null,
+        vagas: 'todas',
+        entrega: null,
+        ordenar: 'relevancia',
       });
 
       expect(
@@ -408,13 +429,28 @@ describe('launch-explorer.helpers', () => {
       ).toBe('Nenhum lançamento em "Estoril" com esses filtros');
     });
 
-    it('keeps location-only and empty-filter headings clear', () => {
+    it('keeps location-only and empty-filter headings clear even when objetivoFilter is set', () => {
       expect(
         formatExplorerEmptyStateHeading({
           ...emptySnapshot,
           bairroFilter: 'Buritis',
         }),
       ).toBe('Ainda não temos lançamentos em "Buritis" por aqui');
+
+      expect(
+        formatExplorerEmptyStateHeading({
+          ...emptySnapshot,
+          bairroFilter: 'Buritis',
+          objetivoFilter: 'Investir',
+        }),
+      ).toBe('Ainda não temos lançamentos em "Buritis" por aqui');
+
+      expect(
+        formatExplorerEmptyStateHeading({
+          ...emptySnapshot,
+          objetivoFilter: 'Investir',
+        }),
+      ).toBe('Nenhum lançamento encontrado');
 
       expect(formatExplorerEmptyStateHeading(emptySnapshot)).toBe('Nenhum lançamento encontrado');
     });
@@ -503,6 +539,24 @@ describe('launch-explorer.helpers', () => {
       expect(hasActiveExplorerFilters(sortOnly)).toBe(true);
     });
 
+    it('shows objective chip only when sortBy is relevancia', () => {
+      expect(
+        hasActiveFilterChips({
+          ...emptySnapshot,
+          objetivoFilter: 'Investir',
+          sortBy: 'relevancia',
+        }),
+      ).toBe(true);
+
+      expect(
+        hasActiveFilterChips({
+          ...emptySnapshot,
+          objetivoFilter: 'Investir',
+          sortBy: 'menor-preco',
+        }),
+      ).toBe(false);
+    });
+
     it('counts only the 6 filter sheet facets in countActiveSheetFilters', () => {
       const snapshot = {
         ...emptySnapshot,
@@ -517,6 +571,49 @@ describe('launch-explorer.helpers', () => {
       };
       expect(hasActiveFilterChips(snapshot)).toBe(true);
       expect(countActiveSheetFilters(snapshot)).toBe(6);
+    });
+  });
+
+  describe('applyExplorerPresetOption', () => {
+    it('clears objetivoFilter and removes objetivo from URL updates when selecting a non-relevance sort mode', () => {
+      for (const sortMode of [
+        'menor-preco',
+        'maior-preco',
+        'maior-metragem',
+        'entrega-proxima',
+      ] as const) {
+        const target = {
+          setObjetivoFilter: vi.fn(),
+          setMaxPriceFilter: vi.fn(),
+          setMinAreaFilter: vi.fn(),
+          setParkingFilter: vi.fn(),
+          setDeliveryYearFilter: vi.fn(),
+          setSortBy: vi.fn(),
+        };
+
+        const patch = applyExplorerPresetOption(target, 'sort', sortMode);
+
+        expect(target.setSortBy).toHaveBeenCalledWith(sortMode);
+        expect(target.setObjetivoFilter).toHaveBeenCalledWith(null);
+        expect(patch).toEqual({ ordenar: sortMode, objetivo: '' });
+      }
+    });
+
+    it('keeps objetivoFilter intact when selecting relevancia sort', () => {
+      const target = {
+        setObjetivoFilter: vi.fn(),
+        setMaxPriceFilter: vi.fn(),
+        setMinAreaFilter: vi.fn(),
+        setParkingFilter: vi.fn(),
+        setDeliveryYearFilter: vi.fn(),
+        setSortBy: vi.fn(),
+      };
+
+      const patch = applyExplorerPresetOption(target, 'sort', 'relevancia');
+
+      expect(target.setSortBy).toHaveBeenCalledWith('relevancia');
+      expect(target.setObjetivoFilter).not.toHaveBeenCalled();
+      expect(patch).toEqual({ ordenar: 'relevancia' });
     });
   });
 

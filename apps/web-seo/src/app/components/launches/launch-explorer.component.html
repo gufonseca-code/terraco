@@ -258,22 +258,24 @@
                 </button>
               }
 
-              @if (objetivoFilter(); as objetivo) {
-                <button
-                  #activeFilterChip
-                  type="button"
-                  appM3Chip
-                  tone="canvas"
-                  [active]="true"
-                  animate.enter="terraco-chip-enter"
-                  animate.leave="terraco-chip-leave"
-                  (click)="dismissActiveFilterChip($event, 'objetivo')"
-                  [attr.aria-label]="'Remover filtro de objetivo ' + objetivo"
-                  class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
-                >
-                  <span>Objetivo: {{ objetivo }}</span>
-                  <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
-                </button>
+              @if (sortBy() === 'relevancia') {
+                @if (objetivoFilter(); as objetivo) {
+                  <button
+                    #activeFilterChip
+                    type="button"
+                    appM3Chip
+                    tone="canvas"
+                    [active]="true"
+                    animate.enter="terraco-chip-enter"
+                    animate.leave="terraco-chip-leave"
+                    (click)="dismissActiveFilterChip($event, 'objetivo')"
+                    [attr.aria-label]="'Remover ordenação por objetivo ' + objetivo"
+                    class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 lg:min-h-[36px]"
+                  >
+                    <span>Ordenado para: {{ objetivo }}</span>
+                    <app-icon name="close" svgClass="h-3.5 w-3.5 shrink-0 text-ink-inverse/80" />
+                  </button>
+                }
               }
 
               <button
