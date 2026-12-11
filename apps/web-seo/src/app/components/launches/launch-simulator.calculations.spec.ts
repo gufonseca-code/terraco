@@ -2,16 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { type LaunchDirectFlowConfig } from '../../core';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import {
+  ANNUAL_INTEREST_RATE,
+  DEFAULT_BH_CLOSING_COST_CONFIG,
   DEFAULT_PROPERTY_VALUE,
+  MAX_ANNUAL_INTEREST_RATE,
   MAX_PROPERTY_VALUE,
+  MIN_ANNUAL_INTEREST_RATE,
   MIN_PROPERTY_VALUE,
+  MONTHLY_INTEREST_RATE,
+  TERM_YEAR_PRESETS,
+  buildBankFinancingCopySummary,
   buildDirectFlowWhatsAppMessage,
   calculateBankFinancing,
   calculateDirectFlow,
   calculateInccFactor,
   calculateShortStayRental,
   calculateSliderProgressPercent,
+  clampAnnualInterestRate,
   clampPropertyValue,
+  clampTermYears,
+  formatBankFinancingAnnouncement,
   formatCompactThousandBRL,
   formatDecimalPtBr,
   formatDirectDefaultValueHint,
@@ -28,6 +38,12 @@ import {
   resolveDirectPlanConfig,
   resolveInitialPropertyValue,
 } from './launch-simulator.calculations';
+import {
+  buildBankFinancingQueryParams,
+  buildBankFinancingShareUrl,
+  parsePtBrDecimal,
+  parseSimulatorQueryParams,
+} from './launch-simulator-url.helpers';
 import {
   MAX_ADAPTIVE_SLIDER_STEPS,
   buildPricePresets,
@@ -259,6 +275,211 @@ describe('launch-simulator.calculations', () => {
       expect(fullDown.clampedFgts).toBe(0);
       expect(fullDown.financedAmount).toBe(0);
       expect(fullDown.estimatedMonthlyPayment).toBe(0);
+      expect(fullDown.sacFirstInstallment).toBe(0);
+      expect(fullDown.sacLastInstallment).toBe(0);
+      expect(fullDown.priceInstallment).toBe(0);
+      expect(fullDown.totalInterestPaid).toBe(0);
+      expect(fullDown.totalFinancedCost).toBe(0);
+    });
+
+    it('defaults to Tabela SAC and computes exact first and last SAC installments and total interest', () => {
+      const result = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 20,
+        fgtsAmount: 0,
+        termYears: 30,
+      });
+
+      const months = 360;
+      const amortization = 400_000 / months;
+      const expectedFirst = amortization + 400_000 * MONTHLY_INTEREST_RATE;
+      const expectedLast = amortization * (1 + MONTHLY_INTEREST_RATE);
+      const expectedTotalCost = ((expectedFirst + expectedLast) / 2) * months;
+
+      expect(result.amortizationSystem).toBe('sac');
+      expect(result.annualInterestRate).toBe(ANNUAL_INTEREST_RATE);
+      expect(result.sacFirstInstallment).toBeCloseTo(expectedFirst, 6);
+      expect(result.sacLastInstallment).toBeCloseTo(expectedLast, 6);
+      expect(result.estimatedMonthlyPayment).toBeCloseTo(expectedFirst, 6);
+      expect(result.lastMonthlyPayment).toBeCloseTo(expectedLast, 6);
+      expect(result.sacFirstInstallment).toBeGreaterThan(result.sacLastInstallment);
+      expect(result.totalFinancedCost).toBeCloseTo(expectedTotalCost, 4);
+      expect(result.totalInterestPaid).toBeCloseTo(expectedTotalCost - 400_000, 4);
+    });
+
+    it('matches Tabela Price PMT parity at 9.99% and incurs more total interest than SAC', () => {
+      const sac = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 20,
+        fgtsAmount: 0,
+        termYears: 30,
+        amortizationSystem: 'sac',
+      });
+      const price = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 20,
+        fgtsAmount: 0,
+        termYears: 30,
+        amortizationSystem: 'price',
+      });
+
+      const factor = Math.pow(1 + MONTHLY_INTEREST_RATE, 360);
+      const expectedPmt = (400_000 * (MONTHLY_INTEREST_RATE * factor)) / (factor - 1);
+
+      expect(price.amortizationSystem).toBe('price');
+      expect(price.priceInstallment).toBeCloseTo(expectedPmt, 6);
+      expect(price.estimatedMonthlyPayment).toBeCloseTo(expectedPmt, 6);
+      expect(price.lastMonthlyPayment).toBeCloseTo(expectedPmt, 6);
+      expect(price.totalFinancedCost).toBeCloseTo(expectedPmt * 360, 4);
+      expect(price.totalInterestPaid).toBeGreaterThan(sac.totalInterestPaid);
+      expect(sac.sacFirstInstallment).toBeGreaterThan(price.priceInstallment);
+      expect(sac.sacLastInstallment).toBeLessThan(price.priceInstallment);
+    });
+
+    it('clamps custom annual interest rate to 5%-18% and supports 10-35 year terms', () => {
+      expect(TERM_YEAR_PRESETS).toEqual([10, 20, 30, 35]);
+      expect(clampAnnualInterestRate(0.01)).toBe(MIN_ANNUAL_INTEREST_RATE);
+      expect(clampAnnualInterestRate(0.35)).toBe(MAX_ANNUAL_INTEREST_RATE);
+      expect(clampAnnualInterestRate(Number.NaN)).toBe(ANNUAL_INTEREST_RATE);
+      expect(clampTermYears(5)).toBe(10);
+      expect(clampTermYears(45)).toBe(35);
+
+      const lowRate = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 20,
+        fgtsAmount: 0,
+        termYears: 10,
+        annualInterestRate: 0.02,
+      });
+      const highRate = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 20,
+        fgtsAmount: 0,
+        termYears: 35,
+        annualInterestRate: 0.25,
+      });
+
+      expect(lowRate.annualInterestRate).toBe(MIN_ANNUAL_INTEREST_RATE);
+      expect(highRate.annualInterestRate).toBe(MAX_ANNUAL_INTEREST_RATE);
+      expect(lowRate.sacFirstInstallment).toBeGreaterThan(0);
+      expect(highRate.sacFirstInstallment).toBeGreaterThan(lowRate.sacFirstInstallment);
+    });
+
+    it('computes Belo Horizonte closing costs (ITBI 3%, registry 1.2%, appraisal R$ 3.000) and totalCashNeeded', () => {
+      expect(DEFAULT_BH_CLOSING_COST_CONFIG).toEqual({
+        itbiRate: 0.03,
+        registryRate: 0.012,
+        appraisalFee: 3_000,
+      });
+
+      const result = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 25,
+        fgtsAmount: 45_000,
+        termYears: 30,
+        annualInterestRate: 0.105,
+      });
+
+      expect(result.itbi).toBe(15_000);
+      expect(result.registro).toBe(6_000);
+      expect(result.vistoria).toBe(3_000);
+      expect(result.totalClosingCosts).toBe(24_000);
+      expect(result.downPaymentTotal).toBe(170_000);
+      expect(result.totalCashNeeded).toBe(194_000);
+
+      const customClosing = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 20,
+        fgtsAmount: 0,
+        termYears: 30,
+        closingCostConfig: { itbiRate: 0.02, registryRate: 0.01, appraisalFee: 2_500 },
+      });
+      expect(customClosing.itbi).toBe(10_000);
+      expect(customClosing.registro).toBe(5_000);
+      expect(customClosing.vistoria).toBe(2_500);
+      expect(customClosing.totalClosingCosts).toBe(17_500);
+      expect(customClosing.totalCashNeeded).toBe(117_500);
+    });
+
+    it('formats announcements and copy summaries with amortization system, rate, installments, and closing costs', () => {
+      const sacResult = calculateBankFinancing({
+        propertyValue: 500_000,
+        downPaymentPercent: 25,
+        fgtsAmount: 45_000,
+        termYears: 30,
+        amortizationSystem: 'sac',
+        annualInterestRate: 0.105,
+      });
+
+      const announcement = formatBankFinancingAnnouncement(sacResult);
+      expect(announcement).toContain('Tabela SAC');
+      expect(announcement).toContain('10,5% a.a.');
+      expect(announcement).toContain('última de');
+      expect(announcement).toContain('24.000');
+
+      const summary = buildBankFinancingCopySummary({
+        launchName: 'Prime View',
+        neighborhood: 'Estoril',
+        propertyValue: 500_000,
+        downPaymentPercent: 25,
+        termYears: 30,
+        result: sacResult,
+      });
+      expect(summary).toContain('Prime View (Estoril)');
+      expect(summary).toContain('Tabela SAC');
+      expect(summary).toContain('10,5% a.a.');
+      expect(summary).toContain('ITBI');
+      expect(summary).toContain('194.000');
+    });
+  });
+
+  describe('launch-simulator-url.helpers', () => {
+    it('parses pt-BR decimals and round-trips bank financing query parameters and share URLs', () => {
+      expect(parsePtBrDecimal('10,5%')).toBe(10.5);
+      expect(parsePtBrDecimal('9.99')).toBe(9.99);
+      expect(parsePtBrDecimal('abc')).toBeNull();
+
+      const params = buildBankFinancingQueryParams({
+        propertyValue: 650_000,
+        downPaymentPercent: 25,
+        fgtsAmount: 45_000,
+        termYears: 30,
+        amortizationSystem: 'sac',
+        annualInterestRate: 0.105,
+      });
+      expect(params).toEqual({
+        modo: 'financiamento',
+        valor: '650000',
+        entrada: '25',
+        fgts: '45000',
+        prazo: '30',
+        sistema: 'sac',
+        juros: '10.5',
+      });
+
+      const shareUrl = buildBankFinancingShareUrl(
+        'https://meuterraco.com.br/lancamentos/prime-view',
+        {
+          propertyValue: 650_000,
+          downPaymentPercent: 25,
+          fgtsAmount: 45_000,
+          termYears: 30,
+          amortizationSystem: 'price',
+          annualInterestRate: 0.105,
+        },
+      );
+      const parsed = parseSimulatorQueryParams(new URL(shareUrl).searchParams);
+      expect(parsed).toEqual({
+        hasAnyParam: true,
+        mode: 'financing',
+        propertyValue: 650_000,
+        downPaymentPercent: 25,
+        fgtsAmount: 45_000,
+        termYears: 30,
+        amortizationSystem: 'price',
+        annualInterestRate: 0.105,
+      });
+      expect(new URL(shareUrl).hash).toBe('#simulador');
     });
   });
 

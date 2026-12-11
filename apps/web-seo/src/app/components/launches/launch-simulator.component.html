@@ -118,6 +118,9 @@
             [(downPaymentPercent)]="downPaymentPercent"
             [(fgtsAmount)]="fgtsAmount"
             [(termYears)]="termYears"
+            [(amortizationSystem)]="amortizationSystem"
+            [(annualInterestRate)]="annualInterestRate"
+            (scenarioInteract)="syncBankFinancingUrl()"
           />
         }
       </div>
@@ -146,6 +149,9 @@
       [(downPaymentPercent)]="downPaymentPercent"
       [(fgtsAmount)]="fgtsAmount"
       [(termYears)]="termYears"
+      [(amortizationSystem)]="amortizationSystem"
+      [(annualInterestRate)]="annualInterestRate"
+      (scenarioInteract)="syncBankFinancingUrl()"
     />
   }
 </section>
