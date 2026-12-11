@@ -18,29 +18,46 @@ function toWebSeoRelative(files) {
   return files.map((file) => path.relative(WEB_SEO_DIR, path.resolve(file)));
 }
 
+/**
+ * Runs root ESLint (strict zero warnings) and Prettier check on staged files.
+ * @param {string[]} files
+ */
+function rootLintAndFormat(files) {
+  const quoted = files.map(quote).join(' ');
+  return [`eslint --max-warnings=0 ${quoted}`, `prettier --check ${quoted}`];
+}
+
+/**
+ * Runs Angular workspace ESLint (with `cwd: 'apps/web-seo'`) and Prettier check on staged files.
+ * @param {string[]} files
+ */
+function webSeoLintAndFormat(files) {
+  const webSeoFiles = toWebSeoRelative(files).map(quote).join(' ');
+  const rootFiles = files.map(quote).join(' ');
+  return [
+    `node -e "import('node:child_process').then(({spawnSync})=>{const r=spawnSync(process.execPath,['node_modules/eslint/bin/eslint.js','--max-warnings=0',...process.argv.slice(1)],{cwd:'apps/web-seo',stdio:'inherit'});process.exit(r.status??1);})" ${webSeoFiles}`,
+    `prettier --check ${rootFiles}`,
+  ];
+}
+
+/**
+ * Runs Prettier check on staged files (respects `.prettierignore`).
+ * @param {string[]} files
+ */
+function prettierCheck(files) {
+  const quoted = files.map(quote).join(' ');
+  return [`prettier --check ${quoted}`];
+}
+
 export default {
-  'scripts/**/*.{mjs,ts}': (files) => {
-    const quoted = files.map(quote).join(' ');
-    return [`eslint --max-warnings=0 ${quoted}`, `prettier --check ${quoted}`];
-  },
-  'e2e/**/*.ts': (files) => {
-    const quoted = files.map(quote).join(' ');
-    return [`eslint --max-warnings=0 ${quoted}`, `prettier --check ${quoted}`];
-  },
-  'playwright.config.ts': (files) => {
-    const quoted = files.map(quote).join(' ');
-    return [`eslint --max-warnings=0 ${quoted}`, `prettier --check ${quoted}`];
-  },
-  'apps/web-seo/src/**/*.{ts,html}': (files) => {
-    const webSeoFiles = toWebSeoRelative(files).map(quote).join(' ');
-    const rootFiles = files.map(quote).join(' ');
-    return [
-      `node -e "import('node:child_process').then(({spawnSync})=>{const r=spawnSync(process.execPath,['node_modules/eslint/bin/eslint.js','--max-warnings=0',...process.argv.slice(1)],{cwd:'apps/web-seo',stdio:'inherit'});process.exit(r.status??1);})" ${webSeoFiles}`,
-      `prettier --check ${rootFiles}`,
-    ];
-  },
-  'apps/web-seo/src/**/*.css': (files) => {
-    const quoted = files.map(quote).join(' ');
-    return [`prettier --check ${quoted}`];
-  },
+  'scripts/**/*.{mjs,ts}': rootLintAndFormat,
+  'e2e/**/*.ts': rootLintAndFormat,
+  'playwright.config.ts': rootLintAndFormat,
+  'eslint.config.mjs': rootLintAndFormat,
+  'lint-staged.config.mjs': rootLintAndFormat,
+  'apps/web-seo/src/**/*.{ts,html}': webSeoLintAndFormat,
+  'apps/web-seo/eslint.config.mjs': webSeoLintAndFormat,
+  'apps/web-seo/src/**/*.css': prettierCheck,
+  '**/*.json': prettierCheck,
+  '.github/**/*.yml': prettierCheck,
 };

@@ -15,6 +15,10 @@ fi
 run_data_parity=0
 run_tokens=0
 run_css_hygiene=0
+run_touch_targets=0
+run_copy_hygiene=0
+run_content_parity=0
+run_firebase_config=0
 
 while IFS= read -r file; do
   case "$file" in
@@ -50,6 +54,51 @@ while IFS= read -r file; do
       run_css_hygiene=1
       ;;
   esac
+
+  case "$file" in
+    apps/web-seo/src/app/*.spec.ts)
+      ;;
+    apps/web-seo/src/app/*.ts|\
+    apps/web-seo/src/app/*.html|\
+    scripts/check-touch-targets.mjs)
+      run_touch_targets=1
+      ;;
+  esac
+
+  case "$file" in
+    apps/web-seo/src/app/*.spec.ts)
+      ;;
+    apps/web-seo/src/app/*.ts|\
+    apps/web-seo/src/app/*.html|\
+    scripts/check-copy-hygiene.mjs)
+      run_copy_hygiene=1
+      ;;
+  esac
+
+  case "$file" in
+    README.md|\
+    apps/web-seo/public/*|\
+    apps/web-seo/src/app/*|\
+    apps/web-seo/src/server.ts|\
+    e2e/*|\
+    scripts/check-content-parity.mjs|\
+    scripts/check-discovery-parity.mjs|\
+    scripts/check-docs-parity.mjs|\
+    scripts/catalog-loader.mjs)
+      run_content_parity=1
+      ;;
+  esac
+
+  case "$file" in
+    firebase.json|\
+    firestore.indexes.json|\
+    .firebaserc|\
+    firestore.rules|\
+    storage.rules|\
+    scripts/validate-firebase-config.mjs)
+      run_firebase_config=1
+      ;;
+  esac
 done <<EOF
 $staged_files
 EOF
@@ -64,4 +113,20 @@ fi
 
 if [ "$run_css_hygiene" -eq 1 ]; then
   npm run check-css-hygiene
+fi
+
+if [ "$run_touch_targets" -eq 1 ]; then
+  npm run check-touch-targets
+fi
+
+if [ "$run_copy_hygiene" -eq 1 ]; then
+  npm run check-copy-hygiene
+fi
+
+if [ "$run_content_parity" -eq 1 ]; then
+  npm run check-content-parity
+fi
+
+if [ "$run_firebase_config" -eq 1 ]; then
+  npm run validate:firebase-config
 fi

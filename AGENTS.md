@@ -17,12 +17,19 @@ Git hooks are managed from the monorepo root (never inside `apps/web-seo/package
 
 - **`.husky/pre-commit`**: Runs in strict check-only mode (never auto-mutates or auto-stages files):
   - `npx --no-install lint-staged` (configured in `lint-staged.config.mjs`):
-    - Root `eslint --max-warnings=0` on staged `scripts/**/*.{mjs,ts}`, `e2e/**/*.ts`, and `playwright.config.ts`.
-    - Angular `eslint --max-warnings=0` (via `apps/web-seo/eslint.config.mjs`) on staged `apps/web-seo/src/**/*.{ts,html}`.
-    - `prettier --check` (via `.prettierrc`) on staged `.ts`, `.html`, `.css`, and `.mjs` files in the linted/formatted source paths.
-  - Conditionally runs `npm run check-data-parity`, `npm run check-tokens`, and `npm run check-css-hygiene` when relevant catalog, token, or stylesheet/component paths are staged.
+    - Root `eslint --max-warnings=0` on staged `scripts/**/*.{mjs,ts}`, `e2e/**/*.ts`, `playwright.config.ts`, `eslint.config.mjs`, and `lint-staged.config.mjs`.
+    - Angular `eslint --max-warnings=0` (executed with `cwd: 'apps/web-seo'` via `apps/web-seo/eslint.config.mjs`) on staged `apps/web-seo/src/**/*.{ts,html}` and `apps/web-seo/eslint.config.mjs`.
+    - `prettier --check` (via `.prettierrc`, respecting `.prettierignore`) on staged `.ts`, `.html`, `.css`, `.mjs`, `**/*.json`, and `.github/**/*.yml` files in the linted/formatted source and config paths.
+  - Conditionally runs path-gated guardrail scripts when matching paths are staged:
+    - `npm run check-data-parity` (catalog data, media manifest/images, or data parity scripts)
+    - `npm run check-tokens` (design tokens, theme/global stylesheets, `index.html`, or token scripts)
+    - `npm run check-css-hygiene` (design tokens, `apps/web-seo/src/` styles/templates/TS, or CSS hygiene scripts)
+    - `npm run check-touch-targets` (non-test `.ts`/`.html` files under `apps/web-seo/src/app/` or `scripts/check-touch-targets.mjs`)
+    - `npm run check-copy-hygiene` (non-test `.ts`/`.html` files under `apps/web-seo/src/app/` or `scripts/check-copy-hygiene.mjs`)
+    - `npm run check-content-parity` (`README.md`, `apps/web-seo/public/`, `apps/web-seo/src/app/`, `apps/web-seo/src/server.ts`, `e2e/`, or content parity scripts)
+    - `npm run validate:firebase-config` (`firebase.json`, `firestore.indexes.json`, `.firebaserc`, `firestore.rules`, `storage.rules`, or `scripts/validate-firebase-config.mjs`)
 - **`.husky/pre-push`**: Runs `npm run typecheck` across all three TypeScript configs (`apps/web-seo/tsconfig.app.json`, `apps/web-seo/tsconfig.spec.json`, and `tsconfig.tools.json`).
-- `npm test` and `npm run test:e2e` are intentionally kept out of git hooks to keep commits fast.
+- `npm test`, `npm run test:e2e`, and `npm run test:rules` are intentionally kept out of git hooks to keep commits fast.
 
 ## Blocking CI Checks (`.github/workflows/e2e.yml`)
 

@@ -31,7 +31,7 @@ export default defineConfig(
     ],
   },
   {
-    files: ['eslint.config.mjs', 'scripts/**/*.mjs'],
+    files: ['eslint.config.mjs', 'lint-staged.config.mjs', 'scripts/**/*.mjs'],
     extends: [eslint.configs.recommended],
     languageOptions: {
       ecmaVersion: 2024,
