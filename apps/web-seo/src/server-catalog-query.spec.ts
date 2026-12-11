@@ -47,6 +47,21 @@ describe('server-catalog-query', () => {
     expect(resolveCatalogCacheControl(result, DEFAULT_CACHE_CONTROL)).toBe(DEFAULT_CACHE_CONTROL);
   });
 
+  it('preserves structured explorer params (precoMax, metragemMin, vagas, entrega, ordenar, visao) in deterministic order with default CDN cache control', () => {
+    const result = normalizeCatalogRequestUrl(
+      '/lancamentos?visao=mapa&utm_source=campaign&ordenar=menor-preco&entrega=2029&vagas=com-vaga&metragemMin=50&precoMax=500000&gclid=xyz',
+    );
+    expect(result).toEqual({
+      isCatalogRoute: true,
+      normalizedUrl:
+        '/lancamentos?precoMax=500000&metragemMin=50&vagas=com-vaga&entrega=2029&ordenar=menor-preco&visao=mapa',
+      hasAllowedFilters: true,
+      hasFreeTextQuery: false,
+      isOversized: false,
+    });
+    expect(resolveCatalogCacheControl(result, DEFAULT_CACHE_CONTROL)).toBe(DEFAULT_CACHE_CONTROL);
+  });
+
   it('strips tracking-only query strings back to unfiltered /lancamentos', () => {
     const result = normalizeCatalogRequestUrl(
       '/lancamentos?utm_source=google&utm_medium=cpc&gclid=123',

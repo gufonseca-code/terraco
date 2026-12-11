@@ -516,6 +516,12 @@ describe('Express server security headers & CSP parity', () => {
       bairroRes,
       tipologiaRes,
       objetivoRes,
+      precoMaxRes,
+      metragemMinRes,
+      vagasRes,
+      entregaRes,
+      ordenarRes,
+      visaoRes,
       compararRes,
       cleanRes,
       trackingOnlyRes,
@@ -525,6 +531,12 @@ describe('Express server security headers & CSP parity', () => {
       fetch(`${baseUrl}/lancamentos?bairro=Estoril`, { headers: canonicalHeaders }),
       fetch(`${baseUrl}/lancamentos?tipologia=2%20quartos`, { headers: canonicalHeaders }),
       fetch(`${baseUrl}/lancamentos?objetivo=Investir`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos?precoMax=500000`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos?metragemMin=50`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos?vagas=com-vaga`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos?entrega=2029`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos?ordenar=menor-preco`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos?visao=mapa`, { headers: canonicalHeaders }),
       fetch(`${baseUrl}/lancamentos?comparar=prime-view,horizon`, {
         headers: canonicalHeaders,
         redirect: 'manual',
@@ -539,6 +551,12 @@ describe('Express server security headers & CSP parity', () => {
       ['bairro', bairroRes],
       ['tipologia', tipologiaRes],
       ['objetivo', objetivoRes],
+      ['precoMax', precoMaxRes],
+      ['metragemMin', metragemMinRes],
+      ['vagas', vagasRes],
+      ['entrega', entregaRes],
+      ['ordenar', ordenarRes],
+      ['visao', visaoRes],
     ] as const) {
       expect(res.status, label).toBe(200);
       expect(res.headers.get('x-robots-tag'), label).toBe('noindex, follow');
@@ -573,13 +591,30 @@ describe('Express server security headers & CSP parity', () => {
     expect(firstReq.url).toBe('/lancamentos?tipologia=2+quartos');
     expect(firstReq.originalUrl).toBe('/lancamentos?tipologia=2+quartos');
 
+    const extendedStructuredRes = await fetch(
+      `${baseUrl}/lancamentos?visao=mapa&ordenar=menor-preco&entrega=2029&vagas=com-vaga&metragemMin=50&precoMax=500000&utm_source=partner`,
+    );
+    expect(extendedStructuredRes.status).toBe(200);
+    expect(extendedStructuredRes.headers.get('cache-control')).toBe(
+      'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+    );
+    const extendedReq = (
+      handleMock.mock.calls[1] as unknown as [{ url?: string; originalUrl?: string }]
+    )[0];
+    expect(extendedReq.url).toBe(
+      '/lancamentos?precoMax=500000&metragemMin=50&vagas=com-vaga&entrega=2029&ordenar=menor-preco&visao=mapa',
+    );
+    expect(extendedReq.originalUrl).toBe(
+      '/lancamentos?precoMax=500000&metragemMin=50&vagas=com-vaga&entrega=2029&ordenar=menor-preco&visao=mapa',
+    );
+
     const freeTextRes = await fetch(`${baseUrl}/lancamentos?q=%20Estoril%20&utm_medium=cpc`);
     expect(freeTextRes.status).toBe(200);
     expect(freeTextRes.headers.get('cache-control')).toBe(
       'public, max-age=0, s-maxage=60, stale-while-revalidate=30',
     );
     const secondReq = (
-      handleMock.mock.calls[1] as unknown as [{ url?: string; originalUrl?: string }]
+      handleMock.mock.calls[2] as unknown as [{ url?: string; originalUrl?: string }]
     )[0];
     expect(secondReq.url).toBe('/lancamentos?q=Estoril');
     expect(secondReq.originalUrl).toBe('/lancamentos?q=Estoril');
@@ -589,7 +624,7 @@ describe('Express server security headers & CSP parity', () => {
     expect(oversizedRes.status).toBe(200);
     expect(oversizedRes.headers.get('cache-control')).toBe('private, no-store');
     const thirdReq = (
-      handleMock.mock.calls[2] as unknown as [{ url?: string; originalUrl?: string }]
+      handleMock.mock.calls[3] as unknown as [{ url?: string; originalUrl?: string }]
     )[0];
     expect(thirdReq.url).toBe(`/lancamentos?q=${'e'.repeat(80)}`);
     expect(thirdReq.originalUrl).toBe(`/lancamentos?q=${'e'.repeat(80)}`);

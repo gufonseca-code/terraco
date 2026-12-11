@@ -1,7 +1,18 @@
 import type { RequestHandler } from 'express';
 
 export const CATALOG_ROUTE_PATH = '/lancamentos';
-export const ALLOWED_CATALOG_QUERY_KEYS = ['q', 'bairro', 'tipologia', 'objetivo'] as const;
+export const ALLOWED_CATALOG_QUERY_KEYS = [
+  'q',
+  'bairro',
+  'tipologia',
+  'objetivo',
+  'precoMax',
+  'metragemMin',
+  'vagas',
+  'entrega',
+  'ordenar',
+  'visao',
+] as const;
 export const MAX_CATALOG_QUERY_VALUE_LENGTH = 80;
 export const MAX_CATALOG_RAW_QUERY_LENGTH = 512;
 
@@ -32,9 +43,10 @@ function sanitizeQueryValue(raw: string): string {
 
 /**
  * Normalizes `/lancamentos` request URLs ahead of Angular SSR so only allowed
- * catalog filter parameters (`q`, `bairro`, `tipologia`, `objetivo`) affect
- * server-rendered output. Unknown/tracking parameters are stripped for SSR,
- * whitespace is trimmed/collapsed, and overly long values are capped.
+ * catalog filter parameters (`q`, `bairro`, `tipologia`, `objetivo`, `precoMax`,
+ * `metragemMin`, `vagas`, `entrega`, `ordenar`, `visao`) affect server-rendered
+ * output. Unknown/tracking parameters are stripped for SSR, whitespace is
+ * trimmed/collapsed, and overly long values are capped.
  */
 export function normalizeCatalogRequestUrl(rawUrl: string): CatalogQueryNormalizationResult {
   const safeUrl = rawUrl || '/';
@@ -110,8 +122,9 @@ export function normalizeCatalogRequestUrl(rawUrl: string): CatalogQueryNormaliz
  * Resolves the Cache-Control header for a 2xx `/lancamentos` SSR response.
  * - Oversized queries receive `private, no-store` to protect Cloud CDN / Cloud Run.
  * - Bounded free-text `q` queries receive a shorter CDN TTL (`s-maxage=60`).
- * - Unfiltered and structured-filter queries (`bairro`, `tipologia`, `objetivo`)
- *   reuse `defaultCacheControl` (`s-maxage=300, stale-while-revalidate=60`).
+ * - Unfiltered and structured-filter queries (`bairro`, `tipologia`, `objetivo`,
+ *   `precoMax`, `metragemMin`, `vagas`, `entrega`, `ordenar`, `visao`) reuse
+ *   `defaultCacheControl` (`s-maxage=300, stale-while-revalidate=60`).
  */
 export function resolveCatalogCacheControl(
   result: CatalogQueryNormalizationResult,

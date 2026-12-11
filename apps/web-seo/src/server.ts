@@ -13,7 +13,10 @@ import { getCachedAiDiscovery } from './app/core/ai-discovery';
 import { getCachedLlmsArtifacts } from './app/core/llms';
 import { resolveSiteUrl } from './app/core/site.config';
 import { formatLastMod, getCachedSitemapXml } from './app/core/sitemap';
-import { createCatalogQueryNormalizationMiddleware } from './server-catalog-query';
+import {
+  ALLOWED_CATALOG_QUERY_KEYS,
+  createCatalogQueryNormalizationMiddleware,
+} from './server-catalog-query';
 import {
   appendVaryHeader,
   isMarkdownNegotiablePath,
@@ -74,7 +77,7 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(compression());
 
-const CATALOG_NOINDEX_QUERY_KEYS = ['q', 'bairro', 'tipologia', 'objetivo', 'comparar'] as const;
+const CATALOG_NOINDEX_QUERY_KEYS = [...ALLOWED_CATALOG_QUERY_KEYS, 'comparar'] as const;
 
 function hasCatalogFilterQuery(query: express.Request['query']): boolean {
   return CATALOG_NOINDEX_QUERY_KEYS.some((key) => Object.prototype.hasOwnProperty.call(query, key));
