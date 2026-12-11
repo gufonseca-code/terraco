@@ -49,7 +49,7 @@ describe('LaunchHeroHeaderComponent', () => {
   }
 
   for (const launch of LANCAMENTOS) {
-    it(`renders 6 to 7 verified metrics with zero placeholders for ${launch.slug}`, async () => {
+    it(`renders verified metrics including labeled Condomínio (est.) and IPTU (est.) with zero placeholders for ${launch.slug}`, async () => {
       const fixture = setup(launch);
       await fixture.whenStable();
 
@@ -57,15 +57,26 @@ describe('LaunchHeroHeaderComponent', () => {
       const labels = metrics.map((m) => m.label);
       const values = metrics.map((m) => m.value);
 
-      expect(metrics.length).toBeGreaterThanOrEqual(6);
-      expect(metrics.length).toBeLessThanOrEqual(7);
+      expect(metrics.length).toBeGreaterThanOrEqual(8);
+      expect(metrics.length).toBeLessThanOrEqual(9);
+      expect(labels).toContain('Condomínio (est.)');
+      expect(labels).toContain('IPTU (est.)');
       expect(labels).not.toContain('Condomínio');
       expect(labels).not.toContain('ITBI');
       expect(labels).not.toContain('Cartório');
       expect(values).not.toContain('Conforme tabela da construtora');
 
+      const condoMetric = metrics.find((m) => m.label === 'Condomínio (est.)');
+      const iptuMetric = metrics.find((m) => m.label === 'IPTU (est.)');
+      expect(condoMetric?.tabular).toBe(true);
+      expect(condoMetric?.value).toMatch(/R\$\s*\d[\d.]*\/mês/);
+      expect(iptuMetric?.tabular).toBe(true);
+      expect(iptuMetric?.value).toMatch(/R\$\s*\d[\d.]*\/mês/);
+
       const dlText = (fixture.nativeElement as HTMLElement).querySelector('dl')?.textContent ?? '';
       expect(dlText).not.toContain('Conforme tabela da construtora');
+      expect(dlText).toContain('Condomínio (est.)');
+      expect(dlText).toContain('IPTU (est.)');
     });
   }
 

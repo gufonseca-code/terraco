@@ -122,16 +122,19 @@ export class LaunchBankFinancingSimulatorComponent {
     buildDownPaymentOptions(this.downPaymentPresets, this.handoffDownPaymentPercent()),
   );
 
-  readonly result = computed(() =>
-    calculateBankFinancing({
+  readonly result = computed(() => {
+    const monthlyCosts = this.item().custosMensaisEstimados;
+    return calculateBankFinancing({
       propertyValue: this.propertyValue(),
       downPaymentPercent: this.downPaymentPercent(),
       fgtsAmount: this.fgtsAmount(),
       termYears: this.termYears(),
       amortizationSystem: this.amortizationSystem(),
       annualInterestRate: this.annualInterestRate(),
-    }),
-  );
+      monthlyCondoFee: monthlyCosts?.condominioMensal,
+      monthlyIptu: monthlyCosts?.iptuMensal,
+    });
+  });
 
   readonly display = computed(() =>
     buildBankFinancingDisplayValues(this.propertyValue(), this.result()),

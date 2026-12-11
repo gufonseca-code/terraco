@@ -42,12 +42,15 @@ export class LaunchRentalYieldSimulatorComponent {
 
   readonly result = computed(() => {
     const shortStay = this.rental().curtaDuracao;
+    const monthlyCosts = this.item().custosMensaisEstimados;
     return calculateShortStayRental({
       acquisitionValue: this.rentalAcquisitionValue(),
       adr: this.rentalAdr(),
       occupancyPct: this.rentalOccupancyPct(),
       opexPct: shortStay?.opexPadraoPct ?? 30,
       daysPerMonth: shortStay?.diasPorMes ?? 30.4,
+      monthlyCondoFee: monthlyCosts?.condominioMensal,
+      monthlyIptu: monthlyCosts?.iptuMensal,
     });
   });
 
@@ -56,6 +59,20 @@ export class LaunchRentalYieldSimulatorComponent {
   );
   readonly formattedRentalMonthlyGross = computed(() =>
     formatCurrencyBRL(Math.round(this.result().monthlyGross)),
+  );
+  readonly formattedRentalVariableOpex = computed(() =>
+    formatCurrencyBRL(Math.round(this.result().monthlyVariableOpex)),
+  );
+  readonly formattedRentalCondoFee = computed(() => {
+    const fee = this.result().monthlyCondoFee;
+    return fee > 0 ? formatCurrencyBRL(fee) : null;
+  });
+  readonly formattedRentalIptu = computed(() => {
+    const iptu = this.result().monthlyIptu;
+    return iptu > 0 ? formatCurrencyBRL(iptu) : null;
+  });
+  readonly hasRecurringCosts = computed(
+    () => this.result().monthlyCondoFee > 0 || this.result().monthlyIptu > 0,
   );
   readonly formattedRentalNights = computed(() =>
     formatDecimalPtBr(this.result().nightsPerMonth, 1),

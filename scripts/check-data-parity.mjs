@@ -306,6 +306,56 @@ function validateDirectFlow(launch, label, options, errors, warnings) {
   }
 }
 
+function validateMonthlyCosts(launch, label, errors) {
+  const custos = launch?.custosMensaisEstimados;
+  if (custos === undefined) {
+    return;
+  }
+  if (custos === null || typeof custos !== 'object') {
+    errors.push(`${label}.custosMensaisEstimados: must be an object`);
+    return;
+  }
+
+  const field = (name) => `${label}.custosMensaisEstimados.${name}`;
+  const { condominioMensal, iptuMensal, iptuAnualReferencia, observacaoFonte, estimado } = custos;
+
+  if (typeof estimado !== 'boolean') {
+    errors.push(`${field('estimado')}: must be a boolean (got ${estimado})`);
+  }
+  if (!isNonEmptyString(observacaoFonte)) {
+    errors.push(`${field('observacaoFonte')}: must be a non-empty string`);
+  }
+
+  const hasCondo = condominioMensal !== undefined;
+  const hasIptu = iptuMensal !== undefined;
+  if (!hasCondo && !hasIptu) {
+    errors.push(
+      `${label}.custosMensaisEstimados: must define at least one of condominioMensal or iptuMensal`,
+    );
+  }
+  if (hasCondo && (!isFiniteNumber(condominioMensal) || condominioMensal <= 0)) {
+    errors.push(
+      `${field('condominioMensal')}: must be a positive finite number (got ${condominioMensal})`,
+    );
+  }
+  if (hasIptu && (!isFiniteNumber(iptuMensal) || iptuMensal <= 0)) {
+    errors.push(`${field('iptuMensal')}: must be a positive finite number (got ${iptuMensal})`);
+  }
+  if (iptuAnualReferencia !== undefined) {
+    if (!isFiniteNumber(iptuAnualReferencia) || iptuAnualReferencia <= 0) {
+      errors.push(
+        `${field('iptuAnualReferencia')}: must be a positive finite number (got ${iptuAnualReferencia})`,
+      );
+    } else if (hasIptu && isFiniteNumber(iptuMensal) && iptuMensal > 0) {
+      if (Math.abs(iptuAnualReferencia - iptuMensal * 12) > 12) {
+        errors.push(
+          `${field('iptuAnualReferencia')}: ${iptuAnualReferencia} is inconsistent with 12 × iptuMensal (${iptuMensal * 12})`,
+        );
+      }
+    }
+  }
+}
+
 function isRemoteUrl(url) {
   return /^https?:\/\//i.test(url);
 }
@@ -588,6 +638,7 @@ async function main() {
 
     assertNoBinaryOrBase64(launch, label, { errors });
     validateDirectFlow(launch, label, options, errors, warnings);
+    validateMonthlyCosts(launch, label, errors);
 
     queueImageCheck({
       owner: `${label}.cover`,

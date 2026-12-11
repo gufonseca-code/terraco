@@ -693,4 +693,78 @@ describe('LancamentosService', () => {
       expect(preserved?.ogImageHeight).toBe(900);
     });
   });
+
+  describe('custosMensaisEstimados hydration and normalization', () => {
+    it('normalizes valid custosMensaisEstimados and drops malformed records in normalizeLancamento', () => {
+      const valid = normalizeLancamento('prime-view', {
+        ...SAMPLE_FULL_LAUNCH,
+        custosMensaisEstimados: {
+          condominioMensal: 520,
+          iptuMensal: 160,
+          iptuAnualReferencia: 1920,
+          observacaoFonte: 'Referência BH.',
+          estimado: true,
+        },
+      });
+      expect(valid.custosMensaisEstimados).toEqual({
+        condominioMensal: 520,
+        iptuMensal: 160,
+        iptuAnualReferencia: 1920,
+        observacaoFonte: 'Referência BH.',
+        estimado: true,
+      });
+
+      const summary = toLancamentoSummary(valid);
+      expect(summary.custosMensaisEstimados).toEqual(valid.custosMensaisEstimados);
+
+      const invalidMissingNote = normalizeLancamento('prime-view', {
+        ...SAMPLE_FULL_LAUNCH,
+        custosMensaisEstimados: {
+          condominioMensal: 520,
+          observacaoFonte: '   ',
+          estimado: true,
+        },
+      });
+      expect(invalidMissingNote.custosMensaisEstimados).toBeUndefined();
+
+      const invalidNonPositive = normalizeLancamento('prime-view', {
+        ...SAMPLE_FULL_LAUNCH,
+        custosMensaisEstimados: {
+          condominioMensal: -100,
+          iptuMensal: 0,
+          observacaoFonte: 'Inválido',
+          estimado: true,
+        },
+      });
+      expect(invalidNonPositive.custosMensaisEstimados).toBeUndefined();
+    });
+
+    it('backfills missing custosMensaisEstimados from static defaults on SSR while preserving Firestore values', async () => {
+      const staticPrimeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      serverReaderMock.loadBySlug.mockResolvedValueOnce({
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'prime-view',
+        custosMensaisEstimados: undefined,
+      });
+
+      const backfilled = await service.loadBySlug('prime-view');
+      expect(backfilled?.custosMensaisEstimados).toEqual(staticPrimeView.custosMensaisEstimados);
+
+      const customCosts = {
+        condominioMensal: 600,
+        iptuMensal: 180,
+        iptuAnualReferencia: 2160,
+        observacaoFonte: 'Atualizado no Firestore.',
+        estimado: true,
+      };
+      serverReaderMock.loadBySlug.mockResolvedValueOnce({
+        ...SAMPLE_FULL_LAUNCH,
+        slug: 'horizon',
+        custosMensaisEstimados: customCosts,
+      });
+
+      const preserved = await service.loadBySlug('horizon');
+      expect(preserved?.custosMensaisEstimados).toEqual(customCosts);
+    });
+  });
 });

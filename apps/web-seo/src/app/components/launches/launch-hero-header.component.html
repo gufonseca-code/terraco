@@ -143,6 +143,7 @@
 
         <!-- Ficha técnica dinâmica (somente campos disponíveis) -->
         <dl
+          data-testid="launch-hero-metrics"
           class="grid grid-cols-2 gap-x-3 gap-y-1.5 border-y border-border-subtle py-2 sm:gap-x-5 sm:gap-y-3 sm:py-3.5"
         >
           @for (metric of heroMetrics(); track metric.label) {

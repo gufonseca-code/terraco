@@ -164,6 +164,65 @@ export interface LaunchSpecBand {
   readonly minPrice?: number;
 }
 
+export interface LaunchMonthlyCostEstimate {
+  /** Estimated monthly condominium fee in BRL. */
+  readonly condominioMensal?: number;
+  /** Estimated monthly IPTU in BRL (1/12 of annual reference). */
+  readonly iptuMensal?: number;
+  /** Optional annual IPTU reference in BRL. */
+  readonly iptuAnualReferencia?: number;
+  /** Source or disclaimer note for the off-plan estimate. */
+  readonly observacaoFonte: string;
+  /** Explicit flag marking values as off-plan estimates. */
+  readonly estimado: boolean;
+}
+
+export function normalizeLaunchMonthlyCostEstimate(
+  value: unknown,
+): LaunchMonthlyCostEstimate | undefined {
+  if (typeof value !== 'object' || value === null) {
+    return undefined;
+  }
+  const candidate = value as Record<string, unknown>;
+  const condominioMensal =
+    typeof candidate['condominioMensal'] === 'number' &&
+    Number.isFinite(candidate['condominioMensal']) &&
+    candidate['condominioMensal'] > 0
+      ? candidate['condominioMensal']
+      : undefined;
+  const iptuMensal =
+    typeof candidate['iptuMensal'] === 'number' &&
+    Number.isFinite(candidate['iptuMensal']) &&
+    candidate['iptuMensal'] > 0
+      ? candidate['iptuMensal']
+      : undefined;
+  const iptuAnualReferencia =
+    typeof candidate['iptuAnualReferencia'] === 'number' &&
+    Number.isFinite(candidate['iptuAnualReferencia']) &&
+    candidate['iptuAnualReferencia'] > 0
+      ? candidate['iptuAnualReferencia']
+      : undefined;
+  const observacaoFonte =
+    typeof candidate['observacaoFonte'] === 'string' ? candidate['observacaoFonte'].trim() : '';
+  const estimado = typeof candidate['estimado'] === 'boolean' ? candidate['estimado'] : undefined;
+
+  if (
+    estimado === undefined ||
+    !observacaoFonte ||
+    (condominioMensal === undefined && iptuMensal === undefined)
+  ) {
+    return undefined;
+  }
+
+  return {
+    ...(condominioMensal !== undefined ? { condominioMensal } : {}),
+    ...(iptuMensal !== undefined ? { iptuMensal } : {}),
+    ...(iptuAnualReferencia !== undefined ? { iptuAnualReferencia } : {}),
+    observacaoFonte,
+    estimado,
+  };
+}
+
 /**
  * Lightweight list projection serialized into `TransferState` for catalog,
  * home, and neighborhood list routes. Omits detail-only fields (`pilares`,
@@ -188,6 +247,7 @@ export interface LancamentoSummary {
   specBands?: readonly LaunchSpecBand[];
   precoAPartirDe?: number;
   precoMaximo?: number;
+  custosMensaisEstimados?: LaunchMonthlyCostEstimate;
   entrega?: string;
   resumo: string;
   imagem: string;
@@ -435,6 +495,7 @@ export function toLancamentoSummary(item: Lancamento | LancamentoSummary): Lanca
   const parkingInfo = resolveParkingInfo(item);
   const specBands = buildLaunchSpecBands(item);
   const precoMaximo = resolveLancamentoMaxPrice(item);
+  const custosMensaisEstimados = normalizeLaunchMonthlyCostEstimate(item.custosMensaisEstimados);
   return {
     slug: item.slug,
     nome: item.nome,
@@ -453,6 +514,7 @@ export function toLancamentoSummary(item: Lancamento | LancamentoSummary): Lanca
     ...(specBands ? { specBands } : {}),
     ...(typeof item.precoAPartirDe === 'number' ? { precoAPartirDe: item.precoAPartirDe } : {}),
     ...(precoMaximo !== undefined ? { precoMaximo } : {}),
+    ...(custosMensaisEstimados ? { custosMensaisEstimados } : {}),
     ...(item.entrega ? { entrega: item.entrega } : {}),
     resumo: item.resumo,
     imagem: item.imagem,

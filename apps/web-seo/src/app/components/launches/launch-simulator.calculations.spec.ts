@@ -431,6 +431,40 @@ describe('launch-simulator.calculations', () => {
       expect(summary).toContain('ITBI');
       expect(summary).toContain('194.000');
     });
+
+    it('computes recurring monthly condo + IPTU and totalMonthlyHousingCost and includes them in summaries', () => {
+      const result = calculateBankFinancing({
+        propertyValue: 484_676,
+        downPaymentPercent: 20,
+        fgtsAmount: 0,
+        termYears: 30,
+        amortizationSystem: 'sac',
+        monthlyCondoFee: 520,
+        monthlyIptu: 160,
+      });
+
+      expect(result.estimatedMonthlyCondoFee).toBe(520);
+      expect(result.estimatedMonthlyIptu).toBe(160);
+      expect(result.totalMonthlyRecurringCosts).toBe(680);
+      expect(result.totalMonthlyHousingCost).toBe(Math.round(result.estimatedMonthlyPayment) + 680);
+
+      const summary = buildBankFinancingCopySummary({
+        launchName: 'Prime View',
+        neighborhood: 'Estoril',
+        propertyValue: 484_676,
+        downPaymentPercent: 20,
+        termYears: 30,
+        result,
+      });
+      expect(summary).toContain('Condomínio (est.)');
+      expect(summary).toContain('520/mês');
+      expect(summary).toContain('IPTU (est. 12x)');
+      expect(summary).toContain('160/mês');
+      expect(summary).toContain('Custo mensal total estimado');
+
+      const announcement = formatBankFinancingAnnouncement(result);
+      expect(announcement).toContain('Custo mensal total estimado com condomínio e IPTU');
+    });
   });
 
   describe('launch-simulator-url.helpers', () => {
@@ -527,6 +561,41 @@ describe('launch-simulator.calculations', () => {
       });
       expect(fullOpex.monthlyNet).toBe(0);
       expect(fullOpex.annualYieldPct).toBe(0);
+    });
+
+    it('itemizes estimated condo fee and IPTU without double-counting inside opexPct and enforces fixed-cost floor at low occupancy', () => {
+      const itemized = calculateShortStayRental({
+        acquisitionValue: 319_000,
+        adr: 344,
+        occupancyPct: 56,
+        opexPct: 30,
+        daysPerMonth: 30.4,
+        monthlyCondoFee: 340,
+        monthlyIptu: 95,
+      });
+
+      expect(itemized.monthlyCondoFee).toBe(340);
+      expect(itemized.monthlyIptu).toBe(95);
+      // Total expenses stay within the 30% OpEx envelope (no double-counting)
+      expect(
+        itemized.monthlyVariableOpex + itemized.monthlyCondoFee + itemized.monthlyIptu,
+      ).toBeCloseTo(itemized.monthlyGross * 0.3, 6);
+      expect(Math.round(itemized.monthlyNet)).toBe(4_099);
+
+      // At very low occupancy where 30% of gross is below fixed condo + IPTU, fixed costs act as floor
+      const lowOccupancy = calculateShortStayRental({
+        acquisitionValue: 319_000,
+        adr: 200,
+        occupancyPct: 10,
+        opexPct: 30,
+        daysPerMonth: 30,
+        monthlyCondoFee: 340,
+        monthlyIptu: 95,
+      });
+      expect(lowOccupancy.monthlyGross).toBe(600);
+      expect(lowOccupancy.monthlyVariableOpex).toBe(0);
+      expect(lowOccupancy.monthlyTotalExpenses).toBe(435);
+      expect(lowOccupancy.monthlyNet).toBe(165);
     });
   });
 

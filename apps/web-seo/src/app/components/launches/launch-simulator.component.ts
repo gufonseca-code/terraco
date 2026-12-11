@@ -211,16 +211,19 @@ export class LaunchSimulatorComponent {
         : ANNUAL_INTEREST_RATE,
   });
 
-  private readonly bankFinancing = computed(() =>
-    calculateBankFinancing({
+  private readonly bankFinancing = computed(() => {
+    const monthlyCosts = this.item().custosMensaisEstimados;
+    return calculateBankFinancing({
       propertyValue: this.propertyValue(),
       downPaymentPercent: this.downPaymentPercent(),
       fgtsAmount: this.fgtsAmount(),
       termYears: this.termYears(),
       amortizationSystem: this.amortizationSystem(),
       annualInterestRate: this.annualInterestRate(),
-    }),
-  );
+      monthlyCondoFee: monthlyCosts?.condominioMensal,
+      monthlyIptu: monthlyCosts?.iptuMensal,
+    });
+  });
 
   readonly cashDownPayment = computed(() => this.bankFinancing().cashDownPayment);
   readonly financedAmount = computed(() => this.bankFinancing().financedAmount);
@@ -238,12 +241,15 @@ export class LaunchSimulatorComponent {
     if (mode === 'rental' && this.rentalStudy()) {
       const shortStay = this.rentalStudy()?.curtaDuracao;
       if (shortStay) {
+        const monthlyCosts = this.item().custosMensaisEstimados;
         const result = calculateShortStayRental({
           acquisitionValue: this.rentalAcquisitionValue(),
           adr: this.rentalAdr(),
           occupancyPct: this.rentalOccupancyPct(),
           opexPct: shortStay.opexPadraoPct ?? 30,
           daysPerMonth: shortStay.diasPorMes ?? 30.4,
+          monthlyCondoFee: monthlyCosts?.condominioMensal,
+          monthlyIptu: monthlyCosts?.iptuMensal,
         });
         this.liveAnnouncer.announce(
           `Modo locação e renda. ${formatShortStayRentalAnnouncement(result)}`,

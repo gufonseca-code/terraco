@@ -13,6 +13,7 @@ import {
   BRL_CURRENCY_FORMATTER,
   type Lancamento,
   type LancamentoSummary,
+  formatCurrencyBRL,
   formatPriceOrConsult,
   normalizeSearchText,
   parseAreaRange,
@@ -32,6 +33,8 @@ export type ComparisonRowKey =
   | 'preco'
   | 'precoMetroQuadrado'
   | 'entradaMinima'
+  | 'condominioEstimado'
+  | 'iptuEstimado'
   | 'construtora'
   | 'condicoesEspeciais'
   | 'diferenciais';
@@ -105,6 +108,25 @@ export function formatComparisonPrice(value: number | undefined): string {
   return formatPriceOrConsult(value);
 }
 
+export function getLaunchEstimatedCondo(
+  launch: Lancamento | LancamentoSummary,
+): number | undefined {
+  const value = launch.custosMensaisEstimados?.condominioMensal;
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+export function getLaunchEstimatedIptu(launch: Lancamento | LancamentoSummary): number | undefined {
+  const value = launch.custosMensaisEstimados?.iptuMensal;
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+export function formatComparisonMonthlyCost(value: number | undefined): string {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return 'Sob consulta';
+  }
+  return `${formatCurrencyBRL(value)}/mês`;
+}
+
 function hasDistinctValues(values: readonly string[]): boolean {
   if (values.length < 2) {
     return false;
@@ -164,6 +186,8 @@ export class LaunchComparisonTableComponent {
         preco: false,
         precoMetroQuadrado: false,
         entradaMinima: false,
+        condominioEstimado: false,
+        iptuEstimado: false,
         construtora: false,
         condicoesEspeciais: false,
         diferenciais: false,
@@ -210,6 +234,12 @@ export class LaunchComparisonTableComponent {
       preco: hasDistinctValues(items.map((launch) => formatComparisonPrice(launch.precoAPartirDe))),
       precoMetroQuadrado: precoM2Differs,
       entradaMinima: entradaMinimaDiffers,
+      condominioEstimado: hasDistinctValues(
+        items.map((launch) => formatComparisonMonthlyCost(getLaunchEstimatedCondo(launch))),
+      ),
+      iptuEstimado: hasDistinctValues(
+        items.map((launch) => formatComparisonMonthlyCost(getLaunchEstimatedIptu(launch))),
+      ),
       construtora: hasDistinctValues(
         items.map((launch) => formatComparisonValue(launch.construtora)),
       ),
@@ -230,6 +260,8 @@ export class LaunchComparisonTableComponent {
       diffs.preco ||
       diffs.precoMetroQuadrado ||
       diffs.entradaMinima ||
+      diffs.condominioEstimado ||
+      diffs.iptuEstimado ||
       diffs.construtora ||
       (this.showSpecialConditionsRow() && diffs.condicoesEspeciais) ||
       diffs.diferenciais
@@ -328,5 +360,13 @@ export class LaunchComparisonTableComponent {
 
   formatPrice(value: number | undefined): string {
     return formatComparisonPrice(value);
+  }
+
+  formatCondominioEstimado(launch: Lancamento | LancamentoSummary): string {
+    return formatComparisonMonthlyCost(getLaunchEstimatedCondo(launch));
+  }
+
+  formatIptuEstimado(launch: Lancamento | LancamentoSummary): string {
+    return formatComparisonMonthlyCost(getLaunchEstimatedIptu(launch));
   }
 }

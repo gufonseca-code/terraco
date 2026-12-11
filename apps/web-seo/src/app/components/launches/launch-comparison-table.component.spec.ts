@@ -238,4 +238,57 @@ describe('LaunchComparisonTableComponent', () => {
     expect(pluralCells[1]?.classList.contains('bg-elevated')).toBe(true);
     expect(thumbRow?.querySelector('a')?.classList.contains('max-w-xs')).toBe(false);
   });
+
+  it('renders Condomínio est. and IPTU est. rows with diff-toggle support and Sob consulta fallback', async () => {
+    const withoutCosts: Lancamento = {
+      ...brumadinho,
+      slug: 'brumadinho-sem-custos',
+      nome: 'Brumadinho Sem Custos',
+      custosMensaisEstimados: undefined,
+    };
+
+    const fixture = TestBed.createComponent(LaunchComparisonTableComponent);
+    fixture.componentRef.setInput('launches', [primeView, withoutCosts]);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const condoRow = host.querySelector('[data-testid="comparison-row-condominio"]');
+    const iptuRow = host.querySelector('[data-testid="comparison-row-iptu"]');
+
+    expect(normalizeSpaces(condoRow?.textContent ?? '')).toContain('Condomínio est.');
+    expect(normalizeSpaces(condoRow?.textContent ?? '')).toContain('R$ 520/mês');
+    expect(normalizeSpaces(condoRow?.textContent ?? '')).toContain('Sob consulta');
+
+    expect(normalizeSpaces(iptuRow?.textContent ?? '')).toContain('IPTU est.');
+    expect(normalizeSpaces(iptuRow?.textContent ?? '')).toContain('R$ 160/mês');
+    expect(normalizeSpaces(iptuRow?.textContent ?? '')).toContain('Sob consulta');
+
+    const toggle = host.querySelector(
+      '[data-testid="comparison-diff-toggle"]',
+    ) as HTMLButtonElement;
+    toggle.click();
+    await fixture.whenStable();
+
+    expect(
+      host
+        .querySelector('[data-testid="comparison-row-condominio"]')
+        ?.getAttribute('data-row-diff'),
+    ).toBe('true');
+    expect(
+      host.querySelector('[data-testid="comparison-row-iptu"]')?.getAttribute('data-row-diff'),
+    ).toBe('true');
+
+    // Identical costs are hidden when Somente diferenças is active
+    const sameCostsClone: Lancamento = {
+      ...primeView,
+      slug: 'prime-view-same-costs',
+      nome: 'Prime View Clone',
+      quartos: '3 quartos',
+    };
+    fixture.componentRef.setInput('launches', [primeView, sameCostsClone]);
+    await fixture.whenStable();
+
+    expect(host.querySelector('[data-testid="comparison-row-condominio"]')).toBeNull();
+    expect(host.querySelector('[data-testid="comparison-row-iptu"]')).toBeNull();
+  });
 });

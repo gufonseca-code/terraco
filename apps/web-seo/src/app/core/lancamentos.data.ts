@@ -27,6 +27,14 @@ export const LANCAMENTOS: Lancamento[] = [
     maxIncludedParkingSpots: 2,
     precoAPartirDe: 484676,
     entradaMinima: 38774,
+    custosMensaisEstimados: {
+      condominioMensal: 520,
+      iptuMensal: 160,
+      iptuAnualReferencia: 1920,
+      observacaoFonte:
+        'Valores referenciais sujeitos à convenção do condomínio e lançamento municipal.',
+      estimado: true,
+    },
     entrega: 'abril/2028',
     resumo:
       'Condomínio residencial no Estoril implantado em terreno de 5.855,90 m² com 2 torres e 2 elevadores por torre. Reúne 7 opções de plantas entre Tipo, Garden, PCD e Cobertura Linear de 49,38 a 103,54 m², com áreas comuns entregues mobiliadas e decoradas a 2 minutos a pé da Av. Barão Homem de Melo.',
@@ -451,6 +459,14 @@ export const LANCAMENTOS: Lancamento[] = [
     maxIncludedParkingSpots: 0,
     precoAPartirDe: 596403,
     entradaMinima: 47712,
+    custosMensaisEstimados: {
+      condominioMensal: 640,
+      iptuMensal: 195,
+      iptuAnualReferencia: 2340,
+      observacaoFonte:
+        'Valores referenciais para unidade inicial em Santa Efigênia; sujeitos à convenção do condomínio e lançamento municipal.',
+      estimado: true,
+    },
     entrega: 'Março/2030',
     resumo:
       'Torre única do 4º ao 21º pavimento em terreno de 1.453,35 m² no coração de Santa Efigênia, assinada por Torres Miranda (Arquitetura), Piacesi (Áreas Comuns) e Forma Garden (Paisagismo). Conta com certificação internacional EDGE, plantas de 30,10 a 122,25 m² e mobilidade a pé para a Praça Floriano Peixoto, Hospital da Unimed e Shopping Boulevard.',
@@ -972,6 +988,14 @@ export const LANCAMENTOS: Lancamento[] = [
     maxIncludedParkingSpots: 2,
     precoAPartirDe: 451315,
     entradaMinima: 22566,
+    custosMensaisEstimados: {
+      condominioMensal: 460,
+      iptuMensal: 135,
+      iptuAnualReferencia: 1620,
+      observacaoFonte:
+        'Valores referenciais para unidade inicial no Serrano; sujeitos à convenção do condomínio e lançamento municipal.',
+      estimado: true,
+    },
     entrega: 'novembro/2028',
     resumo:
       'Torre única em terreno de 6.673 m² com 4 elevadores e área de preservação permanente no entorno no bairro Serrano. Oferece 6 plantas entre apartamentos Tipo com varanda e Garden de 52,36 a 83,34 m², lazer completo e comodidades integradas a poucos minutos da Av. Abílio Machado. Preço de partida referente à Unidade 106 (Garden de 1 quarto, 52,36 m²).',
@@ -1357,6 +1381,14 @@ export const LANCAMENTOS: Lancamento[] = [
     maxIncludedParkingSpots: 0,
     precoAPartirDe: 298000,
     entradaMinima: 89400,
+    custosMensaisEstimados: {
+      condominioMensal: 340,
+      iptuMensal: 95,
+      iptuAnualReferencia: 1140,
+      observacaoFonte:
+        'Valores referenciais para studio compacto no Prado; sujeitos à convenção do condomínio e lançamento municipal.',
+      estimado: true,
+    },
     precoMetroQuadrado: 'Ref. R$ 10.630/m²',
     entrega: 'Pré-lançamento (chaves no mês 36 ou 40)',
     resumo:

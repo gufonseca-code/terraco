@@ -79,11 +79,17 @@ export interface ShortStayInput {
   readonly occupancyPct: number;
   readonly opexPct: number;
   readonly daysPerMonth: number;
+  readonly monthlyCondoFee?: number;
+  readonly monthlyIptu?: number;
 }
 
 export interface ShortStayResult {
   readonly nightsPerMonth: number;
   readonly monthlyGross: number;
+  readonly monthlyVariableOpex: number;
+  readonly monthlyCondoFee: number;
+  readonly monthlyIptu: number;
+  readonly monthlyTotalExpenses: number;
   readonly monthlyNet: number;
   readonly annualYieldPct: number;
 }
@@ -192,15 +198,37 @@ export function calculateShortStayRental(input: ShortStayInput): ShortStayResult
   );
   const opexPct = Math.min(100, Math.max(0, Number.isFinite(input.opexPct) ? input.opexPct : 0));
   const daysPerMonth = Math.max(0, Number.isFinite(input.daysPerMonth) ? input.daysPerMonth : 0);
+  const monthlyCondoFee =
+    typeof input.monthlyCondoFee === 'number' &&
+    Number.isFinite(input.monthlyCondoFee) &&
+    input.monthlyCondoFee > 0
+      ? Math.round(input.monthlyCondoFee)
+      : 0;
+  const monthlyIptu =
+    typeof input.monthlyIptu === 'number' &&
+    Number.isFinite(input.monthlyIptu) &&
+    input.monthlyIptu > 0
+      ? Math.round(input.monthlyIptu)
+      : 0;
 
   const nightsPerMonth = daysPerMonth * (occupancyPct / 100);
   const monthlyGross = adr * nightsPerMonth;
-  const monthlyNet = monthlyGross * (1 - opexPct / 100);
+  const fixedRecurringCosts = monthlyCondoFee + monthlyIptu;
+  const totalOpexBudget = monthlyGross * (opexPct / 100);
+  // Separate fixed recurring costs from the total OpEx envelope without double-counting,
+  // while keeping fixed condo + IPTU as a monthly expense floor at ultra-low occupancy.
+  const monthlyVariableOpex = Math.max(0, totalOpexBudget - fixedRecurringCosts);
+  const monthlyTotalExpenses = monthlyVariableOpex + fixedRecurringCosts;
+  const monthlyNet = Math.max(0, monthlyGross - monthlyTotalExpenses);
   const annualYieldPct = acquisitionValue > 0 ? ((12 * monthlyNet) / acquisitionValue) * 100 : 0;
 
   return {
     nightsPerMonth,
     monthlyGross,
+    monthlyVariableOpex,
+    monthlyCondoFee,
+    monthlyIptu,
+    monthlyTotalExpenses,
     monthlyNet,
     annualYieldPct,
   };

@@ -106,6 +106,21 @@ export class LaunchHeroHeaderComponent {
         tabular: true,
       });
     }
+    const monthlyCosts = current.custosMensaisEstimados;
+    if (typeof monthlyCosts?.condominioMensal === 'number' && monthlyCosts.condominioMensal > 0) {
+      metrics.push({
+        label: 'Condomínio (est.)',
+        value: `${formatCurrencyBRL(monthlyCosts.condominioMensal)}/mês`,
+        tabular: true,
+      });
+    }
+    if (typeof monthlyCosts?.iptuMensal === 'number' && monthlyCosts.iptuMensal > 0) {
+      metrics.push({
+        label: 'IPTU (est.)',
+        value: `${formatCurrencyBRL(monthlyCosts.iptuMensal)}/mês`,
+        tabular: true,
+      });
+    }
     if (current.precoMetroQuadrado?.trim()) {
       metrics.push({
         label: 'Valor por m²',

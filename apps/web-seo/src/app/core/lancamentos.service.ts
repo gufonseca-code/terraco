@@ -48,6 +48,7 @@ import {
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
   isValidGeoCoordinates,
+  normalizeLaunchMonthlyCostEstimate,
   toLancamentoSummary,
 } from './lancamentos.helpers';
 
@@ -331,6 +332,7 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const precoAPartirDe = isFiniteNumber(raw['precoAPartirDe']) ? raw['precoAPartirDe'] : undefined;
   const precoMaximo =
     isFiniteNumber(raw['precoMaximo']) && raw['precoMaximo'] > 0 ? raw['precoMaximo'] : undefined;
+  const custosMensaisEstimados = normalizeLaunchMonthlyCostEstimate(raw['custosMensaisEstimados']);
   const entradaMinima = isFiniteNumber(raw['entradaMinima']) ? raw['entradaMinima'] : undefined;
   const parkingPolicy = isLancamentoParkingPolicy(raw['parkingPolicy'])
     ? raw['parkingPolicy']
@@ -371,6 +373,7 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     ...(specBands.length > 0 ? { specBands } : {}),
     ...(precoAPartirDe !== undefined ? { precoAPartirDe } : {}),
     ...(precoMaximo !== undefined ? { precoMaximo } : {}),
+    ...(custosMensaisEstimados ? { custosMensaisEstimados } : {}),
     ...(entradaMinima !== undefined ? { entradaMinima } : {}),
     ...(precoMetroQuadrado ? { precoMetroQuadrado } : {}),
     ...(entrega ? { entrega } : {}),
@@ -446,13 +449,16 @@ function mergeLaunchStaticOgDefaults(remote: Lancamento, fallback: Lancamento): 
 }
 
 function mergeStaticLaunchDefaults(item: Lancamento, staticFallback: Lancamento): Lancamento {
-  const hasFaqs = Array.isArray(item.faqs) && item.faqs.length > 0;
-  if (hasFaqs || !staticFallback.faqs?.length) {
+  const needsFaqs =
+    !(Array.isArray(item.faqs) && item.faqs.length > 0) && !!staticFallback.faqs?.length;
+  const needsMonthlyCosts = !item.custosMensaisEstimados && !!staticFallback.custosMensaisEstimados;
+  if (!needsFaqs && !needsMonthlyCosts) {
     return item;
   }
   return {
     ...item,
-    faqs: staticFallback.faqs,
+    ...(needsFaqs ? { faqs: staticFallback.faqs } : {}),
+    ...(needsMonthlyCosts ? { custosMensaisEstimados: staticFallback.custosMensaisEstimados } : {}),
   };
 }
 

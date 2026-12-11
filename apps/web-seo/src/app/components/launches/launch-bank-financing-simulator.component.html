@@ -318,6 +318,59 @@
         }
       </div>
 
+      @if (display().hasRecurringCosts) {
+        <div
+          data-testid="simulator-recurring-costs"
+          class="space-y-2.5 border-t border-border-subtle pt-4"
+        >
+          <p class="type-ui-meta font-medium text-ink">Custos mensais estimados (BH)</p>
+          <ul class="space-y-2">
+            @if (display().estimatedMonthlyCondoFee; as condoFee) {
+              <li class="flex items-baseline justify-between gap-3">
+                <span class="type-ui-meta text-ink-muted">
+                  <app-glossary-term term="condominio" variant="inline" /> (est.)
+                </span>
+                <span
+                  data-testid="simulator-recurring-condo"
+                  class="type-ui-label type-numeric font-normal text-ink"
+                >
+                  {{ condoFee }}/mês
+                </span>
+              </li>
+            }
+
+            @if (display().estimatedMonthlyIptu; as iptuFee) {
+              <li class="flex items-baseline justify-between gap-3">
+                <span class="type-ui-meta text-ink-muted">
+                  <app-glossary-term term="iptu" variant="inline" /> (est. 12x)
+                </span>
+                <span
+                  data-testid="simulator-recurring-iptu"
+                  class="type-ui-label type-numeric font-normal text-ink"
+                >
+                  {{ iptuFee }}/mês
+                </span>
+              </li>
+            }
+
+            <li class="flex items-baseline justify-between gap-3 pt-1">
+              <span class="type-ui-meta font-medium text-ink">Custo mensal total estimado</span>
+              <span
+                data-testid="simulator-total-monthly-housing-cost"
+                class="type-ui-label type-numeric font-semibold text-brand"
+              >
+                {{ display().totalMonthlyHousingCost }}/mês
+              </span>
+            </li>
+          </ul>
+          @if (item().custosMensaisEstimados?.observacaoFonte; as costNote) {
+            <p class="type-ui-micro text-ink-muted">
+              {{ costNote }}
+            </p>
+          }
+        </div>
+      }
+
       <dl class="space-y-2.5 border-t border-border-subtle pt-4">
         <div class="flex items-baseline justify-between gap-3">
           <dt class="type-ui-meta text-ink-muted">Entrada total (recursos + FGTS)</dt>

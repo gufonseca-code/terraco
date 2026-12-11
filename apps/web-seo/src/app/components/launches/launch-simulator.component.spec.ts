@@ -1994,4 +1994,52 @@ describe('LaunchSimulatorComponent', () => {
     expect(restoredComponent.amortizationSystem()).toBe('price');
     expect(restoredComponent.annualInterestRate()).toBeCloseTo(0.105, 5);
   });
+
+  it('displays estimated condo fee, IPTU, and combined monthly housing cost in bank financing summary and WhatsApp CTA', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const recurringBlock = host.querySelector('[data-testid="simulator-recurring-costs"]');
+    expect(recurringBlock).not.toBeNull();
+    expect(host.querySelector('[data-testid="simulator-recurring-condo"]')?.textContent).toContain(
+      '520/mês',
+    );
+    expect(host.querySelector('[data-testid="simulator-recurring-iptu"]')?.textContent).toContain(
+      '160/mês',
+    );
+    expect(
+      host.querySelector('[data-testid="simulator-total-monthly-housing-cost"]')?.textContent,
+    ).toContain('4.846/mês');
+
+    const whatsappHref =
+      host.querySelector('[data-testid="simulator-whatsapp-cta"]')?.getAttribute('href') ?? '';
+    const decodedMessage = decodeURIComponent(whatsappHref);
+    expect(decodedMessage).toContain('condomínio est.');
+    expect(decodedMessage).toContain('IPTU est.');
+    expect(decodedMessage).toContain('custo mensal total estimado');
+  });
+
+  it('itemizes variable OpEx, estimated condo fee, and IPTU in short-stay rental summary', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    component.setSimulatorMode('rental');
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(
+      host.querySelector('[data-testid="simulator-rental-variable-opex"]')?.textContent,
+    ).toContain('/mês');
+    expect(host.querySelector('[data-testid="simulator-rental-condo"]')?.textContent).toContain(
+      '340/mês',
+    );
+    expect(host.querySelector('[data-testid="simulator-rental-iptu"]')?.textContent).toContain(
+      '95/mês',
+    );
+    expect(host.querySelector('[data-testid="simulator-rental-net"]')?.textContent).toContain(
+      '4.099',
+    );
+  });
 });

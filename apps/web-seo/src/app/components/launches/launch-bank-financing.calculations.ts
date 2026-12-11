@@ -53,6 +53,8 @@ export interface BankFinancingInput {
   readonly amortizationSystem?: AmortizationSystem;
   readonly annualInterestRate?: number;
   readonly closingCostConfig?: Partial<ClosingCostConfig>;
+  readonly monthlyCondoFee?: number;
+  readonly monthlyIptu?: number;
 }
 
 export interface BankFinancingResult {
@@ -68,6 +70,10 @@ export interface BankFinancingResult {
   readonly priceInstallment: number;
   readonly estimatedMonthlyPayment: number;
   readonly lastMonthlyPayment: number;
+  readonly estimatedMonthlyCondoFee: number;
+  readonly estimatedMonthlyIptu: number;
+  readonly totalMonthlyRecurringCosts: number;
+  readonly totalMonthlyHousingCost: number;
   readonly totalInterestPaid: number;
   readonly totalFinancedCost: number;
   readonly suggestedFamilyIncome: number;
@@ -176,6 +182,21 @@ export function calculateBankFinancing(input: BankFinancingInput): BankFinancing
   const totalClosingCosts = itbi + registro + vistoria;
   const totalCashNeeded = downPaymentTotal + totalClosingCosts;
 
+  const estimatedMonthlyCondoFee =
+    typeof input.monthlyCondoFee === 'number' &&
+    Number.isFinite(input.monthlyCondoFee) &&
+    input.monthlyCondoFee > 0
+      ? Math.round(input.monthlyCondoFee)
+      : 0;
+  const estimatedMonthlyIptu =
+    typeof input.monthlyIptu === 'number' &&
+    Number.isFinite(input.monthlyIptu) &&
+    input.monthlyIptu > 0
+      ? Math.round(input.monthlyIptu)
+      : 0;
+  const totalMonthlyRecurringCosts = estimatedMonthlyCondoFee + estimatedMonthlyIptu;
+  const totalMonthlyHousingCost = Math.round(estimatedMonthlyPayment) + totalMonthlyRecurringCosts;
+
   return {
     amortizationSystem,
     annualInterestRate,
@@ -189,6 +210,10 @@ export function calculateBankFinancing(input: BankFinancingInput): BankFinancing
     priceInstallment,
     estimatedMonthlyPayment,
     lastMonthlyPayment,
+    estimatedMonthlyCondoFee,
+    estimatedMonthlyIptu,
+    totalMonthlyRecurringCosts,
+    totalMonthlyHousingCost,
     totalInterestPaid,
     totalFinancedCost,
     suggestedFamilyIncome,
@@ -234,6 +259,23 @@ export function buildBankFinancingCopySummary(params: BankFinancingCopySummaryPa
       ? `Entrada total: ${formatCurrencyBRL(result.downPaymentTotal)} (${formatPercentPtBr(downPaymentPercent)} em recursos próprios + ${formatCurrencyBRL(result.clampedFgts)} de FGTS)`
       : `Entrada total: ${formatCurrencyBRL(result.downPaymentTotal)} (${formatPercentPtBr(downPaymentPercent)})`;
 
+  const recurringParts: string[] = [];
+  if (result.estimatedMonthlyCondoFee > 0) {
+    recurringParts.push(
+      `Condomínio (est.) ${formatCurrencyBRL(result.estimatedMonthlyCondoFee)}/mês`,
+    );
+  }
+  if (result.estimatedMonthlyIptu > 0) {
+    recurringParts.push(`IPTU (est. 12x) ${formatCurrencyBRL(result.estimatedMonthlyIptu)}/mês`);
+  }
+  const recurringLines =
+    recurringParts.length > 0
+      ? [
+          `Custos mensais estimados (BH): ${recurringParts.join(' + ')}`,
+          `Custo mensal total estimado (parcela + custos): ${formatCurrencyBRL(result.totalMonthlyHousingCost)}/mês`,
+        ]
+      : [];
+
   return [
     `Simulação Terraço — ${launchName} (${neighborhood})`,
     `Valor do imóvel: ${formatCurrencyBRL(propertyValue)}`,
@@ -241,6 +283,7 @@ export function buildBankFinancingCopySummary(params: BankFinancingCopySummaryPa
     entryLine,
     `Valor financiado: ${formatCurrencyBRL(result.financedAmount)}`,
     installmentLine,
+    ...recurringLines,
     `Renda familiar sugerida: ${formatCurrencyBRL(result.suggestedFamilyIncome)}`,
     `Custos estimados (BH): ITBI ${formatCurrencyBRL(result.itbi)} + Registro ${formatCurrencyBRL(result.registro)} + Vistoria ${formatCurrencyBRL(result.vistoria)} = ${formatCurrencyBRL(result.totalClosingCosts)}`,
     `Total estimado à vista (entrada + custos): ${formatCurrencyBRL(result.totalCashNeeded)}`,
@@ -259,5 +302,9 @@ export function formatBankFinancingAnnouncement(result: BankFinancingResult): st
     result.amortizationSystem === 'sac'
       ? `Parcela estimada de ${monthlyPayment} por mês (última de ${lastPayment}).`
       : `Parcela estimada de ${monthlyPayment} por mês.`;
-  return `${systemLabel} (${rateLabel}): ${installmentCopy} Valor financiado de ${financedAmount}, entrada total de ${downPaymentTotal} e custos estimados de documentação de ${closingCosts}.`;
+  const recurringCopy =
+    result.totalMonthlyRecurringCosts > 0
+      ? ` Custo mensal total estimado com condomínio e IPTU de ${formatCurrencyBRL(result.totalMonthlyHousingCost)} por mês.`
+      : '';
+  return `${systemLabel} (${rateLabel}): ${installmentCopy}${recurringCopy} Valor financiado de ${financedAmount}, entrada total de ${downPaymentTotal} e custos estimados de documentação de ${closingCosts}.`;
 }

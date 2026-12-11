@@ -256,6 +256,36 @@
       </tr>
     }
 
+    @if (shouldShowRow('condominioEstimado')) {
+      <tr
+        data-testid="comparison-row-condominio"
+        [attr.data-row-diff]="isRowHighlighted('condominioEstimado') ? 'true' : null"
+        [class]="getRowClass('condominioEstimado')"
+      >
+        <th scope="row" [class]="getStickyRowHeaderClass('condominioEstimado')">Condomínio est.</th>
+        @for (launch of launches(); track launch.slug) {
+          <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
+            {{ formatCondominioEstimado(launch) }}
+          </td>
+        }
+      </tr>
+    }
+
+    @if (shouldShowRow('iptuEstimado')) {
+      <tr
+        data-testid="comparison-row-iptu"
+        [attr.data-row-diff]="isRowHighlighted('iptuEstimado') ? 'true' : null"
+        [class]="getRowClass('iptuEstimado')"
+      >
+        <th scope="row" [class]="getStickyRowHeaderClass('iptuEstimado')">IPTU est.</th>
+        @for (launch of launches(); track launch.slug) {
+          <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
+            {{ formatIptuEstimado(launch) }}
+          </td>
+        }
+      </tr>
+    }
+
     @if (shouldShowRow('construtora')) {
       <tr
         data-testid="comparison-row-construtora"

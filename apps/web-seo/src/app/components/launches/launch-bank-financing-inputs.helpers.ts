@@ -193,6 +193,10 @@ export interface BankFinancingDisplayValues {
   readonly financedAmount: string;
   readonly monthlyPayment: string;
   readonly lastMonthlyPayment: string;
+  readonly estimatedMonthlyCondoFee: string | null;
+  readonly estimatedMonthlyIptu: string | null;
+  readonly totalMonthlyHousingCost: string;
+  readonly hasRecurringCosts: boolean;
   readonly totalInterestPaid: string;
   readonly totalFinancedCost: string;
   readonly suggestedIncome: string;
@@ -209,6 +213,7 @@ export function buildBankFinancingDisplayValues(
   propertyValue: number,
   result: BankFinancingResult,
 ): BankFinancingDisplayValues {
+  const fmtOptional = (n: number): string | null => (n > 0 ? formatCurrencyBRL(n) : null);
   return {
     propertyValue: formatCurrencyBRL(propertyValue),
     cashDownPayment: formatCurrencyBRL(result.cashDownPayment),
@@ -217,6 +222,10 @@ export function buildBankFinancingDisplayValues(
     financedAmount: formatCurrencyBRL(result.financedAmount),
     monthlyPayment: formatCurrencyBRL(Math.round(result.estimatedMonthlyPayment)),
     lastMonthlyPayment: formatCurrencyBRL(Math.round(result.lastMonthlyPayment)),
+    estimatedMonthlyCondoFee: fmtOptional(result.estimatedMonthlyCondoFee),
+    estimatedMonthlyIptu: fmtOptional(result.estimatedMonthlyIptu),
+    totalMonthlyHousingCost: formatCurrencyBRL(result.totalMonthlyHousingCost),
+    hasRecurringCosts: result.totalMonthlyRecurringCosts > 0,
     totalInterestPaid: formatCurrencyBRL(Math.round(result.totalInterestPaid)),
     totalFinancedCost: formatCurrencyBRL(Math.round(result.totalFinancedCost)),
     suggestedIncome: formatCurrencyBRL(result.suggestedFamilyIncome),
@@ -249,11 +258,18 @@ export function buildBankFinancingWhatsAppMessage(
     result.amortizationSystem === 'sac'
       ? `1ª parcela estimada de ${display.monthlyPayment}/mês e última de ${display.lastMonthlyPayment}/mês`
       : `parcela fixa estimada de ${display.monthlyPayment}/mês`;
+  const recurringParts = [
+    display.estimatedMonthlyCondoFee && `condomínio est. ${display.estimatedMonthlyCondoFee}/mês`,
+    display.estimatedMonthlyIptu && `IPTU est. ${display.estimatedMonthlyIptu}/mês`,
+  ].filter(Boolean);
+  const recurringDetails = recurringParts.length
+    ? `, ${recurringParts.join(' e ')} (custo mensal total estimado de ${display.totalMonthlyHousingCost}/mês)`
+    : '';
   return (
     `Oi! Fiz uma simulação para o ${item.nome} (${item.bairro}): ` +
     `imóvel de ${display.propertyValue}${inccDetails}, entrada de ${entryDetails}, ` +
     `${display.amortizationSystemLabel} (${display.annualInterestRate}), ` +
-    `prazo de ${termYears} anos, ${installmentDetails}, ` +
+    `prazo de ${termYears} anos, ${installmentDetails}${recurringDetails}, ` +
     `e custos estimados de documentação em BH de ${display.totalClosingCosts}. ` +
     `Gostaria de conferir a tabela atualizada e as condições de financiamento.`
   );

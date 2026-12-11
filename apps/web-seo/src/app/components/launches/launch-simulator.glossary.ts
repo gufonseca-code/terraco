@@ -5,6 +5,8 @@ export type SimulatorGlossaryTermId =
   | 'incc'
   | 'ipca'
   | 'itbi'
+  | 'condominio'
+  | 'iptu'
   | 'sac'
   | 'price'
   | 'juros-remuneratorios'
@@ -41,6 +43,20 @@ export const SIMULATOR_GLOSSARY: Record<SimulatorGlossaryTermId, SimulatorGlossa
     definition:
       'ITBI: imposto municipal pago na transferência do imóvel para o nome do comprador, calculado sobre o valor da compra.',
     matchers: ['itbi'],
+  },
+  condominio: {
+    id: 'condominio',
+    label: 'Condomínio',
+    definition:
+      'Condomínio: taxa mensal rateada entre os moradores para manutenção das áreas comuns, portaria e serviços do edifício. Em lançamentos na planta, o valor é estimado até a aprovação da convenção.',
+    matchers: ['condominio', 'taxa condominial'],
+  },
+  iptu: {
+    id: 'iptu',
+    label: 'IPTU',
+    definition:
+      'IPTU (Imposto Predial e Territorial Urbano): tributo municipal anual cobrado pela Prefeitura de Belo Horizonte, exibido aqui em referência mensal (12x) estimada até o lançamento individual da unidade.',
+    matchers: ['iptu'],
   },
   sac: {
     id: 'sac',
@@ -98,6 +114,8 @@ const GLOSSARY_SCAN_ORDER: readonly SimulatorGlossaryTermId[] = [
   'incc',
   'ipca',
   'itbi',
+  'condominio',
+  'iptu',
   'sac',
   'price',
   'pre-ir',

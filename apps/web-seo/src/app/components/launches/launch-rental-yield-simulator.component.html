@@ -151,14 +151,56 @@
               </dd>
             </div>
 
-            <div class="flex items-baseline justify-between gap-3">
-              <dt class="type-ui-meta min-w-0 flex-1 text-ink-muted">
-                Despesas operacionais<app-glossary-term term="opex" variant="icon" />
-              </dt>
-              <dd class="type-ui-label type-numeric shrink-0 font-normal text-ink">
-                {{ shortStay.opexPadraoPct }}%
-              </dd>
-            </div>
+            @if (hasRecurringCosts()) {
+              <div class="flex items-baseline justify-between gap-3">
+                <dt class="type-ui-meta min-w-0 flex-1 text-ink-muted">
+                  Despesas operacionais variáveis<app-glossary-term term="opex" variant="icon" />
+                </dt>
+                <dd
+                  data-testid="simulator-rental-variable-opex"
+                  class="type-ui-label type-numeric shrink-0 font-normal text-ink"
+                >
+                  {{ formattedRentalVariableOpex() }}/mês
+                </dd>
+              </div>
+
+              @if (formattedRentalCondoFee(); as condoFee) {
+                <div class="flex items-baseline justify-between gap-3">
+                  <dt class="type-ui-meta text-ink-muted">
+                    <app-glossary-term term="condominio" variant="inline" /> (est.)
+                  </dt>
+                  <dd
+                    data-testid="simulator-rental-condo"
+                    class="type-ui-label type-numeric shrink-0 font-normal text-ink"
+                  >
+                    {{ condoFee }}/mês
+                  </dd>
+                </div>
+              }
+
+              @if (formattedRentalIptu(); as iptuFee) {
+                <div class="flex items-baseline justify-between gap-3">
+                  <dt class="type-ui-meta text-ink-muted">
+                    <app-glossary-term term="iptu" variant="inline" /> (est. 12x)
+                  </dt>
+                  <dd
+                    data-testid="simulator-rental-iptu"
+                    class="type-ui-label type-numeric shrink-0 font-normal text-ink"
+                  >
+                    {{ iptuFee }}/mês
+                  </dd>
+                </div>
+              }
+            } @else {
+              <div class="flex items-baseline justify-between gap-3">
+                <dt class="type-ui-meta min-w-0 flex-1 text-ink-muted">
+                  Despesas operacionais<app-glossary-term term="opex" variant="icon" />
+                </dt>
+                <dd class="type-ui-label type-numeric shrink-0 font-normal text-ink">
+                  {{ shortStay.opexPadraoPct }}%
+                </dd>
+              </div>
+            }
           </dl>
         </div>
 
