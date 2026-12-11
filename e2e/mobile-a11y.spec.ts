@@ -364,7 +364,7 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
 
       const headerColumns = await region
         .getByTestId('mobile-comparison-headers')
-        .locator('article')
+        .locator('[role="columnheader"]:not(.sr-only)')
         .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
       expect(headerColumns).toHaveLength(2);
       expect(Math.abs(headerColumns[0]!.y - headerColumns[1]!.y)).toBeLessThanOrEqual(2);

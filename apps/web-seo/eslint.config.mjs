@@ -1,6 +1,7 @@
 // @ts-check
 import eslint from '@eslint/js';
 import angular from 'angular-eslint';
+import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 const ARBITRARY_TAILWIND_HEX_RE = /[a-zA-Z0-9-]+-\[#[0-9a-fA-F]{3,8}\](?:\/[0-9]{1,3})?/g;
@@ -103,7 +104,7 @@ const terracoPlugin = {
   },
 };
 
-export default tseslint.config(
+export default defineConfig(
   {
     ignores: ['dist/**', '.angular/**', 'coverage/**'],
   },

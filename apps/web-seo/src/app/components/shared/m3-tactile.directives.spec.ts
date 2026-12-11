@@ -209,12 +209,19 @@ describe('M3 tactile directives', () => {
     const option = hostEl.querySelector('[data-testid="option-item"]')!;
     expect(option.classList.contains('terraco-dropdown-option')).toBe(true);
     expect(option.classList.contains('cursor-pointer')).toBe(true);
+    expect(option.classList.contains('border-2')).toBe(true);
+    expect(option.classList.contains('border-transparent')).toBe(true);
+    expect(option.classList.contains('border-brand')).toBe(false);
+    expect(option.classList.contains('data-[active=true]:border-brand')).toBe(true);
     expect(option.classList.contains('bg-surface-container')).toBe(false);
     expect(option.classList.contains('font-normal')).toBe(true);
 
     fixture.componentInstance.optionActive.set(true);
     await fixture.whenStable();
 
+    expect(option.classList.contains('border-2')).toBe(true);
+    expect(option.classList.contains('border-brand')).toBe(true);
+    expect(option.classList.contains('border-transparent')).toBe(false);
     expect(option.classList.contains('bg-surface-container')).toBe(true);
     expect(option.classList.contains('font-medium')).toBe(true);
   });

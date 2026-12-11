@@ -65,7 +65,7 @@ describe('HeroSearchComponent', () => {
     expect(heroImg?.getAttribute('sizes')).not.toContain('auto,');
   });
 
-  it('routes QUICK_NEIGHBORHOODS chips to /bairros/:slug guides and marks the tipologia chip nofollow', async () => {
+  it('routes all QUICK_NEIGHBORHOODS chips and the tipologia chip to filtered /lancamentos with rel="nofollow"', async () => {
     await fixture.whenStable();
 
     const shortcutsNav = fixture.nativeElement.querySelector(
@@ -79,17 +79,17 @@ describe('HeroSearchComponent', () => {
     expect(chipLinks).toHaveLength(component.quickNeighborhoods.length + 1);
 
     const expectedHrefs = [
-      '/bairros/estoril',
-      '/bairros/prado',
-      '/bairros/santa-efigenia',
-      '/bairros/serrano',
+      '/lancamentos?bairro=Estoril',
+      '/lancamentos?bairro=Prado',
+      '/lancamentos?bairro=Santa%20Efig%C3%AAnia',
+      '/lancamentos?bairro=Serrano',
     ];
 
     component.quickNeighborhoods.forEach((bairro, index) => {
       const link = chipLinks[index];
       expect(link?.textContent?.trim()).toBe(bairro);
       expect(link?.getAttribute('href')).toBe(expectedHrefs[index]);
-      expect(link?.getAttribute('rel')).toBeNull();
+      expect(link?.getAttribute('rel')).toBe('nofollow');
       expect(link?.getAttribute('aria-label')).toBe(`Buscar lançamentos em ${bairro}`);
       expect(link?.classList.contains('min-h-[44px]')).toBe(true);
     });
@@ -98,42 +98,5 @@ describe('HeroSearchComponent', () => {
     expect(typologyChip?.textContent?.trim()).toBe('2 quartos');
     expect(typologyChip?.getAttribute('href')).toBe('/lancamentos?tipologia=2%20quartos');
     expect(typologyChip?.getAttribute('rel')).toBe('nofollow');
-  });
-
-  it('falls back to /lancamentos?bairro=... with rel="nofollow" when a neighborhood guide is unavailable', async () => {
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      imports: [HeroSearchComponent],
-      providers: [
-        provideZonelessChangeDetection(),
-        provideRouter([]),
-        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
-        {
-          provide: LancamentosService,
-          useValue: { lancamentos: signal(LANCAMENTOS).asReadonly() },
-        },
-        {
-          provide: BairrosService,
-          useValue: {
-            bairros: signal(BAIRROS_BH.filter((b) => b.slug === 'estoril')).asReadonly(),
-          },
-        },
-      ],
-    });
-    const fallbackFixture = TestBed.createComponent(HeroSearchComponent);
-    await fallbackFixture.whenStable();
-
-    const shortcutsNav = fallbackFixture.nativeElement.querySelector(
-      'nav[aria-label="Atalhos de busca em BH"]',
-    ) as HTMLElement | null;
-    const chipLinks = Array.from(
-      shortcutsNav?.querySelectorAll<HTMLAnchorElement>('a[appm3chip], a.terraco-m3-chip') ?? [],
-    );
-
-    expect(chipLinks[0]?.getAttribute('href')).toBe('/bairros/estoril');
-    expect(chipLinks[0]?.getAttribute('rel')).toBeNull();
-
-    expect(chipLinks[1]?.getAttribute('href')).toBe('/lancamentos?bairro=Prado');
-    expect(chipLinks[1]?.getAttribute('rel')).toBe('nofollow');
   });
 });

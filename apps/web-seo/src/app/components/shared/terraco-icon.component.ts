@@ -4,6 +4,7 @@ export type TerracoIconName =
   | 'arrow-right'
   | 'arrow-down'
   | 'arrow-up-right'
+  | 'chevron-up'
   | 'chevron-down'
   | 'chevron-left'
   | 'chevron-right'

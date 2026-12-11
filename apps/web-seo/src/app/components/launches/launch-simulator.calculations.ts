@@ -5,30 +5,14 @@ import {
   type Lancamento,
   type LaunchDirectFlowConfig,
 } from '../../core';
+import {
+  DEFAULT_PROPERTY_VALUE,
+  MAX_PROPERTY_VALUE,
+  MIN_PROPERTY_VALUE,
+  formatPercentPtBr,
+} from './launch-bank-financing.calculations';
 
-export const MIN_PROPERTY_VALUE = 250_000;
-export const MAX_PROPERTY_VALUE = 2_000_000;
-export const PROPERTY_VALUE_STEP = 10_000;
-export const DEFAULT_PROPERTY_VALUE = 450_000;
-export const MAX_ENTRY_RATIO = 0.8;
-export const ANNUAL_INTEREST_RATE = 0.0999;
-export const MONTHLY_INTEREST_RATE = Math.pow(1 + ANNUAL_INTEREST_RATE, 1 / 12) - 1;
-
-export const DOWN_PAYMENT_PRESETS = [10, 20, 30] as const;
-
-export interface FgtsPreset {
-  readonly value: number;
-  readonly label: string;
-}
-
-export const FGTS_PRESETS: readonly FgtsPreset[] = [
-  { value: 0, label: 'R$ 0' },
-  { value: 30_000, label: 'R$ 30 mil' },
-  { value: 60_000, label: 'R$ 60 mil' },
-  { value: 100_000, label: 'R$ 100 mil' },
-];
-
-export const TERM_YEAR_PRESETS = [20, 30, 35] as const;
+export * from './launch-bank-financing.calculations';
 
 export type SimulatorMode = 'direct' | 'financing' | 'rental';
 export type { DirectPlanType };
@@ -87,23 +71,6 @@ export interface KeysBalanceHandoff {
   readonly downPaymentPercent: number;
   readonly inccRate: number;
   readonly termMonths: number;
-}
-
-export interface BankFinancingInput {
-  readonly propertyValue: number;
-  readonly downPaymentPercent: number;
-  readonly fgtsAmount: number;
-  readonly termYears: number;
-}
-
-export interface BankFinancingResult {
-  readonly cashDownPayment: number;
-  readonly maxFgts: number;
-  readonly clampedFgts: number;
-  readonly downPaymentTotal: number;
-  readonly financedAmount: number;
-  readonly estimatedMonthlyPayment: number;
-  readonly suggestedFamilyIncome: number;
 }
 
 export interface ShortStayInput {
@@ -213,42 +180,6 @@ export function calculateDirectFlow(input: DirectFlowInput): DirectFlowResult {
   };
 }
 
-export function calculateBankFinancing(input: BankFinancingInput): BankFinancingResult {
-  const propertyValue = Math.max(0, Number.isFinite(input.propertyValue) ? input.propertyValue : 0);
-  const downPaymentPercent = Math.min(
-    100,
-    Math.max(0, Number.isFinite(input.downPaymentPercent) ? input.downPaymentPercent : 0),
-  );
-  const rawFgts = Number.isFinite(input.fgtsAmount) ? input.fgtsAmount : 0;
-  const termYears = Math.max(0, Number.isFinite(input.termYears) ? input.termYears : 0);
-
-  const cashDownPayment = Math.round(propertyValue * (downPaymentPercent / 100));
-  const maxTotalEntry = Math.round(propertyValue * MAX_ENTRY_RATIO);
-  const maxFgts = Math.max(0, maxTotalEntry - cashDownPayment);
-  const clampedFgts = Math.min(Math.max(0, rawFgts), maxFgts);
-  const downPaymentTotal = cashDownPayment + clampedFgts;
-  const financedAmount = Math.max(0, propertyValue - downPaymentTotal);
-
-  const months = termYears * 12;
-  let estimatedMonthlyPayment = 0;
-  if (financedAmount > 0 && months > 0) {
-    const factor = Math.pow(1 + MONTHLY_INTEREST_RATE, months);
-    estimatedMonthlyPayment = (financedAmount * (MONTHLY_INTEREST_RATE * factor)) / (factor - 1);
-  }
-
-  const suggestedFamilyIncome = Math.round(estimatedMonthlyPayment * 3.33);
-
-  return {
-    cashDownPayment,
-    maxFgts,
-    clampedFgts,
-    downPaymentTotal,
-    financedAmount,
-    estimatedMonthlyPayment,
-    suggestedFamilyIncome,
-  };
-}
-
 export function calculateShortStayRental(input: ShortStayInput): ShortStayResult {
   const acquisitionValue = Math.max(
     0,
@@ -285,11 +216,6 @@ export function formatDecimalPtBr(value: number, digits = 1): string {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
-}
-
-export function formatPercentPtBr(value: number): string {
-  const safe = Number.isFinite(value) ? Math.round(value * 100) / 100 : 0;
-  return `${safe.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
 }
 
 export function getDirectBalancePercent(config: LaunchDirectFlowConfig): number {
@@ -390,13 +316,6 @@ export function buildDirectFlowWhatsAppMessage(params: DirectFlowWhatsAppMessage
     `plano ${planLabel} em ${termMonths} meses (${formattedMonthlyBase}/mês, ${inccLabel}). ` +
     closingCopy
   );
-}
-
-export function formatBankFinancingAnnouncement(result: BankFinancingResult): string {
-  const monthlyPayment = formatCurrencyBRL(Math.round(result.estimatedMonthlyPayment));
-  const financedAmount = formatCurrencyBRL(result.financedAmount);
-  const downPaymentTotal = formatCurrencyBRL(result.downPaymentTotal);
-  return `Parcela estimada de ${monthlyPayment} por mês. Valor financiado de ${financedAmount}, entrada total de ${downPaymentTotal}.`;
 }
 
 export function formatDirectFlowAnnouncement(
