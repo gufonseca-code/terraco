@@ -6,41 +6,20 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 import {
+  PreloadAllModules,
   provideRouter,
   withComponentInputBinding,
   withInMemoryScrolling,
+  withPreloading,
   withViewTransitions,
 } from '@angular/router';
-import {
-  provideClientHydration,
-  withEventReplay,
-  withIncrementalHydration,
-} from '@angular/platform-browser';
+import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 import { IMAGE_LOADER, type ImageLoaderConfig } from '@angular/common';
+import { provideHttpClient, withFetch } from '@angular/common/http';
 import { routes } from './app.routes';
 import { AnalyticsService } from './core/analytics.service';
-import { FocusNavigationService } from './core/focus-navigation.service';
 import { MetaPixelService } from './core/meta-pixel.service';
-import { prefersReducedMotion } from './core/motion.utils';
 import { provideTerracoWebMcpTools } from './core/webmcp.providers';
-import { GENERATED_IMAGE_WIDTH_VARIANTS } from './image-variants.generated';
-
-export const TERRACO_IMAGE_WIDTH_VARIANTS: Readonly<Record<string, readonly number[]>> =
-  GENERATED_IMAGE_WIDTH_VARIANTS;
-
-export function terracoImageLoader(config: ImageLoaderConfig): string {
-  if (typeof config.width === 'number' && config.width > 0) {
-    const variants = Object.hasOwn(TERRACO_IMAGE_WIDTH_VARIANTS, config.src)
-      ? TERRACO_IMAGE_WIDTH_VARIANTS[config.src]
-      : undefined;
-    const requestedWidth = config.width;
-    const matchedWidth = variants?.find((width) => width >= requestedWidth);
-    if (matchedWidth !== undefined) {
-      return config.src.replace(/\.webp$/, `-${matchedWidth}w.webp`);
-    }
-  }
-  return config.src;
-}
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -54,31 +33,55 @@ export const appConfig: ApplicationConfig = {
             transition.skipTransition();
             return;
           }
-          if (prefersReducedMotion()) {
+          if (
+            typeof window !== 'undefined' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ) {
             transition.skipTransition();
             return;
           }
-          transition.ready.catch(() => undefined);
-          transition.finished.catch(() => undefined);
-          inject(FocusNavigationService).registerViewTransition(transition);
+          transition.ready.catch(() => {});
+          transition.finished.catch(() => {});
         },
       }),
       withComponentInputBinding(),
+      withPreloading(PreloadAllModules),
       withInMemoryScrolling({
         anchorScrolling: 'enabled',
         scrollPositionRestoration: 'enabled',
       }),
     ),
-    provideClientHydration(withEventReplay(), withIncrementalHydration()),
+    provideClientHydration(withEventReplay()),
+    provideHttpClient(withFetch()),
     {
       provide: IMAGE_LOADER,
-      useValue: terracoImageLoader,
+      useValue: (config: ImageLoaderConfig) => {
+        if (
+          config.width &&
+          /^\/images\/lancamentos\/(prime-view|horizon|upside-square|brumadinho-165)\/cover\.webp$/.test(
+            config.src,
+          )
+        ) {
+          if (config.width <= 200) {
+            return config.src.replace(/\/cover\.webp$/, '/cover-200w.webp');
+          }
+          if (config.width <= 400) {
+            return config.src.replace(/\/cover\.webp$/, '/cover-400w.webp');
+          }
+          if (
+            config.width <= 640 &&
+            /^\/images\/lancamentos\/(prime-view|brumadinho-165)\/cover\.webp$/.test(config.src)
+          ) {
+            return config.src.replace(/\/cover\.webp$/, '/cover-640w.webp');
+          }
+        }
+        return config.src;
+      },
     },
     provideTerracoWebMcpTools(),
     provideAppInitializer(() => {
       inject(AnalyticsService);
       inject(MetaPixelService);
-      inject(FocusNavigationService);
     }),
   ],
 };
