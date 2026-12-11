@@ -1,6 +1,13 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import {
+  ActivatedRoute,
+  ParamMap,
+  Router,
+  convertToParamMap,
+  provideRouter,
+} from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { vi } from 'vitest';
 import {
   DEFAULT_ANNOUNCE_DEBOUNCE_MS,
@@ -1993,5 +2000,327 @@ describe('LaunchSimulatorComponent', () => {
     expect(restoredComponent.termYears()).toBe(25);
     expect(restoredComponent.amortizationSystem()).toBe('price');
     expect(restoredComponent.annualInterestRate()).toBeCloseTo(0.105, 5);
+  });
+
+  describe('reactive route-driven URL state synchronization', () => {
+    function setupRoutedSimulator(initialParams: Record<string, string> = {}) {
+      const queryParamMap$ = new BehaviorSubject<ParamMap>(convertToParamMap(initialParams));
+      const routeMock = {
+        snapshot: {
+          get queryParamMap(): ParamMap {
+            return queryParamMap$.value;
+          },
+        },
+        queryParamMap: queryParamMap$.asObservable(),
+      };
+
+      const navigateSpy = vi.fn(
+        async (
+          _commands: unknown[],
+          extras?: {
+            queryParams?: Record<string, string | null>;
+            queryParamsHandling?: string;
+            replaceUrl?: boolean;
+          },
+        ) => {
+          const current: Record<string, string> = {};
+          for (const key of queryParamMap$.value.keys) {
+            const val = queryParamMap$.value.get(key);
+            if (val !== null) current[key] = val;
+          }
+          const next = extras?.queryParamsHandling === 'merge' ? { ...current } : {};
+          for (const [key, value] of Object.entries(extras?.queryParams ?? {})) {
+            if (value === null || value === undefined) {
+              delete next[key];
+            } else {
+              next[key] = value;
+            }
+          }
+          queryParamMap$.next(convertToParamMap(next));
+          return true;
+        },
+      );
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [LaunchSimulatorComponent],
+        providers: [
+          provideZonelessChangeDetection(),
+          { provide: ActivatedRoute, useValue: routeMock },
+          { provide: Router, useValue: { navigate: navigateSpy } },
+        ],
+      });
+
+      const routedFixture = TestBed.createComponent(LaunchSimulatorComponent);
+      return {
+        fixture: routedFixture,
+        component: routedFixture.componentInstance,
+        queryParamMap$,
+        navigateSpy,
+      };
+    }
+
+    it('falls back to Fluxo direto and normalizes URL for unsupported ?modo=locacao on launches without rental study', async () => {
+      for (const slug of ['prime-view', 'upside-square', 'horizon'] as const) {
+        const launch = LANCAMENTOS.find((item) => item.slug === slug)!;
+        const {
+          fixture: routedFixture,
+          component: routedComponent,
+          queryParamMap$,
+          navigateSpy,
+        } = setupRoutedSimulator({ modo: 'locacao', utm_source: 'instagram' });
+
+        routedFixture.componentRef.setInput('item', launch);
+        await routedFixture.whenStable();
+
+        expect(routedComponent.simulatorMode()).toBe('direct');
+        expect(
+          routedFixture.nativeElement.querySelector('#simulator-heading')?.textContent?.trim(),
+        ).toBe('Simule fluxo direto com a incorporadora');
+        expect(
+          routedFixture.nativeElement.querySelector('app-launch-direct-flow-simulator'),
+        ).not.toBeNull();
+        expect(navigateSpy).toHaveBeenCalledTimes(1);
+        expect(navigateSpy).toHaveBeenCalledWith(
+          [],
+          expect.objectContaining({
+            queryParams: {
+              modo: 'direto',
+              valor: null,
+              entrada: null,
+              fgts: null,
+              prazo: null,
+              sistema: null,
+              juros: null,
+            },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          }),
+        );
+        expect(queryParamMap$.value.get('modo')).toBe('direto');
+        expect(queryParamMap$.value.get('utm_source')).toBe('instagram');
+      }
+    });
+
+    it('falls back to Financiamento bancário and normalizes URL when ?modo=locacao includes financing params', async () => {
+      const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const {
+        fixture: routedFixture,
+        component: routedComponent,
+        queryParamMap$,
+        navigateSpy,
+      } = setupRoutedSimulator({ modo: 'locacao', valor: '600000' });
+
+      routedFixture.componentRef.setInput('item', primeView);
+      await routedFixture.whenStable();
+
+      expect(routedComponent.simulatorMode()).toBe('financing');
+      expect(routedComponent.propertyValue()).toBe(600_000);
+      expect(
+        routedFixture.nativeElement.querySelector('#simulator-heading')?.textContent?.trim(),
+      ).toBe('Simule entrada e parcela');
+      expect(
+        routedFixture.nativeElement.querySelector('app-launch-bank-financing-simulator'),
+      ).not.toBeNull();
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(queryParamMap$.value.get('modo')).toBe('financiamento');
+      expect(queryParamMap$.value.get('valor')).toBe('600000');
+    });
+
+    it('resolves ?modo=direto and ?modo=locacao to financing on a launch without fluxoDireto', async () => {
+      for (const requestedMode of ['direto', 'locacao'] as const) {
+        const {
+          fixture: routedFixture,
+          component: routedComponent,
+          queryParamMap$,
+        } = setupRoutedSimulator({ modo: requestedMode });
+
+        routedFixture.componentRef.setInput('item', MOCK_LAUNCH);
+        await routedFixture.whenStable();
+
+        expect(routedComponent.simulatorMode()).toBe('financing');
+        expect(
+          routedFixture.nativeElement.querySelector('app-launch-bank-financing-simulator'),
+        ).not.toBeNull();
+        expect(queryParamMap$.value.get('modo')).toBe('financiamento');
+      }
+    });
+
+    it('clears financing query params on tab switch to direct or rental while preserving UTMs', async () => {
+      const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+      const {
+        fixture: routedFixture,
+        component: routedComponent,
+        queryParamMap$,
+      } = setupRoutedSimulator({ utm_source: 'google' });
+
+      routedFixture.componentRef.setInput('item', brumadinho);
+      await routedFixture.whenStable();
+
+      routedComponent.setSimulatorMode('financing');
+      await routedFixture.whenStable();
+      routedComponent.propertyValue.set(650_000);
+      routedComponent.syncBankFinancingUrl();
+      await routedFixture.whenStable();
+
+      expect(queryParamMap$.value.get('modo')).toBe('financiamento');
+      expect(queryParamMap$.value.get('valor')).toBe('650000');
+      expect(queryParamMap$.value.get('utm_source')).toBe('google');
+
+      routedComponent.setSimulatorMode('direct');
+      await routedFixture.whenStable();
+
+      expect(queryParamMap$.value.get('modo')).toBe('direto');
+      for (const key of ['valor', 'entrada', 'fgts', 'prazo', 'sistema', 'juros']) {
+        expect(queryParamMap$.value.get(key)).toBeNull();
+      }
+      expect(queryParamMap$.value.get('utm_source')).toBe('google');
+
+      routedComponent.setSimulatorMode('financing');
+      await routedFixture.whenStable();
+      expect(queryParamMap$.value.get('valor')).toBe('650000');
+
+      routedComponent.setSimulatorMode('rental');
+      await routedFixture.whenStable();
+
+      expect(queryParamMap$.value.get('modo')).toBe('locacao');
+      for (const key of ['valor', 'entrada', 'fgts', 'prazo', 'sistema', 'juros']) {
+        expect(queryParamMap$.value.get(key)).toBeNull();
+      }
+      expect(queryParamMap$.value.get('utm_source')).toBe('google');
+    });
+
+    it('immediately syncs URL on keys-balance handoff without clearing handoffContext via echo', async () => {
+      const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const {
+        fixture: routedFixture,
+        component: routedComponent,
+        queryParamMap$,
+      } = setupRoutedSimulator({ utm_campaign: 'prime' });
+
+      routedFixture.componentRef.setInput('item', primeView);
+      await routedFixture.whenStable();
+
+      routedComponent.onKeysBalanceHandoff({
+        propertyValue: 600_000,
+        nominalPropertyValue: 600_000,
+        downPaymentPercent: 35,
+        inccRate: 0,
+        termMonths: 19,
+      });
+      await routedFixture.whenStable();
+
+      expect(routedComponent.simulatorMode()).toBe('financing');
+      expect(routedComponent.handoffContext()).not.toBeNull();
+      expect(queryParamMap$.value.get('modo')).toBe('financiamento');
+      expect(queryParamMap$.value.get('valor')).toBe('600000');
+      expect(queryParamMap$.value.get('entrada')).toBe('35');
+      expect(queryParamMap$.value.get('fgts')).toBe('0');
+      expect(queryParamMap$.value.get('utm_campaign')).toBe('prime');
+    });
+
+    it('restores target mode and financing values across client-side navigation without remounting', async () => {
+      const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+      const horizon = LANCAMENTOS.find((item) => item.slug === 'horizon')!;
+
+      const {
+        fixture: routedFixture,
+        component: routedComponent,
+        queryParamMap$,
+      } = setupRoutedSimulator();
+
+      routedFixture.componentRef.setInput('item', primeView);
+      await routedFixture.whenStable();
+      expect(routedComponent.simulatorMode()).toBe('direct');
+
+      // Navigate client-side to /lancamentos/brumadinho-165?modo=locacao
+      queryParamMap$.next(convertToParamMap({ modo: 'locacao' }));
+      routedFixture.componentRef.setInput('item', brumadinho);
+      await routedFixture.whenStable();
+
+      expect(routedComponent.simulatorMode()).toBe('rental');
+      expect(
+        routedFixture.nativeElement.querySelector('app-launch-rental-yield-simulator'),
+      ).not.toBeNull();
+
+      // Navigate client-side to /lancamentos/horizon?modo=financiamento&valor=700000&sistema=price
+      routedFixture.componentRef.setInput('item', horizon);
+      queryParamMap$.next(
+        convertToParamMap({ modo: 'financiamento', valor: '700000', sistema: 'price' }),
+      );
+      await routedFixture.whenStable();
+
+      expect(routedComponent.simulatorMode()).toBe('financing');
+      expect(routedComponent.propertyValue()).toBe(700_000);
+      expect(routedComponent.amortizationSystem()).toBe('price');
+      expect(
+        routedFixture.nativeElement.querySelector('app-launch-bank-financing-simulator'),
+      ).not.toBeNull();
+    });
+
+    it('suppresses self-initiated URL echoes so concurrent user edits are not overwritten', async () => {
+      const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const queryParamMap$ = new BehaviorSubject<ParamMap>(
+        convertToParamMap({ modo: 'financiamento', valor: '500000' }),
+      );
+      const pendingResolvers: (() => void)[] = [];
+      const navigateSpy = vi.fn(
+        (
+          _commands: unknown[],
+          extras?: {
+            queryParams?: Record<string, string | null>;
+          },
+        ) =>
+          new Promise<boolean>((resolve) => {
+            pendingResolvers.push(() => {
+              const next: Record<string, string> = {};
+              for (const [key, value] of Object.entries(extras?.queryParams ?? {})) {
+                if (value !== null) next[key] = value;
+              }
+              queryParamMap$.next(convertToParamMap(next));
+              resolve(true);
+            });
+          }),
+      );
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [LaunchSimulatorComponent],
+        providers: [
+          provideZonelessChangeDetection(),
+          {
+            provide: ActivatedRoute,
+            useValue: {
+              snapshot: { queryParamMap: queryParamMap$.value },
+              queryParamMap: queryParamMap$.asObservable(),
+            },
+          },
+          { provide: Router, useValue: { navigate: navigateSpy } },
+        ],
+      });
+
+      const routedFixture = TestBed.createComponent(LaunchSimulatorComponent);
+      const routedComponent = routedFixture.componentInstance;
+      routedFixture.componentRef.setInput('item', primeView);
+      await routedFixture.whenStable();
+
+      // First user edit triggers async URL write for 610_000
+      routedComponent.propertyValue.set(610_000);
+      routedComponent.syncBankFinancingUrl();
+
+      // User immediately edits again to 620_000 before first navigation resolves
+      routedComponent.propertyValue.set(620_000);
+      routedComponent.syncBankFinancingUrl();
+
+      // First navigation emits echo with valor=610000 -> must NOT overwrite 620_000
+      pendingResolvers[0]?.();
+      await Promise.resolve();
+      expect(routedComponent.propertyValue()).toBe(620_000);
+
+      pendingResolvers[1]?.();
+      await routedFixture.whenStable();
+      expect(routedComponent.propertyValue()).toBe(620_000);
+    });
   });
 });

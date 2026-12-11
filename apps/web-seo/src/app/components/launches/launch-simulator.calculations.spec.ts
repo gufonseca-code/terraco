@@ -41,8 +41,12 @@ import {
 import {
   buildBankFinancingQueryParams,
   buildBankFinancingShareUrl,
+  buildSimulatorQueryParams,
+  hasBankFinancingQueryParams,
   parsePtBrDecimal,
   parseSimulatorQueryParams,
+  resolveSimulatorMode,
+  serializeSimulatorQuerySignature,
 } from './launch-simulator-url.helpers';
 import {
   MAX_ADAPTIVE_SLIDER_STEPS,
@@ -480,6 +484,103 @@ describe('launch-simulator.calculations', () => {
         annualInterestRate: 0.105,
       });
       expect(new URL(shareUrl).hash).toBe('#simulador');
+    });
+
+    it('resolves simulator mode deterministically against launch capabilities', () => {
+      const directOnly = { hasDirectFlow: true, hasRentalStudy: false };
+      const directAndRental = { hasDirectFlow: true, hasRentalStudy: true };
+      const financingOnly = { hasDirectFlow: false, hasRentalStudy: false };
+
+      expect(resolveSimulatorMode({ hasAnyParam: true, mode: 'rental' }, directAndRental)).toEqual({
+        mode: 'rental',
+        needsUrlNormalization: false,
+      });
+
+      expect(resolveSimulatorMode({ hasAnyParam: true, mode: 'rental' }, directOnly)).toEqual({
+        mode: 'direct',
+        needsUrlNormalization: true,
+      });
+
+      expect(
+        resolveSimulatorMode(
+          { hasAnyParam: true, mode: 'rental', propertyValue: 600_000 },
+          directOnly,
+        ),
+      ).toEqual({ mode: 'financing', needsUrlNormalization: true });
+
+      expect(resolveSimulatorMode({ hasAnyParam: true, mode: 'rental' }, financingOnly)).toEqual({
+        mode: 'financing',
+        needsUrlNormalization: true,
+      });
+
+      expect(resolveSimulatorMode({ hasAnyParam: true, mode: 'direct' }, financingOnly)).toEqual({
+        mode: 'financing',
+        needsUrlNormalization: true,
+      });
+
+      expect(resolveSimulatorMode({ hasAnyParam: false }, financingOnly)).toEqual({
+        mode: 'financing',
+        needsUrlNormalization: false,
+      });
+
+      expect(resolveSimulatorMode({ hasAnyParam: false }, directOnly)).toEqual({
+        mode: 'direct',
+        needsUrlNormalization: false,
+      });
+
+      expect(
+        resolveSimulatorMode({ hasAnyParam: true, propertyValue: 600_000 }, directOnly),
+      ).toEqual({ mode: 'financing', needsUrlNormalization: false });
+
+      expect(hasBankFinancingQueryParams({ hasAnyParam: true, mode: 'rental' })).toBe(false);
+      expect(hasBankFinancingQueryParams({ hasAnyParam: true, propertyValue: 600_000 })).toBe(true);
+    });
+
+    it('builds mode-aware query params and ignores non-simulator params in signatures', () => {
+      const state = {
+        propertyValue: 650_000,
+        downPaymentPercent: 25,
+        fgtsAmount: 45_000,
+        termYears: 30,
+        amortizationSystem: 'sac' as const,
+        annualInterestRate: 0.105,
+      };
+
+      expect(buildSimulatorQueryParams('financing', state)).toEqual({
+        modo: 'financiamento',
+        valor: '650000',
+        entrada: '25',
+        fgts: '45000',
+        prazo: '30',
+        sistema: 'sac',
+        juros: '10.5',
+      });
+
+      expect(buildSimulatorQueryParams('direct', state)).toEqual({
+        modo: 'direto',
+        valor: null,
+        entrada: null,
+        fgts: null,
+        prazo: null,
+        sistema: null,
+        juros: null,
+      });
+
+      expect(buildSimulatorQueryParams('rental', state)).toEqual({
+        modo: 'locacao',
+        valor: null,
+        entrada: null,
+        fgts: null,
+        prazo: null,
+        sistema: null,
+        juros: null,
+      });
+
+      expect(
+        serializeSimulatorQuerySignature(
+          new URLSearchParams('utm_source=ig&modo=direto&utm_campaign=launch'),
+        ),
+      ).toBe(serializeSimulatorQuerySignature(buildSimulatorQueryParams('direct', state)));
     });
   });
 
