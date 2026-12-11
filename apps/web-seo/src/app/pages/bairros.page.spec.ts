@@ -368,6 +368,8 @@ describe('BairrosPageComponent', () => {
     );
     expect(resetButton).toBeDefined();
     expect(resetButton?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(resetButton?.classList.contains('bg-surface-container-low')).toBe(true);
+    expect(resetButton?.classList.contains('hover:bg-surface-container-lowest')).toBe(true);
     expect(resetButton?.classList.contains('bg-action')).toBe(false);
     resetButton?.click();
     await fixture.whenStable();

@@ -58,6 +58,8 @@ describe('InlineErrorRecoveryComponent', () => {
     expect(retryButton?.getAttribute('aria-busy')).toBeNull();
     expect(retryButton?.textContent?.trim()).toBe('Tentar novamente');
     expect(retryButton?.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(retryButton?.classList.contains('bg-surface-container-low')).toBe(true);
+    expect(retryButton?.classList.contains('hover:bg-surface-container-lowest')).toBe(true);
     expect(retryButton?.className).toContain('min-h-[44px]');
 
     retryButton?.click();

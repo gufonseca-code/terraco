@@ -33,6 +33,18 @@ import {
     <button type="button" appM3Button variant="moss" data-testid="moss-btn">Moss</button>
     <button type="button" appM3Button variant="ink" data-testid="ink-btn">Ink</button>
     <button type="button" appM3Button variant="tonal" data-testid="tonal-btn">Tonal</button>
+    <button type="button" appM3Button variant="tonal" tone="canvas" data-testid="canvas-tonal-btn">
+      Canvas tonal
+    </button>
+    <button
+      type="button"
+      appM3Button
+      variant="outline"
+      tone="canvas"
+      data-testid="canvas-outline-btn"
+    >
+      Canvas outline
+    </button>
     <button type="button" appM3Button variant="outline" data-testid="outline-btn">Outline</button>
     <button
       type="button"
@@ -323,5 +335,30 @@ describe('M3 tactile directives', () => {
     expect(darkGhost.classList.contains('text-ink-inverse/85')).toBe(true);
     expect(darkGhost.classList.contains('hover:bg-ink-inverse/10')).toBe(true);
     expect(darkGhost.classList.contains('hover:text-ink-inverse')).toBe(true);
+  });
+
+  it('applies canvas-tone paper fill classes for tonal buttons without altering light defaults', () => {
+    const lightTonal = hostEl.querySelector('[data-testid="tonal-btn"]')!;
+    expect(lightTonal.classList.contains('bg-surface-container')).toBe(true);
+    expect(lightTonal.classList.contains('hover:bg-surface-container-high')).toBe(true);
+    expect(lightTonal.classList.contains('bg-surface-container-low')).toBe(false);
+
+    const canvasTonal = hostEl.querySelector('[data-testid="canvas-tonal-btn"]')!;
+    expect(canvasTonal.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(canvasTonal.classList.contains('cursor-pointer')).toBe(true);
+    expect(canvasTonal.classList.contains('disabled:cursor-not-allowed')).toBe(true);
+    expect(canvasTonal.classList.contains('border')).toBe(true);
+    expect(canvasTonal.classList.contains('border-border-control')).toBe(true);
+    expect(canvasTonal.classList.contains('bg-surface-container-low')).toBe(true);
+    expect(canvasTonal.classList.contains('bg-surface-container')).toBe(false);
+    expect(canvasTonal.classList.contains('text-ink')).toBe(true);
+    expect(canvasTonal.classList.contains('font-medium')).toBe(true);
+    expect(canvasTonal.classList.contains('hover:border-ink-muted')).toBe(true);
+    expect(canvasTonal.classList.contains('hover:bg-surface-container-lowest')).toBe(true);
+
+    const canvasOutline = hostEl.querySelector('[data-testid="canvas-outline-btn"]')!;
+    expect(canvasOutline.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(canvasOutline.classList.contains('border-border-strong/70')).toBe(true);
+    expect(canvasOutline.classList.contains('bg-surface/80')).toBe(true);
   });
 });

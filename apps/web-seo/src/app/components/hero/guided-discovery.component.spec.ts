@@ -90,6 +90,8 @@ describe('GuidedDiscoveryComponent', () => {
     expect(catalogCta?.getAttribute('href')).toBe('/lancamentos');
     expect(catalogCta?.getAttribute('rel')).toBeNull();
     expect(catalogCta?.classList.contains('bg-action')).toBe(false);
+    expect(catalogCta?.classList.contains('bg-surface-container-low')).toBe(true);
+    expect(catalogCta?.classList.contains('hover:bg-surface-container-lowest')).toBe(true);
 
     const handoffLink = root.querySelector('a[href="#como-funciona"]') as HTMLAnchorElement | null;
     expect(handoffLink).toBeNull();

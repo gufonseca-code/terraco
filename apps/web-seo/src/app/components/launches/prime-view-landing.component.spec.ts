@@ -169,6 +169,25 @@ describe('PrimeViewLandingComponent', () => {
       expect(statGroups[0]?.children[1]?.tagName).toBe('DD');
       expect(statGroups[0]?.children[1]?.textContent?.trim()).toBe('R$ 12.500');
     });
+
+    it('renders the no-price WhatsApp tonal CTA with canvas tone on the bg-surface band', async () => {
+      const noPriceLaunch: Lancamento = {
+        ...MOCK_LAUNCH_WITH_CONTEXT,
+        precoAPartirDe: undefined,
+      };
+      fixture.componentRef.setInput('item', noPriceLaunch);
+      await fixture.whenStable();
+
+      const whatsappCta = Array.from(
+        fixture.nativeElement.querySelectorAll('a.terraco-m3-tonal-btn'),
+      ).find((el) =>
+        (el as HTMLAnchorElement).textContent?.includes('Solicitar tabela atualizada no WhatsApp'),
+      ) as HTMLAnchorElement | undefined;
+
+      expect(whatsappCta).toBeDefined();
+      expect(whatsappCta?.classList.contains('bg-surface-container-low')).toBe(true);
+      expect(whatsappCta?.classList.contains('hover:bg-surface-container-lowest')).toBe(true);
+    });
   });
 
   describe('secondary hero preview images', () => {

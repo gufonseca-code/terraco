@@ -1,7 +1,7 @@
 import { Directive, computed, input } from '@angular/core';
 
 export type M3ChipTone = 'light' | 'canvas' | 'dark' | 'brand' | 'nav';
-export type M3ButtonTone = 'light' | 'dark';
+export type M3ButtonTone = 'light' | 'canvas' | 'dark';
 export type M3ButtonVariant =
   'primary' | 'moss' | 'ink' | 'tonal' | 'outline' | 'ghost' | 'icon' | 'inverse' | 'dropdown';
 export type M3GroupLayout = 'flex' | 'grid' | 'stack-sm';
@@ -139,6 +139,12 @@ const BUTTON_VARIANT_CLASSES: Record<Exclude<M3ButtonVariant, 'dropdown'>, strin
   inverse: 'terraco-btn cursor-pointer disabled:cursor-not-allowed',
 };
 
+const CANVAS_BUTTON_VARIANT_CLASSES: Partial<Record<Exclude<M3ButtonVariant, 'dropdown'>, string>> =
+  {
+    tonal:
+      'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-border-control bg-surface-container-low text-ink font-medium hover:border-ink-muted hover:bg-surface-container-lowest',
+  };
+
 const DARK_BUTTON_VARIANT_CLASSES: Partial<Record<Exclude<M3ButtonVariant, 'dropdown'>, string>> = {
   tonal:
     'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-ink-inverse/35 bg-white/[0.10] text-ink-inverse font-medium hover:border-ink-inverse/55 hover:bg-white/[0.16]',
@@ -175,6 +181,9 @@ export class M3ButtonDirective {
     }
     if (variant === 'outline' && this.active()) {
       return 'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-ink-muted bg-surface-container text-ink font-medium hover:bg-surface-container-high';
+    }
+    if (this.tone() === 'canvas') {
+      return CANVAS_BUTTON_VARIANT_CLASSES[variant] ?? BUTTON_VARIANT_CLASSES[variant];
     }
     if (this.tone() === 'dark') {
       return DARK_BUTTON_VARIANT_CLASSES[variant] ?? BUTTON_VARIANT_CLASSES[variant];

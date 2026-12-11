@@ -139,6 +139,13 @@ describe('CompararPageComponent', () => {
 
     expect(select).not.toBeNull();
     expect(addButton?.disabled).toBe(true);
+    expect(addButton?.classList.contains('bg-surface-container-low')).toBe(true);
+    expect(addButton?.classList.contains('hover:bg-surface-container-lowest')).toBe(true);
+    const catalogCta = Array.from(host.querySelectorAll<HTMLAnchorElement>('a')).find((link) =>
+      link.textContent?.includes('Explorar catálogo'),
+    );
+    expect(catalogCta?.classList.contains('bg-surface-container-low')).toBe(true);
+    expect(catalogCta?.classList.contains('hover:bg-surface-container-lowest')).toBe(true);
     const optionValues = Array.from(select?.options ?? []).map((opt) => opt.value);
     expect(optionValues).not.toContain('prime-view');
     expect(optionValues).not.toContain('horizon');

@@ -53,6 +53,7 @@ export type InlineErrorHeadingLevel = 'h2' | 'h3' | 'p';
             type="button"
             appM3Button
             variant="tonal"
+            tone="canvas"
             [disabled]="retrying()"
             [attr.aria-busy]="retrying() ? 'true' : null"
             (click)="retry.emit()"
