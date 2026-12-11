@@ -748,6 +748,8 @@ describe('BairroDetailPageComponent JSON-LD', () => {
 
       const triggers = Array.from(accordion!.querySelectorAll<HTMLButtonElement>('button'));
       expect(triggers.length).toBeGreaterThan(2);
+      expect(triggers[0]?.getAttribute('aria-expanded')).toBe('true');
+      expect(triggers[1]?.getAttribute('aria-expanded')).toBe('false');
 
       triggers[0]!.focus();
       triggers[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
@@ -791,6 +793,46 @@ describe('BairroDetailPageComponent JSON-LD', () => {
     expect(Object.keys(deferData)).toHaveLength(5);
     expect(html).toMatch(/<app-faq-accordion\b[^>]*ngb="d\d+"/);
     expect(html).toMatch(/<app-footer\b[^>]*ngb="d\d+"/);
+
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+    const faqTriggers = Array.from(
+      parsed.querySelectorAll<HTMLButtonElement>('app-faq-accordion button[aria-expanded]'),
+    );
+    const faqPanels = Array.from(
+      parsed.querySelectorAll<HTMLElement>('app-faq-accordion [role="region"]'),
+    );
+    expect(faqTriggers[0]?.getAttribute('aria-expanded')).toBe('true');
+    expect(faqPanels.length).toBeGreaterThan(1);
+    for (const panel of faqPanels) {
+      expect(panel.hasAttribute('inert')).toBe(false);
+    }
+
+    const mapPlaceholder = parsed.querySelector<HTMLElement>(
+      '[data-testid="bairro-detail-map"] [role="region"]',
+    );
+    expect(mapPlaceholder).not.toBeNull();
+    expect(mapPlaceholder?.getAttribute('aria-hidden')).toBeNull();
+    expect(mapPlaceholder?.getAttribute('aria-label')).toBe('Mapa de lançamentos em Estoril');
+    const mapsLink = mapPlaceholder?.querySelector<HTMLAnchorElement>(
+      'a[href^="https://www.google.com/maps/search/"]',
+    );
+    expect(mapsLink).not.toBeNull();
+    expect(mapsLink?.getAttribute('target')).toBe('_blank');
+    expect(mapsLink?.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('falls back to neighborhood name, city, and state in googleMapsHref when geo coordinates are absent', async () => {
+    const estoril = BAIRROS_BH.find((item) => item.slug === 'estoril')!;
+    const withoutGeo: BairroGuide = {
+      ...estoril,
+      geo: undefined,
+    };
+    const fixture = await renderBairro('estoril', [withoutGeo], LANCAMENTOS);
+
+    expect(fixture.componentInstance.googleMapsHref()).toBe(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${withoutGeo.nome}, ${withoutGeo.cidade} - ${withoutGeo.uf}`)}`,
+    );
+    fixture.destroy();
   });
 
   it('keeps neighborhood guide readable and renders inline recovery card inside #bairro-lancamentos when launches fail', async () => {

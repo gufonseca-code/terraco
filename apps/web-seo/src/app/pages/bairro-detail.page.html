@@ -212,9 +212,22 @@
                   />
                 } @placeholder {
                   <div
-                    class="terraco-skeleton h-[400px] w-full rounded-lg border border-border-subtle bg-surface sm:h-[420px]"
-                    aria-hidden="true"
-                  ></div>
+                    role="region"
+                    [attr.aria-label]="'Mapa de lançamentos em ' + current.nome"
+                    class="terraco-skeleton flex h-[400px] w-full items-center justify-center rounded-lg border border-border-subtle bg-surface px-4 text-center sm:h-[420px]"
+                  >
+                    <a
+                      [href]="googleMapsHref()"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      appM3Button
+                      variant="outline"
+                      class="relative z-10 inline-flex min-h-[44px] items-center justify-center gap-2 bg-surface-container-lowest/95 px-4 py-2 type-ui-label shadow-chip"
+                    >
+                      <span>Abrir {{ current.nome }} no Google Maps</span>
+                      <app-icon name="arrow-up-right" svgClass="h-4 w-4" />
+                    </a>
+                  </div>
                 }
               </div>
             }
@@ -396,6 +409,7 @@
                   [items]="faqItems()"
                   [idPrefix]="'bairro-faq-' + current.slug"
                   [resetKey]="slug()"
+                  [defaultExpandedIndex]="0"
                 />
               }
             </div>

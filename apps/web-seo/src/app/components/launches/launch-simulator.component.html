@@ -88,17 +88,15 @@
         [hidden]="simulatorMode() !== 'direct'"
       >
         <ng-template ngTabContent />
-        @if (simulatorMode() === 'direct') {
-          <app-launch-direct-flow-simulator
-            [item]="item()"
-            [fluxo]="fluxo"
-            [(directPropertyValue)]="directPropertyValue"
-            [(directPlanType)]="directPlanType"
-            [(directTermMonths)]="directTermMonths"
-            [(directInccRate)]="directInccRate"
-            (keysBalanceHandoff)="onKeysBalanceHandoff($event)"
-          />
-        }
+        <app-launch-direct-flow-simulator
+          [item]="item()"
+          [fluxo]="fluxo"
+          [(directPropertyValue)]="directPropertyValue"
+          [(directPlanType)]="directPlanType"
+          [(directTermMonths)]="directTermMonths"
+          [(directInccRate)]="directInccRate"
+          (keysBalanceHandoff)="onKeysBalanceHandoff($event)"
+        />
       </div>
       <div
         ngTabPanel
@@ -107,22 +105,20 @@
         [hidden]="simulatorMode() !== 'financing'"
       >
         <ng-template ngTabContent />
-        @if (simulatorMode() === 'financing') {
-          <app-launch-bank-financing-simulator
-            [item]="item()"
-            [showHeader]="false"
-            [handoffDownPaymentPercent]="handoffDownPaymentPercent()"
-            [handoffContext]="handoffContext()"
-            [maxPropertyValue]="bankMaxPropertyValue()"
-            [(propertyValue)]="propertyValue"
-            [(downPaymentPercent)]="downPaymentPercent"
-            [(fgtsAmount)]="fgtsAmount"
-            [(termYears)]="termYears"
-            [(amortizationSystem)]="amortizationSystem"
-            [(annualInterestRate)]="annualInterestRate"
-            (scenarioInteract)="syncBankFinancingUrl()"
-          />
-        }
+        <app-launch-bank-financing-simulator
+          [item]="item()"
+          [showHeader]="false"
+          [handoffDownPaymentPercent]="handoffDownPaymentPercent()"
+          [handoffContext]="handoffContext()"
+          [maxPropertyValue]="bankMaxPropertyValue()"
+          [(propertyValue)]="propertyValue"
+          [(downPaymentPercent)]="downPaymentPercent"
+          [(fgtsAmount)]="fgtsAmount"
+          [(termYears)]="termYears"
+          [(amortizationSystem)]="amortizationSystem"
+          [(annualInterestRate)]="annualInterestRate"
+          (scenarioInteract)="syncBankFinancingUrl()"
+        />
       </div>
       @if (rentalStudy(); as rental) {
         <div
@@ -132,15 +128,13 @@
           [hidden]="simulatorMode() !== 'rental'"
         >
           <ng-template ngTabContent />
-          @if (simulatorMode() === 'rental') {
-            <app-launch-rental-yield-simulator
-              [item]="item()"
-              [rental]="rental"
-              [(rentalAcquisitionValue)]="rentalAcquisitionValue"
-              [(rentalAdr)]="rentalAdr"
-              [(rentalOccupancyPct)]="rentalOccupancyPct"
-            />
-          }
+          <app-launch-rental-yield-simulator
+            [item]="item()"
+            [rental]="rental"
+            [(rentalAcquisitionValue)]="rentalAcquisitionValue"
+            [(rentalAdr)]="rentalAdr"
+            [(rentalOccupancyPct)]="rentalOccupancyPct"
+          />
         </div>
       }
     </div>

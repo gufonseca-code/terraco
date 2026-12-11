@@ -23,7 +23,23 @@ describe('LaunchPillarsSurroundComponent', () => {
     );
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-testid="launch-surround-map"]')).toBeTruthy();
+    const mapContainer = el.querySelector('[data-testid="launch-surround-map"]');
+    expect(mapContainer).toBeTruthy();
+
+    const placeholderRegion = mapContainer?.querySelector<HTMLElement>('[role="region"]');
+    expect(placeholderRegion).not.toBeNull();
+    expect(placeholderRegion?.getAttribute('aria-hidden')).toBeNull();
+    expect(placeholderRegion?.getAttribute('aria-label')).toBe(
+      `Localização de ${prime.nome} em ${prime.bairro}`,
+    );
+
+    const fallbackLink = placeholderRegion?.querySelector<HTMLAnchorElement>(
+      'a[href^="https://www.google.com/maps/search/"]',
+    );
+    expect(fallbackLink).not.toBeNull();
+    expect(fallbackLink?.getAttribute('href')).toBe(fixture.componentInstance.googleMapsHref());
+    expect(fallbackLink?.getAttribute('target')).toBe('_blank');
+    expect(fallbackLink?.getAttribute('rel')).toBe('noopener noreferrer');
   });
 
   it('hides surround map container and falls back to address query when launch lacks geo', () => {

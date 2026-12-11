@@ -361,7 +361,9 @@ test.describe('Instant navigation', () => {
         await expect(page.getByText('Referência de valor em BH')).toBeVisible();
 
         await page.locator('#simulador').scrollIntoViewIfNeeded();
-        const monthlyPayment = page.getByTestId('simulator-monthly-payment');
+        const monthlyPayment = page
+          .locator('#simulador [role="tabpanel"]:not([hidden])')
+          .getByTestId('simulator-monthly-payment');
         await expect(monthlyPayment).toContainText('R$ 5.794');
 
         await page.getByTestId('direct-plan-hybrid').click();

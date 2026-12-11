@@ -1,4 +1,4 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { PLATFORM_ID, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
@@ -91,6 +91,9 @@ describe('LaunchSimulatorComponent', () => {
   let fixture: ComponentFixture<LaunchSimulatorComponent>;
   let component: LaunchSimulatorComponent;
   let liveAnnouncer: LiveAnnouncerService;
+
+  const getActiveTabPanel = (): HTMLElement =>
+    fixture.nativeElement.querySelector('[role="tabpanel"]:not([hidden])') ?? fixture.nativeElement;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -280,11 +283,12 @@ describe('LaunchSimulatorComponent', () => {
     component.setSimulatorMode('rental');
     await fixture.whenStable();
 
-    const dlElements = Array.from(fixture.nativeElement.querySelectorAll('dl')) as HTMLElement[];
+    const activePanel = getActiveTabPanel();
+    const dlElements = Array.from(activePanel.querySelectorAll('dl')) as HTMLElement[];
     expect(dlElements.length).toBeGreaterThan(0);
-    expect(fixture.nativeElement.querySelectorAll('dl > p, dl > div > p').length).toBe(0);
+    expect(activePanel.querySelectorAll('dl > p, dl > div > p').length).toBe(0);
 
-    const longStayGroup = fixture.nativeElement.querySelector('dl > div') as HTMLElement | null;
+    const longStayGroup = activePanel.querySelector('dl > div') as HTMLElement | null;
     expect(longStayGroup).not.toBeNull();
     const childTags = Array.from(longStayGroup?.children ?? []).map((el) => el.tagName);
     expect(childTags).toEqual(['DT', 'DD', 'DD']);
@@ -841,14 +845,13 @@ describe('LaunchSimulatorComponent', () => {
     expect(fgtsNotice?.textContent).toContain('30.000 de FGTS');
     expect(fgtsNotice?.textContent).toContain('360.000');
 
-    const summaryDdValues = Array.from(
-      fixture.nativeElement.querySelectorAll('dl dd'),
-    ) as HTMLElement[];
+    const activePanel = getActiveTabPanel();
+    const summaryDdValues = Array.from(activePanel.querySelectorAll('dl dd')) as HTMLElement[];
     const financedSummaryText = summaryDdValues[1]?.textContent?.trim() ?? '';
     expect(financedSummaryText).toContain('360.000');
     expect(fgtsNotice?.textContent).toContain(financedSummaryText);
 
-    const waLink = fixture.nativeElement.querySelector(
+    const waLink = activePanel.querySelector(
       '[data-testid="simulator-whatsapp-cta"]',
     ) as HTMLAnchorElement | null;
     const decodedHref = decodeURIComponent(waLink?.getAttribute('href') ?? '');
@@ -1051,7 +1054,7 @@ describe('LaunchSimulatorComponent', () => {
     expect(brumadinhoNotice?.textContent).toContain('90% pago na obra');
     expect(brumadinhoNotice?.textContent).not.toContain('FGTS');
     const brumadinhoFinancedDd = (
-      Array.from(fixture.nativeElement.querySelectorAll('dl dd')) as HTMLElement[]
+      Array.from(getActiveTabPanel().querySelectorAll('dl dd')) as HTMLElement[]
     )[1]?.textContent?.trim();
     expect(brumadinhoFinancedDd).toBeTruthy();
     expect(brumadinhoNotice?.textContent).toContain(brumadinhoFinancedDd!);
@@ -1183,7 +1186,7 @@ describe('LaunchSimulatorComponent', () => {
       expect(liveAnnouncer.message()).toContain('INCC de 5% a.a.');
       expect(liveAnnouncer.message()).toContain(`${testCase.termMonths} meses`);
 
-      const waLink = fixture.nativeElement.querySelector(
+      const waLink = getActiveTabPanel().querySelector(
         '[data-testid="simulator-whatsapp-cta"]',
       ) as HTMLAnchorElement | null;
       const decodedHref = decodeURIComponent(waLink?.getAttribute('href') ?? '');
@@ -1383,30 +1386,46 @@ describe('LaunchSimulatorComponent', () => {
     }
   });
 
-  it('mounts zero rental yield simulators on direct and financing tabs and exactly one bound instance on rental tab', async () => {
+  it('renders all simulator tab panels in initial DOM with inactive panels hidden and activates rental tab on selection', async () => {
     const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165');
     expect(brumadinho).toBeDefined();
 
     fixture.componentRef.setInput('item', brumadinho!);
     await fixture.whenStable();
 
+    const directPanel = fixture.nativeElement.querySelector(
+      '[ngtabpanel][value="direct"]',
+    ) as HTMLElement | null;
+    const financingPanel = fixture.nativeElement.querySelector(
+      '[ngtabpanel][value="financing"]',
+    ) as HTMLElement | null;
+    const rentalPanel = fixture.nativeElement.querySelector(
+      '[ngtabpanel][value="rental"]',
+    ) as HTMLElement | null;
+
     expect(component.simulatorMode()).toBe('direct');
-    expect(fixture.nativeElement.querySelectorAll('app-launch-rental-yield-simulator').length).toBe(
-      0,
-    );
+    expect(directPanel?.hidden).toBe(false);
+    expect(financingPanel?.hidden).toBe(true);
+    expect(rentalPanel?.hidden).toBe(true);
+    expect(directPanel?.querySelectorAll('app-launch-direct-flow-simulator').length).toBe(1);
+    expect(financingPanel?.querySelectorAll('app-launch-bank-financing-simulator').length).toBe(1);
+    expect(rentalPanel?.querySelectorAll('app-launch-rental-yield-simulator').length).toBe(1);
 
     component.setSimulatorMode('financing');
     await fixture.whenStable();
 
     expect(component.simulatorMode()).toBe('financing');
-    expect(fixture.nativeElement.querySelectorAll('app-launch-rental-yield-simulator').length).toBe(
-      0,
-    );
+    expect(directPanel?.hidden).toBe(true);
+    expect(financingPanel?.hidden).toBe(false);
+    expect(rentalPanel?.hidden).toBe(true);
 
     component.setSimulatorMode('rental');
     await fixture.whenStable();
 
     expect(component.simulatorMode()).toBe('rental');
+    expect(directPanel?.hidden).toBe(true);
+    expect(financingPanel?.hidden).toBe(true);
+    expect(rentalPanel?.hidden).toBe(false);
     const mountedSimulators = fixture.nativeElement.querySelectorAll(
       'app-launch-rental-yield-simulator',
     );
@@ -1470,10 +1489,10 @@ describe('LaunchSimulatorComponent', () => {
     component.setSimulatorMode('financing');
     await fixture.whenStable();
     expect(
-      fixture.nativeElement.querySelectorAll('[data-testid="simulator-monthly-payment"]').length,
+      getActiveTabPanel().querySelectorAll('[data-testid="simulator-monthly-payment"]').length,
     ).toBe(1);
     expect(
-      fixture.nativeElement.querySelectorAll('[data-testid="simulator-whatsapp-cta"]').length,
+      getActiveTabPanel().querySelectorAll('[data-testid="simulator-whatsapp-cta"]').length,
     ).toBe(1);
 
     component.setSimulatorMode('direct');
@@ -1484,12 +1503,12 @@ describe('LaunchSimulatorComponent', () => {
     expect(component.directTermMonths()).toBe(altTerm);
     expect(component.directInccRate()).toBe(brumadinho.fluxoDireto!.inccSimuladoAnual);
     expect(
-      fixture.nativeElement
+      getActiveTabPanel()
         .querySelector('[data-testid="simulator-monthly-payment"]')
         ?.textContent?.trim(),
     ).toBe(expectedMonthly);
     expect(
-      fixture.nativeElement
+      getActiveTabPanel()
         .querySelector('[data-testid="simulator-direct-total"]')
         ?.textContent?.trim(),
     ).toBe(expectedTotal);
@@ -1502,7 +1521,7 @@ describe('LaunchSimulatorComponent', () => {
     component.setSimulatorMode('rental');
     await fixture.whenStable();
     expect(
-      fixture.nativeElement.querySelectorAll('[data-testid="simulator-monthly-payment"]').length,
+      getActiveTabPanel().querySelectorAll('[data-testid="simulator-monthly-payment"]').length,
     ).toBe(0);
 
     component.setSimulatorMode('direct');
@@ -1513,15 +1532,15 @@ describe('LaunchSimulatorComponent', () => {
     expect(component.directTermMonths()).toBe(altTerm);
     expect(component.directInccRate()).toBe(brumadinho.fluxoDireto!.inccSimuladoAnual);
     expect(
-      fixture.nativeElement
+      getActiveTabPanel()
         .querySelector('[data-testid="simulator-direct-total"]')
         ?.textContent?.trim(),
     ).toBe(expectedTotal);
     expect(
-      fixture.nativeElement.querySelectorAll('[data-testid="simulator-monthly-payment"]').length,
+      getActiveTabPanel().querySelectorAll('[data-testid="simulator-monthly-payment"]').length,
     ).toBe(1);
     expect(
-      fixture.nativeElement.querySelectorAll('[data-testid="simulator-whatsapp-cta"]').length,
+      getActiveTabPanel().querySelectorAll('[data-testid="simulator-whatsapp-cta"]').length,
     ).toBe(1);
   });
 
@@ -1721,19 +1740,51 @@ describe('LaunchSimulatorComponent', () => {
     expect(component.rentalAcquisitionValue()).toBe(319_000);
     expect(component.rentalAdr()).toBe(344);
     expect(component.rentalOccupancyPct()).toBe(56);
+    const rentalPanel = fixture.nativeElement.querySelector(
+      '[ngtabpanel][value="rental"]',
+    ) as HTMLElement | null;
+    expect(rentalPanel?.hidden).toBe(true);
     expect(fixture.nativeElement.querySelectorAll('app-launch-rental-yield-simulator').length).toBe(
-      0,
+      1,
     );
 
     component.setSimulatorMode('rental');
     await fixture.whenStable();
 
+    expect(rentalPanel?.hidden).toBe(false);
     expect(fixture.nativeElement.querySelectorAll('app-launch-rental-yield-simulator').length).toBe(
       1,
     );
-    const rentalText = (fixture.nativeElement.textContent ?? '').replace(/\s+/g, ' ');
+    const rentalText = (getActiveTabPanel().textContent ?? '').replace(/\s+/g, ' ');
     expect(rentalText).toContain('Locação tradicional');
     expect(rentalText).not.toContain('Locação por temporada');
+  });
+
+  it('emits direct, bank financing, and rental panels in SSR DOM when defaulting to direct mode', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [LaunchSimulatorComponent],
+      providers: [provideZonelessChangeDetection(), { provide: PLATFORM_ID, useValue: 'server' }],
+    });
+
+    const serverFixture = TestBed.createComponent(LaunchSimulatorComponent);
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    serverFixture.componentRef.setInput('item', brumadinho);
+    await serverFixture.whenStable();
+
+    const root = serverFixture.nativeElement as HTMLElement;
+    const directPanel = root.querySelector<HTMLElement>('[ngtabpanel][value="direct"]');
+    const financingPanel = root.querySelector<HTMLElement>('[ngtabpanel][value="financing"]');
+    const rentalPanel = root.querySelector<HTMLElement>('[ngtabpanel][value="rental"]');
+
+    expect(serverFixture.componentInstance.simulatorMode()).toBe('direct');
+    expect(directPanel?.hidden).toBe(false);
+    expect(financingPanel?.hidden).toBe(true);
+    expect(rentalPanel?.hidden).toBe(true);
+    expect(directPanel?.querySelector('app-launch-direct-flow-simulator')).not.toBeNull();
+    expect(financingPanel?.querySelector('app-launch-bank-financing-simulator')).not.toBeNull();
+    expect(rentalPanel?.querySelector('app-launch-rental-yield-simulator')).not.toBeNull();
+    serverFixture.destroy();
   });
 
   it('resets simulatorMode to direct and unmounts the rental panel when switching from a launch with potencialLocacao to one without it', async () => {

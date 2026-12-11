@@ -1,4 +1,4 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { PLATFORM_ID, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FaqAccordionComponent, type FaqAccordionItem } from './faq-accordion.component';
 
@@ -175,5 +175,32 @@ describe('FaqAccordionComponent', () => {
 
     expect(downEvent.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('omits inert on closed panels during SSR while preserving aria-expanded semantics', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [FaqAccordionComponent],
+      providers: [provideZonelessChangeDetection(), { provide: PLATFORM_ID, useValue: 'server' }],
+    });
+
+    const serverFixture = TestBed.createComponent(FaqAccordionComponent);
+    serverFixture.componentRef.setInput('items', SAMPLE_ITEMS);
+    serverFixture.componentRef.setInput('idPrefix', 'faq-ssr');
+    serverFixture.componentRef.setInput('defaultExpandedIndex', 0);
+    await serverFixture.whenStable();
+
+    const root = serverFixture.nativeElement as HTMLElement;
+    const triggers = Array.from(root.querySelectorAll<HTMLButtonElement>('button[id]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[role="region"]'));
+
+    expect(triggers[0]?.getAttribute('aria-expanded')).toBe('true');
+    expect(triggers[1]?.getAttribute('aria-expanded')).toBe('false');
+    expect(triggers[2]?.getAttribute('aria-expanded')).toBe('false');
+
+    for (const panel of panels) {
+      expect(panel.hasAttribute('inert')).toBe(false);
+    }
+    serverFixture.destroy();
   });
 });

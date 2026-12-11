@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, input, linkedSignal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PLATFORM_ID,
+  inject,
+  input,
+  linkedSignal,
+} from '@angular/core';
 import { FaqRovingFocusDirective } from './faq-roving-focus.directive';
 import { M3AccordionTriggerDirective } from './m3-tactile.directives';
 import { TerracoIconComponent } from './terraco-icon.component';
@@ -45,7 +53,7 @@ export interface FaqAccordionItem {
             role="region"
             [id]="idPrefix() + '-panel-' + i"
             [attr.aria-labelledby]="idPrefix() + '-trigger-' + i"
-            [attr.inert]="isOpen ? null : true"
+            [attr.inert]="isBrowser && !isOpen ? true : null"
             class="terraco-m3-accordion-panel"
           >
             <div class="terraco-m3-accordion-body">
@@ -64,6 +72,8 @@ export interface FaqAccordionItem {
   `,
 })
 export class FaqAccordionComponent {
+  protected readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+
   readonly items = input.required<readonly FaqAccordionItem[]>();
   readonly idPrefix = input.required<string>();
   readonly resetKey = input<unknown>(undefined);

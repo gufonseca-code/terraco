@@ -12,6 +12,7 @@ import { type Params, RouterLink } from '@angular/router';
 import { BairroDetailSkeletonComponent } from '../components/bairros/bairro-detail-skeleton.component';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { LaunchMapComponent } from '../components/launches/launch-map.component';
+import { buildGoogleMapsUrl } from '../components/launches/launch-map.helpers';
 import { PageShellComponent } from '../components/layout/page-shell.component';
 import {
   BreadcrumbComponent,
@@ -25,6 +26,7 @@ import {
 import { InlineErrorRecoveryComponent } from '../components/shared/inline-error-recovery.component';
 import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
 import { SectionHandoffComponent } from '../components/shared/section-handoff.component';
+import { TerracoIconComponent } from '../components/shared/terraco-icon.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
 import { type BairroSummary } from '../core/bairros.types';
 import { BairrosService } from '../core/bairros.service';
@@ -65,6 +67,7 @@ interface CatalogLinkTarget {
     M3ButtonDirective,
     M3ChipDirective,
     SectionHandoffComponent,
+    TerracoIconComponent,
     ViewTransitionDirective,
     RouterLink,
   ],
@@ -154,6 +157,14 @@ export class BairroDetailPageComponent {
   readonly hasNeighborhoodMap = computed<boolean>(
     () => isValidGeoCoordinates(this.bairro()?.geo) || this.mapLaunches().length > 0,
   );
+
+  readonly googleMapsHref = computed<string>(() => {
+    const current = this.bairro();
+    const fallbackQuery = current
+      ? `${current.nome}, ${current.cidade} - ${current.uf}`
+      : 'Belo Horizonte - MG';
+    return buildGoogleMapsUrl(current?.geo, fallbackQuery);
+  });
 
   readonly headerCatalogLink = computed<CatalogLinkTarget>(() => {
     if (this.isLoadingLaunches() || this.hasLaunchesError()) {

@@ -8,6 +8,7 @@ import {
 } from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import {
+  M3ButtonDirective,
   M3GroupDirective,
   M3GroupItemDirective,
   M3TabDirective,
@@ -27,6 +28,7 @@ import { buildGoogleMapsUrl } from './launch-map.helpers';
     TabContent,
     EditorialLinkComponent,
     LaunchMapComponent,
+    M3ButtonDirective,
     M3GroupDirective,
     M3GroupItemDirective,
     M3TabDirective,
