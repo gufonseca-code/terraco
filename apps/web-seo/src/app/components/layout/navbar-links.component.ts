@@ -186,8 +186,8 @@ export class NavbarLinksComponent {
   }
 
   openComparison(event?: Event): void {
-    this.closeMobileMenu(false);
-    if (this.isCompararRoute()) {
+    this.closeAllMenus();
+    if (this.isCompararRoute() || this.favoritesCount() === 0) {
       return;
     }
     const opener = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;

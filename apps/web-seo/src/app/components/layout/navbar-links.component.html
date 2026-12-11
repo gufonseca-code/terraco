@@ -38,6 +38,7 @@
       <button
         type="button"
         data-testid="navbar-favorites-desktop"
+        aria-haspopup="dialog"
         (click)="openComparison($event)"
         [attr.aria-label]="favoritesAriaLabel()"
         class="terraco-nav-morph type-ui-meta inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-1.5 border border-border-subtle bg-surface px-3.5 py-1.5 font-medium text-ink hover:bg-surface-container-high"
@@ -59,6 +60,7 @@
       <button
         type="button"
         data-testid="navbar-favorites-mobile"
+        aria-haspopup="dialog"
         (click)="openComparison($event)"
         [attr.aria-label]="favoritesAriaLabel()"
         class="terraco-nav-morph type-ui-meta inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-1.5 border border-border-subtle bg-surface px-3 py-1.5 font-medium text-ink hover:bg-surface-container-high"
