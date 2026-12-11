@@ -24,7 +24,12 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { loadCatalog } from './catalog-loader.mjs';
-import { parseCliArgs, ROOT_DIR } from './lib/script-utils.mjs';
+import {
+  ROOT_DIR,
+  assertNoBinaryOrBase64,
+  buildManifestLocalPathIndex,
+  parseCliArgs,
+} from './lib/node-utils.mjs';
 
 const PUBLIC_DIR = path.join(ROOT_DIR, 'apps/web-seo/public');
 const MANIFEST_PATH = path.join(ROOT_DIR, 'scripts/media-manifest.json');
@@ -360,73 +365,6 @@ function collectLaunchCopyTexts(launch) {
   return texts;
 }
 
-function assertNoBinaryOrBase64(value, fieldPath, errors) {
-  if (value === null || value === undefined) return;
-  if (Buffer.isBuffer(value) || value instanceof Uint8Array) {
-    errors.push(`${fieldPath}: binary payload is forbidden`);
-    return;
-  }
-  if (typeof value === 'string') {
-    if (/^data:[^;]+;base64,/i.test(value.trim())) {
-      errors.push(`${fieldPath}: base64 data URI is forbidden`);
-    }
-    return;
-  }
-  if (Array.isArray(value)) {
-    value.forEach((item, idx) => assertNoBinaryOrBase64(item, `${fieldPath}[${idx}]`, errors));
-    return;
-  }
-  if (typeof value === 'object') {
-    for (const [key, val] of Object.entries(value)) {
-      assertNoBinaryOrBase64(val, `${fieldPath}.${key}`, errors);
-    }
-  }
-}
-
-function buildManifestIndex(manifest) {
-  const index = new Map();
-
-  if (manifest?.launches && typeof manifest.launches === 'object') {
-    for (const entry of Object.values(manifest.launches)) {
-      const records = [
-        entry?.cover,
-        ...(Array.isArray(entry?.gallery) ? entry.gallery : []),
-        ...(Array.isArray(entry?.plantas) ? entry.plantas : []),
-      ].filter(Boolean);
-
-      for (const rec of records) {
-        if (isNonEmptyString(rec.localPath)) {
-          index.set(rec.localPath, rec);
-        }
-      }
-    }
-  }
-
-  if (manifest?.site && typeof manifest.site === 'object') {
-    for (const rec of Object.values(manifest.site)) {
-      if (isNonEmptyString(rec?.localPath)) {
-        index.set(rec.localPath, rec);
-      }
-    }
-  }
-
-  if (manifest?.og && typeof manifest.og === 'object') {
-    const ogRecords = [
-      manifest.og.default,
-      ...Object.values(manifest.og.launches ?? {}),
-      ...Object.values(manifest.og.bairros ?? {}),
-    ].filter(Boolean);
-
-    for (const rec of ogRecords) {
-      if (isNonEmptyString(rec.localPath)) {
-        index.set(rec.localPath, rec);
-      }
-    }
-  }
-
-  return index;
-}
-
 async function main() {
   const options = resolvePricingCheckOptions();
   const errors = [];
@@ -451,7 +389,13 @@ async function main() {
     }
   }
 
-  const manifestIndex = manifest ? buildManifestIndex(manifest) : new Map();
+  const manifestIndex = manifest
+    ? buildManifestLocalPathIndex(manifest, {
+        includeSite: true,
+        requirePublicUrl: false,
+        fallbackFromStoragePath: false,
+      })
+    : new Map();
   const imageChecks = [];
 
   const queueImageCheck = ({ owner, url, width, height, expectedExt }) => {
@@ -642,7 +586,7 @@ async function main() {
       }
     }
 
-    assertNoBinaryOrBase64(launch, label, errors);
+    assertNoBinaryOrBase64(launch, label, { errors });
     validateDirectFlow(launch, label, options, errors, warnings);
 
     queueImageCheck({
@@ -839,7 +783,7 @@ async function main() {
       }
     }
 
-    assertNoBinaryOrBase64(bairro, label, errors);
+    assertNoBinaryOrBase64(bairro, label, { errors });
 
     if (!bairro?.media || typeof bairro.media !== 'object') {
       errors.push(`${label}: missing required media object`);
