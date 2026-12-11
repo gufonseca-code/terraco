@@ -5,11 +5,8 @@ import {
   type Lancamento,
   type LaunchDirectFlowConfig,
 } from '../../core';
-import type {
-  BankFinancingResult,
-  DirectFlowResult,
-  ShortStayResult,
-} from './launch-simulator.calculations';
+import { formatPercentPtBr } from './launch-bank-financing.calculations';
+import type { DirectFlowResult, ShortStayResult } from './launch-simulator.calculations';
 
 export function formatDirectTermSummary(prazosMeses: readonly number[]): string {
   if (prazosMeses.length === 0) return '';
@@ -29,11 +26,6 @@ export function formatDecimalPtBr(value: number, digits = 1): string {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
-}
-
-export function formatPercentPtBr(value: number): string {
-  const safe = Number.isFinite(value) ? Math.round(value * 100) / 100 : 0;
-  return `${safe.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
 }
 
 export function getDirectBalancePercent(config: LaunchDirectFlowConfig): number {
@@ -140,13 +132,6 @@ export function buildDirectFlowWhatsAppMessage(params: DirectFlowWhatsAppMessage
     `plano ${planLabel} em ${termMonths} meses (${monthlyLabel}, ${inccLabel}). ` +
     closingCopy
   );
-}
-
-export function formatBankFinancingAnnouncement(result: BankFinancingResult): string {
-  const monthlyPayment = formatCurrencyBRL(Math.round(result.estimatedMonthlyPayment));
-  const financedAmount = formatCurrencyBRL(result.financedAmount);
-  const downPaymentTotal = formatCurrencyBRL(result.downPaymentTotal);
-  return `Parcela estimada de ${monthlyPayment} por mês. Valor financiado de ${financedAmount}, entrada total de ${downPaymentTotal}.`;
 }
 
 export function formatDirectFlowAnnouncement(

@@ -1,8 +1,10 @@
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Tab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
 import {
   ChangeDetectionStrategy,
   Component,
   Injector,
+  PLATFORM_ID,
   afterNextRender,
   computed,
   inject,
@@ -10,6 +12,7 @@ import {
   linkedSignal,
   viewChild,
 } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   LiveAnnouncerService,
   type Lancamento,
@@ -22,25 +25,32 @@ import { LaunchBankFinancingSimulatorComponent } from './launch-bank-financing-s
 import { LaunchDirectFlowSimulatorComponent } from './launch-direct-flow-simulator.component';
 import { LaunchRentalYieldSimulatorComponent } from './launch-rental-yield-simulator.component';
 import {
+  ANNUAL_INTEREST_RATE,
+  DEFAULT_AMORTIZATION_SYSTEM,
   MAX_PROPERTY_VALUE,
-  MIN_PROPERTY_VALUE,
   calculateBankFinancing,
   calculateDirectFlow,
   calculateShortStayRental,
-  clampPropertyValue,
   formatBankFinancingAnnouncement,
   formatDirectFlowAnnouncement,
   formatDirectInccRateLabel,
   formatDirectTermSummary,
   formatPercentPtBr,
   formatShortStayRentalAnnouncement,
+  normalizeKeysBalanceHandoff,
   resolveActiveHandoff,
   resolveDirectPlanConfig,
   resolveInitialPropertyValue,
+  type AmortizationSystem,
   type DirectPlanType,
   type KeysBalanceHandoff,
   type SimulatorMode,
 } from './launch-simulator.calculations';
+import {
+  buildBankFinancingQueryParams,
+  parseSimulatorQueryParams,
+  type ParsedSimulatorQueryParams,
+} from './launch-simulator-url.helpers';
 
 @Component({
   selector: 'app-launch-simulator',
@@ -66,9 +76,16 @@ import {
 export class LaunchSimulatorComponent {
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router, { optional: true });
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly document = inject(DOCUMENT);
   private readonly bankFinancingSimulator = viewChild(LaunchBankFinancingSimulatorComponent);
 
   readonly item = input.required<Lancamento>();
+
+  private initialSlug: string | null = null;
+  private readonly initialQuery = this.readInitialQueryParams();
 
   private readonly itemSlug = computed(() => this.item().slug);
 
@@ -81,7 +98,24 @@ export class LaunchSimulatorComponent {
 
   readonly simulatorMode = linkedSignal<string, SimulatorMode>({
     source: this.itemSlug,
-    computation: () => 'direct',
+    computation: (slug) => {
+      if (this.isInitialSlug(slug) && this.initialQuery.hasAnyParam) {
+        if (this.initialQuery.mode) {
+          return this.initialQuery.mode;
+        }
+        if (
+          this.initialQuery.propertyValue !== undefined ||
+          this.initialQuery.downPaymentPercent !== undefined ||
+          this.initialQuery.fgtsAmount !== undefined ||
+          this.initialQuery.termYears !== undefined ||
+          this.initialQuery.amortizationSystem !== undefined ||
+          this.initialQuery.annualInterestRate !== undefined
+        ) {
+          return 'financing';
+        }
+      }
+      return 'direct';
+    },
   });
 
   readonly directTermSummary = computed(() =>
@@ -124,11 +158,19 @@ export class LaunchSimulatorComponent {
 
   readonly propertyValue = linkedSignal({
     source: this.item,
-    computation: (currentItem) => resolveInitialPropertyValue(currentItem.precoAPartirDe),
+    computation: (currentItem) => {
+      if (this.isInitialSlug(currentItem.slug) && this.initialQuery.propertyValue !== undefined) {
+        return this.initialQuery.propertyValue;
+      }
+      return resolveInitialPropertyValue(currentItem.precoAPartirDe);
+    },
   });
   readonly downPaymentPercent = linkedSignal({
     source: this.itemSlug,
-    computation: () => 20,
+    computation: (slug) =>
+      this.isInitialSlug(slug) && this.initialQuery.downPaymentPercent !== undefined
+        ? this.initialQuery.downPaymentPercent
+        : 20,
   });
   readonly handoffContext = linkedSignal<string, KeysBalanceHandoff | null>({
     source: this.itemSlug,
@@ -142,11 +184,31 @@ export class LaunchSimulatorComponent {
   );
   readonly fgtsAmount = linkedSignal({
     source: this.itemSlug,
-    computation: () => 0,
+    computation: (slug) =>
+      this.isInitialSlug(slug) && this.initialQuery.fgtsAmount !== undefined
+        ? this.initialQuery.fgtsAmount
+        : 0,
   });
   readonly termYears = linkedSignal({
     source: this.itemSlug,
-    computation: () => 30,
+    computation: (slug) =>
+      this.isInitialSlug(slug) && this.initialQuery.termYears !== undefined
+        ? this.initialQuery.termYears
+        : 30,
+  });
+  readonly amortizationSystem = linkedSignal<string, AmortizationSystem>({
+    source: this.itemSlug,
+    computation: (slug) =>
+      this.isInitialSlug(slug) && this.initialQuery.amortizationSystem !== undefined
+        ? this.initialQuery.amortizationSystem
+        : DEFAULT_AMORTIZATION_SYSTEM,
+  });
+  readonly annualInterestRate = linkedSignal({
+    source: this.itemSlug,
+    computation: (slug) =>
+      this.isInitialSlug(slug) && this.initialQuery.annualInterestRate !== undefined
+        ? this.initialQuery.annualInterestRate
+        : ANNUAL_INTEREST_RATE,
   });
 
   private readonly bankFinancing = computed(() => {
@@ -163,6 +225,8 @@ export class LaunchSimulatorComponent {
       fixedCashDownPayment: activeHandoff?.paidConstructionAmount,
       fgtsAmount: this.fgtsAmount(),
       termYears: this.termYears(),
+      amortizationSystem: this.amortizationSystem(),
+      annualInterestRate: this.annualInterestRate(),
     });
   });
 
@@ -216,40 +280,19 @@ export class LaunchSimulatorComponent {
   }
 
   onKeysBalanceHandoff(event: KeysBalanceHandoff): void {
-    const maxBound = Math.max(MAX_PROPERTY_VALUE, event.propertyValue);
-    const clampedValue = clampPropertyValue(event.propertyValue, MIN_PROPERTY_VALUE, maxBound);
-    const clampedDownPayment = Math.min(100, Math.max(0, event.downPaymentPercent));
-    const safeInccRate = event.inccRate > 0 && Number.isFinite(event.inccRate) ? event.inccRate : 0;
-    const safeTermMonths =
-      event.termMonths > 0 && Number.isFinite(event.termMonths) ? event.termMonths : 0;
-    const clampedNominal = clampPropertyValue(event.nominalPropertyValue);
-    const safePaidConstruction = Number.isFinite(event.paidConstructionAmount)
-      ? Math.min(clampedValue, Math.max(0, Math.round(event.paidConstructionAmount)))
-      : Math.round(clampedValue * (clampedDownPayment / 100));
-    const safeProjectedKeys = Number.isFinite(event.projectedKeysBalloon)
-      ? Math.max(0, Math.round(event.projectedKeysBalloon))
-      : Math.max(0, clampedValue - safePaidConstruction);
-
-    this.propertyValue.set(clampedValue);
-    this.downPaymentPercent.set(clampedDownPayment);
-    this.handoffContext.set({
-      propertyValue: clampedValue,
-      nominalPropertyValue: clampedNominal,
-      downPaymentPercent: clampedDownPayment,
-      paidConstructionAmount: safePaidConstruction,
-      projectedKeysBalloon: safeProjectedKeys,
-      inccRate: safeInccRate,
-      termMonths: safeTermMonths,
-    });
+    const normalized = normalizeKeysBalanceHandoff(event);
+    this.propertyValue.set(normalized.propertyValue);
+    this.downPaymentPercent.set(normalized.downPaymentPercent);
+    this.handoffContext.set(normalized);
     this.fgtsAmount.set(0);
     this.simulatorMode.set('financing');
 
     const inccAnnouncement =
-      safeInccRate > 0
-        ? ` com INCC de ${formatDirectInccRateLabel(safeInccRate)} em ${safeTermMonths} meses`
+      normalized.inccRate > 0
+        ? ` com INCC de ${formatDirectInccRateLabel(normalized.inccRate)} em ${normalized.termMonths} meses`
         : ' em valores nominais';
     this.liveAnnouncer.announce(
-      `Saldo das chaves transferido para financiamento bancário${inccAnnouncement}, com ${formatPercentPtBr(clampedDownPayment)} pago na obra. ${formatBankFinancingAnnouncement(this.bankFinancing())}`,
+      `Saldo das chaves transferido para financiamento bancário${inccAnnouncement}, com ${formatPercentPtBr(normalized.downPaymentPercent)} pago na obra. ${formatBankFinancingAnnouncement(this.bankFinancing())}`,
     );
     afterNextRender(
       () => {
@@ -266,5 +309,48 @@ export class LaunchSimulatorComponent {
     ) {
       this.setSimulatorMode(value);
     }
+  }
+
+  syncBankFinancingUrl(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    const queryParams = buildBankFinancingQueryParams({
+      propertyValue: this.propertyValue(),
+      downPaymentPercent: this.downPaymentPercent(),
+      fgtsAmount: this.bankFinancing().clampedFgts,
+      termYears: this.termYears(),
+      amortizationSystem: this.amortizationSystem(),
+      annualInterestRate: this.annualInterestRate(),
+    });
+    if (this.router && this.route) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams,
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
+  }
+
+  private isInitialSlug(slug: string): boolean {
+    if (this.initialSlug === null) {
+      this.initialSlug = slug;
+    }
+    return this.initialSlug === slug;
+  }
+
+  private readInitialQueryParams(): ParsedSimulatorQueryParams {
+    const routeQueryMap = this.route?.snapshot.queryParamMap;
+    if (routeQueryMap && routeQueryMap.keys.length > 0) {
+      return parseSimulatorQueryParams(routeQueryMap);
+    }
+    if (isPlatformBrowser(this.platformId)) {
+      const search = this.document.defaultView?.location.search ?? '';
+      if (search) {
+        return parseSimulatorQueryParams(new URLSearchParams(search));
+      }
+    }
+    return { hasAnyParam: false };
   }
 }
