@@ -1,7 +1,8 @@
 import { isPlatformBrowser } from '@angular/common';
 import { DestroyRef, Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 
-export const DEFAULT_TOAST_DURATION_MS = 3000;
+export const DEFAULT_TOAST_DURATION_MS = 4500;
+export const DEFAULT_ERROR_TOAST_DURATION_MS = 6000;
 
 export type ToastTone = 'success' | 'error';
 
@@ -26,6 +27,9 @@ export class ToastService {
   readonly current = this.currentSignal.asReadonly();
 
   private dismissTimer: ReturnType<typeof setTimeout> | null = null;
+  private timerStartedAt: number | null = null;
+  private remainingMs = 0;
+  private paused = false;
   private nextId = 0;
 
   constructor() {
@@ -45,9 +49,11 @@ export class ToastService {
     }
 
     const tone = options?.tone ?? 'success';
-    const durationMs = Math.max(0, options?.durationMs ?? DEFAULT_TOAST_DURATION_MS);
+    const defaultDurationMs =
+      tone === 'error' ? DEFAULT_ERROR_TOAST_DURATION_MS : DEFAULT_TOAST_DURATION_MS;
+    const durationMs = Math.max(0, options?.durationMs ?? defaultDurationMs);
 
-    this.clearDismissTimer();
+    this.resetTimerState();
     this.nextId += 1;
     this.currentSignal.set({
       id: this.nextId,
@@ -56,10 +62,8 @@ export class ToastService {
     });
 
     if (durationMs > 0) {
-      this.dismissTimer = setTimeout(() => {
-        this.dismissTimer = null;
-        this.currentSignal.set(null);
-      }, durationMs);
+      this.remainingMs = durationMs;
+      this.scheduleDismiss(durationMs);
     }
   }
 
@@ -67,8 +71,35 @@ export class ToastService {
     this.show(message, { tone: 'success', durationMs });
   }
 
-  error(message: string, durationMs = DEFAULT_TOAST_DURATION_MS): void {
+  error(message: string, durationMs = DEFAULT_ERROR_TOAST_DURATION_MS): void {
     this.show(message, { tone: 'error', durationMs });
+  }
+
+  pause(): void {
+    if (!this.isBrowser || !this.currentSignal() || this.paused || this.dismissTimer === null) {
+      return;
+    }
+
+    const elapsedMs =
+      this.timerStartedAt !== null ? Math.max(0, Date.now() - this.timerStartedAt) : 0;
+    this.remainingMs = Math.max(0, this.remainingMs - elapsedMs);
+    this.clearDismissTimer();
+    this.timerStartedAt = null;
+    this.paused = true;
+  }
+
+  resume(): void {
+    if (!this.isBrowser || !this.currentSignal() || !this.paused) {
+      return;
+    }
+
+    this.paused = false;
+    if (this.remainingMs <= 0) {
+      this.dismiss();
+      return;
+    }
+
+    this.scheduleDismiss(this.remainingMs);
   }
 
   dismiss(): void {
@@ -76,8 +107,24 @@ export class ToastService {
       return;
     }
 
-    this.clearDismissTimer();
+    this.resetTimerState();
     this.currentSignal.set(null);
+  }
+
+  private scheduleDismiss(delayMs: number): void {
+    this.clearDismissTimer();
+    this.timerStartedAt = Date.now();
+    this.dismissTimer = setTimeout(() => {
+      this.resetTimerState();
+      this.currentSignal.set(null);
+    }, delayMs);
+  }
+
+  private resetTimerState(): void {
+    this.clearDismissTimer();
+    this.timerStartedAt = null;
+    this.remainingMs = 0;
+    this.paused = false;
   }
 
   private clearDismissTimer(): void {

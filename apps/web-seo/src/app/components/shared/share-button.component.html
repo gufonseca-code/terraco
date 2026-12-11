@@ -1,0 +1,60 @@
+<button
+  #triggerRef
+  type="button"
+  appM3Button
+  [variant]="m3Variant()"
+  [active]="copied()"
+  (click)="onShare($event)"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="menuOpen()"
+  [attr.aria-controls]="menuOpen() ? menuId : null"
+  [attr.aria-label]="resolvedAriaLabel()"
+  [attr.title]="copied() ? 'Link copiado' : label()"
+  [class]="buttonClasses()"
+>
+  <app-icon [name]="copied() ? 'check' : 'share'" [svgClass]="iconClasses()" />
+  @if (variant() === 'button') {
+    <span [class]="compactOnMobile() ? 'hidden sm:inline' : ''">
+      {{ copied() ? 'Link copiado' : label() }}
+    </span>
+  }
+</button>
+
+@if (menuOpen()) {
+  <div
+    #menuRef
+    [id]="menuId"
+    role="menu"
+    tabindex="-1"
+    [attr.aria-label]="resolvedAriaLabel()"
+    animate.enter="terraco-dropdown-panel-enter"
+    animate.leave="terraco-dropdown-panel-leave"
+    (keydown)="onMenuKeydown($event)"
+    [style.margin-left.px]="menuAlign() === 'start' ? horizontalShiftPx() : null"
+    [style.margin-right.px]="menuAlign() === 'end' ? -horizontalShiftPx() : null"
+    [class]="menuClasses()"
+  >
+    <a
+      role="menuitem"
+      appM3Option
+      [href]="whatsappHref()"
+      target="_blank"
+      rel="noopener noreferrer"
+      (click)="onWhatsAppClick($event)"
+      class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink"
+    >
+      <app-icon name="whatsapp" svgClass="h-4 w-4 shrink-0 text-brand" />
+      <span>Enviar no WhatsApp</span>
+    </a>
+    <button
+      type="button"
+      role="menuitem"
+      appM3Option
+      (click)="onCopyClick($event)"
+      class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink"
+    >
+      <app-icon [name]="copied() ? 'check' : 'share'" svgClass="h-4 w-4 shrink-0 text-ink-muted" />
+      <span>Copiar link</span>
+    </button>
+  </div>
+}

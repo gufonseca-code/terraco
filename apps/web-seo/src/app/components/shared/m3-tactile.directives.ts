@@ -176,6 +176,9 @@ export class M3ButtonDirective {
     if (variant === 'outline' && this.active()) {
       return 'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-ink-muted bg-surface-container text-ink font-medium hover:bg-surface-container-high';
     }
+    if (variant === 'tonal' && this.active()) {
+      return 'terraco-m3-tonal-btn cursor-pointer disabled:cursor-not-allowed border border-brand/35 bg-brand-soft font-medium text-brand shadow-chip hover:border-brand/45 hover:bg-brand-soft';
+    }
     if (this.tone() === 'dark') {
       return DARK_BUTTON_VARIANT_CLASSES[variant] ?? BUTTON_VARIANT_CLASSES[variant];
     }

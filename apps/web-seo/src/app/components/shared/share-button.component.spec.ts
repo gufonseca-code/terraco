@@ -165,6 +165,9 @@ describe('ShareButtonComponent', () => {
     });
     expect(fixture.componentInstance.copied()).toBe(true);
     expect(button.textContent?.trim()).toBe('Link copiado');
+    expect(button.classList.contains('bg-brand-soft')).toBe(true);
+    expect(button.classList.contains('text-brand')).toBe(true);
+    expect(button.className).not.toContain('!');
 
     vi.advanceTimersByTime(2000);
     fixture.detectChanges();
@@ -172,8 +175,105 @@ describe('ShareButtonComponent', () => {
     expect(button.textContent?.trim()).toBe('Compartilhar');
     expect(toastService.current()?.message).toBe('Link copiado');
 
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(2500);
     expect(toastService.current()).toBeNull();
+  });
+
+  it('applies appM3Option classes, focuses the first menuitem on open, navigates with Arrow/Home/End, and restores trigger focus on copy', async () => {
+    setNavigatorShare(undefined);
+    const clipboardWriteMock = vi.fn(() => Promise.resolve());
+    setNavigatorClipboard(clipboardWriteMock);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(hostEl);
+    try {
+      await fixture.whenStable();
+      const button = hostEl.querySelector('button') as HTMLButtonElement;
+
+      button.click();
+      await Promise.resolve();
+      fixture.detectChanges();
+
+      const menu = hostEl.querySelector('[role="menu"]') as HTMLElement;
+      const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+      expect(items.length).toBe(2);
+      expect(items[0]?.classList.contains('terraco-dropdown-option')).toBe(true);
+      expect(items[1]?.classList.contains('terraco-dropdown-option')).toBe(true);
+      expect(document.activeElement).toBe(items[0]);
+
+      menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      expect(document.activeElement).toBe(items[1]);
+
+      menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      expect(document.activeElement).toBe(items[0]);
+
+      menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+      expect(document.activeElement).toBe(items[1]);
+
+      menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+      expect(document.activeElement).toBe(items[0]);
+
+      menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+      expect(document.activeElement).toBe(items[1]);
+
+      items[1]?.click();
+      await Promise.resolve();
+      await Promise.resolve();
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.menuOpen()).toBe(false);
+      expect(document.activeElement).toBe(button);
+    } finally {
+      hostEl.remove();
+    }
+  });
+
+  it('supports menuAlign start/end and clamps open menu within 16px viewport gutters', async () => {
+    setNavigatorShare(undefined);
+    fixture.componentRef.setInput('menuAlign', 'start');
+    await fixture.whenStable();
+
+    const originalInnerWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      writable: true,
+      value: 320,
+    });
+
+    try {
+      const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+      const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        left: -24,
+        right: 192,
+        top: 100,
+        bottom: 200,
+        width: 216,
+        height: 100,
+        x: -24,
+        y: 100,
+        toJSON: () => ({}),
+      });
+
+      button.click();
+      await Promise.resolve();
+      fixture.detectChanges();
+
+      const menu = fixture.nativeElement.querySelector('[role="menu"]') as HTMLElement;
+      expect(menu.classList.contains('left-0')).toBe(true);
+      expect(menu.classList.contains('right-auto')).toBe(true);
+      expect(fixture.componentInstance.horizontalShiftPx()).toBe(40);
+      expect(menu.style.marginLeft).toBe('40px');
+      rectSpy.mockRestore();
+
+      fixture.componentInstance.closeMenu();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.horizontalShiftPx()).toBe(0);
+    } finally {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        writable: true,
+        value: originalInnerWidth,
+      });
+    }
   });
 
   it('encodes title into WhatsApp fallback URL when text input is empty', async () => {

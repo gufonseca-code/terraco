@@ -2,9 +2,11 @@ import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   ElementRef,
   PLATFORM_ID,
+  afterRenderEffect,
   computed,
   inject,
   input,
@@ -13,11 +15,16 @@ import {
 } from '@angular/core';
 import { LiveAnnouncerService, ToastService } from '../../core';
 import { restoreFocus } from './dialog.utils';
-import { M3ButtonDirective, type M3ButtonVariant } from './m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3OptionDirective,
+  type M3ButtonVariant,
+} from './m3-tactile.directives';
 import { OutsideClickDirective } from './outside-click.directive';
 import { TerracoIconComponent } from './terraco-icon.component';
 
 const COPIED_FEEDBACK_DURATION_MS = 2000;
+const VIEWPORT_GUTTER_PX = 16;
 const COPY_SUCCESS_MESSAGE = 'Link copiado';
 const COPY_ERROR_MESSAGE = 'Não foi possível copiar o link';
 
@@ -31,7 +38,7 @@ let nextShareMenuId = 0;
  */
 @Component({
   selector: 'app-share-button',
-  imports: [M3ButtonDirective, TerracoIconComponent],
+  imports: [M3ButtonDirective, M3OptionDirective, TerracoIconComponent],
   hostDirectives: [OutsideClickDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -40,64 +47,12 @@ let nextShareMenuId = 0;
     '[class.block]': 'fullWidth()',
     '[class.w-full]': 'fullWidth()',
     '(document:keydown.escape)': 'onDocumentEscape($event)',
+    '(window:resize)': 'onWindowResize()',
   },
-  template: `
-    <button
-      #triggerRef
-      type="button"
-      appM3Button
-      [variant]="m3Variant()"
-      (click)="onShare($event)"
-      aria-haspopup="menu"
-      [attr.aria-expanded]="menuOpen()"
-      [attr.aria-controls]="menuOpen() ? menuId : null"
-      [attr.aria-label]="resolvedAriaLabel()"
-      [attr.title]="copied() ? 'Link copiado' : label()"
-      [class]="buttonClasses()"
-    >
-      <app-icon [name]="copied() ? 'check' : 'share'" [svgClass]="iconClasses()" />
-      @if (variant() === 'button') {
-        <span [class]="compactOnMobile() ? 'hidden sm:inline' : ''">
-          {{ copied() ? 'Link copiado' : label() }}
-        </span>
-      }
-    </button>
-
-    @if (menuOpen()) {
-      <div
-        [id]="menuId"
-        role="menu"
-        [attr.aria-label]="resolvedAriaLabel()"
-        [class]="menuClasses()"
-      >
-        <a
-          role="menuitem"
-          [href]="whatsappHref()"
-          target="_blank"
-          rel="noopener noreferrer"
-          (click)="onWhatsAppClick($event)"
-          class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-ink transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink motion-reduce:transition-none"
-        >
-          <app-icon name="whatsapp" svgClass="h-4 w-4 shrink-0 text-brand" />
-          <span>Enviar no WhatsApp</span>
-        </a>
-        <button
-          type="button"
-          role="menuitem"
-          (click)="onCopyClick($event)"
-          class="type-ui-meta flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-ink transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink motion-reduce:transition-none"
-        >
-          <app-icon
-            [name]="copied() ? 'check' : 'share'"
-            svgClass="h-4 w-4 shrink-0 text-ink-muted"
-          />
-          <span>Copiar link</span>
-        </button>
-      </div>
-    }
-  `,
+  templateUrl: './share-button.component.html',
 })
 export class ShareButtonComponent {
+  private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
@@ -114,13 +69,18 @@ export class ShareButtonComponent {
   readonly compactOnMobile = input<boolean>(false);
   readonly fullWidth = input<boolean>(false);
   readonly menuPlacement = input<'top' | 'bottom'>('bottom');
+  readonly menuAlign = input<'start' | 'end'>('end');
 
   readonly copied = signal(false);
   readonly menuOpen = signal(false);
+  readonly horizontalShiftPx = signal<number>(0);
 
   protected readonly menuId = `share-menu-${++nextShareMenuId}`;
 
   private readonly triggerRef = viewChild<ElementRef<HTMLButtonElement>>('triggerRef');
+  private readonly menuRef = viewChild<ElementRef<HTMLElement>>('menuRef');
+  private readonly pendingMenuFocus = signal<boolean>(false);
+  private wasOpen = false;
   private resetTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly m3Variant = computed<M3ButtonVariant>(() =>
@@ -151,10 +111,7 @@ export class ShareButtonComponent {
         : this.compactOnMobile()
           ? 'type-ui-meta min-h-[44px] min-w-[44px] px-0 sm:min-w-0 sm:px-3.5'
           : 'type-ui-meta min-h-[44px] px-4';
-      const copiedClasses = this.copied()
-        ? 'border-brand/35! bg-brand-soft! text-brand! shadow-chip'
-        : '';
-      return `group inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap ${sizing} ${copiedClasses}`.trim();
+      return `group inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap ${sizing}`;
     }
 
     return `group inline-flex h-11 w-11 shrink-0 items-center justify-center border ${
@@ -169,7 +126,8 @@ export class ShareButtonComponent {
       this.menuPlacement() === 'top'
         ? 'bottom-full mb-2 origin-bottom'
         : 'top-full mt-2 origin-top';
-    return `absolute right-0 z-50 min-w-[216px] max-w-[calc(100vw-2rem)] rounded-lg border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating ${placementClasses}`;
+    const alignClasses = this.menuAlign() === 'start' ? 'left-0 right-auto' : 'left-auto right-0';
+    return `absolute z-50 min-w-[216px] max-w-[calc(100vw-2rem)] rounded-lg border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating ${alignClasses} ${placementClasses}`;
   });
 
   readonly iconClasses = computed(
@@ -184,9 +142,47 @@ export class ShareButtonComponent {
       }
     });
 
+    afterRenderEffect(() => {
+      const isOpen = this.menuOpen();
+      if (!isOpen) {
+        this.wasOpen = false;
+        if (this.horizontalShiftPx() !== 0) {
+          this.horizontalShiftPx.set(0);
+        }
+        return;
+      }
+
+      const menu = this.menuRef()?.nativeElement;
+      if (!menu) {
+        return;
+      }
+
+      if (!this.wasOpen) {
+        this.wasOpen = true;
+        this.clampHorizontalPlacement(menu);
+      }
+
+      if (!this.pendingMenuFocus()) {
+        return;
+      }
+      this.pendingMenuFocus.set(false);
+      const firstItem = menu.querySelector<HTMLElement>('[role="menuitem"]');
+      firstItem?.focus();
+    });
+
     this.destroyRef.onDestroy(() => {
       this.clearResetTimer();
     });
+  }
+
+  onWindowResize(): void {
+    if (!this.menuOpen()) {
+      return;
+    }
+    const menu = this.menuRef()?.nativeElement;
+    if (menu) {
+      this.clampHorizontalPlacement(menu);
+    }
   }
 
   async onShare(event: MouseEvent): Promise<void> {
@@ -225,6 +221,50 @@ export class ShareButtonComponent {
     }
 
     this.menuOpen.set(true);
+    this.pendingMenuFocus.set(true);
+  }
+
+  onMenuKeydown(event: KeyboardEvent): void {
+    const menu = this.menuRef()?.nativeElement;
+    if (!menu) {
+      return;
+    }
+
+    const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+    if (items.length === 0) {
+      return;
+    }
+
+    const activeElement = this.document.activeElement as HTMLElement | null;
+    const currentIndex = activeElement ? items.indexOf(activeElement) : -1;
+
+    switch (event.key) {
+      case 'ArrowDown': {
+        event.preventDefault();
+        const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % items.length;
+        items[nextIndex]?.focus();
+        break;
+      }
+      case 'ArrowUp': {
+        event.preventDefault();
+        const prevIndex =
+          currentIndex === -1 ? items.length - 1 : (currentIndex - 1 + items.length) % items.length;
+        items[prevIndex]?.focus();
+        break;
+      }
+      case 'Home': {
+        event.preventDefault();
+        items[0]?.focus();
+        break;
+      }
+      case 'End': {
+        event.preventDefault();
+        items[items.length - 1]?.focus();
+        break;
+      }
+      default:
+        break;
+    }
   }
 
   onWhatsAppClick(event: MouseEvent): void {
@@ -236,6 +276,9 @@ export class ShareButtonComponent {
     event.preventDefault();
     event.stopPropagation();
     this.closeMenu();
+    if (this.isBrowser) {
+      restoreFocus(this.triggerRef()?.nativeElement);
+    }
 
     if (!this.isBrowser) {
       return;
@@ -263,6 +306,37 @@ export class ShareButtonComponent {
 
   closeMenu(): void {
     this.menuOpen.set(false);
+    this.pendingMenuFocus.set(false);
+  }
+
+  private clampHorizontalPlacement(menu: HTMLElement): void {
+    if (!this.isBrowser) {
+      return;
+    }
+    const win = this.document.defaultView;
+    if (!win || win.innerWidth <= 0) {
+      return;
+    }
+    const rect = menu.getBoundingClientRect();
+    if (rect.width <= 0) {
+      return;
+    }
+    const maxRight = win.innerWidth - VIEWPORT_GUTTER_PX;
+    let delta = 0;
+    if (rect.right > maxRight) {
+      delta = maxRight - rect.right;
+      if (rect.left + delta < VIEWPORT_GUTTER_PX) {
+        delta = VIEWPORT_GUTTER_PX - rect.left;
+      }
+    } else if (rect.left < VIEWPORT_GUTTER_PX) {
+      delta = VIEWPORT_GUTTER_PX - rect.left;
+      if (rect.right + delta > maxRight) {
+        delta = maxRight - rect.right;
+      }
+    }
+    if (delta !== 0) {
+      this.horizontalShiftPx.update((current) => Math.round(current + delta));
+    }
   }
 
   private async copyToClipboard(url: string): Promise<void> {

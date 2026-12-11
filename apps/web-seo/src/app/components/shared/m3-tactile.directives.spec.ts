@@ -32,7 +32,15 @@ import {
   template: `
     <button type="button" appM3Button variant="moss" data-testid="moss-btn">Moss</button>
     <button type="button" appM3Button variant="ink" data-testid="ink-btn">Ink</button>
-    <button type="button" appM3Button variant="tonal" data-testid="tonal-btn">Tonal</button>
+    <button
+      type="button"
+      appM3Button
+      variant="tonal"
+      [active]="tonalActive()"
+      data-testid="tonal-btn"
+    >
+      Tonal
+    </button>
     <button type="button" appM3Button variant="outline" data-testid="outline-btn">Outline</button>
     <button
       type="button"
@@ -109,6 +117,7 @@ import {
 class TestHostComponent {
   readonly dropdownActive = signal(false);
   readonly ghostActive = signal(false);
+  readonly tonalActive = signal(false);
   readonly lightChipActive = signal(false);
   readonly navChipActive = signal(false);
   readonly selected = signal(0);
@@ -245,6 +254,14 @@ describe('M3 tactile directives', () => {
     expect(tonal.classList.contains('terraco-m3-tonal-btn')).toBe(true);
     expect(tonal.classList.contains('border')).toBe(true);
     expect(tonal.classList.contains('border-border-control')).toBe(true);
+
+    fixture.componentInstance.tonalActive.set(true);
+    await fixture.whenStable();
+    expect(tonal.classList.contains('bg-brand-soft')).toBe(true);
+    expect(tonal.classList.contains('text-brand')).toBe(true);
+    expect(tonal.classList.contains('border-brand/35')).toBe(true);
+    fixture.componentInstance.tonalActive.set(false);
+    await fixture.whenStable();
 
     const lightChip = hostEl.querySelector('[data-testid="light-chip"]')!;
     expect(lightChip.classList.contains('border')).toBe(true);
