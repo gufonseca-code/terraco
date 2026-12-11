@@ -1,4 +1,3 @@
-import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,12 +17,7 @@ import {
   type LaunchMediaItem,
   type LaunchMediaMode,
 } from '../../core';
-import {
-  M3ButtonDirective,
-  M3ChipDirective,
-  M3MediaTileDirective,
-} from '../shared/m3-tactile.directives';
-import { TerracoIconComponent } from '../shared/terraco-icon.component';
+import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 
 const MIN_MOBILE_ASPECT_RATIO = 3 / 4;
 const MAX_MOBILE_ASPECT_RATIO = 4 / 3;
@@ -31,13 +25,7 @@ const MAX_GRID_PHOTOS = 8;
 
 @Component({
   selector: 'app-launch-gallery-grid',
-  imports: [
-    NgOptimizedImage,
-    M3ButtonDirective,
-    M3ChipDirective,
-    M3MediaTileDirective,
-    TerracoIconComponent,
-  ],
+  imports: [M3ButtonDirective, M3ChipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',

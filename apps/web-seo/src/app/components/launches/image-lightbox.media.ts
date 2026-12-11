@@ -1,7 +1,6 @@
 import { computed, linkedSignal, type Signal } from '@angular/core';
 import { type DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import {
-  buildDownloadFilename,
   buildGalleryCategoryOptions,
   isAllowedMediaEmbedUrl,
   type GalleryCategoryOption,
@@ -51,7 +50,6 @@ export class LightboxMediaState {
   readonly fallbackPosterUrl: Signal<string | null>;
   readonly currentImage: Signal<LaunchMediaItem | null>;
   readonly hasRenderableContent: Signal<boolean>;
-  readonly downloadFilename: Signal<string>;
   readonly dialogAriaLabel: Signal<string>;
 
   constructor(private readonly config: LightboxMediaStateConfig) {
@@ -197,11 +195,6 @@ export class LightboxMediaState {
     this.hasRenderableContent = computed(() =>
       this.activeMode() === 'photos' ? this.currentImage() !== null : this.activeEmbed() !== null,
     );
-
-    this.downloadFilename = computed(() => {
-      const media = this.currentImage();
-      return media ? buildDownloadFilename(media.alt, media.url, 'imagem') : 'imagem';
-    });
 
     this.dialogAriaLabel = computed(() => {
       const mode = this.activeMode();

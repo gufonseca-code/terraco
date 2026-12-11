@@ -1,19 +1,23 @@
-<section id="galeria" aria-labelledby="gallery-heading">
-  <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+<section id="galeria" aria-labelledby="gallery-heading" class="scroll-mt-28">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <div class="space-y-1">
-      <h2 id="gallery-heading" class="type-display-lg text-ink">Galeria do empreendimento</h2>
-      <p class="type-ui-label font-normal text-ink-muted">
+      <h2
+        id="gallery-heading"
+        class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+      >
+        Galeria do empreendimento
+      </h2>
+      <p class="text-[14px] font-normal text-ink-muted">
         Destaques das áreas comuns, apartamentos e implantação.
       </p>
     </div>
 
-    <div class="flex flex-wrap items-center gap-3 self-start lg:self-auto">
+    <div class="flex flex-wrap items-center gap-2">
       @if (hasEmbeds()) {
         <div
           role="tablist"
-          aria-label="Modo de visualização da galeria"
-          data-testid="gallery-media-mode-tabs"
-          class="inline-flex items-center rounded-full border border-border-subtle bg-surface p-1"
+          aria-label="Modo de mídia da galeria"
+          class="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface p-1"
         >
           <button
             type="button"
@@ -23,12 +27,12 @@
             (click)="selectMediaMode('photos')"
             [class]="
               activeMediaMode() === 'photos'
-                ? 'type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-elevated px-3.5 py-1 font-medium text-ink shadow-chip transition-colors motion-reduce:transition-none lg:min-h-[38px]'
-                : 'type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-1 font-medium text-ink-muted transition-colors hover:text-ink motion-reduce:transition-none lg:min-h-[38px]'
+                ? 'inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-ink px-3.5 py-1 text-[13px] font-medium text-ink-inverse shadow-chip transition-colors lg:min-h-[38px]'
+                : 'inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1 text-[13px] font-medium text-ink-muted transition-colors hover:text-ink lg:min-h-[38px]'
             "
           >
             <span>Fotos</span>
-            <span class="type-numeric">({{ totalCount() }})</span>
+            <span class="tabular-nums opacity-80">({{ totalCount() }})</span>
           </button>
 
           @if (hasVideos()) {
@@ -40,11 +44,22 @@
               (click)="selectMediaMode('video')"
               [class]="
                 activeMediaMode() === 'video'
-                  ? 'type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-elevated px-3.5 py-1 font-medium text-ink shadow-chip transition-colors motion-reduce:transition-none lg:min-h-[38px]'
-                  : 'type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-1 font-medium text-ink-muted transition-colors hover:text-ink motion-reduce:transition-none lg:min-h-[38px]'
+                  ? 'inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-ink px-3.5 py-1 text-[13px] font-medium text-ink-inverse shadow-chip transition-colors lg:min-h-[38px]'
+                  : 'inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1 text-[13px] font-medium text-ink-muted transition-colors hover:text-ink lg:min-h-[38px]'
               "
             >
-              <app-icon name="video" svgClass="h-3.5 w-3.5 shrink-0" />
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="h-3.5 w-3.5 shrink-0"
+              >
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
               <span>Vídeo</span>
             </button>
           }
@@ -58,30 +73,42 @@
               (click)="selectMediaMode('tour360')"
               [class]="
                 activeMediaMode() === 'tour360'
-                  ? 'type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-elevated px-3.5 py-1 font-medium text-ink shadow-chip transition-colors motion-reduce:transition-none lg:min-h-[38px]'
-                  : 'type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-1 font-medium text-ink-muted transition-colors hover:text-ink motion-reduce:transition-none lg:min-h-[38px]'
+                  ? 'inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-ink px-3.5 py-1 text-[13px] font-medium text-ink-inverse shadow-chip transition-colors lg:min-h-[38px]'
+                  : 'inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1 text-[13px] font-medium text-ink-muted transition-colors hover:text-ink lg:min-h-[38px]'
               "
             >
-              <app-icon name="tour-360" svgClass="h-3.5 w-3.5 shrink-0" />
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="h-3.5 w-3.5 shrink-0"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <ellipse cx="12" cy="12" rx="9" ry="3.5" />
+                <path d="M12 3a13 13 0 0 1 0 18" />
+                <path d="M12 3a13 13 0 0 0 0 18" />
+              </svg>
               <span>Tour 360°</span>
             </button>
           }
         </div>
       }
 
-      <button
-        type="button"
-        appM3Button
-        variant="outline"
-        (click)="onViewAllClick()"
-        class="type-ui-meta type-numeric inline-flex min-h-[44px] w-fit shrink-0 items-center gap-2 px-4 py-1.5 font-medium lg:min-h-[38px]"
-      >
-        @if (hasEmbeds()) {
-          Ver todas
-        } @else {
+      @if (activeMediaMode() === 'photos') {
+        <button
+          type="button"
+          appM3Button
+          variant="outline"
+          (click)="onViewAllClick()"
+          class="inline-flex min-h-[44px] w-fit shrink-0 items-center gap-2 px-4 py-1.5 text-[13px] tabular-nums lg:min-h-[38px]"
+        >
           Ver todas as {{ totalCount() }} fotos
-        }
-      </button>
+        </button>
+      }
     </div>
   </div>
 
@@ -89,9 +116,9 @@
     @if (showCategoryChips()) {
       <div
         role="group"
-        aria-label="Filtrar fotos por categoria"
+        aria-label="Filtrar fotos por ambiente"
         data-testid="gallery-category-chips"
-        class="mt-5 flex flex-wrap items-center gap-2"
+        class="terraco-no-scrollbar -mx-4 mt-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0"
       >
         @for (option of categoryOptions(); track option.id) {
           @let active = selectedCategory() === option.id;
@@ -103,14 +130,14 @@
             (click)="selectCategory(option.id)"
             [attr.aria-pressed]="active"
             [attr.data-category]="option.id"
-            class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-4 py-1.5 font-medium lg:min-h-[38px]"
+            class="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-4 py-1.5 text-[13px] font-medium lg:min-h-[38px]"
           >
             <span>{{ option.label }}</span>
             <span
               [class]="
                 active
-                  ? 'type-ui-micro type-numeric text-ink-inverse/75'
-                  : 'type-ui-micro type-numeric text-ink-muted'
+                  ? 'text-xs tabular-nums text-ink-inverse/75'
+                  : 'text-xs tabular-nums text-ink-muted'
               "
             >
               {{ option.count }}
@@ -128,11 +155,10 @@
         @let poster = video.posterUrl || fallbackPosterUrl();
         <button
           type="button"
-          appM3MediaTile
           data-testid="gallery-video-facade-tile"
           (click)="onOpenVideoHub()"
           [attr.aria-label]="'Reproduzir vídeo: ' + video.title"
-          class="group relative h-[240px] w-[82vw] max-w-[420px] shrink-0 snap-start overflow-hidden rounded-lg bg-surface text-left sm:h-[280px] md:col-span-2 md:aspect-[16/10] md:h-auto md:w-full md:max-w-none"
+          class="group relative h-[240px] w-[82vw] max-w-[420px] shrink-0 snap-start cursor-pointer overflow-hidden rounded-[20px] bg-surface text-left transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-[280px] md:col-span-2 md:aspect-[16/10] md:h-auto md:w-full md:max-w-none"
         >
           @if (poster) {
             <img
@@ -140,7 +166,7 @@
               [alt]="video.posterAlt || video.title"
               loading="lazy"
               decoding="async"
-              class="terraco-media-zoom h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+              class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
             />
           }
           <span
@@ -148,18 +174,29 @@
             class="absolute inset-0 bg-ink/20 transition-colors group-hover:bg-ink/30 motion-reduce:transition-none"
           ></span>
           <span
-            class="type-ui-micro absolute top-3 right-3 rounded-full bg-ink/75 px-2.5 py-1 font-medium text-ink-inverse backdrop-blur-sm"
+            class="absolute top-3 right-3 rounded-full bg-ink/75 px-2.5 py-1 text-xs font-medium text-ink-inverse backdrop-blur-sm"
           >
             Carregar ao clicar
           </span>
           <span
-            class="type-ui-meta absolute inset-0 m-auto inline-flex h-fit w-fit items-center gap-2 rounded-full bg-ink/85 px-4 py-2 font-medium text-ink-inverse shadow-floating backdrop-blur-sm"
+            class="absolute inset-0 m-auto inline-flex h-fit w-fit items-center gap-2 rounded-full bg-ink/85 px-4 py-2 text-[13px] font-medium text-ink-inverse shadow-floating backdrop-blur-sm"
           >
-            <app-icon name="video" svgClass="h-4 w-4 shrink-0" />
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="h-4 w-4 shrink-0"
+            >
+              <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
             <span>
               {{ video.title }}
               @if (video.duration) {
-                <span class="type-numeric"> · {{ video.duration }}</span>
+                <span class="tabular-nums"> · {{ video.duration }}</span>
               }
             </span>
           </span>
@@ -170,25 +207,24 @@
         @let portrait = isPortrait(media);
         <button
           type="button"
-          appM3MediaTile
           (click)="onPhotoTileClick(i)"
           [attr.aria-label]="'Ampliar imagem ' + (i + 1) + ': ' + media.alt"
           [attr.data-orientation]="portrait ? 'portrait' : 'landscape'"
           [style.--gallery-mobile-ratio]="mobileAspectRatio(media)"
           [class]="
             portrait
-              ? 'group relative h-[240px] w-auto max-w-[82vw] shrink-0 snap-start aspect-[var(--gallery-mobile-ratio)] overflow-hidden rounded-lg bg-surface text-left sm:h-[280px] md:h-auto md:w-full md:max-w-none md:aspect-[4/5]'
-              : 'group relative h-[240px] w-auto max-w-[82vw] shrink-0 snap-start aspect-[var(--gallery-mobile-ratio)] overflow-hidden rounded-lg bg-surface text-left sm:h-[280px] md:h-auto md:w-full md:max-w-none md:aspect-[4/3]'
+              ? 'group relative h-[240px] w-auto max-w-[82vw] shrink-0 snap-start aspect-[var(--gallery-mobile-ratio)] cursor-pointer overflow-hidden rounded-[20px] bg-surface text-left transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-[280px] md:h-auto md:w-full md:max-w-none md:aspect-[4/5]'
+              : 'group relative h-[240px] w-auto max-w-[82vw] shrink-0 snap-start aspect-[var(--gallery-mobile-ratio)] cursor-pointer overflow-hidden rounded-[20px] bg-surface text-left transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-[280px] md:h-auto md:w-full md:max-w-none md:aspect-[4/3]'
           "
         >
           <img
-            [ngSrc]="media.url"
-            ngSrcset="400w, 640w, 800w, 1200w"
-            sizes="(max-width: 390px) 82vw, (max-width: 767px) 320px, 33vw"
+            [src]="media.url"
             [alt]="media.alt"
-            fill
+            [attr.width]="media.width ?? null"
+            [attr.height]="media.height ?? null"
+            loading="lazy"
             decoding="async"
-            class="terraco-media-zoom h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+            class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
           />
         </button>
       }
@@ -206,11 +242,11 @@
               [active]="activeVideo"
               (click)="selectVideo(vIdx)"
               [attr.aria-pressed]="activeVideo"
-              class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 px-4 py-1.5 font-medium lg:min-h-[38px]"
+              class="inline-flex min-h-[44px] items-center gap-1.5 px-4 py-1.5 text-[13px] font-medium lg:min-h-[38px]"
             >
               <span>{{ video.title }}</span>
               @if (video.duration) {
-                <span class="type-ui-micro type-numeric opacity-80">{{ video.duration }}</span>
+                <span class="text-xs tabular-nums opacity-80">{{ video.duration }}</span>
               }
             </button>
           }
@@ -218,7 +254,7 @@
       }
 
       <div
-        class="relative aspect-video w-full overflow-hidden rounded-lg border border-border-subtle bg-ink"
+        class="relative aspect-video w-full overflow-hidden rounded-[20px] border border-border-subtle bg-ink"
       >
         @if (activeEmbedSafeUrl(); as safeUrl) {
           <iframe
@@ -245,9 +281,7 @@
           <div
             class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-ink/45 p-4 text-center"
           >
-            <span
-              class="type-ui-micro rounded-full bg-ink/80 px-3 py-1 font-medium text-ink-inverse"
-            >
+            <span class="rounded-full bg-ink/80 px-3 py-1 text-xs font-medium text-ink-inverse">
               Carregar ao clicar
             </span>
             <button
@@ -256,32 +290,69 @@
               variant="primary"
               data-testid="gallery-embed-activate-btn"
               (click)="activateEmbed()"
-              class="type-ui-label inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 font-medium"
+              class="inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-[14px] font-medium"
             >
-              <app-icon
-                [name]="activeMediaMode() === 'tour360' ? 'tour-360' : 'video'"
-                svgClass="h-4 w-4 shrink-0"
-              />
-              <span>
-                @if (activeMediaMode() === 'tour360') {
-                  Iniciar tour 360°
-                } @else {
+              @if (activeMediaMode() === 'tour360') {
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="h-4 w-4 shrink-0"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <ellipse cx="12" cy="12" rx="9" ry="3.5" />
+                  <path d="M12 3a13 13 0 0 1 0 18" />
+                  <path d="M12 3a13 13 0 0 0 0 18" />
+                </svg>
+                <span>Iniciar tour 360°</span>
+              } @else {
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="h-4 w-4 shrink-0"
+                >
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+                <span>
                   Carregar vídeo
                   @if (embed.duration) {
-                    <span class="type-numeric"> · {{ embed.duration }}</span>
+                    <span class="tabular-nums"> · {{ embed.duration }}</span>
                   }
-                }
-              </span>
+                </span>
+              }
             </button>
             <button
               type="button"
               appM3Button
-              variant="inverse"
+              variant="outline"
               data-testid="gallery-embed-fullscreen-btn"
               (click)="onOpenActiveEmbedFullscreen()"
-              class="type-ui-meta inline-flex min-h-[44px] items-center gap-1.5 border border-ink-inverse/30 bg-ink/60 px-4 py-1.5 font-medium text-ink-inverse hover:bg-ink lg:min-h-[38px]"
+              class="inline-flex min-h-[44px] items-center gap-1.5 border border-ink-inverse/30 bg-ink/60 px-4 py-1.5 text-[13px] font-medium text-ink-inverse hover:bg-ink lg:min-h-[38px]"
             >
-              <app-icon name="expand" svgClass="h-3.5 w-3.5 shrink-0" />
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="h-3.5 w-3.5 shrink-0"
+              >
+                <path d="M15 3h6v6" />
+                <path d="M9 21H3v-6" />
+                <path d="m21 3-7 7" />
+                <path d="m3 21 7-7" />
+              </svg>
               <span>Abrir em tela cheia</span>
             </button>
           </div>
