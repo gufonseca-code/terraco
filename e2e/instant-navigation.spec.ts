@@ -400,7 +400,7 @@ test.describe('Instant navigation', () => {
 
         const dialog = page.locator('dialog.terraco-lightbox-dialog[open]');
         await expect(dialog).toBeVisible();
-        await expect(dialog.getByRole('button', { name: 'Fechar galeria' })).toBeFocused();
+        await expect(dialog.getByTestId('lightbox-media-stage')).toBeFocused();
 
         await page.keyboard.press('Escape');
         await expect(dialog).toBeHidden();

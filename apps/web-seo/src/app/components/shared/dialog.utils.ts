@@ -73,6 +73,29 @@ function isFocusableTarget(element: HTMLElement | null | undefined): element is 
 }
 
 /**
+ * Returns true when the element is an editable form control or contenteditable target
+ * where single-key shortcuts should not be hijacked.
+ */
+export function isEditableElement(element: Element | null | undefined): boolean {
+  if (!element) {
+    return false;
+  }
+  if (
+    element instanceof HTMLInputElement ||
+    element instanceof HTMLTextAreaElement ||
+    element instanceof HTMLSelectElement
+  ) {
+    return true;
+  }
+  if (element instanceof HTMLElement) {
+    if (element.isContentEditable) return true;
+    const contentEditable = element.getAttribute('contenteditable');
+    if (contentEditable === '' || contentEditable === 'true') return true;
+  }
+  return false;
+}
+
+/**
  * Captures the currently focused HTMLElement in browser environments.
  */
 export function captureActiveElement(): HTMLElement | null {

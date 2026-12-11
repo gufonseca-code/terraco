@@ -18,6 +18,7 @@ import {
   captureActiveElement,
   getPageFocusFallback,
   hasActiveCssTransition,
+  isEditableElement,
   restoreFocus,
 } from '../shared/dialog.utils';
 import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
@@ -235,8 +236,14 @@ export class ImageLightboxComponent {
       if (event.ctrlKey || event.metaKey || event.altKey) {
         return;
       }
-      const mediaStage = this.mediaStageRef()?.nativeElement;
-      if (!mediaStage || typeof document === 'undefined' || document.activeElement !== mediaStage) {
+      const dialog = this.dialogRef()?.nativeElement;
+      const active = typeof document !== 'undefined' ? document.activeElement : null;
+      if (
+        !dialog ||
+        !(active instanceof Element) ||
+        !dialog.contains(active) ||
+        isEditableElement(active)
+      ) {
         return;
       }
       event.preventDefault();

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -185,22 +188,35 @@ describe('ImageLightboxComponent', () => {
     expect(fixture.componentInstance.currentIndex()).toBe(0);
 
     // Zoom in, reset, and zoom out controls
+    const mobileStatus = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-mobile-zoom-status"]',
+    ) as HTMLElement | null;
+    expect(mobileStatus).not.toBeNull();
+    expect(mobileStatus?.getAttribute('role')).toBe('status');
+    expect(mobileStatus?.getAttribute('aria-live')).toBe('polite');
+    expect(mobileStatus?.getAttribute('aria-atomic')).toBe('true');
+    expect(mobileStatus?.classList.contains('sr-only')).toBe(true);
+    expect(mobileStatus?.textContent?.trim()).toBe('Zoom 100%');
+
     expect(buttons[2]?.disabled).toBe(true);
+    expect(buttons[2]?.classList.contains('disabled:opacity-40')).toBe(true);
     expect(buttons[2]?.textContent?.trim()).toBe('100%');
-    expect(buttons[2]?.getAttribute('aria-live')).toBe('polite');
-    expect(buttons[2]?.getAttribute('aria-atomic')).toBe('true');
+    expect(buttons[2]?.getAttribute('aria-live')).toBeNull();
+    expect(buttons[2]?.getAttribute('aria-atomic')).toBeNull();
 
     buttons[3]?.click();
     await fixture.whenStable();
     expect(fixture.componentInstance.scale()).toBe(1.5);
     expect(buttons[2]?.disabled).toBe(false);
     expect(buttons[2]?.textContent?.trim()).toBe('150%');
+    expect(mobileStatus?.textContent?.trim()).toBe('Zoom 150%');
 
     buttons[2]?.click();
     await fixture.whenStable();
     expect(fixture.componentInstance.scale()).toBe(1);
     expect(buttons[2]?.disabled).toBe(true);
     expect(buttons[2]?.textContent?.trim()).toBe('100%');
+    expect(mobileStatus?.textContent?.trim()).toBe('Zoom 100%');
   });
 
   it('supports double-tap zoom toggle (1x <-> 2.25x), bounded drag-to-pan, and resets transform on slide change or close', async () => {
@@ -582,6 +598,13 @@ describe('ImageLightboxComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="lightbox-pan-controls"]')).toBeNull();
 
     // Zoom to 1.5x (fallback 360px => maxX = 90, maxY = 90)
+    const templateSource = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), 'image-lightbox.component.html'),
+      'utf8',
+    );
+    expect(templateSource).toContain('animate.enter="terraco-toolbar-enter"');
+    expect(templateSource).toContain('animate.leave="terraco-toolbar-leave"');
+
     component.zoomIn();
     await fixture.whenStable();
 
@@ -602,8 +625,16 @@ describe('ImageLightboxComponent', () => {
     const panRightBtn = fixture.nativeElement.querySelector(
       '[data-testid="lightbox-pan-right"]',
     ) as HTMLButtonElement;
+    const panResetBtn = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-pan-reset"]',
+    ) as HTMLButtonElement;
 
-    for (const btn of [panUpBtn, panDownBtn, panLeftBtn, panRightBtn]) {
+    expect(panResetBtn).not.toBeNull();
+    expect(panResetBtn.classList.contains('col-start-2')).toBe(true);
+    expect(panResetBtn.classList.contains('row-start-2')).toBe(true);
+    expect(panResetBtn.querySelector('use')?.getAttribute('href')).toContain('#refresh');
+
+    for (const btn of [panUpBtn, panDownBtn, panLeftBtn, panRightBtn, panResetBtn]) {
       expect(btn.disabled).toBe(false);
       expect(btn.classList.contains('terraco-m3-icon-btn')).toBe(true);
       expect(btn.classList.contains('min-h-[44px]')).toBe(true);
@@ -655,17 +686,86 @@ describe('ImageLightboxComponent', () => {
     expect(panDownBtn.disabled).toBe(true);
     expect(panUpBtn.disabled).toBe(false);
 
-    // If a pan button holds focus when zoom resets to 1x, focus moves to #mediaStageRef inside the dialog
-    panUpBtn.focus();
-    expect(document.activeElement).toBe(panUpBtn);
+    // Clicking the center pan reset button resets zoom and moves focus to #mediaStageRef before unmount
+    panResetBtn.focus();
+    expect(document.activeElement).toBe(panResetBtn);
 
-    component.resetZoom();
+    panResetBtn.click();
     await fixture.whenStable();
+    expect(component.scale()).toBe(1);
+    expect(component.translateX()).toBe(0);
+    expect(component.translateY()).toBe(0);
     expect(fixture.nativeElement.querySelector('[data-testid="lightbox-pan-controls"]')).toBeNull();
     expect(document.activeElement).toBe(stage);
   });
 
-  it('scopes +, =, -, _, and 0 zoom shortcuts to focused #mediaStageRef without modifier keys', async () => {
+  it('consolidates desktop navigation, zoom, and download into one bottom toolbar and hides nav controls for single-image galleries', async () => {
+    await fixture.whenStable();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    stubDialogMethods(dialog);
+
+    fixture.componentRef.setInput('isOpen', true);
+    await fixture.whenStable();
+
+    const desktopToolbar = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-desktop-controls"]',
+    ) as HTMLElement | null;
+    expect(desktopToolbar).not.toBeNull();
+
+    const prevBtn = desktopToolbar?.querySelector(
+      '[data-testid="lightbox-desktop-prev"]',
+    ) as HTMLButtonElement | null;
+    const nextBtn = desktopToolbar?.querySelector(
+      '[data-testid="lightbox-desktop-next"]',
+    ) as HTMLButtonElement | null;
+    const navDivider = desktopToolbar?.querySelector(
+      '[data-testid="lightbox-desktop-nav-divider"]',
+    ) as HTMLElement | null;
+    const zoomOutBtn = desktopToolbar?.querySelector('[data-testid="lightbox-desktop-zoom-out"]');
+    const zoomReadout = desktopToolbar?.querySelector('[data-testid="lightbox-zoom-readout"]');
+    const zoomInBtn = desktopToolbar?.querySelector('[data-testid="lightbox-desktop-zoom-in"]');
+    const zoomResetBtn = desktopToolbar?.querySelector(
+      '[data-testid="lightbox-desktop-zoom-reset"]',
+    );
+    const downloadLink = desktopToolbar?.querySelector('[data-testid="lightbox-download-action"]');
+    const mobileHeaderDownload = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-mobile-download-action"]',
+    ) as HTMLAnchorElement | null;
+
+    expect(prevBtn).not.toBeNull();
+    expect(nextBtn).not.toBeNull();
+    expect(navDivider).not.toBeNull();
+    expect(zoomOutBtn).not.toBeNull();
+    expect(zoomReadout).not.toBeNull();
+    expect(zoomInBtn).not.toBeNull();
+    expect(zoomResetBtn).not.toBeNull();
+    expect(downloadLink).not.toBeNull();
+    expect(mobileHeaderDownload?.classList.contains('sm:hidden')).toBe(true);
+
+    // Desktop prev/next buttons inside unified toolbar navigate slides
+    nextBtn?.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.currentIndex()).toBe(1);
+
+    prevBtn?.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.currentIndex()).toBe(0);
+
+    // Single-image galleries hide desktop prev/next buttons and their divider
+    fixture.componentRef.setInput('images', [MOCK_IMAGES[0]]);
+    await fixture.whenStable();
+
+    expect(desktopToolbar?.querySelector('[data-testid="lightbox-desktop-prev"]')).toBeNull();
+    expect(desktopToolbar?.querySelector('[data-testid="lightbox-desktop-next"]')).toBeNull();
+    expect(
+      desktopToolbar?.querySelector('[data-testid="lightbox-desktop-nav-divider"]'),
+    ).toBeNull();
+    expect(
+      desktopToolbar?.querySelector('[data-testid="lightbox-download-action"]'),
+    ).not.toBeNull();
+  });
+
+  it('places autofocus on #mediaStageRef and enables +, =, -, _, and 0 zoom shortcuts anywhere inside dialog outside editable inputs', async () => {
     await fixture.whenStable();
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
     stubDialogMethods(dialog);
@@ -682,31 +782,55 @@ describe('ImageLightboxComponent', () => {
     ) as HTMLElement;
 
     expect(stage.getAttribute('tabindex')).toBe('0');
+    expect(stage.hasAttribute('autofocus')).toBe(true);
+    expect(closeBtn.hasAttribute('autofocus')).toBe(false);
     expect(stage.getAttribute('role')).toBe('group');
     expect(stage.getAttribute('aria-label')).toBeTruthy();
 
-    // Ignored while Close button holds focus
+    // Works immediately while focus sits on any non-editable control inside the dialog (e.g. Close button)
     closeBtn.focus();
     expect(document.activeElement).toBe(closeBtn);
 
     const plusWhileClose = new KeyboardEvent('keydown', { key: '+', cancelable: true });
     component.onKeydown(plusWhileClose);
-    expect(plusWhileClose.defaultPrevented).toBe(false);
+    await fixture.whenStable();
+    expect(plusWhileClose.defaultPrevented).toBe(true);
+    expect(component.scale()).toBe(1.5);
+
+    const minusWhileClose = new KeyboardEvent('keydown', { key: '-', cancelable: true });
+    component.onKeydown(minusWhileClose);
+    await fixture.whenStable();
+    expect(minusWhileClose.defaultPrevented).toBe(true);
     expect(component.scale()).toBe(1);
 
     component.zoomIn();
     await fixture.whenStable();
     expect(component.scale()).toBe(1.5);
 
-    const minusWhileClose = new KeyboardEvent('keydown', { key: '-', cancelable: true });
-    component.onKeydown(minusWhileClose);
-    expect(minusWhileClose.defaultPrevented).toBe(false);
-    expect(component.scale()).toBe(1.5);
-
     const zeroWhileClose = new KeyboardEvent('keydown', { key: '0', cancelable: true });
     component.onKeydown(zeroWhileClose);
-    expect(zeroWhileClose.defaultPrevented).toBe(false);
-    expect(component.scale()).toBe(1.5);
+    await fixture.whenStable();
+    expect(zeroWhileClose.defaultPrevented).toBe(true);
+    expect(component.scale()).toBe(1);
+
+    // Ignored when focus is outside the dialog
+    openerButton.focus();
+    expect(document.activeElement).toBe(openerButton);
+    const plusOutside = new KeyboardEvent('keydown', { key: '+', cancelable: true });
+    component.onKeydown(plusOutside);
+    expect(plusOutside.defaultPrevented).toBe(false);
+    expect(component.scale()).toBe(1);
+
+    // Ignored when focus is inside an editable input inside the dialog
+    const inputEl = document.createElement('input');
+    dialog.appendChild(inputEl);
+    inputEl.focus();
+    expect(document.activeElement).toBe(inputEl);
+    const plusInInput = new KeyboardEvent('keydown', { key: '+', cancelable: true });
+    component.onKeydown(plusInInput);
+    expect(plusInInput.defaultPrevented).toBe(false);
+    expect(component.scale()).toBe(1);
+    inputEl.remove();
 
     // Ignored when Ctrl/Meta/Alt modifier is pressed even if stage has focus
     stage.focus();
@@ -715,26 +839,28 @@ describe('ImageLightboxComponent', () => {
     const ctrlPlus = new KeyboardEvent('keydown', { key: '+', ctrlKey: true, cancelable: true });
     component.onKeydown(ctrlPlus);
     expect(ctrlPlus.defaultPrevented).toBe(false);
-    expect(component.scale()).toBe(1.5);
+    expect(component.scale()).toBe(1);
 
     const metaZero = new KeyboardEvent('keydown', { key: '0', metaKey: true, cancelable: true });
     component.onKeydown(metaZero);
     expect(metaZero.defaultPrevented).toBe(false);
-    expect(component.scale()).toBe(1.5);
+    expect(component.scale()).toBe(1);
 
     // Works when #mediaStageRef has focus and no modifier is held
-    const plusOnStage = new KeyboardEvent('keydown', { key: '+', cancelable: true });
-    component.onKeydown(plusOnStage);
+    const equalsOnStage = new KeyboardEvent('keydown', { key: '=', cancelable: true });
+    component.onKeydown(equalsOnStage);
     await fixture.whenStable();
-    expect(plusOnStage.defaultPrevented).toBe(true);
-    expect(component.scale()).toBe(2);
-
-    const minusOnStage = new KeyboardEvent('keydown', { key: '-', cancelable: true });
-    component.onKeydown(minusOnStage);
-    await fixture.whenStable();
-    expect(minusOnStage.defaultPrevented).toBe(true);
+    expect(equalsOnStage.defaultPrevented).toBe(true);
     expect(component.scale()).toBe(1.5);
 
+    const underscoreOnStage = new KeyboardEvent('keydown', { key: '_', cancelable: true });
+    component.onKeydown(underscoreOnStage);
+    await fixture.whenStable();
+    expect(underscoreOnStage.defaultPrevented).toBe(true);
+    expect(component.scale()).toBe(1);
+
+    component.zoomIn();
+    await fixture.whenStable();
     const zeroOnStage = new KeyboardEvent('keydown', { key: '0', cancelable: true });
     component.onKeydown(zeroOnStage);
     await fixture.whenStable();
