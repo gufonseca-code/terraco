@@ -70,18 +70,12 @@ export class SeoService {
   updateHomeMeta(): void {
     const pageTitle = `${SITE_NAME} — Lançamentos Imobiliários em Belo Horizonte`;
     const description =
-      'Curadoria de lançamentos imobiliários em Belo Horizonte, com informações claras e atendimento direto no WhatsApp.';
-    const ogDescription =
-      'Curadoria de lançamentos imobiliários em Belo Horizonte, com plantas claras e visita marcada no WhatsApp.';
-    const twitterDescription =
-      'Curadoria de lançamentos imobiliários em Belo Horizonte, com preço claro e zero enrolação.';
+      'Lançamentos imobiliários em Belo Horizonte com plantas, valores e previsão de entrega abertos na página, e atendimento direto no WhatsApp.';
 
     this.applyPageMeta({
       title: pageTitle,
       description,
       canonicalPath: '/',
-      ogDescription,
-      twitterDescription,
       imageUrl: DEFAULT_LAUNCH_OG_IMAGE_URL,
       imageWidth: DEFAULT_OG_IMAGE_WIDTH,
       imageHeight: DEFAULT_OG_IMAGE_HEIGHT,
@@ -97,7 +91,7 @@ export class SeoService {
   ): void {
     const pageTitle = `Lançamentos em Belo Horizonte | ${SITE_NAME}`;
     const description =
-      'Curadoria de lançamentos imobiliários em Belo Horizonte: studios, 1 e 2 quartos com suíte, plantas claras e atendimento direto no WhatsApp.';
+      'Lançamentos imobiliários em Belo Horizonte: studios, 1 e 2 quartos com suíte, plantas claras e atendimento direto no WhatsApp.';
 
     this.applyPageMeta({
       title: pageTitle,
@@ -309,7 +303,7 @@ export class SeoService {
       ? `Política de Privacidade | ${SITE_NAME}`
       : `Termos de Uso da Plataforma | ${SITE_NAME}`;
     const description = isPrivacy
-      ? 'Política de Privacidade e tratamento de dados pessoais do Terraço em conformidade com a LGPD.'
+      ? 'Política de Privacidade e tratamento de dados pessoais da Terraço em conformidade com a LGPD.'
       : 'Termos de Uso e condições gerais de navegação, transparência de informações e atendimento na plataforma Terraço.';
     const imageAlt = isPrivacy
       ? `Política de Privacidade — ${SITE_NAME}`

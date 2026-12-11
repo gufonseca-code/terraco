@@ -184,7 +184,7 @@ describe('TrustConciergeComponent', () => {
     expect(inPersonBtn?.textContent?.trim()).toBe('Atendimento presencial');
     const updatedPreview =
       host.querySelector('[data-testid="home-whatsapp-preview"]')?.textContent ?? '';
-    expect(updatedPreview).toContain('visita presencial em um lançamento do Terraço em BH');
+    expect(updatedPreview).toContain('visita presencial em um lançamento da Terraço em BH');
     expect(updatedPreview).not.toContain('no decorado');
     expect(
       host.querySelector('[data-testid="visit-picker-confirmation-notice"]')?.textContent,

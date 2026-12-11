@@ -150,7 +150,7 @@ export function resolveBairroInventory(
       primaryNearbyBairro,
       catalogQuery: primaryNearbyBairro,
       catalogLinkLabel: primaryNearbyBairro
-        ? `Ver opções no ${primaryNearbyBairro} no catálogo`
+        ? `Ver opções em ${primaryNearbyBairro} no catálogo`
         : 'Abrir no catálogo completo',
     };
   }

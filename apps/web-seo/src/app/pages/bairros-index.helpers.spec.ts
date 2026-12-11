@@ -185,7 +185,7 @@ describe('bairros-index.helpers', () => {
     expect(buritisInventory.isNearbyOnly).toBe(true);
     expect(buritisInventory.primaryNearbyBairro).toBe('Estoril');
     expect(buritisInventory.catalogQuery).toBe('Estoril');
-    expect(buritisInventory.catalogLinkLabel).toBe('Ver opções no Estoril no catálogo');
+    expect(buritisInventory.catalogLinkLabel).toBe('Ver opções em Estoril no catálogo');
 
     const serranoInventory = resolveBairroInventory(serrano, launches);
     expect(serranoInventory.directMatches).toHaveLength(0);

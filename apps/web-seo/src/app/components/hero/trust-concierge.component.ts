@@ -31,7 +31,7 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
     id: 'plantas',
     label: 'Plantas e valores',
     message:
-      'Olá! Gostaria de receber plantas e valores atualizados dos lançamentos do Terraço em BH.',
+      'Olá! Gostaria de receber plantas e valores atualizados dos lançamentos da Terraço em BH.',
   },
   {
     id: 'simulacao',
@@ -42,12 +42,12 @@ const WHATSAPP_INTENT_OPTIONS: readonly [WhatsAppIntentOption, ...WhatsAppIntent
   {
     id: 'visita',
     label: 'Agendar visita',
-    message: 'Olá! Gostaria de agendar uma visita presencial em um lançamento do Terraço em BH.',
+    message: 'Olá! Gostaria de agendar uma visita presencial em um lançamento da Terraço em BH.',
   },
   {
     id: 'duvida',
     label: 'Tirar uma dúvida',
-    message: 'Olá! Tenho uma dúvida sobre os lançamentos residenciais do Terraço em BH.',
+    message: 'Olá! Tenho uma dúvida sobre os lançamentos residenciais da Terraço em BH.',
   },
 ];
 
@@ -214,7 +214,7 @@ export class TrustConciergeComponent {
       this.document,
     );
     if (downloaded) {
-      this.liveAnnouncer.announce('Lembrete de visita do Terraço baixado em formato .ics.');
+      this.liveAnnouncer.announce('Lembrete de visita da Terraço baixado em formato .ics.');
     }
   }
 }

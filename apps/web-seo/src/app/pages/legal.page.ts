@@ -29,13 +29,13 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
   privacidade: {
     title: 'Política de Privacidade',
     subtitle:
-      'Transparência sobre navegação, medição de acesso, armazenamento local no navegador e atendimento externo via WhatsApp no Terraço.',
+      'Transparência sobre navegação, medição de acesso, armazenamento local no navegador e atendimento externo via WhatsApp na Terraço.',
     updatedAt: LEGAL_REVISIONS.privacidade.updatedLabel,
     sections: [
       {
         title: '1. O que coletamos e para quê',
         paragraphs: [
-          'O Terraço não usa formulários de cadastro e não pede nome, e-mail ou telefone no site.',
+          'A Terraço não usa formulários de cadastro e não pede nome, e-mail ou telefone no site.',
           'Para entender como as pessoas usam o site, medir a divulgação dos lançamentos e melhorar o conteúdo, usamos ferramentas opcionais de medição e marketing: Google Analytics 4 (Google), que registra páginas visitadas, tempo de navegação, tipo de dispositivo e navegador, cidade/região aproximada e origem da visita, por meio de cookies (_ga e relacionados); e Meta Pixel (Meta Platforms), que registra visualizações de página e cliques nos botões de WhatsApp, para medir quantas conversas os anúncios geram, por meio de cookies (_fbp, _fbc).',
           'Essas ferramentas opcionais só são carregadas depois que você aceita os cookies de medição e marketing no banner exibido na sua primeira visita. Se você recusar, o site continua funcionando normalmente, sem esses rastreadores.',
           'Para o funcionamento técnico essencial do site, antes mesmo da sua escolha de consentimento, carregamos Google Fonts (para exibição da tipografia), Firebase App Check com reCAPTCHA Enterprise (para proteção contra abusos e acessos automatizados ao catálogo) e OpenStreetMap (para exibição dos mapas interativos nas páginas de lançamentos, bairros e catálogo).',
@@ -82,13 +82,13 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
   termos: {
     title: 'Termos de Uso',
     subtitle:
-      'Condições gerais para navegação e consulta de informações sobre lançamentos imobiliários no Terraço.',
+      'Condições gerais para navegação e consulta de informações sobre lançamentos imobiliários na Terraço.',
     updatedAt: LEGAL_REVISIONS.termos.updatedLabel,
     sections: [
       {
         title: '1. Finalidade do site',
         paragraphs: [
-          'O Terraço atua como plataforma de curadoria e intermediação informativa de lançamentos imobiliários residenciais em Belo Horizonte (MG), conectando interessados a atendimento especializado via WhatsApp.',
+          'A Terraço atua como plataforma de seleção e intermediação informativa de lançamentos imobiliários residenciais em Belo Horizonte (MG), conectando interessados a atendimento especializado via WhatsApp.',
         ],
       },
       {
@@ -219,7 +219,7 @@ export class LegalPageComponent {
   ]);
   readonly whatsappHref = computed(() =>
     this.utmService.buildWhatsAppUrl(
-      'Olá! Gostaria de falar sobre privacidade ou termos de uso do Terraço.',
+      'Olá! Gostaria de falar sobre privacidade ou termos de uso da Terraço.',
     ),
   );
 

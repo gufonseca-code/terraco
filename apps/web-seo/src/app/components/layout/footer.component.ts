@@ -40,8 +40,8 @@ import { TerracoLogoComponent } from './terraco-logo.component';
         <div class="max-w-md space-y-3">
           <app-terraco-logo [animate]="false" />
           <p class="type-body-md text-ink/85">
-            Curadoria de lançamentos residenciais em Belo Horizonte, com atendimento direto no
-            WhatsApp.
+            Lançamentos residenciais em Belo Horizonte, com informações claras e atendimento direto
+            no WhatsApp.
           </p>
         </div>
 

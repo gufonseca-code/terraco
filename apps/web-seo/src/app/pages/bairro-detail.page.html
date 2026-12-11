@@ -82,7 +82,7 @@
                       [label]="
                         isLoadingLaunches() || hasLaunchesError() || matchingLaunches().length > 0
                           ? 'Ver lançamentos em ' + current.nome
-                          : 'Ver opções próximas ao ' + current.nome
+                          : 'Ver opções próximas ao bairro ' + current.nome
                       "
                       targetId="bairro-lancamentos"
                     />
@@ -179,7 +179,7 @@
                   !isLoadingLaunches() && !hasLaunchesError() && matchingLaunches().length === 0
                 ) {
                   <p class="type-body-md text-ink-muted">
-                    No momento não temos um lançamento aberto dentro do
+                    No momento não temos um lançamento aberto em
                     {{ current.nome }}, mas você pode ser avisado primeiro no WhatsApp ou conhecer
                     opções a poucos minutos de distância.
                   </p>
@@ -288,11 +288,11 @@
                         class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6"
                       >
                         <h3 class="type-heading-md text-ink">
-                          A poucos minutos do {{ current.nome }}
+                          A poucos minutos de {{ current.nome }}
                         </h3>
                         @if (primaryNearbyBairroGuide(); as nearbyGuide) {
                           <app-editorial-link
-                            [label]="'Ler guia do ' + nearbyGuide.nome"
+                            [label]="'Ler guia do bairro ' + nearbyGuide.nome"
                             [routerLink]="['/bairros', nearbyGuide.slug]"
                             tone="ink"
                             size="md"
@@ -350,7 +350,7 @@
                     id="bairro-whatsapp-heading"
                     class="type-heading-md text-ink-inverse sm:type-display-lg"
                   >
-                    Quer tirar dúvidas sobre morar ou investir no
+                    Quer tirar dúvidas sobre morar ou investir em
                     {{ current.nome }}?
                   </h2>
                   <p class="max-w-[54ch] type-body-md text-ink-inverse/85">

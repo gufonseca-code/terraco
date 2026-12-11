@@ -179,7 +179,7 @@ export class BairroDetailPageComponent {
       return null;
     }
     const optionLabel = inventory.launchCount === 1 ? 'opção vizinha' : 'opções vizinhas';
-    return `Sem lançamentos abertos no ${current.nome} no momento · mostrando ${optionLabel} no ${inventory.primaryNearbyBairro}`;
+    return `Sem lançamentos abertos em ${current.nome} no momento · mostrando ${optionLabel} em ${inventory.primaryNearbyBairro}`;
   });
 
   readonly primaryNearbyBairroGuide = computed<BairroSummary | null>(() => {

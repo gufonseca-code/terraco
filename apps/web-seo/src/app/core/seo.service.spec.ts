@@ -234,7 +234,12 @@ describe('SeoService', () => {
       service.updateHomeMeta();
 
       const expectedTitle = `${SITE_NAME} — Lançamentos Imobiliários em Belo Horizonte`;
+      const expectedDescription =
+        'Lançamentos imobiliários em Belo Horizonte com plantas, valores e previsão de entrega abertos na página, e atendimento direto no WhatsApp.';
       expect(title.getTitle()).toBe(expectedTitle);
+      expect(getMetaContent('name="description"')).toBe(expectedDescription);
+      expect(expectedDescription.length).toBeGreaterThanOrEqual(70);
+      expect(expectedDescription.length).toBeLessThanOrEqual(160);
       expect(getMetaContent('name="robots"')).toBe('index, follow');
       expect(getCanonicalHref()).toBe(`${SITE_URL}/`);
 
@@ -243,9 +248,7 @@ describe('SeoService', () => {
       expect(getMetaContent('property="og:site_name"')).toBe(SITE_NAME);
       expect(getMetaContent('property="og:url"')).toBe(SITE_URL);
       expect(getMetaContent('property="og:title"')).toBe(expectedTitle);
-      expect(getMetaContent('property="og:description"')).toBe(
-        'Curadoria de lançamentos imobiliários em Belo Horizonte, com plantas claras e visita marcada no WhatsApp.',
-      );
+      expect(getMetaContent('property="og:description"')).toBe(expectedDescription);
       expect(getMetaContent('property="og:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
       expect(getMetaContent('property="og:image:type"')).toBe('image/jpeg');
       expect(getMetaContent('property="og:image:width"')).toBe(String(DEFAULT_OG_IMAGE_WIDTH));
@@ -256,9 +259,7 @@ describe('SeoService', () => {
 
       expect(getMetaContent('name="twitter:card"')).toBe('summary_large_image');
       expect(getMetaContent('name="twitter:title"')).toBe(expectedTitle);
-      expect(getMetaContent('name="twitter:description"')).toBe(
-        'Curadoria de lançamentos imobiliários em Belo Horizonte, com preço claro e zero enrolação.',
-      );
+      expect(getMetaContent('name="twitter:description"')).toBe(expectedDescription);
       expect(getMetaContent('name="twitter:image"')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
       expect(getMetaContent('name="twitter:image:alt"')).toBe(
         'Fachada contemporânea do residencial Prime View no Estoril, Belo Horizonte',
@@ -270,7 +271,7 @@ describe('SeoService', () => {
 
       const expectedTitle = `Lançamentos em Belo Horizonte | ${SITE_NAME}`;
       const expectedDescription =
-        'Curadoria de lançamentos imobiliários em Belo Horizonte: studios, 1 e 2 quartos com suíte, plantas claras e atendimento direto no WhatsApp.';
+        'Lançamentos imobiliários em Belo Horizonte: studios, 1 e 2 quartos com suíte, plantas claras e atendimento direto no WhatsApp.';
 
       expect(title.getTitle()).toBe(expectedTitle);
       expect(getMetaContent('name="description"')).toBe(expectedDescription);
@@ -424,7 +425,7 @@ describe('SeoService', () => {
 
       const expectedTitle = `Política de Privacidade | ${SITE_NAME}`;
       const expectedDescription =
-        'Política de Privacidade e tratamento de dados pessoais do Terraço em conformidade com a LGPD.';
+        'Política de Privacidade e tratamento de dados pessoais da Terraço em conformidade com a LGPD.';
 
       expect(title.getTitle()).toBe(expectedTitle);
       expect(getMetaContent('name="description"')).toBe(expectedDescription);

@@ -64,6 +64,14 @@ describe('llms-builder', () => {
     expect(llmsTxt).toContain('https://meuterraco.com.br/llms-full.txt');
     expect(llmsTxt).toContain('https://meuterraco.com.br/.well-known/ard.json');
     expect(llmsTxt).toContain('ARD v1.0');
+    expect(llmsTxt).toContain(
+      'A Terraço reúne lançamentos selecionados em bairros de Belo Horizonte',
+    );
+    expect(llmsTxt).toContain('Mapa completo de URLs indexáveis da Terraço.');
+    expect(llmsTxt).not.toContain('Curadoria');
+    expect(llmsTxt).not.toContain('bairros estratégicos');
+    expect(llmsTxt).not.toContain('O Terraço');
+    expect(llmsTxt).not.toContain('do Terraço');
   });
 
   it('excludes unpublished launches, unpublished neighborhoods, and empty slugs from all outputs', () => {
@@ -164,6 +172,7 @@ describe('llms-builder', () => {
 
     const fullMd = buildLlmsFullMarkdown('https://meuterraco.com.br', LANCAMENTOS, BAIRROS_BH);
     expect(fullMd).toContain('# Terraço — Catálogo Completo em Markdown');
+    expect(fullMd).toContain('publicados pela Terraço.');
     expect(fullMd).toContain('### Prime View — Estoril');
     expect(fullMd).toContain('### Upside Square — Santa Efigênia');
     expect(fullMd).toContain('### Horizon — Serrano');

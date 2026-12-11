@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ARD_SPEC_VERSION,
   buildArdManifest,
-  buildLlmsTxt,
   clearAiDiscoveryCache,
   generateAiDiscovery,
   getCachedAiDiscovery,
@@ -145,7 +144,7 @@ describe('ai-discovery-builder', () => {
     }
   });
 
-  it('excludes unpublished launches and neighborhoods from ARD and llms.txt', () => {
+  it('excludes unpublished launches and neighborhoods from ARD manifest', () => {
     const unpublishedLaunch = makeLaunch('rascunho-oculto', {
       nome: 'Rascunho Oculto',
       published: false,
@@ -166,35 +165,9 @@ describe('ai-discovery-builder', () => {
       [...LANCAMENTOS, unpublishedLaunch],
       [...BAIRROS_BH, unpublishedBairro],
     );
-    const llmsTxt = buildLlmsTxt(
-      'https://meuterraco.com.br',
-      [...LANCAMENTOS, unpublishedLaunch],
-      [...BAIRROS_BH, unpublishedBairro],
-    );
 
     expect(JSON.stringify(manifest)).not.toContain('rascunho-oculto');
     expect(JSON.stringify(manifest)).not.toContain('bairro-oculto');
-    expect(llmsTxt).not.toContain('Rascunho Oculto');
-    expect(llmsTxt).not.toContain('Bairro Oculto');
-  });
-
-  it('builds /llms.txt with exact typologies, Buritis reference status, and ARD v1.0', () => {
-    const llmsTxt = buildLlmsTxt('https://meuterraco.com.br', LANCAMENTOS, BAIRROS_BH);
-
-    expect(llmsTxt).toContain(
-      '[Upside Square — Santa Efigênia](https://meuterraco.com.br/lancamentos/upside-square): Studios, 1 quarto, 2 quartos (1 suíte) e 2 suítes',
-    );
-    expect(llmsTxt).toContain(
-      '[Horizon — Serrano](https://meuterraco.com.br/lancamentos/horizon): 1 e 2 quartos com suíte',
-    );
-    expect(llmsTxt).toContain('[Buritis](https://meuterraco.com.br/bairros/buritis):');
-    expect(llmsTxt).toContain(
-      'Sem lançamentos ativos no momento dentro do bairro; opções vizinhas em Estoril (Prime View).',
-    );
-    expect(llmsTxt).toContain('[Estoril](https://meuterraco.com.br/bairros/estoril):');
-    expect(llmsTxt).toContain('Lançamento ativo: Prime View.');
-    expect(llmsTxt).toContain('ARD v1.0');
-    expect(llmsTxt).not.toContain('ARD v0.91');
   });
 });
 
@@ -239,7 +212,6 @@ describe('ai-discovery caching and coalescing', () => {
     expect(results).toHaveLength(10);
     for (const artifact of results) {
       expect(artifact.ardJson).toContain('"slug": "prime-view"');
-      expect(artifact.llmsTxt).toContain('[Prime View — Estoril]');
       expect(artifact).toBe(results[0]);
     }
 
@@ -278,7 +250,7 @@ describe('ai-discovery caching and coalescing', () => {
       ttlMs: 300_000,
       now,
     });
-    expect(v1.llmsTxt).toContain('1 e 2 quartos com suíte');
+    expect(v1.ardJson).toContain('1 e 2 quartos com suíte');
     expect(injectorCreateSpy).toHaveBeenCalledTimes(1);
 
     currentTime = 309_999;
@@ -300,7 +272,7 @@ describe('ai-discovery caching and coalescing', () => {
       ttlMs: 300_000,
       now,
     });
-    expect(v2.llmsTxt).toContain('2 e 3 quartos com suíte');
+    expect(v2.ardJson).toContain('2 e 3 quartos com suíte');
     expect(injectorCreateSpy).toHaveBeenCalledTimes(2);
     expect(loadList).toHaveBeenCalledTimes(2);
   });

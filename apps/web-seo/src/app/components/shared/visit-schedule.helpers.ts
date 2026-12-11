@@ -294,5 +294,5 @@ export function buildLaunchVisitMessage(
 }
 
 export function buildConciergeVisitMessage(schedule: VisitScheduleSelection): string {
-  return `Olá! Gostaria de agendar uma visita ${schedule.format.messagePhrase} em um lançamento do Terraço em BH para ${schedule.date.label}, no período ${schedule.window.messagePhrase}.`;
+  return `Olá! Gostaria de agendar uma visita ${schedule.format.messagePhrase} em um lançamento da Terraço em BH para ${schedule.date.label}, no período ${schedule.window.messagePhrase}.`;
 }

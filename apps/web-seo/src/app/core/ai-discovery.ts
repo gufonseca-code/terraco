@@ -20,7 +20,6 @@ export {
   ARD_SPEC_VERSION,
   buildAiDiscoveryArtifacts,
   buildArdManifest,
-  buildLlmsTxt,
   type AiDiscoveryArtifacts,
   type ArdEntry,
   type ArdManifest,
@@ -57,7 +56,7 @@ export function clearAiDiscoveryCache(): void {
 /**
  * Loads published launches and bairros via the same Angular services used by
  * server prerendering (`LancamentosService` and `BairrosService`) and builds
- * the ARD JSON manifest and `/llms.txt` index.
+ * the ARD JSON manifest.
  */
 export async function generateAiDiscovery(
   siteUrl: string,

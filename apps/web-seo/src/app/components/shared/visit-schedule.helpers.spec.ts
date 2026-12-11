@@ -223,13 +223,13 @@ describe('visit-schedule.helpers', () => {
     it('formats homepage concierge visit message without claiming a decorated model unit', () => {
       const inPersonMessage = buildConciergeVisitMessage(neutralInPersonMorning);
       expect(inPersonMessage).toBe(
-        'Olá! Gostaria de agendar uma visita presencial em um lançamento do Terraço em BH para Amanhã, Sex 11, no período da manhã (09h–12h).',
+        'Olá! Gostaria de agendar uma visita presencial em um lançamento da Terraço em BH para Amanhã, Sex 11, no período da manhã (09h–12h).',
       );
       expect(inPersonMessage).not.toContain('no decorado');
 
       const videoMessage = buildConciergeVisitMessage(videoAfternoon);
       expect(videoMessage).toBe(
-        'Olá! Gostaria de agendar uma visita por videochamada em um lançamento do Terraço em BH para Amanhã, Sex 11, no período da tarde (14h–17h).',
+        'Olá! Gostaria de agendar uma visita por videochamada em um lançamento da Terraço em BH para Amanhã, Sex 11, no período da tarde (14h–17h).',
       );
     });
   });

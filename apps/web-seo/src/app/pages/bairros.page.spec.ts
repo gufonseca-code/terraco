@@ -293,7 +293,7 @@ describe('BairrosPageComponent', () => {
     const visibleText = getVisibleText(link);
     const accessibleName = getAccessibleName(link);
 
-    expect(visibleText).toBe('Pré-lançamento em curadoria · Savassi');
+    expect(visibleText).toBe('Pré-lançamento · Savassi');
     expect(accessibleName.startsWith(visibleText)).toBe(true);
     expect(accessibleName).toContain('ler guia do bairro Savassi');
   });

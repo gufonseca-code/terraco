@@ -497,9 +497,9 @@ export function buildLlmsIndexMarkdown(
   const sections: string[] = [
     '# Terraço',
     '',
-    '> Curadoria de lançamentos imobiliários residenciais em Belo Horizonte (MG), com plantas claras, informações transparentes de metragem, vagas, preços e entrega, e atendimento direto no WhatsApp.',
+    '> Lançamentos imobiliários residenciais em Belo Horizonte (MG), com plantas claras, informações transparentes de metragem, vagas, preços e entrega, e atendimento direto no WhatsApp.',
     '',
-    'O Terraço reúne lançamentos selecionados em bairros estratégicos de Belo Horizonte, permitindo comparar tipologias, áreas privativas, diferenciais de lazer e condições direto pelo site ou com um especialista via WhatsApp.',
+    'A Terraço reúne lançamentos selecionados em bairros de Belo Horizonte, permitindo comparar tipologias, áreas privativas, diferenciais de lazer e condições direto pelo site ou com um especialista via WhatsApp.',
     '',
     '## Páginas Principais',
     '',
@@ -520,7 +520,7 @@ export function buildLlmsIndexMarkdown(
     `- [Catálogo Completo em Markdown (llms-full.txt)](${baseUrl}/llms-full.txt): Versão completa com endereços, plantas, pilares de lazer, entorno, condições especiais e FAQs de todos os lançamentos e bairros.`,
     `- [ARD Manifest](${baseUrl}/.well-known/ard.json): Catálogo Agentic Resource Discovery (ARD v${ARD_SPEC_VERSION}) com os recursos estruturados do domínio.`,
     `- [AI Catalog](${baseUrl}/.well-known/ai-catalog.json): Espelho estruturado do catálogo ARD v${ARD_SPEC_VERSION} para agentes de IA.`,
-    `- [Sitemap XML](${baseUrl}/sitemap.xml): Mapa completo de URLs indexáveis do Terraço.`,
+    `- [Sitemap XML](${baseUrl}/sitemap.xml): Mapa completo de URLs indexáveis da Terraço.`,
     '',
   ];
 
@@ -566,7 +566,7 @@ export function buildLlmsFullMarkdown(
   const lines: string[] = [
     '# Terraço — Catálogo Completo em Markdown',
     '',
-    '> Catálogo completo de lançamentos imobiliários e guias de bairros em Belo Horizonte (MG) publicados pelo Terraço.',
+    '> Catálogo completo de lançamentos imobiliários e guias de bairros em Belo Horizonte (MG) publicados pela Terraço.',
     '',
     `- **Site oficial:** ${baseUrl}/`,
     `- **Índice resumido:** ${baseUrl}/llms.txt`,

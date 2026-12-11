@@ -428,9 +428,9 @@ describe('BairroDetailPageComponent', () => {
     expect(header?.textContent).toContain('1 lançamento nas proximidades');
     expect(catalogAnchor?.getAttribute('href')).toBe('/lancamentos?bairro=Estoril');
     expect(catalogAnchor?.getAttribute('rel')).toBe('nofollow');
-    expect(catalogAnchor?.textContent?.trim()).toBe('Ver opções no Estoril no catálogo');
+    expect(catalogAnchor?.textContent?.trim()).toBe('Ver opções em Estoril no catálogo');
     expect(header?.textContent).toContain(
-      'Sem lançamentos abertos no Buritis no momento · mostrando opção vizinha no Estoril',
+      'Sem lançamentos abertos em Buritis no momento · mostrando opção vizinha em Estoril',
     );
 
     const nearbySection = root.querySelector('section#bairro-lancamentos');
@@ -439,7 +439,7 @@ describe('BairroDetailPageComponent', () => {
     );
     expect(nearbyGuideLink).not.toBeNull();
     expect(nearbyGuideLink?.getAttribute('href')).toBe('/bairros/estoril');
-    expect(nearbyGuideLink?.textContent?.trim()).toBe('Ler guia do Estoril');
+    expect(nearbyGuideLink?.textContent?.trim()).toBe('Ler guia do bairro Estoril');
 
     fixture.destroy();
   });
@@ -450,7 +450,7 @@ describe('BairroDetailPageComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     const nearbySection = root.querySelector('section#bairro-lancamentos');
 
-    expect(nearbySection?.textContent).toContain('A poucos minutos do Buritis');
+    expect(nearbySection?.textContent).toContain('A poucos minutos de Buritis');
     expect(nearbySection?.querySelector('[data-testid="bairro-nearby-guide-link"]')).toBeNull();
 
     fixture.destroy();
@@ -470,7 +470,7 @@ describe('BairroDetailPageComponent', () => {
       '[data-testid="bairro-nearby-guide-link"]',
     );
     expect(nearbyGuideLink?.getAttribute('href')).toBe('/bairros/santa-efigenia');
-    expect(nearbyGuideLink?.textContent?.trim()).toBe('Ler guia do Santa Efigênia');
+    expect(nearbyGuideLink?.textContent?.trim()).toBe('Ler guia do bairro Santa Efigênia');
     fixture.destroy();
 
     const selfNearbyBuritis: BairroGuide = {
@@ -840,7 +840,7 @@ describe('BairroDetailPageComponent JSON-LD', () => {
     const launchesSection = root.querySelector<HTMLElement>('#bairro-lancamentos');
     expect(launchesSection).not.toBeNull();
     expect(launchesSection?.textContent).not.toContain(
-      'No momento não temos um lançamento aberto dentro do',
+      'No momento não temos um lançamento aberto em',
     );
 
     const recoveryCard = launchesSection?.querySelector<HTMLElement>(
