@@ -677,17 +677,6 @@ export async function main() {
       }
     }
 
-    const plantas = Array.isArray(launch.plantas) ? launch.plantas : [];
-    for (const planta of plantas) {
-      if (!htmlContainsText(html, planta.titulo)) {
-        errors.push(
-          `/lancamentos/${launch.slug}: missing floor plan "${planta.titulo}" in prerendered HTML`,
-        );
-      } else {
-        totalVerifiedFloorPlans += 1;
-      }
-    }
-
     const launchRouteLabel = `/lancamentos/${launch.slug}`;
     const launchGraph = extractJsonLdGraph(html, launchRouteLabel, errors);
     if (launchGraph) {

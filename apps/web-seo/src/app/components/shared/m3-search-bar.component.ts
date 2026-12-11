@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { LancamentosService } from '../../core';
+import { BairrosService, LancamentosService } from '../../core';
 import {
   type LaunchSearchEntry,
   type LaunchSuggestion,
@@ -46,6 +46,7 @@ import { TerracoIconComponent } from './terraco-icon.component';
 })
 export class M3SearchBarComponent {
   private readonly lancamentosService = inject(LancamentosService);
+  private readonly bairrosService = inject(BairrosService, { optional: true });
 
   readonly inputId = input<string>('terraco-search');
   readonly ariaLabel = input<string>('Buscar lançamentos');
@@ -71,9 +72,12 @@ export class M3SearchBarComponent {
 
   readonly listboxId = computed(() => `${this.inputId()}-neighborhoods-listbox`);
 
-  /** Unique neighborhoods extracted live from available launches with counts. */
+  /** Unique neighborhoods extracted live from available launches and published guides. */
   private readonly availableNeighborhoods = computed<readonly NeighborhoodCount[]>(() =>
-    aggregateNeighborhoods(this.lancamentosService.lancamentos()),
+    aggregateNeighborhoods(
+      this.lancamentosService.lancamentos(),
+      this.bairrosService?.bairros?.() ?? [],
+    ),
   );
 
   /** Available launches extracted live for grouped autocomplete suggestions. */
@@ -86,7 +90,7 @@ export class M3SearchBarComponent {
   );
 
   readonly matchingLaunches = computed<readonly LaunchSuggestion[]>(() =>
-    filterAndSortLaunches(this.availableLaunches(), this.query()),
+    filterAndSortLaunches(this.availableLaunches(), this.query(), this.availableNeighborhoods()),
   );
 
   readonly allSuggestions = computed<readonly SearchSuggestionItem[]>(() => [
@@ -95,7 +99,10 @@ export class M3SearchBarComponent {
   ]);
 
   readonly isDropdownVisible = computed(
-    () => this.isFocused() && !this.isDismissed() && this.query().trim().length > 0,
+    () =>
+      this.isFocused() &&
+      !this.isDismissed() &&
+      (this.allSuggestions().length > 0 || this.query().trim().length > 0),
   );
 
   readonly activeOptionId = computed<string | null>(() => {
