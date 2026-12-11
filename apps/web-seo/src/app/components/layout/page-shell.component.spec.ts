@@ -8,13 +8,12 @@ import { MAIN_CONTENT_ID, PageShellComponent } from './page-shell.component';
   selector: 'app-page-shell-host',
   imports: [PageShellComponent],
   template: `
-    <app-page-shell [animateLogo]="animateLogo" [mainClass]="mainClass">
+    <app-page-shell [mainClass]="mainClass">
       <section data-testid="projected-content">Page body</section>
     </app-page-shell>
   `,
 })
 class PageShellHostComponent {
-  animateLogo = true;
   mainClass = 'flex min-h-dvh flex-1 flex-col';
 }
 

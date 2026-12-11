@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { LancamentosService, ScrollRevealDirective } from '../../core';
+import { LancamentosService } from '../../core';
 import { EditorialLinkComponent } from '../shared/editorial-link.component';
 import { InlineErrorRecoveryComponent } from '../shared/inline-error-recovery.component';
 import { HOME_LEAD_IMAGE_SIZES, LaunchCardComponent } from './launch-card.component';
@@ -18,7 +18,6 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
     InlineErrorRecoveryComponent,
     LaunchCardComponent,
     LaunchCardSkeletonComponent,
-    ScrollRevealDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -130,7 +129,6 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
 
           @if (secondaryLaunches().length > 0) {
             <div
-              appScrollReveal
               [class]="
                 secondaryLaunches().length >= 3
                   ? 'terraco-no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto border-t border-border-subtle px-4 pt-8 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:mt-10 md:grid md:grid-cols-2 md:gap-8 md:overflow-visible md:px-0 md:pt-10 md:pb-0 lg:mt-8 lg:grid-cols-3 lg:border-t-0 lg:pt-0'

@@ -33,7 +33,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
       <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10 xl:gap-12">
           <div class="space-y-4 sm:space-y-5 lg:col-span-6 lg:space-y-6">
-            <div class="terraco-reveal space-y-3 sm:space-y-4">
+            <div class="space-y-3 sm:space-y-4">
               <h1
                 id="hero-heading"
                 appViewTransition="page-heading"
@@ -47,7 +47,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
               </p>
             </div>
 
-            <div class="terraco-reveal-delay space-y-3">
+            <div class="space-y-3">
               <app-hero-search-form />
 
               <nav

@@ -38,7 +38,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
         class="relative z-10 mx-auto flex max-w-7xl flex-col gap-6 px-4 py-14 sm:px-6 sm:py-16 lg:px-8 md:flex-row md:items-end md:justify-between"
       >
         <div class="max-w-md space-y-3">
-          <app-terraco-logo [animate]="false" />
+          <app-terraco-logo />
           <p class="type-body-md text-ink/85">
             Curadoria de lançamentos residenciais em Belo Horizonte, com atendimento direto no
             WhatsApp.

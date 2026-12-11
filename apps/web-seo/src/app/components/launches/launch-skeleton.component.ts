@@ -11,7 +11,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       role="status"
       aria-busy="true"
       aria-label="Carregando lançamento"
-      animate.enter="terraco-reveal"
       animate.leave="terraco-chip-leave"
       class="flex flex-col gap-3.5"
     >
@@ -48,7 +47,6 @@ export class LaunchCardSkeletonComponent {}
       role="status"
       aria-busy="true"
       aria-label="Carregando lançamento"
-      animate.enter="terraco-reveal"
       animate.leave="terraco-chip-leave"
       class="flex flex-1 flex-col justify-start bg-canvas pt-3 pb-6 sm:pt-7 sm:pb-10 lg:pt-10 lg:pb-12"
     >

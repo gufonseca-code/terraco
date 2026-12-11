@@ -21,8 +21,8 @@
  *  7. Every Tailwind `transition-*` utility (excluding `transition-none`) in Angular
  *     component/page templates or class strings is paired with a `motion-reduce:` guard.
  *  7. Zero hardcoded non-fallback transition/animation durations in `styles.css`
- *     and component styles (with explicit allowlists for `@keyframes terraco-letter-jump`
- *     and `.terraco-skeleton::after` shimmer loop).
+ *     and component styles (with an explicit allowlist for `.terraco-skeleton::after`
+ *     shimmer loop).
  *  8. Zero `--ease-enter` references and zero `ease-out` / `--ease-ui` / raw `cubic-bezier(...)`
  *     curves on spatial `transform` rules.
  *  9. All reduced-motion duration tokens and reduced-motion rules resolve to `0ms`.
@@ -49,20 +49,16 @@ const SRC_DIR = path.join(ROOT_DIR, 'apps/web-seo/src');
 
 /**
  * Dynamically bound CSS classes that cannot be found as literal strings in templates.
- * - `.terraco-stairs-step--1` through `.terraco-stairs-step--4`:
- *   bound via `'terraco-stairs-step terraco-stairs-step--' + step.id`
- *   in `apps/web-seo/src/app/components/layout/terraco-logo.component.ts`.
  */
-const DYNAMIC_CLASS_ALLOWLIST = [/^terraco-stairs-step--[1-4]$/];
+const DYNAMIC_CLASS_ALLOWLIST = [];
 
 const DIVERGENCE_GUARDED_PREFIXES = ['--font-', '--ease-', '--duration-', '--scale-'];
 
 /**
  * Explicit motion hygiene allowlists:
- * - `@keyframes terraco-letter-jump`: custom multi-stop keyframe bounce timing.
  * - `.terraco-skeleton::after` (`terraco-skeleton-shimmer`): infinite skeleton shimmer loop duration.
  */
-const KEYFRAME_TIMING_ALLOWLIST = new Set(['terraco-letter-jump']);
+const KEYFRAME_TIMING_ALLOWLIST = new Set();
 const LOOP_DURATION_ALLOWLIST = [
   { selector: '.terraco-skeleton::after', keyframe: 'terraco-skeleton-shimmer' },
 ];

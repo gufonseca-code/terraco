@@ -11,7 +11,7 @@ export { MAIN_CONTENT_ID } from './layout.constants';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex min-h-dvh flex-col bg-canvas">
-      <app-navbar [animateLogo]="animateLogo()" [skipTargetId]="mainContentId" />
+      <app-navbar [skipTargetId]="mainContentId" />
       <main [id]="mainContentId" tabindex="-1" [class]="resolvedMainClass()">
         <ng-content />
       </main>
@@ -22,7 +22,6 @@ export { MAIN_CONTENT_ID } from './layout.constants';
   `,
 })
 export class PageShellComponent {
-  readonly animateLogo = input<boolean>(false);
   readonly mainClass = input<string>('flex flex-1 flex-col');
   readonly mainContentId = MAIN_CONTENT_ID;
 

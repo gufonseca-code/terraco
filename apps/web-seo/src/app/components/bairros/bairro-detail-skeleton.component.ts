@@ -11,7 +11,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       role="status"
       aria-busy="true"
       aria-label="Carregando guia do bairro"
-      animate.enter="terraco-reveal"
       animate.leave="terraco-chip-leave"
       class="flex flex-1 flex-col"
     >

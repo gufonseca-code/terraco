@@ -250,13 +250,5 @@ describe('Reduced-motion CSS cascade and skeleton shimmer', () => {
     );
     expect(dropdownOptionReducedDecls.get('transition')).toBe('none');
     expect(dropdownOptionReducedDecls.get('transform')).toBe('none');
-
-    // .terraco-stairs-step--4 must stay hidden under reduced motion
-    const fourthStepReducedDecls = collectSelectorDecls(
-      stylesRoot,
-      '.terraco-stairs-step--4',
-      true,
-    );
-    expect(fourthStepReducedDecls.get('opacity')).toBe('0');
   });
 });

@@ -44,8 +44,6 @@ const RUNTIME_ROOT_VAR_ALLOWLIST = new Set([
   '--terraco-bottom-inset',
   '--terraco-consent-banner-inset',
   '--terraco-navbar-height',
-  '--terraco-reveal-start',
-  '--terraco-reveal-end',
 ]);
 
 const STALE_COLOR_PATTERNS = [

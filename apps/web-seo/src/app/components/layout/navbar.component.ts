@@ -50,7 +50,7 @@ const SCROLL_THRESHOLD_PX = 12;
         >
           Pular para o conteúdo
         </a>
-        <app-terraco-logo [animate]="animateLogo()" />
+        <app-terraco-logo />
         <app-navbar-links
           (mobileOpenChange)="mobileMenuOpen.set($event)"
           class="flex flex-1 items-center justify-end"
@@ -66,7 +66,6 @@ export class NavbarComponent {
   private readonly viewportInsets = inject(ViewportInsetsService);
   private readonly headerRef = viewChild<ElementRef<HTMLElement>>('headerRef');
 
-  readonly animateLogo = input<boolean>(false);
   readonly skipTargetId = input<string>(MAIN_CONTENT_ID);
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly isScrolled = signal<boolean>(false);

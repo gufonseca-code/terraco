@@ -1194,178 +1194,6 @@ blockquote {
   animation: terraco-toolbar-out var(--duration-ui) var(--ease-ui) both;
 }
 
-/* Degraus ascendentes reutilizáveis (60fps, GPU-composited via transform + opacity) */
-.terraco-stairs {
-  --stairs-duration: 1050ms;
-  --stairs-ease: var(--ease-spring-fast);
-}
-
-.terraco-stairs-step {
-  transform-box: fill-box;
-  transform-origin: 100% 50%;
-  transition:
-    transform var(--duration-spring-fast) var(--ease-spring-fast),
-    opacity var(--duration-ui) var(--ease-ui);
-}
-
-.terraco-stairs-step--4 {
-  opacity: 0;
-  pointer-events: none;
-}
-
-@keyframes terraco-stair-exit-transform {
-  0% {
-    transform: translate3d(0, 0, 0) scaleX(1);
-  }
-  60%,
-  100% {
-    transform: translate3d(0, -14.5px, 0) scaleX(0.58);
-  }
-}
-
-@keyframes terraco-stair-exit-opacity {
-  0% {
-    opacity: 1;
-  }
-  60%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes terraco-stair-climb-2 {
-  0%,
-  4% {
-    transform: translate3d(0, 0, 0) scaleX(1);
-  }
-  68%,
-  100% {
-    transform: translate3d(0, -14.5px, 0) scaleX(0.7027);
-  }
-}
-
-@keyframes terraco-stair-climb-3 {
-  0%,
-  8% {
-    transform: translate3d(0, 0, 0) scaleX(1);
-  }
-  73%,
-  100% {
-    transform: translate3d(0, -14.5px, 0) scaleX(0.7708);
-  }
-}
-
-@keyframes terraco-stair-enter-transform {
-  0%,
-  12% {
-    transform: translate3d(0, 0, 0) scaleX(1.12);
-  }
-  78%,
-  100% {
-    transform: translate3d(0, -14.5px, 0) scaleX(1);
-  }
-}
-
-@keyframes terraco-stair-enter-opacity {
-  0%,
-  12% {
-    opacity: 0;
-  }
-  78%,
-  100% {
-    opacity: 1;
-  }
-}
-
-.terraco-stairs:focus-visible .terraco-stairs-step,
-.terraco-stairs--active .terraco-stairs-step,
-[data-stairs-active='true'] .terraco-stairs-step {
-  will-change: transform, opacity;
-}
-
-.terraco-stairs:focus-visible .terraco-stairs-step--1,
-.terraco-stairs--active .terraco-stairs-step--1,
-[data-stairs-active='true'] .terraco-stairs-step--1 {
-  animation:
-    terraco-stair-exit-transform var(--stairs-duration, 1050ms)
-      var(--stairs-ease, var(--ease-spring-fast)) infinite,
-    terraco-stair-exit-opacity var(--stairs-duration, 1050ms) var(--ease-ui) infinite;
-}
-
-.terraco-stairs:focus-visible .terraco-stairs-step--2,
-.terraco-stairs--active .terraco-stairs-step--2,
-[data-stairs-active='true'] .terraco-stairs-step--2 {
-  animation: terraco-stair-climb-2 var(--stairs-duration, 1050ms)
-    var(--stairs-ease, var(--ease-spring-fast)) infinite;
-}
-
-.terraco-stairs:focus-visible .terraco-stairs-step--3,
-.terraco-stairs--active .terraco-stairs-step--3,
-[data-stairs-active='true'] .terraco-stairs-step--3 {
-  animation: terraco-stair-climb-3 var(--stairs-duration, 1050ms)
-    var(--stairs-ease, var(--ease-spring-fast)) infinite;
-}
-
-.terraco-stairs:focus-visible .terraco-stairs-step--4,
-.terraco-stairs--active .terraco-stairs-step--4,
-[data-stairs-active='true'] .terraco-stairs-step--4 {
-  animation:
-    terraco-stair-enter-transform var(--stairs-duration, 1050ms)
-      var(--stairs-ease, var(--ease-spring-fast)) infinite,
-    terraco-stair-enter-opacity var(--stairs-duration, 1050ms) var(--ease-ui) infinite;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .terraco-stairs:hover .terraco-stairs-step {
-    will-change: transform, opacity;
-  }
-
-  .terraco-stairs:hover .terraco-stairs-step--1 {
-    animation:
-      terraco-stair-exit-transform var(--stairs-duration, 1050ms)
-        var(--stairs-ease, var(--ease-spring-fast)) infinite,
-      terraco-stair-exit-opacity var(--stairs-duration, 1050ms) var(--ease-ui) infinite;
-  }
-
-  .terraco-stairs:hover .terraco-stairs-step--2 {
-    animation: terraco-stair-climb-2 var(--stairs-duration, 1050ms)
-      var(--stairs-ease, var(--ease-spring-fast)) infinite;
-  }
-
-  .terraco-stairs:hover .terraco-stairs-step--3 {
-    animation: terraco-stair-climb-3 var(--stairs-duration, 1050ms)
-      var(--stairs-ease, var(--ease-spring-fast)) infinite;
-  }
-
-  .terraco-stairs:hover .terraco-stairs-step--4 {
-    animation:
-      terraco-stair-enter-transform var(--stairs-duration, 1050ms)
-        var(--stairs-ease, var(--ease-spring-fast)) infinite,
-      terraco-stair-enter-opacity var(--stairs-duration, 1050ms) var(--ease-ui) infinite;
-  }
-}
-
-/* Entrada arquitetônica única e contida */
-@keyframes terraco-rise {
-  from {
-    opacity: 0.01;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.terraco-reveal {
-  animation: terraco-rise var(--duration-spring-default) var(--ease-spring-default) both;
-}
-
-.terraco-reveal-delay {
-  animation: terraco-rise var(--duration-spring-default) var(--ease-spring-default)
-    calc(var(--duration-ui) * 0.45) both;
-}
-
 .terraco-defer-render {
   content-visibility: auto;
   contain-intrinsic-size: auto none auto 520px;
@@ -1374,41 +1202,6 @@ blockquote {
 .terraco-defer-render--footer {
   content-visibility: auto;
   contain-intrinsic-size: auto none auto 280px;
-}
-
-.terraco-scroll-pending {
-  opacity: 0;
-  transform: translateY(14px);
-  will-change: opacity, transform;
-}
-
-.terraco-scroll-visible {
-  opacity: 1;
-  transform: translateY(0);
-  transition:
-    opacity var(--duration-spring-default) var(--ease-ui),
-    transform var(--duration-spring-default) var(--ease-spring-default);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    @keyframes terraco-scroll-reveal {
-      from {
-        opacity: 0;
-        transform: translateY(14px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    [appScrollReveal] {
-      animation: terraco-scroll-reveal linear both;
-      animation-timeline: view();
-      animation-range: entry var(--terraco-reveal-start, 0%) entry var(--terraco-reveal-end, 28%);
-    }
-  }
 }
 
 @keyframes terraco-chip-in {
@@ -1517,39 +1310,6 @@ blockquote {
   animation: terraco-vt-in var(--duration-ui) var(--ease-ui) both;
 }
 
-@keyframes terraco-letter-jump {
-  0% {
-    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  35% {
-    transform: translate3d(0, -7px, 0) scale3d(0.985, 1.03, 1);
-    animation-timing-function: cubic-bezier(0.55, 0.03, 0.85, 0.35);
-  }
-  62% {
-    transform: translate3d(0, 0.75px, 0) scale3d(1.025, 0.965, 1);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  79% {
-    transform: translate3d(0, -1.75px, 0) scale3d(0.995, 1.01, 1);
-    animation-timing-function: cubic-bezier(0.5, 0.05, 0.85, 0.4);
-  }
-  91% {
-    transform: translate3d(0, 0.25px, 0) scale3d(1.005, 0.992, 1);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
-  }
-}
-
-.animate-letter-jump {
-  display: inline-block;
-  transform-origin: 50% 80%;
-  backface-visibility: hidden;
-  animation: terraco-letter-jump var(--duration-spring-default) linear both;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html,
   .terraco-mobile-rail,
@@ -1563,11 +1323,6 @@ blockquote {
     will-change: auto !important;
   }
 
-  .animate-letter-jump,
-  .terraco-reveal,
-  .terraco-reveal-delay,
-  .terraco-scroll-pending,
-  .terraco-scroll-visible,
   .terraco-chip-enter,
   .terraco-chip-leave,
   .terraco-toolbar-enter,
@@ -1620,8 +1375,7 @@ blockquote {
   .terraco-media-zoom,
   .terraco-link-nav,
   .terraco-link-editorial,
-  .terraco-link-editorial .terraco-link-arrow,
-  .terraco-stairs-step {
+  .terraco-link-editorial .terraco-link-arrow {
     animation: none !important;
     transition: none !important;
     transform: none !important;
@@ -1644,9 +1398,5 @@ blockquote {
   .terraco-m3-disclosure-panel,
   .terraco-m3-disclosure-panel[data-expanded='true'] {
     transition-duration: 0ms !important;
-  }
-
-  .terraco-stairs-step--4 {
-    opacity: 0 !important;
   }
 }

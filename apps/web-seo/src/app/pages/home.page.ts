@@ -17,7 +17,7 @@ import { SeoService } from '../core/seo.service';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-shell [animateLogo]="true">
+    <app-page-shell>
       <app-hero-search />
       <app-featured-launches />
       @defer (on immediate; hydrate on viewport; hydrate on interaction) {

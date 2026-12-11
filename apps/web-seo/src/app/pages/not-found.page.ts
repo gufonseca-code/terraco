@@ -21,7 +21,7 @@ import { SeoService } from '../core/seo.service';
   },
   template: `
     <div class="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-      <div class="terraco-reveal max-w-md space-y-4">
+      <div class="max-w-md space-y-4">
         <h1 class="type-display-lg text-ink">404</h1>
         <p class="type-body-md text-ink-muted">Esta página não foi encontrada.</p>
         <div class="pt-4">

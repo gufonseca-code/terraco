@@ -27,7 +27,7 @@ import { SeoService } from '../core/seo.service';
       aria-labelledby="transient-error-heading"
       class="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center sm:py-20"
     >
-      <div class="terraco-reveal mx-auto max-w-2xl space-y-5">
+      <div class="mx-auto max-w-2xl space-y-5">
         <p class="type-ui-meta uppercase tracking-widest text-ink-muted">
           Instabilidade temporária
         </p>
