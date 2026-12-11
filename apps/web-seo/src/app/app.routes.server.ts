@@ -9,12 +9,8 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Prerender,
   },
   {
-    path: 'comparar',
-    renderMode: RenderMode.Server,
-  },
-  {
     path: 'lancamentos',
-    renderMode: RenderMode.Server,
+    renderMode: RenderMode.Prerender,
   },
   {
     path: 'lancamentos/:slug',

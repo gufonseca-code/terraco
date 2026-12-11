@@ -5,15 +5,13 @@ import {
   provideExperimentalWebMcpTools,
 } from '@angular/core';
 import {
+  type Lancamento,
   type LancamentoParkingFilter,
   type LancamentoSortBy,
-  type LancamentoSummary,
-  buildWhatsAppUrl,
   filterLancamentos,
-} from './lancamentos.helpers';
+} from './lancamentos.data';
 import { LancamentosService } from './lancamentos.service';
 import { SITE_URL } from './site.config';
-import { toAbsoluteUrl } from './url.utils';
 
 const LIST_LAUNCHES_TIPOLOGIAS = [
   'Todas',
@@ -61,9 +59,7 @@ export interface WebMcpLaunchSummary {
   readonly url: string;
 }
 
-export function formatWebMcpLaunchSummaries(
-  items: readonly LancamentoSummary[],
-): WebMcpLaunchSummary[] {
+export function formatWebMcpLaunchSummaries(items: readonly Lancamento[]): WebMcpLaunchSummary[] {
   return items.map((item) => ({
     slug: item.slug,
     nome: item.nome,
@@ -94,29 +90,19 @@ export interface ListLaunchesToolInput {
 /**
  * Canonical registry of globally registered imperative WebMCP tools.
  * Page-scoped declarative form tools (such as `search_launches` in
- * `m3-search-bar.component.html`) are intentionally excluded from the global
+ * `m3-search-bar.component.ts`) are intentionally excluded from the global
  * catalog capability list.
  */
 export const WEBMCP_TOOL_NAMES = {
   listLaunches: 'list_launches',
   getLaunchDetails: 'get_launch_details',
   listNeighborhoods: 'list_neighborhoods',
-  getNeighborhoodDetails: 'get_neighborhood_details',
 } as const;
 
-export const WEBMCP_LAUNCH_CAPABILITIES = [
+export const WEBMCP_TOOL_REGISTRY = [
   WEBMCP_TOOL_NAMES.listLaunches,
   WEBMCP_TOOL_NAMES.getLaunchDetails,
-] as const;
-
-export const WEBMCP_NEIGHBORHOOD_CAPABILITIES = [
   WEBMCP_TOOL_NAMES.listNeighborhoods,
-  WEBMCP_TOOL_NAMES.getNeighborhoodDetails,
-] as const;
-
-export const WEBMCP_TOOL_REGISTRY = [
-  ...WEBMCP_LAUNCH_CAPABILITIES,
-  ...WEBMCP_NEIGHBORHOOD_CAPABILITIES,
 ] as const;
 
 export type WebMcpToolName = (typeof WEBMCP_TOOL_REGISTRY)[number];
@@ -250,9 +236,6 @@ export function createTerracoWebMcpTools() {
     execute: async (input?: { slug?: string }) => {
       const lancamentosService = inject(LancamentosService);
       const slug = typeof input?.slug === 'string' ? input.slug.trim() : '';
-      if (!slug) {
-        return JSON.stringify({ error: `Lançamento não encontrado: ${slug}` });
-      }
       const item = await lancamentosService.loadBySlug(slug);
       if (!item) {
         return JSON.stringify({ error: `Lançamento não encontrado: ${slug}` });
@@ -265,37 +248,15 @@ export function createTerracoWebMcpTools() {
         bairro: item.bairro,
         cidade: item.cidade,
         endereco: item.endereco,
-        estrutura: item.estrutura ?? null,
-        registro: item.registro ?? null,
         quartos: item.quartos,
         metragem: item.metragem,
         tipologias: item.tipologias,
         vagas: item.vagas,
         entrega: item.entrega ?? null,
         precoAPartirDe: item.precoAPartirDe ?? null,
-        entradaMinima: item.entradaMinima ?? null,
         precoMetroQuadrado: item.precoMetroQuadrado ?? null,
         condicoesEspeciais: item.condicoesEspeciais ?? [],
         diferenciais: item.diferenciais,
-        plantas: (item.plantas ?? []).map((planta) => ({
-          ...planta,
-          imagem: toAbsoluteUrl(planta.imagem),
-        })),
-        plantasObservacao: item.plantasObservacao ?? null,
-        fluxoDireto: item.fluxoDireto ?? null,
-        entorno: item.entorno ?? [],
-        pilares: item.pilares ?? [],
-        potencialLocacao: item.potencialLocacao ?? null,
-        comparativoMercado: item.comparativoMercado ?? [],
-        comparativoObservacao: item.comparativoObservacao ?? null,
-        contextoBairro: item.contextoBairro ?? null,
-        avisosLegais: item.avisosLegais ?? [],
-        bookUrl: item.bookUrl?.trim() ? toAbsoluteUrl(item.bookUrl) : null,
-        plantasUrls: (item.plantasUrls ?? []).map((doc) => ({
-          ...doc,
-          url: toAbsoluteUrl(doc.url),
-        })),
-        whatsappUrl: item.whatsappMensagem?.trim() ? buildWhatsAppUrl(item.whatsappMensagem) : null,
         url: `${SITE_URL}/lancamentos/${item.slug}`,
       });
     },
@@ -304,7 +265,7 @@ export function createTerracoWebMcpTools() {
   const listNeighborhoodsTool = {
     name: WEBMCP_TOOL_NAMES.listNeighborhoods,
     description:
-      'Lista os guias de bairros de Belo Horizonte cobertos pelo Terraço, com resumo, mobilidade e links para cada bairro.',
+      'Lista os guias de bairros de Belo Horizonte cobertos pelo Terraço, com resumo e links para cada bairro.',
     inputSchema: {
       type: 'object',
       properties: {},
@@ -323,76 +284,17 @@ export function createTerracoWebMcpTools() {
           slug: b.slug,
           nome: b.nome,
           regiao: b.regiao,
-          cidade: b.cidade,
           resumo: b.resumo,
-          mobilidade: b.mobilidade,
-          matchBairros: b.matchBairros,
-          nearbyBairros: b.nearbyBairros ?? [],
           url: `${SITE_URL}/bairros/${b.slug}`,
         })),
       );
     },
   };
 
-  const getNeighborhoodDetailsTool = {
-    name: WEBMCP_TOOL_NAMES.getNeighborhoodDetails,
-    description:
-      'Retorna o guia completo de um bairro específico de Belo Horizonte pelo slug (ex: "estoril", "prado", "santa-efigenia", "serrano", "buritis").',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        slug: {
-          type: 'string',
-          description:
-            'Identificador slug do bairro (ex: "estoril", "prado", "santa-efigenia", "serrano", "buritis").',
-        },
-      },
-      required: ['slug'],
-      additionalProperties: false,
-    } as const,
-    annotations: {
-      readOnlyHint: true,
-    },
-    execute: async (input?: { slug?: string }) => {
-      const injector = inject(Injector);
-      const { BairrosService } = await import('./bairros.service');
-      const bairrosService = injector.get(BairrosService);
-      const slug = typeof input?.slug === 'string' ? input.slug.trim() : '';
-      if (!slug) {
-        return JSON.stringify({ error: `Bairro não encontrado: ${slug}` });
-      }
-      const bairro = await bairrosService.loadBySlug(slug);
-      if (!bairro) {
-        return JSON.stringify({ error: `Bairro não encontrado: ${slug}` });
-      }
-      return JSON.stringify({
-        slug: bairro.slug,
-        nome: bairro.nome,
-        regiao: bairro.regiao,
-        cidade: bairro.cidade,
-        uf: bairro.uf,
-        resumo: bairro.resumo,
-        mobilidade: bairro.mobilidade,
-        servicos: bairro.servicos,
-        perfilImoveis: bairro.perfilImoveis,
-        matchBairros: bairro.matchBairros,
-        nearbyBairros: bairro.nearbyBairros ?? [],
-        faqs: bairro.faqs,
-        url: `${SITE_URL}/bairros/${bairro.slug}`,
-      });
-    },
-  };
-
-  return [
-    listLaunchesTool,
-    getLaunchDetailsTool,
-    listNeighborhoodsTool,
-    getNeighborhoodDetailsTool,
-  ] as [
+  return [listLaunchesTool, getLaunchDetailsTool, listNeighborhoodsTool] as [
     typeof listLaunchesTool,
     typeof getLaunchDetailsTool,
     typeof listNeighborhoodsTool,
-    typeof getNeighborhoodDetailsTool,
   ];
 }
 

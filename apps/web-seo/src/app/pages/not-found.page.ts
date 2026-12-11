@@ -7,66 +7,75 @@ import {
   inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PageShellComponent } from '../components/layout/page-shell.component';
-import { EditorialLinkComponent } from '../components/shared/editorial-link.component';
-import { M3ButtonDirective } from '../components/shared/m3-tactile.directives';
+import { FooterComponent } from '../components/layout/footer.component';
+import { NavbarComponent } from '../components/layout/navbar.component';
+import {
+  type JourneyDestination,
+  NextJourneyComponent,
+} from '../components/shared/next-journey.component';
 import { SeoService } from '../core/seo.service';
 
-@Component({
-  selector: 'app-not-found-content',
-  imports: [RouterLink, EditorialLinkComponent, M3ButtonDirective],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    class: 'flex flex-1 flex-col',
+const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
+  {
+    title: 'Ver lançamentos em BH',
+    description: 'Explore os empreendimentos disponíveis com plantas e condições abertas.',
+    actionLabel: 'Abrir catálogo',
+    route: '/lancamentos',
   },
-  template: `
-    <div class="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-      <div class="terraco-reveal max-w-md space-y-4">
-        <h1 class="type-display-lg text-ink">404</h1>
-        <p class="type-body-md text-ink-muted">Esta página não foi encontrada.</p>
-        <div class="pt-4">
-          <a
-            routerLink="/lancamentos"
-            appM3Button
-            variant="primary"
-            class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-6 py-3"
-          >
-            Ver lançamentos
-          </a>
-        </div>
-        <nav
-          aria-label="Outros caminhos úteis"
-          class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-2"
-        >
-          <app-editorial-link label="Voltar para o início" routerLink="/" tone="ink" size="md" />
-          <app-editorial-link
-            label="Guias de bairros em BH"
-            routerLink="/bairros"
-            tone="muted"
-            size="md"
-            weight="normal"
-          />
-        </nav>
-      </div>
-    </div>
-  `,
-})
-export class NotFoundContentComponent {}
+  {
+    title: 'Voltar para o início',
+    description: 'Use a busca rápida por bairro ou lançamento direto da página inicial.',
+    actionLabel: 'Ir para a Home',
+    route: '/',
+  },
+  {
+    title: 'Guias de bairros em BH',
+    description: 'Conheça mobilidade, rotina e lançamentos nos principais bairros.',
+    actionLabel: 'Explorar bairros',
+    route: '/bairros',
+  },
+];
 
 @Component({
   selector: 'app-not-found-page',
-  imports: [PageShellComponent, NotFoundContentComponent],
+  imports: [RouterLink, NavbarComponent, NextJourneyComponent, FooterComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-shell>
-      <app-not-found-content />
-    </app-page-shell>
+    <div class="flex min-h-dvh flex-col bg-canvas">
+      <app-navbar />
+      <main id="homepage" tabindex="-1" class="flex flex-1 flex-col">
+        <div class="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+          <div class="terraco-reveal max-w-md space-y-4">
+            <h1
+              class="font-display text-[clamp(2.25rem,4.5vw,3.25rem)] font-medium leading-[1.06] tracking-[-0.03em] text-ink"
+            >
+              404
+            </h1>
+            <h2 class="text-base font-normal leading-[1.55] text-ink-muted">
+              Esta página não foi encontrada.
+            </h2>
+            <div class="pt-4">
+              <a
+                routerLink="/lancamentos"
+                class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] items-center justify-center rounded-pill bg-brand px-6 py-3 text-[15px] font-medium leading-[1.35] text-ink-inverse hover:bg-brand-hover"
+              >
+                Ver lançamentos
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <app-next-journey heading="Continue navegando" [destinations]="destinations" />
+      </main>
+      <app-footer />
+    </div>
   `,
 })
 export class NotFoundPageComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly responseInit = inject(RESPONSE_INIT, { optional: true });
   private readonly seoService = inject(SeoService);
+  readonly destinations = NOT_FOUND_DESTINATIONS;
 
   constructor() {
     if (isPlatformServer(this.platformId) && this.responseInit) {
