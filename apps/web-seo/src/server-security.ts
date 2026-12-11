@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 import type { IncomingHttpHeaders } from 'node:http';
 import { CSP_SCRIPT_HASHES } from './csp-script-hashes';
-import { PRODUCTION_HOSTNAMES } from './production-hostnames';
+import { FIREBASE_MIRROR_HOSTNAMES, PRODUCTION_HOSTNAMES } from './production-hostnames';
 
 /**
  * Explicit hostnames owned by Terraço. Kept aligned with
@@ -10,8 +10,7 @@ import { PRODUCTION_HOSTNAMES } from './production-hostnames';
 export const BASE_ALLOWED_HOSTS: readonly string[] = [
   ...PRODUCTION_HOSTNAMES,
   '*.meuterraco.com.br',
-  'terraco-a5ff7.web.app',
-  'terraco-a5ff7.firebaseapp.com',
+  ...FIREBASE_MIRROR_HOSTNAMES,
 ];
 
 export const DEV_ALLOWED_HOSTS: readonly string[] = ['localhost', '127.0.0.1'];

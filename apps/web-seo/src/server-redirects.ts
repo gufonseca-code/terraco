@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
 import type { IncomingHttpHeaders } from 'node:http';
+import { FIREBASE_MIRROR_HOSTNAMES } from './production-hostnames';
 
 export const DEFAULT_CANONICAL_ORIGIN = 'https://meuterraco.com.br';
 export const DEFAULT_REDIRECT_CACHE_CONTROL =
@@ -9,10 +10,7 @@ export const DEFAULT_REDIRECT_CACHE_CONTROL =
  * Firebase Hosting default mirror hostnames that must permanently redirect
  * to the canonical domain in a single hop.
  */
-export const MIRROR_REDIRECT_HOSTS: readonly string[] = [
-  'terraco-a5ff7.web.app',
-  'terraco-a5ff7.firebaseapp.com',
-];
+export const MIRROR_REDIRECT_HOSTS: readonly string[] = [...FIREBASE_MIRROR_HOSTNAMES];
 
 export const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
   'localhost',

@@ -20,6 +20,10 @@ export const LANCAMENTOS_DATA_PATH = path.join(
   'apps/web-seo/src/app/core/lancamentos.data.ts',
 );
 export const BAIRROS_DATA_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/app/core/bairros.data.ts');
+export const PRODUCTION_HOSTNAMES_PATH = path.join(
+  ROOT_DIR,
+  'apps/web-seo/src/production-hostnames.ts',
+);
 
 function extractExportedArrayFromTs(filePath, exportName, sourceText) {
   const sourceFile = ts.createSourceFile(filePath, sourceText, ts.ScriptTarget.Latest, true);
@@ -79,6 +83,15 @@ export async function loadLancamentos() {
 export async function loadBairros() {
   const sourceText = await readFile(BAIRROS_DATA_PATH, 'utf8');
   return extractExportedArrayFromTs(BAIRROS_DATA_PATH, 'BAIRROS_BH', sourceText);
+}
+
+export async function loadFirebaseMirrorHostnames() {
+  const sourceText = await readFile(PRODUCTION_HOSTNAMES_PATH, 'utf8');
+  return extractExportedArrayFromTs(
+    PRODUCTION_HOSTNAMES_PATH,
+    'FIREBASE_MIRROR_HOSTNAMES',
+    sourceText,
+  );
 }
 
 export async function loadCatalog() {

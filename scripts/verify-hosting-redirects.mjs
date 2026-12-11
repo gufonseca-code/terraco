@@ -13,6 +13,9 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Source of truth: `FIREBASE_MIRROR_HOSTNAMES` in `apps/web-seo/src/production-hostnames.ts`.
+// Kept static here so this script runs standalone without `node_modules`; parity is
+// enforced by `scripts/test-verify-hosting-redirects.mjs`.
 export const DEFAULT_ORIGINS = [
   'https://terraco-a5ff7.web.app',
   'https://terraco-a5ff7.firebaseapp.com',

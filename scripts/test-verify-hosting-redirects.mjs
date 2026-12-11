@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import { loadFirebaseMirrorHostnames } from './catalog-loader.mjs';
 import { ROOT_DIR } from './lib/script-utils.mjs';
 import {
   DEFAULT_CANONICAL_ORIGIN,
@@ -39,8 +40,13 @@ function closeServer(server) {
 }
 
 describe('verify-hosting-redirects', () => {
-  it('uses the expected default origins, paths, and canonical target', () => {
+  it('uses the expected default origins, paths, and canonical target', async () => {
     const args = parseCliArgs([], {});
+    const firebaseMirrorHostnames = await loadFirebaseMirrorHostnames();
+    assert.deepEqual(
+      DEFAULT_ORIGINS,
+      firebaseMirrorHostnames.map((host) => `https://${host}`),
+    );
     assert.deepEqual(args.origins, DEFAULT_ORIGINS);
     assert.deepEqual(args.paths, DEFAULT_PATHS);
     assert.equal(args.canonicalOrigin, DEFAULT_CANONICAL_ORIGIN);

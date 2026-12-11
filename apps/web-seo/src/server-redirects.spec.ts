@@ -1,8 +1,10 @@
 import express from 'express';
 import net, { type AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { FIREBASE_MIRROR_HOSTNAMES } from './production-hostnames';
 import {
   DEFAULT_REDIRECT_CACHE_CONTROL,
+  MIRROR_REDIRECT_HOSTS,
   createCanonicalRedirectMiddleware,
   createLegacyComparisonRedirectMiddleware,
   extractEffectiveHostname,
@@ -12,6 +14,10 @@ import {
 } from './server-redirects';
 
 describe('server-redirects', () => {
+  it('keeps MIRROR_REDIRECT_HOSTS aligned with FIREBASE_MIRROR_HOSTNAMES', () => {
+    expect(MIRROR_REDIRECT_HOSTS).toEqual([...FIREBASE_MIRROR_HOSTNAMES]);
+  });
+
   describe('extractEffectiveHostname', () => {
     it('prefers rightmost non-empty x-forwarded-host entry over host and strips ports', () => {
       expect(
