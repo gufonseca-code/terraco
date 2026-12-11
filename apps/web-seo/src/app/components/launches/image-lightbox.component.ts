@@ -1,50 +1,149 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
   afterRenderEffect,
   computed,
-  effect,
-  inject,
   input,
   linkedSignal,
   output,
-  signal,
   viewChild,
 } from '@angular/core';
-import { buildDownloadFilename, type LaunchMediaItem } from '../../core';
-import {
-  captureActiveElement,
-  getPageFocusFallback,
-  hasActiveCssTransition,
-  restoreFocus,
-} from '../shared/dialog.utils';
-import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
+import type { LaunchMediaItem } from '../../core';
+import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialog.utils';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
-import { TerracoIconComponent } from '../shared/terraco-icon.component';
-import { LightboxGestureController } from './image-lightbox.gestures';
-
-const KEYBOARD_PAN_STEP_PX = 48;
 
 @Component({
   selector: 'app-image-lightbox',
-  imports: [DialogBackdropDismissDirective, M3ButtonDirective, TerracoIconComponent],
+  imports: [M3ButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown)': 'onKeydown($event)',
   },
-  templateUrl: './image-lightbox.component.html',
+  template: `
+    <dialog
+      #dialogRef
+      closedby="any"
+      [attr.aria-label]="dialogAriaLabel()"
+      (close)="onDialogClose()"
+      (click)="onDialogClick($event)"
+      (pointerdown)="onDialogPointerDown($event)"
+      (pointerup)="onDialogPointerUp($event)"
+      class="terraco-lightbox-dialog m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0 text-ink-inverse open:flex open:flex-col open:items-center open:justify-between open:p-4 sm:open:p-6"
+    >
+      @if (isOpen() && currentImage(); as media) {
+        <div class="flex w-full max-w-5xl items-center justify-between gap-4">
+          <p class="text-sm font-normal text-ink-inverse/85 tabular-nums" aria-live="polite">
+            {{ currentIndex() + 1 }} / {{ totalImages() }}
+          </p>
+
+          <button
+            #closeButton
+            type="button"
+            autofocus
+            appM3Button
+            variant="icon"
+            (click)="close()"
+            aria-label="Fechar galeria"
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-ink-inverse/20 bg-ink/60 px-3 text-[13px] font-medium text-ink-inverse hover:border-ink-inverse/40 hover:bg-ink"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="h-5 w-5"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div
+          #stageRef
+          class="relative my-4 flex w-full max-w-5xl flex-1 items-center justify-center"
+        >
+          @if (hasMultiple()) {
+            <button
+              type="button"
+              appM3Button
+              variant="icon"
+              (click)="previous()"
+              aria-label="Imagem anterior"
+              class="absolute left-0 z-10 inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-ink-inverse/20 bg-ink/70 text-ink-inverse hover:border-ink-inverse/45 hover:bg-ink sm:left-2"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="h-5 w-5"
+              >
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+          }
+
+          <figure
+            class="flex max-h-full max-w-full flex-col items-center justify-center px-12 sm:px-16"
+          >
+            <img
+              [src]="media.url"
+              [alt]="media.alt"
+              [attr.width]="media.width ?? null"
+              [attr.height]="media.height ?? null"
+              decoding="async"
+              class="max-h-[72vh] w-auto max-w-full rounded-md object-contain shadow-floating"
+            />
+          </figure>
+
+          @if (hasMultiple()) {
+            <button
+              type="button"
+              appM3Button
+              variant="icon"
+              (click)="next()"
+              aria-label="Próxima imagem"
+              class="absolute right-0 z-10 inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-ink-inverse/20 bg-ink/70 text-ink-inverse hover:border-ink-inverse/45 hover:bg-ink sm:right-2"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="h-5 w-5"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+          }
+        </div>
+
+        <div class="w-full max-w-2xl text-center">
+          @if (media.alt) {
+            <p class="text-sm font-normal leading-[1.5] text-ink-inverse/90">
+              {{ media.alt }}
+            </p>
+          }
+        </div>
+      }
+    </dialog>
+  `,
 })
 export class ImageLightboxComponent {
-  private readonly destroyRef = inject(DestroyRef);
-
   readonly images = input.required<readonly LaunchMediaItem[]>();
   readonly initialIndex = input<number>(0);
   readonly isOpen = input<boolean>(false);
-  readonly openerElement = input<HTMLElement | null>(null);
-  readonly fallbackFocusTarget = input<HTMLElement | null>(null);
-  readonly downloadLabel = input<string>('Baixar imagem');
   readonly closed = output<void>();
 
   readonly currentIndex = linkedSignal<
@@ -66,56 +165,9 @@ export class ImageLightboxComponent {
 
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
   private readonly stageRef = viewChild<ElementRef<HTMLDivElement>>('stageRef');
-  private readonly mediaStageRef = viewChild<ElementRef<HTMLElement>>('mediaStageRef');
-  private readonly panPadRef = viewChild<ElementRef<HTMLDivElement>>('panPadRef');
-  private readonly imageRef = viewChild<ElementRef<HTMLImageElement>>('imageRef');
-
-  private readonly contentMounted = signal(false);
-  readonly showContent = computed(() => this.isOpen() || this.contentMounted());
-
-  private wasDialogOpen = false;
-  private wasZoomed = false;
-  private capturedOpener: HTMLElement | null = null;
-  private exitCleanupTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly totalImages = computed(() => this.images().length);
   readonly hasMultiple = computed(() => this.totalImages() > 1);
-
-  private readonly gestures = new LightboxGestureController({
-    hasMultiple: () => this.hasMultiple(),
-    getBaseDimensions: () => {
-      const img = this.imageRef()?.nativeElement;
-      return {
-        width: img?.offsetWidth ?? 0,
-        height: img?.offsetHeight ?? 0,
-      };
-    },
-    onSwipeNext: () => this.next(),
-    onSwipePrevious: () => this.previous(),
-  });
-
-  readonly scale = this.gestures.scale;
-  readonly translateX = this.gestures.translateX;
-  readonly translateY = this.gestures.translateY;
-  readonly isGesturing = this.gestures.isGesturing;
-  readonly isZoomed = this.gestures.isZoomed;
-  readonly canZoomIn = this.gestures.canZoomIn;
-  readonly canZoomOut = this.gestures.canZoomOut;
-  readonly canPanLeft = this.gestures.canPanLeft;
-  readonly canPanRight = this.gestures.canPanRight;
-  readonly canPanUp = this.gestures.canPanUp;
-  readonly canPanDown = this.gestures.canPanDown;
-  readonly zoomLabel = this.gestures.zoomLabel;
-  readonly zoomPercentLabel = computed(() => `${Math.round(this.scale() * 100)}%`);
-  readonly imageTransform = this.gestures.transform;
-
-  readonly imageClass = computed(() => {
-    const cursorClass = this.isZoomed() ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in';
-    const transitionClass = this.isGesturing()
-      ? 'transition-none'
-      : 'terraco-lightbox-media motion-reduce:transition-none';
-    return `max-h-[72dvh] w-full max-w-full rounded-md object-contain shadow-floating will-change-transform sm:max-h-[78vh] sm:w-auto ${cursorClass} ${transitionClass}`;
-  });
 
   readonly currentImage = computed<LaunchMediaItem | null>(() => {
     const list = this.images();
@@ -124,77 +176,26 @@ export class ImageLightboxComponent {
     return list[idx] ?? null;
   });
 
-  readonly downloadFilename = computed(() => {
-    const media = this.currentImage();
-    if (!media) return 'imagem';
-    return buildDownloadFilename(media.alt, media.url, 'imagem');
-  });
-
   readonly dialogAriaLabel = computed(() => {
     const alt = this.currentImage()?.alt;
     return alt ? `Galeria de imagens: ${alt}` : 'Galeria de imagens';
   });
 
-  constructor() {
-    effect(() => {
-      this.currentIndex();
-      this.isOpen();
-      this.gestures.reset();
-    });
+  private pressedOutsideDialog = false;
 
+  constructor() {
     afterRenderEffect({
       write: () => {
         const dialog = this.dialogRef()?.nativeElement;
         if (!dialog) return;
 
         const shouldOpen = this.isOpen() && this.currentImage() !== null;
-        if (shouldOpen) {
-          this.clearExitCleanupTimer();
-          this.contentMounted.set(true);
-
-          if (!this.wasDialogOpen) {
-            this.capturedOpener = this.openerElement() ? null : captureActiveElement();
-          }
-
-          if (!dialog.open) {
-            dialog.showModal();
-          }
-          const currentlyZoomed = this.isZoomed();
-          if (
-            this.wasZoomed &&
-            !currentlyZoomed &&
-            typeof document !== 'undefined' &&
-            (!document.activeElement || !dialog.contains(document.activeElement))
-          ) {
-            this.mediaStageRef()?.nativeElement.focus({ preventScroll: true });
-          }
-          this.wasZoomed = currentlyZoomed;
-          this.wasDialogOpen = true;
-          return;
-        }
-
-        this.wasZoomed = false;
-        if (dialog.open) {
+        if (shouldOpen && !dialog.open) {
+          dialog.showModal();
+        } else if (!shouldOpen && dialog.open) {
           dialog.close();
         }
-
-        if (this.wasDialogOpen) {
-          this.wasDialogOpen = false;
-          const opener = this.openerElement() ?? this.capturedOpener;
-          this.capturedOpener = null;
-          restoreFocus(opener, this.fallbackFocusTarget() ?? getPageFocusFallback());
-
-          if (hasActiveCssTransition(dialog)) {
-            this.scheduleExitCleanup();
-          } else {
-            this.contentMounted.set(false);
-          }
-        }
       },
-    });
-
-    this.destroyRef.onDestroy(() => {
-      this.clearExitCleanupTimer();
     });
   }
 
@@ -203,181 +204,61 @@ export class ImageLightboxComponent {
 
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
-      if (this.isZoomed()) {
-        this.panLeft();
-      } else {
-        this.previous();
-      }
+      this.previous();
     } else if (event.key === 'ArrowRight') {
       event.preventDefault();
-      if (this.isZoomed()) {
-        this.panRight();
-      } else {
-        this.next();
-      }
-    } else if (event.key === 'ArrowUp') {
-      if (this.isZoomed()) {
-        event.preventDefault();
-        this.panUp();
-      }
-    } else if (event.key === 'ArrowDown') {
-      if (this.isZoomed()) {
-        event.preventDefault();
-        this.panDown();
-      }
-    } else if (
-      event.key === '+' ||
-      event.key === '=' ||
-      event.key === '-' ||
-      event.key === '_' ||
-      event.key === '0'
-    ) {
-      if (event.ctrlKey || event.metaKey || event.altKey) {
-        return;
-      }
-      const mediaStage = this.mediaStageRef()?.nativeElement;
-      if (!mediaStage || typeof document === 'undefined' || document.activeElement !== mediaStage) {
-        return;
-      }
-      event.preventDefault();
-      if (event.key === '+' || event.key === '=') {
-        this.zoomIn();
-      } else if (event.key === '-' || event.key === '_') {
-        this.zoomOut();
-      } else {
-        this.resetZoom();
-      }
+      this.next();
     }
   }
 
-  protected readonly backdropTargets = computed(() => [
-    this.dialogRef()?.nativeElement,
-    this.stageRef()?.nativeElement,
-  ]);
+  onDialogPointerDown(event: PointerEvent): void {
+    if (supportsDialogClosedBy()) {
+      return;
+    }
+    const dialog = this.dialogRef()?.nativeElement;
+    this.pressedOutsideDialog = !!dialog && isPointerOutsideElement(event, dialog);
+  }
+
+  onDialogPointerUp(event: PointerEvent): void {
+    if (supportsDialogClosedBy()) {
+      return;
+    }
+    const dialog = this.dialogRef()?.nativeElement;
+    if (this.pressedOutsideDialog && dialog && isPointerOutsideElement(event, dialog)) {
+      this.close();
+    }
+    this.pressedOutsideDialog = false;
+  }
 
   onDialogClose(): void {
-    this.gestures.reset();
     if (this.isOpen()) {
       this.closed.emit();
     }
   }
 
-  onDialogTransitionEnd(event: TransitionEvent): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    if (!dialog || event.target !== dialog || dialog.open || this.isOpen()) {
-      return;
+  onDialogClick(event: MouseEvent): void {
+    const target = event.target;
+    if (target === this.dialogRef()?.nativeElement || target === this.stageRef()?.nativeElement) {
+      this.close();
     }
-    this.clearExitCleanupTimer();
-    this.contentMounted.set(false);
   }
 
   previous(): void {
     const total = this.totalImages();
     if (total <= 1) return;
-    this.restoreFocusIfInPanPad();
-    this.gestures.reset();
     this.currentIndex.update((index) => (index - 1 + total) % total);
   }
 
   next(): void {
     const total = this.totalImages();
     if (total <= 1) return;
-    this.restoreFocusIfInPanPad();
-    this.gestures.reset();
     this.currentIndex.update((index) => (index + 1) % total);
   }
 
-  zoomIn(): void {
-    this.gestures.zoomIn();
-  }
-
-  zoomOut(): void {
-    this.gestures.zoomOut();
-    if (!this.isZoomed()) {
-      this.restoreFocusIfInPanPad();
-    }
-  }
-
-  resetZoom(): void {
-    this.restoreFocusIfInPanPad();
-    this.gestures.reset();
-  }
-
-  panLeft(): void {
-    this.gestures.panBy(KEYBOARD_PAN_STEP_PX, 0);
-  }
-
-  panRight(): void {
-    this.gestures.panBy(-KEYBOARD_PAN_STEP_PX, 0);
-  }
-
-  panUp(): void {
-    this.gestures.panBy(0, KEYBOARD_PAN_STEP_PX);
-  }
-
-  panDown(): void {
-    this.gestures.panBy(0, -KEYBOARD_PAN_STEP_PX);
-  }
-
-  onPanControlPointerEvent(event: Event): void {
-    event.stopPropagation();
-  }
-
-  onStagePointerDown(event: PointerEvent): void {
-    event.stopPropagation();
-    this.gestures.onPointerDown(event, this.mediaStageRef()?.nativeElement);
-  }
-
-  onStagePointerMove(event: PointerEvent): void {
-    this.gestures.onPointerMove(event);
-  }
-
-  onStagePointerUp(event: PointerEvent): void {
-    event.stopPropagation();
-    this.gestures.onPointerUp(event);
-  }
-
-  onStagePointerCancel(event: PointerEvent): void {
-    this.gestures.onPointerCancel(event);
-  }
-
-  onStageWheel(event: WheelEvent): void {
-    if (event.deltaY === 0) return;
-    event.preventDefault();
-    this.gestures.zoomByWheelDelta(event.deltaY, event.deltaMode);
-  }
-
   close(): void {
-    this.gestures.reset();
     this.dialogRef()?.nativeElement.close();
     if (this.isOpen()) {
       this.closed.emit();
-    }
-  }
-
-  private restoreFocusIfInPanPad(): void {
-    if (!this.isOpen() || typeof document === 'undefined') return;
-    const panPad = this.panPadRef()?.nativeElement;
-    const active = document.activeElement;
-    if (panPad && active instanceof Node && panPad.contains(active)) {
-      this.mediaStageRef()?.nativeElement.focus({ preventScroll: true });
-    }
-  }
-
-  private scheduleExitCleanup(): void {
-    this.clearExitCleanupTimer();
-    this.exitCleanupTimer = setTimeout(() => {
-      this.exitCleanupTimer = null;
-      if (!this.isOpen()) {
-        this.contentMounted.set(false);
-      }
-    }, 450);
-  }
-
-  private clearExitCleanupTimer(): void {
-    if (this.exitCleanupTimer !== null) {
-      clearTimeout(this.exitCleanupTimer);
-      this.exitCleanupTimer = null;
     }
   }
 
