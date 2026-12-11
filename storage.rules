@@ -2,23 +2,20 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Public direct-object download access for launch WebP images and PDF books/floorplans
+    // Public read-only access for launch WebP images and PDF books/floorplans
     match /launches/{slug}/images/{fileName} {
-      allow get: if true;
-      allow list: if false;
+      allow read: if true;
       allow write: if false;
     }
 
     match /launches/{slug}/docs/{fileName} {
-      allow get: if true;
-      allow list: if false;
+      allow read: if true;
       allow write: if false;
     }
 
-    // Public direct-object download access for general site WebP assets
+    // Public read-only access for general site WebP assets
     match /site/images/{fileName} {
-      allow get: if true;
-      allow list: if false;
+      allow read: if true;
       allow write: if false;
     }
 
