@@ -7,7 +7,7 @@ import {
 import compression from 'compression';
 import express from 'express';
 import { statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getCachedAiDiscovery } from './app/core/ai-discovery';
 import { getCachedLlmsArtifacts } from './app/core/llms';
@@ -191,7 +191,36 @@ app.get('/sitemap.xml', async (_req, res, next) => {
   }
 });
 
-const HASHED_ASSET_PATTERN = /-[A-Za-z0-9_-]{8}\.(?:js|css|woff2|svg|png|jpe?g|webp|avif)$/i;
+const IMMUTABLE_STATIC_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+const HASHED_ROOT_BUNDLE_PATTERN = /^[^/]+-[A-Z0-9]{8}\.(?:js|css)$/;
+const HASHED_ROOT_CHUNK_PATTERN = /^chunk-[A-Za-z0-9_-]{8}\.js$/;
+const HASHED_MEDIA_ASSET_PATTERN = /^media\/.+-[A-Z0-9]{8}\.(?:woff2|svg|png|jpe?g|webp|avif)$/;
+
+/**
+ * Resolves the `Cache-Control` header for static files served from `/browser`.
+ * Only content-hashed root JS/CSS bundles (esbuild uppercase 8-character hashes
+ * and Angular/Rolldown base64url `chunk-*.js` hashes) and build-emitted `media/`
+ * assets receive 1-year immutable caching; all other files fall back to
+ * `SEO_STATIC_CACHE_CONTROL`.
+ */
+export function resolveStaticCacheControl(
+  filePath: string,
+  distRoot: string = browserDistFolder,
+): string {
+  const normalizedRoot = distRoot.replaceAll('\\', '/');
+  const normalizedFile = filePath.replaceAll('\\', '/');
+  const relativePath = posix.relative(normalizedRoot, normalizedFile);
+
+  if (
+    HASHED_ROOT_BUNDLE_PATTERN.test(relativePath) ||
+    HASHED_ROOT_CHUNK_PATTERN.test(relativePath) ||
+    HASHED_MEDIA_ASSET_PATTERN.test(relativePath)
+  ) {
+    return IMMUTABLE_STATIC_CACHE_CONTROL;
+  }
+
+  return SEO_STATIC_CACHE_CONTROL;
+}
 
 /**
  * Serve static files from /browser.
@@ -203,11 +232,7 @@ app.use(
     index: false,
     redirect: false,
     setHeaders: (res, filePath) => {
-      if (HASHED_ASSET_PATTERN.test(filePath)) {
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      } else {
-        res.setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL);
-      }
+      res.setHeader('Cache-Control', resolveStaticCacheControl(filePath, browserDistFolder));
     },
   }),
 );

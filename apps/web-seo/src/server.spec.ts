@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import type { ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const { handleMock, previousAllowedHosts } = vi.hoisted(() => {
@@ -44,7 +44,13 @@ import { clearLlmsCache, getCachedLlmsArtifacts } from './app/core/llms';
 import { resolveSiteUrl, type FirebaseEnvironmentConfig } from './app/core/site.config';
 import { clearSitemapCache, getCachedSitemapXml } from './app/core/sitemap';
 import { CSP_SCRIPT_HASHES } from './csp-script-hashes';
-import { BUILD_LAST_MOD, CONTENT_SECURITY_POLICY, app, resolveBuildLastMod } from './server';
+import {
+  BUILD_LAST_MOD,
+  CONTENT_SECURITY_POLICY,
+  app,
+  resolveBuildLastMod,
+  resolveStaticCacheControl,
+} from './server';
 import {
   appendVaryHeader,
   isMarkdownNegotiablePath,
@@ -822,5 +828,111 @@ describe('server-markdown negotiation helpers', () => {
     appendVaryHeader(headers, 'Accept');
     appendVaryHeader(headers, 'accept');
     expect(headers.get('vary')).toBe('Accept-Encoding, Accept');
+  });
+});
+
+describe('resolveStaticCacheControl', () => {
+  const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
+  const SEO_STATIC_CACHE = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
+  const posixDistRoot = '/app/dist/web-seo/browser';
+  const windowsDistRoot = 'C:\\app\\dist\\web-seo\\browser';
+
+  function collectFilesRecursively(dir: string): string[] {
+    const files: string[] = [];
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        files.push(...collectFilesRecursively(fullPath));
+      } else if (entry.isFile()) {
+        files.push(fullPath);
+      }
+    }
+    return files;
+  }
+
+  it('applies 1-year immutable caching to hashed root JS/CSS bundles and hashed media/ assets on POSIX and Windows paths', () => {
+    const immutableRelativePaths = [
+      'main-ABCD1234.js',
+      'chunk-9Z8Y7X6W.js',
+      'chunk-BQgBog8s.js',
+      'chunk--LSQKt7H.js',
+      'chunk-5ScDMH_E.js',
+      'chunk-D-0EWUb-.js',
+      'styles-A1B2C3D4.css',
+      'media/font-A1B2C3D4.woff2',
+      'media/icon-ABCD1234.svg',
+      'media/logo-12AB34CD.png',
+      'media/photo-ABCDEF12.jpg',
+      'media/photo-ABCDEF12.jpeg',
+      'media/hero-12345678.webp',
+      'media/banner-99AABBCC.avif',
+      'media/nested/tile-ABCD1234.png',
+    ];
+
+    for (const relPath of immutableRelativePaths) {
+      expect(resolveStaticCacheControl(`${posixDistRoot}/${relPath}`, posixDistRoot), relPath).toBe(
+        IMMUTABLE_CACHE,
+      );
+      expect(
+        resolveStaticCacheControl(
+          `${windowsDistRoot}\\${relPath.replaceAll('/', '\\')}`,
+          windowsDistRoot,
+        ),
+        `win:${relPath}`,
+      ).toBe(IMMUTABLE_CACHE);
+    }
+  });
+
+  it('falls back to SEO_STATIC_CACHE_CONTROL for lowercase hashes, non-root bundles, uppercase-suffixed images/, and paths outside distRoot', () => {
+    const nonImmutablePaths = [
+      `${posixDistRoot}/main-abcd1234.js`,
+      `${posixDistRoot}/styles-AbCd1234.css`,
+      `${posixDistRoot}/media/font-abcd1234.woff2`,
+      `${posixDistRoot}/assets/main-ABCD1234.js`,
+      `${posixDistRoot}/assets/chunk-BQgBog8s.js`,
+      `${posixDistRoot}/images/script-ABCD1234.js`,
+      `${posixDistRoot}/images/og/bairros/santa-ABCD1234.jpg`,
+      `${posixDistRoot}/images/lancamentos/prime-view/piscina-1234ABCD.webp`,
+      `${posixDistRoot}/logo-ABCD1234.svg`,
+      `${posixDistRoot}/favicon.ico`,
+      '/app/dist/web-seo/other/main-ABCD1234.js',
+    ];
+
+    for (const filePath of nonImmutablePaths) {
+      expect(resolveStaticCacheControl(filePath, posixDistRoot), filePath).toBe(SEO_STATIC_CACHE);
+    }
+  });
+
+  it('never applies immutable caching to the 15 previously over-matched public images or any file in apps/web-seo/public', () => {
+    const previouslyMatchedPublicImages = [
+      'images/footer-cobogo-backdrop.svg',
+      'images/lancamentos/brumadinho-165/rooftop-perspectiva-3d-1200w.webp',
+      'images/lancamentos/horizon/espaco-massagem.webp',
+      'images/lancamentos/horizon/piscina-solarium.webp',
+      'images/lancamentos/horizon/sauna-descanso.webp',
+      'images/lancamentos/prime-view/piscina-infantil.webp',
+      'images/lancamentos/prime-view/planta-pcd-49m2.webp',
+      'images/lancamentos/prime-view/praca-esportes.webp',
+      'images/lancamentos/prime-view/quarto-decorado.webp',
+      'images/lancamentos/upside-square/apartamento-decorado.webp',
+      'images/lancamentos/upside-square/home-office-decorado.webp',
+      'images/lancamentos/upside-square/living-2-suites.webp',
+      'images/lancamentos/upside-square/studio-decorado.webp',
+      'images/lancamentos/upside-square/suite-decorado.webp',
+      'images/og/bairros/santa-efigenia.jpg',
+    ];
+
+    const publicDir = resolve(import.meta.dirname, '../public');
+    for (const relPath of previouslyMatchedPublicImages) {
+      const fullPath = join(publicDir, relPath);
+      expect(existsSync(fullPath), relPath).toBe(true);
+      expect(resolveStaticCacheControl(fullPath, publicDir), relPath).toBe(SEO_STATIC_CACHE);
+    }
+
+    const allPublicFiles = collectFilesRecursively(publicDir);
+    expect(allPublicFiles.length).toBeGreaterThanOrEqual(previouslyMatchedPublicImages.length);
+    for (const fullPath of allPublicFiles) {
+      expect(resolveStaticCacheControl(fullPath, publicDir), fullPath).toBe(SEO_STATIC_CACHE);
+    }
   });
 });
