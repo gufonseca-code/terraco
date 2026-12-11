@@ -24,10 +24,10 @@
     "firestore:seed:emulator": "node scripts/migrate-launches-to-firestore.mjs --emulator"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
-    "@types/node": "^24",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26",
     "firebase-admin": "^14.5.1",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.2"
   },
   "allowScripts": {
