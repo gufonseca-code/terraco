@@ -1,12 +1,15 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   afterNextRender,
+  afterRenderEffect,
   computed,
   effect,
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { LaunchComparisonTableComponent } from '../components/launches/launch-comparison-table.component';
@@ -15,6 +18,7 @@ import {
   BreadcrumbComponent,
   type BreadcrumbItem,
 } from '../components/shared/breadcrumb.component';
+import { focusAdjacentOrFallback, getPageFocusFallback } from '../components/shared/dialog.utils';
 import { M3ButtonDirective } from '../components/shared/m3-tactile.directives';
 import { ShareButtonComponent } from '../components/shared/share-button.component';
 import { TerracoIconComponent } from '../components/shared/terraco-icon.component';
@@ -62,7 +66,14 @@ export class CompararPageComponent {
   readonly maxComparisonSlugs = MAX_COMPARISON_SLUGS;
   readonly selectedPickerSlug = signal('');
 
+  private readonly comparisonTableRef = viewChild(LaunchComparisonTableComponent);
+  private readonly emptyPickerSelectRef =
+    viewChild<ElementRef<HTMLSelectElement>>('emptyPickerSelect');
+  private readonly emptyCatalogLinkRef =
+    viewChild<ElementRef<HTMLAnchorElement>>('emptyCatalogLink');
+
   private readonly browserReady = signal(false);
+  private pendingRemoval: { readonly slug: string; readonly index: number } | null = null;
 
   readonly breadcrumbs: readonly BreadcrumbItem[] = [
     { label: 'Início', route: '/' },
@@ -166,6 +177,31 @@ export class CompararPageComponent {
     effect(() => {
       this.seoService.updateComparisonMeta(this.launches(), this.requestedSlugs());
     });
+
+    afterRenderEffect({
+      write: () => {
+        const currentLaunches = this.launches();
+        const comparisonTable = this.comparisonTableRef();
+        const emptyPickerSelect = this.emptyPickerSelectRef()?.nativeElement ?? null;
+        const emptyCatalogLink = this.emptyCatalogLinkRef()?.nativeElement ?? null;
+
+        const pending = this.pendingRemoval;
+        if (!pending) {
+          return;
+        }
+
+        if (currentLaunches.some((launch) => launch.slug === pending.slug)) {
+          return;
+        }
+
+        this.pendingRemoval = null;
+        focusAdjacentOrFallback(
+          comparisonTable?.getRemoveButtonElements() ?? [],
+          pending.index,
+          emptyPickerSelect ?? emptyCatalogLink ?? getPageFocusFallback(),
+        );
+      },
+    });
   }
 
   saveAllToFavorites(): void {
@@ -214,9 +250,10 @@ export class CompararPageComponent {
     });
   }
 
-  onRemoveLaunch(slug: string): void {
+  onRemoveLaunch(slug: string, index?: number): void {
     const current = this.launches();
-    const removed = current.find((launch) => launch.slug === slug);
+    const removedIndex = current.findIndex((launch) => launch.slug === slug);
+    const removed = removedIndex >= 0 ? current[removedIndex] : undefined;
     const remainingSlugs = current
       .filter((launch) => launch.slug !== slug)
       .map((launch) => launch.slug);
@@ -225,10 +262,32 @@ export class CompararPageComponent {
       this.liveAnnouncer.announce(`${removed.nome} removido do comparativo.`);
     }
 
-    void this.router.navigate(['/comparar'], {
-      queryParams:
-        remainingSlugs.length > 0 ? { [COMPARISON_QUERY_PARAM]: remainingSlugs.join(',') } : {},
-      replaceUrl: true,
-    });
+    const pending =
+      removed !== undefined
+        ? {
+            slug,
+            index: typeof index === 'number' && index >= 0 ? index : Math.max(0, removedIndex),
+          }
+        : null;
+    this.pendingRemoval = pending;
+
+    void Promise.resolve(
+      this.router.navigate(['/comparar'], {
+        queryParams:
+          remainingSlugs.length > 0 ? { [COMPARISON_QUERY_PARAM]: remainingSlugs.join(',') } : {},
+        replaceUrl: true,
+      }),
+    ).then(
+      (navigated) => {
+        if (navigated === false && pending && this.pendingRemoval === pending) {
+          this.pendingRemoval = null;
+        }
+      },
+      () => {
+        if (pending && this.pendingRemoval === pending) {
+          this.pendingRemoval = null;
+        }
+      },
+    );
   }
 }

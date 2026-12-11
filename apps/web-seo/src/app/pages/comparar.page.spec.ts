@@ -227,4 +227,188 @@ describe('CompararPageComponent', () => {
     fixture.componentInstance.onAddLaunch('launch-7');
     expect(navigateSpy).not.toHaveBeenCalled();
   });
+
+  it('moves focus to the next remove button when removing the first launch', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+
+    const fixture = TestBed.createComponent(CompararPageComponent);
+    fixture.componentRef.setInput('comparar', 'prime-view,horizon,brumadinho-165');
+    fixture.componentRef.setInput('comparisonLaunches', [primeView, horizon, brumadinho]);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const firstRemoveButton = host.querySelector(
+      `button[aria-label="Remover ${primeView.nome} do comparativo"]`,
+    ) as HTMLButtonElement;
+    firstRemoveButton.focus();
+    firstRemoveButton.click();
+
+    fixture.componentRef.setInput('comparar', 'horizon,brumadinho-165');
+    fixture.componentRef.setInput('comparisonLaunches', [horizon, brumadinho]);
+    await fixture.whenStable();
+
+    const nextRemoveButton = host.querySelector(
+      `button[aria-label="Remover ${horizon.nome} do comparativo"]`,
+    ) as HTMLButtonElement;
+    expect(document.activeElement).toBe(nextRemoveButton);
+  });
+
+  it('moves focus to the previous remove button when removing the last launch in a multi-item list', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(CompararPageComponent);
+    fixture.componentRef.setInput('comparar', 'prime-view,horizon');
+    fixture.componentRef.setInput('comparisonLaunches', [primeView, horizon]);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const lastRemoveButton = host.querySelector(
+      `button[aria-label="Remover ${horizon.nome} do comparativo"]`,
+    ) as HTMLButtonElement;
+    lastRemoveButton.focus();
+    lastRemoveButton.click();
+
+    fixture.componentRef.setInput('comparar', 'prime-view');
+    fixture.componentRef.setInput('comparisonLaunches', [primeView]);
+    await fixture.whenStable();
+
+    const previousRemoveButton = host.querySelector(
+      `button[aria-label="Remover ${primeView.nome} do comparativo"]`,
+    ) as HTMLButtonElement;
+    expect(document.activeElement).toBe(previousRemoveButton);
+  });
+
+  it('moves focus to the empty-state picker when removing the final launch and catalog items exist', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const catalogSummaries = LANCAMENTOS.map((item) => toLancamentoSummary(item));
+
+    const fixture = TestBed.createComponent(CompararPageComponent);
+    fixture.componentRef.setInput('comparar', 'prime-view');
+    fixture.componentRef.setInput('comparisonLaunches', [primeView]);
+    fixture.componentRef.setInput('lancamentos', catalogSummaries);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const removeButton = host.querySelector(
+      `button[aria-label="Remover ${primeView.nome} do comparativo"]`,
+    ) as HTMLButtonElement;
+    removeButton.focus();
+    removeButton.click();
+
+    fixture.componentRef.setInput('comparar', undefined);
+    fixture.componentRef.setInput('comparisonLaunches', []);
+    await fixture.whenStable();
+
+    const emptyPickerSelect = host.querySelector(
+      '#comparar-empty-picker-select',
+    ) as HTMLSelectElement | null;
+    expect(emptyPickerSelect).not.toBeNull();
+    expect(document.activeElement).toBe(emptyPickerSelect);
+  });
+
+  it('moves focus to the empty-state catalog link when removing the final launch without picker options', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(CompararPageComponent);
+    fixture.componentRef.setInput('comparar', 'prime-view');
+    fixture.componentRef.setInput('comparisonLaunches', [primeView]);
+    fixture.componentRef.setInput('lancamentos', []);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const removeButton = host.querySelector(
+      `button[aria-label="Remover ${primeView.nome} do comparativo"]`,
+    ) as HTMLButtonElement;
+    removeButton.focus();
+    removeButton.click();
+
+    fixture.componentRef.setInput('comparar', undefined);
+    fixture.componentRef.setInput('comparisonLaunches', []);
+    await fixture.whenStable();
+
+    const catalogLink = host.querySelector(
+      '[data-testid="comparar-empty-catalog-link"]',
+    ) as HTMLAnchorElement | null;
+    expect(catalogLink).not.toBeNull();
+    expect(document.activeElement).toBe(catalogLink);
+  });
+
+  it('clears pending removal focus state if router navigation is cancelled or rejects', async () => {
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(false);
+
+    const fixture = TestBed.createComponent(CompararPageComponent);
+    fixture.componentRef.setInput('comparar', 'prime-view,horizon');
+    fixture.componentRef.setInput('comparisonLaunches', [primeView, horizon]);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const saveButton = host.querySelector(
+      '[data-testid="comparar-save-favorites"]',
+    ) as HTMLButtonElement;
+    const firstRemoveButton = host.querySelector(
+      `button[aria-label="Remover ${primeView.nome} do comparativo"]`,
+    ) as HTMLButtonElement;
+
+    firstRemoveButton.click();
+    await Promise.resolve();
+    saveButton.focus();
+
+    fixture.componentRef.setInput('comparar', 'horizon');
+    fixture.componentRef.setInput('comparisonLaunches', [horizon]);
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(saveButton);
+
+    navigateSpy.mockRejectedValueOnce(new Error('Navigation failed'));
+    const lastRemoveButton = host.querySelector(
+      `button[aria-label="Remover ${horizon.nome} do comparativo"]`,
+    ) as HTMLButtonElement;
+    lastRemoveButton.click();
+    await Promise.resolve();
+    saveButton.focus();
+
+    fixture.componentRef.setInput('comparar', undefined);
+    fixture.componentRef.setInput('comparisonLaunches', []);
+    await fixture.whenStable();
+
+    const emptyCatalogLink = host.querySelector(
+      '[data-testid="comparar-empty-catalog-link"]',
+    ) as HTMLAnchorElement | null;
+    expect(document.activeElement).not.toBe(emptyCatalogLink);
+  });
+
+  it('preserves global :focus-visible outlines on both comparison launch pickers', async () => {
+    const catalogSummaries = LANCAMENTOS.map((item) => toLancamentoSummary(item));
+
+    const fixture = TestBed.createComponent(CompararPageComponent);
+    fixture.componentRef.setInput('comparar', 'prime-view');
+    fixture.componentRef.setInput('comparisonLaunches', [primeView]);
+    fixture.componentRef.setInput('lancamentos', catalogSummaries);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const inlinePicker = host.querySelector(
+      '#comparar-inline-picker-select',
+    ) as HTMLSelectElement | null;
+    expect(inlinePicker).not.toBeNull();
+    expect(inlinePicker?.classList.contains('focus:outline-none')).toBe(false);
+    expect(inlinePicker?.classList.contains('focus:border-brand')).toBe(true);
+
+    fixture.componentRef.setInput('comparar', undefined);
+    fixture.componentRef.setInput('comparisonLaunches', []);
+    await fixture.whenStable();
+
+    const emptyPicker = host.querySelector(
+      '#comparar-empty-picker-select',
+    ) as HTMLSelectElement | null;
+    expect(emptyPicker).not.toBeNull();
+    expect(emptyPicker?.classList.contains('focus:outline-none')).toBe(false);
+    expect(emptyPicker?.classList.contains('focus:border-brand')).toBe(true);
+  });
 });

@@ -109,11 +109,12 @@
                   Escolher empreendimento
                 </label>
                 <select
+                  #emptyPickerSelect
                   id="comparar-empty-picker-select"
                   data-testid="comparar-empty-picker-select"
                   [value]="selectedPickerSlug()"
                   (change)="onPickerSelectionChange($event)"
-                  class="type-ui-meta mt-1.5 min-h-[44px] w-full rounded-sm border border-border-subtle bg-canvas px-3 text-ink focus:border-brand focus:outline-none"
+                  class="type-ui-meta mt-1.5 min-h-[44px] w-full rounded-sm border border-border-subtle bg-canvas px-3 text-ink focus:border-brand"
                 >
                   <option value="">Selecione um lançamento em BH</option>
                   @for (launch of availableLaunches(); track launch.slug) {
@@ -139,6 +140,7 @@
 
           <div class="mt-6 flex flex-wrap items-center gap-3">
             <a
+              #emptyCatalogLink
               routerLink="/lancamentos"
               appM3Button
               [variant]="showInlinePicker() ? 'tonal' : 'primary'"
@@ -179,7 +181,7 @@
                 data-testid="comparar-inline-picker-select"
                 [value]="selectedPickerSlug()"
                 (change)="onPickerSelectionChange($event)"
-                class="type-ui-meta min-h-[44px] w-full rounded-sm border border-border-subtle bg-canvas px-3 text-ink focus:border-brand focus:outline-none sm:w-72"
+                class="type-ui-meta min-h-[44px] w-full rounded-sm border border-border-subtle bg-canvas px-3 text-ink focus:border-brand sm:w-72"
               >
                 <option value="">Selecione outro lançamento</option>
                 @for (launch of availableLaunches(); track launch.slug) {
@@ -208,7 +210,7 @@
             [launches]="launches()"
             stickyBgClass="bg-canvas"
             removeAriaSuffix="do comparativo"
-            (removeRequested)="onRemoveLaunch($event.slug)"
+            (removeRequested)="onRemoveLaunch($event.slug, $event.index)"
           />
         </div>
       </div>
