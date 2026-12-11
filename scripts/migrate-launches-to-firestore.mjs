@@ -17,13 +17,10 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, '..');
+const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 
 const CATALOG_PATH = path.join(ROOT_DIR, 'scripts/seed-launches.json');
 const BAIRROS_PATH = path.join(ROOT_DIR, 'scripts/seed-bairros.json');
