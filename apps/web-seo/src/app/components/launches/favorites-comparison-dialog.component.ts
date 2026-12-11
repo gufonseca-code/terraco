@@ -72,11 +72,20 @@ export class FavoritesComparisonDialogComponent {
 
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
   private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
+  private readonly prevMobilePairButtonRef =
+    viewChild<ElementRef<HTMLButtonElement>>('prevMobilePairButton');
+  private readonly nextMobilePairButtonRef =
+    viewChild<ElementRef<HTMLButtonElement>>('nextMobilePairButton');
   private readonly removeButtons = viewChildren<ElementRef<HTMLButtonElement>>('removeButton');
   private readonly comparisonTableRef = viewChild(LaunchComparisonTableComponent);
 
   readonly isMobileViewport = signal(false);
   readonly savedCount = computed(() => this.savedLaunches().length);
+
+  readonly activeStatusMessage = linkedSignal({
+    source: () => ({ status: this.statusMessage(), isOpen: this.isOpen() }),
+    computation: ({ status, isOpen }) => (isOpen ? status : ''),
+  });
 
   readonly mobileStartIndex = linkedSignal<number, number>({
     source: () => this.savedLaunches().length,
@@ -124,6 +133,7 @@ export class FavoritesComparisonDialogComponent {
 
   private wasDialogOpen = false;
   private pendingRemovalIndex: number | null = null;
+  private pendingPaginationFocus: 'prev' | 'next' | null = null;
   private exitCleanupTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -136,9 +146,13 @@ export class FavoritesComparisonDialogComponent {
         const shouldOpen = this.isOpen() && savedCount > 0;
         const fallbackTarget = this.fallbackFocusTarget();
         const closeButton = this.closeButtonRef()?.nativeElement ?? null;
+        const prevMobilePairButton = this.prevMobilePairButtonRef()?.nativeElement ?? null;
+        const nextMobilePairButton = this.nextMobilePairButtonRef()?.nativeElement ?? null;
         const removeButtons = this.isMobileViewport()
           ? this.removeButtons().map((ref) => ref.nativeElement)
           : (this.comparisonTableRef()?.getRemoveButtonElements() ?? []);
+        // Track mobileStartIndex so boundary pagination focus runs after the view updates.
+        this.mobileStartIndex();
 
         if (shouldOpen) {
           this.clearExitCleanupTimer();
@@ -151,11 +165,20 @@ export class FavoritesComparisonDialogComponent {
           if (this.pendingRemovalIndex !== null) {
             const removedIndex = this.pendingRemovalIndex;
             this.pendingRemovalIndex = null;
+            this.pendingPaginationFocus = null;
             focusAdjacentOrFallback(
               removeButtons,
               removedIndex,
               closeButton ?? getPageFocusFallback(),
             );
+          } else if (this.pendingPaginationFocus !== null) {
+            const targetDirection = this.pendingPaginationFocus;
+            this.pendingPaginationFocus = null;
+            const targetButton =
+              targetDirection === 'prev' ? prevMobilePairButton : nextMobilePairButton;
+            restoreFocus(targetButton, closeButton ?? getPageFocusFallback(), {
+              preventScroll: true,
+            });
           }
           return;
         }
@@ -167,6 +190,7 @@ export class FavoritesComparisonDialogComponent {
         if (this.wasDialogOpen) {
           this.wasDialogOpen = false;
           this.pendingRemovalIndex = null;
+          this.pendingPaginationFocus = null;
           const opener = this.openerElement();
 
           if (savedCount > 0) {
@@ -216,12 +240,43 @@ export class FavoritesComparisonDialogComponent {
   }
 
   prevMobilePair(): void {
-    this.mobileStartIndex.update((index) => Math.max(0, index - 1));
+    const current = this.mobileStartIndex();
+    const next = Math.max(0, current - 1);
+    if (next === current) {
+      return;
+    }
+
+    const prevButton = this.prevMobilePairButtonRef()?.nativeElement ?? null;
+    if (prevButton && this.document.activeElement === prevButton && next === 0) {
+      this.pendingPaginationFocus = 'next';
+    }
+
+    this.mobileStartIndex.set(next);
+    this.announceMobileRangeChange();
   }
 
   nextMobilePair(): void {
+    const current = this.mobileStartIndex();
     const maxStart = Math.max(0, this.savedCount() - 2);
-    this.mobileStartIndex.update((index) => Math.min(maxStart, index + 1));
+    const next = Math.min(maxStart, current + 1);
+    if (next === current) {
+      return;
+    }
+
+    const nextButton = this.nextMobilePairButtonRef()?.nativeElement ?? null;
+    if (nextButton && this.document.activeElement === nextButton && next >= maxStart) {
+      this.pendingPaginationFocus = 'prev';
+    }
+
+    this.mobileStartIndex.set(next);
+    this.announceMobileRangeChange();
+  }
+
+  private announceMobileRangeChange(): void {
+    const names = this.displayedMobileLaunches()
+      .map((launch) => launch.nome)
+      .join(', ');
+    this.activeStatusMessage.set(`Comparando ${this.mobileRangeLabel()}: ${names}.`);
   }
 
   isSlugHydrating(slug: string): boolean {

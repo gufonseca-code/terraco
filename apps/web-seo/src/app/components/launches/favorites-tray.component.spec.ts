@@ -655,11 +655,24 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
     await fixture.whenStable();
 
     expect(dialog.querySelector('table')).toBeNull();
-    expect(dialog.querySelector('[data-testid="mobile-comparison-matrix"]')).not.toBeNull();
+    const matrix = dialog.querySelector('[data-testid="mobile-comparison-matrix"]');
+    expect(matrix).not.toBeNull();
+    expect(matrix?.getAttribute('role')).toBe('table');
+    expect(matrix?.getAttribute('aria-labelledby')).toBe('favorites-dialog-title');
+    expect(matrix?.querySelectorAll('[role="rowgroup"]').length).toBe(2);
     expect(dialog.querySelector('[data-testid="mobile-comparison-pagination"]')).toBeNull();
+
     const singleHeaders = dialog.querySelector('[data-testid="mobile-comparison-headers"]');
+    expect(singleHeaders?.getAttribute('role')).toBe('row');
     expect(singleHeaders?.classList.contains('grid-cols-1')).toBe(true);
     expect(singleHeaders?.classList.contains('grid-cols-2')).toBe(false);
+    expect(singleHeaders?.querySelectorAll('[role="columnheader"]').length).toBe(2);
+    expect(singleHeaders?.querySelector('[role="columnheader"].sr-only')?.textContent?.trim()).toBe(
+      'Especificação',
+    );
+    expect(singleHeaders?.querySelectorAll('h3 a').length).toBe(1);
+    expect(matrix?.querySelectorAll('[role="rowheader"]').length).toBeGreaterThanOrEqual(8);
+    expect(matrix?.querySelectorAll('[role="cell"]').length).toBeGreaterThanOrEqual(8);
 
     // 2 launches -> two equal columns, no pagination
     favoritesService.toggle('upside-square');
@@ -667,20 +680,30 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
     expect(dialog.querySelector('[data-testid="mobile-comparison-pagination"]')).toBeNull();
     const pairHeaders = dialog.querySelector('[data-testid="mobile-comparison-headers"]');
     expect(pairHeaders?.classList.contains('grid-cols-2')).toBe(true);
+    expect(pairHeaders?.querySelectorAll('[role="columnheader"]').length).toBe(3);
+    expect(pairHeaders?.querySelectorAll('h3 a').length).toBe(2);
     expect(pairHeaders?.textContent).toContain('Prime View');
     expect(pairHeaders?.textContent).toContain('Upside Square');
 
-    // 3 launches -> pair pagination controls appear and advance to launches 2–3
+    // 3 launches -> pair pagination controls appear, preserve focus at boundaries, and announce range
     favoritesService.toggle('horizon');
     await fixture.whenStable();
     const pagination = dialog.querySelector('[data-testid="mobile-comparison-pagination"]');
+    const statusRegion = dialog.querySelector('[data-testid="favorites-dialog-status"]');
     expect(pagination).not.toBeNull();
     expect(pagination?.textContent).toContain('1–2 de 3');
 
+    const prevBtn = pagination?.querySelector<HTMLButtonElement>(
+      'button[aria-label="Ver par anterior de lançamentos"]',
+    );
     const nextBtn = pagination?.querySelector<HTMLButtonElement>(
       'button[aria-label="Ver próximo par de lançamentos"]',
     );
+    expect(prevBtn?.disabled).toBe(true);
     expect(nextBtn?.disabled).toBe(false);
+
+    nextBtn?.focus();
+    expect(document.activeElement).toBe(nextBtn);
     nextBtn?.click();
     await fixture.whenStable();
 
@@ -688,6 +711,34 @@ describe('FavoritesTrayComponent mobile tray, consent deferral, and hydration sk
     expect(pairHeaders?.textContent).toContain('Upside Square');
     expect(pairHeaders?.textContent).toContain('Horizon');
     expect(pairHeaders?.textContent).not.toContain('Prime View');
+    expect(nextBtn?.disabled).toBe(true);
+    expect(prevBtn?.disabled).toBe(false);
+    expect(document.activeElement).toBe(prevBtn);
+    expect(statusRegion?.textContent?.trim()).toBe('Comparando 2–3 de 3: Upside Square, Horizon.');
+
+    prevBtn?.click();
+    await fixture.whenStable();
+
+    expect(pagination?.textContent).toContain('1–2 de 3');
+    expect(prevBtn?.disabled).toBe(true);
+    expect(nextBtn?.disabled).toBe(false);
+    expect(document.activeElement).toBe(nextBtn);
+    expect(statusRegion?.textContent?.trim()).toBe(
+      'Comparando 1–2 de 3: Prime View, Upside Square.',
+    );
+
+    // Removing a launch after pagination lets parent statusMessage take priority
+    const removeFirstBtn = pairHeaders?.querySelector<HTMLButtonElement>(
+      'button[aria-label="Remover Prime View dos salvos"]',
+    );
+    expect(removeFirstBtn).not.toBeNull();
+    removeFirstBtn?.click();
+    await fixture.whenStable();
+
+    expect(dialog.querySelector('[data-testid="mobile-comparison-pagination"]')).toBeNull();
+    expect(statusRegion?.textContent?.trim()).toBe(
+      'Prime View removido dos salvos. 2 lançamentos salvos.',
+    );
   });
 
   it('shows hydration skeletons for Condições especiais and Principais diferenciais without flashing Sob consulta before loadBySlugs settles', async () => {
