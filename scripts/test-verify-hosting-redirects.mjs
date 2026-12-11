@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { ROOT_DIR } from './lib/script-utils.mjs';
+import { ROOT_DIR } from './lib/node-utils.mjs';
 import {
   DEFAULT_CANONICAL_ORIGIN,
   DEFAULT_ORIGINS,
@@ -255,6 +255,60 @@ describe('verify-hosting-redirects', () => {
       redirectPattern.test('/__/auth/handler'),
       false,
       'redirect regex must exclude Firebase /__/ reserved auth paths',
+    );
+  });
+
+  it('consolidates hosting:web-seo deployment into deploy-hosting-redirects.yml with OIDC WIF and drift issue tracking', () => {
+    const firebaseDeployWorkflow = readFileSync(
+      path.join(ROOT_DIR, '.github/workflows/firebase-deploy.yml'),
+      'utf8',
+    );
+    const deployHostingRedirectsWorkflow = readFileSync(
+      path.join(ROOT_DIR, '.github/workflows/deploy-hosting-redirects.yml'),
+      'utf8',
+    );
+    const checkHostingRedirectsWorkflow = readFileSync(
+      path.join(ROOT_DIR, '.github/workflows/check-hosting-redirects.yml'),
+      'utf8',
+    );
+
+    assert.equal(
+      firebaseDeployWorkflow.includes('hosting:web-seo'),
+      false,
+      'firebase-deploy.yml must not deploy hosting:web-seo',
+    );
+    assert.equal(
+      firebaseDeployWorkflow.includes('apps/web-seo'),
+      false,
+      'firebase-deploy.yml must not build apps/web-seo',
+    );
+    assert.equal(
+      firebaseDeployWorkflow.includes('roles/firebasehosting.admin'),
+      false,
+      'firebase-deploy.yml must not require roles/firebasehosting.admin',
+    );
+
+    assert.ok(
+      deployHostingRedirectsWorkflow.includes('GCP_WORKLOAD_IDENTITY_PROVIDER') &&
+        deployHostingRedirectsWorkflow.includes('GCP_HOSTING_DEPLOY_SERVICE_ACCOUNT'),
+      'deploy-hosting-redirects.yml must authenticate via OIDC WIF variables',
+    );
+    assert.ok(
+      deployHostingRedirectsWorkflow.includes('deploy --only hosting:web-seo'),
+      'deploy-hosting-redirects.yml must be the single workflow deploying hosting:web-seo',
+    );
+    assert.ok(
+      deployHostingRedirectsWorkflow.includes('scripts/verify-hosting-redirects.mjs'),
+      'deploy-hosting-redirects.yml must verify live redirects immediately after deploy',
+    );
+
+    assert.ok(
+      checkHostingRedirectsWorkflow.includes('issues: write'),
+      'check-hosting-redirects.yml must grant issues: write for drift tracking',
+    );
+    assert.ok(
+      checkHostingRedirectsWorkflow.includes('scripts/report-hosting-redirect-drift.mjs'),
+      'check-hosting-redirects.yml must report drift failures via tracking issues',
     );
   });
 });

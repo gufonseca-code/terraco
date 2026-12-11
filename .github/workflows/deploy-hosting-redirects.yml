@@ -66,6 +66,9 @@ jobs:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TERRACO_A5FF7 }}
           create_credentials_file: true
 
+      - name: Verify Hosting redirect configuration and guardrails
+        run: node --test scripts/test-verify-hosting-redirects.mjs
+
       - name: Deploy Firebase Hosting web-seo redirect config
         run: npx -y firebase-tools@15.38.1 deploy --only hosting:web-seo --project terraco-a5ff7 --non-interactive
 

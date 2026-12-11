@@ -20,8 +20,10 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 .
 ├── .github/
 │   └── workflows/
-│       ├── e2e.yml                # GitHub Actions CI: lint, build, unit, firebase-rules, e2e & informational lighthouse jobs
-│       └── firebase-deploy.yml    # OIDC WIF auto-deploy for Firebase rules, indexes & hosting on main
+│       ├── deploy-hosting-redirects.yml  # Single OIDC WIF workflow for hosting:web-seo mirror redirects
+│       ├── check-hosting-redirects.yml   # Scheduled live mirror redirect drift & production parity monitor
+│       ├── e2e.yml                       # GitHub Actions CI: lint, build, unit, firebase-rules, e2e & informational lighthouse jobs
+│       └── firebase-deploy.yml           # OIDC WIF auto-deploy for Firestore rules/indexes & Storage rules on main
 ├── firebase.json                  # App Hosting (terraco), Multi-site Hosting & Emulator Suite
 ├── .firebaserc                    # Firebase project (terraco-a5ff7) & hosting targets
 ├── playwright.config.ts           # Builds & launches the Angular SSR server for E2E verification
@@ -139,5 +141,5 @@ PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
 ### Firebase Security Rules & Automated Deployment
 
 - **Pull Request Gate (`.github/workflows/e2e.yml`):** The `firebase-rules` job validates `firestore.indexes.json`, `firebase.json`, and `.firebaserc` (`npm run validate:firebase-config`) and runs Firestore + Storage rules unit tests (`npm run test:rules`) against the local Firebase Emulator Suite (`firebase-tools@15.38.1`).
-- **Production Auto-Deploy (`.github/workflows/firebase-deploy.yml`):** Pushes to `main` touching `firestore.rules`, `storage.rules`, `firestore.indexes.json`, or `firebase.json` (plus manual `workflow_dispatch` runs with a fixed target choice) re-run rules validation, authenticate to `terraco-a5ff7` via Google Cloud OIDC Workload Identity Federation (`GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_FIREBASE_DEPLOY_SERVICE_ACCOUNT`, zero stored keys), build `apps/web-seo` when `firebase.json` changes, and deploy only the affected Firebase targets.
-- **Classic Hosting Mirror Redirects (`.github/workflows/deploy-hosting-redirects.yml`, `.github/workflows/check-hosting-redirects.yml`):** Deploys `hosting:web-seo` (`infra/hosting-redirect`) to `terraco-a5ff7` on pushes to `main` or `workflow_dispatch` and probes both mirror domains (`terraco-a5ff7.web.app` and `terraco-a5ff7.firebaseapp.com`) every 6 hours for HTTP 301 redirects and `X-Robots-Tag: noindex, nofollow`. When CI is unavailable, run `npm run deploy:hosting-redirects` as a manual fallback.
+- **Production Rules & Indexes Auto-Deploy (`.github/workflows/firebase-deploy.yml`):** Pushes to `main` touching `firestore.rules`, `storage.rules`, or `firestore.indexes.json` (plus manual `workflow_dispatch` runs with a fixed target choice) re-run rules validation, authenticate to `terraco-a5ff7` via Google Cloud OIDC Workload Identity Federation (`GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_FIREBASE_DEPLOY_SERVICE_ACCOUNT`, zero stored keys), and deploy only the affected Firestore and Storage targets.
+- **Classic Hosting Mirror Redirects (`.github/workflows/deploy-hosting-redirects.yml`, `.github/workflows/check-hosting-redirects.yml`):** Single workflow deploying `hosting:web-seo` (`infra/hosting-redirect`) to `terraco-a5ff7` via OIDC Workload Identity Federation (`GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_HOSTING_DEPLOY_SERVICE_ACCOUNT`, provisioned with `./infra/setup-hosting-wif.sh --set-gh-vars` using least-privilege `roles/firebasehosting.admin`) on pushes to `main` or `workflow_dispatch`, followed by live redirect verification. Every 6 hours, `check-hosting-redirects.yml` probes both mirror domains (`terraco-a5ff7.web.app` and `terraco-a5ff7.firebaseapp.com`) for HTTP 301 redirects and `X-Robots-Tag: noindex, nofollow`, creating/updating a GitHub tracking issue on drift failures and auto-closing it on recovery. When CI is unavailable, run `npm run deploy:hosting-redirects` as a manual fallback.

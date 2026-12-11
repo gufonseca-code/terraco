@@ -22,6 +22,9 @@ jobs:
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -30,7 +33,26 @@ jobs:
           node-version: 24
 
       - name: Probe live Firebase Hosting mirrors for 301 redirects and X-Robots-Tag
-        run: node scripts/verify-hosting-redirects.mjs --retries 2 --retry-delay-ms 3000
+        id: probe
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node scripts/verify-hosting-redirects.mjs --retries 3 --retry-delay-ms 5000 2>&1 | tee /tmp/hosting-redirects-probe.log
+
+      - name: Create, update, or close drift tracking issue
+        if: ${{ steps.probe.outcome == 'failure' || steps.probe.outcome == 'success' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PROBE_OUTCOME: ${{ steps.probe.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
+          LOG_FILE: /tmp/hosting-redirects-probe.log
+        run: node scripts/report-hosting-redirect-drift.mjs
+
+      - name: Fail job when live mirror redirects drift
+        if: ${{ steps.probe.outcome != 'success' }}
+        run: exit 1
 
   verify-live-production:
     name: Verify Live Production Parity (meuterraco.com.br)
