@@ -15,8 +15,8 @@ import {
   calculateShortStayRental,
   formatCompactThousandBRL,
   formatDecimalPtBr,
-  formatShortStayRentalAnnouncement,
 } from './launch-simulator.calculations';
+import { formatShortStayRentalAnnouncement } from './launch-simulator.messages';
 import { GlossaryTermComponent } from './glossary-term.component';
 import { extractGlossaryTermsFromText } from './launch-simulator.glossary';
 

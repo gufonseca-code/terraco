@@ -20,6 +20,7 @@ import { type FilterRelaxationKey } from './launch-explorer-recovery.helpers';
 export * from './launch-explorer-neighborhood.helpers';
 export * from './launch-explorer-presets.helpers';
 export * from './launch-explorer-recovery.helpers';
+export * from './launch-explorer-search.helpers';
 export * from './launch-explorer-sync.helpers';
 
 export type ExplorerViewMode = 'lista' | 'mapa';

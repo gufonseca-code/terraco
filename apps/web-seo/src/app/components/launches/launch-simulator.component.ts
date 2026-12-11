@@ -28,18 +28,20 @@ import {
   calculateDirectFlow,
   calculateShortStayRental,
   clampPropertyValue,
-  formatBankFinancingAnnouncement,
-  formatDirectFlowAnnouncement,
   formatDirectInccRateLabel,
   formatDirectTermSummary,
   formatPercentPtBr,
-  formatShortStayRentalAnnouncement,
   resolveDirectPlanConfig,
   resolveInitialPropertyValue,
   type DirectPlanType,
   type KeysBalanceHandoff,
   type SimulatorMode,
 } from './launch-simulator.calculations';
+import {
+  formatBankFinancingAnnouncement,
+  formatDirectFlowAnnouncement,
+  formatShortStayRentalAnnouncement,
+} from './launch-simulator.messages';
 
 @Component({
   selector: 'app-launch-simulator',

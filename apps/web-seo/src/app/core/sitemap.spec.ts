@@ -234,10 +234,14 @@ describe('generateSitemapXml', () => {
 
     expect(serverLaunchesReader.loadList).toHaveBeenCalledTimes(1);
     expect(serverBairrosReader.loadList).toHaveBeenCalledTimes(1);
+    // Empty launches fall back to static LANCAMENTOS (updatedAt 2026-12-10), which
+    // outrank the remote bairro date for the home and /lancamentos hubs.
     expect(xml).toContain(
-      '<loc>https://meuterraco.com.br</loc>\n    <lastmod>2026-12-01</lastmod>',
+      '<loc>https://meuterraco.com.br</loc>\n    <lastmod>2026-12-10</lastmod>',
     );
-    expect(xml).toContain('<loc>https://meuterraco.com.br/lancamentos</loc>\n  </url>');
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br/lancamentos</loc>\n    <lastmod>2026-12-10</lastmod>',
+    );
     expect(xml).toContain(
       '<loc>https://meuterraco.com.br/bairros</loc>\n    <lastmod>2026-12-01</lastmod>',
     );
@@ -262,8 +266,17 @@ describe('generateSitemapXml', () => {
       defaultLastMod: '2026-12-05',
     });
 
+    // Content-derived dates outrank the explicit default: empty readers fall back
+    // to static LANCAMENTOS (updatedAt 2026-12-10) for the home and /lancamentos
+    // hubs, while the default still applies where no content date exists.
     expect(xml).toContain(
-      '<loc>https://meuterraco.com.br</loc>\n    <lastmod>2026-12-05</lastmod>',
+      '<loc>https://meuterraco.com.br</loc>\n    <lastmod>2026-12-10</lastmod>',
+    );
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br/lancamentos</loc>\n    <lastmod>2026-12-10</lastmod>',
+    );
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br/bairros</loc>\n    <lastmod>2026-12-05</lastmod>',
     );
   });
 
@@ -283,8 +296,15 @@ describe('generateSitemapXml', () => {
     });
 
     expect(serverBairrosReader.loadList).toHaveBeenCalledTimes(1);
-    expect(xml).toContain('<loc>https://meuterraco.com.br</loc>\n  </url>');
-    expect(xml).toContain('<loc>https://meuterraco.com.br/lancamentos</loc>\n  </url>');
+    // Empty launches fall back to static LANCAMENTOS (updatedAt 2026-12-10), so
+    // the home, /lancamentos and launch detail routes carry that date; undated
+    // static bairros still omit <lastmod>.
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br</loc>\n    <lastmod>2026-12-10</lastmod>',
+    );
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br/lancamentos</loc>\n    <lastmod>2026-12-10</lastmod>',
+    );
     expect(xml).toContain('<loc>https://meuterraco.com.br/bairros</loc>\n  </url>');
     expect(xml).toContain('<loc>https://meuterraco.com.br/bairros/estoril</loc>\n  </url>');
     expect(xml).toContain(
@@ -294,6 +314,15 @@ describe('generateSitemapXml', () => {
       `<loc>https://meuterraco.com.br/termos</loc>\n    <lastmod>${LEGAL_REVISIONS.termos.lastMod}</lastmod>`,
     );
     const lastmods = Array.from(xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)).map((m) => m[1]);
-    expect(lastmods).toEqual([LEGAL_REVISIONS.privacidade.lastMod, LEGAL_REVISIONS.termos.lastMod]);
+    expect(lastmods).toEqual([
+      '2026-12-10',
+      '2026-12-10',
+      '2026-12-10',
+      '2026-12-10',
+      '2026-12-10',
+      '2026-12-10',
+      LEGAL_REVISIONS.privacidade.lastMod,
+      LEGAL_REVISIONS.termos.lastMod,
+    ]);
   });
 });

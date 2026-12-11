@@ -21,12 +21,10 @@ import {
 } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import {
-  buildDirectFlowWhatsAppMessage,
   calculateDirectFlow,
   calculateInccFactor,
   formatDirectDefaultValueHint,
   formatDirectEqualPlanLabel,
-  formatDirectFlowAnnouncement,
   formatDirectHybridPlanLabel,
   formatDirectInccRateLabel,
   formatDirectIntermediateRowLabel,
@@ -37,6 +35,10 @@ import {
   type DirectPlanType,
   type KeysBalanceHandoff,
 } from './launch-simulator.calculations';
+import {
+  buildDirectFlowWhatsAppMessage,
+  formatDirectFlowAnnouncement,
+} from './launch-simulator.messages';
 import { GlossaryTermComponent } from './glossary-term.component';
 import { extractGlossaryTermsFromText } from './launch-simulator.glossary';
 import { SimulatorPriceControlComponent } from './simulator-price-control.component';

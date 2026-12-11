@@ -89,7 +89,11 @@ interface FirebaseConfig {
     rules: string;
   };
   emulators?: Record<string, unknown>;
-  hosting?: unknown;
+  hosting?: {
+    target: string;
+    public: string;
+    redirects?: { type?: number }[];
+  }[];
 }
 
 describe('Express server security headers & CSP parity', () => {
@@ -328,11 +332,19 @@ describe('Express server security headers & CSP parity', () => {
     expect(resolveBuildLastMod({}, '/nonexistent/path/server.mjs')).toBeUndefined();
   });
 
-  it('removes legacy Hosting config from firebase.json and deletes shadowed public/robots.txt', () => {
+  it('keeps the Firebase Hosting redirect site in firebase.json and deletes shadowed public/robots.txt', () => {
     const firebaseJsonPath = resolve(import.meta.dirname, '../../../firebase.json');
     const firebaseConfig = JSON.parse(readFileSync(firebaseJsonPath, 'utf-8')) as FirebaseConfig;
 
-    expect(firebaseConfig.hosting).toBeUndefined();
+    // The Hosting site is a redirect-only site: it 301s the firebaseapp.com /
+    // web.app mirrors to the canonical domain (see deploy-hosting-redirects.yml).
+    // It was briefly removed in de7d88b5 and restored by 80c94eb3, which also
+    // reinstated the hosting assertions in test-verify-hosting-redirects.mjs.
+    const hosting = firebaseConfig.hosting?.[0];
+    expect(hosting).toBeDefined();
+    expect(hosting?.target).toBe('web-seo');
+    expect(hosting?.public).toBe('infra/hosting-redirect');
+    expect(hosting?.redirects?.some((rule) => rule.type === 301)).toBe(true);
     expect(firebaseConfig.apphosting?.backendId).toBe('terraco');
     expect(firebaseConfig.apphosting?.rootDir).toBe('/apps/web-seo');
     expect(firebaseConfig.firestore?.rules).toBe('firestore.rules');
@@ -343,7 +355,7 @@ describe('Express server security headers & CSP parity', () => {
     expect(existsSync(shadowedRobotsPath)).toBe(false);
   });
 
-  it('emits X-Robots-Tag: noindex, nofollow and Disallow: / on /robots.txt for non-canonical hosts and ignores spoofed leftmost forwarded hosts', async () => {
+  it('emits X-Robots-Tag: noindex, nofollow and Disallow: / on /robots.txt for non-canonical hosts and rejects spoofed leftmost forwarded hosts with 400', async () => {
     const [
       canonicalRoot,
       canonicalRobots,
@@ -377,11 +389,11 @@ describe('Express server security headers & CSP parity', () => {
     expect(canonicalRobots.headers.get('vary')).toContain('X-Forwarded-Host');
     expect(await canonicalRobots.text()).toContain('Allow: /');
 
-    expect(spoofedCanonicalRobots.status).toBe(200);
-    expect(spoofedCanonicalRobots.headers.get('x-robots-tag')).toBeNull();
-    expect(spoofedCanonicalRobots.headers.get('vary')).toContain('Host');
-    expect(spoofedCanonicalRobots.headers.get('vary')).toContain('X-Forwarded-Host');
-    expect(await spoofedCanonicalRobots.text()).toContain('Allow: /');
+    // A spoofed leftmost X-Forwarded-Host entry is rejected by the host
+    // allowlist (400), matching Angular's own leftmost validation: the
+    // untrusted entry can never smuggle a canonical robots policy.
+    expect(spoofedCanonicalRobots.status).toBe(400);
+    expect(await spoofedCanonicalRobots.text()).toContain('Bad Request: Invalid Host header');
 
     expect(loopbackRobots.headers.get('x-robots-tag')).toBeNull();
     expect(await loopbackRobots.text()).toContain('Allow: /');

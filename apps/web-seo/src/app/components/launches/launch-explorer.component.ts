@@ -197,6 +197,26 @@ export class LaunchExplorerComponent {
   private readonly pendingChipFocusIndex = signal<number | null>(null);
   private suppressInboundPromotion = false;
 
+  // Shared interaction state passed to the search/filter helpers in
+  // launch-explorer.helpers.ts, so the handler bodies live there and this
+  // component keeps one-line delegations.
+  private readonly search: h.ExplorerSearchInteraction = {
+    service: this.lancamentosService,
+    searchInput: this.searchInput,
+    searchQuery: this.searchQuery,
+    bairroFilter: this.bairroFilter,
+    lancamentos: this.lancamentos,
+    knownNeighborhoodNames: this.knownNeighborhoodNames,
+    viewMode: this.viewMode,
+    selectedLaunchSlug: this.selectedLaunchSlug,
+    hoveredLaunchSlug: this.hoveredLaunchSlug,
+    isBrowser: this.isBrowser,
+    syncQueryParams: (updates) => this.syncQueryParams(updates),
+    scheduleSearchSync: (task) => this.searchUrlSync.schedule(task, SEARCH_URL_SYNC_DEBOUNCE_MS),
+    closeOtherMenus: () => this.closeOtherMenus(),
+    focusSearchInput: () => this.searchBarRef()?.focusInput(),
+  };
+
   constructor() {
     this.destroyRef.onDestroy(() => this.searchUrlSync.cancel());
 
@@ -216,8 +236,16 @@ export class LaunchExplorerComponent {
       const { params: parsed, promoted } = this.suppressInboundPromotion
         ? { params: rawParsed, promoted: false }
         : h.promoteNeighborhoodQueryParam(rawParsed, this.knownNeighborhoodNames());
-      h.applyExplorerParamsToService(this.lancamentosService, parsed);
-      this.searchInput.set(parsed.q);
+      // The promotion applies its own params; otherwise the input only follows
+      // the URL when the guard above allowed the overwrite. An unconditional
+      // set here would strip a trailing space (or continued typing) that an
+      // echoed URL update just preserved.
+      if (promoted) {
+        h.applyExplorerParamsToService(this.lancamentosService, parsed);
+        this.searchInput.set(parsed.q);
+      } else if (result.shouldOverwriteInput) {
+        this.searchInput.set(parsed.q);
+      }
       this.viewMode.set(parsed.visao);
       if (promoted && this.isBrowser) {
         this.syncQueryParams({ q: '', bairro: parsed.bairro });
@@ -238,15 +266,7 @@ export class LaunchExplorerComponent {
     });
   }
 
-  setViewMode(mode: h.ExplorerViewMode): void {
-    if (this.viewMode() === mode) return;
-    this.viewMode.set(mode);
-    if (mode === 'lista') {
-      this.selectedLaunchSlug.set(null);
-      this.hoveredLaunchSlug.set(null);
-    }
-    this.syncQueryParams({ visao: mode === 'mapa' ? 'mapa' : '' });
-  }
+  setViewMode = (mode: h.ExplorerViewMode): void => h.setExplorerViewMode(this.search, mode);
 
   onMapPinSelected(slug: string | null): void {
     this.selectedLaunchSlug.set(slug);
@@ -256,16 +276,7 @@ export class LaunchExplorerComponent {
   onCardSelected = (slug: string): void => this.selectedLaunchSlug.set(slug);
   onLaunchHovered = (slug: string | null): void => this.hoveredLaunchSlug.set(slug);
 
-  onSearchInputChange(term: string): void {
-    this.searchInput.set(term);
-    this.lancamentosService.setSearchQuery(term);
-    if (this.isBrowser) {
-      this.searchUrlSync.schedule(
-        () => this.syncQueryParams({ q: this.searchInput().trim() }),
-        SEARCH_URL_SYNC_DEBOUNCE_MS,
-      );
-    }
-  }
+  onSearchInputChange = (term: string): void => h.changeExplorerSearchInput(this.search, term);
 
   closeOtherMenus(except?: DropdownKey): void {
     h.closeDropdownStates(
@@ -313,74 +324,23 @@ export class LaunchExplorerComponent {
   selectDeliveryOption = (value: string): void => this.commitPresetOption('delivery', value);
   selectSortOption = (value: string): void => this.commitPresetOption('sort', value);
 
-  onSearchSubmitted(term: string): void {
-    const trimmed = term.trim();
-    this.searchInput.set(trimmed);
-    this.lancamentosService.setActiveFilter('Todos');
-    this.lancamentosService.setSearchQuery(trimmed);
-    this.syncQueryParams({ q: trimmed });
-  }
+  onSearchSubmitted = (term: string): void => h.submitExplorerSearch(this.search, term);
 
-  onAutocompleteNeighborhoodSelected(bairro: string): void {
-    const trimmed = bairro.trim();
-    this.searchInput.set('');
-    this.lancamentosService.setActiveFilter('Todos');
-    this.lancamentosService.setSearchQuery('');
-    this.lancamentosService.setBairroFilter(trimmed);
-    this.syncQueryParams({ q: '', bairro: trimmed });
-  }
+  onAutocompleteNeighborhoodSelected = (bairro: string): void =>
+    h.selectAutocompleteNeighborhood(this.search, bairro);
 
-  onAutocompleteLaunchSelected(launch: LaunchSuggestion): void {
-    const trimmedName = launch.name.trim();
-    this.searchInput.set(trimmedName);
-    this.lancamentosService.setActiveFilter('Todos');
-    this.lancamentosService.setSearchQuery(trimmedName);
-    const clearBairro = h.doesLaunchConflictWithBairro(this.bairroFilter(), launch.bairro);
-    if (clearBairro) this.lancamentosService.setBairroFilter('');
-    this.syncQueryParams(clearBairro ? { q: trimmedName, bairro: '' } : { q: trimmedName });
-  }
+  onAutocompleteLaunchSelected = (launch: LaunchSuggestion): void =>
+    h.selectAutocompleteLaunch(this.search, launch);
 
-  selectNeighborhood(bairro: string): void {
-    const trimmed = bairro.trim();
-    const activeQuery = this.searchInput().trim() || this.searchQuery().trim();
-    const shouldClearQuery = h.doesQueryConflictWithBairro(
-      activeQuery,
-      trimmed,
-      this.knownNeighborhoodNames(),
-      this.lancamentos(),
-    );
-    this.lancamentosService.setActiveFilter('Todos');
-    this.lancamentosService.setBairroFilter(trimmed);
-    if (shouldClearQuery) {
-      this.searchInput.set('');
-      this.lancamentosService.setSearchQuery('');
-      this.syncQueryParams({ bairro: trimmed, q: '' });
-      return;
-    }
-    this.syncQueryParams({ bairro: trimmed });
-  }
+  selectNeighborhood = (bairro: string): void => h.selectExplorerNeighborhood(this.search, bairro);
 
-  clearBairro(): void {
-    this.lancamentosService.setBairroFilter('');
-    this.syncQueryParams({ bairro: '' });
-  }
+  clearBairro = (): void => h.clearExplorerBairro(this.search);
 
-  clearSearchQuery(): void {
-    this.searchInput.set('');
-    this.lancamentosService.setSearchQuery('');
-    this.syncQueryParams({ q: '' });
-  }
+  clearSearchQuery = (): void => h.clearExplorerSearchQuery(this.search);
 
-  selectTipologia(tipologia: string): void {
-    const next = tipologia.trim() || 'Todas';
-    this.lancamentosService.setTipologiaFilter(next);
-    this.syncQueryParams({ tipologia: next === 'Todas' ? '' : next });
-  }
+  selectTipologia = (tipologia: string): void => h.selectExplorerTipologia(this.search, tipologia);
 
-  clearObjetivo(): void {
-    this.lancamentosService.setObjetivoFilter(null);
-    this.syncQueryParams({ objetivo: '' });
-  }
+  clearObjetivo = (): void => h.clearExplorerObjetivo(this.search);
 
   applyRelaxation(key: h.FilterRelaxationKey): void {
     h.applyExplorerRelaxation(key, this, () => this.lancamentosService.setActiveFilter('Todos'));
@@ -390,14 +350,7 @@ export class LaunchExplorerComponent {
     void this.lancamentosService.retryList?.();
   };
 
-  clearFilters(): void {
-    this.closeOtherMenus();
-    this.searchInput.set('');
-    this.lancamentosService.setActiveFilter('Todos');
-    h.applyExplorerParamsToService(this.lancamentosService, h.DEFAULT_EXPLORER_PARAMS);
-    this.syncQueryParams(h.EMPTY_EXPLORER_QUERY_UPDATES);
-    this.searchBarRef()?.focusInput();
-  }
+  clearFilters = (): void => h.clearExplorerFilters(this.search);
 
   private commitPresetOption(kind: h.ExplorerPresetOptionKind, value: string): void {
     this.closeOtherMenus();
@@ -406,24 +359,18 @@ export class LaunchExplorerComponent {
 
   private syncQueryParams(updates: h.ExplorerQueryParamUpdates): void {
     this.searchUrlSync.cancel();
-    h.navigateExplorerQueryParams(
-      this.router,
-      this.route,
-      this.snapshot(),
-      this.searchInput(),
-      this.viewMode(),
-      updates,
-      (q) => (this.pendingUrlSearchSync = q),
-      () => this.pendingUrlSearchSync,
-    );
     this.suppressInboundPromotion = true;
-    void this.router
-      .navigate([], {
-        relativeTo: this.route,
-        queryParams,
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      })
+    void h
+      .navigateExplorerQueryParams(
+        this.router,
+        this.route,
+        this.snapshot(),
+        this.searchInput(),
+        this.viewMode(),
+        updates,
+        (q) => (this.pendingUrlSearchSync = q),
+        () => this.pendingUrlSearchSync,
+      )
       .finally(() => {
         this.suppressInboundPromotion = false;
       });

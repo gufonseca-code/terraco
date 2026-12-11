@@ -64,9 +64,18 @@ export class LaunchComparisonTableComponent {
     () => this.hasAnySpecialConditions() || this.isAnyHydrating(),
   );
 
+  readonly stickyThumbnailSpacerClass = computed(
+    () => `sticky left-0 z-10 w-36 px-4 pt-4 pb-2 sm:w-44 sm:px-6 ${this.stickyBgClass()}`,
+  );
+
   readonly stickyHeaderCellClass = computed(
     () =>
-      `type-ui-meta sticky left-0 z-10 w-36 px-4 py-4 align-bottom font-medium text-ink-muted sm:w-44 sm:px-6 ${this.stickyBgClass()}`,
+      `type-ui-meta sticky top-0 left-0 z-30 w-36 border-b border-border-subtle px-4 py-3 align-bottom font-medium text-ink-muted shadow-[inset_0_-1px_0_var(--color-border-subtle)] sm:w-44 sm:px-6 ${this.stickyBgClass()}`,
+  );
+
+  readonly stickyLaunchHeaderCellClass = computed(
+    () =>
+      `sticky top-0 z-20 min-w-[220px] border-b border-border-subtle px-4 py-3 align-top font-normal shadow-[inset_0_-1px_0_var(--color-border-subtle)] sm:px-5 ${this.stickyBgClass()}`,
   );
 
   readonly stickyRowHeaderClass = computed(

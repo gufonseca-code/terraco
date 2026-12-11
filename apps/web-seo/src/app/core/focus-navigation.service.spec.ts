@@ -43,6 +43,27 @@ function flushMicrotasksAndTimers(ms = 50): Promise<void> {
   });
 }
 
+/**
+ * Polls for an expected end state instead of sleeping a fixed delay: under a
+ * loaded parallel run, jsdom's requestAnimationFrame + the service's chained
+ * setTimeout(0) ticks can land after a fixed 50ms wait even though the
+ * behavior is correct. The assertions after the wait still fail loudly when
+ * the state never arrives.
+ */
+async function waitForCondition(
+  condition: () => boolean,
+  timeoutMs = 2000,
+  intervalMs = 10,
+): Promise<void> {
+  const started = Date.now();
+  while (!condition()) {
+    if (Date.now() - started > timeoutMs) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
+}
+
 describe('FocusNavigationService', () => {
   let service: FocusNavigationService;
   let doc: Document;
@@ -268,7 +289,9 @@ describe('FocusNavigationService', () => {
       // Subsequent route change
       doc.title = 'Lançamentos | Terraço';
       mockRouter.events$.next(new NavigationEnd(2, '/lancamentos', '/lancamentos'));
-      await flushMicrotasksAndTimers(50);
+      await waitForCondition(
+        () => doc.activeElement === h1 && service.routeAnnouncement() === 'Lançamentos | Terraço',
+      );
 
       expect(h1.getAttribute('tabindex')).toBe('-1');
       expect(doc.activeElement).toBe(h1);
@@ -288,7 +311,9 @@ describe('FocusNavigationService', () => {
 
       doc.title = 'Página | Terraço';
       mockRouter.events$.next(new NavigationEnd(2, '/termos', '/termos'));
-      await flushMicrotasksAndTimers(50);
+      await waitForCondition(
+        () => doc.activeElement === main && service.routeAnnouncement() === 'Página | Terraço',
+      );
 
       expect(doc.activeElement).toBe(main);
       expect(service.routeAnnouncement()).toBe('Página | Terraço');
@@ -309,7 +334,7 @@ describe('FocusNavigationService', () => {
 
       doc.title = 'Terraço';
       mockRouter.events$.next(new NavigationEnd(2, '/#descoberta-guiada', '/#descoberta-guiada'));
-      await flushMicrotasksAndTimers(50);
+      await waitForCondition(() => doc.activeElement === target);
 
       expect(doc.activeElement).toBe(target);
       expect(target.getAttribute('tabindex')).toBe('-1');
@@ -364,7 +389,9 @@ describe('FocusNavigationService', () => {
       expect(doc.activeElement).not.toBe(h1);
 
       resolveTransition();
-      await flushMicrotasksAndTimers(50);
+      await waitForCondition(
+        () => doc.activeElement === h1 && service.routeAnnouncement() === 'Prime View | Terraço',
+      );
 
       expect(doc.activeElement).toBe(h1);
       expect(service.routeAnnouncement()).toBe('Prime View | Terraço');

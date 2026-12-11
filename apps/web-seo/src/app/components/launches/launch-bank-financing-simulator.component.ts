@@ -24,11 +24,11 @@ import {
   TERM_YEAR_PRESETS,
   calculateBankFinancing,
   clampPropertyValue,
-  formatBankFinancingAnnouncement,
   formatDirectInccRateLabel,
   formatPercentPtBr,
   type KeysBalanceHandoff,
 } from './launch-simulator.calculations';
+import { formatBankFinancingAnnouncement } from './launch-simulator.messages';
 import { GlossaryTermComponent } from './glossary-term.component';
 import { SimulatorPriceControlComponent } from './simulator-price-control.component';
 

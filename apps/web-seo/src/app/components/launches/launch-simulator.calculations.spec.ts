@@ -5,7 +5,6 @@ import {
   DEFAULT_PROPERTY_VALUE,
   MAX_PROPERTY_VALUE,
   MIN_PROPERTY_VALUE,
-  buildDirectFlowWhatsAppMessage,
   calculateBankFinancing,
   calculateDirectFlow,
   calculateInccFactor,
@@ -28,6 +27,7 @@ import {
   resolveDirectPlanConfig,
   resolveInitialPropertyValue,
 } from './launch-simulator.calculations';
+import { buildDirectFlowWhatsAppMessage } from './launch-simulator.messages';
 import {
   MAX_ADAPTIVE_SLIDER_STEPS,
   buildPricePresets,

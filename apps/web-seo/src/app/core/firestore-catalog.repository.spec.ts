@@ -1008,28 +1008,6 @@ describe('FirestoreCatalogRepository', () => {
       collection: 'widgets',
       platformId: 'server' as unknown as object,
       transferState,
-  it('invokes optional mergeStaticDefaults on SSR and browser detail reads while leaving opt-out callers untouched', async () => {
-    const staticWithDefaults: RepoItem[] = [
-      { slug: 'alpha', name: 'Alpha Static', tags: ['static-tag'], published: true, order: 1 },
-    ];
-    const mergeStaticDefaults = vi.fn((item: RepoItem, staticItem: RepoItem): RepoItem => ({
-      ...item,
-      tags: item.tags?.length ? item.tags : staticItem.tags,
-    }));
-
-    // 1. SSR detail read merges missing defaults when hook is configured.
-    const serverReader: ServerCatalogReader<RepoItem> = {
-      loadList: vi.fn().mockResolvedValue([]),
-      loadBySlug: vi.fn().mockResolvedValue({
-        slug: 'alpha',
-        name: 'Alpha Live SSR',
-        published: true,
-      }),
-    };
-    const ssrRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
-      collection: 'widgets',
-      platformId: 'server' as unknown as object,
-      transferState: new TransferState(),
       firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
       serverReader,
       normalize,
@@ -1073,6 +1051,34 @@ describe('FirestoreCatalogRepository', () => {
     });
 
     expect(loadStaticFallback).toHaveBeenCalledTimes(1);
+  });
+
+  it('invokes optional mergeStaticDefaults on SSR and browser detail reads while leaving opt-out callers untouched', async () => {
+    const staticWithDefaults: RepoItem[] = [
+      { slug: 'alpha', name: 'Alpha Static', tags: ['static-tag'], published: true, order: 1 },
+    ];
+    const mergeStaticDefaults = vi.fn((item: RepoItem, staticItem: RepoItem): RepoItem => ({
+      ...item,
+      tags: item.tags?.length ? item.tags : staticItem.tags,
+    }));
+
+    // 1. SSR detail read merges missing defaults when hook is configured.
+    const serverReader: ServerCatalogReader<RepoItem> = {
+      loadList: vi.fn().mockResolvedValue([]),
+      loadBySlug: vi.fn().mockResolvedValue({
+        slug: 'alpha',
+        name: 'Alpha Live SSR',
+        published: true,
+      }),
+    };
+    const ssrRepo = new FirestoreCatalogRepository<RepoItem, RepoSummary>({
+      collection: 'widgets',
+      platformId: 'server' as unknown as object,
+      transferState: new TransferState(),
+      firebase: { getFirestore: vi.fn().mockResolvedValue(null) } as unknown as FirebaseService,
+      serverReader,
+      normalize,
+      toSummary,
       mergeStaticDefaults,
       loadStaticFallback: async () => staticWithDefaults,
       browserReadPolicy: 'static-first',
