@@ -1,26 +1,14 @@
-import { NgOptimizedImage, isPlatformBrowser } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  PLATFORM_ID,
-  computed,
-  inject,
-  input,
-} from '@angular/core';
+import { NgOptimizedImage } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { buildResponsiveSrcset } from '../../app.config';
-import { type LancamentoSummary, buildLaunchShareUrl, formatCurrencyBRL } from '../../core';
-import { EditorialLinkComponent } from '../shared/editorial-link.component';
+import { type Lancamento, formatCurrencyBRL } from '../../core';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
-import { ShareButtonComponent } from '../shared/share-button.component';
 import {
   ViewTransitionDirective,
   ViewTransitionStateService,
 } from '../shared/view-transition.directive';
 import { FavoriteButtonComponent } from './favorite-button.component';
-
-export const HOME_LEAD_IMAGE_SIZES =
-  '(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 588px';
 
 export interface LaunchThirdSpec {
   label: string;
@@ -28,7 +16,7 @@ export interface LaunchThirdSpec {
   tabular?: boolean;
 }
 
-export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSpec {
+export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
   if (typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0) {
     return {
       label: 'A partir de',
@@ -50,11 +38,9 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
   imports: [
     NgOptimizedImage,
     RouterLink,
-    EditorialLinkComponent,
     ImageLoadedDirective,
     ViewTransitionDirective,
     FavoriteButtonComponent,
-    ShareButtonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -65,52 +51,55 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
   template: `
     @let item = launch();
     @let spec = thirdSpec();
-    <article [attr.id]="cardId()" class="terraco-reveal-delay group flex h-full flex-col">
-      <div class="relative aspect-[16/10] rounded-lg bg-surface">
-        <a
-          [routerLink]="['/lancamentos', item.slug]"
-          class="relative z-[1] block h-full w-full rounded-lg"
-          [attr.aria-label]="'Conhecer ' + item.nome"
+    @let imageSrcset = buildResponsiveSrcset(item.imagem);
+    <article
+      [attr.id]="cardId()"
+      class="terraco-reveal-delay group flex h-full flex-col scroll-mt-24"
+    >
+      @for (imgSrc of [item.imagem]; track imgSrc) {
+        <div
+          [class.terraco-skeleton]="!coverImg.loaded()"
+          class="relative aspect-[16/10] overflow-hidden rounded-[20px] bg-surface"
         >
-          @let coverSrcset = imageSrcset();
-          @for (coverSrc of [item.imagem]; track coverSrc) {
-            <span
-              [class.terraco-skeleton]="!coverImg.loaded()"
-              class="relative block h-full w-full overflow-hidden rounded-lg"
-            >
-              <img
-                #coverImg="appImageLoaded"
-                appImageLoaded
-                [appImageLoadedKey]="item.slug"
-                data-testid="lancamentos-cover-image"
-                [attr.data-slug]="item.slug"
-                [ngSrc]="coverSrc"
-                [ngSrcset]="coverSrcset!"
-                [disableOptimizedSrcset]="!coverSrcset"
-                [sizes]="coverSrcset ? sizes() : undefined"
-                [alt]="item.imagemAlt"
-                fill
-                [priority]="priority()"
-                appViewTransition="launch-image"
-                [vtSlug]="item.slug"
-                class="terraco-media-zoom h-full w-full object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
-              />
-            </span>
-          }
-        </a>
+          <a
+            [routerLink]="['/lancamentos', item.slug]"
+            class="relative z-[1] block h-full w-full overflow-hidden rounded-[20px]"
+            [attr.aria-label]="'Conhecer ' + item.nome"
+          >
+            <img
+              #coverImg="appImageLoaded"
+              appImageLoaded
+              [appImageLoadedKey]="item.slug"
+              data-testid="lancamentos-cover-image"
+              [attr.data-slug]="item.slug"
+              [ngSrc]="imgSrc"
+              [ngSrcset]="imageSrcset!"
+              [disableOptimizedSrcset]="!imageSrcset"
+              [sizes]="imageSrcset ? '(max-width: 767px) 100vw, 50vw' : undefined"
+              [alt]="item.imagemAlt"
+              fill
+              [priority]="priority()"
+              appViewTransition="launch-image"
+              [vtSlug]="item.slug"
+              class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+            />
+          </a>
 
-        <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
-          <app-favorite-button [slug]="item.slug" [nome]="item.nome" />
+          <div class="absolute top-3 right-3 z-10">
+            <app-favorite-button [slug]="item.slug" [nome]="item.nome" />
+          </div>
         </div>
-      </div>
+      }
 
       <div class="mt-3.5 flex flex-1 flex-col gap-3">
         <div class="space-y-0.5">
           <div class="flex flex-wrap items-center gap-2">
-            <p class="type-ui-meta text-ink-muted">{{ item.bairro }}, {{ item.cidade }}</p>
+            <p class="text-[13px] font-normal text-ink-muted">
+              {{ item.bairro }}, {{ item.cidade }}
+            </p>
             @if (item.badge) {
               <span
-                class="type-ui-micro inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 font-medium text-success-fg"
+                class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-success-fg"
               >
                 {{ item.badge }}
               </span>
@@ -121,11 +110,11 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
             <h3
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
-              class="type-heading-md text-ink"
+              class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
-                class="transition-colors duration-150 motion-reduce:transition-none hover:text-brand"
+                class="transition-colors duration-150 hover:text-brand"
               >
                 {{ item.nome }}
               </a>
@@ -134,11 +123,11 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
             <h4
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
-              class="type-heading-md text-ink"
+              class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
-                class="transition-colors duration-150 motion-reduce:transition-none hover:text-brand"
+                class="transition-colors duration-150 hover:text-brand"
               >
                 {{ item.nome }}
               </a>
@@ -147,11 +136,11 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
             <h2
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
-              class="type-heading-md text-ink"
+              class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
-                class="transition-colors duration-150 motion-reduce:transition-none hover:text-brand"
+                class="transition-colors duration-150 hover:text-brand"
               >
                 {{ item.nome }}
               </a>
@@ -163,25 +152,27 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
           class="grid grid-cols-1 gap-x-5 gap-y-2.5 border-t border-border-subtle pt-3 @[260px]:grid-cols-2"
         >
           <div class="space-y-0.5">
-            <dt class="type-ui-meta text-ink-muted">Dormitórios</dt>
-            <dd class="type-ui-label type-numeric text-ink">
+            <dt class="text-[13px] font-normal text-ink-muted">Dormitórios</dt>
+            <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
               {{ item.quartos }}
             </dd>
           </div>
           <div class="space-y-0.5">
-            <dt class="type-ui-meta text-ink-muted">Metragem</dt>
-            <dd class="type-ui-label type-numeric text-ink">
+            <dt class="text-[13px] font-normal text-ink-muted">Metragem</dt>
+            <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
               {{ item.metragem }}
             </dd>
           </div>
           @let entrega = item.entrega?.trim();
           <div [class]="entrega ? 'space-y-0.5' : '@[260px]:col-span-2 space-y-0.5'">
-            <dt class="type-ui-meta text-ink-muted">
+            <dt class="text-[13px] font-normal text-ink-muted">
               {{ spec.label }}
             </dt>
             <dd
               [class]="
-                spec.tabular ? 'type-ui-label type-numeric text-ink' : 'type-ui-label text-ink'
+                spec.tabular
+                  ? 'text-[14px] font-medium leading-[1.4] text-ink tabular-nums'
+                  : 'text-[14px] font-medium leading-[1.4] text-ink'
               "
             >
               {{ spec.value }}
@@ -189,29 +180,34 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
           </div>
           @if (entrega) {
             <div class="space-y-0.5">
-              <dt class="type-ui-meta text-ink-muted">Entrega</dt>
-              <dd class="type-ui-label type-numeric text-ink">
+              <dt class="text-[13px] font-normal text-ink-muted">Entrega</dt>
+              <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
                 {{ entrega }}
               </dd>
             </div>
           }
         </dl>
 
-        <div class="mt-auto flex items-center justify-between gap-2 pt-1">
-          <app-editorial-link
+        <div class="mt-auto pt-1">
+          <a
             [routerLink]="['/lancamentos', item.slug]"
-            label="Ver detalhes"
-            [contextSuffix]="item.nome"
-            tone="brand"
-            [groupHoverArrow]="true"
-          />
-          <app-share-button
-            class="inline-flex shrink-0"
-            [title]="item.nome + ' — Terraço'"
-            [text]="item.resumo"
-            [url]="shareUrl()"
-            [ariaLabel]="'Compartilhar ' + item.nome"
-          />
+            class="terraco-link-editorial inline-flex min-h-[40px] w-fit items-center gap-1.5 text-[13px] font-medium leading-[1.35] text-brand hover:text-brand-hover focus-visible:text-brand-hover"
+          >
+            <span>Conhecer lançamento</span>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="terraco-link-arrow h-4 w-4 shrink-0 group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0"
+            >
+              <path d="M4.5 10h11" />
+              <path d="m11 5.5 4.5 4.5-4.5 4.5" />
+            </svg>
+          </a>
         </div>
       </div>
     </article>
@@ -219,19 +215,14 @@ export function resolveLaunchThirdSpec(launch: LancamentoSummary): LaunchThirdSp
 })
 export class LaunchCardComponent {
   private readonly viewTransitionState = inject(ViewTransitionStateService);
-  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  protected readonly buildResponsiveSrcset = buildResponsiveSrcset;
 
-  readonly launch = input.required<LancamentoSummary>();
+  readonly launch = input.required<Lancamento>();
   readonly headingLevel = input<'h2' | 'h3' | 'h4'>('h2');
   readonly priority = input<boolean>(false);
-  readonly sizes = input<string>(
-    '(max-width: 405px) 82vw, (max-width: 767px) 332px, (max-width: 1023px) 50vw, 33vw',
-  );
   readonly cardId = input<string | null>(null);
 
   readonly thirdSpec = computed(() => resolveLaunchThirdSpec(this.launch()));
-  readonly shareUrl = computed(() => buildLaunchShareUrl(this.launch().slug, this.isBrowser));
-  readonly imageSrcset = computed(() => buildResponsiveSrcset(this.launch().imagem));
 
   activateTransition(): void {
     this.viewTransitionState.activate(this.launch().slug);

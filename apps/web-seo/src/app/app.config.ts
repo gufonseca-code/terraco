@@ -6,22 +6,19 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 import {
+  PreloadAllModules,
   provideRouter,
   withComponentInputBinding,
   withInMemoryScrolling,
+  withPreloading,
   withViewTransitions,
 } from '@angular/router';
-import {
-  provideClientHydration,
-  withEventReplay,
-  withIncrementalHydration,
-} from '@angular/platform-browser';
+import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 import { IMAGE_LOADER, type ImageLoaderConfig } from '@angular/common';
+import { provideHttpClient, withFetch } from '@angular/common/http';
 import { routes } from './app.routes';
 import { AnalyticsService } from './core/analytics.service';
-import { FocusNavigationService } from './core/focus-navigation.service';
 import { MetaPixelService } from './core/meta-pixel.service';
-import { prefersReducedMotion } from './core/motion.utils';
 import { provideTerracoWebMcpTools } from './core/webmcp.providers';
 import {
   GENERATED_IMAGE_INTRINSIC_WIDTHS,
@@ -95,22 +92,26 @@ export const appConfig: ApplicationConfig = {
             transition.skipTransition();
             return;
           }
-          if (prefersReducedMotion()) {
+          if (
+            typeof window !== 'undefined' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ) {
             transition.skipTransition();
             return;
           }
-          transition.ready.catch(() => undefined);
-          transition.finished.catch(() => undefined);
-          inject(FocusNavigationService).registerViewTransition(transition);
+          transition.ready.catch(() => {});
+          transition.finished.catch(() => {});
         },
       }),
       withComponentInputBinding(),
+      withPreloading(PreloadAllModules),
       withInMemoryScrolling({
         anchorScrolling: 'enabled',
         scrollPositionRestoration: 'enabled',
       }),
     ),
-    provideClientHydration(withEventReplay(), withIncrementalHydration()),
+    provideClientHydration(withEventReplay()),
+    provideHttpClient(withFetch()),
     {
       provide: IMAGE_LOADER,
       useValue: terracoImageLoader,
@@ -119,7 +120,6 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(AnalyticsService);
       inject(MetaPixelService);
-      inject(FocusNavigationService);
     }),
   ],
 };
