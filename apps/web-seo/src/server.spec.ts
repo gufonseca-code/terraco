@@ -763,7 +763,13 @@ describe('Express server security headers & CSP parity', () => {
     const launchesEntry = parsedArd.entries.find(
       (entry) => entry.identifier === 'urn:air:meuterraco.com.br:web:launches-catalog',
     );
-    expect(launchesEntry?.capabilities).toEqual(['list_launches', 'get_launch_details']);
+    expect(launchesEntry?.capabilities).toEqual([
+      'list_launches',
+      'get_launch_details',
+      'compare_launches',
+      'simulate_bank_financing',
+      'simulate_payment_flow',
+    ]);
     expect(launchesEntry?.data?.launches?.length).toBeGreaterThan(0);
     for (const launch of launchesEntry?.data?.launches ?? []) {
       expect(typeof launch.slug).toBe('string');

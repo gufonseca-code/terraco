@@ -4,6 +4,7 @@
  *   1. `/.well-known/ard.json` and `/.well-known/ai-catalog.json`:
  *      - HTTP 200, valid JSON, `specVersion: "1.0"`, identical normalized payload.
  *      - Advertises ONLY registered WebMCP tools (`list_launches`, `get_launch_details`,
+ *        `compare_launches`, `simulate_bank_financing`, `simulate_payment_flow`,
  *        `list_neighborhoods`, `get_neighborhood_details`) and zero phantom tools (`search_launches`, `filter_launches`).
  *      - Contains all published launch and neighborhood slugs with matching URLs.
  *   2. `/llms.txt`:
@@ -37,6 +38,9 @@ export const EXPECTED_ARD_SPEC_VERSION = '1.0';
 export const EXPECTED_WEBMCP_TOOLS = [
   'list_launches',
   'get_launch_details',
+  'compare_launches',
+  'simulate_bank_financing',
+  'simulate_payment_flow',
   'list_neighborhoods',
   'get_neighborhood_details',
 ];

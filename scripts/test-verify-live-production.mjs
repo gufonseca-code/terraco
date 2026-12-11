@@ -74,7 +74,13 @@ function buildValidArdManifest(canonicalOrigin = DEFAULT_CANONICAL_ORIGIN) {
             url: `${canonicalOrigin}/lancamentos/${slug}`,
           })),
         },
-        capabilities: ['list_launches', 'get_launch_details'],
+        capabilities: [
+          'list_launches',
+          'get_launch_details',
+          'compare_launches',
+          'simulate_bank_financing',
+          'simulate_payment_flow',
+        ],
       },
       {
         identifier: 'urn:air:meuterraco.com.br:web:neighborhood-guides',

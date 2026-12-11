@@ -67,8 +67,12 @@ describe('ai-discovery-builder', () => {
     );
     const registeredTools = createTerracoWebMcpTools().map((tool) => tool.name);
 
+    expect(advertisedCapabilities).toHaveLength(7);
     expect(advertisedCapabilities).toEqual([...WEBMCP_TOOL_REGISTRY]);
     expect(advertisedCapabilities).toEqual(registeredTools);
+    expect(advertisedCapabilities).toContain('compare_launches');
+    expect(advertisedCapabilities).toContain('simulate_bank_financing');
+    expect(advertisedCapabilities).toContain('simulate_payment_flow');
     expect(advertisedCapabilities).not.toContain('filter_launches');
     expect(advertisedCapabilities).not.toContain('search_launches');
 
@@ -105,6 +109,16 @@ describe('ai-discovery-builder', () => {
         startingPrice: sourcePrimeView?.precoAPartirDe ?? null,
         url: 'https://meuterraco.com.br/lancamentos/prime-view',
       });
+
+      expect(
+        launchesEntry.representativeQueries.some((q) => q.toLowerCase().includes('financiamento')),
+      ).toBe(true);
+      expect(
+        launchesEntry.representativeQueries.some(
+          (q) =>
+            q.toLowerCase().includes('fluxo de pagamento') || q.toLowerCase().includes('locação'),
+        ),
+      ).toBe(true);
     }
   });
 

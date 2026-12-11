@@ -35,6 +35,10 @@ export const AI_DISCOVERY_BUILDER_PATH = path.join(
   'apps/web-seo/src/app/core/ai-discovery-builder.ts',
 );
 export const FORMAT_UTILS_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/app/core/format.utils.ts');
+export const BAIRRO_LAUNCHES_UTILS_PATH = path.join(
+  ROOT_DIR,
+  'apps/web-seo/src/app/core/bairro-launches.utils.ts',
+);
 export const SERVER_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/server.ts');
 
 export const STALE_STATIC_DISCOVERY_PATHS = [
@@ -215,7 +219,12 @@ export function extractWebMcpToolNames(sourceText, filePath = WEBMCP_PROVIDERS_P
   return toolNames;
 }
 
-function loadDiscoveryBuilderModule(builderSource, formatUtilsSource, webmcpSource) {
+function loadDiscoveryBuilderModule(
+  builderSource,
+  formatUtilsSource,
+  bairroLaunchesUtilsSource,
+  webmcpSource,
+) {
   const webmcpFile = ts.createSourceFile(
     WEBMCP_PROVIDERS_PATH,
     webmcpSource,
@@ -252,9 +261,23 @@ function loadDiscoveryBuilderModule(builderSource, formatUtilsSource, webmcpSour
     throw new Error('Unexpected import in format.utils.ts');
   });
 
+  const bairroLaunchesUtilsExports = executeCjsModule(
+    BAIRRO_LAUNCHES_UTILS_PATH,
+    bairroLaunchesUtilsSource,
+    (specifier) => {
+      if (specifier === './format.utils') {
+        return formatUtilsExports;
+      }
+      throw new Error(`Unexpected runtime import "${specifier}" in bairro-launches.utils.ts`);
+    },
+  );
+
   return executeCjsModule(AI_DISCOVERY_BUILDER_PATH, builderSource, (specifier) => {
     if (specifier === './format.utils') {
       return formatUtilsExports;
+    }
+    if (specifier === './bairro-launches.utils') {
+      return bairroLaunchesUtilsExports;
     }
     if (specifier === './webmcp.providers') {
       return {
@@ -408,14 +431,21 @@ export async function runDiscoveryParityCheck() {
     }
   }
 
-  const [{ launches, bairros }, webmcpSource, builderSource, formatUtilsSource, serverSource] =
-    await Promise.all([
-      loadCatalog(),
-      readFile(WEBMCP_PROVIDERS_PATH, 'utf8'),
-      readFile(AI_DISCOVERY_BUILDER_PATH, 'utf8'),
-      readFile(FORMAT_UTILS_PATH, 'utf8'),
-      readFile(SERVER_PATH, 'utf8'),
-    ]);
+  const [
+    { launches, bairros },
+    webmcpSource,
+    builderSource,
+    formatUtilsSource,
+    bairroLaunchesUtilsSource,
+    serverSource,
+  ] = await Promise.all([
+    loadCatalog(),
+    readFile(WEBMCP_PROVIDERS_PATH, 'utf8'),
+    readFile(AI_DISCOVERY_BUILDER_PATH, 'utf8'),
+    readFile(FORMAT_UTILS_PATH, 'utf8'),
+    readFile(BAIRRO_LAUNCHES_UTILS_PATH, 'utf8'),
+    readFile(SERVER_PATH, 'utf8'),
+  ]);
 
   const registeredTools = extractWebMcpToolNames(webmcpSource);
   if (registeredTools.length === 0) {
@@ -438,6 +468,7 @@ export async function runDiscoveryParityCheck() {
   const { buildAiDiscoveryArtifacts } = loadDiscoveryBuilderModule(
     builderSource,
     formatUtilsSource,
+    bairroLaunchesUtilsSource,
     webmcpSource,
   );
   const artifacts = buildAiDiscoveryArtifacts('https://meuterraco.com.br', launches, bairros);

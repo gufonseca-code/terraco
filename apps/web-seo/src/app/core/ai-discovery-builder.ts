@@ -1,3 +1,7 @@
+import {
+  indexLaunchesByNormalizedBairro,
+  resolveActiveLaunchesForBairro,
+} from './bairro-launches.utils';
 import type { BairroSummary } from './bairros.types';
 import { BRL_CURRENCY_FORMATTER, normalizeSearchText } from './format.utils';
 import type { LancamentoSummary } from './lancamentos.helpers';
@@ -133,21 +137,7 @@ function formatBairroLine(
 ): string {
   const slug = bairro.slug.trim();
   const url = `${baseUrl}/bairros/${encodeURIComponent(slug)}`;
-  const matchKeys =
-    bairro.matchBairros.length > 0
-      ? bairro.matchBairros.map((name) => normalizeSearchText(name)).filter(Boolean)
-      : [normalizeSearchText(bairro.nome)];
-
-  const directLaunches: LancamentoSummary[] = [];
-  const seenDirectSlugs = new Set<string>();
-  for (const key of matchKeys) {
-    for (const launch of launchesByNormalizedBairro.get(key) ?? []) {
-      if (!seenDirectSlugs.has(launch.slug)) {
-        seenDirectSlugs.add(launch.slug);
-        directLaunches.push(launch);
-      }
-    }
-  }
+  const directLaunches = resolveActiveLaunchesForBairro(bairro, launchesByNormalizedBairro);
 
   const baseResumo = ensureSentenceEnding(bairro.resumo);
   if (directLaunches.length > 0) {
@@ -251,6 +241,8 @@ export function buildArdManifest(
           'Buscar apartamentos de 2 quartos na planta no Estoril em BH',
           'Detalhes de metragem, plantas e vagas do Prime View',
           'Comparar lançamentos imobiliários em Santa Efigênia e Serrano',
+          'Simular financiamento bancário SAC e Price com ITBI e registro em BH para o Prime View',
+          'Simular fluxo de pagamento direto com a construtora ou potencial de locação do Brumadinho 165',
         ],
       },
       {
@@ -293,16 +285,7 @@ export function buildLlmsTxt(
   const publishedLaunches = getPublishedLaunches(lancamentos);
   const publishedBairros = getPublishedBairros(bairros);
 
-  const launchesByNormalizedBairro = new Map<string, LancamentoSummary[]>();
-  for (const launch of publishedLaunches) {
-    const key = normalizeSearchText(launch.bairro);
-    const existing = launchesByNormalizedBairro.get(key);
-    if (existing) {
-      existing.push(launch);
-    } else {
-      launchesByNormalizedBairro.set(key, [launch]);
-    }
-  }
+  const launchesByNormalizedBairro = indexLaunchesByNormalizedBairro(publishedLaunches);
 
   const launchLines = publishedLaunches.map((item) => formatLaunchLine(baseUrl, item));
   const bairroLines = publishedBairros.map((bairro) =>

@@ -9,6 +9,7 @@ export * from './firestore-catalog.repository';
 export * from './catalog-store';
 export * from './lancamentos.helpers';
 export * from './bairros.types';
+export * from './bairro-launches.utils';
 export * from './bairros.service';
 export * from './lancamentos.service';
 export * from './utm.service';
