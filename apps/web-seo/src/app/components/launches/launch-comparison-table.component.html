@@ -10,8 +10,9 @@
 
     <button
       type="button"
-      appM3Button
-      [variant]="highlightDifferencesOnly() ? 'primary' : 'tonal'"
+      appM3Chip
+      tone="light"
+      [active]="highlightDifferencesOnly()"
       [attr.aria-pressed]="highlightDifferencesOnly()"
       (click)="toggleHighlightDifferencesOnly()"
       data-testid="comparison-diff-toggle"
@@ -36,7 +37,7 @@
             [routerLink]="['/lancamentos', launch.slug]"
             (click)="onLaunchClick(launch.slug)"
             [class.max-w-xs]="launches().length === 1"
-            class="group block overflow-hidden rounded-sm border border-border-subtle bg-surface"
+            class="group block overflow-hidden rounded-md border border-border-subtle bg-surface"
           >
             <img
               [src]="launch.imagem"
@@ -114,7 +115,7 @@
         @for (launch of launches(); track launch.slug) {
           <td class="px-4 py-3.5 align-top font-normal sm:px-5">
             <span
-              class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 font-medium text-ink"
+              class="inline-flex items-center rounded-pill border border-brand/20 bg-brand-soft px-2.5 py-0.5 font-medium text-brand"
             >
               {{ formatValue(launch.badge) }}
             </span>

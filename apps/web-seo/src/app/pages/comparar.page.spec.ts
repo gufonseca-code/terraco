@@ -130,22 +130,31 @@ describe('CompararPageComponent', () => {
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
-    const select = host.querySelector(
-      '[data-testid="comparar-inline-picker-select"]',
-    ) as HTMLSelectElement | null;
+    const pickerContainer = host.querySelector('[data-testid="comparar-inline-picker"]');
+    const pickerHost = host.querySelector('[data-testid="comparar-inline-picker-select"]');
+    const triggerButton = pickerHost?.querySelector('button') as HTMLButtonElement | null;
     const addButton = host.querySelector(
       '[data-testid="comparar-inline-picker-add"]',
     ) as HTMLButtonElement | null;
 
-    expect(select).not.toBeNull();
+    expect(pickerContainer?.classList.contains('rounded-lg')).toBe(true);
+    expect(triggerButton).not.toBeNull();
+    expect(triggerButton?.classList.contains('focus:outline-none')).toBe(false);
     expect(addButton?.disabled).toBe(true);
-    const optionValues = Array.from(select?.options ?? []).map((opt) => opt.value);
-    expect(optionValues).not.toContain('prime-view');
-    expect(optionValues).not.toContain('horizon');
-    expect(optionValues).toContain('brumadinho-165');
 
-    select!.value = brumadinho.slug;
-    select!.dispatchEvent(new Event('change'));
+    triggerButton?.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.inlinePickerOpen()).toBe(true);
+
+    const options = Array.from(pickerHost?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
+    expect(options.length).toBeGreaterThan(0);
+    const optionTexts = options.map((opt) => opt.textContent?.trim() ?? '');
+    expect(optionTexts.some((text) => text.includes(primeView.nome))).toBe(false);
+    expect(optionTexts.some((text) => text.includes(horizon.nome))).toBe(false);
+    const brumadinhoOption = options.find((opt) => opt.textContent?.includes(brumadinho.nome));
+    expect(brumadinhoOption).toBeDefined();
+
+    brumadinhoOption?.click();
     await fixture.whenStable();
 
     expect(addButton?.disabled).toBe(false);
@@ -171,9 +180,9 @@ describe('CompararPageComponent', () => {
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
-    const select = host.querySelector(
-      '[data-testid="comparar-empty-picker-select"]',
-    ) as HTMLSelectElement | null;
+    const pickerContainer = host.querySelector('[data-testid="comparar-empty-picker"]');
+    const pickerHost = host.querySelector('[data-testid="comparar-empty-picker-select"]');
+    const triggerButton = pickerHost?.querySelector('button') as HTMLButtonElement | null;
     const addButton = host.querySelector(
       '[data-testid="comparar-empty-picker-add"]',
     ) as HTMLButtonElement | null;
@@ -181,11 +190,19 @@ describe('CompararPageComponent', () => {
       '[data-testid="comparar-empty-catalog-link"]',
     ) as HTMLAnchorElement | null;
 
-    expect(select).not.toBeNull();
+    expect(pickerContainer?.classList.contains('rounded-lg')).toBe(true);
+    expect(triggerButton).not.toBeNull();
+    expect(triggerButton?.classList.contains('focus:outline-none')).toBe(false);
     expect(catalogLink?.getAttribute('href')).toBe('/lancamentos');
 
-    select!.value = primeView.slug;
-    select!.dispatchEvent(new Event('change'));
+    triggerButton?.click();
+    await fixture.whenStable();
+
+    const options = Array.from(pickerHost?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
+    const primeViewOption = options.find((opt) => opt.textContent?.includes(primeView.nome));
+    expect(primeViewOption).toBeDefined();
+
+    primeViewOption?.click();
     await fixture.whenStable();
 
     addButton?.click();

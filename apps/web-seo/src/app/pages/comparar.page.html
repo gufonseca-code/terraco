@@ -99,27 +99,25 @@
           @if (showInlinePicker()) {
             <div
               data-testid="comparar-empty-picker"
-              class="mt-6 flex flex-col gap-3 rounded-sm border border-border-subtle bg-surface p-4 sm:flex-row sm:items-end"
+              class="mt-6 flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4 sm:flex-row sm:items-end"
             >
               <div class="min-w-0 flex-1">
-                <label
-                  for="comparar-empty-picker-select"
-                  class="type-ui-micro block font-medium tracking-wider text-ink-muted uppercase"
-                >
+                <p class="type-ui-micro block font-medium tracking-wider text-ink-muted uppercase">
                   Escolher empreendimento
-                </label>
-                <select
-                  id="comparar-empty-picker-select"
+                </p>
+                <app-filter-dropdown
                   data-testid="comparar-empty-picker-select"
-                  [value]="selectedPickerSlug()"
-                  (change)="onPickerSelectionChange($event)"
-                  class="type-ui-meta mt-1.5 min-h-[44px] w-full rounded-sm border border-border-subtle bg-canvas px-3 text-ink focus:border-brand focus:outline-none"
-                >
-                  <option value="">Selecione um lançamento em BH</option>
-                  @for (launch of availableLaunches(); track launch.slug) {
-                    <option [value]="launch.slug">{{ launch.nome }} — {{ launch.bairro }}</option>
-                  }
-                </select>
+                  listboxId="comparar-empty-picker-listbox"
+                  ariaLabel="Escolher empreendimento"
+                  [triggerLabel]="emptyPickerTriggerLabel()"
+                  [active]="selectedPickerSlug().length > 0"
+                  [options]="availableLaunchOptions()"
+                  [selectedValue]="selectedPickerSlug()"
+                  [fullWidth]="true"
+                  [(open)]="emptyPickerOpen"
+                  (optionSelected)="onPickerOptionSelected($event)"
+                  class="mt-1.5 w-full"
+                />
               </div>
 
               <button
@@ -160,32 +158,30 @@
         @if (showInlinePicker()) {
           <div
             data-testid="comparar-inline-picker"
-            class="mb-5 flex flex-col gap-3 rounded-sm border border-border-subtle bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+            class="mb-5 flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
           >
             <div class="min-w-0">
-              <label
-                for="comparar-inline-picker-select"
-                class="type-ui-meta block font-medium text-ink"
-              >
+              <p class="type-ui-meta block font-medium text-ink">
                 Adicionar empreendimento ao comparativo ({{ launchCount() }}/{{
                   maxComparisonSlugs
                 }})
-              </label>
+              </p>
             </div>
 
             <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-              <select
-                id="comparar-inline-picker-select"
+              <app-filter-dropdown
                 data-testid="comparar-inline-picker-select"
-                [value]="selectedPickerSlug()"
-                (change)="onPickerSelectionChange($event)"
-                class="type-ui-meta min-h-[44px] w-full rounded-sm border border-border-subtle bg-canvas px-3 text-ink focus:border-brand focus:outline-none sm:w-72"
-              >
-                <option value="">Selecione outro lançamento</option>
-                @for (launch of availableLaunches(); track launch.slug) {
-                  <option [value]="launch.slug">{{ launch.nome }} — {{ launch.bairro }}</option>
-                }
-              </select>
+                listboxId="comparar-inline-picker-listbox"
+                ariaLabel="Adicionar empreendimento ao comparativo"
+                [triggerLabel]="inlinePickerTriggerLabel()"
+                [active]="selectedPickerSlug().length > 0"
+                [options]="availableLaunchOptions()"
+                [selectedValue]="selectedPickerSlug()"
+                [fullWidth]="true"
+                [(open)]="inlinePickerOpen"
+                (optionSelected)="onPickerOptionSelected($event)"
+                class="w-full sm:w-72"
+              />
 
               <button
                 type="button"

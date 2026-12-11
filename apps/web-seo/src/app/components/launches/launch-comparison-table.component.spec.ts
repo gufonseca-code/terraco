@@ -95,6 +95,10 @@ describe('LaunchComparisonTableComponent', () => {
     expect(stageRow?.textContent).toContain('Estágio');
     expect(stageRow?.textContent).toContain(primeView.badge);
     expect(stageRow?.textContent).toContain(brumadinho.badge);
+    const stagePill = stageRow?.querySelector('td span');
+    expect(stagePill?.classList.contains('bg-brand-soft')).toBe(true);
+    expect(stagePill?.classList.contains('text-brand')).toBe(true);
+    expect(stagePill?.classList.contains('border-brand/20')).toBe(true);
 
     expect(pricePerSqmRow?.textContent).toContain('Preço por m²');
     expect(normalizeSpaces(pricePerSqmRow?.textContent ?? '')).toContain('Aprox. R$ 9.815/m²');
@@ -167,6 +171,9 @@ describe('LaunchComparisonTableComponent', () => {
     await fixture.whenStable();
 
     expect(toggle?.getAttribute('aria-pressed')).toBe('true');
+    expect(toggle?.classList.contains('terraco-m3-chip--active')).toBe(true);
+    expect(toggle?.classList.contains('bg-ink')).toBe(true);
+    expect(toggle?.classList.contains('bg-action')).toBe(false);
     // Identical rows are hidden
     expect(host.querySelector('[data-testid="comparison-row-estagio"]')).toBeNull();
     expect(host.querySelector('[data-testid="comparison-row-preco"]')).toBeNull();
@@ -209,6 +216,10 @@ describe('LaunchComparisonTableComponent', () => {
     expect(thumbRow).not.toBeNull();
     expect(headerRow).not.toBeNull();
     expect(thumbRow?.querySelector('a')?.classList.contains('max-w-xs')).toBe(true);
+    expect(thumbRow?.querySelector('a')?.classList.contains('rounded-md')).toBe(true);
+    const thumbSpacer = thumbRow?.querySelector('td');
+    expect(thumbSpacer?.classList.contains('border-r')).toBe(true);
+    expect(thumbSpacer?.classList.contains('border-border-subtle')).toBe(true);
 
     const singleCells = headerRow?.querySelectorAll('th') ?? [];
     expect(singleCells[0]?.textContent?.trim()).toBe('Detalhes');
@@ -217,6 +228,11 @@ describe('LaunchComparisonTableComponent', () => {
     expect(singleCells[0]?.classList.contains('left-0')).toBe(true);
     expect(singleCells[0]?.classList.contains('z-30')).toBe(true);
     expect(singleCells[0]?.classList.contains('bg-canvas')).toBe(true);
+    expect(singleCells[0]?.classList.contains('border-r')).toBe(true);
+    expect(singleCells[0]?.classList.contains('border-border-subtle')).toBe(true);
+    const firstRowHeader = host.querySelector('[data-testid="comparison-row-estagio"] th');
+    expect(firstRowHeader?.classList.contains('border-r')).toBe(true);
+    expect(firstRowHeader?.classList.contains('border-border-subtle')).toBe(true);
     expect(singleCells[1]?.classList.contains('sticky')).toBe(true);
     expect(singleCells[1]?.classList.contains('top-0')).toBe(true);
     expect(singleCells[1]?.classList.contains('z-20')).toBe(true);

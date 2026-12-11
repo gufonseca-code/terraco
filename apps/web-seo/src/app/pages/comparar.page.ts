@@ -15,6 +15,10 @@ import {
   BreadcrumbComponent,
   type BreadcrumbItem,
 } from '../components/shared/breadcrumb.component';
+import {
+  FilterDropdownComponent,
+  type FilterDropdownOption,
+} from '../components/shared/filter-dropdown.component';
 import { M3ButtonDirective } from '../components/shared/m3-tactile.directives';
 import { ShareButtonComponent } from '../components/shared/share-button.component';
 import { TerracoIconComponent } from '../components/shared/terraco-icon.component';
@@ -38,6 +42,7 @@ import {
     RouterLink,
     PageShellComponent,
     BreadcrumbComponent,
+    FilterDropdownComponent,
     LaunchComparisonTableComponent,
     M3ButtonDirective,
     ShareButtonComponent,
@@ -61,6 +66,8 @@ export class CompararPageComponent {
 
   readonly maxComparisonSlugs = MAX_COMPARISON_SLUGS;
   readonly selectedPickerSlug = signal('');
+  readonly emptyPickerOpen = signal(false);
+  readonly inlinePickerOpen = signal(false);
 
   private readonly browserReady = signal(false);
 
@@ -84,6 +91,27 @@ export class CompararPageComponent {
     }
     const selectedSlugs = new Set(this.launches().map((launch) => launch.slug));
     return this.catalogLaunches().filter((launch) => !selectedSlugs.has(launch.slug));
+  });
+  readonly availableLaunchOptions = computed<readonly FilterDropdownOption[]>(() =>
+    this.availableLaunches().map((launch) => ({
+      value: launch.slug,
+      label: `${launch.nome} — ${launch.bairro}`,
+    })),
+  );
+  readonly selectedPickerLaunch = computed(() => {
+    const slug = this.selectedPickerSlug();
+    if (!slug) {
+      return undefined;
+    }
+    return this.availableLaunches().find((launch) => launch.slug === slug);
+  });
+  readonly emptyPickerTriggerLabel = computed(() => {
+    const selected = this.selectedPickerLaunch();
+    return selected ? `${selected.nome} — ${selected.bairro}` : 'Selecione um lançamento em BH';
+  });
+  readonly inlinePickerTriggerLabel = computed(() => {
+    const selected = this.selectedPickerLaunch();
+    return selected ? `${selected.nome} — ${selected.bairro}` : 'Selecione outro lançamento';
   });
   readonly showInlinePicker = computed(() => this.availableLaunches().length > 0);
   readonly missingCount = computed(() =>
@@ -183,9 +211,8 @@ export class CompararPageComponent {
     this.liveAnnouncer.announce(message);
   }
 
-  onPickerSelectionChange(event: Event): void {
-    const target = event.target as HTMLSelectElement | null;
-    this.selectedPickerSlug.set(target?.value ?? '');
+  onPickerOptionSelected(slug: string): void {
+    this.selectedPickerSlug.set(slug);
   }
 
   onAddLaunch(slug: string): void {

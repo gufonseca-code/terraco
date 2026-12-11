@@ -17,7 +17,7 @@ import {
   normalizeSearchText,
   parseAreaRange,
 } from '../../core';
-import { M3ButtonDirective } from '../shared/m3-tactile.directives';
+import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 import { TerracoIconComponent } from '../shared/terraco-icon.component';
 
 const EMPTY_HYDRATING_SLUGS: ReadonlySet<string> = new Set();
@@ -115,7 +115,7 @@ function hasDistinctValues(values: readonly string[]): boolean {
 
 @Component({
   selector: 'app-launch-comparison-table',
-  imports: [RouterLink, M3ButtonDirective, TerracoIconComponent],
+  imports: [RouterLink, M3ButtonDirective, M3ChipDirective, TerracoIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './launch-comparison-table.component.html',
 })
@@ -242,12 +242,13 @@ export class LaunchComparisonTableComponent {
   );
 
   readonly stickyThumbnailSpacerClass = computed(
-    () => `sticky left-0 z-10 w-36 px-4 pt-4 pb-2 sm:w-44 sm:px-6 ${this.stickyBgClass()}`,
+    () =>
+      `sticky left-0 z-10 w-36 border-r border-border-subtle px-4 pt-4 pb-2 shadow-[6px_0_16px_-4px_color-mix(in_srgb,var(--terraco-ink)_6%,transparent)] sm:w-44 sm:px-6 ${this.stickyBgClass()}`,
   );
 
   readonly stickyHeaderCellClass = computed(
     () =>
-      `type-ui-meta sticky top-0 left-0 z-30 w-36 border-b border-border-subtle px-4 py-3 align-bottom font-medium text-ink-muted shadow-[inset_0_-1px_0_var(--color-border-subtle)] sm:w-44 sm:px-6 ${this.stickyBgClass()}`,
+      `type-ui-meta sticky top-0 left-0 z-30 w-36 border-r border-b border-border-subtle px-4 py-3 align-bottom font-medium text-ink-muted shadow-[inset_0_-1px_0_var(--color-border-subtle),6px_0_16px_-4px_color-mix(in_srgb,var(--terraco-ink)_6%,transparent)] sm:w-44 sm:px-6 ${this.stickyBgClass()}`,
   );
 
   readonly stickyLaunchHeaderCellClass = computed(
@@ -257,12 +258,12 @@ export class LaunchComparisonTableComponent {
 
   readonly stickyRowHeaderClass = computed(
     () =>
-      `sticky left-0 z-10 px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6 ${this.stickyBgClass()}`,
+      `sticky left-0 z-10 border-r border-border-subtle px-4 py-3.5 align-top font-medium text-ink-muted shadow-[6px_0_16px_-4px_color-mix(in_srgb,var(--terraco-ink)_6%,transparent)] sm:px-6 ${this.stickyBgClass()}`,
   );
 
   readonly stickyTallRowHeaderClass = computed(
     () =>
-      `sticky left-0 z-10 px-4 py-4 align-top font-medium text-ink-muted sm:px-6 ${this.stickyBgClass()}`,
+      `sticky left-0 z-10 border-r border-border-subtle px-4 py-4 align-top font-medium text-ink-muted shadow-[6px_0_16px_-4px_color-mix(in_srgb,var(--terraco-ink)_6%,transparent)] sm:px-6 ${this.stickyBgClass()}`,
   );
 
   toggleHighlightDifferencesOnly(): void {
@@ -283,7 +284,7 @@ export class LaunchComparisonTableComponent {
 
   getStickyRowHeaderClass(key: ComparisonRowKey, tall = false): string {
     const base = tall ? this.stickyTallRowHeaderClass() : this.stickyRowHeaderClass();
-    return this.isRowHighlighted(key) ? `${base} border-l-2 border-brand text-ink` : base;
+    return this.isRowHighlighted(key) ? `${base} border-l-2 border-l-brand text-ink` : base;
   }
 
   getRemoveButtonElements(): HTMLButtonElement[] {

@@ -51,6 +51,7 @@ export class FilterDropdownComponent {
   readonly options = input.required<readonly FilterDropdownOption[]>();
   readonly selectedValue = input.required<string>();
   readonly align = input<'start' | 'end'>('start');
+  readonly fullWidth = input<boolean>(false);
   readonly open = model<boolean>(false);
 
   readonly opened = output<void>();
@@ -62,7 +63,10 @@ export class FilterDropdownComponent {
   readonly horizontalShiftPx = signal<number>(0);
   private wasOpen = false;
 
-  readonly listboxValue = computed<string[]>(() => [this.selectedValue()]);
+  readonly listboxValue = computed<string[]>(() => {
+    const value = this.selectedValue();
+    return value ? [value] : [];
+  });
 
   constructor() {
     this.outsideClick.appOutsideClick.subscribe(() => {

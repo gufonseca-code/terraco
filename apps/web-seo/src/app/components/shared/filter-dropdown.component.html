@@ -9,6 +9,8 @@
   [attr.aria-expanded]="open()"
   aria-haspopup="listbox"
   [attr.aria-controls]="listboxId()"
+  [class.w-full]="fullWidth()"
+  [class.justify-between]="fullWidth()"
   class="type-ui-meta inline-flex min-h-[44px] max-w-full items-center gap-2 px-3 py-1.5 sm:px-4 lg:min-h-[42px]"
 >
   <span class="min-w-0 truncate">{{ triggerLabel() }}</span>
@@ -34,6 +36,7 @@
     [class.left-0]="align() !== 'end'"
     [class.left-auto]="align() === 'end'"
     [class.right-0]="align() === 'end'"
+    [class.min-w-full]="fullWidth()"
   >
     @for (option of options(); track option.value) {
       @let selected = isOptionSelected(option.value);
