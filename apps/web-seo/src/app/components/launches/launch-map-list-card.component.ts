@@ -31,9 +31,9 @@ import { FavoriteButtonComponent } from './favorite-button.component';
       class="group flex h-full flex-col gap-2.5 rounded-lg p-3 transition-colors duration-150 motion-reduce:transition-none lg:flex-row lg:gap-4 lg:p-3.5"
       [class]="
         selected()
-          ? 'bg-action-soft/35 ring-2 ring-inset ring-action'
+          ? 'bg-surface ring-2 ring-inset ring-ink/80'
           : highlighted()
-            ? 'bg-surface/60 ring-1 ring-inset ring-action/60'
+            ? 'bg-surface/60 ring-1 ring-inset ring-border-strong'
             : 'bg-transparent ring-1 ring-inset ring-border-subtle hover:bg-surface/40 hover:ring-border-strong'
       "
     >
@@ -107,7 +107,7 @@ import { FavoriteButtonComponent } from './favorite-button.component';
               <button
                 type="button"
                 appM3Button
-                variant="ghost"
+                variant="outline"
                 [active]="selected()"
                 (click)="selectedOnMap.emit(item.slug)"
                 [attr.aria-pressed]="selected()"

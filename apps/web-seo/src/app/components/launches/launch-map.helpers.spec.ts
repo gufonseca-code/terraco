@@ -12,6 +12,8 @@ import {
   DEFAULT_BH_CENTER,
   buildGoogleMapsUrl,
   buildPinAriaLabel,
+  computeSelectionPanOffsetY,
+  createMapPinElement,
   filterMappableLaunches,
   formatCompactPricePin,
   scrollMapCardIntoView,
@@ -111,6 +113,47 @@ describe('launch-map.helpers and geo models', () => {
       const result = filterMappableLaunches([withGeo, withoutGeo]);
       expect(result).toHaveLength(1);
       expect(result[0]?.slug).toBe(withGeo.slug);
+    });
+  });
+
+  describe('computeSelectionPanOffsetY', () => {
+    it('pans by at least half the measured preview card height plus pin clearance', () => {
+      expect(computeSelectionPanOffsetY(380, 100)).toBe(86);
+      expect(computeSelectionPanOffsetY(380, 140)).toBe(106);
+      expect(computeSelectionPanOffsetY(600, 112)).toBe(92);
+    });
+
+    it('clamps measured offset against the top guard on compact maps and handles zero map height', () => {
+      expect(computeSelectionPanOffsetY(380, 240)).toBe(134);
+      expect(computeSelectionPanOffsetY(0, 120)).toBe(96);
+    });
+
+    it('falls back to map-height estimate when preview card height is omitted or zero', () => {
+      expect(computeSelectionPanOffsetY(340)).toBe(68);
+      expect(computeSelectionPanOffsetY(400, 0)).toBe(80);
+      expect(computeSelectionPanOffsetY(600)).toBe(104);
+    });
+  });
+
+  describe('createMapPinElement', () => {
+    it('renders pill and aria-hidden downward pointer tail in both interactive and single modes', () => {
+      const prime = filterMappableLaunches([toLancamentoSummary(LANCAMENTOS[0]!)])[0]!;
+      const onSelect = vi.fn();
+      const onHover = vi.fn();
+
+      const interactivePin = createMapPinElement(prime, false, { onSelect, onHover });
+      expect(interactivePin.tagName).toBe('BUTTON');
+      expect(interactivePin.querySelector('.terraco-map-pin-pill')?.textContent).toBe('R$ 484 mil');
+      const interactiveTail = interactivePin.querySelector('.terraco-map-pin-tail');
+      expect(interactiveTail).toBeTruthy();
+      expect(interactiveTail?.getAttribute('aria-hidden')).toBe('true');
+
+      const staticPin = createMapPinElement(prime, true, { onSelect, onHover });
+      expect(staticPin.tagName).toBe('SPAN');
+      expect(staticPin.querySelector('.terraco-map-pin-pill')?.textContent).toBe(prime.nome);
+      const staticTail = staticPin.querySelector('.terraco-map-pin-tail');
+      expect(staticTail).toBeTruthy();
+      expect(staticTail?.getAttribute('aria-hidden')).toBe('true');
     });
   });
 

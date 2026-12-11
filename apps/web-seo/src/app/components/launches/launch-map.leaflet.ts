@@ -217,6 +217,7 @@ export function panMapToSelectedLaunch(
   L: typeof Leaflet,
   map: Leaflet.Map,
   launch: MappableLancamento,
+  previewCardHeightPx = 0,
 ): void {
   if (
     typeof map.project !== 'function' ||
@@ -228,7 +229,7 @@ export function panMapToSelectedLaunch(
 
   const currentZoom = map.getZoom();
   const mapSize = typeof map.getSize === 'function' ? map.getSize() : null;
-  const offsetY = computeSelectionPanOffsetY(mapSize?.y ?? 0);
+  const offsetY = computeSelectionPanOffsetY(mapSize?.y ?? 0, previewCardHeightPx);
   const targetPoint = map.project([launch.geo.lat, launch.geo.lng], currentZoom);
   const shiftedCenter = map.unproject(L.point(targetPoint.x, targetPoint.y + offsetY), currentZoom);
   const reducedMotion =

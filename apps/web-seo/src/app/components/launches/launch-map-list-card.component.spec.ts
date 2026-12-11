@@ -53,14 +53,23 @@ describe('LaunchMapListCardComponent', () => {
     expect(article.classList.contains('ring-inset')).toBe(true);
     expect(article.classList.contains('ring-border-subtle')).toBe(true);
 
+    fixture.componentInstance.highlighted.set(true);
+    await fixture.whenStable();
+
+    expect(article.classList.contains('bg-surface/60')).toBe(true);
+    expect(article.classList.contains('ring-border-strong')).toBe(true);
+    expect(article.classList.contains('ring-action/60')).toBe(false);
+
     fixture.componentInstance.selected.set(true);
     await fixture.whenStable();
 
     expect(article.getAttribute('data-selected')).toBe('true');
     expect(article.classList.contains('ring-2')).toBe(true);
     expect(article.classList.contains('ring-inset')).toBe(true);
-    expect(article.classList.contains('ring-action')).toBe(true);
-    expect(article.classList.contains('bg-action-soft/35')).toBe(true);
+    expect(article.classList.contains('ring-ink/80')).toBe(true);
+    expect(article.classList.contains('bg-surface')).toBe(true);
+    expect(article.classList.contains('ring-action')).toBe(false);
+    expect(article.classList.contains('bg-action-soft/35')).toBe(false);
     expect(article.classList.contains('border-2')).toBe(false);
   });
 
@@ -70,13 +79,14 @@ describe('LaunchMapListCardComponent', () => {
     expect(img.classList.contains('terraco-media-zoom')).toBe(true);
   });
 
-  it('renders No mapa with appM3Button and toggles active tonal styling matching aria-pressed', async () => {
+  it('renders No mapa with appM3Button outline variant and toggles neutral active tonal styling matching aria-pressed', async () => {
     const mapBtn = hostEl.querySelector<HTMLButtonElement>(
       'button[aria-label="Destacar Prime View no mapa"]',
     )!;
     expect(mapBtn).not.toBeNull();
     expect(mapBtn.getAttribute('aria-pressed')).toBe('false');
-    expect(mapBtn.classList.contains('terraco-btn')).toBe(true);
+    expect(mapBtn.classList.contains('terraco-m3-tonal-btn')).toBe(true);
+    expect(mapBtn.classList.contains('border-border-strong/70')).toBe(true);
     expect(mapBtn.classList.contains('bg-action-soft')).toBe(false);
 
     mapBtn.click();
@@ -87,8 +97,11 @@ describe('LaunchMapListCardComponent', () => {
 
     expect(mapBtn.getAttribute('aria-pressed')).toBe('true');
     expect(mapBtn.classList.contains('terraco-m3-tonal-btn')).toBe(true);
-    expect(mapBtn.classList.contains('bg-action-soft')).toBe(true);
-    expect(mapBtn.classList.contains('text-action')).toBe(true);
+    expect(mapBtn.classList.contains('border-ink-muted')).toBe(true);
+    expect(mapBtn.classList.contains('bg-surface-container')).toBe(true);
+    expect(mapBtn.classList.contains('text-ink')).toBe(true);
+    expect(mapBtn.classList.contains('bg-action-soft')).toBe(false);
+    expect(mapBtn.classList.contains('text-action')).toBe(false);
   });
 
   it('renders Ver detalhes via app-editorial-link with launch name contextSuffix and .terraco-link-arrow', () => {

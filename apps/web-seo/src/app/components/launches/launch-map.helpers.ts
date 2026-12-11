@@ -69,8 +69,32 @@ export function filterMappableLaunches<T extends LancamentoSummary>(
   );
 }
 
-export function computeSelectionPanOffsetY(mapHeightPx: number): number {
-  return Math.round(Math.min(Math.max(mapHeightPx * 0.2, 68), 104));
+const SELECTION_PAN_MIN_OFFSET_PX = 68;
+const SELECTION_PAN_FALLBACK_MAX_OFFSET_PX = 104;
+const SELECTION_PAN_PIN_CLEARANCE_PX = 36;
+const SELECTION_PAN_TOP_GUARD_PX = 56;
+
+export function computeSelectionPanOffsetY(mapHeightPx: number, previewCardHeightPx = 0): number {
+  if (Number.isFinite(previewCardHeightPx) && previewCardHeightPx > 0) {
+    const desiredOffset = previewCardHeightPx / 2 + SELECTION_PAN_PIN_CLEARANCE_PX;
+    if (Number.isFinite(mapHeightPx) && mapHeightPx > 0) {
+      const maxSafeOffset = Math.max(
+        SELECTION_PAN_MIN_OFFSET_PX,
+        mapHeightPx / 2 - SELECTION_PAN_TOP_GUARD_PX,
+      );
+      return Math.round(
+        Math.min(Math.max(desiredOffset, SELECTION_PAN_MIN_OFFSET_PX), maxSafeOffset),
+      );
+    }
+    return Math.round(Math.max(desiredOffset, SELECTION_PAN_MIN_OFFSET_PX));
+  }
+
+  return Math.round(
+    Math.min(
+      Math.max(mapHeightPx * 0.2, SELECTION_PAN_MIN_OFFSET_PX),
+      SELECTION_PAN_FALLBACK_MAX_OFFSET_PX,
+    ),
+  );
 }
 
 export function createMapPinElement(
@@ -90,6 +114,11 @@ export function createMapPinElement(
   pill.className = 'terraco-map-pin-pill';
   pill.textContent = isSingleMode ? launch.nome : formatCompactPricePin(launch.precoAPartirDe);
   element.appendChild(pill);
+
+  const tail = document.createElement('span');
+  tail.className = 'terraco-map-pin-tail';
+  tail.setAttribute('aria-hidden', 'true');
+  element.appendChild(tail);
 
   if (!isSingleMode) {
     const button = element as HTMLButtonElement;

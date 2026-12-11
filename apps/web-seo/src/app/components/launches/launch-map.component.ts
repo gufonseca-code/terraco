@@ -88,6 +88,7 @@ export class LaunchMapComponent {
   readonly pinHovered = output<string | null>();
 
   private readonly mapCanvasRef = viewChild<ElementRef<HTMLDivElement>>('mapCanvas');
+  private readonly previewCardRef = viewChild<ElementRef<HTMLElement>>('previewCard');
 
   private readonly internalSelectedSlug = signal<string | null>(null);
   private readonly mapStateSignal = signal<LaunchMapState>('loading');
@@ -207,21 +208,19 @@ export class LaunchMapComponent {
 
     // Pan smoothly with a vertical offset when a pin is selected so the preview card never covers it
     effect(() => {
-      if (this.mapState() !== 'ready') {
-        return;
-      }
-      const mapMode = this.mode();
+      if (this.mapState() !== 'ready') return;
       const selected = this.activePreviewLaunch();
-      if (mapMode === 'single' || !selected) {
+      if (this.mode() === 'single' || !selected) {
         this.lastPannedSlug = null;
         return;
       }
-      if (selected.slug === this.lastPannedSlug) {
-        return;
-      }
+      const previewCardEl = this.previewCardRef()?.nativeElement;
+      if (!previewCardEl || selected.slug === this.lastPannedSlug) return;
       this.lastPannedSlug = selected.slug;
       if (this.leafletModule && this.mapInstance) {
-        panMapToSelectedLaunch(this.leafletModule, this.mapInstance, selected);
+        const previewCardHeight =
+          previewCardEl.getBoundingClientRect().height || previewCardEl.offsetHeight || 0;
+        panMapToSelectedLaunch(this.leafletModule, this.mapInstance, selected, previewCardHeight);
       }
     });
   }

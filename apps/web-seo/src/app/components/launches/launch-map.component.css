@@ -32,7 +32,7 @@
 }
 
 .terraco-map-root .leaflet-tile-pane {
-  filter: saturate(0.42) brightness(1.04) contrast(0.95);
+  filter: saturate(0.42) brightness(0.98) contrast(1.02);
 }
 
 .terraco-map-root .leaflet-control-attribution {
@@ -49,14 +49,15 @@
 .terraco-map-pin {
   position: relative;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -100%);
   cursor: pointer;
 }
 
@@ -67,6 +68,8 @@
 }
 
 .terraco-map-pin-pill {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -74,7 +77,7 @@
   padding: 0.4375rem 0.75rem;
   min-height: 2rem;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--terraco-border-subtle);
+  border: 1px solid var(--terraco-border-strong);
   background-color: var(--terraco-surface-container-lowest);
   color: var(--terraco-ink);
   font-family: var(--font-sans);
@@ -84,6 +87,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   box-shadow: var(--shadow-card);
+  transform-origin: center bottom;
   transition:
     transform var(--duration-spring-fast) var(--ease-spring-fast),
     border-radius var(--duration-spring-fast) var(--ease-spring-fast),
@@ -93,6 +97,23 @@
     box-shadow var(--duration-ui) var(--ease-ui);
 }
 
+.terraco-map-pin-tail {
+  position: relative;
+  z-index: 2;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: -5px;
+  margin-bottom: 2px;
+  background-color: var(--terraco-surface-container-lowest);
+  border-right: 1px solid var(--terraco-border-strong);
+  border-bottom: 1px solid var(--terraco-border-strong);
+  transform: rotate(45deg);
+  pointer-events: none;
+  transition:
+    background-color var(--duration-ui) var(--ease-ui),
+    border-color var(--duration-ui) var(--ease-ui);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .terraco-map-pin:not(.terraco-map-pin--static):hover .terraco-map-pin-pill {
     transform: scale(1.06);
@@ -100,7 +121,16 @@
     box-shadow: var(--shadow-floating);
   }
 
+  .terraco-map-pin:not(.terraco-map-pin--static):hover .terraco-map-pin-tail {
+    border-color: var(--terraco-action-primary);
+  }
+
   .terraco-map-pin--active:not(.terraco-map-pin--static):hover .terraco-map-pin-pill {
+    background-color: var(--terraco-action-primary-hover);
+    border-color: var(--terraco-action-primary-hover);
+  }
+
+  .terraco-map-pin--active:not(.terraco-map-pin--static):hover .terraco-map-pin-tail {
     background-color: var(--terraco-action-primary-hover);
     border-color: var(--terraco-action-primary-hover);
   }
@@ -110,6 +140,10 @@
   transform: scale(1.06);
   border-color: var(--terraco-action-primary);
   box-shadow: var(--shadow-floating);
+}
+
+.terraco-map-pin--hovered .terraco-map-pin-tail {
+  border-color: var(--terraco-action-primary);
 }
 
 .terraco-map-pin:focus-visible {
@@ -130,6 +164,11 @@
     var(--shadow-floating),
     0 0 0 6px color-mix(in srgb, var(--terraco-action-primary) 22%, transparent);
   transform: scale(1.06);
+}
+
+.terraco-map-pin--active .terraco-map-pin-tail {
+  background-color: var(--terraco-action-primary);
+  border-color: var(--terraco-action-primary);
 }
 
 .terraco-map-pin:not(.terraco-map-pin--static):active .terraco-map-pin-pill {
@@ -172,8 +211,17 @@
 }
 
 .terraco-map-zoom-btn.terraco-m3-icon-btn:not(:disabled):active {
-  border-radius: var(--radius-m3-md);
   transform: scale(var(--scale-press-icon));
+}
+
+.terraco-map-zoom-btn--top.terraco-m3-icon-btn:not(:disabled):active {
+  border-radius: var(--radius-morph-pill) var(--radius-morph-pill) var(--radius-m3-md)
+    var(--radius-m3-md);
+}
+
+.terraco-map-zoom-btn--bottom.terraco-m3-icon-btn:not(:disabled):active {
+  border-radius: var(--radius-m3-md) var(--radius-m3-md) var(--radius-morph-pill)
+    var(--radius-morph-pill);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -184,6 +232,7 @@
 
   .terraco-map-pin,
   .terraco-map-pin-pill,
+  .terraco-map-pin-tail,
   .terraco-map-zoom-btn {
     transition: none;
   }

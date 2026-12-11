@@ -128,9 +128,10 @@
   <!-- Floating preview card for selected pin (catalog and neighborhood modes) -->
   @if (showPreviewCard() && mapState() !== 'error' && activePreviewLaunch(); as selected) {
     <article
+      #previewCard
       animate.enter="terraco-toolbar-enter"
       animate.leave="terraco-toolbar-leave"
-      class="absolute right-3 bottom-10 left-3 z-20 mx-auto flex max-w-sm items-center gap-3 rounded-lg border border-border-subtle bg-surface-container-lowest p-3 shadow-floating sm:right-auto sm:left-4"
+      class="absolute right-3 bottom-8 left-3 z-20 mx-auto flex max-w-sm items-center gap-2.5 rounded-lg border border-border-subtle bg-surface-container-lowest p-2.5 shadow-floating sm:right-auto sm:bottom-10 sm:left-4 sm:gap-3 sm:p-3"
       data-testid="map-preview-card"
       [attr.aria-label]="'Prévia de ' + selected.nome"
     >
@@ -140,7 +141,7 @@
         width="72"
         height="72"
         loading="lazy"
-        class="h-[72px] w-[72px] shrink-0 rounded-md bg-surface object-cover object-center"
+        class="h-14 w-14 shrink-0 rounded-md bg-surface object-cover object-center sm:h-[72px] sm:w-[72px]"
       />
       <div class="min-w-0 flex-1 space-y-0.5">
         <h3 class="type-heading-sm truncate text-ink">
@@ -152,7 +153,7 @@
             · A partir de {{ formatPrice(selected.precoAPartirDe) }}
           }
         </p>
-        <p class="type-ui-micro truncate text-ink-muted">
+        <p class="type-ui-micro hidden truncate text-ink-muted sm:block">
           {{ selected.metragem }}
         </p>
         <app-editorial-link

@@ -187,6 +187,7 @@ describe('LaunchMapComponent', () => {
     const panSpy = vi.spyOn(mapInstance, 'panTo');
 
     expect(pin.tagName).toBe('BUTTON');
+    expect(pin.querySelector('.terraco-map-pin-tail')?.getAttribute('aria-hidden')).toBe('true');
     pin.click();
     fixture.detectChanges();
 
@@ -194,6 +195,56 @@ describe('LaunchMapComponent', () => {
     const pannedCenter = panSpy.mock.calls.at(-1)?.[0] as { lat: number; lng: number };
     // Shifting center south (lower latitude in BH) moves the active pin upward above the preview card
     expect(pannedCenter.lat).toBeLessThan(summaries[0]!.geo!.lat);
+  });
+
+  it('uses measured map-preview-card height to compute a larger vertical pan offset on mobile maps', async () => {
+    TestBed.configureTestingModule({
+      imports: [LaunchMapComponent],
+      providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'browser' }],
+    });
+
+    const fixture = TestBed.createComponent(LaunchMapComponent);
+    const summaries = LANCAMENTOS.map(toLancamentoSummary);
+    fixture.componentRef.setInput('mode', 'catalog');
+    fixture.componentRef.setInput('launches', summaries);
+    fixture.componentRef.setInput('selectedSlug', summaries[0]!.slug);
+    fixture.detectChanges();
+
+    await waitForMapReady(fixture, `map-pin-${summaries[0]!.slug}`);
+
+    const el = fixture.nativeElement as HTMLElement;
+    const previewCard = el.querySelector<HTMLElement>('[data-testid="map-preview-card"]')!;
+    expect(previewCard).toBeTruthy();
+
+    const leaflet = await import('leaflet');
+    const mapInstance = (
+      fixture.componentInstance as unknown as {
+        mapInstance: {
+          getSize: () => { x: number; y: number };
+          panTo: (center: { lat: number; lng: number }, opts?: unknown) => void;
+        };
+      }
+    ).mapInstance;
+    vi.spyOn(mapInstance, 'getSize').mockImplementation(() => leaflet.point(390, 380));
+    const panSpy = vi.spyOn(mapInstance, 'panTo');
+
+    // Baseline pan with unmeasured (0px) preview card height
+    previewCard.getBoundingClientRect = () =>
+      ({ height: 0, width: 350, top: 0, bottom: 0, left: 0, right: 350 }) as DOMRect;
+    fixture.componentRef.setInput('selectedSlug', summaries[1]!.slug);
+    fixture.detectChanges();
+    const baselineCenter = panSpy.mock.calls.at(-1)?.[0] as { lat: number; lng: number };
+
+    // Measured tall preview card (140px) shifts center further south so the pin clears the card
+    previewCard.getBoundingClientRect = () =>
+      ({ height: 140, width: 350, top: 208, bottom: 348, left: 0, right: 350 }) as DOMRect;
+    fixture.componentRef.setInput('selectedSlug', summaries[0]!.slug);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('selectedSlug', summaries[1]!.slug);
+    fixture.detectChanges();
+    const measuredCenter = panSpy.mock.calls.at(-1)?.[0] as { lat: number; lng: number };
+
+    expect(measuredCenter.lat).toBeLessThan(baselineCenter.lat);
   });
 
   it('shows accessible loading skeleton until Leaflet initializes and then transitions to ready', async () => {
