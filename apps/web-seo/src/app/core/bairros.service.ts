@@ -1,292 +1,375 @@
 import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import {
   Injectable,
-  InjectionToken,
   PLATFORM_ID,
   TransferState,
   inject,
   makeStateKey,
   signal,
-  type StateKey,
 } from '@angular/core';
+import {
+  FIRESTORE_READ_TIMEOUT_MS,
+  pickNonEmptyArray,
+  pickNonEmptyString,
+  serializeTimestamp,
+  withTimeout,
+} from './firestore.utils';
+import { FirebaseService } from './firebase.service';
 import {
   type BairroFaqItem,
   type BairroGuide,
   type BairroMedia,
-  type BairroNeighborLink,
-  type BairroSummary,
-  toBairroSummary,
-} from './bairros.types';
-import { FirebaseService } from './firebase.service';
-import {
-  type CatalogListLoadOptions,
-  type CatalogLoadStatus,
-  FirestoreCatalogRepository,
-  type ServerCatalogReader,
-} from './firestore-catalog.repository';
-import {
-  isFiniteNumber,
-  isNonEmptyString,
-  isPublishedDocument,
-  isRecord,
-  normalizeSlug,
-  pickNonEmptyString,
-  pickValidArray,
-  serializeTimestamp,
-} from './firestore.utils';
-import { type LancamentoSummary, isValidGeoCoordinates } from './lancamentos.helpers';
+  BAIRROS_BH,
+  getBairroBySlug,
+} from './bairros.data';
+import { type Lancamento } from './lancamentos.data';
+import { type CatalogListLoadOptions } from './lancamentos.service';
 
-export interface BairroDetailScopedContext {
-  readonly launches: readonly LancamentoSummary[];
+export interface BairroNeighborLink {
+  readonly slug: string;
+  readonly nome: string;
+  readonly resumo: string;
+}
+
+export interface BairroDetailContext {
+  readonly matchingLaunches: readonly Lancamento[];
+  readonly nearbyLaunches: readonly Lancamento[];
   readonly otherBairros: readonly BairroNeighborLink[];
 }
 
-export type ServerBairrosReader = ServerCatalogReader<BairroGuide>;
-
-export const SERVER_BAIRROS_READER = new InjectionToken<ServerBairrosReader>(
-  'terraco.server.bairrosReader',
-);
-
 const BAIRROS_COLLECTION = 'bairros';
 
-function isBairroFaqItem(value: unknown): value is BairroFaqItem {
-  return (
-    isRecord(value) && isNonEmptyString(value['pergunta']) && isNonEmptyString(value['resposta'])
+const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroGuide[]>('terraco:firestore:bairros:list');
+
+function bairroDetailStateKey(slug: string) {
+  return makeStateKey<BairroGuide | null>(`terraco:firestore:bairros:detail:${slug}`);
+}
+
+export function bairroDetailContextStateKey(slug: string) {
+  return makeStateKey<BairroDetailContext | null>(
+    `terraco:firestore:bairros:detail-context:${slug}`,
   );
 }
 
-function parseBairroMedia(value: unknown): BairroMedia | undefined {
-  if (!isRecord(value) || !isNonEmptyString(value['url'])) {
-    return undefined;
-  }
-
-  const ogImage = pickNonEmptyString(value['ogImage']);
-  const ogImageWidth = isFiniteNumber(value['ogImageWidth']) ? value['ogImageWidth'] : undefined;
-  const ogImageHeight = isFiniteNumber(value['ogImageHeight']) ? value['ogImageHeight'] : undefined;
-
-  return {
-    url: value['url'],
-    alt: typeof value['alt'] === 'string' ? value['alt'] : '',
-    width: isFiniteNumber(value['width']) && value['width'] > 0 ? value['width'] : 800,
-    height: isFiniteNumber(value['height']) && value['height'] > 0 ? value['height'] : 480,
-    caption: typeof value['caption'] === 'string' ? value['caption'] : '',
-    ...(ogImage ? { ogImage } : {}),
-    ...(ogImageWidth !== undefined ? { ogImageWidth } : {}),
-    ...(ogImageHeight !== undefined ? { ogImageHeight } : {}),
+export function stripUnusedBairroTransferFields(item: BairroGuide): BairroGuide {
+  const projected: BairroGuide = {
+    ...item,
+    tituloSeo: '',
+    descricaoSeo: '',
   };
+  delete projected.published;
+  delete projected.order;
+  delete projected.updatedAt;
+  return projected;
 }
 
-export function normalizeBairro(slug: string, raw: Record<string, unknown>): BairroGuide {
-  const resolvedSlug = isNonEmptyString(raw['slug']) ? raw['slug'] : slug;
-  const media = parseBairroMedia(raw['media']);
-  const nearbyBairros = pickValidArray(raw['nearbyBairros'], isNonEmptyString);
-  const geo = isValidGeoCoordinates(raw['geo'])
-    ? { lat: raw['geo'].lat, lng: raw['geo'].lng }
-    : undefined;
+function normalizeBairro(slug: string, raw: Record<string, unknown>): BairroGuide {
+  const resolvedSlug = typeof raw['slug'] === 'string' && raw['slug'] ? raw['slug'] : slug;
+  const canonical = getBairroBySlug(resolvedSlug);
+
+  const rawMedia = raw['media'];
+  const media: BairroMedia | undefined =
+    rawMedia &&
+    typeof rawMedia === 'object' &&
+    typeof (rawMedia as Record<string, unknown>)['url'] === 'string' &&
+    ((rawMedia as Record<string, unknown>)['url'] as string).trim().length > 0
+      ? (rawMedia as BairroMedia)
+      : canonical?.media;
+
+  const nearbyBairros = pickNonEmptyArray<string>(raw['nearbyBairros'], canonical?.nearbyBairros);
 
   return {
     slug: resolvedSlug,
-    nome: pickNonEmptyString(raw['nome']),
-    regiao: pickNonEmptyString(raw['regiao']),
-    cidade: pickNonEmptyString(raw['cidade']),
-    ...(geo ? { geo } : {}),
-    uf: pickNonEmptyString(raw['uf']),
-    tituloSeo: pickNonEmptyString(raw['tituloSeo']),
-    descricaoSeo: pickNonEmptyString(raw['descricaoSeo']),
-    resumo: pickNonEmptyString(raw['resumo']),
-    mobilidade: pickNonEmptyString(raw['mobilidade']),
-    servicos: pickNonEmptyString(raw['servicos']),
-    perfilImoveis: pickNonEmptyString(raw['perfilImoveis']),
-    matchBairros: pickValidArray(raw['matchBairros'], isNonEmptyString),
+    nome: pickNonEmptyString(raw['nome'], canonical?.nome),
+    regiao: pickNonEmptyString(raw['regiao'], canonical?.regiao),
+    cidade: pickNonEmptyString(raw['cidade'], canonical?.cidade),
+    uf: pickNonEmptyString(raw['uf'], canonical?.uf),
+    tituloSeo: pickNonEmptyString(raw['tituloSeo'], canonical?.tituloSeo),
+    descricaoSeo: pickNonEmptyString(raw['descricaoSeo'], canonical?.descricaoSeo),
+    resumo: pickNonEmptyString(raw['resumo'], canonical?.resumo),
+    mobilidade: pickNonEmptyString(raw['mobilidade'], canonical?.mobilidade),
+    servicos: pickNonEmptyString(raw['servicos'], canonical?.servicos),
+    perfilImoveis: pickNonEmptyString(raw['perfilImoveis'], canonical?.perfilImoveis),
+    matchBairros: pickNonEmptyArray<string>(raw['matchBairros'], canonical?.matchBairros).map(
+      String,
+    ),
     ...(nearbyBairros.length > 0 ? { nearbyBairros } : {}),
     ...(media ? { media } : {}),
-    faqs: pickValidArray(raw['faqs'], isBairroFaqItem),
-    ...(typeof raw['published'] === 'boolean' ? { published: raw['published'] } : {}),
-    ...(isFiniteNumber(raw['order']) ? { order: raw['order'] } : {}),
+    faqs: pickNonEmptyArray<BairroFaqItem>(raw['faqs'], canonical?.faqs),
+    ...(typeof raw['published'] === 'boolean'
+      ? { published: raw['published'] }
+      : canonical?.published !== undefined
+        ? { published: canonical.published }
+        : {}),
+    ...(typeof raw['order'] === 'number'
+      ? { order: raw['order'] }
+      : canonical?.order !== undefined
+        ? { order: canonical.order }
+        : {}),
     ...(raw['updatedAt'] !== undefined ? { updatedAt: serializeTimestamp(raw['updatedAt']) } : {}),
   };
-}
-
-function mergeBairroStaticOgDefaults(remote: BairroGuide, fallback: BairroGuide): BairroGuide {
-  if (!remote.media || !fallback.media) {
-    return remote;
-  }
-
-  const ogImage = remote.media.ogImage?.trim() || fallback.media.ogImage?.trim();
-  const ogImageWidth =
-    isFiniteNumber(remote.media.ogImageWidth) && remote.media.ogImageWidth > 0
-      ? remote.media.ogImageWidth
-      : fallback.media.ogImageWidth;
-  const ogImageHeight =
-    isFiniteNumber(remote.media.ogImageHeight) && remote.media.ogImageHeight > 0
-      ? remote.media.ogImageHeight
-      : fallback.media.ogImageHeight;
-
-  if (
-    ogImage === remote.media.ogImage &&
-    ogImageWidth === remote.media.ogImageWidth &&
-    ogImageHeight === remote.media.ogImageHeight
-  ) {
-    return remote;
-  }
-
-  return {
-    ...remote,
-    media: {
-      ...remote.media,
-      ...(ogImage ? { ogImage } : {}),
-      ...(ogImageWidth !== undefined ? { ogImageWidth } : {}),
-      ...(ogImageHeight !== undefined ? { ogImageHeight } : {}),
-    },
-  };
-}
-
-function stripUnusedBairroTransferFields(item: BairroGuide): BairroGuide {
-  const detail = { ...item } as Partial<BairroGuide>;
-  delete detail.tituloSeo;
-  delete detail.descricaoSeo;
-  delete detail.published;
-  delete detail.order;
-  delete detail.updatedAt;
-  if (detail.media) {
-    const media: BairroMedia = { ...detail.media };
-    delete media.ogImage;
-    delete media.ogImageWidth;
-    delete media.ogImageHeight;
-    detail.media = media;
-  }
-  return detail as BairroGuide;
 }
 
 @Injectable({ providedIn: 'root' })
 export class BairrosService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly transferState = inject(TransferState);
-  private readonly scopedLaunchGuideCache = new Map<string, string | null>();
-  private readonly scopedLaunchGuideVersion = signal<number>(0);
-  private readonly scopedBairroContextCache = new Map<string, BairroDetailScopedContext>();
-  private readonly scopedBairroContextVersion = signal<number>(0);
+  private readonly firebase = inject(FirebaseService);
+  private readonly initialData: BairroGuide[] = BAIRROS_BH.filter((b) => b.published !== false);
 
-  // On browser navigation, serve lazy-loaded static bairros immediately without
-  // triggering a Firestore/App Check/reCAPTCHA load. Unknown slugs still fall
-  // back to Firestore; live edits are picked up on SSR/prerendered loads.
-  private readonly repository = new FirestoreCatalogRepository<BairroGuide, BairroSummary>({
-    collection: BAIRROS_COLLECTION,
-    platformId: this.platformId,
-    transferState: this.transferState,
-    firebase: inject(FirebaseService),
-    serverReader: inject(SERVER_BAIRROS_READER, { optional: true }),
-    normalize: normalizeBairro,
-    toSummary: toBairroSummary,
-    projectTransferDetail: stripUnusedBairroTransferFields,
-    mergeStaticFallback: mergeBairroStaticOgDefaults,
-    loadStaticFallback: () =>
-      import('./bairros.data').then((module) =>
-        module.BAIRROS_BH.filter((b) => isPublishedDocument(b)),
-      ),
-    browserReadPolicy: 'static-first',
-  });
+  readonly bairros = signal<BairroGuide[]>([]);
 
-  readonly bairros = this.repository.items;
-  readonly isLoadingList = this.repository.isLoadingList;
-  readonly isLoadingDetail = this.repository.isLoadingDetail;
-  readonly listError = this.repository.listError;
+  private listLoaded = false;
+  private listInFlight: Promise<BairroGuide[]> | null = null;
+  private readonly detailCache = new Map<string, BairroGuide | null>();
+  private readonly detailInFlight = new Map<string, Promise<BairroGuide | undefined>>();
 
-  loadBairros(options?: CatalogListLoadOptions): Promise<BairroSummary[]> {
-    return this.repository.loadList(options);
-  }
-
-  private launchGuideSlugStateKey(launchSlug: string): StateKey<string | null> {
-    return makeStateKey<string | null>(`terraco:route:launch-bairro-guide:${launchSlug}`);
-  }
-
-  private bairroContextStateKey(slug: string): StateKey<BairroDetailScopedContext> {
-    return makeStateKey<BairroDetailScopedContext>(`terraco:route:bairro-context:${slug}`);
-  }
-
-  setScopedLaunchGuideSlug(launchSlug: string, guideSlug: string | null): void {
-    const resolved = normalizeSlug(launchSlug);
-    if (!resolved) {
-      return;
-    }
-    this.scopedLaunchGuideCache.set(resolved, guideSlug);
-    this.scopedLaunchGuideVersion.update((v) => v + 1);
-    if (isPlatformServer(this.platformId)) {
-      this.transferState.set(this.launchGuideSlugStateKey(resolved), guideSlug);
+  constructor() {
+    if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(BAIRROS_LIST_STATE_KEY)) {
+      const transferred = this.transferState.get(BAIRROS_LIST_STATE_KEY, this.initialData);
+      this.transferState.remove(BAIRROS_LIST_STATE_KEY);
+      if (transferred.length > 0) {
+        this.bairros.set(transferred);
+        for (const item of transferred) {
+          this.detailCache.set(item.slug, item);
+        }
+      }
+      this.listLoaded = true;
     }
   }
 
-  getScopedLaunchGuideSlug(launchSlug: string): string | null | undefined {
-    this.scopedLaunchGuideVersion();
-    const resolved = normalizeSlug(launchSlug);
-    if (!resolved) {
+  async loadBairros(options?: CatalogListLoadOptions): Promise<BairroGuide[]> {
+    const transferList = options?.transferList ?? true;
+
+    if (this.listLoaded) {
+      if (
+        transferList &&
+        isPlatformServer(this.platformId) &&
+        this.bairros().length > 0 &&
+        !this.transferState.hasKey(BAIRROS_LIST_STATE_KEY)
+      ) {
+        this.transferState.set(BAIRROS_LIST_STATE_KEY, this.bairros());
+      }
+      return this.bairros();
+    }
+
+    if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(BAIRROS_LIST_STATE_KEY)) {
+      const transferred = this.transferState.get(BAIRROS_LIST_STATE_KEY, this.initialData);
+      this.transferState.remove(BAIRROS_LIST_STATE_KEY);
+      if (transferred.length > 0) {
+        this.bairros.set(transferred);
+        for (const item of transferred) {
+          this.detailCache.set(item.slug, item);
+        }
+      }
+      this.listLoaded = true;
+      return this.bairros();
+    }
+
+    if (this.listInFlight) {
+      const items = await this.listInFlight;
+      if (
+        transferList &&
+        isPlatformServer(this.platformId) &&
+        items.length > 0 &&
+        !this.transferState.hasKey(BAIRROS_LIST_STATE_KEY)
+      ) {
+        this.transferState.set(BAIRROS_LIST_STATE_KEY, items);
+      }
+      return items;
+    }
+
+    // On browser navigation, populate immediately with static bairros so /bairros
+    // renders without blocking on a Firestore network round-trip, then refresh
+    // in the background.
+    if (isPlatformBrowser(this.platformId) && this.initialData.length > 0) {
+      this.commitListResult([...this.initialData], transferList);
+      void this.fetchBairrosFromFirestore(transferList);
+      return this.bairros();
+    }
+
+    const request = this.fetchBairrosFromFirestore(transferList).finally(() => {
+      this.listInFlight = null;
+    });
+    this.listInFlight = request;
+    return request;
+  }
+
+  async loadBySlug(slug: string): Promise<BairroGuide | undefined> {
+    const normalized = slug.trim().toLowerCase();
+    if (!normalized) {
       return undefined;
     }
-    if (this.scopedLaunchGuideCache.has(resolved)) {
-      return this.scopedLaunchGuideCache.get(resolved);
+
+    if (this.detailCache.has(normalized)) {
+      return this.detailCache.get(normalized) ?? undefined;
     }
+
+    if (this.listLoaded) {
+      const fromList = this.bairros().find((item) => item.slug === normalized);
+      this.detailCache.set(normalized, fromList ?? null);
+      return fromList;
+    }
+
+    const stateKey = bairroDetailStateKey(normalized);
+    if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(stateKey)) {
+      const transferred = this.transferState.get(stateKey, null);
+      this.transferState.remove(stateKey);
+      this.detailCache.set(normalized, transferred);
+      if (transferred) {
+        this.upsertIntoSignal(transferred);
+      }
+      return transferred ?? undefined;
+    }
+
+    // On browser navigation, return known static bairro immediately without
+    // blocking route resolution on Firestore, then refresh in the background.
     if (isPlatformBrowser(this.platformId)) {
-      const key = this.launchGuideSlugStateKey(resolved);
-      if (this.transferState.hasKey(key)) {
-        const transferred = this.transferState.get(key, null);
-        this.transferState.remove(key);
-        this.scopedLaunchGuideCache.set(resolved, transferred);
-        return transferred;
+      const staticMatch = this.bairros().find((item) => item.slug === normalized);
+      if (staticMatch) {
+        this.detailCache.set(normalized, staticMatch);
+        void this.fetchBairroBySlugFromFirestore(normalized);
+        return staticMatch;
       }
     }
-    return undefined;
-  }
 
-  setScopedBairroContext(slug: string, context: BairroDetailScopedContext): void {
-    const resolved = normalizeSlug(slug);
-    if (!resolved) {
-      return;
+    const existingInFlight = this.detailInFlight.get(normalized);
+    if (existingInFlight) {
+      return existingInFlight;
     }
-    this.scopedBairroContextCache.set(resolved, context);
-    this.scopedBairroContextVersion.update((v) => v + 1);
-    if (isPlatformServer(this.platformId)) {
-      this.transferState.set(this.bairroContextStateKey(resolved), context);
-    }
-  }
 
-  getScopedBairroContext(slug: string): BairroDetailScopedContext | undefined {
-    this.scopedBairroContextVersion();
-    const resolved = normalizeSlug(slug);
-    if (!resolved) {
-      return undefined;
-    }
-    if (this.scopedBairroContextCache.has(resolved)) {
-      return this.scopedBairroContextCache.get(resolved);
-    }
-    if (isPlatformBrowser(this.platformId)) {
-      const key = this.bairroContextStateKey(resolved);
-      if (this.transferState.hasKey(key)) {
-        const transferred = this.transferState.get(key, { launches: [], otherBairros: [] });
-        this.transferState.remove(key);
-        this.scopedBairroContextCache.set(resolved, transferred);
-        return transferred;
-      }
-    }
-    return undefined;
-  }
-
-  loadBySlug(slug: string): Promise<BairroGuide | undefined> {
-    return this.repository.loadBySlug(slug);
+    const request = this.fetchBairroBySlugFromFirestore(normalized).finally(() => {
+      this.detailInFlight.delete(normalized);
+    });
+    this.detailInFlight.set(normalized, request);
+    return request;
   }
 
   getBySlug(slug: string): BairroGuide | undefined {
-    return this.repository.getBySlug(slug);
+    const normalized = slug.trim().toLowerCase();
+    if (!normalized) {
+      return undefined;
+    }
+    if (this.detailCache.has(normalized)) {
+      return this.detailCache.get(normalized) ?? undefined;
+    }
+    return this.bairros().find((item) => item.slug === normalized) ?? getBairroBySlug(normalized);
   }
 
-  getDetailStatus(slug: string): CatalogLoadStatus {
-    return this.repository.getDetailStatus(slug);
+  private async fetchBairrosFromFirestore(transferList = true): Promise<BairroGuide[]> {
+    const db = await this.firebase.getFirestore();
+    if (!db) {
+      return this.commitListResult(this.initialData, transferList);
+    }
+
+    try {
+      const { collection, getDocs, orderBy, query, where } = await import('firebase/firestore');
+      const colRef = collection(db, BAIRROS_COLLECTION);
+      let items: BairroGuide[];
+
+      try {
+        const orderedQuery = query(colRef, where('published', '==', true), orderBy('order', 'asc'));
+        const snap = await withTimeout(getDocs(orderedQuery), FIRESTORE_READ_TIMEOUT_MS);
+        items = snap.docs.map((docSnap) =>
+          normalizeBairro(docSnap.id, docSnap.data() as Record<string, unknown>),
+        );
+      } catch {
+        const snap = await withTimeout(getDocs(colRef), FIRESTORE_READ_TIMEOUT_MS);
+        items = snap.docs
+          .map((docSnap) => normalizeBairro(docSnap.id, docSnap.data() as Record<string, unknown>))
+          .filter((item) => item.published !== false)
+          .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+      }
+
+      const mergedBySlug = new Map<string, BairroGuide>();
+      for (const fallbackItem of this.initialData) {
+        if (fallbackItem.published !== false) {
+          mergedBySlug.set(fallbackItem.slug, fallbackItem);
+        }
+      }
+      for (const remoteItem of items) {
+        mergedBySlug.set(remoteItem.slug, remoteItem);
+      }
+      const merged = Array.from(mergedBySlug.values()).sort(
+        (a, b) => (a.order ?? 999) - (b.order ?? 999),
+      );
+
+      return this.commitListResult(merged.length > 0 ? merged : this.initialData, transferList);
+    } catch {
+      return this.commitListResult(this.initialData, transferList);
+    }
   }
 
-  retryBySlug(slug: string): Promise<BairroGuide | undefined> {
-    return this.repository.retryBySlug(slug);
+  private async fetchBairroBySlugFromFirestore(slug: string): Promise<BairroGuide | undefined> {
+    const db = await this.firebase.getFirestore();
+    if (!db) {
+      const fallback = this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
+      return this.commitDetailResult(slug, fallback);
+    }
+
+    try {
+      const { doc, getDoc } = await import('firebase/firestore');
+      const docRef = doc(db, BAIRROS_COLLECTION, slug);
+      const snap = await withTimeout(getDoc(docRef), FIRESTORE_READ_TIMEOUT_MS);
+
+      if (!snap.exists()) {
+        const staticFallback =
+          this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, staticFallback);
+      }
+
+      const raw = snap.data() as Record<string, unknown>;
+      if (raw['published'] === false) {
+        return this.commitDetailResult(slug, null);
+      }
+
+      const normalized = normalizeBairro(snap.id, raw);
+      return this.commitDetailResult(slug, normalized);
+    } catch {
+      const fallback = this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
+      return this.commitDetailResult(slug, fallback);
+    }
   }
 
-  retryList(): Promise<BairroSummary[]> {
-    return this.repository.retryList();
+  private commitListResult(items: BairroGuide[], transferList = true): BairroGuide[] {
+    this.bairros.set(items);
+    for (const item of items) {
+      this.detailCache.set(item.slug, item);
+    }
+    this.listLoaded = true;
+
+    if (transferList && isPlatformServer(this.platformId)) {
+      this.transferState.set(BAIRROS_LIST_STATE_KEY, items);
+    }
+
+    return items;
+  }
+
+  private commitDetailResult(slug: string, item: BairroGuide | null): BairroGuide | undefined {
+    this.detailCache.set(slug, item);
+    if (item) {
+      this.upsertIntoSignal(item);
+    }
+
+    if (isPlatformServer(this.platformId)) {
+      this.transferState.set(
+        bairroDetailStateKey(slug),
+        item ? stripUnusedBairroTransferFields(item) : null,
+      );
+    }
+
+    return item ?? undefined;
+  }
+
+  private upsertIntoSignal(item: BairroGuide): void {
+    this.bairros.update((current) => {
+      const idx = current.findIndex((existing) => existing.slug === item.slug);
+      if (idx === -1) {
+        return [...current, item];
+      }
+      const next = [...current];
+      next[idx] = item;
+      return next;
+    });
   }
 }
