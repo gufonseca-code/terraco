@@ -136,10 +136,9 @@ export class FavoritesComparisonDialogComponent {
         const shouldOpen = this.isOpen() && savedCount > 0;
         const fallbackTarget = this.fallbackFocusTarget();
         const closeButton = this.closeButtonRef()?.nativeElement ?? null;
-        const removeButtons = [
-          ...this.removeButtons().map((ref) => ref.nativeElement),
-          ...(this.comparisonTableRef()?.getRemoveButtonElements() ?? []),
-        ];
+        const removeButtons = this.isMobileViewport()
+          ? this.removeButtons().map((ref) => ref.nativeElement)
+          : (this.comparisonTableRef()?.getRemoveButtonElements() ?? []);
 
         if (shouldOpen) {
           this.clearExitCleanupTimer();
