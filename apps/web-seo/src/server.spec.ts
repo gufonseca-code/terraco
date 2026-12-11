@@ -92,6 +92,33 @@ interface FirebaseConfig {
   hosting?: unknown;
 }
 
+/**
+ * Google Cloud CDN only caches responses whose `Vary` header contains tokens
+ * from this allowlist: https://cloud.google.com/cdn/docs/caching#non-cacheable_content
+ */
+const CLOUD_CDN_ALLOWED_VARY_TOKENS = new Set(['accept', 'accept-encoding', 'origin']);
+
+function parseVaryTokens(res: Response): string[] {
+  const vary = res.headers.get('vary');
+  if (!vary) {
+    return [];
+  }
+  return vary
+    .split(',')
+    .map((token) => token.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function expectCloudCdnAllowedVary(res: Response, label: string): void {
+  const vary = res.headers.get('vary');
+  for (const token of parseVaryTokens(res)) {
+    expect(
+      CLOUD_CDN_ALLOWED_VARY_TOKENS.has(token),
+      `${label}: unsupported Cloud CDN Vary token "${token}" in "Vary: ${vary ?? ''}"`,
+    ).toBe(true);
+  }
+}
+
 describe('Express server security headers & CSP parity', () => {
   let server: ReturnType<typeof app.listen>;
   let baseUrl: string;
@@ -368,36 +395,81 @@ describe('Express server security headers & CSP parity', () => {
 
     expect(canonicalRoot.status).toBe(200);
     expect(canonicalRoot.headers.get('x-robots-tag')).toBeNull();
-    expect(canonicalRoot.headers.get('vary')).toContain('Host');
-    expect(canonicalRoot.headers.get('vary')).toContain('X-Forwarded-Host');
-    expect(canonicalRoot.headers.get('vary')).toContain('X-Forwarded-Proto');
+    expectCloudCdnAllowedVary(canonicalRoot, 'canonical /');
 
     expect(canonicalRobots.headers.get('x-robots-tag')).toBeNull();
-    expect(canonicalRobots.headers.get('vary')).toContain('Host');
-    expect(canonicalRobots.headers.get('vary')).toContain('X-Forwarded-Host');
+    expectCloudCdnAllowedVary(canonicalRobots, 'canonical /robots.txt');
     expect(await canonicalRobots.text()).toContain('Allow: /');
 
     expect(spoofedCanonicalRobots.status).toBe(200);
     expect(spoofedCanonicalRobots.headers.get('x-robots-tag')).toBeNull();
-    expect(spoofedCanonicalRobots.headers.get('vary')).toContain('Host');
-    expect(spoofedCanonicalRobots.headers.get('vary')).toContain('X-Forwarded-Host');
+    expectCloudCdnAllowedVary(spoofedCanonicalRobots, 'spoofed canonical /robots.txt');
     expect(await spoofedCanonicalRobots.text()).toContain('Allow: /');
 
     expect(loopbackRobots.headers.get('x-robots-tag')).toBeNull();
+    expectCloudCdnAllowedVary(loopbackRobots, 'loopback /robots.txt');
     expect(await loopbackRobots.text()).toContain('Allow: /');
 
     expect(previewRoot.status).toBe(200);
     expect(previewRoot.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(previewRoot.headers.get('cache-control')).toBe('private, no-store');
+    expectCloudCdnAllowedVary(previewRoot, 'preview /');
     expect(previewRobots.status).toBe(200);
     expect(previewRobots.headers.get('x-robots-tag')).toBe('noindex, nofollow');
-    expect(previewRobots.headers.get('vary')).toContain('Host');
-    expect(previewRobots.headers.get('vary')).toContain('X-Forwarded-Host');
+    expect(previewRobots.headers.get('cache-control')).toBe('private, no-store');
+    expectCloudCdnAllowedVary(previewRobots, 'preview /robots.txt');
     const previewRobotsBody = await previewRobots.text();
     expect(previewRobotsBody).toBe(NON_CANONICAL_ROBOTS_TXT);
     expect(previewRobotsBody).not.toContain('Allow: /');
   });
 
-  it('redirects mirror hosts with 301, Vary headers, and X-Robots-Tag: noindex, nofollow across all paths', async () => {
+  it('isolates non-canonical preview hosts with Cache-Control: private, no-store across discovery, markdown, and SSR routes', async () => {
+    const previewHeaders = { 'x-forwarded-host': 'terraco--terraco-a5ff7.us-east4.hosted.app' };
+    handleMock.mockResolvedValueOnce(
+      new Response('<!doctype html><html><body>404 Not Found</body></html>', {
+        status: 404,
+        statusText: 'Not Found',
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      }),
+    );
+
+    const [
+      preview404,
+      previewSitemap,
+      previewLlms,
+      previewLlmsFull,
+      previewArd,
+      previewLaunchMd,
+      previewLaunchHtml,
+    ] = await Promise.all([
+      fetch(`${baseUrl}/rota-inexistente`, { headers: previewHeaders }),
+      fetch(`${baseUrl}/sitemap.xml`, { headers: previewHeaders }),
+      fetch(`${baseUrl}/llms.txt`, { headers: previewHeaders }),
+      fetch(`${baseUrl}/llms-full.txt`, { headers: previewHeaders }),
+      fetch(`${baseUrl}/.well-known/ard.json`, { headers: previewHeaders }),
+      fetch(`${baseUrl}/lancamentos/upside-square`, {
+        headers: { ...previewHeaders, accept: 'text/markdown' },
+      }),
+      fetch(`${baseUrl}/lancamentos/upside-square`, { headers: previewHeaders }),
+    ]);
+
+    for (const [label, res, expectedStatus] of [
+      ['preview 404', preview404, 404],
+      ['preview /sitemap.xml', previewSitemap, 200],
+      ['preview /llms.txt', previewLlms, 200],
+      ['preview /llms-full.txt', previewLlmsFull, 200],
+      ['preview /.well-known/ard.json', previewArd, 200],
+      ['preview markdown /lancamentos/upside-square', previewLaunchMd, 200],
+      ['preview html /lancamentos/upside-square', previewLaunchHtml, 200],
+    ] as const) {
+      expect(res.status, label).toBe(expectedStatus);
+      expect(res.headers.get('x-robots-tag'), label).toBe('noindex, nofollow');
+      expect(res.headers.get('cache-control'), label).toBe('private, no-store');
+      expectCloudCdnAllowedVary(res, label);
+    }
+  });
+
+  it('redirects mirror hosts with 301, Cloud CDN-compatible Vary headers, and X-Robots-Tag: noindex, nofollow across all paths', async () => {
     for (const mirrorHost of [
       'terraco-a5ff7.web.app',
       'terraco-a5ff7.firebaseapp.com',
@@ -410,33 +482,97 @@ describe('Express server security headers & CSP parity', () => {
         });
         expect(res.status, `${mirrorHost}${path}`).toBe(301);
         expect(res.headers.get('location')).toBe(`https://meuterraco.com.br${path}`);
+        expect(res.headers.get('cache-control')).toBe(
+          'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+        );
         expect(res.headers.get('x-robots-tag')).toBe('noindex, nofollow');
-        expect(res.headers.get('vary')).toContain('Host');
-        expect(res.headers.get('vary')).toContain('X-Forwarded-Host');
+        expectCloudCdnAllowedVary(res, `${mirrorHost}${path}`);
       }
     }
   });
 
-  it('preserves Vary: Accept-Encoding alongside Host, X-Forwarded-Host, and X-Forwarded-Proto on compressed SSR responses', async () => {
-    handleMock.mockResolvedValueOnce(
-      new Response(`<!doctype html><html><body>${'SSR OK '.repeat(300)}</body></html>`, {
-        status: 200,
-        headers: { 'Content-Type': 'text/html; charset=utf-8' },
-      }),
-    );
+  it('emits only Cloud CDN allowlisted Vary tokens across compressed SSR, markdown-negotiable, and discovery routes', async () => {
+    const largeHtml = `<!doctype html><html><body>${'SSR OK '.repeat(300)}</body></html>`;
+    handleMock
+      .mockResolvedValueOnce(
+        new Response(largeHtml, {
+          status: 200,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(largeHtml, {
+          status: 200,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(largeHtml, {
+          status: 200,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        }),
+      );
 
-    const res = await fetch(`${baseUrl}/`, {
-      headers: {
-        'accept-encoding': 'gzip',
-        'x-forwarded-host': 'meuterraco.com.br',
-      },
-    });
-    expect(res.status).toBe(200);
-    const vary = res.headers.get('vary') ?? '';
-    expect(vary).toContain('Accept-Encoding');
-    expect(vary).toContain('Host');
-    expect(vary).toContain('X-Forwarded-Host');
-    expect(vary).toContain('X-Forwarded-Proto');
+    const canonicalHeaders = {
+      'accept-encoding': 'gzip',
+      'x-forwarded-host': 'meuterraco.com.br',
+    };
+
+    const [
+      rootRes,
+      launchHtmlRes,
+      bairroHtmlRes,
+      robotsRes,
+      sitemapRes,
+      llmsRes,
+      llmsFullRes,
+      ardRes,
+      launchMdRes,
+      wwwRedirectRes,
+    ] = await Promise.all([
+      fetch(`${baseUrl}/`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos/upside-square`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/bairros/estoril`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/robots.txt`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/sitemap.xml`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/llms.txt`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/llms-full.txt`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/.well-known/ard.json`, { headers: canonicalHeaders }),
+      fetch(`${baseUrl}/lancamentos/upside-square`, {
+        headers: { ...canonicalHeaders, accept: 'text/markdown' },
+      }),
+      fetch(`${baseUrl}/`, {
+        redirect: 'manual',
+        headers: { 'accept-encoding': 'gzip', 'x-forwarded-host': 'www.meuterraco.com.br' },
+      }),
+    ]);
+
+    expect(rootRes.status).toBe(200);
+    expect(parseVaryTokens(rootRes)).toEqual(['accept-encoding']);
+
+    expect(launchHtmlRes.status).toBe(200);
+    expect(parseVaryTokens(launchHtmlRes)).toContain('accept-encoding');
+    expect(parseVaryTokens(launchHtmlRes)).toContain('accept');
+
+    expect(bairroHtmlRes.status).toBe(200);
+    expect(parseVaryTokens(bairroHtmlRes)).toContain('accept-encoding');
+    expect(parseVaryTokens(bairroHtmlRes)).toContain('accept');
+
+    for (const [label, res] of [
+      ['/', rootRes],
+      ['/lancamentos/upside-square', launchHtmlRes],
+      ['/bairros/estoril', bairroHtmlRes],
+      ['/robots.txt', robotsRes],
+      ['/sitemap.xml', sitemapRes],
+      ['/llms.txt', llmsRes],
+      ['/llms-full.txt', llmsFullRes],
+      ['/.well-known/ard.json', ardRes],
+      ['markdown /lancamentos/upside-square', launchMdRes],
+      ['301 www.meuterraco.com.br/', wwwRedirectRes],
+    ] as const) {
+      expect(res.headers.get('cache-control'), label).toContain('public');
+      expectCloudCdnAllowedVary(res, label);
+    }
   });
 
   it('configures trust proxy and emits HSTS only for HTTPS or rightmost forwarded HTTPS requests', async () => {
@@ -457,7 +593,7 @@ describe('Express server security headers & CSP parity', () => {
     expect(forwardedHttpsRes.headers.get('strict-transport-security')).toBe(
       STRICT_TRANSPORT_SECURITY,
     );
-    expect(forwardedHttpsRes.headers.get('vary')).toContain('X-Forwarded-Proto');
+    expectCloudCdnAllowedVary(forwardedHttpsRes, 'https /robots.txt');
   });
 
   it('sets Cache-Control: no-store, no-cache, must-revalidate and Retry-After: 30 on 503/5xx SSR responses while keeping 404 cache headers', async () => {

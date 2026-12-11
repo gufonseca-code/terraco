@@ -81,15 +81,17 @@ function hasCatalogFilterQuery(query: express.Request['query']): boolean {
 }
 
 app.use((req, res, next) => {
-  res.vary('Host');
-  res.vary('X-Forwarded-Host');
-  res.vary('X-Forwarded-Proto');
   for (const [header, value] of Object.entries(
     buildSecurityHeaders({ isHttps: isHttpsRequest(req), env: process.env }),
   )) {
     res.setHeader(header, value);
   }
-  if (isNonCanonicalHost(extractEffectiveHostname(req.headers), CANONICAL_HOST)) {
+  const nonCanonicalHost = isNonCanonicalHost(
+    extractEffectiveHostname(req.headers),
+    CANONICAL_HOST,
+  );
+  res.locals['isNonCanonicalHost'] = nonCanonicalHost;
+  if (nonCanonicalHost) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   } else if (req.path === '/lancamentos' && hasCatalogFilterQuery(req.query)) {
     res.setHeader('X-Robots-Tag', 'noindex, follow');
@@ -117,19 +119,21 @@ const SSR_SERVER_ERROR_RETRY_AFTER = '30';
 const LLMS_CACHE_CONTROL = 'public, max-age=300, s-maxage=300, stale-while-revalidate=60';
 const SEO_STATIC_CACHE_CONTROL =
   'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
+const NON_CANONICAL_CACHE_CONTROL = 'private, no-store';
 const DISCOVERY_CORS_ALLOW_ORIGIN = '*';
 
-app.get('/robots.txt', (req, res) => {
-  const effectiveHost = extractEffectiveHostname(req.headers);
-  const body = isNonCanonicalHost(effectiveHost, CANONICAL_HOST)
+function resolveCacheControl(res: express.Response, policy: string): string {
+  return res.locals['isNonCanonicalHost'] ? NON_CANONICAL_CACHE_CONTROL : policy;
+}
+
+app.get('/robots.txt', (_req, res) => {
+  const body = res.locals['isNonCanonicalHost']
     ? NON_CANONICAL_ROBOTS_TXT
     : buildRobotsTxt(SITE_URL);
 
   res
-    .vary('Host')
-    .vary('X-Forwarded-Host')
     .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
-    .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+    .setHeader('Cache-Control', resolveCacheControl(res, SEO_STATIC_CACHE_CONTROL))
     .type('text/plain')
     .send(body);
 });
@@ -139,7 +143,7 @@ app.get('/llms.txt', async (_req, res, next) => {
     const artifacts = await getCachedLlmsArtifacts(SITE_URL);
     res
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
-      .setHeader('Cache-Control', LLMS_CACHE_CONTROL)
+      .setHeader('Cache-Control', resolveCacheControl(res, LLMS_CACHE_CONTROL))
       .setHeader('Last-Modified', artifacts.lastModifiedHeader)
       .type('text/plain; charset=utf-8')
       .send(artifacts.llmsTxt);
@@ -153,7 +157,7 @@ app.get('/llms-full.txt', async (_req, res, next) => {
     const artifacts = await getCachedLlmsArtifacts(SITE_URL);
     res
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
-      .setHeader('Cache-Control', LLMS_CACHE_CONTROL)
+      .setHeader('Cache-Control', resolveCacheControl(res, LLMS_CACHE_CONTROL))
       .setHeader('Last-Modified', artifacts.lastModifiedHeader)
       .type('text/markdown; charset=utf-8')
       .send(artifacts.llmsFullTxt);
@@ -167,7 +171,7 @@ app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], async (_req, 
     const { ardJson } = await getCachedAiDiscovery(SITE_URL);
     res
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
-      .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+      .setHeader('Cache-Control', resolveCacheControl(res, SEO_STATIC_CACHE_CONTROL))
       .type('application/json; charset=utf-8')
       .send(ardJson);
   } catch (error) {
@@ -183,7 +187,7 @@ app.get('/sitemap.xml', async (_req, res, next) => {
     );
     res
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
-      .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)
+      .setHeader('Cache-Control', resolveCacheControl(res, SEO_STATIC_CACHE_CONTROL))
       .type('application/xml')
       .send(xml);
   } catch (error) {
@@ -203,11 +207,10 @@ app.use(
     index: false,
     redirect: false,
     setHeaders: (res, filePath) => {
-      if (HASHED_ASSET_PATTERN.test(filePath)) {
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      } else {
-        res.setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL);
-      }
+      const policy = HASHED_ASSET_PATTERN.test(filePath)
+        ? 'public, max-age=31536000, immutable'
+        : SEO_STATIC_CACHE_CONTROL;
+      res.setHeader('Cache-Control', resolveCacheControl(res, policy));
     },
   }),
 );
@@ -241,14 +244,14 @@ app.use(async (req, res, next) => {
     if (!markdown) {
       res
         .status(404)
-        .setHeader('Cache-Control', SSR_NOT_FOUND_CACHE_CONTROL)
+        .setHeader('Cache-Control', resolveCacheControl(res, SSR_NOT_FOUND_CACHE_CONTROL))
         .type('text/plain; charset=utf-8')
         .send('Not Found\n');
       return;
     }
 
     res
-      .setHeader('Cache-Control', SSR_HTML_CACHE_CONTROL)
+      .setHeader('Cache-Control', resolveCacheControl(res, SSR_HTML_CACHE_CONTROL))
       .setHeader('Last-Modified', artifacts.lastModifiedHeader)
       .type('text/markdown; charset=utf-8')
       .send(markdown);
@@ -285,6 +288,11 @@ app.use((req, res, next) => {
         if (!headers.has('retry-after')) {
           headers.set('Retry-After', SSR_SERVER_ERROR_RETRY_AFTER);
         }
+      } else if (
+        res.locals['isNonCanonicalHost'] &&
+        (response.status < 300 || response.status >= 400)
+      ) {
+        headers.set('Cache-Control', NON_CANONICAL_CACHE_CONTROL);
       } else if (!headers.has('cache-control')) {
         if (response.status >= 200 && response.status < 300) {
           const catalogCacheControl =

@@ -11,6 +11,29 @@ import {
   resolveLegacyComparisonRedirect,
 } from './server-redirects';
 
+/**
+ * Google Cloud CDN only caches responses whose `Vary` header contains tokens
+ * from this allowlist: https://cloud.google.com/cdn/docs/caching#non-cacheable_content
+ */
+const CLOUD_CDN_ALLOWED_VARY_TOKENS = new Set(['accept', 'accept-encoding', 'origin']);
+
+function expectCloudCdnAllowedVary(res: Response, label: string): void {
+  const vary = res.headers.get('vary');
+  if (!vary) {
+    return;
+  }
+  const tokens = vary
+    .split(',')
+    .map((token) => token.trim().toLowerCase())
+    .filter(Boolean);
+  for (const token of tokens) {
+    expect(
+      CLOUD_CDN_ALLOWED_VARY_TOKENS.has(token),
+      `${label}: unsupported Cloud CDN Vary token "${token}" in "Vary: ${vary}"`,
+    ).toBe(true);
+  }
+}
+
 describe('server-redirects', () => {
   describe('extractEffectiveHostname', () => {
     it('prefers rightmost non-empty x-forwarded-host entry over host and strips ports', () => {
@@ -570,7 +593,7 @@ describe('server-redirects', () => {
       expect(await canonicalRes.text()).toBe('OK:/bairros?ordem=nome');
     });
 
-    it('returns 301 with Cache-Control for www.meuterraco.com.br -> apex', async () => {
+    it('returns 301 with Cache-Control and Cloud CDN-compatible Vary headers for www.meuterraco.com.br -> apex', async () => {
       const rootRes = await fetch(`${baseUrl}/`, {
         redirect: 'manual',
         headers: { 'x-forwarded-host': 'www.meuterraco.com.br' },
@@ -579,8 +602,7 @@ describe('server-redirects', () => {
       expect(rootRes.status).toBe(301);
       expect(rootRes.headers.get('location')).toBe('https://meuterraco.com.br/');
       expect(rootRes.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
-      expect(rootRes.headers.get('vary')).toContain('Host');
-      expect(rootRes.headers.get('vary')).toContain('X-Forwarded-Host');
+      expectCloudCdnAllowedVary(rootRes, 'www.meuterraco.com.br/');
 
       const pathRes = await fetch(`${baseUrl}/lancamentos`, {
         redirect: 'manual',
@@ -590,8 +612,7 @@ describe('server-redirects', () => {
       expect(pathRes.status).toBe(301);
       expect(pathRes.headers.get('location')).toBe('https://meuterraco.com.br/lancamentos');
       expect(pathRes.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
-      expect(pathRes.headers.get('vary')).toContain('Host');
-      expect(pathRes.headers.get('vary')).toContain('X-Forwarded-Host');
+      expectCloudCdnAllowedVary(pathRes, 'www.meuterraco.com.br/lancamentos');
     });
 
     it('returns 301 with Cache-Control for all trailing-slash routes with query strings preserved', async () => {
@@ -609,6 +630,7 @@ describe('server-redirects', () => {
         expect(res.status).toBe(301);
         expect(res.headers.get('location')).toBe(expected);
         expect(res.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+        expectCloudCdnAllowedVary(res, input);
       }
     });
 
@@ -623,6 +645,7 @@ describe('server-redirects', () => {
         'https://meuterraco.com.br/lancamentos?utm_source=ads',
       );
       expect(res.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+      expectCloudCdnAllowedVary(res, 'www.meuterraco.com.br/lancamentos/?utm_source=ads');
     });
 
     it('returns a single-hop 301 with Cache-Control for Firebase Hosting mirror hosts', async () => {
@@ -637,6 +660,7 @@ describe('server-redirects', () => {
           'https://meuterraco.com.br/lancamentos?utm_medium=referral',
         );
         expect(res.headers.get('cache-control')).toBe(DEFAULT_REDIRECT_CACHE_CONTROL);
+        expectCloudCdnAllowedVary(res, `${mirrorHost}/lancamentos/?utm_medium=referral`);
       }
     });
 

@@ -227,8 +227,6 @@ export function createCanonicalRedirectMiddleware(
 ): RequestHandler {
   const cacheControl = options.cacheControl ?? DEFAULT_REDIRECT_CACHE_CONTROL;
   return (req, res, next) => {
-    res.vary('Host');
-    res.vary('X-Forwarded-Host');
     const redirectTarget = resolveCanonicalRedirect(req, options);
     if (redirectTarget) {
       if (cacheControl) {
