@@ -36,11 +36,13 @@ export interface FilterDropdownOption {
     class: 'relative block',
     '(document:keydown.escape)': 'onDocumentEscape()',
     '(window:resize)': 'onWindowResize()',
+    '(focusout)': 'onHostFocusOut($event)',
   },
   templateUrl: './filter-dropdown.component.html',
 })
 export class FilterDropdownComponent {
   private readonly document = inject(DOCUMENT);
+  private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly outsideClick = inject(OutsideClickDirective);
 
@@ -209,6 +211,33 @@ export class FilterDropdownComponent {
     this.open.set(false);
     this.pendingListboxFocus.set(false);
     this.focusTrigger();
+  }
+
+  onHostFocusOut(event: FocusEvent): void {
+    if (!this.open()) {
+      return;
+    }
+    const host = this.hostRef.nativeElement;
+    const nextTarget = event.relatedTarget;
+    if (nextTarget instanceof Node && host.contains(nextTarget)) {
+      return;
+    }
+    if (nextTarget === null) {
+      queueMicrotask(() => {
+        if (!this.open()) {
+          return;
+        }
+        const activeElement = this.document.activeElement;
+        if (activeElement instanceof Node && host.contains(activeElement)) {
+          return;
+        }
+        this.open.set(false);
+        this.pendingListboxFocus.set(false);
+      });
+      return;
+    }
+    this.open.set(false);
+    this.pendingListboxFocus.set(false);
   }
 
   focusTrigger(): void {

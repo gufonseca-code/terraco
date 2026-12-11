@@ -29,7 +29,8 @@
     [attr.aria-label]="ariaLabel()"
     animate.enter="terraco-dropdown-panel-enter"
     animate.leave="terraco-dropdown-panel-leave"
-    [style.margin-left.px]="horizontalShiftPx()"
+    [style.margin-left.px]="align() !== 'end' ? horizontalShiftPx() : null"
+    [style.margin-right.px]="align() === 'end' ? -horizontalShiftPx() : null"
     class="origin-top absolute top-full z-30 mt-2 max-h-[min(60vh,320px)] min-w-[220px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-border-subtle bg-surface-container-lowest p-1.5 shadow-floating focus-visible:outline-none"
     [class.left-0]="align() !== 'end'"
     [class.left-auto]="align() === 'end'"
@@ -47,7 +48,7 @@
       >
         <span>{{ option.label }}</span>
         @if (selected) {
-          <app-icon name="check" svgClass="h-4 w-4 shrink-0 text-highlight-text" />
+          <app-icon name="check" svgClass="h-4 w-4 shrink-0 text-brand" />
         }
       </li>
     }

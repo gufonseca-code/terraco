@@ -16,6 +16,7 @@ import { FilterDropdownComponent, type FilterDropdownOption } from './filter-dro
       [(open)]="open"
       (optionSelected)="selected.set($event)"
     />
+    <button type="button" data-outside>Fora</button>
   `,
 })
 class FilterDropdownHostComponent {
@@ -91,6 +92,7 @@ describe('FilterDropdownComponent', () => {
       expect(listbox).not.toBeNull();
       // Viewport 360 - 16px gutter = 344; rect.right = 420 => shift = -76px
       expect(listbox?.style.marginLeft).toBe('-76px');
+      expect(listbox?.style.marginRight).toBe('');
     } finally {
       HTMLElement.prototype.getBoundingClientRect = originalGetBCR;
       Object.defineProperty(window, 'innerWidth', {
@@ -137,8 +139,9 @@ describe('FilterDropdownComponent', () => {
         '#test-filter-listbox',
       ) as HTMLElement | null;
       expect(listbox).not.toBeNull();
-      // Gutter 16 - (-24) = +40px
-      expect(listbox?.style.marginLeft).toBe('40px');
+      // Gutter 16 - (-24) = +40px => anchored at right-0, so marginRight = -40px
+      expect(listbox?.style.marginRight).toBe('-40px');
+      expect(listbox?.style.marginLeft).toBe('');
     } finally {
       HTMLElement.prototype.getBoundingClientRect = originalGetBCR;
       Object.defineProperty(window, 'innerWidth', {
@@ -147,5 +150,108 @@ describe('FilterDropdownComponent', () => {
         value: originalInnerWidth,
       });
     }
+  });
+
+  it('closes the menu when focus moves outside the host without restoring focus to the trigger', async () => {
+    const fixture = TestBed.createComponent(FilterDropdownHostComponent);
+    fixture.componentInstance.open.set(true);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement.querySelector('app-filter-dropdown') as HTMLElement;
+    const trigger = host.querySelector('button') as HTMLButtonElement;
+    const outsideButton = fixture.nativeElement.querySelector(
+      '[data-outside]',
+    ) as HTMLButtonElement;
+    const focusSpy = vi.spyOn(trigger, 'focus');
+
+    outsideButton.focus();
+    host.dispatchEvent(
+      new FocusEvent('focusout', {
+        bubbles: true,
+        relatedTarget: outsideButton,
+      }),
+    );
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.open()).toBe(false);
+    expect(focusSpy).not.toHaveBeenCalled();
+  });
+
+  it('keeps the menu open when focus moves between the trigger and listbox options', async () => {
+    const fixture = TestBed.createComponent(FilterDropdownHostComponent);
+    fixture.componentInstance.open.set(true);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement.querySelector('app-filter-dropdown') as HTMLElement;
+    const trigger = host.querySelector('button') as HTMLButtonElement;
+    const option = host.querySelector('[role="option"]') as HTMLElement;
+    expect(option).not.toBeNull();
+
+    trigger.dispatchEvent(
+      new FocusEvent('focusout', {
+        bubbles: true,
+        relatedTarget: option,
+      }),
+    );
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.open()).toBe(true);
+  });
+
+  it('checks document.activeElement on a microtask when focusout has null relatedTarget', async () => {
+    const fixture = TestBed.createComponent(FilterDropdownHostComponent);
+    document.body.appendChild(fixture.nativeElement);
+    try {
+      fixture.componentInstance.open.set(true);
+      await fixture.whenStable();
+
+      const host = fixture.nativeElement.querySelector('app-filter-dropdown') as HTMLElement;
+      const trigger = host.querySelector('button') as HTMLButtonElement;
+      const outsideButton = fixture.nativeElement.querySelector(
+        '[data-outside]',
+      ) as HTMLButtonElement;
+
+      // Active element still inside host: should stay open
+      trigger.focus();
+      host.dispatchEvent(
+        new FocusEvent('focusout', {
+          bubbles: true,
+          relatedTarget: null,
+        }),
+      );
+      await Promise.resolve();
+      await fixture.whenStable();
+      expect(fixture.componentInstance.open()).toBe(true);
+
+      // Active element moved outside host: should close on microtask
+      outsideButton.focus();
+      host.dispatchEvent(
+        new FocusEvent('focusout', {
+          bubbles: true,
+          relatedTarget: null,
+        }),
+      );
+      await Promise.resolve();
+      await fixture.whenStable();
+      expect(fixture.componentInstance.open()).toBe(false);
+    } finally {
+      fixture.nativeElement.remove();
+    }
+  });
+
+  it('renders the selected option check icon with text-brand to match the green option border', async () => {
+    const fixture = TestBed.createComponent(FilterDropdownHostComponent);
+    fixture.componentInstance.open.set(true);
+    await fixture.whenStable();
+
+    const selectedOption = fixture.nativeElement.querySelector(
+      '#test-filter-listbox [role="option"][aria-selected="true"]',
+    ) as HTMLElement | null;
+    expect(selectedOption).not.toBeNull();
+
+    const checkSvg = selectedOption?.querySelector('svg');
+    expect(checkSvg).not.toBeNull();
+    expect(checkSvg?.classList.contains('text-brand')).toBe(true);
+    expect(checkSvg?.classList.contains('text-highlight-text')).toBe(false);
   });
 });
