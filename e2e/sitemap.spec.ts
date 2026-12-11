@@ -29,10 +29,8 @@ test.describe('Sitemap generation', () => {
     expect(formatLastMod('not-a-date')).toBeUndefined();
   });
 
-  test('builds XML with all 14 default URLs, <lastmod> on all URLs, and <image:image> on launch pages', () => {
-    const xml = buildSitemapXml(siteUrl, LANCAMENTOS, BAIRROS_BH, {
-      defaultLastMod: '2026-12-05',
-    });
+  test('builds XML with all 14 default URLs, content-derived <lastmod> on all URLs, and <image:image> on launch pages', () => {
+    const xml = buildSitemapXml(siteUrl, LANCAMENTOS, BAIRROS_BH);
 
     expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
     expect(xml).toContain(
@@ -53,8 +51,14 @@ test.describe('Sitemap generation', () => {
     expect(xml).toContain(
       `<loc>${siteUrl}/termos</loc>\n    <lastmod>${LEGAL_REVISIONS.termos.lastMod}</lastmod>`,
     );
-    const nonLegalLastmods = lastmods.slice(0, -2);
-    expect(nonLegalLastmods.every((d) => d === '2026-12-05')).toBe(true);
+
+    for (const bairro of publishedBairros) {
+      const expectedDate = formatLastMod(bairro.updatedAt);
+      expect(expectedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(xml).toContain(
+        `<loc>${siteUrl}/bairros/${bairro.slug}</loc>\n    <lastmod>${expectedDate}</lastmod>`,
+      );
+    }
 
     const imageLocs = Array.from(xml.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)).map(
       (match) => match[1],
@@ -65,7 +69,7 @@ test.describe('Sitemap generation', () => {
     expect(xml).not.toContain('<priority>');
   });
 
-  test('uses item updatedAt when present and falls back to defaultLastMod when absent', () => {
+  test('uses item updatedAt when present and omits <lastmod> on undated content entries even when defaultLastMod is provided', () => {
     const baseLancamento = LANCAMENTOS[0];
     const baseBairro = BAIRROS_BH[0];
     if (!baseLancamento || !baseBairro) {
@@ -108,14 +112,12 @@ test.describe('Sitemap generation', () => {
       '<loc>https://meuterraco.com.br/lancamentos/com-data</loc>\n    <lastmod>2026-11-20</lastmod>',
     );
     expect(xml).toContain(
-      '<loc>https://meuterraco.com.br/lancamentos/sem-data</loc>\n    <lastmod>2026-12-05</lastmod>',
+      '<loc>https://meuterraco.com.br/lancamentos/sem-data</loc>\n    <image:image>',
     );
     expect(xml).toContain(
       '<loc>https://meuterraco.com.br/bairros/savassi</loc>\n    <lastmod>2026-10-02</lastmod>',
     );
-    expect(xml).toContain(
-      '<loc>https://meuterraco.com.br/bairros/lourdes</loc>\n    <lastmod>2026-12-05</lastmod>',
-    );
+    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros/lourdes</loc>\n  </url>');
   });
 
   test('omits <lastmod> on entries without updatedAt when defaultLastMod is not provided', () => {

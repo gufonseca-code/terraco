@@ -283,10 +283,18 @@ describe('generateSitemapXml', () => {
     });
 
     expect(serverBairrosReader.loadList).toHaveBeenCalledTimes(1);
-    expect(xml).toContain('<loc>https://meuterraco.com.br</loc>\n  </url>');
-    expect(xml).toContain('<loc>https://meuterraco.com.br/lancamentos</loc>\n  </url>');
-    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros</loc>\n  </url>');
-    expect(xml).toContain('<loc>https://meuterraco.com.br/bairros/estoril</loc>\n  </url>');
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br</loc>\n    <lastmod>2026-12-10</lastmod>',
+    );
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br/lancamentos</loc>\n    <lastmod>2026-12-10</lastmod>',
+    );
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br/bairros</loc>\n    <lastmod>2026-12-10</lastmod>',
+    );
+    expect(xml).toContain(
+      '<loc>https://meuterraco.com.br/bairros/estoril</loc>\n    <lastmod>2026-12-06</lastmod>',
+    );
     expect(xml).toContain(
       `<loc>https://meuterraco.com.br/privacidade</loc>\n    <lastmod>${LEGAL_REVISIONS.privacidade.lastMod}</lastmod>`,
     );
@@ -294,6 +302,21 @@ describe('generateSitemapXml', () => {
       `<loc>https://meuterraco.com.br/termos</loc>\n    <lastmod>${LEGAL_REVISIONS.termos.lastMod}</lastmod>`,
     );
     const lastmods = Array.from(xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)).map((m) => m[1]);
-    expect(lastmods).toEqual([LEGAL_REVISIONS.privacidade.lastMod, LEGAL_REVISIONS.termos.lastMod]);
+    expect(lastmods).toEqual([
+      '2026-12-10',
+      '2026-12-10',
+      '2026-12-10',
+      '2026-12-10',
+      '2026-12-10',
+      '2026-12-10',
+      '2026-12-10',
+      '2026-12-06',
+      '2026-12-10',
+      '2026-12-08',
+      '2026-12-07',
+      '2026-12-09',
+      LEGAL_REVISIONS.privacidade.lastMod,
+      LEGAL_REVISIONS.termos.lastMod,
+    ]);
   });
 });

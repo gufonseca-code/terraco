@@ -403,6 +403,9 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     ...(visita ? { visita } : {}),
     ...(typeof raw['published'] === 'boolean' ? { published: raw['published'] } : {}),
     ...(isFiniteNumber(raw['order']) ? { order: raw['order'] } : {}),
+    ...(raw['publishedAt'] !== undefined
+      ? { publishedAt: serializeTimestamp(raw['publishedAt']) }
+      : {}),
     ...(raw['updatedAt'] !== undefined ? { updatedAt: serializeTimestamp(raw['updatedAt']) } : {}),
   };
 }

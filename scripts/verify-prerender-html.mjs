@@ -14,8 +14,6 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { loadCatalog } from './catalog-loader.mjs';
 import { pathToFileURL } from 'node:url';
 import { loadBairros, loadLancamentos } from './catalog-loader.mjs';
 import { ROOT_DIR } from './lib/script-utils.mjs';
@@ -56,6 +54,42 @@ function extractJsonLdGraph(html, routeLabel, errors) {
   }
 
   return payload['@graph'];
+}
+
+function verifySelfContainedJsonLdGraph(graph, routeLabel, errors) {
+  const definedIds = new Set();
+  const referencedIds = [];
+
+  const visit = (value) => {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        visit(item);
+      }
+      return;
+    }
+    if (!value || typeof value !== 'object') {
+      return;
+    }
+    const keys = Object.keys(value);
+    if (keys.length === 1 && keys[0] === '@id' && typeof value['@id'] === 'string') {
+      referencedIds.push(value['@id']);
+      return;
+    }
+    if (typeof value['@id'] === 'string' && keys.length > 1) {
+      definedIds.add(value['@id']);
+    }
+    for (const child of Object.values(value)) {
+      visit(child);
+    }
+  };
+
+  visit(graph);
+
+  for (const refId of referencedIds) {
+    if (!definedIds.has(refId)) {
+      errors.push(`${routeLabel}: JSON-LD @graph has unresolved @id reference "${refId}"`);
+    }
+  }
 }
 
 function verifyAbsoluteImageArray(images, label, errors) {
@@ -198,6 +232,8 @@ function verifyDetailSocialMeta(html, routeLabel, errors) {
   if (!twitterImageAlt) {
     errors.push(`${routeLabel}: missing or empty meta name="twitter:image:alt"`);
   }
+}
+
 function hasElementId(html, id) {
   const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`\\bid=["']${escaped}["']`).test(html);
@@ -233,6 +269,11 @@ function hasFaqPageJsonLd(html) {
       }
     } catch {
       // Ignore malformed JSON-LD blocks here; other checks cover them
+    }
+  }
+  return false;
+}
+
 export function extractMainHtml(html) {
   const match = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
   return match ? match[1] : null;
@@ -312,6 +353,8 @@ export function verifyLaunchFaqAndStickyNav(slug, html, expectedFaqs, errors) {
       }
     }
   }
+}
+
 function findMatchingBairroGuide(launch, bairros) {
   const byMatchList = bairros.find(
     (guide) => Array.isArray(guide.matchBairros) && guide.matchBairros.includes(launch.bairro),
@@ -548,6 +591,7 @@ export async function main() {
 
     const homeGraph = extractJsonLdGraph(homeHtml, 'Home (/)', errors);
     if (homeGraph) {
+      verifySelfContainedJsonLdGraph(homeGraph, 'Home (/)', errors);
       const agent = homeGraph.find((node) => node?.['@type'] === 'RealEstateAgent');
       const website = homeGraph.find((node) => node?.['@type'] === 'WebSite');
 
@@ -676,14 +720,13 @@ export async function main() {
         errors.push(
           `/lancamentos/${launch.slug}: missing floor plan "${planta.titulo}" in prerendered HTML`,
         );
-      } else {
-        totalVerifiedFloorPlans += 1;
       }
     }
 
     const launchRouteLabel = `/lancamentos/${launch.slug}`;
     const launchGraph = extractJsonLdGraph(html, launchRouteLabel, errors);
     if (launchGraph) {
+      verifySelfContainedJsonLdGraph(launchGraph, launchRouteLabel, errors);
       const listing = launchGraph.find((node) => node?.['@type'] === 'RealEstateListing');
       const breadcrumb = launchGraph.find((node) => node?.['@type'] === 'BreadcrumbList');
 
@@ -699,10 +742,15 @@ export async function main() {
           );
         }
         if (
-          typeof listing.datePosted !== 'string' ||
-          Number.isNaN(Date.parse(listing.datePosted))
+          typeof listing.dateModified !== 'string' ||
+          Number.isNaN(Date.parse(listing.dateModified))
         ) {
-          errors.push(`${launchRouteLabel}: RealEstateListing missing valid ISO datePosted`);
+          errors.push(`${launchRouteLabel}: RealEstateListing missing valid ISO dateModified`);
+        }
+        if (listing.datePosted !== undefined && listing.datePosted === listing.dateModified) {
+          errors.push(
+            `${launchRouteLabel}: RealEstateListing must not duplicate dateModified into datePosted`,
+          );
         }
         verifyAbsoluteImageArray(listing.image, `${launchRouteLabel} RealEstateListing`, errors);
 
@@ -711,10 +759,27 @@ export async function main() {
           errors.push(`${launchRouteLabel}: RealEstateListing missing ApartmentComplex mainEntity`);
         } else {
           verifyAbsoluteImageArray(complex.image, `${launchRouteLabel} ApartmentComplex`, errors);
-          if (!isValidFloorSize(complex.floorSize)) {
+          if (complex.floorSize !== undefined) {
             errors.push(
-              `${launchRouteLabel}: ApartmentComplex missing valid MTK QuantitativeValue floorSize`,
+              `${launchRouteLabel}: ApartmentComplex must not emit floorSize directly (place floorSize on FloorPlan nodes)`,
             );
+          }
+          const floorPlans = Array.isArray(complex.accommodationFloorPlan)
+            ? complex.accommodationFloorPlan
+            : [];
+          if (floorPlans.length === 0) {
+            errors.push(
+              `${launchRouteLabel}: ApartmentComplex missing accommodationFloorPlan FloorPlan nodes`,
+            );
+          } else {
+            for (const plan of floorPlans) {
+              if (plan?.['@type'] !== 'FloorPlan' || !isValidFloorSize(plan.floorSize)) {
+                errors.push(
+                  `${launchRouteLabel}: accommodationFloorPlan contains FloorPlan missing valid MTK QuantitativeValue floorSize`,
+                );
+                break;
+              }
+            }
           }
           if (!isValidBedrooms(complex.numberOfBedrooms)) {
             errors.push(`${launchRouteLabel}: ApartmentComplex missing valid numberOfBedrooms`);
@@ -782,6 +847,10 @@ export async function main() {
         }
       }
     }
+    const bairrosGraph = extractJsonLdGraph(bairrosHtml, '/bairros', errors);
+    if (bairrosGraph) {
+      verifySelfContainedJsonLdGraph(bairrosGraph, '/bairros', errors);
+    }
   }
 
   // 4. Verify all `/bairros/:slug` routes
@@ -831,6 +900,7 @@ export async function main() {
     const bairroRouteLabel = `/bairros/${bairro.slug}`;
     const bairroGraph = extractJsonLdGraph(html, bairroRouteLabel, errors);
     if (bairroGraph) {
+      verifySelfContainedJsonLdGraph(bairroGraph, bairroRouteLabel, errors);
       const expectedPageUrl = `${SITE_URL}${bairroRouteLabel}`;
       const webPage = bairroGraph.find((node) => node?.['@type'] === 'WebPage');
       const place = bairroGraph.find((node) => node?.['@type'] === 'Place');
@@ -846,6 +916,12 @@ export async function main() {
         }
         if (webPage.isPartOf?.['@id'] !== WEBSITE_ID) {
           errors.push(`${bairroRouteLabel}: WebPage isPartOf must reference ${WEBSITE_ID}`);
+        }
+        if (
+          typeof webPage.dateModified !== 'string' ||
+          Number.isNaN(Date.parse(webPage.dateModified))
+        ) {
+          errors.push(`${bairroRouteLabel}: WebPage missing valid ISO dateModified`);
         }
       }
 
@@ -921,6 +997,11 @@ export async function main() {
         }
       }
     }
+
+    const legalGraph = extractJsonLdGraph(html, route, errors);
+    if (legalGraph) {
+      verifySelfContainedJsonLdGraph(legalGraph, route, errors);
+    }
   }
 
   const cspCheck = await verifyCspScriptHashes();
@@ -941,7 +1022,6 @@ export async function main() {
   );
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 const isMainModule =
   typeof process.argv[1] === 'string' && import.meta.url === pathToFileURL(process.argv[1]).href;
 

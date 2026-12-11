@@ -25,11 +25,10 @@ describe('sitemap-builder', () => {
   });
 
   describe('buildSitemapXml', () => {
-    it('omits <lastmod> on static routes and items without updatedAt when defaultLastMod is not passed', () => {
-      const undatedLaunches = LANCAMENTOS.map((item) => ({ ...item, updatedAt: undefined }));
-      const xml = buildSitemapXml(siteUrl, undatedLaunches, BAIRROS_BH);
     it('emits explicit legal <lastmod> dates and omits <lastmod> on undated hub and detail routes when defaultLastMod is not passed', () => {
-      const xml = buildSitemapXml(siteUrl, LANCAMENTOS, BAIRROS_BH);
+      const undatedLaunches = LANCAMENTOS.map((item) => ({ ...item, updatedAt: undefined }));
+      const undatedBairros = BAIRROS_BH.map((item) => ({ ...item, updatedAt: undefined }));
+      const xml = buildSitemapXml(siteUrl, undatedLaunches, undatedBairros);
 
       expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
       expect(xml).toContain(
@@ -55,6 +54,22 @@ describe('sitemap-builder', () => {
         LEGAL_REVISIONS.privacidade.lastMod,
         LEGAL_REVISIONS.termos.lastMod,
       ]);
+    });
+
+    it('emits distinct content-based <lastmod> dates for all five catalog neighborhoods', () => {
+      const xml = buildSitemapXml(siteUrl, LANCAMENTOS, BAIRROS_BH);
+      const bairroDates = new Set<string>();
+
+      for (const bairro of BAIRROS_BH) {
+        const expectedDate = formatLastMod(bairro.updatedAt);
+        expect(expectedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        bairroDates.add(expectedDate!);
+        expect(xml).toContain(
+          `<loc>https://meuterraco.com.br/bairros/${bairro.slug}</loc>\n    <lastmod>${expectedDate}</lastmod>`,
+        );
+      }
+
+      expect(bairroDates.size).toBe(BAIRROS_BH.length);
     });
 
     it('derives hub <lastmod> dates from published items, emits legal revision dates, and omits <lastmod> on undated detail entries', () => {
@@ -141,10 +156,11 @@ describe('sitemap-builder', () => {
       ]);
     });
 
-    it('uses defaultLastMod only as fallback when a collection or entry has no valid date', () => {
+    it('restricts defaultLastMod to undated static/hub routes and omits <lastmod> on undated content entries', () => {
       const baseLaunch = LANCAMENTOS[0];
-      if (!baseLaunch) {
-        throw new Error('Expected LANCAMENTOS[0] fixture');
+      const baseBairro = BAIRROS_BH[0];
+      if (!baseLaunch || !baseBairro) {
+        throw new Error('Expected LANCAMENTOS[0] and BAIRROS_BH[0] fixtures');
       }
       const lancamentos: Lancamento[] = [
         {
@@ -160,8 +176,16 @@ describe('sitemap-builder', () => {
           updatedAt: undefined,
         },
       ];
+      const bairros: BairroGuide[] = [
+        {
+          ...baseBairro,
+          slug: 'sem-data-bairro',
+          published: true,
+          updatedAt: undefined,
+        },
+      ];
 
-      const xmlWithValidDefault = buildSitemapXml(siteUrl, lancamentos, [], {
+      const xmlWithValidDefault = buildSitemapXml(siteUrl, lancamentos, bairros, {
         defaultLastMod: '2026-12-05',
       });
       expect(xmlWithValidDefault).toContain(
@@ -174,10 +198,13 @@ describe('sitemap-builder', () => {
         '<loc>https://meuterraco.com.br/lancamentos/com-data</loc>\n    <lastmod>2026-11-20</lastmod>',
       );
       expect(xmlWithValidDefault).toContain(
-        '<loc>https://meuterraco.com.br/lancamentos/sem-data</loc>\n    <lastmod>2026-12-05</lastmod>',
+        '<loc>https://meuterraco.com.br/lancamentos/sem-data</loc>\n    <image:image>',
       );
       expect(xmlWithValidDefault).toContain(
         '<loc>https://meuterraco.com.br/bairros</loc>\n    <lastmod>2026-12-05</lastmod>',
+      );
+      expect(xmlWithValidDefault).toContain(
+        '<loc>https://meuterraco.com.br/bairros/sem-data-bairro</loc>\n  </url>',
       );
       expect(xmlWithValidDefault).toContain(
         `<loc>https://meuterraco.com.br/privacidade</loc>\n    <lastmod>${LEGAL_REVISIONS.privacidade.lastMod}</lastmod>`,

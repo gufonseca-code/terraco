@@ -177,10 +177,7 @@ app.get(['/.well-known/ard.json', '/.well-known/ai-catalog.json'], async (_req, 
 
 app.get('/sitemap.xml', async (_req, res, next) => {
   try {
-    const xml = await getCachedSitemapXml(
-      SITE_URL,
-      BUILD_LAST_MOD ? { defaultLastMod: BUILD_LAST_MOD } : undefined,
-    );
+    const xml = await getCachedSitemapXml(SITE_URL);
     res
       .setHeader('Access-Control-Allow-Origin', DISCOVERY_CORS_ALLOW_ORIGIN)
       .setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL)

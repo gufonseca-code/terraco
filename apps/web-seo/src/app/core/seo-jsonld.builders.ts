@@ -235,6 +235,29 @@ function buildFloorPlanSize(metragem: string | undefined): Record<string, unknow
   };
 }
 
+function buildSummaryFloorPlanNode(
+  item: Lancamento,
+  floorSize: Record<string, unknown>,
+  numberOfBedrooms: number | Record<string, unknown> | undefined,
+): Record<string, unknown> {
+  const descriptionParts = [
+    item.tipologias?.trim(),
+    item.quartos?.trim(),
+    item.metragem?.trim(),
+  ].filter((part): part is string => Boolean(part));
+  const summaryName = item.tipologias?.trim()
+    ? `Plantas ${item.nome} — ${item.tipologias.trim()}`
+    : `Plantas ${item.nome}`;
+
+  return {
+    '@type': 'FloorPlan',
+    name: summaryName,
+    ...(descriptionParts.length > 0 ? { description: descriptionParts.join(', ') } : {}),
+    floorSize,
+    ...(numberOfBedrooms !== undefined ? { numberOfBedrooms } : {}),
+  };
+}
+
 function buildFloorPlanNode(planta: LaunchFloorPlan): Record<string, unknown> {
   const specs = [planta.quartos, planta.banhos, planta.metragem]
     .map((part) => part?.trim())
@@ -378,6 +401,8 @@ function buildCollectionPageJsonLd(config: CollectionPageConfig): Record<string,
           : {}),
       },
       buildBreadcrumbList([{ name: config.breadcrumbLabel, item: collectionUrl }]),
+      buildOrganizationNode(),
+      buildWebsiteNode(),
     ],
   };
 }
@@ -460,63 +485,69 @@ function buildLaunchOfferNode(
   return buildBrlOffer(item.precoAPartirDe, availability, pageUrl);
 }
 
+function buildOrganizationNode(description?: string): Record<string, unknown> {
+  const trimmedDescription = description?.trim();
+  return {
+    '@type': 'RealEstateAgent',
+    '@id': ORGANIZATION_ID,
+    name: SITE_NAME,
+    url: SITE_URL,
+    logo: SITE_LOGO_URL,
+    image: DEFAULT_LAUNCH_OG_IMAGE_URL,
+    ...(trimmedDescription ? { description: trimmedDescription } : {}),
+    telephone: SITE_TELEPHONE,
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: SITE_TELEPHONE,
+      contactType: 'sales',
+      availableLanguage: ['Portuguese'],
+      areaServed: 'BR',
+      url: WHATSAPP_URL,
+    },
+    sameAs: [WHATSAPP_URL],
+    areaServed: {
+      '@type': 'City',
+      name: 'Belo Horizonte',
+      containedInPlace: {
+        '@type': 'State',
+        name: 'Minas Gerais',
+        containedInPlace: {
+          '@type': 'Country',
+          name: 'Brasil',
+        },
+      },
+    },
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Belo Horizonte',
+      addressRegion: 'MG',
+      addressCountry: 'BR',
+    },
+  };
+}
+
+function buildWebsiteNode(): Record<string, unknown> {
+  return {
+    '@type': 'WebSite',
+    '@id': WEBSITE_ID,
+    url: SITE_URL,
+    name: SITE_NAME,
+    inLanguage: 'pt-BR',
+    publisher: {
+      '@id': ORGANIZATION_ID,
+    },
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${SITE_URL}/lancamentos?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  };
+}
+
 export function buildHomeJsonLd(description: string): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'RealEstateAgent',
-        '@id': ORGANIZATION_ID,
-        name: SITE_NAME,
-        url: SITE_URL,
-        logo: SITE_LOGO_URL,
-        image: DEFAULT_LAUNCH_OG_IMAGE_URL,
-        description,
-        telephone: SITE_TELEPHONE,
-        contactPoint: {
-          '@type': 'ContactPoint',
-          telephone: SITE_TELEPHONE,
-          contactType: 'sales',
-          availableLanguage: ['Portuguese'],
-          areaServed: 'BR',
-          url: WHATSAPP_URL,
-        },
-        sameAs: [WHATSAPP_URL],
-        areaServed: {
-          '@type': 'City',
-          name: 'Belo Horizonte',
-          containedInPlace: {
-            '@type': 'State',
-            name: 'Minas Gerais',
-            containedInPlace: {
-              '@type': 'Country',
-              name: 'Brasil',
-            },
-          },
-        },
-        address: {
-          '@type': 'PostalAddress',
-          addressLocality: 'Belo Horizonte',
-          addressRegion: 'MG',
-          addressCountry: 'BR',
-        },
-      },
-      {
-        '@type': 'WebSite',
-        '@id': WEBSITE_ID,
-        url: SITE_URL,
-        name: SITE_NAME,
-        inLanguage: 'pt-BR',
-        publisher: {
-          '@id': ORGANIZATION_ID,
-        },
-        potentialAction: {
-          '@type': 'SearchAction',
-          target: `${SITE_URL}/lancamentos?q={search_term_string}`,
-          'query-input': 'required name=search_term_string',
-        },
-      },
-    ],
+    '@graph': [buildOrganizationNode(description), buildWebsiteNode()],
   };
 }
 
@@ -640,6 +671,8 @@ export function buildBairroJsonLd(
     });
   }
 
+  graph.push(buildOrganizationNode(), buildWebsiteNode());
+
   return {
     '@context': 'https://schema.org',
     '@graph': graph,
@@ -669,6 +702,8 @@ export function buildLegalJsonLd(
         },
       },
       buildBreadcrumbList([{ name: breadcrumbLabel, item: pageUrl }]),
+      buildOrganizationNode(),
+      buildWebsiteNode(),
     ],
   };
 }
@@ -677,15 +712,18 @@ export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
   const pageUrl = buildCanonicalUrl(`/lancamentos/${item.slug}`);
   const images = buildLaunchImages(item);
   const offers = buildLaunchOfferNode(item, pageUrl);
-  const isoTimestamp = normalizeIsoDate(item.updatedAt);
-  const floorSize = buildFloorPlanSize(item.metragem);
+  const datePosted = normalizeIsoDate(item.publishedAt);
+  const dateModified = normalizeIsoDate(item.updatedAt);
+  const summaryFloorSize = buildFloorPlanSize(item.metragem);
   const numberOfBedrooms = parseLaunchBedrooms(item.quartos);
   const geoNode = buildGeoCoordinatesNode(item.geo);
   const amenities = extractLaunchAmenities(item);
   const floorPlans =
     Array.isArray(item.plantas) && item.plantas.length > 0
       ? item.plantas.map((planta) => buildFloorPlanNode(planta))
-      : undefined;
+      : summaryFloorSize
+        ? [buildSummaryFloorPlanNode(item, summaryFloorSize, numberOfBedrooms)]
+        : undefined;
 
   const graph: Record<string, unknown>[] = [
     buildBreadcrumbList([
@@ -698,7 +736,8 @@ export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
       description: item.resumo,
       url: pageUrl,
       ...(images.length > 0 ? { image: images } : {}),
-      ...(isoTimestamp ? { datePosted: isoTimestamp, dateModified: isoTimestamp } : {}),
+      ...(datePosted ? { datePosted } : {}),
+      ...(dateModified ? { dateModified } : {}),
       ...(offers ? { offers } : {}),
       mainEntity: {
         '@type': 'ApartmentComplex',
@@ -706,7 +745,6 @@ export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
         description: `${[item.quartos, `${item.metragem} (${item.tipologias})`, item.vagas].filter(Boolean).join(', ')}. ${item.resumo}`,
         url: pageUrl,
         ...(images.length > 0 ? { image: images } : {}),
-        ...(floorSize ? { floorSize } : {}),
         ...(numberOfBedrooms !== undefined ? { numberOfBedrooms } : {}),
         ...(item.construtora?.trim()
           ? {
@@ -753,6 +791,8 @@ export function buildLaunchJsonLd(item: Lancamento): Record<string, unknown> {
   if (item.faqs && item.faqs.length > 0) {
     graph.push(buildFaqPage(item.faqs));
   }
+
+  graph.push(buildOrganizationNode(), buildWebsiteNode());
 
   return {
     '@context': 'https://schema.org',
@@ -819,6 +859,8 @@ export function buildComparisonJsonLd(
       ),
     });
   }
+
+  graph.push(buildOrganizationNode(), buildWebsiteNode());
 
   return {
     '@context': 'https://schema.org',

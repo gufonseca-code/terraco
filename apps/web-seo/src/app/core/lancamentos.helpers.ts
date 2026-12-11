@@ -199,6 +199,7 @@ export interface LancamentoSummary {
   ogImageHeight?: number;
   order?: number;
   published?: boolean;
+  publishedAt?: string | null;
   updatedAt?: string | null;
   searchTokens?: string;
 }

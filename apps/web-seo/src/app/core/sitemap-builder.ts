@@ -71,7 +71,8 @@ function maxLastMod(a: string | undefined, b: string | undefined): string | unde
  * Builds valid Sitemaps.org XML from published launches, published bairros,
  * and static routes, deriving hub `<lastmod>` dates from published content,
  * emitting explicit legal revision dates, falling back to `defaultLastMod`
- * when explicitly provided, and attaching `<image:image>` on launch pages.
+ * only for static/hub routes when explicitly provided, omitting `<lastmod>`
+ * on undated content entries, and attaching `<image:image>` on launch pages.
  */
 export function buildSitemapXml(
   siteUrl: string,
@@ -96,7 +97,7 @@ export function buildSitemapXml(
     latestLaunchLastMod = maxLastMod(latestLaunchLastMod, itemLastMod);
     launchEntries.push({
       loc: `${baseUrl}/lancamentos/${encodeURIComponent(slug)}`,
-      lastmod: itemLastMod ?? fallbackLastMod,
+      lastmod: itemLastMod,
       image: toAbsoluteUrl(item.imagem, baseUrl) || undefined,
     });
   }
@@ -115,7 +116,7 @@ export function buildSitemapXml(
     latestBairroLastMod = maxLastMod(latestBairroLastMod, bairroLastMod);
     bairroEntries.push({
       loc: `${baseUrl}/bairros/${encodeURIComponent(slug)}`,
-      lastmod: bairroLastMod ?? fallbackLastMod,
+      lastmod: bairroLastMod,
     });
   }
 

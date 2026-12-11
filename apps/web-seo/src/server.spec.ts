@@ -234,7 +234,7 @@ describe('Express server security headers & CSP parity', () => {
     expect(custom).not.toContain('///');
   });
 
-  it('emits derived hub and legal <lastmod> dates while preserving Firestore updatedAt and BUILD_LAST_MOD fallback', async () => {
+  it('emits derived hub and legal <lastmod> dates while omitting <lastmod> on undated dynamic entries', async () => {
     expect(BUILD_LAST_MOD).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     clearSitemapCache();
 
@@ -306,9 +306,9 @@ describe('Express server security headers & CSP parity', () => {
     expect(firstXml).toContain(
       `  <url>\n    <loc>https://meuterraco.com.br/bairros/buritis</loc>\n    <lastmod>2026-11-20</lastmod>\n  </url>`,
     );
-    // Dynamic entry without updatedAt falls back to BUILD_LAST_MOD
+    // Dynamic entry without updatedAt omits <lastmod> instead of falling back to BUILD_LAST_MOD
     expect(firstXml).toContain(
-      `  <url>\n    <loc>https://meuterraco.com.br/lancamentos/horizon</loc>\n    <lastmod>${BUILD_LAST_MOD}</lastmod>`,
+      `  <url>\n    <loc>https://meuterraco.com.br/lancamentos/horizon</loc>\n    <image:image>`,
     );
   });
 
