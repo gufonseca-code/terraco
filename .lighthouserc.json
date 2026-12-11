@@ -3,7 +3,10 @@
     "collect": {
       "startServerCommand": "npm run start -- --port 3105",
       "startServerReadyPattern": "Node Express server listening",
-      "url": ["http://localhost:3105/", "http://localhost:3105/lancamentos/prime-view"],
+      "url": [
+        "http://localhost:3105/",
+        "http://localhost:3105/lancamentos/prime-view"
+      ],
       "numberOfRuns": 1,
       "settings": {
         "chromeFlags": "--no-sandbox --headless=new"

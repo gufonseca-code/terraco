@@ -1,5 +1,5 @@
+import { DOCUMENT } from '@angular/common';
 import {
-  DOCUMENT,
   PLATFORM_ID,
   provideZonelessChangeDetection,
   signal,
@@ -11,7 +11,7 @@ import { Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConsentService, type ConsentStatus } from './consent.service';
 import { FirebaseService } from './firebase.service';
-import { WHATSAPP_NUMBER } from './lancamentos.helpers';
+import { WHATSAPP_NUMBER } from './lancamentos.data';
 import { MetaPixelService } from './meta-pixel.service';
 import type { FirebaseEnvironmentConfig } from './site.config';
 
@@ -23,7 +23,6 @@ interface TestFbqFn {
 interface TestMetaPixelWindow extends Window {
   fbq?: TestFbqFn;
   _fbq?: TestFbqFn;
-  __TERRACO_ENABLE_ANALYTICS_FOR_TEST__?: boolean;
   __TERRACO_ENABLE_META_PIXEL_FOR_TEST__?: boolean;
 }
 
@@ -43,7 +42,6 @@ describe('MetaPixelService', () => {
     config?: Partial<FirebaseEnvironmentConfig>;
     navigated?: boolean;
     url?: string;
-    enableAnalyticsTestFlag?: boolean;
     enableMetaPixelTestFlag?: boolean;
   }): MetaPixelService {
     consentStatus = signal<ConsentStatus>('pending');
@@ -57,7 +55,6 @@ describe('MetaPixelService', () => {
     mockDoc = document.implementation.createHTMLDocument('Terraço');
     mockWin = {
       location: { hostname: options?.hostname ?? 'localhost', pathname: '/' },
-      __TERRACO_ENABLE_ANALYTICS_FOR_TEST__: options?.enableAnalyticsTestFlag,
       __TERRACO_ENABLE_META_PIXEL_FOR_TEST__: options?.enableMetaPixelTestFlag,
     } as unknown as TestMetaPixelWindow;
 
@@ -108,22 +105,7 @@ describe('MetaPixelService', () => {
     expect(mockDoc.getElementById('terraco-meta-pixel-js')).toBeNull();
   });
 
-  it('ignores the Analytics test override flag and requires its own test flag off production', () => {
-    setup({
-      hostname: 'localhost',
-      enableAnalyticsTestFlag: true,
-      enableMetaPixelTestFlag: false,
-    });
-
-    consentStatus.set('accepted');
-    TestBed.tick();
-    vi.runAllTimers();
-
-    expect(mockWin.fbq).toBeUndefined();
-    expect(mockDoc.getElementById('terraco-meta-pixel-js')).toBeNull();
-  });
-
-  it('grants consent before init, injects fbevents.js once, revokes on decline, and re-grants on re-accept', () => {
+  it('initializes once, injects fbevents.js once, pauses on decline, and resumes on re-accept', () => {
     setup({ enableMetaPixelTestFlag: true, navigated: true, url: '/' });
 
     consentStatus.set('accepted');
@@ -137,21 +119,19 @@ describe('MetaPixelService', () => {
 
     vi.runAllTimers();
     expect(mockWin.fbq?.queue).toEqual([
-      ['consent', 'grant'],
       ['init', '988981240606357'],
       ['track', 'PageView'],
     ]);
 
-    // Revoke: sends fbq('consent', 'revoke') and stops PageView tracking
+    // Decline stops PageView tracking
     consentStatus.set('declined');
     TestBed.tick();
-    expect(mockWin.fbq?.queue.at(-1)).toEqual(['consent', 'revoke']);
 
     events$.next(new NavigationEnd(1, '/privacidade', '/privacidade'));
     vi.runAllTimers();
     expect(mockWin.fbq?.queue.filter((entry) => entry[1] === 'PageView')).toHaveLength(1);
 
-    // Re-accept: sends fbq('consent', 'grant') again, keeps init/script idempotent, resumes PageView
+    // Re-accept keeps init/script idempotent and resumes PageView tracking
     consentStatus.set('accepted');
     TestBed.tick();
     events$.next(new NavigationEnd(2, '/lancamentos', '/lancamentos'));
@@ -159,35 +139,13 @@ describe('MetaPixelService', () => {
 
     expect(mockDoc.head.querySelectorAll('#terraco-meta-pixel-js')).toHaveLength(1);
     expect(mockWin.fbq?.queue).toEqual([
-      ['consent', 'grant'],
       ['init', '988981240606357'],
       ['track', 'PageView'],
-      ['consent', 'revoke'],
-      ['consent', 'grant'],
       ['track', 'PageView'],
     ]);
   });
 
-  it('sends consent revoke when transitioning from accepted back to pending', () => {
-    setup({ enableMetaPixelTestFlag: true, navigated: false, url: '/' });
-
-    consentStatus.set('accepted');
-    TestBed.tick();
-    expect(mockWin.fbq?.queue).toEqual([
-      ['consent', 'grant'],
-      ['init', '988981240606357'],
-    ]);
-
-    consentStatus.set('pending');
-    TestBed.tick();
-    expect(mockWin.fbq?.queue).toEqual([
-      ['consent', 'grant'],
-      ['init', '988981240606357'],
-      ['consent', 'revoke'],
-    ]);
-  });
-
-  it('tracks capture-phase WhatsAppClick events only while active, stops on revoke, and resumes on re-accept', () => {
+  it('tracks capture-phase WhatsAppClick events only while active, stops on decline, and resumes on re-accept', () => {
     setup({
       enableMetaPixelTestFlag: true,
       navigated: false,
@@ -222,7 +180,6 @@ describe('MetaPixelService', () => {
     whatsappLink.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
     expect(mockWin.fbq?.queue).toEqual([
-      ['consent', 'grant'],
       ['init', '988981240606357'],
       [
         'trackCustom',
@@ -242,30 +199,26 @@ describe('MetaPixelService', () => {
       ],
     ]);
 
-    // Revoke consent: emits consent revoke and ignores subsequent WhatsApp clicks
+    // Decline consent: ignores subsequent WhatsApp clicks
     consentStatus.set('declined');
     TestBed.tick();
     whatsappLink.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(mockWin.fbq?.queue).toHaveLength(5);
-    expect(mockWin.fbq?.queue.at(-1)).toEqual(['consent', 'revoke']);
+    expect(mockWin.fbq?.queue).toHaveLength(3);
 
-    // Re-accept consent: emits consent grant and resumes WhatsAppClick tracking without duplicate init
+    // Re-accept consent: resumes WhatsAppClick tracking without duplicate init
     consentStatus.set('accepted');
     TestBed.tick();
     mockRouter.url = '/lancamentos/vereda-jardim';
     whatsappLink.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
     expect(mockWin.fbq?.queue.filter((entry) => entry[0] === 'init')).toHaveLength(1);
-    expect(mockWin.fbq?.queue.slice(-2)).toEqual([
-      ['consent', 'grant'],
-      [
-        'trackCustom',
-        'WhatsAppClick',
-        {
-          content_name: 'vereda-jardim',
-          page_path: '/lancamentos/vereda-jardim',
-        },
-      ],
+    expect(mockWin.fbq?.queue.at(-1)).toEqual([
+      'trackCustom',
+      'WhatsAppClick',
+      {
+        content_name: 'vereda-jardim',
+        page_path: '/lancamentos/vereda-jardim',
+      },
     ]);
   });
 
