@@ -660,4 +660,32 @@ describe('BairrosPageComponent', () => {
 
     fixture.destroy();
   });
+
+  it('renders bairros-list as a single-column vertical stack without terraco-mobile-rail and with full-width mobile image sizes', async () => {
+    const fixture = await renderWithBairros(BAIRROS_BH, LANCAMENTOS);
+    const root = fixture.nativeElement as HTMLElement;
+
+    const list = root.querySelector<HTMLElement>('[data-testid="bairros-list"]');
+    expect(list).not.toBeNull();
+    expect(list?.classList.contains('terraco-mobile-rail')).toBe(false);
+    expect(list?.classList.contains('grid')).toBe(true);
+    expect(list?.classList.contains('grid-cols-1')).toBe(true);
+    expect(list?.classList.contains('divide-y')).toBe(true);
+    expect(list?.classList.contains('divide-border-subtle')).toBe(true);
+    expect(list?.classList.contains('border-y')).toBe(true);
+    expect(list?.classList.contains('border-border-subtle')).toBe(true);
+
+    const articles = Array.from(list?.querySelectorAll<HTMLElement>('article') ?? []);
+    expect(articles.length).toBe(BAIRROS_BH.length);
+    for (const article of articles) {
+      expect(article.classList.contains('terraco-mobile-rail-item')).toBe(false);
+    }
+
+    const firstImg = articles[0]?.querySelector<HTMLImageElement>('img');
+    expect(firstImg?.getAttribute('sizes')).toBe(
+      '(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 480px',
+    );
+
+    fixture.destroy();
+  });
 });

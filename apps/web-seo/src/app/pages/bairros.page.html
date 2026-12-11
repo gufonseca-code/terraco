@@ -75,13 +75,14 @@
       }
 
       <div
-        class="terraco-mobile-rail mt-6 sm:mt-8 md:grid-cols-1 md:gap-0 md:divide-y md:divide-border-subtle md:border-y md:border-border-subtle"
+        data-testid="bairros-list"
+        class="mt-6 grid grid-cols-1 divide-y divide-border-subtle border-y border-border-subtle sm:mt-8"
       >
         @for (attempt of [boundaryAttempt()]; track attempt) {
           @boundary {
             @for (row of filteredRows(); track row.bairro.slug; let idx = $index) {
               <article
-                class="terraco-mobile-rail-item flex flex-col gap-4 md:grid md:gap-6 md:py-10 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-12"
+                class="flex flex-col gap-4 py-8 md:grid md:gap-6 md:py-10 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-12"
               >
                 <div class="lg:col-span-5">
                   @if (row.media; as media) {
@@ -93,7 +94,7 @@
                         [ngSrc]="media.url"
                         [alt]="resolveMediaAlt(media, row.bairro.nome)"
                         fill
-                        sizes="(max-width: 405px) 82vw, (max-width: 767px) 332px, (max-width: 1023px) calc(100vw - 48px), 480px"
+                        sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(100vw - 48px), 480px"
                         ngSrcset="400w, 640w, 800w, 1200w"
                         [priority]="idx === 0"
                         class="terraco-media-zoom h-full w-full rounded-lg object-cover object-center group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"

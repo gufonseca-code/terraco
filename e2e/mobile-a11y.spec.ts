@@ -401,6 +401,30 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
       const firstCardBox = await firstCard.boundingBox();
       expect(firstCardBox).not.toBeNull();
       expect(firstCardBox!.y).toBeLessThan(vp.height - 60);
+      if (vp.width === 390) {
+        expect(firstCardBox!.y).toBeLessThanOrEqual(520);
+      }
+
+      // Catalog grid must stack cards vertically without horizontal overflow
+      const gridMetrics = await page.getByTestId('lancamentos-grid').evaluate((el) => {
+        const cards = Array.from(el.querySelectorAll('app-launch-card'));
+        const rects = cards.map((card) => card.getBoundingClientRect());
+        return {
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+          cardCount: rects.length,
+          allStackedVertically: rects.every(
+            (rect, idx) => idx === 0 || rect.top >= rects[idx - 1]!.bottom - 1,
+          ),
+          allWithinViewport: rects.every(
+            (rect) => rect.left >= 0 && rect.right <= window.innerWidth + 1,
+          ),
+        };
+      });
+      expect(gridMetrics.scrollWidth).toBeLessThanOrEqual(gridMetrics.clientWidth + 1);
+      expect(gridMetrics.cardCount).toBeGreaterThan(1);
+      expect(gridMetrics.allStackedVertically).toBe(true);
+      expect(gridMetrics.allWithinViewport).toBe(true);
 
       // Controls row must fit within viewport without horizontal overflow
       const controlsMetrics = await page.getByTestId('explorer-controls-row').evaluate((el) => {
@@ -459,6 +483,69 @@ test.describe('Mobile (390x844) 44px touch targets & ARIA tabs', () => {
       await page.keyboard.press('Space');
       await expect(chipsRegion).toBeHidden();
       await expect(filtersBtn).toBeFocused();
+    });
+
+    test(`renders /bairros as a vertical stack with left-aligned filtered cards on ${vp.width}x${vp.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(vp);
+      await page.addInitScript(() => {
+        window.localStorage.setItem(
+          'terraco-consent',
+          JSON.stringify({ choice: 'declined', timestamp: new Date().toISOString() }),
+        );
+      });
+
+      await page.goto('/bairros');
+
+      const list = page.getByTestId('bairros-list');
+      await expect(list).toBeVisible();
+
+      const beforeMetrics = await list.evaluate((el) => {
+        const articles = Array.from(el.querySelectorAll('article'));
+        const rects = articles.map((article) => article.getBoundingClientRect());
+        return {
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+          articleCount: rects.length,
+          allStackedVertically: rects.every(
+            (rect, idx) => idx === 0 || rect.top >= rects[idx - 1]!.bottom - 1,
+          ),
+          allWithinViewport: rects.every(
+            (rect) => rect.left >= 0 && rect.right <= window.innerWidth + 1,
+          ),
+        };
+      });
+      expect(beforeMetrics.scrollWidth).toBeLessThanOrEqual(beforeMetrics.clientWidth + 1);
+      expect(beforeMetrics.articleCount).toBeGreaterThan(1);
+      expect(beforeMetrics.allStackedVertically).toBe(true);
+      expect(beforeMetrics.allWithinViewport).toBe(true);
+
+      // Scroll down and switch to Região Oeste — Estoril must appear first aligned to left edge
+      await page.evaluate(() => window.scrollTo(0, 200));
+      const oesteChip = page.getByRole('button', { name: /Região Oeste/i });
+      await expectMinTouchTarget(oesteChip, 'Região Oeste chip');
+      await oesteChip.click();
+
+      const firstFilteredHeading = list.locator('article h2').first();
+      await expect(firstFilteredHeading).toHaveText('Estoril');
+
+      const afterMetrics = await list.evaluate((el) => {
+        const firstArticle = el.querySelector('article');
+        const rect = firstArticle?.getBoundingClientRect();
+        return {
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+          scrollLeft: el.scrollLeft,
+          firstLeft: rect?.left ?? -1,
+          firstRight: rect?.right ?? -1,
+          viewportWidth: window.innerWidth,
+        };
+      });
+      expect(afterMetrics.scrollWidth).toBeLessThanOrEqual(afterMetrics.clientWidth + 1);
+      expect(afterMetrics.scrollLeft).toBe(0);
+      expect(afterMetrics.firstLeft).toBeGreaterThanOrEqual(0);
+      expect(afterMetrics.firstRight).toBeLessThanOrEqual(afterMetrics.viewportWidth + 1);
     });
   }
 });

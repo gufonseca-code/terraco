@@ -869,8 +869,6 @@ describe('LaunchExplorerComponent', () => {
     );
   });
 
-  it('shows inline recovery card and unavailable toolbar status instead of empty-filter copy when listError is true, and recovers on retry', async () => {
-    const lancamentos = signal<typeof LANCAMENTOS>([]);
   it('debounces URL sync on live typing with replaceUrl and removes q when backspaced to empty', async () => {
     await fixture.whenStable();
     const router = TestBed.inject(Router);
@@ -1020,13 +1018,83 @@ describe('LaunchExplorerComponent', () => {
 
   it('guards route.queryParamMap against echoed URL updates while still restoring external Back navigations', async () => {
     TestBed.resetTestingModule();
-    const queryParamMap$ = new BehaviorSubject(convertToParamMap({ q: 'Estoril' }));
+    const queryParamMap$ = new BehaviorSubject(convertToParamMap({ q: 'Prime View' }));
     const pendingNavResolvers: (() => void)[] = [];
     const navigateSpy = vi.fn().mockImplementation(
       () =>
         new Promise<boolean>((resolve) => {
           pendingNavResolvers.push(() => resolve(true));
         }),
+    );
+
+    TestBed.configureTestingModule({
+      imports: [LaunchExplorerComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParamMap: queryParamMap$.asObservable() },
+        },
+        {
+          provide: Router,
+          useValue: {
+            navigate: navigateSpy,
+            createUrlTree: () => ({}),
+            serializeUrl: () => '',
+            events: new BehaviorSubject(null).asObservable(),
+          },
+        },
+      ],
+    });
+
+    const guardedFixture = TestBed.createComponent(LaunchExplorerComponent);
+    const guardedComponent = guardedFixture.componentInstance;
+    await guardedFixture.whenStable();
+
+    expect(guardedComponent.searchInput()).toBe('Prime View');
+    expect(guardedComponent.searchQuery()).toBe('Prime View');
+
+    vi.useFakeTimers();
+    try {
+      // 1. Trailing-space echo does not strip the space being typed
+      guardedComponent.onSearchInputChange('2 ');
+      vi.advanceTimersByTime(280);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+
+      queryParamMap$.next(convertToParamMap({ q: '2' }));
+      expect(guardedComponent.searchInput()).toBe('2 ');
+      expect(guardedComponent.searchQuery()).toBe('2 ');
+      pendingNavResolvers.shift()?.();
+
+      // 2. Stale in-flight echo does not overwrite continued typing
+      navigateSpy.mockClear();
+      guardedComponent.onSearchInputChange('Pri');
+      vi.advanceTimersByTime(280);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+
+      // User continues typing before queryParamMap emits the echo for 'Pri'
+      guardedComponent.onSearchInputChange('Prime');
+      queryParamMap$.next(convertToParamMap({ q: 'Pri' }));
+      expect(guardedComponent.searchInput()).toBe('Prime');
+      expect(guardedComponent.searchQuery()).toBe('Prime');
+      pendingNavResolvers.shift()?.();
+
+      // 3. External Back/Forward navigation still updates searchInput and searchQuery
+      queryParamMap$.next(convertToParamMap({ q: 'Prime View' }));
+      expect(guardedComponent.searchInput()).toBe('Prime View');
+      expect(guardedComponent.searchQuery()).toBe('Prime View');
+
+      // Back to empty URL clears the search
+      queryParamMap$.next(convertToParamMap({}));
+      expect(guardedComponent.searchInput()).toBe('');
+      expect(guardedComponent.searchQuery()).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('promotes inbound ?q=Estoril to bairro=Estoril with replaceUrl and leaves no Busca chip', async () => {
     TestBed.resetTestingModule();
     const queryParamMap$ = new BehaviorSubject(convertToParamMap({ q: 'Estoril' }));
@@ -1071,9 +1139,9 @@ describe('LaunchExplorerComponent', () => {
     expect(chipsRegion?.textContent).not.toContain('Busca: Estoril');
   });
 
-  it('clears conflicting q in selectNeighborhood for another neighborhood or outside launch while keeping free-text keywords', async () => {
+  it('renders inline error recovery card when listError is true and recovers on retry', async () => {
     TestBed.resetTestingModule();
-    const lancamentosSignal = signal([...LANCAMENTOS]).asReadonly();
+    const lancamentos = signal<typeof LANCAMENTOS>([]);
     const searchQuery = signal('');
     const bairroFilter = signal('');
     const activeFilter = signal('Todos');
@@ -1095,15 +1163,11 @@ describe('LaunchExplorerComponent', () => {
       });
     });
 
-    const sortBy = signal<
-      'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima'
-    >('relevancia');
     const filteredLancamentos = computed(() =>
       filterLancamentos(
         searchQuery(),
         activeFilter(),
         lancamentos(),
-        lancamentosSignal(),
         tipologiaFilter(),
         objetivoFilter(),
         bairroFilter(),
@@ -1117,7 +1181,6 @@ describe('LaunchExplorerComponent', () => {
       ),
     );
 
-    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [LaunchExplorerComponent],
       providers: [
@@ -1127,67 +1190,6 @@ describe('LaunchExplorerComponent', () => {
         {
           provide: BairrosService,
           useValue: { bairros: signal(BAIRROS_BH) },
-          provide: ActivatedRoute,
-          useValue: { queryParamMap: queryParamMap$.asObservable() },
-        },
-        {
-          provide: Router,
-          useValue: {
-            navigate: navigateSpy,
-            createUrlTree: () => ({}),
-            serializeUrl: () => '',
-            events: new BehaviorSubject(null).asObservable(),
-          },
-        },
-      ],
-    });
-
-    const guardedFixture = TestBed.createComponent(LaunchExplorerComponent);
-    const guardedComponent = guardedFixture.componentInstance;
-    await guardedFixture.whenStable();
-
-    expect(guardedComponent.searchInput()).toBe('Estoril');
-    expect(guardedComponent.searchQuery()).toBe('Estoril');
-
-    vi.useFakeTimers();
-    try {
-      // 1. Trailing-space echo does not strip the space being typed
-      guardedComponent.onSearchInputChange('2 ');
-      vi.advanceTimersByTime(280);
-      expect(navigateSpy).toHaveBeenCalledTimes(1);
-
-      queryParamMap$.next(convertToParamMap({ q: '2' }));
-      expect(guardedComponent.searchInput()).toBe('2 ');
-      expect(guardedComponent.searchQuery()).toBe('2 ');
-      pendingNavResolvers.shift()?.();
-
-      // 2. Stale in-flight echo does not overwrite continued typing
-      navigateSpy.mockClear();
-      guardedComponent.onSearchInputChange('Pri');
-      vi.advanceTimersByTime(280);
-      expect(navigateSpy).toHaveBeenCalledTimes(1);
-
-      // User continues typing before queryParamMap emits the echo for 'Pri'
-      guardedComponent.onSearchInputChange('Prime');
-      queryParamMap$.next(convertToParamMap({ q: 'Pri' }));
-      expect(guardedComponent.searchInput()).toBe('Prime');
-      expect(guardedComponent.searchQuery()).toBe('Prime');
-      pendingNavResolvers.shift()?.();
-
-      // 3. External Back/Forward navigation still updates searchInput and searchQuery
-      queryParamMap$.next(convertToParamMap({ q: 'Estoril' }));
-      expect(guardedComponent.searchInput()).toBe('Estoril');
-      expect(guardedComponent.searchQuery()).toBe('Estoril');
-
-      // Back to empty URL clears the search
-      queryParamMap$.next(convertToParamMap({}));
-      expect(guardedComponent.searchInput()).toBe('');
-      expect(guardedComponent.searchQuery()).toBe('');
-    } finally {
-      vi.useRealTimers();
-    }
-          provide: BairrosService,
-          useValue: { bairros: signal([...BAIRROS_BH]).asReadonly() },
         },
         {
           provide: LancamentosService,
@@ -1208,25 +1210,6 @@ describe('LaunchExplorerComponent', () => {
             isLoadingList,
             listError,
             retryList,
-            lancamentos: lancamentosSignal,
-            filteredLancamentos,
-            quickNeighborhoods: signal([
-              'Estoril',
-              'Prado',
-              'Santa Efigênia',
-              'Serrano',
-            ]).asReadonly(),
-            searchQuery: searchQuery.asReadonly(),
-            bairroFilter: bairroFilter.asReadonly(),
-            activeFilter: activeFilter.asReadonly(),
-            tipologiaFilter: tipologiaFilter.asReadonly(),
-            objetivoFilter: objetivoFilter.asReadonly(),
-            maxPriceFilter: maxPriceFilter.asReadonly(),
-            minAreaFilter: minAreaFilter.asReadonly(),
-            parkingFilter: parkingFilter.asReadonly(),
-            deliveryYearFilter: deliveryYearFilter.asReadonly(),
-            sortBy: sortBy.asReadonly(),
-            isLoadingList: signal(false).asReadonly(),
             setSearchQuery: (q: string) => searchQuery.set(q),
             setBairroFilter: (b: string) => bairroFilter.set(b),
             setActiveFilter: (f: string) => activeFilter.set(f),
@@ -1281,14 +1264,81 @@ describe('LaunchExplorerComponent', () => {
     expect(hostEl.querySelectorAll('app-launch-card').length).toBe(LANCAMENTOS.length);
 
     errorFixture.destroy();
+  });
+
+  it('clears conflicting q in selectNeighborhood for another neighborhood or outside launch while keeping free-text keywords', async () => {
+    TestBed.resetTestingModule();
+    const lancamentosSignal = signal([...LANCAMENTOS]).asReadonly();
+    const searchQuery = signal('');
+    const bairroFilter = signal('');
+    const activeFilter = signal('Todos');
+    const tipologiaFilter = signal('Todas');
+    const objetivoFilter = signal<string | null>(null);
+    const maxPriceFilter = signal<number | null>(null);
+    const minAreaFilter = signal<number | null>(null);
+    const parkingFilter = signal<LancamentoParkingFilter>('todas');
+    const deliveryYearFilter = signal<number | null>(null);
+    const sortBy = signal<LancamentoSortBy>('relevancia');
+    const filteredLancamentos = computed(() =>
+      filterLancamentos(
+        searchQuery(),
+        activeFilter(),
+        lancamentosSignal(),
+        tipologiaFilter(),
+        objetivoFilter(),
+        bairroFilter(),
+        {
+          maxPrice: maxPriceFilter(),
+          minArea: minAreaFilter(),
+          parking: parkingFilter(),
+          deliveryYear: deliveryYearFilter(),
+          sortBy: sortBy(),
+        },
+      ),
+    );
+
+    TestBed.configureTestingModule({
+      imports: [LaunchExplorerComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: BairrosService,
+          useValue: { bairros: signal([...BAIRROS_BH]).asReadonly() },
+        },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: lancamentosSignal,
+            filteredLancamentos,
+            quickNeighborhoods: signal([
+              'Estoril',
+              'Prado',
+              'Santa Efigênia',
+              'Serrano',
+            ]).asReadonly(),
+            searchQuery: searchQuery.asReadonly(),
+            bairroFilter: bairroFilter.asReadonly(),
+            activeFilter: activeFilter.asReadonly(),
+            tipologiaFilter: tipologiaFilter.asReadonly(),
+            objetivoFilter: objetivoFilter.asReadonly(),
+            maxPriceFilter: maxPriceFilter.asReadonly(),
+            minAreaFilter: minAreaFilter.asReadonly(),
+            parkingFilter: parkingFilter.asReadonly(),
+            deliveryYearFilter: deliveryYearFilter.asReadonly(),
+            sortBy: sortBy.asReadonly(),
+            isLoadingList: signal(false).asReadonly(),
+            setSearchQuery: (q: string) => searchQuery.set(q),
+            setBairroFilter: (b: string) => bairroFilter.set(b),
+            setActiveFilter: (f: string) => activeFilter.set(f),
+            setTipologiaFilter: (t: string) => tipologiaFilter.set(t),
+            setObjetivoFilter: (o: string | null) => objetivoFilter.set(o),
             setMaxPriceFilter: (v: number | null) => maxPriceFilter.set(v),
             setMinAreaFilter: (v: number | null) => minAreaFilter.set(v),
             setParkingFilter: (v: LancamentoParkingFilter) => parkingFilter.set(v),
             setDeliveryYearFilter: (v: number | null) => deliveryYearFilter.set(v),
-            setSortBy: (
-              v:
-                'relevancia' | 'menor-preco' | 'maior-preco' | 'maior-metragem' | 'entrega-proxima',
-            ) => sortBy.set(v),
+            setSortBy: (v: LancamentoSortBy) => sortBy.set(v),
           },
         },
       ],
@@ -1328,5 +1378,71 @@ describe('LaunchExplorerComponent', () => {
     expect(conflictComponent.bairroFilter()).toBe('Estoril');
     expect(conflictComponent.searchQuery()).toBe('varanda');
     expect(conflictComponent.searchInput()).toBe('varanda');
+  });
+
+  it('renders lancamentos-grid as a vertical mobile stack without terraco-mobile-rail and with full-width mobile image sizes', async () => {
+    TestBed.resetTestingModule();
+    const lancamentosSignal = signal([...LANCAMENTOS]).asReadonly();
+    TestBed.configureTestingModule({
+      imports: [LaunchExplorerComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: IMAGE_LOADER, useValue: terracoImageLoader },
+        {
+          provide: LancamentosService,
+          useValue: {
+            lancamentos: lancamentosSignal,
+            filteredLancamentos: lancamentosSignal,
+            quickNeighborhoods: signal(['Estoril', 'Prado']).asReadonly(),
+            searchQuery: signal('').asReadonly(),
+            bairroFilter: signal('').asReadonly(),
+            activeFilter: signal('Todos').asReadonly(),
+            tipologiaFilter: signal('Todas').asReadonly(),
+            objetivoFilter: signal<string | null>(null).asReadonly(),
+            maxPriceFilter: signal<number | null>(null).asReadonly(),
+            minAreaFilter: signal<number | null>(null).asReadonly(),
+            parkingFilter: signal<'todas'>('todas').asReadonly(),
+            deliveryYearFilter: signal<number | null>(null).asReadonly(),
+            sortBy: signal<'relevancia'>('relevancia').asReadonly(),
+            isLoadingList: signal(false).asReadonly(),
+            setSearchQuery: () => undefined,
+            setBairroFilter: () => undefined,
+            setActiveFilter: () => undefined,
+            setTipologiaFilter: () => undefined,
+            setObjetivoFilter: () => undefined,
+            setMaxPriceFilter: () => undefined,
+            setMinAreaFilter: () => undefined,
+            setParkingFilter: () => undefined,
+            setDeliveryYearFilter: () => undefined,
+            setSortBy: () => undefined,
+            clearFilters: () => undefined,
+          },
+        },
+      ],
+    });
+
+    const stackFixture = TestBed.createComponent(LaunchExplorerComponent);
+    await stackFixture.whenStable();
+    const grid = stackFixture.nativeElement.querySelector(
+      '[data-testid="lancamentos-grid"]',
+    ) as HTMLElement | null;
+    expect(grid).not.toBeNull();
+    expect(grid?.classList.contains('terraco-mobile-rail')).toBe(false);
+    expect(grid?.classList.contains('grid')).toBe(true);
+    expect(grid?.classList.contains('grid-cols-1')).toBe(true);
+    expect(grid?.classList.contains('md:grid-cols-2')).toBe(true);
+    expect(grid?.classList.contains('lg:grid-cols-3')).toBe(true);
+
+    const cards = Array.from(grid?.querySelectorAll<HTMLElement>('app-launch-card') ?? []);
+    expect(cards.length).toBe(LANCAMENTOS.length);
+    for (const card of cards) {
+      expect(card.classList.contains('terraco-mobile-rail-item')).toBe(false);
+    }
+
+    const firstCoverImg = cards[0]?.querySelector<HTMLImageElement>(
+      'img[data-testid="lancamentos-cover-image"]',
+    );
+    expect(firstCoverImg?.getAttribute('sizes')).toContain('(max-width: 639px) calc(100vw - 32px)');
   });
 });

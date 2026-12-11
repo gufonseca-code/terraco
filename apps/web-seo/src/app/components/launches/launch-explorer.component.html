@@ -496,14 +496,14 @@
       } @else {
         <div
           data-testid="lancamentos-grid"
-          class="terraco-mobile-rail mt-5 sm:mt-8 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-8"
+          class="mt-5 grid grid-cols-1 gap-6 sm:mt-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-8"
         >
           @for (launch of filteredLancamentos(); track launch.slug) {
             <app-launch-card
-              class="terraco-mobile-rail-item"
               [launch]="launch"
               headingLevel="h2"
               [priority]="$index === 0"
+              [sizes]="catalogCardImageSizes"
               [cardId]="$first ? 'resultados-lancamentos' : null"
             />
           }
