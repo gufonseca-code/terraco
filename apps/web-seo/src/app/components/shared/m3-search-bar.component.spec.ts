@@ -556,9 +556,8 @@ describe('M3SearchBarComponent', () => {
       catalogFixture.nativeElement.querySelectorAll('app-m3-search-suggestions [role="option"]'),
     ) as HTMLElement[];
     const buritisOption = options.find((el) => el.textContent?.includes('Buritis'));
-    expect(buritisOption?.textContent?.replace(/\s+/g, ' ').trim()).toContain(
-      '1 próximo · Estoril',
-    );
+    expect(buritisOption?.textContent?.replace(/\s+/g, ' ').trim()).toContain('Ver próximos');
+    expect(buritisOption?.textContent).not.toContain('0 lançamentos');
 
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await catalogFixture.whenStable();
@@ -623,7 +622,20 @@ describe('M3SearchBarComponent', () => {
       catalogFixture.nativeElement.querySelector('[data-testid="search-suggestions-empty"]'),
     ).toBeNull();
 
+    const buritisOption = catalogFixture.nativeElement.querySelector(
+      'app-m3-search-suggestions [role="option"]',
+    ) as HTMLElement | null;
+    expect(buritisOption?.textContent?.replace(/\s+/g, ' ').trim()).toContain('Ver próximos');
+    expect(buritisOption?.textContent).not.toContain('0 lançamentos');
+
+    const selectedNeighborhoods: string[] = [];
+    catalogComponent.neighborhoodSelected.subscribe((name) => selectedNeighborhoods.push(name));
+    buritisOption?.click();
+    await catalogFixture.whenStable();
+    expect(selectedNeighborhoods).toEqual(['Buritis']);
+
     // Unknown neighborhood without a published guide keeps the empty-state feedback
+    catalogComponent.onFocus();
     input.value = 'Savassi';
     input.dispatchEvent(new Event('input'));
     await catalogFixture.whenStable();

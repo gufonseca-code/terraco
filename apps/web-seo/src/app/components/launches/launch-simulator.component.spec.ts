@@ -1383,7 +1383,7 @@ describe('LaunchSimulatorComponent', () => {
     }
   });
 
-  it('renders rental yield long-stay and short-stay estimates in the initial hidden rental tab panel', async () => {
+  it('mounts zero rental yield simulators on direct and financing tabs and exactly one bound instance on rental tab', async () => {
     const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165');
     expect(brumadinho).toBeDefined();
 
@@ -1391,20 +1391,44 @@ describe('LaunchSimulatorComponent', () => {
     await fixture.whenStable();
 
     expect(component.simulatorMode()).toBe('direct');
-    const rentalPanel = fixture.nativeElement.querySelector(
-      '[ngtabpanel][value="rental"]',
-    ) as HTMLElement | null;
-    expect(rentalPanel).not.toBeNull();
-    expect(rentalPanel?.hasAttribute('hidden')).toBe(true);
+    expect(fixture.nativeElement.querySelectorAll('app-launch-rental-yield-simulator').length).toBe(
+      0,
+    );
 
-    const rentalText = (rentalPanel?.textContent ?? '').replace(/\s+/g, ' ');
-    expect(rentalText).toContain('Locação tradicional');
-    expect(rentalText).toContain('Locação por temporada');
+    component.setSimulatorMode('financing');
+    await fixture.whenStable();
+
+    expect(component.simulatorMode()).toBe('financing');
+    expect(fixture.nativeElement.querySelectorAll('app-launch-rental-yield-simulator').length).toBe(
+      0,
+    );
+
+    component.setSimulatorMode('rental');
+    await fixture.whenStable();
+
+    expect(component.simulatorMode()).toBe('rental');
+    const mountedSimulators = fixture.nativeElement.querySelectorAll(
+      'app-launch-rental-yield-simulator',
+    );
+    expect(mountedSimulators.length).toBe(1);
+
+    const shortStay = brumadinho!.potencialLocacao!.curtaDuracao!;
+    const altOccupancy = shortStay.ocupacoesOpcoesPct.find(
+      (value) => value !== shortStay.ocupacaoPadraoPct,
+    )!;
+    (
+      fixture.nativeElement.querySelector(
+        `[data-testid="rental-occupancy-${altOccupancy}"]`,
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    expect(component.rentalOccupancyPct()).toBe(altOccupancy);
     expect(
-      rentalPanel?.querySelector('[data-testid="simulator-rental-net"]')?.textContent,
+      fixture.nativeElement.querySelector('[data-testid="simulator-rental-net"]')?.textContent,
     ).toBeTruthy();
     expect(
-      rentalPanel?.querySelector('[data-testid="simulator-rental-yield"]')?.textContent,
+      fixture.nativeElement.querySelector('[data-testid="simulator-rental-yield"]')?.textContent,
     ).toBeTruthy();
   });
 
@@ -1673,6 +1697,69 @@ describe('LaunchSimulatorComponent', () => {
     expect(component.rentalAcquisitionValue()).toBe(319_000);
     expect(component.rentalAdr()).toBe(344);
     expect(component.rentalOccupancyPct()).toBe(56);
+  });
+
+  it('renders rental tab with fallback defaults when potencialLocacao defines longaDuracao without curtaDuracao', async () => {
+    const longStayOnlyLaunch: Lancamento = {
+      ...MOCK_DIRECT_AND_RENTAL_LAUNCH,
+      slug: 'long-stay-only-launch',
+      potencialLocacao: {
+        longaDuracao: [
+          {
+            configuracao: 'Studio mobiliado',
+            mensalBruto: 3_200,
+            anualBruto: 38_400,
+          },
+        ],
+        avisoConformidade: 'Valores indicativos.',
+      },
+    };
+
+    fixture.componentRef.setInput('item', longStayOnlyLaunch);
+    await fixture.whenStable();
+
+    expect(component.rentalAcquisitionValue()).toBe(319_000);
+    expect(component.rentalAdr()).toBe(344);
+    expect(component.rentalOccupancyPct()).toBe(56);
+    expect(fixture.nativeElement.querySelectorAll('app-launch-rental-yield-simulator').length).toBe(
+      0,
+    );
+
+    component.setSimulatorMode('rental');
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelectorAll('app-launch-rental-yield-simulator').length).toBe(
+      1,
+    );
+    const rentalText = (fixture.nativeElement.textContent ?? '').replace(/\s+/g, ' ');
+    expect(rentalText).toContain('Locação tradicional');
+    expect(rentalText).not.toContain('Locação por temporada');
+  });
+
+  it('resets simulatorMode to direct and unmounts the rental panel when switching from a launch with potencialLocacao to one without it', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    component.setSimulatorMode('rental');
+    await fixture.whenStable();
+
+    expect(component.simulatorMode()).toBe('rental');
+    expect(fixture.nativeElement.querySelectorAll('app-launch-rental-yield-simulator').length).toBe(
+      1,
+    );
+    expect(fixture.nativeElement.querySelector('[ngtabpanel][value="rental"]')).not.toBeNull();
+
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    expect(component.simulatorMode()).toBe('direct');
+    expect(fixture.nativeElement.querySelectorAll('app-launch-rental-yield-simulator').length).toBe(
+      0,
+    );
+    expect(fixture.nativeElement.querySelector('[ngtabpanel][value="rental"]')).toBeNull();
   });
 
   it('toggles between Tabela SAC and Tabela Price and updates first/last installments and WhatsApp link', async () => {

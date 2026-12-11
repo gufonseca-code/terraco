@@ -1,5 +1,4 @@
-import { DOCUMENT } from '@angular/common';
-import { DestroyRef, Injectable, inject } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { createConsentGatedTracker, type ConsentGatedTracker } from './consent-gated-tracker';
 

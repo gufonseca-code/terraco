@@ -1,5 +1,4 @@
-import { DOCUMENT } from '@angular/common';
-import { PLATFORM_ID, provideZonelessChangeDetection } from '@angular/core';
+import { DOCUMENT, PLATFORM_ID, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import {

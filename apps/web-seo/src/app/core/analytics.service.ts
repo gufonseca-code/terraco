@@ -1,5 +1,4 @@
-import { DOCUMENT } from '@angular/common';
-import { Injectable, inject } from '@angular/core';
+import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { createConsentGatedTracker } from './consent-gated-tracker';
 
 const GTAG_SCRIPT_ID = 'terraco-gtag-js';
