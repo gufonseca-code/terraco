@@ -74,12 +74,12 @@
         </div>
       }
 
-      @if (suggestions().length > 0 && launchSuggestions().length > 0) {
-        <div role="separator" class="my-2 border-t border-border-subtle"></div>
-      }
-
       @if (launchSuggestions().length > 0) {
-        <div role="group" [attr.aria-labelledby]="launchesGroupLabelId()">
+        <div
+          role="group"
+          [attr.aria-labelledby]="launchesGroupLabelId()"
+          [class]="suggestions().length > 0 ? 'mt-2 border-t border-border-subtle pt-2' : ''"
+        >
           <p
             [id]="launchesGroupLabelId()"
             class="rounded-m3-md px-3 pt-1 pb-1.5 type-ui-meta font-medium text-ink-muted"

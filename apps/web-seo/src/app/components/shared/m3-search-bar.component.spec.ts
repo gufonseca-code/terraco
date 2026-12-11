@@ -391,6 +391,20 @@ describe('M3SearchBarComponent', () => {
     expect(groupedComponent.matchingLaunches().map((l) => l.name)).toEqual(['Prime View']);
     expect(groupedComponent.allSuggestions()).toHaveLength(2);
 
+    const listbox = groupedFixture.nativeElement.querySelector(
+      '[role="listbox"]',
+    ) as HTMLElement | null;
+    expect(listbox).not.toBeNull();
+    expect(listbox?.querySelector('[role="separator"]')).toBeNull();
+    const directChildren = Array.from(listbox?.children ?? []);
+    expect(directChildren).toHaveLength(2);
+    expect(directChildren.every((el) => el.getAttribute('role') === 'group')).toBe(true);
+    const launchesGroup = directChildren[1];
+    expect(launchesGroup?.classList.contains('mt-2')).toBe(true);
+    expect(launchesGroup?.classList.contains('border-t')).toBe(true);
+    expect(launchesGroup?.classList.contains('border-border-subtle')).toBe(true);
+    expect(launchesGroup?.classList.contains('pt-2')).toBe(true);
+
     // First ArrowDown activates Bairros[0] (Estoril) with high-contrast border-brand
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     await groupedFixture.whenStable();
@@ -457,6 +471,7 @@ describe('M3SearchBarComponent', () => {
     input.dispatchEvent(new Event('input'));
     await typologyFixture.whenStable();
 
+    expect(typologyComponent.matchingNeighborhoods()).toEqual([]);
     expect(typologyComponent.matchingLaunches().map((l) => l.name)).toEqual([
       'Horizon',
       'Prime View',
@@ -465,6 +480,18 @@ describe('M3SearchBarComponent', () => {
     expect(
       typologyFixture.nativeElement.querySelector('[data-testid="search-suggestions-empty"]'),
     ).toBeNull();
+
+    const typologyListbox = typologyFixture.nativeElement.querySelector(
+      '[role="listbox"]',
+    ) as HTMLElement | null;
+    expect(typologyListbox).not.toBeNull();
+    expect(typologyListbox?.querySelector('[role="separator"]')).toBeNull();
+    const typologyDirectChildren = Array.from(typologyListbox?.children ?? []);
+    expect(typologyDirectChildren).toHaveLength(1);
+    expect(typologyDirectChildren[0]?.getAttribute('role')).toBe('group');
+    expect(typologyDirectChildren[0]?.classList.contains('border-t')).toBe(false);
+    expect(typologyDirectChildren[0]?.classList.contains('mt-2')).toBe(false);
+    expect(typologyDirectChildren[0]?.classList.contains('pt-2')).toBe(false);
 
     const launchHighlights = Array.from(
       typologyFixture.nativeElement.querySelectorAll(
