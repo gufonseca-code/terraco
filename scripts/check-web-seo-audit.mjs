@@ -13,6 +13,7 @@
  *
  * Usage:
  *   node scripts/check-web-seo-audit.mjs
+ *   node scripts/check-web-seo-audit.mjs --root
  *   node scripts/check-web-seo-audit.mjs --report /path/to/audit.json
  */
 
@@ -238,38 +239,45 @@ export function evaluateAuditReport(report, { exitStatus = 0 } = {}) {
   };
 }
 
-function parseReportFlag(argv) {
+function parseCliFlags(argv) {
+  let reportPath = null;
+  let root = false;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
+    if (arg === '--root') {
+      root = true;
+      continue;
+    }
     if (arg === '--report') {
       const next = argv[i + 1];
       if (!next) {
         throw new Error('--report requires a file path argument.');
       }
-      return next;
+      reportPath = next;
+      i += 1;
+      continue;
     }
     if (arg.startsWith('--report=')) {
       const value = arg.slice('--report='.length);
       if (!value) {
         throw new Error('--report requires a file path argument.');
       }
-      return value;
+      reportPath = value;
     }
   }
-  return null;
+  return { reportPath, root };
 }
 
-function runNpmAudit() {
+function runNpmAudit({ root = false } = {}) {
   const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  const result = spawnSync(
-    npmCmd,
-    ['--prefix', 'apps/web-seo', 'audit', '--audit-level=high', '--json'],
-    {
-      cwd: ROOT_DIR,
-      encoding: 'utf8',
-      maxBuffer: 20 * 1024 * 1024,
-    },
-  );
+  const args = root
+    ? ['audit', '--audit-level=high', '--json']
+    : ['--prefix', 'apps/web-seo', 'audit', '--audit-level=high', '--json'];
+  const result = spawnSync(npmCmd, args, {
+    cwd: ROOT_DIR,
+    encoding: 'utf8',
+    maxBuffer: 20 * 1024 * 1024,
+  });
 
   if (result.error) {
     throw new Error(`Failed to run npm audit: ${result.error.message}`);
@@ -286,7 +294,12 @@ function runNpmAudit() {
 }
 
 async function main() {
-  const reportPath = parseReportFlag(process.argv.slice(2));
+  const { reportPath, root } = parseCliFlags(process.argv.slice(2));
+  const scopeLabel = root ? 'root' : 'web-seo';
+  const targetDirLabel = root ? 'root' : 'apps/web-seo';
+  const plainAuditCmd = root
+    ? 'npm audit --audit-level=high'
+    : 'npm --prefix apps/web-seo audit --audit-level=high';
   let rawJson;
   let exitStatus = 0;
   let stderr = '';
@@ -294,7 +307,7 @@ async function main() {
   if (reportPath) {
     rawJson = await readFile(reportPath, 'utf8');
   } else {
-    const auditRun = runNpmAudit();
+    const auditRun = runNpmAudit({ root });
     rawJson = auditRun.stdout;
     exitStatus = auditRun.status;
     stderr = auditRun.stderr.trim();
@@ -304,7 +317,9 @@ async function main() {
   try {
     report = parseAuditJson(rawJson);
   } catch (err) {
-    console.error(`web-seo security audit FAILED: ${err instanceof Error ? err.message : err}`);
+    console.error(
+      `${scopeLabel} security audit FAILED: ${err instanceof Error ? err.message : err}`,
+    );
     if (stderr) {
       console.error(`npm audit stderr:\n${stderr}`);
     }
@@ -315,7 +330,7 @@ async function main() {
 
   if (!evaluation.ok) {
     console.error(
-      `web-seo security audit FAILED with ${evaluation.errors.length} blocking issue(s):`,
+      `${scopeLabel} security audit FAILED with ${evaluation.errors.length} blocking issue(s):`,
     );
     for (const error of evaluation.errors) {
       console.error(`  - ${error}`);
@@ -325,23 +340,23 @@ async function main() {
 
   if (evaluation.allowlistedMatches.length > 0) {
     console.log(
-      `web-seo security audit PASSED (0 unallowlisted high/critical advisories; ${evaluation.allowlistedMatches.length} allowlisted @grpc/grpc-js advisory entry/entries present):`,
+      `${scopeLabel} security audit PASSED (0 unallowlisted high/critical advisories; ${evaluation.allowlistedMatches.length} allowlisted @grpc/grpc-js advisory entry/entries present):`,
     );
     for (const match of evaluation.allowlistedMatches) {
       console.log(`  - [allowlisted] ${match.packageName} ${match.ghsaId} (${match.severity})`);
     }
   } else {
-    console.log('web-seo security audit PASSED (0 high/critical advisories).');
+    console.log(`${scopeLabel} security audit PASSED (0 high/critical advisories).`);
   }
 
   if (evaluation.missingAllowlisted.length === ALLOWLISTED_ADVISORIES.length) {
     console.log(
-      'NOTICE: All allowlisted @grpc/grpc-js advisories (GHSA-m9gg-hp2v-232j, GHSA-f596-whhp-79r4) are no longer present in apps/web-seo. Remove the allowlist in scripts/check-web-seo-audit.mjs and switch CI to plain `npm --prefix apps/web-seo audit --audit-level=high`.',
+      `NOTICE: All allowlisted @grpc/grpc-js advisories (GHSA-m9gg-hp2v-232j, GHSA-f596-whhp-79r4) are no longer present in ${targetDirLabel}. Remove the allowlist in scripts/check-web-seo-audit.mjs and switch CI to plain \`${plainAuditCmd}\`.`,
     );
   } else if (evaluation.missingAllowlisted.length > 0) {
     const ids = evaluation.missingAllowlisted.map((entry) => entry.ghsaId).join(', ');
     console.log(
-      `NOTICE: Allowlisted advisory/advisories no longer present in apps/web-seo (${ids}). Consider pruning scripts/check-web-seo-audit.mjs.`,
+      `NOTICE: Allowlisted advisory/advisories no longer present in ${targetDirLabel} (${ids}). Consider pruning scripts/check-web-seo-audit.mjs.`,
     );
   }
 }

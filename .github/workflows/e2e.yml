@@ -65,14 +65,15 @@ jobs:
       - name: Validate Firestore seed (dry-run)
         run: npm run firestore:seed:dry-run
 
+      # Blocking audits with a strict allowlist for the two known @grpc/grpc-js
+      # advisories pinned via firebase (@firebase/rules-unit-testing at root,
+      # firebase@13.4.0 in apps/web-seo: GHSA-m9gg-hp2v-232j,
+      # GHSA-f596-whhp-79r4). Any other high/critical advisory fails CI.
+      # Remove the allowlist once Firebase releases relax the pin.
       - name: Security audit (root)
         id: audit-root
-        run: npm audit --audit-level=high
+        run: npm run check-audit:root
 
-      # Blocking audit with a strict allowlist for the two known @grpc/grpc-js
-      # advisories pinned via firebase@13.4.0 (GHSA-m9gg-hp2v-232j,
-      # GHSA-f596-whhp-79r4). Any other high/critical advisory fails CI.
-      # Remove the allowlist once a Firebase release relaxes the pin.
       - name: Security audit (web-seo)
         if: success() || steps.audit-root.outcome == 'failure'
         run: npm run check-audit:web-seo

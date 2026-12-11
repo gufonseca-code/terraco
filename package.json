@@ -22,6 +22,7 @@
     "check-touch-targets": "node scripts/check-touch-targets.mjs",
     "check-copy-hygiene": "node scripts/check-copy-hygiene.mjs",
     "check-content-parity": "node scripts/check-content-parity.mjs",
+    "check-audit:root": "node scripts/check-web-seo-audit.mjs --root",
     "check-audit:web-seo": "node scripts/check-web-seo-audit.mjs",
     "sync:csp-hashes": "node scripts/sync-csp-hashes.mjs",
     "check:csp-hashes": "node scripts/sync-csp-hashes.mjs --check",
