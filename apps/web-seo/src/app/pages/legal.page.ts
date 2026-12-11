@@ -1,19 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
-import { PageShellComponent } from '../components/layout/page-shell.component';
-import {
-  BreadcrumbComponent,
-  type BreadcrumbItem,
-} from '../components/shared/breadcrumb.component';
-import { M3ButtonDirective } from '../components/shared/m3-tactile.directives';
-import { ConsentService } from '../core/consent.service';
-import { LEGAL_REVISIONS, type LegalDocumentKind } from '../core/legal.data';
+import { RouterLink } from '@angular/router';
+import { FooterComponent } from '../components/layout/footer.component';
+import { NavbarComponent } from '../components/layout/navbar.component';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 
-export type { LegalDocumentKind } from '../core/legal.data';
+export type LegalDocumentKind = 'privacidade' | 'termos';
 
 interface LegalSection {
-  readonly id?: string;
   readonly title: string;
   readonly paragraphs: readonly string[];
 }
@@ -30,45 +24,39 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
     title: 'Política de Privacidade',
     subtitle:
       'Transparência sobre navegação, medição de acesso, armazenamento local no navegador e atendimento externo via WhatsApp no Terraço.',
-    updatedAt: LEGAL_REVISIONS.privacidade.updatedLabel,
+    updatedAt: 'Atualizada em dezembro de 2026',
     sections: [
       {
         title: '1. O que coletamos e para quê',
         paragraphs: [
           'O Terraço não usa formulários de cadastro e não pede nome, e-mail ou telefone no site.',
-          'Para entender como as pessoas usam o site, medir a divulgação dos lançamentos e melhorar o conteúdo, usamos ferramentas opcionais de medição e marketing: Google Analytics 4 (Google), que registra páginas visitadas, tempo de navegação, tipo de dispositivo e navegador, cidade/região aproximada e origem da visita, por meio de cookies (_ga e relacionados); e Meta Pixel (Meta Platforms), que registra visualizações de página e cliques nos botões de WhatsApp, para medir quantas conversas os anúncios geram, por meio de cookies (_fbp, _fbc).',
-          'Essas ferramentas opcionais só são carregadas depois que você aceita os cookies de medição e marketing no banner exibido na sua primeira visita. Se você recusar, o site continua funcionando normalmente, sem esses rastreadores.',
-          'Para o funcionamento técnico essencial do site, antes mesmo da sua escolha de consentimento, carregamos Google Fonts (para exibição da tipografia), Firebase App Check com reCAPTCHA Enterprise (para proteção contra abusos e acessos automatizados ao catálogo) e OpenStreetMap (para exibição dos mapas interativos nas páginas de lançamentos, bairros e catálogo).',
+          'Para entender como as pessoas usam o site, medir a divulgação dos lançamentos e melhorar o conteúdo, usamos ferramentas de medição: Google Analytics 4 (Google), que registra páginas visitadas, tempo de navegação, tipo de dispositivo e navegador, cidade/região aproximada e origem da visita, por meio de cookies (_ga e relacionados); e Meta Pixel (Meta Platforms), que registra visualizações de página e cliques nos botões de WhatsApp, para medir quantas conversas os anúncios geram, por meio de cookies (_fbp, _fbc).',
+          'Essas ferramentas só são carregadas depois que você aceita os cookies de medição e marketing no banner exibido na sua primeira visita. Se você recusar, o site continua funcionando normalmente, sem esses cookies.',
         ],
       },
       {
         title: '2. Armazenamento local no navegador',
         paragraphs: [
-          'Para manter suas preferências de navegação, o navegador utiliza o localStorage nas chaves terraco:favoritos (sua lista de empreendimentos favoritos) e terraco-consent (sua escolha de consentimento de cookies e data/hora do registro). Essas informações permanecem armazenadas localmente no seu navegador.',
-          'Também utilizamos o sessionStorage na chave terraco_utm_v1 para registrar parâmetros de campanha (UTMs) da sua sessão atual. Quando você opta por iniciar uma conversa pelo WhatsApp, esses parâmetros de origem armazenados na sessão são anexados ao link de saída (wa.me) para identificação da campanha.',
+          'Para melhorar sua experiência de comparação, o navegador pode armazenar localmente apenas sua lista de empreendimentos favoritos (via localStorage) e parâmetros técnicos de navegação da sessão (via sessionStorage). Esses dados ficam no seu próprio navegador e não são enviados a nenhum servidor.',
         ],
       },
       {
         title: '3. Atendimento externo via WhatsApp',
         paragraphs: [
-          'Caso você opte por iniciar uma conversa clicando nos botões de WhatsApp, os parâmetros de campanha (UTMs) salvos na sessão (terraco_utm_v1) são anexados ao link de redirecionamento (wa.me) e o atendimento passa a ocorrer diretamente na plataforma WhatsApp, sujeita às políticas de privacidade da própria plataforma (Meta). O número exibido no site é (31) 99551-9487.',
+          'Caso você opte por iniciar uma conversa clicando nos botões de WhatsApp, o atendimento passa a ocorrer diretamente na plataforma WhatsApp, sujeita às políticas de privacidade da própria plataforma (Meta). O número exibido no site é (31) 99551-9487.',
         ],
       },
       {
         title: '4. Com quem compartilhamos',
         paragraphs: [
-          'Quando você aceita os cookies opcionais descritos na seção 1, os dados de medição e atribuição de campanhas são compartilhados com o Google (Google Analytics 4) e com a Meta (Meta Pixel), empresas que podem processar dados fora do Brasil (art. 33 da LGPD).',
-          'Independentemente do consentimento para medição e marketing, solicitações técnicas essenciais são enviadas ao Google para carregamento de fontes (Google Fonts) e proteção do catálogo contra abusos (Firebase App Check com reCAPTCHA Enterprise). Ao clicar em um botão de WhatsApp, o redirecionamento e os parâmetros de campanha da sessão são enviados ao WhatsApp (Meta).',
-          'Quando um mapa interativo é exibido nas páginas de lançamentos, bairros ou catálogo, o navegador envia solicitações técnicas de imagem ao OpenStreetMap (tile.openstreetmap.org), provedor internacional (art. 33 da LGPD). Essas requisições transmitem metadados técnicos padrão de rede (endereço IP, cabeçalho User-Agent do navegador e origem da página, conforme a política Referrer-Policy strict-origin-when-cross-origin), não definem cookies de rastreamento e são usadas exclusivamente para renderizar os blocos geográficos do mapa.',
-          'Não vendemos nem alugamos seus dados, e não os utilizamos para finalidades além das descritas nesta política.',
+          'Os dados de medição descritos na seção 1 são compartilhados apenas com o Google e com a Meta, empresas que operam essas ferramentas e podem processar os dados fora do Brasil (art. 33 da LGPD). Não vendemos, alugamos ou compartilhamos seus dados com nenhum outro terceiro, e não os usamos para nenhuma finalidade além das descritas aqui.',
         ],
       },
       {
-        id: 'direitos',
         title: '5. Seus direitos (LGPD, art. 18)',
         paragraphs: [
           'Você pode, a qualquer momento: confirmar se tratamos dados seus; acessar, corrigir ou pedir a exclusão deles; pedir anonimização, bloqueio ou portabilidade; ser informado sobre com quem compartilhamos; e revogar o consentimento dado no banner.',
-          'Como sua escolha de consentimento fica salva em localStorage (terraco-consent), apagar apenas os cookies do navegador não revoga o consentimento. Para revisar ou revogar sua escolha a qualquer momento, use o botão "Alterar preferências de cookies" abaixo, o botão "Cookies" no rodapé do site ou a opção de limpeza completa de dados do site (cookies e armazenamento local) nas configurações do seu navegador. Para exercer os demais direitos previstos na LGPD, fale conosco pelo nosso canal oficial no WhatsApp.',
+          'Para exercer qualquer desses direitos, ou para retirar o consentimento, fale conosco pelo nosso canal oficial no WhatsApp. Você também pode apagar os cookies a qualquer momento nas configurações do seu navegador — isso interrompe a medição até uma nova visita.',
         ],
       },
       {
@@ -83,7 +71,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
     title: 'Termos de Uso',
     subtitle:
       'Condições gerais para navegação e consulta de informações sobre lançamentos imobiliários no Terraço.',
-    updatedAt: LEGAL_REVISIONS.termos.updatedLabel,
+    updatedAt: 'Atualizado em novembro de 2026',
     sections: [
       {
         title: '1. Finalidade do site',
@@ -116,107 +104,99 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
 
 @Component({
   selector: 'app-legal-page',
-  imports: [BreadcrumbComponent, PageShellComponent, M3ButtonDirective],
+  imports: [RouterLink, NavbarComponent, FooterComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-shell mainClass="flex-1 bg-canvas">
-      <section class="py-12 sm:py-16 lg:py-20">
-        <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8">
-          <app-breadcrumb [items]="breadcrumbs()" navClass="mb-6" />
+    <div class="flex min-h-dvh flex-col bg-canvas">
+      <app-navbar />
 
-          <header class="space-y-3 border-b border-border-subtle pb-8">
-            <p class="type-ui-meta type-numeric text-ink-muted">
-              {{ content().updatedAt }}
-            </p>
-            <h1 class="type-display-lg text-ink">
-              {{ content().title }}
-            </h1>
-            <p class="type-body-md max-w-[60ch] text-ink-muted">
-              {{ content().subtitle }}
-            </p>
-          </header>
-
-          <div class="divide-y divide-border-subtle">
-            @for (section of content().sections; track section.title) {
-              <section class="space-y-3 py-7">
-                <h2 class="type-heading-md text-ink">
-                  {{ section.title }}
-                </h2>
-                @for (paragraph of section.paragraphs; track paragraph) {
-                  <p class="type-body-md text-ink-muted">
-                    {{ paragraph }}
-                  </p>
-                }
-                @if (kind() === 'privacidade' && section.id === 'direitos') {
-                  <div
-                    role="region"
-                    aria-label="Preferências de cookies"
-                    class="mt-4 flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface/80 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4"
+      <main id="legal-content" tabindex="-1" class="flex-1 bg-canvas">
+        <section class="py-12 sm:py-16 lg:py-20">
+          <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8">
+            <nav aria-label="Navegação estrutural" class="mb-6">
+              <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
+                <li>
+                  <a
+                    routerLink="/"
+                    class="transition-colors duration-150 motion-reduce:transition-none hover:text-ink"
                   >
-                    <div class="space-y-0.5">
-                      <p class="type-ui-label text-ink">Preferências de cookies</p>
-                      <p class="type-ui-meta font-normal text-ink-muted">
-                        Status atual:
-                        <span class="font-medium text-ink" data-testid="consent-status-value">{{
-                          consentStatusLabel()
-                        }}</span>
-                        · Gerencie medição e marketing a qualquer momento.
-                      </p>
-                    </div>
-                    <div class="shrink-0">
-                      <button
-                        type="button"
-                        appM3Button
-                        variant="outline"
-                        (click)="openCookiePreferences()"
-                        class="type-ui-meta inline-flex min-h-[44px] w-full items-center justify-center bg-canvas px-4 py-2 sm:w-auto"
-                      >
-                        Alterar preferências de cookies
-                      </button>
-                    </div>
-                  </div>
-                }
-              </section>
-            }
-          </div>
+                    Início
+                  </a>
+                </li>
+                <li aria-hidden="true" class="text-ink-muted/60">/</li>
+                <li aria-current="page" class="text-ink">
+                  {{ content().title }}
+                </li>
+              </ol>
+            </nav>
 
-          <div
-            class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-md border border-border-subtle bg-surface p-6"
-          >
-            <div class="space-y-1">
-              <p class="type-ui-label text-ink">Dúvidas sobre seus dados ou condições?</p>
-              <p class="type-ui-label font-normal text-ink-muted">
-                Fale diretamente com nossa equipe pelo WhatsApp.
+            <header class="space-y-3 border-b border-border-subtle pb-8">
+              <p class="text-[13px] font-normal text-ink-muted">
+                {{ content().updatedAt }}
               </p>
+              <h1
+                class="font-display text-[clamp(2rem,4vw,2.75rem)] font-medium not-italic leading-[1.08] tracking-[-0.03em] text-ink"
+              >
+                {{ content().title }}
+              </h1>
+              <p
+                class="max-w-[60ch] text-[15px] font-normal leading-[1.6] text-ink-muted sm:text-base"
+              >
+                {{ content().subtitle }}
+              </p>
+            </header>
+
+            <div class="divide-y divide-border-subtle">
+              @for (section of content().sections; track section.title) {
+                <section class="space-y-3 py-7">
+                  <h2
+                    class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                  >
+                    {{ section.title }}
+                  </h2>
+                  @for (paragraph of section.paragraphs; track paragraph) {
+                    <p class="text-[15px] font-normal leading-[1.65] text-ink-muted">
+                      {{ paragraph }}
+                    </p>
+                  }
+                </section>
+              }
             </div>
-            <a
-              [href]="whatsappHref()"
-              target="_blank"
-              rel="noopener noreferrer"
-              appM3Button
-              variant="primary"
-              class="type-ui-label inline-flex min-h-[44px] items-center justify-center px-5 py-2.5"
+
+            <div
+              class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-border-subtle bg-surface p-6"
             >
-              Falar no WhatsApp
-            </a>
+              <div class="space-y-1">
+                <p class="text-[15px] font-medium text-ink">
+                  Dúvidas sobre seus dados ou condições?
+                </p>
+                <p class="text-[14px] font-normal text-ink-muted">
+                  Fale diretamente com nossa equipe pelo WhatsApp.
+                </p>
+              </div>
+              <a
+                [href]="whatsappHref()"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="terraco-btn inline-flex min-h-[44px] items-center justify-center rounded-pill bg-brand px-5 py-2.5 text-[14px] font-medium leading-[1.35] text-ink-inverse hover:bg-brand-hover"
+              >
+                Falar no WhatsApp
+              </a>
+            </div>
           </div>
-        </div>
-      </section>
-    </app-page-shell>
+        </section>
+      </main>
+
+      <app-footer />
+    </div>
   `,
 })
 export class LegalPageComponent {
   private readonly seoService = inject(SeoService);
   private readonly utmService = inject(UtmService);
-  private readonly consentService = inject(ConsentService);
 
   readonly kind = input<LegalDocumentKind>('privacidade');
   readonly content = computed(() => LEGAL_DOCUMENTS[this.kind()] ?? LEGAL_DOCUMENTS.privacidade);
-  readonly consentStatusLabel = this.consentService.statusLabel;
-  readonly breadcrumbs = computed<readonly BreadcrumbItem[]>(() => [
-    { label: 'Início', route: '/' },
-    { label: this.content().title },
-  ]);
   readonly whatsappHref = computed(() =>
     this.utmService.buildWhatsAppUrl(
       'Olá! Gostaria de falar sobre privacidade ou termos de uso do Terraço.',
@@ -227,9 +207,5 @@ export class LegalPageComponent {
     effect(() => {
       this.seoService.updateLegalMeta(this.kind());
     });
-  }
-
-  protected openCookiePreferences(): void {
-    this.consentService.openBanner();
   }
 }
