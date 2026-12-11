@@ -142,7 +142,7 @@ jobs:
         run: npm test
 
       - name: Run release verification script unit tests
-        run: npm run test:hosting-redirects && npm run test:live-production
+        run: npm run test:hosting-redirects && npm run test:www-redirects && npm run test:live-production && npm run test:prerender
 
   firebase-rules:
     name: Firebase Rules & Config

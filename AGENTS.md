@@ -61,7 +61,7 @@ npm run verify:ssr-smoke
 
 ```bash
 npm test
-npm run test:hosting-redirects && npm run test:live-production
+npm run test:hosting-redirects && npm run test:www-redirects && npm run test:live-production && npm run test:prerender
 ```
 
 ### 4. Firebase Rules & Config (`firebase-rules` job)
