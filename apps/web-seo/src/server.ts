@@ -80,6 +80,13 @@ function hasCatalogFilterQuery(query: express.Request['query']): boolean {
   return CATALOG_NOINDEX_QUERY_KEYS.some((key) => Object.prototype.hasOwnProperty.call(query, key));
 }
 
+const ALLOWED_HOSTS = resolveAllowedHosts(process.env);
+app.use(
+  createHostAllowlistMiddleware({
+    allowedHosts: ALLOWED_HOSTS,
+    trustProxyHeaders: TRUSTED_PROXY_HEADERS,
+  }),
+);
 app.use((req, res, next) => {
   res.vary('Host');
   res.vary('X-Forwarded-Host');
@@ -96,13 +103,6 @@ app.use((req, res, next) => {
   }
   next();
 });
-const ALLOWED_HOSTS = resolveAllowedHosts(process.env);
-app.use(
-  createHostAllowlistMiddleware({
-    allowedHosts: ALLOWED_HOSTS,
-    trustProxyHeaders: TRUSTED_PROXY_HEADERS,
-  }),
-);
 app.use(createCanonicalRedirectMiddleware({ canonicalOrigin: SITE_URL }));
 app.use(createLegacyComparisonRedirectMiddleware());
 const angularApp = new AngularNodeAppEngine({

@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
 import type { IncomingHttpHeaders } from 'node:http';
+import { parseHostHeaderValue } from './server-security';
 
 export const DEFAULT_CANONICAL_ORIGIN = 'https://meuterraco.com.br';
 export const DEFAULT_REDIRECT_CACHE_CONTROL =
@@ -45,45 +46,6 @@ export interface CanonicalRedirectRequest {
   url?: string;
 }
 
-function parseHostname(rawHeader: string | readonly string[] | undefined): string {
-  const rawValues = Array.isArray(rawHeader)
-    ? rawHeader
-    : typeof rawHeader === 'string'
-      ? [rawHeader]
-      : [];
-
-  let rightmostEntry = '';
-  for (let i = rawValues.length - 1; i >= 0; i--) {
-    const value = rawValues[i];
-    if (typeof value !== 'string') {
-      continue;
-    }
-    const parts = value.split(',');
-    for (let j = parts.length - 1; j >= 0; j--) {
-      const candidate = parts[j]?.trim().toLowerCase() ?? '';
-      if (candidate) {
-        rightmostEntry = candidate;
-        break;
-      }
-    }
-    if (rightmostEntry) {
-      break;
-    }
-  }
-
-  if (!rightmostEntry) {
-    return '';
-  }
-
-  if (rightmostEntry.startsWith('[')) {
-    const closingBracket = rightmostEntry.indexOf(']');
-    return closingBracket !== -1 ? rightmostEntry.slice(0, closingBracket + 1) : rightmostEntry;
-  }
-
-  const colonIndex = rightmostEntry.indexOf(':');
-  return colonIndex !== -1 ? rightmostEntry.slice(0, colonIndex) : rightmostEntry;
-}
-
 function hasControlCharacter(value: string): boolean {
   for (let i = 0; i < value.length; i++) {
     const code = value.charCodeAt(i);
@@ -120,10 +82,21 @@ function lowercasePathPreservingPercentEncoding(path: string): string {
 
 /**
  * Extracts the effective client-facing hostname from `x-forwarded-host` (when set by
- * the Firebase App Hosting / Cloud Run reverse proxy) or falls back to `host`.
+ * the Firebase App Hosting / Cloud Run reverse proxy) or falls back to `host` when
+ * `x-forwarded-host` is absent. Returns `''` if `x-forwarded-host` is malformed or
+ * contains conflicting hostnames.
  */
 export function extractEffectiveHostname(headers: IncomingHttpHeaders): string {
-  return parseHostname(headers['x-forwarded-host']) || parseHostname(headers['host']);
+  const forwardedHost = parseHostHeaderValue(headers['x-forwarded-host']);
+  if (forwardedHost.status === 'valid') {
+    return forwardedHost.hostname;
+  }
+  if (forwardedHost.status === 'invalid') {
+    return '';
+  }
+
+  const hostHeader = parseHostHeaderValue(headers['host']);
+  return hostHeader.status === 'valid' ? hostHeader.hostname : '';
 }
 
 /**

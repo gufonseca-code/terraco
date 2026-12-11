@@ -389,6 +389,66 @@ describe('server-security', () => {
           },
           { env: prodEnv },
         ),
+      ).toBe(false);
+
+      expect(
+        isRequestHostAllowed(
+          {
+            host: 'meuterraco.com.br',
+            'x-forwarded-host': 'meuterraco.com.br, untrusted.example',
+          },
+          { env: prodEnv },
+        ),
+      ).toBe(false);
+
+      expect(
+        isRequestHostAllowed(
+          {
+            host: 'meuterraco.com.br',
+            'x-forwarded-host': 'meuterraco.com.br, www.meuterraco.com.br',
+          },
+          { env: prodEnv },
+        ),
+      ).toBe(false);
+
+      expect(
+        isRequestHostAllowed(
+          {
+            host: 'meuterraco.com.br',
+            'x-forwarded-host': ['meuterraco.com.br', 'untrusted.example'],
+          },
+          { env: prodEnv },
+        ),
+      ).toBe(false);
+
+      expect(
+        isRequestHostAllowed(
+          {
+            host: 'meuterraco.com.br',
+            'x-forwarded-host': ['meuterraco.com.br', 'www.meuterraco.com.br'],
+          },
+          { env: prodEnv },
+        ),
+      ).toBe(false);
+
+      expect(
+        isRequestHostAllowed(
+          {
+            host: 'meuterraco.com.br',
+            'x-forwarded-host': 'meuterraco.com.br, MEUTERRACO.COM.BR:443',
+          },
+          { env: prodEnv },
+        ),
+      ).toBe(true);
+
+      expect(
+        isRequestHostAllowed(
+          {
+            host: 'meuterraco.com.br',
+            'x-forwarded-host': ['meuterraco.com.br', 'MEUTERRACO.COM.BR:443'],
+          },
+          { env: prodEnv },
+        ),
       ).toBe(true);
     });
 
@@ -406,6 +466,18 @@ describe('server-security', () => {
       expect(
         isRequestHostAllowed(
           { host: 'meuterraco.com.br', 'x-forwarded-host': ', meuterraco.com.br' },
+          { env: prodEnv },
+        ),
+      ).toBe(false);
+      expect(
+        isRequestHostAllowed(
+          { host: 'meuterraco.com.br', 'x-forwarded-host': 'meuterraco.com.br,   ' },
+          { env: prodEnv },
+        ),
+      ).toBe(false);
+      expect(
+        isRequestHostAllowed(
+          { host: 'meuterraco.com.br', 'x-forwarded-host': ['meuterraco.com.br', '   '] },
           { env: prodEnv },
         ),
       ).toBe(false);
@@ -532,6 +604,20 @@ describe('server-security', () => {
       });
       expect(spoofedXfhRes.status).toBe(400);
       expect(spoofedXfhRes.headers['cache-control']).toBeUndefined();
+
+      const trailingUntrustedXfhRes = await sendRequest('/robots.txt', {
+        Host: 'meuterraco.com.br',
+        'X-Forwarded-Host': 'meuterraco.com.br, untrusted.example',
+      });
+      expect(trailingUntrustedXfhRes.status).toBe(400);
+      expect(trailingUntrustedXfhRes.headers['cache-control']).toBeUndefined();
+
+      const conflictingXfhRes = await sendRequest('/robots.txt', {
+        Host: 'meuterraco.com.br',
+        'X-Forwarded-Host': 'meuterraco.com.br, www.meuterraco.com.br',
+      });
+      expect(conflictingXfhRes.status).toBe(400);
+      expect(conflictingXfhRes.headers['cache-control']).toBeUndefined();
     });
   });
 });

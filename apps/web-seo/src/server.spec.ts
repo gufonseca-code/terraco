@@ -343,11 +343,12 @@ describe('Express server security headers & CSP parity', () => {
     expect(existsSync(shadowedRobotsPath)).toBe(false);
   });
 
-  it('emits X-Robots-Tag: noindex, nofollow and Disallow: / on /robots.txt for non-canonical hosts and ignores spoofed leftmost forwarded hosts', async () => {
+  it('emits X-Robots-Tag: noindex, nofollow and Disallow: / on /robots.txt for non-canonical hosts and rejects spoofed comma-separated forwarded hosts', async () => {
     const [
       canonicalRoot,
       canonicalRobots,
-      spoofedCanonicalRobots,
+      spoofedLeftmostRobots,
+      spoofedTrailingRobots,
       loopbackRobots,
       previewRoot,
       previewRobots,
@@ -356,6 +357,9 @@ describe('Express server security headers & CSP parity', () => {
       fetch(`${baseUrl}/robots.txt`, { headers: { 'x-forwarded-host': 'meuterraco.com.br' } }),
       fetch(`${baseUrl}/robots.txt`, {
         headers: { 'x-forwarded-host': 'preview.example, meuterraco.com.br' },
+      }),
+      fetch(`${baseUrl}/robots.txt`, {
+        headers: { 'x-forwarded-host': 'meuterraco.com.br, untrusted.example' },
       }),
       fetch(`${baseUrl}/robots.txt`),
       fetch(`${baseUrl}/`, {
@@ -377,11 +381,12 @@ describe('Express server security headers & CSP parity', () => {
     expect(canonicalRobots.headers.get('vary')).toContain('X-Forwarded-Host');
     expect(await canonicalRobots.text()).toContain('Allow: /');
 
-    expect(spoofedCanonicalRobots.status).toBe(200);
-    expect(spoofedCanonicalRobots.headers.get('x-robots-tag')).toBeNull();
-    expect(spoofedCanonicalRobots.headers.get('vary')).toContain('Host');
-    expect(spoofedCanonicalRobots.headers.get('vary')).toContain('X-Forwarded-Host');
-    expect(await spoofedCanonicalRobots.text()).toContain('Allow: /');
+    for (const spoofedRes of [spoofedLeftmostRobots, spoofedTrailingRobots]) {
+      expect(spoofedRes.status).toBe(400);
+      expect(spoofedRes.headers.get('x-robots-tag')).toBeNull();
+      expect(spoofedRes.headers.get('cache-control')).toBeNull();
+      expect(spoofedRes.headers.get('content-type')).toContain('text/plain');
+    }
 
     expect(loopbackRobots.headers.get('x-robots-tag')).toBeNull();
     expect(await loopbackRobots.text()).toContain('Allow: /');
@@ -595,16 +600,23 @@ describe('Express server security headers & CSP parity', () => {
     expect(thirdReq.originalUrl).toBe(`/lancamentos?q=${'e'.repeat(80)}`);
   });
 
-  it('rejects untrusted X-Forwarded-Host with HTTP 400 plain-text and no Cache-Control before redirects or pre-SSR routes', async () => {
-    for (const path of ['/', '/robots.txt', '/bairros/']) {
-      const res = await fetch(`${baseUrl}${path}`, {
-        redirect: 'manual',
-        headers: { 'x-forwarded-host': 'untrusted.example' },
-      });
-      expect(res.status, path).toBe(400);
-      expect(res.headers.get('content-type')).toContain('text/plain');
-      expect(res.headers.get('cache-control')).toBeNull();
-      expect(res.headers.get('location')).toBeNull();
+  it('rejects untrusted or conflicting X-Forwarded-Host with HTTP 400 plain-text and no Cache-Control or X-Robots-Tag before redirects or pre-SSR routes', async () => {
+    for (const xForwardedHost of [
+      'untrusted.example',
+      'meuterraco.com.br, untrusted.example',
+      'meuterraco.com.br, www.meuterraco.com.br',
+    ]) {
+      for (const path of ['/', '/robots.txt', '/bairros/', '/lancamentos']) {
+        const res = await fetch(`${baseUrl}${path}`, {
+          redirect: 'manual',
+          headers: { 'x-forwarded-host': xForwardedHost },
+        });
+        expect(res.status, `${xForwardedHost} ${path}`).toBe(400);
+        expect(res.headers.get('content-type')).toContain('text/plain');
+        expect(res.headers.get('cache-control')).toBeNull();
+        expect(res.headers.get('x-robots-tag')).toBeNull();
+        expect(res.headers.get('location')).toBeNull();
+      }
     }
   });
 

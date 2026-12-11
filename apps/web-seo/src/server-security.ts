@@ -73,26 +73,55 @@ function parseValidatedHostEntry(rawEntry: string): string | null {
   return hostname && !hostname.startsWith('.') ? hostname : null;
 }
 
-type ParsedHeaderResult =
+export type ParsedHostHeaderResult =
   | { readonly status: 'absent' }
   | { readonly status: 'invalid' }
   | { readonly status: 'valid'; readonly hostname: string };
 
-function parseHostHeaderValue(
+/**
+ * Parses and validates every element and comma-separated entry of a `Host` or
+ * `X-Forwarded-Host` header. Rejects headers containing empty, malformed, or
+ * conflicting (multiple distinct) hostnames so Express middleware and
+ * `AngularNodeAppEngine` always agree on the same effective hostname.
+ */
+export function parseHostHeaderValue(
   rawHeader: string | readonly string[] | undefined,
-): ParsedHeaderResult {
-  const raw = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
-  if (typeof raw !== 'string' || raw.trim() === '') {
+): ParsedHostHeaderResult {
+  if (rawHeader === undefined) {
     return { status: 'absent' };
   }
 
-  const firstEntry = raw.split(',')[0] ?? '';
-  const hostname = parseValidatedHostEntry(firstEntry);
-  if (!hostname) {
-    return { status: 'invalid' };
+  const rawValues: readonly string[] = Array.isArray(rawHeader) ? rawHeader : [rawHeader];
+  if (rawValues.length === 0) {
+    return { status: 'absent' };
   }
 
-  return { status: 'valid', hostname };
+  if (rawValues.length === 1 && typeof rawValues[0] === 'string' && rawValues[0].trim() === '') {
+    return { status: 'absent' };
+  }
+
+  let resolvedHostname: string | null = null;
+
+  for (const rawValue of rawValues) {
+    if (typeof rawValue !== 'string') {
+      return { status: 'invalid' };
+    }
+
+    for (const part of rawValue.split(',')) {
+      const hostname = parseValidatedHostEntry(part);
+      if (!hostname) {
+        return { status: 'invalid' };
+      }
+
+      if (resolvedHostname === null) {
+        resolvedHostname = hostname;
+      } else if (resolvedHostname !== hostname) {
+        return { status: 'invalid' };
+      }
+    }
+  }
+
+  return resolvedHostname ? { status: 'valid', hostname: resolvedHostname } : { status: 'absent' };
 }
 
 /**
@@ -152,7 +181,7 @@ export function isRequestHostAllowed(
     (header) => header.trim().toLowerCase() === 'x-forwarded-host',
   );
 
-  const candidates: ParsedHeaderResult[] = [];
+  const candidates: ParsedHostHeaderResult[] = [];
 
   if (trustsForwardedHost) {
     const forwardedHost = parseHostHeaderValue(headers['x-forwarded-host']);

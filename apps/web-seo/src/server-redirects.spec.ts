@@ -13,31 +13,64 @@ import {
 
 describe('server-redirects', () => {
   describe('extractEffectiveHostname', () => {
-    it('prefers rightmost non-empty x-forwarded-host entry over host and strips ports', () => {
+    it('prefers validated x-forwarded-host over host, strips ports, and accepts identical repeated entries', () => {
       expect(
         extractEffectiveHostname({
-          'x-forwarded-host': 'proxy.internal, WWW.MEUTERRACO.COM.BR:443',
+          'x-forwarded-host': 'WWW.MEUTERRACO.COM.BR:443',
           host: 'terraco-abc.a.run.app',
         }),
       ).toBe('www.meuterraco.com.br');
       expect(
         extractEffectiveHostname({
-          'x-forwarded-host': 'preview.example, meuterraco.com.br',
-          host: 'meuterraco.com.br',
+          'x-forwarded-host': 'meuterraco.com.br, MEUTERRACO.COM.BR:443',
+          host: 'terraco-abc.a.run.app',
         }),
       ).toBe('meuterraco.com.br');
       expect(
         extractEffectiveHostname({
-          'x-forwarded-host': 'preview.example, meuterraco.com.br,   ',
+          'x-forwarded-host': ['meuterraco.com.br', 'MEUTERRACO.COM.BR:443'],
           host: 'terraco-abc.a.run.app',
         }),
       ).toBe('meuterraco.com.br');
+    });
+
+    it('returns empty string for comma-separated or array x-forwarded-host headers with conflicting, untrusted, or empty entries', () => {
+      expect(
+        extractEffectiveHostname({
+          'x-forwarded-host': 'meuterraco.com.br, untrusted.example',
+          host: 'meuterraco.com.br',
+        }),
+      ).toBe('');
+      expect(
+        extractEffectiveHostname({
+          'x-forwarded-host': 'preview.example, meuterraco.com.br',
+          host: 'meuterraco.com.br',
+        }),
+      ).toBe('');
+      expect(
+        extractEffectiveHostname({
+          'x-forwarded-host': 'meuterraco.com.br, www.meuterraco.com.br',
+          host: 'meuterraco.com.br',
+        }),
+      ).toBe('');
+      expect(
+        extractEffectiveHostname({
+          'x-forwarded-host': 'meuterraco.com.br,   ',
+          host: 'terraco-abc.a.run.app',
+        }),
+      ).toBe('');
+      expect(
+        extractEffectiveHostname({
+          'x-forwarded-host': ['meuterraco.com.br', 'untrusted.example'],
+          host: 'terraco-abc.a.run.app',
+        }),
+      ).toBe('');
       expect(
         extractEffectiveHostname({
           'x-forwarded-host': ['preview.example', 'MEUTERRACO.COM.BR:443'],
           host: 'terraco-abc.a.run.app',
         }),
-      ).toBe('meuterraco.com.br');
+      ).toBe('');
     });
 
     it('falls back to host when x-forwarded-host is absent or blank', () => {
