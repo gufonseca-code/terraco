@@ -1,10 +1,8 @@
 import {
-  BRL_CURRENCY_FORMATTER,
   type Lancamento,
-  type LancamentoSummary,
+  formatCurrencyBRL,
   formatPriceOrConsult,
   normalizeSearchText,
-  parseAreaRange,
 } from '../../core';
 
 export type ComparisonRowKey =
@@ -21,23 +19,30 @@ export type ComparisonRowKey =
   | 'condicoesEspeciais'
   | 'diferenciais';
 
-export function getLaunchSpecialConditions(
-  launch: Lancamento | LancamentoSummary,
-): readonly string[] {
-  return 'condicoesEspeciais' in launch && Array.isArray(launch.condicoesEspeciais)
-    ? launch.condicoesEspeciais
-    : [];
+function parseMinArea(metragem: string | null | undefined): number | null {
+  if (!metragem) {
+    return null;
+  }
+  const matches = metragem.match(/\d+(?:[.,]\d+)?/g);
+  if (!matches || matches.length === 0) {
+    return null;
+  }
+  const values = matches
+    .map((token) => Number.parseFloat(token.replace(',', '.')))
+    .filter((value) => Number.isFinite(value) && value > 0);
+  return values.length > 0 ? Math.min(...values) : null;
 }
 
-export function getLaunchHighlights(launch: Lancamento | LancamentoSummary): readonly string[] {
-  return 'diferenciais' in launch && Array.isArray(launch.diferenciais) ? launch.diferenciais : [];
+export function getLaunchSpecialConditions(launch: Lancamento): readonly string[] {
+  return Array.isArray(launch.condicoesEspeciais) ? launch.condicoesEspeciais : [];
 }
 
-export function getLaunchMinimumDownPayment(
-  launch: Lancamento | LancamentoSummary,
-): number | undefined {
+export function getLaunchHighlights(launch: Lancamento): readonly string[] {
+  return Array.isArray(launch.diferenciais) ? launch.diferenciais : [];
+}
+
+export function getLaunchMinimumDownPayment(launch: Lancamento): number | undefined {
   if (
-    'entradaMinima' in launch &&
     typeof launch.entradaMinima === 'number' &&
     Number.isFinite(launch.entradaMinima) &&
     launch.entradaMinima > 0
@@ -47,16 +52,14 @@ export function getLaunchMinimumDownPayment(
   return undefined;
 }
 
-export function hasExplicitPricePerSqm(launch: Lancamento | LancamentoSummary): boolean {
+export function hasExplicitPricePerSqm(launch: Lancamento): boolean {
   return (
-    'precoMetroQuadrado' in launch &&
-    typeof launch.precoMetroQuadrado === 'string' &&
-    launch.precoMetroQuadrado.trim().length > 0
+    typeof launch.precoMetroQuadrado === 'string' && launch.precoMetroQuadrado.trim().length > 0
   );
 }
 
-export function formatComparisonPricePerSqm(launch: Lancamento | LancamentoSummary): string {
-  if ('precoMetroQuadrado' in launch && typeof launch.precoMetroQuadrado === 'string') {
+export function formatComparisonPricePerSqm(launch: Lancamento): string {
+  if (typeof launch.precoMetroQuadrado === 'string') {
     const explicit = launch.precoMetroQuadrado.trim();
     if (explicit) {
       return explicit;
@@ -68,7 +71,7 @@ export function formatComparisonPricePerSqm(launch: Lancamento | LancamentoSumma
     return 'Sob consulta';
   }
 
-  const { minArea } = parseAreaRange(launch.metragem);
+  const minArea = parseMinArea(launch.metragem);
   if (minArea === null || !Number.isFinite(minArea) || minArea <= 0) {
     return 'Sob consulta';
   }
@@ -78,7 +81,7 @@ export function formatComparisonPricePerSqm(launch: Lancamento | LancamentoSumma
     return 'Sob consulta';
   }
 
-  return `Aprox. ${BRL_CURRENCY_FORMATTER.format(computedPricePerSqm)}/m²`;
+  return `Aprox. ${formatCurrencyBRL(computedPricePerSqm)}/m²`;
 }
 
 export function formatComparisonValue(value: string | undefined): string {
@@ -99,7 +102,7 @@ export function hasDistinctComparisonValues(values: readonly string[]): boolean 
 }
 
 export function computeComparisonRowDifferences(
-  items: readonly (Lancamento | LancamentoSummary)[],
+  items: readonly Lancamento[],
   hydrating: ReadonlySet<string>,
 ): Record<ComparisonRowKey, boolean> {
   if (items.length < 2) {

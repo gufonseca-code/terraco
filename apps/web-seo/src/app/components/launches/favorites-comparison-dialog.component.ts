@@ -15,31 +15,35 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { type Lancamento, type LancamentoSummary } from '../../core';
-import {
-  focusAdjacentOrFallback,
-  getPageFocusFallback,
-  hasActiveCssTransition,
-  restoreFocus,
-} from '../shared/dialog.utils';
-import { DialogBackdropDismissDirective } from '../shared/dialog-backdrop-dismiss.directive';
+import { type Lancamento } from '../../core';
+import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialog.utils';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
-import { ShareButtonComponent } from '../shared/share-button.component';
-import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import { LaunchComparisonTableComponent } from './launch-comparison-table.component';
 
 const MOBILE_VIEWPORT_QUERY = '(max-width: 639.98px)';
 const EMPTY_HYDRATING_SLUGS: ReadonlySet<string> = new Set();
 
+function isFocusableElement(el: HTMLElement | null): el is HTMLElement {
+  return !!el && el.isConnected && !(el as HTMLButtonElement).disabled;
+}
+
+function focusSafely(
+  primary: HTMLElement | null,
+  fallback: HTMLElement | null,
+  options?: FocusOptions,
+): void {
+  if (isFocusableElement(primary)) {
+    primary.focus(options);
+    return;
+  }
+  if (isFocusableElement(fallback)) {
+    fallback.focus(options);
+  }
+}
+
 @Component({
   selector: 'app-favorites-comparison-dialog',
-  imports: [
-    DialogBackdropDismissDirective,
-    LaunchComparisonTableComponent,
-    M3ButtonDirective,
-    ShareButtonComponent,
-    TerracoIconComponent,
-  ],
+  imports: [LaunchComparisonTableComponent, M3ButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './favorites-comparison-dialog.component.html',
 })
@@ -49,12 +53,9 @@ export class FavoritesComparisonDialogComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly isOpen = input.required<boolean>();
-  readonly savedLaunches = input.required<readonly (Lancamento | LancamentoSummary)[]>();
+  readonly savedLaunches = input.required<readonly Lancamento[]>();
   readonly hydratingSlugs = input<ReadonlySet<string>>(EMPTY_HYDRATING_SLUGS);
   readonly whatsappComparatorHref = input.required<string>();
-  readonly comparisonShareUrl = input('');
-  readonly comparisonShareTitle = input('Comparativo de lançamentos — Terraço');
-  readonly comparisonShareText = input('');
   readonly statusMessage = input('');
   readonly openerElement = input<HTMLElement | null>(null);
   readonly fallbackFocusTarget = input<HTMLElement | null>(null);
@@ -74,13 +75,10 @@ export class FavoritesComparisonDialogComponent {
     computation: ({ status, isOpen }) => (isOpen ? status : ''),
   });
 
-  private readonly contentMounted = signal(false);
-  readonly showContent = computed(() => this.isOpen() || this.contentMounted());
-
   private wasDialogOpen = false;
   private pendingRemovalIndex: number | null = null;
   private pendingPaginationFocus: 'prev' | 'next' | null = null;
-  private exitCleanupTimer: ReturnType<typeof setTimeout> | null = null;
+  private pressedOutsideDialog = false;
 
   constructor() {
     this.setupMobileViewportListener();
@@ -100,8 +98,6 @@ export class FavoritesComparisonDialogComponent {
         table?.mobileStartIndex();
 
         if (shouldOpen) {
-          this.clearExitCleanupTimer();
-          this.contentMounted.set(true);
           if (dialog && !dialog.open) {
             dialog.showModal();
           }
@@ -111,19 +107,15 @@ export class FavoritesComparisonDialogComponent {
             const removedIndex = this.pendingRemovalIndex;
             this.pendingRemovalIndex = null;
             this.pendingPaginationFocus = null;
-            focusAdjacentOrFallback(
-              removeButtons,
-              removedIndex,
-              closeButton ?? getPageFocusFallback(),
-            );
+            const adjacentTarget =
+              removeButtons[Math.min(removedIndex, removeButtons.length - 1)] ?? null;
+            focusSafely(adjacentTarget, closeButton);
           } else if (this.pendingPaginationFocus !== null) {
             const targetDirection = this.pendingPaginationFocus;
             this.pendingPaginationFocus = null;
             const targetButton =
               targetDirection === 'prev' ? prevMobilePairButton : nextMobilePairButton;
-            restoreFocus(targetButton, closeButton ?? getPageFocusFallback(), {
-              preventScroll: true,
-            });
+            focusSafely(targetButton, closeButton, { preventScroll: true });
           }
           return;
         }
@@ -136,25 +128,11 @@ export class FavoritesComparisonDialogComponent {
           this.wasDialogOpen = false;
           this.pendingRemovalIndex = null;
           this.pendingPaginationFocus = null;
-          const opener = this.openerElement();
-
           if (savedCount > 0) {
-            restoreFocus(opener, fallbackTarget ?? getPageFocusFallback());
-          } else {
-            restoreFocus(null, getPageFocusFallback());
-          }
-
-          if (savedCount > 0 && hasActiveCssTransition(dialog)) {
-            this.scheduleExitCleanup();
-          } else {
-            this.contentMounted.set(false);
+            focusSafely(this.openerElement(), fallbackTarget);
           }
         }
       },
-    });
-
-    this.destroyRef.onDestroy(() => {
-      this.clearExitCleanupTimer();
     });
   }
 
@@ -207,29 +185,22 @@ export class FavoritesComparisonDialogComponent {
     }
   }
 
-  onDialogTransitionEnd(event: TransitionEvent): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    if (!dialog || event.target !== dialog || dialog.open || this.isOpen()) {
+  onDialogPointerDown(event: PointerEvent): void {
+    if (supportsDialogClosedBy()) {
       return;
     }
-    this.clearExitCleanupTimer();
-    this.contentMounted.set(false);
+    const dialog = this.dialogRef()?.nativeElement;
+    this.pressedOutsideDialog = !!dialog && isPointerOutsideElement(event, dialog);
   }
 
-  private scheduleExitCleanup(): void {
-    this.clearExitCleanupTimer();
-    this.exitCleanupTimer = setTimeout(() => {
-      this.exitCleanupTimer = null;
-      if (!this.isOpen()) {
-        this.contentMounted.set(false);
-      }
-    }, 450);
-  }
-
-  private clearExitCleanupTimer(): void {
-    if (this.exitCleanupTimer !== null) {
-      clearTimeout(this.exitCleanupTimer);
-      this.exitCleanupTimer = null;
+  onDialogPointerUp(event: PointerEvent): void {
+    if (supportsDialogClosedBy()) {
+      return;
     }
+    const dialog = this.dialogRef()?.nativeElement;
+    if (this.pressedOutsideDialog && dialog && isPointerOutsideElement(event, dialog)) {
+      this.close();
+    }
+    this.pressedOutsideDialog = false;
   }
 }

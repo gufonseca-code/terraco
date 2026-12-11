@@ -13,9 +13,8 @@ import {
   viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type Lancamento, type LancamentoSummary } from '../../core';
+import { type Lancamento } from '../../core';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
-import { TerracoIconComponent } from '../shared/terraco-icon.component';
 import {
   type ComparisonRowKey,
   computeComparisonRowDifferences,
@@ -45,14 +44,14 @@ export type ComparisonTableLayout = 'desktop' | 'mobile-pair';
 
 @Component({
   selector: 'app-launch-comparison-table',
-  imports: [RouterLink, M3ButtonDirective, TerracoIconComponent],
+  imports: [RouterLink, M3ButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './launch-comparison-table.component.html',
 })
 export class LaunchComparisonTableComponent {
   private readonly document = inject(DOCUMENT);
 
-  readonly launches = input.required<readonly (Lancamento | LancamentoSummary)[]>();
+  readonly launches = input.required<readonly Lancamento[]>();
   readonly hydratingSlugs = input<ReadonlySet<string>>(EMPTY_HYDRATING_SLUGS);
   readonly layout = input<ComparisonTableLayout>('desktop');
   readonly ariaLabelledBy = input<string | null>(null);
@@ -84,7 +83,7 @@ export class LaunchComparisonTableComponent {
     },
   });
 
-  readonly displayedLaunches = computed<readonly (Lancamento | LancamentoSummary)[]>(() => {
+  readonly displayedLaunches = computed<readonly Lancamento[]>(() => {
     const items = this.launches();
     if (!this.isMobilePairLayout() || items.length <= 2) {
       return items;
@@ -158,6 +157,14 @@ export class LaunchComparisonTableComponent {
       `flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-3 py-1.5 ${this.stickyBgClass()}`,
   );
 
+  readonly mobileDiffToggleClass = computed(() => {
+    const base =
+      'ml-auto inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-pill px-3 text-xs leading-[1.4] font-medium whitespace-nowrap';
+    return this.highlightDifferencesOnly()
+      ? `${base} terraco-btn terraco-btn-moss bg-brand text-ink-inverse hover:bg-brand-hover`
+      : `${base} terraco-m3-tonal-btn bg-surface text-ink hover:bg-surface/80`;
+  });
+
   readonly mobileHeaderRowClass = computed(() => {
     const columnsClass = this.displayedLaunches().length >= 2 ? 'grid-cols-2' : 'grid-cols-1';
     return `sticky top-0 z-20 grid border-b border-border-subtle ${columnsClass} ${this.stickyBgClass()}`;
@@ -169,7 +176,7 @@ export class LaunchComparisonTableComponent {
 
   readonly stickyHeaderCellClass = computed(
     () =>
-      `type-ui-meta sticky top-0 left-0 z-30 w-36 border-b border-border-subtle px-4 py-3 align-bottom font-medium text-ink-muted shadow-[inset_0_-1px_0_var(--color-border-subtle)] sm:w-44 sm:px-6 ${this.stickyBgClass()}`,
+      `sticky top-0 left-0 z-30 w-36 border-b border-border-subtle px-4 py-3 align-bottom text-[13px] leading-[1.5] font-medium text-ink-muted shadow-[inset_0_-1px_0_var(--color-border-subtle)] sm:w-44 sm:px-6 ${this.stickyBgClass()}`,
   );
 
   readonly stickyLaunchHeaderCellClass = computed(
@@ -267,7 +274,7 @@ export class LaunchComparisonTableComponent {
 
   getMobileRowHeaderClass(key: ComparisonRowKey): string {
     const textColor = this.isRowHighlighted(key) ? 'text-ink' : 'text-ink-muted';
-    return `type-ui-micro col-span-full mb-1.5 font-medium ${textColor}`;
+    return `col-span-full mb-1.5 text-xs leading-[1.4] font-medium ${textColor}`;
   }
 
   getStickyRowHeaderClass(key: ComparisonRowKey, tall = false): string {
@@ -299,23 +306,23 @@ export class LaunchComparisonTableComponent {
     this.launchNavigated.emit(slug);
   }
 
-  getCondicoesEspeciais(launch: Lancamento | LancamentoSummary): readonly string[] {
+  getCondicoesEspeciais(launch: Lancamento): readonly string[] {
     return getLaunchSpecialConditions(launch);
   }
 
-  getDiferenciais(launch: Lancamento | LancamentoSummary): readonly string[] {
+  getDiferenciais(launch: Lancamento): readonly string[] {
     return getLaunchHighlights(launch);
   }
 
-  getEntradaMinima(launch: Lancamento | LancamentoSummary): number | undefined {
+  getEntradaMinima(launch: Lancamento): number | undefined {
     return getLaunchMinimumDownPayment(launch);
   }
 
-  hasExplicitPricePerSqm(launch: Lancamento | LancamentoSummary): boolean {
+  hasExplicitPricePerSqm(launch: Lancamento): boolean {
     return hasExplicitPricePerSqm(launch);
   }
 
-  formatPricePerSqm(launch: Lancamento | LancamentoSummary): string {
+  formatPricePerSqm(launch: Lancamento): string {
     return formatComparisonPricePerSqm(launch);
   }
 

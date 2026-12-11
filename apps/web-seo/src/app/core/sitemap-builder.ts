@@ -1,17 +1,17 @@
-import type { BairroSummary } from './bairros.types';
-import type { LancamentoSummary } from './lancamentos.helpers';
-import { LEGAL_LAST_MOD_BY_PATH } from './legal.data';
-import { toAbsoluteUrl } from './url.utils';
+import type { BairroGuide } from './bairros.data';
+import type { Lancamento } from './lancamentos.data';
 
 interface SitemapEntry {
   loc: string;
-  lastmod?: string;
+  lastmod: string;
   image?: string;
 }
 
 export interface BuildSitemapOptions {
   defaultLastMod?: string;
 }
+
+const BUILD_DATE = new Date().toISOString().slice(0, 10);
 
 const STATIC_PATHS: readonly string[] = ['', '/lancamentos', '/bairros', '/privacidade', '/termos'];
 
@@ -22,6 +22,18 @@ function escapeXml(value: string): string {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&apos;');
+}
+
+function toAbsoluteUrl(baseUrl: string, pathOrUrl: string): string | undefined {
+  const trimmed = pathOrUrl.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return `${baseUrl}${normalizedPath}`;
 }
 
 /**
@@ -40,11 +52,10 @@ export function formatLastMod(updatedAt: string | null | undefined): string | un
   }
 
   const dateOnlyMatch = /^(\d{4}-\d{2}-\d{2})$/.exec(trimmed);
-  const dateOnly = dateOnlyMatch?.[1];
-  if (dateOnly) {
-    const parsed = new Date(`${dateOnly}T00:00:00.000Z`);
-    if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(dateOnly)) {
-      return dateOnly;
+  if (dateOnlyMatch) {
+    const parsed = new Date(`${dateOnlyMatch[1]}T00:00:00.000Z`);
+    if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(dateOnlyMatch[1])) {
+      return dateOnlyMatch[1];
     }
     return undefined;
   }
@@ -57,94 +68,63 @@ export function formatLastMod(updatedAt: string | null | undefined): string | un
   return parsed.toISOString().slice(0, 10);
 }
 
-function maxLastMod(a: string | undefined, b: string | undefined): string | undefined {
-  if (!a) {
-    return b;
-  }
-  if (!b) {
-    return a;
-  }
-  return a >= b ? a : b;
-}
-
 /**
  * Builds valid Sitemaps.org XML from published launches, published bairros,
- * and static routes, deriving hub `<lastmod>` dates from published content,
- * emitting explicit legal revision dates, falling back to `defaultLastMod`
- * when explicitly provided, and attaching `<image:image>` on launch pages.
+ * and static routes, including `<lastmod>` on every URL (using `updatedAt` when
+ * available or the build date fallback) and `<image:image>` on launch pages.
  */
 export function buildSitemapXml(
   siteUrl: string,
-  lancamentos: readonly LancamentoSummary[],
-  bairros: readonly BairroSummary[],
+  lancamentos: readonly Lancamento[],
+  bairros: readonly BairroGuide[],
   options?: BuildSitemapOptions,
 ): string {
   const baseUrl = siteUrl.replace(/\/+$/, '');
-  const fallbackLastMod = formatLastMod(options?.defaultLastMod);
-
-  let latestLaunchLastMod: string | undefined;
-  const launchEntries: SitemapEntry[] = [];
-  for (const item of lancamentos) {
-    if (item.published === false) {
-      continue;
-    }
-    const slug = item.slug.trim();
-    if (!slug) {
-      continue;
-    }
-    const itemLastMod = formatLastMod(item.updatedAt);
-    latestLaunchLastMod = maxLastMod(latestLaunchLastMod, itemLastMod);
-    launchEntries.push({
-      loc: `${baseUrl}/lancamentos/${encodeURIComponent(slug)}`,
-      lastmod: itemLastMod ?? fallbackLastMod,
-      image: toAbsoluteUrl(item.imagem, baseUrl) || undefined,
-    });
-  }
-
-  let latestBairroLastMod: string | undefined;
-  const bairroEntries: SitemapEntry[] = [];
-  for (const bairro of bairros) {
-    if (bairro.published === false) {
-      continue;
-    }
-    const slug = bairro.slug.trim();
-    if (!slug) {
-      continue;
-    }
-    const bairroLastMod = formatLastMod(bairro.updatedAt);
-    latestBairroLastMod = maxLastMod(latestBairroLastMod, bairroLastMod);
-    bairroEntries.push({
-      loc: `${baseUrl}/bairros/${encodeURIComponent(slug)}`,
-      lastmod: bairroLastMod ?? fallbackLastMod,
-    });
-  }
-
-  const latestHomeLastMod = maxLastMod(latestLaunchLastMod, latestBairroLastMod);
-  const staticLastModByPath: Readonly<Record<string, string | undefined>> = {
-    '': latestHomeLastMod ?? fallbackLastMod,
-    '/lancamentos': latestLaunchLastMod ?? fallbackLastMod,
-    '/bairros': latestBairroLastMod ?? fallbackLastMod,
-    '/privacidade': formatLastMod(LEGAL_LAST_MOD_BY_PATH['/privacidade']) ?? fallbackLastMod,
-    '/termos': formatLastMod(LEGAL_LAST_MOD_BY_PATH['/termos']) ?? fallbackLastMod,
-  };
-
+  const fallbackLastMod = formatLastMod(options?.defaultLastMod) ?? BUILD_DATE;
   const entries: SitemapEntry[] = [];
+
   for (const path of STATIC_PATHS) {
-    entries.push({ loc: `${baseUrl}${path}`, lastmod: staticLastModByPath[path] });
+    entries.push({ loc: `${baseUrl}${path}`, lastmod: fallbackLastMod });
 
     if (path === '/lancamentos') {
-      entries.push(...launchEntries);
+      for (const item of lancamentos) {
+        if (item.published === false) {
+          continue;
+        }
+        const slug = item.slug.trim();
+        if (!slug) {
+          continue;
+        }
+        entries.push({
+          loc: `${baseUrl}/lancamentos/${encodeURIComponent(slug)}`,
+          lastmod: formatLastMod(item.updatedAt) ?? fallbackLastMod,
+          image: toAbsoluteUrl(baseUrl, item.imagem),
+        });
+      }
     } else if (path === '/bairros') {
-      entries.push(...bairroEntries);
+      for (const bairro of bairros) {
+        if (bairro.published === false) {
+          continue;
+        }
+        const slug = bairro.slug.trim();
+        if (!slug) {
+          continue;
+        }
+        entries.push({
+          loc: `${baseUrl}/bairros/${encodeURIComponent(slug)}`,
+          lastmod: formatLastMod(bairro.updatedAt) ?? fallbackLastMod,
+        });
+      }
     }
   }
 
   const urls = entries
     .map(({ loc, lastmod, image }) => {
-      const lines = [`  <url>`, `    <loc>${escapeXml(loc)}</loc>`];
-      if (lastmod) {
-        lines.push(`    <lastmod>${lastmod}</lastmod>`);
-      }
+      const lines = [
+        `  <url>`,
+        `    <loc>${escapeXml(loc)}</loc>`,
+        `    <lastmod>${lastmod}</lastmod>`,
+      ];
       if (image) {
         lines.push(`    <image:image>`);
         lines.push(`      <image:loc>${escapeXml(image)}</image:loc>`);

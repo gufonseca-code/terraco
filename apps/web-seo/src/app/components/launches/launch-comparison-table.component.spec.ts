@@ -1,12 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import {
-  BRL_CURRENCY_FORMATTER,
-  type Lancamento,
-  type LancamentoSummary,
-  toLancamentoSummary,
-} from '../../core';
+import { formatCurrencyBRL, type Lancamento } from '../../core';
 import { LANCAMENTOS } from '../../core/lancamentos.data';
 import {
   LaunchComparisonTableComponent,
@@ -35,30 +30,35 @@ describe('LaunchComparisonTableComponent', () => {
 
   describe('formatComparisonPricePerSqm', () => {
     it('returns explicit precoMetroQuadrado when present', () => {
-      expect(formatComparisonPricePerSqm(brumadinho)).toBe('Ref. R$ 10.630/m²');
+      expect(brumadinho.precoMetroQuadrado).toBeTruthy();
+      expect(formatComparisonPricePerSqm(brumadinho)).toBe(brumadinho.precoMetroQuadrado);
     });
 
     it('computes approximate R$/m² from precoAPartirDe and minArea when precoMetroQuadrado is absent', () => {
-      const expected = `Aprox. ${BRL_CURRENCY_FORMATTER.format(484676 / 49.38)}/m²`;
+      const expected = `Aprox. ${formatCurrencyBRL(484676 / 49.38)}/m²`;
       expect(formatComparisonPricePerSqm(primeView)).toBe(expected);
       expect(normalizeSpaces(formatComparisonPricePerSqm(primeView))).toBe('Aprox. R$ 9.815/m²');
     });
 
     it('falls back to Sob consulta when price or valid area is missing instead of NaN or Infinity', () => {
-      const noPrice: LancamentoSummary = {
-        ...toLancamentoSummary(primeView),
+      const noPrice: Lancamento = {
+        ...primeView,
+        precoMetroQuadrado: undefined,
         precoAPartirDe: undefined,
       };
-      const zeroPrice: LancamentoSummary = {
-        ...toLancamentoSummary(primeView),
+      const zeroPrice: Lancamento = {
+        ...primeView,
+        precoMetroQuadrado: undefined,
         precoAPartirDe: 0,
       };
-      const invalidArea: LancamentoSummary = {
-        ...toLancamentoSummary(primeView),
+      const invalidArea: Lancamento = {
+        ...primeView,
+        precoMetroQuadrado: undefined,
         metragem: 'Sob consulta',
       };
-      const zeroArea: LancamentoSummary = {
-        ...toLancamentoSummary(primeView),
+      const zeroArea: Lancamento = {
+        ...primeView,
+        precoMetroQuadrado: undefined,
         metragem: '0 m²',
       };
 
@@ -70,9 +70,14 @@ describe('LaunchComparisonTableComponent', () => {
   });
 
   describe('getLaunchMinimumDownPayment', () => {
-    it('returns entradaMinima for hydrated launches and undefined for summaries or non-positive values', () => {
+    it('returns entradaMinima for hydrated launches and undefined for missing or non-positive values', () => {
       expect(getLaunchMinimumDownPayment(primeView)).toBe(primeView.entradaMinima);
-      expect(getLaunchMinimumDownPayment(toLancamentoSummary(primeView))).toBeUndefined();
+      expect(
+        getLaunchMinimumDownPayment({
+          ...primeView,
+          entradaMinima: undefined,
+        }),
+      ).toBeUndefined();
       expect(
         getLaunchMinimumDownPayment({
           ...primeView,
@@ -98,22 +103,24 @@ describe('LaunchComparisonTableComponent', () => {
 
     expect(pricePerSqmRow?.textContent).toContain('Preço por m²');
     expect(normalizeSpaces(pricePerSqmRow?.textContent ?? '')).toContain('Aprox. R$ 9.815/m²');
-    expect(pricePerSqmRow?.textContent).toContain('Ref. R$ 10.630/m²');
+    expect(pricePerSqmRow?.textContent).toContain(brumadinho.precoMetroQuadrado!);
 
     expect(downPaymentRow?.textContent).toContain('Entrada mínima');
     expect(normalizeSpaces(downPaymentRow?.textContent ?? '')).toContain('R$ 38.774');
     expect(normalizeSpaces(downPaymentRow?.textContent ?? '')).toContain('R$ 89.400');
   });
 
-  it('shows skeleton loaders for Entrada mínima and Preço por m² while hydrating unhydrated summaries and falls back safely once cleared', async () => {
-    const unhydratedSummary: LancamentoSummary = {
-      ...toLancamentoSummary(primeView),
+  it('shows skeleton loaders for Entrada mínima and Preço por m² while hydrating unhydrated launches and falls back safely once cleared', async () => {
+    const unhydratedLaunch: Lancamento = {
+      ...primeView,
       precoAPartirDe: undefined,
+      precoMetroQuadrado: undefined,
+      entradaMinima: undefined,
     };
 
     const fixture = TestBed.createComponent(LaunchComparisonTableComponent);
-    fixture.componentRef.setInput('launches', [unhydratedSummary]);
-    fixture.componentRef.setInput('hydratingSlugs', new Set([unhydratedSummary.slug]));
+    fixture.componentRef.setInput('launches', [unhydratedLaunch]);
+    fixture.componentRef.setInput('hydratingSlugs', new Set([unhydratedLaunch.slug]));
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
@@ -283,7 +290,7 @@ describe('LaunchComparisonTableComponent', () => {
 
       expect(pricePerSqmRow?.textContent).toContain('Preço por m²');
       expect(normalizeSpaces(pricePerSqmRow?.textContent ?? '')).toContain('Aprox. R$ 9.815/m²');
-      expect(pricePerSqmRow?.textContent).toContain('Ref. R$ 10.630/m²');
+      expect(pricePerSqmRow?.textContent).toContain(brumadinho.precoMetroQuadrado!);
 
       expect(downPaymentRow?.textContent).toContain('Entrada mínima');
       expect(normalizeSpaces(downPaymentRow?.textContent ?? '')).toContain('R$ 38.774');
@@ -369,15 +376,17 @@ describe('LaunchComparisonTableComponent', () => {
     });
 
     it('renders hydration skeletons for Preço por m² and Entrada mínima in mobile-pair mode and falls back to Sob consulta', async () => {
-      const unhydratedSummary: LancamentoSummary = {
-        ...toLancamentoSummary(primeView),
+      const unhydratedLaunch: Lancamento = {
+        ...primeView,
         precoAPartirDe: undefined,
+        precoMetroQuadrado: undefined,
+        entradaMinima: undefined,
       };
 
       const fixture = TestBed.createComponent(LaunchComparisonTableComponent);
       fixture.componentRef.setInput('layout', 'mobile-pair');
-      fixture.componentRef.setInput('launches', [unhydratedSummary, brumadinho]);
-      fixture.componentRef.setInput('hydratingSlugs', new Set([unhydratedSummary.slug]));
+      fixture.componentRef.setInput('launches', [unhydratedLaunch, brumadinho]);
+      fixture.componentRef.setInput('hydratingSlugs', new Set([unhydratedLaunch.slug]));
       await fixture.whenStable();
 
       const host = fixture.nativeElement as HTMLElement;

@@ -6,7 +6,9 @@
     <div [class]="mobileUtilityBarClass()" data-testid="comparison-diff-toolbar">
       @if (hasMobilePagination()) {
         <div data-testid="mobile-comparison-pagination" class="flex min-w-0 items-center gap-1.5">
-          <span class="type-ui-micro type-numeric font-medium whitespace-nowrap text-ink-muted">
+          <span
+            class="text-xs leading-[1.4] font-medium whitespace-nowrap text-ink-muted tabular-nums"
+          >
             <span class="sr-only">Comparando </span>{{ mobileRangeLabel() }}
           </span>
 
@@ -21,7 +23,18 @@
               aria-label="Ver par anterior de lançamentos"
               class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-border-subtle bg-elevated text-ink disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <app-icon name="chevron-left" svgClass="h-4 w-4" />
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="h-4 w-4"
+              >
+                <path d="m15 18-6-6 6-6" />
+              </svg>
             </button>
             <button
               #nextMobilePairButton
@@ -33,29 +46,69 @@
               aria-label="Ver próximo par de lançamentos"
               class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-border-subtle bg-elevated text-ink disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <app-icon name="chevron-right" svgClass="h-4 w-4" />
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="h-4 w-4"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg>
             </button>
           </div>
         </div>
       } @else {
-        <span class="type-ui-micro font-medium text-ink-muted">
+        <span class="text-xs leading-[1.4] font-medium text-ink-muted">
           {{ isDifferencesOnlyActive() ? 'Somente diferenças' : 'Todos os atributos' }}
         </span>
       }
 
       <button
         type="button"
-        appM3Button
-        [variant]="highlightDifferencesOnly() ? 'moss' : 'tonal'"
+        [class]="mobileDiffToggleClass()"
         [attr.aria-pressed]="highlightDifferencesOnly()"
         (click)="toggleHighlightDifferencesOnly()"
         data-testid="comparison-diff-toggle"
-        class="type-ui-micro ml-auto inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-3 whitespace-nowrap"
       >
-        <app-icon
-          [name]="highlightDifferencesOnly() ? 'check' : 'sliders'"
-          svgClass="h-4 w-4 shrink-0"
-        />
+        @if (highlightDifferencesOnly()) {
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="h-4 w-4 shrink-0"
+          >
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        } @else {
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="h-4 w-4 shrink-0"
+          >
+            <line x1="21" x2="14" y1="4" y2="4" />
+            <line x1="10" x2="3" y1="4" y2="4" />
+            <line x1="21" x2="12" y1="12" y2="12" />
+            <line x1="8" x2="3" y1="12" y2="12" />
+            <line x1="21" x2="16" y1="20" y2="20" />
+            <line x1="12" x2="3" y1="20" y2="20" />
+            <line x1="14" x2="14" y1="2" y2="6" />
+            <line x1="8" x2="8" y1="10" y2="14" />
+            <line x1="16" x2="16" y1="18" y2="22" />
+          </svg>
+        }
         <span>Somente diferenças</span>
       </button>
     </div>
@@ -110,12 +163,12 @@
               <a
                 [routerLink]="['/lancamentos', launch.slug]"
                 (click)="onLaunchClick(launch.slug)"
-                class="type-heading-sm block break-words text-ink hover:text-brand"
+                class="font-display text-base leading-[1.25] font-medium tracking-[-0.01em] block break-words text-ink hover:text-brand"
               >
                 {{ launch.nome }}
               </a>
             </h3>
-            <p class="type-ui-meta mt-0.5 break-words text-ink-muted">
+            <p class="text-[13px] leading-[1.5] mt-0.5 break-words text-ink-muted">
               {{ launch.bairro }}
             </p>
 
@@ -123,11 +176,9 @@
               <button
                 #removeButton
                 type="button"
-                appM3Button
-                variant="ghost"
                 (click)="onRemoveClick(launch.slug, $index)"
                 [attr.aria-label]="'Remover ' + launch.nome + ' ' + removeAriaSuffix()"
-                class="type-ui-meta inline-flex min-h-[44px] min-w-[44px] items-center px-0 text-ink-muted underline decoration-border-strong underline-offset-4 hover:text-ink"
+                class="terraco-btn inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center px-0 text-[13px] leading-[1.5] font-medium text-ink-muted underline decoration-border-strong underline-offset-4 hover:text-ink"
               >
                 {{ removeLabel() }}
               </button>
@@ -140,7 +191,7 @@
     <div role="rowgroup" class="divide-y divide-border-subtle">
       @if (isDifferencesOnlyActive() && !hasAnyVisibleDifference()) {
         <div role="row" data-testid="comparison-no-differences" class="px-4 py-6 text-center">
-          <div role="cell" class="type-ui-meta text-ink-muted">
+          <div role="cell" class="text-[13px] leading-[1.5] text-ink-muted">
             Todos os atributos comparados são iguais entre os lançamentos selecionados.
           </div>
         </div>
@@ -157,7 +208,7 @@
           @for (launch of mobileLaunches; track launch.slug) {
             <div
               role="cell"
-              class="type-ui-meta min-w-0 break-words font-normal text-ink"
+              class="text-[13px] leading-[1.5] min-w-0 break-words font-normal text-ink"
               [class.pr-3]="isTwoColumn && $index === 0"
               [class.pl-3]="isTwoColumn && $index === 1"
               [class.border-l]="isTwoColumn && $index === 1"
@@ -184,7 +235,7 @@
           @for (launch of mobileLaunches; track launch.slug) {
             <div
               role="cell"
-              class="type-ui-meta type-numeric min-w-0 break-words font-normal text-ink"
+              class="text-[13px] leading-[1.5] tabular-nums min-w-0 break-words font-normal text-ink"
               [class.pr-3]="isTwoColumn && $index === 0"
               [class.pl-3]="isTwoColumn && $index === 1"
               [class.border-l]="isTwoColumn && $index === 1"
@@ -207,7 +258,7 @@
           @for (launch of mobileLaunches; track launch.slug) {
             <div
               role="cell"
-              class="type-ui-meta type-numeric min-w-0 break-words font-normal text-ink"
+              class="text-[13px] leading-[1.5] tabular-nums min-w-0 break-words font-normal text-ink"
               [class.pr-3]="isTwoColumn && $index === 0"
               [class.pl-3]="isTwoColumn && $index === 1"
               [class.border-l]="isTwoColumn && $index === 1"
@@ -230,7 +281,7 @@
           @for (launch of mobileLaunches; track launch.slug) {
             <div
               role="cell"
-              class="type-ui-meta min-w-0 break-words font-normal text-ink"
+              class="text-[13px] leading-[1.5] min-w-0 break-words font-normal text-ink"
               [class.pr-3]="isTwoColumn && $index === 0"
               [class.pl-3]="isTwoColumn && $index === 1"
               [class.border-l]="isTwoColumn && $index === 1"
@@ -253,7 +304,7 @@
           @for (launch of mobileLaunches; track launch.slug) {
             <div
               role="cell"
-              class="type-ui-meta type-numeric min-w-0 break-words font-normal text-ink"
+              class="text-[13px] leading-[1.5] tabular-nums min-w-0 break-words font-normal text-ink"
               [class.pr-3]="isTwoColumn && $index === 0"
               [class.pl-3]="isTwoColumn && $index === 1"
               [class.border-l]="isTwoColumn && $index === 1"
@@ -276,7 +327,7 @@
           @for (launch of mobileLaunches; track launch.slug) {
             <div
               role="cell"
-              class="type-ui-meta type-numeric min-w-0 break-words font-normal text-ink"
+              class="text-[13px] leading-[1.5] tabular-nums min-w-0 break-words font-normal text-ink"
               [class.pr-3]="isTwoColumn && $index === 0"
               [class.pl-3]="isTwoColumn && $index === 1"
               [class.border-l]="isTwoColumn && $index === 1"
@@ -299,7 +350,7 @@
           @for (launch of mobileLaunches; track launch.slug) {
             <div
               role="cell"
-              class="type-ui-label type-numeric min-w-0 break-words font-medium text-ink"
+              class="text-sm tabular-nums min-w-0 break-words font-medium text-ink"
               [class.pr-3]="isTwoColumn && $index === 0"
               [class.pl-3]="isTwoColumn && $index === 1"
               [class.border-l]="isTwoColumn && $index === 1"
@@ -324,7 +375,7 @@
           @for (launch of mobileLaunches; track launch.slug) {
             <div
               role="cell"
-              class="type-ui-meta type-numeric min-w-0 break-words font-normal text-ink"
+              class="text-[13px] leading-[1.5] tabular-nums min-w-0 break-words font-normal text-ink"
               [class.pr-3]="isTwoColumn && $index === 0"
               [class.pl-3]="isTwoColumn && $index === 1"
               [class.border-l]="isTwoColumn && $index === 1"
@@ -356,7 +407,7 @@
             @let entradaMinima = getEntradaMinima(launch);
             <div
               role="cell"
-              class="type-ui-meta type-numeric min-w-0 break-words font-normal text-ink"
+              class="text-[13px] leading-[1.5] tabular-nums min-w-0 break-words font-normal text-ink"
               [class.pr-3]="isTwoColumn && $index === 0"
               [class.pl-3]="isTwoColumn && $index === 1"
               [class.border-l]="isTwoColumn && $index === 1"
@@ -385,7 +436,7 @@
           @for (launch of mobileLaunches; track launch.slug) {
             <div
               role="cell"
-              class="type-ui-meta min-w-0 break-words font-normal text-ink"
+              class="text-[13px] leading-[1.5] min-w-0 break-words font-normal text-ink"
               [class.pr-3]="isTwoColumn && $index === 0"
               [class.pl-3]="isTwoColumn && $index === 1"
               [class.border-l]="isTwoColumn && $index === 1"
@@ -411,7 +462,7 @@
             @let condicoes = getCondicoesEspeciais(launch);
             <div
               role="cell"
-              class="type-ui-meta min-w-0 break-words font-normal text-ink"
+              class="text-[13px] leading-[1.5] min-w-0 break-words font-normal text-ink"
               [class.pr-3]="isTwoColumn && $index === 0"
               [class.pl-3]="isTwoColumn && $index === 1"
               [class.border-l]="isTwoColumn && $index === 1"
@@ -460,7 +511,7 @@
             @let diferenciais = getDiferenciais(launch);
             <div
               role="cell"
-              class="type-ui-meta min-w-0 break-words font-normal text-ink"
+              class="text-[13px] leading-[1.5] min-w-0 break-words font-normal text-ink"
               [class.pr-3]="isTwoColumn && $index === 0"
               [class.pl-3]="isTwoColumn && $index === 1"
               [class.border-l]="isTwoColumn && $index === 1"
@@ -500,7 +551,7 @@
 } @else {
   @if (canToggleDifferences()) {
     <div [class]="stickyToolbarClass()" data-testid="comparison-diff-toolbar">
-      <p class="type-ui-meta text-ink-muted">
+      <p class="text-[13px] leading-[1.5] text-ink-muted">
         {{
           isDifferencesOnlyActive()
             ? 'Exibindo somente atributos diferentes entre os lançamentos.'
@@ -515,12 +566,43 @@
         [attr.aria-pressed]="highlightDifferencesOnly()"
         (click)="toggleHighlightDifferencesOnly()"
         data-testid="comparison-diff-toggle"
-        class="type-ui-meta inline-flex min-h-[44px] shrink-0 items-center gap-2 px-3.5"
+        class="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-pill px-3.5 text-[13px] leading-[1.5]"
       >
-        <app-icon
-          [name]="highlightDifferencesOnly() ? 'check' : 'sliders'"
-          svgClass="h-4 w-4 shrink-0"
-        />
+        @if (highlightDifferencesOnly()) {
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="h-4 w-4 shrink-0"
+          >
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        } @else {
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="h-4 w-4 shrink-0"
+          >
+            <line x1="21" x2="14" y1="4" y2="4" />
+            <line x1="10" x2="3" y1="4" y2="4" />
+            <line x1="21" x2="12" y1="12" y2="12" />
+            <line x1="8" x2="3" y1="12" y2="12" />
+            <line x1="21" x2="16" y1="20" y2="20" />
+            <line x1="12" x2="3" y1="20" y2="20" />
+            <line x1="14" x2="14" y1="2" y2="6" />
+            <line x1="8" x2="8" y1="10" y2="14" />
+            <line x1="16" x2="16" y1="18" y2="22" />
+          </svg>
+        }
         <span>Somente diferenças</span>
       </button>
     </div>
@@ -566,11 +648,11 @@
                 <a
                   [routerLink]="['/lancamentos', launch.slug]"
                   (click)="onLaunchClick(launch.slug)"
-                  class="type-heading-sm block text-ink hover:text-brand"
+                  class="font-display text-base leading-[1.25] font-medium tracking-[-0.01em] block text-ink hover:text-brand"
                 >
                   {{ launch.nome }}
                 </a>
-                <p class="type-ui-meta mt-0.5 text-ink-muted">
+                <p class="text-[13px] leading-[1.5] mt-0.5 text-ink-muted">
                   {{ launch.bairro }}
                 </p>
               </div>
@@ -578,11 +660,9 @@
               <button
                 #removeButton
                 type="button"
-                appM3Button
-                variant="ghost"
                 (click)="onRemoveClick(launch.slug, $index)"
                 [attr.aria-label]="'Remover ' + launch.nome + ' ' + removeAriaSuffix()"
-                class="type-ui-meta inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center px-2.5"
+                class="terraco-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center rounded-pill px-2.5 text-[13px] leading-[1.5] font-medium text-ink-muted hover:bg-surface hover:text-ink"
               >
                 {{ removeLabel() }}
               </button>
@@ -592,7 +672,7 @@
       </tr>
     </thead>
 
-    <tbody class="type-ui-meta divide-y divide-border-subtle text-ink">
+    <tbody class="text-[13px] leading-[1.5] divide-y divide-border-subtle text-ink">
       @if (isDifferencesOnlyActive() && !hasAnyVisibleDifference()) {
         <tr data-testid="comparison-no-differences">
           <td
@@ -631,7 +711,7 @@
         >
           <th scope="row" [class]="getStickyRowHeaderClass('quartos')">Dormitórios</th>
           @for (launch of launches(); track launch.slug) {
-            <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
+            <td class="tabular-nums px-4 py-3.5 align-top font-normal sm:px-5">
               {{ formatValue(launch.quartos) }}
             </td>
           }
@@ -646,7 +726,7 @@
         >
           <th scope="row" [class]="getStickyRowHeaderClass('metragem')">Metragem</th>
           @for (launch of launches(); track launch.slug) {
-            <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
+            <td class="tabular-nums px-4 py-3.5 align-top font-normal sm:px-5">
               {{ formatValue(launch.metragem) }}
             </td>
           }
@@ -676,7 +756,7 @@
         >
           <th scope="row" [class]="getStickyRowHeaderClass('vagas')">Vagas</th>
           @for (launch of launches(); track launch.slug) {
-            <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
+            <td class="tabular-nums px-4 py-3.5 align-top font-normal sm:px-5">
               {{ formatValue(launch.vagas) }}
             </td>
           }
@@ -691,7 +771,7 @@
         >
           <th scope="row" [class]="getStickyRowHeaderClass('entrega')">Entrega</th>
           @for (launch of launches(); track launch.slug) {
-            <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
+            <td class="tabular-nums px-4 py-3.5 align-top font-normal sm:px-5">
               {{ formatValue(launch.entrega) }}
             </td>
           }
@@ -706,7 +786,7 @@
         >
           <th scope="row" [class]="getStickyRowHeaderClass('preco')">A partir de</th>
           @for (launch of launches(); track launch.slug) {
-            <td class="type-numeric px-4 py-3.5 align-top font-medium text-ink sm:px-5">
+            <td class="tabular-nums px-4 py-3.5 align-top font-medium text-ink sm:px-5">
               {{ formatPrice(launch.precoAPartirDe) }}
             </td>
           }
@@ -721,7 +801,7 @@
         >
           <th scope="row" [class]="getStickyRowHeaderClass('precoMetroQuadrado')">Preço por m²</th>
           @for (launch of launches(); track launch.slug) {
-            <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
+            <td class="tabular-nums px-4 py-3.5 align-top font-normal sm:px-5">
               @if (isSlugHydrating(launch.slug) && !hasExplicitPricePerSqm(launch)) {
                 <div aria-hidden="true" data-testid="comparison-skeleton-preco-m2" class="py-0.5">
                   <div class="terraco-skeleton h-4 w-32 rounded-sm"></div>
@@ -743,7 +823,7 @@
           <th scope="row" [class]="getStickyRowHeaderClass('entradaMinima')">Entrada mínima</th>
           @for (launch of launches(); track launch.slug) {
             @let entradaMinima = getEntradaMinima(launch);
-            <td class="type-numeric px-4 py-3.5 align-top font-normal sm:px-5">
+            <td class="tabular-nums px-4 py-3.5 align-top font-normal sm:px-5">
               @if (isSlugHydrating(launch.slug) && entradaMinima === undefined) {
                 <div aria-hidden="true" data-testid="comparison-skeleton-entrada" class="py-0.5">
                   <div class="terraco-skeleton h-4 w-28 rounded-sm"></div>
