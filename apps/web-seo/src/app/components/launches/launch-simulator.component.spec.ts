@@ -228,4 +228,240 @@ describe('LaunchSimulatorComponent', () => {
       expect(message).toContain('INCC simulado 6,5% a.a.');
     });
   });
+
+  describe('unified mode switcher and value synchronization', () => {
+    it('shows Fluxo direto and Financiamento e FGTS chips on all four published launches', async () => {
+      for (const slug of ['prime-view', 'upside-square', 'horizon', 'brumadinho-165']) {
+        fixture.componentRef.setInput('item', getLaunchBySlug(slug));
+        await fixture.whenStable();
+
+        const directChip = fixture.nativeElement.querySelector(
+          '[data-testid="simulator-mode-direct"]',
+        ) as HTMLButtonElement | null;
+        const financingChip = fixture.nativeElement.querySelector(
+          '[data-testid="simulator-mode-financing"]',
+        ) as HTMLButtonElement | null;
+        const rentalChip = fixture.nativeElement.querySelector(
+          '[data-testid="simulator-mode-rental"]',
+        ) as HTMLButtonElement | null;
+
+        expect(directChip?.textContent?.trim()).toBe('Fluxo direto');
+        expect(financingChip?.textContent?.trim()).toBe('Financiamento e FGTS');
+        if (slug === 'brumadinho-165') {
+          expect(rentalChip?.textContent?.trim()).toBe('Locação e renda');
+        } else {
+          expect(rentalChip).toBeNull();
+        }
+      }
+    });
+
+    it('switches to Financiamento e FGTS, renders mortgage controls, and synchronizes clamped property values', async () => {
+      fixture.componentRef.setInput('item', getLaunchBySlug('upside-square'));
+      await fixture.whenStable();
+
+      component.directPropertyValue.set(750_000);
+      await fixture.whenStable();
+
+      const financingChip = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-mode-financing"]',
+      ) as HTMLButtonElement;
+      financingChip.click();
+      await fixture.whenStable();
+
+      expect(component.activeMode()).toBe('financing');
+      expect(component.propertyValue()).toBe(750_000);
+
+      const text = normalizeWhitespace(fixture.nativeElement.textContent ?? '');
+      expect(text).toContain('Entrada em recursos próprios');
+      expect(text).toContain('Uso de FGTS');
+      expect(text).toContain('Prazo de financiamento');
+      expect(text).toContain('20 anos');
+      expect(text).toContain('30 anos');
+      expect(text).toContain('35 anos');
+      expect(text).toContain('Renda familiar sugerida');
+
+      // Out-of-range financing value (2_000_000 > Upside Square max 1_979_666) clamps when returning to direct mode
+      component.propertyValue.set(2_000_000);
+      const directChip = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-mode-direct"]',
+      ) as HTMLButtonElement;
+      directChip.click();
+      await fixture.whenStable();
+
+      expect(component.activeMode()).toBe('direct');
+      expect(component.directPropertyValue()).toBe(1_979_666);
+
+      // Out-of-range lower financing value (250_000 < Upside Square min 596_403) clamps to min
+      financingChip.click();
+      await fixture.whenStable();
+      component.propertyValue.set(250_000);
+      directChip.click();
+      await fixture.whenStable();
+
+      expect(component.directPropertyValue()).toBe(596_403);
+    });
+  });
+
+  describe('expired table detection', () => {
+    it('shows warm-toned warning banner with WhatsApp link for Upside Square expired table (30/11/2026)', async () => {
+      fixture.componentRef.setInput('item', getLaunchBySlug('upside-square'));
+      await fixture.whenStable();
+
+      const banner = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-expired-table-banner"]',
+      ) as HTMLElement | null;
+      const whatsappLink = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-expired-table-whatsapp"]',
+      ) as HTMLAnchorElement | null;
+
+      expect(banner).not.toBeNull();
+      expect(banner?.getAttribute('role')).toBe('status');
+      expect(normalizeWhitespace(banner?.textContent ?? '')).toContain(
+        'Tabela nº 03/2026 vencida em 30/11/2026',
+      );
+      expect(whatsappLink?.textContent?.trim()).toBe('Pedir tabela vigente no WhatsApp');
+      expect(decodeWhatsAppMessage(whatsappLink?.href ?? '')).toContain('30/11/2026');
+    });
+
+    it('does not show expired banner when tabelaValidaAte is in the future or omitted', async () => {
+      fixture.componentRef.setInput('item', getLaunchBySlug('prime-view'));
+      await fixture.whenStable();
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="simulator-expired-table-banner"]'),
+      ).toBeNull();
+
+      fixture.componentRef.setInput('item', getLaunchBySlug('brumadinho-165'));
+      await fixture.whenStable();
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="simulator-expired-table-banner"]'),
+      ).toBeNull();
+    });
+
+    it('falls back to parsing válida até DD/MM/YYYY from observacao for legacy Firestore records', async () => {
+      const legacyLaunch: Lancamento = {
+        ...MOCK_LAUNCH,
+        slug: 'legacy-expired',
+        nome: 'Legacy Launch',
+        fluxoDireto: {
+          modelo: 'Compra direta com a incorporadora',
+          valorPadrao: 400_000,
+          valorMinimo: 350_000,
+          valorMaximo: 600_000,
+          passo: 5_000,
+          sinalPercentual: 10,
+          sinalParcelas: 1,
+          prazosMeses: [24],
+          planoHibridoMensalPercentual: 40,
+          planoHibridoAnualPercentual: 10,
+          planoHibridoAnuaisMeses: [12],
+          planoHibridoChavesPercentual: 40,
+          inccSimuladoAnual: 0.05,
+          observacao: 'Baseada na Tabela nº 02/2026 (válida até 15/10/2026).',
+        },
+      };
+
+      fixture.componentRef.setInput('item', legacyLaunch);
+      await fixture.whenStable();
+
+      const banner = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-expired-table-banner"]',
+      ) as HTMLElement | null;
+      expect(banner).not.toBeNull();
+      expect(normalizeWhitespace(banner?.textContent ?? '')).toContain(
+        'Tabela nº 02/2026 vencida em 15/10/2026',
+      );
+    });
+  });
+
+  describe('accessible numeric inputs, slider aria-valuetext, and live regions', () => {
+    it('synchronizes direct numeric input, clamps out-of-range values on blur, and exposes BRL aria-valuetext', async () => {
+      fixture.componentRef.setInput('item', getLaunchBySlug('upside-square'));
+      await fixture.whenStable();
+
+      const slider = fixture.nativeElement.querySelector(
+        '#simulator-direct-value',
+      ) as HTMLInputElement;
+      const numericInput = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-direct-value-input"]',
+      ) as HTMLInputElement;
+
+      expect(slider.getAttribute('aria-valuetext')).toContain('R$');
+      expect(slider.getAttribute('aria-valuetext')).toContain('596.403');
+
+      numericInput.value = '750000';
+      numericInput.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+
+      expect(component.directPropertyValue()).toBe(750_000);
+      expect(slider.getAttribute('aria-valuetext')).toContain('750.000');
+
+      numericInput.value = '9999999';
+      numericInput.dispatchEvent(new Event('blur'));
+      await fixture.whenStable();
+
+      expect(component.directPropertyValue()).toBe(1_979_666);
+      expect(numericInput.value).toContain('1.979.666');
+
+      numericInput.value = '100000';
+      numericInput.dispatchEvent(new Event('blur'));
+      await fixture.whenStable();
+
+      expect(component.directPropertyValue()).toBe(596_403);
+      expect(numericInput.value).toContain('596.403');
+    });
+
+    it('synchronizes financing numeric input, clamps out-of-range values on blur, and exposes BRL aria-valuetext', async () => {
+      fixture.componentRef.setInput('item', MOCK_LAUNCH);
+      await fixture.whenStable();
+
+      const slider = fixture.nativeElement.querySelector(
+        '#simulator-property-value',
+      ) as HTMLInputElement;
+      const numericInput = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-financing-value-input"]',
+      ) as HTMLInputElement;
+
+      expect(slider.getAttribute('aria-valuetext')).toContain('R$');
+      expect(slider.getAttribute('aria-valuetext')).toContain('500.000');
+
+      numericInput.value = '850000';
+      numericInput.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+
+      expect(component.propertyValue()).toBe(850_000);
+      expect(slider.getAttribute('aria-valuetext')).toContain('850.000');
+
+      numericInput.value = '50000';
+      numericInput.dispatchEvent(new Event('blur'));
+      await fixture.whenStable();
+
+      expect(component.propertyValue()).toBe(250_000);
+      expect(numericInput.value).toContain('250.000');
+    });
+
+    it('renders aria-live="polite" and aria-atomic="true" on summary containers across all three modes', async () => {
+      fixture.componentRef.setInput('item', getLaunchBySlug('brumadinho-165'));
+      await fixture.whenStable();
+
+      const assertLiveRegion = () => {
+        const liveRegion = fixture.nativeElement.querySelector(
+          '[aria-live="polite"][aria-atomic="true"]',
+        ) as HTMLElement | null;
+        expect(liveRegion).not.toBeNull();
+      };
+
+      // Direct mode
+      assertLiveRegion();
+
+      // Financing mode
+      component.setSimulatorMode('financing');
+      await fixture.whenStable();
+      assertLiveRegion();
+
+      // Rental mode
+      component.setSimulatorMode('rental');
+      await fixture.whenStable();
+      assertLiveRegion();
+    });
+  });
 });
