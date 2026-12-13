@@ -46,6 +46,7 @@ export interface LaunchDirectFlowConfig {
   readonly planoHibridoChavesPercentual: number;
   readonly inccSimuladoAnual: number;
   readonly observacao: string;
+  readonly whatsappFechamento?: string;
 }
 
 export interface LaunchRentalOption {
@@ -1555,6 +1556,8 @@ export const LANCAMENTOS: Lancamento[] = [
       inccSimuladoAnual: 0.05,
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura.',
+      whatsappFechamento:
+        'Gostaria de conferir a tabela oficial de pré-lançamento a preço de custo.',
     },
     potencialLocacao: {
       longaDuracao: [
