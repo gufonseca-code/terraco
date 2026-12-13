@@ -176,11 +176,10 @@ jobs:
           retention-days: 7
 
   lighthouse:
-    name: Lighthouse (Informational)
+    name: Lighthouse
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
@@ -201,10 +200,9 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-      # Performance floor is 0.7 in CI (Gustavo, 2026-12-07): the CI
-      # runner is shared/cold and scores lower than a real device
-      # (live mobile PageSpeed was 90-91). Real performance is still
-      # measured live, not in CI.
+      # Performance warns at a 0.7 floor on shared/cold CI runners (real
+      # performance is measured live), while deterministic categories
+      # (accessibility, best practices, SEO) enforce errors and block PRs.
       - name: Run Lighthouse CI
         run: npx -y @lhci/cli@0.14.0 autorun
 
