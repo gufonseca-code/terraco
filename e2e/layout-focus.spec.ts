@@ -63,38 +63,42 @@ test.describe("Main landmark IDs and layout focus management", () => {
       .getByRole("button", { name: "Cookies" });
     await cookiesButton.scrollIntoViewIfNeeded();
 
+    const reopenedBanner = page.getByRole("region", {
+      name: "Preferências de cookies",
+    });
+
     // 1. Accept
     await cookiesButton.click();
-    await expect(banner).toBeVisible();
-    await expect(banner).toBeFocused();
-    await banner.getByRole("button", { name: "Aceitar" }).click();
-    await expect(banner).toBeHidden();
+    await expect(reopenedBanner).toBeVisible();
+    await expect(reopenedBanner).toBeFocused();
+    await reopenedBanner.getByRole("button", { name: "Aceitar" }).click();
+    await expect(reopenedBanner).toBeHidden();
     await expect(cookiesButton).toBeFocused();
 
     // 2. Decline
     await cookiesButton.click();
-    await expect(banner).toBeVisible();
-    await expect(banner).toBeFocused();
-    await banner.getByRole("button", { name: "Recusar" }).click();
-    await expect(banner).toBeHidden();
+    await expect(reopenedBanner).toBeVisible();
+    await expect(reopenedBanner).toBeFocused();
+    await reopenedBanner.getByRole("button", { name: "Recusar" }).click();
+    await expect(reopenedBanner).toBeHidden();
     await expect(cookiesButton).toBeFocused();
 
     // 3. Dismiss via X
     await cookiesButton.click();
-    await expect(banner).toBeVisible();
-    await expect(banner).toBeFocused();
-    await banner
-      .getByRole("button", { name: "Fechar aviso de cookies" })
+    await expect(reopenedBanner).toBeVisible();
+    await expect(reopenedBanner).toBeFocused();
+    await reopenedBanner
+      .getByRole("button", { name: "Fechar preferências de cookies" })
       .click();
-    await expect(banner).toBeHidden();
+    await expect(reopenedBanner).toBeHidden();
     await expect(cookiesButton).toBeFocused();
 
     // 4. Dismiss via Escape
     await cookiesButton.click();
-    await expect(banner).toBeVisible();
-    await expect(banner).toBeFocused();
+    await expect(reopenedBanner).toBeVisible();
+    await expect(reopenedBanner).toBeFocused();
     await page.keyboard.press("Escape");
-    await expect(banner).toBeHidden();
+    await expect(reopenedBanner).toBeHidden();
     await expect(cookiesButton).toBeFocused();
   });
 

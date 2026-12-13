@@ -2,11 +2,16 @@ import {
   buildWhatsAppUrl,
   filterLancamentos,
   formatCurrencyBRL,
+  formatIsoDatePtBr,
+  getTodaySaoPauloIsoDate,
+  isValidIsoCalendarDate,
   LANCAMENTOS,
+  parseTableValidityFromObservacao,
   rankLancamentosByObjetivo,
   scoreLancamentoForObjetivo,
   WHATSAPP_NUMBER,
 } from './lancamentos.data';
+import { normalizeLancamento } from './lancamentos.service';
 
 describe('lancamentos.data helpers', () => {
   describe('buildWhatsAppUrl', () => {
@@ -62,6 +67,61 @@ describe('lancamentos.data helpers', () => {
       const ranked = rankLancamentosByObjetivo(LANCAMENTOS, 'investir');
       expect(ranked).toHaveLength(LANCAMENTOS.length);
       expect(LANCAMENTOS.map((item) => item.slug)).toEqual(originalOrder);
+    });
+  });
+
+  describe('table validity helpers and normalizeLancamento', () => {
+    it('validates and formats ISO calendar dates in pt-BR', () => {
+      expect(isValidIsoCalendarDate('2026-11-30')).toBe(true);
+      expect(isValidIsoCalendarDate('2026-02-30')).toBe(false);
+      expect(isValidIsoCalendarDate('30/11/2026')).toBe(false);
+      expect(formatIsoDatePtBr('2026-11-30')).toBe('30/11/2026');
+    });
+
+    it('computes calendar date in America/Sao_Paulo timezone deterministically', () => {
+      // 2026-12-01T01:30:00Z is still 2026-11-30T22:30:00 in America/Sao_Paulo (UTC-3)
+      expect(getTodaySaoPauloIsoDate(new Date('2026-12-01T01:30:00Z'))).toBe('2026-11-30');
+      expect(getTodaySaoPauloIsoDate(new Date('2026-12-01T03:00:00Z'))).toBe('2026-12-01');
+    });
+
+    it('parses tabelaReferencia and tabelaValidaAte from observacao fallback text', () => {
+      expect(
+        parseTableValidityFromObservacao(
+          'Simulação baseada na Tabela nº 03/2026 (válida até 30/11/2026).',
+        ),
+      ).toEqual({
+        tabelaReferencia: 'Tabela nº 03/2026',
+        tabelaValidaAte: '2026-11-30',
+      });
+
+      expect(parseTableValidityFromObservacao('Sem data de validade.')).toEqual({});
+    });
+
+    it('preserves tabelaReferencia and tabelaValidaAte in normalizeLancamento', () => {
+      const normalized = normalizeLancamento('upside-square', {
+        nome: 'Upside Square',
+        fluxoDireto: {
+          modelo: 'Compra direta com a incorporadora',
+          valorPadrao: 596403,
+          valorMinimo: 596403,
+          valorMaximo: 1979666,
+          passo: 2000,
+          sinalPercentual: 8,
+          sinalParcelas: 1,
+          prazosMeses: [37],
+          planoHibridoMensalPercentual: 10,
+          planoHibridoAnualPercentual: 2.8,
+          planoHibridoAnuaisMeses: [6, 12, 18, 24, 30],
+          planoHibridoChavesPercentual: 68,
+          inccSimuladoAnual: 0.05,
+          tabelaReferencia: '  Tabela nº 03/2026  ',
+          tabelaValidaAte: ' 2026-11-30 ',
+          observacao: 'Teste',
+        },
+      });
+
+      expect(normalized.fluxoDireto?.tabelaReferencia).toBe('Tabela nº 03/2026');
+      expect(normalized.fluxoDireto?.tabelaValidaAte).toBe('2026-11-30');
     });
   });
 });

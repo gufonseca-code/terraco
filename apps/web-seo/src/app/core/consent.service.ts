@@ -80,10 +80,12 @@ export class ConsentService {
     this.bannerOpen.set(false);
   }
 
-  /** Closes the banner for the current browser session without persisting a choice in localStorage. */
+  /** Closes the banner for the current browser session without changing an already-saved choice. */
   dismiss(): void {
-    this.persistSessionDismissal();
-    this.status.set('declined');
+    if (this.status() === 'pending') {
+      this.persistSessionDismissal();
+      this.status.set('declined');
+    }
     this.bannerOpen.set(false);
   }
 
