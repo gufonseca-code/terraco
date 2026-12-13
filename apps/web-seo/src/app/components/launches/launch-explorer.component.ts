@@ -12,7 +12,13 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LancamentosService, BairrosService, type BairroGuide, UtmService } from '../../core';
+import {
+  LancamentosService,
+  BairrosService,
+  type BairroGuide,
+  UtmService,
+  normalizeSearchText,
+} from '../../core';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
@@ -426,20 +432,22 @@ const TIPOLOGIA_FILTERS = [
           </div>
         }
 
-        <nav
-          aria-label="Guias de bairros em BH"
-          class="mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border-subtle pt-6 text-[14px]"
-        >
-          <span class="font-medium text-ink">Guias de bairros em BH</span>
-          @for (guide of bairrosGuides(); track guide.slug) {
-            <a
-              [routerLink]="['/bairros', guide.slug]"
-              class="terraco-link-nav inline-flex min-h-[44px] items-center px-3 font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
-            >
-              {{ guide.nome }}
-            </a>
-          }
-        </nav>
+        @if (bairrosGuides().length > 0) {
+          <nav
+            aria-label="Guias de bairros em BH"
+            class="mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border-subtle pt-6 text-[14px]"
+          >
+            <span class="font-medium text-ink">Guias de bairros em BH</span>
+            @for (guide of bairrosGuides(); track guide.slug) {
+              <a
+                [routerLink]="['/bairros', guide.slug]"
+                class="terraco-link-nav inline-flex min-h-[44px] items-center px-3 font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
+              >
+                {{ guide.nome }}
+              </a>
+            }
+          </nav>
+        }
       </div>
     </section>
 
@@ -584,7 +592,7 @@ export class LaunchExplorerComponent {
   });
 
   readonly matchedBairroGuide = computed<BairroGuide | null>(() => {
-    const q = this.searchQuery().trim().toLowerCase();
+    const q = normalizeSearchText(this.searchQuery());
     if (!q) {
       return null;
     }
@@ -593,9 +601,9 @@ export class LaunchExplorerComponent {
         .bairros()
         .find(
           (bairro: BairroGuide) =>
-            bairro.nome.toLowerCase() === q ||
-            bairro.slug === q ||
-            bairro.matchBairros.some((match: string) => match.toLowerCase() === q),
+            normalizeSearchText(bairro.nome) === q ||
+            normalizeSearchText(bairro.slug) === q ||
+            bairro.matchBairros.some((match: string) => normalizeSearchText(match) === q),
         ) ?? null
     );
   });
