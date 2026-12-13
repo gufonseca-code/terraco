@@ -147,7 +147,7 @@ function buildBairroJsonLd(
       <div class="flex min-h-dvh flex-col bg-canvas">
         <app-navbar />
 
-        <main id="bairro-detail" tabindex="-1" class="flex flex-1 flex-col bg-canvas">
+        <main id="main-content" tabindex="-1" class="flex flex-1 flex-col bg-canvas">
           @boundary {
             <section
               aria-labelledby="bairro-heading"

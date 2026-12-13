@@ -97,6 +97,12 @@ test.describe("LGPD consent banner & privacy policy", () => {
     );
     expect(storedAfterClose).toBeNull();
 
+    // Same-tab reload keeps banner hidden for the browser session
+    await page.reload();
+    await expect(banner).toBeHidden();
+
+    // Clearing sessionStorage simulates a new browser session
+    await page.evaluate(() => window.sessionStorage.clear());
     await page.reload();
     await expect(banner).toBeVisible();
 
@@ -107,6 +113,9 @@ test.describe("LGPD consent banner & privacy policy", () => {
       window.localStorage.getItem("terraco-consent")
     );
     expect(storedAfterEsc).toBeNull();
+
+    await page.reload();
+    await expect(banner).toBeHidden();
   });
 
   test("Footer Cookies link reopens the banner after a choice was made", async ({

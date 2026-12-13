@@ -10,9 +10,11 @@ import {
 } from '@angular/core';
 
 export const CONSENT_STORAGE_KEY = 'terraco-consent';
+export const CONSENT_DISMISSED_SESSION_KEY = 'terraco-consent-dismissed';
 
 export type ConsentStatus = 'pending' | 'accepted' | 'declined';
 export type PersistedConsentChoice = 'accepted' | 'declined';
+export type ConsentBannerOpenSource = 'auto' | 'user';
 
 export interface StoredConsent {
   readonly choice: PersistedConsentChoice;
@@ -24,6 +26,7 @@ export class ConsentService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
+  private triggerElement: HTMLElement | null = null;
 
   /** Current LGPD measurement/marketing consent state. */
   readonly status = signal<ConsentStatus>('pending');
@@ -33,6 +36,12 @@ export class ConsentService {
 
   /** Controls visibility of the consent banner; starts false for SSR/hydration parity. */
   readonly bannerOpen = signal(false);
+
+  /** Tracks whether the banner was opened automatically on load or explicitly by the user. */
+  readonly bannerOpenSource = signal<ConsentBannerOpenSource>('auto');
+
+  /** Monotonic counter incremented on explicit user-triggered opens to re-focus if already open. */
+  readonly focusRequestId = signal(0);
 
   constructor() {
     if (!this.isBrowser) {
@@ -58,6 +67,7 @@ export class ConsentService {
   /** Persists explicit consent and hides the banner. */
   accept(): void {
     this.persistChoice('accepted');
+    this.clearSessionDismissal();
     this.status.set('accepted');
     this.bannerOpen.set(false);
   }
@@ -65,19 +75,31 @@ export class ConsentService {
   /** Persists explicit refusal and hides the banner. */
   decline(): void {
     this.persistChoice('declined');
+    this.clearSessionDismissal();
     this.status.set('declined');
     this.bannerOpen.set(false);
   }
 
-  /** Closes the banner for the current session without persisting a choice. */
+  /** Closes the banner for the current browser session without persisting a choice in localStorage. */
   dismiss(): void {
+    this.persistSessionDismissal();
     this.status.set('declined');
     this.bannerOpen.set(false);
   }
 
   /** Reopens the consent banner so the visitor can review or change their choice. */
-  openBanner(): void {
+  openBanner(trigger?: HTMLElement | null): void {
+    this.triggerElement = trigger ?? null;
+    this.bannerOpenSource.set('user');
+    this.focusRequestId.update((count) => count + 1);
     this.bannerOpen.set(true);
+  }
+
+  /** Returns and clears the element that triggered the banner so focus can be restored on close. */
+  consumeTriggerElement(): HTMLElement | null {
+    const target = this.triggerElement;
+    this.triggerElement = null;
+    return target;
   }
 
   private syncFromStorage(): void {
@@ -85,9 +107,50 @@ export class ConsentService {
     if (stored) {
       this.status.set(stored.choice);
       this.bannerOpen.set(false);
+    } else if (this.isDismissedForSession()) {
+      this.status.set('declined');
+      this.bannerOpen.set(false);
     } else {
       this.status.set('pending');
+      this.triggerElement = null;
+      this.bannerOpenSource.set('auto');
       this.bannerOpen.set(true);
+    }
+  }
+
+  private isDismissedForSession(): boolean {
+    if (!this.isBrowser) {
+      return false;
+    }
+
+    try {
+      return window.sessionStorage.getItem(CONSENT_DISMISSED_SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  private persistSessionDismissal(): void {
+    if (!this.isBrowser) {
+      return;
+    }
+
+    try {
+      window.sessionStorage.setItem(CONSENT_DISMISSED_SESSION_KEY, '1');
+    } catch {
+      // Ignore storage quota or private-mode write errors
+    }
+  }
+
+  private clearSessionDismissal(): void {
+    if (!this.isBrowser) {
+      return;
+    }
+
+    try {
+      window.sessionStorage.removeItem(CONSENT_DISMISSED_SESSION_KEY);
+    } catch {
+      // Ignore storage access errors
     }
   }
 

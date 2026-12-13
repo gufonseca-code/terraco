@@ -85,8 +85,9 @@ import { TerracoLogoComponent } from './terraco-logo.component';
               Termos
             </a>
             <button
+              #cookiesButton
               type="button"
-              (click)="openCookiePreferences()"
+              (click)="openCookiePreferences(cookiesButton)"
               class="terraco-link-nav inline-flex min-h-[44px] cursor-pointer items-center px-1 text-ink/85 hover:text-ink focus-visible:text-ink"
             >
               Cookies
@@ -115,7 +116,7 @@ export class FooterComponent {
     this.utmService.buildWhatsAppUrl('Oi! Gostaria de conversar sobre um lançamento na Terraço.'),
   );
 
-  protected openCookiePreferences(): void {
-    this.consentService.openBanner();
+  protected openCookiePreferences(trigger: HTMLElement): void {
+    this.consentService.openBanner(trigger);
   }
 }
