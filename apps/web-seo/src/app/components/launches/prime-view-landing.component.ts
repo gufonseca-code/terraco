@@ -177,31 +177,28 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                       type="button"
                       (click)="openLightbox(0)"
                       [attr.aria-label]="'Abrir galeria de imagens de ' + item().nome"
-                      class="absolute inset-0 z-[2] cursor-zoom-in focus-visible:outline-offset-[-2px]"
-                    ></button>
-
-                    <button
-                      type="button"
-                      appM3Button
-                      variant="tonal"
-                      (click)="openLightbox(0)"
-                      class="absolute right-3 bottom-3 z-10 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 text-[13px] text-ink shadow-chip backdrop-blur-xs hover:border-border-strong hover:bg-elevated sm:min-h-[38px]"
+                      class="group/hero-cta absolute inset-0 z-[2] cursor-zoom-in rounded-[20px] focus-visible:outline-offset-[-2px] lg:rounded-[24px]"
                     >
-                      <svg
+                      <span
                         aria-hidden="true"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.75"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        class="h-3.5 w-3.5"
+                        class="terraco-m3-tonal-btn absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 text-[13px] font-medium text-ink shadow-chip backdrop-blur-xs group-hover/hero-cta:border-border-strong group-hover/hero-cta:bg-elevated sm:min-h-[38px]"
                       >
-                        <rect x="3" y="3" width="18" height="18" rx="3" />
-                        <circle cx="9" cy="9" r="1.5" />
-                        <path d="m21 15-4.5-4.5L7 20" />
-                      </svg>
-                      <span class="tabular-nums"> {{ galleryImages().length }} fotos </span>
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.75"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          class="h-3.5 w-3.5"
+                        >
+                          <rect x="3" y="3" width="18" height="18" rx="3" />
+                          <circle cx="9" cy="9" r="1.5" />
+                          <path d="m21 15-4.5-4.5L7 20" />
+                        </svg>
+                        <span class="tabular-nums"> {{ galleryImages().length }} fotos </span>
+                      </span>
                     </button>
                   }
 
@@ -1291,7 +1288,36 @@ export class PrimeViewLandingComponent {
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   });
 
-  readonly galleryImages = computed<readonly LaunchMediaItem[]>(() => this.item().galeria ?? []);
+  readonly galleryImages = computed<readonly LaunchMediaItem[]>(() => {
+    const current = this.item();
+    const rawGallery = current.galeria ?? [];
+    const coverUrl = current.imagem?.trim();
+
+    const items: LaunchMediaItem[] = [];
+    const seenUrls = new Set<string>();
+
+    if (coverUrl) {
+      const existingCover = rawGallery.find((media) => media.url === coverUrl);
+      items.push(
+        existingCover ?? {
+          url: coverUrl,
+          alt: current.imagemAlt,
+          width: current.imagemWidth,
+          height: current.imagemHeight,
+        },
+      );
+      seenUrls.add(coverUrl);
+    }
+
+    for (const media of rawGallery) {
+      if (!seenUrls.has(media.url)) {
+        seenUrls.add(media.url);
+        items.push(media);
+      }
+    }
+
+    return items;
+  });
 
   readonly featuredGalleryImages = computed<readonly LaunchMediaItem[]>(() =>
     this.galleryImages().slice(0, 6),
