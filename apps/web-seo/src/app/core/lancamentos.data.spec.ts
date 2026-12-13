@@ -1,4 +1,11 @@
 import {
+  CATALOG_TIPOLOGIA_FILTERS,
+  GUIDED_TIPOLOGIA_OPTIONS,
+  getTipologiaKeywords,
+  matchesTipologiaFilter,
+  resolveCanonicalTipologiaFilter,
+} from './filter-taxonomy';
+import {
   buildWhatsAppUrl,
   filterLancamentos,
   formatCurrencyBRL,
@@ -7,6 +14,7 @@ import {
   isValidIsoCalendarDate,
   LANCAMENTOS,
   parseTableValidityFromObservacao,
+  QUICK_NEIGHBORHOODS,
   rankLancamentosByObjetivo,
   scoreLancamentoForObjetivo,
   WHATSAPP_NUMBER,
@@ -52,6 +60,62 @@ describe('lancamentos.data helpers', () => {
       const result = filterLancamentos('santa efigenia', 'Todos', LANCAMENTOS);
       expect(result.length).toBeGreaterThan(0);
       expect(result.every((item) => item.bairro === 'Santa Efigênia')).toBe(true);
+    });
+
+    it('matches all 3 launches for 2 quartos com suíte including Upside Square (2 suítes)', () => {
+      const result = filterLancamentos('', 'Todos', LANCAMENTOS, '2 quartos com suíte');
+      expect(result.map((item) => item.nome)).toEqual(['Prime View', 'Upside Square', 'Horizon']);
+    });
+
+    it('matches all 3 launches for Studio ou 1 quarto including Horizon', () => {
+      const result = filterLancamentos('', 'Todos', LANCAMENTOS, 'Studio ou 1 quarto');
+      expect(result.map((item) => item.nome)).toEqual([
+        'Upside Square',
+        'Horizon',
+        'Brumadinho 165',
+      ]);
+    });
+
+    it('matches all 3 launches for Garden ou cobertura', () => {
+      const result = filterLancamentos('', 'Todos', LANCAMENTOS, 'Garden ou cobertura');
+      expect(result.map((item) => item.nome)).toEqual(['Prime View', 'Upside Square', 'Horizon']);
+    });
+
+    it('applies shared aliases for single catalog typology 2 quartos', () => {
+      const result = filterLancamentos('', 'Todos', LANCAMENTOS, '2 quartos');
+      expect(result.map((item) => item.nome)).toEqual(['Prime View', 'Upside Square', 'Horizon']);
+    });
+
+    it('filters Prado to Brumadinho 165', () => {
+      const result = filterLancamentos('Prado', 'Todos', LANCAMENTOS);
+      expect(result.map((item) => item.nome)).toEqual(['Brumadinho 165']);
+    });
+
+    it('resolves canonical typology labels accent-insensitively and preserves OR keywords', () => {
+      expect(resolveCanonicalTipologiaFilter('2 quartos com suite')).toBe('2 quartos com suíte');
+      expect(resolveCanonicalTipologiaFilter('studio')).toBe('Studio');
+      expect(resolveCanonicalTipologiaFilter('')).toBe('Todas');
+      expect(getTipologiaKeywords('2 quartos com suíte')).toEqual(['2 quartos', '2 suites']);
+      expect(getTipologiaKeywords('Studio ou 1 quarto')).toEqual(['studio', '1 quarto']);
+      expect(matchesTipologiaFilter('Studios, 1 quarto e 2 suítes', '2 quartos')).toBe(true);
+      expect(CATALOG_TIPOLOGIA_FILTERS).toContain('2 quartos com suíte');
+      expect(CATALOG_TIPOLOGIA_FILTERS).toContain('Studio ou 1 quarto');
+      expect(CATALOG_TIPOLOGIA_FILTERS).toContain('Garden ou cobertura');
+    });
+
+    it('produces deterministic results across every guided typology and neighborhood combination', () => {
+      for (const tipologia of ['Todas', ...GUIDED_TIPOLOGIA_OPTIONS]) {
+        for (const neighborhood of ['', ...QUICK_NEIGHBORHOODS]) {
+          const direct = filterLancamentos(neighborhood, 'Todos', LANCAMENTOS, tipologia);
+          const resolved = filterLancamentos(
+            neighborhood,
+            'Todos',
+            LANCAMENTOS,
+            resolveCanonicalTipologiaFilter(tipologia),
+          );
+          expect(resolved.map((item) => item.slug)).toEqual(direct.map((item) => item.slug));
+        }
+      }
     });
   });
 

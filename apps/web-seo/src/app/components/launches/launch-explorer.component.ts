@@ -13,11 +13,13 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
+  CATALOG_TIPOLOGIA_FILTERS,
   LancamentosService,
   BairrosService,
   type BairroGuide,
   UtmService,
   normalizeSearchText,
+  resolveCanonicalTipologiaFilter,
 } from '../../core';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
@@ -25,15 +27,6 @@ import { type JourneyDestination, NextJourneyComponent } from '../shared/next-jo
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
-
-const TIPOLOGIA_FILTERS = [
-  'Todas',
-  'Studio',
-  '1 quarto',
-  '2 quartos',
-  'Garden',
-  'Cobertura',
-] as const;
 
 @Component({
   selector: 'app-launch-explorer',
@@ -517,7 +510,7 @@ export class LaunchExplorerComponent {
   readonly tipologiaFilter = this.lancamentosService.tipologiaFilter;
   readonly objetivoFilter = this.lancamentosService.objetivoFilter;
   readonly isLoading = this.lancamentosService.isLoadingList;
-  readonly tipologiaFilters = TIPOLOGIA_FILTERS;
+  readonly tipologiaFilters = CATALOG_TIPOLOGIA_FILTERS;
   readonly bairrosGuides = this.bairrosService.bairros;
   readonly catalogNextDestinations: readonly JourneyDestination[] = [
     {
@@ -623,7 +616,7 @@ export class LaunchExplorerComponent {
     // and on subsequent URL changes without using effects to propagate state.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((map) => {
       const q = (map.get('q') ?? map.get('bairro') ?? '').trim();
-      const tipologia = (map.get('tipologia') ?? '').trim() || 'Todas';
+      const tipologia = resolveCanonicalTipologiaFilter(map.get('tipologia'));
       const objetivo = (map.get('objetivo') ?? '').trim() || null;
       this.lancamentosService.setSearchQuery(q);
       this.lancamentosService.setTipologiaFilter(tipologia);
@@ -793,7 +786,7 @@ export class LaunchExplorerComponent {
   }
 
   selectTipologia(tipologia: string): void {
-    const next = tipologia.trim() || 'Todas';
+    const next = resolveCanonicalTipologiaFilter(tipologia);
     this.lancamentosService.setTipologiaFilter(next);
     this.syncQueryParams({ tipologia: next === 'Todas' ? '' : next });
   }
@@ -804,11 +797,11 @@ export class LaunchExplorerComponent {
   }
 
   isNeighborhoodActive(bairro: string): boolean {
-    return this.searchQuery().trim().toLowerCase() === bairro.trim().toLowerCase();
+    return normalizeSearchText(this.searchQuery()) === normalizeSearchText(bairro);
   }
 
   isTipologiaActive(tipologia: string): boolean {
-    return this.tipologiaFilter().trim().toLowerCase() === tipologia.trim().toLowerCase();
+    return normalizeSearchText(this.tipologiaFilter()) === normalizeSearchText(tipologia);
   }
 
   clearFilters(): void {
