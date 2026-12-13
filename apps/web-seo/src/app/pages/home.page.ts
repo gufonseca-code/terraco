@@ -49,7 +49,7 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
   template: `
     <div class="flex min-h-dvh flex-col bg-canvas">
       <app-navbar [animateLogo]="true" />
-      <main id="homepage" tabindex="-1" class="flex flex-1 flex-col">
+      <main id="main-content" tabindex="-1" class="flex flex-1 flex-col">
         <app-hero-search />
         @defer (on viewport; prefetch on idle) {
           <app-featured-launches />

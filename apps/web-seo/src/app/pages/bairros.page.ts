@@ -151,7 +151,7 @@ function resolveBairroMedia(
     <div class="flex min-h-dvh flex-col bg-canvas">
       <app-navbar />
 
-      <main id="bairros-index" tabindex="-1" class="flex-1">
+      <main id="main-content" tabindex="-1" class="flex-1">
         <section
           aria-labelledby="bairros-heading"
           class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-16 lg:pt-14 lg:pb-20"

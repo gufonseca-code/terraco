@@ -170,19 +170,31 @@ export class ConsentBannerComponent {
   protected readonly isReopened = computed(() => this.consentService.status() !== 'pending');
   private readonly bannerRef = viewChild<ElementRef<HTMLElement>>('bannerRef');
   private wasOpen = false;
+  private lastFocusRequestId = 0;
 
   constructor() {
     afterRenderEffect(() => {
       const isOpen = this.consentService.bannerOpen();
+      const openSource = this.consentService.bannerOpenSource();
+      const focusRequestId = this.consentService.focusRequestId();
       const element = this.bannerRef()?.nativeElement;
 
       if (isOpen && element) {
-        if (!this.wasOpen) {
+        const shouldFocus =
+          openSource === 'user' && (!this.wasOpen || focusRequestId !== this.lastFocusRequestId);
+        if (shouldFocus) {
           element.focus({ preventScroll: true });
-          this.wasOpen = true;
+          this.lastFocusRequestId = focusRequestId;
         }
+        this.wasOpen = true;
       } else if (!isOpen) {
-        this.wasOpen = false;
+        if (this.wasOpen) {
+          this.wasOpen = false;
+          const trigger = this.consentService.consumeTriggerElement();
+          if (trigger?.isConnected) {
+            trigger.focus();
+          }
+        }
       }
     });
   }

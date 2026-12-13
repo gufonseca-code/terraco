@@ -113,7 +113,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
     <div class="flex min-h-dvh flex-col bg-canvas">
       <app-navbar />
 
-      <main id="legal-content" tabindex="-1" class="flex-1 bg-canvas">
+      <main id="main-content" tabindex="-1" class="flex-1 bg-canvas">
         <section class="py-12 sm:py-16 lg:py-20">
           <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8">
             <nav aria-label="Navegação estrutural" class="mb-6">
@@ -190,8 +190,9 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
                       </div>
 
                       <button
+                        #manageCookiesButton
                         type="button"
-                        (click)="openCookiePreferences()"
+                        (click)="openCookiePreferences(manageCookiesButton)"
                         class="terraco-m3-tonal-btn inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-border-strong bg-canvas px-4 py-2 text-[14px] font-medium leading-[1.35] text-ink hover:bg-elevated"
                       >
                         Gerenciar cookies
@@ -249,7 +250,7 @@ export class LegalPageComponent {
     });
   }
 
-  protected openCookiePreferences(): void {
-    this.consentService.openBanner();
+  protected openCookiePreferences(trigger?: HTMLElement | null): void {
+    this.consentService.openBanner(trigger);
   }
 }
