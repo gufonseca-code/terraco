@@ -38,6 +38,8 @@ const FGTS_PRESETS: readonly FgtsPreset[] = [
 ];
 
 const TERM_YEAR_PRESETS = [20, 30, 35] as const;
+const DEFAULT_DIRECT_WHATSAPP_CLOSING =
+  'Gostaria de conferir a tabela atualizada e as condições oficiais do fluxo direto.';
 
 type SimulatorMode = 'direct' | 'rental';
 type DirectPlanType = 'equal' | 'hybrid';
@@ -60,6 +62,22 @@ function formatDecimalPtBr(value: number, digits = 1): string {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
+}
+
+function formatPercentPtBr(percent: number): string {
+  const rounded = Math.round(percent * 100) / 100;
+  if (Number.isInteger(rounded)) {
+    return `${rounded}%`;
+  }
+  return `${rounded.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+}
+
+function formatMonthsListPtBr(months: readonly number[]): string {
+  if (months.length === 0) return '';
+  if (months.length === 1) return `mês ${months[0]}`;
+  if (months.length === 2) return `meses ${months[0]} e ${months[1]}`;
+  const head = months.slice(0, -1).join(', ');
+  return `meses ${head} e ${months[months.length - 1]}`;
 }
 
 @Component({
@@ -194,7 +212,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
               <div class="space-y-2.5">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                   <label for="simulator-direct-value" class="text-[14px] font-normal text-ink">
-                    Valor de referência do studio
+                    Valor de referência da unidade
                   </label>
                   <span
                     data-testid="simulator-property-value-display"
@@ -212,7 +230,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                   [step]="fluxo.passo"
                   [value]="directPropertyValue()"
                   (input)="onDirectValueInput($event)"
-                  aria-label="Valor de referência do studio para simulação direta"
+                  aria-label="Valor de referência da unidade para simulação direta"
                   class="simulator-range"
                 />
 
@@ -220,14 +238,14 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                   class="flex items-center justify-between gap-2 text-[13px] font-normal text-ink-muted"
                 >
                   <span class="tabular-nums">{{ formattedDirectMin() }}</span>
-                  <span>Padrão do estudo: R$ 298 mil</span>
+                  <span>Padrão do estudo: {{ formattedDirectDefaultValue() }}</span>
                   <span class="tabular-nums">{{ formattedDirectMax() }}</span>
                 </div>
               </div>
 
               <div class="space-y-2">
                 <span class="block text-[14px] font-normal text-ink">
-                  Modelo de pagamento do saldo (70%)
+                  Modelo de pagamento do saldo ({{ directBalancePercent() }}%)
                 </span>
                 <div
                   role="group"
@@ -244,7 +262,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                     [attr.aria-pressed]="directPlanType() === 'equal'"
                     class="flex min-h-[44px] flex-1 items-center justify-center border px-3.5 py-1.5 text-center text-[13px] leading-[1.3] sm:min-h-[42px]"
                   >
-                    Mensais iguais (70%)
+                    {{ directEqualPlanLabel() }}
                   </button>
                   <button
                     type="button"
@@ -256,7 +274,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                     [attr.aria-pressed]="directPlanType() === 'hybrid'"
                     class="flex min-h-[44px] flex-1 items-center justify-center border px-3.5 py-1.5 text-center text-[13px] leading-[1.3] sm:min-h-[42px]"
                   >
-                    Mensais (40%) + 2 anuais + chaves
+                    {{ directHybridPlanLabel() }}
                   </button>
                 </div>
               </div>
@@ -317,7 +335,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                       [attr.aria-pressed]="directInccRate() > 0"
                       class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
                     >
-                      5% a.a. (simulado)
+                      {{ directInccSimulatedPercentLabel() }} a.a. (simulado)
                     </button>
                   </div>
                 </div>
@@ -353,23 +371,27 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                   </div>
 
                   @if (directPlanType() === 'hybrid') {
-                    <div class="flex items-baseline justify-between gap-3">
-                      <dt class="text-[13px] font-normal text-ink-muted">
-                        2 anuais (meses 12 e 24)
-                      </dt>
-                      <dd class="text-right text-[14px] font-normal text-ink tabular-nums">
-                        2× {{ formattedDirectAnnualBalloon() }}
-                      </dd>
-                    </div>
+                    @if (directAnnualBalloonCount() > 0) {
+                      <div class="flex items-baseline justify-between gap-3">
+                        <dt class="text-[13px] font-normal text-ink-muted">
+                          {{ directAnnualBalloonSummaryLabel() }}
+                        </dt>
+                        <dd class="text-right text-[14px] font-normal text-ink tabular-nums">
+                          {{ directAnnualBalloonCount() }}× {{ formattedDirectAnnualBalloon() }}
+                        </dd>
+                      </div>
+                    }
 
-                    <div class="flex items-baseline justify-between gap-3">
-                      <dt class="text-[13px] font-normal text-ink-muted">
-                        Chaves (mês {{ directTermMonths() }})
-                      </dt>
-                      <dd class="text-right text-[14px] font-normal text-ink tabular-nums">
-                        {{ formattedDirectKeysBalloon() }}
-                      </dd>
-                    </div>
+                    @if (fluxo.planoHibridoChavesPercentual > 0) {
+                      <div class="flex items-baseline justify-between gap-3">
+                        <dt class="text-[13px] font-normal text-ink-muted">
+                          Chaves (mês {{ directTermMonths() }})
+                        </dt>
+                        <dd class="text-right text-[14px] font-normal text-ink tabular-nums">
+                          {{ formattedDirectKeysBalloon() }}
+                        </dd>
+                      </div>
+                    }
                   }
 
                   <div
@@ -377,7 +399,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                   >
                     <dt class="text-[13px] font-normal text-ink-muted">
                       @if (directInccRate() > 0) {
-                        Total projetado (INCC 5% a.a.)
+                        Total projetado (INCC {{ directInccSimulatedPercentLabel() }} a.a.)
                       } @else {
                         Total nominal (0% INCC)
                       }
@@ -945,6 +967,51 @@ export class LaunchSimulatorComponent {
     return Math.round(total);
   });
 
+  readonly directBalancePercent = computed(() => {
+    const fluxo = this.directFlow();
+    if (!fluxo) return 0;
+    return 100 - fluxo.sinalPercentual;
+  });
+
+  readonly directAnnualBalloonCount = computed(
+    () => this.directFlow()?.planoHibridoAnuaisMeses.length ?? 0,
+  );
+
+  readonly formattedDirectDefaultValue = computed(() =>
+    formatCompactThousandBRL(this.directFlow()?.valorPadrao ?? 0),
+  );
+
+  readonly directEqualPlanLabel = computed(
+    () => `Mensais iguais (${this.directBalancePercent()}%)`,
+  );
+
+  readonly directHybridPlanLabel = computed(() => {
+    const fluxo = this.directFlow();
+    if (!fluxo) return '';
+    const parts = [`Mensais (${fluxo.planoHibridoMensalPercentual}%)`];
+    const annualCount = fluxo.planoHibridoAnuaisMeses.length;
+    if (annualCount === 1) {
+      parts.push('1 anual');
+    } else if (annualCount > 1) {
+      parts.push(`${annualCount} anuais`);
+    }
+    if (fluxo.planoHibridoChavesPercentual > 0) {
+      parts.push('chaves');
+    }
+    return parts.join(' + ');
+  });
+
+  readonly directAnnualBalloonSummaryLabel = computed(() => {
+    const months = this.directFlow()?.planoHibridoAnuaisMeses ?? [];
+    if (months.length === 0) return '';
+    const countLabel = months.length === 1 ? '1 anual' : `${months.length} anuais`;
+    return `${countLabel} (${formatMonthsListPtBr(months)})`;
+  });
+
+  readonly directInccSimulatedPercentLabel = computed(() =>
+    formatPercentPtBr((this.directFlow()?.inccSimuladoAnual ?? 0.05) * 100),
+  );
+
   readonly formattedDirectValue = computed(() => formatCurrencyBRL(this.directPropertyValue()));
   readonly formattedDirectMin = computed(() =>
     formatCurrencyBRL(this.directFlow()?.valorMinimo ?? 280000),
@@ -975,17 +1042,21 @@ export class LaunchSimulatorComponent {
 
   readonly whatsappDirectFlowHref = computed(() => {
     const currentItem = this.item();
-    const sinalParcelas = this.directFlow()?.sinalParcelas ?? 1;
-    const planLabel =
-      this.directPlanType() === 'equal'
-        ? 'mensais iguais (70%)'
-        : 'mensais (40%) + 2 anuais + chaves';
-    const inccLabel = this.directInccRate() > 0 ? 'INCC simulado 5% a.a.' : 'valores nominais';
+    const fluxo = this.directFlow();
+    const sinalParcelas = fluxo?.sinalParcelas ?? 1;
+    const planLabel = (
+      this.directPlanType() === 'equal' ? this.directEqualPlanLabel() : this.directHybridPlanLabel()
+    ).toLowerCase();
+    const inccLabel =
+      this.directInccRate() > 0
+        ? `INCC simulado ${this.directInccSimulatedPercentLabel()} a.a.`
+        : 'valores nominais';
+    const closing = fluxo?.whatsappFechamento?.trim() || DEFAULT_DIRECT_WHATSAPP_CLOSING;
     const message =
       `Oi! Simulei o fluxo direto do ${currentItem.nome} (${currentItem.bairro}): ` +
       `referência de ${this.formattedDirectValue()}, sinal em ${sinalParcelas}× de ${this.formattedDirectSinalInstallment()}, ` +
       `plano ${planLabel} em ${this.directTermMonths()} meses (${this.formattedDirectMonthlyBase()}/mês, ${inccLabel}). ` +
-      `Gostaria de conferir a tabela oficial de pré-lançamento a preço de custo.`;
+      closing;
     return this.utmService.buildWhatsAppUrl(message);
   });
 

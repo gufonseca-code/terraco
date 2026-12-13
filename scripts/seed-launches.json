@@ -1586,7 +1586,8 @@
       "planoHibridoAnuaisMeses": [12, 24],
       "planoHibridoChavesPercentual": 10,
       "inccSimuladoAnual": 0.05,
-      "observacao": "Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura."
+      "observacao": "Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura.",
+      "whatsappFechamento": "Gostaria de conferir a tabela oficial de pré-lançamento a preço de custo."
     },
     "potencialLocacao": {
       "longaDuracao": [
