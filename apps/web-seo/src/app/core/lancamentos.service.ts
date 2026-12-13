@@ -78,10 +78,23 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const plantas = pickNonEmptyArray<LaunchFloorPlan>(raw['plantas']);
   const plantasUrls = pickNonEmptyArray<LaunchDocItem>(raw['plantasUrls']);
 
-  const fluxoDireto =
+  const fluxoDiretoRaw =
     raw['fluxoDireto'] && typeof raw['fluxoDireto'] === 'object'
-      ? (raw['fluxoDireto'] as LaunchDirectFlowConfig)
+      ? (raw['fluxoDireto'] as Record<string, unknown>)
       : undefined;
+  const fluxoDireto = fluxoDiretoRaw
+    ? ({
+        ...(fluxoDiretoRaw as unknown as LaunchDirectFlowConfig),
+        ...(typeof fluxoDiretoRaw['tabelaReferencia'] === 'string' &&
+        fluxoDiretoRaw['tabelaReferencia'].trim()
+          ? { tabelaReferencia: fluxoDiretoRaw['tabelaReferencia'].trim() }
+          : {}),
+        ...(typeof fluxoDiretoRaw['tabelaValidaAte'] === 'string' &&
+        fluxoDiretoRaw['tabelaValidaAte'].trim()
+          ? { tabelaValidaAte: fluxoDiretoRaw['tabelaValidaAte'].trim() }
+          : {}),
+      } satisfies LaunchDirectFlowConfig)
+    : undefined;
   const potencialLocacao =
     raw['potencialLocacao'] && typeof raw['potencialLocacao'] === 'object'
       ? (raw['potencialLocacao'] as LaunchRentalStudy)
