@@ -140,6 +140,8 @@ export class MetaPixelService {
 
     this.isActive = true;
 
+    fbq('consent', 'grant');
+
     if (!this.isInitialized) {
       fbq('init', pixelId);
       this.isInitialized = true;
@@ -155,6 +157,11 @@ export class MetaPixelService {
   private deactivatePixel(): void {
     this.isActive = false;
     this.clearPendingPageView();
+
+    const win = this.document.defaultView as MetaPixelWindow | null;
+    if (win?.fbq) {
+      win.fbq('consent', 'revoke');
+    }
   }
 
   private ensureFbqStub(): FbqFn | null {

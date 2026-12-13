@@ -216,9 +216,10 @@ test.describe('Consent-gated Meta Pixel & WhatsAppClick', () => {
     await cookiesButton.scrollIntoViewIfNeeded();
     await cookiesButton.click();
 
-    await expect(banner).toBeVisible();
-    await banner.getByRole('button', { name: 'Recusar' }).click();
-    await expect(banner).toBeHidden();
+    const reopenedBanner = page.getByRole('region', { name: 'Preferências de cookies' });
+    await expect(reopenedBanner).toBeVisible();
+    await reopenedBanner.getByRole('button', { name: 'Recusar' }).click();
+    await expect(reopenedBanner).toBeHidden();
 
     await page.locator('header').getByRole('link', { name: 'Lançamentos' }).first().click();
     await expect(page).toHaveURL(/\/lancamentos$/);
@@ -230,6 +231,8 @@ test.describe('Consent-gated Meta Pixel & WhatsAppClick', () => {
 
     await page.waitForTimeout(100);
     const queue = await getFbqQueue(page);
+    expect(queue).toContainEqual(['consent', 'grant']);
+    expect(queue).toContainEqual(['consent', 'revoke']);
     expect(getTrackCalls(queue, 'PageView')).toHaveLength(1);
     expect(getTrackCalls(queue, 'WhatsAppClick')).toHaveLength(0);
   });
