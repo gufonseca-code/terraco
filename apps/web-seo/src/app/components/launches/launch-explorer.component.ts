@@ -4,7 +4,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
   PLATFORM_ID,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -12,6 +14,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { EMPTY, Subject, map, switchMap, timer } from 'rxjs';
 import {
   LancamentosService,
   BairrosService,
@@ -104,8 +107,8 @@ const TIPOLOGIA_FILTERS = [
                   [value]="searchInput()"
                   (valueChange)="onSearchInputChange($event)"
                   (submitted)="onSearchSubmitted($event)"
-                  (neighborhoodSelected)="selectNeighborhood($event)"
-                  (cleared)="clearFilters()"
+                  (neighborhoodSelected)="onSearchSubmitted($event)"
+                  (cleared)="clearSearch()"
                   class="w-full lg:max-w-md"
                 />
 
@@ -157,7 +160,6 @@ const TIPOLOGIA_FILTERS = [
                             ngOption
                             value="Todos"
                             label="Todos os bairros"
-                            (click)="selectNeighborhoodOption('Todos')"
                             [class]="dropdownOptionClass(!hasActiveNeighborhood())"
                           >
                             <span>Todos os bairros</span>
@@ -170,7 +172,6 @@ const TIPOLOGIA_FILTERS = [
                               ngOption
                               [value]="bairro"
                               [label]="bairro"
-                              (click)="selectNeighborhoodOption(bairro)"
                               [class]="dropdownOptionClass(isNeighborhoodActive(bairro))"
                             >
                               <span>{{ bairro }}</span>
@@ -233,7 +234,6 @@ const TIPOLOGIA_FILTERS = [
                             ngOption
                             [value]="tipologia"
                             [label]="tipologia === 'Todas' ? 'Todas as tipologias' : tipologia"
-                            (click)="selectTipologiaOption(tipologia)"
                             [class]="dropdownOptionClass(isTipologiaActive(tipologia))"
                           >
                             <span>{{
@@ -505,6 +505,7 @@ export class LaunchExplorerComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly injector = inject(Injector);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly utmService = inject(UtmService);
@@ -513,6 +514,7 @@ export class LaunchExplorerComponent {
   readonly filteredLancamentos = this.lancamentosService.filteredLancamentos;
   readonly quickNeighborhoods = this.lancamentosService.quickNeighborhoods;
   readonly searchQuery = this.lancamentosService.searchQuery;
+  readonly bairroFilter = this.lancamentosService.bairroFilter;
   readonly activeFilter = this.lancamentosService.activeFilter;
   readonly tipologiaFilter = this.lancamentosService.tipologiaFilter;
   readonly objetivoFilter = this.lancamentosService.objetivoFilter;
@@ -548,13 +550,18 @@ export class LaunchExplorerComponent {
   readonly neighborhoodMenuOpen = signal<boolean>(false);
   readonly tipologiaMenuOpen = signal<boolean>(false);
 
-  readonly hasActiveNeighborhood = computed(() =>
-    this.quickNeighborhoods().some((bairro) => this.isNeighborhoodActive(bairro)),
-  );
+  readonly hasActiveNeighborhood = computed(() => {
+    const current = normalizeSearchText(this.bairroFilter());
+    return current.length > 0 && current !== 'todos';
+  });
 
   readonly selectedNeighborhoodLabel = computed(() => {
     const active = this.quickNeighborhoods().find((bairro) => this.isNeighborhoodActive(bairro));
-    return active ? `Bairro: ${active}` : 'Bairro: Todos';
+    if (active) {
+      return `Bairro: ${active}`;
+    }
+    const raw = this.bairroFilter().trim();
+    return raw && normalizeSearchText(raw) !== 'todos' ? `Bairro: ${raw}` : 'Bairro: Todos';
   });
 
   readonly selectedTipologiaLabel = computed(() => {
@@ -565,6 +572,7 @@ export class LaunchExplorerComponent {
   readonly searchedTerm = computed(() => {
     const parts = [
       this.searchQuery().trim(),
+      this.hasActiveNeighborhood() ? this.bairroFilter().trim() : '',
       this.tipologiaFilter() !== 'Todas' ? this.tipologiaFilter() : '',
       this.objetivoFilter() ?? '',
     ].filter((part) => part.length > 0);
@@ -578,6 +586,7 @@ export class LaunchExplorerComponent {
   readonly hasActiveFilters = computed(
     () =>
       this.searchQuery().trim().length > 0 ||
+      this.hasActiveNeighborhood() ||
       this.activeFilter() !== 'Todos' ||
       this.tipologiaFilter() !== 'Todas' ||
       this.objetivoFilter() !== null,
@@ -592,22 +601,31 @@ export class LaunchExplorerComponent {
   });
 
   readonly matchedBairroGuide = computed<BairroGuide | null>(() => {
-    const q = normalizeSearchText(this.searchQuery());
-    if (!q) {
-      return null;
+    const candidates = [this.hasActiveNeighborhood() ? this.bairroFilter() : '', this.searchQuery()]
+      .map((value) => normalizeSearchText(value))
+      .filter((value) => value.length > 0 && value !== 'todos');
+
+    for (const candidate of candidates) {
+      const normalizedCandidate = candidate.replace(/-/g, ' ');
+      const match = this.bairrosService.bairros().find((bairro: BairroGuide) => {
+        const nome = normalizeSearchText(bairro.nome);
+        const slug = normalizeSearchText(bairro.slug);
+        return (
+          nome === candidate ||
+          nome === normalizedCandidate ||
+          slug === candidate ||
+          bairro.matchBairros.some((m: string) => normalizeSearchText(m) === candidate)
+        );
+      });
+      if (match) {
+        return match;
+      }
     }
-    return (
-      this.bairrosService
-        .bairros()
-        .find(
-          (bairro: BairroGuide) =>
-            normalizeSearchText(bairro.nome) === q ||
-            normalizeSearchText(bairro.slug) === q ||
-            bairro.matchBairros.some((match: string) => normalizeSearchText(match) === q),
-        ) ?? null
-    );
+
+    return null;
   });
 
+  private readonly searchUrlSync$ = new Subject<string | null>();
   private readonly searchBarRef = viewChild<M3SearchBarComponent>('searchBarRef');
   private readonly filtersContainerRef = viewChild<ElementRef<HTMLElement>>('filtersContainerRef');
   private readonly neighborhoodTriggerRef =
@@ -622,19 +640,37 @@ export class LaunchExplorerComponent {
     // Sync query params on subscription (emits synchronously for SSR/prerendered HTML)
     // and on subsequent URL changes without using effects to propagate state.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((map) => {
-      const q = (map.get('q') ?? map.get('bairro') ?? '').trim();
+      const q = (map.get('q') ?? '').trim();
+      const bairro = (map.get('bairro') ?? '').trim() || 'Todos';
       const tipologia = (map.get('tipologia') ?? '').trim() || 'Todas';
       const objetivo = (map.get('objetivo') ?? '').trim() || null;
       this.lancamentosService.setSearchQuery(q);
+      this.lancamentosService.setBairroFilter(bairro);
       this.lancamentosService.setTipologiaFilter(tipologia);
       this.lancamentosService.setObjetivoFilter(objetivo);
-      this.searchInput.set(q);
+      if (this.searchInput().trim() !== q) {
+        this.searchInput.set(q);
+      }
     });
+
+    this.searchUrlSync$
+      .pipe(
+        switchMap((term) => (term === null ? EMPTY : timer(200).pipe(map(() => term)))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((term) => {
+        const trimmed = term.trim();
+        const currentUrlQ = (this.route.snapshot.queryParamMap.get('q') ?? '').trim();
+        if (trimmed !== currentUrlQ) {
+          this.syncQueryParams({ q: trimmed });
+        }
+      });
   }
 
   onSearchInputChange(term: string): void {
     this.searchInput.set(term);
     this.lancamentosService.setSearchQuery(term);
+    this.searchUrlSync$.next(term);
   }
 
   dropdownTriggerClass(active: boolean): string {
@@ -696,14 +732,10 @@ export class LaunchExplorerComponent {
     }
 
     this.closeMenus();
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
     if (wasNeighborhoodOpen) {
-      this.neighborhoodTriggerRef()?.nativeElement.focus();
+      this.restoreTriggerFocus('neighborhood');
     } else if (wasTipologiaOpen) {
-      this.tipologiaTriggerRef()?.nativeElement.focus();
+      this.restoreTriggerFocus('tipologia');
     }
   }
 
@@ -712,21 +744,35 @@ export class LaunchExplorerComponent {
     this.tipologiaMenuOpen.set(false);
   }
 
+  private restoreTriggerFocus(menu: 'neighborhood' | 'tipologia'): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    const trigger =
+      menu === 'neighborhood'
+        ? this.neighborhoodTriggerRef()?.nativeElement
+        : this.tipologiaTriggerRef()?.nativeElement;
+    trigger?.focus();
+  }
+
   private focusListbox(menu: 'neighborhood' | 'tipologia'): void {
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
-    queueMicrotask(() => {
-      const listbox =
-        menu === 'neighborhood'
-          ? this.neighborhoodListboxRef()?.nativeElement
-          : this.tipologiaListboxRef()?.nativeElement;
-      if (!listbox) return;
-      const selectedOption =
-        listbox.querySelector<HTMLElement>('[aria-selected="true"]') ??
-        listbox.querySelector<HTMLElement>('[role="option"]');
-      (selectedOption ?? listbox).focus();
-    });
+    afterNextRender(
+      () => {
+        const listbox =
+          menu === 'neighborhood'
+            ? this.neighborhoodListboxRef()?.nativeElement
+            : this.tipologiaListboxRef()?.nativeElement;
+        if (!listbox) return;
+        const selectedOption =
+          listbox.querySelector<HTMLElement>('[aria-selected="true"]') ??
+          listbox.querySelector<HTMLElement>('[role="option"]');
+        (selectedOption ?? listbox).focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   onDocumentClick(event: Event): void {
@@ -762,19 +808,14 @@ export class LaunchExplorerComponent {
 
   selectNeighborhoodOption(bairro: string): void {
     this.closeMenus();
-    if (bairro === 'Todos') {
-      this.searchInput.set('');
-      this.lancamentosService.setActiveFilter('Todos');
-      this.lancamentosService.setSearchQuery('');
-      this.syncQueryParams({ q: '' });
-      return;
-    }
     this.selectNeighborhood(bairro);
+    this.restoreTriggerFocus('neighborhood');
   }
 
   selectTipologiaOption(tipologia: string): void {
     this.closeMenus();
     this.selectTipologia(tipologia);
+    this.restoreTriggerFocus('tipologia');
   }
 
   onSearchSubmitted(term: string): void {
@@ -785,11 +826,18 @@ export class LaunchExplorerComponent {
     this.syncQueryParams({ q: trimmed });
   }
 
+  clearSearch(): void {
+    this.searchInput.set('');
+    this.lancamentosService.setSearchQuery('');
+    this.syncQueryParams({ q: '' });
+  }
+
   selectNeighborhood(bairro: string): void {
+    const trimmed = bairro.trim();
+    const next = trimmed && normalizeSearchText(trimmed) !== 'todos' ? trimmed : 'Todos';
     this.lancamentosService.setActiveFilter('Todos');
-    this.lancamentosService.setSearchQuery(bairro);
-    this.searchInput.set(bairro);
-    this.syncQueryParams({ q: bairro });
+    this.lancamentosService.setBairroFilter(next);
+    this.syncQueryParams({ bairro: next === 'Todos' ? '' : next });
   }
 
   selectTipologia(tipologia: string): void {
@@ -804,7 +852,11 @@ export class LaunchExplorerComponent {
   }
 
   isNeighborhoodActive(bairro: string): boolean {
-    return this.searchQuery().trim().toLowerCase() === bairro.trim().toLowerCase();
+    const current = normalizeSearchText(this.bairroFilter()).replace(/-/g, ' ');
+    if (!current || current === 'todos') {
+      return false;
+    }
+    return current === normalizeSearchText(bairro).replace(/-/g, ' ');
   }
 
   isTipologiaActive(tipologia: string): boolean {
@@ -814,6 +866,7 @@ export class LaunchExplorerComponent {
   clearFilters(): void {
     this.searchInput.set('');
     this.lancamentosService.setSearchQuery('');
+    this.lancamentosService.setBairroFilter('Todos');
     this.lancamentosService.setActiveFilter('Todos');
     this.lancamentosService.setTipologiaFilter('Todas');
     this.lancamentosService.setObjetivoFilter(null);
@@ -827,11 +880,13 @@ export class LaunchExplorerComponent {
     tipologia?: string;
     objetivo?: string;
   }): void {
-    const queryParams: Record<string, string | null> = {};
-    if ('q' in updates) {
-      queryParams['q'] = updates.q || null;
-      queryParams['bairro'] = null;
-    }
+    this.searchUrlSync$.next(null);
+
+    const nextQ = 'q' in updates ? (updates.q ?? '').trim() : this.searchInput().trim();
+    const queryParams: Record<string, string | null> = {
+      q: nextQ || null,
+    };
+
     if ('bairro' in updates) {
       queryParams['bairro'] = updates.bairro || null;
     }

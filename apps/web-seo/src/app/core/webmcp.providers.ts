@@ -44,7 +44,7 @@ export function provideTerracoWebMcpTools(): EnvironmentProviders {
         const query = typeof input?.query === 'string' ? input.query.trim() : '';
         const bairro = typeof input?.bairro === 'string' ? input.bairro.trim() : 'Todos';
 
-        const filtered = filterLancamentos(query, bairro || 'Todos', all);
+        const filtered = filterLancamentos(query, 'Todos', all, 'Todas', null, bairro || 'Todos');
         return JSON.stringify(
           filtered.map((item) => ({
             slug: item.slug,
