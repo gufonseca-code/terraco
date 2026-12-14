@@ -252,7 +252,7 @@ function buildBairroJsonLd(
                       />
                       <a
                         routerLink="/lancamentos"
-                        [queryParams]="{ q: current.nome }"
+                        [queryParams]="heroCatalogQueryParams()"
                         class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
                       >
                         <span>Abrir no catálogo completo</span>
@@ -371,7 +371,7 @@ function buildBairroJsonLd(
                   @if (matchingLaunches().length > 0) {
                     <a
                       routerLink="/lancamentos"
-                      [queryParams]="{ q: current.nome }"
+                      [queryParams]="{ bairro: current.nome }"
                       class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 text-[14px] font-medium text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
                     >
                       <span>Ver no catálogo</span>
@@ -711,6 +711,28 @@ export class BairroDetailPageComponent {
     return this.lancamentosService
       .lancamentos()
       .filter((launch) => nearby.has(normalizeSearchText(launch.bairro)));
+  });
+
+  readonly heroCatalogQueryParams = computed<Record<string, string> | null>(() => {
+    const current = this.bairro();
+    if (!current) {
+      return null;
+    }
+    if (this.matchingLaunches().length > 0) {
+      return { bairro: current.nome };
+    }
+    const nearbyLaunches = this.nearbyLaunches();
+    if (nearbyLaunches.length > 0) {
+      const activeNearbyBairros = new Set(
+        nearbyLaunches.map((launch) => normalizeSearchText(launch.bairro)),
+      );
+      const firstActiveNearby = current.nearbyBairros?.find((name) =>
+        activeNearbyBairros.has(normalizeSearchText(name)),
+      );
+      const targetBairro = firstActiveNearby ?? nearbyLaunches[0]?.bairro;
+      return targetBairro ? { bairro: targetBairro } : null;
+    }
+    return null;
   });
 
   readonly otherBairros = computed<BairroGuide[]>(() => {

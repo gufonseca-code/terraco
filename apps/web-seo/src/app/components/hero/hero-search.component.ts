@@ -55,7 +55,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 @for (bairro of quickNeighborhoods; track bairro) {
                   <a
                     [routerLink]="['/lancamentos']"
-                    [queryParams]="{ q: bairro }"
+                    [queryParams]="{ bairro }"
                     [attr.aria-label]="'Buscar lançamentos em ' + bairro"
                     class="inline-flex min-h-[36px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
                   >

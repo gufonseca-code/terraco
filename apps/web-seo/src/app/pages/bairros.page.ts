@@ -350,7 +350,7 @@ function resolveBairroMedia(
                         @if (row.launchCount > 0) {
                           <a
                             [routerLink]="['/lancamentos']"
-                            [queryParams]="{ q: row.searchQuery }"
+                            [queryParams]="{ bairro: row.searchQuery }"
                             class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
                           >
                             <span>Ver lançamentos</span>
@@ -503,11 +503,14 @@ export class BairrosPageComponent {
       const nearbyMatches = allLaunches.filter((item) =>
         nearby.some((name) => name.toLowerCase() === item.bairro.trim().toLowerCase()),
       );
+      const firstActiveNearby = nearby.find((name) =>
+        nearbyMatches.some((item) => item.bairro.trim().toLowerCase() === name.toLowerCase()),
+      );
       return {
         bairro,
         launchCount: nearbyMatches.length,
         isNearbyOnly: nearbyMatches.length > 0,
-        searchQuery: nearby[0] ?? bairro.nome,
+        searchQuery: firstActiveNearby ?? nearby[0] ?? bairro.nome,
         media: resolveBairroMedia(bairro, [], nearbyMatches),
       };
     });
