@@ -51,6 +51,7 @@ interface HeroMetricItem {
   readonly value: string;
   readonly highlight?: boolean;
   readonly tabular?: boolean;
+  readonly note?: string;
 }
 
 const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
@@ -290,6 +291,13 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                     >
                       {{ metric.value }}
                     </dd>
+                    @if (metric.note) {
+                      <p
+                        class="mt-0.5 text-[10px] font-normal leading-[1.25] text-ink-muted sm:text-[11px]"
+                      >
+                        {{ metric.note }}
+                      </p>
+                    }
                   </div>
                 }
               </dl>
@@ -1182,12 +1190,15 @@ export class PrimeViewLandingComponent {
       });
     }
     const price = this.formattedPrice();
+    const precoObservacao = current.precoObservacao?.trim();
+    const hasPricePerSqm = Boolean(current.precoMetroQuadrado?.trim());
     if (price) {
       metrics.push({
         label: 'A partir de',
         value: price,
         highlight: true,
         tabular: true,
+        ...(!hasPricePerSqm && precoObservacao ? { note: precoObservacao } : {}),
       });
     }
     if (current.precoMetroQuadrado?.trim()) {
@@ -1195,6 +1206,7 @@ export class PrimeViewLandingComponent {
         label: 'Valor por m²',
         value: current.precoMetroQuadrado,
         tabular: true,
+        ...(precoObservacao ? { note: precoObservacao } : {}),
       });
     }
     if (typeof current.entradaMinima === 'number' && current.entradaMinima > 0) {
