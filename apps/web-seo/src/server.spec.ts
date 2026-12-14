@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type express from 'express';
 import { vi } from 'vitest';
 
@@ -22,7 +24,7 @@ vi.mock('firebase-admin/firestore', () => ({
   getFirestore: vi.fn(),
 }));
 
-import { ssrErrorHandler } from './server';
+import { CONTENT_SECURITY_POLICY, ssrErrorHandler } from './server';
 
 interface MockResponse {
   headersSent: boolean;
@@ -101,6 +103,9 @@ describe('Express SSR error middleware (ssrErrorHandler)', () => {
     expect(res.headers['x-frame-options']).toBe('DENY');
     expect(res.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
     expect(res.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(res.headers['content-security-policy']).toContain("object-src 'none'");
+    expect(res.headers['content-security-policy']).toContain("base-uri 'self'");
+    expect(res.headers['content-security-policy']).toContain("form-action 'self'");
     expect(res.body).toContain('Terraço');
     expect(res.body).toContain('Tentar novamente');
     expect(res.body).toContain('Voltar para o início');
@@ -140,5 +145,82 @@ describe('Express SSR error middleware (ssrErrorHandler)', () => {
     ssrErrorHandler(err, req, res as unknown as express.Response, next);
 
     expect(next).toHaveBeenCalledWith(err);
+  });
+});
+
+function parseCspDirectives(csp: string): Map<string, string[]> {
+  const directives = new Map<string, string[]>();
+  for (const part of csp.split(';')) {
+    const tokens = part.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length > 0) {
+      directives.set(tokens[0].toLowerCase(), tokens.slice(1));
+    }
+  }
+  return directives;
+}
+
+describe('Unified Content-Security-Policy (CONTENT_SECURITY_POLICY)', () => {
+  it('enforces strict allowlist directives without unsafe-eval or wildcard https: in script-src', () => {
+    const directives = parseCspDirectives(CONTENT_SECURITY_POLICY);
+
+    expect(directives.get('default-src')).toEqual(["'self'"]);
+    expect(directives.get('object-src')).toEqual(["'none'"]);
+    expect(directives.get('frame-ancestors')).toEqual(["'none'"]);
+    expect(directives.get('base-uri')).toEqual(["'self'"]);
+    expect(directives.get('form-action')).toEqual(["'self'"]);
+
+    const scriptSrc = directives.get('script-src') ?? [];
+    expect(scriptSrc).not.toContain("'unsafe-eval'");
+    expect(scriptSrc).not.toContain('https:');
+    expect(scriptSrc).toContain("'self'");
+    expect(scriptSrc).toContain('https://www.googletagmanager.com');
+    expect(scriptSrc).toContain('https://connect.facebook.net');
+
+    expect(directives.get('style-src')).toEqual([
+      "'self'",
+      "'unsafe-inline'",
+      'https://fonts.googleapis.com',
+    ]);
+    expect(directives.get('font-src')).toEqual(["'self'", 'https://fonts.gstatic.com', 'data:']);
+    expect(directives.get('img-src')).toEqual([
+      "'self'",
+      'data:',
+      'https://firebasestorage.googleapis.com',
+      'https://www.google-analytics.com',
+      'https://www.facebook.com',
+    ]);
+    expect(directives.get('connect-src')).toEqual([
+      "'self'",
+      'https://firestore.googleapis.com',
+      'https://firebasestorage.googleapis.com',
+      'https://*.google-analytics.com',
+      'https://*.analytics.google.com',
+      'https://www.googletagmanager.com',
+      'https://www.facebook.com',
+    ]);
+  });
+
+  it('matches the Content-Security-Policy header configured in firebase.json verbatim', () => {
+    const candidates = [
+      resolve(process.cwd(), 'firebase.json'),
+      resolve(process.cwd(), '../../firebase.json'),
+    ];
+    const firebaseJsonPath = candidates.find((candidate) => existsSync(candidate));
+    expect(firebaseJsonPath).toBeDefined();
+
+    const firebaseConfig = JSON.parse(readFileSync(firebaseJsonPath!, 'utf8')) as {
+      hosting: {
+        headers: {
+          source: string;
+          headers: { key: string; value: string }[];
+        }[];
+      }[];
+    };
+
+    const cspHeader = firebaseConfig.hosting[0].headers
+      .flatMap((rule) => rule.headers)
+      .find((header) => header.key === 'Content-Security-Policy');
+
+    expect(cspHeader?.value).toBe(CONTENT_SECURITY_POLICY);
   });
 });
