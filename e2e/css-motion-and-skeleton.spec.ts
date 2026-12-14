@@ -99,7 +99,8 @@ test.describe("CSS skeleton layers, motion tokens, and reduced-motion icon trans
     expect(burgerState.topTransition).toBe("0s");
 
     // Close mobile menu before interacting with dropdown
-    await menuToggle.click();
+    await page.keyboard.press("Escape");
+    await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
 
     // 2. Filter dropdown chevron retains 180deg rotation when expanded
     const dropdownTrigger = page.locator(".terraco-dropdown-trigger").first();

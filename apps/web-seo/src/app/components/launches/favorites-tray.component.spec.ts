@@ -476,4 +476,94 @@ describe('FavoritesTrayComponent', () => {
     expect(favoritesService.favorites()).toEqual([PRIME_VIEW.slug]);
     expect(component.unresolvedSlugs()).toEqual([]);
   });
+
+  it('focuses #closeButton on open and hands off focus across Remover buttons when deleting launches', async () => {
+    lancamentosSignal.set([PRIME_VIEW, UPSIDE_SQUARE, HORIZON]);
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([PRIME_VIEW.slug, UPSIDE_SQUARE.slug, HORIZON.slug]),
+    );
+    favoritesService.favorites.set([PRIME_VIEW.slug, UPSIDE_SQUARE.slug, HORIZON.slug]);
+
+    const main = document.createElement('main');
+    main.id = 'main-content';
+    main.tabIndex = -1;
+    document.body.appendChild(main);
+
+    try {
+      createComponent();
+      await fixture.whenStable();
+
+      const trigger = fixture.nativeElement.querySelector(
+        'aside button.terraco-btn-moss',
+      ) as HTMLButtonElement;
+      trigger.click();
+      await fixture.whenStable();
+
+      const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+      const closeButton = dialog.querySelector(
+        'button[aria-label="Fechar comparador"]',
+      ) as HTMLButtonElement;
+      expect(document.activeElement).toBe(closeButton);
+
+      // Remove first column (Prime View) -> focus moves to next remaining Remover (Upside Square)
+      const firstRemoveBtn = dialog.querySelector(
+        `button[aria-label="Remover ${PRIME_VIEW.nome} dos salvos"]`,
+      ) as HTMLButtonElement;
+      firstRemoveBtn.click();
+      await fixture.whenStable();
+
+      const upsideRemoveBtn = dialog.querySelector(
+        `button[aria-label="Remover ${UPSIDE_SQUARE.nome} dos salvos"]`,
+      ) as HTMLButtonElement;
+      expect(document.activeElement).toBe(upsideRemoveBtn);
+
+      // Remove last column (Horizon) -> focus moves to previous remaining Remover (Upside Square)
+      const horizonRemoveBtn = dialog.querySelector(
+        `button[aria-label="Remover ${HORIZON.nome} dos salvos"]`,
+      ) as HTMLButtonElement;
+      horizonRemoveBtn.click();
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(upsideRemoveBtn);
+
+      // Remove final saved launch -> dialog closes and focus moves to main#main-content instead of body
+      upsideRemoveBtn.click();
+      await fixture.whenStable();
+
+      expect(component.isOpen()).toBe(false);
+      expect(dialog.open).toBe(false);
+      expect(document.activeElement).toBe(main);
+    } finally {
+      main.remove();
+    }
+  });
+
+  it('falls back to #closeButton when removing the last resolved launch while an unresolved slug keeps the dialog open', async () => {
+    lancamentosSignal.set([PRIME_VIEW]);
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify([PRIME_VIEW.slug, 'removed-launch']));
+    favoritesService.favorites.set([PRIME_VIEW.slug, 'removed-launch']);
+
+    createComponent();
+    await fixture.whenStable();
+    await Promise.resolve();
+    await fixture.whenStable();
+
+    component.open();
+    await fixture.whenStable();
+
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    const closeButton = dialog.querySelector(
+      'button[aria-label="Fechar comparador"]',
+    ) as HTMLButtonElement;
+    const removeBtn = dialog.querySelector(
+      `button[aria-label="Remover ${PRIME_VIEW.nome} dos salvos"]`,
+    ) as HTMLButtonElement;
+
+    removeBtn.click();
+    await fixture.whenStable();
+
+    expect(component.isOpen()).toBe(true);
+    expect(document.activeElement).toBe(closeButton);
+  });
 });

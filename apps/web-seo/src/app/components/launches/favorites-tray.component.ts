@@ -1,4 +1,4 @@
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,6 +13,7 @@ import {
   signal,
   untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -23,7 +24,15 @@ import {
   UtmService,
   formatPriceOrConsult,
 } from '../../core';
-import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialog.utils';
+import {
+  closeModalDialog,
+  handoffFocusAfterItemRemoval,
+  isPointerOutsideElement,
+  openModalDialog,
+  resolveFallbackLandmark,
+  restoreDialogFocus,
+  supportsDialogClosedBy,
+} from '../shared/dialog.utils';
 
 export const UNDO_CLEAR_WINDOW_MS = 6000;
 
@@ -253,6 +262,7 @@ export const UNDO_CLEAR_WINDOW_MS = 6000;
                           </div>
 
                           <button
+                            #removeLaunchButton
                             type="button"
                             (click)="removeLaunch(launch.slug)"
                             [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
@@ -535,6 +545,7 @@ export const UNDO_CLEAR_WINDOW_MS = 6000;
 })
 export class FavoritesTrayComponent {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly favoritesService = inject(FavoritesService);
   private readonly lancamentosService = inject(LancamentosService);
@@ -544,6 +555,10 @@ export class FavoritesTrayComponent {
 
   private readonly pendingHydrations = signal(0);
   private readonly focusRestoreRequest = signal(0);
+  private readonly pendingRemovalFocus = signal<{ index: number; request: number }>({
+    index: -1,
+    request: 0,
+  });
   private readonly undoWindowOpen = signal(false);
   private readonly requestedSlugs = new Set<string>();
   private shouldRestoreFocusOnClose = false;
@@ -577,6 +592,9 @@ export class FavoritesTrayComponent {
 
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
   private readonly openTriggerRef = viewChild<ElementRef<HTMLButtonElement>>('openTrigger');
+  private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
+  private readonly removeLaunchButtons =
+    viewChildren<ElementRef<HTMLButtonElement>>('removeLaunchButton');
 
   readonly savedLaunches = computed<Lancamento[]>(() => {
     const favorites = this.favoritesService.favorites();
@@ -699,10 +717,12 @@ export class FavoritesTrayComponent {
           return;
         }
         const shouldOpen = this.isOpen() && this.hasFavorites();
-        if (shouldOpen && !dialog.open) {
-          dialog.showModal();
-        } else if (!shouldOpen && dialog.open) {
-          dialog.close();
+        if (shouldOpen) {
+          openModalDialog(dialog, {
+            initialFocus: this.closeButtonRef()?.nativeElement,
+          });
+        } else {
+          closeModalDialog(dialog);
         }
       },
     });
@@ -715,14 +735,40 @@ export class FavoritesTrayComponent {
           return;
         }
         handledFocusRequest = request;
-        const target =
-          this.returnFocusElement?.isConnected === true
-            ? this.returnFocusElement
-            : this.openTriggerRef()?.nativeElement;
+        restoreDialogFocus(
+          this.returnFocusElement,
+          this.openTriggerRef()?.nativeElement,
+          resolveFallbackLandmark(this.document),
+        );
         this.returnFocusElement = null;
-        if (target?.isConnected) {
-          target.focus();
+      },
+    });
+
+    let handledRemovalRequest = 0;
+    afterRenderEffect({
+      write: () => {
+        const pending = this.pendingRemovalFocus();
+        if (pending.request === handledRemovalRequest) {
+          return;
         }
+        handledRemovalRequest = pending.request;
+
+        if (this.isOpen() && this.hasFavorites()) {
+          const remainingButtons = this.removeLaunchButtons().map((ref) => ref.nativeElement);
+          handoffFocusAfterItemRemoval(
+            remainingButtons,
+            pending.index,
+            this.closeButtonRef()?.nativeElement,
+          );
+          return;
+        }
+
+        restoreDialogFocus(
+          this.returnFocusElement,
+          this.openTriggerRef()?.nativeElement,
+          resolveFallbackLandmark(this.document),
+        );
+        this.returnFocusElement = null;
       },
     });
   }
@@ -744,13 +790,26 @@ export class FavoritesTrayComponent {
   }
 
   removeLaunch(slug: string): void {
+    const removedIndex = this.savedLaunches().findIndex((launch) => launch.slug === slug);
     this.favoritesService.toggle(slug);
+    if (!this.hasFavorites()) {
+      this.shouldRestoreFocusOnClose = false;
+    }
+    if (removedIndex >= 0) {
+      this.pendingRemovalFocus.update((current) => ({
+        index: removedIndex,
+        request: current.request + 1,
+      }));
+    }
   }
 
   removeUnresolvedSlugs(): void {
     const unresolved = this.unresolvedSlugs();
     for (const slug of unresolved) {
       this.favoritesService.toggle(slug);
+    }
+    if (this.isOpen() && this.hasFavorites()) {
+      restoreDialogFocus(this.closeButtonRef()?.nativeElement);
     }
   }
 
