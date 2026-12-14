@@ -93,7 +93,7 @@ describe('FirestoreCatalogStore', () => {
   }
 
   describe('TransferState hydration (zero Firestore reads)', () => {
-    it('hydrates list and detailCache in constructor from browser TransferState without Firestore reads', async () => {
+    it('hydrates list in constructor from browser TransferState without Firestore reads and keeps detailCache decoupled', async () => {
       const transferState = new TransferState();
       const ssrItems: TestCatalogItem[] = [
         { slug: 'ssr-item', name: 'SSR Item', order: 1, published: true },
@@ -109,13 +109,44 @@ describe('FirestoreCatalogStore', () => {
 
       expect(store.items()).toEqual(ssrItems);
       expect(transferState.hasKey(LIST_KEY)).toBe(false);
+      expect(store.hasCachedDetail('ssr-item')).toBe(false);
       await expect(store.loadList()).resolves.toEqual(ssrItems);
-      await expect(store.loadBySlug('ssr-item')).resolves.toEqual(ssrItems[0]);
-      // Unknown slug after full SSR list hydration resolves undefined without Firestore read.
-      await expect(store.loadBySlug('missing')).resolves.toBeUndefined();
       expect(getFirestore).not.toHaveBeenCalled();
       expect(firestoreMocks.getDocs).not.toHaveBeenCalled();
       expect(firestoreMocks.getDoc).not.toHaveBeenCalled();
+    });
+
+    it('projects list summaries via toSummary and preserves full records via loadFullList without mutating TransferState', async () => {
+      interface TestSummary {
+        slug: string;
+        name: string;
+      }
+
+      const summaryListKey = makeStateKey<TestSummary[]>('terraco:test:summaries:list');
+      const transferState = new TransferState();
+      const store = new FirestoreCatalogStore<TestCatalogItem, TestSummary>({
+        platformId: 'server',
+        transferState,
+        firebase: { getFirestore: vi.fn().mockResolvedValue(null) },
+        collectionName: 'test-items',
+        listStateKey: summaryListKey,
+        detailStateKeyPrefix: DETAIL_PREFIX,
+        initialData: STATIC_ITEMS,
+        normalizeDoc: normalizeTestItem,
+        toSummary: ({ slug, name }) => ({ slug, name }),
+      });
+
+      const full = await store.loadFullList();
+      expect(full.map((i) => i.order)).toEqual([2, 1]);
+      expect(transferState.hasKey(summaryListKey)).toBe(false);
+      expect(store.items()).toEqual([]);
+
+      const summaries = await store.loadList();
+      expect(summaries).toEqual([
+        { slug: 'alpha', name: 'Static Alpha' },
+        { slug: 'beta', name: 'Static Beta' },
+      ]);
+      expect(transferState.get(summaryListKey, [])).toEqual(summaries);
     });
 
     it('does not lock listLoaded when TransferState contains an empty list', async () => {

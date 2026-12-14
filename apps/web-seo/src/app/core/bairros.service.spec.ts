@@ -1,11 +1,11 @@
 import { PLATFORM_ID, TransferState, makeStateKey } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { BAIRROS_BH, type BairroGuide } from './bairros.data';
+import { BAIRROS_BH, type BairroListSummary, toBairroListSummary } from './bairros.data';
 import { BairrosService } from './bairros.service';
 import { FirebaseService } from './firebase.service';
 
-const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroGuide[]>('terraco:firestore:bairros:list');
+const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroListSummary[]>('terraco:firestore:bairros:list');
 
 const firestoreMocks = vi.hoisted(() => ({
   collection: vi.fn((_db: unknown, name: string) => ({ __type: 'collection', name })),
@@ -38,11 +38,11 @@ describe('BairrosService', () => {
 
   it('hydrates from browser TransferState on initialization with zero Firestore reads', async () => {
     const transferState = new TransferState();
-    const ssrBairro: BairroGuide = {
+    const ssrBairro: BairroListSummary = toBairroListSummary({
       ...BAIRROS_BH[0],
       slug: 'ssr-bairro',
       nome: 'SSR Bairro',
-    };
+    });
     transferState.set(BAIRROS_LIST_STATE_KEY, [ssrBairro]);
     const getFirestore = vi.fn().mockResolvedValue(fakeDb);
 
@@ -59,7 +59,6 @@ describe('BairrosService', () => {
 
     const loaded = await service.loadBairros();
     expect(loaded).toEqual([ssrBairro]);
-    expect(await service.loadBySlug('  SSR-BAIRRO  ')).toEqual(ssrBairro);
     expect(getFirestore).not.toHaveBeenCalled();
   });
 

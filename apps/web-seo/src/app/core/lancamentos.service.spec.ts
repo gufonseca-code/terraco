@@ -2,14 +2,20 @@ import { PLATFORM_ID, TransferState, makeStateKey } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { FirebaseService } from './firebase.service';
-import { LANCAMENTOS, type Lancamento } from './lancamentos.data';
+import {
+  LANCAMENTOS,
+  type LancamentoListSummary,
+  toLancamentoListSummary,
+} from './lancamentos.data';
 import {
   LancamentosService,
   SERVER_LAUNCHES_READER,
   type ServerLaunchesReader,
 } from './lancamentos.service';
 
-const LAUNCHES_LIST_STATE_KEY = makeStateKey<Lancamento[]>('terraco:firestore:launches:list');
+const LAUNCHES_LIST_STATE_KEY = makeStateKey<LancamentoListSummary[]>(
+  'terraco:firestore:launches:list',
+);
 
 const firestoreMocks = vi.hoisted(() => ({
   collection: vi.fn((_db: unknown, name: string) => ({ __type: 'collection', name })),
@@ -42,12 +48,12 @@ describe('LancamentosService', () => {
 
   it('hydrates from browser TransferState on initialization with zero Firestore reads', async () => {
     const transferState = new TransferState();
-    const ssrLaunch: Lancamento = {
+    const ssrLaunch: LancamentoListSummary = toLancamentoListSummary({
       ...LANCAMENTOS[0],
       slug: 'ssr-launch',
       nome: 'SSR Launch',
       bairro: 'Savassi',
-    };
+    });
     transferState.set(LAUNCHES_LIST_STATE_KEY, [ssrLaunch]);
     const getFirestore = vi.fn().mockResolvedValue(fakeDb);
 
@@ -65,7 +71,6 @@ describe('LancamentosService', () => {
 
     const loaded = await service.loadLancamentos();
     expect(loaded).toEqual([ssrLaunch]);
-    expect(await service.loadBySlug('ssr-launch')).toEqual(ssrLaunch);
     expect(getFirestore).not.toHaveBeenCalled();
   });
 

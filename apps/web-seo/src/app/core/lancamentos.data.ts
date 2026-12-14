@@ -168,6 +168,63 @@ export interface Lancamento {
   updatedAt?: string | null;
 }
 
+export type LancamentoListSummary = Pick<
+  Lancamento,
+  | 'slug'
+  | 'nome'
+  | 'construtora'
+  | 'bairro'
+  | 'cidade'
+  | 'badge'
+  | 'tags'
+  | 'quartos'
+  | 'metragem'
+  | 'tipologias'
+  | 'vagas'
+  | 'precoAPartirDe'
+  | 'entradaMinima'
+  | 'precoMetroQuadrado'
+  | 'entrega'
+  | 'resumo'
+  | 'imagem'
+  | 'imagemWidth'
+  | 'imagemHeight'
+  | 'imagemAlt'
+  | 'diferenciais'
+  | 'condicoesEspeciais'
+>;
+
+export function toLancamentoListSummary(item: Lancamento): LancamentoListSummary {
+  return {
+    slug: item.slug,
+    nome: item.nome,
+    ...(item.construtora !== undefined ? { construtora: item.construtora } : {}),
+    bairro: item.bairro,
+    cidade: item.cidade,
+    badge: item.badge,
+    tags: item.tags,
+    quartos: item.quartos,
+    metragem: item.metragem,
+    tipologias: item.tipologias,
+    vagas: item.vagas,
+    ...(item.precoAPartirDe !== undefined ? { precoAPartirDe: item.precoAPartirDe } : {}),
+    ...(item.entradaMinima !== undefined ? { entradaMinima: item.entradaMinima } : {}),
+    ...(item.precoMetroQuadrado !== undefined
+      ? { precoMetroQuadrado: item.precoMetroQuadrado }
+      : {}),
+    ...(item.entrega !== undefined ? { entrega: item.entrega } : {}),
+    resumo: item.resumo,
+    imagem: item.imagem,
+    imagemWidth: item.imagemWidth,
+    imagemHeight: item.imagemHeight,
+    imagemAlt: item.imagemAlt,
+    diferenciais: item.diferenciais,
+    ...(item.condicoesEspeciais !== undefined
+      ? { condicoesEspeciais: item.condicoesEspeciais }
+      : {}),
+  };
+}
+
 export const WHATSAPP_NUMBER = '5531995519487';
 
 export function buildWhatsAppUrl(mensagem: string, utmParams?: UtmParams): string {
@@ -1798,7 +1855,7 @@ export function getObjetivoMinScore(objetivo: string | null | undefined): number
 }
 
 export function scoreLancamentoForObjetivo(
-  item: Lancamento,
+  item: LancamentoListSummary,
   objetivo: string | null | undefined,
 ): number {
   const normalizedObjetivo = normalizeSearchText(objetivo ?? '');
@@ -1870,7 +1927,7 @@ export function scoreLancamentoForObjetivo(
 }
 
 export function matchesLancamentoForObjetivo(
-  item: Lancamento,
+  item: LancamentoListSummary,
   objetivo: string | null | undefined,
 ): boolean {
   const resolved = normalizeObjetivoFilter(objetivo);
@@ -1880,10 +1937,10 @@ export function matchesLancamentoForObjetivo(
   return scoreLancamentoForObjetivo(item, resolved) >= OBJETIVO_MIN_SCORE[resolved];
 }
 
-export function rankLancamentosByObjetivo(
-  items: readonly Lancamento[],
+export function rankLancamentosByObjetivo<T extends LancamentoListSummary>(
+  items: readonly T[],
   objetivo: string | null | undefined,
-): Lancamento[] {
+): T[] {
   const normalizedObjetivo = normalizeSearchText(objetivo ?? '');
   if (!normalizedObjetivo) {
     return [...items];
@@ -2092,10 +2149,10 @@ function compareNullableNumbers(
   return direction === 'asc' ? a - b : b - a;
 }
 
-export function sortLancamentos(
-  items: readonly Lancamento[],
+export function sortLancamentos<T extends LancamentoListSummary>(
+  items: readonly T[],
   sortBy: LaunchSortOrder | string | null | undefined,
-): Lancamento[] {
+): T[] {
   const resolved = normalizeLaunchSortOrder(sortBy);
   if (resolved === 'relevancia') {
     return [...items];
@@ -2133,16 +2190,16 @@ export function sortLancamentos(
     .map((entry) => entry.item);
 }
 
-export function filterLancamentos(
+export function filterLancamentos<T extends LancamentoListSummary = Lancamento>(
   query: string,
   activeFilter: string,
-  items: readonly Lancamento[] = LANCAMENTOS,
+  items: readonly T[] = LANCAMENTOS as unknown as readonly T[],
   tipologiaFilter = 'Todas',
   objetivoFilter: string | null = null,
   bairroFilter = 'Todos',
   priceTier: PriceTierFilter | string | null = null,
   sortBy: LaunchSortOrder | string | null = null,
-): Lancamento[] {
+): T[] {
   const normalized = normalizeSearchText(query);
   const normalizedBairro = normalizeSearchText(bairroFilter).replace(/-/g, ' ');
   const resolvedObjetivo = normalizeObjetivoFilter(objetivoFilter);

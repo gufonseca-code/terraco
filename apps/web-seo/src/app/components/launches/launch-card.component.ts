@@ -1,7 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type Lancamento, formatCurrencyBRL } from '../../core';
+import { type LancamentoListSummary, formatCurrencyBRL } from '../../core';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import {
   ViewTransitionDirective,
@@ -15,7 +15,7 @@ export interface LaunchThirdSpec {
   tabular?: boolean;
 }
 
-export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
+export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThirdSpec {
   if (typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0) {
     return {
       label: 'A partir de',
@@ -61,7 +61,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
       >
         <a
           [routerLink]="['/lancamentos', item.slug]"
-          class="relative z-[1] block h-full w-full overflow-hidden rounded-[20px]"
+          class="terraco-focus-inset relative z-[1] block h-full w-full overflow-hidden rounded-[20px]"
           [attr.aria-label]="'Conhecer ' + item.nome"
         >
           <img
@@ -212,7 +212,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
 export class LaunchCardComponent {
   private readonly viewTransitionState = inject(ViewTransitionStateService);
 
-  readonly launch = input.required<Lancamento>();
+  readonly launch = input.required<LancamentoListSummary>();
   readonly headingLevel = input<'h2' | 'h3' | 'h4'>('h2');
   readonly priority = input<boolean>(false);
   readonly cardId = input<string | null>(null);

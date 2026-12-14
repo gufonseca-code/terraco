@@ -13,6 +13,7 @@ import { pickNonEmptyArray, pickNonEmptyString, serializeTimestamp } from './fir
 import { FirebaseService } from './firebase.service';
 import {
   type Lancamento,
+  type LancamentoListSummary,
   type LaunchDirectFlowConfig,
   type LaunchDocItem,
   type LaunchEntornoItem,
@@ -30,6 +31,7 @@ import {
   normalizeLaunchSortOrder,
   normalizeObjetivoFilter,
   normalizePriceTierFilter,
+  toLancamentoListSummary,
 } from './lancamentos.data';
 
 export interface ServerLaunchesReader {
@@ -43,7 +45,9 @@ export const SERVER_LAUNCHES_READER = new InjectionToken<ServerLaunchesReader>(
 
 const LAUNCHES_COLLECTION = 'launches';
 
-const LAUNCHES_LIST_STATE_KEY = makeStateKey<Lancamento[]>('terraco:firestore:launches:list');
+const LAUNCHES_LIST_STATE_KEY = makeStateKey<LancamentoListSummary[]>(
+  'terraco:firestore:launches:list',
+);
 const LAUNCHES_DETAIL_STATE_KEY_PREFIX = 'terraco:firestore:launches:detail:';
 
 export function normalizeLancamento(slug: string, raw: Record<string, unknown>): Lancamento {
@@ -159,7 +163,7 @@ export class LancamentosService {
   readonly isLoadingList = signal<boolean>(false);
   readonly isLoadingDetail = signal<boolean>(false);
 
-  private readonly store = new FirestoreCatalogStore<Lancamento>({
+  private readonly store = new FirestoreCatalogStore<Lancamento, LancamentoListSummary>({
     platformId: inject(PLATFORM_ID),
     transferState: inject(TransferState),
     firebase: inject(FirebaseService),
@@ -169,6 +173,7 @@ export class LancamentosService {
     detailStateKeyPrefix: LAUNCHES_DETAIL_STATE_KEY_PREFIX,
     initialData: LANCAMENTOS,
     normalizeDoc: normalizeLancamento,
+    toSummary: toLancamentoListSummary,
     isLoadingList: this.isLoadingList,
     isLoadingDetail: this.isLoadingDetail,
   });
@@ -211,8 +216,16 @@ export class LancamentosService {
    * static catalog data. On SSR (`isPlatformServer`), reads live Cloud Firestore
    * and populates TransferState for initial page hydration.
    */
-  loadLancamentos(): Promise<Lancamento[]> {
+  loadLancamentos(): Promise<LancamentoListSummary[]> {
     return this.store.loadList();
+  }
+
+  /**
+   * Loads full published launch records (including `updatedAt` and `published`)
+   * for server-side sitemap generation without mutating list `TransferState`.
+   */
+  loadFullLancamentos(): Promise<Lancamento[]> {
+    return this.store.loadFullList();
   }
 
   /**

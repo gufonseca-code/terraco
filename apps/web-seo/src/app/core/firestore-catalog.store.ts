@@ -26,15 +26,19 @@ export interface CatalogServerReader<T> {
 export type CatalogFirebaseClient = Pick<FirebaseService, 'getFirestore'> &
   Partial<Pick<FirebaseService, 'canDistinguishPermissionDenied'>>;
 
-export interface FirestoreCatalogStoreOptions<T extends CatalogRecord> {
+export interface FirestoreCatalogStoreOptions<
+  T extends CatalogRecord,
+  TSummary extends Pick<CatalogRecord, 'slug'> = T,
+> {
   platformId: object | string;
   transferState: TransferState;
   firebase: CatalogFirebaseClient;
   collectionName: string;
-  listStateKey: StateKey<T[]>;
+  listStateKey: StateKey<TSummary[]>;
   detailStateKeyPrefix: string;
   initialData: readonly T[];
   normalizeDoc: (slug: string, raw: Record<string, unknown>) => T;
+  toSummary?: (item: T) => TSummary;
   normalizeSlug?: (slug: string) => string;
   serverReader?: CatalogServerReader<T> | null;
   browserStaleWhileRevalidate?: boolean;
@@ -45,21 +49,25 @@ export interface FirestoreCatalogStoreOptions<T extends CatalogRecord> {
 
 /**
  * Reusable non-DI catalog store composed by Angular services (`LancamentosService`,
- * `BairrosService`) to manage SSR TransferState hydration, in-memory detail caching,
- * in-flight request coalescing, Firestore ordered queries with composite-index
- * fallbacks, static catalog merges, and signal commits.
+ * `BairrosService`) to manage SSR TransferState summary projection & hydration,
+ * reactive decoupled detail caching, in-flight request coalescing, Firestore ordered
+ * queries with composite-index fallbacks, static catalog merges, and signal commits.
  */
-export class FirestoreCatalogStore<T extends CatalogRecord> {
-  readonly items: WritableSignal<T[]> = signal<T[]>([]);
+export class FirestoreCatalogStore<
+  T extends CatalogRecord,
+  TSummary extends Pick<CatalogRecord, 'slug'> = T,
+> {
+  readonly items: WritableSignal<TSummary[]> = signal<TSummary[]>([]);
 
   private readonly platformId: object;
   private readonly transferState: TransferState;
   private readonly firebase: CatalogFirebaseClient;
   private readonly collectionName: string;
-  private readonly listStateKey: StateKey<T[]>;
+  private readonly listStateKey: StateKey<TSummary[]>;
   private readonly detailStateKeyPrefix: string;
   private readonly initialData: T[];
   private readonly normalizeDoc: (slug: string, raw: Record<string, unknown>) => T;
+  private readonly toSummaryFn: (item: T) => TSummary;
   private readonly normalizeSlugFn: (slug: string) => string;
   private readonly serverReader: CatalogServerReader<T> | null;
   private readonly browserStaleWhileRevalidate: boolean;
@@ -68,13 +76,12 @@ export class FirestoreCatalogStore<T extends CatalogRecord> {
   private readonly timeoutMs: number;
 
   private listLoaded = false;
-  private listLoadedFromStatic = false;
-  private listInFlight: Promise<T[]> | null = null;
+  private listInFlight: Promise<TSummary[]> | null = null;
   private activeDetailLoads = 0;
-  private readonly detailCache = new Map<string, T | null>();
+  private readonly detailCache = signal<ReadonlyMap<string, T | null>>(new Map());
   private readonly detailInFlight = new Map<string, Promise<T | undefined>>();
 
-  constructor(options: FirestoreCatalogStoreOptions<T>) {
+  constructor(options: FirestoreCatalogStoreOptions<T, TSummary>) {
     this.platformId = options.platformId as object;
     this.transferState = options.transferState;
     this.firebase = options.firebase;
@@ -83,6 +90,7 @@ export class FirestoreCatalogStore<T extends CatalogRecord> {
     this.detailStateKeyPrefix = options.detailStateKeyPrefix;
     this.initialData = options.initialData.filter((item) => item.published !== false);
     this.normalizeDoc = options.normalizeDoc;
+    this.toSummaryFn = options.toSummary ?? ((item) => item as unknown as TSummary);
     this.normalizeSlugFn = options.normalizeSlug ?? ((slug) => slug);
     this.serverReader = options.serverReader ?? null;
     this.browserStaleWhileRevalidate = options.browserStaleWhileRevalidate ?? false;
@@ -95,12 +103,12 @@ export class FirestoreCatalogStore<T extends CatalogRecord> {
   }
 
   /**
-   * Loads published catalog items: checks in-memory cache and SSR TransferState
+   * Loads published catalog summaries: checks in-memory cache and SSR TransferState
    * first, serves bundled static catalog data on browser navigation (optionally
    * refreshing in the background when `browserStaleWhileRevalidate` is enabled),
-   * and reads live Cloud Firestore on SSR while populating TransferState.
+   * and reads live Cloud Firestore on SSR while populating projected TransferState.
    */
-  async loadList(): Promise<T[]> {
+  async loadList(): Promise<TSummary[]> {
     if (this.listLoaded) {
       return this.items();
     }
@@ -114,14 +122,9 @@ export class FirestoreCatalogStore<T extends CatalogRecord> {
     }
 
     if (isPlatformBrowser(this.platformId) && this.initialData.length > 0) {
-      this.listLoadedFromStatic = true;
       const committed = this.commitListResult([...this.initialData]);
       if (this.browserStaleWhileRevalidate) {
         const refresh = this.fetchListFromFirestore(true)
-          .then((refreshed) => {
-            this.listLoadedFromStatic = false;
-            return refreshed;
-          })
           .catch(() => committed)
           .finally(() => {
             this.listInFlight = null;
@@ -140,9 +143,19 @@ export class FirestoreCatalogStore<T extends CatalogRecord> {
   }
 
   /**
-   * Loads a single catalog record by slug, checking in-memory cache, loaded list,
-   * SSR TransferState, and bundled static catalog data in the browser before
-   * falling back to Cloud Firestore (`getDoc`, 1 read max) for unknown slugs.
+   * Loads full published catalog records (including metadata such as `updatedAt`
+   * and `published`) for server-side sitemap generation without mutating list
+   * signals or `TransferState`.
+   */
+  async loadFullList(): Promise<T[]> {
+    return this.resolveFullList(false);
+  }
+
+  /**
+   * Loads a single full catalog record by slug, checking reactive in-memory
+   * detail cache, SSR TransferState, and bundled static catalog data in the
+   * browser before falling back to Cloud Firestore (`getDoc`, 1 read max) for
+   * unknown/unbundled slugs.
    */
   async loadBySlug(rawSlug: string): Promise<T | undefined> {
     const slug = this.normalizeSlugFn(rawSlug);
@@ -150,27 +163,16 @@ export class FirestoreCatalogStore<T extends CatalogRecord> {
       return undefined;
     }
 
-    if (this.detailCache.has(slug)) {
-      return this.detailCache.get(slug) ?? undefined;
-    }
-
-    if (this.listLoaded) {
-      const fromList = this.items().find((item) => this.normalizeSlugFn(item.slug) === slug);
-      if (fromList) {
-        this.detailCache.set(slug, fromList);
-        return fromList;
-      }
-      if (!this.listLoadedFromStatic) {
-        this.detailCache.set(slug, null);
-        return undefined;
-      }
+    const cached = this.detailCache();
+    if (cached.has(slug)) {
+      return cached.get(slug) ?? undefined;
     }
 
     const stateKey = this.detailStateKey(slug);
     if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(stateKey)) {
       const transferred = this.transferState.get(stateKey, null);
       this.transferState.remove(stateKey);
-      this.detailCache.set(slug, transferred);
+      this.setDetailCacheEntry(slug, transferred);
       if (transferred) {
         this.upsertIntoSignal(transferred);
       }
@@ -211,10 +213,7 @@ export class FirestoreCatalogStore<T extends CatalogRecord> {
     if (!slug) {
       return undefined;
     }
-    if (this.detailCache.has(slug)) {
-      return this.detailCache.get(slug) ?? undefined;
-    }
-    return this.items().find((item) => this.normalizeSlugFn(item.slug) === slug);
+    return this.detailCache().get(slug) ?? undefined;
   }
 
   hasCachedDetail(rawSlug: string): boolean {
@@ -222,7 +221,7 @@ export class FirestoreCatalogStore<T extends CatalogRecord> {
     if (!slug) {
       return false;
     }
-    return this.detailCache.has(slug);
+    return this.detailCache().has(slug);
   }
 
   private hydrateListFromTransferState(): boolean {
@@ -230,13 +229,10 @@ export class FirestoreCatalogStore<T extends CatalogRecord> {
       return false;
     }
 
-    const transferred = this.transferState.get(this.listStateKey, this.initialData);
+    const transferred = this.transferState.get(this.listStateKey, []);
     this.transferState.remove(this.listStateKey);
     if (transferred.length > 0) {
       this.items.set(transferred);
-      for (const item of transferred) {
-        this.detailCache.set(this.normalizeSlugFn(item.slug), item);
-      }
       this.listLoaded = true;
       return true;
     }
@@ -252,14 +248,14 @@ export class FirestoreCatalogStore<T extends CatalogRecord> {
     return this.initialData.find((item) => this.normalizeSlugFn(item.slug) === slug);
   }
 
-  private async fetchListFromFirestore(background: boolean): Promise<T[]> {
+  private async resolveFullList(background: boolean): Promise<T[]> {
     if (isPlatformServer(this.platformId) && this.serverReader) {
       if (!background) {
         this.isLoadingList?.set(true);
       }
       try {
         const items = await withTimeout(this.serverReader.loadList(), this.timeoutMs);
-        return this.commitListResult(mergeCatalogBySlug(this.initialData, items));
+        return mergeCatalogBySlug(this.initialData, items);
       } catch {
         // Fall through to Web SDK / initialData fallback if Admin ADC is unavailable locally.
       } finally {
@@ -273,10 +269,10 @@ export class FirestoreCatalogStore<T extends CatalogRecord> {
     try {
       db = await this.firebase.getFirestore();
     } catch {
-      return this.commitListResult([...this.initialData]);
+      return [...this.initialData];
     }
     if (!db) {
-      return this.commitListResult([...this.initialData]);
+      return [...this.initialData];
     }
 
     if (!background) {
@@ -304,14 +300,19 @@ export class FirestoreCatalogStore<T extends CatalogRecord> {
         );
       }
 
-      return this.commitListResult(mergeCatalogBySlug(this.initialData, items));
+      return mergeCatalogBySlug(this.initialData, items);
     } catch {
-      return this.commitListResult([...this.initialData]);
+      return [...this.initialData];
     } finally {
       if (!background) {
         this.isLoadingList?.set(false);
       }
     }
+  }
+
+  private async fetchListFromFirestore(background: boolean): Promise<TSummary[]> {
+    const items = await this.resolveFullList(background);
+    return this.commitListResult(items);
   }
 
   private async fetchBySlugFromFirestore(
@@ -375,24 +376,22 @@ export class FirestoreCatalogStore<T extends CatalogRecord> {
     }
   }
 
-  private commitListResult(items: T[]): T[] {
-    this.items.set(items);
-    for (const item of items) {
-      this.detailCache.set(this.normalizeSlugFn(item.slug), item);
-    }
+  private commitListResult(items: T[]): TSummary[] {
+    const summaries = items.map((item) => this.toSummaryFn(item));
+    this.items.set(summaries);
 
-    if (items.length > 0) {
+    if (summaries.length > 0) {
       this.listLoaded = true;
       if (isPlatformServer(this.platformId)) {
-        this.transferState.set(this.listStateKey, items);
+        this.transferState.set(this.listStateKey, summaries);
       }
     }
 
-    return items;
+    return summaries;
   }
 
   private commitDetailResult(slug: string, item: T | null): T | undefined {
-    this.detailCache.set(slug, item);
+    this.setDetailCacheEntry(slug, item);
     if (item) {
       this.upsertIntoSignal(item);
     }
@@ -404,17 +403,26 @@ export class FirestoreCatalogStore<T extends CatalogRecord> {
     return item ?? undefined;
   }
 
+  private setDetailCacheEntry(slug: string, item: T | null): void {
+    this.detailCache.update((current) => {
+      const next = new Map(current);
+      next.set(slug, item);
+      return next;
+    });
+  }
+
   private upsertIntoSignal(item: T): void {
-    const normalizedItemSlug = this.normalizeSlugFn(item.slug);
+    const summary = this.toSummaryFn(item);
+    const normalizedItemSlug = this.normalizeSlugFn(summary.slug);
     this.items.update((current) => {
       const idx = current.findIndex(
         (existing) => this.normalizeSlugFn(existing.slug) === normalizedItemSlug,
       );
       if (idx === -1) {
-        return [...current, item];
+        return [...current, summary];
       }
       const next = [...current];
-      next[idx] = item;
+      next[idx] = summary;
       return next;
     });
   }

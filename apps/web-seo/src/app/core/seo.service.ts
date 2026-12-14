@@ -2,8 +2,8 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { LAUNCH_JOURNEY_FAQS } from '../components/launches/launch-journey.component';
-import { BairroGuide } from './bairros.data';
-import { Lancamento } from './lancamentos.data';
+import { type BairroGuide, type BairroListSummary } from './bairros.data';
+import { type Lancamento, type LancamentoListSummary } from './lancamentos.data';
 import { DEFAULT_LAUNCH_OG_IMAGE_URL, SITE_NAME, SITE_URL } from './site.config';
 import { toAbsoluteUrl } from './url.utils';
 
@@ -69,7 +69,7 @@ export class SeoService {
     this.setHomeJsonLd(description);
   }
 
-  updateLancamentosMeta(lancamentos: readonly Lancamento[] = []): void {
+  updateLancamentosMeta(lancamentos: readonly LancamentoListSummary[] = []): void {
     const description =
       'Lançamentos imobiliários selecionados em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano: studios, 1 e 2 quartos com suíte e áreas de convivência.';
 
@@ -95,7 +95,7 @@ export class SeoService {
     });
   }
 
-  updateBairrosIndexMeta(bairros: readonly BairroGuide[]): void {
+  updateBairrosIndexMeta(bairros: readonly BairroListSummary[]): void {
     const description =
       'Guias completos de bairros em Belo Horizonte: Estoril, Prado, Santa Efigênia, Serrano e Buritis, com mobilidade, rotina e lançamentos disponíveis.';
 
@@ -120,7 +120,7 @@ export class SeoService {
     });
   }
 
-  updateBairroMeta(bairro: BairroGuide, launches: readonly Lancamento[] = []): void {
+  updateBairroMeta(bairro: BairroGuide, launches: readonly LancamentoListSummary[] = []): void {
     const pageTitle = bairro.tituloSeo.includes(SITE_NAME)
       ? bairro.tituloSeo
       : `${bairro.tituloSeo} | ${SITE_NAME}`;
@@ -323,9 +323,8 @@ export class SeoService {
     this.upsertJsonLd(config.scriptId, jsonLd);
   }
 
-  private setBairroJsonLd(bairro: BairroGuide, launches: readonly Lancamento[]): void {
+  private setBairroJsonLd(bairro: BairroGuide, launches: readonly LancamentoListSummary[]): void {
     const pageUrl = `${SITE_URL}/bairros/${bairro.slug}`;
-
     const jsonLd = {
       '@context': 'https://schema.org',
       '@graph': [

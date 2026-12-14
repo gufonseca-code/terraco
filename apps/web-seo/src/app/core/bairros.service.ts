@@ -12,14 +12,16 @@ import { FirebaseService } from './firebase.service';
 import {
   type BairroFaqItem,
   type BairroGuide,
+  type BairroListSummary,
   type BairroMedia,
   BAIRROS_BH,
   getBairroBySlug,
+  toBairroListSummary,
 } from './bairros.data';
 
 const BAIRROS_COLLECTION = 'bairros';
 
-const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroGuide[]>('terraco:firestore:bairros:list');
+const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroListSummary[]>('terraco:firestore:bairros:list');
 const BAIRROS_DETAIL_STATE_KEY_PREFIX = 'terraco:firestore:bairros:detail:';
 
 function normalizeBairro(slug: string, raw: Record<string, unknown>): BairroGuide {
@@ -73,7 +75,7 @@ function normalizeBairro(slug: string, raw: Record<string, unknown>): BairroGuid
 export class BairrosService {
   readonly isLoadingDetail = signal<boolean>(false);
 
-  private readonly store = new FirestoreCatalogStore<BairroGuide>({
+  private readonly store = new FirestoreCatalogStore<BairroGuide, BairroListSummary>({
     platformId: inject(PLATFORM_ID),
     transferState: inject(TransferState),
     firebase: inject(FirebaseService),
@@ -82,14 +84,23 @@ export class BairrosService {
     detailStateKeyPrefix: BAIRROS_DETAIL_STATE_KEY_PREFIX,
     initialData: BAIRROS_BH,
     normalizeDoc: normalizeBairro,
+    toSummary: toBairroListSummary,
     normalizeSlug: (slug) => slug.trim().toLowerCase(),
     isLoadingDetail: this.isLoadingDetail,
   });
 
   readonly bairros = this.store.items;
 
-  loadBairros(): Promise<BairroGuide[]> {
+  loadBairros(): Promise<BairroListSummary[]> {
     return this.store.loadList();
+  }
+
+  /**
+   * Loads full published neighborhood records (including `updatedAt` and `published`)
+   * for server-side sitemap generation without mutating list `TransferState`.
+   */
+  loadFullBairros(): Promise<BairroGuide[]> {
+    return this.store.loadFullList();
   }
 
   loadBySlug(slug: string): Promise<BairroGuide | undefined> {
@@ -104,6 +115,6 @@ export class BairrosService {
     if (this.store.hasCachedDetail(normalized)) {
       return this.store.getBySlug(normalized);
     }
-    return this.store.getBySlug(normalized) ?? getBairroBySlug(normalized);
+    return getBairroBySlug(normalized);
   }
 }
