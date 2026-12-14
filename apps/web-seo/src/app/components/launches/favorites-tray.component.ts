@@ -20,7 +20,7 @@ import {
   ConsentService,
   FavoritesService,
   LancamentosService,
-  type Lancamento,
+  type LancamentoListSummary,
   UtmService,
   formatPriceOrConsult,
 } from '../../core';
@@ -596,7 +596,7 @@ export class FavoritesTrayComponent {
   private readonly removeLaunchButtons =
     viewChildren<ElementRef<HTMLButtonElement>>('removeLaunchButton');
 
-  readonly savedLaunches = computed<Lancamento[]>(() => {
+  readonly savedLaunches = computed<LancamentoListSummary[]>(() => {
     const favorites = this.favoritesService.favorites();
     if (favorites.length === 0) {
       return [];
@@ -606,7 +606,7 @@ export class FavoritesTrayComponent {
       this.lancamentosService.lancamentos().map((launch) => [launch.slug, launch]),
     );
 
-    const matched: Lancamento[] = [];
+    const matched: LancamentoListSummary[] = [];
     for (const slug of favorites) {
       const launch = bySlug.get(slug);
       if (launch) {

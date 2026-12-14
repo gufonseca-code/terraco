@@ -410,9 +410,10 @@ export class M3SearchBarComponent {
     }
 
     const loadedGuides = this.bairrosService.bairros();
-    const guides = (loadedGuides.length > 0 ? loadedGuides : BAIRROS_BH).filter(
-      (guide) => guide.published !== false,
-    );
+    const guides =
+      loadedGuides.length > 0
+        ? loadedGuides
+        : BAIRROS_BH.filter((guide) => guide.published !== false);
 
     for (const guide of guides) {
       const name = guide.nome.trim();

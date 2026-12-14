@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BAIRROS_BH, type BairroGuide } from '../../core/bairros.data';
+import { BAIRROS_BH, type BairroListSummary } from '../../core/bairros.data';
 import { BairrosService } from '../../core/bairros.service';
 import {
   ANY_REGION_OPTION,
@@ -9,7 +9,7 @@ import {
 } from '../../core/filter-taxonomy';
 import { LancamentosService } from '../../core/lancamentos.service';
 import {
-  type Lancamento,
+  type LancamentoListSummary,
   OBJETIVO_OPTIONS,
   type ObjetivoOption,
   filterLancamentos,
@@ -18,7 +18,7 @@ import {
 import { SectionHandoffComponent } from '../shared/section-handoff.component';
 
 interface GuidedMatchPreview {
-  readonly item: Lancamento;
+  readonly item: LancamentoListSummary;
   readonly reason: string;
   readonly priceLabel: string | null;
 }
@@ -262,11 +262,12 @@ export class GuidedDiscoveryComponent {
     ...this.lancamentosService.quickNeighborhoods(),
     ANY_REGION_OPTION,
   ]);
-  readonly neighborhoodGuides = computed<readonly BairroGuide[]>(() => {
+  readonly neighborhoodGuides = computed<readonly BairroListSummary[]>(() => {
     const loaded = this.bairrosService.bairros();
-    const source = loaded.length > 0 ? loaded : BAIRROS_BH;
-    return source
-      .filter((bairro) => bairro.published !== false)
+    if (loaded.length > 0) {
+      return loaded;
+    }
+    return BAIRROS_BH.filter((bairro) => bairro.published !== false)
       .slice()
       .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
   });
@@ -378,7 +379,10 @@ export class GuidedDiscoveryComponent {
     this.regiao.set(null);
   }
 
-  private buildMatchReason(item: Lancamento, selectedObjetivo: ObjetivoOption | null): string {
+  private buildMatchReason(
+    item: LancamentoListSummary,
+    selectedObjetivo: ObjetivoOption | null,
+  ): string {
     const specs = `${item.quartos} · ${item.metragem}`;
     const entrega = item.entrega?.trim() ? ` · entrega ${item.entrega.trim()}` : '';
 
