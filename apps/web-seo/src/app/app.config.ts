@@ -17,7 +17,11 @@ import {
   withPreloading,
   withViewTransitions,
 } from '@angular/router';
-import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
+import {
+  provideClientHydration,
+  withEventReplay,
+  withIncrementalHydration,
+} from '@angular/platform-browser';
 import { IMAGE_LOADER, type ImageLoaderConfig } from '@angular/common';
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { routes } from './app.routes';
@@ -100,7 +104,7 @@ export const appConfig: ApplicationConfig = {
         inject(NavigationErrorService).report(error.url, error.error);
       }),
     ),
-    provideClientHydration(withEventReplay()),
+    provideClientHydration(withEventReplay(), withIncrementalHydration()),
     provideHttpClient(withFetch()),
     {
       provide: IMAGE_LOADER,

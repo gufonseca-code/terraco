@@ -17,6 +17,7 @@ export interface JourneyDestination {
 @Component({
   selector: 'app-next-journey',
   imports: [RouterLink],
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (destinations().length > 0) {

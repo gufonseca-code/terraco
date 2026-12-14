@@ -107,7 +107,12 @@ describe('HomePageComponent anchor wrappers', () => {
       expect(wrapper.classList.contains(scrollMt)).toBe(true);
       expect(wrapper.getAttribute('aria-hidden')).toBeNull();
       const placeholderSection = wrapper.querySelector('section');
-      expect(placeholderSection?.getAttribute('aria-hidden')).toBe('true');
+      expect(placeholderSection).not.toBeNull();
+      expect(placeholderSection?.getAttribute('aria-hidden')).toBeNull();
+      expect(placeholderSection?.getAttribute('aria-labelledby')).toBeTruthy();
+      const placeholderHeading = placeholderSection?.querySelector('h2');
+      expect(placeholderHeading?.textContent?.trim().length).toBeGreaterThan(0);
+      expect(placeholderHeading?.getAttribute('style')).toBeNull();
     }
 
     const deferBlocks = await fixture.getDeferBlocks();
@@ -143,6 +148,8 @@ describe('HomePageComponent anchor wrappers', () => {
     heroLink.click();
     expect(navigateSpy).not.toHaveBeenCalled();
     expect(featuredScrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(featuredWrapper.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(featuredWrapper);
 
     const deferBlocks = await fixture.getDeferBlocks();
     await deferBlocks[0].render(DeferBlockState.Complete);
@@ -153,12 +160,16 @@ describe('HomePageComponent anchor wrappers', () => {
     expect(guidedLink).not.toBeNull();
     guidedLink.click();
     expect(guidedScrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(guidedWrapper.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(guidedWrapper);
 
     reducedMotionMatches = true;
     const conciergeLink = host.querySelector('a[href="#como-funciona"]') as HTMLAnchorElement;
     expect(conciergeLink).not.toBeNull();
     conciergeLink.click();
     expect(conciergeScrollSpy).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' });
+    expect(conciergeWrapper.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(conciergeWrapper);
   });
 
   it('links homepage neighborhood shortcut pills to /lancamentos?bairro=<bairro> instead of ?q=', () => {

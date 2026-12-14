@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  AnchorNavigationService,
   BairrosService,
   LancamentosService,
   UtmService,
@@ -759,13 +760,28 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
       >
         <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-16 lg:px-8">
           <div id="plantas" class="scroll-mt-36">
-            @defer (on viewport; when forceHydrateFloorPlans(); prefetch on idle) {
+            @defer (
+              on immediate;
+              hydrate on viewport;
+              hydrate on interaction;
+              hydrate when forceHydrateFloorPlans();
+              prefetch on idle
+            ) {
               <app-launch-floor-plans [item]="item()" />
             } @placeholder {
-              <div
-                aria-hidden="true"
-                [class]="item().plantas?.length ? 'min-h-[1120px] lg:min-h-[930px]' : 'min-h-0'"
-              ></div>
+              @if (item().plantas?.length) {
+                <section
+                  aria-labelledby="floor-plans-placeholder-heading"
+                  class="min-h-[1120px] lg:min-h-[930px]"
+                >
+                  <h2
+                    id="floor-plans-placeholder-heading"
+                    class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
+                  >
+                    Plantas e tipologias
+                  </h2>
+                </section>
+              }
             }
           </div>
 
@@ -898,14 +914,21 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                 </section>
               }
 
-              @defer (on viewport; prefetch on idle) {
+              @defer (on immediate; hydrate on viewport; hydrate on interaction; prefetch on idle) {
                 <app-launch-simulator [item]="item()" />
               } @placeholder {
-                <div
+                <section
                   id="simulador"
-                  aria-hidden="true"
+                  aria-labelledby="simulator-placeholder-heading"
                   class="min-h-[420px] border-t border-border-subtle pt-10 scroll-mt-36"
-                ></div>
+                >
+                  <h2
+                    id="simulator-placeholder-heading"
+                    class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
+                  >
+                    Simule entrada e parcela
+                  </h2>
+                </section>
               }
 
               @if (item().avisosLegais?.length) {
@@ -1147,7 +1170,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
         </div>
       </section>
 
-      @defer (on viewport; prefetch on idle) {
+      @defer (on immediate; hydrate on viewport; hydrate on interaction; prefetch on idle) {
         <app-next-journey
           heading="Continue sua pesquisa"
           subtitle="Explore o guia do bairro, compare outros empreendimentos ou filtre pelo seu momento."
@@ -1155,7 +1178,19 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
           [destinations]="nextDestinations()"
         />
       } @placeholder {
-        <div aria-hidden="true" class="min-h-[260px] border-t border-border-subtle bg-canvas"></div>
+        <section
+          aria-labelledby="launch-next-journey-placeholder-heading"
+          class="min-h-[260px] border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-24"
+        >
+          <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <h2
+              id="launch-next-journey-placeholder-heading"
+              class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
+            >
+              Continue sua pesquisa
+            </h2>
+          </div>
+        </section>
       }
 
       @defer (when lightboxOpen()) {
@@ -1173,6 +1208,7 @@ export class PrimeViewLandingComponent {
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly anchorNavigation = inject(AnchorNavigationService);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly utmService = inject(UtmService);
@@ -1602,21 +1638,19 @@ export class PrimeViewLandingComponent {
     this.ignoreScrollSpyUntil = now() + SCROLL_SETTLE_MAX_WAIT_MS;
 
     const win = this.document.defaultView;
-    const reducedMotion = Boolean(win?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
-    const scrollToTarget = (smooth: boolean): number => {
-      const freshTarget = this.getTrackedSectionElement(sectionId);
-      if (!freshTarget || !win) return DEFAULT_STICKY_SCROLL_OFFSET_PX;
+    const scrollToTarget = (smooth: boolean, focus: boolean): number => {
       const stickyOffset = this.getStickyScrollOffset();
-      const top = freshTarget.getBoundingClientRect().top + win.scrollY - stickyOffset;
-      win.scrollTo({
-        top: Math.max(0, top),
-        behavior: smooth && !reducedMotion ? 'smooth' : 'auto',
+      this.anchorNavigation.scrollToAnchor(sectionId, {
+        root: this.landingRoot()?.nativeElement,
+        offsetPx: stickyOffset,
+        behavior: smooth ? undefined : 'auto',
+        focus,
       });
       return stickyOffset;
     };
 
-    scrollToTarget(true);
+    scrollToTarget(true, true);
     this.clearPendingScrollAlignment();
 
     if (!win) {
@@ -1680,7 +1714,7 @@ export class PrimeViewLandingComponent {
         const currentTop = freshTarget.getBoundingClientRect().top;
         if (Math.abs(currentTop - stickyOffset) > SCROLL_ALIGN_TOLERANCE_PX) {
           this.ignoreScrollSpyUntil = now() + 80;
-          scrollToTarget(false);
+          scrollToTarget(false, false);
         } else {
           this.ignoreScrollSpyUntil = 0;
         }

@@ -337,6 +337,8 @@ describe('PrimeViewLandingComponent', () => {
       top: 1200 - (128 + 16),
       behavior: 'smooth',
     });
+    expect(plantasEl.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(plantasEl);
   });
 
   it('uses auto scrolling when prefers-reduced-motion is enabled', async () => {
