@@ -1,40 +1,197 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { BAIRROS_BH, BairrosService } from '../../core';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
+import { vi } from 'vitest';
+import { BAIRROS_BH, BairrosService, LANCAMENTOS, LancamentosService } from '../../core';
 import { LaunchExplorerComponent } from './launch-explorer.component';
 
 describe('LaunchExplorerComponent', () => {
   let fixture: ComponentFixture<LaunchExplorerComponent>;
   let component: LaunchExplorerComponent;
   let bairrosService: BairrosService;
+  let lancamentosService: LancamentosService;
+  let router: Router;
+  let queryParamMap$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
   beforeEach(() => {
+    queryParamMap$ = new BehaviorSubject(convertToParamMap({}));
+    const activatedRouteStub = {
+      queryParamMap: queryParamMap$.asObservable(),
+      get snapshot() {
+        return { queryParamMap: queryParamMap$.value };
+      },
+    };
+
     TestBed.configureTestingModule({
       imports: [LaunchExplorerComponent],
-      providers: [provideZonelessChangeDetection(), provideRouter([])],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: activatedRouteStub },
+      ],
     });
+
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockImplementation(async (_commands, extras) => {
+      const current: Record<string, string> = {};
+      for (const key of queryParamMap$.value.keys) {
+        const val = queryParamMap$.value.get(key);
+        if (val !== null) {
+          current[key] = val;
+        }
+      }
+      const nextParams = extras?.queryParams ?? {};
+      for (const [key, val] of Object.entries(nextParams)) {
+        if (val === null || val === undefined || val === '') {
+          delete current[key];
+        } else {
+          current[key] = String(val);
+        }
+      }
+      queryParamMap$.next(convertToParamMap(current));
+      return true;
+    });
+
     bairrosService = TestBed.inject(BairrosService);
+    lancamentosService = TestBed.inject(LancamentosService);
+    lancamentosService.lancamentos.set([...LANCAMENTOS]);
+    bairrosService.bairros.set([...BAIRROS_BH]);
+
     fixture = TestBed.createComponent(LaunchExplorerComponent);
     component = fixture.componentInstance;
   });
 
-  it('updates search query and active state on search input change', async () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('updates search query and active state on search input change and debounces URL sync with replaceUrl', async () => {
     await fixture.whenStable();
     expect(component.hasActiveFilters()).toBe(false);
 
+    vi.useFakeTimers();
     component.onSearchInputChange('Estoril');
-    await fixture.whenStable();
+    fixture.detectChanges();
 
     expect(component.searchInput()).toBe('Estoril');
     expect(component.searchQuery()).toBe('Estoril');
     expect(component.hasActiveFilters()).toBe(true);
+    expect(queryParamMap$.value.get('q')).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(220);
+    fixture.detectChanges();
+
+    expect(queryParamMap$.value.get('q')).toBe('Estoril');
+    expect(router.navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({
+        queryParams: expect.objectContaining({ q: 'Estoril' }),
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      }),
+    );
   });
 
-  it('resets all filters when clearFilters is called', async () => {
+  it('preserves typed search text in input, signal, and URL across typology, neighborhood, and objective updates', async () => {
     await fixture.whenStable();
-    component.onSearchInputChange('Estoril');
+
+    component.onSearchInputChange('Prime');
     component.selectTipologia('2 quartos');
+    await fixture.whenStable();
+
+    expect(component.searchInput()).toBe('Prime');
+    expect(component.searchQuery()).toBe('Prime');
+    expect(component.tipologiaFilter()).toBe('2 quartos');
+    expect(queryParamMap$.value.get('q')).toBe('Prime');
+    expect(queryParamMap$.value.get('tipologia')).toBe('2 quartos');
+
+    component.selectNeighborhood('Estoril');
+    await fixture.whenStable();
+
+    expect(component.searchInput()).toBe('Prime');
+    expect(component.searchQuery()).toBe('Prime');
+    expect(component.bairroFilter()).toBe('Estoril');
+    expect(queryParamMap$.value.get('q')).toBe('Prime');
+    expect(queryParamMap$.value.get('bairro')).toBe('Estoril');
+    expect(component.filteredLancamentos().map((l) => l.slug)).toEqual(['prime-view']);
+    expect(component.matchedBairroGuide()?.slug).toBe('estoril');
+
+    queryParamMap$.next(
+      convertToParamMap({
+        q: 'Prime',
+        bairro: 'Estoril',
+        tipologia: '2 quartos',
+        objetivo: 'Morar',
+      }),
+    );
+    await fixture.whenStable();
+
+    component.clearObjetivo();
+    await fixture.whenStable();
+
+    expect(component.searchInput()).toBe('Prime');
+    expect(component.searchQuery()).toBe('Prime');
+    expect(component.objetivoFilter()).toBeNull();
+    expect(queryParamMap$.value.get('q')).toBe('Prime');
+    expect(queryParamMap$.value.get('objetivo')).toBeNull();
+  });
+
+  it('clears only search text when clicking inline Limpar busca while keeping active filters', async () => {
+    queryParamMap$.next(
+      convertToParamMap({
+        q: 'Prime',
+        bairro: 'Estoril',
+        tipologia: '2 quartos',
+        objetivo: 'Morar',
+      }),
+    );
+    await fixture.whenStable();
+
+    const clearSearchButton = fixture.nativeElement.querySelector(
+      'button[aria-label="Limpar busca"]',
+    ) as HTMLButtonElement | null;
+    expect(clearSearchButton).not.toBeNull();
+    clearSearchButton?.click();
+    await fixture.whenStable();
+
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(component.bairroFilter()).toBe('Estoril');
+    expect(component.tipologiaFilter()).toBe('2 quartos');
+    expect(component.objetivoFilter()).toBe('Morar');
+    expect(queryParamMap$.value.get('bairro')).toBe('Estoril');
+    expect(queryParamMap$.value.get('tipologia')).toBe('2 quartos');
+    expect(queryParamMap$.value.get('objetivo')).toBe('Morar');
+    expect(component.hasActiveFilters()).toBe(true);
+  });
+
+  it('clears only bairroFilter when selecting Todos os bairros without clearing typed search text', async () => {
+    queryParamMap$.next(convertToParamMap({ q: 'Prime', bairro: 'Estoril' }));
+    await fixture.whenStable();
+
+    component.selectNeighborhoodOption('Todos');
+    await fixture.whenStable();
+
+    expect(component.bairroFilter()).toBe('Todos');
+    expect(component.hasActiveNeighborhood()).toBe(false);
+    expect(queryParamMap$.value.get('bairro')).toBeNull();
+    expect(component.searchInput()).toBe('Prime');
+    expect(component.searchQuery()).toBe('Prime');
+    expect(queryParamMap$.value.get('q')).toBe('Prime');
+  });
+
+  it('resets all filters and query params when clearFilters is called', async () => {
+    queryParamMap$.next(
+      convertToParamMap({
+        q: 'Prime',
+        bairro: 'Estoril',
+        tipologia: '2 quartos',
+        objetivo: 'Investir',
+      }),
+    );
     await fixture.whenStable();
 
     expect(component.hasActiveFilters()).toBe(true);
@@ -44,8 +201,112 @@ describe('LaunchExplorerComponent', () => {
 
     expect(component.searchInput()).toBe('');
     expect(component.searchQuery()).toBe('');
+    expect(component.bairroFilter()).toBe('Todos');
     expect(component.tipologiaFilter()).toBe('Todas');
+    expect(component.objetivoFilter()).toBeNull();
     expect(component.hasActiveFilters()).toBe(false);
+    expect(queryParamMap$.value.keys).toEqual([]);
+  });
+
+  it('supports inbound ?bairro= links independently of ?q=', async () => {
+    queryParamMap$.next(convertToParamMap({ bairro: 'Estoril' }));
+    await fixture.whenStable();
+
+    expect(component.bairroFilter()).toBe('Estoril');
+    expect(component.searchQuery()).toBe('');
+    expect(component.searchInput()).toBe('');
+    expect(component.hasActiveNeighborhood()).toBe(true);
+    expect(component.selectedNeighborhoodLabel()).toBe('Bairro: Estoril');
+    expect(component.matchedBairroGuide()?.slug).toBe('estoril');
+    expect(component.filteredLancamentos().every((item) => item.bairro === 'Estoril')).toBe(true);
+  });
+
+  it('restores focus to trigger button after selecting neighborhood or tipologia with keyboard', async () => {
+    await fixture.whenStable();
+
+    const bairroTrigger = fixture.nativeElement.querySelector(
+      'button[aria-controls="bairro-filter-listbox"]',
+    ) as HTMLButtonElement;
+    const tipologiaTrigger = fixture.nativeElement.querySelector(
+      'button[aria-controls="tipologia-filter-listbox"]',
+    ) as HTMLButtonElement;
+
+    bairroTrigger.focus();
+    bairroTrigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await fixture.whenStable();
+
+    const bairroListbox = fixture.nativeElement.querySelector(
+      '#bairro-filter-listbox',
+    ) as HTMLElement;
+    expect(bairroListbox).not.toBeNull();
+
+    bairroListbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    bairroListbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await fixture.whenStable();
+
+    expect(component.neighborhoodMenuOpen()).toBe(false);
+    expect(document.activeElement).toBe(bairroTrigger);
+
+    tipologiaTrigger.focus();
+    tipologiaTrigger.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    );
+    await fixture.whenStable();
+
+    const tipologiaListbox = fixture.nativeElement.querySelector(
+      '#tipologia-filter-listbox',
+    ) as HTMLElement;
+    expect(tipologiaListbox).not.toBeNull();
+
+    tipologiaListbox.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    );
+    tipologiaListbox.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    await fixture.whenStable();
+
+    expect(component.tipologiaMenuOpen()).toBe(false);
+    expect(document.activeElement).toBe(tipologiaTrigger);
+  });
+
+  it('invokes dropdown option selection handler once per mouse click', async () => {
+    await fixture.whenStable();
+
+    const bairroSpy = vi.spyOn(component, 'selectNeighborhoodOption');
+    const tipologiaSpy = vi.spyOn(component, 'selectTipologiaOption');
+
+    const bairroTrigger = fixture.nativeElement.querySelector(
+      'button[aria-controls="bairro-filter-listbox"]',
+    ) as HTMLButtonElement;
+    bairroTrigger.click();
+    await fixture.whenStable();
+
+    const estorilOption = Array.from(
+      fixture.nativeElement.querySelectorAll('#bairro-filter-listbox li[role="option"]'),
+    ).find((el) => (el as HTMLElement).textContent?.includes('Estoril')) as HTMLElement;
+    expect(estorilOption).toBeTruthy();
+    estorilOption.click();
+    await fixture.whenStable();
+
+    expect(bairroSpy).toHaveBeenCalledTimes(1);
+    expect(bairroSpy).toHaveBeenCalledWith('Estoril');
+    expect(document.activeElement).toBe(bairroTrigger);
+
+    const tipologiaTrigger = fixture.nativeElement.querySelector(
+      'button[aria-controls="tipologia-filter-listbox"]',
+    ) as HTMLButtonElement;
+    tipologiaTrigger.click();
+    await fixture.whenStable();
+
+    const twoBedOption = Array.from(
+      fixture.nativeElement.querySelectorAll('#tipologia-filter-listbox li[role="option"]'),
+    ).find((el) => (el as HTMLElement).textContent?.includes('2 quartos')) as HTMLElement;
+    expect(twoBedOption).toBeTruthy();
+    twoBedOption.click();
+    await fixture.whenStable();
+
+    expect(tipologiaSpy).toHaveBeenCalledTimes(1);
+    expect(tipologiaSpy).toHaveBeenCalledWith('2 quartos');
+    expect(document.activeElement).toBe(tipologiaTrigger);
   });
 
   it.each(['santa efigenia', 'Santa Efigênia', 'santa-efigenia'])(
