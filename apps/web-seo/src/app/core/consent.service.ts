@@ -8,9 +8,13 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 
 export const CONSENT_STORAGE_KEY = 'terraco-consent';
 export const CONSENT_DISMISSED_SESSION_KEY = 'terraco-consent-dismissed';
+const PRIVACY_ROUTE_PATH = '/privacidade';
 
 export type ConsentStatus = 'pending' | 'accepted' | 'declined';
 export type PersistedConsentChoice = 'accepted' | 'declined';
@@ -25,8 +29,10 @@ export interface StoredConsent {
 export class ConsentService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router, { optional: true });
   private readonly isBrowser = isPlatformBrowser(this.platformId);
   private triggerElement: HTMLElement | null = null;
+  private hasSyncedFromStorage = false;
 
   /** Current LGPD measurement/marketing consent state. */
   readonly status = signal<ConsentStatus>('pending');
@@ -51,6 +57,21 @@ export class ConsentService {
     afterNextRender(() => {
       this.syncFromStorage();
     });
+
+    this.router?.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((event) => {
+        if (this.isPrivacyRoute(event.urlAfterRedirects)) {
+          this.closeBanner();
+        } else if (this.hasSyncedFromStorage && this.status() === 'pending' && !this.bannerOpen()) {
+          this.triggerElement = null;
+          this.bannerOpenSource.set('auto');
+          this.bannerOpen.set(true);
+        }
+      });
 
     const handleStorage = (event: StorageEvent): void => {
       if (event.key === null || event.key === CONSENT_STORAGE_KEY) {
@@ -80,12 +101,19 @@ export class ConsentService {
     this.bannerOpen.set(false);
   }
 
-  /** Closes the banner for the current browser session without changing an already-saved choice. */
+  /** Persists refusal on first-visit dismissal while preserving an already-saved choice. */
   dismiss(): void {
     if (this.status() === 'pending') {
-      this.persistSessionDismissal();
+      this.persistChoice('declined');
+      this.clearSessionDismissal();
       this.status.set('declined');
     }
+    this.bannerOpen.set(false);
+  }
+
+  /** Closes the banner without changing consent status, storage, or restoring trigger focus. */
+  closeBanner(): void {
+    this.triggerElement = null;
     this.bannerOpen.set(false);
   }
 
@@ -105,43 +133,23 @@ export class ConsentService {
   }
 
   private syncFromStorage(): void {
+    this.hasSyncedFromStorage = true;
     const stored = this.readStoredConsent();
     if (stored) {
       this.status.set(stored.choice);
-      this.bannerOpen.set(false);
-    } else if (this.isDismissedForSession()) {
-      this.status.set('declined');
       this.bannerOpen.set(false);
     } else {
       this.status.set('pending');
       this.triggerElement = null;
       this.bannerOpenSource.set('auto');
-      this.bannerOpen.set(true);
+      this.bannerOpen.set(!this.isPrivacyRoute());
     }
   }
 
-  private isDismissedForSession(): boolean {
-    if (!this.isBrowser) {
-      return false;
-    }
-
-    try {
-      return window.sessionStorage.getItem(CONSENT_DISMISSED_SESSION_KEY) === '1';
-    } catch {
-      return false;
-    }
-  }
-
-  private persistSessionDismissal(): void {
-    if (!this.isBrowser) {
-      return;
-    }
-
-    try {
-      window.sessionStorage.setItem(CONSENT_DISMISSED_SESSION_KEY, '1');
-    } catch {
-      // Ignore storage quota or private-mode write errors
-    }
+  private isPrivacyRoute(url?: string): boolean {
+    const rawUrl = url ?? this.router?.url ?? (this.isBrowser ? window.location.pathname : '');
+    const path = rawUrl.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
+    return path === PRIVACY_ROUTE_PATH;
   }
 
   private clearSessionDismissal(): void {
