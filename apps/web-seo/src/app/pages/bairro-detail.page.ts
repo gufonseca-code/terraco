@@ -284,7 +284,7 @@ function buildBairroJsonLd(
                         [alt]="media.alt"
                         fill
                         priority
-                        sizes="(max-width: 1280px) 100vw, 1216px"
+                        sizes="100vw"
                         class="h-full w-full object-cover object-center"
                       />
                     </div>
