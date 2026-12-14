@@ -140,6 +140,7 @@ export interface Lancamento {
   precoAPartirDe?: number;
   entradaMinima?: number;
   precoMetroQuadrado?: string;
+  precoObservacao?: string;
   entrega?: string;
   resumo: string;
   corCapa: 'moss' | 'ipe' | 'guava';
@@ -1507,9 +1508,10 @@ export const LANCAMENTOS: Lancamento[] = [
     vagas: '12 carro e 18 moto (opcionais)',
     precoAPartirDe: 298000,
     entradaMinima: 89400,
-    precoMetroQuadrado: 'A partir de R$ 10.000/m²',
+    precoMetroQuadrado: 'R$ 10.456/m²',
+    precoObservacao: 'Valor de referência do book. Sujeito a alteração',
     resumo:
-      'Empreendimento boutique em esquina estratégica do Prado (Rua Brumadinho, 165 com Rua Chapecó), a 3,9 km da Praça Sete. Reúne 31 studios compactos de 28,11 a ~29 m² em 5 variações ilustrativas de layout, com rooftop de convivência, academia, espaço gourmet e lavanderia compartilhada, elevador e condomínio econômico. Comercializado em pré-lançamento a preço de custo, direto com a incorporadora, com valor promocional a partir de R$ 10.000/m² (tabela de referência inicial em R$ 10.630/m²).',
+      'Empreendimento boutique em esquina estratégica do Prado (Rua Brumadinho, 165 com Rua Chapecó), a 3,9 km da Praça Sete. Reúne 31 studios compactos de 28,11 a ~29 m² em 5 variações ilustrativas de layout, com rooftop de convivência, academia, espaço gourmet e lavanderia compartilhada, elevador e condomínio econômico. Comercializado em pré-lançamento a preço de custo, direto com a incorporadora, com valor de referência de R$ 10.456/m².',
     corCapa: 'moss',
     imagem: '/images/lancamentos/brumadinho-165/cover.webp',
     imagemWidth: 800,
@@ -1517,7 +1519,7 @@ export const LANCAMENTOS: Lancamento[] = [
     imagemAlt:
       'Fachada contemporânea do Brumadinho 165 na esquina da Rua Brumadinho com Rua Chapecó, no Prado, Belo Horizonte',
     diferenciais: [
-      'Pré-lançamento a preço de custo a partir de R$ 10.000/m² (tabela de referência inicial em R$ 10.630/m²), com compra direta em 36 ou 40 meses',
+      'Pré-lançamento a preço de custo a partir de R$ 10.456/m² (valor de referência do book, sujeito a alteração), com compra direta em 36 ou 40 meses',
       '31 studios exclusivos de 28,11 a ~29 m² (média comercial de 28,5 m²) com 5 variações ilustrativas de layout e aproveitamento inteligente',
       'Rooftop de convivência e lazer ao ar livre com academia, espaço gourmet com bancada e churrasqueira, lavanderia compartilhada e sanitários comuns',
       'Elevador, escada enclausurada e condomínio econômico pela escala enxuta do edifício em lote de esquina',
@@ -1598,7 +1600,7 @@ export const LANCAMENTOS: Lancamento[] = [
       { local: 'VerdeMar', tempo: 'Entorno próximo' },
     ],
     condicoesEspeciais: [
-      'Pré-lançamento a preço de custo a partir de R$ 10.000/m² (tabela de referência inicial do estudo em R$ 10.630/m²)',
+      'Pré-lançamento a preço de custo com valor de referência de R$ 10.456/m² (sujeito a alteração conforme tabela do book)',
       'Compra direta com a incorporadora: sinal de 30% dividido em 3 parcelas iguais sem correção',
       'Saldo de 70% em 36 ou 40 meses: opção em mensais iguais (70%) ou híbrida (40% mensais + 2 anuais de 10% + 10% nas chaves)',
       'Sem juros remuneratórios no fluxo direto; correção monetária simulada pelo INCC (cenários de 0% nominal e 5% a.a. ilustrativo)',
@@ -1668,7 +1670,7 @@ export const LANCAMENTOS: Lancamento[] = [
         nome: 'Brumadinho 165',
         bairro: 'Prado',
         areaReferencia: '28,11 m² (ref.)',
-        precoMetroQuadrado: 'R$ 10.000 a R$ 10.630/m²',
+        precoMetroQuadrado: 'R$ 10.456/m²',
         detalhe: 'Pré-lançamento a preço de custo (sem vaga) · base 1,00×',
         destaque: true,
       },

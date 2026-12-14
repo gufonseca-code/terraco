@@ -394,7 +394,10 @@ test.describe("Instant navigation", () => {
           page.getByRole("heading", { level: 1, name: "Brumadinho 165" })
         ).toBeVisible();
         await expect(page.getByText("Pré-lançamento", { exact: true }).first()).toBeVisible();
-        await expect(page.getByText("A partir de R$ 10.000/m²").first()).toBeVisible();
+        await expect(page.getByText("R$ 10.456/m²").first()).toBeVisible();
+        await expect(
+          page.getByText("Valor de referência do book. Sujeito a alteração").first()
+        ).toBeVisible();
         await expect(page.getByText("R$ 298.000").first()).toBeVisible();
         await expect(page.getByText("Por que o Prado sustenta demanda real")).toBeVisible();
         await expect(page.getByText("Referência de valor em BH")).toBeVisible();

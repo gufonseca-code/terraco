@@ -241,6 +241,7 @@ function buildLaunchDocument(raw, index, mediaEntry, manifestIndex, useStorageUr
     precoAPartirDe: typeof raw.precoAPartirDe === 'number' ? raw.precoAPartirDe : undefined,
     entradaMinima: typeof raw.entradaMinima === 'number' ? raw.entradaMinima : undefined,
     precoMetroQuadrado: raw.precoMetroQuadrado,
+    precoObservacao: raw.precoObservacao,
     entrega: raw.entrega,
     resumo: raw.resumo,
     corCapa: raw.corCapa,

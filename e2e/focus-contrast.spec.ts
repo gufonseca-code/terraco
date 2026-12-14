@@ -65,17 +65,18 @@ test.describe("Semantic focus and non-text contrast accessibility", () => {
       .first();
     await expect(activeOption).toBeVisible();
 
+    // Wait for the active option's 150ms transition-colors animation to settle from transparent.
     await expect
       .poll(async () => {
         return activeOption.evaluate((el) => {
           const style = getComputedStyle(el);
-          const hasRunningTransitions = el
+          const runningTransitions = el
             .getAnimations({ subtree: true })
-            .some((animation) => animation.playState === "running");
+            .some((anim) => anim.playState === "running");
           return (
-            !hasRunningTransitions &&
-            style.borderTopColor.startsWith("rgb(") &&
-            style.backgroundColor.startsWith("rgb(")
+            !runningTransitions &&
+            !style.borderTopColor.startsWith("rgba(") &&
+            !style.backgroundColor.startsWith("rgba(")
           );
         });
       })
