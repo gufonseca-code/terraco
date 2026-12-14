@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   afterRenderEffect,
   computed,
@@ -19,7 +20,7 @@ import { ConsentService } from '../../core/consent.service';
   },
   template: `
     @if (consentService.bannerOpen()) {
-      <div class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4">
+      <div #bannerContainer class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4">
         <section
           #bannerRef
           role="region"
@@ -165,14 +166,48 @@ import { ConsentService } from '../../core/consent.service';
 })
 export class ConsentBannerComponent {
   protected readonly consentService = inject(ConsentService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly isAccepted = computed(() => this.consentService.status() === 'accepted');
   protected readonly isDeclined = computed(() => this.consentService.status() === 'declined');
   protected readonly isReopened = computed(() => this.consentService.status() !== 'pending');
+  private readonly bannerContainerRef = viewChild<ElementRef<HTMLElement>>('bannerContainer');
   private readonly bannerRef = viewChild<ElementRef<HTMLElement>>('bannerRef');
   private wasOpen = false;
   private lastFocusRequestId = 0;
 
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.clearBannerHeightVar();
+    });
+
+    afterRenderEffect((onCleanup) => {
+      const isOpen = this.consentService.bannerOpen();
+      const container = this.bannerContainerRef()?.nativeElement;
+
+      if (!isOpen || !container) {
+        this.clearBannerHeightVar();
+        return;
+      }
+
+      const updateHeight = (): void => {
+        const height = Math.ceil(container.getBoundingClientRect().height);
+        if (height > 0 && typeof document !== 'undefined') {
+          document.documentElement.style.setProperty(
+            '--terraco-consent-banner-height',
+            `${height}px`,
+          );
+        }
+      };
+
+      updateHeight();
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const observer = new ResizeObserver(updateHeight);
+        observer.observe(container);
+        onCleanup(() => observer.disconnect());
+      }
+    });
+
     afterRenderEffect(() => {
       const isOpen = this.consentService.bannerOpen();
       const openSource = this.consentService.bannerOpenSource();
@@ -214,6 +249,12 @@ export class ConsentBannerComponent {
   protected onDocumentEscape(): void {
     if (this.consentService.bannerOpen()) {
       this.onDismiss();
+    }
+  }
+
+  private clearBannerHeightVar(): void {
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.removeProperty('--terraco-consent-banner-height');
     }
   }
 }

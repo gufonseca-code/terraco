@@ -62,6 +62,21 @@ export class FavoritesService {
     window.dispatchEvent(new Event(FAVORITES_EVENT));
   }
 
+  clearAll(): void {
+    if (!this.isBrowser) {
+      return;
+    }
+
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+    } catch {
+      // Ignore storage quota or private-mode write errors
+    }
+
+    this.favorites.set([]);
+    window.dispatchEvent(new Event(FAVORITES_EVENT));
+  }
+
   private readSnapshot(): string[] {
     if (!this.isBrowser) {
       return [];
