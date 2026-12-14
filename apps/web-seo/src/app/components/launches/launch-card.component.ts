@@ -61,7 +61,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
       >
         <a
           [routerLink]="['/lancamentos', item.slug]"
-          class="relative z-[1] block h-full w-full overflow-hidden rounded-[20px]"
+          class="terraco-focus-inset relative z-[1] block h-full w-full overflow-hidden rounded-[20px]"
           [attr.aria-label]="'Conhecer ' + item.nome"
         >
           <img
