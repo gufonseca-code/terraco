@@ -63,8 +63,7 @@
             "externalDependencies": [
               "firebase-admin",
               "firebase-admin/app",
-              "firebase-admin/firestore",
-              "google-auth-library"
+              "firebase-admin/firestore"
             ],
             "security": {
               "allowedHosts": [

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postcss, { type AtRule, type Declaration, type Rule } from 'postcss';
 
-function resolveRepoPaths(): { stylesPath: string; tokensPath: string } {
+function resolveRepoPaths(): { stylesPath: string; tokensPath: string; tokensJsonPath: string } {
   const cwd = process.cwd();
   const inWebSeo = existsSync(resolve(cwd, 'src/styles.css'));
   const webSeoRoot = inWebSeo ? cwd : resolve(cwd, 'apps/web-seo');
@@ -11,6 +11,7 @@ function resolveRepoPaths(): { stylesPath: string; tokensPath: string } {
   return {
     stylesPath: resolve(webSeoRoot, 'src/styles.css'),
     tokensPath: resolve(repoRoot, 'branding/tokens.css'),
+    tokensJsonPath: resolve(repoRoot, 'branding/tokens.json'),
   };
 }
 
@@ -152,7 +153,7 @@ describe('global CSS skeleton layers, motion tokens, and reduced-motion icon tra
       '.terraco-m3-burger-line',
       '.terraco-m3-accordion-chevron',
     ];
-    const decorativeSelectors = ['.terraco-btn', '.terraco-card', '.terraco-m3-chip'];
+    const decorativeSelectors = ['.terraco-btn', '.terraco-journey-card', '.terraco-m3-chip'];
 
     const reducedMotionBlocks: AtRule[] = [];
     stylesRoot.walkAtRules('media', (atRule) => {
@@ -205,5 +206,173 @@ describe('global CSS skeleton layers, motion tokens, and reduced-motion icon tra
       }
       expect(hasTransformNone).toBe(true);
     }
+  });
+
+  it('defines shared reflow and fluid text primitives in @layer components', () => {
+    const componentLayerRules = new Map<string, Rule>();
+
+    stylesRoot.each((node) => {
+      if (node.type === 'atrule' && node.name === 'layer' && node.params.trim() === 'components') {
+        node.walkRules((rule) => {
+          if (rule.parent?.type === 'atrule' && rule.parent.name === 'layer') {
+            componentLayerRules.set(rule.selector, rule);
+          }
+        });
+      }
+    });
+
+    const barRule = componentLayerRules.get('.terraco-reflow-bar');
+    const chipsRule = componentLayerRules.get('.terraco-reflow-chips');
+    const gridRule = componentLayerRules.get('.terraco-reflow-grid');
+    const wrapTextRule = componentLayerRules.get('.terraco-wrap-text');
+
+    expect(barRule).toBeDefined();
+    expect(chipsRule).toBeDefined();
+    expect(gridRule).toBeDefined();
+    expect(wrapTextRule).toBeDefined();
+
+    expect(getDeclarations(barRule!).get('flex-wrap')?.value).toBe('wrap');
+    expect(getDeclarations(chipsRule!).get('flex-wrap')?.value).toBe('wrap');
+    expect(getDeclarations(gridRule!).get('display')?.value).toBe('grid');
+    expect(getDeclarations(wrapTextRule!).get('white-space')?.value).toBe('normal');
+    expect(getDeclarations(wrapTextRule!).get('overflow-wrap')?.value).toBe('anywhere');
+    expect(getDeclarations(wrapTextRule!).get('min-width')?.value).toBe('0');
+  });
+});
+
+describe('semantic focus and non-text contrast token system', () => {
+  const { stylesPath, tokensPath, tokensJsonPath } = resolveRepoPaths();
+  const stylesRoot = postcss.parse(readFileSync(stylesPath, 'utf8'));
+  const tokensRoot = postcss.parse(readFileSync(tokensPath, 'utf8'));
+  const tokensJson = JSON.parse(readFileSync(tokensJsonPath, 'utf8')) as {
+    color: {
+      focus: Record<string, { value: string }>;
+      control: Record<string, { value: string }>;
+    };
+  };
+
+  it('defines semantic focus and control tokens in branding/tokens.json, branding/tokens.css, and styles.css', () => {
+    expect(tokensJson.color.focus['light']?.value).toBe('#1C1B19');
+    expect(tokensJson.color.focus['dark']?.value).toBe('#F7C957');
+    expect(tokensJson.color.focus['halo']?.value).toBe('#FAF8F4');
+    expect(tokensJson.color.control['borderActive']?.value).toBe('#C84B1B');
+    expect(tokensJson.color.control['track']?.value).toBe('#767067');
+
+    const brandingRootDecls = new Map<string, string>();
+    tokensRoot.each((node) => {
+      if (node.type === 'rule' && node.selector === ':root') {
+        node.walkDecls((decl) => {
+          brandingRootDecls.set(decl.prop, decl.value);
+        });
+      }
+    });
+
+    expect(brandingRootDecls.get('--terraco-focus-light')).toBe('#1C1B19');
+    expect(brandingRootDecls.get('--terraco-focus-dark')).toBe('#F7C957');
+    expect(brandingRootDecls.get('--terraco-focus-halo')).toBe('#FAF8F4');
+    expect(brandingRootDecls.get('--terraco-control-border-active')).toBe('#C84B1B');
+    expect(brandingRootDecls.get('--terraco-control-track')).toBe('#767067');
+
+    const stylesRootDecls = new Map<string, string>();
+    stylesRoot.each((node) => {
+      if (node.type === 'rule' && node.selector === ':root') {
+        node.walkDecls((decl) => {
+          stylesRootDecls.set(decl.prop, decl.value);
+        });
+      }
+    });
+
+    expect(stylesRootDecls.get('--color-focus-light')).toBe('var(--terraco-focus-light)');
+    expect(stylesRootDecls.get('--color-focus-dark')).toBe('var(--terraco-focus-dark)');
+    expect(stylesRootDecls.get('--color-focus-halo')).toBe('var(--terraco-focus-halo)');
+    expect(stylesRootDecls.get('--color-focus-ring')).toBe('var(--color-focus-light)');
+    expect(stylesRootDecls.get('--color-control-border-active')).toBe(
+      'var(--terraco-control-border-active)',
+    );
+    expect(stylesRootDecls.get('--color-control-track')).toBe('var(--terraco-control-track)');
+  });
+
+  it('switches --color-focus-ring to --color-focus-dark inside dark focus surfaces', () => {
+    let darkSurfaceRule: Rule | undefined;
+    let baseFocusRule: Rule | undefined;
+
+    stylesRoot.walkAtRules('layer', (atRule) => {
+      if (atRule.params.trim() !== 'base') {
+        return;
+      }
+      atRule.walkRules((rule) => {
+        if (rule.selector.includes(':focus-visible') && !rule.selector.includes('dark')) {
+          baseFocusRule = rule;
+        }
+        if (
+          rule.selectors.includes('.bg-ink') &&
+          rule.selectors.includes('.terraco-lightbox-dialog') &&
+          rule.selectors.includes("[data-focus-surface='dark']")
+        ) {
+          darkSurfaceRule = rule;
+        }
+      });
+    });
+
+    expect(baseFocusRule).toBeDefined();
+    expect(getDeclarations(baseFocusRule!).get('outline')?.value).toBe(
+      '2px solid var(--color-focus-ring)',
+    );
+    expect(darkSurfaceRule).toBeDefined();
+    expect(getDeclarations(darkSurfaceRule!).get('--color-focus-ring')?.value).toBe(
+      'var(--color-focus-dark)',
+    );
+  });
+
+  it('defines .terraco-focus-inset in @layer components for unclipped two-color media focus', () => {
+    let insetRule: Rule | undefined;
+    let insetAfterRule: Rule | undefined;
+
+    stylesRoot.walkAtRules('layer', (atRule) => {
+      if (atRule.params.trim() !== 'components') {
+        return;
+      }
+      atRule.walkRules((rule) => {
+        if (rule.selector === '.terraco-focus-inset:focus-visible') {
+          insetRule = rule;
+        }
+        if (rule.selector === '.terraco-focus-inset:focus-visible::after') {
+          insetAfterRule = rule;
+        }
+      });
+    });
+
+    expect(insetRule).toBeDefined();
+    expect(getDeclarations(insetRule!).get('outline')?.value).toBe(
+      '2px solid var(--color-focus-ring)',
+    );
+    expect(getDeclarations(insetRule!).get('outline-offset')?.value).toBe('-4px');
+
+    expect(insetAfterRule).toBeDefined();
+    const insetAfterShadow = getDeclarations(insetAfterRule!).get('box-shadow')?.value ?? '';
+    expect(insetAfterShadow).toContain('inset 0 0 0 2px var(--color-focus-halo)');
+    expect(insetAfterShadow).toContain('inset 0 0 0 5px var(--color-focus-ring)');
+  });
+
+  it('preserves high-contrast outline on .terraco-m3-search:focus-within and Forced Colors outline on search input', () => {
+    let searchFocusWithinRule: Rule | undefined;
+    let searchInputRule: Rule | undefined;
+
+    stylesRoot.walkRules((rule) => {
+      if (rule.selector === '.terraco-m3-search:focus-within') {
+        searchFocusWithinRule = rule;
+      }
+      if (rule.selectors.includes('.terraco-m3-search input:focus-visible')) {
+        searchInputRule = rule;
+      }
+    });
+
+    expect(searchFocusWithinRule).toBeDefined();
+    expect(getDeclarations(searchFocusWithinRule!).get('outline')?.value).toBe(
+      '2px solid var(--color-control-border-active)',
+    );
+
+    expect(searchInputRule).toBeDefined();
+    expect(getDeclarations(searchInputRule!).get('outline')?.value).toBe('2px solid transparent');
   });
 });

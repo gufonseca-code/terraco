@@ -12,7 +12,12 @@ import {
   viewChild,
 } from '@angular/core';
 import type { LaunchMediaItem } from '../../core';
-import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialog.utils';
+import {
+  closeModalDialog,
+  isPointerOutsideElement,
+  openModalDialog,
+  supportsDialogClosedBy,
+} from '../shared/dialog.utils';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 
 const MIN_ZOOM = 1;
@@ -34,6 +39,7 @@ const DOUBLE_TAP_MAX_DIST_PX = 32;
     <dialog
       #dialogRef
       closedby="any"
+      data-focus-surface="dark"
       [attr.aria-label]="dialogAriaLabel()"
       (close)="onDialogClose()"
       (click)="onDialogClick($event)"
@@ -335,6 +341,7 @@ export class ImageLightboxComponent {
 
   private readonly loadedUrl = signal<string | null>(null);
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
+  private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
   private readonly stageRef = viewChild<ElementRef<HTMLDivElement>>('stageRef');
   private readonly imageRef = viewChild<ElementRef<HTMLImageElement>>('imageRef');
 
@@ -415,10 +422,12 @@ export class ImageLightboxComponent {
 
         const media = this.currentImage();
         const shouldOpen = this.isOpen() && media !== null;
-        if (shouldOpen && !dialog.open) {
-          dialog.showModal();
-        } else if (!shouldOpen && dialog.open) {
-          dialog.close();
+        if (shouldOpen) {
+          openModalDialog(dialog, {
+            initialFocus: this.closeButtonRef()?.nativeElement,
+          });
+        } else {
+          closeModalDialog(dialog);
         }
 
         const img = this.imageRef()?.nativeElement;
@@ -589,10 +598,7 @@ export class ImageLightboxComponent {
   }
 
   close(): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    if (dialog?.open) {
-      dialog.close();
-    }
+    closeModalDialog(this.dialogRef()?.nativeElement);
     this.emitClosedOnce();
   }
 

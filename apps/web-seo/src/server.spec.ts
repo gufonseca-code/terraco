@@ -1,14 +1,28 @@
 import { existsSync, readFileSync } from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import type express from 'express';
 import { vi } from 'vitest';
 
-const { capturedEngineOptions } = vi.hoisted(() => ({
-  capturedEngineOptions: [] as {
-    allowedHosts?: readonly string[];
-    trustProxyHeaders?: boolean | readonly string[];
-  }[],
-}));
+const { capturedEngineOptions, mockAngularHandle, mockWriteResponseToNodeResponse } = vi.hoisted(
+  () => ({
+    capturedEngineOptions: [] as {
+      allowedHosts?: readonly string[];
+      trustProxyHeaders?: boolean | readonly string[];
+    }[],
+    mockAngularHandle: vi.fn<() => Promise<Response | null>>(() => Promise.resolve(null)),
+    mockWriteResponseToNodeResponse: vi.fn<
+      (response: Response, nodeResponse: http.ServerResponse) => Promise<void>
+    >(async (response, nodeResponse) => {
+      nodeResponse.statusCode = response.status;
+      response.headers.forEach((value, key) => {
+        nodeResponse.setHeader(key, value);
+      });
+      nodeResponse.end(await response.text());
+    }),
+  }),
+);
 
 vi.mock('@angular/ssr/node', () => ({
   AngularNodeAppEngine: class {
@@ -19,12 +33,12 @@ vi.mock('@angular/ssr/node', () => ({
       capturedEngineOptions.push(options ?? {});
     }
     handle() {
-      return Promise.resolve(null);
+      return mockAngularHandle();
     }
   },
   createNodeRequestHandler: (app: unknown) => app,
   isMainModule: () => false,
-  writeResponseToNodeResponse: vi.fn(),
+  writeResponseToNodeResponse: mockWriteResponseToNodeResponse,
 }));
 
 vi.mock('firebase-admin/app', () => ({
@@ -39,6 +53,7 @@ vi.mock('firebase-admin/firestore', () => ({
 
 import {
   CONTENT_SECURITY_POLICY,
+  reqHandler,
   resolveAllowedHosts,
   ssrErrorHandler,
   TRUSTED_PROXY_HEADERS,
@@ -87,15 +102,61 @@ function createMockRequest(options: {
   path: string;
   acceptsResult: string | false;
   secure?: boolean;
+  headers?: Record<string, string | string[]>;
 }): express.Request {
   return {
     method: 'GET',
     path: options.path,
     originalUrl: options.path,
     secure: options.secure ?? false,
-    headers: {},
+    headers: options.headers ?? {},
     accepts: vi.fn().mockReturnValue(options.acceptsResult),
   } as unknown as express.Request;
+}
+
+async function sendTestRequest(
+  path: string,
+  headers: Record<string, string> = {},
+): Promise<{ statusCode: number; headers: http.IncomingHttpHeaders; body: string }> {
+  const server = http.createServer(reqHandler as unknown as http.RequestListener);
+  await new Promise<void>((resolveListen) => {
+    server.listen(0, '127.0.0.1', () => resolveListen());
+  });
+
+  try {
+    const { port } = server.address() as AddressInfo;
+    return await new Promise((resolveResponse, rejectResponse) => {
+      const req = http.request(
+        {
+          hostname: '127.0.0.1',
+          port,
+          path,
+          method: 'GET',
+          headers,
+        },
+        (res) => {
+          let body = '';
+          res.setEncoding('utf8');
+          res.on('data', (chunk) => {
+            body += chunk;
+          });
+          res.on('end', () => {
+            resolveResponse({
+              statusCode: res.statusCode ?? 0,
+              headers: res.headers,
+              body,
+            });
+          });
+        },
+      );
+      req.on('error', rejectResponse);
+      req.end();
+    });
+  } finally {
+    await new Promise<void>((resolveClose) => {
+      server.close(() => resolveClose());
+    });
+  }
 }
 
 describe('Express SSR error middleware (ssrErrorHandler)', () => {
@@ -163,6 +224,118 @@ describe('Express SSR error middleware (ssrErrorHandler)', () => {
     ssrErrorHandler(err, req, res as unknown as express.Response, next);
 
     expect(next).toHaveBeenCalledWith(err);
+  });
+
+  it('sets proxy-aware HSTS, Cache-Control: no-store, and stricter inline CSP when x-forwarded-proto is https', () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const req = createMockRequest({
+      path: '/lancamentos',
+      acceptsResult: 'html',
+      secure: false,
+      headers: { 'x-forwarded-proto': 'https' },
+    });
+    const res = createMockResponse();
+    const next = vi.fn();
+
+    ssrErrorHandler(
+      new Error('Simulated proxied SSR failure'),
+      req,
+      res as unknown as express.Response,
+      next,
+    );
+
+    expect(res.statusCode).toBe(500);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['strict-transport-security']).toBe('max-age=31536000; includeSubDomains');
+    expect(res.headers['permissions-policy']).toBe('camera=(), microphone=(), geolocation=()');
+    expect(res.headers['content-security-policy']).toBe(
+      "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    );
+    expect(res.headers['content-security-policy']).not.toBe(CONTENT_SECURITY_POLICY);
+
+    errorSpy.mockRestore();
+  });
+
+  it('omits HSTS on plain HTTP requests without x-forwarded-proto', () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const req = createMockRequest({ path: '/', acceptsResult: 'html', secure: false });
+    const res = createMockResponse();
+    const next = vi.fn();
+
+    ssrErrorHandler(new Error('Plain HTTP failure'), req, res as unknown as express.Response, next);
+
+    expect(res.headers['strict-transport-security']).toBeUndefined();
+    expect(res.headers['cache-control']).toBe('no-store');
+
+    errorSpy.mockRestore();
+  });
+});
+
+describe('Security headers across Express middleware and Angular SSR', () => {
+  afterEach(() => {
+    mockAngularHandle.mockReset();
+    mockAngularHandle.mockImplementation(() => Promise.resolve(null));
+    mockWriteResponseToNodeResponse.mockClear();
+  });
+
+  it('sets proxy-aware HSTS and security headers in Express middleware when x-forwarded-proto is https', async () => {
+    const httpsRes = await sendTestRequest('/robots.txt', { 'x-forwarded-proto': 'https' });
+
+    expect(httpsRes.statusCode).toBe(200);
+    expect(httpsRes.headers['x-content-type-options']).toBe('nosniff');
+    expect(httpsRes.headers['x-frame-options']).toBe('DENY');
+    expect(httpsRes.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(httpsRes.headers['permissions-policy']).toBe('camera=(), microphone=(), geolocation=()');
+    expect(httpsRes.headers['content-security-policy']).toBe(CONTENT_SECURITY_POLICY);
+    expect(httpsRes.headers['strict-transport-security']).toBe(
+      'max-age=31536000; includeSubDomains',
+    );
+
+    const httpRes = await sendTestRequest('/robots.txt');
+    expect(httpRes.statusCode).toBe(200);
+    expect(httpRes.headers['strict-transport-security']).toBeUndefined();
+  });
+
+  it('sets proxy-aware HSTS on Angular SSR responses without overwriting existing response headers', async () => {
+    mockAngularHandle.mockResolvedValueOnce(
+      new Response('<!doctype html><html><body>SSR</body></html>', {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Frame-Options': 'SAMEORIGIN',
+        },
+      }),
+    );
+
+    const res = await sendTestRequest('/', { 'x-forwarded-proto': 'https' });
+
+    expect(res.statusCode).toBe(200);
+    expect(mockWriteResponseToNodeResponse).toHaveBeenCalledTimes(1);
+    const ssrResponse = mockWriteResponseToNodeResponse.mock.calls[0][0];
+    expect(ssrResponse.headers.get('strict-transport-security')).toBe(
+      'max-age=31536000; includeSubDomains',
+    );
+    expect(ssrResponse.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(ssrResponse.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+    expect(ssrResponse.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+    expect(ssrResponse.headers.get('permissions-policy')).toBe(
+      'camera=(), microphone=(), geolocation=()',
+    );
+    expect(ssrResponse.headers.get('content-security-policy')).toBe(CONTENT_SECURITY_POLICY);
+
+    mockAngularHandle.mockResolvedValueOnce(
+      new Response('<!doctype html><html><body>SSR HTTP</body></html>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      }),
+    );
+
+    const httpRes = await sendTestRequest('/');
+    expect(httpRes.statusCode).toBe(200);
+    expect(mockWriteResponseToNodeResponse).toHaveBeenCalledTimes(2);
+    const httpSsrResponse = mockWriteResponseToNodeResponse.mock.calls[1][0];
+    expect(httpSsrResponse.headers.get('strict-transport-security')).toBeNull();
+    expect(httpSsrResponse.headers.get('x-frame-options')).toBe('DENY');
   });
 });
 

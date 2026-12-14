@@ -192,7 +192,7 @@ test.describe("Instant navigation", () => {
     await page.goto("/lancamentos", { waitUntil: "networkidle" });
     const link = page
       .getByRole("link", {
-        name: "Conhecer lançamento",
+        name: "Conhecer lançamento Prime View",
         exact: true,
       })
       .first();
@@ -761,11 +761,20 @@ test.describe("Instant navigation", () => {
       },
       {
         slug: "upside-square",
-        labels: fixedLabels,
+        labels: [
+          "Dormitórios",
+          "Metragem",
+          "A partir de (ref. anterior)",
+          "Entrega",
+          "Vagas",
+          "Condomínio",
+          "ITBI",
+          "Cartório",
+        ],
         values: {
           Dormitórios: "Studios, 1 quarto e 2 suítes",
           Metragem: "30,10 a 122,25 m²",
-          "A partir de": "R$ 596.403",
+          "A partir de (ref. anterior)": "R$ 596.403",
           Entrega: "Março/2030",
           Vagas: "Sob consulta conforme tipologia",
           Condomínio: "Conforme tabela da construtora",

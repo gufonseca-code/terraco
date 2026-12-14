@@ -16,6 +16,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { FavoritesService, SITE_CONTACT_CHANNELS, UtmService } from '../../core';
+import {
+  closeModalDialog,
+  getDialogFocusableElements,
+  isPointerOutsideElement,
+  openModalDialog,
+  restoreDialogFocus,
+  supportsDialogClosedBy,
+} from '../shared/dialog.utils';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 
 interface PrimaryNavItem {
@@ -35,12 +43,10 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
   imports: [RouterLink, M3ChipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:click)': 'onDocumentClick($event)',
-    '(document:keydown.escape)': 'onEscapeKey()',
+    '(document:keydown)': 'onDocumentKeydown($event)',
   },
   template: `
     <nav
-      #navRef
       data-testid="site-navbar"
       aria-label="Navegação principal"
       class="flex w-full items-center justify-end gap-3 md:justify-between md:pl-8"
@@ -77,14 +83,17 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
       <!-- Desktop (md+): Live saved signal (only when > 0) -->
       <div class="hidden items-center gap-3 md:flex">
         @if (favoritesCount() > 0) {
-          <a
-            routerLink="/lancamentos"
+          <button
+            type="button"
+            data-testid="navbar-favorites-desktop"
+            aria-haspopup="dialog"
+            (click)="openComparator($event)"
             [attr.aria-label]="
               favoritesCount() === 1
-                ? '1 lançamento salvo'
-                : favoritesCount() + ' lançamentos salvos'
+                ? 'Abrir comparador: 1 lançamento salvo'
+                : 'Abrir comparador: ' + favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph inline-flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium leading-[1.35] text-ink-muted tabular-nums hover:bg-surface hover:text-ink"
+            class="terraco-nav-morph inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium leading-[1.35] text-ink-muted tabular-nums hover:bg-surface hover:text-ink"
           >
             <svg
               aria-hidden="true"
@@ -97,21 +106,24 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
               />
             </svg>
             <span>{{ favoritesCount() }}</span>
-          </a>
+          </button>
         }
       </div>
 
       <!-- Mobile (< md): Optional live saved count + Tactile M3E menu trigger -->
       <div class="flex items-center gap-1.5 md:hidden">
         @if (favoritesCount() > 0) {
-          <a
-            routerLink="/lancamentos"
+          <button
+            type="button"
+            data-testid="navbar-favorites-mobile"
+            aria-haspopup="dialog"
+            (click)="openComparator($event)"
             [attr.aria-label]="
               favoritesCount() === 1
-                ? '1 lançamento salvo'
-                : favoritesCount() + ' lançamentos salvos'
+                ? 'Abrir comparador: 1 lançamento salvo'
+                : 'Abrir comparador: ' + favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph inline-flex h-11 items-center gap-1 px-3 text-[13px] font-medium text-ink tabular-nums hover:bg-surface/80"
+            class="terraco-nav-morph inline-flex h-11 cursor-pointer items-center gap-1 px-3 text-[13px] font-medium text-ink tabular-nums hover:bg-surface/80"
           >
             <svg
               aria-hidden="true"
@@ -124,7 +136,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
               />
             </svg>
             <span>{{ favoritesCount() }}</span>
-          </a>
+          </button>
         }
 
         <button
@@ -132,7 +144,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           type="button"
           (click)="toggleMobileMenu($event)"
           [attr.aria-expanded]="mobileMenuOpen()"
-          aria-controls="navbar-mobile-sheet"
+          [attr.aria-controls]="mobileMenuOpen() ? 'navbar-mobile-sheet' : null"
           [attr.aria-label]="
             mobileMenuOpen() ? 'Fechar menu de navegação' : 'Abrir menu de navegação'
           "
@@ -167,17 +179,17 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     </nav>
 
     <!-- Mobile (< md): Expressive 24px floating drawer -->
-    @if (mobileMenuOpen()) {
-      <div
-        #mobileSheetRef
-        id="navbar-mobile-sheet"
-        role="dialog"
-        aria-label="Menu de navegação"
-        (keydown)="onMobileSheetKeydown($event)"
-        animate.enter="terraco-m3-sheet-enter"
-        animate.leave="terraco-m3-sheet-leave"
-        class="pointer-events-auto absolute inset-x-4 top-full z-40 mt-2 rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-4 shadow-floating sm:inset-x-6 md:hidden"
-      >
+    <dialog
+      #mobileSheetRef
+      id="navbar-mobile-sheet"
+      closedby="any"
+      aria-label="Menu de navegação"
+      (close)="onMobileSheetClose()"
+      (pointerdown)="onDialogPointerDown($event)"
+      (pointerup)="onDialogPointerUp($event)"
+      class="terraco-mobile-sheet-dialog fixed inset-x-4 top-[67px] m-0 w-[calc(100%-2rem)] max-w-none rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-4 text-ink shadow-floating sm:inset-x-6 sm:w-[calc(100%-3rem)] md:hidden"
+    >
+      @if (mobileMenuOpen()) {
         <div class="space-y-1">
           @for (item of primaryItems; track item.route) {
             @let active = isRouteActive(item);
@@ -207,8 +219,8 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             Contato
           </a>
         </div>
-      </div>
-    }
+      }
+    </dialog>
   `,
 })
 export class NavbarLinksComponent {
@@ -219,12 +231,13 @@ export class NavbarLinksComponent {
   private readonly favoritesService = inject(FavoritesService);
   private readonly utmService = inject(UtmService);
   private readonly currentUrl = signal<string>(this.router.url);
-  private readonly navRef = viewChild<ElementRef<HTMLElement>>('navRef');
-  private readonly mobileSheetRef = viewChild<ElementRef<HTMLElement>>('mobileSheetRef');
+  private readonly focusRestoreRequest = signal(0);
+  private readonly mobileSheetRef = viewChild<ElementRef<HTMLDialogElement>>('mobileSheetRef');
   private readonly menuToggleRef = viewChild<ElementRef<HTMLButtonElement>>('menuToggleRef');
 
   private pendingNavTimer: ReturnType<typeof setTimeout> | null = null;
-  private wasMobileMenuOpen = false;
+  private shouldRestoreFocusOnClose = false;
+  private pressedOutsideDialog = false;
 
   readonly primaryItems = PRIMARY_NAV_ITEMS;
   readonly mobileMenuOpen = signal<boolean>(false);
@@ -255,19 +268,32 @@ export class NavbarLinksComponent {
         this.closeAllMenus();
       });
 
-    afterRenderEffect(() => {
-      const isOpen = this.mobileMenuOpen();
-      const sheetEl = this.mobileSheetRef()?.nativeElement;
-
-      if (isOpen && sheetEl) {
-        if (!this.wasMobileMenuOpen) {
-          this.wasMobileMenuOpen = true;
-          const firstFocusable = this.getFocusableElements(sheetEl)[0];
-          firstFocusable?.focus();
+    afterRenderEffect({
+      write: () => {
+        const dialog = this.mobileSheetRef()?.nativeElement;
+        if (!dialog) {
+          return;
         }
-      } else if (!isOpen) {
-        this.wasMobileMenuOpen = false;
-      }
+
+        if (this.mobileMenuOpen()) {
+          const firstFocusable = getDialogFocusableElements(dialog)[0] ?? null;
+          openModalDialog(dialog, { initialFocus: firstFocusable });
+        } else {
+          closeModalDialog(dialog);
+        }
+      },
+    });
+
+    let handledFocusRequest = 0;
+    afterRenderEffect({
+      write: () => {
+        const request = this.focusRestoreRequest();
+        if (request === handledFocusRequest || this.mobileMenuOpen()) {
+          return;
+        }
+        handledFocusRequest = request;
+        restoreDialogFocus(this.menuToggleRef()?.nativeElement);
+      },
     });
   }
 
@@ -281,17 +307,24 @@ export class NavbarLinksComponent {
 
   toggleMobileMenu(event: Event): void {
     event.stopPropagation();
-    const next = !this.mobileMenuOpen();
-    this.mobileMenuOpen.set(next);
-    this.mobileOpenChange.emit(next);
+    if (this.mobileMenuOpen()) {
+      this.closeMobileMenu(true);
+      return;
+    }
+    this.shouldRestoreFocusOnClose = true;
+    this.mobileMenuOpen.set(true);
+    this.mobileOpenChange.emit(true);
   }
 
   closeMobileMenu(restoreFocus = false): void {
     if (!this.mobileMenuOpen()) return;
+    this.shouldRestoreFocusOnClose = restoreFocus;
     this.mobileMenuOpen.set(false);
     this.mobileOpenChange.emit(false);
-    if (restoreFocus) {
-      this.menuToggleRef()?.nativeElement.focus();
+    const closedNative = closeModalDialog(this.mobileSheetRef()?.nativeElement);
+    if (!closedNative && restoreFocus) {
+      this.shouldRestoreFocusOnClose = false;
+      this.focusRestoreRequest.update((count) => count + 1);
     }
   }
 
@@ -311,6 +344,7 @@ export class NavbarLinksComponent {
 
     const reducedMotion =
       isPlatformBrowser(this.platformId) &&
+      typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (reducedMotion || !isPlatformBrowser(this.platformId)) {
@@ -324,12 +358,63 @@ export class NavbarLinksComponent {
     }, 180);
   }
 
-  closeAllMenus(): void {
-    this.closeMobileMenu(false);
+  openComparator(event: MouseEvent): void {
+    this.closeAllMenus();
+    const trigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    this.favoritesService.requestComparatorOpen(trigger);
+  }
+
+  closeAllMenus(restoreFocus = false): void {
+    this.closeMobileMenu(restoreFocus);
+  }
+
+  onDocumentKeydown(event: KeyboardEvent): void {
+    if (!this.mobileMenuOpen()) {
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      this.onEscapeKey();
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      this.onMobileSheetKeydown(event);
+    }
   }
 
   onEscapeKey(): void {
     this.closeMobileMenu(true);
+  }
+
+  onMobileSheetClose(): void {
+    if (this.mobileMenuOpen()) {
+      this.mobileMenuOpen.set(false);
+      this.mobileOpenChange.emit(false);
+    }
+    if (this.shouldRestoreFocusOnClose) {
+      this.shouldRestoreFocusOnClose = false;
+      this.focusRestoreRequest.update((count) => count + 1);
+    }
+  }
+
+  onDialogPointerDown(event: PointerEvent): void {
+    if (supportsDialogClosedBy()) {
+      return;
+    }
+    const dialog = this.mobileSheetRef()?.nativeElement;
+    this.pressedOutsideDialog = !!dialog && isPointerOutsideElement(event, dialog);
+  }
+
+  onDialogPointerUp(event: PointerEvent): void {
+    if (supportsDialogClosedBy()) {
+      return;
+    }
+    const dialog = this.mobileSheetRef()?.nativeElement;
+    if (this.pressedOutsideDialog && dialog && isPointerOutsideElement(event, dialog)) {
+      this.closeMobileMenu(true);
+    }
+    this.pressedOutsideDialog = false;
   }
 
   onMobileSheetKeydown(event: KeyboardEvent): void {
@@ -342,7 +427,7 @@ export class NavbarLinksComponent {
       return;
     }
 
-    const focusables = this.getFocusableElements(sheetEl);
+    const focusables = getDialogFocusableElements(sheetEl);
     if (focusables.length === 0) {
       return;
     }
@@ -359,28 +444,6 @@ export class NavbarLinksComponent {
     } else if (active === last || !sheetEl.contains(active)) {
       event.preventDefault();
       first.focus();
-    }
-  }
-
-  private getFocusableElements(container: HTMLElement): HTMLElement[] {
-    return Array.from(
-      container.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      ),
-    );
-  }
-
-  onDocumentClick(event: Event): void {
-    const target = event.target as Node | null;
-    if (!target) return;
-
-    const navEl = this.navRef()?.nativeElement;
-    const sheetEl = this.mobileSheetRef()?.nativeElement;
-    const insideNav = Boolean(navEl?.contains(target));
-    const insideSheet = Boolean(sheetEl?.contains(target));
-
-    if (!insideNav && !insideSheet) {
-      this.closeMobileMenu(false);
     }
   }
 }

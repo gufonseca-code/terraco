@@ -201,13 +201,17 @@ describe('LaunchExplorerComponent', () => {
         q: 'Prime',
         bairro: 'Estoril',
         tipologia: '2 quartos',
+        faixa: 'ate-500k',
         objetivo: 'Investir',
+        ordem: 'menor-preco',
       }),
     );
     await fixture.whenStable();
 
     expect(component.hasActiveFilters()).toBe(true);
     expect(component.objetivoFilter()).toBe('Investir');
+    expect(component.priceRangeFilter()).toBe('ate-500k');
+    expect(component.sortOrder()).toBe('menor-preco');
 
     component.clearFilters();
     await fixture.whenStable();
@@ -216,7 +220,9 @@ describe('LaunchExplorerComponent', () => {
     expect(component.searchQuery()).toBe('');
     expect(component.bairroFilter()).toBe('Todos');
     expect(component.tipologiaFilter()).toBe('Todas');
+    expect(component.priceRangeFilter()).toBe('all');
     expect(component.objetivoFilter()).toBeNull();
+    expect(component.sortOrder()).toBe('relevancia');
     expect(component.hasActiveFilters()).toBe(false);
     expect(queryParamMap$.value.keys).toEqual([]);
   });
@@ -438,23 +444,24 @@ describe('LaunchExplorerComponent', () => {
     await fixture.whenStable();
 
     expect(
-      fixture.nativeElement.querySelector('nav[aria-label="Guias de bairros em BH"]'),
+      fixture.nativeElement.querySelector('nav[aria-label="Guias de bairros no catálogo"]'),
     ).toBeNull();
 
     bairrosService.bairros.set([...BAIRROS_BH]);
     await fixture.whenStable();
 
     const nav = fixture.nativeElement.querySelector(
-      'nav[aria-label="Guias de bairros em BH"]',
+      'nav[aria-label="Guias de bairros no catálogo"]',
     ) as HTMLElement | null;
     expect(nav).not.toBeNull();
     const links = Array.from(nav?.querySelectorAll('a') ?? []).map((a) => a.textContent?.trim());
     expect(links).toEqual(BAIRROS_BH.filter((b) => b.published !== false).map((b) => b.nome));
   });
 
-  it('exposes shared guided and single typology options in the Tipologia listbox', async () => {
+  it('exposes exactly 6 distinct typology options in the Tipologia listbox while still honoring guided query aliases', async () => {
     await fixture.whenStable();
     expect(component.tipologiaFilters).toEqual(CATALOG_TIPOLOGIA_FILTERS);
+    expect(component.tipologiaFilters).toHaveLength(6);
 
     component.tipologiaMenuOpen.set(true);
     await fixture.whenStable();
@@ -463,11 +470,25 @@ describe('LaunchExplorerComponent', () => {
       fixture.nativeElement.querySelectorAll('#tipologia-filter-listbox [role="option"]'),
     ).map((el) => (el as HTMLElement).textContent?.replace('✓', '').trim());
 
-    expect(options).toContain('Studio ou 1 quarto');
-    expect(options).toContain('2 quartos com suíte');
-    expect(options).toContain('Garden ou cobertura');
-    expect(options).toContain('2 quartos');
-    expect(options).toContain('Studio');
+    expect(options).toEqual([
+      'Todas as tipologias',
+      'Studio',
+      '1 quarto',
+      '2 quartos',
+      'Garden',
+      'Cobertura',
+    ]);
+    expect(options).not.toContain('2 quartos com suíte');
+
+    queryParamMap$.next(convertToParamMap({ tipologia: '2 quartos com suíte' }));
+    await fixture.whenStable();
+
+    expect(component.tipologiaFilter()).toBe('2 quartos com suíte');
+    expect(component.filteredLancamentos().map((item) => item.nome)).toEqual([
+      'Prime View',
+      'Upside Square',
+      'Horizon',
+    ]);
   });
 
   it('keeps Upside Square included for direct ?tipologia=2 quartos and displays active state', async () => {
@@ -497,6 +518,196 @@ describe('LaunchExplorerComponent', () => {
     ) as HTMLAnchorElement | null;
     expect(guideLink).not.toBeNull();
     expect(guideLink?.textContent).toContain('Ver guia completo do Prado');
+  });
+
+  it('promotes direct ?q=Estoril to ?bairro=Estoril with replaceUrl and empty search input', async () => {
+    queryParamMap$.next(convertToParamMap({ q: 'Estoril' }));
+    await fixture.whenStable();
+
+    expect(component.bairroFilter()).toBe('Estoril');
+    expect(component.selectedNeighborhoodLabel()).toBe('Bairro: Estoril');
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(queryParamMap$.value.get('bairro')).toBe('Estoril');
+    expect(router.navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({
+        queryParams: expect.objectContaining({ q: null, bairro: 'Estoril' }),
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      }),
+    );
+    expect(component.filteredLancamentos().map((item) => item.slug)).toEqual(['prime-view']);
+  });
+
+  it('promotes accent-less and slug neighborhood queries into canonical bairro values', async () => {
+    queryParamMap$.next(convertToParamMap({ q: 'santa-efigenia' }));
+    await fixture.whenStable();
+
+    expect(component.bairroFilter()).toBe('Santa Efigênia');
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(queryParamMap$.value.get('bairro')).toBe('Santa Efigênia');
+    expect(component.filteredLancamentos().map((item) => item.slug)).toEqual(['upside-square']);
+  });
+
+  it('clears neighborhood q when both q and bairro are present to prevent zero-result collisions', async () => {
+    queryParamMap$.next(convertToParamMap({ q: 'Estoril', bairro: 'Prado' }));
+    await fixture.whenStable();
+
+    expect(component.bairroFilter()).toBe('Prado');
+    expect(component.selectedNeighborhoodLabel()).toBe('Bairro: Prado');
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(queryParamMap$.value.get('bairro')).toBe('Prado');
+    expect(component.filteredLancamentos().map((item) => item.nome)).toEqual(['Brumadinho 165']);
+  });
+
+  it('clears neighborhood searchInput when switching neighborhoods via dropdown while preserving launch-name queries', async () => {
+    await fixture.whenStable();
+
+    component.onSearchInputChange('Estoril');
+    await fixture.whenStable();
+    expect(component.searchInput()).toBe('Estoril');
+
+    component.selectNeighborhood('Prado');
+    await fixture.whenStable();
+
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(component.bairroFilter()).toBe('Prado');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(queryParamMap$.value.get('bairro')).toBe('Prado');
+    expect(component.filteredLancamentos().map((item) => item.nome)).toEqual(['Brumadinho 165']);
+
+    component.onSearchInputChange('Prime');
+    component.selectNeighborhood('Estoril');
+    await fixture.whenStable();
+
+    expect(component.searchInput()).toBe('Prime');
+    expect(component.searchQuery()).toBe('Prime');
+    expect(component.bairroFilter()).toBe('Estoril');
+    expect(queryParamMap$.value.get('q')).toBe('Prime');
+    expect(queryParamMap$.value.get('bairro')).toBe('Estoril');
+    expect(component.filteredLancamentos().map((item) => item.slug)).toEqual(['prime-view']);
+  });
+
+  it('routes search bar neighborhoodSelected events to bairro filter and clears searchInput', async () => {
+    await fixture.whenStable();
+
+    const searchInputEl = fixture.nativeElement.querySelector(
+      '#explorer-search',
+    ) as HTMLInputElement;
+    expect(searchInputEl).not.toBeNull();
+
+    searchInputEl.dispatchEvent(new FocusEvent('focus'));
+    searchInputEl.value = 'Prad';
+    searchInputEl.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+
+    const option = fixture.nativeElement.querySelector(
+      '[role="group"][aria-label="Bairros"] [role="option"]',
+    ) as HTMLElement | null;
+    expect(option).not.toBeNull();
+    option?.click();
+    await fixture.whenStable();
+
+    expect(component.bairroFilter()).toBe('Prado');
+    expect(component.selectedNeighborhoodLabel()).toBe('Bairro: Prado');
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(queryParamMap$.value.get('bairro')).toBe('Prado');
+    expect(component.filteredLancamentos().map((item) => item.nome)).toEqual(['Brumadinho 165']);
+  });
+
+  it('filters by Faixa de valor and sorts via Ordenar with URL query param persistence', async () => {
+    await fixture.whenStable();
+
+    const priceTrigger = fixture.nativeElement.querySelector(
+      'button[aria-controls="faixa-filter-listbox"]',
+    ) as HTMLButtonElement | null;
+    expect(priceTrigger).not.toBeNull();
+    priceTrigger?.click();
+    await fixture.whenStable();
+
+    const ate500Option = Array.from(
+      fixture.nativeElement.querySelectorAll('#faixa-filter-listbox li[role="option"]'),
+    ).find((el) => (el as HTMLElement).textContent?.includes('Até R$ 500 mil')) as HTMLElement;
+    expect(ate500Option).toBeTruthy();
+    ate500Option.click();
+    await fixture.whenStable();
+
+    expect(component.priceRangeFilter()).toBe('ate-500k');
+    expect(component.selectedPriceTierLabel()).toBe('Faixa de valor: Até R$ 500 mil');
+    expect(queryParamMap$.value.get('faixa')).toBe('ate-500k');
+    expect(component.filteredLancamentos().map((item) => item.nome)).not.toContain('Upside Square');
+
+    const sortTrigger = fixture.nativeElement.querySelector(
+      'button[aria-controls="ordem-sort-listbox"]',
+    ) as HTMLButtonElement | null;
+    expect(sortTrigger).not.toBeNull();
+    sortTrigger?.click();
+    await fixture.whenStable();
+
+    const menorPrecoOption = Array.from(
+      fixture.nativeElement.querySelectorAll('#ordem-sort-listbox li[role="option"]'),
+    ).find((el) => (el as HTMLElement).textContent?.includes('Menor preço')) as HTMLElement;
+    expect(menorPrecoOption).toBeTruthy();
+    menorPrecoOption.click();
+    await fixture.whenStable();
+
+    expect(component.sortOrder()).toBe('menor-preco');
+    expect(component.selectedSortLabel()).toBe('Ordenar: Menor preço');
+    expect(queryParamMap$.value.get('ordem')).toBe('menor-preco');
+    expect(component.filteredLancamentos().map((item) => item.nome)).toEqual([
+      'Brumadinho 165',
+      'Horizon',
+      'Prime View',
+    ]);
+  });
+
+  it('shows grouped Lançamentos and Bairros suggestions for Prime and Buritis with keyboard navigation', async () => {
+    await fixture.whenStable();
+
+    const searchInputEl = fixture.nativeElement.querySelector(
+      '#explorer-search',
+    ) as HTMLInputElement;
+    expect(searchInputEl).not.toBeNull();
+
+    searchInputEl.dispatchEvent(new FocusEvent('focus'));
+    searchInputEl.value = 'Prime';
+    searchInputEl.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+
+    const launchOption = fixture.nativeElement.querySelector(
+      '[role="group"][aria-label="Lançamentos"] [role="option"]',
+    ) as HTMLElement | null;
+    expect(launchOption).not.toBeNull();
+    expect(launchOption?.textContent).toContain('Prime View');
+    expect(launchOption?.textContent).toContain('Estoril');
+
+    searchInputEl.value = 'Buritis';
+    searchInputEl.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+
+    const buritisOption = fixture.nativeElement.querySelector(
+      '[role="group"][aria-label="Bairros"] [role="option"]',
+    ) as HTMLElement | null;
+    expect(buritisOption).not.toBeNull();
+    expect(buritisOption?.textContent).toContain('Buritis');
+    expect(buritisOption?.textContent).toContain('Ver guia');
+
+    searchInputEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await fixture.whenStable();
+    expect(buritisOption?.getAttribute('aria-selected')).toBe('true');
+
+    searchInputEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await fixture.whenStable();
+    expect(router.navigate).toHaveBeenCalledWith(['/bairros', 'buritis']);
   });
 
   it('maintains 1:1 parity with GuidedDiscoveryComponent for every typology and neighborhood combination', async () => {

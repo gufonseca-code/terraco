@@ -23,7 +23,11 @@ import { NotFoundPageComponent } from './not-found.page';
     @if (isLoading() && !item()) {
       <div class="flex min-h-dvh flex-col bg-canvas">
         <app-navbar />
-        <main id="main-content" tabindex="-1" class="flex min-h-dvh flex-1 flex-col">
+        <main
+          id="main-content"
+          tabindex="-1"
+          class="flex min-h-dvh flex-1 flex-col scroll-mt-[58px]"
+        >
           <app-launch-detail-skeleton />
         </main>
         <app-footer />
@@ -31,7 +35,11 @@ import { NotFoundPageComponent } from './not-found.page';
     } @else if (item(); as currentItem) {
       <div class="flex min-h-dvh flex-col bg-canvas">
         <app-navbar />
-        <main id="main-content" tabindex="-1" class="flex min-h-dvh flex-1 flex-col">
+        <main
+          id="main-content"
+          tabindex="-1"
+          class="flex min-h-dvh flex-1 flex-col scroll-mt-[58px]"
+        >
           @boundary {
             <app-prime-view-landing [item]="currentItem" />
           } @error {

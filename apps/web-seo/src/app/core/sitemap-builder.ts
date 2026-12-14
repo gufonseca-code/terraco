@@ -1,5 +1,6 @@
 import type { BairroGuide } from './bairros.data';
 import type { Lancamento } from './lancamentos.data';
+import { toAbsoluteUrl } from './url.utils';
 
 interface SitemapEntry {
   loc: string;
@@ -22,18 +23,6 @@ function escapeXml(value: string): string {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&apos;');
-}
-
-function toAbsoluteUrl(baseUrl: string, pathOrUrl: string): string | undefined {
-  const trimmed = pathOrUrl.trim();
-  if (!trimmed) {
-    return undefined;
-  }
-  if (/^https?:\/\//i.test(trimmed)) {
-    return trimmed;
-  }
-  const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-  return `${baseUrl}${normalizedPath}`;
 }
 
 /**

@@ -1,7 +1,8 @@
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   PLATFORM_ID,
   afterRenderEffect,
@@ -12,89 +13,123 @@ import {
   signal,
   untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   ConsentService,
   FavoritesService,
   LancamentosService,
-  type Lancamento,
+  type LancamentoListSummary,
   UtmService,
   formatPriceOrConsult,
 } from '../../core';
-import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialog.utils';
+import {
+  closeModalDialog,
+  handoffFocusAfterItemRemoval,
+  isPointerOutsideElement,
+  openModalDialog,
+  resolveFallbackLandmark,
+  restoreDialogFocus,
+  supportsDialogClosedBy,
+} from '../shared/dialog.utils';
+
+export const UNDO_CLEAR_WINDOW_MS = 6000;
 
 @Component({
   selector: 'app-favorites-tray',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (hasFavorites()) {
+    @if (hasFavorites() || isUndoVisible()) {
       <aside
-        aria-label="Lançamentos salvos"
+        [attr.aria-label]="
+          isUndoVisible() ? 'Desfazer limpeza de lançamentos salvos' : 'Lançamentos salvos'
+        "
         [attr.inert]="isOpen() ? '' : null"
         [attr.aria-hidden]="isOpen() ? 'true' : null"
-        [attr.aria-busy]="isHydrating() ? 'true' : null"
+        [attr.aria-busy]="!isUndoVisible() && isHydrating() ? 'true' : null"
         [attr.data-consent-offset]="isConsentBannerOpen() ? 'true' : null"
         animate.enter="terraco-toolbar-enter"
         animate.leave="terraco-toolbar-leave"
-        class="fixed left-1/2 z-40 flex min-h-[56px] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded-pill border border-border-subtle bg-elevated/95 px-3.5 py-2 shadow-floating backdrop-blur-md transition-[bottom,opacity] duration-200 motion-reduce:transition-none sm:gap-3 sm:px-4"
+        class="terraco-reflow-bar fixed left-1/2 z-40 min-h-[56px] w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 justify-center gap-2.5 rounded-2xl border border-border-subtle bg-elevated/95 px-3.5 py-2 shadow-floating backdrop-blur-md transition-[bottom,opacity] duration-200 motion-reduce:transition-none sm:justify-between sm:gap-3 sm:rounded-pill sm:px-4"
         [class]="trayPositionClasses()"
         [class.invisible]="isOpen()"
         [class.opacity-0]="isOpen()"
         [class.pointer-events-none]="isOpen()"
       >
-        <div class="flex items-center gap-2 pl-0.5 text-sm font-normal text-ink">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            class="h-4 w-4 shrink-0 text-highlight"
+        @if (isUndoVisible()) {
+          <div
+            data-testid="favorites-undo-status"
+            role="status"
+            aria-live="polite"
+            class="flex min-w-0 items-center gap-2 pl-0.5 text-sm font-normal text-ink"
           >
-            <path
-              d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
-            />
-          </svg>
-          <span class="whitespace-nowrap tabular-nums">
-            @if (savedCount() === 1) {
-              1 lançamento salvo
-            } @else {
-              {{ savedCount() }} lançamentos salvos
-            }
-          </span>
-          @if (isHydrating()) {
-            <span
-              data-testid="favorites-tray-loading"
-              role="status"
-              aria-live="polite"
-              class="inline-flex items-center"
+            <span class="terraco-wrap-text">Lista limpa</span>
+          </div>
+
+          <button
+            type="button"
+            (click)="undoClear()"
+            class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
+          >
+            Desfazer
+          </button>
+        } @else {
+          <div class="flex min-w-0 items-center gap-2 pl-0.5 text-sm font-normal text-ink">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              class="h-4 w-4 shrink-0 text-highlight"
             >
-              <span
-                aria-hidden="true"
-                class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-border-strong border-t-brand motion-reduce:animate-none"
-              ></span>
-              <span class="sr-only">Carregando lançamentos salvos</span>
+              <path
+                d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
+              />
+            </svg>
+            <span class="terraco-wrap-text tabular-nums">
+              @if (savedCount() === 1) {
+                1 lançamento salvo
+              } @else {
+                {{ savedCount() }} lançamentos salvos
+              }
             </span>
-          }
-        </div>
+            @if (isHydrating()) {
+              <span
+                data-testid="favorites-tray-loading"
+                role="status"
+                aria-live="polite"
+                class="inline-flex items-center"
+              >
+                <span
+                  aria-hidden="true"
+                  class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-border-strong border-t-brand motion-reduce:animate-none"
+                ></span>
+                <span class="sr-only">Carregando lançamentos salvos</span>
+              </span>
+            }
+          </div>
 
-        <button
-          #openTrigger
-          type="button"
-          (click)="open()"
-          class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
-        >
-          {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
-        </button>
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button
+              #openTrigger
+              type="button"
+              (click)="open()"
+              class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium text-ink-inverse hover:bg-brand-hover"
+            >
+              {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
+            </button>
 
-        <button
-          type="button"
-          (click)="clearAll()"
-          aria-label="Limpar lançamentos salvos"
-          class="terraco-btn inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink"
-        >
-          Limpar
-        </button>
+            <button
+              type="button"
+              (click)="clearAll()"
+              aria-label="Limpar lançamentos salvos"
+              class="terraco-btn inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+            >
+              Limpar
+            </button>
+          </div>
+        }
       </aside>
     }
 
@@ -208,7 +243,7 @@ import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialo
                             [attr.height]="launch.imagemHeight"
                             loading="lazy"
                             decoding="async"
-                            class="aspect-[16/10] w-full object-cover"
+                            class="aspect-[16/10] max-h-[148px] w-full object-cover"
                           />
                         </a>
 
@@ -227,6 +262,7 @@ import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialo
                           </div>
 
                           <button
+                            #removeLaunchButton
                             type="button"
                             (click)="removeLaunch(launch.slug)"
                             [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
@@ -325,6 +361,44 @@ import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialo
                     </td>
                   }
                 </tr>
+
+                <tr>
+                  <th
+                    scope="row"
+                    class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
+                  >
+                    Entrada mínima
+                  </th>
+                  @for (launch of savedLaunches(); track launch.slug) {
+                    <td
+                      class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5"
+                      [class.text-ink]="launch.entradaMinima && launch.entradaMinima > 0"
+                      [class.text-ink-muted]="!launch.entradaMinima || launch.entradaMinima <= 0"
+                    >
+                      {{ formatPrice(launch.entradaMinima) }}
+                    </td>
+                  }
+                </tr>
+
+                @if (hasAnyPricePerSqm()) {
+                  <tr>
+                    <th
+                      scope="row"
+                      class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
+                    >
+                      Preço/m²
+                    </th>
+                    @for (launch of savedLaunches(); track launch.slug) {
+                      <td
+                        class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5"
+                        [class.text-ink]="!!launch.precoMetroQuadrado?.trim()"
+                        [class.text-ink-muted]="!launch.precoMetroQuadrado?.trim()"
+                      >
+                        {{ formatValue(launch.precoMetroQuadrado) }}
+                      </td>
+                    }
+                  </tr>
+                }
 
                 <tr>
                   <th
@@ -471,6 +545,8 @@ import { isPointerOutsideElement, supportsDialogClosedBy } from '../shared/dialo
 })
 export class FavoritesTrayComponent {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly favoritesService = inject(FavoritesService);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly consentService = inject(ConsentService);
@@ -479,13 +555,24 @@ export class FavoritesTrayComponent {
 
   private readonly pendingHydrations = signal(0);
   private readonly focusRestoreRequest = signal(0);
+  private readonly pendingRemovalFocus = signal<{ index: number; request: number }>({
+    index: -1,
+    request: 0,
+  });
+  private readonly undoWindowOpen = signal(false);
   private readonly requestedSlugs = new Set<string>();
   private shouldRestoreFocusOnClose = false;
+  private returnFocusElement: HTMLElement | null = null;
+  private undoTimer: ReturnType<typeof setTimeout> | null = null;
+  private handledComparatorOpenRequest = 0;
 
   readonly isHydrating = computed(() => this.pendingHydrations() > 0);
   readonly isConsentBannerOpen = computed(() => this.consentService.bannerOpen());
   readonly savedCount = computed(() => this.favoritesService.favorites().length);
   readonly hasFavorites = computed(() => this.savedCount() > 0);
+  readonly isUndoVisible = computed(
+    () => this.undoWindowOpen() && !this.hasFavorites() && this.favoritesService.canUndoClear(),
+  );
 
   readonly trayPositionClasses = computed(() =>
     this.isConsentBannerOpen()
@@ -505,8 +592,11 @@ export class FavoritesTrayComponent {
 
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
   private readonly openTriggerRef = viewChild<ElementRef<HTMLButtonElement>>('openTrigger');
+  private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
+  private readonly removeLaunchButtons =
+    viewChildren<ElementRef<HTMLButtonElement>>('removeLaunchButton');
 
-  readonly savedLaunches = computed<Lancamento[]>(() => {
+  readonly savedLaunches = computed<LancamentoListSummary[]>(() => {
     const favorites = this.favoritesService.favorites();
     if (favorites.length === 0) {
       return [];
@@ -516,7 +606,7 @@ export class FavoritesTrayComponent {
       this.lancamentosService.lancamentos().map((launch) => [launch.slug, launch]),
     );
 
-    const matched: Lancamento[] = [];
+    const matched: LancamentoListSummary[] = [];
     for (const slug of favorites) {
       const launch = bySlug.get(slug);
       if (launch) {
@@ -534,6 +624,10 @@ export class FavoritesTrayComponent {
     const loadedSlugs = new Set(this.savedLaunches().map((launch) => launch.slug));
     return favorites.filter((slug) => !loadedSlugs.has(slug));
   });
+
+  readonly hasAnyPricePerSqm = computed(() =>
+    this.savedLaunches().some((launch) => Boolean(launch.precoMetroQuadrado?.trim())),
+  );
 
   readonly hasAnySpecialConditions = computed(() =>
     this.savedLaunches().some((launch) => (launch.condicoesEspeciais?.length ?? 0) > 0),
@@ -566,6 +660,35 @@ export class FavoritesTrayComponent {
   private pressedOutsideDialog = false;
 
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.clearUndoTimer();
+      this.undoWindowOpen.set(false);
+      this.favoritesService.clearUndoSnapshot();
+    });
+
+    effect(() => {
+      const request = this.favoritesService.comparatorOpenRequest();
+      if (request > this.handledComparatorOpenRequest) {
+        this.handledComparatorOpenRequest = request;
+        untracked(() => {
+          if (this.hasFavorites()) {
+            const opener = this.favoritesService.consumeComparatorOpener();
+            this.open(opener);
+          }
+        });
+      }
+    });
+
+    effect(() => {
+      if (this.hasFavorites() && this.undoWindowOpen()) {
+        untracked(() => {
+          this.clearUndoTimer();
+          this.undoWindowOpen.set(false);
+          this.favoritesService.clearUndoSnapshot();
+        });
+      }
+    });
+
     if (this.isBrowser) {
       effect(() => {
         const favorites = this.favoritesService.favorites();
@@ -594,10 +717,12 @@ export class FavoritesTrayComponent {
           return;
         }
         const shouldOpen = this.isOpen() && this.hasFavorites();
-        if (shouldOpen && !dialog.open) {
-          dialog.showModal();
-        } else if (!shouldOpen && dialog.open) {
-          dialog.close();
+        if (shouldOpen) {
+          openModalDialog(dialog, {
+            initialFocus: this.closeButtonRef()?.nativeElement,
+          });
+        } else {
+          closeModalDialog(dialog);
         }
       },
     });
@@ -610,16 +735,47 @@ export class FavoritesTrayComponent {
           return;
         }
         handledFocusRequest = request;
-        const trigger = this.openTriggerRef()?.nativeElement;
-        if (trigger?.isConnected) {
-          trigger.focus();
+        restoreDialogFocus(
+          this.returnFocusElement,
+          this.openTriggerRef()?.nativeElement,
+          resolveFallbackLandmark(this.document),
+        );
+        this.returnFocusElement = null;
+      },
+    });
+
+    let handledRemovalRequest = 0;
+    afterRenderEffect({
+      write: () => {
+        const pending = this.pendingRemovalFocus();
+        if (pending.request === handledRemovalRequest) {
+          return;
         }
+        handledRemovalRequest = pending.request;
+
+        if (this.isOpen() && this.hasFavorites()) {
+          const remainingButtons = this.removeLaunchButtons().map((ref) => ref.nativeElement);
+          handoffFocusAfterItemRemoval(
+            remainingButtons,
+            pending.index,
+            this.closeButtonRef()?.nativeElement,
+          );
+          return;
+        }
+
+        restoreDialogFocus(
+          this.returnFocusElement,
+          this.openTriggerRef()?.nativeElement,
+          resolveFallbackLandmark(this.document),
+        );
+        this.returnFocusElement = null;
       },
     });
   }
 
-  open(): void {
+  open(opener?: HTMLElement | null): void {
     if (this.hasFavorites()) {
+      this.returnFocusElement = opener ?? null;
       this.shouldRestoreFocusOnClose = true;
       this.isOpen.set(true);
     }
@@ -627,11 +783,24 @@ export class FavoritesTrayComponent {
 
   close(restoreFocus = true): void {
     this.shouldRestoreFocusOnClose = restoreFocus;
+    if (!restoreFocus) {
+      this.returnFocusElement = null;
+    }
     this.isOpen.set(false);
   }
 
   removeLaunch(slug: string): void {
+    const removedIndex = this.savedLaunches().findIndex((launch) => launch.slug === slug);
     this.favoritesService.toggle(slug);
+    if (!this.hasFavorites()) {
+      this.shouldRestoreFocusOnClose = false;
+    }
+    if (removedIndex >= 0) {
+      this.pendingRemovalFocus.update((current) => ({
+        index: removedIndex,
+        request: current.request + 1,
+      }));
+    }
   }
 
   removeUnresolvedSlugs(): void {
@@ -639,12 +808,27 @@ export class FavoritesTrayComponent {
     for (const slug of unresolved) {
       this.favoritesService.toggle(slug);
     }
+    if (this.isOpen() && this.hasFavorites()) {
+      restoreDialogFocus(this.closeButtonRef()?.nativeElement);
+    }
   }
 
   clearAll(): void {
+    const hadFavorites = this.hasFavorites();
     this.shouldRestoreFocusOnClose = false;
+    this.returnFocusElement = null;
     this.favoritesService.clearAll();
     this.isOpen.set(false);
+
+    if (hadFavorites && this.favoritesService.canUndoClear()) {
+      this.startUndoWindow();
+    }
+  }
+
+  undoClear(): void {
+    this.clearUndoTimer();
+    this.undoWindowOpen.set(false);
+    this.favoritesService.restoreLastCleared();
   }
 
   onDialogClose(): void {
@@ -654,6 +838,8 @@ export class FavoritesTrayComponent {
     if (this.shouldRestoreFocusOnClose && this.hasFavorites()) {
       this.shouldRestoreFocusOnClose = false;
       this.focusRestoreRequest.update((count) => count + 1);
+    } else {
+      this.returnFocusElement = null;
     }
   }
 
@@ -683,6 +869,27 @@ export class FavoritesTrayComponent {
 
   formatPrice(value: number | undefined): string {
     return formatPriceOrConsult(value);
+  }
+
+  private startUndoWindow(): void {
+    this.clearUndoTimer();
+    this.undoWindowOpen.set(true);
+    if (!this.isBrowser) {
+      return;
+    }
+
+    this.undoTimer = setTimeout(() => {
+      this.undoTimer = null;
+      this.undoWindowOpen.set(false);
+      this.favoritesService.clearUndoSnapshot();
+    }, UNDO_CLEAR_WINDOW_MS);
+  }
+
+  private clearUndoTimer(): void {
+    if (this.undoTimer !== null) {
+      clearTimeout(this.undoTimer);
+      this.undoTimer = null;
+    }
   }
 
   private hydrateMissingSlugs(slugs: string[]): void {

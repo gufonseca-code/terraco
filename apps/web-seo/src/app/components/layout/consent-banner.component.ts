@@ -104,6 +104,7 @@ import { ConsentService } from '../../core/consent.service';
               }
               <a
                 routerLink="/privacidade"
+                (click)="onPrivacyLinkClick()"
                 class="font-medium text-brand underline decoration-brand/40 underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand-hover hover:decoration-brand-hover"
               >
                 Política de Privacidade</a
@@ -244,6 +245,10 @@ export class ConsentBannerComponent {
 
   protected onDismiss(): void {
     this.consentService.dismiss();
+  }
+
+  protected onPrivacyLinkClick(): void {
+    this.consentService.closeBanner();
   }
 
   protected onDocumentEscape(): void {

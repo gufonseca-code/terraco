@@ -241,4 +241,12 @@ describe('ImageLightboxComponent', () => {
     expect(component.isImageLoading()).toBe(false);
     expect(fixture.nativeElement.querySelector('[data-testid="lightbox-loading"]')).toBeNull();
   });
+
+  it('opts the native dialog into the dark focus surface context', async () => {
+    await fixture.whenStable();
+
+    const dialog = fixture.nativeElement.querySelector('dialog.terraco-lightbox-dialog');
+    expect(dialog).not.toBeNull();
+    expect(dialog.getAttribute('data-focus-surface')).toBe('dark');
+  });
 });

@@ -113,7 +113,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
     <div class="flex min-h-dvh flex-col bg-canvas">
       <app-navbar />
 
-      <main id="main-content" tabindex="-1" class="flex-1 bg-canvas">
+      <main id="main-content" tabindex="-1" class="flex-1 bg-canvas scroll-mt-[58px]">
         <section class="py-12 sm:py-16 lg:py-20">
           <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8">
             <nav aria-label="Navegação estrutural" class="mb-6">
