@@ -875,16 +875,6 @@ blockquote {
   transform: scale(0.99);
 }
 
-/* Ocultar scrollbar visual mantendo rolagem horizontal tátil em trilhas mobile */
-.terraco-no-scrollbar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.terraco-no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
 /* M3 Expressive: Filter / Intent Chip com Shape Morphing (24px -> 14px ativo, 12px press) */
 .terraco-m3-chip {
   border-radius: var(--radius-morph-pill);
@@ -1663,6 +1653,39 @@ blockquote {
       transparent 100%
     );
     animation: terraco-skeleton-shimmer 1.6s linear infinite;
+  }
+
+  /* Primitivos compartilhados de reflow e texto fluido (WCAG 2.2 SC 1.4.10 / SC 1.4.12 — C31, C32, C36) */
+  .terraco-reflow-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .terraco-reflow-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .terraco-reflow-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  @media (min-width: 48rem) {
+    .terraco-reflow-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .terraco-wrap-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
   }
 }
 

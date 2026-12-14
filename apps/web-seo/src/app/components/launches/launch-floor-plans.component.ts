@@ -160,12 +160,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
         }
 
         <div class="mt-6 grid gap-5 lg:grid-cols-12 lg:items-start lg:gap-6">
-          <!-- Mobile (< md): Seletor horizontal tátil compacto com scroll suave -->
-          <div
-            role="group"
-            aria-label="Selecionar planta"
-            class="terraco-no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 md:hidden"
-          >
+          <!-- Mobile (< md): Cluster de chips com quebra responsiva -->
+          <div role="group" aria-label="Selecionar planta" class="terraco-reflow-chips md:hidden">
             @for (plan of filteredPlans(); track plan.id) {
               @let isSelected = activePlan()?.id === plan.id;
               <button
@@ -175,9 +171,9 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 [active]="isSelected"
                 (click)="selectPlan(plan.id)"
                 [attr.aria-pressed]="isSelected"
-                class="inline-flex min-h-[44px] shrink-0 items-center gap-2 px-4 py-1.5 text-[13px] sm:min-h-[40px]"
+                class="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1.5 text-left text-[13px] sm:min-h-[40px]"
               >
-                <span>{{ plan.titulo }}</span>
+                <span class="terraco-wrap-text">{{ plan.titulo }}</span>
                 <span
                   [class]="
                     isSelected
@@ -220,8 +216,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                     <p
                       [class]="
                         isSelected
-                          ? 'truncate text-[14px] font-semibold leading-snug text-[#1C1B19]'
-                          : 'truncate text-[14px] font-medium leading-snug text-[#1C1B19]'
+                          ? 'terraco-wrap-text text-[14px] font-semibold leading-snug text-[#1C1B19]'
+                          : 'terraco-wrap-text text-[14px] font-medium leading-snug text-[#1C1B19]'
                       "
                     >
                       {{ plan.titulo }}
@@ -242,7 +238,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 </div>
 
                 <div
-                  class="flex items-center justify-between gap-2 border-t border-border-subtle/70 pt-2 text-[13px]"
+                  class="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle/70 pt-2 text-[13px]"
                 >
                   @if (plan.precoAPartirDe) {
                     <span
@@ -258,7 +254,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                     <span class="font-normal text-ink-muted"> Valor sob consulta </span>
                   }
                   @if (plan.unidades) {
-                    <span class="truncate text-ink-muted">
+                    <span class="terraco-wrap-text text-ink-muted">
                       {{ plan.unidades }}
                     </span>
                   }

@@ -48,14 +48,10 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
           </div>
 
           <div
-            class="terraco-no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto border-t border-border-subtle px-4 pt-8 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:mt-10 md:grid md:grid-cols-2 md:gap-8 md:overflow-visible md:px-0 md:pb-0 lg:mt-12 lg:pt-10"
+            class="terraco-reflow-grid mt-8 border-t border-border-subtle pt-8 md:mt-10 md:gap-8 lg:mt-12 lg:pt-10"
           >
-            <app-launch-card-skeleton
-              class="w-[82vw] max-w-[332px] shrink-0 snap-start md:w-auto md:max-w-none"
-            />
-            <app-launch-card-skeleton
-              class="w-[82vw] max-w-[332px] shrink-0 snap-start md:w-auto md:max-w-none"
-            />
+            <app-launch-card-skeleton />
+            <app-launch-card-skeleton />
           </div>
         </div>
       </section>
@@ -105,16 +101,12 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
               appScrollReveal
               [class]="
                 secondaryLaunches().length >= 3
-                  ? 'terraco-no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto border-t border-border-subtle px-4 pt-8 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:mt-10 md:grid md:grid-cols-2 md:gap-8 md:overflow-visible md:px-0 md:pt-10 md:pb-0 lg:mt-8 lg:grid-cols-3 lg:border-t-0 lg:pt-0'
-                  : 'terraco-no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto border-t border-border-subtle px-4 pt-8 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:mt-10 md:grid md:grid-cols-2 md:gap-8 md:overflow-visible md:px-0 md:pt-10 md:pb-0 lg:mt-8 lg:border-t-0 lg:pt-0'
+                  ? 'terraco-reflow-grid mt-8 border-t border-border-subtle pt-8 md:mt-10 md:gap-8 md:pt-10 lg:mt-8 lg:grid-cols-3 lg:border-t-0 lg:pt-0'
+                  : 'terraco-reflow-grid mt-8 border-t border-border-subtle pt-8 md:mt-10 md:gap-8 md:pt-10 lg:mt-8 lg:border-t-0 lg:pt-0'
               "
             >
               @for (launch of secondaryLaunches(); track launch.slug) {
-                <app-launch-card
-                  [launch]="launch"
-                  headingLevel="h3"
-                  class="w-[82vw] max-w-[332px] shrink-0 snap-start md:w-auto md:max-w-none"
-                />
+                <app-launch-card [launch]="launch" headingLevel="h3" />
               }
             </div>
           }
