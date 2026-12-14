@@ -1762,6 +1762,40 @@ export const LANCAMENTOS: Lancamento[] = [
 
 export const QUICK_NEIGHBORHOODS: string[] = ['Estoril', 'Prado', 'Santa Efigênia', 'Serrano'];
 
+export const OBJETIVO_OPTIONS = ['Sair do aluguel', 'Dar um upgrade', 'Investir'] as const;
+
+export type ObjetivoOption = (typeof OBJETIVO_OPTIONS)[number];
+
+const OBJETIVO_MIN_SCORE: Record<ObjetivoOption, number> = {
+  'Sair do aluguel': 3,
+  'Dar um upgrade': 5,
+  Investir: 6,
+};
+
+export function normalizeObjetivoFilter(
+  objetivo: string | null | undefined,
+): ObjetivoOption | null {
+  const normalized = normalizeSearchText(objetivo ?? '');
+  if (!normalized) {
+    return null;
+  }
+  if (normalized.includes('aluguel')) {
+    return 'Sair do aluguel';
+  }
+  if (normalized.includes('upgrade')) {
+    return 'Dar um upgrade';
+  }
+  if (normalized.includes('investir')) {
+    return 'Investir';
+  }
+  return null;
+}
+
+export function getObjetivoMinScore(objetivo: string | null | undefined): number {
+  const resolved = normalizeObjetivoFilter(objetivo);
+  return resolved ? OBJETIVO_MIN_SCORE[resolved] : 0;
+}
+
 export function scoreLancamentoForObjetivo(
   item: Lancamento,
   objetivo: string | null | undefined,
@@ -1834,6 +1868,17 @@ export function scoreLancamentoForObjetivo(
   return 0;
 }
 
+export function matchesLancamentoForObjetivo(
+  item: Lancamento,
+  objetivo: string | null | undefined,
+): boolean {
+  const resolved = normalizeObjetivoFilter(objetivo);
+  if (!resolved) {
+    return true;
+  }
+  return scoreLancamentoForObjetivo(item, resolved) >= OBJETIVO_MIN_SCORE[resolved];
+}
+
 export function rankLancamentosByObjetivo(
   items: readonly Lancamento[],
   objetivo: string | null | undefined,
@@ -1862,6 +1907,7 @@ export function filterLancamentos(
 ): Lancamento[] {
   const normalized = normalizeSearchText(query);
   const normalizedTipologia = normalizeSearchText(tipologiaFilter);
+  const resolvedObjetivo = normalizeObjetivoFilter(objetivoFilter);
 
   const filtered = items.filter((item) => {
     const matchesFilter =
@@ -1878,6 +1924,10 @@ export function filterLancamentos(
       if (!tipologiaHaystack.includes(normalizedTipologia)) {
         return false;
       }
+    }
+
+    if (resolvedObjetivo && !matchesLancamentoForObjetivo(item, resolvedObjetivo)) {
+      return false;
     }
 
     if (!normalized) return true;
@@ -1898,7 +1948,7 @@ export function filterLancamentos(
     return searchable.includes(normalized);
   });
 
-  return rankLancamentosByObjetivo(filtered, objetivoFilter);
+  return rankLancamentosByObjetivo(filtered, resolvedObjetivo);
 }
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
