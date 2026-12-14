@@ -1,8 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   afterRenderEffect,
+  computed,
   inject,
   viewChild,
 } from '@angular/core';
@@ -18,7 +20,7 @@ import { ConsentService } from '../../core/consent.service';
   },
   template: `
     @if (consentService.bannerOpen()) {
-      <div class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4">
+      <div #bannerContainer class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4">
         <section
           #bannerRef
           role="region"
@@ -28,43 +30,78 @@ import { ConsentService } from '../../core/consent.service';
           (keydown.escape)="onDismiss()"
           animate.enter="terraco-toolbar-enter"
           animate.leave="terraco-toolbar-leave"
-          class="pointer-events-auto relative mx-auto w-full max-w-xl rounded-xl border border-border-strong/50 bg-canvas p-3.5 text-ink shadow-floating outline-none motion-reduce:animate-none sm:flex sm:items-end sm:justify-between sm:gap-4 sm:p-4"
+          class="pointer-events-auto relative mx-auto w-full max-w-2xl rounded-2xl border border-border-strong/50 bg-canvas p-4 text-ink shadow-floating outline-none motion-reduce:animate-none sm:px-6 sm:py-5"
         >
-          <button
-            type="button"
-            (click)="onDismiss()"
-            aria-label="Fechar aviso de cookies"
-            class="terraco-m3-icon-btn absolute right-2.5 top-2.5 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border border-transparent text-ink-muted hover:border-border-subtle hover:bg-surface hover:text-ink"
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex min-w-0 flex-wrap items-center gap-2.5">
+              <h2
+                id="consent-banner-title"
+                class="font-display text-[1.0625rem] font-medium leading-[1.2] tracking-[-0.02em] text-ink sm:text-[1.125rem]"
+              >
+                @if (isReopened()) {
+                  Preferências de cookies
+                } @else {
+                  Seus dados, sua escolha
+                }
+              </h2>
+
+              @if (isAccepted()) {
+                <span
+                  class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-[12px] font-medium leading-[1.35] text-success-fg"
+                >
+                  Cookies de medição ativos
+                </span>
+              } @else if (isDeclined()) {
+                <span
+                  class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 text-[12px] font-medium leading-[1.35] text-ink-muted"
+                >
+                  Apenas cookies essenciais
+                </span>
+              }
+            </div>
+
+            <button
+              type="button"
+              (click)="onDismiss()"
+              [attr.aria-label]="
+                isReopened() ? 'Fechar preferências de cookies' : 'Fechar aviso de cookies'
+              "
+              class="terraco-m3-icon-btn -mr-2 -my-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center border border-transparent text-ink-muted transition-colors duration-150 motion-reduce:transition-none hover:border-border-subtle hover:bg-surface hover:text-ink"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="h-4 w-4"
+              >
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <div
+            class="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="h-4 w-4"
-            >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
-          </button>
-
-          <div class="min-w-0 flex-1">
-            <h2
-              id="consent-banner-title"
-              class="pr-9 font-display text-[1.0625rem] font-medium leading-[1.2] tracking-[-0.02em] text-ink sm:pr-0 sm:text-[1.125rem]"
-            >
-              Seus dados, sua escolha
-            </h2>
-
             <p
               id="consent-banner-description"
-              class="mt-1.5 text-[13px] font-normal leading-[1.45] text-ink-muted sm:mt-1"
+              class="min-w-0 flex-1 text-[13px] font-normal leading-[1.5] text-ink-muted"
             >
-              Usamos cookies de medição para entender como o site é usado e melhorar os lançamentos
-              que mostramos. Nada é carregado antes da sua escolha. Saiba mais na nossa
+              @if (isAccepted()) {
+                Você aceitou cookies de medição (Google Analytics 4 e Meta Pixel). Alterar sua
+                escolha tem efeito imediato. Saiba mais na nossa
+              } @else if (isDeclined()) {
+                Você recusou cookies de medição (Google Analytics 4 e Meta Pixel). Alterar sua
+                escolha tem efeito imediato. Saiba mais na nossa
+              } @else {
+                Usamos cookies de medição para entender como o site é usado e melhorar os
+                lançamentos que mostramos. Nada é carregado antes da sua escolha. Saiba mais na
+                nossa
+              }
               <a
                 routerLink="/privacidade"
                 class="font-medium text-brand underline decoration-brand/40 underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand-hover hover:decoration-brand-hover"
@@ -72,24 +109,55 @@ import { ConsentService } from '../../core/consent.service';
                 Política de Privacidade</a
               >.
             </p>
-          </div>
 
-          <div class="mt-3 flex shrink-0 items-center gap-2 sm:mt-0">
-            <button
-              type="button"
-              (click)="onDecline()"
-              class="terraco-m3-tonal-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center border border-border-strong bg-surface px-4 py-2 text-[13px] font-medium leading-[1.3] text-ink hover:bg-elevated sm:flex-none"
-            >
-              Recusar
-            </button>
+            <div class="flex shrink-0 items-center gap-2.5">
+              <button
+                type="button"
+                (click)="onDecline()"
+                [attr.aria-pressed]="isReopened() ? (isDeclined() ? 'true' : 'false') : null"
+                class="terraco-m3-tonal-btn inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 border border-border-strong bg-surface px-5 py-2 text-[13px] font-medium leading-[1.3] text-ink hover:bg-elevated sm:flex-none"
+                [class.border-ink/45]="isDeclined()"
+              >
+                @if (isDeclined()) {
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-4 w-4 shrink-0"
+                  >
+                    <path d="M3.5 8.5 6.5 11.5 12.5 5" />
+                  </svg>
+                }
+                <span>Recusar</span>
+              </button>
 
-            <button
-              type="button"
-              (click)="onAccept()"
-              class="terraco-btn inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center bg-action px-4 py-2 text-[13px] font-medium leading-[1.3] text-white hover:bg-action-hover sm:flex-none"
-            >
-              Aceitar
-            </button>
+              <button
+                type="button"
+                (click)="onAccept()"
+                [attr.aria-pressed]="isReopened() ? (isAccepted() ? 'true' : 'false') : null"
+                class="terraco-btn inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 bg-action px-5 py-2 text-[13px] font-medium leading-[1.3] text-white hover:bg-action-hover sm:flex-none"
+              >
+                @if (isAccepted()) {
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-4 w-4 shrink-0"
+                  >
+                    <path d="M3.5 8.5 6.5 11.5 12.5 5" />
+                  </svg>
+                }
+                <span>Aceitar</span>
+              </button>
+            </div>
           </div>
         </section>
       </div>
@@ -98,21 +166,70 @@ import { ConsentService } from '../../core/consent.service';
 })
 export class ConsentBannerComponent {
   protected readonly consentService = inject(ConsentService);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly isAccepted = computed(() => this.consentService.status() === 'accepted');
+  protected readonly isDeclined = computed(() => this.consentService.status() === 'declined');
+  protected readonly isReopened = computed(() => this.consentService.status() !== 'pending');
+  private readonly bannerContainerRef = viewChild<ElementRef<HTMLElement>>('bannerContainer');
   private readonly bannerRef = viewChild<ElementRef<HTMLElement>>('bannerRef');
   private wasOpen = false;
+  private lastFocusRequestId = 0;
 
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.clearBannerHeightVar();
+    });
+
+    afterRenderEffect((onCleanup) => {
+      const isOpen = this.consentService.bannerOpen();
+      const container = this.bannerContainerRef()?.nativeElement;
+
+      if (!isOpen || !container) {
+        this.clearBannerHeightVar();
+        return;
+      }
+
+      const updateHeight = (): void => {
+        const height = Math.ceil(container.getBoundingClientRect().height);
+        if (height > 0 && typeof document !== 'undefined') {
+          document.documentElement.style.setProperty(
+            '--terraco-consent-banner-height',
+            `${height}px`,
+          );
+        }
+      };
+
+      updateHeight();
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const observer = new ResizeObserver(updateHeight);
+        observer.observe(container);
+        onCleanup(() => observer.disconnect());
+      }
+    });
+
     afterRenderEffect(() => {
       const isOpen = this.consentService.bannerOpen();
+      const openSource = this.consentService.bannerOpenSource();
+      const focusRequestId = this.consentService.focusRequestId();
       const element = this.bannerRef()?.nativeElement;
 
       if (isOpen && element) {
-        if (!this.wasOpen) {
+        const shouldFocus =
+          openSource === 'user' && (!this.wasOpen || focusRequestId !== this.lastFocusRequestId);
+        if (shouldFocus) {
           element.focus({ preventScroll: true });
-          this.wasOpen = true;
+          this.lastFocusRequestId = focusRequestId;
         }
+        this.wasOpen = true;
       } else if (!isOpen) {
-        this.wasOpen = false;
+        if (this.wasOpen) {
+          this.wasOpen = false;
+          const trigger = this.consentService.consumeTriggerElement();
+          if (trigger?.isConnected) {
+            trigger.focus();
+          }
+        }
       }
     });
   }
@@ -132,6 +249,12 @@ export class ConsentBannerComponent {
   protected onDocumentEscape(): void {
     if (this.consentService.bannerOpen()) {
       this.onDismiss();
+    }
+  }
+
+  private clearBannerHeightVar(): void {
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.removeProperty('--terraco-consent-banner-height');
     }
   }
 }

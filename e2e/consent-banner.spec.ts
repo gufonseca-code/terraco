@@ -97,6 +97,12 @@ test.describe("LGPD consent banner & privacy policy", () => {
     );
     expect(storedAfterClose).toBeNull();
 
+    // Same-tab reload keeps banner hidden for the browser session
+    await page.reload();
+    await expect(banner).toBeHidden();
+
+    // Clearing sessionStorage simulates a new browser session
+    await page.evaluate(() => window.sessionStorage.clear());
     await page.reload();
     await expect(banner).toBeVisible();
 
@@ -107,6 +113,9 @@ test.describe("LGPD consent banner & privacy policy", () => {
       window.localStorage.getItem("terraco-consent")
     );
     expect(storedAfterEsc).toBeNull();
+
+    await page.reload();
+    await expect(banner).toBeHidden();
   });
 
   test("Footer Cookies link reopens the banner after a choice was made", async ({
@@ -126,9 +135,15 @@ test.describe("LGPD consent banner & privacy policy", () => {
     await cookiesButton.scrollIntoViewIfNeeded();
     await cookiesButton.click();
 
-    await expect(banner).toBeVisible();
-    await banner.getByRole("button", { name: "Aceitar" }).click();
-    await expect(banner).toBeHidden();
+    const reopenedBanner = page.getByRole("region", {
+      name: "Preferências de cookies",
+    });
+    await expect(reopenedBanner).toBeVisible();
+    await expect(
+      reopenedBanner.getByText("Apenas cookies essenciais")
+    ).toBeVisible();
+    await reopenedBanner.getByRole("button", { name: "Aceitar" }).click();
+    await expect(reopenedBanner).toBeHidden();
 
     const stored = await page.evaluate(() => {
       const raw = window.localStorage.getItem("terraco-consent");
@@ -137,7 +152,9 @@ test.describe("LGPD consent banner & privacy policy", () => {
     expect(stored).toMatchObject({ choice: "accepted" });
   });
 
-  test("Privacy policy page displays updated LGPD content", async ({ page }) => {
+  test("Privacy policy page displays inline cookie control and reopened banner preserves status on dismiss", async ({
+    page,
+  }) => {
     await page.goto("/privacidade");
 
     await expect(
@@ -150,6 +167,42 @@ test.describe("LGPD consent banner & privacy policy", () => {
     await expect(
       page.getByRole("heading", { name: "5. Seus direitos (LGPD, art. 18)" })
     ).toBeVisible();
+
+    const initialBanner = page.getByRole("region", {
+      name: "Seus dados, sua escolha",
+    });
+    await initialBanner.getByRole("button", { name: "Aceitar" }).click();
+    await expect(initialBanner).toBeHidden();
+
+    const manageButton = page.getByRole("button", {
+      name: "Gerenciar cookies",
+    });
+    await expect(manageButton).toBeVisible();
+    await expect(page.getByText("Cookies de medição ativos")).toBeVisible();
+
+    await manageButton.click();
+
+    const reopenedBanner = page.getByRole("region", {
+      name: "Preferências de cookies",
+    });
+    await expect(reopenedBanner).toBeVisible();
+    await expect(
+      reopenedBanner.getByText("Nada é carregado antes da sua escolha.")
+    ).toBeHidden();
+    await expect(
+      reopenedBanner.getByRole("button", { name: "Aceitar" })
+    ).toHaveAttribute("aria-pressed", "true");
+
+    await reopenedBanner
+      .getByRole("button", { name: "Fechar preferências de cookies" })
+      .click();
+    await expect(reopenedBanner).toBeHidden();
+
+    const storedAfterDismiss = await page.evaluate(() => {
+      const raw = window.localStorage.getItem("terraco-consent");
+      return raw ? JSON.parse(raw) : null;
+    });
+    expect(storedAfterDismiss).toMatchObject({ choice: "accepted" });
   });
 });
 
@@ -376,9 +429,12 @@ test.describe("Consent-gated GA4 analytics", () => {
     await cookiesButton.scrollIntoViewIfNeeded();
     await cookiesButton.click();
 
-    await expect(banner).toBeVisible();
-    await banner.getByRole("button", { name: "Recusar" }).click();
-    await expect(banner).toBeHidden();
+    const reopenedBanner = page.getByRole("region", {
+      name: "Preferências de cookies",
+    });
+    await expect(reopenedBanner).toBeVisible();
+    await reopenedBanner.getByRole("button", { name: "Recusar" }).click();
+    await expect(reopenedBanner).toBeHidden();
 
     const entriesAfterRevoke = await getDataLayerEntries(page);
     const lastConsentUpdate = [...(entriesAfterRevoke ?? [])]

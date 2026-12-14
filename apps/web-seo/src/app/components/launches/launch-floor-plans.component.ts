@@ -246,18 +246,26 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
           @if (activePlan(); as plan) {
             <div class="rounded-md bg-canvas p-4 sm:p-6 lg:col-span-7">
               <div
-                class="relative flex items-center justify-center overflow-hidden rounded-md bg-elevated p-3 sm:p-5"
+                data-testid="floor-plan-stage"
+                class="relative flex min-h-[300px] items-center justify-center overflow-hidden rounded-md bg-elevated p-3 sm:min-h-[380px] sm:p-5"
               >
                 @for (currentPlan of [plan]; track currentPlan.id) {
-                  <img
-                    data-testid="active-floor-plan-image"
-                    [src]="currentPlan.imagem"
-                    [alt]="currentPlan.alt"
-                    [attr.width]="currentPlan.width"
-                    [attr.height]="currentPlan.height"
-                    decoding="async"
-                    class="max-h-[340px] w-auto object-contain sm:max-h-[400px]"
-                  />
+                  <button
+                    type="button"
+                    (click)="openActivePlanLightbox()"
+                    [attr.aria-label]="'Ampliar ' + currentPlan.titulo + ' em tela cheia'"
+                    class="flex h-full w-full cursor-zoom-in items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
+                  >
+                    <img
+                      data-testid="active-floor-plan-image"
+                      [src]="currentPlan.imagem"
+                      [alt]="currentPlan.alt"
+                      [attr.width]="currentPlan.width"
+                      [attr.height]="currentPlan.height"
+                      decoding="async"
+                      class="max-h-[340px] w-auto object-contain sm:max-h-[400px]"
+                    />
+                  </button>
                 }
 
                 <button
@@ -414,6 +422,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
           [images]="filteredPlanMedia()"
           [initialIndex]="lightboxIndex()"
           [isOpen]="lightboxOpen()"
+          (indexChange)="onLightboxIndexChange($event)"
           (closed)="closeLightbox()"
         />
       }
@@ -561,6 +570,14 @@ export class LaunchFloorPlansComponent {
     const index = this.filteredPlans().findIndex((p) => p.id === current.id);
     this.lightboxIndex.set(index >= 0 ? index : 0);
     this.lightboxOpen.set(true);
+  }
+
+  onLightboxIndexChange(index: number): void {
+    const targetPlan = this.filteredPlans()[index];
+    if (targetPlan) {
+      this.lightboxIndex.set(index);
+      this.selectedPlanId.set(targetPlan.id);
+    }
   }
 
   closeLightbox(): void {

@@ -12,9 +12,11 @@ import {
   viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { BairroDetailSkeletonComponent } from '../components/bairros/bairro-detail-skeleton.component';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { FooterComponent } from '../components/layout/footer.component';
 import { NavbarComponent } from '../components/layout/navbar.component';
+import { ErrorStateComponent } from '../components/shared/error-state.component';
 import {
   type JourneyDestination,
   NextJourneyComponent,
@@ -135,6 +137,8 @@ function buildBairroJsonLd(
     NavbarComponent,
     FooterComponent,
     NotFoundPageComponent,
+    BairroDetailSkeletonComponent,
+    ErrorStateComponent,
     LaunchCardComponent,
     NextJourneyComponent,
     SectionHandoffComponent,
@@ -143,11 +147,19 @@ function buildBairroJsonLd(
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (bairro(); as current) {
+    @if (isLoading() && !bairro()) {
+      <div class="flex min-h-dvh flex-col bg-canvas">
+        <app-navbar />
+        <main id="main-content" tabindex="-1" class="flex flex-1 flex-col bg-canvas">
+          <app-bairro-detail-skeleton />
+        </main>
+        <app-footer />
+      </div>
+    } @else if (bairro(); as current) {
       <div class="flex min-h-dvh flex-col bg-canvas">
         <app-navbar />
 
-        <main id="bairro-detail" tabindex="-1" class="flex flex-1 flex-col bg-canvas">
+        <main id="main-content" tabindex="-1" class="flex flex-1 flex-col bg-canvas">
           @boundary {
             <section
               aria-labelledby="bairro-heading"
@@ -626,7 +638,11 @@ function buildBairroJsonLd(
               [destinations]="nextDestinations()"
             />
           } @error {
-            <app-not-found-page />
+            <app-error-state
+              title="Não foi possível carregar este bairro"
+              description="Houve uma falha temporária ao exibir as informações do bairro. Tente novamente ou continue explorando BH."
+              (retry)="onRetry($reset)"
+            />
           }
         </main>
 
@@ -644,6 +660,8 @@ export class BairroDetailPageComponent {
   private readonly utmService = inject(UtmService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly isLoading = this.bairrosService.isLoadingDetail;
 
   readonly slug = input<string>('');
 
@@ -751,7 +769,7 @@ export class BairroDetailPageComponent {
       if (current) {
         this.seoService.updateBairroMeta(current);
         this.upsertJsonLd(current, this.matchingLaunches());
-      } else {
+      } else if (!this.isLoading()) {
         this.seoService.updateNotFoundMeta();
         this.removeJsonLd();
       }
@@ -760,6 +778,14 @@ export class BairroDetailPageComponent {
     this.destroyRef.onDestroy(() => {
       this.removeJsonLd();
     });
+  }
+
+  onRetry(reset: () => void): void {
+    reset();
+    const currentSlug = this.slug();
+    if (currentSlug) {
+      void this.bairrosService.loadBySlug(currentSlug);
+    }
   }
 
   toggleFaq(index: number): void {

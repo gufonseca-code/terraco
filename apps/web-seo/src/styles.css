@@ -103,12 +103,7 @@
 
   /* Durações & Curvas de Microinteração (M3 Expressive Spatial & Effects) */
   --duration-ui: 200ms;
-  --duration-spring-fast: 320ms;
   --duration-spring-default: 420ms;
-  --scale-press: 0.95;
-  --scale-press-chip: 0.94;
-  --scale-press-icon: 0.94;
-  --scale-active-chip: 1.02;
 
   --ease-ui: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
@@ -1650,22 +1645,25 @@ blockquote {
   }
 }
 
-.terraco-skeleton {
-  position: relative;
-  overflow: hidden;
-  background-color: var(--color-bg-surface);
-}
+@layer components {
+  .terraco-skeleton {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--color-bg-surface);
+  }
 
-.terraco-skeleton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 253, 249, 0.72) 50%,
-    transparent 100%
-  );
+  .terraco-skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 253, 249, 0.72) 50%,
+      transparent 100%
+    );
+    animation: terraco-skeleton-shimmer 1.6s linear infinite;
+  }
 }
 
 /* Transições suaves do Angular Router (View Transitions API) */
@@ -1925,8 +1923,19 @@ blockquote {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-ui: 0ms;
+    --duration-spring-default: 0ms;
+    --resize-dur: 0ms;
+  }
+
   html {
     scroll-behavior: auto;
+  }
+
+  .terraco-skeleton::after {
+    animation: none !important;
+    opacity: 0;
   }
 
   .animate-letter-jump,
@@ -1976,20 +1985,17 @@ blockquote {
   .terraco-m3-select-card,
   .terraco-m3-search,
   .terraco-dropdown-trigger,
-  .terraco-dropdown-chevron,
   .terraco-dropdown-option,
   .terraco-m3-topbar,
   .terraco-nav-morph,
   .terraco-nav-menu-trigger,
   .terraco-m3-rail-item,
   .terraco-m3-menu-toggle,
-  .terraco-m3-burger-line,
   .terraco-m3-nav-item,
   .terraco-m3-nav-action,
   .terraco-m3-icon-btn,
   .terraco-m3-accordion-item,
   .terraco-m3-accordion-icon,
-  .terraco-m3-accordion-chevron,
   .terraco-m3-accordion-panel,
   .terraco-nav-link,
   .terraco-link-nav,
@@ -2001,6 +2007,14 @@ blockquote {
     transition-property: color, background-color, border-color, opacity !important;
     transition-duration: 120ms !important;
     transform: none !important;
+    will-change: auto !important;
+  }
+
+  .terraco-dropdown-chevron,
+  .terraco-m3-burger-line,
+  .terraco-m3-accordion-chevron {
+    animation: none !important;
+    transition: none !important;
     will-change: auto !important;
   }
 

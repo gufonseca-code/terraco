@@ -46,6 +46,9 @@ export interface LaunchDirectFlowConfig {
   readonly planoHibridoChavesPercentual: number;
   readonly inccSimuladoAnual: number;
   readonly observacao: string;
+  readonly whatsappFechamento?: string;
+  readonly tabelaReferencia?: string;
+  readonly tabelaValidaAte?: string;
 }
 
 export interface LaunchRentalOption {
@@ -319,6 +322,8 @@ export const LANCAMENTOS: Lancamento[] = [
       planoHibridoAnuaisMeses: [10],
       planoHibridoChavesPercentual: 65,
       inccSimuladoAnual: 0.05,
+      tabelaReferencia: 'Tabela de referência',
+      tabelaValidaAte: '2026-12-31',
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vaga opcional, ITBI ou escritura. Tabela de referência válida até 31/12/2026.',
     },
@@ -1064,6 +1069,8 @@ export const LANCAMENTOS: Lancamento[] = [
       planoHibridoAnuaisMeses: [6, 12, 18, 24, 30],
       planoHibridoChavesPercentual: 68,
       inccSimuladoAnual: 0.05,
+      tabelaReferencia: 'Tabela nº 03/2026',
+      tabelaValidaAte: '2026-11-30',
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios), baseada na Tabela nº 03/2026 (válida até 30/11/2026). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura. O mobiliário das áreas comuns (R$ 15.535 em 12 parcelas mensais a partir de 10/08/2028) é cobrado à parte e não compõe o valor total.',
     },
@@ -1202,6 +1209,8 @@ export const LANCAMENTOS: Lancamento[] = [
       planoHibridoAnuaisMeses: [6, 12, 18],
       planoHibridoChavesPercentual: 65,
       inccSimuladoAnual: 0.05,
+      tabelaReferencia: 'Tabela de referência',
+      tabelaValidaAte: '2026-12-31',
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vaga opcional, ITBI ou escritura. Tabela de referência válida até 31/12/2026.',
     },
@@ -1555,6 +1564,8 @@ export const LANCAMENTOS: Lancamento[] = [
       inccSimuladoAnual: 0.05,
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura.',
+      whatsappFechamento:
+        'Gostaria de conferir a tabela oficial de pré-lançamento a preço de custo.',
     },
     potencialLocacao: {
       longaDuracao: [
@@ -1751,6 +1762,40 @@ export const LANCAMENTOS: Lancamento[] = [
 
 export const QUICK_NEIGHBORHOODS: string[] = ['Estoril', 'Prado', 'Santa Efigênia', 'Serrano'];
 
+export const OBJETIVO_OPTIONS = ['Sair do aluguel', 'Dar um upgrade', 'Investir'] as const;
+
+export type ObjetivoOption = (typeof OBJETIVO_OPTIONS)[number];
+
+const OBJETIVO_MIN_SCORE: Record<ObjetivoOption, number> = {
+  'Sair do aluguel': 3,
+  'Dar um upgrade': 5,
+  Investir: 6,
+};
+
+export function normalizeObjetivoFilter(
+  objetivo: string | null | undefined,
+): ObjetivoOption | null {
+  const normalized = normalizeSearchText(objetivo ?? '');
+  if (!normalized) {
+    return null;
+  }
+  if (normalized.includes('aluguel')) {
+    return 'Sair do aluguel';
+  }
+  if (normalized.includes('upgrade')) {
+    return 'Dar um upgrade';
+  }
+  if (normalized.includes('investir')) {
+    return 'Investir';
+  }
+  return null;
+}
+
+export function getObjetivoMinScore(objetivo: string | null | undefined): number {
+  const resolved = normalizeObjetivoFilter(objetivo);
+  return resolved ? OBJETIVO_MIN_SCORE[resolved] : 0;
+}
+
 export function scoreLancamentoForObjetivo(
   item: Lancamento,
   objetivo: string | null | undefined,
@@ -1823,6 +1868,17 @@ export function scoreLancamentoForObjetivo(
   return 0;
 }
 
+export function matchesLancamentoForObjetivo(
+  item: Lancamento,
+  objetivo: string | null | undefined,
+): boolean {
+  const resolved = normalizeObjetivoFilter(objetivo);
+  if (!resolved) {
+    return true;
+  }
+  return scoreLancamentoForObjetivo(item, resolved) >= OBJETIVO_MIN_SCORE[resolved];
+}
+
 export function rankLancamentosByObjetivo(
   items: readonly Lancamento[],
   objetivo: string | null | undefined,
@@ -1848,9 +1904,12 @@ export function filterLancamentos(
   items: readonly Lancamento[] = LANCAMENTOS,
   tipologiaFilter = 'Todas',
   objetivoFilter: string | null = null,
+  bairroFilter = 'Todos',
 ): Lancamento[] {
   const normalized = normalizeSearchText(query);
+  const normalizedBairro = normalizeSearchText(bairroFilter).replace(/-/g, ' ');
   const normalizedTipologia = normalizeSearchText(tipologiaFilter);
+  const resolvedObjetivo = normalizeObjetivoFilter(objetivoFilter);
 
   const filtered = items.filter((item) => {
     const matchesFilter =
@@ -1860,6 +1919,13 @@ export function filterLancamentos(
 
     if (!matchesFilter) return false;
 
+    if (normalizedBairro && normalizedBairro !== 'todos') {
+      const itemBairro = normalizeSearchText(item.bairro).replace(/-/g, ' ');
+      if (itemBairro !== normalizedBairro) {
+        return false;
+      }
+    }
+
     if (normalizedTipologia && normalizedTipologia !== 'todas') {
       const tipologiaHaystack = normalizeSearchText(
         `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`,
@@ -1867,6 +1933,10 @@ export function filterLancamentos(
       if (!tipologiaHaystack.includes(normalizedTipologia)) {
         return false;
       }
+    }
+
+    if (resolvedObjetivo && !matchesLancamentoForObjetivo(item, resolvedObjetivo)) {
+      return false;
     }
 
     if (!normalized) return true;
@@ -1887,5 +1957,67 @@ export function filterLancamentos(
     return searchable.includes(normalized);
   });
 
-  return rankLancamentosByObjetivo(filtered, objetivoFilter);
+  return rankLancamentosByObjetivo(filtered, resolvedObjetivo);
+}
+
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const OBSERVACAO_VALIDITY_PATTERN = /v[áa]lida\s+at[ée]\s+(\d{2})\/(\d{2})\/(\d{4})/i;
+const OBSERVACAO_TABLE_REF_PATTERN = /\b(Tabela\s+n[º°o]\s*[\w/-]+)/i;
+
+export function getTodaySaoPauloIsoDate(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const year = parts.find((part) => part.type === 'year')?.value ?? '';
+  const month = parts.find((part) => part.type === 'month')?.value ?? '';
+  const day = parts.find((part) => part.type === 'day')?.value ?? '';
+  return `${year}-${month}-${day}`;
+}
+
+export function isValidIsoCalendarDate(value: string | undefined | null): value is string {
+  if (!value || !ISO_DATE_PATTERN.test(value)) {
+    return false;
+  }
+  const [year, month, day] = value.split('-').map(Number);
+  if (month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
+export function formatIsoDatePtBr(isoDate: string): string {
+  if (!isValidIsoCalendarDate(isoDate)) {
+    return isoDate;
+  }
+  const [year, month, day] = isoDate.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+export function parseTableValidityFromObservacao(observacao: string | undefined | null): {
+  tabelaReferencia?: string;
+  tabelaValidaAte?: string;
+} {
+  if (!observacao) {
+    return {};
+  }
+  const result: { tabelaReferencia?: string; tabelaValidaAte?: string } = {};
+  const refMatch = OBSERVACAO_TABLE_REF_PATTERN.exec(observacao);
+  if (refMatch?.[1]) {
+    result.tabelaReferencia = refMatch[1].trim();
+  }
+  const dateMatch = OBSERVACAO_VALIDITY_PATTERN.exec(observacao);
+  if (dateMatch) {
+    const [, day, month, year] = dateMatch;
+    const candidate = `${year}-${month}-${day}`;
+    if (isValidIsoCalendarDate(candidate)) {
+      result.tabelaValidaAte = candidate;
+    }
+  }
+  return result;
 }

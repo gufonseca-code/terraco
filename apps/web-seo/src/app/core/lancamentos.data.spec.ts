@@ -2,11 +2,20 @@ import {
   buildWhatsAppUrl,
   filterLancamentos,
   formatCurrencyBRL,
+  formatIsoDatePtBr,
+  getObjetivoMinScore,
+  getTodaySaoPauloIsoDate,
+  isValidIsoCalendarDate,
   LANCAMENTOS,
+  matchesLancamentoForObjetivo,
+  normalizeObjetivoFilter,
+  OBJETIVO_OPTIONS,
+  parseTableValidityFromObservacao,
   rankLancamentosByObjetivo,
   scoreLancamentoForObjetivo,
   WHATSAPP_NUMBER,
 } from './lancamentos.data';
+import { normalizeLancamento } from './lancamentos.service';
 
 describe('lancamentos.data helpers', () => {
   describe('buildWhatsAppUrl', () => {
@@ -48,9 +57,80 @@ describe('lancamentos.data helpers', () => {
       expect(result.length).toBeGreaterThan(0);
       expect(result.every((item) => item.bairro === 'Santa Efigênia')).toBe(true);
     });
+
+    it('excludes non-matching launches and sorts by descending score for Investir', () => {
+      const result = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', 'Investir');
+      expect(result.map((item) => item.slug)).toEqual(['upside-square', 'brumadinho-165']);
+
+      const minScore = getObjetivoMinScore('Investir');
+      const scores = result.map((item) => scoreLancamentoForObjetivo(item, 'Investir'));
+      expect(scores.every((score) => score >= minScore)).toBe(true);
+      expect(scores).toEqual([...scores].sort((a, b) => b - a));
+    });
+
+    it('excludes non-matching launches for Sair do aluguel and Dar um upgrade', () => {
+      const aluguel = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', 'Sair do aluguel');
+      expect(aluguel.length).toBeGreaterThan(0);
+      expect(aluguel.length).toBeLessThan(LANCAMENTOS.length);
+      expect(aluguel.every((item) => matchesLancamentoForObjetivo(item, 'Sair do aluguel'))).toBe(
+        true,
+      );
+
+      const upgrade = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', 'Dar um upgrade');
+      expect(upgrade.length).toBeGreaterThan(0);
+      expect(upgrade.length).toBeLessThan(LANCAMENTOS.length);
+      expect(upgrade.every((item) => matchesLancamentoForObjetivo(item, 'Dar um upgrade'))).toBe(
+        true,
+      );
+      expect(upgrade.some((item) => item.slug === 'brumadinho-165')).toBe(false);
+    });
+
+    it('treats unknown or empty objetivo values as inactive and keeps the full catalog', () => {
+      const empty = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', '');
+      const unknown = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', 'desconhecido');
+      expect(empty).toHaveLength(LANCAMENTOS.length);
+      expect(unknown).toHaveLength(LANCAMENTOS.length);
+    });
+
+    it('filters by dedicated bairroFilter independently and combines with keyword and tipologia', () => {
+      const byBairro = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'santa-efigenia');
+      expect(byBairro.length).toBeGreaterThan(0);
+      expect(byBairro.every((item) => item.bairro === 'Santa Efigênia')).toBe(true);
+
+      const combined = filterLancamentos(
+        'Prime',
+        'Todos',
+        LANCAMENTOS,
+        '2 quartos',
+        null,
+        'Estoril',
+      );
+      expect(combined.map((item) => item.slug)).toEqual(['prime-view']);
+
+      const mismatchedBairro = filterLancamentos(
+        'Prime',
+        'Todos',
+        LANCAMENTOS,
+        '2 quartos',
+        null,
+        'Prado',
+      );
+      expect(mismatchedBairro).toHaveLength(0);
+    });
   });
 
   describe('scoreLancamentoForObjetivo and rankLancamentosByObjetivo', () => {
+    it('defines canonical OBJETIVO_OPTIONS and normalizes valid/invalid values', () => {
+      expect(OBJETIVO_OPTIONS).toEqual(['Sair do aluguel', 'Dar um upgrade', 'Investir']);
+      expect(normalizeObjetivoFilter('investir')).toBe('Investir');
+      expect(normalizeObjetivoFilter('Sair do aluguel')).toBe('Sair do aluguel');
+      expect(normalizeObjetivoFilter('DAR UM UPGRADE')).toBe('Dar um upgrade');
+      expect(normalizeObjetivoFilter('desconhecido')).toBeNull();
+      expect(normalizeObjetivoFilter('')).toBeNull();
+      expect(normalizeObjetivoFilter(null)).toBeNull();
+      expect(getObjetivoMinScore('desconhecido')).toBe(0);
+    });
+
     it('returns 0 score when objetivo is empty or unknown', () => {
       const sample = LANCAMENTOS[0];
       expect(scoreLancamentoForObjetivo(sample, '')).toBe(0);
@@ -62,6 +142,61 @@ describe('lancamentos.data helpers', () => {
       const ranked = rankLancamentosByObjetivo(LANCAMENTOS, 'investir');
       expect(ranked).toHaveLength(LANCAMENTOS.length);
       expect(LANCAMENTOS.map((item) => item.slug)).toEqual(originalOrder);
+    });
+  });
+
+  describe('table validity helpers and normalizeLancamento', () => {
+    it('validates and formats ISO calendar dates in pt-BR', () => {
+      expect(isValidIsoCalendarDate('2026-11-30')).toBe(true);
+      expect(isValidIsoCalendarDate('2026-02-30')).toBe(false);
+      expect(isValidIsoCalendarDate('30/11/2026')).toBe(false);
+      expect(formatIsoDatePtBr('2026-11-30')).toBe('30/11/2026');
+    });
+
+    it('computes calendar date in America/Sao_Paulo timezone deterministically', () => {
+      // 2026-12-01T01:30:00Z is still 2026-11-30T22:30:00 in America/Sao_Paulo (UTC-3)
+      expect(getTodaySaoPauloIsoDate(new Date('2026-12-01T01:30:00Z'))).toBe('2026-11-30');
+      expect(getTodaySaoPauloIsoDate(new Date('2026-12-01T03:00:00Z'))).toBe('2026-12-01');
+    });
+
+    it('parses tabelaReferencia and tabelaValidaAte from observacao fallback text', () => {
+      expect(
+        parseTableValidityFromObservacao(
+          'Simulação baseada na Tabela nº 03/2026 (válida até 30/11/2026).',
+        ),
+      ).toEqual({
+        tabelaReferencia: 'Tabela nº 03/2026',
+        tabelaValidaAte: '2026-11-30',
+      });
+
+      expect(parseTableValidityFromObservacao('Sem data de validade.')).toEqual({});
+    });
+
+    it('preserves tabelaReferencia and tabelaValidaAte in normalizeLancamento', () => {
+      const normalized = normalizeLancamento('upside-square', {
+        nome: 'Upside Square',
+        fluxoDireto: {
+          modelo: 'Compra direta com a incorporadora',
+          valorPadrao: 596403,
+          valorMinimo: 596403,
+          valorMaximo: 1979666,
+          passo: 2000,
+          sinalPercentual: 8,
+          sinalParcelas: 1,
+          prazosMeses: [37],
+          planoHibridoMensalPercentual: 10,
+          planoHibridoAnualPercentual: 2.8,
+          planoHibridoAnuaisMeses: [6, 12, 18, 24, 30],
+          planoHibridoChavesPercentual: 68,
+          inccSimuladoAnual: 0.05,
+          tabelaReferencia: '  Tabela nº 03/2026  ',
+          tabelaValidaAte: ' 2026-11-30 ',
+          observacao: 'Teste',
+        },
+      });
+
+      expect(normalized.fluxoDireto?.tabelaReferencia).toBe('Tabela nº 03/2026');
+      expect(normalized.fluxoDireto?.tabelaValidaAte).toBe('2026-11-30');
     });
   });
 });

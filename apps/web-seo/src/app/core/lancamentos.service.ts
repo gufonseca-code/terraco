@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import {
   FIRESTORE_READ_TIMEOUT_MS,
+  isFirestorePermissionDenied,
   pickNonEmptyArray,
   pickNonEmptyString,
   serializeTimestamp,
@@ -31,6 +32,7 @@ import {
   LANCAMENTOS,
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
+  normalizeObjetivoFilter,
 } from './lancamentos.data';
 
 export interface ServerLaunchesReader {
@@ -78,10 +80,23 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const plantas = pickNonEmptyArray<LaunchFloorPlan>(raw['plantas']);
   const plantasUrls = pickNonEmptyArray<LaunchDocItem>(raw['plantasUrls']);
 
-  const fluxoDireto =
+  const fluxoDiretoRaw =
     raw['fluxoDireto'] && typeof raw['fluxoDireto'] === 'object'
-      ? (raw['fluxoDireto'] as LaunchDirectFlowConfig)
+      ? (raw['fluxoDireto'] as Record<string, unknown>)
       : undefined;
+  const fluxoDireto = fluxoDiretoRaw
+    ? ({
+        ...(fluxoDiretoRaw as unknown as LaunchDirectFlowConfig),
+        ...(typeof fluxoDiretoRaw['tabelaReferencia'] === 'string' &&
+        fluxoDiretoRaw['tabelaReferencia'].trim()
+          ? { tabelaReferencia: fluxoDiretoRaw['tabelaReferencia'].trim() }
+          : {}),
+        ...(typeof fluxoDiretoRaw['tabelaValidaAte'] === 'string' &&
+        fluxoDiretoRaw['tabelaValidaAte'].trim()
+          ? { tabelaValidaAte: fluxoDiretoRaw['tabelaValidaAte'].trim() }
+          : {}),
+      } satisfies LaunchDirectFlowConfig)
+    : undefined;
   const potencialLocacao =
     raw['potencialLocacao'] && typeof raw['potencialLocacao'] === 'object'
       ? (raw['potencialLocacao'] as LaunchRentalStudy)
@@ -159,6 +174,7 @@ export class LancamentosService {
   readonly isLoadingList = signal<boolean>(false);
   readonly isLoadingDetail = signal<boolean>(false);
   readonly searchQuery = signal<string>('');
+  readonly bairroFilter = signal<string>('Todos');
   readonly activeFilter = signal<string>('Todos');
   readonly tipologiaFilter = signal<string>('Todas');
   readonly objetivoFilter = signal<string | null>(null);
@@ -178,11 +194,13 @@ export class LancamentosService {
       this.lancamentos(),
       this.tipologiaFilter(),
       this.objetivoFilter(),
+      this.bairroFilter(),
     ),
   );
 
   private listLoaded = false;
   private listInFlight: Promise<Lancamento[]> | null = null;
+  private activeDetailLoads = 0;
   private readonly detailCache = new Map<string, Lancamento | null>();
   private readonly detailInFlight = new Map<string, Promise<Lancamento | undefined>>();
 
@@ -282,6 +300,11 @@ export class LancamentosService {
     this.searchQuery.set(q);
   }
 
+  setBairroFilter(bairro: string): void {
+    const normalized = bairro.trim();
+    this.bairroFilter.set(normalized.length > 0 ? normalized : 'Todos');
+  }
+
   setActiveFilter(filter: string): void {
     const normalized = filter.trim();
     this.activeFilter.set(normalized.length > 0 ? normalized : 'Todos');
@@ -292,8 +315,7 @@ export class LancamentosService {
   }
 
   setObjetivoFilter(objetivo: string | null): void {
-    const trimmed = objetivo?.trim() ?? '';
-    this.objetivoFilter.set(trimmed.length > 0 ? trimmed : null);
+    this.objetivoFilter.set(normalizeObjetivoFilter(objetivo));
   }
 
   getBySlug(slug: string): Lancamento | undefined {
@@ -353,8 +375,9 @@ export class LancamentosService {
           normalizeLancamento(docSnap.id, docSnap.data() as Record<string, unknown>),
         );
       } catch {
-        // Fallback when composite index is still building: single collection read + in-memory filter/sort.
-        const snap = await withTimeout(getDocs(colRef), FIRESTORE_READ_TIMEOUT_MS);
+        // Fallback when composite index is still building: filter by published == true and sort in memory.
+        const publishedQuery = query(colRef, where('published', '==', true));
+        const snap = await withTimeout(getDocs(publishedQuery), FIRESTORE_READ_TIMEOUT_MS);
         items = snap.docs
           .map((docSnap) =>
             normalizeLancamento(docSnap.id, docSnap.data() as Record<string, unknown>),
@@ -372,58 +395,65 @@ export class LancamentosService {
   }
 
   private async fetchLaunchBySlugFromFirestore(slug: string): Promise<Lancamento | undefined> {
-    if (isPlatformServer(this.platformId) && this.serverReader) {
-      this.isLoadingDetail.set(true);
-      try {
-        const item = await withTimeout(
-          this.serverReader.loadBySlug(slug),
-          FIRESTORE_READ_TIMEOUT_MS,
-        );
-        const resolved =
-          item ??
-          this.initialData.find(
-            (fallback: Lancamento) => fallback.slug === slug && fallback.published !== false,
-          ) ??
-          null;
-        return this.commitDetailResult(slug, resolved);
-      } catch {
-        // Fall through to Web SDK / initialData fallback if Admin ADC is unavailable locally.
-      } finally {
-        this.isLoadingDetail.set(false);
-      }
-    }
-
-    const db = await this.firebase.getFirestore();
-    if (!db) {
-      const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
-      return this.commitDetailResult(slug, fallback);
-    }
-
+    this.activeDetailLoads++;
     this.isLoadingDetail.set(true);
     try {
-      const { doc, getDoc } = await import('firebase/firestore');
-      const docRef = doc(db, LAUNCHES_COLLECTION, slug);
-      const snap = await withTimeout(getDoc(docRef), FIRESTORE_READ_TIMEOUT_MS);
-
-      if (!snap.exists()) {
-        // Check static fallback only if the catalog has not been seeded yet for a known static slug.
-        const staticFallback =
-          this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
-        return this.commitDetailResult(slug, staticFallback);
+      if (isPlatformServer(this.platformId) && this.serverReader) {
+        try {
+          const item = await withTimeout(
+            this.serverReader.loadBySlug(slug),
+            FIRESTORE_READ_TIMEOUT_MS,
+          );
+          const resolved =
+            item ??
+            this.initialData.find(
+              (fallback: Lancamento) => fallback.slug === slug && fallback.published !== false,
+            ) ??
+            null;
+          return this.commitDetailResult(slug, resolved);
+        } catch {
+          // Fall through to Web SDK / initialData fallback if Admin ADC is unavailable locally.
+        }
       }
 
-      const raw = snap.data() as Record<string, unknown>;
-      if (raw['published'] === false) {
-        return this.commitDetailResult(slug, null);
+      const db = await this.firebase.getFirestore();
+      if (!db) {
+        const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, fallback);
       }
 
-      const normalized = normalizeLancamento(snap.id, raw);
-      return this.commitDetailResult(slug, normalized);
-    } catch {
-      const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
-      return fallback ? this.commitDetailResult(slug, fallback) : undefined;
+      try {
+        const { doc, getDoc } = await import('firebase/firestore');
+        const docRef = doc(db, LAUNCHES_COLLECTION, slug);
+        const snap = await withTimeout(getDoc(docRef), FIRESTORE_READ_TIMEOUT_MS);
+
+        if (!snap.exists()) {
+          // Check static fallback only if the catalog has not been seeded yet for a known static slug.
+          const staticFallback =
+            this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
+          return this.commitDetailResult(slug, staticFallback);
+        }
+
+        const raw = snap.data() as Record<string, unknown>;
+        if (raw['published'] === false) {
+          return this.commitDetailResult(slug, null);
+        }
+
+        const normalized = normalizeLancamento(snap.id, raw);
+        return this.commitDetailResult(slug, normalized);
+      } catch (error) {
+        if (
+          isFirestorePermissionDenied(error) &&
+          this.firebase.canDistinguishPermissionDenied !== false
+        ) {
+          return this.commitDetailResult(slug, null);
+        }
+        const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
+        return fallback ? this.commitDetailResult(slug, fallback) : undefined;
+      }
     } finally {
-      this.isLoadingDetail.set(false);
+      this.activeDetailLoads = Math.max(0, this.activeDetailLoads - 1);
+      this.isLoadingDetail.set(this.activeDetailLoads > 0);
     }
   }
 

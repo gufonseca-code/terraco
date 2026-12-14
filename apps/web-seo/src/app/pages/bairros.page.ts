@@ -10,6 +10,10 @@ import {
 import { RouterLink } from '@angular/router';
 import { FooterComponent } from '../components/layout/footer.component';
 import { NavbarComponent } from '../components/layout/navbar.component';
+import {
+  ErrorStateComponent,
+  type ErrorStateLink,
+} from '../components/shared/error-state.component';
 import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
 import {
   type JourneyDestination,
@@ -142,6 +146,7 @@ function resolveBairroMedia(
     M3ButtonDirective,
     M3ChipDirective,
     NavbarComponent,
+    ErrorStateComponent,
     NextJourneyComponent,
     ViewTransitionDirective,
     FooterComponent,
@@ -151,7 +156,7 @@ function resolveBairroMedia(
     <div class="flex min-h-dvh flex-col bg-canvas">
       <app-navbar />
 
-      <main id="bairros-index" tabindex="-1" class="flex-1">
+      <main id="main-content" tabindex="-1" class="flex-1">
         <section
           aria-labelledby="bairros-heading"
           class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-16 lg:pt-14 lg:pb-20"
@@ -369,9 +374,12 @@ function resolveBairroMedia(
                   </article>
                 }
               } @error {
-                <p class="text-ink-muted text-center py-8">
-                  Não foi possível carregar os bairros. Tente novamente.
-                </p>
+                <app-error-state
+                  title="Não foi possível carregar os bairros"
+                  description="Houve uma falha temporária ao exibir esta seção. Tente novamente ou continue explorando os lançamentos em BH."
+                  [secondaryLinks]="errorLinks"
+                  (retry)="onRetry($reset)"
+                />
               }
             </div>
           </div>
@@ -468,6 +476,9 @@ export class BairrosPageComponent {
   readonly filters = BAIRRO_FILTERS;
   readonly decisionProfiles = DECISION_PROFILES;
   readonly nextDestinations = BAIRROS_NEXT_DESTINATIONS;
+  readonly errorLinks: readonly ErrorStateLink[] = [
+    { label: 'Ver lançamentos', route: '/lancamentos' },
+  ];
 
   readonly selectedFilter = signal<BairroFilterId>('todos');
   readonly selectedProfileId = signal<string>(DECISION_PROFILES[0].id);
@@ -552,5 +563,10 @@ export class BairrosPageComponent {
 
   selectProfile(id: string): void {
     this.selectedProfileId.set(id);
+  }
+
+  onRetry(reset: () => void): void {
+    reset();
+    void this.bairrosService.loadBairros();
   }
 }

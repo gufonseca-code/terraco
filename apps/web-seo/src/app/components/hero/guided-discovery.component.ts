@@ -4,12 +4,14 @@ import { LancamentosService } from '../../core/lancamentos.service';
 import { normalizeSearchText } from '../../core/format.utils';
 import {
   type Lancamento,
+  OBJETIVO_OPTIONS,
+  type ObjetivoOption,
   formatCurrencyBRL,
+  matchesLancamentoForObjetivo,
   rankLancamentosByObjetivo,
 } from '../../core/lancamentos.data';
 import { SectionHandoffComponent } from '../shared/section-handoff.component';
 
-type ObjetivoOption = 'Sair do aluguel' | 'Dar um upgrade' | 'Investir';
 type TipologiaOption = 'Studio ou 1 quarto' | '2 quartos com suíte' | 'Garden ou cobertura';
 type RegiaoOption =
   'Estoril / Buritis' | 'Santa Efigênia' | 'Serrano / Castelo' | 'Qualquer região';
@@ -26,12 +28,6 @@ interface GuidedMatchPreview {
 }
 
 const MAX_INLINE_MATCHES = 3;
-
-const OBJETIVO_OPTIONS: readonly ObjetivoOption[] = [
-  'Sair do aluguel',
-  'Dar um upgrade',
-  'Investir',
-];
 
 const TIPOLOGIA_OPTIONS: readonly TipologiaOption[] = [
   'Studio ou 1 quarto',
@@ -99,9 +95,8 @@ const NEIGHBORHOOD_GUIDES: readonly NeighborhoodGuideLink[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
-      id="descoberta-guiada"
       aria-labelledby="guided-discovery-heading"
-      class="border-t border-border-subtle bg-surface py-12 sm:py-16 lg:py-24 scroll-mt-20"
+      class="border-t border-border-subtle bg-surface py-12 sm:py-16 lg:py-24"
     >
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="max-w-2xl space-y-2 sm:space-y-3">
@@ -363,6 +358,10 @@ export class GuidedDiscoveryComponent {
         if (!matchesTipologia) {
           return false;
         }
+      }
+
+      if (selectedObjetivo && !matchesLancamentoForObjetivo(item, selectedObjetivo)) {
+        return false;
       }
 
       return true;

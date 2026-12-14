@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { RouterLink } from '@angular/router';
 import { FooterComponent } from '../components/layout/footer.component';
 import { NavbarComponent } from '../components/layout/navbar.component';
+import { ConsentService } from '../core/consent.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 
@@ -10,6 +11,7 @@ export type LegalDocumentKind = 'privacidade' | 'termos';
 interface LegalSection {
   readonly title: string;
   readonly paragraphs: readonly string[];
+  readonly showCookieControls?: boolean;
 }
 
 interface LegalContent {
@@ -56,8 +58,9 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
         title: '5. Seus direitos (LGPD, art. 18)',
         paragraphs: [
           'Você pode, a qualquer momento: confirmar se tratamos dados seus; acessar, corrigir ou pedir a exclusão deles; pedir anonimização, bloqueio ou portabilidade; ser informado sobre com quem compartilhamos; e revogar o consentimento dado no banner.',
-          'Para exercer qualquer desses direitos, ou para retirar o consentimento, fale conosco pelo nosso canal oficial no WhatsApp. Você também pode apagar os cookies a qualquer momento nas configurações do seu navegador — isso interrompe a medição até uma nova visita.',
+          'Para alterar ou revogar seu consentimento de cookies agora mesmo, use o botão "Gerenciar cookies" abaixo — a mudança tem efeito imediato. Para exercer os demais direitos da LGPD, fale conosco pelo nosso canal oficial no WhatsApp. Você também pode apagar os cookies a qualquer momento nas configurações do seu navegador.',
         ],
+        showCookieControls: true,
       },
       {
         title: '6. Segurança e dúvidas',
@@ -110,7 +113,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
     <div class="flex min-h-dvh flex-col bg-canvas">
       <app-navbar />
 
-      <main id="legal-content" tabindex="-1" class="flex-1 bg-canvas">
+      <main id="main-content" tabindex="-1" class="flex-1 bg-canvas">
         <section class="py-12 sm:py-16 lg:py-20">
           <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8">
             <nav aria-label="Navegação estrutural" class="mb-6">
@@ -159,6 +162,43 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
                       {{ paragraph }}
                     </p>
                   }
+                  @if (section.showCookieControls) {
+                    <div
+                      class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-surface px-4 py-3.5"
+                    >
+                      <div class="flex flex-wrap items-center gap-2 text-[14px]">
+                        <span class="font-medium text-ink">Status atual dos cookies:</span>
+                        @if (consentService.status() === 'accepted') {
+                          <span
+                            class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-[12px] font-medium leading-[1.35] text-success-fg"
+                          >
+                            Cookies de medição ativos
+                          </span>
+                        } @else if (consentService.status() === 'declined') {
+                          <span
+                            class="inline-flex items-center rounded-pill border border-border-subtle bg-canvas px-2.5 py-0.5 text-[12px] font-medium leading-[1.35] text-ink-muted"
+                          >
+                            Apenas cookies essenciais
+                          </span>
+                        } @else {
+                          <span
+                            class="inline-flex items-center rounded-pill border border-border-subtle bg-canvas px-2.5 py-0.5 text-[12px] font-medium leading-[1.35] text-ink-muted"
+                          >
+                            Escolha ainda não definida
+                          </span>
+                        }
+                      </div>
+
+                      <button
+                        #manageCookiesButton
+                        type="button"
+                        (click)="openCookiePreferences(manageCookiesButton)"
+                        class="terraco-m3-tonal-btn inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-border-strong bg-canvas px-4 py-2 text-[14px] font-medium leading-[1.35] text-ink hover:bg-elevated"
+                      >
+                        Gerenciar cookies
+                      </button>
+                    </div>
+                  }
                 </section>
               }
             </div>
@@ -192,6 +232,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
   `,
 })
 export class LegalPageComponent {
+  protected readonly consentService = inject(ConsentService);
   private readonly seoService = inject(SeoService);
   private readonly utmService = inject(UtmService);
 
@@ -207,5 +248,9 @@ export class LegalPageComponent {
     effect(() => {
       this.seoService.updateLegalMeta(this.kind());
     });
+  }
+
+  protected openCookiePreferences(trigger?: HTMLElement | null): void {
+    this.consentService.openBanner(trigger);
   }
 }

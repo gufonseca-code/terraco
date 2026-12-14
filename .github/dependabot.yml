@@ -28,3 +28,8 @@ updates:
         exclude-patterns:
           - "@angular/*"
           - "angular-eslint"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

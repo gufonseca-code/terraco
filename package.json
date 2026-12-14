@@ -15,6 +15,7 @@
     "format:check": "npm --prefix apps/web-seo run format:check",
     "check-data-parity": "node scripts/check-data-parity.mjs",
     "test": "npm --prefix apps/web-seo run test",
+    "test:storage-rules": "node --test scripts/storage-rules.test.mjs",
     "test:e2e": "playwright test",
     "media:optimize": "node scripts/optimize-and-upload-media.mjs --local-only",
     "media:upload": "node scripts/optimize-and-upload-media.mjs",
@@ -24,10 +25,10 @@
     "firestore:seed:emulator": "node scripts/migrate-launches-to-firestore.mjs --emulator"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
-    "@types/node": "^24",
-    "firebase-admin": "^14.5.1",
-    "sharp": "^0.35.5",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26",
+    "firebase-admin": "^14.6.0",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.2"
   },
   "allowScripts": {

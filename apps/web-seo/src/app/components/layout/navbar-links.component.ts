@@ -1,10 +1,11 @@
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
   PLATFORM_ID,
+  afterRenderEffect,
   computed,
   inject,
   output,
@@ -35,7 +36,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:click)': 'onDocumentClick($event)',
-    '(document:keydown.escape)': 'closeAllMenus()',
+    '(document:keydown.escape)': 'onEscapeKey()',
   },
   template: `
     <nav
@@ -172,6 +173,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
         id="navbar-mobile-sheet"
         role="dialog"
         aria-label="Menu de navegação"
+        (keydown)="onMobileSheetKeydown($event)"
         animate.enter="terraco-m3-sheet-enter"
         animate.leave="terraco-m3-sheet-leave"
         class="pointer-events-auto absolute inset-x-4 top-full z-40 mt-2 rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-4 shadow-floating sm:inset-x-6 md:hidden"
@@ -212,6 +214,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
 export class NavbarLinksComponent {
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly favoritesService = inject(FavoritesService);
   private readonly utmService = inject(UtmService);
@@ -221,6 +224,7 @@ export class NavbarLinksComponent {
   private readonly menuToggleRef = viewChild<ElementRef<HTMLButtonElement>>('menuToggleRef');
 
   private pendingNavTimer: ReturnType<typeof setTimeout> | null = null;
+  private wasMobileMenuOpen = false;
 
   readonly primaryItems = PRIMARY_NAV_ITEMS;
   readonly mobileMenuOpen = signal<boolean>(false);
@@ -250,6 +254,21 @@ export class NavbarLinksComponent {
         this.currentUrl.set(event.urlAfterRedirects || event.url);
         this.closeAllMenus();
       });
+
+    afterRenderEffect(() => {
+      const isOpen = this.mobileMenuOpen();
+      const sheetEl = this.mobileSheetRef()?.nativeElement;
+
+      if (isOpen && sheetEl) {
+        if (!this.wasMobileMenuOpen) {
+          this.wasMobileMenuOpen = true;
+          const firstFocusable = this.getFocusableElements(sheetEl)[0];
+          firstFocusable?.focus();
+        }
+      } else if (!isOpen) {
+        this.wasMobileMenuOpen = false;
+      }
+    });
   }
 
   isRouteActive(item: PrimaryNavItem): boolean {
@@ -307,6 +326,48 @@ export class NavbarLinksComponent {
 
   closeAllMenus(): void {
     this.closeMobileMenu(false);
+  }
+
+  onEscapeKey(): void {
+    this.closeMobileMenu(true);
+  }
+
+  onMobileSheetKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Tab' || !this.mobileMenuOpen()) {
+      return;
+    }
+
+    const sheetEl = this.mobileSheetRef()?.nativeElement;
+    if (!sheetEl) {
+      return;
+    }
+
+    const focusables = this.getFocusableElements(sheetEl);
+    if (focusables.length === 0) {
+      return;
+    }
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = this.document.activeElement;
+
+    if (event.shiftKey) {
+      if (active === first || !sheetEl.contains(active)) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (active === last || !sheetEl.contains(active)) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private getFocusableElements(container: HTMLElement): HTMLElement[] {
+    return Array.from(
+      container.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    );
   }
 
   onDocumentClick(event: Event): void {

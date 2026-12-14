@@ -9,6 +9,10 @@ import {
 import {
   UtmService,
   formatCurrencyBRL,
+  formatIsoDatePtBr,
+  getTodaySaoPauloIsoDate,
+  isValidIsoCalendarDate,
+  parseTableValidityFromObservacao,
   type Lancamento,
   type LaunchDirectFlowConfig,
   type LaunchRentalStudy,
@@ -38,9 +42,29 @@ const FGTS_PRESETS: readonly FgtsPreset[] = [
 ];
 
 const TERM_YEAR_PRESETS = [20, 30, 35] as const;
+const DEFAULT_DIRECT_WHATSAPP_CLOSING =
+  'Gostaria de conferir a tabela atualizada e as condições oficiais do fluxo direto.';
 
-type SimulatorMode = 'direct' | 'rental';
+type SimulatorMode = 'direct' | 'financing' | 'rental';
 type DirectPlanType = 'equal' | 'hybrid';
+
+interface ExpiredTableInfo {
+  readonly label: string;
+  readonly validUntilIso: string;
+  readonly formattedDate: string;
+}
+
+function parseCurrencyInputValue(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const isNegative = trimmed.startsWith('-');
+  const integerPart = trimmed.split(',')[0] ?? '';
+  const digits = integerPart.replace(/\D/g, '');
+  if (!digits) return null;
+  const parsed = Number(digits);
+  if (!Number.isFinite(parsed)) return null;
+  return isNegative ? -parsed : parsed;
+}
 
 function resolveInitialPropertyValue(item: Lancamento): number {
   const price = item.precoAPartirDe;
@@ -62,6 +86,22 @@ function formatDecimalPtBr(value: number, digits = 1): string {
   });
 }
 
+function formatPercentPtBr(percent: number): string {
+  const rounded = Math.round(percent * 100) / 100;
+  if (Number.isInteger(rounded)) {
+    return `${rounded}%`;
+  }
+  return `${rounded.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+}
+
+function formatMonthsListPtBr(months: readonly number[]): string {
+  if (months.length === 0) return '';
+  if (months.length === 1) return `mês ${months[0]}`;
+  if (months.length === 2) return `meses ${months[0]} e ${months[1]}`;
+  const head = months.slice(0, -1).join(', ');
+  return `meses ${head} e ${months[months.length - 1]}`;
+}
+
 @Component({
   selector: 'app-launch-simulator',
   imports: [M3ButtonDirective, M3ChipDirective],
@@ -74,10 +114,15 @@ function formatDecimalPtBr(value: number, digits = 1): string {
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
-      height: 6px;
+      height: 8px;
       border-radius: 9999px;
       background-color: var(--color-border-subtle);
       cursor: pointer;
+    }
+
+    .simulator-range:focus-visible {
+      outline: 2px solid var(--color-brand-primary);
+      outline-offset: 4px;
     }
 
     .simulator-range::-webkit-slider-thumb {
@@ -131,237 +176,273 @@ function formatDecimalPtBr(value: number, digits = 1): string {
       data-testid="launch-simulator"
       class="border-t border-border-subtle pt-10 scroll-mt-36"
     >
-      @if (directFlow(); as fluxo) {
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div class="space-y-1.5">
-            <h2
-              id="simulator-heading"
-              class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
-            >
-              @if (simulatorMode() === 'rental' && rentalStudy()) {
-                Simule potencial de locação
-              } @else {
-                Simule fluxo direto com a incorporadora
-              }
-            </h2>
-            <p class="text-[14px] font-normal leading-[1.5] text-ink-muted sm:text-[15px]">
-              @if (simulatorMode() === 'rental' && rentalStudy()) {
-                Referências brutas de locação tradicional e curta duração no {{ item().bairro }}.
-              } @else {
-                Sinal de {{ fluxo.sinalPercentual }}% em {{ fluxo.sinalParcelas }}× sem correção e
-                saldo em {{ directTermSummary() }} para o {{ item().nome }}.
-              }
-            </p>
-          </div>
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div class="space-y-1.5">
+          <h2
+            id="simulator-heading"
+            class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
+          >
+            @if (activeMode() === 'direct' && directFlow()) {
+              Simule fluxo direto com a incorporadora
+            } @else if (activeMode() === 'rental' && rentalStudy()) {
+              Simule potencial de locação
+            } @else {
+              Simule entrada e parcela
+            }
+          </h2>
+          <p class="text-[14px] font-normal leading-[1.5] text-ink-muted sm:text-[15px]">
+            @if (activeMode() === 'direct' && directFlow(); as fluxo) {
+              Sinal de {{ fluxo.sinalPercentual }}% em {{ fluxo.sinalParcelas }}× sem correção e
+              saldo em {{ directTermSummary() }} para o {{ item().nome }}.
+            } @else if (activeMode() === 'rental' && rentalStudy()) {
+              Referências brutas de locação tradicional e curta duração no {{ item().bairro }}.
+            } @else {
+              Ajuste valor, entrada, FGTS e prazo para estimar o financiamento do {{ item().nome }}.
+            }
+          </p>
+        </div>
 
-          @if (rentalStudy()) {
-            <div
-              role="group"
-              aria-label="Modo da simulação"
-              class="flex flex-wrap items-center gap-2"
+        @if (directFlow()) {
+          <div
+            role="group"
+            aria-label="Modalidade da simulação"
+            class="flex shrink-0 flex-wrap items-center gap-2"
+          >
+            <button
+              type="button"
+              appM3Chip
+              tone="canvas"
+              data-testid="simulator-mode-direct"
+              [active]="activeMode() === 'direct'"
+              (click)="setSimulatorMode('direct')"
+              [attr.aria-pressed]="activeMode() === 'direct'"
+              class="inline-flex min-h-[44px] items-center border px-4 py-1.5 text-[13px] whitespace-nowrap sm:min-h-[38px]"
             >
-              <button
-                type="button"
-                appM3Chip
-                tone="canvas"
-                data-testid="simulator-mode-direct"
-                [active]="simulatorMode() === 'direct'"
-                (click)="setSimulatorMode('direct')"
-                [attr.aria-pressed]="simulatorMode() === 'direct'"
-                class="inline-flex min-h-[44px] items-center border px-4 py-1.5 text-[13px] whitespace-nowrap sm:min-h-[38px]"
-              >
-                Fluxo direto
-              </button>
+              Fluxo direto
+            </button>
+            <button
+              type="button"
+              appM3Chip
+              tone="canvas"
+              data-testid="simulator-mode-financing"
+              [active]="activeMode() === 'financing'"
+              (click)="setSimulatorMode('financing')"
+              [attr.aria-pressed]="activeMode() === 'financing'"
+              class="inline-flex min-h-[44px] items-center border px-4 py-1.5 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+            >
+              Financiamento e FGTS
+            </button>
+            @if (rentalStudy()) {
               <button
                 type="button"
                 appM3Chip
                 tone="canvas"
                 data-testid="simulator-mode-rental"
-                [active]="simulatorMode() === 'rental'"
+                [active]="activeMode() === 'rental'"
                 (click)="setSimulatorMode('rental')"
-                [attr.aria-pressed]="simulatorMode() === 'rental'"
+                [attr.aria-pressed]="activeMode() === 'rental'"
                 class="inline-flex min-h-[44px] items-center border px-4 py-1.5 text-[13px] whitespace-nowrap sm:min-h-[38px]"
               >
                 Locação e renda
               </button>
-            </div>
-          }
-        </div>
+            }
+          </div>
+        }
+      </div>
 
-        @if (simulatorMode() === 'direct') {
-          <div class="mt-6 grid gap-6 lg:grid-cols-12 lg:gap-8">
-            <div class="space-y-5 lg:col-span-7">
-              <div class="space-y-2.5">
-                <div class="flex flex-wrap items-baseline justify-between gap-2">
-                  <label for="simulator-direct-value" class="text-[14px] font-normal text-ink">
-                    Valor de referência do studio
-                  </label>
+      @if (activeMode() === 'direct' && directFlow(); as fluxo) {
+        <div class="mt-6 grid gap-6 lg:grid-cols-12 lg:gap-8">
+          <div class="space-y-5 lg:col-span-7">
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="simulator-direct-value-input" class="text-[14px] font-normal text-ink">
+                  Valor de referência da unidade
+                </label>
+                <div class="flex items-center">
                   <span
                     data-testid="simulator-property-value-display"
-                    class="text-[18px] font-medium leading-[1.2] tracking-[-0.01em] text-ink tabular-nums"
+                    aria-hidden="true"
+                    class="sr-only"
+                    >{{ formattedDirectValue() }}</span
                   >
-                    {{ formattedDirectValue() }}
-                  </span>
+                  <input
+                    id="simulator-direct-value-input"
+                    data-testid="simulator-direct-value-input"
+                    type="text"
+                    inputmode="numeric"
+                    [value]="directInputText()"
+                    (input)="onDirectTextInput($event)"
+                    (change)="onDirectTextCommit($event)"
+                    (blur)="onDirectTextCommit($event)"
+                    (keydown.enter)="onDirectTextCommit($event)"
+                    aria-label="Valor de referência da unidade em reais"
+                    class="w-36 rounded-lg border border-border-subtle bg-elevated px-3 py-1.5 text-right text-[15px] font-semibold text-ink tabular-nums transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 sm:w-40"
+                  />
                 </div>
+              </div>
 
-                <input
-                  id="simulator-direct-value"
-                  type="range"
-                  [min]="fluxo.valorMinimo"
-                  [max]="fluxo.valorMaximo"
-                  [step]="fluxo.passo"
-                  [value]="directPropertyValue()"
-                  (input)="onDirectValueInput($event)"
-                  aria-label="Valor de referência do studio para simulação direta"
-                  class="simulator-range"
-                />
+              <input
+                id="simulator-direct-value"
+                type="range"
+                [min]="fluxo.valorMinimo"
+                [max]="fluxo.valorMaximo"
+                [step]="fluxo.passo"
+                [value]="directPropertyValue()"
+                (input)="onDirectValueInput($event)"
+                aria-label="Valor de referência da unidade para simulação direta"
+                [attr.aria-valuetext]="formattedDirectValue()"
+                class="simulator-range"
+              />
 
-                <div
-                  class="flex items-center justify-between gap-2 text-[13px] font-normal text-ink-muted"
+              <div
+                class="flex items-center justify-between gap-2 text-[13px] font-normal text-ink-muted"
+              >
+                <span class="tabular-nums">{{ formattedDirectMin() }}</span>
+                <span>Padrão do estudo: {{ formattedDirectDefaultValue() }}</span>
+                <span class="tabular-nums">{{ formattedDirectMax() }}</span>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <span class="block text-[14px] font-normal text-ink">
+                Modelo de pagamento do saldo ({{ directBalancePercent() }}%)
+              </span>
+              <div
+                role="group"
+                aria-label="Modelo de pagamento do saldo"
+                class="flex flex-wrap gap-2"
+              >
+                <button
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  data-testid="direct-plan-equal"
+                  [active]="directPlanType() === 'equal'"
+                  (click)="selectDirectPlan('equal')"
+                  [attr.aria-pressed]="directPlanType() === 'equal'"
+                  class="flex min-h-[44px] flex-1 items-center justify-center border px-3.5 py-1.5 text-center text-[13px] leading-[1.3] sm:min-h-[42px]"
                 >
-                  <span class="tabular-nums">{{ formattedDirectMin() }}</span>
-                  <span>Padrão do estudo: R$ 298 mil</span>
-                  <span class="tabular-nums">{{ formattedDirectMax() }}</span>
+                  {{ directEqualPlanLabel() }}
+                </button>
+                <button
+                  type="button"
+                  appM3Chip
+                  tone="canvas"
+                  data-testid="direct-plan-hybrid"
+                  [active]="directPlanType() === 'hybrid'"
+                  (click)="selectDirectPlan('hybrid')"
+                  [attr.aria-pressed]="directPlanType() === 'hybrid'"
+                  class="flex min-h-[44px] flex-1 items-center justify-center border px-3.5 py-1.5 text-center text-[13px] leading-[1.3] sm:min-h-[42px]"
+                >
+                  {{ directHybridPlanLabel() }}
+                </button>
+              </div>
+            </div>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div class="space-y-2">
+                <span class="block text-[14px] font-normal text-ink"> Prazo das mensais </span>
+                <div
+                  role="group"
+                  aria-label="Prazo das mensais em meses"
+                  class="flex flex-wrap gap-2"
+                >
+                  @for (months of fluxo.prazosMeses; track months) {
+                    <button
+                      type="button"
+                      appM3Chip
+                      tone="canvas"
+                      [attr.data-testid]="'direct-term-' + months"
+                      [active]="directTermMonths() === months"
+                      (click)="selectDirectTermMonths(months)"
+                      [attr.aria-pressed]="directTermMonths() === months"
+                      class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
+                    >
+                      {{ months }} meses
+                    </button>
+                  }
                 </div>
               </div>
 
               <div class="space-y-2">
                 <span class="block text-[14px] font-normal text-ink">
-                  Modelo de pagamento do saldo (70%)
+                  Cenário de correção (INCC)
                 </span>
                 <div
                   role="group"
-                  aria-label="Modelo de pagamento do saldo"
+                  aria-label="Cenário de correção pelo INCC"
                   class="flex flex-wrap gap-2"
                 >
                   <button
                     type="button"
                     appM3Chip
                     tone="canvas"
-                    data-testid="direct-plan-equal"
-                    [active]="directPlanType() === 'equal'"
-                    (click)="selectDirectPlan('equal')"
-                    [attr.aria-pressed]="directPlanType() === 'equal'"
-                    class="flex min-h-[44px] flex-1 items-center justify-center border px-3.5 py-1.5 text-center text-[13px] leading-[1.3] sm:min-h-[42px]"
+                    data-testid="direct-incc-0"
+                    [active]="directInccRate() === 0"
+                    (click)="selectDirectInccRate(0)"
+                    [attr.aria-pressed]="directInccRate() === 0"
+                    class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
                   >
-                    Mensais iguais (70%)
+                    Nominal (0%)
                   </button>
                   <button
                     type="button"
                     appM3Chip
                     tone="canvas"
-                    data-testid="direct-plan-hybrid"
-                    [active]="directPlanType() === 'hybrid'"
-                    (click)="selectDirectPlan('hybrid')"
-                    [attr.aria-pressed]="directPlanType() === 'hybrid'"
-                    class="flex min-h-[44px] flex-1 items-center justify-center border px-3.5 py-1.5 text-center text-[13px] leading-[1.3] sm:min-h-[42px]"
+                    data-testid="direct-incc-5"
+                    [active]="directInccRate() > 0"
+                    (click)="selectDirectInccRate(fluxo.inccSimuladoAnual)"
+                    [attr.aria-pressed]="directInccRate() > 0"
+                    class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
                   >
-                    Mensais (40%) + 2 anuais + chaves
+                    {{ directInccSimulatedPercentLabel() }} a.a. (simulado)
                   </button>
                 </div>
               </div>
-
-              <div class="grid gap-5 sm:grid-cols-2">
-                <div class="space-y-2">
-                  <span class="block text-[14px] font-normal text-ink"> Prazo das mensais </span>
-                  <div
-                    role="group"
-                    aria-label="Prazo das mensais em meses"
-                    class="flex flex-wrap gap-2"
-                  >
-                    @for (months of fluxo.prazosMeses; track months) {
-                      <button
-                        type="button"
-                        appM3Chip
-                        tone="canvas"
-                        [attr.data-testid]="'direct-term-' + months"
-                        [active]="directTermMonths() === months"
-                        (click)="selectDirectTermMonths(months)"
-                        [attr.aria-pressed]="directTermMonths() === months"
-                        class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
-                      >
-                        {{ months }} meses
-                      </button>
-                    }
-                  </div>
-                </div>
-
-                <div class="space-y-2">
-                  <span class="block text-[14px] font-normal text-ink">
-                    Cenário de correção (INCC)
-                  </span>
-                  <div
-                    role="group"
-                    aria-label="Cenário de correção pelo INCC"
-                    class="flex flex-wrap gap-2"
-                  >
-                    <button
-                      type="button"
-                      appM3Chip
-                      tone="canvas"
-                      data-testid="direct-incc-0"
-                      [active]="directInccRate() === 0"
-                      (click)="selectDirectInccRate(0)"
-                      [attr.aria-pressed]="directInccRate() === 0"
-                      class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
-                    >
-                      Nominal (0%)
-                    </button>
-                    <button
-                      type="button"
-                      appM3Chip
-                      tone="canvas"
-                      data-testid="direct-incc-5"
-                      [active]="directInccRate() > 0"
-                      (click)="selectDirectInccRate(fluxo.inccSimuladoAnual)"
-                      [attr.aria-pressed]="directInccRate() > 0"
-                      class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] leading-[1.3] tabular-nums sm:min-h-[42px]"
-                    >
-                      5% a.a. (simulado)
-                    </button>
-                  </div>
-                </div>
-              </div>
             </div>
+          </div>
 
-            <!-- Resumo do fluxo direto -->
-            <div
-              class="flex flex-col justify-between gap-5 rounded-[20px] border border-border-subtle bg-canvas p-5 sm:p-6 lg:col-span-5"
-            >
-              <div class="space-y-4">
-                <div class="space-y-1">
-                  <p class="text-[13px] font-normal text-ink-muted">
-                    Parcela mensal base ({{ directTermMonths() }}×)
-                  </p>
-                  <p
-                    data-testid="simulator-monthly-payment"
-                    class="font-display text-[clamp(1.75rem,3vw,2.125rem)] font-medium not-italic leading-[1.1] tracking-[-0.02em] text-brand tabular-nums"
-                  >
-                    {{ formattedDirectMonthlyBase() }}
-                    <span class="font-sans text-[14px] font-normal text-ink-muted">/mês</span>
-                  </p>
+          <!-- Resumo do fluxo direto -->
+          <div
+            class="flex flex-col justify-between gap-5 rounded-[20px] border border-border-subtle bg-canvas p-5 sm:p-6 lg:col-span-5"
+          >
+            <div class="space-y-4" aria-live="polite" aria-atomic="true">
+              <div class="space-y-1">
+                <p class="text-[13px] font-normal text-ink-muted">
+                  Parcela mensal base ({{ directTermMonths() }}×)
+                </p>
+                <p
+                  data-testid="simulator-monthly-payment"
+                  class="font-display text-[clamp(1.75rem,3vw,2.125rem)] font-medium not-italic leading-[1.1] tracking-[-0.02em] text-brand tabular-nums"
+                >
+                  {{ formattedDirectMonthlyBase() }}
+                  <span class="font-sans text-[14px] font-normal text-ink-muted">/mês</span>
+                </p>
+              </div>
+
+              <dl class="space-y-2.5 border-t border-border-subtle pt-4">
+                <div class="flex items-baseline justify-between gap-3">
+                  <dt class="text-[13px] font-normal text-ink-muted">
+                    Sinal ({{ fluxo.sinalPercentual }}% em {{ fluxo.sinalParcelas }}×)
+                  </dt>
+                  <dd class="text-right text-[14px] font-medium text-ink tabular-nums">
+                    {{ fluxo.sinalParcelas }}× {{ formattedDirectSinalInstallment() }}
+                  </dd>
                 </div>
 
-                <dl class="space-y-2.5 border-t border-border-subtle pt-4">
-                  <div class="flex items-baseline justify-between gap-3">
-                    <dt class="text-[13px] font-normal text-ink-muted">
-                      Sinal ({{ fluxo.sinalPercentual }}% em {{ fluxo.sinalParcelas }}×)
-                    </dt>
-                    <dd class="text-right text-[14px] font-medium text-ink tabular-nums">
-                      {{ fluxo.sinalParcelas }}× {{ formattedDirectSinalInstallment() }}
-                    </dd>
-                  </div>
-
-                  @if (directPlanType() === 'hybrid') {
+                @if (directPlanType() === 'hybrid') {
+                  @if (directAnnualBalloonCount() > 0) {
                     <div class="flex items-baseline justify-between gap-3">
                       <dt class="text-[13px] font-normal text-ink-muted">
-                        2 anuais (meses 12 e 24)
+                        {{ directAnnualBalloonSummaryLabel() }}
                       </dt>
                       <dd class="text-right text-[14px] font-normal text-ink tabular-nums">
-                        2× {{ formattedDirectAnnualBalloon() }}
+                        {{ directAnnualBalloonCount() }}× {{ formattedDirectAnnualBalloon() }}
                       </dd>
                     </div>
+                  }
 
+                  @if (fluxo.planoHibridoChavesPercentual > 0) {
                     <div class="flex items-baseline justify-between gap-3">
                       <dt class="text-[13px] font-normal text-ink-muted">
                         Chaves (mês {{ directTermMonths() }})
@@ -371,286 +452,322 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                       </dd>
                     </div>
                   }
+                }
 
-                  <div
-                    class="flex items-baseline justify-between gap-3 border-t border-border-subtle pt-2.5"
+                <div
+                  class="flex items-baseline justify-between gap-3 border-t border-border-subtle pt-2.5"
+                >
+                  <dt class="text-[13px] font-normal text-ink-muted">
+                    @if (directInccRate() > 0) {
+                      Total projetado (INCC {{ directInccSimulatedPercentLabel() }} a.a.)
+                    } @else {
+                      Total nominal (0% INCC)
+                    }
+                  </dt>
+                  <dd
+                    data-testid="simulator-direct-total"
+                    class="text-right text-[14px] font-semibold text-ink tabular-nums"
                   >
-                    <dt class="text-[13px] font-normal text-ink-muted">
-                      @if (directInccRate() > 0) {
-                        Total projetado (INCC 5% a.a.)
-                      } @else {
-                        Total nominal (0% INCC)
-                      }
-                    </dt>
-                    <dd
-                      data-testid="simulator-direct-total"
-                      class="text-right text-[14px] font-semibold text-ink tabular-nums"
-                    >
-                      {{ formattedDirectTotal() }}
-                    </dd>
+                    {{ formattedDirectTotal() }}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="space-y-2.5">
+              <a
+                [href]="whatsappDirectFlowHref()"
+                target="_blank"
+                rel="noopener noreferrer"
+                appM3Button
+                variant="tonal"
+                data-testid="simulator-whatsapp-cta"
+                class="flex min-h-[46px] w-full items-center justify-center px-5 py-2.5 text-center text-[13px] leading-[1.35]"
+              >
+                Enviar fluxo direto no WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 space-y-3 border-t border-border-subtle pt-4">
+          @if (expiredTableInfo(); as expired) {
+            <div
+              role="status"
+              data-testid="simulator-expired-table-banner"
+              class="flex flex-col gap-2 rounded-xl border border-[#F3D9B1] bg-[#FEF7EC] px-4 py-2.5 text-[13px] text-[#6B4A1B] sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div class="flex items-center gap-2.5">
+                <svg
+                  aria-hidden="true"
+                  class="h-4 w-4 shrink-0 text-[#B45309]"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  viewBox="0 0 20 20"
+                >
+                  <rect height="13" rx="2" width="14" x="3" y="4"></rect>
+                  <path d="M6.5 2.5v3M13.5 2.5v3M3 8h14" stroke-linecap="round"></path>
+                  <path d="M10 11v2.5M10 15.2h.01" stroke-linecap="round"></path>
+                </svg>
+                <span>
+                  {{ expired.label }} vencida em {{ expired.formattedDate }}. Os valores simulados
+                  são apenas referência anterior.
+                </span>
+              </div>
+              <a
+                [href]="whatsappUpdatedTableHref()"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="simulator-expired-table-whatsapp"
+                class="shrink-0 whitespace-nowrap font-medium text-[#6B4A1B] underline underline-offset-2 transition-colors hover:text-[#4A3210]"
+              >
+                Pedir tabela vigente no WhatsApp
+              </a>
+            </div>
+          }
+
+          <p class="text-[13px] font-normal leading-[1.5] text-ink-muted">
+            {{ fluxo.observacao }}
+          </p>
+        </div>
+      } @else if (activeMode() === 'rental' && rentalStudy(); as rental) {
+        <div class="mt-6 space-y-8">
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h3
+                class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+              >
+                Locação tradicional (Long-stay)
+              </h3>
+              <span class="text-[13px] font-normal text-ink-muted">
+                Estimativa comercial bruta mensal e anual
+              </span>
+            </div>
+
+            <dl
+              class="grid grid-cols-1 gap-4 border-y border-border-subtle py-4 sm:grid-cols-3 sm:gap-6"
+            >
+              @for (option of rental.longaDuracao; track option.configuracao) {
+                <div class="space-y-1">
+                  <dt class="text-[13px] font-normal text-ink-muted">
+                    {{ option.configuracao }}
+                  </dt>
+                  <dd class="text-[16px] font-semibold text-ink tabular-nums">
+                    {{ formatCurrency(option.mensalBruto) }}/mês
+                  </dd>
+                  <p class="text-[12px] font-normal text-ink-muted tabular-nums">
+                    {{ formatCurrency(option.anualBruto) }}/ano
+                    @if (option.detalhe) {
+                      <span> · {{ option.detalhe }}</span>
+                    }
+                  </p>
+                </div>
+              }
+            </dl>
+          </div>
+
+          @if (rental.curtaDuracao; as shortStay) {
+            <div class="grid gap-6 lg:grid-cols-12 lg:gap-8">
+              <div class="space-y-5 lg:col-span-7">
+                <div class="space-y-1">
+                  <h3
+                    class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                  >
+                    Curta duração (Short-stay)
+                  </h3>
+                  <p class="text-[13px] font-normal text-ink-muted tabular-nums">
+                    Base BH ({{ shortStay.fonteMercado }}):
+                    {{ shortStay.anunciosAtivosBh }} anúncios ativos (+{{
+                      shortStay.crescimentoOfertaAnualPct
+                    }}% a.a.) · diária média {{ formatCurrency(shortStay.diariaMediaBh) }} ·
+                    ocupação de referência {{ shortStay.ocupacaoBaseBhPct }}%.
+                  </p>
+                </div>
+
+                <div class="space-y-2">
+                  <span class="block text-[14px] font-normal text-ink">
+                    Valor de aquisição considerado
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="Valor de aquisição considerado na simulação"
+                    class="flex flex-wrap gap-2"
+                  >
+                    @for (val of shortStay.valoresReferenciaOpcoes; track val) {
+                      <button
+                        type="button"
+                        appM3Chip
+                        tone="canvas"
+                        [active]="rentalAcquisitionValue() === val"
+                        (click)="selectRentalAcquisitionValue(val)"
+                        [attr.aria-pressed]="rentalAcquisitionValue() === val"
+                        class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
+                      >
+                        {{ formatCompactPrice(val) }}
+                      </button>
+                    }
                   </div>
-                </dl>
+                </div>
+
+                <div class="space-y-2">
+                  <span class="block text-[14px] font-normal text-ink"> Diária média (ADR) </span>
+                  <div role="group" aria-label="Diária média estimada" class="flex flex-wrap gap-2">
+                    @for (adr of shortStay.diariasOpcoes; track adr) {
+                      <button
+                        type="button"
+                        appM3Chip
+                        tone="canvas"
+                        [active]="rentalAdr() === adr"
+                        (click)="selectRentalAdr(adr)"
+                        [attr.aria-pressed]="rentalAdr() === adr"
+                        class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
+                      >
+                        {{ formatCurrency(adr)
+                        }}{{ adr === shortStay.diariaMediaBh ? ' (média BH)' : '' }}
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <div class="space-y-2">
+                  <span class="block text-[14px] font-normal text-ink">
+                    Taxa de ocupação estimada
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="Taxa de ocupação estimada"
+                    class="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                  >
+                    @for (occ of shortStay.ocupacoesOpcoesPct; track occ) {
+                      <button
+                        type="button"
+                        appM3Chip
+                        tone="canvas"
+                        [attr.data-testid]="'rental-occupancy-' + occ"
+                        [active]="rentalOccupancyPct() === occ"
+                        (click)="selectRentalOccupancy(occ)"
+                        [attr.aria-pressed]="rentalOccupancyPct() === occ"
+                        class="flex min-h-[44px] items-center justify-center border px-3 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
+                      >
+                        {{ occ }}%{{ occ === shortStay.ocupacaoBaseBhPct ? ' (BH)' : '' }}
+                      </button>
+                    }
+                  </div>
+                </div>
               </div>
 
-              <div class="space-y-2.5">
+              <!-- Resumo Short-stay -->
+              <div
+                class="flex flex-col justify-between gap-5 rounded-[20px] border border-border-subtle bg-canvas p-5 sm:p-6 lg:col-span-5"
+              >
+                <div class="space-y-4" aria-live="polite" aria-atomic="true">
+                  <div class="space-y-1">
+                    <p class="text-[13px] font-normal text-ink-muted">
+                      Receita líquida operacional estimada
+                    </p>
+                    <p
+                      data-testid="simulator-rental-net"
+                      class="font-display text-[clamp(1.75rem,3vw,2.125rem)] font-medium not-italic leading-[1.1] tracking-[-0.02em] text-brand tabular-nums"
+                    >
+                      {{ formattedRentalMonthlyNet() }}
+                      <span class="font-sans text-[14px] font-normal text-ink-muted">/mês</span>
+                    </p>
+                  </div>
+
+                  <dl class="space-y-2.5 border-t border-border-subtle pt-4">
+                    <div class="flex items-baseline justify-between gap-3">
+                      <dt class="text-[13px] font-normal text-ink-muted">
+                        Retorno anual indicativo (pré-IR)
+                      </dt>
+                      <dd
+                        data-testid="simulator-rental-yield"
+                        class="text-[14px] font-semibold text-ink tabular-nums"
+                      >
+                        {{ formattedRentalYieldPct() }} a.a.
+                      </dd>
+                    </div>
+
+                    <div class="flex items-baseline justify-between gap-3">
+                      <dt class="text-[13px] font-normal text-ink-muted">Noites ocupadas / mês</dt>
+                      <dd class="text-[14px] font-normal text-ink tabular-nums">
+                        {{ formattedRentalNights() }} noites
+                      </dd>
+                    </div>
+
+                    <div class="flex items-baseline justify-between gap-3">
+                      <dt class="text-[13px] font-normal text-ink-muted">Receita bruta mensal</dt>
+                      <dd class="text-[14px] font-normal text-ink tabular-nums">
+                        {{ formattedRentalMonthlyGross() }}
+                      </dd>
+                    </div>
+
+                    <div class="flex items-baseline justify-between gap-3">
+                      <dt class="text-[13px] font-normal text-ink-muted">
+                        Despesas operacionais (OpEx)
+                      </dt>
+                      <dd class="text-[14px] font-normal text-ink tabular-nums">
+                        {{ shortStay.opexPadraoPct }}%
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+
                 <a
-                  [href]="whatsappDirectFlowHref()"
+                  [href]="whatsappRentalHref()"
                   target="_blank"
                   rel="noopener noreferrer"
                   appM3Button
                   variant="tonal"
-                  data-testid="simulator-whatsapp-cta"
+                  data-testid="simulator-rental-whatsapp-cta"
                   class="flex min-h-[46px] w-full items-center justify-center px-5 py-2.5 text-center text-[13px] leading-[1.35]"
                 >
-                  Enviar fluxo direto no WhatsApp
+                  Receber estudo completo no WhatsApp
                 </a>
               </div>
             </div>
-          </div>
+          }
 
           <p
-            class="mt-5 border-t border-border-subtle pt-4 text-[13px] font-normal leading-[1.5] text-ink-muted"
+            data-testid="simulator-rental-disclaimer"
+            class="border-t border-border-subtle pt-4 text-[13px] font-normal leading-[1.55] text-ink-muted"
           >
-            {{ fluxo.observacao }}
-          </p>
-        } @else if (rentalStudy(); as rental) {
-          <div class="mt-6 space-y-8">
-            <div class="space-y-3">
-              <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h3
-                  class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
-                >
-                  Locação tradicional (Long-stay)
-                </h3>
-                <span class="text-[13px] font-normal text-ink-muted">
-                  Estimativa comercial bruta mensal e anual
-                </span>
-              </div>
-
-              <dl
-                class="grid grid-cols-1 gap-4 border-y border-border-subtle py-4 sm:grid-cols-3 sm:gap-6"
-              >
-                @for (option of rental.longaDuracao; track option.configuracao) {
-                  <div class="space-y-1">
-                    <dt class="text-[13px] font-normal text-ink-muted">
-                      {{ option.configuracao }}
-                    </dt>
-                    <dd class="text-[16px] font-semibold text-ink tabular-nums">
-                      {{ formatCurrency(option.mensalBruto) }}/mês
-                    </dd>
-                    <p class="text-[12px] font-normal text-ink-muted tabular-nums">
-                      {{ formatCurrency(option.anualBruto) }}/ano
-                      @if (option.detalhe) {
-                        <span> · {{ option.detalhe }}</span>
-                      }
-                    </p>
-                  </div>
-                }
-              </dl>
-            </div>
-
-            @if (rental.curtaDuracao; as shortStay) {
-              <div class="grid gap-6 lg:grid-cols-12 lg:gap-8">
-                <div class="space-y-5 lg:col-span-7">
-                  <div class="space-y-1">
-                    <h3
-                      class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
-                    >
-                      Curta duração (Short-stay)
-                    </h3>
-                    <p class="text-[13px] font-normal text-ink-muted tabular-nums">
-                      Base BH ({{ shortStay.fonteMercado }}):
-                      {{ shortStay.anunciosAtivosBh }} anúncios ativos (+{{
-                        shortStay.crescimentoOfertaAnualPct
-                      }}% a.a.) · diária média {{ formatCurrency(shortStay.diariaMediaBh) }} ·
-                      ocupação de referência {{ shortStay.ocupacaoBaseBhPct }}%.
-                    </p>
-                  </div>
-
-                  <div class="space-y-2">
-                    <span class="block text-[14px] font-normal text-ink">
-                      Valor de aquisição considerado
-                    </span>
-                    <div
-                      role="group"
-                      aria-label="Valor de aquisição considerado na simulação"
-                      class="flex flex-wrap gap-2"
-                    >
-                      @for (val of shortStay.valoresReferenciaOpcoes; track val) {
-                        <button
-                          type="button"
-                          appM3Chip
-                          tone="canvas"
-                          [active]="rentalAcquisitionValue() === val"
-                          (click)="selectRentalAcquisitionValue(val)"
-                          [attr.aria-pressed]="rentalAcquisitionValue() === val"
-                          class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
-                        >
-                          {{ formatCompactPrice(val) }}
-                        </button>
-                      }
-                    </div>
-                  </div>
-
-                  <div class="space-y-2">
-                    <span class="block text-[14px] font-normal text-ink"> Diária média (ADR) </span>
-                    <div
-                      role="group"
-                      aria-label="Diária média estimada"
-                      class="flex flex-wrap gap-2"
-                    >
-                      @for (adr of shortStay.diariasOpcoes; track adr) {
-                        <button
-                          type="button"
-                          appM3Chip
-                          tone="canvas"
-                          [active]="rentalAdr() === adr"
-                          (click)="selectRentalAdr(adr)"
-                          [attr.aria-pressed]="rentalAdr() === adr"
-                          class="flex min-h-[44px] flex-1 items-center justify-center border px-3 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
-                        >
-                          {{ formatCurrency(adr)
-                          }}{{ adr === shortStay.diariaMediaBh ? ' (média BH)' : '' }}
-                        </button>
-                      }
-                    </div>
-                  </div>
-
-                  <div class="space-y-2">
-                    <span class="block text-[14px] font-normal text-ink">
-                      Taxa de ocupação estimada
-                    </span>
-                    <div
-                      role="group"
-                      aria-label="Taxa de ocupação estimada"
-                      class="grid grid-cols-2 gap-2 sm:grid-cols-4"
-                    >
-                      @for (occ of shortStay.ocupacoesOpcoesPct; track occ) {
-                        <button
-                          type="button"
-                          appM3Chip
-                          tone="canvas"
-                          [attr.data-testid]="'rental-occupancy-' + occ"
-                          [active]="rentalOccupancyPct() === occ"
-                          (click)="selectRentalOccupancy(occ)"
-                          [attr.aria-pressed]="rentalOccupancyPct() === occ"
-                          class="flex min-h-[44px] items-center justify-center border px-3 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
-                        >
-                          {{ occ }}%{{ occ === shortStay.ocupacaoBaseBhPct ? ' (BH)' : '' }}
-                        </button>
-                      }
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Resumo Short-stay -->
-                <div
-                  class="flex flex-col justify-between gap-5 rounded-[20px] border border-border-subtle bg-canvas p-5 sm:p-6 lg:col-span-5"
-                >
-                  <div class="space-y-4">
-                    <div class="space-y-1">
-                      <p class="text-[13px] font-normal text-ink-muted">
-                        Receita líquida operacional estimada
-                      </p>
-                      <p
-                        data-testid="simulator-rental-net"
-                        class="font-display text-[clamp(1.75rem,3vw,2.125rem)] font-medium not-italic leading-[1.1] tracking-[-0.02em] text-brand tabular-nums"
-                      >
-                        {{ formattedRentalMonthlyNet() }}
-                        <span class="font-sans text-[14px] font-normal text-ink-muted">/mês</span>
-                      </p>
-                    </div>
-
-                    <dl class="space-y-2.5 border-t border-border-subtle pt-4">
-                      <div class="flex items-baseline justify-between gap-3">
-                        <dt class="text-[13px] font-normal text-ink-muted">
-                          Retorno anual indicativo (pré-IR)
-                        </dt>
-                        <dd
-                          data-testid="simulator-rental-yield"
-                          class="text-[14px] font-semibold text-ink tabular-nums"
-                        >
-                          {{ formattedRentalYieldPct() }} a.a.
-                        </dd>
-                      </div>
-
-                      <div class="flex items-baseline justify-between gap-3">
-                        <dt class="text-[13px] font-normal text-ink-muted">
-                          Noites ocupadas / mês
-                        </dt>
-                        <dd class="text-[14px] font-normal text-ink tabular-nums">
-                          {{ formattedRentalNights() }} noites
-                        </dd>
-                      </div>
-
-                      <div class="flex items-baseline justify-between gap-3">
-                        <dt class="text-[13px] font-normal text-ink-muted">Receita bruta mensal</dt>
-                        <dd class="text-[14px] font-normal text-ink tabular-nums">
-                          {{ formattedRentalMonthlyGross() }}
-                        </dd>
-                      </div>
-
-                      <div class="flex items-baseline justify-between gap-3">
-                        <dt class="text-[13px] font-normal text-ink-muted">
-                          Despesas operacionais (OpEx)
-                        </dt>
-                        <dd class="text-[14px] font-normal text-ink tabular-nums">
-                          {{ shortStay.opexPadraoPct }}%
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-
-                  <a
-                    [href]="whatsappRentalHref()"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    appM3Button
-                    variant="tonal"
-                    data-testid="simulator-rental-whatsapp-cta"
-                    class="flex min-h-[46px] w-full items-center justify-center px-5 py-2.5 text-center text-[13px] leading-[1.35]"
-                  >
-                    Receber estudo completo no WhatsApp
-                  </a>
-                </div>
-              </div>
-            }
-
-            <p
-              data-testid="simulator-rental-disclaimer"
-              class="border-t border-border-subtle pt-4 text-[13px] font-normal leading-[1.55] text-ink-muted"
-            >
-              {{ rental.avisoConformidade }}
-            </p>
-          </div>
-        }
-      } @else {
-        <div class="space-y-1.5">
-          <h2
-            id="simulator-heading"
-            class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink"
-          >
-            Simule entrada e parcela
-          </h2>
-          <p class="text-[14px] font-normal leading-[1.5] text-ink-muted sm:text-[15px]">
-            Ajuste valor, entrada, FGTS e prazo para estimar o financiamento do {{ item().nome }}.
+            {{ rental.avisoConformidade }}
           </p>
         </div>
-
+      } @else {
         <div class="mt-6 grid gap-6 lg:grid-cols-12 lg:gap-8">
           <!-- Controles da simulação -->
           <div class="space-y-5 lg:col-span-7">
             <div class="space-y-2.5">
-              <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <label for="simulator-property-value" class="text-[14px] font-normal text-ink">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label
+                  for="simulator-property-value-input"
+                  class="text-[14px] font-normal text-ink"
+                >
                   Valor do imóvel
                 </label>
-                <span
-                  data-testid="simulator-property-value-display"
-                  class="text-[18px] font-medium leading-[1.2] tracking-[-0.01em] text-ink tabular-nums"
-                >
-                  {{ formattedPropertyValue() }}
-                </span>
+                <div class="flex items-center">
+                  <span
+                    data-testid="simulator-property-value-display"
+                    aria-hidden="true"
+                    class="sr-only"
+                    >{{ formattedPropertyValue() }}</span
+                  >
+                  <input
+                    id="simulator-property-value-input"
+                    data-testid="simulator-financing-value-input"
+                    type="text"
+                    inputmode="numeric"
+                    [value]="financingInputText()"
+                    (input)="onFinancingTextInput($event)"
+                    (change)="onFinancingTextCommit($event)"
+                    (blur)="onFinancingTextCommit($event)"
+                    (keydown.enter)="onFinancingTextCommit($event)"
+                    aria-label="Valor do imóvel em reais"
+                    class="w-36 rounded-lg border border-border-subtle bg-elevated px-3 py-1.5 text-right text-[15px] font-semibold text-ink tabular-nums transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 sm:w-40"
+                  />
+                </div>
               </div>
 
               <input
@@ -662,6 +779,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
                 [value]="propertyValue()"
                 (input)="onPropertyValueInput($event)"
                 aria-label="Valor do imóvel para simulação"
+                [attr.aria-valuetext]="formattedPropertyValue()"
                 class="simulator-range"
               />
 
@@ -754,7 +872,7 @@ function formatDecimalPtBr(value: number, digits = 1): string {
           <div
             class="flex flex-col justify-between gap-5 rounded-[20px] border border-border-subtle bg-canvas p-5 sm:p-6 lg:col-span-5"
           >
-            <div class="space-y-4">
+            <div class="space-y-4" aria-live="polite" aria-atomic="true">
               <div class="space-y-1">
                 <p class="text-[13px] font-normal text-ink-muted">Parcela mensal estimada</p>
                 <p
@@ -846,10 +964,28 @@ export class LaunchSimulatorComponent {
     source: this.itemSlug,
     computation: () => 'direct',
   });
+  readonly activeMode = computed<SimulatorMode>(() => {
+    if (!this.directFlow()) {
+      return 'financing';
+    }
+    const mode = this.simulatorMode();
+    if (mode === 'rental' && !this.rentalStudy()) {
+      return 'direct';
+    }
+    return mode;
+  });
   readonly directPropertyValue = linkedSignal({
     source: this.item,
     computation: (currentItem) =>
       currentItem.fluxoDireto?.valorPadrao ?? resolveInitialPropertyValue(currentItem),
+  });
+  private readonly directInputDraft = linkedSignal<Lancamento, string | null>({
+    source: this.item,
+    computation: () => null,
+  });
+  private readonly financingInputDraft = linkedSignal<Lancamento, string | null>({
+    source: this.item,
+    computation: () => null,
   });
   readonly directPlanType = linkedSignal<string, DirectPlanType>({
     source: this.itemSlug,
@@ -945,7 +1081,79 @@ export class LaunchSimulatorComponent {
     return Math.round(total);
   });
 
+  readonly directBalancePercent = computed(() => {
+    const fluxo = this.directFlow();
+    if (!fluxo) return 0;
+    return 100 - fluxo.sinalPercentual;
+  });
+
+  readonly directAnnualBalloonCount = computed(
+    () => this.directFlow()?.planoHibridoAnuaisMeses.length ?? 0,
+  );
+
+  readonly formattedDirectDefaultValue = computed(() =>
+    formatCompactThousandBRL(this.directFlow()?.valorPadrao ?? 0),
+  );
+
+  readonly directEqualPlanLabel = computed(
+    () => `Mensais iguais (${this.directBalancePercent()}%)`,
+  );
+
+  readonly directHybridPlanLabel = computed(() => {
+    const fluxo = this.directFlow();
+    if (!fluxo) return '';
+    const parts = [`Mensais (${fluxo.planoHibridoMensalPercentual}%)`];
+    const annualCount = fluxo.planoHibridoAnuaisMeses.length;
+    if (annualCount === 1) {
+      parts.push('1 anual');
+    } else if (annualCount > 1) {
+      parts.push(`${annualCount} anuais`);
+    }
+    if (fluxo.planoHibridoChavesPercentual > 0) {
+      parts.push('chaves');
+    }
+    return parts.join(' + ');
+  });
+
+  readonly directAnnualBalloonSummaryLabel = computed(() => {
+    const months = this.directFlow()?.planoHibridoAnuaisMeses ?? [];
+    if (months.length === 0) return '';
+    const countLabel = months.length === 1 ? '1 anual' : `${months.length} anuais`;
+    return `${countLabel} (${formatMonthsListPtBr(months)})`;
+  });
+
+  readonly directInccSimulatedPercentLabel = computed(() =>
+    formatPercentPtBr((this.directFlow()?.inccSimuladoAnual ?? 0.05) * 100),
+  );
+
   readonly formattedDirectValue = computed(() => formatCurrencyBRL(this.directPropertyValue()));
+  readonly directInputText = computed(() => this.directInputDraft() ?? this.formattedDirectValue());
+  readonly expiredTableInfo = computed<ExpiredTableInfo | null>(() => {
+    const fluxo = this.directFlow();
+    if (!fluxo) return null;
+    const fallback = parseTableValidityFromObservacao(fluxo.observacao);
+    const validUntilIso = isValidIsoCalendarDate(fluxo.tabelaValidaAte)
+      ? fluxo.tabelaValidaAte
+      : fallback.tabelaValidaAte;
+    if (!validUntilIso) return null;
+    const todayIso = getTodaySaoPauloIsoDate();
+    if (validUntilIso >= todayIso) return null;
+    const label =
+      fluxo.tabelaReferencia?.trim() || fallback.tabelaReferencia || 'Tabela de referência';
+    return {
+      label,
+      validUntilIso,
+      formattedDate: formatIsoDatePtBr(validUntilIso),
+    };
+  });
+  readonly whatsappUpdatedTableHref = computed(() => {
+    const currentItem = this.item();
+    const expired = this.expiredTableInfo();
+    const message = expired
+      ? `Oi! Vi que a ${expired.label} do ${currentItem.nome} (${currentItem.bairro}) venceu em ${expired.formattedDate}. Gostaria de receber a tabela vigente atualizada.`
+      : `Oi! Gostaria de receber a tabela vigente atualizada do ${currentItem.nome} (${currentItem.bairro}).`;
+    return this.utmService.buildWhatsAppUrl(message);
+  });
   readonly formattedDirectMin = computed(() =>
     formatCurrencyBRL(this.directFlow()?.valorMinimo ?? 280000),
   );
@@ -975,17 +1183,21 @@ export class LaunchSimulatorComponent {
 
   readonly whatsappDirectFlowHref = computed(() => {
     const currentItem = this.item();
-    const sinalParcelas = this.directFlow()?.sinalParcelas ?? 1;
-    const planLabel =
-      this.directPlanType() === 'equal'
-        ? 'mensais iguais (70%)'
-        : 'mensais (40%) + 2 anuais + chaves';
-    const inccLabel = this.directInccRate() > 0 ? 'INCC simulado 5% a.a.' : 'valores nominais';
+    const fluxo = this.directFlow();
+    const sinalParcelas = fluxo?.sinalParcelas ?? 1;
+    const planLabel = (
+      this.directPlanType() === 'equal' ? this.directEqualPlanLabel() : this.directHybridPlanLabel()
+    ).toLowerCase();
+    const inccLabel =
+      this.directInccRate() > 0
+        ? `INCC simulado ${this.directInccSimulatedPercentLabel()} a.a.`
+        : 'valores nominais';
+    const closing = fluxo?.whatsappFechamento?.trim() || DEFAULT_DIRECT_WHATSAPP_CLOSING;
     const message =
       `Oi! Simulei o fluxo direto do ${currentItem.nome} (${currentItem.bairro}): ` +
       `referência de ${this.formattedDirectValue()}, sinal em ${sinalParcelas}× de ${this.formattedDirectSinalInstallment()}, ` +
       `plano ${planLabel} em ${this.directTermMonths()} meses (${this.formattedDirectMonthlyBase()}/mês, ${inccLabel}). ` +
-      `Gostaria de conferir a tabela oficial de pré-lançamento a preço de custo.`;
+      closing;
     return this.utmService.buildWhatsAppUrl(message);
   });
 
@@ -1086,6 +1298,9 @@ export class LaunchSimulatorComponent {
   );
 
   readonly formattedPropertyValue = computed(() => formatCurrencyBRL(this.propertyValue()));
+  readonly financingInputText = computed(
+    () => this.financingInputDraft() ?? this.formattedPropertyValue(),
+  );
   readonly formattedCashDownPayment = computed(() => formatCurrencyBRL(this.cashDownPayment()));
   readonly formattedFgts = computed(() => formatCurrencyBRL(this.clampedFgts()));
   readonly formattedDownPaymentTotal = computed(() => formatCurrencyBRL(this.downPaymentTotal()));
@@ -1118,7 +1333,31 @@ export class LaunchSimulatorComponent {
     const parsed = Number(inputEl.value);
     if (!Number.isFinite(parsed)) return;
     const clamped = Math.min(MAX_PROPERTY_VALUE, Math.max(MIN_PROPERTY_VALUE, parsed));
+    this.financingInputDraft.set(null);
     this.propertyValue.set(clamped);
+  }
+
+  onFinancingTextInput(event: Event): void {
+    const inputEl = event.target as HTMLInputElement | null;
+    if (!inputEl) return;
+    this.financingInputDraft.set(inputEl.value);
+    const parsed = parseCurrencyInputValue(inputEl.value);
+    if (parsed !== null && parsed >= MIN_PROPERTY_VALUE && parsed <= MAX_PROPERTY_VALUE) {
+      this.propertyValue.set(parsed);
+    }
+  }
+
+  onFinancingTextCommit(event: Event): void {
+    const inputEl = event.target as HTMLInputElement | null;
+    if (!inputEl) return;
+    const parsed = parseCurrencyInputValue(inputEl.value);
+    const next =
+      parsed === null
+        ? this.propertyValue()
+        : Math.min(MAX_PROPERTY_VALUE, Math.max(MIN_PROPERTY_VALUE, parsed));
+    this.propertyValue.set(next);
+    this.financingInputDraft.set(null);
+    inputEl.value = formatCurrencyBRL(next);
   }
 
   selectDownPaymentPercent(percent: number): void {
@@ -1134,6 +1373,25 @@ export class LaunchSimulatorComponent {
   }
 
   setSimulatorMode(mode: SimulatorMode): void {
+    const previousMode = this.activeMode();
+    if (previousMode === 'direct' && mode === 'financing') {
+      const clamped = Math.min(
+        MAX_PROPERTY_VALUE,
+        Math.max(MIN_PROPERTY_VALUE, this.directPropertyValue()),
+      );
+      this.propertyValue.set(clamped);
+      this.financingInputDraft.set(null);
+    } else if (previousMode === 'financing' && mode === 'direct') {
+      const fluxo = this.directFlow();
+      if (fluxo) {
+        const clamped = Math.min(
+          fluxo.valorMaximo,
+          Math.max(fluxo.valorMinimo, this.propertyValue()),
+        );
+        this.directPropertyValue.set(clamped);
+        this.directInputDraft.set(null);
+      }
+    }
     this.simulatorMode.set(mode);
   }
 
@@ -1144,7 +1402,33 @@ export class LaunchSimulatorComponent {
     const parsed = Number(inputEl.value);
     if (!Number.isFinite(parsed)) return;
     const clamped = Math.min(fluxo.valorMaximo, Math.max(fluxo.valorMinimo, parsed));
+    this.directInputDraft.set(null);
     this.directPropertyValue.set(clamped);
+  }
+
+  onDirectTextInput(event: Event): void {
+    const fluxo = this.directFlow();
+    const inputEl = event.target as HTMLInputElement | null;
+    if (!fluxo || !inputEl) return;
+    this.directInputDraft.set(inputEl.value);
+    const parsed = parseCurrencyInputValue(inputEl.value);
+    if (parsed !== null && parsed >= fluxo.valorMinimo && parsed <= fluxo.valorMaximo) {
+      this.directPropertyValue.set(parsed);
+    }
+  }
+
+  onDirectTextCommit(event: Event): void {
+    const fluxo = this.directFlow();
+    const inputEl = event.target as HTMLInputElement | null;
+    if (!fluxo || !inputEl) return;
+    const parsed = parseCurrencyInputValue(inputEl.value);
+    const next =
+      parsed === null
+        ? this.directPropertyValue()
+        : Math.min(fluxo.valorMaximo, Math.max(fluxo.valorMinimo, parsed));
+    this.directPropertyValue.set(next);
+    this.directInputDraft.set(null);
+    inputEl.value = formatCurrencyBRL(next);
   }
 
   selectDirectPlan(plan: DirectPlanType): void {
