@@ -283,16 +283,18 @@ export class GuidedDiscoveryComponent {
 
   readonly matchedLancamentos = computed(() => {
     const selectedRegiao = this.regiao();
-    const query = selectedRegiao && selectedRegiao !== ANY_REGION_OPTION ? selectedRegiao : '';
+    const bairro =
+      selectedRegiao && selectedRegiao !== ANY_REGION_OPTION ? selectedRegiao : 'Todos';
     const selectedTipologia = this.tipologia() ?? 'Todas';
     const selectedObjetivo = this.objetivo();
 
     return filterLancamentos(
-      query,
+      '',
       'Todos',
       this.lancamentosService.lancamentos(),
       selectedTipologia,
       selectedObjetivo,
+      bairro,
     );
   });
 
@@ -344,7 +346,7 @@ export class GuidedDiscoveryComponent {
     const params: Record<string, string> = {};
     const selectedRegiao = this.regiao();
     if (selectedRegiao && selectedRegiao !== ANY_REGION_OPTION) {
-      params['q'] = selectedRegiao;
+      params['bairro'] = selectedRegiao;
     }
 
     const selectedTipologia = this.tipologia();

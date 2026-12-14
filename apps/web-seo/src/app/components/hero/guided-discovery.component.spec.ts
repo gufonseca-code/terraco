@@ -125,12 +125,12 @@ describe('GuidedDiscoveryComponent', () => {
     expect(component.ctaQueryParams()).toEqual({ tipologia: 'Studio ou 1 quarto' });
   });
 
-  it('previews Brumadinho 165 when Prado is selected and hands off q=Prado', async () => {
+  it('previews Brumadinho 165 when Prado is selected and hands off bairro=Prado', async () => {
     component.toggleRegiao('Prado');
     await fixture.whenStable();
 
     expect(component.matchedLancamentos().map((item) => item.nome)).toEqual(['Brumadinho 165']);
     expect(component.ctaLabel()).toBe('Ver 1 lançamento recomendado');
-    expect(component.ctaQueryParams()).toEqual({ q: 'Prado' });
+    expect(component.ctaQueryParams()).toEqual({ bairro: 'Prado' });
   });
 });

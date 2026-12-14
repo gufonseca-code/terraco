@@ -172,6 +172,7 @@ export class LancamentosService {
   readonly isLoadingList = signal<boolean>(false);
   readonly isLoadingDetail = signal<boolean>(false);
   readonly searchQuery = signal<string>('');
+  readonly bairroFilter = signal<string>('Todos');
   readonly activeFilter = signal<string>('Todos');
   readonly tipologiaFilter = signal<string>('Todas');
   readonly objetivoFilter = signal<string | null>(null);
@@ -193,6 +194,7 @@ export class LancamentosService {
       this.lancamentos(),
       this.tipologiaFilter(),
       this.objetivoFilter(),
+      this.bairroFilter(),
     ),
   );
 
@@ -295,6 +297,11 @@ export class LancamentosService {
 
   setSearchQuery(q: string): void {
     this.searchQuery.set(q);
+  }
+
+  setBairroFilter(bairro: string): void {
+    const normalized = bairro.trim();
+    this.bairroFilter.set(normalized.length > 0 ? normalized : 'Todos');
   }
 
   setActiveFilter(filter: string): void {
