@@ -86,9 +86,11 @@ export class BairrosService {
   private readonly initialData: BairroGuide[] = BAIRROS_BH.filter((b) => b.published !== false);
 
   readonly bairros = signal<BairroGuide[]>([]);
+  readonly isLoadingDetail = signal<boolean>(false);
 
   private listLoaded = false;
   private listInFlight: Promise<BairroGuide[]> | null = null;
+  private activeDetailLoads = 0;
   private readonly detailCache = new Map<string, BairroGuide | null>();
   private readonly detailInFlight = new Map<string, Promise<BairroGuide | undefined>>();
 
@@ -250,13 +252,15 @@ export class BairrosService {
   }
 
   private async fetchBairroBySlugFromFirestore(slug: string): Promise<BairroGuide | undefined> {
-    const db = await this.firebase.getFirestore();
-    if (!db) {
-      const fallback = this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
-      return this.commitDetailResult(slug, fallback);
-    }
-
+    this.activeDetailLoads++;
+    this.isLoadingDetail.set(true);
     try {
+      const db = await this.firebase.getFirestore();
+      if (!db) {
+        const fallback = this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, fallback);
+      }
+
       const { doc, getDoc } = await import('firebase/firestore');
       const docRef = doc(db, BAIRROS_COLLECTION, slug);
       const snap = await withTimeout(getDoc(docRef), FIRESTORE_READ_TIMEOUT_MS);
@@ -277,6 +281,9 @@ export class BairrosService {
     } catch {
       const fallback = this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
       return this.commitDetailResult(slug, fallback);
+    } finally {
+      this.activeDetailLoads = Math.max(0, this.activeDetailLoads - 1);
+      this.isLoadingDetail.set(this.activeDetailLoads > 0);
     }
   }
 

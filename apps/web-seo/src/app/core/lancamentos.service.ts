@@ -196,6 +196,7 @@ export class LancamentosService {
 
   private listLoaded = false;
   private listInFlight: Promise<Lancamento[]> | null = null;
+  private activeDetailLoads = 0;
   private readonly detailCache = new Map<string, Lancamento | null>();
   private readonly detailInFlight = new Map<string, Promise<Lancamento | undefined>>();
 
@@ -385,58 +386,59 @@ export class LancamentosService {
   }
 
   private async fetchLaunchBySlugFromFirestore(slug: string): Promise<Lancamento | undefined> {
-    if (isPlatformServer(this.platformId) && this.serverReader) {
-      this.isLoadingDetail.set(true);
-      try {
-        const item = await withTimeout(
-          this.serverReader.loadBySlug(slug),
-          FIRESTORE_READ_TIMEOUT_MS,
-        );
-        const resolved =
-          item ??
-          this.initialData.find(
-            (fallback: Lancamento) => fallback.slug === slug && fallback.published !== false,
-          ) ??
-          null;
-        return this.commitDetailResult(slug, resolved);
-      } catch {
-        // Fall through to Web SDK / initialData fallback if Admin ADC is unavailable locally.
-      } finally {
-        this.isLoadingDetail.set(false);
-      }
-    }
-
-    const db = await this.firebase.getFirestore();
-    if (!db) {
-      const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
-      return this.commitDetailResult(slug, fallback);
-    }
-
+    this.activeDetailLoads++;
     this.isLoadingDetail.set(true);
     try {
-      const { doc, getDoc } = await import('firebase/firestore');
-      const docRef = doc(db, LAUNCHES_COLLECTION, slug);
-      const snap = await withTimeout(getDoc(docRef), FIRESTORE_READ_TIMEOUT_MS);
-
-      if (!snap.exists()) {
-        // Check static fallback only if the catalog has not been seeded yet for a known static slug.
-        const staticFallback =
-          this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
-        return this.commitDetailResult(slug, staticFallback);
+      if (isPlatformServer(this.platformId) && this.serverReader) {
+        try {
+          const item = await withTimeout(
+            this.serverReader.loadBySlug(slug),
+            FIRESTORE_READ_TIMEOUT_MS,
+          );
+          const resolved =
+            item ??
+            this.initialData.find(
+              (fallback: Lancamento) => fallback.slug === slug && fallback.published !== false,
+            ) ??
+            null;
+          return this.commitDetailResult(slug, resolved);
+        } catch {
+          // Fall through to Web SDK / initialData fallback if Admin ADC is unavailable locally.
+        }
       }
 
-      const raw = snap.data() as Record<string, unknown>;
-      if (raw['published'] === false) {
-        return this.commitDetailResult(slug, null);
+      const db = await this.firebase.getFirestore();
+      if (!db) {
+        const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
+        return this.commitDetailResult(slug, fallback);
       }
 
-      const normalized = normalizeLancamento(snap.id, raw);
-      return this.commitDetailResult(slug, normalized);
-    } catch {
-      const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
-      return fallback ? this.commitDetailResult(slug, fallback) : undefined;
+      try {
+        const { doc, getDoc } = await import('firebase/firestore');
+        const docRef = doc(db, LAUNCHES_COLLECTION, slug);
+        const snap = await withTimeout(getDoc(docRef), FIRESTORE_READ_TIMEOUT_MS);
+
+        if (!snap.exists()) {
+          // Check static fallback only if the catalog has not been seeded yet for a known static slug.
+          const staticFallback =
+            this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
+          return this.commitDetailResult(slug, staticFallback);
+        }
+
+        const raw = snap.data() as Record<string, unknown>;
+        if (raw['published'] === false) {
+          return this.commitDetailResult(slug, null);
+        }
+
+        const normalized = normalizeLancamento(snap.id, raw);
+        return this.commitDetailResult(slug, normalized);
+      } catch {
+        const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
+        return fallback ? this.commitDetailResult(slug, fallback) : undefined;
+      }
     } finally {
-      this.isLoadingDetail.set(false);
+      this.activeDetailLoads = Math.max(0, this.activeDetailLoads - 1);
+      this.isLoadingDetail.set(this.activeDetailLoads > 0);
     }
   }
 
