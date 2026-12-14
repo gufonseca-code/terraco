@@ -282,7 +282,10 @@ export class BairrosService {
       const normalized = normalizeBairro(snap.id, raw);
       return this.commitDetailResult(slug, normalized);
     } catch (error) {
-      if (isFirestorePermissionDenied(error)) {
+      if (
+        isFirestorePermissionDenied(error) &&
+        this.firebase.canDistinguishPermissionDenied !== false
+      ) {
         return this.commitDetailResult(slug, null);
       }
       const fallback = this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;

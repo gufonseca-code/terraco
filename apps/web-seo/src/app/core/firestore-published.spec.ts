@@ -6,6 +6,7 @@ import { BairrosService } from './bairros.service';
 import { FirebaseService } from './firebase.service';
 import { LANCAMENTOS } from './lancamentos.data';
 import { LancamentosService } from './lancamentos.service';
+import { DEFAULT_FIREBASE_CONFIG, FIREBASE_CONFIG } from './site.config';
 
 const firestoreMocks = vi.hoisted(() => ({
   collection: vi.fn((_db: unknown, name: string) => ({ __type: 'collection', name })),
@@ -38,6 +39,7 @@ describe('Firestore published-status enforcement (LancamentosService & BairrosSe
   function createService<T>(
     serviceClass: new () => T,
     platformId: 'browser' | 'server' = 'browser',
+    canDistinguishPermissionDenied = true,
   ): T {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -46,7 +48,10 @@ describe('Firestore published-status enforcement (LancamentosService & BairrosSe
         { provide: TransferState, useValue: new TransferState() },
         {
           provide: FirebaseService,
-          useValue: { getFirestore: vi.fn().mockResolvedValue(fakeDb) },
+          useValue: {
+            getFirestore: vi.fn().mockResolvedValue(fakeDb),
+            canDistinguishPermissionDenied,
+          },
         },
       ],
     });
@@ -70,6 +75,20 @@ describe('Firestore published-status enforcement (LancamentosService & BairrosSe
       // Cached null prevents repeated Firestore lookups.
       await expect(service.loadBySlug(knownSlug)).resolves.toBeUndefined();
       expect(firestoreMocks.getDoc).toHaveBeenCalledTimes(1);
+    });
+
+    it('falls back to static initialData on permission-denied when App Check is inactive (e.g. SSR prerender)', async () => {
+      const knownSlug = LANCAMENTOS[0].slug;
+      firestoreMocks.getDoc.mockRejectedValueOnce(
+        Object.assign(new Error('Missing or insufficient permissions.'), {
+          code: 'permission-denied',
+        }),
+      );
+
+      const service = createService(LancamentosService, 'server', false);
+      const result = await service.loadBySlug(knownSlug);
+
+      expect(result?.slug).toBe(knownSlug);
     });
 
     it('falls back to static initialData on non-permission errors', async () => {
@@ -153,6 +172,20 @@ describe('Firestore published-status enforcement (LancamentosService & BairrosSe
       expect(firestoreMocks.getDoc).toHaveBeenCalledTimes(1);
     });
 
+    it('falls back to static initialData on permission-denied when App Check is inactive (e.g. SSR prerender)', async () => {
+      const knownSlug = BAIRROS_BH[0].slug;
+      firestoreMocks.getDoc.mockRejectedValueOnce(
+        Object.assign(new Error('Missing or insufficient permissions.'), {
+          code: 'permission-denied',
+        }),
+      );
+
+      const service = createService(BairrosService, 'server', false);
+      const result = await service.loadBySlug(knownSlug);
+
+      expect(result?.slug).toBe(knownSlug);
+    });
+
     it('falls back to static initialData on non-permission errors', async () => {
       const knownSlug = BAIRROS_BH[0].slug;
       firestoreMocks.getDoc.mockRejectedValueOnce(
@@ -212,6 +245,71 @@ describe('Firestore published-status enforcement (LancamentosService & BairrosSe
       const idxB = items.findIndex((item) => item.slug === 'bairro-b');
       expect(idxA).toBeGreaterThanOrEqual(0);
       expect(idxB).toBeGreaterThan(idxA);
+    });
+  });
+
+  describe('FirebaseService.canDistinguishPermissionDenied', () => {
+    it('returns false on SSR without emulators when App Check site key is configured', () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: PLATFORM_ID, useValue: 'server' },
+          { provide: TransferState, useValue: new TransferState() },
+          {
+            provide: FIREBASE_CONFIG,
+            useValue: {
+              ...DEFAULT_FIREBASE_CONFIG,
+              useEmulators: false,
+              recaptchaEnterpriseSiteKey: 'test-site-key',
+            },
+          },
+        ],
+      });
+
+      const firebase = TestBed.inject(FirebaseService);
+      expect(firebase.canDistinguishPermissionDenied).toBe(false);
+    });
+
+    it('returns true when Firestore emulators are enabled', () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: PLATFORM_ID, useValue: 'server' },
+          { provide: TransferState, useValue: new TransferState() },
+          {
+            provide: FIREBASE_CONFIG,
+            useValue: {
+              ...DEFAULT_FIREBASE_CONFIG,
+              useEmulators: true,
+              recaptchaEnterpriseSiteKey: 'test-site-key',
+            },
+          },
+        ],
+      });
+
+      const firebase = TestBed.inject(FirebaseService);
+      expect(firebase.canDistinguishPermissionDenied).toBe(true);
+    });
+
+    it('returns true when App Check is not configured', () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: PLATFORM_ID, useValue: 'server' },
+          { provide: TransferState, useValue: new TransferState() },
+          {
+            provide: FIREBASE_CONFIG,
+            useValue: {
+              ...DEFAULT_FIREBASE_CONFIG,
+              useEmulators: false,
+              recaptchaEnterpriseSiteKey: '',
+            },
+          },
+        ],
+      });
+
+      const firebase = TestBed.inject(FirebaseService);
+      expect(firebase.canDistinguishPermissionDenied).toBe(true);
     });
   });
 });

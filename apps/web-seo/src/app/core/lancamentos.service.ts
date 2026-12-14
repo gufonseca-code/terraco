@@ -442,7 +442,10 @@ export class LancamentosService {
         const normalized = normalizeLancamento(snap.id, raw);
         return this.commitDetailResult(slug, normalized);
       } catch (error) {
-        if (isFirestorePermissionDenied(error)) {
+        if (
+          isFirestorePermissionDenied(error) &&
+          this.firebase.canDistinguishPermissionDenied !== false
+        ) {
           return this.commitDetailResult(slug, null);
         }
         const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
