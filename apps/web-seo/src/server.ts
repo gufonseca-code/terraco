@@ -11,6 +11,19 @@ import { generateSitemapXml } from './app/core/sitemap';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: https://firebasestorage.googleapis.com https://www.google-analytics.com https://www.facebook.com",
+  "connect-src 'self' https://firestore.googleapis.com https://firebasestorage.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 const app = express();
 app.disable('x-powered-by');
 app.use(compression());
@@ -20,10 +33,7 @@ app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  res.setHeader(
-    'Content-Security-Policy',
-    "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
-  );
+  res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
@@ -210,20 +220,7 @@ app.use((req, res, next) => {
         headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
       }
       if (!headers.has('Content-Security-Policy')) {
-        headers.set(
-          'Content-Security-Policy',
-          [
-            "default-src 'self' https:",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:",
-            "style-src 'self' 'unsafe-inline' https: fonts.googleapis.com",
-            "font-src 'self' https: fonts.gstatic.com data:",
-            "img-src 'self' data: https:",
-            "connect-src 'self' https: wss:",
-            "frame-ancestors 'none'",
-            "base-uri 'self'",
-            "form-action 'self'",
-          ].join('; '),
-        );
+        headers.set('Content-Security-Policy', CONTENT_SECURITY_POLICY);
       }
       const cachedResponse = new Response(response.body, {
         status: response.status,
@@ -423,7 +420,7 @@ export const ssrErrorHandler: express.ErrorRequestHandler = (err, req, res, next
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+    "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
   );
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
