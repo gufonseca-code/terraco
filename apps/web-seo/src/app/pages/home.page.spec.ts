@@ -6,7 +6,7 @@ import {
   TestBed,
 } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { LANCAMENTOS } from '../core/lancamentos.data';
+import { LANCAMENTOS, QUICK_NEIGHBORHOODS } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { HomePageComponent } from './home.page';
 
@@ -67,6 +67,7 @@ describe('HomePageComponent anchor wrappers', () => {
           provide: LancamentosService,
           useValue: {
             lancamentos: signal(LANCAMENTOS).asReadonly(),
+            quickNeighborhoods: signal(QUICK_NEIGHBORHOODS).asReadonly(),
             isLoadingList: signal(false).asReadonly(),
           },
         },
