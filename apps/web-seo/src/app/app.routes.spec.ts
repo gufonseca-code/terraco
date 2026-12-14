@@ -10,15 +10,23 @@ import {
 import { vi } from 'vitest';
 import { routes } from './app.routes';
 import { PrimeViewLandingComponent } from './components/launches/prime-view-landing.component';
-import { BAIRROS_BH, type BairroGuide } from './core/bairros.data';
+import { BAIRROS_BH, type BairroGuide, type BairroListSummary } from './core/bairros.data';
 import { BairrosService } from './core/bairros.service';
 import { FirebaseService } from './core/firebase.service';
-import { LANCAMENTOS, type Lancamento } from './core/lancamentos.data';
+import { LANCAMENTOS, type Lancamento, type LancamentoListSummary } from './core/lancamentos.data';
 import { LancamentosService } from './core/lancamentos.service';
 import { BairroDetailPageComponent } from './pages/bairro-detail.page';
 
-const LAUNCHES_LIST_STATE_KEY = makeStateKey<Lancamento[]>('terraco:firestore:launches:list');
-const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroGuide[]>('terraco:firestore:bairros:list');
+const LAUNCHES_LIST_STATE_KEY = makeStateKey<LancamentoListSummary[]>(
+  'terraco:firestore:launches:list',
+);
+const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroListSummary[]>('terraco:firestore:bairros:list');
+const PRIME_VIEW_DETAIL_STATE_KEY = makeStateKey<Lancamento | null>(
+  'terraco:firestore:launches:detail:prime-view',
+);
+const ESTORIL_DETAIL_STATE_KEY = makeStateKey<BairroGuide | null>(
+  'terraco:firestore:bairros:detail:estoril',
+);
 
 const firestoreMocks = vi.hoisted(() => ({
   collection: vi.fn((_db: unknown, name: string) => ({ __type: 'collection', name })),
@@ -130,11 +138,12 @@ describe('Detail route companion list resolvers', () => {
       ]),
     );
 
-    expect((lancamentos as Lancamento[]).length).toBeGreaterThan(1);
-    expect((bairros as BairroGuide[]).length).toBeGreaterThan(1);
+    expect((lancamentos as LancamentoListSummary[]).length).toBeGreaterThan(1);
+    expect((bairros as BairroListSummary[]).length).toBeGreaterThan(1);
     expect((lancamento as Lancamento | undefined)?.slug).toBe('prime-view');
     expect(serverTransferState.hasKey(LAUNCHES_LIST_STATE_KEY)).toBe(true);
     expect(serverTransferState.hasKey(BAIRROS_LIST_STATE_KEY)).toBe(true);
+    expect(serverTransferState.hasKey(PRIME_VIEW_DETAIL_STATE_KEY)).toBe(true);
 
     // Simulate browser hydration using the serialized TransferState payload.
     const browserTransferState = new TransferState();
@@ -145,6 +154,10 @@ describe('Detail route companion list resolvers', () => {
     browserTransferState.set(
       BAIRROS_LIST_STATE_KEY,
       serverTransferState.get(BAIRROS_LIST_STATE_KEY, []),
+    );
+    browserTransferState.set(
+      PRIME_VIEW_DETAIL_STATE_KEY,
+      serverTransferState.get(PRIME_VIEW_DETAIL_STATE_KEY, null),
     );
 
     const getFirestoreSpy = vi.fn().mockResolvedValue({ __type: 'firestore' });
@@ -210,11 +223,12 @@ describe('Detail route companion list resolvers', () => {
       ]),
     );
 
-    expect((lancamentos as Lancamento[]).length).toBeGreaterThan(1);
-    expect((bairros as BairroGuide[]).length).toBeGreaterThan(1);
+    expect((lancamentos as LancamentoListSummary[]).length).toBeGreaterThan(1);
+    expect((bairros as BairroListSummary[]).length).toBeGreaterThan(1);
     expect((bairro as BairroGuide | undefined)?.slug).toBe('estoril');
     expect(serverTransferState.hasKey(LAUNCHES_LIST_STATE_KEY)).toBe(true);
     expect(serverTransferState.hasKey(BAIRROS_LIST_STATE_KEY)).toBe(true);
+    expect(serverTransferState.hasKey(ESTORIL_DETAIL_STATE_KEY)).toBe(true);
 
     const browserTransferState = new TransferState();
     browserTransferState.set(
@@ -224,6 +238,10 @@ describe('Detail route companion list resolvers', () => {
     browserTransferState.set(
       BAIRROS_LIST_STATE_KEY,
       serverTransferState.get(BAIRROS_LIST_STATE_KEY, []),
+    );
+    browserTransferState.set(
+      ESTORIL_DETAIL_STATE_KEY,
+      serverTransferState.get(ESTORIL_DETAIL_STATE_KEY, null),
     );
 
     const getFirestoreSpy = vi.fn().mockResolvedValue({ __type: 'firestore' });

@@ -19,14 +19,16 @@ import { FirebaseService } from './firebase.service';
 import {
   type BairroFaqItem,
   type BairroGuide,
+  type BairroListSummary,
   type BairroMedia,
   BAIRROS_BH,
   getBairroBySlug,
+  toBairroListSummary,
 } from './bairros.data';
 
 const BAIRROS_COLLECTION = 'bairros';
 
-const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroGuide[]>('terraco:firestore:bairros:list');
+const BAIRROS_LIST_STATE_KEY = makeStateKey<BairroListSummary[]>('terraco:firestore:bairros:list');
 
 function bairroDetailStateKey(slug: string) {
   return makeStateKey<BairroGuide | null>(`terraco:firestore:bairros:detail:${slug}`);
@@ -86,43 +88,36 @@ export class BairrosService {
   private readonly firebase = inject(FirebaseService);
   private readonly initialData: BairroGuide[] = BAIRROS_BH.filter((b) => b.published !== false);
 
-  readonly bairros = signal<BairroGuide[]>([]);
+  readonly bairros = signal<BairroListSummary[]>([]);
   readonly isLoadingDetail = signal<boolean>(false);
 
   private listLoaded = false;
-  private listLoadedFromStatic = false;
-  private listInFlight: Promise<BairroGuide[]> | null = null;
+  private listInFlight: Promise<BairroListSummary[]> | null = null;
   private activeDetailLoads = 0;
-  private readonly detailCache = new Map<string, BairroGuide | null>();
+  private readonly detailCache = signal<ReadonlyMap<string, BairroGuide | null>>(new Map());
   private readonly detailInFlight = new Map<string, Promise<BairroGuide | undefined>>();
 
   constructor() {
     if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(BAIRROS_LIST_STATE_KEY)) {
-      const transferred = this.transferState.get(BAIRROS_LIST_STATE_KEY, this.initialData);
+      const transferred = this.transferState.get(BAIRROS_LIST_STATE_KEY, []);
       this.transferState.remove(BAIRROS_LIST_STATE_KEY);
       if (transferred.length > 0) {
         this.bairros.set(transferred);
-        for (const item of transferred) {
-          this.detailCache.set(item.slug, item);
-        }
       }
       this.listLoaded = true;
     }
   }
 
-  async loadBairros(): Promise<BairroGuide[]> {
+  async loadBairros(): Promise<BairroListSummary[]> {
     if (this.listLoaded) {
       return this.bairros();
     }
 
     if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(BAIRROS_LIST_STATE_KEY)) {
-      const transferred = this.transferState.get(BAIRROS_LIST_STATE_KEY, this.initialData);
+      const transferred = this.transferState.get(BAIRROS_LIST_STATE_KEY, []);
       this.transferState.remove(BAIRROS_LIST_STATE_KEY);
       if (transferred.length > 0) {
         this.bairros.set(transferred);
-        for (const item of transferred) {
-          this.detailCache.set(item.slug, item);
-        }
       }
       this.listLoaded = true;
       return this.bairros();
@@ -135,7 +130,6 @@ export class BairrosService {
     // On browser navigation, serve bundled static bairros immediately without
     // loading the Firebase SDK or querying Firestore.
     if (isPlatformBrowser(this.platformId) && this.initialData.length > 0) {
-      this.listLoadedFromStatic = true;
       return this.commitListResult([...this.initialData]);
     }
 
@@ -146,33 +140,30 @@ export class BairrosService {
     return request;
   }
 
+  /**
+   * Loads full published neighborhood records (including `updatedAt` and `published`)
+   * for server-side sitemap generation without mutating list `TransferState`.
+   */
+  async loadFullBairros(): Promise<BairroGuide[]> {
+    return this.resolveFullBairros();
+  }
+
   async loadBySlug(slug: string): Promise<BairroGuide | undefined> {
     const normalized = slug.trim().toLowerCase();
     if (!normalized) {
       return undefined;
     }
 
-    if (this.detailCache.has(normalized)) {
-      return this.detailCache.get(normalized) ?? undefined;
-    }
-
-    if (this.listLoaded) {
-      const fromList = this.bairros().find((item) => item.slug === normalized);
-      if (fromList) {
-        this.detailCache.set(normalized, fromList);
-        return fromList;
-      }
-      if (!this.listLoadedFromStatic) {
-        this.detailCache.set(normalized, null);
-        return undefined;
-      }
+    const cached = this.detailCache();
+    if (cached.has(normalized)) {
+      return cached.get(normalized) ?? undefined;
     }
 
     const stateKey = bairroDetailStateKey(normalized);
     if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(stateKey)) {
       const transferred = this.transferState.get(stateKey, null);
       this.transferState.remove(stateKey);
-      this.detailCache.set(normalized, transferred);
+      this.setDetailCacheEntry(normalized, transferred);
       if (transferred) {
         this.upsertIntoSignal(transferred);
       }
@@ -187,7 +178,6 @@ export class BairrosService {
         return this.commitDetailResult(normalized, staticMatch);
       }
     }
-
     const existingInFlight = this.detailInFlight.get(normalized);
     if (existingInFlight) {
       return existingInFlight;
@@ -205,16 +195,17 @@ export class BairrosService {
     if (!normalized) {
       return undefined;
     }
-    if (this.detailCache.has(normalized)) {
-      return this.detailCache.get(normalized) ?? undefined;
+    const cached = this.detailCache();
+    if (cached.has(normalized)) {
+      return cached.get(normalized) ?? undefined;
     }
-    return this.bairros().find((item) => item.slug === normalized) ?? getBairroBySlug(normalized);
+    return getBairroBySlug(normalized);
   }
 
-  private async fetchBairrosFromFirestore(): Promise<BairroGuide[]> {
+  private async resolveFullBairros(): Promise<BairroGuide[]> {
     const db = await this.firebase.getFirestore();
     if (!db) {
-      return this.commitListResult(this.initialData);
+      return this.initialData;
     }
 
     try {
@@ -251,10 +242,15 @@ export class BairrosService {
         (a, b) => (a.order ?? 999) - (b.order ?? 999),
       );
 
-      return this.commitListResult(merged.length > 0 ? merged : this.initialData);
+      return merged.length > 0 ? merged : this.initialData;
     } catch {
-      return this.commitListResult(this.initialData);
+      return this.initialData;
     }
+  }
+
+  private async fetchBairrosFromFirestore(): Promise<BairroListSummary[]> {
+    const items = await this.resolveFullBairros();
+    return this.commitListResult(items);
   }
 
   private async fetchBairroBySlugFromFirestore(slug: string): Promise<BairroGuide | undefined> {
@@ -299,22 +295,20 @@ export class BairrosService {
     }
   }
 
-  private commitListResult(items: BairroGuide[]): BairroGuide[] {
-    this.bairros.set(items);
-    for (const item of items) {
-      this.detailCache.set(item.slug, item);
-    }
+  private commitListResult(items: BairroGuide[]): BairroListSummary[] {
+    const summaries = items.map(toBairroListSummary);
+    this.bairros.set(summaries);
     this.listLoaded = true;
 
     if (isPlatformServer(this.platformId)) {
-      this.transferState.set(BAIRROS_LIST_STATE_KEY, items);
+      this.transferState.set(BAIRROS_LIST_STATE_KEY, summaries);
     }
 
-    return items;
+    return summaries;
   }
 
   private commitDetailResult(slug: string, item: BairroGuide | null): BairroGuide | undefined {
-    this.detailCache.set(slug, item);
+    this.setDetailCacheEntry(slug, item);
     if (item) {
       this.upsertIntoSignal(item);
     }
@@ -326,14 +320,23 @@ export class BairrosService {
     return item ?? undefined;
   }
 
+  private setDetailCacheEntry(slug: string, item: BairroGuide | null): void {
+    this.detailCache.update((current) => {
+      const next = new Map(current);
+      next.set(slug, item);
+      return next;
+    });
+  }
+
   private upsertIntoSignal(item: BairroGuide): void {
+    const summary = toBairroListSummary(item);
     this.bairros.update((current) => {
-      const idx = current.findIndex((existing) => existing.slug === item.slug);
+      const idx = current.findIndex((existing) => existing.slug === summary.slug);
       if (idx === -1) {
-        return [...current, item];
+        return [...current, summary];
       }
       const next = [...current];
-      next[idx] = item;
+      next[idx] = summary;
       return next;
     });
   }

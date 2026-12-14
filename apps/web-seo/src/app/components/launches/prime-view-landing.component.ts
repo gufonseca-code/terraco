@@ -22,9 +22,10 @@ import {
   buildExpiredTableWhatsAppMessage,
   formatCurrencyBRL,
   resolveExpiredTableInfo,
-  type BairroGuide,
+  type BairroListSummary,
   type ExpiredTableInfo,
   type Lancamento,
+  type LancamentoListSummary,
   type LaunchEntornoItem,
   type LaunchMediaItem,
   type LaunchPilarGroup,
@@ -1227,7 +1228,7 @@ export class PrimeViewLandingComponent {
     computation: () => 'a-pe',
   });
 
-  readonly otherLaunches = computed<readonly Lancamento[]>(() =>
+  readonly otherLaunches = computed<readonly LancamentoListSummary[]>(() =>
     this.lancamentosService.lancamentos().filter((launch) => launch.slug !== this.item().slug),
   );
 
@@ -1497,7 +1498,7 @@ export class PrimeViewLandingComponent {
     const currentBairro = this.item().bairro;
     const match = this.bairrosService
       .bairros()
-      .find((guide: BairroGuide) => guide.matchBairros.includes(currentBairro));
+      .find((guide: BairroListSummary) => guide.matchBairros.includes(currentBairro));
     return match?.slug ?? null;
   });
 
