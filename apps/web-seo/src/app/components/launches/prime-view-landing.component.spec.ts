@@ -90,4 +90,58 @@ describe('PrimeViewLandingComponent', () => {
     );
     expect(heroButtons.length).toBe(1);
   });
+
+  it('renders compact hero notice, prior-reference price label, and payment conditions banner for expired Upside Square table', async () => {
+    const upsideSquare = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+    fixture.componentRef.setInput('item', upsideSquare);
+    await fixture.whenStable();
+
+    const priceMetric = component.heroMetrics().find((m) => m.label.startsWith('A partir de'));
+    expect(priceMetric?.label).toBe('A partir de (ref. anterior)');
+    expect(priceMetric?.highlight).toBe(false);
+    expect(priceMetric?.muted).toBe(true);
+
+    const heroNotice = fixture.nativeElement.querySelector(
+      '[data-testid="hero-expired-table-notice"]',
+    ) as HTMLElement | null;
+    expect(heroNotice).not.toBeNull();
+    expect(heroNotice?.getAttribute('role')).toBe('status');
+    expect(heroNotice?.textContent).toContain('Tabela nº 03/2026');
+    expect(heroNotice?.textContent).toContain('30/11/2026');
+
+    const heroWhatsapp = fixture.nativeElement.querySelector(
+      '[data-testid="hero-expired-table-whatsapp"]',
+    ) as HTMLAnchorElement | null;
+    expect(heroWhatsapp?.href).toContain('wa.me/');
+    expect(new URL(heroWhatsapp!.href).searchParams.get('text')).toContain('30/11/2026');
+
+    const conditionsBanner = fixture.nativeElement.querySelector(
+      '[data-testid="payment-conditions-expired-table-banner"]',
+    ) as HTMLElement | null;
+    expect(conditionsBanner).not.toBeNull();
+    expect(conditionsBanner?.getAttribute('role')).toBe('status');
+    expect(conditionsBanner?.textContent).toContain('Tabela nº 03/2026');
+    expect(conditionsBanner?.textContent).toContain('30/11/2026');
+  });
+
+  it('renders no expiration notices and preserves A partir de label for launches with valid future tables', async () => {
+    for (const slug of ['prime-view', 'horizon']) {
+      const launch = LANCAMENTOS.find((item) => item.slug === slug)!;
+      fixture.componentRef.setInput('item', launch);
+      await fixture.whenStable();
+
+      const priceMetric = component.heroMetrics().find((m) => m.label.startsWith('A partir de'));
+      expect(priceMetric?.label).toBe('A partir de');
+      expect(priceMetric?.highlight).toBe(true);
+
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="hero-expired-table-notice"]'),
+      ).toBeNull();
+      expect(
+        fixture.nativeElement.querySelector(
+          '[data-testid="payment-conditions-expired-table-banner"]',
+        ),
+      ).toBeNull();
+    }
+  });
 });

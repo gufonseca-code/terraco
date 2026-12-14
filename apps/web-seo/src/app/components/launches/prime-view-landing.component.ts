@@ -19,8 +19,11 @@ import {
   BairrosService,
   LancamentosService,
   UtmService,
+  buildExpiredTableWhatsAppMessage,
   formatCurrencyBRL,
+  resolveExpiredTableInfo,
   type BairroGuide,
+  type ExpiredTableInfo,
   type Lancamento,
   type LaunchEntornoItem,
   type LaunchMediaItem,
@@ -30,6 +33,7 @@ import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directi
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
+import { ExpiredTableNoticeComponent } from './expired-table-notice.component';
 import { FavoriteButtonComponent } from './favorite-button.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
 import { LaunchCardComponent } from './launch-card.component';
@@ -50,6 +54,7 @@ interface HeroMetricItem {
   readonly label: string;
   readonly value: string;
   readonly highlight?: boolean;
+  readonly muted?: boolean;
   readonly tabular?: boolean;
 }
 
@@ -89,6 +94,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
     M3ChipDirective,
     ImageLoadedDirective,
     ViewTransitionDirective,
+    ExpiredTableNoticeComponent,
     FavoriteButtonComponent,
     ImageLightboxComponent,
     LaunchCardComponent,
@@ -284,7 +290,9 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                       [class]="
                         metric.highlight
                           ? 'text-[12px] font-medium leading-[1.25] text-brand sm:text-[14px] sm:leading-[1.3]'
-                          : 'text-[12px] font-medium leading-[1.25] text-ink sm:text-[14px] sm:leading-[1.3]'
+                          : metric.muted
+                            ? 'text-[12px] font-semibold leading-[1.25] text-[#4A433B] sm:text-[14px] sm:leading-[1.3]'
+                            : 'text-[12px] font-medium leading-[1.25] text-ink sm:text-[14px] sm:leading-[1.3]'
                       "
                       [class.tabular-nums]="metric.tabular"
                     >
@@ -293,6 +301,17 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                   </div>
                 }
               </dl>
+
+              @if (expiredTableInfo(); as expired) {
+                <app-expired-table-notice
+                  [expired]="expired"
+                  [whatsappHref]="whatsappUpdatedTableHref()"
+                  variant="compact"
+                  messageSuffix="Valores de referência anterior."
+                  bannerTestId="hero-expired-table-notice"
+                  linkTestId="hero-expired-table-whatsapp"
+                />
+              }
 
               <div class="space-y-2.5">
                 <a
@@ -751,6 +770,17 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                     </div>
 
                     <div class="space-y-5 lg:col-span-8">
+                      @if (expiredTableInfo(); as expired) {
+                        <app-expired-table-notice
+                          [expired]="expired"
+                          [whatsappHref]="whatsappUpdatedTableHref()"
+                          variant="banner"
+                          messageSuffix="As condições e valores abaixo são referência anterior."
+                          bannerTestId="payment-conditions-expired-table-banner"
+                          linkTestId="payment-conditions-expired-table-whatsapp"
+                        />
+                      }
+
                       <ul class="divide-y divide-border-subtle border-y border-border-subtle">
                         @for (condicao of item().condicoesEspeciais ?? []; track condicao) {
                           <li
@@ -1159,6 +1189,16 @@ export class PrimeViewLandingComponent {
     return typeof price === 'number' && price > 0 ? formatCurrencyBRL(price) : null;
   });
 
+  readonly expiredTableInfo = computed<ExpiredTableInfo | null>(() =>
+    resolveExpiredTableInfo(this.item()),
+  );
+
+  readonly whatsappUpdatedTableHref = computed(() =>
+    this.utmService.buildWhatsAppUrl(
+      buildExpiredTableWhatsAppMessage(this.item(), this.expiredTableInfo()),
+    ),
+  );
+
   readonly heroMetrics = computed<readonly HeroMetricItem[]>(() => {
     const current = this.item();
     const metrics: HeroMetricItem[] = [];
@@ -1183,10 +1223,12 @@ export class PrimeViewLandingComponent {
     }
     const price = this.formattedPrice();
     if (price) {
+      const isExpired = this.expiredTableInfo() !== null;
       metrics.push({
-        label: 'A partir de',
+        label: isExpired ? 'A partir de (ref. anterior)' : 'A partir de',
         value: price,
-        highlight: true,
+        highlight: !isExpired,
+        muted: isExpired,
         tabular: true,
       });
     }

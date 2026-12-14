@@ -2017,3 +2017,46 @@ export function parseTableValidityFromObservacao(observacao: string | undefined 
   }
   return result;
 }
+
+export interface ExpiredTableInfo {
+  readonly label: string;
+  readonly validUntilIso: string;
+  readonly formattedDate: string;
+}
+
+export function resolveExpiredTableInfo(
+  item: Pick<Lancamento, 'fluxoDireto'> | null | undefined,
+  now: Date = new Date(),
+): ExpiredTableInfo | null {
+  const fluxo = item?.fluxoDireto;
+  if (!fluxo) {
+    return null;
+  }
+  const fallback = parseTableValidityFromObservacao(fluxo.observacao);
+  const validUntilIso = isValidIsoCalendarDate(fluxo.tabelaValidaAte)
+    ? fluxo.tabelaValidaAte
+    : fallback.tabelaValidaAte;
+  if (!validUntilIso) {
+    return null;
+  }
+  const todayIso = getTodaySaoPauloIsoDate(now);
+  if (validUntilIso >= todayIso) {
+    return null;
+  }
+  const label =
+    fluxo.tabelaReferencia?.trim() || fallback.tabelaReferencia || 'Tabela de referência';
+  return {
+    label,
+    validUntilIso,
+    formattedDate: formatIsoDatePtBr(validUntilIso),
+  };
+}
+
+export function buildExpiredTableWhatsAppMessage(
+  item: Pick<Lancamento, 'nome' | 'bairro'>,
+  expired: ExpiredTableInfo | null,
+): string {
+  return expired
+    ? `Oi! Vi que a ${expired.label} do ${item.nome} (${item.bairro}) venceu em ${expired.formattedDate}. Gostaria de receber a tabela vigente atualizada.`
+    : `Oi! Gostaria de receber a tabela vigente atualizada do ${item.nome} (${item.bairro}).`;
+}

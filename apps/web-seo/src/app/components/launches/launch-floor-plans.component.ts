@@ -9,12 +9,16 @@ import {
 } from '@angular/core';
 import {
   UtmService,
+  buildExpiredTableWhatsAppMessage,
   formatPriceOrConsult,
+  resolveExpiredTableInfo,
+  type ExpiredTableInfo,
   type Lancamento,
   type LaunchFloorPlan,
   type LaunchMediaItem,
 } from '../../core';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import { ExpiredTableNoticeComponent } from './expired-table-notice.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
 
 type PlanIntentKey = 'tabela_planta' | 'simular_entrada' | 'agendar_visita';
@@ -46,7 +50,14 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
 @Component({
   selector: 'app-launch-floor-plans',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Listbox, Option, M3ButtonDirective, M3ChipDirective, ImageLightboxComponent],
+  imports: [
+    Listbox,
+    Option,
+    M3ButtonDirective,
+    M3ChipDirective,
+    ExpiredTableNoticeComponent,
+    ImageLightboxComponent,
+  ],
   styles: `
     .m3e-plan-item {
       border-radius: 20px;
@@ -101,6 +112,19 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
             {{ plans().length === 1 ? 'planta disponível' : 'plantas disponíveis' }}
           </p>
         </div>
+
+        @if (expiredTableInfo(); as expired) {
+          <div class="mt-4">
+            <app-expired-table-notice
+              [expired]="expired"
+              [whatsappHref]="whatsappUpdatedTableHref()"
+              variant="banner"
+              messageSuffix="Os valores das plantas são referência anterior."
+              bannerTestId="floor-plans-expired-table-banner"
+              linkTestId="floor-plans-expired-table-whatsapp"
+            />
+          </div>
+        }
 
         @if (categories().length > 2) {
           <div
@@ -318,9 +342,18 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
 
                   @if (plan.precoAPartirDe) {
                     <div class="sm:text-right">
-                      <p class="text-[13px] font-normal text-ink-muted">A partir de</p>
                       <p
-                        class="font-display text-xl font-medium leading-tight text-ink tabular-nums"
+                        data-testid="active-floor-plan-price-label"
+                        class="text-[13px] font-normal text-ink-muted"
+                      >
+                        {{ expiredTableInfo() ? 'A partir de (ref. anterior)' : 'A partir de' }}
+                      </p>
+                      <p
+                        [class]="
+                          expiredTableInfo()
+                            ? 'font-display text-xl font-medium leading-tight text-[#4A433B] tabular-nums'
+                            : 'font-display text-xl font-medium leading-tight text-ink tabular-nums'
+                        "
                       >
                         {{ formatPrice(plan.precoAPartirDe) }}
                       </p>
@@ -458,6 +491,16 @@ export class LaunchFloorPlansComponent {
   });
 
   readonly plans = computed<readonly LaunchFloorPlan[]>(() => this.item().plantas ?? []);
+
+  readonly expiredTableInfo = computed<ExpiredTableInfo | null>(() =>
+    resolveExpiredTableInfo(this.item()),
+  );
+
+  readonly whatsappUpdatedTableHref = computed(() =>
+    this.utmService.buildWhatsAppUrl(
+      buildExpiredTableWhatsAppMessage(this.item(), this.expiredTableInfo()),
+    ),
+  );
 
   readonly hasPlans = computed(() => this.plans().length > 0);
 
