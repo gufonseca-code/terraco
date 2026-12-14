@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import {
   FIRESTORE_READ_TIMEOUT_MS,
+  isFirestorePermissionDenied,
   pickNonEmptyArray,
   pickNonEmptyString,
   serializeTimestamp,
@@ -225,7 +226,9 @@ export class BairrosService {
           normalizeBairro(docSnap.id, docSnap.data() as Record<string, unknown>),
         );
       } catch {
-        const snap = await withTimeout(getDocs(colRef), FIRESTORE_READ_TIMEOUT_MS);
+        // Fallback when composite index is still building: filter by published == true and sort in memory.
+        const publishedQuery = query(colRef, where('published', '==', true));
+        const snap = await withTimeout(getDocs(publishedQuery), FIRESTORE_READ_TIMEOUT_MS);
         items = snap.docs
           .map((docSnap) => normalizeBairro(docSnap.id, docSnap.data() as Record<string, unknown>))
           .filter((item) => item.published !== false)
@@ -278,7 +281,10 @@ export class BairrosService {
 
       const normalized = normalizeBairro(snap.id, raw);
       return this.commitDetailResult(slug, normalized);
-    } catch {
+    } catch (error) {
+      if (isFirestorePermissionDenied(error)) {
+        return this.commitDetailResult(slug, null);
+      }
       const fallback = this.initialData.find((item: BairroGuide) => item.slug === slug) ?? null;
       return this.commitDetailResult(slug, fallback);
     } finally {

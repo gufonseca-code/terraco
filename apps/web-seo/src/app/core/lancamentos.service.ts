@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import {
   FIRESTORE_READ_TIMEOUT_MS,
+  isFirestorePermissionDenied,
   pickNonEmptyArray,
   pickNonEmptyString,
   serializeTimestamp,
@@ -374,8 +375,9 @@ export class LancamentosService {
           normalizeLancamento(docSnap.id, docSnap.data() as Record<string, unknown>),
         );
       } catch {
-        // Fallback when composite index is still building: single collection read + in-memory filter/sort.
-        const snap = await withTimeout(getDocs(colRef), FIRESTORE_READ_TIMEOUT_MS);
+        // Fallback when composite index is still building: filter by published == true and sort in memory.
+        const publishedQuery = query(colRef, where('published', '==', true));
+        const snap = await withTimeout(getDocs(publishedQuery), FIRESTORE_READ_TIMEOUT_MS);
         items = snap.docs
           .map((docSnap) =>
             normalizeLancamento(docSnap.id, docSnap.data() as Record<string, unknown>),
@@ -439,7 +441,10 @@ export class LancamentosService {
 
         const normalized = normalizeLancamento(snap.id, raw);
         return this.commitDetailResult(slug, normalized);
-      } catch {
+      } catch (error) {
+        if (isFirestorePermissionDenied(error)) {
+          return this.commitDetailResult(slug, null);
+        }
         const fallback = this.initialData.find((item: Lancamento) => item.slug === slug) ?? null;
         return fallback ? this.commitDetailResult(slug, fallback) : undefined;
       }
