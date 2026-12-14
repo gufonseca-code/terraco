@@ -39,19 +39,44 @@ app.use((req, res, next) => {
   }
   next();
 });
+const BASE_ALLOWED_HOSTS: readonly string[] = [
+  'meuterraco.com.br',
+  'www.meuterraco.com.br',
+  '*.meuterraco.com.br',
+  'terraco-a5ff7.web.app',
+  'terraco-a5ff7.firebaseapp.com',
+];
+
+const LOCAL_ALLOWED_HOSTS: readonly string[] = ['localhost', '127.0.0.1'];
+
+export const TRUSTED_PROXY_HEADERS: readonly string[] = ['x-forwarded-host', 'x-forwarded-proto'];
+
+export function resolveAllowedHosts(env: NodeJS.ProcessEnv = process.env): string[] {
+  const hosts = new Set<string>(BASE_ALLOWED_HOSTS);
+
+  const isProductionRuntime = env['NODE_ENV'] === 'production' || Boolean(env['K_SERVICE']);
+  if (!isProductionRuntime) {
+    for (const host of LOCAL_ALLOWED_HOSTS) {
+      hosts.add(host);
+    }
+  }
+
+  const extraHosts = env['ALLOWED_HOSTS'];
+  if (extraHosts) {
+    for (const rawHost of extraHosts.split(',')) {
+      const host = rawHost.trim();
+      if (host.length > 0 && host !== '*' && host !== '*:*') {
+        hosts.add(host);
+      }
+    }
+  }
+
+  return Array.from(hosts);
+}
+
 const angularApp = new AngularNodeAppEngine({
-  allowedHosts: [
-    'localhost',
-    '127.0.0.1',
-    'meuterraco.com.br',
-    'www.meuterraco.com.br',
-    '*.meuterraco.com.br',
-    '*.web.app',
-    '*.firebaseapp.com',
-    '*.hosted.app',
-    '*.run.app',
-  ],
-  trustProxyHeaders: true,
+  allowedHosts: resolveAllowedHosts(),
+  trustProxyHeaders: TRUSTED_PROXY_HEADERS,
 });
 
 const SITE_URL = (

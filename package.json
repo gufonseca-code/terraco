@@ -15,6 +15,7 @@
     "format:check": "npm --prefix apps/web-seo run format:check",
     "check-data-parity": "node scripts/check-data-parity.mjs",
     "test": "npm --prefix apps/web-seo run test",
+    "test:storage-rules": "node --test scripts/storage-rules.test.mjs",
     "test:e2e": "playwright test",
     "media:optimize": "node scripts/optimize-and-upload-media.mjs --local-only",
     "media:upload": "node scripts/optimize-and-upload-media.mjs",
