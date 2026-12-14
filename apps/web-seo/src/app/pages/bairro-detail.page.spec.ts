@@ -21,6 +21,7 @@ describe('BairroDetailPageComponent catalog CTA routing', () => {
           provide: SeoService,
           useValue: {
             updateBairroMeta: vi.fn(),
+            clearBairroJsonLd: vi.fn(),
             updateNotFoundMeta: vi.fn(),
           },
         },

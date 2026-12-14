@@ -96,6 +96,7 @@ describe('Unified main#main-content landmark across all 7 page components', () =
             updateLancamentoDetailMeta: vi.fn(),
             updateBairrosIndexMeta: vi.fn(),
             updateBairroMeta: vi.fn(),
+            clearBairroJsonLd: vi.fn(),
             updateLegalMeta: vi.fn(),
             updateNotFoundMeta: vi.fn(),
           },

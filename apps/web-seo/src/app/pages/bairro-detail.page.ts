@@ -1,4 +1,4 @@
-import { DOCUMENT, NgOptimizedImage } from '@angular/common';
+import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -27,107 +27,15 @@ import { type BairroGuide } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
 import { type Lancamento } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
-import { SITE_NAME, SITE_URL } from '../core/site.config';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 import { normalizeSearchText } from '../core/format.utils';
 import { NotFoundPageComponent } from './not-found.page';
 
-const BAIRRO_JSONLD_ID = 'bairro-jsonld';
-
 interface EditorialPillar {
   readonly index: string;
   readonly title: string;
   readonly content: string;
-}
-
-function buildBairroJsonLd(
-  bairro: BairroGuide,
-  launches: readonly Lancamento[],
-): Record<string, unknown> {
-  const pageUrl = `${SITE_URL}/bairros/${bairro.slug}`;
-
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Início',
-            item: SITE_URL,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Bairros',
-            item: `${SITE_URL}/bairros`,
-          },
-          {
-            '@type': 'ListItem',
-            position: 3,
-            name: bairro.nome,
-            item: pageUrl,
-          },
-        ],
-      },
-      {
-        '@type': 'FAQPage',
-        mainEntity: bairro.faqs.map((faq) => ({
-          '@type': 'Question',
-          name: faq.pergunta,
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: faq.resposta,
-          },
-        })),
-      },
-      {
-        '@type': 'ItemList',
-        name: `Lançamentos imobiliários em ${bairro.nome}, ${bairro.cidade}`,
-        url: pageUrl,
-        numberOfItems: launches.length,
-        itemListElement: launches.map((launch, index) => {
-          const launchUrl = `${SITE_URL}/lancamentos/${launch.slug}`;
-          const imageUrl = /^https?:\/\//i.test(launch.imagem)
-            ? launch.imagem
-            : `${SITE_URL}${launch.imagem}`;
-
-          return {
-            '@type': 'ListItem',
-            position: index + 1,
-            name: launch.nome,
-            url: launchUrl,
-            item: {
-              '@type': 'RealEstateListing',
-              name: `${launch.nome} — ${launch.bairro}, ${launch.cidade}`,
-              description: launch.resumo,
-              url: launchUrl,
-              image: imageUrl,
-              ...(typeof launch.precoAPartirDe === 'number'
-                ? {
-                    offers: {
-                      '@type': 'Offer',
-                      price: launch.precoAPartirDe,
-                      priceCurrency: 'BRL',
-                      availability: 'https://schema.org/InStock',
-                      url: launchUrl,
-                    },
-                  }
-                : {}),
-              provider: {
-                '@type': 'RealEstateAgent',
-                name: SITE_NAME,
-                url: SITE_URL,
-              },
-            },
-          };
-        }),
-      },
-    ],
-  };
 }
 
 @Component({
@@ -666,7 +574,6 @@ export class BairroDetailPageComponent {
   private readonly bairrosService = inject(BairrosService);
   private readonly seoService = inject(SeoService);
   private readonly utmService = inject(UtmService);
-  private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly isLoading = this.bairrosService.isLoadingDetail;
@@ -797,16 +704,14 @@ export class BairroDetailPageComponent {
     effect(() => {
       const current = this.bairro();
       if (current) {
-        this.seoService.updateBairroMeta(current);
-        this.upsertJsonLd(current, this.matchingLaunches());
+        this.seoService.updateBairroMeta(current, this.matchingLaunches());
       } else if (!this.isLoading()) {
         this.seoService.updateNotFoundMeta();
-        this.removeJsonLd();
       }
     });
 
     this.destroyRef.onDestroy(() => {
-      this.removeJsonLd();
+      this.seoService.clearBairroJsonLd();
     });
   }
 
@@ -838,27 +743,5 @@ export class BairroDetailPageComponent {
       event.preventDefault();
       this.faqTriggers()[nextIndex]?.nativeElement.focus();
     }
-  }
-
-  private upsertJsonLd(bairro: BairroGuide, launches: readonly Lancamento[]): void {
-    const head = this.document?.head;
-    if (!head) {
-      return;
-    }
-    const jsonLd = buildBairroJsonLd(bairro, launches);
-    const serialized = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
-
-    let scriptEl = this.document.getElementById(BAIRRO_JSONLD_ID) as HTMLScriptElement | null;
-    if (!scriptEl) {
-      scriptEl = this.document.createElement('script');
-      scriptEl.type = 'application/ld+json';
-      scriptEl.id = BAIRRO_JSONLD_ID;
-      head.appendChild(scriptEl);
-    }
-    scriptEl.textContent = serialized;
-  }
-
-  private removeJsonLd(): void {
-    this.document?.getElementById(BAIRRO_JSONLD_ID)?.remove();
   }
 }
