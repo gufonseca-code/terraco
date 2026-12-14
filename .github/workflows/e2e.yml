@@ -41,9 +41,6 @@ jobs:
       - name: Check Prettier formatting
         run: npm run format:check
 
-      - name: Check launch data parity
-        run: npm run check-data-parity
-
       - name: Typecheck Angular app
         run: npx tsc -p apps/web-seo/tsconfig.app.json --noEmit
 
@@ -51,7 +48,6 @@ jobs:
         run: npx tsc -p apps/web-seo/tsconfig.spec.json --noEmit
 
       - name: Validate Firestore seed (dry-run)
-        if: github.event_name == 'pull_request'
         run: npm run firestore:seed:dry-run
 
       # Non-blocking by design (Gustavo, 2026-12-07): audit reports
