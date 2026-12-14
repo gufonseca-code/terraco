@@ -502,5 +502,35 @@ describe('LaunchSimulatorComponent', () => {
       await fixture.whenStable();
       assertLiveRegion();
     });
+
+    it('renders valid dt and two dd elements with zero p elements in the long-stay description list', async () => {
+      const launch = getLaunchBySlug('brumadinho-165');
+      fixture.componentRef.setInput('item', launch);
+      await fixture.whenStable();
+
+      component.setSimulatorMode('rental');
+      await fixture.whenStable();
+
+      const headings = Array.from(
+        fixture.nativeElement.querySelectorAll('h3') as NodeListOf<HTMLHeadingElement>,
+      );
+      const longStayHeading = headings.find((h) =>
+        (h.textContent ?? '').includes('Locação tradicional (Long-stay)'),
+      );
+      expect(longStayHeading).toBeDefined();
+
+      const longStaySection = longStayHeading?.closest('.space-y-3');
+      const dl = longStaySection?.querySelector('dl');
+      expect(dl).not.toBeNull();
+
+      const groups = Array.from(dl?.querySelectorAll(':scope > div') ?? []);
+      expect(groups.length).toBeGreaterThan(0);
+
+      for (const group of groups) {
+        expect(group.querySelectorAll(':scope > p').length).toBe(0);
+        expect(group.querySelectorAll(':scope > dt').length).toBe(1);
+        expect(group.querySelectorAll(':scope > dd').length).toBe(2);
+      }
+    });
   });
 });

@@ -12,11 +12,7 @@ import { FavoritesService } from '../../core';
       type="button"
       (click)="onToggle($event)"
       [attr.aria-pressed]="isFavorited()"
-      [attr.aria-label]="
-        isFavorited()
-          ? 'Remover ' + nome() + ' dos favoritos'
-          : 'Salvar ' + nome() + ' nos favoritos'
-      "
+      [attr.aria-label]="'Salvar ' + nome() + ' nos favoritos'"
       [class]="buttonClasses()"
     >
       <svg

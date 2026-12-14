@@ -18,7 +18,7 @@ import { SeoService } from '../core/seo.service';
   template: `
     <div class="flex min-h-dvh flex-col bg-canvas">
       <app-navbar />
-      <main id="main-content" tabindex="-1" class="flex flex-1 flex-col">
+      <main id="main-content" tabindex="-1" class="flex flex-1 flex-col scroll-mt-[58px]">
         <app-page-error-fallback />
       </main>
       <app-footer />

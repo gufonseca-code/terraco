@@ -306,6 +306,10 @@ blockquote {
   box-shadow: var(--shadow-card);
 }
 
+#main-content {
+  scroll-margin-top: 58px;
+}
+
 /* M3 Expressive: Botões CTA primários e de superfície com shape morphing + micro-compressão */
 .terraco-btn {
   border-radius: var(--radius-morph-pill);
