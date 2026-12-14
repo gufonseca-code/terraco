@@ -63,6 +63,7 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const registro = pickNonEmptyString(raw['registro']);
   const entrega = pickNonEmptyString(raw['entrega']);
   const precoMetroQuadrado = pickNonEmptyString(raw['precoMetroQuadrado']);
+  const precoObservacao = pickNonEmptyString(raw['precoObservacao']);
   const plantasObservacao = pickNonEmptyString(raw['plantasObservacao']);
   const comparativoObservacao = pickNonEmptyString(raw['comparativoObservacao']);
   const bookUrl = pickNonEmptyString(raw['bookUrl']);
@@ -129,6 +130,7 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     ...(typeof precoAPartirDe === 'number' ? { precoAPartirDe } : {}),
     ...(typeof entradaMinima === 'number' ? { entradaMinima } : {}),
     ...(precoMetroQuadrado ? { precoMetroQuadrado } : {}),
+    ...(precoObservacao ? { precoObservacao } : {}),
     ...(entrega ? { entrega } : {}),
     resumo: pickNonEmptyString(raw['resumo']),
     corCapa,
