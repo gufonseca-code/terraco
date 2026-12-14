@@ -20,7 +20,9 @@ import {
   LancamentosService,
   BairrosService,
   type BairroGuide,
+  OBJETIVO_OPTIONS,
   UtmService,
+  normalizeObjetivoFilter,
   normalizeSearchText,
   resolveCanonicalTipologiaFilter,
 } from '../../core';
@@ -116,7 +118,7 @@ import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
                         [attr.aria-expanded]="neighborhoodMenuOpen()"
                         aria-haspopup="listbox"
                         aria-controls="bairro-filter-listbox"
-                        [class]="dropdownTriggerClass(hasActiveNeighborhood())"
+                        [attr.class]="dropdownTriggerClass(hasActiveNeighborhood())"
                       >
                         <span>{{ selectedNeighborhoodLabel() }}</span>
                         <svg
@@ -127,7 +129,7 @@ import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
                           stroke-width="1.75"
                           stroke-linecap="round"
                           stroke-linejoin="round"
-                          [class]="chevronClass(hasActiveNeighborhood())"
+                          [attr.class]="chevronClass(hasActiveNeighborhood())"
                         >
                           <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
                         </svg>
@@ -189,7 +191,7 @@ import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
                       [attr.aria-expanded]="tipologiaMenuOpen()"
                       aria-haspopup="listbox"
                       aria-controls="tipologia-filter-listbox"
-                      [class]="dropdownTriggerClass(tipologiaFilter() !== 'Todas')"
+                      [attr.class]="dropdownTriggerClass(tipologiaFilter() !== 'Todas')"
                     >
                       <span>{{ selectedTipologiaLabel() }}</span>
                       <svg
@@ -200,7 +202,7 @@ import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
                         stroke-width="1.75"
                         stroke-linecap="round"
                         stroke-linejoin="round"
-                        [class]="chevronClass(tipologiaFilter() !== 'Todas')"
+                        [attr.class]="chevronClass(tipologiaFilter() !== 'Todas')"
                       >
                         <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
                       </svg>
@@ -241,20 +243,75 @@ import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
                     }
                   </div>
 
-                  @if (objetivoFilter(); as objetivo) {
+                  <div class="relative">
                     <button
+                      #objetivoTriggerRef
                       type="button"
-                      appM3Chip
-                      tone="brand"
-                      [active]="true"
-                      (click)="clearObjetivo()"
-                      [attr.aria-label]="'Remover filtro de objetivo ' + objetivo"
-                      class="inline-flex min-h-[44px] items-center gap-1.5 px-4 py-1.5 text-[13px] sm:min-h-[40px]"
+                      (click)="toggleObjetivoMenu($event)"
+                      (keydown)="onTriggerKeydown($event, 'objetivo')"
+                      [attr.aria-expanded]="objetivoMenuOpen()"
+                      aria-haspopup="listbox"
+                      aria-controls="objetivo-filter-listbox"
+                      [attr.class]="dropdownTriggerClass(hasActiveObjetivo())"
                     >
-                      <span>Objetivo: {{ objetivo }}</span>
-                      <span aria-hidden="true">×</span>
+                      <span>{{ selectedObjetivoLabel() }}</span>
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        [attr.class]="chevronClass(hasActiveObjetivo())"
+                      >
+                        <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
+                      </svg>
                     </button>
-                  }
+
+                    @if (objetivoMenuOpen()) {
+                      <ul
+                        #objetivoListboxRef
+                        id="objetivo-filter-listbox"
+                        ngListbox
+                        selectionMode="explicit"
+                        tabindex="-1"
+                        [value]="selectedObjetivoValue()"
+                        (valueChange)="onObjetivoListboxChange($event)"
+                        [multi]="false"
+                        orientation="vertical"
+                        aria-label="Filtrar por objetivo"
+                        animate.enter="terraco-dropdown-panel-enter"
+                        animate.leave="terraco-dropdown-panel-leave"
+                        class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-1.5 shadow-floating focus-visible:outline-none"
+                      >
+                        <li
+                          ngOption
+                          value="Todos"
+                          label="Todos os objetivos"
+                          [class]="dropdownOptionClass(!hasActiveObjetivo())"
+                        >
+                          <span>Todos os objetivos</span>
+                          @if (!hasActiveObjetivo()) {
+                            <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
+                          }
+                        </li>
+                        @for (objetivo of objetivoOptions; track objetivo) {
+                          <li
+                            ngOption
+                            [value]="objetivo"
+                            [label]="objetivo"
+                            [class]="dropdownOptionClass(isObjetivoActive(objetivo))"
+                          >
+                            <span>{{ objetivo }}</span>
+                            @if (isObjetivoActive(objetivo)) {
+                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
+                            }
+                          </li>
+                        }
+                      </ul>
+                    }
+                  </div>
 
                   @if (hasActiveFilters()) {
                     <button
@@ -360,6 +417,15 @@ import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
                 >
                   Ver todos os lançamentos
                 </button>
+                @if (objetivoFilter()) {
+                  <button
+                    type="button"
+                    (click)="clearObjetivo()"
+                    class="terraco-m3-chip inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-border-subtle bg-elevated px-5 py-2 text-[13px] font-medium text-ink hover:border-ink/25 hover:bg-canvas"
+                  >
+                    Remover objetivo
+                  </button>
+                }
                 <a
                   [href]="whatsappConciergeHref()"
                   target="_blank"
@@ -513,6 +579,7 @@ export class LaunchExplorerComponent {
   readonly objetivoFilter = this.lancamentosService.objetivoFilter;
   readonly isLoading = this.lancamentosService.isLoadingList;
   readonly tipologiaFilters = CATALOG_TIPOLOGIA_FILTERS;
+  readonly objetivoOptions = OBJETIVO_OPTIONS;
   readonly bairrosGuides = this.bairrosService.bairros;
   readonly catalogNextDestinations: readonly JourneyDestination[] = [
     {
@@ -542,11 +609,14 @@ export class LaunchExplorerComponent {
   readonly searchInput = signal<string>('');
   readonly neighborhoodMenuOpen = signal<boolean>(false);
   readonly tipologiaMenuOpen = signal<boolean>(false);
+  readonly objetivoMenuOpen = signal<boolean>(false);
 
   readonly hasActiveNeighborhood = computed(() => {
     const current = normalizeSearchText(this.bairroFilter());
     return current.length > 0 && current !== 'todos';
   });
+
+  readonly hasActiveObjetivo = computed(() => this.objetivoFilter() !== null);
 
   readonly selectedNeighborhoodLabel = computed(() => {
     const active = this.quickNeighborhoods().find((bairro) => this.isNeighborhoodActive(bairro));
@@ -560,6 +630,11 @@ export class LaunchExplorerComponent {
   readonly selectedTipologiaLabel = computed(() => {
     const current = this.tipologiaFilter().trim();
     return current && current !== 'Todas' ? `Tipologia: ${current}` : 'Tipologia: Todas';
+  });
+
+  readonly selectedObjetivoLabel = computed(() => {
+    const current = this.objetivoFilter();
+    return current ? `Objetivo: ${current}` : 'Objetivo: Todos';
   });
 
   readonly searchedTerm = computed(() => {
@@ -628,6 +703,9 @@ export class LaunchExplorerComponent {
   private readonly tipologiaTriggerRef =
     viewChild<ElementRef<HTMLButtonElement>>('tipologiaTriggerRef');
   private readonly tipologiaListboxRef = viewChild<ElementRef<HTMLElement>>('tipologiaListboxRef');
+  private readonly objetivoTriggerRef =
+    viewChild<ElementRef<HTMLButtonElement>>('objetivoTriggerRef');
+  private readonly objetivoListboxRef = viewChild<ElementRef<HTMLElement>>('objetivoListboxRef');
 
   constructor() {
     // Sync query params on subscription (emits synchronously for SSR/prerendered HTML)
@@ -691,16 +769,25 @@ export class LaunchExplorerComponent {
   toggleNeighborhoodMenu(event: Event): void {
     event.stopPropagation();
     this.tipologiaMenuOpen.set(false);
+    this.objetivoMenuOpen.set(false);
     this.neighborhoodMenuOpen.update((open) => !open);
   }
 
   toggleTipologiaMenu(event: Event): void {
     event.stopPropagation();
     this.neighborhoodMenuOpen.set(false);
+    this.objetivoMenuOpen.set(false);
     this.tipologiaMenuOpen.update((open) => !open);
   }
 
-  onTriggerKeydown(event: KeyboardEvent, menu: 'neighborhood' | 'tipologia'): void {
+  toggleObjetivoMenu(event: Event): void {
+    event.stopPropagation();
+    this.neighborhoodMenuOpen.set(false);
+    this.tipologiaMenuOpen.set(false);
+    this.objetivoMenuOpen.update((open) => !open);
+  }
+
+  onTriggerKeydown(event: KeyboardEvent, menu: 'neighborhood' | 'tipologia' | 'objetivo'): void {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
       return;
     }
@@ -708,19 +795,27 @@ export class LaunchExplorerComponent {
     event.preventDefault();
     if (menu === 'neighborhood') {
       this.tipologiaMenuOpen.set(false);
+      this.objetivoMenuOpen.set(false);
       this.neighborhoodMenuOpen.set(true);
       this.focusListbox('neighborhood');
-    } else {
+    } else if (menu === 'tipologia') {
       this.neighborhoodMenuOpen.set(false);
+      this.objetivoMenuOpen.set(false);
       this.tipologiaMenuOpen.set(true);
       this.focusListbox('tipologia');
+    } else {
+      this.neighborhoodMenuOpen.set(false);
+      this.tipologiaMenuOpen.set(false);
+      this.objetivoMenuOpen.set(true);
+      this.focusListbox('objetivo');
     }
   }
 
   onDocumentEscape(): void {
     const wasNeighborhoodOpen = this.neighborhoodMenuOpen();
     const wasTipologiaOpen = this.tipologiaMenuOpen();
-    if (!wasNeighborhoodOpen && !wasTipologiaOpen) {
+    const wasObjetivoOpen = this.objetivoMenuOpen();
+    if (!wasNeighborhoodOpen && !wasTipologiaOpen && !wasObjetivoOpen) {
       return;
     }
 
@@ -729,26 +824,31 @@ export class LaunchExplorerComponent {
       this.restoreTriggerFocus('neighborhood');
     } else if (wasTipologiaOpen) {
       this.restoreTriggerFocus('tipologia');
+    } else if (wasObjetivoOpen) {
+      this.restoreTriggerFocus('objetivo');
     }
   }
 
   closeMenus(): void {
     this.neighborhoodMenuOpen.set(false);
     this.tipologiaMenuOpen.set(false);
+    this.objetivoMenuOpen.set(false);
   }
 
-  private restoreTriggerFocus(menu: 'neighborhood' | 'tipologia'): void {
+  private restoreTriggerFocus(menu: 'neighborhood' | 'tipologia' | 'objetivo'): void {
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
     const trigger =
       menu === 'neighborhood'
         ? this.neighborhoodTriggerRef()?.nativeElement
-        : this.tipologiaTriggerRef()?.nativeElement;
+        : menu === 'tipologia'
+          ? this.tipologiaTriggerRef()?.nativeElement
+          : this.objetivoTriggerRef()?.nativeElement;
     trigger?.focus();
   }
 
-  private focusListbox(menu: 'neighborhood' | 'tipologia'): void {
+  private focusListbox(menu: 'neighborhood' | 'tipologia' | 'objetivo'): void {
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
@@ -757,7 +857,9 @@ export class LaunchExplorerComponent {
         const listbox =
           menu === 'neighborhood'
             ? this.neighborhoodListboxRef()?.nativeElement
-            : this.tipologiaListboxRef()?.nativeElement;
+            : menu === 'tipologia'
+              ? this.tipologiaListboxRef()?.nativeElement
+              : this.objetivoListboxRef()?.nativeElement;
         if (!listbox) return;
         const selectedOption =
           listbox.querySelector<HTMLElement>('[aria-selected="true"]') ??
@@ -785,6 +887,8 @@ export class LaunchExplorerComponent {
     this.tipologiaFilter().trim() || 'Todas',
   ]);
 
+  readonly selectedObjetivoValue = computed<string[]>(() => [this.objetivoFilter() ?? 'Todos']);
+
   onNeighborhoodListboxChange(values: readonly string[]): void {
     const next = values[0];
     if (next) {
@@ -799,6 +903,13 @@ export class LaunchExplorerComponent {
     }
   }
 
+  onObjetivoListboxChange(values: readonly string[]): void {
+    const next = values[0];
+    if (next) {
+      this.selectObjetivoOption(next);
+    }
+  }
+
   selectNeighborhoodOption(bairro: string): void {
     this.closeMenus();
     this.selectNeighborhood(bairro);
@@ -809,6 +920,12 @@ export class LaunchExplorerComponent {
     this.closeMenus();
     this.selectTipologia(tipologia);
     this.restoreTriggerFocus('tipologia');
+  }
+
+  selectObjetivoOption(objetivo: string): void {
+    this.closeMenus();
+    this.selectObjetivo(objetivo === 'Todos' ? null : objetivo);
+    this.restoreTriggerFocus('objetivo');
   }
 
   onSearchSubmitted(term: string): void {
@@ -839,7 +956,14 @@ export class LaunchExplorerComponent {
     this.syncQueryParams({ tipologia: next === 'Todas' ? '' : next });
   }
 
+  selectObjetivo(objetivo: string | null): void {
+    const next = normalizeObjetivoFilter(objetivo);
+    this.lancamentosService.setObjetivoFilter(next);
+    this.syncQueryParams({ objetivo: next ?? '' });
+  }
+
   clearObjetivo(): void {
+    this.closeMenus();
     this.lancamentosService.setObjetivoFilter(null);
     this.syncQueryParams({ objetivo: '' });
   }
@@ -856,7 +980,13 @@ export class LaunchExplorerComponent {
     return normalizeSearchText(this.tipologiaFilter()) === normalizeSearchText(tipologia);
   }
 
+  isObjetivoActive(objetivo: string): boolean {
+    const current = this.objetivoFilter();
+    return current !== null && current.toLowerCase() === objetivo.trim().toLowerCase();
+  }
+
   clearFilters(): void {
+    this.closeMenus();
     this.searchInput.set('');
     this.lancamentosService.setSearchQuery('');
     this.lancamentosService.setBairroFilter('Todos');

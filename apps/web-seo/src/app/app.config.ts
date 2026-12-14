@@ -10,6 +10,7 @@ import {
   provideRouter,
   withComponentInputBinding,
   withInMemoryScrolling,
+  withNavigationErrorHandler,
   withPreloading,
   withViewTransitions,
 } from '@angular/router';
@@ -19,6 +20,7 @@ import { provideHttpClient, withFetch } from '@angular/common/http';
 import { routes } from './app.routes';
 import { AnalyticsService } from './core/analytics.service';
 import { MetaPixelService } from './core/meta-pixel.service';
+import { NavigationErrorService } from './core/navigation-error.service';
 import { provideTerracoWebMcpTools } from './core/webmcp.providers';
 
 export const appConfig: ApplicationConfig = {
@@ -49,6 +51,9 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({
         anchorScrolling: 'enabled',
         scrollPositionRestoration: 'enabled',
+      }),
+      withNavigationErrorHandler((error) => {
+        inject(NavigationErrorService).report(error.url, error.error);
       }),
     ),
     provideClientHydration(withEventReplay()),

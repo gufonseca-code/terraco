@@ -10,9 +10,13 @@ import {
   filterLancamentos,
   formatCurrencyBRL,
   formatIsoDatePtBr,
+  getObjetivoMinScore,
   getTodaySaoPauloIsoDate,
   isValidIsoCalendarDate,
   LANCAMENTOS,
+  matchesLancamentoForObjetivo,
+  normalizeObjetivoFilter,
+  OBJETIVO_OPTIONS,
   parseTableValidityFromObservacao,
   QUICK_NEIGHBORHOODS,
   rankLancamentosByObjetivo,
@@ -118,6 +122,40 @@ describe('lancamentos.data helpers', () => {
       }
     });
 
+    it('excludes non-matching launches and sorts by descending score for Investir', () => {
+      const result = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', 'Investir');
+      expect(result.map((item) => item.slug)).toEqual(['upside-square', 'brumadinho-165']);
+
+      const minScore = getObjetivoMinScore('Investir');
+      const scores = result.map((item) => scoreLancamentoForObjetivo(item, 'Investir'));
+      expect(scores.every((score) => score >= minScore)).toBe(true);
+      expect(scores).toEqual([...scores].sort((a, b) => b - a));
+    });
+
+    it('excludes non-matching launches for Sair do aluguel and Dar um upgrade', () => {
+      const aluguel = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', 'Sair do aluguel');
+      expect(aluguel.length).toBeGreaterThan(0);
+      expect(aluguel.length).toBeLessThan(LANCAMENTOS.length);
+      expect(aluguel.every((item) => matchesLancamentoForObjetivo(item, 'Sair do aluguel'))).toBe(
+        true,
+      );
+
+      const upgrade = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', 'Dar um upgrade');
+      expect(upgrade.length).toBeGreaterThan(0);
+      expect(upgrade.length).toBeLessThan(LANCAMENTOS.length);
+      expect(upgrade.every((item) => matchesLancamentoForObjetivo(item, 'Dar um upgrade'))).toBe(
+        true,
+      );
+      expect(upgrade.some((item) => item.slug === 'brumadinho-165')).toBe(false);
+    });
+
+    it('treats unknown or empty objetivo values as inactive and keeps the full catalog', () => {
+      const empty = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', '');
+      const unknown = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', 'desconhecido');
+      expect(empty).toHaveLength(LANCAMENTOS.length);
+      expect(unknown).toHaveLength(LANCAMENTOS.length);
+    });
+
     it('filters by dedicated bairroFilter independently and combines with keyword and tipologia', () => {
       const byBairro = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'santa-efigenia');
       expect(byBairro.length).toBeGreaterThan(0);
@@ -146,6 +184,17 @@ describe('lancamentos.data helpers', () => {
   });
 
   describe('scoreLancamentoForObjetivo and rankLancamentosByObjetivo', () => {
+    it('defines canonical OBJETIVO_OPTIONS and normalizes valid/invalid values', () => {
+      expect(OBJETIVO_OPTIONS).toEqual(['Sair do aluguel', 'Dar um upgrade', 'Investir']);
+      expect(normalizeObjetivoFilter('investir')).toBe('Investir');
+      expect(normalizeObjetivoFilter('Sair do aluguel')).toBe('Sair do aluguel');
+      expect(normalizeObjetivoFilter('DAR UM UPGRADE')).toBe('Dar um upgrade');
+      expect(normalizeObjetivoFilter('desconhecido')).toBeNull();
+      expect(normalizeObjetivoFilter('')).toBeNull();
+      expect(normalizeObjetivoFilter(null)).toBeNull();
+      expect(getObjetivoMinScore('desconhecido')).toBe(0);
+    });
+
     it('returns 0 score when objetivo is empty or unknown', () => {
       const sample = LANCAMENTOS[0];
       expect(scoreLancamentoForObjetivo(sample, '')).toBe(0);

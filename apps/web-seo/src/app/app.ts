@@ -19,11 +19,18 @@ import {
 } from '@angular/router';
 import { FavoritesTrayComponent } from './components/launches/favorites-tray.component';
 import { ConsentBannerComponent } from './components/layout/consent-banner.component';
+import { NavigationErrorBannerComponent } from './components/layout/navigation-error-banner.component';
 import { FavoritesService } from './core/favorites.service';
+import { NavigationErrorService } from './core/navigation-error.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, FavoritesTrayComponent, ConsentBannerComponent],
+  imports: [
+    RouterOutlet,
+    FavoritesTrayComponent,
+    ConsentBannerComponent,
+    NavigationErrorBannerComponent,
+  ],
   template: `
     @if (isNavigating()) {
       <div
@@ -39,6 +46,7 @@ import { FavoritesService } from './core/favorites.service';
       <app-favorites-tray />
     }
     <app-consent-banner />
+    <app-navigation-error-banner />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -47,6 +55,7 @@ export class AppComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly favoritesService = inject(FavoritesService);
+  private readonly navigationErrorService = inject(NavigationErrorService);
 
   readonly isNavigating = signal(false);
   readonly hasFavorites = computed(() => this.favoritesService.favorites().length > 0);
@@ -80,6 +89,9 @@ export class AppComponent {
       ) {
         clearTimer();
         this.isNavigating.set(false);
+        if (event instanceof NavigationEnd) {
+          this.navigationErrorService.clear();
+        }
       }
     });
   }

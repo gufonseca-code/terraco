@@ -43,3 +43,11 @@ export function pickNonEmptyString(remote: unknown, fallback?: string): string {
 export function pickNonEmptyArray<T>(remote: unknown, fallback?: T[]): T[] {
   return Array.isArray(remote) && remote.length > 0 ? (remote as T[]) : (fallback ?? []);
 }
+
+export function isFirestorePermissionDenied(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+  const code = (error as { code?: unknown }).code;
+  return code === 'permission-denied' || code === 'firestore/permission-denied';
+}

@@ -1,4 +1,5 @@
 import {
+  isFirestorePermissionDenied,
   pickNonEmptyArray,
   pickNonEmptyString,
   serializeTimestamp,
@@ -55,6 +56,26 @@ describe('firestore.utils', () => {
     it('rejects when promise exceeds timeout', async () => {
       const never = new Promise<string>(() => undefined);
       await expect(withTimeout(never, 5)).rejects.toThrow('Firestore read timed out after 5ms');
+    });
+  });
+
+  describe('isFirestorePermissionDenied', () => {
+    it('returns true for permission-denied Firestore error codes', () => {
+      expect(isFirestorePermissionDenied({ code: 'permission-denied' })).toBe(true);
+      expect(isFirestorePermissionDenied({ code: 'firestore/permission-denied' })).toBe(true);
+      expect(
+        isFirestorePermissionDenied(
+          Object.assign(new Error('denied'), { code: 'permission-denied' }),
+        ),
+      ).toBe(true);
+    });
+
+    it('returns false for other errors or non-objects', () => {
+      expect(isFirestorePermissionDenied({ code: 'unavailable' })).toBe(false);
+      expect(isFirestorePermissionDenied(new Error('timeout'))).toBe(false);
+      expect(isFirestorePermissionDenied(null)).toBe(false);
+      expect(isFirestorePermissionDenied(undefined)).toBe(false);
+      expect(isFirestorePermissionDenied('permission-denied')).toBe(false);
     });
   });
 });
