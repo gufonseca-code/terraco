@@ -444,14 +444,14 @@ describe('LaunchExplorerComponent', () => {
     await fixture.whenStable();
 
     expect(
-      fixture.nativeElement.querySelector('nav[aria-label="Guias de bairros em BH"]'),
+      fixture.nativeElement.querySelector('nav[aria-label="Guias de bairros no catálogo"]'),
     ).toBeNull();
 
     bairrosService.bairros.set([...BAIRROS_BH]);
     await fixture.whenStable();
 
     const nav = fixture.nativeElement.querySelector(
-      'nav[aria-label="Guias de bairros em BH"]',
+      'nav[aria-label="Guias de bairros no catálogo"]',
     ) as HTMLElement | null;
     expect(nav).not.toBeNull();
     const links = Array.from(nav?.querySelectorAll('a') ?? []).map((a) => a.textContent?.trim());

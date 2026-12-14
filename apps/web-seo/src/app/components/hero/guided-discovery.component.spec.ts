@@ -81,7 +81,7 @@ describe('GuidedDiscoveryComponent', () => {
     await fixture.whenStable();
 
     const nav = fixture.nativeElement.querySelector(
-      'nav[aria-label="Guias de bairros em BH"]',
+      'nav[aria-label="Guias de bairros na descoberta"]',
     ) as HTMLElement;
     expect(nav).not.toBeNull();
 

@@ -36,6 +36,10 @@ import {
 } from '../../core';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  type NeighborhoodGuideNavItem,
+  NeighborhoodGuidesNavComponent,
+} from '../shared/neighborhood-guides-nav.component';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
@@ -101,6 +105,7 @@ function resolveKnownNeighborhood(
     M3ButtonDirective,
     M3ChipDirective,
     M3SearchBarComponent,
+    NeighborhoodGuidesNavComponent,
     NextJourneyComponent,
     ViewTransitionDirective,
   ],
@@ -672,22 +677,12 @@ function resolveKnownNeighborhood(
           </div>
         }
 
-        @if (bairrosGuides().length > 0) {
-          <nav
-            aria-label="Guias de bairros em BH"
-            class="mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border-subtle pt-6 text-[14px]"
-          >
-            <span class="font-medium text-ink">Guias de bairros em BH</span>
-            @for (guide of bairrosGuides(); track guide.slug) {
-              <a
-                [routerLink]="['/bairros', guide.slug]"
-                class="terraco-link-nav inline-flex min-h-[44px] items-center px-3 font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
-              >
-                {{ guide.nome }}
-              </a>
-            }
-          </nav>
-        }
+        <app-neighborhood-guides-nav
+          ariaLabel="Guias de bairros no catálogo"
+          heading="Guias de bairros em BH"
+          variant="catalog"
+          [guides]="neighborhoodGuideLinks()"
+        />
       </div>
     </section>
 
@@ -766,6 +761,12 @@ export class LaunchExplorerComponent {
   readonly priceTierOptions = PRICE_TIER_OPTIONS;
   readonly sortOptions = LAUNCH_SORT_OPTIONS;
   readonly bairrosGuides = this.bairrosService.bairros;
+  readonly neighborhoodGuideLinks = computed<readonly NeighborhoodGuideNavItem[]>(() =>
+    this.bairrosGuides().map((guide) => ({
+      label: guide.nome,
+      route: `/bairros/${guide.slug}`,
+    })),
+  );
   readonly catalogNextDestinations: readonly JourneyDestination[] = [
     {
       title: 'Descobrir pelo seu momento',

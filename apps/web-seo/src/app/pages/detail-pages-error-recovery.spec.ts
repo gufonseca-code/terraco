@@ -157,6 +157,7 @@ describe('Detail & list pages loading skeletons and @boundary error recovery', (
 
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelectorAll('app-navbar').length).toBe(1);
+    expect(host.querySelectorAll('main').length).toBe(1);
     expect(host.querySelectorAll('app-footer').length).toBe(1);
     expect(host.querySelector('app-not-found-page')).toBeNull();
     expect(host.querySelector('app-error-state')).not.toBeNull();
@@ -269,6 +270,7 @@ describe('Detail & list pages loading skeletons and @boundary error recovery', (
 
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelectorAll('app-navbar').length).toBe(1);
+    expect(host.querySelectorAll('main').length).toBe(1);
     expect(host.querySelectorAll('app-footer').length).toBe(1);
     expect(host.querySelector('app-not-found-page')).toBeNull();
     expect(host.querySelector('app-error-state')).not.toBeNull();
