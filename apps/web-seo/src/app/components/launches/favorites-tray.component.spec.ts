@@ -354,7 +354,7 @@ describe('FavoritesTrayComponent', () => {
     expect(entradaCells[1]).toMatch(/R\$\s*89\.400/);
 
     const pricePerSqmCells = rowByHeader.get('Preço/m²') ?? [];
-    expect(pricePerSqmCells).toEqual(['Sob consulta', 'A partir de R$ 10.000/m²']);
+    expect(pricePerSqmCells).toEqual(['Sob consulta', 'R$ 10.456/m²']);
   });
 
   it('shows Entrada mínima and hides Preço/m² when no saved launch defines precoMetroQuadrado', async () => {

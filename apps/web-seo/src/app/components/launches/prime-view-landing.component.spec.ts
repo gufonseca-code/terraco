@@ -381,4 +381,14 @@ describe('PrimeViewLandingComponent', () => {
       }),
     );
   });
+
+  it('renders Brumadinho 165 updated price per m² and discrete book reference notice', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    const text = fixture.nativeElement.textContent ?? '';
+    expect(text).toContain('R$ 10.456/m²');
+    expect(text).toContain('Valor de referência do book. Sujeito a alteração');
+  });
 });
