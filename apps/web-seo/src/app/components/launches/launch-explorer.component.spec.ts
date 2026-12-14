@@ -499,6 +499,110 @@ describe('LaunchExplorerComponent', () => {
     expect(guideLink?.textContent).toContain('Ver guia completo do Prado');
   });
 
+  it('promotes direct ?q=Estoril to ?bairro=Estoril with replaceUrl and empty search input', async () => {
+    queryParamMap$.next(convertToParamMap({ q: 'Estoril' }));
+    await fixture.whenStable();
+
+    expect(component.bairroFilter()).toBe('Estoril');
+    expect(component.selectedNeighborhoodLabel()).toBe('Bairro: Estoril');
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(queryParamMap$.value.get('bairro')).toBe('Estoril');
+    expect(router.navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({
+        queryParams: expect.objectContaining({ q: null, bairro: 'Estoril' }),
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      }),
+    );
+    expect(component.filteredLancamentos().map((item) => item.slug)).toEqual(['prime-view']);
+  });
+
+  it('promotes accent-less and slug neighborhood queries into canonical bairro values', async () => {
+    queryParamMap$.next(convertToParamMap({ q: 'santa-efigenia' }));
+    await fixture.whenStable();
+
+    expect(component.bairroFilter()).toBe('Santa Efigênia');
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(queryParamMap$.value.get('bairro')).toBe('Santa Efigênia');
+    expect(component.filteredLancamentos().map((item) => item.slug)).toEqual(['upside-square']);
+  });
+
+  it('clears neighborhood q when both q and bairro are present to prevent zero-result collisions', async () => {
+    queryParamMap$.next(convertToParamMap({ q: 'Estoril', bairro: 'Prado' }));
+    await fixture.whenStable();
+
+    expect(component.bairroFilter()).toBe('Prado');
+    expect(component.selectedNeighborhoodLabel()).toBe('Bairro: Prado');
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(queryParamMap$.value.get('bairro')).toBe('Prado');
+    expect(component.filteredLancamentos().map((item) => item.nome)).toEqual(['Brumadinho 165']);
+  });
+
+  it('clears neighborhood searchInput when switching neighborhoods via dropdown while preserving launch-name queries', async () => {
+    await fixture.whenStable();
+
+    component.onSearchInputChange('Estoril');
+    await fixture.whenStable();
+    expect(component.searchInput()).toBe('Estoril');
+
+    component.selectNeighborhood('Prado');
+    await fixture.whenStable();
+
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(component.bairroFilter()).toBe('Prado');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(queryParamMap$.value.get('bairro')).toBe('Prado');
+    expect(component.filteredLancamentos().map((item) => item.nome)).toEqual(['Brumadinho 165']);
+
+    component.onSearchInputChange('Prime');
+    component.selectNeighborhood('Estoril');
+    await fixture.whenStable();
+
+    expect(component.searchInput()).toBe('Prime');
+    expect(component.searchQuery()).toBe('Prime');
+    expect(component.bairroFilter()).toBe('Estoril');
+    expect(queryParamMap$.value.get('q')).toBe('Prime');
+    expect(queryParamMap$.value.get('bairro')).toBe('Estoril');
+    expect(component.filteredLancamentos().map((item) => item.slug)).toEqual(['prime-view']);
+  });
+
+  it('routes search bar neighborhoodSelected events to bairro filter and clears searchInput', async () => {
+    await fixture.whenStable();
+
+    const searchInputEl = fixture.nativeElement.querySelector(
+      '#explorer-search',
+    ) as HTMLInputElement;
+    expect(searchInputEl).not.toBeNull();
+
+    searchInputEl.dispatchEvent(new FocusEvent('focus'));
+    searchInputEl.value = 'Prad';
+    searchInputEl.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+
+    const option = fixture.nativeElement.querySelector(
+      '[role="listbox"][aria-label="Bairros sugeridos"] [role="option"]',
+    ) as HTMLElement | null;
+    expect(option).not.toBeNull();
+    option?.click();
+    await fixture.whenStable();
+
+    expect(component.bairroFilter()).toBe('Prado');
+    expect(component.selectedNeighborhoodLabel()).toBe('Bairro: Prado');
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(queryParamMap$.value.get('bairro')).toBe('Prado');
+    expect(component.filteredLancamentos().map((item) => item.nome)).toEqual(['Brumadinho 165']);
+  });
+
   it('maintains 1:1 parity with GuidedDiscoveryComponent for every typology and neighborhood combination', async () => {
     const guidedFixture = TestBed.createComponent(GuidedDiscoveryComponent);
     const guided = guidedFixture.componentInstance;

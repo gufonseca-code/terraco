@@ -1,46 +1,86 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { LANCAMENTOS, LancamentosService } from '../../core';
 import { PrimeViewLandingComponent } from './prime-view-landing.component';
+
+class MockIntersectionObserver implements IntersectionObserver {
+  static instances: MockIntersectionObserver[] = [];
+
+  readonly root: Element | Document | null = null;
+  readonly rootMargin: string;
+  readonly scrollMargin = '0px';
+  readonly thresholds: readonly number[];
+  readonly observed = new Set<Element>();
+  disconnected = false;
+
+  constructor(
+    private readonly callback: IntersectionObserverCallback,
+    options?: IntersectionObserverInit,
+  ) {
+    this.rootMargin = options?.rootMargin ?? '';
+    const threshold = options?.threshold ?? 0;
+    this.thresholds = Array.isArray(threshold) ? threshold : [threshold];
+    MockIntersectionObserver.instances.push(this);
+  }
+
+  observe(target: Element): void {
+    this.observed.add(target);
+  }
+
+  unobserve(target: Element): void {
+    this.observed.delete(target);
+  }
+
+  disconnect(): void {
+    this.disconnected = true;
+    this.observed.clear();
+  }
+
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+
+  trigger(entries: Partial<IntersectionObserverEntry>[]): void {
+    this.callback(entries as IntersectionObserverEntry[], this);
+  }
+}
 
 describe('PrimeViewLandingComponent', () => {
   let fixture: ComponentFixture<PrimeViewLandingComponent>;
   let component: PrimeViewLandingComponent;
+  let originalIntersectionObserver: typeof globalThis.IntersectionObserver | undefined;
+  let originalWindowScrollTo: typeof window.scrollTo;
 
   beforeEach(() => {
-    if (typeof window.matchMedia !== 'function') {
-      Object.defineProperty(window, 'matchMedia', {
-        writable: true,
-        value: () => ({
-          matches: false,
-          media: '',
-          onchange: null,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
-          addListener: () => undefined,
-          removeListener: () => undefined,
-          dispatchEvent: () => false,
-        }),
-      });
-    }
-    if (typeof globalThis.IntersectionObserver === 'undefined') {
-      class StubIntersectionObserver {
-        observe(): void {
-          return undefined;
-        }
-        unobserve(): void {
-          return undefined;
-        }
-        disconnect(): void {
-          return undefined;
-        }
-      }
-      Object.defineProperty(globalThis, 'IntersectionObserver', {
-        writable: true,
-        value: StubIntersectionObserver,
-      });
-    }
+    MockIntersectionObserver.instances = [];
+    originalIntersectionObserver = globalThis.IntersectionObserver;
+    originalWindowScrollTo = window.scrollTo;
+
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: vi.fn(() => ({
+        matches: false,
+        media: '',
+        onchange: null,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        dispatchEvent: () => false,
+      })),
+    });
+
+    Object.defineProperty(globalThis, 'IntersectionObserver', {
+      writable: true,
+      value: MockIntersectionObserver,
+    });
+
+    Object.defineProperty(window, 'scrollTo', {
+      writable: true,
+      value: vi.fn(),
+    });
 
     if (typeof Element.prototype.scrollTo !== 'function') {
       Element.prototype.scrollTo = () => undefined;
@@ -62,6 +102,24 @@ describe('PrimeViewLandingComponent', () => {
     fixture = TestBed.createComponent(PrimeViewLandingComponent);
     component = fixture.componentInstance;
   });
+
+  afterEach(() => {
+    fixture.destroy();
+    Object.defineProperty(globalThis, 'IntersectionObserver', {
+      writable: true,
+      value: originalIntersectionObserver,
+    });
+    Object.defineProperty(window, 'scrollTo', {
+      writable: true,
+      value: originalWindowScrollTo,
+    });
+  });
+
+  function findScrollSpyObservers(): MockIntersectionObserver[] {
+    return MockIntersectionObserver.instances.filter(
+      (instance) => instance.rootMargin === '-18% 0px -62% 0px',
+    );
+  }
 
   it('prepends cover.webp at index 0 without duplication and excludes cover from heroSecondaryImages across all 4 launches', async () => {
     for (const slug of ['prime-view', 'upside-square', 'horizon', 'brumadinho-165']) {
@@ -143,5 +201,182 @@ describe('PrimeViewLandingComponent', () => {
         ),
       ).toBeNull();
     }
+  });
+
+  it('keeps #plantas on a single stable scroll-mt-36 wrapper and unifies sibling section scroll margins', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    const root: HTMLElement = fixture.nativeElement;
+    const plantasNodes = root.querySelectorAll('#plantas');
+    expect(plantasNodes.length).toBe(1);
+    expect(plantasNodes[0].className).toContain('scroll-mt-36');
+
+    for (const id of [
+      'sobre',
+      'pilares',
+      'entorno',
+      'condicoes',
+      'galeria',
+      'outros-lancamentos',
+    ]) {
+      const section = root.querySelector(`#${id}`);
+      expect(section?.className, `Expected #${id} to have scroll-mt-36`).toContain('scroll-mt-36');
+    }
+  });
+
+  it('rebinds IntersectionObserver when deferred sections hydrate inside #plantas and updates activeSection', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    const initialObservers = findScrollSpyObservers();
+    expect(initialObservers.length).toBeGreaterThanOrEqual(1);
+    const firstObserver = initialObservers.at(-1)!;
+
+    const plantasEl = fixture.nativeElement.querySelector('#plantas') as HTMLElement;
+    expect(firstObserver.observed.has(plantasEl)).toBe(true);
+
+    // Simulate @defer replacing placeholder content inside the stable #plantas wrapper
+    const hydratedContent = document.createElement('section');
+    hydratedContent.innerHTML = '<h2 id="floor-plans-heading">Plantas e tipologias</h2>';
+    plantasEl.appendChild(hydratedContent);
+
+    await Promise.resolve();
+    await fixture.whenStable();
+
+    const updatedObservers = findScrollSpyObservers();
+    expect(updatedObservers.length).toBeGreaterThan(initialObservers.length);
+    expect(firstObserver.disconnected).toBe(true);
+
+    const reboundObserver = updatedObservers.at(-1)!;
+    expect(reboundObserver.observed.has(plantasEl)).toBe(true);
+
+    reboundObserver.trigger([
+      {
+        target: plantasEl,
+        isIntersecting: true,
+        boundingClientRect: { top: 180 } as DOMRectReadOnly,
+      },
+    ]);
+    await fixture.whenStable();
+
+    expect(component.activeSection()).toBe('plantas');
+    const plantasPill = fixture.nativeElement.querySelector(
+      'a[data-section-id="plantas"]',
+    ) as HTMLAnchorElement;
+    expect(plantasPill.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('rebinds IntersectionObserver when item input changes to another launch slug', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    const upsideSquare = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    const beforeObservers = findScrollSpyObservers();
+    const primeObserver = beforeObservers.at(-1)!;
+    expect(primeObserver.disconnected).toBe(false);
+
+    fixture.componentRef.setInput('item', upsideSquare);
+    await fixture.whenStable();
+
+    const afterObservers = findScrollSpyObservers();
+    expect(afterObservers.length).toBeGreaterThan(beforeObservers.length);
+    expect(primeObserver.disconnected).toBe(true);
+
+    const upsideObserver = afterObservers.at(-1)!;
+    const plantasEl = fixture.nativeElement.querySelector('#plantas') as HTMLElement;
+    expect(upsideObserver.observed.has(plantasEl)).toBe(true);
+  });
+
+  it('triggers forceHydrateFloorPlans and uses dynamic sectionNav bottom + 16 offset in scrollToSection', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    expect(component.forceHydrateFloorPlans()).toBe(false);
+
+    const navEl = fixture.nativeElement.querySelector(
+      'nav[aria-label="Seções do empreendimento"]',
+    ) as HTMLElement;
+    const plantasEl = fixture.nativeElement.querySelector('#plantas') as HTMLElement;
+
+    vi.spyOn(navEl, 'getBoundingClientRect').mockReturnValue({
+      top: 76,
+      bottom: 128,
+      height: 52,
+      left: 0,
+      right: 1200,
+      width: 1200,
+      x: 0,
+      y: 76,
+      toJSON: () => ({}),
+    });
+    vi.spyOn(plantasEl, 'getBoundingClientRect').mockReturnValue({
+      top: 1200,
+      bottom: 2132,
+      height: 932,
+      left: 0,
+      right: 1200,
+      width: 1200,
+      x: 0,
+      y: 1200,
+      toJSON: () => ({}),
+    });
+
+    const mockEvent = new MouseEvent('click', { cancelable: true });
+    component.scrollToSection(mockEvent, 'plantas');
+
+    expect(mockEvent.defaultPrevented).toBe(true);
+    expect(component.forceHydrateFloorPlans()).toBe(true);
+    expect(component.activeSection()).toBe('plantas');
+    expect(window.scrollTo).toHaveBeenCalledWith({
+      top: 1200 - (128 + 16),
+      behavior: 'smooth',
+    });
+  });
+
+  it('uses auto scrolling when prefers-reduced-motion is enabled', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: vi.fn((query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        media: query,
+        onchange: null,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        dispatchEvent: () => false,
+      })),
+    });
+
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    const plantasEl = fixture.nativeElement.querySelector('#plantas') as HTMLElement;
+    vi.spyOn(plantasEl, 'getBoundingClientRect').mockReturnValue({
+      top: 1000,
+      bottom: 1932,
+      height: 932,
+      left: 0,
+      right: 1200,
+      width: 1200,
+      x: 0,
+      y: 1000,
+      toJSON: () => ({}),
+    });
+
+    component.scrollToSection(new MouseEvent('click', { cancelable: true }), 'plantas');
+
+    expect(window.scrollTo).toHaveBeenCalledWith(
+      expect.objectContaining({
+        behavior: 'auto',
+      }),
+    );
   });
 });

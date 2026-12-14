@@ -77,14 +77,17 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
       <!-- Desktop (md+): Live saved signal (only when > 0) -->
       <div class="hidden items-center gap-3 md:flex">
         @if (favoritesCount() > 0) {
-          <a
-            routerLink="/lancamentos"
+          <button
+            type="button"
+            data-testid="navbar-favorites-desktop"
+            aria-haspopup="dialog"
+            (click)="openComparator($event)"
             [attr.aria-label]="
               favoritesCount() === 1
-                ? '1 lançamento salvo'
-                : favoritesCount() + ' lançamentos salvos'
+                ? 'Abrir comparador: 1 lançamento salvo'
+                : 'Abrir comparador: ' + favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph inline-flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium leading-[1.35] text-ink-muted tabular-nums hover:bg-surface hover:text-ink"
+            class="terraco-nav-morph inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium leading-[1.35] text-ink-muted tabular-nums hover:bg-surface hover:text-ink"
           >
             <svg
               aria-hidden="true"
@@ -97,21 +100,24 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
               />
             </svg>
             <span>{{ favoritesCount() }}</span>
-          </a>
+          </button>
         }
       </div>
 
       <!-- Mobile (< md): Optional live saved count + Tactile M3E menu trigger -->
       <div class="flex items-center gap-1.5 md:hidden">
         @if (favoritesCount() > 0) {
-          <a
-            routerLink="/lancamentos"
+          <button
+            type="button"
+            data-testid="navbar-favorites-mobile"
+            aria-haspopup="dialog"
+            (click)="openComparator($event)"
             [attr.aria-label]="
               favoritesCount() === 1
-                ? '1 lançamento salvo'
-                : favoritesCount() + ' lançamentos salvos'
+                ? 'Abrir comparador: 1 lançamento salvo'
+                : 'Abrir comparador: ' + favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph inline-flex h-11 items-center gap-1 px-3 text-[13px] font-medium text-ink tabular-nums hover:bg-surface/80"
+            class="terraco-nav-morph inline-flex h-11 cursor-pointer items-center gap-1 px-3 text-[13px] font-medium text-ink tabular-nums hover:bg-surface/80"
           >
             <svg
               aria-hidden="true"
@@ -124,7 +130,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
               />
             </svg>
             <span>{{ favoritesCount() }}</span>
-          </a>
+          </button>
         }
 
         <button
@@ -322,6 +328,12 @@ export class NavbarLinksComponent {
       this.pendingNavTimer = null;
       void this.router.navigate(commands);
     }, 180);
+  }
+
+  openComparator(event: MouseEvent): void {
+    this.closeAllMenus();
+    const trigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    this.favoritesService.requestComparatorOpen(trigger);
   }
 
   closeAllMenus(): void {
