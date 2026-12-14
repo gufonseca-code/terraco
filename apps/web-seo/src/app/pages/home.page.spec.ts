@@ -191,7 +191,7 @@ describe('HomePageComponent anchor wrappers', () => {
     await fixture.whenStable();
 
     const suggestion = host.querySelector(
-      '[role="listbox"][aria-label="Bairros sugeridos"] [role="option"]',
+      '[role="group"][aria-label="Bairros"] [role="option"]',
     ) as HTMLElement | null;
     expect(suggestion).not.toBeNull();
     suggestion!.click();

@@ -16,13 +16,20 @@ import {
   isValidIsoCalendarDate,
   LANCAMENTOS,
   matchesLancamentoForObjetivo,
+  matchesPriceTier,
+  normalizeLaunchSortOrder,
   normalizeObjetivoFilter,
+  normalizePriceTierFilter,
   OBJETIVO_OPTIONS,
+  parseAreaBoundsSqm,
+  parseDeliveryDateSortKey,
   parseTableValidityFromObservacao,
+  PRICE_TIER_OPTIONS,
   QUICK_NEIGHBORHOODS,
   rankLancamentosByObjetivo,
   resolveExpiredTableInfo,
   scoreLancamentoForObjetivo,
+  sortLancamentos,
   WHATSAPP_NUMBER,
 } from './lancamentos.data';
 import { normalizeLancamento } from './lancamentos.service';
@@ -97,16 +104,22 @@ describe('lancamentos.data helpers', () => {
       expect(result.map((item) => item.nome)).toEqual(['Brumadinho 165']);
     });
 
-    it('resolves canonical typology labels accent-insensitively and preserves OR keywords', () => {
+    it('resolves canonical typology labels accent-insensitively and exposes 6 distinct catalog filters', () => {
       expect(resolveCanonicalTipologiaFilter('2 quartos com suite')).toBe('2 quartos com suíte');
       expect(resolveCanonicalTipologiaFilter('studio')).toBe('Studio');
       expect(resolveCanonicalTipologiaFilter('')).toBe('Todas');
       expect(getTipologiaKeywords('2 quartos com suíte')).toEqual(['2 quartos', '2 suites']);
       expect(getTipologiaKeywords('Studio ou 1 quarto')).toEqual(['studio', '1 quarto']);
       expect(matchesTipologiaFilter('Studios, 1 quarto e 2 suítes', '2 quartos')).toBe(true);
-      expect(CATALOG_TIPOLOGIA_FILTERS).toContain('2 quartos com suíte');
-      expect(CATALOG_TIPOLOGIA_FILTERS).toContain('Studio ou 1 quarto');
-      expect(CATALOG_TIPOLOGIA_FILTERS).toContain('Garden ou cobertura');
+      expect(CATALOG_TIPOLOGIA_FILTERS).toEqual([
+        'Todas',
+        'Studio',
+        '1 quarto',
+        '2 quartos',
+        'Garden',
+        'Cobertura',
+      ]);
+      expect(CATALOG_TIPOLOGIA_FILTERS).not.toContain('2 quartos com suíte');
     });
 
     it('produces deterministic results across every guided typology and neighborhood combination', () => {
@@ -182,6 +195,110 @@ describe('lancamentos.data helpers', () => {
         'Prado',
       );
       expect(mismatchedBairro).toHaveLength(0);
+    });
+
+    it('filters by price tier and normalizes tier keys and labels', () => {
+      expect(PRICE_TIER_OPTIONS.map((o) => o.label)).toEqual([
+        'Qualquer valor',
+        'Até R$ 350 mil',
+        'Até R$ 500 mil',
+        'R$ 350 mil a R$ 500 mil',
+        'Acima de R$ 500 mil',
+      ]);
+      expect(normalizePriceTierFilter('Até R$ 500 mil')).toBe('ate-500k');
+      expect(normalizePriceTierFilter('ate-350k')).toBe('ate-350k');
+      expect(normalizePriceTierFilter('invalido')).toBe('all');
+
+      expect(
+        filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'Todos', 'ate-350k').map(
+          (i) => i.slug,
+        ),
+      ).toEqual(['brumadinho-165']);
+
+      expect(
+        filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'Todos', 'ate-500k').map(
+          (i) => i.slug,
+        ),
+      ).toEqual(['prime-view', 'horizon', 'brumadinho-165']);
+
+      expect(
+        filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'Todos', '350k-500k').map(
+          (i) => i.slug,
+        ),
+      ).toEqual(['prime-view', 'horizon']);
+
+      expect(
+        filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'Todos', 'acima-500k').map(
+          (i) => i.slug,
+        ),
+      ).toEqual(['upside-square']);
+
+      expect(matchesPriceTier({ precoAPartirDe: undefined }, 'ate-500k')).toBe(false);
+      expect(matchesPriceTier({ precoAPartirDe: undefined }, 'all')).toBe(true);
+    });
+
+    it('sorts by price, delivery date, and max area placing missing values last', () => {
+      expect(normalizeLaunchSortOrder('Menor preço')).toBe('menor-preco');
+      expect(normalizeLaunchSortOrder('entrega')).toBe('entrega');
+      expect(normalizeLaunchSortOrder('desconhecido')).toBe('relevancia');
+
+      expect(parseDeliveryDateSortKey('abril/2028')).toBe(2028 * 12 + 4);
+      expect(parseDeliveryDateSortKey('novembro/2028')).toBe(2028 * 12 + 11);
+      expect(parseDeliveryDateSortKey('Março/2030')).toBe(2030 * 12 + 3);
+      expect(parseDeliveryDateSortKey(undefined)).toBeNull();
+
+      expect(parseAreaBoundsSqm('49,38 a 103,54 m²')).toEqual({ min: 49.38, max: 103.54 });
+      expect(parseAreaBoundsSqm('28,11 a ~29 m²')).toEqual({ min: 28.11, max: 29 });
+      expect(parseAreaBoundsSqm('')).toBeNull();
+
+      expect(
+        filterLancamentos(
+          '',
+          'Todos',
+          LANCAMENTOS,
+          'Todas',
+          null,
+          'Todos',
+          'all',
+          'menor-preco',
+        ).map((i) => i.nome),
+      ).toEqual(['Brumadinho 165', 'Horizon', 'Prime View', 'Upside Square']);
+
+      expect(
+        filterLancamentos(
+          '',
+          'Todos',
+          LANCAMENTOS,
+          'Todas',
+          null,
+          'Todos',
+          'all',
+          'maior-preco',
+        ).map((i) => i.nome),
+      ).toEqual(['Upside Square', 'Prime View', 'Horizon', 'Brumadinho 165']);
+
+      expect(
+        filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'Todos', 'all', 'entrega').map(
+          (i) => i.nome,
+        ),
+      ).toEqual(['Prime View', 'Horizon', 'Upside Square', 'Brumadinho 165']);
+
+      expect(
+        filterLancamentos(
+          '',
+          'Todos',
+          LANCAMENTOS,
+          'Todas',
+          null,
+          'Todos',
+          'all',
+          'maior-metragem',
+        ).map((i) => i.nome),
+      ).toEqual(['Upside Square', 'Prime View', 'Horizon', 'Brumadinho 165']);
+
+      const originalSlugs = LANCAMENTOS.map((i) => i.slug);
+      sortLancamentos(LANCAMENTOS, 'menor-preco');
+      expect(LANCAMENTOS.map((i) => i.slug)).toEqual(originalSlugs);
     });
   });
 

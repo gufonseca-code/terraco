@@ -1899,6 +1899,240 @@ export function rankLancamentosByObjetivo(
     .map((entry) => entry.item);
 }
 
+export type PriceTierFilter = 'all' | 'ate-350k' | 'ate-500k' | '350k-500k' | 'acima-500k';
+
+export interface PriceTierOption {
+  readonly value: PriceTierFilter;
+  readonly label: string;
+}
+
+export const PRICE_TIER_OPTIONS: readonly PriceTierOption[] = [
+  { value: 'all', label: 'Qualquer valor' },
+  { value: 'ate-350k', label: 'Até R$ 350 mil' },
+  { value: 'ate-500k', label: 'Até R$ 500 mil' },
+  { value: '350k-500k', label: 'R$ 350 mil a R$ 500 mil' },
+  { value: 'acima-500k', label: 'Acima de R$ 500 mil' },
+] as const;
+
+export type LaunchSortOrder =
+  'relevancia' | 'menor-preco' | 'maior-preco' | 'entrega' | 'maior-metragem';
+
+export interface LaunchSortOption {
+  readonly value: LaunchSortOrder;
+  readonly label: string;
+}
+
+export const LAUNCH_SORT_OPTIONS: readonly LaunchSortOption[] = [
+  { value: 'relevancia', label: 'Relevância' },
+  { value: 'menor-preco', label: 'Menor preço' },
+  { value: 'maior-preco', label: 'Maior preço' },
+  { value: 'entrega', label: 'Entrega mais próxima' },
+  { value: 'maior-metragem', label: 'Maior metragem' },
+] as const;
+
+const PRICE_TIER_BY_KEY = new Map<string, PriceTierFilter>();
+for (const option of PRICE_TIER_OPTIONS) {
+  PRICE_TIER_BY_KEY.set(normalizeSearchText(option.value), option.value);
+  PRICE_TIER_BY_KEY.set(normalizeSearchText(option.label), option.value);
+}
+
+const SORT_ORDER_BY_KEY = new Map<string, LaunchSortOrder>();
+for (const option of LAUNCH_SORT_OPTIONS) {
+  SORT_ORDER_BY_KEY.set(normalizeSearchText(option.value), option.value);
+  SORT_ORDER_BY_KEY.set(normalizeSearchText(option.label), option.value);
+}
+
+export function normalizePriceTierFilter(raw: string | null | undefined): PriceTierFilter {
+  const normalized = normalizeSearchText(raw ?? '');
+  if (!normalized || normalized === 'todos' || normalized === 'todas') {
+    return 'all';
+  }
+  return PRICE_TIER_BY_KEY.get(normalized) ?? 'all';
+}
+
+export function getPriceTierLabel(tier: PriceTierFilter): string {
+  return PRICE_TIER_OPTIONS.find((option) => option.value === tier)?.label ?? 'Qualquer valor';
+}
+
+export function normalizeLaunchSortOrder(raw: string | null | undefined): LaunchSortOrder {
+  const normalized = normalizeSearchText(raw ?? '');
+  if (!normalized) {
+    return 'relevancia';
+  }
+  return SORT_ORDER_BY_KEY.get(normalized) ?? 'relevancia';
+}
+
+export function getLaunchSortLabel(order: LaunchSortOrder): string {
+  return LAUNCH_SORT_OPTIONS.find((option) => option.value === order)?.label ?? 'Relevância';
+}
+
+export function matchesPriceTier(
+  item: Pick<Lancamento, 'precoAPartirDe'>,
+  priceTier: PriceTierFilter | string | null | undefined,
+): boolean {
+  const resolved = normalizePriceTierFilter(priceTier);
+  if (resolved === 'all') {
+    return true;
+  }
+  const price = item.precoAPartirDe;
+  if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) {
+    return false;
+  }
+  switch (resolved) {
+    case 'ate-350k':
+      return price <= 350_000;
+    case 'ate-500k':
+      return price <= 500_000;
+    case '350k-500k':
+      return price >= 350_000 && price <= 500_000;
+    case 'acima-500k':
+      return price > 500_000;
+  }
+}
+
+const PT_MONTH_TO_NUMBER: Record<string, number> = {
+  jan: 1,
+  janeiro: 1,
+  fev: 2,
+  fevereiro: 2,
+  mar: 3,
+  marco: 3,
+  abr: 4,
+  abril: 4,
+  mai: 5,
+  maio: 5,
+  jun: 6,
+  junho: 6,
+  jul: 7,
+  julho: 7,
+  ago: 8,
+  agosto: 8,
+  set: 9,
+  setembro: 9,
+  out: 10,
+  outubro: 10,
+  nov: 11,
+  novembro: 11,
+  dez: 12,
+  dezembro: 12,
+};
+
+/**
+ * Parses Brazilian Portuguese delivery strings (e.g. "abril/2028", "Março/2030", "04/2028")
+ * into a comparable numeric month index (`year * 12 + month`), or `null` when missing/unparseable.
+ */
+export function parseDeliveryDateSortKey(entrega: string | undefined | null): number | null {
+  const normalized = normalizeSearchText(entrega ?? '');
+  if (!normalized) {
+    return null;
+  }
+
+  const namedMatch = normalized.match(/\b([a-z]+)\s*(?:\/|\s+de\s+|\s+|-)\s*(\d{4})\b/);
+  if (namedMatch) {
+    const month = PT_MONTH_TO_NUMBER[namedMatch[1]];
+    const year = Number(namedMatch[2]);
+    if (month && Number.isFinite(year)) {
+      return year * 12 + month;
+    }
+  }
+
+  const numericMatch = normalized.match(/\b(\d{1,2})\s*\/\s*(\d{4})\b/);
+  if (numericMatch) {
+    const month = Number(numericMatch[1]);
+    const year = Number(numericMatch[2]);
+    if (month >= 1 && month <= 12 && Number.isFinite(year)) {
+      return year * 12 + month;
+    }
+  }
+
+  const yearOnlyMatch = normalized.match(/\b(20\d{2})\b/);
+  if (yearOnlyMatch) {
+    return Number(yearOnlyMatch[1]) * 12 + 12;
+  }
+
+  return null;
+}
+
+/**
+ * Parses numeric area bounds in square meters from strings such as
+ * `"49,38 a 103,54 m²"` or `"28,11 a ~29 m²"`.
+ */
+export function parseAreaBoundsSqm(
+  metragem: string | undefined | null,
+): { readonly min: number; readonly max: number } | null {
+  if (!metragem) {
+    return null;
+  }
+  const matches = metragem.match(/\d+(?:[.,]\d+)?/g);
+  if (!matches || matches.length === 0) {
+    return null;
+  }
+  const values = matches
+    .map((token) => Number(token.replace(',', '.')))
+    .filter((value) => Number.isFinite(value) && value > 0);
+  if (values.length === 0) {
+    return null;
+  }
+  return {
+    min: Math.min(...values),
+    max: Math.max(...values),
+  };
+}
+
+function compareNullableNumbers(
+  a: number | null,
+  b: number | null,
+  direction: 'asc' | 'desc',
+): number {
+  const aMissing = a === null || !Number.isFinite(a);
+  const bMissing = b === null || !Number.isFinite(b);
+  if (aMissing && bMissing) return 0;
+  if (aMissing) return 1;
+  if (bMissing) return -1;
+  return direction === 'asc' ? a - b : b - a;
+}
+
+export function sortLancamentos(
+  items: readonly Lancamento[],
+  sortBy: LaunchSortOrder | string | null | undefined,
+): Lancamento[] {
+  const resolved = normalizeLaunchSortOrder(sortBy);
+  if (resolved === 'relevancia') {
+    return [...items];
+  }
+
+  return [...items]
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      let diff = 0;
+      if (resolved === 'menor-preco' || resolved === 'maior-preco') {
+        const aPrice =
+          typeof a.item.precoAPartirDe === 'number' && a.item.precoAPartirDe > 0
+            ? a.item.precoAPartirDe
+            : null;
+        const bPrice =
+          typeof b.item.precoAPartirDe === 'number' && b.item.precoAPartirDe > 0
+            ? b.item.precoAPartirDe
+            : null;
+        diff = compareNullableNumbers(aPrice, bPrice, resolved === 'menor-preco' ? 'asc' : 'desc');
+      } else if (resolved === 'entrega') {
+        diff = compareNullableNumbers(
+          parseDeliveryDateSortKey(a.item.entrega),
+          parseDeliveryDateSortKey(b.item.entrega),
+          'asc',
+        );
+      } else if (resolved === 'maior-metragem') {
+        diff = compareNullableNumbers(
+          parseAreaBoundsSqm(a.item.metragem)?.max ?? null,
+          parseAreaBoundsSqm(b.item.metragem)?.max ?? null,
+          'desc',
+        );
+      }
+      return diff !== 0 ? diff : a.index - b.index;
+    })
+    .map((entry) => entry.item);
+}
+
 export function filterLancamentos(
   query: string,
   activeFilter: string,
@@ -1906,10 +2140,14 @@ export function filterLancamentos(
   tipologiaFilter = 'Todas',
   objetivoFilter: string | null = null,
   bairroFilter = 'Todos',
+  priceTier: PriceTierFilter | string | null = null,
+  sortBy: LaunchSortOrder | string | null = null,
 ): Lancamento[] {
   const normalized = normalizeSearchText(query);
   const normalizedBairro = normalizeSearchText(bairroFilter).replace(/-/g, ' ');
   const resolvedObjetivo = normalizeObjetivoFilter(objetivoFilter);
+  const resolvedPriceTier = normalizePriceTierFilter(priceTier);
+  const resolvedSort = normalizeLaunchSortOrder(sortBy);
 
   const filtered = items.filter((item) => {
     const matchesFilter =
@@ -1935,6 +2173,10 @@ export function filterLancamentos(
       return false;
     }
 
+    if (!matchesPriceTier(item, resolvedPriceTier)) {
+      return false;
+    }
+
     if (!normalized) return true;
 
     const searchable = normalizeSearchText(
@@ -1953,7 +2195,8 @@ export function filterLancamentos(
     return searchable.includes(normalized);
   });
 
-  return rankLancamentosByObjetivo(filtered, resolvedObjetivo);
+  const ranked = rankLancamentosByObjetivo(filtered, resolvedObjetivo);
+  return sortLancamentos(ranked, resolvedSort);
 }
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
