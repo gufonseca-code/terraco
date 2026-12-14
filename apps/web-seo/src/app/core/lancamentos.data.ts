@@ -1904,8 +1904,10 @@ export function filterLancamentos(
   items: readonly Lancamento[] = LANCAMENTOS,
   tipologiaFilter = 'Todas',
   objetivoFilter: string | null = null,
+  bairroFilter = 'Todos',
 ): Lancamento[] {
   const normalized = normalizeSearchText(query);
+  const normalizedBairro = normalizeSearchText(bairroFilter).replace(/-/g, ' ');
   const normalizedTipologia = normalizeSearchText(tipologiaFilter);
   const resolvedObjetivo = normalizeObjetivoFilter(objetivoFilter);
 
@@ -1916,6 +1918,13 @@ export function filterLancamentos(
       item.tags.some((tag) => normalizeSearchText(tag) === normalizeSearchText(activeFilter));
 
     if (!matchesFilter) return false;
+
+    if (normalizedBairro && normalizedBairro !== 'todos') {
+      const itemBairro = normalizeSearchText(item.bairro).replace(/-/g, ' ');
+      if (itemBairro !== normalizedBairro) {
+        return false;
+      }
+    }
 
     if (normalizedTipologia && normalizedTipologia !== 'todas') {
       const tipologiaHaystack = normalizeSearchText(

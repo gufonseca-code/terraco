@@ -91,6 +91,32 @@ describe('lancamentos.data helpers', () => {
       expect(empty).toHaveLength(LANCAMENTOS.length);
       expect(unknown).toHaveLength(LANCAMENTOS.length);
     });
+
+    it('filters by dedicated bairroFilter independently and combines with keyword and tipologia', () => {
+      const byBairro = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'santa-efigenia');
+      expect(byBairro.length).toBeGreaterThan(0);
+      expect(byBairro.every((item) => item.bairro === 'Santa Efigênia')).toBe(true);
+
+      const combined = filterLancamentos(
+        'Prime',
+        'Todos',
+        LANCAMENTOS,
+        '2 quartos',
+        null,
+        'Estoril',
+      );
+      expect(combined.map((item) => item.slug)).toEqual(['prime-view']);
+
+      const mismatchedBairro = filterLancamentos(
+        'Prime',
+        'Todos',
+        LANCAMENTOS,
+        '2 quartos',
+        null,
+        'Prado',
+      );
+      expect(mismatchedBairro).toHaveLength(0);
+    });
   });
 
   describe('scoreLancamentoForObjetivo and rankLancamentosByObjetivo', () => {
