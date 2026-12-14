@@ -1,6 +1,7 @@
 export * from './site.config';
 export * from './firestore.utils';
 export * from './format.utils';
+export * from './url.utils';
 export * from './filter-taxonomy';
 export * from './firebase.service';
 export * from './lancamentos.data';
@@ -11,5 +12,6 @@ export * from './utm.service';
 export * from './consent.service';
 export * from './favorites.service';
 export * from './seo.service';
+export * from './anchor-navigation.service';
 export * from './card-resize.directive';
 export * from './scroll-reveal.directive';

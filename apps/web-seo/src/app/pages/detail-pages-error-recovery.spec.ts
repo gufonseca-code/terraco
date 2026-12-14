@@ -15,6 +15,7 @@ import { LancamentoDetailPageComponent } from './lancamento-detail.page';
 describe('Detail & list pages loading skeletons and @boundary error recovery', () => {
   const createSeoSpy = () => ({
     updateBairroMeta: vi.fn(),
+    clearBairroJsonLd: vi.fn(),
     updateBairrosIndexMeta: vi.fn(),
     updateLancamentoDetailMeta: vi.fn(),
     updateNotFoundMeta: vi.fn(),

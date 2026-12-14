@@ -209,8 +209,8 @@ function splitHighlight(
                       (click)="selectSuggestion(item)"
                       [class]="
                         isActive
-                          ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
-                          : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
+                          ? 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
+                          : 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
                       "
                     >
                       <span class="flex min-w-0 items-center gap-3">
@@ -238,7 +238,7 @@ function splitHighlight(
                         </span>
 
                         <span class="min-w-0">
-                          <span class="block truncate text-[14px] leading-[1.35]">
+                          <span class="terraco-wrap-text block text-[14px] leading-[1.35]">
                             @if (item.match) {
                               <span class="font-medium text-[#1C1B19]">{{ item.prefix }}</span><span
                                 class="font-semibold text-[#C84B1B]"
@@ -248,7 +248,9 @@ function splitHighlight(
                               <span class="font-medium text-[#1C1B19]">{{ item.name }}</span>
                             }
                           </span>
-                          <span class="block truncate text-[12px] leading-[1.3] text-[#5C5852]">
+                          <span
+                            class="terraco-wrap-text block text-[12px] leading-[1.3] text-[#5C5852]"
+                          >
                             {{ item.bairro }}
                           </span>
                         </span>
@@ -293,8 +295,8 @@ function splitHighlight(
                       (click)="selectSuggestion(item)"
                       [class]="
                         isActive
-                          ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
-                          : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
+                          ? 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
+                          : 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
                       "
                     >
                       <span class="flex min-w-0 items-center gap-3">
@@ -322,7 +324,7 @@ function splitHighlight(
                           </svg>
                         </span>
 
-                        <span class="truncate text-[14px] leading-[1.35]">
+                        <span class="terraco-wrap-text text-[14px] leading-[1.35]">
                           @if (item.match) {
                             <span class="font-normal text-[#1C1B19]">{{ item.prefix }}</span><span
                               class="font-medium text-[#C84B1B]"
