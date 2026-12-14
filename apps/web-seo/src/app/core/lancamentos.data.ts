@@ -1,3 +1,4 @@
+import { matchesTipologiaFilter } from './filter-taxonomy';
 import { normalizeSearchText } from './format.utils';
 import type { UtmParams } from './utm.service';
 
@@ -1908,7 +1909,6 @@ export function filterLancamentos(
 ): Lancamento[] {
   const normalized = normalizeSearchText(query);
   const normalizedBairro = normalizeSearchText(bairroFilter).replace(/-/g, ' ');
-  const normalizedTipologia = normalizeSearchText(tipologiaFilter);
   const resolvedObjetivo = normalizeObjetivoFilter(objetivoFilter);
 
   const filtered = items.filter((item) => {
@@ -1926,13 +1926,9 @@ export function filterLancamentos(
       }
     }
 
-    if (normalizedTipologia && normalizedTipologia !== 'todas') {
-      const tipologiaHaystack = normalizeSearchText(
-        `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`,
-      );
-      if (!tipologiaHaystack.includes(normalizedTipologia)) {
-        return false;
-      }
+    const tipologiaHaystack = `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`;
+    if (!matchesTipologiaFilter(tipologiaHaystack, tipologiaFilter)) {
+      return false;
     }
 
     if (resolvedObjetivo && !matchesLancamentoForObjetivo(item, resolvedObjetivo)) {

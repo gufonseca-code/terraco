@@ -184,7 +184,9 @@ export class LancamentosService {
     if (items.length === 0) {
       return QUICK_NEIGHBORHOODS;
     }
-    return Array.from(new Set(items.map((item) => item.bairro.trim()).filter(Boolean)));
+    return Array.from(new Set(items.map((item) => item.bairro.trim()).filter(Boolean))).sort(
+      (a, b) => a.localeCompare(b, 'pt-BR'),
+    );
   });
 
   readonly filteredLancamentos = computed(() =>
