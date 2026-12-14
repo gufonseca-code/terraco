@@ -72,7 +72,8 @@
                 "www.meuterraco.com.br",
                 "*.meuterraco.com.br",
                 "terraco-a5ff7.web.app",
-                "terraco-a5ff7.firebaseapp.com"
+                "terraco-a5ff7.firebaseapp.com",
+                "terraco-781209113133.us-east4.run.app"
               ]
             },
             "ssr": {
