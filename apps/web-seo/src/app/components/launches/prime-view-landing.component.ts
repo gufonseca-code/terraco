@@ -297,7 +297,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
 
               <!-- Ficha técnica dinâmica (somente campos disponíveis) -->
               <dl
-                class="grid grid-cols-2 gap-x-3 gap-y-1.5 border-y border-border-subtle py-2 sm:gap-x-5 sm:gap-y-3 sm:py-3.5"
+                class="grid grid-cols-2 gap-x-3 gap-y-1 border-y border-border-subtle py-1.5 sm:gap-x-5 sm:gap-y-3 sm:py-3.5"
               >
                 @for (metric of heroMetrics(); track metric.label) {
                   <div class="sm:space-y-0.5">
@@ -318,7 +318,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                     </dd>
                     @if (metric.note) {
                       <p
-                        class="mt-0.5 text-[10px] font-normal leading-[1.25] text-ink-muted sm:text-[11px]"
+                        class="mt-0.5 text-[10px] font-normal leading-[1.2] text-ink-muted sm:text-[11px] sm:leading-[1.25]"
                       >
                         {{ metric.note }}
                       </p>
