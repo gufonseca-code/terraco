@@ -52,45 +52,7 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
       <main id="main-content" tabindex="-1" class="flex flex-1 flex-col scroll-mt-[58px]">
         <app-hero-search />
         <div id="lancamentos-selecionados" class="scroll-mt-20">
-          @defer (on immediate; hydrate on viewport; hydrate on interaction; prefetch on idle) {
-            <app-featured-launches />
-          } @placeholder {
-            <section
-              aria-labelledby="featured-launches-placeholder-heading"
-              class="border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-24"
-              style="min-height: 700px;"
-            >
-              <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <h2
-                  id="featured-launches-placeholder-heading"
-                  class="max-w-2xl font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink"
-                >
-                  Lançamentos selecionados em BH
-                </h2>
-                <div
-                  aria-hidden="true"
-                  class="mt-6 grid gap-6 sm:mt-8 lg:mt-10 lg:grid-cols-12 lg:items-center lg:gap-10"
-                  style="min-height: 400px;"
-                >
-                  <div class="lg:col-span-7">
-                    <div
-                      class="terraco-skeleton aspect-[16/10] w-full rounded-[20px]"
-                      style="height: 200px;"
-                    ></div>
-                  </div>
-                  <div class="flex flex-col gap-4 lg:col-span-5">
-                    <div class="space-y-2.5">
-                      <div class="terraco-skeleton h-3.5 w-36 rounded-sm"></div>
-                      <div class="terraco-skeleton h-8 w-52 rounded-sm"></div>
-                      <div class="terraco-skeleton h-4 w-full rounded-sm"></div>
-                    </div>
-                    <div class="terraco-skeleton h-20 w-full rounded-sm"></div>
-                    <div class="terraco-skeleton h-11 w-44 rounded-pill"></div>
-                  </div>
-                </div>
-              </div>
-            </section>
-          }
+          <app-featured-launches />
         </div>
         <div id="descoberta-guiada" class="scroll-mt-20">
           @defer (on immediate; hydrate on viewport; hydrate on interaction; prefetch on idle) {

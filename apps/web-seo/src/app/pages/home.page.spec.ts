@@ -116,7 +116,7 @@ describe('HomePageComponent anchor wrappers', () => {
     }
 
     const deferBlocks = await fixture.getDeferBlocks();
-    expect(deferBlocks).toHaveLength(4);
+    expect(deferBlocks).toHaveLength(3);
     for (const block of deferBlocks) {
       await block.render(DeferBlockState.Complete);
     }
@@ -124,6 +124,34 @@ describe('HomePageComponent anchor wrappers', () => {
 
     for (const { id } of expectedWrappers) {
       expect(host.querySelectorAll(`#${id}`)).toHaveLength(1);
+    }
+  });
+
+  it('renders app-featured-launches eagerly with a priority mobile card omitting terraco-reveal-delay', () => {
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.querySelector('#featured-launches-placeholder-heading')).toBeNull();
+    const featured = host.querySelector('#lancamentos-selecionados app-featured-launches');
+    expect(featured).not.toBeNull();
+
+    const priorityCard = featured?.querySelector('.lg\\:hidden app-launch-card');
+    expect(priorityCard).not.toBeNull();
+    const priorityArticle = priorityCard?.querySelector('article');
+    expect(priorityArticle).not.toBeNull();
+    expect(priorityArticle?.classList.contains('terraco-reveal-delay')).toBe(false);
+
+    const priorityCoverImg = priorityCard?.querySelector(
+      'img[data-testid="lancamentos-cover-image"]',
+    );
+    expect(priorityCoverImg).not.toBeNull();
+    expect(priorityCoverImg?.getAttribute('fetchpriority')).toBe('high');
+
+    const secondaryArticles = Array.from(
+      featured?.querySelectorAll('.terraco-reflow-grid app-launch-card article') ?? [],
+    );
+    expect(secondaryArticles.length).toBeGreaterThan(0);
+    for (const article of secondaryArticles) {
+      expect(article.classList.contains('terraco-reveal-delay')).toBe(true);
     }
   });
 
@@ -153,7 +181,6 @@ describe('HomePageComponent anchor wrappers', () => {
 
     const deferBlocks = await fixture.getDeferBlocks();
     await deferBlocks[0].render(DeferBlockState.Complete);
-    await deferBlocks[1].render(DeferBlockState.Complete);
     await fixture.whenStable();
 
     const guidedLink = host.querySelector('a[href="#descoberta-guiada"]') as HTMLAnchorElement;

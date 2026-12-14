@@ -190,17 +190,23 @@ describe('TransferState summary DTO projection and detail cache decoupling', () 
 
   describe('Detail cache decoupling and reactive updates', () => {
     it('does not populate LancamentosService detailCache from list TransferState and updates computed signal when loadBySlug resolves', async () => {
-      const browserTransferState = new TransferState();
-      browserTransferState.set(
-        LAUNCHES_LIST_STATE_KEY,
-        LANCAMENTOS.filter((l) => l.published !== false).map(toLancamentoListSummary),
-      );
-
       const primeView = LANCAMENTOS.find((l) => l.slug === 'prime-view')!;
+      const unbundledLaunch = {
+        ...primeView,
+        slug: 'cms-live-launch',
+        nome: 'CMS Live Launch',
+      };
+
+      const browserTransferState = new TransferState();
+      browserTransferState.set(LAUNCHES_LIST_STATE_KEY, [
+        ...LANCAMENTOS.filter((l) => l.published !== false).map(toLancamentoListSummary),
+        toLancamentoListSummary(unbundledLaunch),
+      ]);
+
       firestoreMocks.getDoc.mockResolvedValueOnce({
         exists: () => true,
-        id: 'prime-view',
-        data: () => ({ ...primeView }),
+        id: 'cms-live-launch',
+        data: () => ({ ...unbundledLaunch }),
       });
 
       TestBed.configureTestingModule({
@@ -215,40 +221,53 @@ describe('TransferState summary DTO projection and detail cache decoupling', () 
       });
 
       const service = TestBed.inject(LancamentosService);
-      const reactiveDetail = computed(() => service.getBySlug('prime-view'));
+      const reactiveBundledDetail = computed(() => service.getBySlug('prime-view'));
+      const reactiveUnbundledDetail = computed(() => service.getBySlug('cms-live-launch'));
 
       // List is hydrated immediately with summaries, but detail cache is still empty.
       expect(service.lancamentos().length).toBeGreaterThan(0);
-      expect(reactiveDetail()).toBeUndefined();
+      expect(reactiveBundledDetail()).toBeUndefined();
+      expect(reactiveUnbundledDetail()).toBeUndefined();
 
-      // Navigating to /lancamentos/prime-view calls loadBySlug(), which must NOT short-circuit on listLoaded.
-      const loaded = await service.loadBySlug('prime-view');
+      // Bundled slug resolves full record without Firestore and updates the reactive detail signal.
+      const loadedBundled = await service.loadBySlug('prime-view');
+      expect(firestoreMocks.getDoc).not.toHaveBeenCalled();
+      expect(loadedBundled?.slug).toBe('prime-view');
+      expect(loadedBundled?.plantas?.length).toBeGreaterThan(0);
+      expect(loadedBundled?.galeria?.length).toBeGreaterThan(0);
+      expect(loadedBundled?.pilares?.length).toBeGreaterThan(0);
+      expect(reactiveBundledDetail()?.slug).toBe('prime-view');
+      expect(reactiveBundledDetail()?.plantas?.length).toBeGreaterThan(0);
+
+      // Unbundled slug present in list TransferState must NOT short-circuit on listLoaded;
+      // it fetches full detail from Firestore and reactively updates getBySlug().
+      const loadedUnbundled = await service.loadBySlug('cms-live-launch');
       expect(firestoreMocks.getDoc).toHaveBeenCalledTimes(1);
-      expect(loaded?.slug).toBe('prime-view');
-      expect(loaded?.plantas?.length).toBeGreaterThan(0);
-      expect(loaded?.galeria?.length).toBeGreaterThan(0);
-      expect(loaded?.pilares?.length).toBeGreaterThan(0);
-
-      // Reactive computed signal updates automatically when loadBySlug resolves.
-      expect(reactiveDetail()?.slug).toBe('prime-view');
-      expect(reactiveDetail()?.plantas?.length).toBeGreaterThan(0);
+      expect(loadedUnbundled?.slug).toBe('cms-live-launch');
+      expect(loadedUnbundled?.plantas?.length).toBeGreaterThan(0);
+      expect(reactiveUnbundledDetail()?.slug).toBe('cms-live-launch');
+      expect(reactiveUnbundledDetail()?.plantas?.length).toBeGreaterThan(0);
     });
 
     it('falls back to static getBairroBySlug before loadBySlug resolves and reactively updates when Firestore detail loads', async () => {
-      const browserTransferState = new TransferState();
-      browserTransferState.set(
-        BAIRROS_LIST_STATE_KEY,
-        BAIRROS_BH.filter((b) => b.published !== false).map(toBairroListSummary),
-      );
-
       const estoril = BAIRROS_BH.find((b) => b.slug === 'estoril')!;
+      const unbundledBairro = {
+        ...estoril,
+        slug: 'cms-live-bairro',
+        nome: 'CMS Live Bairro',
+        resumo: 'Resumo atualizado via Firestore para o bairro CMS.',
+      };
+
+      const browserTransferState = new TransferState();
+      browserTransferState.set(BAIRROS_LIST_STATE_KEY, [
+        ...BAIRROS_BH.filter((b) => b.published !== false).map(toBairroListSummary),
+        toBairroListSummary(unbundledBairro),
+      ]);
+
       firestoreMocks.getDoc.mockResolvedValueOnce({
         exists: () => true,
-        id: 'estoril',
-        data: () => ({
-          ...estoril,
-          resumo: 'Resumo atualizado via Firestore para o Estoril.',
-        }),
+        id: 'cms-live-bairro',
+        data: () => ({ ...unbundledBairro }),
       });
 
       TestBed.configureTestingModule({
@@ -263,19 +282,24 @@ describe('TransferState summary DTO projection and detail cache decoupling', () 
       });
 
       const service = TestBed.inject(BairrosService);
-      const reactiveDetail = computed(() => service.getBySlug('estoril'));
+      const reactiveBundledDetail = computed(() => service.getBySlug('estoril'));
+      const reactiveUnbundledDetail = computed(() => service.getBySlug('cms-live-bairro'));
 
-      // Before loadBySlug resolves, getBySlug falls back to full static BairroGuide (no 404 flash).
+      // Before loadBySlug resolves, known slug falls back to full static BairroGuide (no 404 flash).
       expect(service.bairros().length).toBeGreaterThan(0);
-      expect(reactiveDetail()?.slug).toBe('estoril');
-      expect(reactiveDetail()?.faqs.length).toBeGreaterThan(0);
-      expect(reactiveDetail()?.servicos).toBeTruthy();
+      expect(reactiveBundledDetail()?.slug).toBe('estoril');
+      expect(reactiveBundledDetail()?.faqs.length).toBeGreaterThan(0);
+      expect(reactiveBundledDetail()?.servicos).toBeTruthy();
+      expect(reactiveUnbundledDetail()).toBeUndefined();
 
-      // Calling loadBySlug must NOT short-circuit on listLoaded and must update the reactive detail signal.
-      const loaded = await service.loadBySlug('estoril');
+      // Unbundled slug present in list TransferState must NOT short-circuit on listLoaded
+      // and must update the reactive detail signal when Firestore resolves.
+      const loaded = await service.loadBySlug('cms-live-bairro');
       expect(firestoreMocks.getDoc).toHaveBeenCalledTimes(1);
-      expect(loaded?.resumo).toBe('Resumo atualizado via Firestore para o Estoril.');
-      expect(reactiveDetail()?.resumo).toBe('Resumo atualizado via Firestore para o Estoril.');
+      expect(loaded?.resumo).toBe('Resumo atualizado via Firestore para o bairro CMS.');
+      expect(reactiveUnbundledDetail()?.resumo).toBe(
+        'Resumo atualizado via Firestore para o bairro CMS.',
+      );
     });
   });
 

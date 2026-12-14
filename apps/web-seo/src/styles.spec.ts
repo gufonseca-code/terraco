@@ -152,7 +152,7 @@ describe('global CSS skeleton layers, motion tokens, and reduced-motion icon tra
       '.terraco-m3-burger-line',
       '.terraco-m3-accordion-chevron',
     ];
-    const decorativeSelectors = ['.terraco-btn', '.terraco-card', '.terraco-m3-chip'];
+    const decorativeSelectors = ['.terraco-btn', '.terraco-journey-card', '.terraco-m3-chip'];
 
     const reducedMotionBlocks: AtRule[] = [];
     stylesRoot.walkAtRules('media', (atRule) => {

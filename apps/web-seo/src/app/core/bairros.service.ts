@@ -127,13 +127,10 @@ export class BairrosService {
       return this.listInFlight;
     }
 
-    // On browser navigation, populate immediately with static bairros so /bairros
-    // renders without blocking on a Firestore network round-trip, then refresh
-    // in the background.
+    // On browser navigation, serve bundled static bairros immediately without
+    // loading the Firebase SDK or querying Firestore.
     if (isPlatformBrowser(this.platformId) && this.initialData.length > 0) {
-      this.commitListResult([...this.initialData]);
-      void this.fetchBairrosFromFirestore();
-      return this.bairros();
+      return this.commitListResult([...this.initialData]);
     }
 
     const request = this.fetchBairrosFromFirestore().finally(() => {
@@ -173,6 +170,14 @@ export class BairrosService {
       return transferred ?? undefined;
     }
 
+    // On browser navigation, serve known bundled bairro immediately without
+    // loading the Firebase SDK or querying Firestore.
+    if (isPlatformBrowser(this.platformId)) {
+      const staticMatch = this.initialData.find((item) => item.slug === normalized);
+      if (staticMatch) {
+        return this.commitDetailResult(normalized, staticMatch);
+      }
+    }
     const existingInFlight = this.detailInFlight.get(normalized);
     if (existingInFlight) {
       return existingInFlight;

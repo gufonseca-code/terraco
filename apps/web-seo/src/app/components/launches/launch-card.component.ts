@@ -52,7 +52,8 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
     @let spec = thirdSpec();
     <article
       [attr.id]="cardId()"
-      class="terraco-reveal-delay group flex h-full flex-col scroll-mt-24"
+      [class.terraco-reveal-delay]="!priority()"
+      class="group flex h-full flex-col scroll-mt-24"
     >
       <div
         [class.terraco-skeleton]="!coverImg.loaded()"

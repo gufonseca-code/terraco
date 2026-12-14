@@ -231,9 +231,10 @@ export class LancamentosService {
   }
 
   /**
-   * Loads published launches from Cloud Firestore using a single `getDocs` call
-   * (no `onSnapshot` listeners) with Angular TransferState + in-memory cache
-   * to guarantee 0 duplicate reads on browser hydration.
+   * Loads published launches with zero Firestore reads in the browser:
+   * checks in-memory cache and SSR TransferState first, then commits bundled
+   * static catalog data. On SSR (`isPlatformServer`), reads live Cloud Firestore
+   * and populates TransferState for initial page hydration.
    */
   async loadLancamentos(): Promise<LancamentoListSummary[]> {
     if (this.listLoaded) {
@@ -254,6 +255,10 @@ export class LancamentosService {
       return this.listInFlight;
     }
 
+    if (isPlatformBrowser(this.platformId) && this.initialData.length > 0) {
+      return this.commitListResult([...this.initialData]);
+    }
+
     const request = this.fetchLancamentosFromFirestore().finally(() => {
       this.listInFlight = null;
     });
@@ -270,9 +275,9 @@ export class LancamentosService {
   }
 
   /**
-   * Loads a single launch by slug using `getDoc` (1 document read max, no
-   * `onSnapshot`), checking in-memory cache and SSR TransferState first so
-   * browser hydration performs 0 Firestore reads.
+   * Loads a single launch by slug, checking in-memory cache, SSR TransferState,
+   * and bundled static catalog data in the browser before falling back to
+   * Cloud Firestore (`getDoc`, 1 read max) for unknown/unbundled slugs.
    */
   async loadBySlug(slug: string): Promise<Lancamento | undefined> {
     if (!slug) {
@@ -293,6 +298,13 @@ export class LancamentosService {
         this.upsertIntoSignal(transferred);
       }
       return transferred ?? undefined;
+    }
+
+    if (isPlatformBrowser(this.platformId)) {
+      const staticMatch = this.initialData.find((item) => item.slug === slug);
+      if (staticMatch) {
+        return this.commitDetailResult(slug, staticMatch);
+      }
     }
 
     const existingInFlight = this.detailInFlight.get(slug);
