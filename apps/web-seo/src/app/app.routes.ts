@@ -66,6 +66,8 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/lancamento-detail.page').then((m) => m.LancamentoDetailPageComponent),
     resolve: {
+      lancamentos: lancamentosListResolver,
+      bairros: bairrosListResolver,
       lancamento: lancamentoDetailResolver,
     },
   },
@@ -83,6 +85,7 @@ export const routes: Routes = [
       import('./pages/bairro-detail.page').then((m) => m.BairroDetailPageComponent),
     resolve: {
       lancamentos: lancamentosListResolver,
+      bairros: bairrosListResolver,
       bairro: bairroDetailResolver,
     },
   },
