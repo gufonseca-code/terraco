@@ -160,4 +160,45 @@ describe('HomePageComponent anchor wrappers', () => {
     conciergeLink.click();
     expect(conciergeScrollSpy).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' });
   });
+
+  it('links homepage neighborhood shortcut pills to /lancamentos?bairro=<bairro> instead of ?q=', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const shortcutNav = host.querySelector('nav[aria-label="Atalhos de busca em BH"]');
+    expect(shortcutNav).not.toBeNull();
+
+    for (const bairro of QUICK_NEIGHBORHOODS) {
+      const link = shortcutNav?.querySelector(
+        `a[aria-label="Buscar lançamentos em ${bairro}"]`,
+      ) as HTMLAnchorElement | null;
+      expect(link).not.toBeNull();
+      const url = new URL(link!.getAttribute('href')!, 'https://meuterraco.com.br');
+      expect(url.pathname).toBe('/lancamentos');
+      expect(url.searchParams.get('bairro')).toBe(bairro);
+      expect(url.searchParams.get('q')).toBeNull();
+    }
+  });
+
+  it('navigates with bairro query param when selecting a neighborhood suggestion in the hero search bar', async () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const input = host.querySelector('#hero-search') as HTMLInputElement | null;
+    expect(input).not.toBeNull();
+    input!.dispatchEvent(new FocusEvent('focus'));
+    input!.value = 'Esto';
+    input!.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+
+    const suggestion = host.querySelector(
+      '[role="listbox"][aria-label="Bairros sugeridos"] [role="option"]',
+    ) as HTMLElement | null;
+    expect(suggestion).not.toBeNull();
+    suggestion!.click();
+    await fixture.whenStable();
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/lancamentos'], {
+      queryParams: { bairro: 'Estoril' },
+    });
+  });
 });
