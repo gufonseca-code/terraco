@@ -5,7 +5,6 @@ import {
   DestroyRef,
   ElementRef,
   PLATFORM_ID,
-  afterNextRender,
   afterRenderEffect,
   computed,
   inject,
@@ -80,6 +79,22 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
   },
 ];
 
+const TRACKED_SECTION_IDS = [
+  'sobre',
+  'pilares',
+  'entorno',
+  'plantas',
+  'condicoes',
+  'galeria',
+  'outros-lancamentos',
+] as const;
+
+const SCROLL_OFFSET_BREATHING_ROOM_PX = 16;
+const DEFAULT_STICKY_SCROLL_OFFSET_PX = 144;
+const SCROLL_ALIGN_TOLERANCE_PX = 4;
+const SCROLL_SETTLE_QUIET_MS = 120;
+const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
+
 @Component({
   selector: 'app-prime-view-landing',
   imports: [
@@ -99,7 +114,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-1 flex-col bg-canvas">
+    <div #landingRoot class="flex flex-1 flex-col bg-canvas">
       <!-- Primeira dobra limpa e protagonista sobre #FAF8F4 -->
       <section
         aria-labelledby="launch-heading"
@@ -430,7 +445,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
       >
         <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-14 lg:px-8">
           <!-- Sobre & Ficha Estrutural -->
-          <section id="sobre" aria-labelledby="about-heading" class="scroll-mt-28">
+          <section id="sobre" aria-labelledby="about-heading" class="scroll-mt-36">
             <div class="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-12">
               <div class="space-y-2 lg:col-span-4">
                 <h2
@@ -496,7 +511,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
             <section
               id="pilares"
               aria-labelledby="pilares-heading"
-              class="border-t border-border-subtle pt-12 scroll-mt-28"
+              class="border-t border-border-subtle pt-12 scroll-mt-36"
             >
               <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                 <div class="max-w-xl space-y-1.5">
@@ -601,7 +616,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
             <section
               id="entorno"
               aria-labelledby="entorno-heading"
-              class="border-t border-border-subtle pt-12 scroll-mt-28"
+              class="border-t border-border-subtle pt-12 scroll-mt-36"
             >
               <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                 <div class="space-y-2">
@@ -724,14 +739,19 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         class="border-y border-border-subtle bg-surface py-12 sm:py-16 lg:py-20"
       >
         <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-16 lg:px-8">
-          @defer (on viewport; prefetch on idle) {
-            <app-launch-floor-plans [item]="item()" />
-          } @placeholder {
-            <div id="plantas" aria-hidden="true" class="min-h-[320px] scroll-mt-24"></div>
-          }
+          <div id="plantas" class="scroll-mt-36">
+            @defer (on viewport; when forceHydrateFloorPlans(); prefetch on idle) {
+              <app-launch-floor-plans [item]="item()" />
+            } @placeholder {
+              <div
+                aria-hidden="true"
+                [class]="item().plantas?.length ? 'min-h-[1120px] lg:min-h-[930px]' : 'min-h-0'"
+              ></div>
+            }
+          </div>
 
           @if (hasPrice()) {
-            <div id="condicoes" class="space-y-10 border-t border-border-subtle pt-12 scroll-mt-28">
+            <div id="condicoes" class="space-y-10 border-t border-border-subtle pt-12 scroll-mt-36">
               @if (item().condicoesEspeciais?.length) {
                 <section aria-labelledby="special-conditions-heading">
                   <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12">
@@ -872,7 +892,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
             <section
               id="condicoes"
               aria-labelledby="table-invite-heading"
-              class="border-t border-border-subtle pt-12 scroll-mt-28"
+              class="border-t border-border-subtle pt-12 scroll-mt-36"
             >
               <div class="grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-12">
                 <div class="space-y-2 lg:col-span-7">
@@ -916,7 +936,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         >
           <div class="mx-auto w-full max-w-7xl space-y-14 px-4 sm:px-6 lg:space-y-16 lg:px-8">
             @if (hasGallery()) {
-              <section id="galeria" aria-labelledby="gallery-heading" class="scroll-mt-28">
+              <section id="galeria" aria-labelledby="gallery-heading" class="scroll-mt-36">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div class="space-y-1">
                     <h2
@@ -972,7 +992,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                 id="outros-lancamentos"
                 aria-labelledby="other-launches-heading"
                 [class]="
-                  hasGallery() ? 'border-t border-border-subtle pt-12 scroll-mt-28' : 'scroll-mt-28'
+                  hasGallery() ? 'border-t border-border-subtle pt-12 scroll-mt-36' : 'scroll-mt-36'
                 "
               >
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
@@ -1380,13 +1400,24 @@ export class PrimeViewLandingComponent {
     computation: () => 0,
   });
 
+  readonly forceHydrateFloorPlans = linkedSignal<string, boolean>({
+    source: this.itemSlug,
+    computation: () => false,
+  });
+
   readonly intentOptions = LAUNCH_INTENT_OPTIONS;
 
+  private readonly landingRoot = viewChild<ElementRef<HTMLElement>>('landingRoot');
   private readonly sectionNav = viewChild<ElementRef<HTMLElement>>('sectionNav');
   private readonly sectionNavLinks = viewChildren<ElementRef<HTMLAnchorElement>>('sectionNavLink');
 
+  private sectionObserver: IntersectionObserver | null = null;
+  private sectionMutationObserver: MutationObserver | null = null;
+  private readonly intersectingSections = new Set<string>();
   private ignoreScrollSpyUntil = 0;
   private pendingScrollSettleTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingScrollAlignRaf: number | null = null;
+  private cancelUserScrollListeners: (() => void) | null = null;
 
   readonly bairroGuideSlug = computed<string | null>(() => {
     const currentBairro = this.item().bairro;
@@ -1427,58 +1458,31 @@ export class PrimeViewLandingComponent {
   });
 
   constructor() {
-    afterNextRender(() => {
-      if (!isPlatformBrowser(this.platformId) || typeof IntersectionObserver === 'undefined') {
+    this.destroyRef.onDestroy(() => {
+      this.disconnectSectionObservers();
+      this.clearPendingScrollAlignment();
+    });
+
+    afterRenderEffect(() => {
+      this.itemSlug();
+      if (!isPlatformBrowser(this.platformId)) {
         return;
       }
 
-      const sectionIds = [
-        'sobre',
-        'pilares',
-        'entorno',
-        'plantas',
-        'condicoes',
-        'galeria',
-        'outros-lancamentos',
-      ];
-      const targets = sectionIds
-        .map((id) => this.document.getElementById(id))
-        .filter((node): node is HTMLElement => Boolean(node));
-
-      if (targets.length === 0) {
-        return;
+      const hash = this.document.defaultView?.location?.hash;
+      if (hash === '#plantas' || hash === '#condicoes') {
+        this.forceHydrateFloorPlans.set(true);
       }
 
-      const observer = new IntersectionObserver(
-        (entries) => {
-          if (typeof performance !== 'undefined' && performance.now() < this.ignoreScrollSpyUntil) {
-            return;
-          }
-          const visible = entries
-            .filter((entry) => entry.isIntersecting)
-            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-          if (visible[0]?.target.id) {
-            this.activeSection.set(visible[0].target.id);
-          }
-        },
-        { rootMargin: '-18% 0px -62% 0px', threshold: 0 },
-      );
-
-      for (const target of targets) {
-        observer.observe(target);
-      }
-
-      this.destroyRef.onDestroy(() => {
-        observer.disconnect();
-        if (this.pendingScrollSettleTimer !== null) {
-          clearTimeout(this.pendingScrollSettleTimer);
-          this.pendingScrollSettleTimer = null;
-        }
-      });
+      this.bindSectionObserver();
+      this.bindSectionMutationObserver();
     });
 
     afterRenderEffect({
       earlyRead: () => {
+        if (!isPlatformBrowser(this.platformId)) {
+          return null;
+        }
         const currentSection = this.activeSection();
         const navEl = this.sectionNav()?.nativeElement;
         const activeEl = this.sectionNavLinks().find(
@@ -1487,7 +1491,9 @@ export class PrimeViewLandingComponent {
         if (!navEl || !activeEl) {
           return null;
         }
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reducedMotion = Boolean(
+          this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+        );
         const targetLeft = activeEl.offsetLeft - navEl.clientWidth / 2 + activeEl.offsetWidth / 2;
         return {
           navEl,
@@ -1538,47 +1544,292 @@ export class PrimeViewLandingComponent {
   scrollToSection(event: MouseEvent, sectionId: string): void {
     event.preventDefault();
     this.activeSection.set(sectionId);
+    if (sectionId === 'plantas' || sectionId === 'condicoes') {
+      this.forceHydrateFloorPlans.set(true);
+    }
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
 
-    const target = this.document.getElementById(sectionId);
+    const target = this.getTrackedSectionElement(sectionId);
     if (!target) {
       return;
     }
 
-    if (typeof performance !== 'undefined') {
-      this.ignoreScrollSpyUntil = performance.now() + 900;
-    }
+    const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    this.ignoreScrollSpyUntil = now() + SCROLL_SETTLE_MAX_WAIT_MS;
 
     const win = this.document.defaultView;
-    const reducedMotion = Boolean(win?.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const navHeight = this.sectionNav()?.nativeElement.getBoundingClientRect().height ?? 50;
-    const stickyOffset = navHeight + 92;
+    const reducedMotion = Boolean(win?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
-    const scrollToTarget = (smooth: boolean) => {
-      const freshTarget = this.document.getElementById(sectionId);
-      if (!freshTarget || !win) return;
+    const scrollToTarget = (smooth: boolean): number => {
+      const freshTarget = this.getTrackedSectionElement(sectionId);
+      if (!freshTarget || !win) return DEFAULT_STICKY_SCROLL_OFFSET_PX;
+      const stickyOffset = this.getStickyScrollOffset();
       const top = freshTarget.getBoundingClientRect().top + win.scrollY - stickyOffset;
       win.scrollTo({
         top: Math.max(0, top),
         behavior: smooth && !reducedMotion ? 'smooth' : 'auto',
       });
+      return stickyOffset;
     };
 
     scrollToTarget(true);
+    this.clearPendingScrollAlignment();
 
+    if (!win) {
+      return;
+    }
+
+    const expectsFloorPlansHydration =
+      (sectionId === 'plantas' || sectionId === 'condicoes') &&
+      Boolean(this.item().plantas?.length);
+    const startTime = now();
+    let lastScrollY = win.scrollY;
+    let lastTargetDocTop = target.getBoundingClientRect().top + win.scrollY;
+    let stableSince = startTime;
+
+    const onUserScroll = () => {
+      this.ignoreScrollSpyUntil = 0;
+      this.clearPendingScrollAlignment();
+    };
+    win.addEventListener('wheel', onUserScroll, { passive: true, once: true });
+    win.addEventListener('touchstart', onUserScroll, { passive: true, once: true });
+    this.cancelUserScrollListeners = () => {
+      win.removeEventListener('wheel', onUserScroll);
+      win.removeEventListener('touchstart', onUserScroll);
+    };
+
+    const checkStability = () => {
+      this.pendingScrollSettleTimer = null;
+      this.pendingScrollAlignRaf = null;
+
+      const freshTarget = this.getTrackedSectionElement(sectionId);
+      if (!freshTarget) {
+        this.clearPendingScrollAlignment();
+        return;
+      }
+
+      const currentTime = now();
+      const currentScrollY = win.scrollY;
+      const currentTargetDocTop = freshTarget.getBoundingClientRect().top + currentScrollY;
+      const floorPlansHydrated =
+        !expectsFloorPlansHydration ||
+        Boolean(this.getTrackedSectionElement('floor-plans-heading'));
+
+      const layoutChanged =
+        Math.abs(currentTargetDocTop - lastTargetDocTop) > 1 ||
+        Math.abs(currentScrollY - lastScrollY) > 1;
+
+      if (layoutChanged || !floorPlansHydrated) {
+        lastScrollY = currentScrollY;
+        lastTargetDocTop = currentTargetDocTop;
+        stableSince = currentTime;
+      }
+
+      const elapsed = currentTime - startTime;
+      const quietFor = currentTime - stableSince;
+
+      if (
+        (floorPlansHydrated && quietFor >= SCROLL_SETTLE_QUIET_MS) ||
+        elapsed >= SCROLL_SETTLE_MAX_WAIT_MS
+      ) {
+        const stickyOffset = this.getStickyScrollOffset();
+        const currentTop = freshTarget.getBoundingClientRect().top;
+        if (Math.abs(currentTop - stickyOffset) > SCROLL_ALIGN_TOLERANCE_PX) {
+          this.ignoreScrollSpyUntil = now() + 80;
+          scrollToTarget(false);
+        } else {
+          this.ignoreScrollSpyUntil = 0;
+        }
+        this.clearPendingScrollAlignment();
+        return;
+      }
+
+      this.pendingScrollSettleTimer = setTimeout(() => {
+        if (typeof win.requestAnimationFrame === 'function') {
+          this.pendingScrollAlignRaf = win.requestAnimationFrame(checkStability);
+        } else {
+          checkStability();
+        }
+      }, 48);
+    };
+
+    this.pendingScrollSettleTimer = setTimeout(() => {
+      if (typeof win.requestAnimationFrame === 'function') {
+        this.pendingScrollAlignRaf = win.requestAnimationFrame(checkStability);
+      } else {
+        checkStability();
+      }
+    }, 64);
+  }
+
+  private getTrackedSectionElement(id: string): HTMLElement | null {
+    const rootEl = this.landingRoot()?.nativeElement;
+    if (rootEl) {
+      const scoped = rootEl.querySelector<HTMLElement>(`#${id}`);
+      if (scoped) {
+        return scoped;
+      }
+    }
+    return this.document.getElementById(id);
+  }
+
+  private getStickyScrollOffset(): number {
+    const navEl = this.sectionNav()?.nativeElement;
+    if (!navEl) {
+      return DEFAULT_STICKY_SCROLL_OFFSET_PX;
+    }
+
+    const navRect = navEl.getBoundingClientRect();
+    const win = this.document.defaultView;
+    const stickyWrapper = navEl.parentElement;
+    const computedStickyTop =
+      stickyWrapper && win
+        ? Number.parseFloat(win.getComputedStyle(stickyWrapper).top)
+        : Number.NaN;
+
+    let stickyBottom = navRect.bottom;
+    if (Number.isFinite(computedStickyTop) && navRect.height > 0) {
+      stickyBottom = Math.min(navRect.bottom, computedStickyTop + navRect.height);
+    }
+
+    if (stickyBottom > 0) {
+      return Math.ceil(stickyBottom + SCROLL_OFFSET_BREATHING_ROOM_PX);
+    }
+    return DEFAULT_STICKY_SCROLL_OFFSET_PX;
+  }
+
+  private bindSectionObserver(): void {
+    this.sectionObserver?.disconnect();
+    this.sectionObserver = null;
+    this.intersectingSections.clear();
+
+    if (!isPlatformBrowser(this.platformId) || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+
+    const targets = TRACKED_SECTION_IDS.map((id) => this.getTrackedSectionElement(id)).filter(
+      (node): node is HTMLElement => Boolean(node),
+    );
+
+    if (targets.length === 0) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = entry.target.id;
+          if (!id) continue;
+          if (entry.isIntersecting) {
+            this.intersectingSections.add(id);
+          } else {
+            this.intersectingSections.delete(id);
+          }
+        }
+
+        if (typeof performance !== 'undefined' && performance.now() < this.ignoreScrollSpyUntil) {
+          return;
+        }
+
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]?.target.id) {
+          this.activeSection.set(visible[0].target.id);
+          return;
+        }
+
+        if (this.intersectingSections.size > 0) {
+          const fallback = TRACKED_SECTION_IDS.find((id) => this.intersectingSections.has(id));
+          if (fallback) {
+            this.activeSection.set(fallback);
+          }
+        }
+      },
+      { rootMargin: '-18% 0px -62% 0px', threshold: 0 },
+    );
+
+    for (const target of targets) {
+      observer.observe(target);
+    }
+
+    this.sectionObserver = observer;
+  }
+
+  private bindSectionMutationObserver(): void {
+    this.sectionMutationObserver?.disconnect();
+    this.sectionMutationObserver = null;
+
+    if (!isPlatformBrowser(this.platformId) || typeof MutationObserver === 'undefined') {
+      return;
+    }
+
+    const rootEl = this.landingRoot()?.nativeElement;
+    if (!rootEl) {
+      return;
+    }
+
+    const mutationObserver = new MutationObserver((mutations) => {
+      const hasRelevantSectionMutation = mutations.some((mutation) => {
+        if (mutation.addedNodes.length === 0 && mutation.removedNodes.length === 0) {
+          return false;
+        }
+
+        const targetEl =
+          mutation.target instanceof Element ? mutation.target : mutation.target.parentElement;
+        if (
+          targetEl &&
+          TRACKED_SECTION_IDS.some(
+            (id) => targetEl.id === id || Boolean(targetEl.closest(`#${id}`)),
+          )
+        ) {
+          return true;
+        }
+
+        const changedNodes = [
+          ...Array.from(mutation.addedNodes),
+          ...Array.from(mutation.removedNodes),
+        ];
+        return changedNodes.some(
+          (node) =>
+            node instanceof Element &&
+            TRACKED_SECTION_IDS.some(
+              (id) => node.id === id || Boolean(node.querySelector(`#${id}`)),
+            ),
+        );
+      });
+
+      if (hasRelevantSectionMutation) {
+        this.bindSectionObserver();
+      }
+    });
+
+    mutationObserver.observe(rootEl, { childList: true, subtree: true });
+    this.sectionMutationObserver = mutationObserver;
+  }
+
+  private disconnectSectionObservers(): void {
+    this.sectionObserver?.disconnect();
+    this.sectionObserver = null;
+    this.sectionMutationObserver?.disconnect();
+    this.sectionMutationObserver = null;
+    this.intersectingSections.clear();
+  }
+
+  private clearPendingScrollAlignment(): void {
     if (this.pendingScrollSettleTimer !== null) {
       clearTimeout(this.pendingScrollSettleTimer);
-    }
-    this.pendingScrollSettleTimer = setTimeout(() => {
       this.pendingScrollSettleTimer = null;
-      const freshTarget = this.document.getElementById(sectionId);
-      if (!freshTarget) return;
-      const currentTop = freshTarget.getBoundingClientRect().top;
-      if (Math.abs(currentTop - stickyOffset) > 28) {
-        scrollToTarget(false);
-      }
-    }, 300);
+    }
+    if (this.pendingScrollAlignRaf !== null) {
+      this.document.defaultView?.cancelAnimationFrame?.(this.pendingScrollAlignRaf);
+      this.pendingScrollAlignRaf = null;
+    }
+    if (this.cancelUserScrollListeners !== null) {
+      this.cancelUserScrollListeners();
+      this.cancelUserScrollListeners = null;
+    }
   }
 }
