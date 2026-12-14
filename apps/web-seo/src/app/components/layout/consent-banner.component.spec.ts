@@ -1,19 +1,27 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { CONSENT_STORAGE_KEY, ConsentService } from '../../core/consent.service';
 import { ConsentBannerComponent } from './consent-banner.component';
+
+@Component({ standalone: true, template: '' })
+class DummyPrivacyRouteComponent {}
 
 describe('ConsentBannerComponent', () => {
   let fixture: ComponentFixture<ConsentBannerComponent>;
   let consentService: ConsentService;
+  let router: Router;
 
   beforeEach(async () => {
     window.localStorage.removeItem(CONSENT_STORAGE_KEY);
     TestBed.configureTestingModule({
       imports: [ConsentBannerComponent],
-      providers: [provideZonelessChangeDetection(), provideRouter([])],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([{ path: 'privacidade', component: DummyPrivacyRouteComponent }]),
+      ],
     });
+    router = TestBed.inject(Router);
     consentService = TestBed.inject(ConsentService);
     fixture = TestBed.createComponent(ConsentBannerComponent);
     await fixture.whenStable();
@@ -111,5 +119,37 @@ describe('ConsentBannerComponent', () => {
 
     expect(consentService.bannerOpen()).toBe(false);
     expect(consentService.status()).toBe('accepted');
+  });
+
+  it('closes the banner without changing status when clicking Política de Privacidade', async () => {
+    consentService.openBanner();
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const privacyLink = host.querySelector('a[href="/privacidade"]') as HTMLAnchorElement | null;
+    expect(privacyLink).not.toBeNull();
+
+    privacyLink?.click();
+    await fixture.whenStable();
+
+    expect(consentService.bannerOpen()).toBe(false);
+    expect(consentService.status()).toBe('pending');
+    expect(window.localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
+  });
+
+  it('still opens the banner on /privacidade when triggered explicitly via openBanner()', async () => {
+    await router.navigateByUrl('/privacidade');
+    await fixture.whenStable();
+
+    expect(consentService.bannerOpen()).toBe(false);
+
+    consentService.openBanner();
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(consentService.bannerOpen()).toBe(true);
+    expect(host.querySelector('#consent-banner-title')?.textContent?.trim()).toBe(
+      'Seus dados, sua escolha',
+    );
   });
 });
