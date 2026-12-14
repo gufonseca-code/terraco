@@ -1,7 +1,6 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LancamentosService, ScrollRevealDirective } from '../../core';
+import { AnchorNavigationService, LancamentosService, ScrollRevealDirective } from '../../core';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
@@ -14,6 +13,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
 @Component({
   selector: 'app-featured-launches',
   imports: [RouterLink, LaunchCardComponent, LaunchCardSkeletonComponent, ScrollRevealDirective],
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isLoading() && featuredLaunches().length === 0) {
@@ -150,8 +150,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
   `,
 })
 export class FeaturedLaunchesComponent {
-  private readonly document = inject(DOCUMENT);
-  private readonly platformId = inject(PLATFORM_ID);
+  private readonly anchorNavigation = inject(AnchorNavigationService);
   private readonly lancamentosService = inject(LancamentosService);
 
   readonly isLoading = this.lancamentosService.isLoadingList;
@@ -163,19 +162,6 @@ export class FeaturedLaunchesComponent {
 
   scrollToGuidedDiscovery(event: MouseEvent): void {
     event.preventDefault();
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    const target = this.document.getElementById('descoberta-guiada');
-    if (!target) {
-      return;
-    }
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'start',
-    });
+    this.anchorNavigation.scrollToAnchor('descoberta-guiada');
   }
 }

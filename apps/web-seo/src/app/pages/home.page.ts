@@ -52,11 +52,11 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
       <main id="main-content" tabindex="-1" class="flex flex-1 flex-col">
         <app-hero-search />
         <div id="lancamentos-selecionados" class="scroll-mt-20">
-          @defer (on viewport; prefetch on idle) {
+          @defer (on immediate; hydrate on viewport; hydrate on interaction; prefetch on idle) {
             <app-featured-launches />
           } @placeholder {
             <section
-              aria-hidden="true"
+              aria-labelledby="featured-launches-placeholder-heading"
               class="border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-24"
               style="min-height: 700px;"
             >
@@ -64,7 +64,6 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
                 <h2
                   id="featured-launches-placeholder-heading"
                   class="max-w-2xl font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink"
-                  style="visibility: hidden;"
                 >
                   Lançamentos selecionados em BH
                 </h2>
@@ -94,11 +93,11 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
           }
         </div>
         <div id="descoberta-guiada" class="scroll-mt-20">
-          @defer (on viewport; prefetch on idle) {
+          @defer (on immediate; hydrate on viewport; hydrate on interaction; prefetch on idle) {
             <app-guided-discovery />
           } @placeholder {
             <section
-              aria-hidden="true"
+              aria-labelledby="guided-discovery-placeholder-heading"
               class="border-t border-border-subtle bg-surface py-12 sm:py-16 lg:py-24"
               style="min-height: 800px;"
             >
@@ -107,18 +106,15 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
                   <h2
                     id="guided-discovery-placeholder-heading"
                     class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink"
-                    style="visibility: hidden;"
                   >
                     Qual momento combina com você?
                   </h2>
-                  <p
-                    class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-[16px]"
-                    style="visibility: hidden;"
-                  >
+                  <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-[16px]">
                     Combine objetivo, tipologia e região sem cadastro.
                   </p>
                 </div>
                 <div
+                  aria-hidden="true"
                   class="mt-7 divide-y divide-border-subtle border-y border-border-subtle sm:mt-9 lg:mt-10"
                   style="min-height: 300px;"
                 >
@@ -130,6 +126,7 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
                   <div class="terraco-skeleton h-8 w-full rounded-sm mt-4"></div>
                 </div>
                 <div
+                  aria-hidden="true"
                   class="mt-8 flex flex-col gap-2 border-t border-border-subtle pt-5 sm:mt-10 sm:flex-row sm:items-center sm:justify-between lg:mt-12"
                   style="min-height: 150px;"
                 >
@@ -142,11 +139,11 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
           }
         </div>
         <div id="como-funciona" class="scroll-mt-24">
-          @defer (on viewport; prefetch on idle) {
+          @defer (on immediate; hydrate on viewport; hydrate on interaction; prefetch on idle) {
             <app-trust-concierge />
           } @placeholder {
             <section
-              aria-hidden="true"
+              aria-labelledby="trust-concierge-placeholder-heading"
               class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-24"
               style="min-height: 700px;"
             >
@@ -159,16 +156,17 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
                     <h2
                       id="trust-concierge-placeholder-heading"
                       class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink-inverse"
-                      style="visibility: hidden;"
                     >
                       Atendimento claro em BH, no seu ritmo
                     </h2>
-                    <div class="terraco-skeleton h-32 w-full rounded-sm mt-6"></div>
-                    <div class="terraco-skeleton h-8 w-full rounded-sm mt-4"></div>
-                    <div class="terraco-skeleton h-8 w-full rounded-sm mt-4"></div>
-                    <div class="terraco-skeleton h-8 w-full rounded-sm mt-4"></div>
+                    <div aria-hidden="true">
+                      <div class="terraco-skeleton h-32 w-full rounded-sm mt-6"></div>
+                      <div class="terraco-skeleton h-8 w-full rounded-sm mt-4"></div>
+                      <div class="terraco-skeleton h-8 w-full rounded-sm mt-4"></div>
+                      <div class="terraco-skeleton h-8 w-full rounded-sm mt-4"></div>
+                    </div>
                   </div>
-                  <div class="lg:col-span-7">
+                  <div aria-hidden="true" class="lg:col-span-7">
                     <div class="terraco-skeleton h-16 w-2/3 rounded-sm mt-2"></div>
                     <div class="terraco-skeleton h-8 w-3/4 rounded-sm mt-2"></div>
                     <div class="terraco-skeleton h-8 w-1/2 rounded-sm mt-4"></div>
@@ -180,7 +178,7 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
             </section>
           }
         </div>
-        @defer (on viewport; prefetch on idle) {
+        @defer (on immediate; hydrate on viewport; hydrate on interaction; prefetch on idle) {
           <app-next-journey
             heading="Por onde seguir agora"
             subtitle="Escolha um dos caminhos abaixo para continuar sua pesquisa em Belo Horizonte."
@@ -190,14 +188,27 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
         } @placeholder {
           <section
             id="next-journey-placeholder"
-            aria-hidden="true"
+            aria-labelledby="next-journey-placeholder-heading"
             class="bg-canvas py-12 sm:py-16 lg:py-20 scroll-mt-24"
             style="min-height: 500px;"
           >
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div class="terraco-skeleton h-24 w-full rounded-sm mt-6"></div>
-              <div class="terraco-skeleton h-8 w-1/2 rounded-sm mt-4"></div>
-              <div class="terraco-skeleton h-48 w-full rounded-sm mt-8"></div>
+              <div class="max-w-md space-y-3">
+                <h2
+                  id="next-journey-placeholder-heading"
+                  class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink"
+                >
+                  Por onde seguir agora
+                </h2>
+                <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-[16px]">
+                  Escolha um dos caminhos abaixo para continuar sua pesquisa em Belo Horizonte.
+                </p>
+              </div>
+              <div aria-hidden="true">
+                <div class="terraco-skeleton h-24 w-full rounded-sm mt-6"></div>
+                <div class="terraco-skeleton h-8 w-1/2 rounded-sm mt-4"></div>
+                <div class="terraco-skeleton h-48 w-full rounded-sm mt-8"></div>
+              </div>
             </div>
           </section>
         }
