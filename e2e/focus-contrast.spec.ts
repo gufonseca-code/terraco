@@ -65,6 +65,22 @@ test.describe("Semantic focus and non-text contrast accessibility", () => {
       .first();
     await expect(activeOption).toBeVisible();
 
+    await expect
+      .poll(async () => {
+        return activeOption.evaluate((el) => {
+          const style = getComputedStyle(el);
+          const hasRunningTransitions = el
+            .getAnimations({ subtree: true })
+            .some((animation) => animation.playState === "running");
+          return (
+            !hasRunningTransitions &&
+            style.borderTopColor.startsWith("rgb(") &&
+            style.backgroundColor.startsWith("rgb(")
+          );
+        });
+      })
+      .toBe(true);
+
     const optionStyles = await activeOption.evaluate((el) => {
       const style = getComputedStyle(el);
       const iconBox = el.querySelector("span[aria-hidden='true']");
