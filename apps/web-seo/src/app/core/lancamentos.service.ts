@@ -31,6 +31,7 @@ import {
   LANCAMENTOS,
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
+  normalizeObjetivoFilter,
 } from './lancamentos.data';
 
 export interface ServerLaunchesReader {
@@ -313,8 +314,7 @@ export class LancamentosService {
   }
 
   setObjetivoFilter(objetivo: string | null): void {
-    const trimmed = objetivo?.trim() ?? '';
-    this.objetivoFilter.set(trimmed.length > 0 ? trimmed : null);
+    this.objetivoFilter.set(normalizeObjetivoFilter(objetivo));
   }
 
   getBySlug(slug: string): Lancamento | undefined {

@@ -4,12 +4,14 @@ import { LancamentosService } from '../../core/lancamentos.service';
 import { normalizeSearchText } from '../../core/format.utils';
 import {
   type Lancamento,
+  OBJETIVO_OPTIONS,
+  type ObjetivoOption,
   formatCurrencyBRL,
+  matchesLancamentoForObjetivo,
   rankLancamentosByObjetivo,
 } from '../../core/lancamentos.data';
 import { SectionHandoffComponent } from '../shared/section-handoff.component';
 
-type ObjetivoOption = 'Sair do aluguel' | 'Dar um upgrade' | 'Investir';
 type TipologiaOption = 'Studio ou 1 quarto' | '2 quartos com suíte' | 'Garden ou cobertura';
 type RegiaoOption =
   'Estoril / Buritis' | 'Santa Efigênia' | 'Serrano / Castelo' | 'Qualquer região';
@@ -26,12 +28,6 @@ interface GuidedMatchPreview {
 }
 
 const MAX_INLINE_MATCHES = 3;
-
-const OBJETIVO_OPTIONS: readonly ObjetivoOption[] = [
-  'Sair do aluguel',
-  'Dar um upgrade',
-  'Investir',
-];
 
 const TIPOLOGIA_OPTIONS: readonly TipologiaOption[] = [
   'Studio ou 1 quarto',
@@ -362,6 +358,10 @@ export class GuidedDiscoveryComponent {
         if (!matchesTipologia) {
           return false;
         }
+      }
+
+      if (selectedObjetivo && !matchesLancamentoForObjetivo(item, selectedObjetivo)) {
+        return false;
       }
 
       return true;

@@ -99,13 +99,16 @@ describe('LaunchExplorerComponent', () => {
 
     component.onSearchInputChange('Prime');
     component.selectTipologia('2 quartos');
+    component.selectObjetivo('Dar um upgrade');
     await fixture.whenStable();
 
     expect(component.searchInput()).toBe('Prime');
     expect(component.searchQuery()).toBe('Prime');
     expect(component.tipologiaFilter()).toBe('2 quartos');
+    expect(component.objetivoFilter()).toBe('Dar um upgrade');
     expect(queryParamMap$.value.get('q')).toBe('Prime');
     expect(queryParamMap$.value.get('tipologia')).toBe('2 quartos');
+    expect(queryParamMap$.value.get('objetivo')).toBe('Dar um upgrade');
 
     component.selectNeighborhood('Estoril');
     await fixture.whenStable();
@@ -123,7 +126,7 @@ describe('LaunchExplorerComponent', () => {
         q: 'Prime',
         bairro: 'Estoril',
         tipologia: '2 quartos',
-        objetivo: 'Morar',
+        objetivo: 'Dar um upgrade',
       }),
     );
     await fixture.whenStable();
@@ -144,7 +147,7 @@ describe('LaunchExplorerComponent', () => {
         q: 'Prime',
         bairro: 'Estoril',
         tipologia: '2 quartos',
-        objetivo: 'Morar',
+        objetivo: 'Dar um upgrade',
       }),
     );
     await fixture.whenStable();
@@ -161,10 +164,10 @@ describe('LaunchExplorerComponent', () => {
     expect(queryParamMap$.value.get('q')).toBeNull();
     expect(component.bairroFilter()).toBe('Estoril');
     expect(component.tipologiaFilter()).toBe('2 quartos');
-    expect(component.objetivoFilter()).toBe('Morar');
+    expect(component.objetivoFilter()).toBe('Dar um upgrade');
     expect(queryParamMap$.value.get('bairro')).toBe('Estoril');
     expect(queryParamMap$.value.get('tipologia')).toBe('2 quartos');
-    expect(queryParamMap$.value.get('objetivo')).toBe('Morar');
+    expect(queryParamMap$.value.get('objetivo')).toBe('Dar um upgrade');
     expect(component.hasActiveFilters()).toBe(true);
   });
 
@@ -195,6 +198,7 @@ describe('LaunchExplorerComponent', () => {
     await fixture.whenStable();
 
     expect(component.hasActiveFilters()).toBe(true);
+    expect(component.objetivoFilter()).toBe('Investir');
 
     component.clearFilters();
     await fixture.whenStable();
@@ -307,6 +311,95 @@ describe('LaunchExplorerComponent', () => {
     expect(tipologiaSpy).toHaveBeenCalledTimes(1);
     expect(tipologiaSpy).toHaveBeenCalledWith('2 quartos');
     expect(document.activeElement).toBe(tipologiaTrigger);
+  });
+
+  it('renders Objetivo dropdown with options and updates filtered launches on selection', async () => {
+    await fixture.whenStable();
+
+    const trigger = fixture.nativeElement.querySelector(
+      'button[aria-controls="objetivo-filter-listbox"]',
+    ) as HTMLButtonElement | null;
+    expect(trigger).not.toBeNull();
+    expect(trigger?.textContent).toContain('Objetivo: Todos');
+
+    trigger?.click();
+    await fixture.whenStable();
+
+    const listbox = fixture.nativeElement.querySelector(
+      '#objetivo-filter-listbox',
+    ) as HTMLElement | null;
+    expect(listbox).not.toBeNull();
+    const options = Array.from(listbox?.querySelectorAll('li') ?? []).map((li) =>
+      li.textContent?.replace('✓', '').trim(),
+    );
+    expect(options).toEqual([
+      'Todos os objetivos',
+      'Sair do aluguel',
+      'Dar um upgrade',
+      'Investir',
+    ]);
+
+    const objetivoSpy = vi.spyOn(component, 'selectObjetivoOption');
+    const investirOption = Array.from(
+      fixture.nativeElement.querySelectorAll('#objetivo-filter-listbox li[role="option"]'),
+    ).find((el) => (el as HTMLElement).textContent?.includes('Investir')) as HTMLElement;
+    expect(investirOption).toBeTruthy();
+    investirOption.click();
+    await fixture.whenStable();
+
+    expect(objetivoSpy).toHaveBeenCalledTimes(1);
+    expect(objetivoSpy).toHaveBeenCalledWith('Investir');
+    expect(document.activeElement).toBe(trigger);
+    expect(component.objetivoFilter()).toBe('Investir');
+    expect(component.selectedObjetivoLabel()).toBe('Objetivo: Investir');
+    expect(component.filteredLancamentos().map((item) => item.slug)).toEqual([
+      'upside-square',
+      'brumadinho-165',
+    ]);
+    expect(queryParamMap$.value.get('objetivo')).toBe('Investir');
+
+    component.selectObjetivoOption('Todos');
+    await fixture.whenStable();
+
+    expect(component.objetivoFilter()).toBeNull();
+    expect(component.selectedObjetivoLabel()).toBe('Objetivo: Todos');
+    expect(queryParamMap$.value.get('objetivo')).toBeNull();
+    expect(component.filteredLancamentos()).toHaveLength(LANCAMENTOS.length);
+  });
+
+  it('offers Remover objetivo in empty state and clears only objetivo when clicked', async () => {
+    await fixture.whenStable();
+
+    component.selectNeighborhood('Estoril');
+    await fixture.whenStable();
+    component.selectObjetivo('Investir');
+    await fixture.whenStable();
+
+    expect(component.filteredLancamentos()).toHaveLength(0);
+
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('#resultados-lancamentos button'),
+    ) as HTMLButtonElement[];
+    const removeObjetivoBtn = buttons.find((btn) => btn.textContent?.includes('Remover objetivo'));
+    expect(removeObjetivoBtn).toBeDefined();
+
+    removeObjetivoBtn?.click();
+    await fixture.whenStable();
+
+    expect(component.objetivoFilter()).toBeNull();
+    expect(component.bairroFilter()).toBe('Estoril');
+    expect(component.filteredLancamentos().length).toBeGreaterThan(0);
+  });
+
+  it('ignores unknown objetivo values without hiding the catalog', async () => {
+    await fixture.whenStable();
+
+    component.selectObjetivo('valor-desconhecido');
+    await fixture.whenStable();
+
+    expect(component.objetivoFilter()).toBeNull();
+    expect(component.hasActiveFilters()).toBe(false);
+    expect(component.filteredLancamentos()).toHaveLength(LANCAMENTOS.length);
   });
 
   it.each(['santa efigenia', 'Santa Efigênia', 'santa-efigenia'])(
