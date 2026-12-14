@@ -150,7 +150,11 @@ function buildBairroJsonLd(
     @if (isLoading() && !bairro()) {
       <div class="flex min-h-dvh flex-col bg-canvas">
         <app-navbar />
-        <main id="main-content" tabindex="-1" class="flex flex-1 flex-col bg-canvas">
+        <main
+          id="main-content"
+          tabindex="-1"
+          class="flex flex-1 flex-col bg-canvas scroll-mt-[58px]"
+        >
           <app-bairro-detail-skeleton />
         </main>
         <app-footer />
@@ -159,7 +163,11 @@ function buildBairroJsonLd(
       <div class="flex min-h-dvh flex-col bg-canvas">
         <app-navbar />
 
-        <main id="main-content" tabindex="-1" class="flex flex-1 flex-col bg-canvas">
+        <main
+          id="main-content"
+          tabindex="-1"
+          class="flex flex-1 flex-col bg-canvas scroll-mt-[58px]"
+        >
           @boundary {
             <section
               aria-labelledby="bairro-heading"
