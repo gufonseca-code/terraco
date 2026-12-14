@@ -1,5 +1,6 @@
 export * from './site.config';
 export * from './firestore.utils';
+export * from './firestore-catalog.store';
 export * from './format.utils';
 export * from './url.utils';
 export * from './filter-taxonomy';

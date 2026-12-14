@@ -65,6 +65,23 @@ test.describe("Semantic focus and non-text contrast accessibility", () => {
       .first();
     await expect(activeOption).toBeVisible();
 
+    // Wait for the active option's 150ms transition-colors animation to settle from transparent.
+    await expect
+      .poll(async () => {
+        return activeOption.evaluate((el) => {
+          const style = getComputedStyle(el);
+          const runningTransitions = el
+            .getAnimations({ subtree: true })
+            .some((anim) => anim.playState === "running");
+          return (
+            !runningTransitions &&
+            !style.borderTopColor.startsWith("rgba(") &&
+            !style.backgroundColor.startsWith("rgba(")
+          );
+        });
+      })
+      .toBe(true);
+
     const optionStyles = await activeOption.evaluate((el) => {
       const style = getComputedStyle(el);
       const iconBox = el.querySelector("span[aria-hidden='true']");
