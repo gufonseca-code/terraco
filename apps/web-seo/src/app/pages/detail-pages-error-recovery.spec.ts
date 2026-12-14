@@ -108,7 +108,7 @@ describe('Detail & list pages loading skeletons and @boundary error recovery', (
 
   it('BairroDetailPageComponent renders ErrorStateComponent with a single navbar/footer when @boundary catches an error and recovers on retry', async () => {
     const isLoadingDetail = signal(false);
-    const validBairro: BairroGuide = { ...BAIRROS_BH[0], media: undefined };
+    const validBairro: BairroGuide = BAIRROS_BH[0];
     // Getter on `mobilidade` throws only when rendered inside @boundary (not in effect/JSON-LD).
     let shouldThrow = true;
     const flakyBairro: BairroGuide = {
@@ -175,7 +175,56 @@ describe('Detail & list pages loading skeletons and @boundary error recovery', (
     ]);
     expect(host.querySelector('app-error-state')).toBeNull();
     expect(host.querySelector('#bairro-heading')?.textContent).toContain(validBairro.nome);
+    expect(host.querySelector('figure img')).not.toBeNull();
   });
+
+  it.each(BAIRROS_BH)(
+    'BairroDetailPageComponent renders hero image for $slug without triggering app-error-state or NG02952',
+    async (bairro) => {
+      const handleError = vi.fn();
+      const seoSpy = createSeoSpy();
+
+      TestBed.configureTestingModule({
+        imports: [BairroDetailPageComponent],
+        providers: [
+          provideZonelessChangeDetection(),
+          provideRouter([]),
+          { provide: IMAGE_LOADER, useValue: (config: ImageLoaderConfig) => config.src },
+          { provide: ErrorHandler, useValue: { handleError } },
+          { provide: SeoService, useValue: seoSpy },
+          {
+            provide: BairrosService,
+            useValue: {
+              bairros: signal(BAIRROS_BH),
+              isLoadingDetail: signal(false),
+              getBySlug: () => bairro,
+              loadBySlug: vi.fn().mockResolvedValue(bairro),
+            },
+          },
+          {
+            provide: LancamentosService,
+            useValue: {
+              lancamentos: signal(LANCAMENTOS),
+            },
+          },
+        ],
+      });
+
+      const fixture = TestBed.createComponent(BairroDetailPageComponent);
+      fixture.componentRef.setInput('slug', bairro.slug);
+      await fixture.whenStable();
+
+      const host = fixture.nativeElement as HTMLElement;
+      const heroImg = host.querySelector('figure img') as HTMLImageElement | null;
+
+      expect(host.querySelector('app-error-state')).toBeNull();
+      expect(handleError).not.toHaveBeenCalled();
+      expect(heroImg).not.toBeNull();
+      expect(heroImg?.getAttribute('sizes')).toBe('100vw');
+      expect(heroImg?.getAttribute('alt')).toBe(bairro.media?.alt);
+      expect(heroImg?.getAttribute('src')).toBe(bairro.media?.url);
+    },
+  );
 
   it('LancamentoDetailPageComponent renders ErrorStateComponent with a single navbar/footer when @boundary catches an error and recovers on retry', async () => {
     const isLoadingDetail = signal(false);
