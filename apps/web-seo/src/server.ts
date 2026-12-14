@@ -210,6 +210,213 @@ app.use((req, res, next) => {
     .catch(next);
 });
 
+const SERVER_ERROR_HTML = `<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Algo deu errado — Terraço</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        background: #faf8f3;
+        color: #1e1d1b;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      header {
+        border-bottom: 1px solid #e6e0d5;
+        padding: 1.25rem 1.5rem;
+      }
+      .header-inner {
+        max-width: 72rem;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.625rem;
+        color: #1e1d1b;
+        text-decoration: none;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 1.375rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      main {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1.5rem;
+      }
+      .card {
+        width: 100%;
+        max-width: 32.5rem;
+        background: #fffdf9;
+        border: 1px solid #e6e0d5;
+        border-radius: 1rem;
+        padding: 2.5rem 2rem;
+        text-align: center;
+      }
+      .badge {
+        width: 2.5rem;
+        height: 2.5rem;
+        margin: 0 auto 1rem;
+        border-radius: 9999px;
+        background: #f3efe6;
+        color: #5c5952;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      h1 {
+        margin: 0 0 0.625rem;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 1.625rem;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+        color: #1e1d1b;
+      }
+      p {
+        margin: 0 auto 1.75rem;
+        max-width: 38ch;
+        font-size: 0.9375rem;
+        line-height: 1.6;
+        color: #5c5952;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem 1.25rem;
+      }
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0.625rem 1.5rem;
+        border: 0;
+        border-radius: 9999px;
+        background: #2e5b46;
+        color: #faf8f3;
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .btn-primary:hover {
+        background: #224636;
+      }
+      .link-secondary {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: #1e1d1b;
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        text-decoration-color: #c8c2b6;
+      }
+      .link-secondary:hover {
+        color: #2e5b46;
+        text-decoration-color: #2e5b46;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <a class="brand" href="/">
+          <svg aria-hidden="true" width="20" height="16" viewBox="0 0 20 16" fill="none">
+            <rect x="4" y="1" width="14" height="2.5" rx="1.25" fill="currentColor" />
+            <rect x="0" y="6.75" width="16" height="2.5" rx="1.25" fill="currentColor" />
+            <rect x="2" y="12.5" width="18" height="2.5" rx="1.25" fill="currentColor" />
+          </svg>
+          <span>Terraço</span>
+        </a>
+      </div>
+    </header>
+    <main role="alert">
+      <div class="card">
+        <div class="badge" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <line x1="12" y1="8" x2="12" y2="12.5" />
+            <circle cx="12" cy="16" r="0.6" fill="currentColor" />
+          </svg>
+        </div>
+        <h1>Não foi possível carregar esta página</h1>
+        <p>
+          Ocorreu uma instabilidade temporária ao preparar o conteúdo. Tente recarregar a página ou
+          volte para o início do Terraço.
+        </p>
+        <div class="actions">
+          <button type="button" class="btn-primary" onclick="window.location.reload()">
+            Tentar novamente
+          </button>
+          <a class="link-secondary" href="/">Voltar para o início</a>
+          <a class="link-secondary" href="/lancamentos">Ver lançamentos</a>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>`;
+
+export function renderServerErrorHtml(): string {
+  return SERVER_ERROR_HTML;
+}
+
+export const ssrErrorHandler: express.ErrorRequestHandler = (err, req, res, next) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+
+  console.error('[SSR Error]', req.method, req.originalUrl, err);
+
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+  );
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+
+  const isNonHtmlRoute = /\.(?:xml|json|txt)$/i.test(req.path);
+  const acceptsHtml = !isNonHtmlRoute && req.accepts(['html', 'json', 'text']) === 'html';
+
+  if (acceptsHtml) {
+    res.status(500).type('text/html; charset=utf-8').send(SERVER_ERROR_HTML);
+    return;
+  }
+
+  res.status(500).type('text/plain; charset=utf-8').send('Erro interno do servidor.');
+};
+
+app.use(ssrErrorHandler);
+
 function resolvePort(): number | string {
   const args = process.argv.slice(2);
   for (let i = 0; i < args.length; i++) {
