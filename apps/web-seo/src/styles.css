@@ -219,6 +219,11 @@ dialog::backdrop {
   backdrop-filter: blur(4px);
 }
 
+.terraco-mobile-sheet-dialog::backdrop {
+  background-color: rgba(28, 27, 25, 0.28);
+  backdrop-filter: blur(2px);
+}
+
 body {
   background-color: var(--color-bg-canvas);
   color: var(--color-text-primary);
@@ -608,7 +613,8 @@ blockquote {
   }
 }
 
-.terraco-m3-sheet-enter {
+.terraco-m3-sheet-enter,
+.terraco-mobile-sheet-dialog[open] {
   transform-origin: top center;
   will-change: transform, opacity;
   animation: terraco-m3-sheet-in 240ms var(--ease-enter) both;
@@ -1955,6 +1961,7 @@ blockquote {
   .terraco-dropdown-panel-leave,
   .terraco-m3-sheet-enter,
   .terraco-m3-sheet-leave,
+  .terraco-mobile-sheet-dialog[open],
   .hero-enter-title,
   .hero-enter-form {
     animation: none !important;
