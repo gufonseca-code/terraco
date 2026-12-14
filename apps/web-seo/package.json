@@ -19,7 +19,7 @@
     "node": "24.x"
   },
   "dependencies": {
-    "@angular/aria": "^22.3.2",
+    "@angular/aria": "^22.3.3",
     "@angular/common": "^22.3.3",
     "@angular/compiler": "^22.3.3",
     "@angular/core": "^22.3.3",
