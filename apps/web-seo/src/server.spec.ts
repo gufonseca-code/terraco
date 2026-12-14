@@ -1,8 +1,21 @@
 import type express from 'express';
 import { vi } from 'vitest';
 
+const { capturedEngineOptions } = vi.hoisted(() => ({
+  capturedEngineOptions: [] as {
+    allowedHosts?: readonly string[];
+    trustProxyHeaders?: boolean | readonly string[];
+  }[],
+}));
+
 vi.mock('@angular/ssr/node', () => ({
   AngularNodeAppEngine: class {
+    constructor(options?: {
+      allowedHosts?: readonly string[];
+      trustProxyHeaders?: boolean | readonly string[];
+    }) {
+      capturedEngineOptions.push(options ?? {});
+    }
     handle() {
       return Promise.resolve(null);
     }
@@ -22,7 +35,7 @@ vi.mock('firebase-admin/firestore', () => ({
   getFirestore: vi.fn(),
 }));
 
-import { ssrErrorHandler } from './server';
+import { resolveAllowedHosts, ssrErrorHandler, TRUSTED_PROXY_HEADERS } from './server';
 
 interface MockResponse {
   headersSent: boolean;
@@ -140,5 +153,56 @@ describe('Express SSR error middleware (ssrErrorHandler)', () => {
     ssrErrorHandler(err, req, res as unknown as express.Response, next);
 
     expect(next).toHaveBeenCalledWith(err);
+  });
+});
+
+describe('SSR allowedHosts and trustProxyHeaders configuration', () => {
+  it('configures AngularNodeAppEngine with explicit proxy header allowlist and without multi-tenant wildcards', () => {
+    expect(capturedEngineOptions).toHaveLength(1);
+    const options = capturedEngineOptions[0];
+
+    expect(options.trustProxyHeaders).toEqual(['x-forwarded-host', 'x-forwarded-proto']);
+    expect(TRUSTED_PROXY_HEADERS).toEqual(['x-forwarded-host', 'x-forwarded-proto']);
+
+    const allowedHosts = options.allowedHosts ?? [];
+    expect(allowedHosts).toContain('meuterraco.com.br');
+    expect(allowedHosts).toContain('www.meuterraco.com.br');
+    expect(allowedHosts).toContain('*.meuterraco.com.br');
+    expect(allowedHosts).toContain('terraco-a5ff7.web.app');
+    expect(allowedHosts).toContain('terraco-a5ff7.firebaseapp.com');
+
+    expect(allowedHosts).not.toContain('*.web.app');
+    expect(allowedHosts).not.toContain('*.firebaseapp.com');
+    expect(allowedHosts).not.toContain('*.hosted.app');
+    expect(allowedHosts).not.toContain('*.run.app');
+    expect(allowedHosts).not.toContain('*');
+  });
+
+  it('includes local hosts only outside production runtimes', () => {
+    const devHosts = resolveAllowedHosts({});
+    expect(devHosts).toContain('localhost');
+    expect(devHosts).toContain('127.0.0.1');
+
+    const prodNodeEnvHosts = resolveAllowedHosts({ NODE_ENV: 'production' });
+    expect(prodNodeEnvHosts).not.toContain('localhost');
+    expect(prodNodeEnvHosts).not.toContain('127.0.0.1');
+
+    const cloudRunHosts = resolveAllowedHosts({ K_SERVICE: 'terraco' });
+    expect(cloudRunHosts).not.toContain('localhost');
+    expect(cloudRunHosts).not.toContain('127.0.0.1');
+  });
+
+  it('parses deployment-specific ALLOWED_HOSTS entries, trims whitespace, deduplicates, and ignores wildcards', () => {
+    const hosts = resolveAllowedHosts({
+      NODE_ENV: 'production',
+      ALLOWED_HOSTS:
+        ' terraco--terraco-a5ff7.us-central1.hosted.app , , *, *:*, terraco-preview.run.app, meuterraco.com.br ',
+    });
+
+    expect(hosts).toContain('terraco--terraco-a5ff7.us-central1.hosted.app');
+    expect(hosts).toContain('terraco-preview.run.app');
+    expect(hosts).not.toContain('*');
+    expect(hosts).not.toContain('*:*');
+    expect(hosts.filter((host) => host === 'meuterraco.com.br')).toHaveLength(1);
   });
 });
