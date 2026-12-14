@@ -54,4 +54,25 @@ describe('LaunchCardComponent', () => {
 
     expect(ctaLink?.getAttribute('aria-label')).toBe(`Conhecer lançamento ${upsideSquare.nome}`);
   });
+
+  it('applies terraco-reveal-delay by default when priority is false', async () => {
+    const primeView = getLaunchBySlug('prime-view');
+    fixture.componentRef.setInput('launch', primeView);
+    await fixture.whenStable();
+
+    const article = fixture.nativeElement.querySelector('article') as HTMLElement | null;
+    expect(article).not.toBeNull();
+    expect(article?.classList.contains('terraco-reveal-delay')).toBe(true);
+  });
+
+  it('omits terraco-reveal-delay when priority is true', async () => {
+    const primeView = getLaunchBySlug('prime-view');
+    fixture.componentRef.setInput('launch', primeView);
+    fixture.componentRef.setInput('priority', true);
+    await fixture.whenStable();
+
+    const article = fixture.nativeElement.querySelector('article') as HTMLElement | null;
+    expect(article).not.toBeNull();
+    expect(article?.classList.contains('terraco-reveal-delay')).toBe(false);
+  });
 });

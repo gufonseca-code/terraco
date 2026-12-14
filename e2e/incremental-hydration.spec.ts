@@ -33,6 +33,24 @@ test.describe("Angular 22 incremental hydration for deferred sections", () => {
       );
     }
     expect(homeHtml.match(/<section[^>]*aria-hidden="true"/g) ?? []).toHaveLength(0);
+    expect(homeHtml).not.toContain("featured-launches-placeholder");
+
+    // Eagerly prerendered priority mobile launch card must expose high-priority cover image
+    // without terraco-reveal-delay, while secondary launch cards retain terraco-reveal-delay.
+    const featuredStart = homeHtml.indexOf("<app-featured-launches");
+    const featuredEnd = homeHtml.indexOf("</app-featured-launches>", featuredStart);
+    expect(featuredStart).toBeGreaterThan(-1);
+    expect(featuredEnd).toBeGreaterThan(featuredStart);
+    const featuredHtml = homeHtml.slice(featuredStart, featuredEnd);
+    const articleOpenTags = featuredHtml.match(/<article\b[^>]*>/g) ?? [];
+    expect(articleOpenTags.length).toBeGreaterThan(1);
+    expect(articleOpenTags[0]).not.toContain("terraco-reveal-delay");
+    for (const secondaryArticle of articleOpenTags.slice(1)) {
+      expect(secondaryArticle).toContain("terraco-reveal-delay");
+    }
+    expect(featuredHtml).toMatch(
+      /<img\b[^>]*data-testid="lancamentos-cover-image"[^>]*fetchpriority="high"|<img\b[^>]*fetchpriority="high"[^>]*data-testid="lancamentos-cover-image"/
+    );
 
     const launchResponse = await request.get("/lancamentos/prime-view");
     expect(launchResponse.ok()).toBe(true);
