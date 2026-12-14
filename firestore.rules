@@ -104,17 +104,17 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
-    // Public catalog of real-estate launches (read-only for clients;
+    // Public catalog of published real-estate launches (read-only for clients;
     // writes occur exclusively via Firebase Admin SDK migration scripts).
     match /launches/{slug} {
-      allow read: if true;
+      allow read: if resource.data.published == true;
       allow write: if false;
     }
 
-    // Public catalog of neighborhood guides (read-only for clients;
+    // Public catalog of published neighborhood guides (read-only for clients;
     // writes occur exclusively via Firebase Admin SDK migration scripts).
     match /bairros/{slug} {
-      allow read: if true;
+      allow read: if resource.data.published == true;
       allow write: if false;
     }
 
