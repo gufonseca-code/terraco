@@ -144,7 +144,7 @@ function splitHighlight(
           (input)="onInput($event)"
           (keydown)="onKeydown($event)"
           [placeholder]="placeholder()"
-          class="w-full min-w-0 bg-transparent py-2.5 pr-1 text-[15px] font-normal text-[#1C1B19] placeholder:text-[#5C5852] !outline-none focus:!outline-none focus:ring-0 focus-visible:!outline-none sm:text-base [&::-webkit-search-cancel-button]:hidden"
+          class="w-full min-w-0 bg-transparent py-2.5 pr-1 text-[15px] font-normal text-[#1C1B19] placeholder:text-[#5C5852] sm:text-base [&::-webkit-search-cancel-button]:hidden"
         />
 
         @if (query().length > 0) {
@@ -209,8 +209,8 @@ function splitHighlight(
                       (click)="selectSuggestion(item)"
                       [class]="
                         isActive
-                          ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
-                          : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
+                          ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-control-border-active bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] shadow-[inset_0_0_0_1px_var(--color-control-border-active)] transition-colors duration-150 motion-reduce:transition-none'
+                          : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-transparent px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
                       "
                     >
                       <span class="flex min-w-0 items-center gap-3">
@@ -218,7 +218,7 @@ function splitHighlight(
                           aria-hidden="true"
                           [class]="
                             isActive
-                              ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FDECE5] text-[#F06A36] transition-colors duration-150 motion-reduce:transition-none'
+                              ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-action-soft text-control-border-active transition-colors duration-150 motion-reduce:transition-none'
                               : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F3EFE6] text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
                           "
                         >
@@ -293,8 +293,8 @@ function splitHighlight(
                       (click)="selectSuggestion(item)"
                       [class]="
                         isActive
-                          ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
-                          : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
+                          ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-control-border-active bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] shadow-[inset_0_0_0_1px_var(--color-control-border-active)] transition-colors duration-150 motion-reduce:transition-none'
+                          : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-transparent px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
                       "
                     >
                       <span class="flex min-w-0 items-center gap-3">
@@ -302,7 +302,7 @@ function splitHighlight(
                           aria-hidden="true"
                           [class]="
                             isActive
-                              ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FDECE5] text-[#F06A36] transition-colors duration-150 motion-reduce:transition-none'
+                              ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-action-soft text-control-border-active transition-colors duration-150 motion-reduce:transition-none'
                               : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E5F2EC] text-[#1F6F50] transition-colors duration-150 motion-reduce:transition-none'
                           "
                         >
@@ -508,8 +508,8 @@ export class M3SearchBarComponent {
     const isHero = this.size() === 'hero';
     const padding = isHero ? 'p-1.5 pl-2.5' : 'p-1.5 pl-2';
     const openState = open
-      ? 'terraco-m3-search--open border-[#F06A36]/60 ring-2 ring-[#F06A36]/35 shadow-floating'
-      : 'border-[#1C1B19]/10 shadow-chip hover:border-[#1C1B19]/22 focus-within:border-[#F06A36]/60 focus-within:ring-2 focus-within:ring-[#F06A36]/35 focus-within:shadow-card';
+      ? 'terraco-m3-search--open border-control-border-active shadow-floating'
+      : 'border-[#1C1B19]/10 shadow-chip hover:border-[#1C1B19]/22 focus-within:border-control-border-active focus-within:shadow-card';
 
     return `terraco-m3-search flex w-full items-center gap-1.5 border bg-[#FAF8F4] ${padding} ${openState}`;
   });

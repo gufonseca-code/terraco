@@ -34,6 +34,7 @@ const DOUBLE_TAP_MAX_DIST_PX = 32;
     <dialog
       #dialogRef
       closedby="any"
+      data-focus-surface="dark"
       [attr.aria-label]="dialogAriaLabel()"
       (close)="onDialogClose()"
       (click)="onDialogClick($event)"

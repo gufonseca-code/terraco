@@ -110,8 +110,14 @@ function formatMonthsListPtBr(months: readonly number[]): string {
       width: 100%;
       height: 8px;
       border-radius: 9999px;
-      background-color: var(--color-border-subtle);
+      background-color: var(--color-control-track);
       cursor: pointer;
+    }
+
+    .simulator-range::-moz-range-track {
+      height: 8px;
+      border-radius: 9999px;
+      background-color: var(--color-control-track);
     }
 
     .simulator-range:focus-visible {
