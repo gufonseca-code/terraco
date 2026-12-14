@@ -67,7 +67,7 @@ describe('Firestore published-status enforcement (LancamentosService & BairrosSe
         }),
       );
 
-      const service = createService(LancamentosService);
+      const service = createService(LancamentosService, 'server');
       const result = await service.loadBySlug(knownSlug);
 
       expect(result).toBeUndefined();
@@ -97,7 +97,7 @@ describe('Firestore published-status enforcement (LancamentosService & BairrosSe
         Object.assign(new Error('Service unavailable'), { code: 'unavailable' }),
       );
 
-      const service = createService(LancamentosService);
+      const service = createService(LancamentosService, 'server');
       const result = await service.loadBySlug(knownSlug);
 
       expect(result?.slug).toBe(knownSlug);
@@ -133,7 +133,7 @@ describe('Firestore published-status enforcement (LancamentosService & BairrosSe
           ],
         });
 
-      const service = createService(LancamentosService);
+      const service = createService(LancamentosService, 'server');
       const items = await service.loadLancamentos();
 
       expect(firestoreMocks.getDocs).toHaveBeenCalledTimes(2);
@@ -162,7 +162,7 @@ describe('Firestore published-status enforcement (LancamentosService & BairrosSe
         }),
       );
 
-      const service = createService(BairrosService);
+      const service = createService(BairrosService, 'server');
       const result = await service.loadBySlug(knownSlug);
 
       expect(result).toBeUndefined();
@@ -192,7 +192,7 @@ describe('Firestore published-status enforcement (LancamentosService & BairrosSe
         Object.assign(new Error('Service unavailable'), { code: 'unavailable' }),
       );
 
-      const service = createService(BairrosService);
+      const service = createService(BairrosService, 'server');
       const result = await service.loadBySlug(knownSlug);
 
       expect(result?.slug).toBe(knownSlug);

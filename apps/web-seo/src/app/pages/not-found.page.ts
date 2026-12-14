@@ -43,7 +43,7 @@ const NOT_FOUND_DESTINATIONS: readonly JourneyDestination[] = [
   template: `
     <div class="flex min-h-dvh flex-col bg-canvas">
       <app-navbar />
-      <main id="main-content" tabindex="-1" class="flex flex-1 flex-col">
+      <main id="main-content" tabindex="-1" class="flex flex-1 flex-col scroll-mt-[58px]">
         <div class="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
           <div class="terraco-reveal max-w-md space-y-4">
             <h1

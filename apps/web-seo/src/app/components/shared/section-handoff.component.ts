@@ -1,5 +1,5 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { AnchorNavigationService } from '../../core';
 
 /**
  * Quiet, functional intra-page handoff link guiding the reader from the end of
@@ -37,8 +37,7 @@ import { ChangeDetectionStrategy, Component, PLATFORM_ID, inject, input } from '
   `,
 })
 export class SectionHandoffComponent {
-  private readonly document = inject(DOCUMENT);
-  private readonly platformId = inject(PLATFORM_ID);
+  private readonly anchorNavigation = inject(AnchorNavigationService);
 
   readonly prompt = input<string | null>(null);
   readonly label = input.required<string>();
@@ -46,19 +45,6 @@ export class SectionHandoffComponent {
 
   scrollToTarget(event: MouseEvent): void {
     event.preventDefault();
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    const target = this.document.getElementById(this.targetId());
-    if (!target) {
-      return;
-    }
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'start',
-    });
+    this.anchorNavigation.scrollToAnchor(this.targetId());
   }
 }

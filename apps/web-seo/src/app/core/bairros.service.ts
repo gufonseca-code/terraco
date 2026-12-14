@@ -90,6 +90,7 @@ export class BairrosService {
   readonly isLoadingDetail = signal<boolean>(false);
 
   private listLoaded = false;
+  private listLoadedFromStatic = false;
   private listInFlight: Promise<BairroGuide[]> | null = null;
   private activeDetailLoads = 0;
   private readonly detailCache = new Map<string, BairroGuide | null>();
@@ -131,13 +132,11 @@ export class BairrosService {
       return this.listInFlight;
     }
 
-    // On browser navigation, populate immediately with static bairros so /bairros
-    // renders without blocking on a Firestore network round-trip, then refresh
-    // in the background.
+    // On browser navigation, serve bundled static bairros immediately without
+    // loading the Firebase SDK or querying Firestore.
     if (isPlatformBrowser(this.platformId) && this.initialData.length > 0) {
-      this.commitListResult([...this.initialData]);
-      void this.fetchBairrosFromFirestore();
-      return this.bairros();
+      this.listLoadedFromStatic = true;
+      return this.commitListResult([...this.initialData]);
     }
 
     const request = this.fetchBairrosFromFirestore().finally(() => {
@@ -159,8 +158,14 @@ export class BairrosService {
 
     if (this.listLoaded) {
       const fromList = this.bairros().find((item) => item.slug === normalized);
-      this.detailCache.set(normalized, fromList ?? null);
-      return fromList;
+      if (fromList) {
+        this.detailCache.set(normalized, fromList);
+        return fromList;
+      }
+      if (!this.listLoadedFromStatic) {
+        this.detailCache.set(normalized, null);
+        return undefined;
+      }
     }
 
     const stateKey = bairroDetailStateKey(normalized);
@@ -174,14 +179,12 @@ export class BairrosService {
       return transferred ?? undefined;
     }
 
-    // On browser navigation, return known static bairro immediately without
-    // blocking route resolution on Firestore, then refresh in the background.
+    // On browser navigation, serve known bundled bairro immediately without
+    // loading the Firebase SDK or querying Firestore.
     if (isPlatformBrowser(this.platformId)) {
-      const staticMatch = this.bairros().find((item) => item.slug === normalized);
+      const staticMatch = this.initialData.find((item) => item.slug === normalized);
       if (staticMatch) {
-        this.detailCache.set(normalized, staticMatch);
-        void this.fetchBairroBySlugFromFirestore(normalized);
-        return staticMatch;
+        return this.commitDetailResult(normalized, staticMatch);
       }
     }
 

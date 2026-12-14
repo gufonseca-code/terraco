@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  AnchorNavigationService,
   BairrosService,
   LancamentosService,
   UtmService,
@@ -344,14 +345,12 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
         </div>
       </section>
 
-      <!-- M3E Pill Bar sticky no escopo da página -->
-      <div
-        class="sticky top-[72px] z-20 mx-auto w-full max-w-7xl px-4 sm:top-[76px] sm:px-6 lg:px-8"
-      >
+      <!-- M3E Pill Bar em fluxo no mobile e sticky a partir de md -->
+      <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 md:sticky md:top-[76px] md:z-20 lg:px-8">
         <nav
           #sectionNav
           aria-label="Seções do empreendimento"
-          class="terraco-no-scrollbar flex items-center gap-1.5 overflow-x-auto rounded-pill border border-border-subtle bg-elevated/95 p-1.5 shadow-chip backdrop-blur-md"
+          class="terraco-reflow-bar justify-center gap-1.5 rounded-2xl border border-border-subtle bg-elevated/95 p-2 shadow-chip backdrop-blur-md md:justify-start md:rounded-pill md:p-1.5"
         >
           <a
             #sectionNavLink
@@ -362,7 +361,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
             [active]="activeSection() === 'sobre'"
             (click)="scrollToSection($event, 'sobre')"
             [attr.aria-current]="activeSection() === 'sobre' ? 'true' : null"
-            class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+            class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
           >
             Sobre
           </a>
@@ -376,7 +375,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'pilares'"
               (click)="scrollToSection($event, 'pilares')"
               [attr.aria-current]="activeSection() === 'pilares' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Estrutura &amp; Lazer
             </a>
@@ -391,7 +390,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'entorno'"
               (click)="scrollToSection($event, 'entorno')"
               [attr.aria-current]="activeSection() === 'entorno' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Entorno
             </a>
@@ -406,7 +405,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'plantas'"
               (click)="scrollToSection($event, 'plantas')"
               [attr.aria-current]="activeSection() === 'plantas' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Plantas
             </a>
@@ -420,7 +419,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
             [active]="activeSection() === 'condicoes'"
             (click)="scrollToSection($event, 'condicoes')"
             [attr.aria-current]="activeSection() === 'condicoes' ? 'true' : null"
-            class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+            class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
           >
             {{ hasPrice() ? 'Simulador' : 'Tabela' }}
           </a>
@@ -434,7 +433,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'galeria'"
               (click)="scrollToSection($event, 'galeria')"
               [attr.aria-current]="activeSection() === 'galeria' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Galeria
             </a>
@@ -449,7 +448,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'outros-lancamentos'"
               (click)="scrollToSection($event, 'outros-lancamentos')"
               [attr.aria-current]="activeSection() === 'outros-lancamentos' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Comparar em BH
             </a>
@@ -759,13 +758,28 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
       >
         <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-16 lg:px-8">
           <div id="plantas" class="scroll-mt-36">
-            @defer (on viewport; when forceHydrateFloorPlans(); prefetch on idle) {
+            @defer (
+              on immediate;
+              hydrate on viewport;
+              hydrate on interaction;
+              hydrate when forceHydrateFloorPlans();
+              prefetch on idle
+            ) {
               <app-launch-floor-plans [item]="item()" />
             } @placeholder {
-              <div
-                aria-hidden="true"
-                [class]="item().plantas?.length ? 'min-h-[1120px] lg:min-h-[930px]' : 'min-h-0'"
-              ></div>
+              @if (item().plantas?.length) {
+                <section
+                  aria-labelledby="floor-plans-placeholder-heading"
+                  class="min-h-[1120px] lg:min-h-[930px]"
+                >
+                  <h2
+                    id="floor-plans-placeholder-heading"
+                    class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
+                  >
+                    Plantas e tipologias
+                  </h2>
+                </section>
+              }
             }
           </div>
 
@@ -898,14 +912,21 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                 </section>
               }
 
-              @defer (on viewport; prefetch on idle) {
+              @defer (on immediate; hydrate on viewport; hydrate on interaction; prefetch on idle) {
                 <app-launch-simulator [item]="item()" />
               } @placeholder {
-                <div
+                <section
                   id="simulador"
-                  aria-hidden="true"
+                  aria-labelledby="simulator-placeholder-heading"
                   class="min-h-[420px] border-t border-border-subtle pt-10 scroll-mt-36"
-                ></div>
+                >
+                  <h2
+                    id="simulator-placeholder-heading"
+                    class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
+                  >
+                    Simule entrada e parcela
+                  </h2>
+                </section>
               }
 
               @if (item().avisosLegais?.length) {
@@ -991,16 +1012,14 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   </button>
                 </div>
 
-                <!-- Carrossel horizontal fluido no mobile; grade curada de 6 fotos no desktop -->
-                <div
-                  class="terraco-no-scrollbar -mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
-                >
+                <!-- Grade responsiva de miniaturas: 2 colunas no mobile, 3 no desktop -->
+                <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
                   @for (media of featuredGalleryImages(); track media.url; let i = $index) {
                     <button
                       type="button"
                       (click)="openLightbox(i)"
                       [attr.aria-label]="'Ampliar imagem ' + (i + 1) + ': ' + media.alt"
-                      class="group relative aspect-[4/3] w-[82vw] max-w-[320px] shrink-0 snap-start overflow-hidden rounded-[20px] bg-surface text-left cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 md:w-auto md:max-w-none"
+                      class="group relative aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-surface text-left cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
                     >
                       <img
                         [src]="media.url"
@@ -1147,7 +1166,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
         </div>
       </section>
 
-      @defer (on viewport; prefetch on idle) {
+      @defer (on immediate; hydrate on viewport; hydrate on interaction; prefetch on idle) {
         <app-next-journey
           heading="Continue sua pesquisa"
           subtitle="Explore o guia do bairro, compare outros empreendimentos ou filtre pelo seu momento."
@@ -1155,7 +1174,19 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
           [destinations]="nextDestinations()"
         />
       } @placeholder {
-        <div aria-hidden="true" class="min-h-[260px] border-t border-border-subtle bg-canvas"></div>
+        <section
+          aria-labelledby="launch-next-journey-placeholder-heading"
+          class="min-h-[260px] border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-24"
+        >
+          <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <h2
+              id="launch-next-journey-placeholder-heading"
+              class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
+            >
+              Continue sua pesquisa
+            </h2>
+          </div>
+        </section>
       }
 
       @defer (when lightboxOpen()) {
@@ -1173,6 +1204,7 @@ export class PrimeViewLandingComponent {
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly anchorNavigation = inject(AnchorNavigationService);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly utmService = inject(UtmService);
@@ -1602,21 +1634,19 @@ export class PrimeViewLandingComponent {
     this.ignoreScrollSpyUntil = now() + SCROLL_SETTLE_MAX_WAIT_MS;
 
     const win = this.document.defaultView;
-    const reducedMotion = Boolean(win?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
-    const scrollToTarget = (smooth: boolean): number => {
-      const freshTarget = this.getTrackedSectionElement(sectionId);
-      if (!freshTarget || !win) return DEFAULT_STICKY_SCROLL_OFFSET_PX;
+    const scrollToTarget = (smooth: boolean, focus: boolean): number => {
       const stickyOffset = this.getStickyScrollOffset();
-      const top = freshTarget.getBoundingClientRect().top + win.scrollY - stickyOffset;
-      win.scrollTo({
-        top: Math.max(0, top),
-        behavior: smooth && !reducedMotion ? 'smooth' : 'auto',
+      this.anchorNavigation.scrollToAnchor(sectionId, {
+        root: this.landingRoot()?.nativeElement,
+        offsetPx: stickyOffset,
+        behavior: smooth ? undefined : 'auto',
+        focus,
       });
       return stickyOffset;
     };
 
-    scrollToTarget(true);
+    scrollToTarget(true, true);
     this.clearPendingScrollAlignment();
 
     if (!win) {
@@ -1680,7 +1710,7 @@ export class PrimeViewLandingComponent {
         const currentTop = freshTarget.getBoundingClientRect().top;
         if (Math.abs(currentTop - stickyOffset) > SCROLL_ALIGN_TOLERANCE_PX) {
           this.ignoreScrollSpyUntil = now() + 80;
-          scrollToTarget(false);
+          scrollToTarget(false, false);
         } else {
           this.ignoreScrollSpyUntil = 0;
         }
@@ -1726,10 +1756,12 @@ export class PrimeViewLandingComponent {
     const navRect = navEl.getBoundingClientRect();
     const win = this.document.defaultView;
     const stickyWrapper = navEl.parentElement;
-    const computedStickyTop =
-      stickyWrapper && win
-        ? Number.parseFloat(win.getComputedStyle(stickyWrapper).top)
-        : Number.NaN;
+    const stickyStyle = stickyWrapper && win ? win.getComputedStyle(stickyWrapper) : null;
+    if (stickyStyle?.position === 'static') {
+      return DEFAULT_STICKY_SCROLL_OFFSET_PX;
+    }
+
+    const computedStickyTop = stickyStyle ? Number.parseFloat(stickyStyle.top) : Number.NaN;
 
     let stickyBottom = navRect.bottom;
     if (Number.isFinite(computedStickyTop) && navRect.height > 0) {

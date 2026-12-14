@@ -28,6 +28,7 @@ const MAX_INLINE_MATCHES = 3;
 @Component({
   selector: 'app-guided-discovery',
   imports: [RouterLink, SectionHandoffComponent],
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section

@@ -7,6 +7,7 @@ import {
 import compression from 'compression';
 import express from 'express';
 import { join } from 'node:path';
+import { SITE_URL } from './app/core/site.config';
 import { generateSitemapXml } from './app/core/sitemap';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
@@ -24,19 +25,68 @@ export const CONTENT_SECURITY_POLICY = [
   "form-action 'self'",
 ].join('; ');
 
+const ERROR_CONTENT_SECURITY_POLICY =
+  "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+
+const STRICT_TRANSPORT_SECURITY = 'max-age=31536000; includeSubDomains';
+
+const BASE_SECURITY_HEADERS: readonly (readonly [string, string])[] = [
+  ['X-Content-Type-Options', 'nosniff'],
+  ['X-Frame-Options', 'DENY'],
+  ['Referrer-Policy', 'strict-origin-when-cross-origin'],
+  ['Permissions-Policy', 'camera=(), microphone=(), geolocation=()'],
+];
+
+interface SecurityHeaderOptions {
+  overwrite?: boolean;
+  contentSecurityPolicy?: string;
+}
+
+function isSecureRequest(req: express.Request): boolean {
+  if (req.secure) {
+    return true;
+  }
+  const forwardedProto = req.headers['x-forwarded-proto'];
+  if (Array.isArray(forwardedProto)) {
+    return forwardedProto[0]?.split(',')[0]?.trim().toLowerCase() === 'https';
+  }
+  return forwardedProto?.split(',')[0]?.trim().toLowerCase() === 'https';
+}
+
+function applySecurityHeaders(
+  target: express.Response | Headers,
+  req: express.Request,
+  options: SecurityHeaderOptions = {},
+): void {
+  const { overwrite = true, contentSecurityPolicy = CONTENT_SECURITY_POLICY } = options;
+
+  const setHeader = (name: string, value: string): void => {
+    if (target instanceof Headers) {
+      if (overwrite || !target.has(name)) {
+        target.set(name, value);
+      }
+      return;
+    }
+    if (overwrite || !target.hasHeader?.(name)) {
+      target.setHeader(name, value);
+    }
+  };
+
+  for (const [name, value] of BASE_SECURITY_HEADERS) {
+    setHeader(name, value);
+  }
+  setHeader('Content-Security-Policy', contentSecurityPolicy);
+  if (isSecureRequest(req)) {
+    setHeader('Strict-Transport-Security', STRICT_TRANSPORT_SECURITY);
+  }
+}
+
 const app = express();
 app.disable('x-powered-by');
 app.use(compression());
 
 app.use((req, res, next) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
-  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  }
+  applySecurityHeaders(res, req);
   next();
 });
 const BASE_ALLOWED_HOSTS: readonly string[] = [
@@ -78,12 +128,6 @@ const angularApp = new AngularNodeAppEngine({
   allowedHosts: resolveAllowedHosts(),
   trustProxyHeaders: TRUSTED_PROXY_HEADERS,
 });
-
-const SITE_URL = (
-  process.env['NEXT_PUBLIC_SITE_URL'] ??
-  process.env['SITE_URL'] ??
-  'https://meuterraco.com.br'
-).replace(/\/+$/, '');
 
 const SSR_HTML_CACHE_CONTROL = 'public, max-age=0, s-maxage=300, stale-while-revalidate=60';
 const SSR_NOT_FOUND_CACHE_CONTROL = 'public, max-age=60, s-maxage=300';
@@ -155,8 +199,6 @@ const HASHED_ASSET_PATTERN = /-[A-Za-z0-9_-]{8}\.(?:js|css|woff2|svg|png|jpe?g|w
  * Content-hashed bundles receive immutable 1-year caching; unhashed public
  * assets (images, icons) use shorter TTL with CDN stale-while-revalidate.
  */
-const IMMUTABLE_IMAGE_PATTERN = /\.(?:png|jpe?g|webp|avif|svg|ico)$/i;
-
 app.use(
   express.static(browserDistFolder, {
     index: false,
@@ -164,16 +206,8 @@ app.use(
     setHeaders: (res, filePath) => {
       if (HASHED_ASSET_PATTERN.test(filePath)) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      } else if (IMMUTABLE_IMAGE_PATTERN.test(filePath)) {
-        res.setHeader(
-          'Cache-Control',
-          'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
-        );
       } else {
-        res.setHeader(
-          'Cache-Control',
-          'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
-        );
+        res.setHeader('Cache-Control', SEO_STATIC_CACHE_CONTROL);
       }
     },
   }),
@@ -204,24 +238,7 @@ app.use((req, res, next) => {
       }
 
       // Security headers for all responses
-      if (!headers.has('X-Content-Type-Options')) {
-        headers.set('X-Content-Type-Options', 'nosniff');
-      }
-      if (!headers.has('X-Frame-Options')) {
-        headers.set('X-Frame-Options', 'DENY');
-      }
-      if (!headers.has('Referrer-Policy')) {
-        headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-      }
-      if (!headers.has('Permissions-Policy')) {
-        headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-      }
-      if (!headers.has('Strict-Transport-Security') && req.secure) {
-        headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-      }
-      if (!headers.has('Content-Security-Policy')) {
-        headers.set('Content-Security-Policy', CONTENT_SECURITY_POLICY);
-      }
+      applySecurityHeaders(headers, req, { overwrite: false });
       const cachedResponse = new Response(response.body, {
         status: response.status,
         statusText: response.statusText,
@@ -414,17 +431,7 @@ export const ssrErrorHandler: express.ErrorRequestHandler = (err, req, res, next
   console.error('[SSR Error]', req.method, req.originalUrl, err);
 
   res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  res.setHeader(
-    'Content-Security-Policy',
-    "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
-  );
-  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  }
+  applySecurityHeaders(res, req, { contentSecurityPolicy: ERROR_CONTENT_SECURITY_POLICY });
 
   const isNonHtmlRoute = /\.(?:xml|json|txt)$/i.test(req.path);
   const acceptsHtml = !isNonHtmlRoute && req.accepts(['html', 'json', 'text']) === 'html';
