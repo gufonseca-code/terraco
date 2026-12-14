@@ -131,6 +131,9 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      - name: Verify Firebase Storage security rules
+        run: npx -y firebase-tools@15.38.1 emulators:exec --only storage --project terraco-a5ff7 "npm run test:storage-rules"
+
   e2e:
     name: E2E
     runs-on: ubuntu-latest
