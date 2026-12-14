@@ -6,6 +6,7 @@ import {
   resolveCanonicalTipologiaFilter,
 } from './filter-taxonomy';
 import {
+  buildExpiredTableWhatsAppMessage,
   buildWhatsAppUrl,
   filterLancamentos,
   formatCurrencyBRL,
@@ -20,6 +21,7 @@ import {
   parseTableValidityFromObservacao,
   QUICK_NEIGHBORHOODS,
   rankLancamentosByObjetivo,
+  resolveExpiredTableInfo,
   scoreLancamentoForObjetivo,
   WHATSAPP_NUMBER,
 } from './lancamentos.data';
@@ -261,6 +263,78 @@ describe('lancamentos.data helpers', () => {
 
       expect(normalized.fluxoDireto?.tabelaReferencia).toBe('Tabela nº 03/2026');
       expect(normalized.fluxoDireto?.tabelaValidaAte).toBe('2026-11-30');
+    });
+
+    it('resolves expired table info for expired, current-day, future, missing, and observacao-fallback dates', () => {
+      const upsideSquare = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+      const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+
+      // Expired: 2026-12-01 in Sao Paulo vs tabelaValidaAte 2026-11-30
+      expect(resolveExpiredTableInfo(upsideSquare, new Date('2026-12-01T12:00:00Z'))).toEqual({
+        label: 'Tabela nº 03/2026',
+        validUntilIso: '2026-11-30',
+        formattedDate: '30/11/2026',
+      });
+
+      // Current-day boundary in Sao Paulo (2026-12-01T01:30:00Z is still 2026-11-30 in America/Sao_Paulo)
+      expect(resolveExpiredTableInfo(upsideSquare, new Date('2026-12-01T01:30:00Z'))).toBeNull();
+
+      // Future date
+      expect(resolveExpiredTableInfo(primeView, new Date('2026-12-14T12:00:00Z'))).toBeNull();
+
+      // Missing fluxoDireto or missing dates
+      expect(resolveExpiredTableInfo(null, new Date('2026-12-14T12:00:00Z'))).toBeNull();
+      expect(
+        resolveExpiredTableInfo({ fluxoDireto: undefined }, new Date('2026-12-14T12:00:00Z')),
+      ).toBeNull();
+      expect(
+        resolveExpiredTableInfo(
+          {
+            fluxoDireto: {
+              ...upsideSquare.fluxoDireto!,
+              tabelaReferencia: undefined,
+              tabelaValidaAte: undefined,
+              observacao: 'Sem data de validade informada.',
+            },
+          },
+          new Date('2026-12-14T12:00:00Z'),
+        ),
+      ).toBeNull();
+
+      // Fallback parsing from observacao when tabelaValidaAte is omitted or invalid
+      expect(
+        resolveExpiredTableInfo(
+          {
+            fluxoDireto: {
+              ...upsideSquare.fluxoDireto!,
+              tabelaReferencia: undefined,
+              tabelaValidaAte: 'invalid-date',
+              observacao: 'Condições da Tabela nº 02/2026 (válida até 15/10/2026).',
+            },
+          },
+          new Date('2026-12-14T12:00:00Z'),
+        ),
+      ).toEqual({
+        label: 'Tabela nº 02/2026',
+        validUntilIso: '2026-10-15',
+        formattedDate: '15/10/2026',
+      });
+    });
+
+    it('builds contextual WhatsApp messages for expired and non-expired tables', () => {
+      const target = { nome: 'Upside Square', bairro: 'Santa Efigênia' };
+      expect(
+        buildExpiredTableWhatsAppMessage(target, {
+          label: 'Tabela nº 03/2026',
+          validUntilIso: '2026-11-30',
+          formattedDate: '30/11/2026',
+        }),
+      ).toBe(
+        'Oi! Vi que a Tabela nº 03/2026 do Upside Square (Santa Efigênia) venceu em 30/11/2026. Gostaria de receber a tabela vigente atualizada.',
+      );
+      expect(buildExpiredTableWhatsAppMessage(target, null)).toBe(
+        'Oi! Gostaria de receber a tabela vigente atualizada do Upside Square (Santa Efigênia).',
+      );
     });
   });
 });

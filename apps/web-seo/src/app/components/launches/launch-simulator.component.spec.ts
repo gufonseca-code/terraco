@@ -371,6 +371,45 @@ describe('LaunchSimulatorComponent', () => {
         'Tabela nº 02/2026 vencida em 15/10/2026',
       );
     });
+
+    it('keeps the expiration banner visible when switching from Fluxo direto to Financiamento e FGTS', async () => {
+      fixture.componentRef.setInput('item', getLaunchBySlug('upside-square'));
+      await fixture.whenStable();
+
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="simulator-expired-table-banner"]'),
+      ).not.toBeNull();
+
+      const financingChip = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-mode-financing"]',
+      ) as HTMLButtonElement;
+      financingChip.click();
+      await fixture.whenStable();
+
+      expect(component.activeMode()).toBe('financing');
+      const banner = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-expired-table-banner"]',
+      ) as HTMLElement | null;
+      const whatsappLink = fixture.nativeElement.querySelector(
+        '[data-testid="simulator-expired-table-whatsapp"]',
+      ) as HTMLAnchorElement | null;
+
+      expect(banner).not.toBeNull();
+      expect(banner?.getAttribute('role')).toBe('status');
+      expect(normalizeWhitespace(banner?.textContent ?? '')).toContain(
+        'Tabela nº 03/2026 vencida em 30/11/2026',
+      );
+      expect(decodeWhatsAppMessage(whatsappLink?.href ?? '')).toContain('30/11/2026');
+
+      // Valid future launch in financing mode must not render banner
+      fixture.componentRef.setInput('item', getLaunchBySlug('prime-view'));
+      await fixture.whenStable();
+      component.setSimulatorMode('financing');
+      await fixture.whenStable();
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="simulator-expired-table-banner"]'),
+      ).toBeNull();
+    });
   });
 
   describe('accessible numeric inputs, slider aria-valuetext, and live regions', () => {
