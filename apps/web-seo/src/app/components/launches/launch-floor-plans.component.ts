@@ -47,6 +47,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
   selector: 'app-launch-floor-plans',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Listbox, Option, M3ButtonDirective, M3ChipDirective, ImageLightboxComponent],
+  host: { class: 'block' },
   styles: `
     .m3e-plan-item {
       border-radius: 20px;
@@ -81,7 +82,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
   `,
   template: `
     @if (hasPlans()) {
-      <section id="plantas" aria-labelledby="floor-plans-heading" class="scroll-mt-24">
+      <section aria-labelledby="floor-plans-heading">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div class="space-y-1.5">
             <h2
