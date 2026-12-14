@@ -4,9 +4,30 @@
  *
  * Keep synchronized with:
  * - `firestore.rules` (security validation)
- * - `apps/web-seo/src/app/core/lancamentos.data.ts` (Angular SSR vitrine)
+ * - `apps/web-seo/src/app/core/lancamentos.data.ts` (Angular SSR launch catalog)
+ * - `apps/web-seo/src/app/core/bairros.data.ts` (Angular SSR neighborhood guides)
  * - `scripts/migrate-launches-to-firestore.mjs` (seed/migration pipeline)
  */
+
+import type {
+  BairroFaqItem,
+  BairroGuide,
+  BairroMedia,
+} from '../apps/web-seo/src/app/core/bairros.data';
+import type {
+  Lancamento,
+  LaunchDocItem,
+  LaunchMediaItem,
+} from '../apps/web-seo/src/app/core/lancamentos.data';
+
+export type {
+  BairroFaqItem,
+  BairroGuide,
+  BairroMedia,
+  Lancamento,
+  LaunchDocItem,
+  LaunchMediaItem,
+};
 
 export const FIRESTORE_COLLECTIONS = {
   LAUNCHES: 'launches',
@@ -20,96 +41,18 @@ export const FREE_TIER_STORAGE_REGIONS = [
   'us-east1',
 ] as const;
 
-export interface LaunchMediaItem {
-  url: string;
-  alt: string;
-  width?: number;
-  height?: number;
-}
-
-export interface LaunchDocItem {
-  titulo: string;
-  url: string;
-}
-
 /**
  * Stored at `launches/{slug}` (document ID === `slug`).
  * Contains ONLY texts, numeric/boolean metadata, and public HTTPS/relative URLs.
  * Never store base64 data URIs or binary blobs in Firestore.
  */
-export interface LaunchDocument {
-  slug: string;
-  nome: string;
-  construtora?: string;
-  tagline: string;
-  bairro: string;
-  cidade: string;
-  uf: string;
-  endereco: string;
-  estrutura?: string;
-  projetos?: string;
-  registro?: string;
-  badge: string;
-  tags: string[];
-  quartos: string;
-  metragem: string;
-  tipologias: string;
-  vagas: string;
-  precoAPartirDe?: number;
-  entradaMinima?: number;
-  precoMetroQuadrado?: string;
-  entrega?: string;
-  resumo: string;
-  corCapa: 'moss' | 'ipe' | 'guava';
-  imagem: string;
-  imagemWidth: number;
-  imagemHeight: number;
-  imagemAlt: string;
-  diferenciais: string[];
-  pilares?: unknown[];
-  entorno?: unknown[];
-  condicoesEspeciais?: string[];
-  plantasObservacao?: string;
-  fluxoDireto?: unknown;
-  potencialLocacao?: unknown;
-  comparativoMercado?: unknown[];
-  comparativoObservacao?: string;
-  contextoBairro?: unknown;
-  avisosLegais?: string[];
-  whatsappMensagem: string;
-  galeria?: LaunchMediaItem[];
-  plantas?: unknown[];
-  bookUrl?: string;
-  plantasUrls?: LaunchDocItem[];
+export interface LaunchDocument extends Omit<Lancamento, 'published' | 'order' | 'updatedAt'> {
   published: boolean;
   order: number;
   updatedAt?: unknown;
 }
 
-export interface BairroDocument {
-  slug: string;
-  nome: string;
-  regiao: string;
-  cidade: string;
-  uf: string;
-  tituloSeo: string;
-  descricaoSeo: string;
-  resumo: string;
-  mobilidade: string;
-  servicos: string;
-  perfilImoveis: string;
-  matchBairros: string[];
-  nearbyBairros?: string[];
-  faqs: Array<{ pergunta: string; resposta: string }>;
-  media?: {
-    url: string;
-    alt: string;
-    width: number;
-    height: number;
-    caption: string;
-  };
-  published?: boolean;
-  order?: number;
+export interface BairroDocument extends Omit<BairroGuide, 'updatedAt'> {
   updatedAt?: unknown;
 }
 
