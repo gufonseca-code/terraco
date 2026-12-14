@@ -29,10 +29,14 @@ import {
   type LaunchNeighborhoodContext,
   type LaunchPilarGroup,
   type LaunchRentalStudy,
+  type LaunchSortOrder,
+  type PriceTierFilter,
   LANCAMENTOS,
   QUICK_NEIGHBORHOODS,
   filterLancamentos,
+  normalizeLaunchSortOrder,
   normalizeObjetivoFilter,
+  normalizePriceTierFilter,
 } from './lancamentos.data';
 
 export interface ServerLaunchesReader {
@@ -178,6 +182,8 @@ export class LancamentosService {
   readonly activeFilter = signal<string>('Todos');
   readonly tipologiaFilter = signal<string>('Todas');
   readonly objetivoFilter = signal<string | null>(null);
+  readonly priceRangeFilter = signal<PriceTierFilter>('all');
+  readonly sortOrder = signal<LaunchSortOrder>('relevancia');
 
   readonly quickNeighborhoods = computed<string[]>(() => {
     const items = this.lancamentos();
@@ -197,6 +203,8 @@ export class LancamentosService {
       this.tipologiaFilter(),
       this.objetivoFilter(),
       this.bairroFilter(),
+      this.priceRangeFilter(),
+      this.sortOrder(),
     ),
   );
 
@@ -318,6 +326,14 @@ export class LancamentosService {
 
   setObjetivoFilter(objetivo: string | null): void {
     this.objetivoFilter.set(normalizeObjetivoFilter(objetivo));
+  }
+
+  setPriceRangeFilter(priceTier: string | null | undefined): void {
+    this.priceRangeFilter.set(normalizePriceTierFilter(priceTier));
+  }
+
+  setSortOrder(order: string | null | undefined): void {
+    this.sortOrder.set(normalizeLaunchSortOrder(order));
   }
 
   getBySlug(slug: string): Lancamento | undefined {

@@ -20,6 +20,8 @@ import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
       [(value)]="query"
       (submitted)="navigateToSearch($event)"
       (neighborhoodSelected)="navigateToNeighborhood($event)"
+      (launchSelected)="navigateToLaunch($event)"
+      (guideSelected)="navigateToGuide($event)"
       (cleared)="query.set('')"
     />
   `,
@@ -46,5 +48,17 @@ export class HeroSearchFormComponent {
       ['/lancamentos'],
       trimmed ? { queryParams: { bairro: trimmed } } : undefined,
     );
+  }
+
+  navigateToLaunch(slug: string): void {
+    const trimmed = slug.trim();
+    if (!trimmed) return;
+    void this.router.navigate(['/lancamentos', trimmed]);
+  }
+
+  navigateToGuide(slug: string): void {
+    const trimmed = slug.trim();
+    if (!trimmed) return;
+    void this.router.navigate(['/bairros', trimmed]);
   }
 }
