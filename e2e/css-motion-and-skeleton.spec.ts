@@ -78,7 +78,7 @@ test.describe("CSS skeleton layers, motion tokens, and reduced-motion icon trans
     expect(tokenAndSkeletonState.scaleActiveChip).toBe("1");
 
     // 1. Mobile menu burger lines retain rotated X transform when expanded
-    const menuToggle = page.locator(".terraco-m3-menu-toggle, .terraco-nav-menu-trigger").first();
+    const menuToggle = page.locator(".terraco-nav-menu-trigger").first();
     await menuToggle.click();
     await expect(menuToggle).toHaveAttribute("aria-expanded", "true");
 
