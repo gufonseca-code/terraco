@@ -8,13 +8,11 @@ import {
 import {
   type ActivatedRouteSnapshot,
   type Params,
-  PreloadAllModules,
   type ViewTransitionInfo,
   provideRouter,
   withComponentInputBinding,
   withInMemoryScrolling,
   withNavigationErrorHandler,
-  withPreloading,
   withViewTransitions,
 } from '@angular/router';
 import {
@@ -95,7 +93,6 @@ export const appConfig: ApplicationConfig = {
         onViewTransitionCreated: handleViewTransitionCreated,
       }),
       withComponentInputBinding(),
-      withPreloading(PreloadAllModules),
       withInMemoryScrolling({
         anchorScrolling: 'enabled',
         scrollPositionRestoration: 'enabled',

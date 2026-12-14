@@ -1,11 +1,15 @@
+import { TestBed } from '@angular/core/testing';
 import {
   type ActivatedRouteSnapshot,
   type Params,
+  PreloadAllModules,
+  PreloadingStrategy,
+  Router,
   UrlSegment,
   type ViewTransitionInfo,
 } from '@angular/router';
 import { vi } from 'vitest';
-import { handleViewTransitionCreated, isFragmentOnlyTransition } from './app.config';
+import { appConfig, handleViewTransitionCreated, isFragmentOnlyTransition } from './app.config';
 
 function makeSnapshot(options: {
   pathSegments?: readonly string[];
@@ -109,5 +113,24 @@ describe('app.config view transition fragment handling', () => {
     expect(isFragmentOnlyTransition(from, to)).toBe(false);
     handleViewTransitionCreated({ transition, from, to } as ViewTransitionInfo);
     expect(transition.skipTransition).not.toHaveBeenCalled();
+  });
+});
+
+describe('appConfig router preloading strategy', () => {
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+  });
+
+  it('does not register PreloadAllModules as the router PreloadingStrategy', () => {
+    TestBed.configureTestingModule({
+      providers: appConfig.providers,
+    });
+
+    const router = TestBed.inject(Router);
+    const strategy = TestBed.inject(PreloadingStrategy, null);
+
+    expect(router).toBeTruthy();
+    expect(strategy).not.toBeInstanceOf(PreloadAllModules);
+    expect(strategy).toBeNull();
   });
 });
