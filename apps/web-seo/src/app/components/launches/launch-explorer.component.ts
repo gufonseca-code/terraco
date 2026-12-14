@@ -20,7 +20,7 @@ import {
   LAUNCH_SORT_OPTIONS,
   LancamentosService,
   BairrosService,
-  type BairroGuide,
+  type BairroListSummary,
   type LaunchSortOrder,
   OBJETIVO_OPTIONS,
   PRICE_TIER_OPTIONS,
@@ -48,7 +48,7 @@ import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 function resolveKnownNeighborhood(
   term: string,
   quickNeighborhoods: readonly string[],
-  bairros: readonly BairroGuide[],
+  bairros: readonly BairroListSummary[],
 ): string | null {
   const normalized = normalizeSearchText(term);
   if (!normalized || normalized === 'todos') {
@@ -870,14 +870,14 @@ export class LaunchExplorerComponent {
     return this.utmService.buildWhatsAppUrl(message);
   });
 
-  readonly matchedBairroGuide = computed<BairroGuide | null>(() => {
+  readonly matchedBairroGuide = computed<BairroListSummary | null>(() => {
     const candidates = [this.hasActiveNeighborhood() ? this.bairroFilter() : '', this.searchQuery()]
       .map((value) => normalizeSearchText(value))
       .filter((value) => value.length > 0 && value !== 'todos');
 
     for (const candidate of candidates) {
       const normalizedCandidate = candidate.replace(/-/g, ' ');
-      const match = this.bairrosService.bairros().find((bairro: BairroGuide) => {
+      const match = this.bairrosService.bairros().find((bairro: BairroListSummary) => {
         const nome = normalizeSearchText(bairro.nome);
         const slug = normalizeSearchText(bairro.slug);
         return (

@@ -20,9 +20,9 @@ import {
   NextJourneyComponent,
 } from '../components/shared/next-journey.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
-import { type BairroGuide, type BairroMedia } from '../core/bairros.data';
+import { type BairroListSummary, type BairroMedia } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
-import { type Lancamento } from '../core/lancamentos.data';
+import { type LancamentoListSummary } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
@@ -35,7 +35,7 @@ interface BairroFilterOption {
 }
 
 interface BairroIndexRow {
-  readonly bairro: BairroGuide;
+  readonly bairro: BairroListSummary;
   readonly launchCount: number;
   readonly isNearbyOnly: boolean;
   readonly searchQuery: string;
@@ -104,9 +104,9 @@ const BAIRROS_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
 ];
 
 function resolveBairroMedia(
-  bairro: BairroGuide,
-  directMatches: readonly Lancamento[],
-  nearbyMatches: readonly Lancamento[],
+  bairro: BairroListSummary,
+  directMatches: readonly LancamentoListSummary[],
+  nearbyMatches: readonly LancamentoListSummary[],
 ): BairroMedia | null {
   if (bairro.media?.url) {
     return bairro.media;
@@ -115,20 +115,6 @@ function resolveBairroMedia(
   const reference = directMatches[0] ?? nearbyMatches[0];
   if (!reference) {
     return null;
-  }
-
-  const landscapeGallery = reference.galeria?.find(
-    (item): item is typeof item & { width: number; height: number } =>
-      typeof item.width === 'number' && typeof item.height === 'number' && item.width > item.height,
-  );
-  if (landscapeGallery) {
-    return {
-      url: landscapeGallery.url,
-      alt: landscapeGallery.alt,
-      width: landscapeGallery.width,
-      height: landscapeGallery.height,
-      caption: `${reference.nome} · ${reference.bairro}`,
-    };
   }
 
   return {
@@ -141,7 +127,7 @@ function resolveBairroMedia(
 }
 
 function buildBairroCardAccessibility(
-  bairro: BairroGuide,
+  bairro: BairroListSummary,
   media: BairroMedia | null,
 ): { readonly cardCaption: string | null; readonly cardAriaLabel: string } {
   const rawCaption = media ? (media.caption ?? '') : `Pré-lançamento em curadoria · ${bairro.nome}`;

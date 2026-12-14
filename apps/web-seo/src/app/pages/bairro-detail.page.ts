@@ -23,9 +23,9 @@ import {
 } from '../components/shared/next-journey.component';
 import { SectionHandoffComponent } from '../components/shared/section-handoff.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
-import { type BairroGuide } from '../core/bairros.data';
+import { type BairroListSummary } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
-import { type Lancamento } from '../core/lancamentos.data';
+import { type LancamentoListSummary } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
@@ -606,7 +606,7 @@ export class BairroDetailPageComponent {
     ];
   });
 
-  readonly matchingLaunches = computed<Lancamento[]>(() => {
+  readonly matchingLaunches = computed<LancamentoListSummary[]>(() => {
     const current = this.bairro();
     if (!current) {
       return [];
@@ -617,7 +617,7 @@ export class BairroDetailPageComponent {
       .filter((launch) => allowed.has(normalizeSearchText(launch.bairro)));
   });
 
-  readonly nearbyLaunches = computed<Lancamento[]>(() => {
+  readonly nearbyLaunches = computed<LancamentoListSummary[]>(() => {
     const current = this.bairro();
     if (!current?.nearbyBairros?.length) {
       return [];
@@ -650,7 +650,7 @@ export class BairroDetailPageComponent {
     return null;
   });
 
-  readonly otherBairros = computed<BairroGuide[]>(() => {
+  readonly otherBairros = computed<BairroListSummary[]>(() => {
     const current = this.bairro();
     return this.bairrosService.bairros().filter((item) => item.slug !== current?.slug);
   });
