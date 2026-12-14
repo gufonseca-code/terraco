@@ -561,19 +561,33 @@ export class M3SearchBarComponent {
       return;
     }
 
-    if (!open || options.length === 0) {
+    if (options.length === 0) {
       return;
     }
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
+      if (!open) {
+        this.isDismissed.set(false);
+        this.activeIndex.set(0);
+        return;
+      }
       this.activeIndex.update((idx) => (idx + 1) % options.length);
       return;
     }
 
     if (event.key === 'ArrowUp') {
       event.preventDefault();
+      if (!open) {
+        this.isDismissed.set(false);
+        this.activeIndex.set(options.length - 1);
+        return;
+      }
       this.activeIndex.update((idx) => (idx <= 0 ? options.length - 1 : idx - 1));
+      return;
+    }
+
+    if (!open) {
       return;
     }
 

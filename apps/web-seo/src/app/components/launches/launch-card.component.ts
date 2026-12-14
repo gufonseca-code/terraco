@@ -185,6 +185,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
         <div class="mt-auto pt-1">
           <a
             [routerLink]="['/lancamentos', item.slug]"
+            [attr.aria-label]="'Conhecer lançamento ' + item.nome"
             class="terraco-link-editorial inline-flex min-h-[40px] w-fit items-center gap-1.5 text-[13px] font-medium leading-[1.35] text-brand hover:text-brand-hover focus-visible:text-brand-hover"
           >
             <span>Conhecer lançamento</span>

@@ -192,7 +192,7 @@ test.describe("Instant navigation", () => {
     await page.goto("/lancamentos", { waitUntil: "networkidle" });
     const link = page
       .getByRole("link", {
-        name: "Conhecer lançamento",
+        name: "Conhecer lançamento Prime View",
         exact: true,
       })
       .first();
