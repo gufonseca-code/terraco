@@ -206,4 +206,35 @@ describe('global CSS skeleton layers, motion tokens, and reduced-motion icon tra
       expect(hasTransformNone).toBe(true);
     }
   });
+
+  it('defines shared reflow and fluid text primitives in @layer components', () => {
+    const componentLayerRules = new Map<string, Rule>();
+
+    stylesRoot.each((node) => {
+      if (node.type === 'atrule' && node.name === 'layer' && node.params.trim() === 'components') {
+        node.walkRules((rule) => {
+          if (rule.parent?.type === 'atrule' && rule.parent.name === 'layer') {
+            componentLayerRules.set(rule.selector, rule);
+          }
+        });
+      }
+    });
+
+    const barRule = componentLayerRules.get('.terraco-reflow-bar');
+    const chipsRule = componentLayerRules.get('.terraco-reflow-chips');
+    const gridRule = componentLayerRules.get('.terraco-reflow-grid');
+    const wrapTextRule = componentLayerRules.get('.terraco-wrap-text');
+
+    expect(barRule).toBeDefined();
+    expect(chipsRule).toBeDefined();
+    expect(gridRule).toBeDefined();
+    expect(wrapTextRule).toBeDefined();
+
+    expect(getDeclarations(barRule!).get('flex-wrap')?.value).toBe('wrap');
+    expect(getDeclarations(chipsRule!).get('flex-wrap')?.value).toBe('wrap');
+    expect(getDeclarations(gridRule!).get('display')?.value).toBe('grid');
+    expect(getDeclarations(wrapTextRule!).get('white-space')?.value).toBe('normal');
+    expect(getDeclarations(wrapTextRule!).get('overflow-wrap')?.value).toBe('anywhere');
+    expect(getDeclarations(wrapTextRule!).get('min-width')?.value).toBe('0');
+  });
 });

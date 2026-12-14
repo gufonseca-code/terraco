@@ -345,14 +345,12 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
         </div>
       </section>
 
-      <!-- M3E Pill Bar sticky no escopo da página -->
-      <div
-        class="sticky top-[72px] z-20 mx-auto w-full max-w-7xl px-4 sm:top-[76px] sm:px-6 lg:px-8"
-      >
+      <!-- M3E Pill Bar em fluxo no mobile e sticky a partir de md -->
+      <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 md:sticky md:top-[76px] md:z-20 lg:px-8">
         <nav
           #sectionNav
           aria-label="Seções do empreendimento"
-          class="terraco-no-scrollbar flex items-center gap-1.5 overflow-x-auto rounded-pill border border-border-subtle bg-elevated/95 p-1.5 shadow-chip backdrop-blur-md"
+          class="terraco-reflow-bar justify-center gap-1.5 rounded-2xl border border-border-subtle bg-elevated/95 p-2 shadow-chip backdrop-blur-md md:justify-start md:rounded-pill md:p-1.5"
         >
           <a
             #sectionNavLink
@@ -363,7 +361,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
             [active]="activeSection() === 'sobre'"
             (click)="scrollToSection($event, 'sobre')"
             [attr.aria-current]="activeSection() === 'sobre' ? 'true' : null"
-            class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+            class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
           >
             Sobre
           </a>
@@ -377,7 +375,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'pilares'"
               (click)="scrollToSection($event, 'pilares')"
               [attr.aria-current]="activeSection() === 'pilares' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Estrutura &amp; Lazer
             </a>
@@ -392,7 +390,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'entorno'"
               (click)="scrollToSection($event, 'entorno')"
               [attr.aria-current]="activeSection() === 'entorno' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Entorno
             </a>
@@ -407,7 +405,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'plantas'"
               (click)="scrollToSection($event, 'plantas')"
               [attr.aria-current]="activeSection() === 'plantas' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Plantas
             </a>
@@ -421,7 +419,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
             [active]="activeSection() === 'condicoes'"
             (click)="scrollToSection($event, 'condicoes')"
             [attr.aria-current]="activeSection() === 'condicoes' ? 'true' : null"
-            class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+            class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
           >
             {{ hasPrice() ? 'Simulador' : 'Tabela' }}
           </a>
@@ -435,7 +433,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'galeria'"
               (click)="scrollToSection($event, 'galeria')"
               [attr.aria-current]="activeSection() === 'galeria' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Galeria
             </a>
@@ -450,7 +448,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'outros-lancamentos'"
               (click)="scrollToSection($event, 'outros-lancamentos')"
               [attr.aria-current]="activeSection() === 'outros-lancamentos' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Comparar em BH
             </a>
@@ -1014,16 +1012,14 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   </button>
                 </div>
 
-                <!-- Carrossel horizontal fluido no mobile; grade curada de 6 fotos no desktop -->
-                <div
-                  class="terraco-no-scrollbar -mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
-                >
+                <!-- Grade responsiva de miniaturas: 2 colunas no mobile, 3 no desktop -->
+                <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
                   @for (media of featuredGalleryImages(); track media.url; let i = $index) {
                     <button
                       type="button"
                       (click)="openLightbox(i)"
                       [attr.aria-label]="'Ampliar imagem ' + (i + 1) + ': ' + media.alt"
-                      class="group relative aspect-[4/3] w-[82vw] max-w-[320px] shrink-0 snap-start overflow-hidden rounded-[20px] bg-surface text-left cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 md:w-auto md:max-w-none"
+                      class="group relative aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-surface text-left cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
                     >
                       <img
                         [src]="media.url"
@@ -1760,10 +1756,12 @@ export class PrimeViewLandingComponent {
     const navRect = navEl.getBoundingClientRect();
     const win = this.document.defaultView;
     const stickyWrapper = navEl.parentElement;
-    const computedStickyTop =
-      stickyWrapper && win
-        ? Number.parseFloat(win.getComputedStyle(stickyWrapper).top)
-        : Number.NaN;
+    const stickyStyle = stickyWrapper && win ? win.getComputedStyle(stickyWrapper) : null;
+    if (stickyStyle?.position === 'static') {
+      return DEFAULT_STICKY_SCROLL_OFFSET_PX;
+    }
+
+    const computedStickyTop = stickyStyle ? Number.parseFloat(stickyStyle.top) : Number.NaN;
 
     let stickyBottom = navRect.bottom;
     if (Number.isFinite(computedStickyTop) && navRect.height > 0) {

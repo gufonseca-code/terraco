@@ -43,7 +43,7 @@ export const UNDO_CLEAR_WINDOW_MS = 6000;
         [attr.data-consent-offset]="isConsentBannerOpen() ? 'true' : null"
         animate.enter="terraco-toolbar-enter"
         animate.leave="terraco-toolbar-leave"
-        class="fixed left-1/2 z-40 flex min-h-[56px] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded-pill border border-border-subtle bg-elevated/95 px-3.5 py-2 shadow-floating backdrop-blur-md transition-[bottom,opacity] duration-200 motion-reduce:transition-none sm:gap-3 sm:px-4"
+        class="terraco-reflow-bar fixed left-1/2 z-40 min-h-[56px] w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 justify-center gap-2.5 rounded-2xl border border-border-subtle bg-elevated/95 px-3.5 py-2 shadow-floating backdrop-blur-md transition-[bottom,opacity] duration-200 motion-reduce:transition-none sm:justify-between sm:gap-3 sm:rounded-pill sm:px-4"
         [class]="trayPositionClasses()"
         [class.invisible]="isOpen()"
         [class.opacity-0]="isOpen()"
@@ -54,9 +54,9 @@ export const UNDO_CLEAR_WINDOW_MS = 6000;
             data-testid="favorites-undo-status"
             role="status"
             aria-live="polite"
-            class="flex items-center gap-2 pl-0.5 text-sm font-normal text-ink"
+            class="flex min-w-0 items-center gap-2 pl-0.5 text-sm font-normal text-ink"
           >
-            <span class="whitespace-nowrap">Lista limpa</span>
+            <span class="terraco-wrap-text">Lista limpa</span>
           </div>
 
           <button
@@ -67,7 +67,7 @@ export const UNDO_CLEAR_WINDOW_MS = 6000;
             Desfazer
           </button>
         } @else {
-          <div class="flex items-center gap-2 pl-0.5 text-sm font-normal text-ink">
+          <div class="flex min-w-0 items-center gap-2 pl-0.5 text-sm font-normal text-ink">
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
@@ -78,7 +78,7 @@ export const UNDO_CLEAR_WINDOW_MS = 6000;
                 d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
               />
             </svg>
-            <span class="whitespace-nowrap tabular-nums">
+            <span class="terraco-wrap-text tabular-nums">
               @if (savedCount() === 1) {
                 1 lançamento salvo
               } @else {
@@ -101,23 +101,25 @@ export const UNDO_CLEAR_WINDOW_MS = 6000;
             }
           </div>
 
-          <button
-            #openTrigger
-            type="button"
-            (click)="open()"
-            class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
-          >
-            {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
-          </button>
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button
+              #openTrigger
+              type="button"
+              (click)="open()"
+              class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium text-ink-inverse hover:bg-brand-hover"
+            >
+              {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
+            </button>
 
-          <button
-            type="button"
-            (click)="clearAll()"
-            aria-label="Limpar lançamentos salvos"
-            class="terraco-btn inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-muted hover:bg-surface hover:text-ink"
-          >
-            Limpar
-          </button>
+            <button
+              type="button"
+              (click)="clearAll()"
+              aria-label="Limpar lançamentos salvos"
+              class="terraco-btn inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+            >
+              Limpar
+            </button>
+          </div>
         }
       </aside>
     }
