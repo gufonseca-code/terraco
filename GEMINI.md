@@ -27,6 +27,7 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
   - All rules & indexes (requires Java): `npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:rules"`
   - E2E (CI-equivalent with Firestore emulator, requires Java): `npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run firestore:seed:emulator && npm run test:e2e"`
   - E2E (local debugging fallback without emulator seeding): `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
+  - E2E (reuse existing build): `PLAYWRIGHT_SKIP_BUILD=1 PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1` (fails fast if `apps/web-seo/dist/web-seo/server/server.mjs` is missing)
   - Lighthouse CI (PR-blocking, after `npm run build`): `npx -y @lhci/cli@0.14.0 autorun`
 - For UI, SVG, or navigation changes, verify the rendered result (via Playwright/browser/screenshots) rather than relying only on build output.
 - When switching major phases or opening parallel workstreams, write a short handoff note with verified decisions and file paths instead of relying on mid-session compaction.
