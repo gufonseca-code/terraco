@@ -92,6 +92,9 @@ npx tsc -p apps/web-seo/tsconfig.app.json --noEmit
 # Build production browser + SSR + prerendered bundles (apps/web-seo/dist/web-seo/)
 npm run build
 
+# Verify all prerendered public routes exist and are non-empty
+npm run verify:prerender
+
 # Start production Angular SSR Express server on a custom port
 npm run start -- --port 3105
 
