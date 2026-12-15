@@ -127,11 +127,11 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
       <!-- Primeira dobra limpa e protagonista sobre #FAF8F4 -->
       <section
         aria-labelledby="launch-heading"
-        class="bg-canvas pt-3 pb-6 sm:pt-7 sm:pb-10 lg:pt-10 lg:pb-12"
+        class="bg-canvas pt-2 pb-6 sm:pt-7 sm:pb-10 lg:pt-10 lg:pb-12"
       >
         <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div
-            class="terraco-reveal mb-2.5 flex flex-wrap items-center justify-between gap-3 sm:mb-5"
+            class="terraco-reveal mb-1.5 flex flex-wrap items-center justify-between gap-3 sm:mb-5"
           >
             <nav aria-label="Navegação estrutural">
               <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
@@ -167,7 +167,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
           </div>
 
           <div
-            class="terraco-reveal-delay grid gap-3.5 sm:gap-7 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-12"
+            class="terraco-reveal-delay grid gap-2.5 sm:gap-7 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-12"
           >
             <!-- Mosaico fotográfico protagonista -->
             <div class="lg:col-span-7">
@@ -1241,8 +1241,13 @@ export class PrimeViewLandingComponent {
   );
 
   readonly hasPrice = computed(() => {
-    const price = this.item().precoAPartirDe;
-    return typeof price === 'number' && price > 0;
+    const current = this.item();
+    const price = current.precoAPartirDe;
+    const directFlowPrice = current.fluxoDireto?.valorPadrao;
+    return (
+      (typeof price === 'number' && price > 0) ||
+      (typeof directFlowPrice === 'number' && directFlowPrice > 0)
+    );
   });
 
   readonly formattedPrice = computed<string | null>(() => {

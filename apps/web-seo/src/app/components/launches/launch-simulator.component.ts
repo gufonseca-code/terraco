@@ -61,7 +61,7 @@ function parseCurrencyInputValue(raw: string): number | null {
 }
 
 function resolveInitialPropertyValue(item: Lancamento): number {
-  const price = item.precoAPartirDe;
+  const price = item.precoAPartirDe ?? item.fluxoDireto?.valorPadrao;
   if (typeof price === 'number' && Number.isFinite(price) && price > 0) {
     return Math.min(MAX_PROPERTY_VALUE, Math.max(MIN_PROPERTY_VALUE, price));
   }

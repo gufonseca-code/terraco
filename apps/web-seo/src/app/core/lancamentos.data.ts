@@ -1506,7 +1506,6 @@ export const LANCAMENTOS: Lancamento[] = [
     metragem: '28,11 a ~29 m²',
     tipologias: 'Studio (5 layouts ilustrativos)',
     vagas: '12 carro e 18 moto (opcionais)',
-    precoAPartirDe: 298000,
     entradaMinima: 89400,
     precoMetroQuadrado: 'R$ 10.456/m²',
     precoObservacao: 'Valor de referência do book. Sujeito a alteração',
