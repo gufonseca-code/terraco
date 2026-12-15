@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "npm --prefix apps/web-seo run dev",
     "build": "npm --prefix apps/web-seo run build",
+    "verify:prerender": "node scripts/verify-prerender-routes.mjs",
     "start": "node apps/web-seo/dist/web-seo/server/server.mjs",
     "lint": "npm --prefix apps/web-seo run lint",
     "format": "npm --prefix apps/web-seo run format",
