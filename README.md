@@ -79,12 +79,17 @@ All public discovery routes are configured in `apps/web-seo/src/app/app.routes.s
 Run all commands from the monorepo root:
 
 ```bash
-# Install dependencies
+# Install dependencies (automatically activates Husky pre-commit hooks via `prepare`)
 npm install
 npm --prefix apps/web-seo install
 
 # Start Angular development server (http://localhost:4200)
 npm run dev
+
+# Static quality checks (also triggered automatically on staged files via pre-commit hook)
+npm run lint
+npm run format:check
+npm run firestore:seed:dry-run
 
 # Typecheck Angular app
 npx tsc -p apps/web-seo/tsconfig.app.json --noEmit
@@ -98,3 +103,12 @@ npm run start -- --port 3105
 # Run the Playwright Instant Navigation & SSR E2E suite
 PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
 ```
+
+### Pre-Commit Hooks (Husky & `lint-staged`)
+
+Running `npm install` at the repository root configures Git hooks via Husky (`.husky/pre-commit`). Before each commit, `lint-staged` runs strict checks on staged files only:
+
+- **ESLint** (`apps/web-seo/eslint.config.mjs`) on staged `apps/web-seo/src/**/*.{ts,html}` files.
+- **Prettier check** (`.prettierrc`) on staged `apps/web-seo/src/**/*.{ts,html,css}` files.
+- **Catalog seed dry-run** (`npm run firestore:seed:dry-run`) when staged files include `apps/web-seo/src/app/core/lancamentos.data.ts`, `apps/web-seo/src/app/core/bairros.data.ts`, or the Firestore catalog loader/seed scripts.
+
