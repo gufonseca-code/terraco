@@ -398,7 +398,11 @@ test.describe("Instant navigation", () => {
         await expect(
           page.getByText("Valor de referência do book. Sujeito a alteração").first()
         ).toBeVisible();
-        await expect(page.getByText("R$ 298.000").first()).toBeVisible();
+        await expect(
+          page.locator('section[aria-labelledby="launch-heading"]').getByText("A partir de", {
+            exact: true,
+          })
+        ).toHaveCount(0);
         await expect(page.getByText("Por que o Prado sustenta demanda real")).toBeVisible();
         await expect(page.getByText("Referência de valor em BH")).toBeVisible();
 
@@ -491,7 +495,7 @@ test.describe("Instant navigation", () => {
         await expect(page.getByText("R$ 484.676").first()).toBeVisible();
         await expect(page.getByText("R$ 596.403").first()).toBeVisible();
         await expect(page.getByText("R$ 451.315").first()).toBeVisible();
-        await expect(page.getByText("R$ 298.000").first()).toBeVisible();
+        await expect(page.getByText("12 carro e 18 moto (opcionais)").first()).toBeVisible();
       },
       { baseURL }
     );
@@ -787,11 +791,10 @@ test.describe("Instant navigation", () => {
       },
       {
         slug: "brumadinho-165",
-        labels: fixedLabels,
+        labels: fixedLabels.filter((label) => label !== "A partir de"),
         values: {
           Dormitórios: "Studios compactos",
           Metragem: "28,11 a ~29 m²",
-          "A partir de": "R$ 298.000",
           Entrega: "Chaves no mês 36 ou 40",
           Vagas: "12 carro e 18 moto (opcionais)",
           Condomínio: "Conforme tabela da construtora",
