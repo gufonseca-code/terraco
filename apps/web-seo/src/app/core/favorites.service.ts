@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
 export const STORAGE_KEY = 'terraco:favoritos';
@@ -10,7 +10,14 @@ export class FavoritesService {
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
+  private readonly comparatorOpenTrigger = signal(0);
+  private readonly lastClearedSnapshot = signal<string[] | null>(null);
+  private lastComparatorOpener: HTMLElement | null = null;
+
   readonly favorites = signal<string[]>([]);
+  readonly comparatorOpenRequest = this.comparatorOpenTrigger.asReadonly();
+  readonly lastCleared = this.lastClearedSnapshot.asReadonly();
+  readonly canUndoClear = computed(() => (this.lastClearedSnapshot()?.length ?? 0) > 0);
 
   constructor() {
     if (!this.isBrowser) {
@@ -21,12 +28,20 @@ export class FavoritesService {
 
     const handleStorage = (event: StorageEvent): void => {
       if (event.key === null || event.key === STORAGE_KEY) {
-        this.favorites.set(this.readSnapshot());
+        const snapshot = this.readSnapshot();
+        this.favorites.set(snapshot);
+        if (snapshot.length > 0) {
+          this.lastClearedSnapshot.set(null);
+        }
       }
     };
 
     const handleCustomChange = (): void => {
-      this.favorites.set(this.readSnapshot());
+      const snapshot = this.readSnapshot();
+      this.favorites.set(snapshot);
+      if (snapshot.length > 0) {
+        this.lastClearedSnapshot.set(null);
+      }
     };
 
     window.addEventListener('storage', handleStorage);
@@ -42,15 +57,33 @@ export class FavoritesService {
     return this.favorites().includes(slug);
   }
 
+  requestComparatorOpen(opener?: HTMLElement | null): void {
+    if (this.favorites().length === 0) {
+      return;
+    }
+
+    this.lastComparatorOpener = opener ?? null;
+    this.comparatorOpenTrigger.update((count) => count + 1);
+  }
+
+  consumeComparatorOpener(): HTMLElement | null {
+    const opener = this.lastComparatorOpener;
+    this.lastComparatorOpener = null;
+    return opener;
+  }
+
   toggle(slug: string): void {
     if (!this.isBrowser) {
       return;
     }
 
     const current = this.readSnapshot();
-    const next = current.includes(slug)
-      ? current.filter((item) => item !== slug)
-      : [...current, slug];
+    const isAdding = !current.includes(slug);
+    const next = isAdding ? [...current, slug] : current.filter((item) => item !== slug);
+
+    if (isAdding) {
+      this.lastClearedSnapshot.set(null);
+    }
 
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -67,6 +100,10 @@ export class FavoritesService {
       return;
     }
 
+    const stored = this.readSnapshot();
+    const snapshot = stored.length > 0 ? stored : [...this.favorites()];
+    this.lastClearedSnapshot.set(snapshot.length > 0 ? [...snapshot] : null);
+
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
     } catch {
@@ -75,6 +112,34 @@ export class FavoritesService {
 
     this.favorites.set([]);
     window.dispatchEvent(new Event(FAVORITES_EVENT));
+  }
+
+  restoreLastCleared(): boolean {
+    if (!this.isBrowser) {
+      return false;
+    }
+
+    const snapshot = this.lastClearedSnapshot();
+    if (!snapshot || snapshot.length === 0) {
+      return false;
+    }
+
+    const restored = [...snapshot];
+    this.lastClearedSnapshot.set(null);
+
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(restored));
+    } catch {
+      // Ignore storage quota or private-mode write errors
+    }
+
+    this.favorites.set(restored);
+    window.dispatchEvent(new Event(FAVORITES_EVENT));
+    return true;
+  }
+
+  clearUndoSnapshot(): void {
+    this.lastClearedSnapshot.set(null);
   }
 
   private readSnapshot(): string[] {

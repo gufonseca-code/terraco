@@ -1,10 +1,15 @@
-import { PLATFORM_ID, provideZonelessChangeDetection } from '@angular/core';
+import { Component, PLATFORM_ID, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { vi } from 'vitest';
 import {
   CONSENT_DISMISSED_SESSION_KEY,
   CONSENT_STORAGE_KEY,
   ConsentService,
 } from './consent.service';
+
+@Component({ standalone: true, template: '' })
+class DummyRouteComponent {}
 
 describe('ConsentService', () => {
   beforeEach(() => {
@@ -13,6 +18,7 @@ describe('ConsentService', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     window.localStorage.removeItem(CONSENT_STORAGE_KEY);
     window.sessionStorage.removeItem(CONSENT_DISMISSED_SESSION_KEY);
   });
@@ -43,7 +49,8 @@ describe('ConsentService', () => {
     expect(service.consumeTriggerElement()).toBeNull();
   });
 
-  it('dismisses a pending first-visit banner as declined for the session without persisting to localStorage', () => {
+  it('persists declined to localStorage and clears legacy sessionStorage when dismissing a pending banner', () => {
+    window.sessionStorage.setItem(CONSENT_DISMISSED_SESSION_KEY, '1');
     TestBed.configureTestingModule({
       providers: [provideZonelessChangeDetection()],
     });
@@ -57,33 +64,51 @@ describe('ConsentService', () => {
 
     expect(service.bannerOpen()).toBe(false);
     expect(service.status()).toBe('declined');
-    expect(window.sessionStorage.getItem(CONSENT_DISMISSED_SESSION_KEY)).toBe('1');
-    expect(window.localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
+    expect(window.sessionStorage.getItem(CONSENT_DISMISSED_SESSION_KEY)).toBeNull();
+    const persisted = JSON.parse(window.localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null') as {
+      choice: string;
+      timestamp: string;
+    } | null;
+    expect(persisted?.choice).toBe('declined');
+    expect(typeof persisted?.timestamp).toBe('string');
   });
 
-  it('clears sessionStorage dismissal when consent is explicitly accepted', () => {
+  it('updates in-memory status to declined and closes banner even when localStorage.setItem throws', () => {
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection()],
+    });
+
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+
+    const service = TestBed.inject(ConsentService);
+    service.openBanner();
+
+    expect(() => service.dismiss()).not.toThrow();
+    expect(service.status()).toBe('declined');
+    expect(service.bannerOpen()).toBe(false);
+  });
+
+  it('clears legacy sessionStorage dismissal when consent is explicitly accepted', () => {
+    window.sessionStorage.setItem(CONSENT_DISMISSED_SESSION_KEY, '1');
     TestBed.configureTestingModule({
       providers: [provideZonelessChangeDetection()],
     });
 
     const service = TestBed.inject(ConsentService);
-    service.dismiss();
-    expect(window.sessionStorage.getItem(CONSENT_DISMISSED_SESSION_KEY)).toBe('1');
-
     service.accept();
     expect(window.sessionStorage.getItem(CONSENT_DISMISSED_SESSION_KEY)).toBeNull();
     expect(window.localStorage.getItem(CONSENT_STORAGE_KEY)).toContain('"accepted"');
   });
 
-  it('clears sessionStorage dismissal when consent is explicitly declined', () => {
+  it('clears legacy sessionStorage dismissal when consent is explicitly declined', () => {
+    window.sessionStorage.setItem(CONSENT_DISMISSED_SESSION_KEY, '1');
     TestBed.configureTestingModule({
       providers: [provideZonelessChangeDetection()],
     });
 
     const service = TestBed.inject(ConsentService);
-    service.dismiss();
-    expect(window.sessionStorage.getItem(CONSENT_DISMISSED_SESSION_KEY)).toBe('1');
-
     service.decline();
     expect(window.sessionStorage.getItem(CONSENT_DISMISSED_SESSION_KEY)).toBeNull();
     expect(window.localStorage.getItem(CONSENT_STORAGE_KEY)).toContain('"declined"');
@@ -151,5 +176,82 @@ describe('ConsentService', () => {
     ) as { choice: string; timestamp: string } | null;
     expect(declinedPayload?.choice).toBe('declined');
     expect(typeof declinedPayload?.timestamp).toBe('string');
+  });
+
+  it('closes the banner via closeBanner without mutating status, storage, or preserving trigger focus', () => {
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection()],
+    });
+
+    const service = TestBed.inject(ConsentService);
+    const trigger = document.createElement('button');
+    service.openBanner(trigger);
+
+    service.closeBanner();
+
+    expect(service.bannerOpen()).toBe(false);
+    expect(service.status()).toBe('pending');
+    expect(service.consumeTriggerElement()).toBeNull();
+    expect(window.localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
+  });
+
+  it('suppresses auto-open on /privacidade with query or fragment and reopens on non-privacy routes while pending', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([
+          { path: '', component: DummyRouteComponent },
+          { path: 'privacidade', component: DummyRouteComponent },
+          { path: 'lancamentos', component: DummyRouteComponent },
+        ]),
+      ],
+    });
+
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/privacidade?utm_source=x#secao');
+
+    const service = TestBed.inject(ConsentService);
+    TestBed.tick();
+
+    expect(service.status()).toBe('pending');
+    expect(service.bannerOpen()).toBe(false);
+
+    await router.navigateByUrl('/lancamentos');
+    expect(service.status()).toBe('pending');
+    expect(service.bannerOpen()).toBe(true);
+    expect(service.bannerOpenSource()).toBe('auto');
+
+    await router.navigateByUrl('/privacidade');
+    expect(service.status()).toBe('pending');
+    expect(service.bannerOpen()).toBe(false);
+  });
+
+  it('does not reopen the banner on non-privacy routes after first-visit dismissal', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([
+          { path: '', component: DummyRouteComponent },
+          { path: 'privacidade', component: DummyRouteComponent },
+          { path: 'lancamentos', component: DummyRouteComponent },
+        ]),
+      ],
+    });
+
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/');
+
+    const service = TestBed.inject(ConsentService);
+    TestBed.tick();
+    expect(service.bannerOpen()).toBe(true);
+
+    service.dismiss();
+    expect(service.status()).toBe('declined');
+    expect(service.bannerOpen()).toBe(false);
+
+    await router.navigateByUrl('/privacidade');
+    await router.navigateByUrl('/lancamentos');
+    expect(service.status()).toBe('declined');
+    expect(service.bannerOpen()).toBe(false);
   });
 });

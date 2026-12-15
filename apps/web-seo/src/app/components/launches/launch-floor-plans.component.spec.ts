@@ -65,4 +65,75 @@ describe('LaunchFloorPlansComponent', () => {
     expect(component.activePlan()?.titulo).toBe('Tipo 51,67 m²');
     expect(component.lightboxOpen()).toBe(false);
   });
+
+  it('selects a floor plan when clicking a desktop listbox option', async () => {
+    await fixture.whenStable();
+    expect(component.activePlan()?.id).toBe('prime-view-tipo-49');
+
+    const options = fixture.nativeElement.querySelectorAll(
+      '[role="option"]',
+    ) as NodeListOf<HTMLElement>;
+    expect(options.length).toBeGreaterThan(1);
+
+    options[1].dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+    options[1].click();
+    await fixture.whenStable();
+
+    expect(component.selectedPlanId()).toBe('prime-view-tipo-51');
+    expect(component.activePlan()?.id).toBe('prime-view-tipo-51');
+  });
+
+  it('renders one section-level expiration banner and prior-reference active price label for Upside Square', async () => {
+    const upsideSquare = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+    fixture.componentRef.setInput('item', upsideSquare);
+    await fixture.whenStable();
+
+    const banners = fixture.nativeElement.querySelectorAll(
+      '[data-testid="floor-plans-expired-table-banner"]',
+    );
+    expect(banners.length).toBe(1);
+
+    const banner = banners[0] as HTMLElement;
+    expect(banner.getAttribute('role')).toBe('status');
+    expect(banner.textContent).toContain('Tabela nº 03/2026');
+    expect(banner.textContent).toContain('30/11/2026');
+
+    const whatsappLink = fixture.nativeElement.querySelector(
+      '[data-testid="floor-plans-expired-table-whatsapp"]',
+    ) as HTMLAnchorElement | null;
+    expect(whatsappLink?.href).toContain('wa.me/');
+    expect(new URL(whatsappLink!.href).searchParams.get('text')).toContain('30/11/2026');
+
+    const priceLabel = fixture.nativeElement.querySelector(
+      '[data-testid="active-floor-plan-price-label"]',
+    ) as HTMLElement | null;
+    expect(priceLabel?.textContent?.trim()).toBe('A partir de (ref. anterior)');
+  });
+
+  it('does not render expiration banner or prior-reference label when table is valid', async () => {
+    await fixture.whenStable();
+
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="floor-plans-expired-table-banner"]'),
+    ).toBeNull();
+
+    const upsideSquare = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+    fixture.componentRef.setInput('item', {
+      ...upsideSquare,
+      fluxoDireto: {
+        ...upsideSquare.fluxoDireto!,
+        tabelaValidaAte: '2099-12-31',
+      },
+    });
+    await fixture.whenStable();
+
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="floor-plans-expired-table-banner"]'),
+    ).toBeNull();
+
+    const priceLabel = fixture.nativeElement.querySelector(
+      '[data-testid="active-floor-plan-price-label"]',
+    ) as HTMLElement | null;
+    expect(priceLabel?.textContent?.trim()).toBe('A partir de');
+  });
 });

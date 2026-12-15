@@ -79,7 +79,7 @@ test.describe("LGPD consent banner & privacy policy", () => {
     await expect(banner).toBeHidden();
   });
 
-  test("Closing with X or Escape dismisses for the session without persisting", async ({
+  test("Closing with X or Escape persists declined in localStorage across sessions", async ({
     page,
   }) => {
     await page.goto("/");
@@ -92,28 +92,34 @@ test.describe("LGPD consent banner & privacy policy", () => {
       .click();
     await expect(banner).toBeHidden();
 
-    const storedAfterClose = await page.evaluate(() =>
-      window.localStorage.getItem("terraco-consent")
-    );
-    expect(storedAfterClose).toBeNull();
+    const storedAfterClose = await page.evaluate(() => {
+      const raw = window.localStorage.getItem("terraco-consent");
+      return raw ? JSON.parse(raw) : null;
+    });
+    expect(storedAfterClose).toMatchObject({ choice: "declined" });
+    expect(typeof storedAfterClose?.timestamp).toBe("string");
 
-    // Same-tab reload keeps banner hidden for the browser session
+    // Clearing sessionStorage simulates a new browser session; banner stays hidden
+    await page.evaluate(() => window.sessionStorage.clear());
     await page.reload();
     await expect(banner).toBeHidden();
 
-    // Clearing sessionStorage simulates a new browser session
-    await page.evaluate(() => window.sessionStorage.clear());
+    // Clearing localStorage simulates a brand-new visitor to verify Escape dismissal
+    await page.evaluate(() => window.localStorage.clear());
     await page.reload();
     await expect(banner).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(banner).toBeHidden();
 
-    const storedAfterEsc = await page.evaluate(() =>
-      window.localStorage.getItem("terraco-consent")
-    );
-    expect(storedAfterEsc).toBeNull();
+    const storedAfterEsc = await page.evaluate(() => {
+      const raw = window.localStorage.getItem("terraco-consent");
+      return raw ? JSON.parse(raw) : null;
+    });
+    expect(storedAfterEsc).toMatchObject({ choice: "declined" });
+    expect(typeof storedAfterEsc?.timestamp).toBe("string");
 
+    await page.evaluate(() => window.sessionStorage.clear());
     await page.reload();
     await expect(banner).toBeHidden();
   });
@@ -152,10 +158,21 @@ test.describe("LGPD consent banner & privacy policy", () => {
     expect(stored).toMatchObject({ choice: "accepted" });
   });
 
-  test("Privacy policy page displays inline cookie control and reopened banner preserves status on dismiss", async ({
+  test("Privacy policy page suppresses auto-open banner, supports Gerenciar cookies, and preserves status on dismiss", async ({
     page,
   }) => {
-    await page.goto("/privacidade");
+    await page.goto("/");
+
+    const homeBanner = page.getByRole("region", {
+      name: "Seus dados, sua escolha",
+    });
+    await expect(homeBanner).toBeVisible();
+
+    await homeBanner
+      .getByRole("link", { name: "Política de Privacidade" })
+      .click();
+    await expect(page).toHaveURL(/\/privacidade$/);
+    await expect(homeBanner).toBeHidden();
 
     await expect(
       page.getByRole("heading", { name: "Política de Privacidade", level: 1 })
@@ -167,17 +184,20 @@ test.describe("LGPD consent banner & privacy policy", () => {
     await expect(
       page.getByRole("heading", { name: "5. Seus direitos (LGPD, art. 18)" })
     ).toBeVisible();
-
-    const initialBanner = page.getByRole("region", {
-      name: "Seus dados, sua escolha",
-    });
-    await initialBanner.getByRole("button", { name: "Aceitar" }).click();
-    await expect(initialBanner).toBeHidden();
+    await expect(page.getByText("Escolha ainda não definida")).toBeVisible();
 
     const manageButton = page.getByRole("button", {
       name: "Gerenciar cookies",
     });
     await expect(manageButton).toBeVisible();
+    await manageButton.click();
+
+    const initialBanner = page.getByRole("region", {
+      name: "Seus dados, sua escolha",
+    });
+    await expect(initialBanner).toBeVisible();
+    await initialBanner.getByRole("button", { name: "Aceitar" }).click();
+    await expect(initialBanner).toBeHidden();
     await expect(page.getByText("Cookies de medição ativos")).toBeVisible();
 
     await manageButton.click();

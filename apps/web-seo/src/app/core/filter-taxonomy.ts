@@ -20,13 +20,10 @@ export const SINGLE_TIPOLOGIA_OPTIONS = [
 
 export type SingleTipologiaOption = (typeof SINGLE_TIPOLOGIA_OPTIONS)[number];
 
-export const CATALOG_TIPOLOGIA_FILTERS = [
-  'Todas',
-  ...GUIDED_TIPOLOGIA_OPTIONS,
-  ...SINGLE_TIPOLOGIA_OPTIONS,
-] as const;
+export const CATALOG_TIPOLOGIA_FILTERS = ['Todas', ...SINGLE_TIPOLOGIA_OPTIONS] as const;
 
 export type CatalogTipologiaFilter = (typeof CATALOG_TIPOLOGIA_FILTERS)[number];
+export type SupportedTipologiaFilter = CatalogTipologiaFilter | GuidedTipologiaOption;
 
 export interface TipologiaTaxonomyEntry {
   readonly label: GuidedTipologiaOption | SingleTipologiaOption;
@@ -70,7 +67,7 @@ export const TIPOLOGIA_TAXONOMY: readonly TipologiaTaxonomyEntry[] = [
   },
 ];
 
-const CANONICAL_LABEL_BY_KEY = new Map<string, CatalogTipologiaFilter>();
+const CANONICAL_LABEL_BY_KEY = new Map<string, SupportedTipologiaFilter>();
 const KEYWORDS_BY_KEY = new Map<string, readonly string[]>();
 
 CANONICAL_LABEL_BY_KEY.set('todas', 'Todas');

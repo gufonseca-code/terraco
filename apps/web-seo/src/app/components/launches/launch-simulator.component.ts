@@ -8,16 +8,16 @@ import {
 } from '@angular/core';
 import {
   UtmService,
+  buildExpiredTableWhatsAppMessage,
   formatCurrencyBRL,
-  formatIsoDatePtBr,
-  getTodaySaoPauloIsoDate,
-  isValidIsoCalendarDate,
-  parseTableValidityFromObservacao,
+  resolveExpiredTableInfo,
+  type ExpiredTableInfo,
   type Lancamento,
   type LaunchDirectFlowConfig,
   type LaunchRentalStudy,
 } from '../../core';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import { ExpiredTableNoticeComponent } from './expired-table-notice.component';
 
 const MIN_PROPERTY_VALUE = 250_000;
 const MAX_PROPERTY_VALUE = 2_000_000;
@@ -47,12 +47,6 @@ const DEFAULT_DIRECT_WHATSAPP_CLOSING =
 
 type SimulatorMode = 'direct' | 'financing' | 'rental';
 type DirectPlanType = 'equal' | 'hybrid';
-
-interface ExpiredTableInfo {
-  readonly label: string;
-  readonly validUntilIso: string;
-  readonly formattedDate: string;
-}
 
 function parseCurrencyInputValue(raw: string): number | null {
   const trimmed = raw.trim();
@@ -104,7 +98,7 @@ function formatMonthsListPtBr(months: readonly number[]): string {
 
 @Component({
   selector: 'app-launch-simulator',
-  imports: [M3ButtonDirective, M3ChipDirective],
+  imports: [M3ButtonDirective, M3ChipDirective, ExpiredTableNoticeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -116,8 +110,14 @@ function formatMonthsListPtBr(months: readonly number[]): string {
       width: 100%;
       height: 8px;
       border-radius: 9999px;
-      background-color: var(--color-border-subtle);
+      background-color: var(--color-control-track);
       cursor: pointer;
+    }
+
+    .simulator-range::-moz-range-track {
+      height: 8px;
+      border-radius: 9999px;
+      background-color: var(--color-control-track);
     }
 
     .simulator-range:focus-visible {
@@ -492,39 +492,14 @@ function formatMonthsListPtBr(months: readonly number[]): string {
 
         <div class="mt-5 space-y-3 border-t border-border-subtle pt-4">
           @if (expiredTableInfo(); as expired) {
-            <div
-              role="status"
-              data-testid="simulator-expired-table-banner"
-              class="flex flex-col gap-2 rounded-xl border border-[#F3D9B1] bg-[#FEF7EC] px-4 py-2.5 text-[13px] text-[#6B4A1B] sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div class="flex items-center gap-2.5">
-                <svg
-                  aria-hidden="true"
-                  class="h-4 w-4 shrink-0 text-[#B45309]"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  viewBox="0 0 20 20"
-                >
-                  <rect height="13" rx="2" width="14" x="3" y="4"></rect>
-                  <path d="M6.5 2.5v3M13.5 2.5v3M3 8h14" stroke-linecap="round"></path>
-                  <path d="M10 11v2.5M10 15.2h.01" stroke-linecap="round"></path>
-                </svg>
-                <span>
-                  {{ expired.label }} vencida em {{ expired.formattedDate }}. Os valores simulados
-                  são apenas referência anterior.
-                </span>
-              </div>
-              <a
-                [href]="whatsappUpdatedTableHref()"
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="simulator-expired-table-whatsapp"
-                class="shrink-0 whitespace-nowrap font-medium text-[#6B4A1B] underline underline-offset-2 transition-colors hover:text-[#4A3210]"
-              >
-                Pedir tabela vigente no WhatsApp
-              </a>
-            </div>
+            <app-expired-table-notice
+              [expired]="expired"
+              [whatsappHref]="whatsappUpdatedTableHref()"
+              variant="banner"
+              messageSuffix="Os valores simulados são apenas referência anterior."
+              bannerTestId="simulator-expired-table-banner"
+              linkTestId="simulator-expired-table-whatsapp"
+            />
           }
 
           <p class="text-[13px] font-normal leading-[1.5] text-ink-muted">
@@ -556,12 +531,12 @@ function formatMonthsListPtBr(months: readonly number[]): string {
                   <dd class="text-[16px] font-semibold text-ink tabular-nums">
                     {{ formatCurrency(option.mensalBruto) }}/mês
                   </dd>
-                  <p class="text-[12px] font-normal text-ink-muted tabular-nums">
+                  <dd class="text-[12px] font-normal text-ink-muted tabular-nums">
                     {{ formatCurrency(option.anualBruto) }}/ano
                     @if (option.detalhe) {
                       <span> · {{ option.detalhe }}</span>
                     }
-                  </p>
+                  </dd>
                 </div>
               }
             </dl>
@@ -926,12 +901,23 @@ function formatMonthsListPtBr(months: readonly number[]): string {
           </div>
         </div>
 
-        <p
-          class="mt-5 border-t border-border-subtle pt-4 text-[13px] font-normal leading-[1.5] text-ink-muted"
-        >
-          Simulação estimativa para planejamento inicial. Taxas, correção (INCC/IPCA) e aprovação de
-          crédito variam conforme o banco e a tabela vigente.
-        </p>
+        <div class="mt-5 space-y-3 border-t border-border-subtle pt-4">
+          @if (expiredTableInfo(); as expired) {
+            <app-expired-table-notice
+              [expired]="expired"
+              [whatsappHref]="whatsappUpdatedTableHref()"
+              variant="banner"
+              messageSuffix="Os valores simulados são apenas referência anterior."
+              bannerTestId="simulator-expired-table-banner"
+              linkTestId="simulator-expired-table-whatsapp"
+            />
+          }
+
+          <p class="text-[13px] font-normal leading-[1.5] text-ink-muted">
+            Simulação estimativa para planejamento inicial. Taxas, correção (INCC/IPCA) e aprovação
+            de crédito variam conforme o banco e a tabela vigente.
+          </p>
+        </div>
       }
     </section>
   `,
@@ -1128,32 +1114,14 @@ export class LaunchSimulatorComponent {
 
   readonly formattedDirectValue = computed(() => formatCurrencyBRL(this.directPropertyValue()));
   readonly directInputText = computed(() => this.directInputDraft() ?? this.formattedDirectValue());
-  readonly expiredTableInfo = computed<ExpiredTableInfo | null>(() => {
-    const fluxo = this.directFlow();
-    if (!fluxo) return null;
-    const fallback = parseTableValidityFromObservacao(fluxo.observacao);
-    const validUntilIso = isValidIsoCalendarDate(fluxo.tabelaValidaAte)
-      ? fluxo.tabelaValidaAte
-      : fallback.tabelaValidaAte;
-    if (!validUntilIso) return null;
-    const todayIso = getTodaySaoPauloIsoDate();
-    if (validUntilIso >= todayIso) return null;
-    const label =
-      fluxo.tabelaReferencia?.trim() || fallback.tabelaReferencia || 'Tabela de referência';
-    return {
-      label,
-      validUntilIso,
-      formattedDate: formatIsoDatePtBr(validUntilIso),
-    };
-  });
-  readonly whatsappUpdatedTableHref = computed(() => {
-    const currentItem = this.item();
-    const expired = this.expiredTableInfo();
-    const message = expired
-      ? `Oi! Vi que a ${expired.label} do ${currentItem.nome} (${currentItem.bairro}) venceu em ${expired.formattedDate}. Gostaria de receber a tabela vigente atualizada.`
-      : `Oi! Gostaria de receber a tabela vigente atualizada do ${currentItem.nome} (${currentItem.bairro}).`;
-    return this.utmService.buildWhatsAppUrl(message);
-  });
+  readonly expiredTableInfo = computed<ExpiredTableInfo | null>(() =>
+    resolveExpiredTableInfo(this.item()),
+  );
+  readonly whatsappUpdatedTableHref = computed(() =>
+    this.utmService.buildWhatsAppUrl(
+      buildExpiredTableWhatsAppMessage(this.item(), this.expiredTableInfo()),
+    ),
+  );
   readonly formattedDirectMin = computed(() =>
     formatCurrencyBRL(this.directFlow()?.valorMinimo ?? 280000),
   );

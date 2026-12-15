@@ -11,15 +11,36 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { LancamentosService, normalizeSearchText } from '../../core';
+import {
+  BAIRROS_BH,
+  BairrosService,
+  LancamentosService,
+  formatCurrencyBRL,
+  normalizeSearchText,
+} from '../../core';
 
-interface NeighborhoodSuggestion {
+interface LaunchSuggestion {
+  readonly kind: 'launch';
+  readonly slug: string;
   readonly name: string;
-  readonly count: number;
+  readonly bairro: string;
+  readonly priceLabel: string | null;
   readonly prefix: string;
   readonly match: string;
   readonly suffix: string;
 }
+
+interface NeighborhoodSuggestion {
+  readonly kind: 'neighborhood';
+  readonly name: string;
+  readonly count: number;
+  readonly guideSlug: string | null;
+  readonly prefix: string;
+  readonly match: string;
+  readonly suffix: string;
+}
+
+type SearchSuggestion = LaunchSuggestion | NeighborhoodSuggestion;
 
 function splitHighlight(
   text: string,
@@ -36,8 +57,8 @@ function splitHighlight(
 
   for (let i = 0; i < chars.length; i++) {
     const stripped = normalizeSearchText(chars[i]);
-    for (let j = 0; j < stripped.length; j++) {
-      normalized += stripped[j];
+    for (const ch of stripped) {
+      normalized += ch;
       indexMap.push(i);
     }
   }
@@ -123,7 +144,7 @@ function splitHighlight(
           (input)="onInput($event)"
           (keydown)="onKeydown($event)"
           [placeholder]="placeholder()"
-          class="w-full min-w-0 bg-transparent py-2.5 pr-1 text-[15px] font-normal text-[#1C1B19] placeholder:text-[#5C5852] !outline-none focus:!outline-none focus:ring-0 focus-visible:!outline-none sm:text-base [&::-webkit-search-cancel-button]:hidden"
+          class="w-full min-w-0 bg-transparent py-2.5 pr-1 text-[15px] font-normal text-[#1C1B19] placeholder:text-[#5C5852] sm:text-base [&::-webkit-search-cancel-button]:hidden"
         />
 
         @if (query().length > 0) {
@@ -166,76 +187,179 @@ function splitHighlight(
           animate.leave="terraco-dropdown-panel-leave"
           class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-[24px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-2 shadow-floating"
         >
-          <p class="rounded-[14px] px-3 pt-1 pb-1.5 text-[13px] font-medium text-[#5C5852]">
-            Bairros com lançamentos
-          </p>
-
-          <ul [id]="listboxId()" role="listbox" aria-label="Bairros sugeridos" class="space-y-1">
-            @for (item of matchingNeighborhoods(); track item.name; let i = $index) {
-              @let isActive = activeIndex() === i;
-              <li
-                [id]="optionId(i)"
-                role="option"
-                [attr.aria-selected]="isActive"
-                (mousedown)="$event.preventDefault()"
-                (mouseenter)="setActiveIndex(i)"
-                (click)="selectNeighborhood(item.name)"
-                [class]="
-                  isActive
-                    ? 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
-                    : 'flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
-                "
-              >
-                <span class="flex min-w-0 items-center gap-3">
-                  <span
-                    aria-hidden="true"
-                    [class]="
-                      isActive
-                        ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FDECE5] text-[#F06A36] transition-colors duration-150 motion-reduce:transition-none'
-                        : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E5F2EC] text-[#1F6F50] transition-colors duration-150 motion-reduce:transition-none'
-                    "
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="h-4 w-4"
-                    >
-                      <path
-                        d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"
-                      />
-                      <circle cx="12" cy="10" r="3" />
-                    </svg>
-                  </span>
-
-                  <span class="truncate text-[14px] leading-[1.35]">
-                    @if (item.match) {
-                      <span class="font-normal text-[#1C1B19]">{{ item.prefix }}</span><span
-                        class="font-medium text-[#C84B1B]"
-                        >{{ item.match }}</span
-                      ><span class="font-normal text-[#1C1B19]">{{ item.suffix }}</span>
-                    } @else {
-                      <span class="font-normal text-[#1C1B19]">{{ item.name }}</span>
-                    }
-                  </span>
-                </span>
-
-                <span
-                  [class]="
-                    isActive
-                      ? 'shrink-0 rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium text-[#1F6F50] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
-                      : 'shrink-0 rounded-pill bg-[#F3EFE6] px-2.5 py-0.5 text-[12px] font-medium text-[#1C1B19] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
-                  "
+          <div [id]="listboxId()" role="listbox" aria-label="Sugestões de busca">
+            @if (matchingLaunches().length > 0) {
+              <div role="group" aria-label="Lançamentos">
+                <p
+                  aria-hidden="true"
+                  class="px-3 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5C5852]"
                 >
-                  {{ item.count }}
-                  {{ item.count === 1 ? 'lançamento' : 'lançamentos' }}
-                </span>
-              </li>
+                  Lançamentos
+                </p>
+
+                <ul class="space-y-1">
+                  @for (item of matchingLaunches(); track item.slug; let i = $index) {
+                    @let isActive = activeIndex() === i;
+                    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- ARIA combobox option managed via aria-activedescendant; keyboard navigation and selection are handled on the combobox input. -->
+                    <li
+                      [id]="optionId(i)"
+                      role="option"
+                      [attr.aria-selected]="isActive"
+                      (mousedown)="$event.preventDefault()"
+                      (mouseenter)="setActiveIndex(i)"
+                      (click)="selectSuggestion(item)"
+                      [class]="
+                        isActive
+                          ? 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-control-border-active bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] shadow-[inset_0_0_0_1px_var(--color-control-border-active)] transition-colors duration-150 motion-reduce:transition-none'
+                          : 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-transparent px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
+                      "
+                    >
+                      <span class="flex min-w-0 items-center gap-3">
+                        <span
+                          aria-hidden="true"
+                          [class]="
+                            isActive
+                              ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-action-soft text-control-border-active transition-colors duration-150 motion-reduce:transition-none'
+                              : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F3EFE6] text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
+                          "
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            class="h-4 w-4"
+                          >
+                            <path
+                              d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01"
+                            />
+                          </svg>
+                        </span>
+
+                        <span class="min-w-0">
+                          <span class="terraco-wrap-text block text-[14px] leading-[1.35]">
+                            @if (item.match) {
+                              <span class="font-medium text-[#1C1B19]">{{ item.prefix }}</span><span
+                                class="font-semibold text-[#C84B1B]"
+                                >{{ item.match }}</span
+                              ><span class="font-medium text-[#1C1B19]">{{ item.suffix }}</span>
+                            } @else {
+                              <span class="font-medium text-[#1C1B19]">{{ item.name }}</span>
+                            }
+                          </span>
+                          <span
+                            class="terraco-wrap-text block text-[12px] leading-[1.3] text-[#5C5852]"
+                          >
+                            {{ item.bairro }}
+                          </span>
+                        </span>
+                      </span>
+
+                      @if (item.priceLabel) {
+                        <span
+                          class="shrink-0 rounded-pill bg-[#F3EFE6] px-2.5 py-0.5 text-[12px] font-medium text-[#1C1B19] tabular-nums"
+                        >
+                          {{ item.priceLabel }}
+                        </span>
+                      }
+                    </li>
+                  }
+                </ul>
+              </div>
             }
-          </ul>
+
+            @if (matchingLaunches().length > 0 && matchingNeighborhoods().length > 0) {
+              <div aria-hidden="true" class="my-1.5 border-t border-[#1C1B19]/10"></div>
+            }
+
+            @if (matchingNeighborhoods().length > 0) {
+              <div role="group" aria-label="Bairros">
+                <p
+                  aria-hidden="true"
+                  class="px-3 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5C5852]"
+                >
+                  Bairros
+                </p>
+
+                <ul class="space-y-1">
+                  @for (item of matchingNeighborhoods(); track item.name; let i = $index) {
+                    @let globalIdx = matchingLaunches().length + i;
+                    @let isActive = activeIndex() === globalIdx;
+                    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- ARIA combobox option managed via aria-activedescendant; keyboard navigation and selection are handled on the combobox input. -->
+                    <li
+                      [id]="optionId(globalIdx)"
+                      role="option"
+                      [attr.aria-selected]="isActive"
+                      (mousedown)="$event.preventDefault()"
+                      (mouseenter)="setActiveIndex(globalIdx)"
+                      (click)="selectSuggestion(item)"
+                      [class]="
+                        isActive
+                          ? 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-control-border-active bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] shadow-[inset_0_0_0_1px_var(--color-control-border-active)] transition-colors duration-150 motion-reduce:transition-none'
+                          : 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-transparent px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
+                      "
+                    >
+                      <span class="flex min-w-0 items-center gap-3">
+                        <span
+                          aria-hidden="true"
+                          [class]="
+                            isActive
+                              ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-action-soft text-control-border-active transition-colors duration-150 motion-reduce:transition-none'
+                              : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E5F2EC] text-[#1F6F50] transition-colors duration-150 motion-reduce:transition-none'
+                          "
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            class="h-4 w-4"
+                          >
+                            <path
+                              d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"
+                            />
+                            <circle cx="12" cy="10" r="3" />
+                          </svg>
+                        </span>
+
+                        <span class="terraco-wrap-text text-[14px] leading-[1.35]">
+                          @if (item.match) {
+                            <span class="font-normal text-[#1C1B19]">{{ item.prefix }}</span><span
+                              class="font-medium text-[#C84B1B]"
+                              >{{ item.match }}</span
+                            ><span class="font-normal text-[#1C1B19]">{{ item.suffix }}</span>
+                          } @else {
+                            <span class="font-normal text-[#1C1B19]">{{ item.name }}</span>
+                          }
+                        </span>
+                      </span>
+
+                      @if (item.count > 0) {
+                        <span
+                          [class]="
+                            isActive
+                              ? 'shrink-0 rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium text-[#1F6F50] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
+                              : 'shrink-0 rounded-pill bg-[#F3EFE6] px-2.5 py-0.5 text-[12px] font-medium text-[#1C1B19] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
+                          "
+                        >
+                          {{ item.count }}
+                          {{ item.count === 1 ? 'lançamento' : 'lançamentos' }}
+                        </span>
+                      } @else {
+                        <span class="shrink-0 text-[12px] font-medium text-[#C84B1B]">
+                          Ver guia
+                        </span>
+                      }
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
         </div>
       }
     </div>
@@ -243,6 +367,7 @@ function splitHighlight(
 })
 export class M3SearchBarComponent {
   private readonly lancamentosService = inject(LancamentosService);
+  private readonly bairrosService = inject(BairrosService);
 
   readonly inputId = input<string>('terraco-search');
   readonly ariaLabel = input<string>('Buscar lançamentos');
@@ -255,6 +380,8 @@ export class M3SearchBarComponent {
 
   readonly submitted = output<string>();
   readonly neighborhoodSelected = output<string>();
+  readonly launchSelected = output<string>();
+  readonly guideSelected = output<string>();
   readonly cleared = output<void>();
 
   private readonly containerRef = viewChild<ElementRef<HTMLElement>>('containerRef');
@@ -265,25 +392,78 @@ export class M3SearchBarComponent {
   readonly isDismissed = signal<boolean>(false);
   readonly activeIndex = signal<number>(-1);
 
-  readonly listboxId = computed(() => `${this.inputId()}-neighborhoods-listbox`);
+  readonly listboxId = computed(() => `${this.inputId()}-suggestions-listbox`);
 
-  /** Unique neighborhoods extracted live from available launches with counts. */
+  /** Unique neighborhoods combining active launches and neighborhood guides. */
   private readonly availableNeighborhoods = computed<
-    readonly { readonly name: string; readonly count: number }[]
+    readonly { readonly name: string; readonly count: number; readonly guideSlug: string | null }[]
   >(() => {
-    const counts = new Map<string, { name: string; count: number }>();
+    const entries = new Map<string, { name: string; count: number; guideSlug: string | null }>();
     for (const launch of this.lancamentosService.lancamentos()) {
       const name = launch.bairro.trim();
       if (!name) continue;
       const key = normalizeSearchText(name);
-      const existing = counts.get(key);
+      const existing = entries.get(key);
       if (existing) {
         existing.count += 1;
       } else {
-        counts.set(key, { name, count: 1 });
+        entries.set(key, { name, count: 1, guideSlug: null });
       }
     }
-    return Array.from(counts.values());
+
+    const loadedGuides = this.bairrosService.bairros();
+    const guides =
+      loadedGuides.length > 0
+        ? loadedGuides
+        : BAIRROS_BH.filter((guide) => guide.published !== false);
+
+    for (const guide of guides) {
+      const name = guide.nome.trim();
+      if (!name) continue;
+      const key = normalizeSearchText(name);
+      const existing = entries.get(key);
+      if (existing) {
+        existing.guideSlug = guide.slug;
+      } else {
+        entries.set(key, { name, count: 0, guideSlug: guide.slug });
+      }
+    }
+
+    return Array.from(entries.values());
+  });
+
+  readonly matchingLaunches = computed<readonly LaunchSuggestion[]>(() => {
+    const normalized = normalizeSearchText(this.query());
+    if (!normalized) {
+      return [];
+    }
+
+    return this.lancamentosService
+      .lancamentos()
+      .filter((launch) => {
+        const normName = normalizeSearchText(launch.nome);
+        const normBairro = normalizeSearchText(launch.bairro);
+        return normName.includes(normalized) || normBairro.includes(normalized);
+      })
+      .sort((a, b) => {
+        const aName = normalizeSearchText(a.nome);
+        const bName = normalizeSearchText(b.nome);
+        const aScore = aName.startsWith(normalized) ? 0 : aName.includes(normalized) ? 1 : 2;
+        const bScore = bName.startsWith(normalized) ? 0 : bName.includes(normalized) ? 1 : 2;
+        if (aScore !== bScore) return aScore - bScore;
+        return a.nome.localeCompare(b.nome, 'pt-BR');
+      })
+      .map((launch) => ({
+        kind: 'launch' as const,
+        slug: launch.slug,
+        name: launch.nome,
+        bairro: launch.bairro,
+        priceLabel:
+          typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0
+            ? `A partir de ${formatCurrencyBRL(launch.precoAPartirDe)}`
+            : null,
+        ...splitHighlight(launch.nome, normalized),
+      }));
   });
 
   readonly matchingNeighborhoods = computed<readonly NeighborhoodSuggestion[]>(() => {
@@ -298,23 +478,31 @@ export class M3SearchBarComponent {
         const aStarts = normalizeSearchText(a.name).startsWith(normalized) ? 0 : 1;
         const bStarts = normalizeSearchText(b.name).startsWith(normalized) ? 0 : 1;
         if (aStarts !== bStarts) return aStarts - bStarts;
+        if (a.count > 0 !== b.count > 0) return a.count > 0 ? -1 : 1;
         return a.name.localeCompare(b.name, 'pt-BR');
       })
       .map((entry) => ({
+        kind: 'neighborhood' as const,
         name: entry.name,
         count: entry.count,
+        guideSlug: entry.guideSlug,
         ...splitHighlight(entry.name, normalized),
       }));
   });
 
+  readonly allSuggestions = computed<readonly SearchSuggestion[]>(() => [
+    ...this.matchingLaunches(),
+    ...this.matchingNeighborhoods(),
+  ]);
+
   readonly isDropdownVisible = computed(
-    () => this.isFocused() && !this.isDismissed() && this.matchingNeighborhoods().length > 0,
+    () => this.isFocused() && !this.isDismissed() && this.allSuggestions().length > 0,
   );
 
   readonly activeOptionId = computed<string | null>(() => {
     if (!this.isDropdownVisible()) return null;
     const idx = this.activeIndex();
-    if (idx < 0 || idx >= this.matchingNeighborhoods().length) {
+    if (idx < 0 || idx >= this.allSuggestions().length) {
       return null;
     }
     return this.optionId(idx);
@@ -325,8 +513,8 @@ export class M3SearchBarComponent {
     const isHero = this.size() === 'hero';
     const padding = isHero ? 'p-1.5 pl-2.5' : 'p-1.5 pl-2';
     const openState = open
-      ? 'terraco-m3-search--open border-[#F06A36]/60 ring-2 ring-[#F06A36]/35 shadow-floating'
-      : 'border-[#1C1B19]/10 shadow-chip hover:border-[#1C1B19]/22 focus-within:border-[#F06A36]/60 focus-within:ring-2 focus-within:ring-[#F06A36]/35 focus-within:shadow-card';
+      ? 'terraco-m3-search--open border-control-border-active shadow-floating'
+      : 'border-[#1C1B19]/10 shadow-chip hover:border-[#1C1B19]/22 focus-within:border-control-border-active focus-within:shadow-card';
 
     return `terraco-m3-search flex w-full items-center gap-1.5 border bg-[#FAF8F4] ${padding} ${openState}`;
   });
@@ -366,7 +554,7 @@ export class M3SearchBarComponent {
   }
 
   onKeydown(event: KeyboardEvent): void {
-    const options = this.matchingNeighborhoods();
+    const options = this.allSuggestions();
     const open = this.isDropdownVisible();
 
     if (event.key === 'Escape') {
@@ -378,19 +566,33 @@ export class M3SearchBarComponent {
       return;
     }
 
-    if (!open || options.length === 0) {
+    if (options.length === 0) {
       return;
     }
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
+      if (!open) {
+        this.isDismissed.set(false);
+        this.activeIndex.set(0);
+        return;
+      }
       this.activeIndex.update((idx) => (idx + 1) % options.length);
       return;
     }
 
     if (event.key === 'ArrowUp') {
       event.preventDefault();
+      if (!open) {
+        this.isDismissed.set(false);
+        this.activeIndex.set(options.length - 1);
+        return;
+      }
       this.activeIndex.update((idx) => (idx <= 0 ? options.length - 1 : idx - 1));
+      return;
+    }
+
+    if (!open) {
       return;
     }
 
@@ -410,13 +612,35 @@ export class M3SearchBarComponent {
       const selected = options[this.activeIndex()];
       if (selected) {
         event.preventDefault();
-        this.selectNeighborhood(selected.name);
+        this.selectSuggestion(selected);
       }
     }
   }
 
   setActiveIndex(index: number): void {
     this.activeIndex.set(index);
+  }
+
+  selectSuggestion(suggestion: SearchSuggestion): void {
+    if (suggestion.kind === 'launch') {
+      this.query.set(suggestion.name);
+      this.isDismissed.set(true);
+      this.activeIndex.set(-1);
+      this.value.set(suggestion.name);
+      this.launchSelected.emit(suggestion.slug);
+      return;
+    }
+
+    if (suggestion.count === 0 && suggestion.guideSlug) {
+      this.query.set(suggestion.name);
+      this.isDismissed.set(true);
+      this.activeIndex.set(-1);
+      this.value.set(suggestion.name);
+      this.guideSelected.emit(suggestion.guideSlug);
+      return;
+    }
+
+    this.selectNeighborhood(suggestion.name);
   }
 
   selectNeighborhood(name: string): void {

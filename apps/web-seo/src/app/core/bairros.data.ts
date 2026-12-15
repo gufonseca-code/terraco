@@ -32,6 +32,33 @@ export interface BairroGuide {
   updatedAt?: string | null;
 }
 
+export type BairroListSummary = Pick<
+  BairroGuide,
+  | 'slug'
+  | 'nome'
+  | 'regiao'
+  | 'cidade'
+  | 'resumo'
+  | 'mobilidade'
+  | 'matchBairros'
+  | 'nearbyBairros'
+  | 'media'
+>;
+
+export function toBairroListSummary(item: BairroGuide): BairroListSummary {
+  return {
+    slug: item.slug,
+    nome: item.nome,
+    regiao: item.regiao,
+    cidade: item.cidade,
+    resumo: item.resumo,
+    mobilidade: item.mobilidade,
+    matchBairros: item.matchBairros,
+    ...(item.nearbyBairros !== undefined ? { nearbyBairros: item.nearbyBairros } : {}),
+    ...(item.media !== undefined ? { media: item.media } : {}),
+  };
+}
+
 export const BAIRROS_BH: readonly BairroGuide[] = [
   {
     slug: 'estoril',
@@ -129,7 +156,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       {
         pergunta: 'Qual é o perfil do lançamento disponível no Prado?',
         resposta:
-          'O Brumadinho 165 (Rua Brumadinho, 165, esquina com Rua Chapecó) está em pré-lançamento a preço de custo a partir de R$ 10.000/m² (compra direta em 36 ou 40 meses). Reúne 31 studios de 28,11 a ~29 m² com 5 layouts ilustrativos, elevador, rooftop com lazer, academia, espaço gourmet e lavanderia compartilhada, condomínio econômico e vagas opcionais de carro e moto.',
+          'O Brumadinho 165 (Rua Brumadinho, 165, esquina com Rua Chapecó) está em pré-lançamento a preço de custo a partir de R$ 10.456/m² (compra direta em 36 ou 40 meses). Reúne 31 studios de 28,11 a ~29 m² com 5 layouts ilustrativos, elevador, rooftop com lazer, academia, espaço gourmet e lavanderia compartilhada, condomínio econômico e vagas opcionais de carro e moto.',
       },
     ],
   },

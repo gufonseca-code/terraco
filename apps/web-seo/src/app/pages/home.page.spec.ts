@@ -107,11 +107,16 @@ describe('HomePageComponent anchor wrappers', () => {
       expect(wrapper.classList.contains(scrollMt)).toBe(true);
       expect(wrapper.getAttribute('aria-hidden')).toBeNull();
       const placeholderSection = wrapper.querySelector('section');
-      expect(placeholderSection?.getAttribute('aria-hidden')).toBe('true');
+      expect(placeholderSection).not.toBeNull();
+      expect(placeholderSection?.getAttribute('aria-hidden')).toBeNull();
+      expect(placeholderSection?.getAttribute('aria-labelledby')).toBeTruthy();
+      const placeholderHeading = placeholderSection?.querySelector('h2');
+      expect(placeholderHeading?.textContent?.trim().length).toBeGreaterThan(0);
+      expect(placeholderHeading?.getAttribute('style')).toBeNull();
     }
 
     const deferBlocks = await fixture.getDeferBlocks();
-    expect(deferBlocks).toHaveLength(4);
+    expect(deferBlocks).toHaveLength(3);
     for (const block of deferBlocks) {
       await block.render(DeferBlockState.Complete);
     }
@@ -119,6 +124,34 @@ describe('HomePageComponent anchor wrappers', () => {
 
     for (const { id } of expectedWrappers) {
       expect(host.querySelectorAll(`#${id}`)).toHaveLength(1);
+    }
+  });
+
+  it('renders app-featured-launches eagerly with a priority mobile card omitting terraco-reveal-delay', () => {
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.querySelector('#featured-launches-placeholder-heading')).toBeNull();
+    const featured = host.querySelector('#lancamentos-selecionados app-featured-launches');
+    expect(featured).not.toBeNull();
+
+    const priorityCard = featured?.querySelector('.lg\\:hidden app-launch-card');
+    expect(priorityCard).not.toBeNull();
+    const priorityArticle = priorityCard?.querySelector('article');
+    expect(priorityArticle).not.toBeNull();
+    expect(priorityArticle?.classList.contains('terraco-reveal-delay')).toBe(false);
+
+    const priorityCoverImg = priorityCard?.querySelector(
+      'img[data-testid="lancamentos-cover-image"]',
+    );
+    expect(priorityCoverImg).not.toBeNull();
+    expect(priorityCoverImg?.getAttribute('fetchpriority')).toBe('high');
+
+    const secondaryArticles = Array.from(
+      featured?.querySelectorAll('.terraco-reflow-grid app-launch-card article') ?? [],
+    );
+    expect(secondaryArticles.length).toBeGreaterThan(0);
+    for (const article of secondaryArticles) {
+      expect(article.classList.contains('terraco-reveal-delay')).toBe(true);
     }
   });
 
@@ -143,21 +176,67 @@ describe('HomePageComponent anchor wrappers', () => {
     heroLink.click();
     expect(navigateSpy).not.toHaveBeenCalled();
     expect(featuredScrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(featuredWrapper.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(featuredWrapper);
 
     const deferBlocks = await fixture.getDeferBlocks();
     await deferBlocks[0].render(DeferBlockState.Complete);
-    await deferBlocks[1].render(DeferBlockState.Complete);
     await fixture.whenStable();
 
     const guidedLink = host.querySelector('a[href="#descoberta-guiada"]') as HTMLAnchorElement;
     expect(guidedLink).not.toBeNull();
     guidedLink.click();
     expect(guidedScrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(guidedWrapper.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(guidedWrapper);
 
     reducedMotionMatches = true;
     const conciergeLink = host.querySelector('a[href="#como-funciona"]') as HTMLAnchorElement;
     expect(conciergeLink).not.toBeNull();
     conciergeLink.click();
     expect(conciergeScrollSpy).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' });
+    expect(conciergeWrapper.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(conciergeWrapper);
+  });
+
+  it('links homepage neighborhood shortcut pills to /lancamentos?bairro=<bairro> instead of ?q=', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const shortcutNav = host.querySelector('nav[aria-label="Atalhos de busca em BH"]');
+    expect(shortcutNav).not.toBeNull();
+
+    for (const bairro of QUICK_NEIGHBORHOODS) {
+      const link = shortcutNav?.querySelector(
+        `a[aria-label="Buscar lançamentos em ${bairro}"]`,
+      ) as HTMLAnchorElement | null;
+      expect(link).not.toBeNull();
+      const url = new URL(link!.getAttribute('href')!, 'https://meuterraco.com.br');
+      expect(url.pathname).toBe('/lancamentos');
+      expect(url.searchParams.get('bairro')).toBe(bairro);
+      expect(url.searchParams.get('q')).toBeNull();
+    }
+  });
+
+  it('navigates with bairro query param when selecting a neighborhood suggestion in the hero search bar', async () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const input = host.querySelector('#hero-search') as HTMLInputElement | null;
+    expect(input).not.toBeNull();
+    input!.dispatchEvent(new FocusEvent('focus'));
+    input!.value = 'Esto';
+    input!.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+
+    const suggestion = host.querySelector(
+      '[role="group"][aria-label="Bairros"] [role="option"]',
+    ) as HTMLElement | null;
+    expect(suggestion).not.toBeNull();
+    suggestion!.click();
+    await fixture.whenStable();
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/lancamentos'], {
+      queryParams: { bairro: 'Estoril' },
+    });
   });
 });
