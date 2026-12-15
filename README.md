@@ -10,7 +10,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 - **Styling & Design System (`branding/`):** Tailwind CSS `4` (`@tailwindcss/postcss`), canonical design tokens (`branding/tokens.json`, `branding/tokens.css`, `branding/DESIGN.md`)
 - **Typography:** `Fraunces` (variable display serif) and `Plus Jakarta Sans` (body & geometric UI sans)
 - **Cloud & Hosting (`firebase.json`, `.firebaserc`, `apps/web-seo/apphosting.yaml`):** Firebase project `terraco-a5ff7`, **Firebase App Hosting** (`terraco` backend in `us-east4` at `https://terraco--terraco-a5ff7.us-east4.hosted.app`, connected to `gufonseca-code/terraco`), Firebase Hosting (`web-seo` target), and Firebase Emulator Suite (`auth`, `firestore`, `hosting`, `storage`)
-- **CI & Verification (`.github/workflows/e2e.yml`, `e2e/`):** GitHub Actions CI running Angular TypeScript typecheck + Playwright (`@playwright/test`) E2E & Instant Navigation regression suite (21 tests across `e2e/instant-navigation.spec.ts` (15) and `e2e/sitemap.spec.ts` (6), including mobile above-the-fold CTA and below-the-fold footer checks)
+- **CI & Verification (`.github/workflows/e2e.yml`, `.github/workflows/firebase-rules.yml`, `e2e/`):** GitHub Actions CI running ESLint, Prettier format check, app & spec TypeScript typechecks, Firestore seed dry-run, SSR/prerender build + route verification, Vitest unit tests, Firestore/Storage security rules & indexes validation, Firestore emulator-backed Playwright E2E tests, and PR-blocking Lighthouse CI (`.lighthouserc.json`)
 
 ---
 
@@ -20,7 +20,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 .
 ├── .github/
 │   └── workflows/
-│       ├── e2e.yml                # GitHub Actions CI: Angular typecheck + Playwright E2E suite
+│       ├── e2e.yml                # GitHub Actions CI: lint, format, typecheck, build, unit/rules, emulator E2E & Lighthouse
 │       └── firebase-rules.yml     # GitHub Actions CI: Firestore/Storage rules & indexes validation + OIDC deploy
 ├── firebase.json                  # App Hosting (terraco), Multi-site Hosting & Emulator Suite
 ├── .firebaserc                    # Firebase project (terraco-a5ff7) & hosting targets
@@ -77,23 +77,24 @@ All public discovery routes are configured in `apps/web-seo/src/app/app.routes.s
 
 ## Local Development & Verification
 
+Requires **Node.js `24.x`** (`.nvmrc`) and **Java** for Firebase Emulator commands. See [`AGENTS.md`](./AGENTS.md) for the full CI parity guide (including prerendered route verification, Playwright Chromium setup, and non-blocking security audits).
+
 Run all commands from the monorepo root:
 
 ```bash
-# Install dependencies (automatically activates Husky pre-commit hooks via `prepare`)
-npm install
-npm --prefix apps/web-seo install
+# Install dependencies (matches CI; automatically activates Husky pre-commit hooks via `prepare`)
+npm ci && npm --prefix apps/web-seo ci
 
 # Start Angular development server (http://localhost:4200)
 npm run dev
 
-# Static quality checks (also triggered automatically on staged files via pre-commit hook)
+# Lint, format check, typecheck (app & unit specs), and Firestore seed dry-run
+# (ESLint, Prettier, and catalog seed dry-run also run automatically on staged files via pre-commit hook)
 npm run lint
 npm run format:check
-npm run firestore:seed:dry-run
-
-# Typecheck Angular app
 npx tsc -p apps/web-seo/tsconfig.app.json --noEmit
+npx tsc -p apps/web-seo/tsconfig.spec.json --noEmit
+npm run firestore:seed:dry-run
 
 # Build production browser + SSR + prerendered bundles (apps/web-seo/dist/web-seo/)
 npm run build
@@ -104,20 +105,27 @@ npm run verify:prerender
 # Start production Angular SSR Express server on a custom port
 npm run start -- --port 3105
 
-# Run the Playwright Instant Navigation & SSR E2E suite
-PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
+# Unit tests
+npm test
 
 # Validate Firestore composite indexes configuration
 npm run validate:firestore-indexes
 
-# Run Firestore security rules tests against the Firestore emulator
+# Run Firestore & Storage security rules tests against Firebase Emulators (requires Java)
 npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules"
-
-# Run Storage security rules tests against the Storage emulator
 npx -y firebase-tools@15.38.1 emulators:exec --only storage --project terraco-a5ff7 "npm run test:storage-rules"
 
-# Run index validation + Firestore and Storage rules tests together
+# Run index validation + Firestore and Storage rules tests together (requires Java)
 npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:rules"
+
+# Playwright E2E suite against seeded Firestore Emulator (CI-equivalent, requires Java)
+npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run firestore:seed:emulator && npm run test:e2e"
+
+# Local debugging fallback without Firestore emulator seeding
+PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
+
+# Lighthouse CI (PR-blocking, requires `npm run build` first)
+npx -y @lhci/cli@0.14.0 autorun
 ```
 
 ### Pre-Commit Hooks (Husky & `lint-staged`)
