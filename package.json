@@ -25,12 +25,15 @@
     "media:upload:emulator": "node scripts/optimize-and-upload-media.mjs --emulator",
     "firestore:seed": "node scripts/migrate-launches-to-firestore.mjs",
     "firestore:seed:dry-run": "node scripts/migrate-launches-to-firestore.mjs --dry-run",
-    "firestore:seed:emulator": "node scripts/migrate-launches-to-firestore.mjs --emulator"
+    "firestore:seed:emulator": "node scripts/migrate-launches-to-firestore.mjs --emulator",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@types/node": "^26",
     "firebase-admin": "^14.6.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "sharp": "^0.35.6",
     "typescript": "~6.0.2"
   },
