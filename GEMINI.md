@@ -13,6 +13,7 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
 ## Verification & Workflow
 - Run commands from the monorepo root:
   - Dev: `npm run dev`
+  - Lint: `npm run lint`
   - Build: `npm run build`
   - SSR server: `npm run start -- --port 3105`
   - E2E: `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
