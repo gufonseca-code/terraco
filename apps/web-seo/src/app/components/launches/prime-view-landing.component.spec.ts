@@ -390,5 +390,6 @@ describe('PrimeViewLandingComponent', () => {
     const text = fixture.nativeElement.textContent ?? '';
     expect(text).toContain('R$ 10.456/m²');
     expect(text).toContain('Valor de referência do book. Sujeito a alteração');
+    expect(component.heroMetrics().some((m) => m.label.startsWith('A partir de'))).toBe(false);
   });
 });
