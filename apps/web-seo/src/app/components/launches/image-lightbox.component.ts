@@ -36,6 +36,7 @@ const DOUBLE_TAP_MAX_DIST_PX = 32;
     '(document:keydown)': 'onKeydown($event)',
   },
   template: `
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Backdrop click dismissal on native <dialog>; keyboard users dismiss via Escape or the close button. -->
     <dialog
       #dialogRef
       closedby="any"

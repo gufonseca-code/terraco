@@ -79,8 +79,8 @@ export function handleViewTransitionCreated({ transition, from, to }: ViewTransi
     transition.skipTransition();
     return;
   }
-  transition.ready.catch(() => {});
-  transition.finished.catch(() => {});
+  transition.ready.catch(() => undefined);
+  transition.finished.catch(() => undefined);
 }
 
 export const appConfig: ApplicationConfig = {
