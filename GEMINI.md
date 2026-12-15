@@ -15,6 +15,7 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
 
 - See [`AGENTS.md`](./AGENTS.md) for the canonical local CI verification guide (Node.js `24.x`, `npm ci && npm --prefix apps/web-seo ci`, prerender route checks, and non-blocking audits).
 - Run commands from the monorepo root:
+  - Install (activates Husky + `lint-staged` pre-commit hooks via `prepare`): `npm install && npm --prefix apps/web-seo install`
   - Dev: `npm run dev`
   - Lint: `npm run lint`
   - Format check: `npm run format:check` (auto-fix with `npm run format`)
@@ -32,5 +33,6 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
   - E2E (local debugging fallback without emulator seeding): `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
   - E2E (reuse existing build): `PLAYWRIGHT_SKIP_BUILD=1 PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1` (fails fast if `apps/web-seo/dist/web-seo/server/server.mjs` is missing)
   - Lighthouse CI (PR-blocking, after `npm run build`): `npx -y @lhci/cli@0.14.0 autorun`
+- Commits automatically run `.husky/pre-commit` (`npx --no-install lint-staged`) to validate staged files with ESLint, Prettier, and `npm run firestore:seed:dry-run` (on catalog data changes).
 - For UI, SVG, or navigation changes, verify the rendered result (via Playwright/browser/screenshots) rather than relying only on build output.
 - When switching major phases or opening parallel workstreams, write a short handoff note with verified decisions and file paths instead of relying on mid-session compaction.

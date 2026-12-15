@@ -26,7 +26,8 @@
     "media:upload:emulator": "node scripts/optimize-and-upload-media.mjs --emulator",
     "firestore:seed": "node scripts/migrate-launches-to-firestore.mjs",
     "firestore:seed:dry-run": "node scripts/migrate-launches-to-firestore.mjs --dry-run",
-    "firestore:seed:emulator": "node scripts/migrate-launches-to-firestore.mjs --emulator"
+    "firestore:seed:emulator": "node scripts/migrate-launches-to-firestore.mjs --emulator",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -35,6 +36,8 @@
     "eslint": "^10.17.0",
     "firebase-admin": "^14.6.0",
     "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "prettier": "^3.10.3",
     "sharp": "^0.35.6",
     "typescript": "~6.0.2",

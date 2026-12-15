@@ -82,13 +82,14 @@ Requires **Node.js `24.x`** (`.nvmrc`) and **Java** for Firebase Emulator comman
 Run all commands from the monorepo root:
 
 ```bash
-# Install dependencies (matches CI)
+# Install dependencies (matches CI; automatically activates Husky pre-commit hooks via `prepare`)
 npm ci && npm --prefix apps/web-seo ci
 
 # Start Angular development server (http://localhost:4200)
 npm run dev
 
 # Lint, format check, typecheck (app, unit specs & root tools/E2E), and Firestore seed dry-run
+# (ESLint, Prettier, and catalog seed dry-run also run automatically on staged files via pre-commit hook)
 npm run lint
 npm run format:check
 npm run typecheck
@@ -125,3 +126,11 @@ PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
 # Lighthouse CI (PR-blocking, requires `npm run build` first)
 npx -y @lhci/cli@0.14.0 autorun
 ```
+
+### Pre-Commit Hooks (Husky & `lint-staged`)
+
+Running `npm install` at the repository root configures Git hooks via Husky (`.husky/pre-commit`). Before each commit, `lint-staged` runs strict checks on staged files only:
+
+- **ESLint** (`apps/web-seo/eslint.config.mjs`) on staged `apps/web-seo/src/**/*.{ts,html}` files.
+- **Prettier check** (`.prettierrc`) on staged `apps/web-seo/src/**/*.{ts,html,css}` files.
+- **Catalog seed dry-run** (`npm run firestore:seed:dry-run`) when staged files include `apps/web-seo/src/app/core/lancamentos.data.ts`, `apps/web-seo/src/app/core/bairros.data.ts`, or the Firestore catalog loader/seed scripts.
