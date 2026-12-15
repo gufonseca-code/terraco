@@ -1,13 +1,13 @@
 # AGENTS.md — Local Verification & CI Parity Guide
 
-This file is the canonical local verification guide for contributors and coding agents working on `terraco`. Every command below runs from the **monorepo root** and mirrors `.github/workflows/e2e.yml`.
+This file is the canonical local verification guide for contributors and coding agents working on `terraco`. Every command below runs from the **monorepo root** and mirrors `.github/workflows/e2e.yml` and `.github/workflows/firebase-rules.yml`.
 
 For Angular architecture rules, SSR/zoneless conventions, and design-system guardrails, see [`GEMINI.md`](./GEMINI.md).
 
 ## Prerequisites
 
 - **Node.js `24.x`** (pinned in `.nvmrc`, `package.json`, and `apps/web-seo/package.json`).
-- **Java (JDK)** — required by the Firebase Emulator Suite (`firebase-tools emulators:exec`) for the Storage rules and Firestore-backed E2E checks.
+- **Java (JDK)** — required by the Firebase Emulator Suite (`firebase-tools emulators:exec`) for Firestore/Storage rules tests and Firestore-backed E2E checks.
 - **Clean dependency install** (matches CI):
 
 ```bash
@@ -39,29 +39,10 @@ npm run firestore:seed:dry-run
 
 ```bash
 npm run build
+npm run verify:prerender
 ```
 
-Verify that all six prerendered HTML routes exist after `npm run build`:
-
-- `apps/web-seo/dist/web-seo/browser/index.html`
-- `apps/web-seo/dist/web-seo/browser/lancamentos/index.html`
-- `apps/web-seo/dist/web-seo/browser/lancamentos/prime-view/index.html`
-- `apps/web-seo/dist/web-seo/browser/lancamentos/upside-square/index.html`
-- `apps/web-seo/dist/web-seo/browser/lancamentos/horizon/index.html`
-- `apps/web-seo/dist/web-seo/browser/lancamentos/brumadinho-165/index.html`
-
-```bash
-for route in \
-  "apps/web-seo/dist/web-seo/browser/index.html" \
-  "apps/web-seo/dist/web-seo/browser/lancamentos/index.html" \
-  "apps/web-seo/dist/web-seo/browser/lancamentos/prime-view/index.html" \
-  "apps/web-seo/dist/web-seo/browser/lancamentos/upside-square/index.html" \
-  "apps/web-seo/dist/web-seo/browser/lancamentos/horizon/index.html" \
-  "apps/web-seo/dist/web-seo/browser/lancamentos/brumadinho-165/index.html"
-do
-  test -f "$route" || { echo "Missing prerendered route: $route"; exit 1; }
-done
-```
+`npm run verify:prerender` verifies that all public prerendered HTML routes exist and are non-empty under `apps/web-seo/dist/web-seo/browser/`.
 
 ### 3. Unit & Storage Rules Tests (`unit` job)
 
@@ -102,6 +83,19 @@ Requires a fresh production build (`npm run build`). Enforces `minScore >= 0.9` 
 ```bash
 npm run build
 npx -y @lhci/cli@0.14.0 autorun
+```
+
+### 6. Firebase Rules & Indexes (`.github/workflows/firebase-rules.yml` — `validate` job)
+
+```bash
+# Validate Firestore composite indexes configuration
+npm run validate:firestore-indexes
+
+# Run Firestore & Storage security rules tests against Firebase Emulators (requires Java)
+npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:firestore-rules && npm run test:storage-rules"
+
+# Or run index validation + Firestore and Storage rules tests together (requires Java)
+npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:rules"
 ```
 
 ## Non-Blocking CI Checks

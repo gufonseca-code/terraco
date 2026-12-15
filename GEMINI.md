@@ -18,9 +18,13 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
   - Typecheck (app & specs): `npx tsc -p apps/web-seo/tsconfig.app.json --noEmit` and `npx tsc -p apps/web-seo/tsconfig.spec.json --noEmit`
   - Firestore seed dry-run: `npm run firestore:seed:dry-run`
   - Build (SSR & prerender): `npm run build`
+  - Verify prerendered routes: `npm run verify:prerender`
   - SSR server: `npm run start -- --port 3105`
   - Unit tests: `npm test`
-  - Storage rules tests (requires Java): `npx -y firebase-tools@15.38.1 emulators:exec --only storage --project terraco-a5ff7 "npm run test:storage-rules"`
+  - Firestore indexes: `npm run validate:firestore-indexes`
+  - Firestore rules (requires Java): `npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules"`
+  - Storage rules (requires Java): `npx -y firebase-tools@15.38.1 emulators:exec --only storage --project terraco-a5ff7 "npm run test:storage-rules"`
+  - All rules & indexes (requires Java): `npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:rules"`
   - E2E (CI-equivalent with Firestore emulator, requires Java): `npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run firestore:seed:emulator && npm run test:e2e"`
   - E2E (local debugging fallback without emulator seeding): `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
   - Lighthouse CI (PR-blocking, after `npm run build`): `npx -y @lhci/cli@0.14.0 autorun`
