@@ -11,16 +11,23 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
 - Update page titles, meta tags, canonicals, and JSON-LD through `SeoService` (`apps/web-seo/src/app/core/seo.service.ts`) and `DOCUMENT`.
 
 ## Verification & Workflow
+- See [`AGENTS.md`](./AGENTS.md) for the canonical local CI verification guide (Node.js `24.x`, `npm ci && npm --prefix apps/web-seo ci`, prerender route checks, and non-blocking audits).
 - Run commands from the monorepo root:
   - Dev: `npm run dev`
-  - Lint: `npm run lint`
-  - Build: `npm run build`
+  - Lint & format: `npm run lint` and `npm run format:check`
+  - Typecheck (app & specs): `npx tsc -p apps/web-seo/tsconfig.app.json --noEmit` and `npx tsc -p apps/web-seo/tsconfig.spec.json --noEmit`
+  - Firestore seed dry-run: `npm run firestore:seed:dry-run`
+  - Build (SSR & prerender): `npm run build`
   - Verify prerendered routes: `npm run verify:prerender`
   - SSR server: `npm run start -- --port 3105`
-  - E2E: `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
+  - Unit tests: `npm test`
+  - Firestore indexes: `npm run validate:firestore-indexes`
+  - Firestore rules (requires Java): `npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules"`
+  - Storage rules (requires Java): `npx -y firebase-tools@15.38.1 emulators:exec --only storage --project terraco-a5ff7 "npm run test:storage-rules"`
+  - All rules & indexes (requires Java): `npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:rules"`
+  - E2E (CI-equivalent with Firestore emulator, requires Java): `npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run firestore:seed:emulator && npm run test:e2e"`
+  - E2E (local debugging fallback without emulator seeding): `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
   - E2E (reuse existing build): `PLAYWRIGHT_SKIP_BUILD=1 PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1` (fails fast if `apps/web-seo/dist/web-seo/server/server.mjs` is missing)
-  - Firestore rules: `npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules"`
-  - Storage rules: `npx -y firebase-tools@15.38.1 emulators:exec --only storage --project terraco-a5ff7 "npm run test:storage-rules"`
-  - All rules & indexes: `npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:rules"`
+  - Lighthouse CI (PR-blocking, after `npm run build`): `npx -y @lhci/cli@0.14.0 autorun`
 - For UI, SVG, or navigation changes, verify the rendered result (via Playwright/browser/screenshots) rather than relying only on build output.
 - When switching major phases or opening parallel workstreams, write a short handoff note with verified decisions and file paths instead of relying on mid-session compaction.
