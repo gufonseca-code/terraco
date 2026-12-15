@@ -1,7 +1,19 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 3100);
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${port}`;
+const skipBuild = process.env.PLAYWRIGHT_SKIP_BUILD === '1';
+
+if (skipBuild) {
+  const serverEntry = resolve('apps/web-seo/dist/web-seo/server/server.mjs');
+  if (!existsSync(serverEntry)) {
+    throw new Error(
+      `PLAYWRIGHT_SKIP_BUILD=1 is set, but the production server bundle was not found at ${serverEntry}. Run "npm run build" first.`,
+    );
+  }
+}
 
 export default defineConfig({
   testDir: './e2e',
@@ -21,7 +33,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build && npm run start -- --port ${port}`,
+    command: skipBuild
+      ? `npm run start -- --port ${port}`
+      : `npm run build && npm run start -- --port ${port}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
