@@ -16,5 +16,8 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
   - Build: `npm run build`
   - SSR server: `npm run start -- --port 3105`
   - E2E: `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
+  - Firestore rules: `npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules"`
+  - Storage rules: `npx -y firebase-tools@15.38.1 emulators:exec --only storage --project terraco-a5ff7 "npm run test:storage-rules"`
+  - All rules & indexes: `npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:rules"`
 - For UI, SVG, or navigation changes, verify the rendered result (via Playwright/browser/screenshots) rather than relying only on build output.
 - When switching major phases or opening parallel workstreams, write a short handoff note with verified decisions and file paths instead of relying on mid-session compaction.

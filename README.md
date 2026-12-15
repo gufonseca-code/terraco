@@ -20,7 +20,8 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 .
 ├── .github/
 │   └── workflows/
-│       └── e2e.yml                # GitHub Actions CI: Angular typecheck + Playwright E2E suite
+│       ├── e2e.yml                # GitHub Actions CI: Angular typecheck + Playwright E2E suite
+│       └── firebase-rules.yml     # GitHub Actions CI: Firestore/Storage rules & indexes validation + OIDC deploy
 ├── firebase.json                  # App Hosting (terraco), Multi-site Hosting & Emulator Suite
 ├── .firebaserc                    # Firebase project (terraco-a5ff7) & hosting targets
 ├── playwright.config.ts           # Builds & launches the Angular SSR server for E2E verification
@@ -97,4 +98,16 @@ npm run start -- --port 3105
 
 # Run the Playwright Instant Navigation & SSR E2E suite
 PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
+
+# Validate Firestore composite indexes configuration
+npm run validate:firestore-indexes
+
+# Run Firestore security rules tests against the Firestore emulator
+npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run test:firestore-rules"
+
+# Run Storage security rules tests against the Storage emulator
+npx -y firebase-tools@15.38.1 emulators:exec --only storage --project terraco-a5ff7 "npm run test:storage-rules"
+
+# Run index validation + Firestore and Storage rules tests together
+npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:rules"
 ```
