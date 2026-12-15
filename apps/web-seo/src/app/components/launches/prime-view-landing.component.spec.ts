@@ -213,17 +213,18 @@ describe('PrimeViewLandingComponent', () => {
     expect(plantasNodes.length).toBe(1);
     expect(plantasNodes[0].className).toContain('scroll-mt-36');
 
-    for (const id of [
-      'sobre',
-      'pilares',
-      'entorno',
-      'condicoes',
-      'galeria',
-      'outros-lancamentos',
-    ]) {
+    for (const id of ['sobre', 'pilares', 'entorno', 'galeria', 'outros-lancamentos']) {
       const section = root.querySelector(`#${id}`);
       expect(section?.className, `Expected #${id} to have scroll-mt-36`).toContain('scroll-mt-36');
     }
+    expect(root.querySelector('#condicoes')).toBeNull();
+    expect(root.querySelector('a[data-section-id="condicoes"]')).toBeNull();
+
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+    expect(root.querySelector('#condicoes')?.className).toContain('scroll-mt-36');
+    expect(root.querySelector('a[data-section-id="condicoes"]')).not.toBeNull();
   });
 
   it('rebinds IntersectionObserver when deferred sections hydrate inside #plantas and updates activeSection', async () => {
