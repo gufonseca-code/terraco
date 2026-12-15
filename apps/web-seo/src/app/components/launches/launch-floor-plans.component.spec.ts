@@ -66,6 +66,23 @@ describe('LaunchFloorPlansComponent', () => {
     expect(component.lightboxOpen()).toBe(false);
   });
 
+  it('selects a floor plan when clicking a desktop listbox option', async () => {
+    await fixture.whenStable();
+    expect(component.activePlan()?.id).toBe('prime-view-tipo-49');
+
+    const options = fixture.nativeElement.querySelectorAll(
+      '[role="option"]',
+    ) as NodeListOf<HTMLElement>;
+    expect(options.length).toBeGreaterThan(1);
+
+    options[1].dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+    options[1].click();
+    await fixture.whenStable();
+
+    expect(component.selectedPlanId()).toBe('prime-view-tipo-51');
+    expect(component.activePlan()?.id).toBe('prime-view-tipo-51');
+  });
+
   it('renders one section-level expiration banner and prior-reference active price label for Upside Square', async () => {
     const upsideSquare = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
     fixture.componentRef.setInput('item', upsideSquare);

@@ -57,8 +57,8 @@ function splitHighlight(
 
   for (let i = 0; i < chars.length; i++) {
     const stripped = normalizeSearchText(chars[i]);
-    for (let j = 0; j < stripped.length; j++) {
-      normalized += stripped[j];
+    for (const ch of stripped) {
+      normalized += ch;
       indexMap.push(i);
     }
   }
@@ -200,6 +200,7 @@ function splitHighlight(
                 <ul class="space-y-1">
                   @for (item of matchingLaunches(); track item.slug; let i = $index) {
                     @let isActive = activeIndex() === i;
+                    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- ARIA combobox option managed via aria-activedescendant; keyboard navigation and selection are handled on the combobox input. -->
                     <li
                       [id]="optionId(i)"
                       role="option"
@@ -286,6 +287,7 @@ function splitHighlight(
                   @for (item of matchingNeighborhoods(); track item.name; let i = $index) {
                     @let globalIdx = matchingLaunches().length + i;
                     @let isActive = activeIndex() === globalIdx;
+                    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- ARIA combobox option managed via aria-activedescendant; keyboard navigation and selection are handled on the combobox input. -->
                     <li
                       [id]="optionId(globalIdx)"
                       role="option"
