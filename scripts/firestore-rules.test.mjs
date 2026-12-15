@@ -376,7 +376,11 @@ describe('Cloud Firestore security rules', () => {
 
     it('denies client get on /leads/{leadId}', async () => {
       const response = await fetch(documentUrl(leadPath));
-      assert.equal(response.status, 403, `Expected 403 for GET ${leadPath}, got ${response.status}`);
+      assert.equal(
+        response.status,
+        403,
+        `Expected 403 for GET ${leadPath}, got ${response.status}`,
+      );
     });
 
     it('denies client list on /leads', async () => {
@@ -410,7 +414,11 @@ describe('Cloud Firestore security rules', () => {
           },
         }),
       });
-      assert.equal(response.status, 403, `Expected 403 for CREATE on leads, got ${response.status}`);
+      assert.equal(
+        response.status,
+        403,
+        `Expected 403 for CREATE on leads, got ${response.status}`,
+      );
     });
 
     it('denies client update on /leads/{leadId}', async () => {
@@ -447,7 +455,11 @@ describe('Cloud Firestore security rules', () => {
 
     it('denies client get, list, create, update, and delete on unmatched collection', async () => {
       const getRes = await fetch(documentUrl(unmatchedPath));
-      assert.equal(getRes.status, 403, `Expected 403 for GET ${unmatchedPath}, got ${getRes.status}`);
+      assert.equal(
+        getRes.status,
+        403,
+        `Expected 403 for GET ${unmatchedPath}, got ${getRes.status}`,
+      );
 
       const listRes = await fetch(collectionUrl(FIXTURES.unmatched.collection));
       assert.equal(

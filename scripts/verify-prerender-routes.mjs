@@ -23,10 +23,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
-export const SERVER_ROUTES_PATH = path.join(
-  ROOT_DIR,
-  'apps/web-seo/src/app/app.routes.server.ts',
-);
+export const SERVER_ROUTES_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/app/app.routes.server.ts');
 
 export const DIST_BROWSER_DIR = path.join(ROOT_DIR, 'apps/web-seo/dist/web-seo/browser');
 
@@ -65,16 +62,12 @@ const PARAMETERIZED_ROUTE_RESOLVERS = new Map([
   [
     'bairros/:slug',
     async () =>
-      getPublishedSlugs(await loadBairrosCatalog(), 'BAIRROS_BH').map(
-        (slug) => `bairros/${slug}`,
-      ),
+      getPublishedSlugs(await loadBairrosCatalog(), 'BAIRROS_BH').map((slug) => `bairros/${slug}`),
   ],
 ]);
 
 function hasExportModifier(node) {
-  return Boolean(
-    node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword),
-  );
+  return Boolean(node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword));
 }
 
 function unwrapExpression(expr) {

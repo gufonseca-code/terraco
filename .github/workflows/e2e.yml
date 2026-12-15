@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  FIREBASE_TOOLS_VERSION: "15.38.1"
+  FIREBASE_TOOLS_VERSION: '15.38.1'
 
 jobs:
   lint:
@@ -38,17 +38,14 @@ jobs:
       - name: Install dependencies
         run: npm ci && npm --prefix apps/web-seo ci
 
-      - name: Lint Angular app
+      - name: Lint repository
         run: npm run lint
 
       - name: Check Prettier formatting
         run: npm run format:check
 
-      - name: Typecheck Angular app
-        run: npx tsc -p apps/web-seo/tsconfig.app.json --noEmit
-
-      - name: Typecheck Angular unit tests
-        run: npx tsc -p apps/web-seo/tsconfig.spec.json --noEmit
+      - name: Typecheck repository
+        run: npm run typecheck
 
       - name: Validate Firestore seed (dry-run)
         run: npm run firestore:seed:dry-run

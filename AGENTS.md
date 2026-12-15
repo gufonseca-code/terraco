@@ -21,15 +21,14 @@ Run these checks locally before opening or updating a pull request.
 ### 1. Lint, Format & Typecheck (`lint` job)
 
 ```bash
-# ESLint (Angular app)
+# ESLint (repository root & Angular app)
 npm run lint
 
 # Prettier formatting check (auto-fix with `npm run format`)
 npm run format:check
 
-# TypeScript typecheck (Angular app & unit test specs)
-npx tsc -p apps/web-seo/tsconfig.app.json --noEmit
-npx tsc -p apps/web-seo/tsconfig.spec.json --noEmit
+# TypeScript typecheck (Angular app, unit test specs, and root tools/E2E)
+npm run typecheck
 
 # Validate Firestore launch seed payload without writing to Firestore
 npm run firestore:seed:dry-run
@@ -113,7 +112,7 @@ npm --prefix apps/web-seo audit --audit-level=high
 # Start Angular dev server (http://localhost:4200)
 npm run dev
 
-# Auto-format Angular source files with Prettier
+# Auto-format repository files with Prettier
 npm run format
 
 # Start production Angular SSR Express server on a custom port (after `npm run build`)
