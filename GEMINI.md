@@ -3,6 +3,7 @@
 Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design tokens (`branding/`), Firebase config (`firebase.json`, `.firebaserc`), and Playwright E2E tests (`e2e/`). A mobile app is a future plan, not yet built.
 
 ## Critical Gotchas & Conventions
+
 - For general Angular patterns in `apps/web-seo`, follow the `/angular-developer` skill and match existing codebase conventions.
 - For frontend visual and UI design work, use the `gemini-frontend-design` skill (`https://github.com/google-gemini/demolab/blob/main/skills/gemini-frontend-design/SKILL.md`) alongside `branding/tokens.css`, `branding/tokens.json`, and `branding/DESIGN.md`.
 - Keep the app **zoneless** (`provideZonelessChangeDetection()`); do not introduce `zone.js` or `NgZone`.
@@ -11,9 +12,13 @@ Monorepo with an Angular SSR/prerendered web app (`apps/web-seo`), shared design
 - Update page titles, meta tags, canonicals, and JSON-LD through `SeoService` (`apps/web-seo/src/app/core/seo.service.ts`) and `DOCUMENT`.
 
 ## Verification & Workflow
+
 - Run commands from the monorepo root:
   - Dev: `npm run dev`
   - Build: `npm run build`
+  - Lint: `npm run lint`
+  - Format check: `npm run format:check` (auto-fix with `npm run format`)
+  - Typecheck: `npm run typecheck`
   - SSR server: `npm run start -- --port 3105`
   - E2E: `PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1`
 - For UI, SVG, or navigation changes, verify the rendered result (via Playwright/browser/screenshots) rather than relying only on build output.

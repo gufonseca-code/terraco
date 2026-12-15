@@ -60,17 +60,17 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 
 All public discovery routes are configured in `apps/web-seo/src/app/app.routes.server.ts` to prerender into static HTML at build time (`RenderMode.Prerender`), while dynamic unknown paths fall back to server rendering (`RenderMode.Server`):
 
-| Route | Component | Rendering Mode | Purpose |
-| :--- | :--- | :--- | :--- |
-| `/` | `HomePageComponent` | `RenderMode.Prerender` (SSG) | Editorial hero with neighborhood/launch search and 4-layer animated SVG facade |
-| `/lancamentos` | `LancamentosPageComponent` | `RenderMode.Prerender` (SSG) | Curated launch catalog with `FavoriteButtonComponent` and instant SPA links |
-| `/lancamentos/:slug` | `LancamentoDetailPageComponent` | `RenderMode.Prerender` (all 4 launches) | Launch detail page with specs `<dl>`, WhatsApp CTA, and `RealEstateListing` JSON-LD |
-| `/bairros` | `BairrosPageComponent` | `RenderMode.Prerender` (SSG) | Neighbourhood guides index |
-| `/bairros/:slug` | `BairroDetailPageComponent` | `RenderMode.Prerender` (all 5 guides) | "Morar em [bairro]" guide with nearby launches |
-| `/privacidade`, `/termos` | `LegalPageComponent` | `RenderMode.Prerender` (SSG) | Privacy policy and terms pages |
-| `/**` | `NotFoundPageComponent` | `RenderMode.Server` (SSR) | Custom `404 / This page could not be found.` handling |
-| `/robots.txt` | Static + `server.ts` | Static / Express | Crawler directives and sitemap reference |
-| `/sitemap.xml` | Dynamic Express route (`server.ts` + `sitemap-builder.ts`) | Dynamic | XML sitemap generated from LancamentosService/BairrosService (14 URLs with lastmod; images on launches) |
+| Route                     | Component                                                  | Rendering Mode                          | Purpose                                                                                                 |
+| :------------------------ | :--------------------------------------------------------- | :-------------------------------------- | :------------------------------------------------------------------------------------------------------ |
+| `/`                       | `HomePageComponent`                                        | `RenderMode.Prerender` (SSG)            | Editorial hero with neighborhood/launch search and 4-layer animated SVG facade                          |
+| `/lancamentos`            | `LancamentosPageComponent`                                 | `RenderMode.Prerender` (SSG)            | Curated launch catalog with `FavoriteButtonComponent` and instant SPA links                             |
+| `/lancamentos/:slug`      | `LancamentoDetailPageComponent`                            | `RenderMode.Prerender` (all 4 launches) | Launch detail page with specs `<dl>`, WhatsApp CTA, and `RealEstateListing` JSON-LD                     |
+| `/bairros`                | `BairrosPageComponent`                                     | `RenderMode.Prerender` (SSG)            | Neighbourhood guides index                                                                              |
+| `/bairros/:slug`          | `BairroDetailPageComponent`                                | `RenderMode.Prerender` (all 5 guides)   | "Morar em [bairro]" guide with nearby launches                                                          |
+| `/privacidade`, `/termos` | `LegalPageComponent`                                       | `RenderMode.Prerender` (SSG)            | Privacy policy and terms pages                                                                          |
+| `/**`                     | `NotFoundPageComponent`                                    | `RenderMode.Server` (SSR)               | Custom `404 / This page could not be found.` handling                                                   |
+| `/robots.txt`             | Static + `server.ts`                                       | Static / Express                        | Crawler directives and sitemap reference                                                                |
+| `/sitemap.xml`            | Dynamic Express route (`server.ts` + `sitemap-builder.ts`) | Dynamic                                 | XML sitemap generated from LancamentosService/BairrosService (14 URLs with lastmod; images on launches) |
 
 ---
 

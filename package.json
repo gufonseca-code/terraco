@@ -10,9 +10,10 @@
     "dev": "npm --prefix apps/web-seo run dev",
     "build": "npm --prefix apps/web-seo run build",
     "start": "node apps/web-seo/dist/web-seo/server/server.mjs",
-    "lint": "npm --prefix apps/web-seo run lint",
-    "format": "npm --prefix apps/web-seo run format",
-    "format:check": "npm --prefix apps/web-seo run format:check",
+    "lint": "eslint . && npm --prefix apps/web-seo run lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p apps/web-seo/tsconfig.app.json --noEmit && tsc -p apps/web-seo/tsconfig.spec.json --noEmit && tsc -p tsconfig.tools.json --noEmit",
     "test": "npm --prefix apps/web-seo run test",
     "test:storage-rules": "node --test scripts/storage-rules.test.mjs",
     "test:e2e": "playwright test",
@@ -24,11 +25,16 @@
     "firestore:seed:emulator": "node scripts/migrate-launches-to-firestore.mjs --emulator"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.0",
     "@types/node": "^26",
+    "eslint": "^10.17.0",
     "firebase-admin": "^14.6.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
     "sharp": "^0.35.6",
-    "typescript": "~6.0.2"
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.76.0"
   },
   "allowScripts": {
     "@firebase/util@1.15.3": true,
