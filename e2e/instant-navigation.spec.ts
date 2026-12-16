@@ -382,7 +382,7 @@ test.describe("Instant navigation", () => {
     }
   });
 
-  test("renders updated Brumadinho 165 data, direct-flow simulator, and rental estimator", async ({
+  test("renders updated Brumadinho 165 data and omits #simulador and #condicoes", async ({
     page,
     baseURL,
   }) => {
@@ -396,28 +396,12 @@ test.describe("Instant navigation", () => {
         await expect(page.getByText("Pré-lançamento", { exact: true }).first()).toBeVisible();
         await expect(page.getByText(/R\$\s*10\.\d{3}\/m²/).first()).toBeVisible();
         await expect(page.getByText("Por que o Prado sustenta demanda real")).toBeVisible();
-        await expect(page.getByText("Referência de valor em BH")).toBeVisible();
-
-        await page.locator("#simulador").scrollIntoViewIfNeeded();
-        const monthlyPayment = page.getByTestId("simulator-monthly-payment");
-        await expect(monthlyPayment).toContainText("R$ 5.794");
-
-        await page.getByTestId("direct-plan-hybrid").click();
-        await page.getByTestId("direct-term-40").click();
-        await expect(monthlyPayment).toContainText("R$ 2.980");
-
-        await page.getByTestId("direct-incc-5").click();
-        const directTotal = page.getByTestId("simulator-direct-total");
-        await expect(directTotal).not.toContainText("R$ 298.000");
-
-        await page.getByTestId("simulator-mode-rental").click();
-        await expect(page.getByTestId("simulator-rental-net")).toContainText("R$ 4.099");
-        await expect(page.getByTestId("simulator-rental-yield")).toContainText("15,4%");
-
-        await page.getByTestId("rental-occupancy-37").click();
-        await expect(page.getByTestId("simulator-rental-net")).toContainText("R$ 2.709");
-        await expect(page.getByTestId("simulator-rental-yield")).toContainText("10,2%");
-        await expect(page.getByTestId("simulator-rental-disclaimer")).toContainText("STJ 2026");
+        await expect(page.getByRole("link", { name: "Condições", exact: true })).toHaveCount(0);
+        await expect(page.getByRole("link", { name: "Simulador" })).toHaveCount(0);
+        await expect(page.locator("#condicoes")).toHaveCount(0);
+        await expect(page.getByText("Condições de pagamento")).toHaveCount(0);
+        await expect(page.getByText("Referência de valor em BH")).toHaveCount(0);
+        await expect(page.locator("#simulador")).toHaveCount(0);
       },
       { baseURL }
     );
@@ -487,13 +471,21 @@ test.describe("Instant navigation", () => {
         await expect(page.getByText("R$ 484.676").first()).toBeVisible();
         await expect(page.getByText("R$ 596.403").first()).toBeVisible();
         await expect(page.getByText("R$ 451.315").first()).toBeVisible();
-        await expect(page.getByText("R$ 298.000").first()).toBeVisible();
+        await expect(page.getByText("R$ 10.456/m²").first()).toBeVisible();
+        const investorsChip = page.getByText("Investidores").first();
+        await expect(investorsChip).toBeVisible();
+        await expect(investorsChip).toHaveCSS(
+          "background-color",
+          "rgb(253, 236, 229)"
+        );
+        await expect(investorsChip).toHaveCSS("color", "rgb(173, 62, 20)");
+        await expect(page.getByText("R$ 298.000")).toHaveCount(0);
       },
       { baseURL }
     );
   });
 
-  test("renders Horizon floor price, RealEstateListing JSON-LD price, and direct-flow simulator", async ({
+  test("renders Horizon floor price, RealEstateListing JSON-LD price, and omits #simulador and #condicoes", async ({
     page,
     baseURL,
   }) => {
@@ -514,18 +506,15 @@ test.describe("Instant navigation", () => {
           (node: { "@type"?: string }) => node["@type"] === "RealEstateListing"
         );
         expect(listing?.offers?.price).toBe(451315);
-
-        const simulator = page.locator("#simulador");
-        await simulator.scrollIntoViewIfNeeded();
-        await expect(
-          page.getByTestId("simulator-property-value-display")
-        ).toHaveText("R$ 451.315");
+        await expect(page.getByRole("link", { name: "Condições", exact: true })).toHaveCount(0);
+        await expect(page.locator("#condicoes")).toHaveCount(0);
+        await expect(page.locator("#simulador")).toHaveCount(0);
       },
       { baseURL }
     );
   });
 
-  test("renders Prime View floor price, RealEstateListing JSON-LD price, and direct-flow simulator", async ({
+  test("renders Prime View floor price, RealEstateListing JSON-LD price, and omits #simulador and #condicoes", async ({
     page,
     baseURL,
   }) => {
@@ -546,18 +535,15 @@ test.describe("Instant navigation", () => {
           (node: { "@type"?: string }) => node["@type"] === "RealEstateListing"
         );
         expect(listing?.offers?.price).toBe(484676);
-
-        const simulator = page.locator("#simulador");
-        await simulator.scrollIntoViewIfNeeded();
-        await expect(
-          page.getByTestId("simulator-property-value-display")
-        ).toHaveText("R$ 484.676");
+        await expect(page.getByRole("link", { name: "Condições", exact: true })).toHaveCount(0);
+        await expect(page.locator("#condicoes")).toHaveCount(0);
+        await expect(page.locator("#simulador")).toHaveCount(0);
       },
       { baseURL }
     );
   });
 
-  test("renders Upside Square floor price, RealEstateListing JSON-LD price, and direct-flow simulator", async ({
+  test("renders Upside Square floor price, RealEstateListing JSON-LD price, and omits #simulador and #condicoes", async ({
     page,
     baseURL,
   }) => {
@@ -570,7 +556,6 @@ test.describe("Instant navigation", () => {
         ).toBeVisible();
         await expect(page.getByText("A partir de").first()).toBeVisible();
         await expect(page.getByText("R$ 596.403").first()).toBeVisible();
-        await expect(page.getByText("Sinal (8% em 1×)").first()).toBeVisible();
         await expect(page.getByText("Sinal (30% em 3×)")).toHaveCount(0);
 
         const jsonLdText = await page.locator("#launch-jsonld").textContent();
@@ -580,16 +565,9 @@ test.describe("Instant navigation", () => {
           (node: { "@type"?: string }) => node["@type"] === "RealEstateListing"
         );
         expect(listing?.offers?.price).toBe(596403);
-
-        const simulator = page.locator("#simulador");
-        await simulator.scrollIntoViewIfNeeded();
-        await expect(simulator).toContainText("saldo em 37 meses para o Upside Square");
-        await expect(simulator).not.toContainText("36 ou 40 meses");
-        await expect(
-          page.getByTestId("simulator-property-value-display")
-        ).toHaveText("R$ 596.403");
-        await expect(simulator).toContainText("Sinal (8% em 1×)");
-        await expect(simulator).toContainText("1× R$ 47.712");
+        await expect(page.getByRole("link", { name: "Condições", exact: true })).toHaveCount(0);
+        await expect(page.locator("#condicoes")).toHaveCount(0);
+        await expect(page.locator("#simulador")).toHaveCount(0);
       },
       { baseURL }
     );
@@ -687,7 +665,7 @@ test.describe("Instant navigation", () => {
     }
   });
 
-  test("renders full hero metrics including Entrega and cost placeholders in SSR and client on all four launch detail pages", async ({
+  test("renders hero metrics without Condomínio, ITBI, Cartório, Vagas, or Sinal in SSR and client on all four launch detail pages", async ({
     page,
     request,
     baseURL,
@@ -697,65 +675,31 @@ test.describe("Instant navigation", () => {
       "Metragem",
       "A partir de",
       "Entrega",
-      "Vagas",
-      "Condomínio",
-      "ITBI",
-      "Cartório",
     ];
 
     const expectations: ReadonlyArray<{
       slug: string;
       labels: readonly string[];
-      values: Record<string, string>;
+      values: Record<string, string | RegExp>;
     }> = [
       {
         slug: "prime-view",
-        labels: [
-          "Dormitórios",
-          "Metragem",
-          "A partir de",
-          "Sinal (8% em 1×)",
-          "Entrega",
-          "Vagas",
-          "Condomínio",
-          "ITBI",
-          "Cartório",
-        ],
+        labels: fixedLabels,
         values: {
           Dormitórios: "1 e 2 quartos · suíte nos de 2 quartos",
           Metragem: "49,38 a 103,54 m²",
           "A partir de": "R$ 484.676",
-          "Sinal (8% em 1×)": "R$ 38.774",
           Entrega: "abril/2028",
-          Vagas: "1 e 2 vagas",
-          Condomínio: "Conforme tabela da construtora",
-          ITBI: "Conforme tabela da construtora",
-          Cartório: "Conforme tabela da construtora",
         },
       },
       {
         slug: "horizon",
-        labels: [
-          "Dormitórios",
-          "Metragem",
-          "A partir de",
-          "Sinal (5% em 1×)",
-          "Entrega",
-          "Vagas",
-          "Condomínio",
-          "ITBI",
-          "Cartório",
-        ],
+        labels: fixedLabels,
         values: {
           Dormitórios: "1 e 2 quartos · suíte nos de 2 quartos",
           Metragem: "52,36 a 83,34 m²",
           "A partir de": "R$ 451.315",
-          "Sinal (5% em 1×)": "R$ 22.566",
           Entrega: "novembro/2028",
-          Vagas: "1 vaga (2 nas garden; PNE sem vaga)",
-          Condomínio: "Conforme tabela da construtora",
-          ITBI: "Conforme tabela da construtora",
-          Cartório: "Conforme tabela da construtora",
         },
       },
       {
@@ -766,23 +710,18 @@ test.describe("Instant navigation", () => {
           Metragem: "30,10 a 122,25 m²",
           "A partir de": "R$ 596.403",
           Entrega: "Março/2030",
-          Vagas: "Sob consulta conforme tipologia",
-          Condomínio: "Conforme tabela da construtora",
-          ITBI: "Conforme tabela da construtora",
-          Cartório: "Conforme tabela da construtora",
         },
       },
       {
         slug: "brumadinho-165",
-        labels: fixedLabels.filter((label) => label !== "A partir de"),
+        labels: fixedLabels.map((label) =>
+          label === "Entrega" ? "Compra direta com a incorporadora" : label
+        ),
         values: {
           Dormitórios: "Studios compactos",
           Metragem: "28,11 a ~29 m²",
-          Entrega: "Chaves no mês 36 ou 40",
-          Vagas: "12 carro e 18 moto (opcionais)",
-          Condomínio: "Conforme tabela da construtora",
-          ITBI: "Conforme tabela da construtora",
-          Cartório: "Conforme tabela da construtora",
+          "A partir de": /(?:A partir de )?R\$ 10\.456\/m²/,
+          "Compra direta com a incorporadora": "sinal de 30% mais saldo em 40 meses",
         },
       },
     ];
@@ -792,8 +731,16 @@ test.describe("Instant navigation", () => {
       expect(ssrResponse.status()).toBe(200);
       const ssrHtml = await ssrResponse.text();
       expect(ssrHtml).not.toContain("id=\"ficha-imovel\"");
-      expect(ssrHtml).toContain(entry.values["Entrega"]);
-      expect(ssrHtml).toContain("Conforme tabela da construtora");
+      const expectedHighlight =
+        entry.values["Entrega"] ??
+        entry.values["Compra direta com a incorporadora"];
+      if (typeof expectedHighlight === "string") {
+        expect(ssrHtml).toContain(expectedHighlight);
+      }
+      expect(ssrHtml).not.toContain("Conforme tabela da construtora");
+      if (entry.slug === "brumadinho-165") {
+        expect(ssrHtml).toContain("Investidores");
+      }
       for (const label of entry.labels) {
         expect(ssrHtml).toContain(label);
       }
@@ -816,6 +763,17 @@ test.describe("Instant navigation", () => {
           );
           expect(filteredLabels).toEqual(entry.labels);
 
+          for (const removedLabel of [
+            "Condomínio",
+            "ITBI",
+            "Cartório",
+            "Vagas",
+            "Entrada inicial",
+          ]) {
+            expect(actualLabels).not.toContain(removedLabel);
+          }
+          await expect(heroDl).not.toContainText("Sinal (");
+
           for (const label of entry.labels) {
             const idx = actualLabels.indexOf(label);
             expect(idx).toBeGreaterThanOrEqual(0);
@@ -827,10 +785,11 @@ test.describe("Instant navigation", () => {
           }
 
           if (entry.slug === "brumadinho-165") {
-            expect(actualLabels).toContain("Valor por m²");
-            expect(actualLabels).not.toContain("A partir de");
+            await expect(heroSection.getByText("Investidores")).toBeVisible();
+            expect(actualLabels).toContain("A partir de");
+            expect(actualLabels).not.toContain("Valor por m²");
+            await expect(heroDl).toContainText("R$ 10.456/m²");
             await expect(heroDl).not.toContainText("298.000");
-            await expect(heroDl).not.toContainText("Sinal");
             await expect(heroDl).not.toContainText("89.400");
           }
         },

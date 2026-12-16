@@ -35,7 +35,6 @@ import { ImageLightboxComponent } from './image-lightbox.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
 import { LaunchJourneyComponent } from './launch-journey.component';
-import { LaunchSimulatorComponent } from './launch-simulator.component';
 
 export type LaunchIntentKey =
   'tabela_condicoes' | 'agendar_visita' | 'duvida_plantas' | 'conhecer_bairro';
@@ -94,7 +93,6 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
     LaunchCardComponent,
     LaunchFloorPlansComponent,
     LaunchJourneyComponent,
-    LaunchSimulatorComponent,
     NextJourneyComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -257,6 +255,13 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                       {{ item().badge }}
                     </span>
                   }
+                  @if (item().secondaryBadge) {
+                    <span
+                      class="inline-flex items-center rounded-pill bg-[#FDECE5] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#AD3E14]"
+                    >
+                      {{ item().secondaryBadge }}
+                    </span>
+                  }
                 </div>
 
                 <h1
@@ -380,19 +385,6 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               Plantas
             </a>
           }
-          <a
-            #sectionNavLink
-            data-section-id="condicoes"
-            href="#condicoes"
-            appM3Chip
-            tone="nav"
-            [active]="activeSection() === 'condicoes'"
-            (click)="scrollToSection($event, 'condicoes')"
-            [attr.aria-current]="activeSection() === 'condicoes' ? 'true' : null"
-            class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
-          >
-            {{ hasPrice() ? 'Simulador' : 'Tabela' }}
-          </a>
           @if (hasGallery()) {
             <a
               #sectionNavLink
@@ -721,9 +713,9 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         </div>
       </section>
 
-      <!-- Faixa tonal Areia Clara (#F3EFE6): Plantas e Condições / Simulador -->
+      <!-- Faixa tonal Areia Clara (#F3EFE6): Plantas -->
       <section
-        aria-label="Plantas e simulação financeira"
+        aria-label="Plantas"
         class="border-y border-border-subtle bg-surface py-12 sm:py-16 lg:py-20"
       >
         <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-16 lg:px-8">
@@ -731,182 +723,6 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
             <app-launch-floor-plans [item]="item()" />
           } @placeholder {
             <div id="plantas" aria-hidden="true" class="min-h-[320px] scroll-mt-24"></div>
-          }
-
-          @if (hasPrice()) {
-            <div id="condicoes" class="space-y-10 border-t border-border-subtle pt-12 scroll-mt-28">
-              @if (item().condicoesEspeciais?.length) {
-                <section aria-labelledby="special-conditions-heading">
-                  <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12">
-                    <div class="space-y-2 lg:col-span-4">
-                      <h2
-                        id="special-conditions-heading"
-                        class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-                      >
-                        Condições de pagamento
-                      </h2>
-                      <p
-                        class="text-[14px] font-normal leading-[1.55] text-ink-muted sm:text-[15px]"
-                      >
-                        Referência de valores e fluxo durante a obra. Consulte a disponibilidade da
-                        unidade.
-                      </p>
-                    </div>
-
-                    <div class="space-y-5 lg:col-span-8">
-                      <ul class="divide-y divide-border-subtle border-y border-border-subtle">
-                        @for (condicao of item().condicoesEspeciais ?? []; track condicao) {
-                          <li
-                            class="flex items-start gap-3 py-4 text-[15px] font-normal leading-[1.55] text-ink"
-                          >
-                            <svg
-                              aria-hidden="true"
-                              viewBox="0 0 20 20"
-                              fill="none"
-                              stroke="currentColor"
-                              stroke-width="2"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              class="mt-1 h-4 w-4 shrink-0 text-brand"
-                            >
-                              <path d="M4.5 10.5 8 14l7.5-8" />
-                            </svg>
-                            <span>{{ condicao }}</span>
-                          </li>
-                        }
-                      </ul>
-                    </div>
-                  </div>
-                </section>
-              }
-
-              @if (item().comparativoMercado?.length) {
-                <section
-                  aria-labelledby="benchmark-heading"
-                  class="border-t border-border-subtle pt-10"
-                >
-                  <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12">
-                    <div class="space-y-2 lg:col-span-4">
-                      <h2
-                        id="benchmark-heading"
-                        class="font-display text-[clamp(1.375rem,2.4vw,1.75rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-                      >
-                        Referência de valor em BH
-                      </h2>
-                      <p
-                        class="text-[14px] font-normal leading-[1.55] text-ink-muted sm:text-[15px]"
-                      >
-                        Comparativo de preço por metro quadrado entre studios compactos na cidade.
-                      </p>
-                    </div>
-
-                    <div class="space-y-3 lg:col-span-8">
-                      <ul class="divide-y divide-border-subtle border-y border-border-subtle">
-                        @for (comp of item().comparativoMercado ?? []; track comp.nome) {
-                          <li
-                            class="flex flex-col gap-1.5 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
-                          >
-                            <div class="min-w-0">
-                              <p
-                                [class]="
-                                  comp.destaque
-                                    ? 'text-[15px] font-semibold text-ink'
-                                    : 'text-[15px] font-medium text-ink'
-                                "
-                              >
-                                {{ comp.nome }}
-                                <span class="font-normal text-ink-muted">
-                                  · {{ comp.bairro }} · {{ comp.areaReferencia }}
-                                </span>
-                              </p>
-                              @if (comp.detalhe) {
-                                <p
-                                  class="mt-0.5 text-[13px] font-normal text-ink-muted tabular-nums"
-                                >
-                                  {{ comp.detalhe }}
-                                </p>
-                              }
-                            </div>
-
-                            <span
-                              [class]="
-                                comp.destaque
-                                  ? 'shrink-0 text-[15px] font-semibold text-brand tabular-nums'
-                                  : 'shrink-0 text-[14px] font-medium text-ink tabular-nums'
-                              "
-                            >
-                              {{ comp.precoMetroQuadrado }}
-                            </span>
-                          </li>
-                        }
-                      </ul>
-
-                      @if (item().comparativoObservacao) {
-                        <p class="text-[13px] font-normal leading-[1.5] text-ink-muted">
-                          {{ item().comparativoObservacao }}
-                        </p>
-                      }
-                    </div>
-                  </div>
-                </section>
-              }
-
-              @defer (on viewport; prefetch on idle) {
-                <app-launch-simulator [item]="item()" />
-              } @placeholder {
-                <div
-                  id="simulador"
-                  aria-hidden="true"
-                  class="min-h-[420px] border-t border-border-subtle pt-10 scroll-mt-36"
-                ></div>
-              }
-
-              @if (item().avisosLegais?.length) {
-                <div
-                  class="space-y-1.5 border-t border-border-subtle pt-5 text-[13px] font-normal leading-[1.55] text-ink-muted"
-                >
-                  @for (aviso of item().avisosLegais ?? []; track aviso) {
-                    <p>{{ aviso }}</p>
-                  }
-                </div>
-              }
-            </div>
-          } @else {
-            <section
-              id="condicoes"
-              aria-labelledby="table-invite-heading"
-              class="border-t border-border-subtle pt-12 scroll-mt-28"
-            >
-              <div class="grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-12">
-                <div class="space-y-2 lg:col-span-7">
-                  <h2
-                    id="table-invite-heading"
-                    class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-                  >
-                    Tabela atualizada e condições sob consulta
-                  </h2>
-                  <p
-                    class="max-w-[58ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
-                  >
-                    Os valores do {{ item().nome }} variam conforme tipologia, andar e posição.
-                    Receba a tabela vigente direto no WhatsApp, sem cadastro nem compromisso.
-                  </p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-4 lg:col-span-5 lg:justify-end">
-                  <a
-                    [href]="specialConditionsWhatsappHref()"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    appM3Button
-                    variant="tonal"
-                    class="inline-flex min-h-[44px] items-center justify-center border border-border-strong/40 bg-canvas px-6 py-2.5 text-[14px] hover:bg-elevated"
-                  >
-                    Solicitar tabela atualizada no WhatsApp
-                  </a>
-                </div>
-              </div>
-            </section>
           }
         </div>
       </section>
@@ -1152,11 +968,6 @@ export class PrimeViewLandingComponent {
     this.lancamentosService.lancamentos().filter((launch) => launch.slug !== this.item().slug),
   );
 
-  readonly hasPrice = computed(() => {
-    const price = this.item().precoAPartirDe;
-    return typeof price === 'number' && price > 0;
-  });
-
   readonly formattedPrice = computed<string | null>(() => {
     const price = this.item().precoAPartirDe;
     return typeof price === 'number' && price > 0 ? formatCurrencyBRL(price) : null;
@@ -1165,7 +976,6 @@ export class PrimeViewLandingComponent {
   readonly heroMetrics = computed<readonly HeroMetricItem[]>(() => {
     const current = this.item();
     const metrics: HeroMetricItem[] = [];
-    const tablePlaceholder = 'Conforme tabela da construtora';
 
     const rawQuartos = current.quartos.trim();
     if (rawQuartos) {
@@ -1196,23 +1006,9 @@ export class PrimeViewLandingComponent {
     }
     if (current.precoMetroQuadrado?.trim()) {
       metrics.push({
-        label: 'Valor por m²',
+        label: hidePurchaseTermsInHero ? 'A partir de' : 'Valor por m²',
         value: current.precoMetroQuadrado,
         highlight: hidePurchaseTermsInHero,
-        tabular: true,
-      });
-    }
-    if (
-      !hidePurchaseTermsInHero &&
-      typeof current.entradaMinima === 'number' &&
-      current.entradaMinima > 0
-    ) {
-      const fluxo = current.fluxoDireto;
-      metrics.push({
-        label: fluxo
-          ? `Sinal (${fluxo.sinalPercentual}% em ${fluxo.sinalParcelas}×)`
-          : 'Entrada inicial',
-        value: formatCurrencyBRL(current.entradaMinima),
         tabular: true,
       });
     }
@@ -1225,6 +1021,12 @@ export class PrimeViewLandingComponent {
         value: entrega,
         tabular: true,
       });
+    } else if (current.slug === 'brumadinho-165') {
+      metrics.push({
+        label: 'Compra direta com a incorporadora',
+        value: 'sinal de 30% mais saldo em 40 meses',
+        tabular: true,
+      });
     } else if (prazos && prazos.length > 0) {
       metrics.push({
         label: 'Entrega',
@@ -1232,16 +1034,6 @@ export class PrimeViewLandingComponent {
         tabular: true,
       });
     }
-
-    if (current.vagas.trim()) {
-      metrics.push({ label: 'Vagas', value: current.vagas, tabular: true });
-    }
-
-    metrics.push(
-      { label: 'Condomínio', value: tablePlaceholder },
-      { label: 'ITBI', value: tablePlaceholder },
-      { label: 'Cartório', value: tablePlaceholder },
-    );
 
     if (!price && current.tipologias.trim() && metrics.length < 4) {
       metrics.push({ label: 'Tipologias', value: current.tipologias });
@@ -1399,13 +1191,6 @@ export class PrimeViewLandingComponent {
     this.utmService.buildWhatsAppUrl(this.selectedIntentMessage()),
   );
 
-  readonly specialConditionsWhatsappHref = computed(() => {
-    const currentItem = this.item();
-    return this.utmService.buildWhatsAppUrl(
-      `Oi! Quero receber a tabela atualizada e condições de pagamento do ${currentItem.nome} (${currentItem.bairro}).`,
-    );
-  });
-
   constructor() {
     afterNextRender(() => {
       if (!isPlatformBrowser(this.platformId) || typeof IntersectionObserver === 'undefined') {
@@ -1417,7 +1202,6 @@ export class PrimeViewLandingComponent {
         'pilares',
         'entorno',
         'plantas',
-        'condicoes',
         'galeria',
         'outros-lancamentos',
       ];

@@ -50,12 +50,12 @@ export const LAUNCH_JOURNEY_FAQS: readonly LaunchJourneyFaqItem[] = [
   {
     question: 'Quanto é a entrada?',
     answer:
-      'Depende do lançamento. O simulador de cada página mostra o sinal e as parcelas com os valores atuais.',
+      'Depende do lançamento. As condições de entrada e parcelamento variam conforme a tabela atualizada de cada empreendimento — solicite os detalhes pelo WhatsApp.',
   },
   {
     question: 'Quais custos existem além do preço?',
     answer:
-      'Além do preço, existem custos como ITBI, registro em cartório e condomínio, que variam por lançamento. Os valores e as condições estão na tabela atualizada e no simulador de cada página.',
+      'Além do preço, existem custos como ITBI, registro em cartório e condomínio, que variam por lançamento. Os valores e as condições estão na tabela atualizada de cada empreendimento.',
   },
   {
     question: 'A visita tem algum compromisso?',

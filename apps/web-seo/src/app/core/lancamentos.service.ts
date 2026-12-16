@@ -61,6 +61,9 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
   const estrutura = pickNonEmptyString(raw['estrutura']);
   const projetos = pickNonEmptyString(raw['projetos']);
   const registro = pickNonEmptyString(raw['registro']);
+  const secondaryBadge =
+    pickNonEmptyString(raw['secondaryBadge']) ||
+    (resolvedSlug === 'brumadinho-165' ? 'Investidores' : '');
   const entrega = pickNonEmptyString(raw['entrega']);
   const precoMetroQuadrado = pickNonEmptyString(raw['precoMetroQuadrado']);
   const plantasObservacao = pickNonEmptyString(raw['plantasObservacao']);
@@ -108,6 +111,7 @@ export function normalizeLancamento(slug: string, raw: Record<string, unknown>):
     ...(projetos ? { projetos } : {}),
     ...(registro ? { registro } : {}),
     badge: pickNonEmptyString(raw['badge']) || 'Lançamento',
+    ...(secondaryBadge ? { secondaryBadge } : {}),
     tags: pickNonEmptyArray<string>(raw['tags']).map(String),
     quartos: pickNonEmptyString(raw['quartos']),
     metragem: pickNonEmptyString(raw['metragem']),

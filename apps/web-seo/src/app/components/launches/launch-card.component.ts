@@ -16,6 +16,13 @@ export interface LaunchThirdSpec {
 }
 
 export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
+  if (launch.slug === 'brumadinho-165' && launch.precoMetroQuadrado?.trim()) {
+    return {
+      label: 'A partir de',
+      value: launch.precoMetroQuadrado,
+      tabular: true,
+    };
+  }
   if (typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0) {
     return {
       label: 'A partir de',
@@ -96,6 +103,13 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
                 class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-success-fg"
               >
                 {{ item.badge }}
+              </span>
+            }
+            @if (item.secondaryBadge) {
+              <span
+                class="inline-flex items-center rounded-pill bg-[#FDECE5] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#AD3E14]"
+              >
+                {{ item.secondaryBadge }}
               </span>
             }
           </div>
