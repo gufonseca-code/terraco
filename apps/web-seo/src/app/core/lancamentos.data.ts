@@ -132,6 +132,7 @@ export interface Lancamento {
   projetos?: string;
   registro?: string;
   badge: string;
+  secondaryBadge?: string;
   tags: string[];
   quartos: string;
   metragem: string;
@@ -177,6 +178,7 @@ export type LancamentoListSummary = Pick<
   | 'bairro'
   | 'cidade'
   | 'badge'
+  | 'secondaryBadge'
   | 'tags'
   | 'quartos'
   | 'metragem'
@@ -203,6 +205,7 @@ export function toLancamentoListSummary(item: Lancamento): LancamentoListSummary
     bairro: item.bairro,
     cidade: item.cidade,
     badge: item.badge,
+    ...(item.secondaryBadge !== undefined ? { secondaryBadge: item.secondaryBadge } : {}),
     tags: item.tags,
     quartos: item.quartos,
     metragem: item.metragem,
@@ -1501,6 +1504,7 @@ export const LANCAMENTOS: Lancamento[] = [
     estrutura:
       '31 studios exclusivos · 28,11 a ~29 m² (média comercial 28,5 m²) · 5 opções de layout · Elevador · Rooftop com lazer e academia · Condomínio econômico',
     badge: 'Pré-lançamento',
+    secondaryBadge: 'Investidores',
     tags: ['Pré-lançamento', 'Studio ~29 m²', 'Preço de custo', 'Rooftop com academia', 'Prado'],
     quartos: 'Studios compactos',
     metragem: '28,11 a ~29 m²',
