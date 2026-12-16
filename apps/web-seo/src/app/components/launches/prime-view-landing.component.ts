@@ -40,7 +40,6 @@ import { ImageLightboxComponent } from './image-lightbox.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
 import { LaunchJourneyComponent } from './launch-journey.component';
-import { LaunchSimulatorComponent } from './launch-simulator.component';
 
 export type LaunchIntentKey =
   'tabela_condicoes' | 'agendar_visita' | 'duvida_plantas' | 'conhecer_bairro';
@@ -92,7 +91,6 @@ const TRACKED_SECTION_IDS = [
   'pilares',
   'entorno',
   'plantas',
-  'condicoes',
   'galeria',
   'outros-lancamentos',
 ] as const;
@@ -118,7 +116,6 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
     LaunchCardComponent,
     LaunchFloorPlansComponent,
     LaunchJourneyComponent,
-    LaunchSimulatorComponent,
     NextJourneyComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -419,19 +416,6 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               Plantas
             </a>
           }
-          <a
-            #sectionNavLink
-            data-section-id="condicoes"
-            href="#condicoes"
-            appM3Chip
-            tone="nav"
-            [active]="activeSection() === 'condicoes'"
-            (click)="scrollToSection($event, 'condicoes')"
-            [attr.aria-current]="activeSection() === 'condicoes' ? 'true' : null"
-            class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
-          >
-            {{ hasPrice() ? 'Simulador' : 'Tabela' }}
-          </a>
           @if (hasGallery()) {
             <a
               #sectionNavLink
@@ -760,7 +744,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
         </div>
       </section>
 
-      <!-- Faixa tonal Areia Clara (#F3EFE6): Plantas e Condições / Simulador -->
+      <!-- Faixa tonal Areia Clara (#F3EFE6): Plantas -->
       <section
         aria-label="Plantas e simulação financeira"
         class="border-y border-border-subtle bg-surface py-12 sm:py-16 lg:py-20"
@@ -791,200 +775,6 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               }
             }
           </div>
-
-          @if (hasPrice()) {
-            <div id="condicoes" class="space-y-10 border-t border-border-subtle pt-12 scroll-mt-36">
-              @if (item().condicoesEspeciais?.length) {
-                <section aria-labelledby="special-conditions-heading">
-                  <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12">
-                    <div class="space-y-2 lg:col-span-4">
-                      <h2
-                        id="special-conditions-heading"
-                        class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-                      >
-                        Condições de pagamento
-                      </h2>
-                      <p
-                        class="text-[14px] font-normal leading-[1.55] text-ink-muted sm:text-[15px]"
-                      >
-                        Referência de valores e fluxo durante a obra. Consulte a disponibilidade da
-                        unidade.
-                      </p>
-                    </div>
-
-                    <div class="space-y-5 lg:col-span-8">
-                      @if (expiredTableInfo(); as expired) {
-                        <app-expired-table-notice
-                          [expired]="expired"
-                          [whatsappHref]="whatsappUpdatedTableHref()"
-                          variant="banner"
-                          messageSuffix="As condições e valores abaixo são referência anterior."
-                          bannerTestId="payment-conditions-expired-table-banner"
-                          linkTestId="payment-conditions-expired-table-whatsapp"
-                        />
-                      }
-
-                      <ul class="divide-y divide-border-subtle border-y border-border-subtle">
-                        @for (condicao of item().condicoesEspeciais ?? []; track condicao) {
-                          <li
-                            class="flex items-start gap-3 py-4 text-[15px] font-normal leading-[1.55] text-ink"
-                          >
-                            <svg
-                              aria-hidden="true"
-                              viewBox="0 0 20 20"
-                              fill="none"
-                              stroke="currentColor"
-                              stroke-width="2"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              class="mt-1 h-4 w-4 shrink-0 text-brand"
-                            >
-                              <path d="M4.5 10.5 8 14l7.5-8" />
-                            </svg>
-                            <span>{{ condicao }}</span>
-                          </li>
-                        }
-                      </ul>
-                    </div>
-                  </div>
-                </section>
-              }
-
-              @if (item().comparativoMercado?.length) {
-                <section
-                  aria-labelledby="benchmark-heading"
-                  class="border-t border-border-subtle pt-10"
-                >
-                  <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12">
-                    <div class="space-y-2 lg:col-span-4">
-                      <h2
-                        id="benchmark-heading"
-                        class="font-display text-[clamp(1.375rem,2.4vw,1.75rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-                      >
-                        Referência de valor em BH
-                      </h2>
-                      <p
-                        class="text-[14px] font-normal leading-[1.55] text-ink-muted sm:text-[15px]"
-                      >
-                        Comparativo de preço por metro quadrado entre studios compactos na cidade.
-                      </p>
-                    </div>
-
-                    <div class="space-y-3 lg:col-span-8">
-                      <ul class="divide-y divide-border-subtle border-y border-border-subtle">
-                        @for (comp of item().comparativoMercado ?? []; track comp.nome) {
-                          <li
-                            class="flex flex-col gap-1.5 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
-                          >
-                            <div class="min-w-0">
-                              <p
-                                [class]="
-                                  comp.destaque
-                                    ? 'text-[15px] font-semibold text-ink'
-                                    : 'text-[15px] font-medium text-ink'
-                                "
-                              >
-                                {{ comp.nome }}
-                                <span class="font-normal text-ink-muted">
-                                  · {{ comp.bairro }} · {{ comp.areaReferencia }}
-                                </span>
-                              </p>
-                              @if (comp.detalhe) {
-                                <p
-                                  class="mt-0.5 text-[13px] font-normal text-ink-muted tabular-nums"
-                                >
-                                  {{ comp.detalhe }}
-                                </p>
-                              }
-                            </div>
-
-                            <span
-                              [class]="
-                                comp.destaque
-                                  ? 'shrink-0 text-[15px] font-semibold text-brand tabular-nums'
-                                  : 'shrink-0 text-[14px] font-medium text-ink tabular-nums'
-                              "
-                            >
-                              {{ comp.precoMetroQuadrado }}
-                            </span>
-                          </li>
-                        }
-                      </ul>
-
-                      @if (item().comparativoObservacao) {
-                        <p class="text-[13px] font-normal leading-[1.5] text-ink-muted">
-                          {{ item().comparativoObservacao }}
-                        </p>
-                      }
-                    </div>
-                  </div>
-                </section>
-              }
-
-              @defer (on immediate; hydrate on viewport; hydrate on interaction; prefetch on idle) {
-                <app-launch-simulator [item]="item()" />
-              } @placeholder {
-                <section
-                  id="simulador"
-                  aria-labelledby="simulator-placeholder-heading"
-                  class="min-h-[420px] border-t border-border-subtle pt-10 scroll-mt-36"
-                >
-                  <h2
-                    id="simulator-placeholder-heading"
-                    class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
-                  >
-                    Simule entrada e parcela
-                  </h2>
-                </section>
-              }
-
-              @if (item().avisosLegais?.length) {
-                <div
-                  class="space-y-1.5 border-t border-border-subtle pt-5 text-[13px] font-normal leading-[1.55] text-ink-muted"
-                >
-                  @for (aviso of item().avisosLegais ?? []; track aviso) {
-                    <p>{{ aviso }}</p>
-                  }
-                </div>
-              }
-            </div>
-          } @else {
-            <section
-              id="condicoes"
-              aria-labelledby="table-invite-heading"
-              class="border-t border-border-subtle pt-12 scroll-mt-36"
-            >
-              <div class="grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-12">
-                <div class="space-y-2 lg:col-span-7">
-                  <h2
-                    id="table-invite-heading"
-                    class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
-                  >
-                    Tabela atualizada e condições sob consulta
-                  </h2>
-                  <p
-                    class="max-w-[58ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
-                  >
-                    Os valores do {{ item().nome }} variam conforme tipologia, andar e posição.
-                    Receba a tabela vigente direto no WhatsApp, sem cadastro nem compromisso.
-                  </p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-4 lg:col-span-5 lg:justify-end">
-                  <a
-                    [href]="specialConditionsWhatsappHref()"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    appM3Button
-                    variant="tonal"
-                    class="inline-flex min-h-[44px] items-center justify-center border border-border-strong/40 bg-canvas px-6 py-2.5 text-[14px] hover:bg-elevated"
-                  >
-                    Solicitar tabela atualizada no WhatsApp
-                  </a>
-                </div>
-              </div>
-            </section>
-          }
         </div>
       </section>
 
@@ -1239,16 +1029,6 @@ export class PrimeViewLandingComponent {
   readonly otherLaunches = computed<readonly LancamentoListSummary[]>(() =>
     this.lancamentosService.lancamentos().filter((launch) => launch.slug !== this.item().slug),
   );
-
-  readonly hasPrice = computed(() => {
-    const current = this.item();
-    const price = current.precoAPartirDe;
-    const directFlowPrice = current.fluxoDireto?.valorPadrao;
-    return (
-      (typeof price === 'number' && price > 0) ||
-      (typeof directFlowPrice === 'number' && directFlowPrice > 0)
-    );
-  });
 
   readonly formattedPrice = computed<string | null>(() => {
     const price = this.item().precoAPartirDe;
@@ -1542,13 +1322,6 @@ export class PrimeViewLandingComponent {
     this.utmService.buildWhatsAppUrl(this.selectedIntentMessage()),
   );
 
-  readonly specialConditionsWhatsappHref = computed(() => {
-    const currentItem = this.item();
-    return this.utmService.buildWhatsAppUrl(
-      `Oi! Quero receber a tabela atualizada e condições de pagamento do ${currentItem.nome} (${currentItem.bairro}).`,
-    );
-  });
-
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.disconnectSectionObservers();
@@ -1562,7 +1335,7 @@ export class PrimeViewLandingComponent {
       }
 
       const hash = this.document.defaultView?.location?.hash;
-      if (hash === '#plantas' || hash === '#condicoes') {
+      if (hash === '#plantas') {
         this.forceHydrateFloorPlans.set(true);
       }
 
@@ -1636,7 +1409,7 @@ export class PrimeViewLandingComponent {
   scrollToSection(event: MouseEvent, sectionId: string): void {
     event.preventDefault();
     this.activeSection.set(sectionId);
-    if (sectionId === 'plantas' || sectionId === 'condicoes') {
+    if (sectionId === 'plantas') {
       this.forceHydrateFloorPlans.set(true);
     }
     if (!isPlatformBrowser(this.platformId)) {
@@ -1672,8 +1445,7 @@ export class PrimeViewLandingComponent {
     }
 
     const expectsFloorPlansHydration =
-      (sectionId === 'plantas' || sectionId === 'condicoes') &&
-      Boolean(this.item().plantas?.length);
+      sectionId === 'plantas' && Boolean(this.item().plantas?.length);
     const startTime = now();
     let lastScrollY = win.scrollY;
     let lastTargetDocTop = target.getBoundingClientRect().top + win.scrollY;

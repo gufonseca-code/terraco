@@ -52,7 +52,7 @@ describe('MetaPixelService', () => {
           provide: FirebaseService,
           useValue: {
             config: {
-              metaPixelId: '988981240606357',
+              metaPixelId: '1201844808850647',
               useEmulators: false,
             },
           },
@@ -83,7 +83,7 @@ describe('MetaPixelService', () => {
     const queue = getWindow().fbq?.queue ?? [];
     expect(queue).toEqual([
       ['consent', 'grant'],
-      ['init', '988981240606357'],
+      ['init', '1201844808850647'],
       ['track', 'PageView'],
     ]);
     expect(document.querySelectorAll('#terraco-meta-pixel-js')).toHaveLength(1);
@@ -130,7 +130,7 @@ describe('MetaPixelService', () => {
     const queue = getWindow().fbq?.queue ?? [];
     expect(queue).toEqual([
       ['consent', 'grant'],
-      ['init', '988981240606357'],
+      ['init', '1201844808850647'],
       ['track', 'PageView'],
       ['consent', 'revoke'],
       ['consent', 'grant'],

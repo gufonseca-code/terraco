@@ -172,14 +172,6 @@ describe('PrimeViewLandingComponent', () => {
     ) as HTMLAnchorElement | null;
     expect(heroWhatsapp?.href).toContain('wa.me/');
     expect(new URL(heroWhatsapp!.href).searchParams.get('text')).toContain('30/11/2026');
-
-    const conditionsBanner = fixture.nativeElement.querySelector(
-      '[data-testid="payment-conditions-expired-table-banner"]',
-    ) as HTMLElement | null;
-    expect(conditionsBanner).not.toBeNull();
-    expect(conditionsBanner?.getAttribute('role')).toBe('status');
-    expect(conditionsBanner?.textContent).toContain('Tabela nº 03/2026');
-    expect(conditionsBanner?.textContent).toContain('30/11/2026');
   });
 
   it('renders no expiration notices and preserves A partir de label for launches with valid future tables', async () => {
@@ -195,11 +187,6 @@ describe('PrimeViewLandingComponent', () => {
       expect(
         fixture.nativeElement.querySelector('[data-testid="hero-expired-table-notice"]'),
       ).toBeNull();
-      expect(
-        fixture.nativeElement.querySelector(
-          '[data-testid="payment-conditions-expired-table-banner"]',
-        ),
-      ).toBeNull();
     }
   });
 
@@ -213,17 +200,29 @@ describe('PrimeViewLandingComponent', () => {
     expect(plantasNodes.length).toBe(1);
     expect(plantasNodes[0].className).toContain('scroll-mt-36');
 
-    for (const id of [
-      'sobre',
-      'pilares',
-      'entorno',
-      'condicoes',
-      'galeria',
-      'outros-lancamentos',
-    ]) {
+    for (const id of ['sobre', 'pilares', 'entorno', 'galeria', 'outros-lancamentos']) {
       const section = root.querySelector(`#${id}`);
       expect(section?.className, `Expected #${id} to have scroll-mt-36`).toContain('scroll-mt-36');
     }
+
+    expect(root.querySelector('#condicoes')).toBeNull();
+    expect(root.querySelector('a[data-section-id="condicoes"]')).toBeNull();
+    expect(root.querySelector('#simulador')).toBeNull();
+    expect(root.querySelector('app-launch-simulator')).toBeNull();
+  });
+
+  it('omits #condicoes, Condições nav chip, and simulator on Brumadinho 165', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('a[data-section-id="condicoes"]')).toBeNull();
+    expect(root.querySelector('#condicoes')).toBeNull();
+    expect(root.querySelector('#special-conditions-heading')).toBeNull();
+    expect(root.querySelector('#benchmark-heading')).toBeNull();
+    expect(root.querySelector('#simulador')).toBeNull();
+    expect(root.querySelector('app-launch-simulator')).toBeNull();
   });
 
   it('rebinds IntersectionObserver when deferred sections hydrate inside #plantas and updates activeSection', async () => {

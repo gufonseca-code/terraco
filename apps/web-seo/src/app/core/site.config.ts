@@ -84,7 +84,7 @@ export const DEFAULT_FIREBASE_CONFIG: FirebaseEnvironmentConfig = {
   messagingSenderId: '781209113133',
   appId: '1:781209113133:web:ba33ca0e71755faed79ea4',
   measurementId: 'G-TM99M0DRMF',
-  metaPixelId: '988981240606357',
+  metaPixelId: '1201844808850647',
   firestoreDatabaseId: '(default)',
   recaptchaEnterpriseSiteKey: '6LeStysuAAAAAMLothdZ4Fb4-DHKvDMqt35IZLtM',
   useEmulators: false,
