@@ -99,15 +99,15 @@ test.describe('Launch detail scroll-spy and deferred #plantas alignment', () => 
       });
       await expect(plantasPill).toHaveAttribute('aria-current', 'true', { timeout: 3000 });
 
-      // 3. Scroll to #condicoes, then scroll UP into #plantas
+      // 3. Scroll to #galeria, then scroll UP into #plantas
       await page.evaluate(() => {
-        const condicoes = document.getElementById('condicoes');
-        if (condicoes) {
-          const top = condicoes.getBoundingClientRect().top + window.scrollY - 160;
+        const galeria = document.getElementById('galeria');
+        if (galeria) {
+          const top = galeria.getBoundingClientRect().top + window.scrollY - 160;
           window.scrollTo({ top: Math.max(0, top), behavior: 'instant' as ScrollBehavior });
         }
       });
-      await expect(page.locator('a[data-section-id="condicoes"]')).toHaveAttribute(
+      await expect(page.locator('a[data-section-id="galeria"]')).toHaveAttribute(
         'aria-current',
         'true',
         { timeout: 3000 },

@@ -321,7 +321,7 @@ test.describe('Instant navigation', () => {
     }
   });
 
-  test('renders updated Brumadinho 165 data, direct-flow simulator, and rental estimator', async ({
+  test('renders updated Brumadinho 165 data without conditions section or simulator', async ({
     page,
     baseURL,
   }) => {
@@ -341,28 +341,11 @@ test.describe('Instant navigation', () => {
           }),
         ).toHaveCount(0);
         await expect(page.getByText('Por que o Prado sustenta demanda real')).toBeVisible();
-        await expect(page.getByText('Referência de valor em BH')).toBeVisible();
 
-        await page.locator('#simulador').scrollIntoViewIfNeeded();
-        const monthlyPayment = page.getByTestId('simulator-monthly-payment');
-        await expect(monthlyPayment).toContainText('R$ 5.794');
-
-        await page.getByTestId('direct-plan-hybrid').click();
-        await page.getByTestId('direct-term-40').click();
-        await expect(monthlyPayment).toContainText('R$ 2.980');
-
-        await page.getByTestId('direct-incc-5').click();
-        const directTotal = page.getByTestId('simulator-direct-total');
-        await expect(directTotal).not.toContainText('R$ 298.000');
-
-        await page.getByTestId('simulator-mode-rental').click();
-        await expect(page.getByTestId('simulator-rental-net')).toContainText('R$ 4.099');
-        await expect(page.getByTestId('simulator-rental-yield')).toContainText('15,4%');
-
-        await page.getByTestId('rental-occupancy-37').click();
-        await expect(page.getByTestId('simulator-rental-net')).toContainText('R$ 2.709');
-        await expect(page.getByTestId('simulator-rental-yield')).toContainText('10,2%');
-        await expect(page.getByTestId('simulator-rental-disclaimer')).toContainText('STJ 2026');
+        await expect(page.locator('a[data-section-id="condicoes"]')).toHaveCount(0);
+        await expect(page.locator('#condicoes')).toHaveCount(0);
+        await expect(page.locator('#simulador')).toHaveCount(0);
+        await expect(page.locator('app-launch-simulator')).toHaveCount(0);
       },
       { baseURL },
     );
@@ -432,7 +415,7 @@ test.describe('Instant navigation', () => {
     );
   });
 
-  test('renders Horizon floor price, RealEstateListing JSON-LD price, and direct-flow simulator', async ({
+  test('renders Horizon floor price and RealEstateListing JSON-LD price without conditions section', async ({
     page,
     baseURL,
   }) => {
@@ -452,15 +435,15 @@ test.describe('Instant navigation', () => {
         );
         expect(listing?.offers?.price).toBe(451315);
 
-        const simulator = page.locator('#simulador');
-        await simulator.scrollIntoViewIfNeeded();
-        await expect(page.getByTestId('simulator-property-value-display')).toHaveText('R$ 451.315');
+        await expect(page.locator('a[data-section-id="condicoes"]')).toHaveCount(0);
+        await expect(page.locator('#condicoes')).toHaveCount(0);
+        await expect(page.locator('#simulador')).toHaveCount(0);
       },
       { baseURL },
     );
   });
 
-  test('renders Prime View floor price, RealEstateListing JSON-LD price, and direct-flow simulator', async ({
+  test('renders Prime View floor price and RealEstateListing JSON-LD price without conditions section', async ({
     page,
     baseURL,
   }) => {
@@ -480,15 +463,15 @@ test.describe('Instant navigation', () => {
         );
         expect(listing?.offers?.price).toBe(484676);
 
-        const simulator = page.locator('#simulador');
-        await simulator.scrollIntoViewIfNeeded();
-        await expect(page.getByTestId('simulator-property-value-display')).toHaveText('R$ 484.676');
+        await expect(page.locator('a[data-section-id="condicoes"]')).toHaveCount(0);
+        await expect(page.locator('#condicoes')).toHaveCount(0);
+        await expect(page.locator('#simulador')).toHaveCount(0);
       },
       { baseURL },
     );
   });
 
-  test('renders Upside Square floor price, RealEstateListing JSON-LD price, and direct-flow simulator', async ({
+  test('renders Upside Square floor price and RealEstateListing JSON-LD price without conditions section or simulator', async ({
     page,
     baseURL,
   }) => {
@@ -510,13 +493,10 @@ test.describe('Instant navigation', () => {
         );
         expect(listing?.offers?.price).toBe(596403);
 
-        const simulator = page.locator('#simulador');
-        await simulator.scrollIntoViewIfNeeded();
-        await expect(simulator).toContainText('saldo em 37 meses para o Upside Square');
-        await expect(simulator).not.toContainText('36 ou 40 meses');
-        await expect(page.getByTestId('simulator-property-value-display')).toHaveText('R$ 596.403');
-        await expect(simulator).toContainText('Sinal (8% em 1×)');
-        await expect(simulator).toContainText('1× R$ 47.712');
+        await expect(page.locator('a[data-section-id="condicoes"]')).toHaveCount(0);
+        await expect(page.locator('#condicoes')).toHaveCount(0);
+        await expect(page.locator('#simulador')).toHaveCount(0);
+        await expect(page.locator('app-launch-simulator')).toHaveCount(0);
       },
       { baseURL },
     );

@@ -192,49 +192,4 @@ test.describe('Semantic focus and non-text contrast accessibility', () => {
       expect(contrastRatio(styles.outlineColor, 'rgb(28, 27, 25)')).toBeGreaterThanOrEqual(3);
     }
   });
-
-  test('launch simulator range tracks meet 3:1 non-text contrast against #F3EFE6 surface', async ({
-    page,
-  }) => {
-    await page.goto('/lancamentos/prime-view', { waitUntil: 'networkidle' });
-    await dismissConsentIfVisible(page);
-
-    const simulatorAnchor = page.locator('#simulador').first();
-    await simulatorAnchor.scrollIntoViewIfNeeded();
-
-    const simulator = page.locator('[data-testid="launch-simulator"]');
-    await expect(simulator).toBeVisible();
-    await simulator.scrollIntoViewIfNeeded();
-
-    const directRange = simulator.locator('#simulator-direct-value');
-    await expect(directRange).toBeVisible();
-    const directBg = await directRange.evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(contrastRatio(directBg, 'rgb(243, 239, 230)')).toBeGreaterThanOrEqual(3);
-
-    await simulator.locator('[data-testid="simulator-mode-financing"]').click();
-
-    const financingRange = simulator.locator('#simulator-property-value');
-    await expect(financingRange).toBeVisible();
-    const financingBg = await financingRange.evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(contrastRatio(financingBg, 'rgb(243, 239, 230)')).toBeGreaterThanOrEqual(3);
-
-    // Verify existing passing focus outline is preserved
-    await financingRange.focus();
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Shift+Tab');
-    await expect(financingRange).toBeFocused();
-    const rangeOutline = await financingRange.evaluate((el) => {
-      const style = getComputedStyle(el);
-      return {
-        outlineStyle: style.outlineStyle,
-        outlineWidth: parseFloat(style.outlineWidth),
-        outlineColor: style.outlineColor,
-      };
-    });
-    expect(rangeOutline.outlineStyle).toBe('solid');
-    expect(rangeOutline.outlineWidth).toBeGreaterThanOrEqual(2);
-    expect(contrastRatio(rangeOutline.outlineColor, 'rgb(243, 239, 230)')).toBeGreaterThanOrEqual(
-      3,
-    );
-  });
 });
