@@ -351,7 +351,7 @@ describe('FavoritesTrayComponent', () => {
 
     const entradaCells = rowByHeader.get('Entrada mínima') ?? [];
     expect(entradaCells[0]).toMatch(/R\$\s*38\.774/);
-    expect(entradaCells[1]).toMatch(/R\$\s*89\.400/);
+    expect(entradaCells[1]).toBe('Sob consulta');
 
     const pricePerSqmCells = rowByHeader.get('Preço/m²') ?? [];
     expect(pricePerSqmCells).toEqual(['Sob consulta', 'R$ 10.456/m²']);
