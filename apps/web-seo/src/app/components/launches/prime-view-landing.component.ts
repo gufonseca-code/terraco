@@ -1070,7 +1070,8 @@ export class PrimeViewLandingComponent {
     const price = this.formattedPrice();
     const precoObservacao = current.precoObservacao?.trim();
     const hasPricePerSqm = Boolean(current.precoMetroQuadrado?.trim());
-    if (price) {
+    const hidePurchaseTermsInHero = current.slug === 'brumadinho-165';
+    if (price && !hidePurchaseTermsInHero) {
       const isExpired = this.expiredTableInfo() !== null;
       metrics.push({
         label: isExpired ? 'A partir de (ref. anterior)' : 'A partir de',
@@ -1085,11 +1086,16 @@ export class PrimeViewLandingComponent {
       metrics.push({
         label: 'Valor por m²',
         value: current.precoMetroQuadrado,
+        highlight: hidePurchaseTermsInHero,
         tabular: true,
         ...(precoObservacao ? { note: precoObservacao } : {}),
       });
     }
-    if (typeof current.entradaMinima === 'number' && current.entradaMinima > 0) {
+    if (
+      !hidePurchaseTermsInHero &&
+      typeof current.entradaMinima === 'number' &&
+      current.entradaMinima > 0
+    ) {
       const fluxo = current.fluxoDireto;
       metrics.push({
         label: fluxo
