@@ -591,12 +591,7 @@ test.describe('Instant navigation', () => {
     request,
     baseURL,
   }) => {
-    const fixedLabels = [
-      'Dormitórios',
-      'Metragem',
-      'A partir de',
-      'Entrega',
-    ];
+    const fixedLabels = ['Dormitórios', 'Metragem', 'A partir de', 'Entrega'];
 
     const expectations: ReadonlyArray<{
       slug: string;
@@ -625,12 +620,7 @@ test.describe('Instant navigation', () => {
       },
       {
         slug: 'upside-square',
-        labels: [
-          'Dormitórios',
-          'Metragem',
-          'A partir de (ref. anterior)',
-          'Entrega',
-        ],
+        labels: ['Dormitórios', 'Metragem', 'A partir de (ref. anterior)', 'Entrega'],
         values: {
           Dormitórios: 'Studios, 1 quarto e 2 suítes',
           Metragem: '30,10 a 122,25 m²',
@@ -687,15 +677,15 @@ test.describe('Instant navigation', () => {
           expect(filteredLabels).toEqual(entry.labels);
 
           for (const removedLabel of [
-            "Condomínio",
-            "ITBI",
-            "Cartório",
-            "Vagas",
-            "Entrada inicial",
+            'Condomínio',
+            'ITBI',
+            'Cartório',
+            'Vagas',
+            'Entrada inicial',
           ]) {
             expect(actualLabels).not.toContain(removedLabel);
           }
-          await expect(heroDl).not.toContainText("Sinal (");
+          await expect(heroDl).not.toContainText('Sinal (');
 
           for (const label of entry.labels) {
             const idx = actualLabels.indexOf(label);
@@ -716,13 +706,13 @@ test.describe('Instant navigation', () => {
             await expect(heroDl).not.toContainText('89.400');
           }
 
-          if (entry.slug === "brumadinho-165") {
-            await expect(heroSection.getByText("Investidores")).toBeVisible();
-            expect(actualLabels).toContain("A partir de");
-            expect(actualLabels).not.toContain("Valor por m²");
-            await expect(heroDl).toContainText("R$ 10.456/m²");
-            await expect(heroDl).not.toContainText("298.000");
-            await expect(heroDl).not.toContainText("89.400");
+          if (entry.slug === 'brumadinho-165') {
+            await expect(heroSection.getByText('Investidores')).toBeVisible();
+            expect(actualLabels).toContain('A partir de');
+            expect(actualLabels).not.toContain('Valor por m²');
+            await expect(heroDl).toContainText('R$ 10.456/m²');
+            await expect(heroDl).not.toContainText('298.000');
+            await expect(heroDl).not.toContainText('89.400');
           }
         },
         { baseURL },
