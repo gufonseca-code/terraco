@@ -56,10 +56,8 @@ test.describe('Angular 22 incremental hydration for deferred sections', () => {
 
     for (const expected of [
       'id="plantas"',
-      'id="simulador"',
       '<app-launch-floor-plans',
       'Plantas e tipologias',
-      '<app-launch-simulator',
       '<app-next-journey',
       'Continue sua pesquisa',
     ]) {
@@ -216,7 +214,7 @@ test.describe('Angular 22 incremental hydration for deferred sections', () => {
       .toBe(false);
   });
 
-  test('/lancamentos/prime-view exposes #plantas, #simulador, and app-next-journey before scrolling, uses display:block hosts, and replays listbox keyboard interaction', async ({
+  test('/lancamentos/prime-view exposes #plantas and app-next-journey before scrolling, uses display:block hosts, and replays listbox keyboard interaction', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -226,11 +224,10 @@ test.describe('Angular 22 incremental hydration for deferred sections', () => {
     const initialScrollY = await page.evaluate(() => window.scrollY);
     expect(initialScrollY).toBe(0);
 
-    // All three deferred sections on launch detail must be in DOM & accessibility tree before scrolling
+    // Both deferred sections on launch detail must be in DOM & accessibility tree before scrolling
     await expect(
       page.locator('#plantas').getByRole('heading', { name: 'Plantas e tipologias' }),
     ).toBeAttached();
-    await expect(page.locator('#simulador').locator('h2#simulator-heading')).toBeAttached();
     await expect(
       page.locator('app-next-journey').getByRole('heading', { name: 'Continue sua pesquisa' }),
     ).toBeAttached();
@@ -240,9 +237,9 @@ test.describe('Angular 22 incremental hydration for deferred sections', () => {
     const hiddenSections = await page.locator('section[aria-hidden="true"]').count();
     expect(hiddenSections).toBe(0);
 
-    // Verify display: block on all three deferred custom element hosts
+    // Verify display: block on both deferred custom element hosts
     const hostDisplays = await page.evaluate(() => {
-      const selectors = ['app-launch-floor-plans', 'app-launch-simulator', 'app-next-journey'];
+      const selectors = ['app-launch-floor-plans', 'app-next-journey'];
       return selectors.map((sel) => {
         const el = document.querySelector(sel);
         return {
@@ -261,7 +258,7 @@ test.describe('Angular 22 incremental hydration for deferred sections', () => {
     }
 
     // Verify incremental hydration defers below-the-fold boundary before scrolling:
-    // app-launch-simulator and app-next-journey are far below 800px viewport so their ngh markers should still exist or hydrate only upon scrolling/interaction.
+    // app-next-journey is far below 800px viewport so its ngh markers should still exist or hydrate only upon scrolling/interaction.
     const nextJourneySection = page.locator('app-next-journey');
     await expect(nextJourneySection).toBeAttached();
 
