@@ -736,12 +736,12 @@ test.describe('Instant navigation', () => {
             await expect(heroDl).not.toContainText('1 e 2 quartos com suíte');
           }
 
-          if (entry.slug === "brumadinho-165") {
-            expect(actualLabels).toContain("Valor por m²");
-            expect(actualLabels).not.toContain("A partir de");
-            await expect(heroDl).not.toContainText("298.000");
-            await expect(heroDl).not.toContainText("Sinal");
-            await expect(heroDl).not.toContainText("89.400");
+          if (entry.slug === 'brumadinho-165') {
+            expect(actualLabels).toContain('Valor por m²');
+            expect(actualLabels).not.toContain('A partir de');
+            await expect(heroDl).not.toContainText('298.000');
+            await expect(heroDl).not.toContainText('Sinal');
+            await expect(heroDl).not.toContainText('89.400');
           }
         },
         { baseURL },
