@@ -139,6 +139,13 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                         {{ lead.badge }}
                       </span>
                     }
+                    @if (lead.secondaryBadge) {
+                      <span
+                        class="inline-flex items-center rounded-pill bg-[#FDECE5] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#AD3E14]"
+                      >
+                        {{ lead.secondaryBadge }}
+                      </span>
+                    }
                   </div>
 
                   <a

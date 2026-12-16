@@ -275,6 +275,13 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                       {{ item().badge }}
                     </span>
                   }
+                  @if (item().secondaryBadge) {
+                    <span
+                      class="inline-flex items-center rounded-pill bg-[#FDECE5] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#AD3E14]"
+                    >
+                      {{ item().secondaryBadge }}
+                    </span>
+                  }
                 </div>
 
                 <h1
@@ -746,7 +753,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
 
       <!-- Faixa tonal Areia Clara (#F3EFE6): Plantas -->
       <section
-        aria-label="Plantas e simulação financeira"
+        aria-label="Plantas"
         class="border-y border-border-subtle bg-surface py-12 sm:py-16 lg:py-20"
       >
         <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-16 lg:px-8">
@@ -1048,7 +1055,6 @@ export class PrimeViewLandingComponent {
   readonly heroMetrics = computed<readonly HeroMetricItem[]>(() => {
     const current = this.item();
     const metrics: HeroMetricItem[] = [];
-    const tablePlaceholder = 'Conforme tabela da construtora';
 
     const rawQuartos = current.quartos.trim();
     if (rawQuartos) {
@@ -1084,25 +1090,11 @@ export class PrimeViewLandingComponent {
     }
     if (current.precoMetroQuadrado?.trim()) {
       metrics.push({
-        label: 'Valor por m²',
+        label: hidePurchaseTermsInHero ? 'A partir de' : 'Valor por m²',
         value: current.precoMetroQuadrado,
         highlight: hidePurchaseTermsInHero,
         tabular: true,
         ...(precoObservacao ? { note: precoObservacao } : {}),
-      });
-    }
-    if (
-      !hidePurchaseTermsInHero &&
-      typeof current.entradaMinima === 'number' &&
-      current.entradaMinima > 0
-    ) {
-      const fluxo = current.fluxoDireto;
-      metrics.push({
-        label: fluxo
-          ? `Sinal (${fluxo.sinalPercentual}% em ${fluxo.sinalParcelas}×)`
-          : 'Entrada inicial',
-        value: formatCurrencyBRL(current.entradaMinima),
-        tabular: true,
       });
     }
 
@@ -1114,6 +1106,12 @@ export class PrimeViewLandingComponent {
         value: entrega,
         tabular: true,
       });
+    } else if (current.slug === 'brumadinho-165') {
+      metrics.push({
+        label: 'Compra direta com a incorporadora',
+        value: 'sinal de 30% mais saldo em 40 meses',
+        tabular: true,
+      });
     } else if (prazos && prazos.length > 0) {
       metrics.push({
         label: 'Entrega',
@@ -1121,16 +1119,6 @@ export class PrimeViewLandingComponent {
         tabular: true,
       });
     }
-
-    if (current.vagas.trim()) {
-      metrics.push({ label: 'Vagas', value: current.vagas, tabular: true });
-    }
-
-    metrics.push(
-      { label: 'Condomínio', value: tablePlaceholder },
-      { label: 'ITBI', value: tablePlaceholder },
-      { label: 'Cartório', value: tablePlaceholder },
-    );
 
     if (!price && current.tipologias.trim() && metrics.length < 4) {
       metrics.push({ label: 'Tipologias', value: current.tipologias });
