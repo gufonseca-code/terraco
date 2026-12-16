@@ -32,6 +32,33 @@ export interface BairroGuide {
   updatedAt?: string | null;
 }
 
+export type BairroListSummary = Pick<
+  BairroGuide,
+  | 'slug'
+  | 'nome'
+  | 'regiao'
+  | 'cidade'
+  | 'resumo'
+  | 'mobilidade'
+  | 'matchBairros'
+  | 'nearbyBairros'
+  | 'media'
+>;
+
+export function toBairroListSummary(item: BairroGuide): BairroListSummary {
+  return {
+    slug: item.slug,
+    nome: item.nome,
+    regiao: item.regiao,
+    cidade: item.cidade,
+    resumo: item.resumo,
+    mobilidade: item.mobilidade,
+    matchBairros: item.matchBairros,
+    ...(item.nearbyBairros !== undefined ? { nearbyBairros: item.nearbyBairros } : {}),
+    ...(item.media !== undefined ? { media: item.media } : {}),
+  };
+}
+
 export const BAIRROS_BH: readonly BairroGuide[] = [
   {
     slug: 'estoril',

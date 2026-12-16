@@ -37,6 +37,26 @@ export class FirebaseService {
   private firestoreInstance: Firestore | null = null;
   private appCheckInstance: AppCheck | null = null;
 
+  /**
+   * True when Web SDK Firestore requests are expected to pass App Check
+   * (emulators enabled, App Check not configured, or App Check initialized).
+   *
+   * When false (e.g. SSR/prerender or localhost without emulators/debug token
+   * while `recaptchaEnterpriseSiteKey` is configured for enforced App Check),
+   * a Web SDK `permission-denied` error is indistinguishable from an App Check
+   * rejection and must not override known published static fallback data.
+   */
+  get canDistinguishPermissionDenied(): boolean {
+    if (this.config.useEmulators) {
+      return true;
+    }
+    const requiresAppCheck = Boolean(this.config.recaptchaEnterpriseSiteKey?.trim());
+    if (!requiresAppCheck) {
+      return true;
+    }
+    return this.appCheckInstance !== null;
+  }
+
   constructor() {
     if (
       isPlatformBrowser(this.platformId) &&

@@ -10,15 +10,21 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
 
+permissions:
+  contents: read
+
+env:
+  FIREBASE_TOOLS_VERSION: '15.38.1'
+
 jobs:
   lint:
     name: Lint, Format, Parity & Typecheck
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -32,23 +38,16 @@ jobs:
       - name: Install dependencies
         run: npm ci && npm --prefix apps/web-seo ci
 
-      - name: Lint Angular app
+      - name: Lint repository
         run: npm run lint
 
       - name: Check Prettier formatting
         run: npm run format:check
 
-      - name: Check launch data parity
-        run: npm run check-data-parity
-
-      - name: Typecheck Angular app
-        run: npx tsc -p apps/web-seo/tsconfig.app.json --noEmit
-
-      - name: Typecheck Angular unit tests
-        run: npx tsc -p apps/web-seo/tsconfig.spec.json --noEmit
+      - name: Typecheck repository
+        run: npm run typecheck
 
       - name: Validate Firestore seed (dry-run)
-        if: github.event_name == 'pull_request'
         run: npm run firestore:seed:dry-run
 
       # Non-blocking by design (Gustavo, 2026-12-07): audit reports
@@ -68,9 +67,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -88,30 +87,24 @@ jobs:
         run: npm run build
 
       - name: Verify prerendered routes
-        run: |
-          for route in \
-            "apps/web-seo/dist/web-seo/browser/index.html" \
-            "apps/web-seo/dist/web-seo/browser/lancamentos/index.html" \
-            "apps/web-seo/dist/web-seo/browser/lancamentos/prime-view/index.html" \
-            "apps/web-seo/dist/web-seo/browser/lancamentos/upside-square/index.html" \
-            "apps/web-seo/dist/web-seo/browser/lancamentos/horizon/index.html" \
-            "apps/web-seo/dist/web-seo/browser/lancamentos/brumadinho-165/index.html"
-          do
-            if [ ! -f "$route" ]; then
-              echo "Missing prerendered route: $route"
-              exit 1
-            fi
-          done
-          find apps/web-seo/dist/web-seo/browser -name "index.html" | sort
+        run: npm run verify:prerender
+
+      - name: Upload production build artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-seo-dist
+          path: apps/web-seo/dist/web-seo/
+          if-no-files-found: error
+          retention-days: 1
 
   unit:
     name: Unit Tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -125,8 +118,19 @@ jobs:
       - name: Install dependencies
         run: npm ci && npm --prefix apps/web-seo ci
 
+      - name: Cache Firebase Storage Emulator
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/firebase/emulators
+            ~/.npm/_npx
+          key: ${{ runner.os }}-firebase-storage-emulator-${{ env.FIREBASE_TOOLS_VERSION }}
+
       - name: Run unit tests
         run: npm test
+
+      - name: Verify Firebase Storage security rules
+        run: npx -y firebase-tools@${FIREBASE_TOOLS_VERSION} emulators:exec --only storage --project terraco-a5ff7 "npm run test:storage-rules"
 
   e2e:
     name: E2E
@@ -134,9 +138,9 @@ jobs:
     needs: [lint, build]
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -150,12 +154,30 @@ jobs:
       - name: Install dependencies
         run: npm ci && npm --prefix apps/web-seo ci
 
+      - name: Cache Firebase Firestore Emulator
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/firebase/emulators
+            ~/.npm/_npx
+          key: ${{ runner.os }}-firebase-firestore-emulator-${{ env.FIREBASE_TOOLS_VERSION }}
+
+      - name: Get Playwright version
+        id: playwright-version
+        run: |
+          VERSION=$(node -p "require('./package-lock.json').packages?.['node_modules/@playwright/test']?.version ?? ''")
+          if [ -z "$VERSION" ]; then
+            echo "Failed to resolve @playwright/test version from package-lock.json" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
       - name: Cache Playwright browsers
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+          key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -165,10 +187,18 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
-      - name: Run Playwright E2E tests against Firestore Emulator
-        run: npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run firestore:seed:emulator && npm run test:e2e"
+      - name: Download production build artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-seo-dist
+          path: apps/web-seo/dist/web-seo/
 
-      - uses: actions/upload-artifact@v4
+      - name: Run Playwright E2E tests against Firestore Emulator
+        env:
+          PLAYWRIGHT_SKIP_BUILD: '1'
+        run: npx -y firebase-tools@${FIREBASE_TOOLS_VERSION} emulators:exec --only firestore --project terraco-a5ff7 "npm run firestore:seed:emulator && npm run test:e2e"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report
@@ -176,15 +206,15 @@ jobs:
           retention-days: 7
 
   lighthouse:
-    name: Lighthouse (Informational)
+    name: Lighthouse
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    needs: [build]
     timeout-minutes: 15
-    continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -198,17 +228,19 @@ jobs:
       - name: Install dependencies
         run: npm ci && npm --prefix apps/web-seo ci
 
-      - name: Build production bundle
-        run: npm run build
+      - name: Download production build artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-seo-dist
+          path: apps/web-seo/dist/web-seo/
 
-      # Performance floor is 0.7 in CI (Gustavo, 2026-12-07): the CI
-      # runner is shared/cold and scores lower than a real device
-      # (live mobile PageSpeed was 90-91). Real performance is still
-      # measured live, not in CI.
+      # Performance warns at a 0.7 floor on shared/cold CI runners (real
+      # performance is measured live), while deterministic categories
+      # (accessibility, best practices, SEO) enforce errors and block PRs.
       - name: Run Lighthouse CI
         run: npx -y @lhci/cli@0.14.0 autorun
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: lighthouse-report

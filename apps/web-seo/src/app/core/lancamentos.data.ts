@@ -1,3 +1,4 @@
+import { matchesTipologiaFilter } from './filter-taxonomy';
 import { normalizeSearchText } from './format.utils';
 import type { UtmParams } from './utm.service';
 
@@ -46,6 +47,9 @@ export interface LaunchDirectFlowConfig {
   readonly planoHibridoChavesPercentual: number;
   readonly inccSimuladoAnual: number;
   readonly observacao: string;
+  readonly whatsappFechamento?: string;
+  readonly tabelaReferencia?: string;
+  readonly tabelaValidaAte?: string;
 }
 
 export interface LaunchRentalOption {
@@ -137,6 +141,7 @@ export interface Lancamento {
   precoAPartirDe?: number;
   entradaMinima?: number;
   precoMetroQuadrado?: string;
+  precoObservacao?: string;
   entrega?: string;
   resumo: string;
   corCapa: 'moss' | 'ipe' | 'guava';
@@ -163,6 +168,65 @@ export interface Lancamento {
   published?: boolean;
   order?: number;
   updatedAt?: string | null;
+}
+
+export type LancamentoListSummary = Pick<
+  Lancamento,
+  | 'slug'
+  | 'nome'
+  | 'construtora'
+  | 'bairro'
+  | 'cidade'
+  | 'badge'
+  | 'secondaryBadge'
+  | 'tags'
+  | 'quartos'
+  | 'metragem'
+  | 'tipologias'
+  | 'vagas'
+  | 'precoAPartirDe'
+  | 'entradaMinima'
+  | 'precoMetroQuadrado'
+  | 'entrega'
+  | 'resumo'
+  | 'imagem'
+  | 'imagemWidth'
+  | 'imagemHeight'
+  | 'imagemAlt'
+  | 'diferenciais'
+  | 'condicoesEspeciais'
+>;
+
+export function toLancamentoListSummary(item: Lancamento): LancamentoListSummary {
+  return {
+    slug: item.slug,
+    nome: item.nome,
+    ...(item.construtora !== undefined ? { construtora: item.construtora } : {}),
+    bairro: item.bairro,
+    cidade: item.cidade,
+    badge: item.badge,
+    ...(item.secondaryBadge !== undefined ? { secondaryBadge: item.secondaryBadge } : {}),
+    tags: item.tags,
+    quartos: item.quartos,
+    metragem: item.metragem,
+    tipologias: item.tipologias,
+    vagas: item.vagas,
+    ...(item.precoAPartirDe !== undefined ? { precoAPartirDe: item.precoAPartirDe } : {}),
+    ...(item.entradaMinima !== undefined ? { entradaMinima: item.entradaMinima } : {}),
+    ...(item.precoMetroQuadrado !== undefined
+      ? { precoMetroQuadrado: item.precoMetroQuadrado }
+      : {}),
+    ...(item.entrega !== undefined ? { entrega: item.entrega } : {}),
+    resumo: item.resumo,
+    imagem: item.imagem,
+    imagemWidth: item.imagemWidth,
+    imagemHeight: item.imagemHeight,
+    imagemAlt: item.imagemAlt,
+    diferenciais: item.diferenciais,
+    ...(item.condicoesEspeciais !== undefined
+      ? { condicoesEspeciais: item.condicoesEspeciais }
+      : {}),
+  };
 }
 
 export const WHATSAPP_NUMBER = '5531995519487';
@@ -320,6 +384,8 @@ export const LANCAMENTOS: Lancamento[] = [
       planoHibridoAnuaisMeses: [10],
       planoHibridoChavesPercentual: 65,
       inccSimuladoAnual: 0.05,
+      tabelaReferencia: 'Tabela de referência',
+      tabelaValidaAte: '2026-12-31',
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vaga opcional, ITBI ou escritura. Tabela de referência válida até 31/12/2026.',
     },
@@ -1065,6 +1131,8 @@ export const LANCAMENTOS: Lancamento[] = [
       planoHibridoAnuaisMeses: [6, 12, 18, 24, 30],
       planoHibridoChavesPercentual: 68,
       inccSimuladoAnual: 0.05,
+      tabelaReferencia: 'Tabela nº 03/2026',
+      tabelaValidaAte: '2026-11-30',
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios), baseada na Tabela nº 03/2026 (válida até 30/11/2026). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura. O mobiliário das áreas comuns (R$ 15.535 em 12 parcelas mensais a partir de 10/08/2028) é cobrado à parte e não compõe o valor total.',
     },
@@ -1203,6 +1271,8 @@ export const LANCAMENTOS: Lancamento[] = [
       planoHibridoAnuaisMeses: [6, 12, 18],
       planoHibridoChavesPercentual: 65,
       inccSimuladoAnual: 0.05,
+      tabelaReferencia: 'Tabela de referência',
+      tabelaValidaAte: '2026-12-31',
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vaga opcional, ITBI ou escritura. Tabela de referência válida até 31/12/2026.',
     },
@@ -1440,10 +1510,10 @@ export const LANCAMENTOS: Lancamento[] = [
     metragem: '28,11 a ~29 m²',
     tipologias: 'Studio (5 layouts ilustrativos)',
     vagas: '12 carro e 18 moto (opcionais)',
-    precoAPartirDe: 298000,
-    precoMetroQuadrado: 'A partir de R$ 10.456/m²',
+    precoMetroQuadrado: 'R$ 10.456/m²',
+    precoObservacao: 'Valor de referência do book. Sujeito a alteração',
     resumo:
-      'Empreendimento boutique em esquina estratégica do Prado (Rua Brumadinho, 165 com Rua Chapecó), a 3,9 km da Praça Sete. Reúne 31 studios compactos de 28,11 a ~29 m² em 5 variações ilustrativas de layout, com rooftop de convivência, academia, espaço gourmet e lavanderia compartilhada, elevador e condomínio econômico. Comercializado em pré-lançamento a preço de custo, direto com a incorporadora, com valor promocional a partir de R$ 10.456/m² (tabela de referência inicial em R$ 10.630/m²).',
+      'Empreendimento boutique em esquina estratégica do Prado (Rua Brumadinho, 165 com Rua Chapecó), a 3,9 km da Praça Sete. Reúne 31 studios compactos de 28,11 a ~29 m² em 5 variações ilustrativas de layout, com rooftop de convivência, academia, espaço gourmet e lavanderia compartilhada, elevador e condomínio econômico. Comercializado em pré-lançamento a preço de custo, direto com a incorporadora, com valor de referência de R$ 10.456/m².',
     corCapa: 'moss',
     imagem: '/images/lancamentos/brumadinho-165/cover.webp',
     imagemWidth: 800,
@@ -1451,7 +1521,7 @@ export const LANCAMENTOS: Lancamento[] = [
     imagemAlt:
       'Fachada contemporânea do Brumadinho 165 na esquina da Rua Brumadinho com Rua Chapecó, no Prado, Belo Horizonte',
     diferenciais: [
-      'Pré-lançamento a preço de custo a partir de R$ 10.456/m² (tabela de referência inicial em R$ 10.630/m²), com compra direta em 36 ou 40 meses',
+      'Pré-lançamento a preço de custo a partir de R$ 10.456/m² (valor de referência do book, sujeito a alteração), com compra direta em 36 ou 40 meses',
       '31 studios exclusivos de 28,11 a ~29 m² (média comercial de 28,5 m²) com 5 variações ilustrativas de layout e aproveitamento inteligente',
       'Rooftop de convivência e lazer ao ar livre com academia, espaço gourmet com bancada e churrasqueira, lavanderia compartilhada e sanitários comuns',
       'Elevador, escada enclausurada e condomínio econômico pela escala enxuta do edifício em lote de esquina',
@@ -1532,7 +1602,7 @@ export const LANCAMENTOS: Lancamento[] = [
       { local: 'VerdeMar', tempo: 'Entorno próximo' },
     ],
     condicoesEspeciais: [
-      'Pré-lançamento a preço de custo a partir de R$ 10.456/m² (tabela de referência inicial do estudo em R$ 10.630/m²)',
+      'Pré-lançamento a preço de custo com valor de referência de R$ 10.456/m² (sujeito a alteração conforme tabela do book)',
       'Compra direta com a incorporadora: sinal de 30% dividido em 3 parcelas iguais sem correção',
       'Saldo de 70% em 36 ou 40 meses: opção em mensais iguais (70%) ou híbrida (40% mensais + 2 anuais de 10% + 10% nas chaves)',
       'Sem juros remuneratórios no fluxo direto; correção monetária simulada pelo INCC (cenários de 0% nominal e 5% a.a. ilustrativo)',
@@ -1556,6 +1626,8 @@ export const LANCAMENTOS: Lancamento[] = [
       inccSimuladoAnual: 0.05,
       observacao:
         'Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura.',
+      whatsappFechamento:
+        'Gostaria de conferir a tabela oficial de pré-lançamento a preço de custo.',
     },
     potencialLocacao: {
       longaDuracao: [
@@ -1600,7 +1672,7 @@ export const LANCAMENTOS: Lancamento[] = [
         nome: 'Brumadinho 165',
         bairro: 'Prado',
         areaReferencia: '28,11 m² (ref.)',
-        precoMetroQuadrado: 'R$ 10.456 a R$ 10.630/m²',
+        precoMetroQuadrado: 'R$ 10.456/m²',
         detalhe: 'Pré-lançamento a preço de custo (sem vaga) · base 1,00×',
         destaque: true,
       },
@@ -1752,8 +1824,42 @@ export const LANCAMENTOS: Lancamento[] = [
 
 export const QUICK_NEIGHBORHOODS: string[] = ['Estoril', 'Prado', 'Santa Efigênia', 'Serrano'];
 
+export const OBJETIVO_OPTIONS = ['Sair do aluguel', 'Dar um upgrade', 'Investir'] as const;
+
+export type ObjetivoOption = (typeof OBJETIVO_OPTIONS)[number];
+
+const OBJETIVO_MIN_SCORE: Record<ObjetivoOption, number> = {
+  'Sair do aluguel': 3,
+  'Dar um upgrade': 5,
+  Investir: 6,
+};
+
+export function normalizeObjetivoFilter(
+  objetivo: string | null | undefined,
+): ObjetivoOption | null {
+  const normalized = normalizeSearchText(objetivo ?? '');
+  if (!normalized) {
+    return null;
+  }
+  if (normalized.includes('aluguel')) {
+    return 'Sair do aluguel';
+  }
+  if (normalized.includes('upgrade')) {
+    return 'Dar um upgrade';
+  }
+  if (normalized.includes('investir')) {
+    return 'Investir';
+  }
+  return null;
+}
+
+export function getObjetivoMinScore(objetivo: string | null | undefined): number {
+  const resolved = normalizeObjetivoFilter(objetivo);
+  return resolved ? OBJETIVO_MIN_SCORE[resolved] : 0;
+}
+
 export function scoreLancamentoForObjetivo(
-  item: Lancamento,
+  item: LancamentoListSummary,
   objetivo: string | null | undefined,
 ): number {
   const normalizedObjetivo = normalizeSearchText(objetivo ?? '');
@@ -1824,10 +1930,21 @@ export function scoreLancamentoForObjetivo(
   return 0;
 }
 
-export function rankLancamentosByObjetivo(
-  items: readonly Lancamento[],
+export function matchesLancamentoForObjetivo(
+  item: LancamentoListSummary,
   objetivo: string | null | undefined,
-): Lancamento[] {
+): boolean {
+  const resolved = normalizeObjetivoFilter(objetivo);
+  if (!resolved) {
+    return true;
+  }
+  return scoreLancamentoForObjetivo(item, resolved) >= OBJETIVO_MIN_SCORE[resolved];
+}
+
+export function rankLancamentosByObjetivo<T extends LancamentoListSummary>(
+  items: readonly T[],
+  objetivo: string | null | undefined,
+): T[] {
   const normalizedObjetivo = normalizeSearchText(objetivo ?? '');
   if (!normalizedObjetivo) {
     return [...items];
@@ -1843,15 +1960,255 @@ export function rankLancamentosByObjetivo(
     .map((entry) => entry.item);
 }
 
-export function filterLancamentos(
+export type PriceTierFilter = 'all' | 'ate-350k' | 'ate-500k' | '350k-500k' | 'acima-500k';
+
+export interface PriceTierOption {
+  readonly value: PriceTierFilter;
+  readonly label: string;
+}
+
+export const PRICE_TIER_OPTIONS: readonly PriceTierOption[] = [
+  { value: 'all', label: 'Qualquer valor' },
+  { value: 'ate-350k', label: 'Até R$ 350 mil' },
+  { value: 'ate-500k', label: 'Até R$ 500 mil' },
+  { value: '350k-500k', label: 'R$ 350 mil a R$ 500 mil' },
+  { value: 'acima-500k', label: 'Acima de R$ 500 mil' },
+] as const;
+
+export type LaunchSortOrder =
+  'relevancia' | 'menor-preco' | 'maior-preco' | 'entrega' | 'maior-metragem';
+
+export interface LaunchSortOption {
+  readonly value: LaunchSortOrder;
+  readonly label: string;
+}
+
+export const LAUNCH_SORT_OPTIONS: readonly LaunchSortOption[] = [
+  { value: 'relevancia', label: 'Relevância' },
+  { value: 'menor-preco', label: 'Menor preço' },
+  { value: 'maior-preco', label: 'Maior preço' },
+  { value: 'entrega', label: 'Entrega mais próxima' },
+  { value: 'maior-metragem', label: 'Maior metragem' },
+] as const;
+
+const PRICE_TIER_BY_KEY = new Map<string, PriceTierFilter>();
+for (const option of PRICE_TIER_OPTIONS) {
+  PRICE_TIER_BY_KEY.set(normalizeSearchText(option.value), option.value);
+  PRICE_TIER_BY_KEY.set(normalizeSearchText(option.label), option.value);
+}
+
+const SORT_ORDER_BY_KEY = new Map<string, LaunchSortOrder>();
+for (const option of LAUNCH_SORT_OPTIONS) {
+  SORT_ORDER_BY_KEY.set(normalizeSearchText(option.value), option.value);
+  SORT_ORDER_BY_KEY.set(normalizeSearchText(option.label), option.value);
+}
+
+export function normalizePriceTierFilter(raw: string | null | undefined): PriceTierFilter {
+  const normalized = normalizeSearchText(raw ?? '');
+  if (!normalized || normalized === 'todos' || normalized === 'todas') {
+    return 'all';
+  }
+  return PRICE_TIER_BY_KEY.get(normalized) ?? 'all';
+}
+
+export function getPriceTierLabel(tier: PriceTierFilter): string {
+  return PRICE_TIER_OPTIONS.find((option) => option.value === tier)?.label ?? 'Qualquer valor';
+}
+
+export function normalizeLaunchSortOrder(raw: string | null | undefined): LaunchSortOrder {
+  const normalized = normalizeSearchText(raw ?? '');
+  if (!normalized) {
+    return 'relevancia';
+  }
+  return SORT_ORDER_BY_KEY.get(normalized) ?? 'relevancia';
+}
+
+export function getLaunchSortLabel(order: LaunchSortOrder): string {
+  return LAUNCH_SORT_OPTIONS.find((option) => option.value === order)?.label ?? 'Relevância';
+}
+
+export function matchesPriceTier(
+  item: Pick<Lancamento, 'precoAPartirDe'>,
+  priceTier: PriceTierFilter | string | null | undefined,
+): boolean {
+  const resolved = normalizePriceTierFilter(priceTier);
+  if (resolved === 'all') {
+    return true;
+  }
+  const price = item.precoAPartirDe;
+  if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) {
+    return false;
+  }
+  switch (resolved) {
+    case 'ate-350k':
+      return price <= 350_000;
+    case 'ate-500k':
+      return price <= 500_000;
+    case '350k-500k':
+      return price >= 350_000 && price <= 500_000;
+    case 'acima-500k':
+      return price > 500_000;
+  }
+}
+
+const PT_MONTH_TO_NUMBER: Record<string, number> = {
+  jan: 1,
+  janeiro: 1,
+  fev: 2,
+  fevereiro: 2,
+  mar: 3,
+  marco: 3,
+  abr: 4,
+  abril: 4,
+  mai: 5,
+  maio: 5,
+  jun: 6,
+  junho: 6,
+  jul: 7,
+  julho: 7,
+  ago: 8,
+  agosto: 8,
+  set: 9,
+  setembro: 9,
+  out: 10,
+  outubro: 10,
+  nov: 11,
+  novembro: 11,
+  dez: 12,
+  dezembro: 12,
+};
+
+/**
+ * Parses Brazilian Portuguese delivery strings (e.g. "abril/2028", "Março/2030", "04/2028")
+ * into a comparable numeric month index (`year * 12 + month`), or `null` when missing/unparseable.
+ */
+export function parseDeliveryDateSortKey(entrega: string | undefined | null): number | null {
+  const normalized = normalizeSearchText(entrega ?? '');
+  if (!normalized) {
+    return null;
+  }
+
+  const namedMatch = normalized.match(/\b([a-z]+)\s*(?:\/|\s+de\s+|\s+|-)\s*(\d{4})\b/);
+  if (namedMatch) {
+    const month = PT_MONTH_TO_NUMBER[namedMatch[1]];
+    const year = Number(namedMatch[2]);
+    if (month && Number.isFinite(year)) {
+      return year * 12 + month;
+    }
+  }
+
+  const numericMatch = normalized.match(/\b(\d{1,2})\s*\/\s*(\d{4})\b/);
+  if (numericMatch) {
+    const month = Number(numericMatch[1]);
+    const year = Number(numericMatch[2]);
+    if (month >= 1 && month <= 12 && Number.isFinite(year)) {
+      return year * 12 + month;
+    }
+  }
+
+  const yearOnlyMatch = normalized.match(/\b(20\d{2})\b/);
+  if (yearOnlyMatch) {
+    return Number(yearOnlyMatch[1]) * 12 + 12;
+  }
+
+  return null;
+}
+
+/**
+ * Parses numeric area bounds in square meters from strings such as
+ * `"49,38 a 103,54 m²"` or `"28,11 a ~29 m²"`.
+ */
+export function parseAreaBoundsSqm(
+  metragem: string | undefined | null,
+): { readonly min: number; readonly max: number } | null {
+  if (!metragem) {
+    return null;
+  }
+  const matches = metragem.match(/\d+(?:[.,]\d+)?/g);
+  if (!matches || matches.length === 0) {
+    return null;
+  }
+  const values = matches
+    .map((token) => Number(token.replace(',', '.')))
+    .filter((value) => Number.isFinite(value) && value > 0);
+  if (values.length === 0) {
+    return null;
+  }
+  return {
+    min: Math.min(...values),
+    max: Math.max(...values),
+  };
+}
+
+function compareNullableNumbers(
+  a: number | null,
+  b: number | null,
+  direction: 'asc' | 'desc',
+): number {
+  const aMissing = a === null || !Number.isFinite(a);
+  const bMissing = b === null || !Number.isFinite(b);
+  if (aMissing && bMissing) return 0;
+  if (aMissing) return 1;
+  if (bMissing) return -1;
+  return direction === 'asc' ? a - b : b - a;
+}
+
+export function sortLancamentos<T extends LancamentoListSummary>(
+  items: readonly T[],
+  sortBy: LaunchSortOrder | string | null | undefined,
+): T[] {
+  const resolved = normalizeLaunchSortOrder(sortBy);
+  if (resolved === 'relevancia') {
+    return [...items];
+  }
+
+  return [...items]
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      let diff = 0;
+      if (resolved === 'menor-preco' || resolved === 'maior-preco') {
+        const aPrice =
+          typeof a.item.precoAPartirDe === 'number' && a.item.precoAPartirDe > 0
+            ? a.item.precoAPartirDe
+            : null;
+        const bPrice =
+          typeof b.item.precoAPartirDe === 'number' && b.item.precoAPartirDe > 0
+            ? b.item.precoAPartirDe
+            : null;
+        diff = compareNullableNumbers(aPrice, bPrice, resolved === 'menor-preco' ? 'asc' : 'desc');
+      } else if (resolved === 'entrega') {
+        diff = compareNullableNumbers(
+          parseDeliveryDateSortKey(a.item.entrega),
+          parseDeliveryDateSortKey(b.item.entrega),
+          'asc',
+        );
+      } else if (resolved === 'maior-metragem') {
+        diff = compareNullableNumbers(
+          parseAreaBoundsSqm(a.item.metragem)?.max ?? null,
+          parseAreaBoundsSqm(b.item.metragem)?.max ?? null,
+          'desc',
+        );
+      }
+      return diff !== 0 ? diff : a.index - b.index;
+    })
+    .map((entry) => entry.item);
+}
+
+export function filterLancamentos<T extends LancamentoListSummary = Lancamento>(
   query: string,
   activeFilter: string,
-  items: readonly Lancamento[] = LANCAMENTOS,
+  items: readonly T[] = LANCAMENTOS as unknown as readonly T[],
   tipologiaFilter = 'Todas',
   objetivoFilter: string | null = null,
-): Lancamento[] {
+  bairroFilter = 'Todos',
+  priceTier: PriceTierFilter | string | null = null,
+  sortBy: LaunchSortOrder | string | null = null,
+): T[] {
   const normalized = normalizeSearchText(query);
-  const normalizedTipologia = normalizeSearchText(tipologiaFilter);
+  const normalizedBairro = normalizeSearchText(bairroFilter).replace(/-/g, ' ');
+  const resolvedObjetivo = normalizeObjetivoFilter(objetivoFilter);
+  const resolvedPriceTier = normalizePriceTierFilter(priceTier);
+  const resolvedSort = normalizeLaunchSortOrder(sortBy);
 
   const filtered = items.filter((item) => {
     const matchesFilter =
@@ -1861,13 +2218,24 @@ export function filterLancamentos(
 
     if (!matchesFilter) return false;
 
-    if (normalizedTipologia && normalizedTipologia !== 'todas') {
-      const tipologiaHaystack = normalizeSearchText(
-        `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`,
-      );
-      if (!tipologiaHaystack.includes(normalizedTipologia)) {
+    if (normalizedBairro && normalizedBairro !== 'todos') {
+      const itemBairro = normalizeSearchText(item.bairro).replace(/-/g, ' ');
+      if (itemBairro !== normalizedBairro) {
         return false;
       }
+    }
+
+    const tipologiaHaystack = `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`;
+    if (!matchesTipologiaFilter(tipologiaHaystack, tipologiaFilter)) {
+      return false;
+    }
+
+    if (resolvedObjetivo && !matchesLancamentoForObjetivo(item, resolvedObjetivo)) {
+      return false;
+    }
+
+    if (!matchesPriceTier(item, resolvedPriceTier)) {
+      return false;
     }
 
     if (!normalized) return true;
@@ -1888,5 +2256,111 @@ export function filterLancamentos(
     return searchable.includes(normalized);
   });
 
-  return rankLancamentosByObjetivo(filtered, objetivoFilter);
+  const ranked = rankLancamentosByObjetivo(filtered, resolvedObjetivo);
+  return sortLancamentos(ranked, resolvedSort);
+}
+
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const OBSERVACAO_VALIDITY_PATTERN = /v[áa]lida\s+at[ée]\s+(\d{2})\/(\d{2})\/(\d{4})/i;
+const OBSERVACAO_TABLE_REF_PATTERN = /\b(Tabela\s+n[º°o]\s*[\w/-]+)/i;
+
+export function getTodaySaoPauloIsoDate(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const year = parts.find((part) => part.type === 'year')?.value ?? '';
+  const month = parts.find((part) => part.type === 'month')?.value ?? '';
+  const day = parts.find((part) => part.type === 'day')?.value ?? '';
+  return `${year}-${month}-${day}`;
+}
+
+export function isValidIsoCalendarDate(value: string | undefined | null): value is string {
+  if (!value || !ISO_DATE_PATTERN.test(value)) {
+    return false;
+  }
+  const [year, month, day] = value.split('-').map(Number);
+  if (month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
+export function formatIsoDatePtBr(isoDate: string): string {
+  if (!isValidIsoCalendarDate(isoDate)) {
+    return isoDate;
+  }
+  const [year, month, day] = isoDate.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+export function parseTableValidityFromObservacao(observacao: string | undefined | null): {
+  tabelaReferencia?: string;
+  tabelaValidaAte?: string;
+} {
+  if (!observacao) {
+    return {};
+  }
+  const result: { tabelaReferencia?: string; tabelaValidaAte?: string } = {};
+  const refMatch = OBSERVACAO_TABLE_REF_PATTERN.exec(observacao);
+  if (refMatch?.[1]) {
+    result.tabelaReferencia = refMatch[1].trim();
+  }
+  const dateMatch = OBSERVACAO_VALIDITY_PATTERN.exec(observacao);
+  if (dateMatch) {
+    const [, day, month, year] = dateMatch;
+    const candidate = `${year}-${month}-${day}`;
+    if (isValidIsoCalendarDate(candidate)) {
+      result.tabelaValidaAte = candidate;
+    }
+  }
+  return result;
+}
+
+export interface ExpiredTableInfo {
+  readonly label: string;
+  readonly validUntilIso: string;
+  readonly formattedDate: string;
+}
+
+export function resolveExpiredTableInfo(
+  item: Pick<Lancamento, 'fluxoDireto'> | null | undefined,
+  now: Date = new Date(),
+): ExpiredTableInfo | null {
+  const fluxo = item?.fluxoDireto;
+  if (!fluxo) {
+    return null;
+  }
+  const fallback = parseTableValidityFromObservacao(fluxo.observacao);
+  const validUntilIso = isValidIsoCalendarDate(fluxo.tabelaValidaAte)
+    ? fluxo.tabelaValidaAte
+    : fallback.tabelaValidaAte;
+  if (!validUntilIso) {
+    return null;
+  }
+  const todayIso = getTodaySaoPauloIsoDate(now);
+  if (validUntilIso >= todayIso) {
+    return null;
+  }
+  const label =
+    fluxo.tabelaReferencia?.trim() || fallback.tabelaReferencia || 'Tabela de referência';
+  return {
+    label,
+    validUntilIso,
+    formattedDate: formatIsoDatePtBr(validUntilIso),
+  };
+}
+
+export function buildExpiredTableWhatsAppMessage(
+  item: Pick<Lancamento, 'nome' | 'bairro'>,
+  expired: ExpiredTableInfo | null,
+): string {
+  return expired
+    ? `Oi! Vi que a ${expired.label} do ${item.nome} (${item.bairro}) venceu em ${expired.formattedDate}. Gostaria de receber a tabela vigente atualizada.`
+    : `Oi! Gostaria de receber a tabela vigente atualizada do ${item.nome} (${item.bairro}).`;
 }

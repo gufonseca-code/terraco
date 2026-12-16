@@ -1,4 +1,4 @@
-import { DOCUMENT, NgOptimizedImage } from '@angular/common';
+import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,120 +12,30 @@ import {
   viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { BairroDetailSkeletonComponent } from '../components/bairros/bairro-detail-skeleton.component';
 import { LaunchCardComponent } from '../components/launches/launch-card.component';
 import { FooterComponent } from '../components/layout/footer.component';
 import { NavbarComponent } from '../components/layout/navbar.component';
+import { ErrorStateComponent } from '../components/shared/error-state.component';
 import {
   type JourneyDestination,
   NextJourneyComponent,
 } from '../components/shared/next-journey.component';
 import { SectionHandoffComponent } from '../components/shared/section-handoff.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
-import { type BairroGuide } from '../core/bairros.data';
+import { type BairroListSummary } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
-import { type Lancamento } from '../core/lancamentos.data';
+import { type LancamentoListSummary } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
-import { SITE_NAME, SITE_URL } from '../core/site.config';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
 import { normalizeSearchText } from '../core/format.utils';
 import { NotFoundPageComponent } from './not-found.page';
 
-const BAIRRO_JSONLD_ID = 'bairro-jsonld';
-
 interface EditorialPillar {
   readonly index: string;
   readonly title: string;
   readonly content: string;
-}
-
-function buildBairroJsonLd(
-  bairro: BairroGuide,
-  launches: readonly Lancamento[],
-): Record<string, unknown> {
-  const pageUrl = `${SITE_URL}/bairros/${bairro.slug}`;
-
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Início',
-            item: SITE_URL,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Bairros',
-            item: `${SITE_URL}/bairros`,
-          },
-          {
-            '@type': 'ListItem',
-            position: 3,
-            name: bairro.nome,
-            item: pageUrl,
-          },
-        ],
-      },
-      {
-        '@type': 'FAQPage',
-        mainEntity: bairro.faqs.map((faq) => ({
-          '@type': 'Question',
-          name: faq.pergunta,
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: faq.resposta,
-          },
-        })),
-      },
-      {
-        '@type': 'ItemList',
-        name: `Lançamentos imobiliários em ${bairro.nome}, ${bairro.cidade}`,
-        url: pageUrl,
-        numberOfItems: launches.length,
-        itemListElement: launches.map((launch, index) => {
-          const launchUrl = `${SITE_URL}/lancamentos/${launch.slug}`;
-          const imageUrl = /^https?:\/\//i.test(launch.imagem)
-            ? launch.imagem
-            : `${SITE_URL}${launch.imagem}`;
-
-          return {
-            '@type': 'ListItem',
-            position: index + 1,
-            name: launch.nome,
-            url: launchUrl,
-            item: {
-              '@type': 'RealEstateListing',
-              name: `${launch.nome} — ${launch.bairro}, ${launch.cidade}`,
-              description: launch.resumo,
-              url: launchUrl,
-              image: imageUrl,
-              ...(typeof launch.precoAPartirDe === 'number'
-                ? {
-                    offers: {
-                      '@type': 'Offer',
-                      price: launch.precoAPartirDe,
-                      priceCurrency: 'BRL',
-                      availability: 'https://schema.org/InStock',
-                      url: launchUrl,
-                    },
-                  }
-                : {}),
-              provider: {
-                '@type': 'RealEstateAgent',
-                name: SITE_NAME,
-                url: SITE_URL,
-              },
-            },
-          };
-        }),
-      },
-    ],
-  };
 }
 
 @Component({
@@ -135,6 +45,8 @@ function buildBairroJsonLd(
     NavbarComponent,
     FooterComponent,
     NotFoundPageComponent,
+    BairroDetailSkeletonComponent,
+    ErrorStateComponent,
     LaunchCardComponent,
     NextJourneyComponent,
     SectionHandoffComponent,
@@ -143,11 +55,27 @@ function buildBairroJsonLd(
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (bairro(); as current) {
+    @if (isLoading() && !bairro()) {
+      <div class="flex min-h-dvh flex-col bg-canvas">
+        <app-navbar />
+        <main
+          id="main-content"
+          tabindex="-1"
+          class="flex flex-1 flex-col bg-canvas scroll-mt-[58px]"
+        >
+          <app-bairro-detail-skeleton />
+        </main>
+        <app-footer />
+      </div>
+    } @else if (bairro(); as current) {
       <div class="flex min-h-dvh flex-col bg-canvas">
         <app-navbar />
 
-        <main id="bairro-detail" tabindex="-1" class="flex flex-1 flex-col bg-canvas">
+        <main
+          id="main-content"
+          tabindex="-1"
+          class="flex flex-1 flex-col bg-canvas scroll-mt-[58px]"
+        >
           @boundary {
             <section
               aria-labelledby="bairro-heading"
@@ -240,7 +168,7 @@ function buildBairroJsonLd(
                       />
                       <a
                         routerLink="/lancamentos"
-                        [queryParams]="{ q: current.nome }"
+                        [queryParams]="heroCatalogQueryParams()"
                         class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
                       >
                         <span>Abrir no catálogo completo</span>
@@ -272,7 +200,7 @@ function buildBairroJsonLd(
                         [alt]="media.alt"
                         fill
                         priority
-                        sizes="(max-width: 1280px) 100vw, 1216px"
+                        sizes="100vw"
                         class="h-full w-full object-cover object-center"
                       />
                     </div>
@@ -359,7 +287,7 @@ function buildBairroJsonLd(
                   @if (matchingLaunches().length > 0) {
                     <a
                       routerLink="/lancamentos"
-                      [queryParams]="{ q: current.nome }"
+                      [queryParams]="{ bairro: current.nome }"
                       class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 text-[14px] font-medium text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
                     >
                       <span>Ver no catálogo</span>
@@ -626,7 +554,11 @@ function buildBairroJsonLd(
               [destinations]="nextDestinations()"
             />
           } @error {
-            <app-not-found-page />
+            <app-error-state
+              title="Não foi possível carregar este bairro"
+              description="Houve uma falha temporária ao exibir as informações do bairro. Tente novamente ou continue explorando BH."
+              (retry)="onRetry($reset)"
+            />
           }
         </main>
 
@@ -642,8 +574,9 @@ export class BairroDetailPageComponent {
   private readonly bairrosService = inject(BairrosService);
   private readonly seoService = inject(SeoService);
   private readonly utmService = inject(UtmService);
-  private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly isLoading = this.bairrosService.isLoadingDetail;
 
   readonly slug = input<string>('');
 
@@ -673,7 +606,7 @@ export class BairroDetailPageComponent {
     ];
   });
 
-  readonly matchingLaunches = computed<Lancamento[]>(() => {
+  readonly matchingLaunches = computed<LancamentoListSummary[]>(() => {
     const current = this.bairro();
     if (!current) {
       return [];
@@ -684,7 +617,7 @@ export class BairroDetailPageComponent {
       .filter((launch) => allowed.has(normalizeSearchText(launch.bairro)));
   });
 
-  readonly nearbyLaunches = computed<Lancamento[]>(() => {
+  readonly nearbyLaunches = computed<LancamentoListSummary[]>(() => {
     const current = this.bairro();
     if (!current?.nearbyBairros?.length) {
       return [];
@@ -695,7 +628,29 @@ export class BairroDetailPageComponent {
       .filter((launch) => nearby.has(normalizeSearchText(launch.bairro)));
   });
 
-  readonly otherBairros = computed<BairroGuide[]>(() => {
+  readonly heroCatalogQueryParams = computed<Record<string, string> | null>(() => {
+    const current = this.bairro();
+    if (!current) {
+      return null;
+    }
+    if (this.matchingLaunches().length > 0) {
+      return { bairro: current.nome };
+    }
+    const nearbyLaunches = this.nearbyLaunches();
+    if (nearbyLaunches.length > 0) {
+      const activeNearbyBairros = new Set(
+        nearbyLaunches.map((launch) => normalizeSearchText(launch.bairro)),
+      );
+      const firstActiveNearby = current.nearbyBairros?.find((name) =>
+        activeNearbyBairros.has(normalizeSearchText(name)),
+      );
+      const targetBairro = firstActiveNearby ?? nearbyLaunches[0]?.bairro;
+      return targetBairro ? { bairro: targetBairro } : null;
+    }
+    return null;
+  });
+
+  readonly otherBairros = computed<BairroListSummary[]>(() => {
     const current = this.bairro();
     return this.bairrosService.bairros().filter((item) => item.slug !== current?.slug);
   });
@@ -749,17 +704,23 @@ export class BairroDetailPageComponent {
     effect(() => {
       const current = this.bairro();
       if (current) {
-        this.seoService.updateBairroMeta(current);
-        this.upsertJsonLd(current, this.matchingLaunches());
-      } else {
+        this.seoService.updateBairroMeta(current, this.matchingLaunches());
+      } else if (!this.isLoading()) {
         this.seoService.updateNotFoundMeta();
-        this.removeJsonLd();
       }
     });
 
     this.destroyRef.onDestroy(() => {
-      this.removeJsonLd();
+      this.seoService.clearBairroJsonLd();
     });
+  }
+
+  onRetry(reset: () => void): void {
+    reset();
+    const currentSlug = this.slug();
+    if (currentSlug) {
+      void this.bairrosService.loadBySlug(currentSlug);
+    }
   }
 
   toggleFaq(index: number): void {
@@ -782,27 +743,5 @@ export class BairroDetailPageComponent {
       event.preventDefault();
       this.faqTriggers()[nextIndex]?.nativeElement.focus();
     }
-  }
-
-  private upsertJsonLd(bairro: BairroGuide, launches: readonly Lancamento[]): void {
-    const head = this.document?.head;
-    if (!head) {
-      return;
-    }
-    const jsonLd = buildBairroJsonLd(bairro, launches);
-    const serialized = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
-
-    let scriptEl = this.document.getElementById(BAIRRO_JSONLD_ID) as HTMLScriptElement | null;
-    if (!scriptEl) {
-      scriptEl = this.document.createElement('script');
-      scriptEl.type = 'application/ld+json';
-      scriptEl.id = BAIRRO_JSONLD_ID;
-      head.appendChild(scriptEl);
-    }
-    scriptEl.textContent = serialized;
-  }
-
-  private removeJsonLd(): void {
-    this.document?.getElementById(BAIRRO_JSONLD_ID)?.remove();
   }
 }

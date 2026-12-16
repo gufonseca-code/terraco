@@ -55,28 +55,22 @@
                 "output": ".well-known"
               }
             ],
-            "styles": [
-              "src/styles.css"
-            ],
+            "styles": ["src/styles.css"],
             "server": "src/main.server.ts",
             "outputMode": "server",
             "externalDependencies": [
               "firebase-admin",
               "firebase-admin/app",
-              "firebase-admin/firestore",
-              "google-auth-library"
+              "firebase-admin/firestore"
             ],
             "security": {
               "allowedHosts": [
-                "localhost",
-                "127.0.0.1",
                 "meuterraco.com.br",
                 "www.meuterraco.com.br",
                 "*.meuterraco.com.br",
-                "*.hosted.app",
-                "*.web.app",
-                "*.firebaseapp.com",
-                "*.run.app"
+                "terraco-a5ff7.web.app",
+                "terraco-a5ff7.firebaseapp.com",
+                "terraco-781209113133.us-east4.run.app"
               ]
             },
             "ssr": {

@@ -10,15 +10,19 @@ import {
 import { RouterLink } from '@angular/router';
 import { FooterComponent } from '../components/layout/footer.component';
 import { NavbarComponent } from '../components/layout/navbar.component';
+import {
+  ErrorStateComponent,
+  type ErrorStateLink,
+} from '../components/shared/error-state.component';
 import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
 import {
   type JourneyDestination,
   NextJourneyComponent,
 } from '../components/shared/next-journey.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
-import { type BairroGuide, type BairroMedia } from '../core/bairros.data';
+import { type BairroListSummary, type BairroMedia } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
-import { type Lancamento } from '../core/lancamentos.data';
+import { type LancamentoListSummary } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
@@ -31,11 +35,13 @@ interface BairroFilterOption {
 }
 
 interface BairroIndexRow {
-  readonly bairro: BairroGuide;
+  readonly bairro: BairroListSummary;
   readonly launchCount: number;
   readonly isNearbyOnly: boolean;
   readonly searchQuery: string;
   readonly media: BairroMedia | null;
+  readonly cardCaption: string | null;
+  readonly cardAriaLabel: string;
 }
 
 interface DecisionProfileOption {
@@ -98,9 +104,9 @@ const BAIRROS_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
 ];
 
 function resolveBairroMedia(
-  bairro: BairroGuide,
-  directMatches: readonly Lancamento[],
-  nearbyMatches: readonly Lancamento[],
+  bairro: BairroListSummary,
+  directMatches: readonly LancamentoListSummary[],
+  nearbyMatches: readonly LancamentoListSummary[],
 ): BairroMedia | null {
   if (bairro.media?.url) {
     return bairro.media;
@@ -109,20 +115,6 @@ function resolveBairroMedia(
   const reference = directMatches[0] ?? nearbyMatches[0];
   if (!reference) {
     return null;
-  }
-
-  const landscapeGallery = reference.galeria?.find(
-    (item): item is typeof item & { width: number; height: number } =>
-      typeof item.width === 'number' && typeof item.height === 'number' && item.width > item.height,
-  );
-  if (landscapeGallery) {
-    return {
-      url: landscapeGallery.url,
-      alt: landscapeGallery.alt,
-      width: landscapeGallery.width,
-      height: landscapeGallery.height,
-      caption: `${reference.nome} · ${reference.bairro}`,
-    };
   }
 
   return {
@@ -134,6 +126,26 @@ function resolveBairroMedia(
   };
 }
 
+function buildBairroCardAccessibility(
+  bairro: BairroListSummary,
+  media: BairroMedia | null,
+): { readonly cardCaption: string | null; readonly cardAriaLabel: string } {
+  const rawCaption = media ? (media.caption ?? '') : `Pré-lançamento em curadoria · ${bairro.nome}`;
+  const cardCaption = rawCaption.trim();
+
+  if (!cardCaption) {
+    return {
+      cardCaption: null,
+      cardAriaLabel: `Ler guia do bairro ${bairro.nome}`,
+    };
+  }
+
+  return {
+    cardCaption,
+    cardAriaLabel: `${cardCaption}: ler guia do bairro ${bairro.nome}`,
+  };
+}
+
 @Component({
   selector: 'app-bairros-page',
   imports: [
@@ -142,6 +154,7 @@ function resolveBairroMedia(
     M3ButtonDirective,
     M3ChipDirective,
     NavbarComponent,
+    ErrorStateComponent,
     NextJourneyComponent,
     ViewTransitionDirective,
     FooterComponent,
@@ -151,7 +164,7 @@ function resolveBairroMedia(
     <div class="flex min-h-dvh flex-col bg-canvas">
       <app-navbar />
 
-      <main id="bairros-index" tabindex="-1" class="flex-1">
+      <main id="main-content" tabindex="-1" class="flex-1 scroll-mt-[58px]">
         <section
           aria-labelledby="bairros-heading"
           class="bg-canvas pt-6 pb-12 sm:pt-10 sm:pb-16 lg:pt-14 lg:pb-20"
@@ -240,7 +253,7 @@ function resolveBairroMedia(
                       @if (row.media; as media) {
                         <a
                           [routerLink]="['/bairros', row.bairro.slug]"
-                          [attr.aria-label]="'Ler guia do bairro ' + row.bairro.nome"
+                          [attr.aria-label]="row.cardAriaLabel"
                           class="group relative block aspect-[16/10] overflow-hidden rounded-[20px] bg-surface"
                         >
                           <img
@@ -250,20 +263,22 @@ function resolveBairroMedia(
                             [priority]="idx === 0"
                             class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                           />
-                          <span
-                            class="pointer-events-none absolute bottom-3 left-3 inline-flex items-center rounded-pill bg-ink/80 px-3 py-1 text-[12px] font-normal leading-[1.3] text-ink-inverse backdrop-blur-xs"
-                          >
-                            {{ media.caption }}
-                          </span>
+                          @if (row.cardCaption; as caption) {
+                            <span
+                              class="pointer-events-none absolute bottom-3 left-3 inline-flex items-center rounded-pill bg-ink/80 px-3 py-1 text-[12px] font-normal leading-[1.3] text-ink-inverse backdrop-blur-xs"
+                            >
+                              {{ caption }}
+                            </span>
+                          }
                         </a>
                       } @else {
                         <a
                           [routerLink]="['/bairros', row.bairro.slug]"
-                          [attr.aria-label]="'Ler guia do bairro ' + row.bairro.nome"
+                          [attr.aria-label]="row.cardAriaLabel"
                           class="group flex aspect-[16/10] flex-col items-center justify-center gap-3 rounded-[20px] border border-border-subtle bg-surface p-6 text-center transition-colors duration-150 motion-reduce:transition-none hover:border-border-strong"
                         >
                           <span class="text-[13px] font-medium text-ink-muted">
-                            Pré-lançamento em curadoria · {{ row.bairro.nome }}
+                            {{ row.cardCaption }}
                           </span>
                         </a>
                       }
@@ -345,7 +360,7 @@ function resolveBairroMedia(
                         @if (row.launchCount > 0) {
                           <a
                             [routerLink]="['/lancamentos']"
-                            [queryParams]="{ q: row.searchQuery }"
+                            [queryParams]="{ bairro: row.searchQuery }"
                             class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
                           >
                             <span>Ver lançamentos</span>
@@ -369,9 +384,12 @@ function resolveBairroMedia(
                   </article>
                 }
               } @error {
-                <p class="text-ink-muted text-center py-8">
-                  Não foi possível carregar os bairros. Tente novamente.
-                </p>
+                <app-error-state
+                  title="Não foi possível carregar os bairros"
+                  description="Houve uma falha temporária ao exibir esta seção. Tente novamente ou continue explorando os lançamentos em BH."
+                  [secondaryLinks]="errorLinks"
+                  (retry)="onRetry($reset)"
+                />
               }
             </div>
           </div>
@@ -468,6 +486,9 @@ export class BairrosPageComponent {
   readonly filters = BAIRRO_FILTERS;
   readonly decisionProfiles = DECISION_PROFILES;
   readonly nextDestinations = BAIRROS_NEXT_DESTINATIONS;
+  readonly errorLinks: readonly ErrorStateLink[] = [
+    { label: 'Ver lançamentos', route: '/lancamentos' },
+  ];
 
   readonly selectedFilter = signal<BairroFilterId>('todos');
   readonly selectedProfileId = signal<string>(DECISION_PROFILES[0].id);
@@ -479,12 +500,14 @@ export class BairrosPageComponent {
         bairro.matchBairros.some((name) => name.toLowerCase() === item.bairro.trim().toLowerCase()),
       );
       if (directMatches.length > 0) {
+        const media = resolveBairroMedia(bairro, directMatches, []);
         return {
           bairro,
           launchCount: directMatches.length,
           isNearbyOnly: false,
           searchQuery: bairro.nome,
-          media: resolveBairroMedia(bairro, directMatches, []),
+          media,
+          ...buildBairroCardAccessibility(bairro, media),
         };
       }
 
@@ -492,12 +515,17 @@ export class BairrosPageComponent {
       const nearbyMatches = allLaunches.filter((item) =>
         nearby.some((name) => name.toLowerCase() === item.bairro.trim().toLowerCase()),
       );
+      const firstActiveNearby = nearby.find((name) =>
+        nearbyMatches.some((item) => item.bairro.trim().toLowerCase() === name.toLowerCase()),
+      );
+      const media = resolveBairroMedia(bairro, [], nearbyMatches);
       return {
         bairro,
         launchCount: nearbyMatches.length,
         isNearbyOnly: nearbyMatches.length > 0,
-        searchQuery: nearby[0] ?? bairro.nome,
-        media: resolveBairroMedia(bairro, [], nearbyMatches),
+        searchQuery: firstActiveNearby ?? nearby[0] ?? bairro.nome,
+        media,
+        ...buildBairroCardAccessibility(bairro, media),
       };
     });
   });
@@ -552,5 +580,10 @@ export class BairrosPageComponent {
 
   selectProfile(id: string): void {
     this.selectedProfileId.set(id);
+  }
+
+  onRetry(reset: () => void): void {
+    reset();
+    void this.bairrosService.loadBairros();
   }
 }

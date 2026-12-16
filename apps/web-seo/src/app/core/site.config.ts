@@ -57,9 +57,7 @@ export const DEFAULT_LAUNCH_OG_IMAGE_URL =
   'https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fprime-view.webp?alt=media';
 
 export interface FirebaseEmulatorEndpoints {
-  readonly authHost?: string;
   readonly firestoreHost?: string;
-  readonly storageHost?: string;
 }
 
 export interface FirebaseEnvironmentConfig {
@@ -86,14 +84,12 @@ export const DEFAULT_FIREBASE_CONFIG: FirebaseEnvironmentConfig = {
   messagingSenderId: '781209113133',
   appId: '1:781209113133:web:ba33ca0e71755faed79ea4',
   measurementId: 'G-TM99M0DRMF',
-  metaPixelId: '988981240606357',
+  metaPixelId: '1201844808850647',
   firestoreDatabaseId: '(default)',
   recaptchaEnterpriseSiteKey: '6LeStysuAAAAAMLothdZ4Fb4-DHKvDMqt35IZLtM',
   useEmulators: false,
   emulators: {
-    authHost: 'http://127.0.0.1:9099',
     firestoreHost: '127.0.0.1:8080',
-    storageHost: 'http://127.0.0.1:9199',
   },
 };
 

@@ -47,12 +47,7 @@
           }
         ]
       },
-      "capabilities": [
-        "list_launches",
-        "get_launch_details",
-        "search_launches",
-        "filter_launches"
-      ],
+      "capabilities": ["list_launches", "get_launch_details", "search_launches", "filter_launches"],
       "representativeQueries": [
         "Buscar apartamentos de 2 quartos na planta no Estoril em BH",
         "Detalhes de metragem, plantas e vagas do Prime View",
@@ -93,9 +88,7 @@
           }
         ]
       },
-      "capabilities": [
-        "list_neighborhoods"
-      ],
+      "capabilities": ["list_neighborhoods"],
       "representativeQueries": [
         "Como é morar no bairro Estoril em Belo Horizonte?",
         "Guia de bairros com lançamentos imobiliários em BH",

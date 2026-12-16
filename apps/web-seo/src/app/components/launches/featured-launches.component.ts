@@ -1,7 +1,6 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LancamentosService, ScrollRevealDirective } from '../../core';
+import { AnchorNavigationService, LancamentosService, ScrollRevealDirective } from '../../core';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
@@ -14,13 +13,13 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
 @Component({
   selector: 'app-featured-launches',
   imports: [RouterLink, LaunchCardComponent, LaunchCardSkeletonComponent, ScrollRevealDirective],
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isLoading() && featuredLaunches().length === 0) {
       <section
-        id="lancamentos-selecionados"
         aria-labelledby="featured-launches-heading"
-        class="border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-24 scroll-mt-20"
+        class="border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-24"
       >
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <h2
@@ -49,22 +48,17 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
           </div>
 
           <div
-            class="terraco-no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto border-t border-border-subtle px-4 pt-8 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:mt-10 md:grid md:grid-cols-2 md:gap-8 md:overflow-visible md:px-0 md:pb-0 lg:mt-12 lg:pt-10"
+            class="terraco-reflow-grid mt-8 border-t border-border-subtle pt-8 md:mt-10 md:gap-8 lg:mt-12 lg:pt-10"
           >
-            <app-launch-card-skeleton
-              class="w-[82vw] max-w-[332px] shrink-0 snap-start md:w-auto md:max-w-none"
-            />
-            <app-launch-card-skeleton
-              class="w-[82vw] max-w-[332px] shrink-0 snap-start md:w-auto md:max-w-none"
-            />
+            <app-launch-card-skeleton />
+            <app-launch-card-skeleton />
           </div>
         </div>
       </section>
     } @else if (featuredLaunches().length > 0) {
       <section
-        id="lancamentos-selecionados"
         aria-labelledby="featured-launches-heading"
-        class="border-t border-border-subtle bg-canvas pt-6 pb-12 sm:py-14 lg:py-20 scroll-mt-20"
+        class="border-t border-border-subtle bg-canvas pt-6 pb-12 sm:py-14 lg:py-20"
       >
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
@@ -107,16 +101,12 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
               appScrollReveal
               [class]="
                 secondaryLaunches().length >= 3
-                  ? 'terraco-no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto border-t border-border-subtle px-4 pt-8 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:mt-10 md:grid md:grid-cols-2 md:gap-8 md:overflow-visible md:px-0 md:pt-10 md:pb-0 lg:mt-8 lg:grid-cols-3 lg:border-t-0 lg:pt-0'
-                  : 'terraco-no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto border-t border-border-subtle px-4 pt-8 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:mt-10 md:grid md:grid-cols-2 md:gap-8 md:overflow-visible md:px-0 md:pt-10 md:pb-0 lg:mt-8 lg:border-t-0 lg:pt-0'
+                  ? 'terraco-reflow-grid mt-8 border-t border-border-subtle pt-8 md:mt-10 md:gap-8 md:pt-10 lg:mt-8 lg:grid-cols-3 lg:border-t-0 lg:pt-0'
+                  : 'terraco-reflow-grid mt-8 border-t border-border-subtle pt-8 md:mt-10 md:gap-8 md:pt-10 lg:mt-8 lg:border-t-0 lg:pt-0'
               "
             >
               @for (launch of secondaryLaunches(); track launch.slug) {
-                <app-launch-card
-                  [launch]="launch"
-                  headingLevel="h3"
-                  class="w-[82vw] max-w-[332px] shrink-0 snap-start md:w-auto md:max-w-none"
-                />
+                <app-launch-card [launch]="launch" headingLevel="h3" />
               }
             </div>
           }
@@ -152,8 +142,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
   `,
 })
 export class FeaturedLaunchesComponent {
-  private readonly document = inject(DOCUMENT);
-  private readonly platformId = inject(PLATFORM_ID);
+  private readonly anchorNavigation = inject(AnchorNavigationService);
   private readonly lancamentosService = inject(LancamentosService);
 
   readonly isLoading = this.lancamentosService.isLoadingList;
@@ -165,19 +154,6 @@ export class FeaturedLaunchesComponent {
 
   scrollToGuidedDiscovery(event: MouseEvent): void {
     event.preventDefault();
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    const target = this.document.getElementById('descoberta-guiada');
-    if (!target) {
-      return;
-    }
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'start',
-    });
+    this.anchorNavigation.scrollToAnchor('descoberta-guiada');
   }
 }

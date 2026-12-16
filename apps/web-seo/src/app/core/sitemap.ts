@@ -63,8 +63,8 @@ export async function generateSitemapXml(
     const lancamentosService = injector.get(LancamentosService);
     const bairrosService = injector.get(BairrosService);
     const [lancamentos, bairros] = await Promise.all([
-      lancamentosService.loadLancamentos(),
-      bairrosService.loadBairros(),
+      lancamentosService.loadFullLancamentos(),
+      bairrosService.loadFullBairros(),
     ]);
     return buildSitemapXml(siteUrl, lancamentos, bairros);
   } finally {

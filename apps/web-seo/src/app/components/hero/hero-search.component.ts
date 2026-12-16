@@ -1,7 +1,7 @@
-import { DOCUMENT, NgOptimizedImage, isPlatformBrowser } from '@angular/common';
+import { NgOptimizedImage, isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { LancamentosService, QUICK_NEIGHBORHOODS } from '../../core';
+import { AnchorNavigationService, LancamentosService, QUICK_NEIGHBORHOODS } from '../../core';
 import { FavoriteButtonComponent } from '../launches/favorite-button.component';
 import { resolveLaunchThirdSpec } from '../launches/launch-card.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
@@ -55,7 +55,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 @for (bairro of quickNeighborhoods; track bairro) {
                   <a
                     [routerLink]="['/lancamentos']"
-                    [queryParams]="{ q: bairro }"
+                    [queryParams]="{ bairro }"
                     [attr.aria-label]="'Buscar lançamentos em ' + bairro"
                     class="inline-flex min-h-[36px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
                   >
@@ -220,7 +220,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeroSearchComponent {
-  private readonly document = inject(DOCUMENT);
+  private readonly anchorNavigation = inject(AnchorNavigationService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly router = inject(Router);
   private readonly lancamentosService = inject(LancamentosService);
@@ -239,16 +239,9 @@ export class HeroSearchComponent {
       return;
     }
 
-    const target = this.document.getElementById('lancamentos-selecionados');
+    const target = this.anchorNavigation.scrollToAnchor('lancamentos-selecionados');
     if (!target) {
       void this.router.navigate(['/lancamentos']);
-      return;
     }
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'start',
-    });
   }
 }

@@ -1,4 +1,4 @@
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,6 +9,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { NavbarLinksComponent } from './navbar-links.component';
 import { TerracoLogoComponent } from './terraco-logo.component';
 
@@ -16,7 +17,7 @@ const SCROLL_THRESHOLD_PX = 12;
 
 @Component({
   selector: 'app-navbar',
-  imports: [TerracoLogoComponent, NavbarLinksComponent],
+  imports: [RouterLink, TerracoLogoComponent, NavbarLinksComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'sticky top-0 z-30 block',
@@ -34,7 +35,14 @@ const SCROLL_THRESHOLD_PX = 12;
       <div
         class="relative mx-auto flex min-h-[58px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
       >
-        <a href="#homepage" class="skip-link">Pular para o conteúdo</a>
+        <a
+          [routerLink]="[]"
+          fragment="main-content"
+          queryParamsHandling="preserve"
+          (click)="skipToMainContent($event)"
+          class="skip-link"
+          >Pular para o conteúdo</a
+        >
         <app-terraco-logo [animate]="animateLogo()" />
         <app-navbar-links
           (mobileOpenChange)="mobileMenuOpen.set($event)"
@@ -46,6 +54,7 @@ const SCROLL_THRESHOLD_PX = 12;
 })
 export class NavbarComponent {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly animateLogo = input<boolean>(false);
@@ -71,5 +80,34 @@ export class NavbarComponent {
         window.removeEventListener('scroll', updateScroll);
       });
     });
+  }
+
+  protected skipToMainContent(event: Event): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const main =
+      this.document.getElementById('main-content') ??
+      this.document.querySelector<HTMLElement>('main');
+    if (!main) {
+      return;
+    }
+
+    event.preventDefault();
+    if (!main.hasAttribute('tabindex')) {
+      main.setAttribute('tabindex', '-1');
+    }
+    main.focus({ preventScroll: true });
+    if (typeof main.scrollIntoView === 'function') {
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      main.scrollIntoView({
+        block: 'start',
+        behavior: prefersReducedMotion ? 'instant' : 'auto',
+      });
+    }
   }
 }

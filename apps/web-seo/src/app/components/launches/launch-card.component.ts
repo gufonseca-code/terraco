@@ -1,7 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type Lancamento, formatCurrencyBRL } from '../../core';
+import { type LancamentoListSummary, formatCurrencyBRL } from '../../core';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import {
   ViewTransitionDirective,
@@ -15,7 +15,7 @@ export interface LaunchThirdSpec {
   tabular?: boolean;
 }
 
-export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
+export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThirdSpec {
   if (launch.slug === 'brumadinho-165' && launch.precoMetroQuadrado?.trim()) {
     return {
       label: 'A partir de',
@@ -59,7 +59,8 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
     @let spec = thirdSpec();
     <article
       [attr.id]="cardId()"
-      class="terraco-reveal-delay group flex h-full flex-col scroll-mt-24"
+      [class.terraco-reveal-delay]="!priority()"
+      class="group flex h-full flex-col scroll-mt-24"
     >
       <div
         [class.terraco-skeleton]="!coverImg.loaded()"
@@ -67,7 +68,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
       >
         <a
           [routerLink]="['/lancamentos', item.slug]"
-          class="relative z-[1] block h-full w-full overflow-hidden rounded-[20px]"
+          class="terraco-focus-inset relative z-[1] block h-full w-full overflow-hidden rounded-[20px]"
           [attr.aria-label]="'Conhecer ' + item.nome"
         >
           <img
@@ -199,6 +200,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
         <div class="mt-auto pt-1">
           <a
             [routerLink]="['/lancamentos', item.slug]"
+            [attr.aria-label]="'Conhecer lançamento ' + item.nome"
             class="terraco-link-editorial inline-flex min-h-[40px] w-fit items-center gap-1.5 text-[13px] font-medium leading-[1.35] text-brand hover:text-brand-hover focus-visible:text-brand-hover"
           >
             <span>Conhecer lançamento</span>
@@ -224,7 +226,7 @@ export function resolveLaunchThirdSpec(launch: Lancamento): LaunchThirdSpec {
 export class LaunchCardComponent {
   private readonly viewTransitionState = inject(ViewTransitionStateService);
 
-  readonly launch = input.required<Lancamento>();
+  readonly launch = input.required<LancamentoListSummary>();
   readonly headingLevel = input<'h2' | 'h3' | 'h4'>('h2');
   readonly priority = input<boolean>(false);
   readonly cardId = input<string | null>(null);

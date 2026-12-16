@@ -1,5 +1,6 @@
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { filterAndSortPublished } from './firestore.utils';
 import { Lancamento } from './lancamentos.data';
 import { ServerLaunchesReader, normalizeLancamento } from './lancamentos.service';
 import { resolveFirebaseEnvConfig } from './site.config';
@@ -45,12 +46,11 @@ export function createServerLaunchesReader(): ServerLaunchesReader {
         );
       } catch {
         const snap = await colRef.get();
-        return snap.docs
-          .map((docSnap) =>
+        return filterAndSortPublished(
+          snap.docs.map((docSnap) =>
             normalizeLancamento(docSnap.id, docSnap.data() as Record<string, unknown>),
-          )
-          .filter((item) => item.published !== false)
-          .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+          ),
+        );
       }
     },
 

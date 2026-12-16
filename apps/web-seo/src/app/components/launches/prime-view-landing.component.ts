@@ -5,7 +5,6 @@ import {
   DestroyRef,
   ElementRef,
   PLATFORM_ID,
-  afterNextRender,
   afterRenderEffect,
   computed,
   inject,
@@ -16,12 +15,17 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  AnchorNavigationService,
   BairrosService,
   LancamentosService,
   UtmService,
+  buildExpiredTableWhatsAppMessage,
   formatCurrencyBRL,
-  type BairroGuide,
+  resolveExpiredTableInfo,
+  type BairroListSummary,
+  type ExpiredTableInfo,
   type Lancamento,
+  type LancamentoListSummary,
   type LaunchEntornoItem,
   type LaunchMediaItem,
   type LaunchPilarGroup,
@@ -30,6 +34,7 @@ import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directi
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
+import { ExpiredTableNoticeComponent } from './expired-table-notice.component';
 import { FavoriteButtonComponent } from './favorite-button.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
 import { LaunchCardComponent } from './launch-card.component';
@@ -49,7 +54,9 @@ interface HeroMetricItem {
   readonly label: string;
   readonly value: string;
   readonly highlight?: boolean;
+  readonly muted?: boolean;
   readonly tabular?: boolean;
+  readonly note?: string;
 }
 
 const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
@@ -79,6 +86,21 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
   },
 ];
 
+const TRACKED_SECTION_IDS = [
+  'sobre',
+  'pilares',
+  'entorno',
+  'plantas',
+  'galeria',
+  'outros-lancamentos',
+] as const;
+
+const SCROLL_OFFSET_BREATHING_ROOM_PX = 16;
+const DEFAULT_STICKY_SCROLL_OFFSET_PX = 144;
+const SCROLL_ALIGN_TOLERANCE_PX = 4;
+const SCROLL_SETTLE_QUIET_MS = 120;
+const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
+
 @Component({
   selector: 'app-prime-view-landing',
   imports: [
@@ -88,6 +110,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
     M3ChipDirective,
     ImageLoadedDirective,
     ViewTransitionDirective,
+    ExpiredTableNoticeComponent,
     FavoriteButtonComponent,
     ImageLightboxComponent,
     LaunchCardComponent,
@@ -97,15 +120,15 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-1 flex-col bg-canvas">
+    <div #landingRoot class="flex flex-1 flex-col bg-canvas">
       <!-- Primeira dobra limpa e protagonista sobre #FAF8F4 -->
       <section
         aria-labelledby="launch-heading"
-        class="bg-canvas pt-3 pb-6 sm:pt-7 sm:pb-10 lg:pt-10 lg:pb-12"
+        class="bg-canvas pt-2 pb-6 sm:pt-7 sm:pb-10 lg:pt-10 lg:pb-12"
       >
         <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div
-            class="terraco-reveal mb-2.5 flex flex-wrap items-center justify-between gap-3 sm:mb-5"
+            class="terraco-reveal mb-1.5 flex flex-wrap items-center justify-between gap-3 sm:mb-5"
           >
             <nav aria-label="Navegação estrutural">
               <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
@@ -141,7 +164,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
           </div>
 
           <div
-            class="terraco-reveal-delay grid gap-3.5 sm:gap-7 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-12"
+            class="terraco-reveal-delay grid gap-2.5 sm:gap-7 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-12"
           >
             <!-- Mosaico fotográfico protagonista -->
             <div class="lg:col-span-7">
@@ -175,31 +198,28 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                       type="button"
                       (click)="openLightbox(0)"
                       [attr.aria-label]="'Abrir galeria de imagens de ' + item().nome"
-                      class="absolute inset-0 z-[2] cursor-zoom-in focus-visible:outline-offset-[-2px]"
-                    ></button>
-
-                    <button
-                      type="button"
-                      appM3Button
-                      variant="tonal"
-                      (click)="openLightbox(0)"
-                      class="absolute right-3 bottom-3 z-10 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 text-[13px] text-ink shadow-chip backdrop-blur-xs hover:border-border-strong hover:bg-elevated sm:min-h-[38px]"
+                      class="group/hero-cta absolute inset-0 z-[2] cursor-zoom-in rounded-[20px] focus-visible:outline-offset-[-2px] lg:rounded-[24px]"
                     >
-                      <svg
+                      <span
                         aria-hidden="true"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.75"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        class="h-3.5 w-3.5"
+                        class="terraco-m3-tonal-btn absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 text-[13px] font-medium text-ink shadow-chip backdrop-blur-xs group-hover/hero-cta:border-border-strong group-hover/hero-cta:bg-elevated sm:min-h-[38px]"
                       >
-                        <rect x="3" y="3" width="18" height="18" rx="3" />
-                        <circle cx="9" cy="9" r="1.5" />
-                        <path d="m21 15-4.5-4.5L7 20" />
-                      </svg>
-                      <span class="tabular-nums"> {{ galleryImages().length }} fotos </span>
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.75"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          class="h-3.5 w-3.5"
+                        >
+                          <rect x="3" y="3" width="18" height="18" rx="3" />
+                          <circle cx="9" cy="9" r="1.5" />
+                          <path d="m21 15-4.5-4.5L7 20" />
+                        </svg>
+                        <span class="tabular-nums"> {{ galleryImages().length }} fotos </span>
+                      </span>
                     </button>
                   }
 
@@ -281,7 +301,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
 
               <!-- Ficha técnica dinâmica (somente campos disponíveis) -->
               <dl
-                class="grid grid-cols-2 gap-x-3 gap-y-1.5 border-y border-border-subtle py-2 sm:gap-x-5 sm:gap-y-3 sm:py-3.5"
+                class="grid grid-cols-2 gap-x-3 gap-y-1 border-y border-border-subtle py-1.5 sm:gap-x-5 sm:gap-y-3 sm:py-3.5"
               >
                 @for (metric of heroMetrics(); track metric.label) {
                   <div class="sm:space-y-0.5">
@@ -292,15 +312,35 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                       [class]="
                         metric.highlight
                           ? 'text-[12px] font-medium leading-[1.25] text-brand sm:text-[14px] sm:leading-[1.3]'
-                          : 'text-[12px] font-medium leading-[1.25] text-ink sm:text-[14px] sm:leading-[1.3]'
+                          : metric.muted
+                            ? 'text-[12px] font-semibold leading-[1.25] text-[#4A433B] sm:text-[14px] sm:leading-[1.3]'
+                            : 'text-[12px] font-medium leading-[1.25] text-ink sm:text-[14px] sm:leading-[1.3]'
                       "
                       [class.tabular-nums]="metric.tabular"
                     >
                       {{ metric.value }}
                     </dd>
+                    @if (metric.note) {
+                      <p
+                        class="mt-0.5 text-[10px] font-normal leading-[1.2] text-ink-muted sm:text-[11px] sm:leading-[1.25]"
+                      >
+                        {{ metric.note }}
+                      </p>
+                    }
                   </div>
                 }
               </dl>
+
+              @if (expiredTableInfo(); as expired) {
+                <app-expired-table-notice
+                  [expired]="expired"
+                  [whatsappHref]="whatsappUpdatedTableHref()"
+                  variant="compact"
+                  messageSuffix="Valores de referência anterior."
+                  bannerTestId="hero-expired-table-notice"
+                  linkTestId="hero-expired-table-whatsapp"
+                />
+              }
 
               <div class="space-y-2.5">
                 <a
@@ -318,14 +358,12 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         </div>
       </section>
 
-      <!-- M3E Pill Bar sticky no escopo da página -->
-      <div
-        class="sticky top-[72px] z-20 mx-auto w-full max-w-7xl px-4 sm:top-[76px] sm:px-6 lg:px-8"
-      >
+      <!-- M3E Pill Bar em fluxo no mobile e sticky a partir de md -->
+      <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 md:sticky md:top-[76px] md:z-20 lg:px-8">
         <nav
           #sectionNav
           aria-label="Seções do empreendimento"
-          class="terraco-no-scrollbar flex items-center gap-1.5 overflow-x-auto rounded-pill border border-border-subtle bg-elevated/95 p-1.5 shadow-chip backdrop-blur-md"
+          class="terraco-reflow-bar justify-center gap-1.5 rounded-2xl border border-border-subtle bg-elevated/95 p-2 shadow-chip backdrop-blur-md md:justify-start md:rounded-pill md:p-1.5"
         >
           <a
             #sectionNavLink
@@ -336,7 +374,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
             [active]="activeSection() === 'sobre'"
             (click)="scrollToSection($event, 'sobre')"
             [attr.aria-current]="activeSection() === 'sobre' ? 'true' : null"
-            class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+            class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
           >
             Sobre
           </a>
@@ -350,7 +388,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               [active]="activeSection() === 'pilares'"
               (click)="scrollToSection($event, 'pilares')"
               [attr.aria-current]="activeSection() === 'pilares' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Estrutura &amp; Lazer
             </a>
@@ -365,7 +403,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               [active]="activeSection() === 'entorno'"
               (click)="scrollToSection($event, 'entorno')"
               [attr.aria-current]="activeSection() === 'entorno' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Entorno
             </a>
@@ -380,7 +418,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               [active]="activeSection() === 'plantas'"
               (click)="scrollToSection($event, 'plantas')"
               [attr.aria-current]="activeSection() === 'plantas' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Plantas
             </a>
@@ -395,7 +433,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               [active]="activeSection() === 'galeria'"
               (click)="scrollToSection($event, 'galeria')"
               [attr.aria-current]="activeSection() === 'galeria' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Galeria
             </a>
@@ -410,7 +448,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
               [active]="activeSection() === 'outros-lancamentos'"
               (click)="scrollToSection($event, 'outros-lancamentos')"
               [attr.aria-current]="activeSection() === 'outros-lancamentos' ? 'true' : null"
-              class="inline-flex min-h-[44px] shrink-0 items-center px-3.5 py-1 text-[13px] whitespace-nowrap sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
             >
               Comparar em BH
             </a>
@@ -425,7 +463,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
       >
         <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-14 lg:px-8">
           <!-- Sobre & Ficha Estrutural -->
-          <section id="sobre" aria-labelledby="about-heading" class="scroll-mt-28">
+          <section id="sobre" aria-labelledby="about-heading" class="scroll-mt-36">
             <div class="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-12">
               <div class="space-y-2 lg:col-span-4">
                 <h2
@@ -491,7 +529,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
             <section
               id="pilares"
               aria-labelledby="pilares-heading"
-              class="border-t border-border-subtle pt-12 scroll-mt-28"
+              class="border-t border-border-subtle pt-12 scroll-mt-36"
             >
               <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                 <div class="max-w-xl space-y-1.5">
@@ -596,7 +634,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
             <section
               id="entorno"
               aria-labelledby="entorno-heading"
-              class="border-t border-border-subtle pt-12 scroll-mt-28"
+              class="border-t border-border-subtle pt-12 scroll-mt-36"
             >
               <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                 <div class="space-y-2">
@@ -719,11 +757,31 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         class="border-y border-border-subtle bg-surface py-12 sm:py-16 lg:py-20"
       >
         <div class="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 sm:space-y-16 lg:px-8">
-          @defer (on viewport; prefetch on idle) {
-            <app-launch-floor-plans [item]="item()" />
-          } @placeholder {
-            <div id="plantas" aria-hidden="true" class="min-h-[320px] scroll-mt-24"></div>
-          }
+          <div id="plantas" class="scroll-mt-36">
+            @defer (
+              on immediate;
+              hydrate on viewport;
+              hydrate on interaction;
+              hydrate when forceHydrateFloorPlans();
+              prefetch on idle
+            ) {
+              <app-launch-floor-plans [item]="item()" />
+            } @placeholder {
+              @if (item().plantas?.length) {
+                <section
+                  aria-labelledby="floor-plans-placeholder-heading"
+                  class="min-h-[1120px] lg:min-h-[930px]"
+                >
+                  <h2
+                    id="floor-plans-placeholder-heading"
+                    class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
+                  >
+                    Plantas e tipologias
+                  </h2>
+                </section>
+              }
+            }
+          </div>
         </div>
       </section>
 
@@ -735,7 +793,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         >
           <div class="mx-auto w-full max-w-7xl space-y-14 px-4 sm:px-6 lg:space-y-16 lg:px-8">
             @if (hasGallery()) {
-              <section id="galeria" aria-labelledby="gallery-heading" class="scroll-mt-28">
+              <section id="galeria" aria-labelledby="gallery-heading" class="scroll-mt-36">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div class="space-y-1">
                     <h2
@@ -760,16 +818,14 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                   </button>
                 </div>
 
-                <!-- Carrossel horizontal fluido no mobile; grade curada de 6 fotos no desktop -->
-                <div
-                  class="terraco-no-scrollbar -mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 sm:scroll-px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
-                >
+                <!-- Grade responsiva de miniaturas: 2 colunas no mobile, 3 no desktop -->
+                <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
                   @for (media of featuredGalleryImages(); track media.url; let i = $index) {
                     <button
                       type="button"
                       (click)="openLightbox(i)"
                       [attr.aria-label]="'Ampliar imagem ' + (i + 1) + ': ' + media.alt"
-                      class="group relative aspect-[4/3] w-[82vw] max-w-[320px] shrink-0 snap-start overflow-hidden rounded-[20px] bg-surface text-left cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 md:w-auto md:max-w-none"
+                      class="group relative aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-surface text-left cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
                     >
                       <img
                         [src]="media.url"
@@ -791,7 +847,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
                 id="outros-lancamentos"
                 aria-labelledby="other-launches-heading"
                 [class]="
-                  hasGallery() ? 'border-t border-border-subtle pt-12 scroll-mt-28' : 'scroll-mt-28'
+                  hasGallery() ? 'border-t border-border-subtle pt-12 scroll-mt-36' : 'scroll-mt-36'
                 "
               >
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
@@ -916,7 +972,7 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
         </div>
       </section>
 
-      @defer (on viewport; prefetch on idle) {
+      @defer (on immediate; hydrate on viewport; hydrate on interaction; prefetch on idle) {
         <app-next-journey
           heading="Continue sua pesquisa"
           subtitle="Explore o guia do bairro, compare outros empreendimentos ou filtre pelo seu momento."
@@ -924,7 +980,19 @@ const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
           [destinations]="nextDestinations()"
         />
       } @placeholder {
-        <div aria-hidden="true" class="min-h-[260px] border-t border-border-subtle bg-canvas"></div>
+        <section
+          aria-labelledby="launch-next-journey-placeholder-heading"
+          class="min-h-[260px] border-t border-border-subtle bg-canvas py-12 sm:py-16 lg:py-24"
+        >
+          <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <h2
+              id="launch-next-journey-placeholder-heading"
+              class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
+            >
+              Continue sua pesquisa
+            </h2>
+          </div>
+        </section>
       }
 
       @defer (when lightboxOpen()) {
@@ -942,6 +1010,7 @@ export class PrimeViewLandingComponent {
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly anchorNavigation = inject(AnchorNavigationService);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly utmService = inject(UtmService);
@@ -964,7 +1033,7 @@ export class PrimeViewLandingComponent {
     computation: () => 'a-pe',
   });
 
-  readonly otherLaunches = computed<readonly Lancamento[]>(() =>
+  readonly otherLaunches = computed<readonly LancamentoListSummary[]>(() =>
     this.lancamentosService.lancamentos().filter((launch) => launch.slug !== this.item().slug),
   );
 
@@ -972,6 +1041,16 @@ export class PrimeViewLandingComponent {
     const price = this.item().precoAPartirDe;
     return typeof price === 'number' && price > 0 ? formatCurrencyBRL(price) : null;
   });
+
+  readonly expiredTableInfo = computed<ExpiredTableInfo | null>(() =>
+    resolveExpiredTableInfo(this.item()),
+  );
+
+  readonly whatsappUpdatedTableHref = computed(() =>
+    this.utmService.buildWhatsAppUrl(
+      buildExpiredTableWhatsAppMessage(this.item(), this.expiredTableInfo()),
+    ),
+  );
 
   readonly heroMetrics = computed<readonly HeroMetricItem[]>(() => {
     const current = this.item();
@@ -995,13 +1074,18 @@ export class PrimeViewLandingComponent {
       });
     }
     const price = this.formattedPrice();
+    const precoObservacao = current.precoObservacao?.trim();
+    const hasPricePerSqm = Boolean(current.precoMetroQuadrado?.trim());
     const hidePurchaseTermsInHero = current.slug === 'brumadinho-165';
     if (price && !hidePurchaseTermsInHero) {
+      const isExpired = this.expiredTableInfo() !== null;
       metrics.push({
-        label: 'A partir de',
+        label: isExpired ? 'A partir de (ref. anterior)' : 'A partir de',
         value: price,
-        highlight: true,
+        highlight: !isExpired,
+        muted: isExpired,
         tabular: true,
+        ...(!hasPricePerSqm && precoObservacao ? { note: precoObservacao } : {}),
       });
     }
     if (current.precoMetroQuadrado?.trim()) {
@@ -1010,6 +1094,7 @@ export class PrimeViewLandingComponent {
         value: current.precoMetroQuadrado,
         highlight: hidePurchaseTermsInHero,
         tabular: true,
+        ...(precoObservacao ? { note: precoObservacao } : {}),
       });
     }
 
@@ -1089,7 +1174,36 @@ export class PrimeViewLandingComponent {
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   });
 
-  readonly galleryImages = computed<readonly LaunchMediaItem[]>(() => this.item().galeria ?? []);
+  readonly galleryImages = computed<readonly LaunchMediaItem[]>(() => {
+    const current = this.item();
+    const rawGallery = current.galeria ?? [];
+    const coverUrl = current.imagem?.trim();
+
+    const items: LaunchMediaItem[] = [];
+    const seenUrls = new Set<string>();
+
+    if (coverUrl) {
+      const existingCover = rawGallery.find((media) => media.url === coverUrl);
+      items.push(
+        existingCover ?? {
+          url: coverUrl,
+          alt: current.imagemAlt,
+          width: current.imagemWidth,
+          height: current.imagemHeight,
+        },
+      );
+      seenUrls.add(coverUrl);
+    }
+
+    for (const media of rawGallery) {
+      if (!seenUrls.has(media.url)) {
+        seenUrls.add(media.url);
+        items.push(media);
+      }
+    }
+
+    return items;
+  });
 
   readonly featuredGalleryImages = computed<readonly LaunchMediaItem[]>(() =>
     this.galleryImages().slice(0, 6),
@@ -1152,19 +1266,30 @@ export class PrimeViewLandingComponent {
     computation: () => 0,
   });
 
+  readonly forceHydrateFloorPlans = linkedSignal<string, boolean>({
+    source: this.itemSlug,
+    computation: () => false,
+  });
+
   readonly intentOptions = LAUNCH_INTENT_OPTIONS;
 
+  private readonly landingRoot = viewChild<ElementRef<HTMLElement>>('landingRoot');
   private readonly sectionNav = viewChild<ElementRef<HTMLElement>>('sectionNav');
   private readonly sectionNavLinks = viewChildren<ElementRef<HTMLAnchorElement>>('sectionNavLink');
 
+  private sectionObserver: IntersectionObserver | null = null;
+  private sectionMutationObserver: MutationObserver | null = null;
+  private readonly intersectingSections = new Set<string>();
   private ignoreScrollSpyUntil = 0;
   private pendingScrollSettleTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingScrollAlignRaf: number | null = null;
+  private cancelUserScrollListeners: (() => void) | null = null;
 
   readonly bairroGuideSlug = computed<string | null>(() => {
     const currentBairro = this.item().bairro;
     const match = this.bairrosService
       .bairros()
-      .find((guide: BairroGuide) => guide.matchBairros.includes(currentBairro));
+      .find((guide: BairroListSummary) => guide.matchBairros.includes(currentBairro));
     return match?.slug ?? null;
   });
 
@@ -1192,57 +1317,31 @@ export class PrimeViewLandingComponent {
   );
 
   constructor() {
-    afterNextRender(() => {
-      if (!isPlatformBrowser(this.platformId) || typeof IntersectionObserver === 'undefined') {
+    this.destroyRef.onDestroy(() => {
+      this.disconnectSectionObservers();
+      this.clearPendingScrollAlignment();
+    });
+
+    afterRenderEffect(() => {
+      this.itemSlug();
+      if (!isPlatformBrowser(this.platformId)) {
         return;
       }
 
-      const sectionIds = [
-        'sobre',
-        'pilares',
-        'entorno',
-        'plantas',
-        'galeria',
-        'outros-lancamentos',
-      ];
-      const targets = sectionIds
-        .map((id) => this.document.getElementById(id))
-        .filter((node): node is HTMLElement => Boolean(node));
-
-      if (targets.length === 0) {
-        return;
+      const hash = this.document.defaultView?.location?.hash;
+      if (hash === '#plantas') {
+        this.forceHydrateFloorPlans.set(true);
       }
 
-      const observer = new IntersectionObserver(
-        (entries) => {
-          if (typeof performance !== 'undefined' && performance.now() < this.ignoreScrollSpyUntil) {
-            return;
-          }
-          const visible = entries
-            .filter((entry) => entry.isIntersecting)
-            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-          if (visible[0]?.target.id) {
-            this.activeSection.set(visible[0].target.id);
-          }
-        },
-        { rootMargin: '-18% 0px -62% 0px', threshold: 0 },
-      );
-
-      for (const target of targets) {
-        observer.observe(target);
-      }
-
-      this.destroyRef.onDestroy(() => {
-        observer.disconnect();
-        if (this.pendingScrollSettleTimer !== null) {
-          clearTimeout(this.pendingScrollSettleTimer);
-          this.pendingScrollSettleTimer = null;
-        }
-      });
+      this.bindSectionObserver();
+      this.bindSectionMutationObserver();
     });
 
     afterRenderEffect({
       earlyRead: () => {
+        if (!isPlatformBrowser(this.platformId)) {
+          return null;
+        }
         const currentSection = this.activeSection();
         const navEl = this.sectionNav()?.nativeElement;
         const activeEl = this.sectionNavLinks().find(
@@ -1251,7 +1350,9 @@ export class PrimeViewLandingComponent {
         if (!navEl || !activeEl) {
           return null;
         }
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reducedMotion = Boolean(
+          this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+        );
         const targetLeft = activeEl.offsetLeft - navEl.clientWidth / 2 + activeEl.offsetWidth / 2;
         return {
           navEl,
@@ -1302,47 +1403,291 @@ export class PrimeViewLandingComponent {
   scrollToSection(event: MouseEvent, sectionId: string): void {
     event.preventDefault();
     this.activeSection.set(sectionId);
+    if (sectionId === 'plantas') {
+      this.forceHydrateFloorPlans.set(true);
+    }
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
 
-    const target = this.document.getElementById(sectionId);
+    const target = this.getTrackedSectionElement(sectionId);
     if (!target) {
       return;
     }
 
-    if (typeof performance !== 'undefined') {
-      this.ignoreScrollSpyUntil = performance.now() + 900;
-    }
+    const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    this.ignoreScrollSpyUntil = now() + SCROLL_SETTLE_MAX_WAIT_MS;
 
     const win = this.document.defaultView;
-    const reducedMotion = Boolean(win?.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const navHeight = this.sectionNav()?.nativeElement.getBoundingClientRect().height ?? 50;
-    const stickyOffset = navHeight + 92;
 
-    const scrollToTarget = (smooth: boolean) => {
-      const freshTarget = this.document.getElementById(sectionId);
-      if (!freshTarget || !win) return;
-      const top = freshTarget.getBoundingClientRect().top + win.scrollY - stickyOffset;
-      win.scrollTo({
-        top: Math.max(0, top),
-        behavior: smooth && !reducedMotion ? 'smooth' : 'auto',
+    const scrollToTarget = (smooth: boolean, focus: boolean): number => {
+      const stickyOffset = this.getStickyScrollOffset();
+      this.anchorNavigation.scrollToAnchor(sectionId, {
+        root: this.landingRoot()?.nativeElement,
+        offsetPx: stickyOffset,
+        behavior: smooth ? undefined : 'auto',
+        focus,
       });
+      return stickyOffset;
     };
 
-    scrollToTarget(true);
+    scrollToTarget(true, true);
+    this.clearPendingScrollAlignment();
 
+    if (!win) {
+      return;
+    }
+
+    const expectsFloorPlansHydration =
+      sectionId === 'plantas' && Boolean(this.item().plantas?.length);
+    const startTime = now();
+    let lastScrollY = win.scrollY;
+    let lastTargetDocTop = target.getBoundingClientRect().top + win.scrollY;
+    let stableSince = startTime;
+
+    const onUserScroll = () => {
+      this.ignoreScrollSpyUntil = 0;
+      this.clearPendingScrollAlignment();
+    };
+    win.addEventListener('wheel', onUserScroll, { passive: true, once: true });
+    win.addEventListener('touchstart', onUserScroll, { passive: true, once: true });
+    this.cancelUserScrollListeners = () => {
+      win.removeEventListener('wheel', onUserScroll);
+      win.removeEventListener('touchstart', onUserScroll);
+    };
+
+    const checkStability = () => {
+      this.pendingScrollSettleTimer = null;
+      this.pendingScrollAlignRaf = null;
+
+      const freshTarget = this.getTrackedSectionElement(sectionId);
+      if (!freshTarget) {
+        this.clearPendingScrollAlignment();
+        return;
+      }
+
+      const currentTime = now();
+      const currentScrollY = win.scrollY;
+      const currentTargetDocTop = freshTarget.getBoundingClientRect().top + currentScrollY;
+      const floorPlansHydrated =
+        !expectsFloorPlansHydration ||
+        Boolean(this.getTrackedSectionElement('floor-plans-heading'));
+
+      const layoutChanged =
+        Math.abs(currentTargetDocTop - lastTargetDocTop) > 1 ||
+        Math.abs(currentScrollY - lastScrollY) > 1;
+
+      if (layoutChanged || !floorPlansHydrated) {
+        lastScrollY = currentScrollY;
+        lastTargetDocTop = currentTargetDocTop;
+        stableSince = currentTime;
+      }
+
+      const elapsed = currentTime - startTime;
+      const quietFor = currentTime - stableSince;
+
+      if (
+        (floorPlansHydrated && quietFor >= SCROLL_SETTLE_QUIET_MS) ||
+        elapsed >= SCROLL_SETTLE_MAX_WAIT_MS
+      ) {
+        const stickyOffset = this.getStickyScrollOffset();
+        const currentTop = freshTarget.getBoundingClientRect().top;
+        if (Math.abs(currentTop - stickyOffset) > SCROLL_ALIGN_TOLERANCE_PX) {
+          this.ignoreScrollSpyUntil = now() + 80;
+          scrollToTarget(false, false);
+        } else {
+          this.ignoreScrollSpyUntil = 0;
+        }
+        this.clearPendingScrollAlignment();
+        return;
+      }
+
+      this.pendingScrollSettleTimer = setTimeout(() => {
+        if (typeof win.requestAnimationFrame === 'function') {
+          this.pendingScrollAlignRaf = win.requestAnimationFrame(checkStability);
+        } else {
+          checkStability();
+        }
+      }, 48);
+    };
+
+    this.pendingScrollSettleTimer = setTimeout(() => {
+      if (typeof win.requestAnimationFrame === 'function') {
+        this.pendingScrollAlignRaf = win.requestAnimationFrame(checkStability);
+      } else {
+        checkStability();
+      }
+    }, 64);
+  }
+
+  private getTrackedSectionElement(id: string): HTMLElement | null {
+    const rootEl = this.landingRoot()?.nativeElement;
+    if (rootEl) {
+      const scoped = rootEl.querySelector<HTMLElement>(`#${id}`);
+      if (scoped) {
+        return scoped;
+      }
+    }
+    return this.document.getElementById(id);
+  }
+
+  private getStickyScrollOffset(): number {
+    const navEl = this.sectionNav()?.nativeElement;
+    if (!navEl) {
+      return DEFAULT_STICKY_SCROLL_OFFSET_PX;
+    }
+
+    const navRect = navEl.getBoundingClientRect();
+    const win = this.document.defaultView;
+    const stickyWrapper = navEl.parentElement;
+    const stickyStyle = stickyWrapper && win ? win.getComputedStyle(stickyWrapper) : null;
+    if (stickyStyle?.position === 'static') {
+      return DEFAULT_STICKY_SCROLL_OFFSET_PX;
+    }
+
+    const computedStickyTop = stickyStyle ? Number.parseFloat(stickyStyle.top) : Number.NaN;
+
+    let stickyBottom = navRect.bottom;
+    if (Number.isFinite(computedStickyTop) && navRect.height > 0) {
+      stickyBottom = Math.min(navRect.bottom, computedStickyTop + navRect.height);
+    }
+
+    if (stickyBottom > 0) {
+      return Math.ceil(stickyBottom + SCROLL_OFFSET_BREATHING_ROOM_PX);
+    }
+    return DEFAULT_STICKY_SCROLL_OFFSET_PX;
+  }
+
+  private bindSectionObserver(): void {
+    this.sectionObserver?.disconnect();
+    this.sectionObserver = null;
+    this.intersectingSections.clear();
+
+    if (!isPlatformBrowser(this.platformId) || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+
+    const targets = TRACKED_SECTION_IDS.map((id) => this.getTrackedSectionElement(id)).filter(
+      (node): node is HTMLElement => Boolean(node),
+    );
+
+    if (targets.length === 0) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = entry.target.id;
+          if (!id) continue;
+          if (entry.isIntersecting) {
+            this.intersectingSections.add(id);
+          } else {
+            this.intersectingSections.delete(id);
+          }
+        }
+
+        if (typeof performance !== 'undefined' && performance.now() < this.ignoreScrollSpyUntil) {
+          return;
+        }
+
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]?.target.id) {
+          this.activeSection.set(visible[0].target.id);
+          return;
+        }
+
+        if (this.intersectingSections.size > 0) {
+          const fallback = TRACKED_SECTION_IDS.find((id) => this.intersectingSections.has(id));
+          if (fallback) {
+            this.activeSection.set(fallback);
+          }
+        }
+      },
+      { rootMargin: '-18% 0px -62% 0px', threshold: 0 },
+    );
+
+    for (const target of targets) {
+      observer.observe(target);
+    }
+
+    this.sectionObserver = observer;
+  }
+
+  private bindSectionMutationObserver(): void {
+    this.sectionMutationObserver?.disconnect();
+    this.sectionMutationObserver = null;
+
+    if (!isPlatformBrowser(this.platformId) || typeof MutationObserver === 'undefined') {
+      return;
+    }
+
+    const rootEl = this.landingRoot()?.nativeElement;
+    if (!rootEl) {
+      return;
+    }
+
+    const mutationObserver = new MutationObserver((mutations) => {
+      const hasRelevantSectionMutation = mutations.some((mutation) => {
+        if (mutation.addedNodes.length === 0 && mutation.removedNodes.length === 0) {
+          return false;
+        }
+
+        const targetEl =
+          mutation.target instanceof Element ? mutation.target : mutation.target.parentElement;
+        if (
+          targetEl &&
+          TRACKED_SECTION_IDS.some(
+            (id) => targetEl.id === id || Boolean(targetEl.closest(`#${id}`)),
+          )
+        ) {
+          return true;
+        }
+
+        const changedNodes = [
+          ...Array.from(mutation.addedNodes),
+          ...Array.from(mutation.removedNodes),
+        ];
+        return changedNodes.some(
+          (node) =>
+            node instanceof Element &&
+            TRACKED_SECTION_IDS.some(
+              (id) => node.id === id || Boolean(node.querySelector(`#${id}`)),
+            ),
+        );
+      });
+
+      if (hasRelevantSectionMutation) {
+        this.bindSectionObserver();
+      }
+    });
+
+    mutationObserver.observe(rootEl, { childList: true, subtree: true });
+    this.sectionMutationObserver = mutationObserver;
+  }
+
+  private disconnectSectionObservers(): void {
+    this.sectionObserver?.disconnect();
+    this.sectionObserver = null;
+    this.sectionMutationObserver?.disconnect();
+    this.sectionMutationObserver = null;
+    this.intersectingSections.clear();
+  }
+
+  private clearPendingScrollAlignment(): void {
     if (this.pendingScrollSettleTimer !== null) {
       clearTimeout(this.pendingScrollSettleTimer);
-    }
-    this.pendingScrollSettleTimer = setTimeout(() => {
       this.pendingScrollSettleTimer = null;
-      const freshTarget = this.document.getElementById(sectionId);
-      if (!freshTarget) return;
-      const currentTop = freshTarget.getBoundingClientRect().top;
-      if (Math.abs(currentTop - stickyOffset) > 28) {
-        scrollToTarget(false);
-      }
-    }, 300);
+    }
+    if (this.pendingScrollAlignRaf !== null) {
+      this.document.defaultView?.cancelAnimationFrame?.(this.pendingScrollAlignRaf);
+      this.pendingScrollAlignRaf = null;
+    }
+    if (this.cancelUserScrollListeners !== null) {
+      this.cancelUserScrollListeners();
+      this.cancelUserScrollListeners = null;
+    }
   }
 }
