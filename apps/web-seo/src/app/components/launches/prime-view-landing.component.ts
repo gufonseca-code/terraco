@@ -1185,7 +1185,8 @@ export class PrimeViewLandingComponent {
       });
     }
     const price = this.formattedPrice();
-    if (price) {
+    const hidePurchaseTermsInHero = current.slug === 'brumadinho-165';
+    if (price && !hidePurchaseTermsInHero) {
       metrics.push({
         label: 'A partir de',
         value: price,
@@ -1197,10 +1198,15 @@ export class PrimeViewLandingComponent {
       metrics.push({
         label: 'Valor por m²',
         value: current.precoMetroQuadrado,
+        highlight: hidePurchaseTermsInHero,
         tabular: true,
       });
     }
-    if (typeof current.entradaMinima === 'number' && current.entradaMinima > 0) {
+    if (
+      !hidePurchaseTermsInHero &&
+      typeof current.entradaMinima === 'number' &&
+      current.entradaMinima > 0
+    ) {
       const fluxo = current.fluxoDireto;
       metrics.push({
         label: fluxo

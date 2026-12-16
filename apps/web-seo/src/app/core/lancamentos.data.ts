@@ -1439,7 +1439,6 @@ export const LANCAMENTOS: Lancamento[] = [
     tipologias: 'Studio (5 layouts ilustrativos)',
     vagas: '12 carro e 18 moto (opcionais)',
     precoAPartirDe: 298000,
-    entradaMinima: 89400,
     precoMetroQuadrado: 'A partir de R$ 10.000/m²',
     resumo:
       'Empreendimento boutique em esquina estratégica do Prado (Rua Brumadinho, 165 com Rua Chapecó), a 3,9 km da Praça Sete. Reúne 31 studios compactos de 28,11 a ~29 m² em 5 variações ilustrativas de layout, com rooftop de convivência, academia, espaço gourmet e lavanderia compartilhada, elevador e condomínio econômico. Comercializado em pré-lançamento a preço de custo, direto com a incorporadora, com valor promocional a partir de R$ 10.000/m² (tabela de referência inicial em R$ 10.630/m²).',

@@ -394,8 +394,7 @@ test.describe("Instant navigation", () => {
           page.getByRole("heading", { level: 1, name: "Brumadinho 165" })
         ).toBeVisible();
         await expect(page.getByText("Pré-lançamento", { exact: true }).first()).toBeVisible();
-        await expect(page.getByText("A partir de R$ 10.000/m²").first()).toBeVisible();
-        await expect(page.getByText("R$ 298.000").first()).toBeVisible();
+        await expect(page.getByText(/R\$\s*10\.\d{3}\/m²/).first()).toBeVisible();
         await expect(page.getByText("Por que o Prado sustenta demanda real")).toBeVisible();
         await expect(page.getByText("Referência de valor em BH")).toBeVisible();
 
@@ -775,11 +774,10 @@ test.describe("Instant navigation", () => {
       },
       {
         slug: "brumadinho-165",
-        labels: fixedLabels,
+        labels: fixedLabels.filter((label) => label !== "A partir de"),
         values: {
           Dormitórios: "Studios compactos",
           Metragem: "28,11 a ~29 m²",
-          "A partir de": "R$ 298.000",
           Entrega: "Chaves no mês 36 ou 40",
           Vagas: "12 carro e 18 moto (opcionais)",
           Condomínio: "Conforme tabela da construtora",
@@ -826,6 +824,14 @@ test.describe("Instant navigation", () => {
 
           if (entry.slug === "prime-view" || entry.slug === "horizon") {
             await expect(heroDl).not.toContainText("1 e 2 quartos com suíte");
+          }
+
+          if (entry.slug === "brumadinho-165") {
+            expect(actualLabels).toContain("Valor por m²");
+            expect(actualLabels).not.toContain("A partir de");
+            await expect(heroDl).not.toContainText("298.000");
+            await expect(heroDl).not.toContainText("Sinal");
+            await expect(heroDl).not.toContainText("89.400");
           }
         },
         { baseURL }
