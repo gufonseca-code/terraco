@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const EXPECTED_PIXEL_ID = '988981240606357';
+const EXPECTED_PIXEL_ID = '1201844808850647';
 
 async function setupStubbedMetaPixel(page: Page) {
   const fbeventsRequests: string[] = [];
