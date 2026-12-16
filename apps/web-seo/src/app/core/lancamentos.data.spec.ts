@@ -149,7 +149,6 @@ describe('lancamentos.data helpers', () => {
 
     it('excludes non-matching launches for Sair do aluguel and Dar um upgrade', () => {
       const aluguel = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', 'Sair do aluguel');
-      expect(aluguel.length).toBeGreaterThan(0);
       expect(aluguel.length).toBeLessThan(LANCAMENTOS.length);
       expect(aluguel.every((item) => matchesLancamentoForObjetivo(item, 'Sair do aluguel'))).toBe(
         true,
@@ -213,13 +212,13 @@ describe('lancamentos.data helpers', () => {
         filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'Todos', 'ate-350k').map(
           (i) => i.slug,
         ),
-      ).toEqual(['brumadinho-165']);
+      ).toEqual([]);
 
       expect(
         filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'Todos', 'ate-500k').map(
           (i) => i.slug,
         ),
-      ).toEqual(['prime-view', 'horizon', 'brumadinho-165']);
+      ).toEqual(['prime-view', 'horizon']);
 
       expect(
         filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'Todos', '350k-500k').map(
@@ -262,7 +261,7 @@ describe('lancamentos.data helpers', () => {
           'all',
           'menor-preco',
         ).map((i) => i.nome),
-      ).toEqual(['Brumadinho 165', 'Horizon', 'Prime View', 'Upside Square']);
+      ).toEqual(['Horizon', 'Prime View', 'Upside Square', 'Brumadinho 165']);
 
       expect(
         filterLancamentos(

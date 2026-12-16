@@ -18,15 +18,10 @@ export const LANCAMENTOS_DATA_PATH = path.join(
   'apps/web-seo/src/app/core/lancamentos.data.ts',
 );
 
-export const BAIRROS_DATA_PATH = path.join(
-  ROOT_DIR,
-  'apps/web-seo/src/app/core/bairros.data.ts',
-);
+export const BAIRROS_DATA_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/app/core/bairros.data.ts');
 
 function hasExportModifier(node) {
-  return Boolean(
-    node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword),
-  );
+  return Boolean(node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword));
 }
 
 /**
