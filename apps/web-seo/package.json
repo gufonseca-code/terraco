@@ -4,14 +4,13 @@
   "scripts": {
     "ng": "ng",
     "dev": "ng serve",
-    "start": "node dist/web-seo/server/server.mjs",
-    "build": "ng build",
+    "start": "node ../../scripts/serve-static.mjs",
+    "build": "ng build && node scripts/generate-static-seo.mjs",
     "watch": "ng build --watch --configuration development",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write \"src/**/*.{ts,html,css}\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,css}\"",
-    "test": "ng test --watch=false",
-    "serve:ssr:web-seo": "node dist/web-seo/server/server.mjs"
+    "test": "ng test --watch=false"
   },
   "private": true,
   "packageManager": "npm@11.20.0",
