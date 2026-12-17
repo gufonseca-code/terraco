@@ -272,7 +272,7 @@ test.describe('Instant navigation', () => {
     expect(sitemapXml).toContain('/lancamentos/prime-view');
   });
 
-  test('shows Ver plantas e condições button above the fold on mobile for /lancamentos/prime-view', async ({
+  test('shows hero WhatsApp CTA button above the fold on mobile for /lancamentos/prime-view', async ({
     page,
     baseURL,
   }) => {
@@ -281,10 +281,9 @@ test.describe('Instant navigation', () => {
       page,
       async () => {
         await page.goto('/lancamentos/prime-view');
-        const exploreBtn = page.locator('#main-content').getByRole('link', {
-          name: 'Ver plantas e condições',
-        });
+        const exploreBtn = page.locator('#main-content').getByTestId('hero-whatsapp-cta');
         await expect(exploreBtn).toBeVisible();
+        await expect(exploreBtn).toHaveAttribute('href', /^https:\/\/wa\.me\//);
         const box = await exploreBtn.boundingBox();
         expect(box).not.toBeNull();
         expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(667);
@@ -346,7 +345,7 @@ test.describe('Instant navigation', () => {
     );
   });
 
-  test('shows Ver plantas e condições button above the fold on mobile for /lancamentos/brumadinho-165', async ({
+  test('shows hero WhatsApp CTA button above the fold on mobile for /lancamentos/brumadinho-165', async ({
     page,
     baseURL,
   }) => {
@@ -355,10 +354,9 @@ test.describe('Instant navigation', () => {
       page,
       async () => {
         await page.goto('/lancamentos/brumadinho-165');
-        const exploreBtn = page.locator('#main-content').getByRole('link', {
-          name: 'Ver plantas e condições',
-        });
+        const exploreBtn = page.locator('#main-content').getByTestId('hero-whatsapp-cta');
         await expect(exploreBtn).toBeVisible();
+        await expect(exploreBtn).toHaveAttribute('href', /^https:\/\/wa\.me\//);
         const box = await exploreBtn.boundingBox();
         expect(box).not.toBeNull();
         expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(667);

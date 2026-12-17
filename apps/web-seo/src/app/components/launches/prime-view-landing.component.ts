@@ -344,13 +344,15 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
 
               <div class="space-y-2.5">
                 <a
-                  href="#plantas"
-                  (click)="scrollToSection($event, 'plantas')"
+                  [href]="primaryWhatsappHref()"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="hero-whatsapp-cta"
                   appM3Button
                   variant="primary"
-                  class="flex min-h-[46px] w-full items-center justify-center px-6 py-2.5 text-[14px] leading-[1.35] sm:min-h-[48px]"
+                  class="flex min-h-[46px] w-full items-center justify-center px-6 py-2.5 text-center text-[14px] leading-[1.35] sm:min-h-[48px]"
                 >
-                  Ver plantas e condições
+                  Receber plantas e condições no WhatsApp
                 </a>
               </div>
             </div>
