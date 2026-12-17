@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 /**
- * Build-time static SEO & 404 generator for Cloudflare Workers (static assets).
+ * Self-contained build-time static SEO & 404 generator for Cloudflare Workers
+ * (root directory: `apps/web-seo`).
  *
  * Generates into `apps/web-seo/dist/web-seo/browser/`:
- *   - `sitemap.xml` (using `buildSitemapXml` from `apps/web-seo/src/app/core/sitemap-builder.ts`)
+ *   - `sitemap.xml` (using `buildSitemapXml` from `src/app/core/sitemap-builder.ts`)
  *   - `robots.txt`
  *   - `llms.txt`
  *   - `.well-known/ard.json`
  *   - `404.html` (promoted from prerendered `404/index.html`)
  *
- * Usage:
+ * Usage (from `apps/web-seo`):
  *   node scripts/generate-static-seo.mjs
  */
 
@@ -18,18 +19,74 @@ import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { loadBairrosCatalog, loadLancamentosCatalog } from './load-ts-catalog.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, '..');
+const APP_DIR = path.resolve(__dirname, '..');
 
-export const DIST_BROWSER_DIR = path.join(ROOT_DIR, 'apps/web-seo/dist/web-seo/browser');
-const CORE_DIR = path.join(ROOT_DIR, 'apps/web-seo/src/app/core');
+export const DIST_BROWSER_DIR = path.join(APP_DIR, 'dist/web-seo/browser');
+const CORE_DIR = path.join(APP_DIR, 'src/app/core');
 export const CANONICAL_SITE_URL = 'https://meuterraco.com.br';
 
+function hasExportModifier(node) {
+  return Boolean(node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword));
+}
+
+async function extractExportedArrayFromTs(filePath, exportName) {
+  const sourceText = await readFile(filePath, 'utf8');
+  const sourceFile = ts.createSourceFile(filePath, sourceText, ts.ScriptTarget.Latest, true);
+
+  let initializerText = null;
+  for (const statement of sourceFile.statements) {
+    if (!ts.isVariableStatement(statement) || !hasExportModifier(statement)) {
+      continue;
+    }
+    for (const declaration of statement.declarationList.declarations) {
+      if (
+        ts.isIdentifier(declaration.name) &&
+        declaration.name.text === exportName &&
+        declaration.initializer
+      ) {
+        initializerText = declaration.initializer.getText(sourceFile);
+        break;
+      }
+    }
+    if (initializerText !== null) {
+      break;
+    }
+  }
+
+  if (initializerText === null) {
+    throw new Error(`Could not find exported "${exportName}" declaration in ${filePath}`);
+  }
+
+  const transpiled = ts.transpileModule(`const __DATA__ = ${initializerText};`, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.Preserve,
+    },
+    reportDiagnostics: true,
+  });
+
+  const errors = (transpiled.diagnostics ?? []).filter(
+    (diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error,
+  );
+  if (errors.length > 0) {
+    const messages = errors
+      .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'))
+      .join('; ');
+    throw new Error(`Failed to transpile "${exportName}" from ${filePath}: ${messages}`);
+  }
+
+  const data = new Function(`${transpiled.outputText}\nreturn __DATA__;`)();
+  if (!Array.isArray(data)) {
+    throw new Error(`Expected exported "${exportName}" in ${filePath} to evaluate to an array.`);
+  }
+  return data;
+}
+
 /**
- * Loads `buildSitemapXml` directly from the TypeScript source (`sitemap-builder.ts`)
+ * Loads `buildSitemapXml` directly from `src/app/core/sitemap-builder.ts`
  * so the static build uses the exact same sitemap logic without duplication.
  */
 async function loadBuildSitemapXml() {
@@ -183,13 +240,13 @@ export async function generateStaticSeoFiles(options = {}) {
 
   if (!existsSync(distBrowserDir)) {
     throw new Error(
-      `Browser build directory not found: ${path.relative(ROOT_DIR, distBrowserDir)}. Run ng build first.`,
+      `Browser build directory not found: ${path.relative(APP_DIR, distBrowserDir)}. Run ng build first.`,
     );
   }
 
   const [lancamentos, bairros, buildSitemapXml] = await Promise.all([
-    loadLancamentosCatalog(),
-    loadBairrosCatalog(),
+    extractExportedArrayFromTs(path.join(CORE_DIR, 'lancamentos.data.ts'), 'LANCAMENTOS'),
+    extractExportedArrayFromTs(path.join(CORE_DIR, 'bairros.data.ts'), 'BAIRROS_BH'),
     loadBuildSitemapXml(),
   ]);
 
