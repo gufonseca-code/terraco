@@ -180,4 +180,34 @@ test.describe('Sitemap generation', () => {
     expect(xml).not.toContain('<changefreq>');
     expect(xml).not.toContain('<priority>');
   });
+
+  test('serves static /robots.txt, /llms.txt, and /.well-known/ard.json with canonical non-www URLs', async ({
+    request,
+  }) => {
+    const robotsRes = await request.get('/robots.txt');
+    expect(robotsRes.status()).toBe(200);
+    expect(robotsRes.headers()['content-type']).toContain('text/plain');
+    const robotsText = await robotsRes.text();
+    expect(robotsText).toContain('Sitemap: https://meuterraco.com.br/sitemap.xml');
+
+    const llmsRes = await request.get('/llms.txt');
+    expect(llmsRes.status()).toBe(200);
+    expect(llmsRes.headers()['content-type']).toContain('text/plain');
+    const llmsText = await llmsRes.text();
+    expect(llmsText).toContain('https://meuterraco.com.br/lancamentos/brumadinho-165');
+    expect(llmsText).toContain('https://meuterraco.com.br/bairros/prado');
+
+    const ardRes = await request.get('/.well-known/ard.json');
+    expect(ardRes.status()).toBe(200);
+    expect(ardRes.headers()['content-type']).toContain('application/json');
+    const ardJson = (await ardRes.json()) as {
+      entries: Array<{
+        data?: { launches?: Array<{ slug: string }>; neighborhoods?: Array<{ slug: string }> };
+      }>;
+    };
+    const launchesEntry = ardJson.entries.find((e) => e.data?.launches);
+    const neighborhoodsEntry = ardJson.entries.find((e) => e.data?.neighborhoods);
+    expect(launchesEntry?.data?.launches).toHaveLength(4);
+    expect(neighborhoodsEntry?.data?.neighborhoods).toHaveLength(5);
+  });
 });

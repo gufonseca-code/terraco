@@ -10,16 +10,13 @@
     "dev": "npm --prefix apps/web-seo run dev",
     "build": "npm --prefix apps/web-seo run build",
     "verify:prerender": "node scripts/verify-prerender-routes.mjs",
-    "start": "node apps/web-seo/dist/web-seo/server/server.mjs",
+    "start": "node scripts/serve-static.mjs",
     "lint": "eslint . && npm --prefix apps/web-seo run lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -p apps/web-seo/tsconfig.app.json --noEmit && tsc -p apps/web-seo/tsconfig.spec.json --noEmit && tsc -p tsconfig.tools.json --noEmit",
     "test": "npm --prefix apps/web-seo run test",
     "test:e2e": "playwright test",
-    "media:optimize": "node scripts/optimize-and-upload-media.mjs --local-only",
-    "media:upload": "node scripts/optimize-and-upload-media.mjs",
-    "media:upload:emulator": "node scripts/optimize-and-upload-media.mjs --emulator",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -27,7 +24,6 @@
     "@playwright/test": "^1.66.0",
     "@types/node": "^26",
     "eslint": "^10.17.0",
-    "firebase-admin": "^14.6.0",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
@@ -35,9 +31,5 @@
     "sharp": "^0.35.6",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.76.0"
-  },
-  "allowScripts": {
-    "@firebase/util@1.15.3": true,
-    "protobufjs@7.6.6": true
   }
 }

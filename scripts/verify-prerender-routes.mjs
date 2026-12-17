@@ -177,7 +177,9 @@ export async function extractPrerenderRoutePatterns(filePath = SERVER_ROUTES_PAT
           `Found RenderMode.Prerender entry without a static string "path" in ${filePath}`,
         );
       }
-      prerenderPaths.push(routePath);
+      if (routePath !== '404') {
+        prerenderPaths.push(routePath);
+      }
     }
   }
 
@@ -287,6 +289,55 @@ export async function verifyPrerenderRoutes(options = {}) {
     } catch {
       failures.push({ route: `/${route}`, filePath: relativePath, reason: 'missing' });
     }
+  }
+
+  const requiredStaticArtifacts = [
+    '404.html',
+    'sitemap.xml',
+    'robots.txt',
+    'llms.txt',
+    '.well-known/ard.json',
+    '_headers',
+    '_redirects',
+  ];
+
+  for (const artifact of requiredStaticArtifacts) {
+    const filePath = path.join(distBrowserDir, artifact);
+    const relativePath = path.relative(ROOT_DIR, filePath);
+    try {
+      const fileStats = await stat(filePath);
+      if (!fileStats.isFile() || fileStats.size === 0) {
+        failures.push({
+          route: `/${artifact}`,
+          filePath: relativePath,
+          reason: !fileStats.isFile() ? 'not a file' : 'empty (0 bytes)',
+        });
+      }
+    } catch {
+      failures.push({ route: `/${artifact}`, filePath: relativePath, reason: 'missing' });
+    }
+  }
+
+  const sitemapPath = path.join(distBrowserDir, 'sitemap.xml');
+  try {
+    const sitemapXml = await readFile(sitemapPath, 'utf8');
+    const sitemapLocs = new Set(
+      Array.from(sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)).map((m) => m[1]),
+    );
+    for (const route of routes) {
+      const expectedLoc = route
+        ? `https://meuterraco.com.br/${route}`
+        : 'https://meuterraco.com.br';
+      if (!sitemapLocs.has(expectedLoc)) {
+        failures.push({
+          route: `/${route}`,
+          filePath: path.relative(ROOT_DIR, sitemapPath),
+          reason: `missing <loc>${expectedLoc}</loc>`,
+        });
+      }
+    }
+  } catch {
+    // Already reported above if sitemap.xml is missing
   }
 
   return { routes, verified, failures };
