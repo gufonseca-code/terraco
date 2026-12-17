@@ -158,7 +158,7 @@ test.describe('Consent-gated Meta Pixel & WhatsAppClick', () => {
       ['trackCustom', 'WhatsAppClick', { content_name: 'geral', page_path: '/' }],
     ]);
 
-    // Navigate to a launch detail page and click a WhatsApp link there
+    // Navigate to a launch detail page and click the hero WhatsApp CTA
     await page.locator('header').getByRole('link', { name: 'Lançamentos' }).first().click();
     await expect(page).toHaveURL(/\/lancamentos$/);
 
@@ -168,7 +168,7 @@ test.describe('Consent-gated Meta Pixel & WhatsAppClick', () => {
     const detailPath = new URL(page.url()).pathname;
     const expectedSlug = detailPath.replace(/^\/lancamentos\//, '');
 
-    const detailWaLink = page.locator('main a[href^="https://wa.me/"]').first();
+    const detailWaLink = page.getByTestId('hero-whatsapp-cta');
     await detailWaLink.scrollIntoViewIfNeeded();
     const [detailPopup] = await Promise.all([context.waitForEvent('page'), detailWaLink.click()]);
     await detailPopup.waitForLoadState('domcontentloaded');

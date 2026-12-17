@@ -138,4 +138,23 @@ describe('MetaPixelService', () => {
     ]);
     expect(document.querySelectorAll('#terraco-meta-pixel-js')).toHaveLength(1);
   });
+
+  it('tracks WhatsAppClick with content_name and page_path when clicking a wa.me link', () => {
+    consentService.accept();
+    TestBed.tick();
+    vi.runAllTimers();
+
+    const link = document.createElement('a');
+    link.href = 'https://wa.me/5531995519487?text=Oi';
+    document.body.appendChild(link);
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    link.remove();
+
+    const queue = getWindow().fbq?.queue ?? [];
+    expect(queue).toContainEqual([
+      'trackCustom',
+      'WhatsAppClick',
+      { content_name: 'prime-view', page_path: '/lancamentos/prime-view' },
+    ]);
+  });
 });
