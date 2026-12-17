@@ -32,7 +32,6 @@ import {
   sortLancamentos,
   WHATSAPP_NUMBER,
 } from './lancamentos.data';
-import { normalizeLancamento } from './lancamentos.service';
 
 describe('lancamentos.data helpers', () => {
   describe('buildWhatsAppUrl', () => {
@@ -327,7 +326,7 @@ describe('lancamentos.data helpers', () => {
     });
   });
 
-  describe('table validity helpers and normalizeLancamento', () => {
+  describe('table validity helpers', () => {
     it('validates and formats ISO calendar dates in pt-BR', () => {
       expect(isValidIsoCalendarDate('2026-11-30')).toBe(true);
       expect(isValidIsoCalendarDate('2026-02-30')).toBe(false);
@@ -352,33 +351,6 @@ describe('lancamentos.data helpers', () => {
       });
 
       expect(parseTableValidityFromObservacao('Sem data de validade.')).toEqual({});
-    });
-
-    it('preserves tabelaReferencia and tabelaValidaAte in normalizeLancamento', () => {
-      const normalized = normalizeLancamento('upside-square', {
-        nome: 'Upside Square',
-        fluxoDireto: {
-          modelo: 'Compra direta com a incorporadora',
-          valorPadrao: 596403,
-          valorMinimo: 596403,
-          valorMaximo: 1979666,
-          passo: 2000,
-          sinalPercentual: 8,
-          sinalParcelas: 1,
-          prazosMeses: [37],
-          planoHibridoMensalPercentual: 10,
-          planoHibridoAnualPercentual: 2.8,
-          planoHibridoAnuaisMeses: [6, 12, 18, 24, 30],
-          planoHibridoChavesPercentual: 68,
-          inccSimuladoAnual: 0.05,
-          tabelaReferencia: '  Tabela nº 03/2026  ',
-          tabelaValidaAte: ' 2026-11-30 ',
-          observacao: 'Teste',
-        },
-      });
-
-      expect(normalized.fluxoDireto?.tabelaReferencia).toBe('Tabela nº 03/2026');
-      expect(normalized.fluxoDireto?.tabelaValidaAte).toBe('2026-11-30');
     });
 
     it('resolves expired table info for expired, current-day, future, missing, and observacao-fallback dates', () => {

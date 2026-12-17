@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { ConsentService } from './consent.service';
-import { FirebaseService } from './firebase.service';
+import { ANALYTICS_CONFIG } from './site.config';
 
 const GTAG_SCRIPT_ID = 'terraco-gtag-js';
 const PRODUCTION_HOSTNAMES = new Set(['meuterraco.com.br', 'www.meuterraco.com.br']);
@@ -24,7 +24,7 @@ export class AnalyticsService {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly consentService = inject(ConsentService);
-  private readonly firebaseService = inject(FirebaseService);
+  private readonly analyticsConfig = inject(ANALYTICS_CONFIG);
 
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
@@ -66,7 +66,7 @@ export class AnalyticsService {
   }
 
   private getMeasurementId(): string | null {
-    const raw = this.firebaseService.config.measurementId?.trim();
+    const raw = this.analyticsConfig.measurementId?.trim();
     return raw ? raw : null;
   }
 
@@ -86,10 +86,6 @@ export class AnalyticsService {
 
     if (win.__TERRACO_ENABLE_ANALYTICS_FOR_TEST__ === true) {
       return true;
-    }
-
-    if (this.firebaseService.config.useEmulators) {
-      return false;
     }
 
     return PRODUCTION_HOSTNAMES.has(win.location.hostname);

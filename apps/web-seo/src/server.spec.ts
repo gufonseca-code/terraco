@@ -41,16 +41,6 @@ vi.mock('@angular/ssr/node', () => ({
   writeResponseToNodeResponse: mockWriteResponseToNodeResponse,
 }));
 
-vi.mock('firebase-admin/app', () => ({
-  applicationDefault: vi.fn(),
-  getApps: () => [],
-  initializeApp: vi.fn(),
-}));
-
-vi.mock('firebase-admin/firestore', () => ({
-  getFirestore: vi.fn(),
-}));
-
 import {
   CONTENT_SECURITY_POLICY,
   reqHandler,
@@ -376,14 +366,11 @@ describe('Unified Content-Security-Policy (CONTENT_SECURITY_POLICY)', () => {
     expect(directives.get('img-src')).toEqual([
       "'self'",
       'data:',
-      'https://firebasestorage.googleapis.com',
       'https://www.google-analytics.com',
       'https://www.facebook.com',
     ]);
     expect(directives.get('connect-src')).toEqual([
       "'self'",
-      'https://firestore.googleapis.com',
-      'https://firebasestorage.googleapis.com',
       'https://*.google-analytics.com',
       'https://*.analytics.google.com',
       'https://www.googletagmanager.com',

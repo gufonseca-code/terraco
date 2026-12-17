@@ -4,8 +4,8 @@ import { NavigationEnd, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { CONSENT_STORAGE_KEY, ConsentService } from './consent.service';
-import { FirebaseService } from './firebase.service';
 import { MetaPixelService } from './meta-pixel.service';
+import { ANALYTICS_CONFIG } from './site.config';
 
 interface TestMetaPixelWindow extends Window {
   fbq?: {
@@ -49,12 +49,10 @@ describe('MetaPixelService', () => {
         provideZonelessChangeDetection(),
         { provide: Router, useValue: mockRouter },
         {
-          provide: FirebaseService,
+          provide: ANALYTICS_CONFIG,
           useValue: {
-            config: {
-              metaPixelId: '1201844808850647',
-              useEmulators: false,
-            },
+            measurementId: 'G-TM99M0DRMF',
+            metaPixelId: '1201844808850647',
           },
         },
       ],

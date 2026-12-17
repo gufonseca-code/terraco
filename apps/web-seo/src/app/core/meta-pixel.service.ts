@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { ConsentService } from './consent.service';
-import { FirebaseService } from './firebase.service';
+import { ANALYTICS_CONFIG } from './site.config';
 
 const META_PIXEL_SCRIPT_ID = 'terraco-meta-pixel-js';
 const META_PIXEL_SCRIPT_URL = 'https://connect.facebook.net/en_US/fbevents.js';
@@ -50,7 +50,7 @@ export class MetaPixelService {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly consentService = inject(ConsentService);
-  private readonly firebaseService = inject(FirebaseService);
+  private readonly analyticsConfig = inject(ANALYTICS_CONFIG);
 
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
@@ -98,7 +98,7 @@ export class MetaPixelService {
   }
 
   private getPixelId(): string | null {
-    const raw = this.firebaseService.config.metaPixelId?.trim();
+    const raw = this.analyticsConfig.metaPixelId?.trim();
     return raw ? raw : null;
   }
 
@@ -118,10 +118,6 @@ export class MetaPixelService {
 
     if (win.__TERRACO_ENABLE_META_PIXEL_FOR_TEST__ === true) {
       return true;
-    }
-
-    if (this.firebaseService.config.useEmulators) {
-      return false;
     }
 
     return PRODUCTION_HOSTNAMES.has(win.location.hostname);

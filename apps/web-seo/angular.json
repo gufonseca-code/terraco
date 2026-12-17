@@ -58,11 +58,6 @@
             "styles": ["src/styles.css"],
             "server": "src/main.server.ts",
             "outputMode": "server",
-            "externalDependencies": [
-              "firebase-admin",
-              "firebase-admin/app",
-              "firebase-admin/firestore"
-            ],
             "security": {
               "allowedHosts": [
                 "meuterraco.com.br",
