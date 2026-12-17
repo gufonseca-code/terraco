@@ -393,4 +393,25 @@ describe('PrimeViewLandingComponent', () => {
     const startingPriceMetric = component.heroMetrics().find((m) => m.label === 'A partir de');
     expect(startingPriceMetric?.value).toBe('R$ 10.456/m²');
   });
+
+  it('renders the main hero CTA as a WhatsApp link across all launches', async () => {
+    for (const launch of LANCAMENTOS) {
+      fixture.componentRef.setInput('item', launch);
+      await fixture.whenStable();
+
+      const heroCta = fixture.nativeElement.querySelector(
+        '[data-testid="hero-whatsapp-cta"]',
+      ) as HTMLAnchorElement | null;
+      expect(heroCta).not.toBeNull();
+      expect(heroCta?.getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
+      expect(heroCta?.getAttribute('target')).toBe('_blank');
+      expect(heroCta?.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(heroCta?.textContent?.trim()).toBe('Receber plantas e condições no WhatsApp');
+
+      const expectedMessage =
+        launch.whatsappMensagem ||
+        `Oi! Gostaria de receber mais informações sobre o ${launch.nome} (${launch.bairro}).`;
+      expect(new URL(heroCta!.href).searchParams.get('text')).toBe(expectedMessage);
+    }
+  });
 });

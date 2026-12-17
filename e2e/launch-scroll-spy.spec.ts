@@ -45,7 +45,7 @@ test.describe('Launch detail scroll-spy and deferred #plantas alignment', () => 
     { name: 'desktop', width: 1280, height: 800, minHeadingTop: 136 },
     { name: 'mobile', width: 390, height: 844, minHeadingTop: 138 },
   ] as const) {
-    test(`${viewport.name}: hero CTA hydrates #plantas, avoids sticky clipping, and preserves bidirectional scroll-spy`, async ({
+    test(`${viewport.name}: Plantas pill hydrates #plantas, avoids sticky clipping, and preserves bidirectional scroll-spy`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -54,8 +54,8 @@ test.describe('Launch detail scroll-spy and deferred #plantas alignment', () => 
 
       await expect(page.locator('#plantas')).toHaveCount(1);
 
-      // 1. Click hero CTA "Ver plantas e condições" from top of page
-      await page.getByRole('link', { name: 'Ver plantas e condições' }).click();
+      // 1. Click "Plantas" pill from top of page
+      await page.locator('a[data-section-id="plantas"]').click();
 
       const heading = page.locator('#floor-plans-heading');
       await expect(heading).toBeVisible({ timeout: 10000 });
