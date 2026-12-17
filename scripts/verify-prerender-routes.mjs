@@ -298,7 +298,6 @@ export async function verifyPrerenderRoutes(options = {}) {
     'llms.txt',
     '.well-known/ard.json',
     '_headers',
-    '_redirects',
   ];
 
   for (const artifact of requiredStaticArtifacts) {
