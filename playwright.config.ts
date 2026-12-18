@@ -7,10 +7,10 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${port}`;
 const skipBuild = process.env.PLAYWRIGHT_SKIP_BUILD === '1';
 
 if (skipBuild) {
-  const serverEntry = resolve('apps/web-seo/dist/web-seo/server/server.mjs');
-  if (!existsSync(serverEntry)) {
+  const browserEntry = resolve('apps/web-seo/dist/web-seo/browser/index.html');
+  if (!existsSync(browserEntry)) {
     throw new Error(
-      `PLAYWRIGHT_SKIP_BUILD=1 is set, but the production server bundle was not found at ${serverEntry}. Run "npm run build" first.`,
+      `PLAYWRIGHT_SKIP_BUILD=1 is set, but the production browser bundle was not found at ${browserEntry}. Run "npm run build" first.`,
     );
   }
 }

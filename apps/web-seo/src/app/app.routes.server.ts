@@ -15,7 +15,7 @@ export const serverRoutes: ServerRoute[] = [
   {
     path: 'lancamentos/:slug',
     renderMode: RenderMode.Prerender,
-    fallback: PrerenderFallback.Server,
+    fallback: PrerenderFallback.None,
     async getPrerenderParams() {
       const lancamentosService = inject(LancamentosService);
       const items = await lancamentosService.loadLancamentos();
@@ -29,7 +29,7 @@ export const serverRoutes: ServerRoute[] = [
   {
     path: 'bairros/:slug',
     renderMode: RenderMode.Prerender,
-    fallback: PrerenderFallback.Server,
+    fallback: PrerenderFallback.None,
     async getPrerenderParams() {
       const bairrosService = inject(BairrosService);
       const items = await bairrosService.loadBairros();
@@ -45,8 +45,11 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Prerender,
   },
   {
+    path: '404',
+    renderMode: RenderMode.Prerender,
+  },
+  {
     path: '**',
-    renderMode: RenderMode.Server,
-    status: 404,
+    renderMode: RenderMode.Client,
   },
 ];

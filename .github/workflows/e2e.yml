@@ -13,9 +13,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  FIREBASE_TOOLS_VERSION: '15.38.1'
-
 jobs:
   lint:
     name: Lint, Format, Parity & Typecheck
@@ -47,15 +44,6 @@ jobs:
       - name: Typecheck repository
         run: npm run typecheck
 
-      - name: Validate Firestore seed (dry-run)
-        run: npm run firestore:seed:dry-run
-
-      # Non-blocking by design (Gustavo, 2026-12-07): audit reports
-      # but does not fail the PR. Known pre-existing highs in
-      # @grpc/grpc-js via firebase@13.4.0 (GHSA-m9gg-hp2v-232j,
-      # GHSA-f596-whhp-79r4) have no safe fix until a Firebase release
-      # relaxes the pin; --force would downgrade firebase to 9.14.0.
-      # Revisit when firebase releases a fix.
       - name: Security audit (root & web-seo)
         continue-on-error: true
         run: |
@@ -94,6 +82,7 @@ jobs:
         with:
           name: web-seo-dist
           path: apps/web-seo/dist/web-seo/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
 
@@ -118,19 +107,8 @@ jobs:
       - name: Install dependencies
         run: npm ci && npm --prefix apps/web-seo ci
 
-      - name: Cache Firebase Storage Emulator
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cache/firebase/emulators
-            ~/.npm/_npx
-          key: ${{ runner.os }}-firebase-storage-emulator-${{ env.FIREBASE_TOOLS_VERSION }}
-
       - name: Run unit tests
         run: npm test
-
-      - name: Verify Firebase Storage security rules
-        run: npx -y firebase-tools@${FIREBASE_TOOLS_VERSION} emulators:exec --only storage --project terraco-a5ff7 "npm run test:storage-rules"
 
   e2e:
     name: E2E
@@ -153,14 +131,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci && npm --prefix apps/web-seo ci
-
-      - name: Cache Firebase Firestore Emulator
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cache/firebase/emulators
-            ~/.npm/_npx
-          key: ${{ runner.os }}-firebase-firestore-emulator-${{ env.FIREBASE_TOOLS_VERSION }}
 
       - name: Get Playwright version
         id: playwright-version
@@ -193,10 +163,10 @@ jobs:
           name: web-seo-dist
           path: apps/web-seo/dist/web-seo/
 
-      - name: Run Playwright E2E tests against Firestore Emulator
+      - name: Run Playwright E2E tests
         env:
           PLAYWRIGHT_SKIP_BUILD: '1'
-        run: npx -y firebase-tools@${FIREBASE_TOOLS_VERSION} emulators:exec --only firestore --project terraco-a5ff7 "npm run firestore:seed:emulator && npm run test:e2e"
+        run: npm run test:e2e
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

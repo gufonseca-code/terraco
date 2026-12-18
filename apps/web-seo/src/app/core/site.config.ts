@@ -54,66 +54,25 @@ export const SITE_CONTACT_CHANNELS: ContactChannelsConfig = {
 };
 
 export const DEFAULT_LAUNCH_OG_IMAGE_URL =
-  'https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fprime-view.webp?alt=media';
+  'https://meuterraco.com.br/images/lancamentos/prime-view/cover.webp';
 
-export interface FirebaseEmulatorEndpoints {
-  readonly firestoreHost?: string;
+export interface SiteAnalyticsConfig {
+  readonly measurementId: string;
+  readonly metaPixelId: string;
 }
 
-export interface FirebaseEnvironmentConfig {
-  readonly apiKey: string;
-  readonly authDomain: string;
-  readonly projectId: string;
-  readonly storageBucket: string;
-  readonly messagingSenderId: string;
-  readonly appId: string;
-  readonly measurementId?: string;
-  readonly metaPixelId?: string;
-  readonly firestoreDatabaseId?: string;
-  readonly recaptchaEnterpriseSiteKey?: string;
-  readonly appCheckDebugToken?: string | boolean;
-  readonly useEmulators?: boolean;
-  readonly emulators?: FirebaseEmulatorEndpoints;
-}
-
-export const DEFAULT_FIREBASE_CONFIG: FirebaseEnvironmentConfig = {
-  apiKey: 'AIzaSyBKOdqHRbLWF-wxxM2DuVcn7YHWneBxFWk',
-  authDomain: 'terraco-a5ff7.firebaseapp.com',
-  projectId: 'terraco-a5ff7',
-  storageBucket: 'terraco-a5ff7.firebasestorage.app',
-  messagingSenderId: '781209113133',
-  appId: '1:781209113133:web:ba33ca0e71755faed79ea4',
+export const DEFAULT_ANALYTICS_CONFIG: SiteAnalyticsConfig = {
   measurementId: 'G-TM99M0DRMF',
   metaPixelId: '1201844808850647',
-  firestoreDatabaseId: '(default)',
-  recaptchaEnterpriseSiteKey: '6LeStysuAAAAAMLothdZ4Fb4-DHKvDMqt35IZLtM',
-  useEmulators: false,
-  emulators: {
-    firestoreHost: '127.0.0.1:8080',
-  },
 };
 
-export function isFirebaseConfigured(config: FirebaseEnvironmentConfig): boolean {
-  if (config.useEmulators) {
-    return Boolean(config.projectId);
-  }
-  return Boolean(
-    config.apiKey &&
-    config.apiKey !== 'demo-terraco-api-key' &&
-    config.projectId &&
-    config.appId &&
-    !config.appId.endsWith(':terraco000000'),
-  );
-}
-
 /**
- * Resolves runtime Firebase configuration from server environment variables
- * (e.g. Firebase App Hosting / Cloud Run) merged on top of defaults.
- * Safe to call in browser bundles (no direct Node `process` import).
+ * Resolves analytics IDs from server environment variables when available,
+ * falling back to the site's production defaults. Safe for browser bundles.
  */
-export function resolveFirebaseEnvConfig(
-  base: FirebaseEnvironmentConfig = DEFAULT_FIREBASE_CONFIG,
-): FirebaseEnvironmentConfig {
+export function resolveAnalyticsConfig(
+  base: SiteAnalyticsConfig = DEFAULT_ANALYTICS_CONFIG,
+): SiteAnalyticsConfig {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
     ?.env;
 
@@ -121,47 +80,19 @@ export function resolveFirebaseEnvConfig(
     return base;
   }
 
-  const useEmulatorsRaw = env['NG_APP_FIREBASE_USE_EMULATORS'] ?? env['FIRESTORE_EMULATOR_HOST'];
-  const useEmulators =
-    useEmulatorsRaw === 'true' ||
-    useEmulatorsRaw === '1' ||
-    Boolean(env['FIRESTORE_EMULATOR_HOST']) ||
-    base.useEmulators;
-
-  const debugTokenRaw =
-    env['NG_APP_FIREBASE_APPCHECK_DEBUG_TOKEN'] ?? env['FIREBASE_APPCHECK_DEBUG_TOKEN'];
-  const appCheckDebugToken =
-    debugTokenRaw === 'true' ? true : debugTokenRaw || base.appCheckDebugToken;
-
   return {
-    ...base,
-    apiKey: env['NG_APP_FIREBASE_API_KEY'] ?? base.apiKey,
-    authDomain: env['NG_APP_FIREBASE_AUTH_DOMAIN'] ?? base.authDomain,
-    projectId: env['NG_APP_FIREBASE_PROJECT_ID'] ?? base.projectId,
-    storageBucket: env['NG_APP_FIREBASE_STORAGE_BUCKET'] ?? base.storageBucket,
-    messagingSenderId: env['NG_APP_FIREBASE_MESSAGING_SENDER_ID'] ?? base.messagingSenderId,
-    appId: env['NG_APP_FIREBASE_APP_ID'] ?? base.appId,
-    measurementId: env['NG_APP_FIREBASE_MEASUREMENT_ID'] ?? base.measurementId,
+    measurementId:
+      env['NG_APP_GA4_MEASUREMENT_ID'] ??
+      env['NG_APP_FIREBASE_MEASUREMENT_ID'] ??
+      base.measurementId,
     metaPixelId: env['NG_APP_META_PIXEL_ID'] ?? base.metaPixelId,
-    firestoreDatabaseId: env['NG_APP_FIRESTORE_DATABASE_ID'] ?? base.firestoreDatabaseId,
-    recaptchaEnterpriseSiteKey:
-      env['NG_APP_RECAPTCHA_ENTERPRISE_SITE_KEY'] ?? base.recaptchaEnterpriseSiteKey,
-    appCheckDebugToken,
-    useEmulators,
-    emulators: {
-      ...base.emulators,
-      firestoreHost:
-        env['FIRESTORE_EMULATOR_HOST'] ??
-        env['NG_APP_FIRESTORE_EMULATOR_HOST'] ??
-        base.emulators?.firestoreHost,
-    },
   };
 }
 
-export const FIREBASE_CONFIG = new InjectionToken<FirebaseEnvironmentConfig>(
-  'terraco.firebase.config',
+export const ANALYTICS_CONFIG = new InjectionToken<SiteAnalyticsConfig>(
+  'terraco.analytics.config',
   {
     providedIn: 'root',
-    factory: () => resolveFirebaseEnvConfig(DEFAULT_FIREBASE_CONFIG),
+    factory: () => resolveAnalyticsConfig(DEFAULT_ANALYTICS_CONFIG),
   },
 );

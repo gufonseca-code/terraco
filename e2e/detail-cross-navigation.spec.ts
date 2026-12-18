@@ -174,8 +174,6 @@ test.describe('Detail route companion list resolvers & cross-navigation parity',
     expect(launchHtml).toContain('href="/bairros/estoril"');
     expect(launchHtml).toContain('Comparar em BH');
     expect(launchHtml).toContain('Outros lançamentos em BH para comparar');
-    expect(launchHtml).toContain('terraco:firestore:launches:list');
-    expect(launchHtml).toContain('terraco:firestore:bairros:list');
 
     const bairroRes = await request.get('/bairros/estoril');
     expect(bairroRes.status()).toBe(200);
@@ -183,8 +181,6 @@ test.describe('Detail route companion list resolvers & cross-navigation parity',
     expect(bairroHtml).toContain('Explorar outros bairros em Belo Horizonte');
     expect(bairroHtml).toContain('Continue sua pesquisa em BH');
     expect(bairroHtml).toContain('Guia do bairro ');
-    expect(bairroHtml).toContain('terraco:firestore:launches:list');
-    expect(bairroHtml).toContain('terraco:firestore:bairros:list');
   });
 
   test('direct navigation to unknown launch or neighborhood slug renders 404 with not-found SEO metadata', async ({
@@ -192,7 +188,7 @@ test.describe('Detail route companion list resolvers & cross-navigation parity',
   }) => {
     for (const unknownPath of ['/lancamentos/slug-nao-listado', '/bairros/bairro-nao-listado']) {
       const response = await page.goto(unknownPath);
-      expect([200, 404]).toContain(response?.status());
+      expect(response?.status()).toBe(404);
       await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible();
       await expect(
         page.getByRole('heading', {

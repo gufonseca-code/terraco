@@ -16,11 +16,6 @@ env:
     availability:
       - BUILD
       - RUNTIME
-  - variable: NG_APP_RECAPTCHA_ENTERPRISE_SITE_KEY
-    value: '6LeStysuAAAAAMLothdZ4Fb4-DHKvDMqt35IZLtM'
-    availability:
-      - BUILD
-      - RUNTIME
   - variable: ALLOWED_HOSTS
     value: 'terraco--terraco-a5ff7.us-central1.hosted.app'
     availability:

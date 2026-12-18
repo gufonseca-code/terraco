@@ -123,7 +123,7 @@ test.describe('Instant navigation', () => {
 
   test('renders not-found on unknown /lancamentos/[slug]', async ({ page }) => {
     const response = await page.goto('/lancamentos/slug-nao-listado');
-    expect([200, 404]).toContain(response?.status());
+    expect(response?.status()).toBe(404);
     await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible();
     await expect(
       page.getByRole('heading', {
@@ -722,8 +722,7 @@ test.describe('Instant navigation', () => {
     page,
     request,
   }) => {
-    const primeViewOgImage =
-      'https://firebasestorage.googleapis.com/v0/b/terraco-a5ff7.firebasestorage.app/o/launches%2Fprime-view%2Fimages%2Fprime-view.webp?alt=media';
+    const primeViewOgImage = 'https://meuterraco.com.br/images/lancamentos/prime-view/cover.webp';
 
     const ssrResponse = await request.get('/');
     expect(ssrResponse.status()).toBe(200);
