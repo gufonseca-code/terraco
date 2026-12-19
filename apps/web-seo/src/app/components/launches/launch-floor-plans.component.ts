@@ -444,6 +444,72 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
             </div>
           }
         </div>
+
+        @if (item().tipologiasPorPavimento?.length || item().orientacaoSolarResumo) {
+          <div class="mt-8 border-t border-border-subtle pt-6">
+            @if (item().tipologiasPorPavimento; as grupos) {
+              <dl class="grid grid-cols-1 gap-6 sm:grid-cols-3 lg:gap-8">
+                @for (grupo of grupos; track grupo.pavimento) {
+                  <div
+                    class="min-w-0 space-y-1 border-l-2 pl-4"
+                    [class.border-brand]="grupo.destaque"
+                    [class.border-border-subtle]="!grupo.destaque"
+                  >
+                    <dt class="text-[13px] font-medium text-ink">
+                      {{ grupo.pavimento }}
+                    </dt>
+                    <dd
+                      class="text-[14px] font-medium leading-[1.45] text-ink tabular-nums sm:text-[15px]"
+                    >
+                      {{ grupo.metragens }}
+                    </dd>
+                    <dd class="text-[13px] font-normal leading-[1.45] text-ink-muted">
+                      {{ grupo.resumo }}
+                      @if (grupo.orientacaoSolar) {
+                        <span> · {{ grupo.orientacaoSolar }}</span>
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            }
+
+            @if (item().orientacaoSolarResumo) {
+              <p class="mt-5 max-w-[72ch] text-[13px] font-normal leading-[1.55] text-ink-muted">
+                <span class="font-medium text-ink">Orientação solar:</span>
+                {{ item().orientacaoSolarResumo }}
+              </p>
+            }
+          </div>
+        }
+
+        @if (item().plantasImplantacao?.length) {
+          <div class="mt-8 border-t border-border-subtle pt-6">
+            <h3
+              class="font-display text-base font-medium not-italic leading-snug tracking-[-0.01em] text-ink"
+            >
+              Implantação por pavimento
+            </h3>
+            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              @for (impl of item().plantasImplantacao ?? []; track impl.url) {
+                <figure class="space-y-2">
+                  <img
+                    [src]="impl.url"
+                    [alt]="impl.alt"
+                    [attr.width]="impl.width ?? null"
+                    [attr.height]="impl.height ?? null"
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full rounded-[16px] border border-border-subtle bg-elevated object-contain"
+                  />
+                  <figcaption class="text-[13px] font-normal text-ink-muted">
+                    {{ impl.alt }}
+                  </figcaption>
+                </figure>
+              }
+            </div>
+          </div>
+        }
       </section>
 
       @defer (when lightboxOpen()) {

@@ -101,6 +101,23 @@ export interface LaunchNeighborhoodContext {
   readonly resumoDemanda: string;
 }
 
+export interface LaunchAvailabilitySummary {
+  readonly disponiveis: number;
+  readonly total: number;
+  readonly vendidas?: number;
+  readonly reservadas?: number;
+  readonly permuta?: number;
+  readonly referencia?: string;
+}
+
+export interface LaunchFloorTypologyGroup {
+  readonly pavimento: string;
+  readonly resumo: string;
+  readonly metragens: string;
+  readonly destaque?: boolean;
+  readonly orientacaoSolar?: string;
+}
+
 export interface LaunchFloorPlan {
   id: string;
   titulo: string;
@@ -143,6 +160,10 @@ export interface Lancamento {
   precoMetroQuadrado?: string;
   precoObservacao?: string;
   entrega?: string;
+  disponibilidade?: LaunchAvailabilitySummary;
+  tipologiasPorPavimento?: readonly LaunchFloorTypologyGroup[];
+  orientacaoSolarResumo?: string;
+  plantasImplantacao?: readonly LaunchMediaItem[];
   resumo: string;
   corCapa: 'moss' | 'ipe' | 'guava';
   imagem: string;
@@ -1502,18 +1523,55 @@ export const LANCAMENTOS: Lancamento[] = [
     uf: 'MG',
     endereco: 'Rua Brumadinho, 165, esquina com Rua Chapecó',
     estrutura:
-      '31 studios exclusivos · 28,11 a ~29 m² (média comercial 28,5 m²) · 5 opções de layout · Elevador · Rooftop com lazer e academia · Condomínio econômico',
+      '31 studios exclusivos · 28,11 a 43,20 m² · 1º ao 4º (4/andar), 5º andar (3 maiores) e 6º ao 9º (3/andar) · Elevador · Rooftop com lazer e academia · Condomínio econômico',
     badge: 'Pré-lançamento',
     secondaryBadge: 'Investidores',
-    tags: ['Pré-lançamento', 'Studio ~29 m²', 'Preço de custo', 'Rooftop com academia', 'Prado'],
+    tags: [
+      'Pré-lançamento',
+      'Studio 28 a 43 m²',
+      'Preço de custo',
+      'Rooftop com academia',
+      'Prado',
+    ],
     quartos: 'Studios compactos',
-    metragem: '28,11 a ~29 m²',
+    metragem: '28,11 a 43,20 m²',
     tipologias: 'Studio (5 layouts ilustrativos)',
-    vagas: '12 carro e 18 moto (opcionais)',
-    precoMetroQuadrado: 'R$ 10.456/m²',
-    precoObservacao: 'Valor de referência do book. Sujeito a alteração',
+    vagas: '15 carro (1 PNE) e 16 moto (opcionais)',
+    precoAPartirDe: 312000,
+    precoObservacao: 'Tabela BMO Participações, sujeita a alteração',
+    disponibilidade: {
+      disponiveis: 12,
+      total: 31,
+      vendidas: 10,
+      reservadas: 3,
+      permuta: 6,
+      referencia: 'Tabela BMO Participações',
+    },
+    // TODO: Confirmar data-base da previsão de entrega ("30 meses para chaves" ainda sem confirmação oficial). Não publicar no site até confirmação.
+    // TODO: Quando aprovadas para divulgação, adicionar as duas imagens de implantação em .webp (pavimentos 1–4 e 5–9) em apps/web-seo/public/images/lancamentos/brumadinho-165/ e preencher `plantasImplantacao`.
+    // TODO: Confirmar o mapeamento exato de orientação solar por final nas plantas baixas (1º–9º) antes de exibir por número de final.
+    tipologiasPorPavimento: [
+      {
+        pavimento: '1º ao 4º pavimento',
+        resumo: '4 unidades por andar',
+        metragens: '28,11 · 28,62 · 28,73 · 32,91 m²',
+      },
+      {
+        pavimento: '5º pavimento · Destaque',
+        resumo: '3 unidades maiores por andar',
+        metragens: '35,91 · 37,51 · 43,20 m²',
+        destaque: true,
+      },
+      {
+        pavimento: '6º ao 9º pavimento',
+        resumo: '3 unidades por andar',
+        metragens: '28,17 · 28,24 · 28,57 m²',
+      },
+    ],
+    orientacaoSolarResumo:
+      'As plantas oferecem opções com sol da manhã, sol na maior parte do dia ou luz mais suave conforme o final escolhido. Confirme a posição solar exata da unidade de interesse no WhatsApp.',
     resumo:
-      'Empreendimento boutique em esquina estratégica do Prado (Rua Brumadinho, 165 com Rua Chapecó), a 3,9 km da Praça Sete. Reúne 31 studios compactos de 28,11 a ~29 m² em 5 variações ilustrativas de layout, com rooftop de convivência, academia, espaço gourmet e lavanderia compartilhada, elevador e condomínio econômico. Comercializado em pré-lançamento a preço de custo, direto com a incorporadora, com valor de referência de R$ 10.456/m².',
+      'Empreendimento boutique em esquina estratégica do Prado (Rua Brumadinho, 165 com Rua Chapecó), a 3,9 km da Praça Sete. Reúne 31 studios de 28,11 a 43,20 m² em 5 variações ilustrativas de layout, com rooftop de convivência, academia, espaço gourmet e lavanderia compartilhada, elevador e condomínio econômico. Comercializado em pré-lançamento a preço de custo, direto com a incorporadora, com unidades a partir de R$ 312.000 (unidade 401, 28,11 m², tabela BMO Participações).',
     corCapa: 'moss',
     imagem: '/images/lancamentos/brumadinho-165/cover.webp',
     imagemWidth: 800,
@@ -1521,11 +1579,11 @@ export const LANCAMENTOS: Lancamento[] = [
     imagemAlt:
       'Fachada contemporânea do Brumadinho 165 na esquina da Rua Brumadinho com Rua Chapecó, no Prado, Belo Horizonte',
     diferenciais: [
-      'Pré-lançamento a preço de custo a partir de R$ 10.456/m² (valor de referência do book, sujeito a alteração), com compra direta em 36 ou 40 meses',
-      '31 studios exclusivos de 28,11 a ~29 m² (média comercial de 28,5 m²) com 5 variações ilustrativas de layout e aproveitamento inteligente',
+      'Unidades a partir de R$ 312.000 (unidade 401, 28,11 m² · Tabela BMO Participações, sujeita a alteração), em compra direta com a incorporadora',
+      '31 studios exclusivos de 28,11 a 43,20 m², com unidades maiores em destaque no 5º pavimento (35,91 / 37,51 / 43,20 m²)',
       'Rooftop de convivência e lazer ao ar livre com academia, espaço gourmet com bancada e churrasqueira, lavanderia compartilhada e sanitários comuns',
       'Elevador, escada enclausurada e condomínio econômico pela escala enxuta do edifício em lote de esquina',
-      '12 vagas de carro e 18 vagas de moto opcionais, vendidas separadamente',
+      '15 vagas de carro (incluindo 1 PNE) e 16 vagas de moto opcionais, vendidas separadamente',
       'A 3,9 km da Praça Sete, cercado por Av. Francisco Sá, Av. Amazonas e Av. do Contorno, junto ao polo hospitalar Mater Dei, Felício Rocho e Maternidade Odete Valadares',
     ],
     pilares: [
@@ -1549,9 +1607,11 @@ export const LANCAMENTOS: Lancamento[] = [
           {
             titulo: 'Escala e circulação',
             itens: [
-              '31 unidades residenciais exclusivas',
-              'Área privativa entre 28,11 m² e ~29 m² (média comercial de 28,5 m²)',
-              '5 variações ilustrativas de layout',
+              '31 unidades residenciais exclusivas (12 de 31 disponíveis na tabela atual)',
+              'Área privativa entre 28,11 m² e 43,20 m²',
+              '1º ao 4º pavimento: 4 unidades/andar (28,11 / 28,73 / 28,62 / 32,91 m²)',
+              '5º pavimento em destaque: 3 unidades maiores (35,91 / 37,51 / 43,20 m²)',
+              '6º ao 9º pavimento: 3 unidades/andar (28,24 / 28,17 / 28,57 m²)',
               'Elevador e escada enclausurada',
               'Condomínio econômico pela estrutura enxuta',
             ],
@@ -1559,11 +1619,12 @@ export const LANCAMENTOS: Lancamento[] = [
           {
             titulo: 'Vagas opcionais e comercialização',
             itens: [
-              '12 vagas de carro vendidas à parte',
-              '18 vagas de moto vendidas à parte',
-              'Pré-lançamento a preço de custo',
-              'Compra direta com a incorporadora (36 ou 40 meses)',
-              'Tabela exata unidade a unidade sob consulta no evento',
+              '15 vagas de carro (incluindo 1 PNE), vendidas à parte',
+              '16 vagas de moto, vendidas à parte',
+              'Sinal de 20% ou 30%, com R$ 5.000 de ato via Pix abatido do sinal',
+              'Saldo do sinal em até 3 parcelas (5% de desconto para sinal à vista ampliado)',
+              'Saldo remanescente em planos de até 40 meses ou opção de 12 parcelas fixas sem correção',
+              'Correção anual pelo INCC até as chaves e, após, IPCA + 1% ao ano',
             ],
           },
         ],
@@ -1602,19 +1663,19 @@ export const LANCAMENTOS: Lancamento[] = [
       { local: 'VerdeMar', tempo: 'Entorno próximo' },
     ],
     condicoesEspeciais: [
-      'Pré-lançamento a preço de custo com valor de referência de R$ 10.456/m² (sujeito a alteração conforme tabela do book)',
-      'Compra direta com a incorporadora: sinal de 30% dividido em 3 parcelas iguais sem correção',
-      'Saldo de 70% em 36 ou 40 meses: opção em mensais iguais (70%) ou híbrida (40% mensais + 2 anuais de 10% + 10% nas chaves)',
-      'Sem juros remuneratórios no fluxo direto; correção monetária simulada pelo INCC (cenários de 0% nominal e 5% a.a. ilustrativo)',
-      'Vagas de carro (12) e moto (18) opcionais e vendidas à parte; tabela exata por unidade confirmada sob consulta no evento',
+      'A partir de R$ 312.000 (unidade 401, 28,11 m² · Tabela BMO Participações, sujeita a alteração)',
+      'Sinal de 20% ou 30%, com ato de R$ 5.000 via Pix abatido do sinal e saldo do sinal em até 3 parcelas',
+      'Planos de saldo em até 40 meses, com opção de 12 parcelas fixas sem correção; desconto de 5% para sinal à vista ampliado',
+      'Correção anual pelo INCC até as chaves e, após as chaves, IPCA + 1% ao ano',
+      '15 vagas de carro (incluindo 1 PNE) e 16 vagas de moto opcionais, vendidas à parte',
     ],
     plantasObservacao:
-      'Plantas e mobiliário ilustrativos (acabamentos e móveis não inclusos). Metragem de referência entre 28,11 m² e ~29 m² (média comercial 28,5 m²); tabela exata por unidade sob consulta no evento.',
+      'Plantas e mobiliário ilustrativos (acabamentos e móveis não inclusos). Metragens privativas entre 28,11 m² e 43,20 m², com unidades maiores no 5º pavimento. Tabela BMO Participações, sujeita a alteração.',
     fluxoDireto: {
       modelo: 'Compra direta com a incorporadora',
-      valorPadrao: 298000,
-      valorMinimo: 280000,
-      valorMaximo: 420000,
+      valorPadrao: 312000,
+      valorMinimo: 312000,
+      valorMaximo: 480000,
       passo: 2000,
       sinalPercentual: 30,
       sinalParcelas: 3,
@@ -1624,8 +1685,10 @@ export const LANCAMENTOS: Lancamento[] = [
       planoHibridoAnuaisMeses: [12, 24],
       planoHibridoChavesPercentual: 10,
       inccSimuladoAnual: 0.05,
+      tabelaReferencia: 'Tabela BMO Participações',
+      tabelaValidaAte: '2027-12-31',
       observacao:
-        'Simulação comercial direta com a incorporadora (sem juros remuneratórios). O cenário de 5% a.a. de INCC é apenas ilustrativo (não é previsão de índice) e não inclui vagas opcionais, ITBI ou escritura.',
+        'Compra direta com a incorporadora (Tabela BMO Participações, sujeita a alteração). Sinal de 20% ou 30%, ato de R$ 5.000 via Pix abatido do sinal, saldo do sinal em até 3 parcelas e planos de saldo em até 40 meses (com opção de 12 parcelas fixas sem correção). Correção anual pelo INCC até as chaves e, após, IPCA + 1% ao ano.',
       whatsappFechamento:
         'Gostaria de conferir a tabela oficial de pré-lançamento a preço de custo.',
     },
@@ -1657,7 +1720,7 @@ export const LANCAMENTOS: Lancamento[] = [
         diariaMediaBh: 344,
         ocupacaoBaseBhPct: 37,
         valorReferenciaPadrao: 319000,
-        valoresReferenciaOpcoes: [298000, 319000, 340000],
+        valoresReferenciaOpcoes: [312000, 319000, 340000],
         diariasOpcoes: [290, 344, 390],
         ocupacoesOpcoesPct: [37, 50, 56, 65],
         ocupacaoPadraoPct: 56,
@@ -1671,9 +1734,9 @@ export const LANCAMENTOS: Lancamento[] = [
       {
         nome: 'Brumadinho 165',
         bairro: 'Prado',
-        areaReferencia: '28,11 m² (ref.)',
-        precoMetroQuadrado: 'R$ 10.456/m²',
-        detalhe: 'Pré-lançamento a preço de custo (sem vaga) · base 1,00×',
+        areaReferencia: '28,11 m² (unid. 401)',
+        precoMetroQuadrado: 'A partir de R$ 312.000',
+        detalhe: 'Pré-lançamento a preço de custo (sem vaga)',
         destaque: true,
       },
       {
@@ -1715,7 +1778,7 @@ export const LANCAMENTOS: Lancamento[] = [
     avisosLegais: [
       'Material informativo e analítico: não constitui garantia de rentabilidade, laudo de avaliação ou aprovação de financiamento.',
       'Plantas e perspectiva 3D do rooftop são ilustrativas e sujeitas ao projeto executivo e memorial descritivo; acabamentos internos, mobiliário e vagas de garagem não estão inclusos no valor base.',
-      '12 vagas de carro, conforme book atualizado do produto.',
+      '15 vagas de carro (incluindo 1 PNE) e 16 vagas de moto opcionais, conforme tabela BMO Participações.',
     ],
     whatsappMensagem:
       'Oi! Gostaria de receber a tabela de pré-lançamento a preço de custo e condições do Brumadinho 165 (Prado).',
@@ -1749,8 +1812,8 @@ export const LANCAMENTOS: Lancamento[] = [
       {
         id: 'brumadinho-layout-01',
         titulo: 'Layout 01',
-        categoria: 'Studio ~29 m²',
-        metragem: '28,11 a ~29 m²',
+        categoria: 'Studios',
+        metragem: '28,11 a 43,20 m²',
         quartos: 'Studio',
         banhos: '1 banho',
         destaque:
@@ -1758,13 +1821,13 @@ export const LANCAMENTOS: Lancamento[] = [
         imagem: '/images/lancamentos/brumadinho-165/layout-01.webp',
         width: 340,
         height: 400,
-        alt: 'Planta humanizada Layout 01 do studio de aproximadamente 29 m² do Brumadinho 165',
+        alt: 'Planta humanizada Layout 01 do studio do Brumadinho 165',
       },
       {
         id: 'brumadinho-layout-02',
         titulo: 'Layout 02',
-        categoria: 'Studio ~29 m²',
-        metragem: '28,11 a ~29 m²',
+        categoria: 'Studios',
+        metragem: '28,11 a 43,20 m²',
         quartos: 'Studio',
         banhos: '1 banho',
         destaque:
@@ -1772,13 +1835,13 @@ export const LANCAMENTOS: Lancamento[] = [
         imagem: '/images/lancamentos/brumadinho-165/layout-02.webp',
         width: 635,
         height: 282,
-        alt: 'Planta humanizada Layout 02 do studio de aproximadamente 29 m² do Brumadinho 165',
+        alt: 'Planta humanizada Layout 02 do studio do Brumadinho 165',
       },
       {
         id: 'brumadinho-layout-03',
         titulo: 'Layout 03',
-        categoria: 'Studio ~29 m²',
-        metragem: '28,11 a ~29 m²',
+        categoria: 'Studios',
+        metragem: '28,11 a 43,20 m²',
         quartos: 'Studio',
         banhos: '1 banho',
         destaque:
@@ -1786,13 +1849,13 @@ export const LANCAMENTOS: Lancamento[] = [
         imagem: '/images/lancamentos/brumadinho-165/layout-03.webp',
         width: 340,
         height: 475,
-        alt: 'Planta humanizada Layout 03 do studio de aproximadamente 29 m² do Brumadinho 165',
+        alt: 'Planta humanizada Layout 03 do studio do Brumadinho 165',
       },
       {
         id: 'brumadinho-layout-04',
         titulo: 'Layout 04',
-        categoria: 'Studio ~29 m²',
-        metragem: '28,11 a ~29 m²',
+        categoria: 'Studios',
+        metragem: '28,11 a 43,20 m²',
         quartos: 'Studio',
         banhos: '1 banho',
         destaque:
@@ -1800,13 +1863,13 @@ export const LANCAMENTOS: Lancamento[] = [
         imagem: '/images/lancamentos/brumadinho-165/layout-04.webp',
         width: 1175,
         height: 885,
-        alt: 'Planta humanizada Layout 04 do studio de aproximadamente 29 m² do Brumadinho 165',
+        alt: 'Planta humanizada Layout 04 do studio do Brumadinho 165',
       },
       {
         id: 'brumadinho-layout-05',
         titulo: 'Layout 05',
-        categoria: 'Studio ~29 m²',
-        metragem: '28,11 a ~29 m²',
+        categoria: 'Studios',
+        metragem: '28,11 a 43,20 m²',
         quartos: 'Studio',
         banhos: '1 banho',
         destaque:
@@ -1814,7 +1877,7 @@ export const LANCAMENTOS: Lancamento[] = [
         imagem: '/images/lancamentos/brumadinho-165/layout-05.webp',
         width: 385,
         height: 447,
-        alt: 'Planta humanizada Layout 05 do studio de aproximadamente 29 m² do Brumadinho 165',
+        alt: 'Planta humanizada Layout 05 do studio do Brumadinho 165',
       },
     ],
     published: true,

@@ -323,7 +323,7 @@ describe('FavoritesTrayComponent', () => {
     }
   });
 
-  it('renders Entrada mínima and Preço/m² rows when comparing Prime View and Brumadinho 165', async () => {
+  it('renders Entrada mínima and hides Preço/m² when comparing Prime View and Brumadinho 165', async () => {
     lancamentosSignal.set([PRIME_VIEW, BRUMADINHO_165]);
     favoritesService.favorites.set([PRIME_VIEW.slug, BRUMADINHO_165.slug]);
 
@@ -347,14 +347,14 @@ describe('FavoritesTrayComponent', () => {
     const fromIndex = headers.indexOf('A partir de');
     expect(fromIndex).toBeGreaterThanOrEqual(0);
     expect(headers[fromIndex + 1]).toBe('Entrada mínima');
-    expect(headers[fromIndex + 2]).toBe('Preço/m²');
+    expect(headers).not.toContain('Preço/m²');
+
+    const fromCells = rowByHeader.get('A partir de') ?? [];
+    expect(fromCells[1]).toMatch(/R\$\s*312\.000/);
 
     const entradaCells = rowByHeader.get('Entrada mínima') ?? [];
     expect(entradaCells[0]).toMatch(/R\$\s*38\.774/);
     expect(entradaCells[1]).toBe('Sob consulta');
-
-    const pricePerSqmCells = rowByHeader.get('Preço/m²') ?? [];
-    expect(pricePerSqmCells).toEqual(['Sob consulta', 'R$ 10.456/m²']);
   });
 
   it('shows Entrada mínima and hides Preço/m² when no saved launch defines precoMetroQuadrado', async () => {

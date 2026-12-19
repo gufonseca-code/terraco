@@ -330,9 +330,13 @@ test.describe('Instant navigation', () => {
         await page.goto('/lancamentos/brumadinho-165');
         await expect(page.getByRole('heading', { level: 1, name: 'Brumadinho 165' })).toBeVisible();
         await expect(page.getByText('Pré-lançamento', { exact: true }).first()).toBeVisible();
-        await expect(page.getByText('R$ 10.456/m²').first()).toBeVisible();
+        await expect(page.getByText('R$ 312.000').first()).toBeVisible();
+        await expect(page.getByText('12 de 31 unidades disponíveis').first()).toBeVisible();
+        await expect(page.getByText('28,11 a 43,20 m²').first()).toBeVisible();
         await expect(page.getByText('Investidores', { exact: true }).first()).toBeVisible();
         await expect(page.getByText('Por que o Prado sustenta demanda real')).toBeVisible();
+        await expect(page.getByText('10.456')).toHaveCount(0);
+        await expect(page.getByText('298.000')).toHaveCount(0);
 
         await expect(page.locator('a[data-section-id="condicoes"]')).toHaveCount(0);
         await expect(page.locator('#condicoes')).toHaveCount(0);
@@ -402,12 +406,13 @@ test.describe('Instant navigation', () => {
         await expect(page.getByText('R$ 484.676').first()).toBeVisible();
         await expect(page.getByText('R$ 596.403').first()).toBeVisible();
         await expect(page.getByText('R$ 451.315').first()).toBeVisible();
-        await expect(page.getByText('R$ 10.456/m²').first()).toBeVisible();
+        await expect(page.getByText('R$ 312.000').first()).toBeVisible();
         const investorsChip = page.getByText('Investidores').first();
         await expect(investorsChip).toBeVisible();
         await expect(investorsChip).toHaveCSS('background-color', 'rgb(253, 236, 229)');
         await expect(investorsChip).toHaveCSS('color', 'rgb(173, 62, 20)');
         await expect(page.getByText('R$ 298.000')).toHaveCount(0);
+        await expect(page.getByText('10.456')).toHaveCount(0);
       },
       { baseURL },
     );
@@ -633,9 +638,9 @@ test.describe('Instant navigation', () => {
         ),
         values: {
           Dormitórios: 'Studios compactos',
-          Metragem: '28,11 a ~29 m²',
-          'A partir de': /(?:A partir de )?R\$ 10\.456\/m²/,
-          'Compra direta com a incorporadora': 'sinal de 30% mais saldo em 40 meses',
+          Metragem: '28,11 a 43,20 m²',
+          'A partir de': /R\$\s*312\.000/,
+          'Compra direta com a incorporadora': 'sinal de 20% ou 30% · saldo em até 40 meses',
         },
       },
     ];
@@ -699,16 +704,8 @@ test.describe('Instant navigation', () => {
             await expect(heroSection.getByText('Investidores')).toBeVisible();
             expect(actualLabels).toContain('A partir de');
             expect(actualLabels).not.toContain('Valor por m²');
-            await expect(heroDl).not.toContainText('298.000');
-            await expect(heroDl).not.toContainText('Sinal');
-            await expect(heroDl).not.toContainText('89.400');
-          }
-
-          if (entry.slug === 'brumadinho-165') {
-            await expect(heroSection.getByText('Investidores')).toBeVisible();
-            expect(actualLabels).toContain('A partir de');
-            expect(actualLabels).not.toContain('Valor por m²');
-            await expect(heroDl).toContainText('R$ 10.456/m²');
+            await expect(heroDl).toContainText('312.000');
+            await expect(heroDl).not.toContainText('10.456');
             await expect(heroDl).not.toContainText('298.000');
             await expect(heroDl).not.toContainText('89.400');
           }
