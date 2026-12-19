@@ -100,6 +100,10 @@ export const routes: Routes = [
     data: { kind: 'termos' },
   },
   {
+    path: '404',
+    loadComponent: () => import('./pages/not-found.page').then((m) => m.NotFoundPageComponent),
+  },
+  {
     path: '**',
     loadComponent: () => import('./pages/not-found.page').then((m) => m.NotFoundPageComponent),
   },

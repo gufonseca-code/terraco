@@ -2,26 +2,16 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 
-interface FirebaseConfig {
-  hosting: Array<{
-    headers: Array<{
-      source: string;
-      headers: Array<{ key: string; value: string }>;
-    }>;
-  }>;
-}
-
-function getFirebaseHostingCsp(): string {
-  const firebaseConfig = JSON.parse(
-    readFileSync(resolve(process.cwd(), 'firebase.json'), 'utf8'),
-  ) as FirebaseConfig;
-  const cspHeader = firebaseConfig.hosting[0].headers
-    .flatMap((rule) => rule.headers)
-    .find((header) => header.key === 'Content-Security-Policy');
-  if (!cspHeader) {
-    throw new Error('Content-Security-Policy header not found in firebase.json');
+function getCloudflareHeadersCsp(): string {
+  const headersContent = readFileSync(
+    resolve(process.cwd(), 'apps/web-seo/public/_headers'),
+    'utf8',
+  );
+  const match = headersContent.match(/^\s*Content-Security-Policy:\s*(.+)$/m);
+  if (!match?.[1]) {
+    throw new Error('Content-Security-Policy header not found in apps/web-seo/public/_headers');
   }
-  return cspHeader.value;
+  return match[1].trim();
 }
 
 function parseCspDirectives(csp: string): Map<string, string[]> {
@@ -36,10 +26,10 @@ function parseCspDirectives(csp: string): Map<string, string[]> {
 }
 
 test.describe('Unified hardened Content-Security-Policy', () => {
-  test('SSR and static HTML routes return identical hardened CSP headers matching firebase.json', async ({
+  test('static HTML routes return identical hardened CSP headers matching _headers', async ({
     request,
   }) => {
-    const expectedCsp = getFirebaseHostingCsp();
+    const expectedCsp = getCloudflareHeadersCsp();
     const paths = ['/', '/lancamentos', '/index.html', '/lancamentos/index.html'];
     const observedCsps = new Map<string, string>();
 

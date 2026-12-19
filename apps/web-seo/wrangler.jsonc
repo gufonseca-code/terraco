@@ -1,0 +1,9 @@
+{
+  "name": "terraco",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./dist/web-seo/browser",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+}

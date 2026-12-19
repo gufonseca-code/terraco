@@ -2,7 +2,7 @@
   "ci": {
     "collect": {
       "startServerCommand": "npm run start -- --port 3105",
-      "startServerReadyPattern": "Node Express server listening",
+      "startServerReadyPattern": "Static preview server listening",
       "url": ["http://localhost:3105/", "http://localhost:3105/lancamentos/prime-view"],
       "numberOfRuns": 1,
       "settings": {
