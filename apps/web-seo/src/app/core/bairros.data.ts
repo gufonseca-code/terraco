@@ -126,7 +126,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
     servicos:
       'Entorno completo com proximidade ao Hospital Mater Dei (Contorno), Hospital Felício Rocho, Maternidade Odete Valadares, Colégio Pio XII e supermercado VerdeMar, além de ecossistema comercial consolidado com 5.289 empresas ativas e 137 serviços de consultas médicas.',
     perfilImoveis:
-      'Forte aderência à vida urbana e à moradia prática (80,9% dos domicílios em apartamentos), com alta demanda por locação de imóveis compactos em regiões centrais — destaque para studios de 28,11 a ~29 m² em pré-lançamento a preço de custo com layouts inteligentes e condomínio econômico.',
+      'Forte aderência à vida urbana e à moradia prática (80,9% dos domicílios em apartamentos), com alta demanda por locação de imóveis compactos em regiões centrais — destaque para studios de 28,11 a 43,20 m² em pré-lançamento a preço de custo com layouts inteligentes e condomínio econômico.',
     matchBairros: ['Prado'],
     media: {
       url: '/images/lancamentos/brumadinho-165/localizacao-prado.webp',
@@ -156,7 +156,7 @@ export const BAIRROS_BH: readonly BairroGuide[] = [
       {
         pergunta: 'Qual é o perfil do lançamento disponível no Prado?',
         resposta:
-          'O Brumadinho 165 (Rua Brumadinho, 165, esquina com Rua Chapecó) está em pré-lançamento a preço de custo a partir de R$ 10.456/m² (compra direta em 36 ou 40 meses). Reúne 31 studios de 28,11 a ~29 m² com 5 layouts ilustrativos, elevador, rooftop com lazer, academia, espaço gourmet e lavanderia compartilhada, condomínio econômico e vagas opcionais de carro e moto.',
+          'O Brumadinho 165 (Rua Brumadinho, 165, esquina com Rua Chapecó) está em pré-lançamento a preço de custo a partir de R$ 312.000 (unidade 401, 28,11 m², tabela BMO Participações). Reúne 31 studios de 28,11 a 43,20 m² (com unidades maiores no 5º pavimento), elevador, rooftop com lazer, academia, espaço gourmet e lavanderia compartilhada, condomínio econômico e 15 vagas de carro (1 PNE) e 16 de moto opcionais.',
       },
     ],
   },

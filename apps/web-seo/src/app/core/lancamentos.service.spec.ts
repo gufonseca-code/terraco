@@ -37,12 +37,17 @@ describe('LancamentosService', () => {
     expect(await service.loadBySlug('non-existent-launch')).toBeUndefined();
   });
 
-  it('keeps Brumadinho 165 at R$ 10.456/m² without precoAPartirDe', async () => {
+  it('exposes Brumadinho 165 updated BMO price table, areas, parking, and availability', async () => {
     const brumadinho = await service.loadBySlug('brumadinho-165');
     expect(brumadinho).toBeDefined();
-    expect(brumadinho?.precoMetroQuadrado).toBe('R$ 10.456/m²');
-    expect(brumadinho?.precoObservacao).toBe('Valor de referência do book. Sujeito a alteração');
-    expect(brumadinho?.precoAPartirDe).toBeUndefined();
+    expect(brumadinho?.precoAPartirDe).toBe(312000);
+    expect(brumadinho?.precoMetroQuadrado).toBeUndefined();
+    expect(brumadinho?.precoObservacao).toBe('Tabela BMO Participações, sujeita a alteração');
+    expect(brumadinho?.metragem).toBe('28,11 a 43,20 m²');
+    expect(brumadinho?.vagas).toBe('15 carro (1 PNE) e 16 moto (opcionais)');
+    expect(brumadinho?.disponibilidade?.disponiveis).toBe(12);
+    expect(brumadinho?.disponibilidade?.total).toBe(31);
+    expect(brumadinho?.entrega).toBeUndefined();
   });
 
   it('derives quickNeighborhoods from published launches sorted in pt-BR', () => {

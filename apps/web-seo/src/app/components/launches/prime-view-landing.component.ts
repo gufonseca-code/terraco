@@ -502,6 +502,34 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                     </div>
                   }
 
+                  @if (item().disponibilidade; as disp) {
+                    <div class="space-y-1">
+                      <dt class="text-[13px] font-normal text-ink-muted">Disponibilidade</dt>
+                      <dd
+                        class="text-[14px] font-medium leading-[1.5] text-ink tabular-nums sm:text-[15px]"
+                      >
+                        {{ disp.disponiveis }} de {{ disp.total }} unidades disponíveis
+                        @if (
+                          disp.vendidas !== undefined ||
+                          disp.reservadas !== undefined ||
+                          disp.permuta !== undefined
+                        ) {
+                          <span class="block text-[13px] font-normal text-ink-muted">
+                            @if (disp.vendidas !== undefined) {
+                              {{ disp.vendidas }} vendidas
+                            }
+                            @if (disp.reservadas !== undefined) {
+                              · {{ disp.reservadas }} reservadas
+                            }
+                            @if (disp.permuta !== undefined) {
+                              · {{ disp.permuta }} permuta
+                            }
+                          </span>
+                        }
+                      </dd>
+                    </div>
+                  }
+
                   @if (item().projetos) {
                     <div class="space-y-1">
                       <dt class="text-[13px] font-normal text-ink-muted">Projetos assinados</dt>
@@ -1078,8 +1106,7 @@ export class PrimeViewLandingComponent {
     const price = this.formattedPrice();
     const precoObservacao = current.precoObservacao?.trim();
     const hasPricePerSqm = Boolean(current.precoMetroQuadrado?.trim());
-    const hidePurchaseTermsInHero = current.slug === 'brumadinho-165';
-    if (price && !hidePurchaseTermsInHero) {
+    if (price) {
       const isExpired = this.expiredTableInfo() !== null;
       metrics.push({
         label: isExpired ? 'A partir de (ref. anterior)' : 'A partir de',
@@ -1092,9 +1119,8 @@ export class PrimeViewLandingComponent {
     }
     if (current.precoMetroQuadrado?.trim()) {
       metrics.push({
-        label: hidePurchaseTermsInHero ? 'A partir de' : 'Valor por m²',
+        label: 'Valor por m²',
         value: current.precoMetroQuadrado,
-        highlight: hidePurchaseTermsInHero,
         tabular: true,
         ...(precoObservacao ? { note: precoObservacao } : {}),
       });
@@ -1111,7 +1137,7 @@ export class PrimeViewLandingComponent {
     } else if (current.slug === 'brumadinho-165') {
       metrics.push({
         label: 'Compra direta com a incorporadora',
-        value: 'sinal de 30% mais saldo em 40 meses',
+        value: 'sinal de 20% ou 30% · saldo em até 40 meses',
         tabular: true,
       });
     } else if (prazos && prazos.length > 0) {

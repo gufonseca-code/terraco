@@ -664,6 +664,7 @@ describe('LaunchExplorerComponent', () => {
     expect(component.selectedSortLabel()).toBe('Ordenar: Menor preço');
     expect(queryParamMap$.value.get('ordem')).toBe('menor-preco');
     expect(component.filteredLancamentos().map((item) => item.nome)).toEqual([
+      'Brumadinho 165',
       'Horizon',
       'Prime View',
     ]);
