@@ -381,17 +381,21 @@ describe('PrimeViewLandingComponent', () => {
     );
   });
 
-  it('renders Brumadinho 165 updated price per m² and discrete book reference notice', async () => {
+  it('renders Brumadinho 165 updated BMO table price, areas, parking, and availability', async () => {
     const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
     fixture.componentRef.setInput('item', brumadinho);
     await fixture.whenStable();
 
     const text = fixture.nativeElement.textContent ?? '';
-    expect(text).toContain('R$ 10.456/m²');
-    expect(text).toContain('Valor de referência do book. Sujeito a alteração');
+    expect(text).toContain('312.000');
+    expect(text).toContain('Tabela BMO Participações, sujeita a alteração');
+    expect(text).toContain('28,11 a 43,20 m²');
+    expect(text).toContain('12 de 31 unidades disponíveis');
     expect(text).toContain('Investidores');
+    expect(text).not.toContain('10.456');
+    expect(text).not.toContain('298.000');
     const startingPriceMetric = component.heroMetrics().find((m) => m.label === 'A partir de');
-    expect(startingPriceMetric?.value).toBe('R$ 10.456/m²');
+    expect(startingPriceMetric?.value).toMatch(/R\$\s*312\.000/);
   });
 
   it('renders the main hero CTA as a WhatsApp link across all launches', async () => {

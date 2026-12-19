@@ -16,13 +16,6 @@ export interface LaunchThirdSpec {
 }
 
 export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThirdSpec {
-  if (launch.slug === 'brumadinho-165' && launch.precoMetroQuadrado?.trim()) {
-    return {
-      label: 'A partir de',
-      value: launch.precoMetroQuadrado,
-      tabular: true,
-    };
-  }
   if (typeof launch.precoAPartirDe === 'number' && launch.precoAPartirDe > 0) {
     return {
       label: 'A partir de',

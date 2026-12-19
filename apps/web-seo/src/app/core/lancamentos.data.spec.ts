@@ -211,13 +211,13 @@ describe('lancamentos.data helpers', () => {
         filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'Todos', 'ate-350k').map(
           (i) => i.slug,
         ),
-      ).toEqual([]);
+      ).toEqual(['brumadinho-165']);
 
       expect(
         filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'Todos', 'ate-500k').map(
           (i) => i.slug,
         ),
-      ).toEqual(['prime-view', 'horizon']);
+      ).toEqual(['prime-view', 'horizon', 'brumadinho-165']);
 
       expect(
         filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', null, 'Todos', '350k-500k').map(
@@ -260,7 +260,7 @@ describe('lancamentos.data helpers', () => {
           'all',
           'menor-preco',
         ).map((i) => i.nome),
-      ).toEqual(['Horizon', 'Prime View', 'Upside Square', 'Brumadinho 165']);
+      ).toEqual(['Brumadinho 165', 'Horizon', 'Prime View', 'Upside Square']);
 
       expect(
         filterLancamentos(
