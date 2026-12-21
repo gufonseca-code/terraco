@@ -771,6 +771,95 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
             </div>
           </section>
 
+          <!-- Contexto de demanda do bairro e perfis potenciais -->
+          @if (item().contextoBairro; as ctx) {
+            <section
+              id="demanda"
+              aria-labelledby="demanda-heading"
+              class="border-t border-border-subtle pt-12 scroll-mt-36"
+            >
+              <div class="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between">
+                <h2
+                  id="demanda-heading"
+                  class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+                >
+                  {{ ctx.titulo }}
+                </h2>
+                <p class="text-[12px] font-normal text-ink-muted">
+                  {{ ctx.fonte }}
+                </p>
+              </div>
+
+              <dl
+                class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border-subtle py-5 sm:grid-cols-4"
+              >
+                @for (stat of ctx.indicadores; track stat.rotulo) {
+                  <div class="space-y-1">
+                    <dd
+                      class="font-display text-[clamp(1.25rem,2.2vw,1.625rem)] font-medium leading-[1.1] tracking-[-0.02em] text-ink tabular-nums"
+                    >
+                      {{ stat.valor }}
+                    </dd>
+                    <dt class="text-[13px] font-normal leading-[1.4] text-ink-muted">
+                      {{ stat.rotulo }}
+                    </dt>
+                  </div>
+                }
+              </dl>
+
+              <p class="mt-4 max-w-[70ch] text-[14px] font-normal leading-[1.6] text-ink-muted">
+                {{ ctx.resumoDemanda }}
+              </p>
+
+              @if (ctx.perfisDemanda; as perfis) {
+                <div
+                  id="quem-procura"
+                  data-testid="quem-procura-section"
+                  aria-labelledby="quem-procura-heading"
+                  class="mt-8 border-t border-border-subtle pt-8 scroll-mt-36"
+                >
+                  <div class="space-y-1.5">
+                    <h3
+                      id="quem-procura-heading"
+                      class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                    >
+                      {{ perfis.titulo }}
+                    </h3>
+                    @if (perfis.nota) {
+                      <p
+                        class="max-w-[70ch] text-[13px] font-normal leading-[1.5] text-ink-muted sm:text-[14px]"
+                      >
+                        {{ perfis.nota }}
+                      </p>
+                    }
+                  </div>
+
+                  <ul class="mt-4 grid grid-cols-1 gap-x-8 gap-y-2.5 md:grid-cols-3">
+                    @for (perfil of perfis.itens; track perfil) {
+                      <li
+                        class="flex items-start gap-2.5 text-[14px] font-normal leading-[1.5] text-ink sm:text-[15px]"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 20 20"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          class="mt-1 h-4 w-4 shrink-0 text-brand"
+                        >
+                          <path d="M4.5 10.5 8 14l7.5-8" />
+                        </svg>
+                        <span>{{ perfil }}</span>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+            </section>
+          }
+
           <!-- Pilares do Empreendimento por Abas/Chips M3E -->
           @if (pilaresList().length > 0) {
             <section
@@ -955,44 +1044,6 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   </li>
                 }
               </ul>
-
-              @if (item().contextoBairro; as ctx) {
-                <div class="mt-8 border-t border-border-subtle pt-8">
-                  <div
-                    class="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between"
-                  >
-                    <h3
-                      class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
-                    >
-                      {{ ctx.titulo }}
-                    </h3>
-                    <p class="text-[12px] font-normal text-ink-muted">
-                      {{ ctx.fonte }}
-                    </p>
-                  </div>
-
-                  <dl
-                    class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border-subtle py-5 sm:grid-cols-4"
-                  >
-                    @for (stat of ctx.indicadores; track stat.rotulo) {
-                      <div class="space-y-1">
-                        <dd
-                          class="font-display text-[clamp(1.25rem,2.2vw,1.625rem)] font-medium leading-[1.1] tracking-[-0.02em] text-ink tabular-nums"
-                        >
-                          {{ stat.valor }}
-                        </dd>
-                        <dt class="text-[13px] font-normal leading-[1.4] text-ink-muted">
-                          {{ stat.rotulo }}
-                        </dt>
-                      </div>
-                    }
-                  </dl>
-
-                  <p class="mt-4 max-w-[70ch] text-[14px] font-normal leading-[1.6] text-ink-muted">
-                    {{ ctx.resumoDemanda }}
-                  </p>
-                </div>
-              }
             </section>
           }
         </div>

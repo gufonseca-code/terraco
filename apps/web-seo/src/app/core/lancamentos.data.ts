@@ -94,11 +94,18 @@ export interface LaunchNeighborhoodStat {
   readonly rotulo: string;
 }
 
+export interface LaunchDemandProfiles {
+  readonly titulo: string;
+  readonly nota?: string;
+  readonly itens: readonly string[];
+}
+
 export interface LaunchNeighborhoodContext {
   readonly titulo: string;
   readonly fonte: string;
   readonly indicadores: readonly LaunchNeighborhoodStat[];
   readonly resumoDemanda: string;
+  readonly perfisDemanda?: LaunchDemandProfiles;
 }
 
 export interface LaunchAvailabilitySummary {
@@ -1774,6 +1781,15 @@ export const LANCAMENTOS: Lancamento[] = [
       ],
       resumoDemanda:
         'Com densidade de 8.127 hab./km², renda média de responsáveis de R$ 8.130 e o calendário de +2.500 eventos licenciados no 1º sem/2026 em BH (21,24% dos visitantes a negócios), o Prado combina moradia prática com demanda contínua ligada à saúde e serviços.',
+      perfisDemanda: {
+        titulo: 'Quem procura este studio',
+        nota: 'Demanda potencial mapeada no estudo de novembro de 2026, ainda a validar com hospitais, empresas e operadoras da região.',
+        itens: [
+          'Acompanhantes de pacientes e profissionais de saúde em período de trabalho ou formação.',
+          'Profissionais temporários e equipes em contratos curtos.',
+          'Moradores individuais e pessoas em transição residencial.',
+        ],
+      },
     },
     avisosLegais: [
       'Material informativo e analítico: não constitui garantia de rentabilidade, laudo de avaliação ou aprovação de financiamento.',
