@@ -61,8 +61,8 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             (click)="closeAllMenus()"
             [class]="
               active
-                ? 'terraco-nav-morph inline-flex min-h-[38px] items-center bg-surface px-3.5 py-1.5 text-[14px] font-semibold leading-[1.35] text-ink'
-                : 'terraco-nav-morph inline-flex min-h-[38px] items-center px-3.5 py-1.5 text-[14px] font-medium leading-[1.35] text-ink-muted hover:bg-surface/65 hover:text-ink'
+                ? 'terraco-nav-morph inline-flex min-h-[44px] items-center bg-surface px-3.5 py-1.5 text-[14px] font-semibold leading-[1.35] text-ink'
+                : 'terraco-nav-morph inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-[14px] font-medium leading-[1.35] text-ink-muted hover:bg-surface/65 hover:text-ink'
             "
           >
             {{ item.label }}
@@ -74,7 +74,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           target="_blank"
           rel="noopener noreferrer"
           (click)="closeAllMenus()"
-          class="terraco-nav-morph inline-flex min-h-[38px] items-center px-3.5 py-1.5 text-[14px] font-medium leading-[1.35] text-ink-muted hover:bg-surface/65 hover:text-ink"
+          class="terraco-nav-morph inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-[14px] font-medium leading-[1.35] text-ink-muted hover:bg-surface/65 hover:text-ink"
         >
           Contato
         </a>
@@ -93,7 +93,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
                 ? 'Abrir comparador: 1 lançamento salvo'
                 : 'Abrir comparador: ' + favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium leading-[1.35] text-ink-muted tabular-nums hover:bg-surface hover:text-ink"
+            class="terraco-nav-morph inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium leading-[1.35] text-ink-muted tabular-nums hover:bg-surface hover:text-ink"
           >
             <svg
               aria-hidden="true"

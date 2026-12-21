@@ -409,8 +409,8 @@ test.describe('Instant navigation', () => {
         await expect(page.getByText('R$ 312.000').first()).toBeVisible();
         const investorsChip = page.getByText('Investidores').first();
         await expect(investorsChip).toBeVisible();
-        await expect(investorsChip).toHaveCSS('background-color', 'rgb(253, 236, 229)');
-        await expect(investorsChip).toHaveCSS('color', 'rgb(173, 62, 20)');
+        await expect(investorsChip).toHaveCSS('background-color', 'rgb(243, 239, 230)');
+        await expect(investorsChip).toHaveCSS('color', 'rgb(28, 27, 25)');
         await expect(page.getByText('R$ 298.000')).toHaveCount(0);
         await expect(page.getByText('10.456')).toHaveCount(0);
       },

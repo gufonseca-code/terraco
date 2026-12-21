@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FavoritesService } from '../../core';
 
 /**
@@ -33,6 +33,9 @@ import { FavoritesService } from '../../core';
         />
       </svg>
     </button>
+    <span class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{
+      liveAnnouncement()
+    }}</span>
   `,
 })
 export class FavoriteButtonComponent {
@@ -42,6 +45,7 @@ export class FavoriteButtonComponent {
   readonly nome = input.required<string>();
 
   readonly isFavorited = computed(() => this.favoritesService.isFavorited(this.slug()));
+  readonly liveAnnouncement = signal('');
 
   readonly buttonClasses = computed(
     () =>
@@ -62,6 +66,12 @@ export class FavoriteButtonComponent {
   onToggle(event: MouseEvent): void {
     event.preventDefault();
     event.stopPropagation();
+    const willBeFavorited = !this.isFavorited();
     this.favoritesService.toggle(this.slug());
+    this.liveAnnouncement.set(
+      willBeFavorited
+        ? `${this.nome()} salvo nos favoritos.`
+        : `${this.nome()} removido dos favoritos.`,
+    );
   }
 }

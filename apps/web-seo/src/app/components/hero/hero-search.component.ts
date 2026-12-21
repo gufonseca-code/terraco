@@ -24,10 +24,10 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
   template: `
     <section
       aria-labelledby="hero-heading"
-      class="bg-canvas pt-5 pb-6 sm:pt-8 sm:pb-10 lg:pt-10 lg:pb-14 xl:pt-12 xl:pb-16"
+      class="bg-canvas pt-5 pb-6 sm:pt-8 sm:pb-10 lg:pt-8 lg:pb-10 xl:pt-10 xl:pb-12"
     >
       <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10 xl:gap-12">
+        <div class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-12">
           <div class="space-y-4 sm:space-y-5 lg:col-span-6 lg:space-y-6">
             <div class="terraco-reveal space-y-3 sm:space-y-4">
               <h1
@@ -57,7 +57,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     [routerLink]="['/lancamentos']"
                     [queryParams]="{ bairro }"
                     [attr.aria-label]="'Buscar lançamentos em ' + bairro"
-                    class="inline-flex min-h-[36px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
+                    class="inline-flex min-h-[44px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
                   >
                     {{ bairro }}
                   </a>
@@ -65,14 +65,14 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 <a
                   [routerLink]="['/lancamentos']"
                   [queryParams]="{ tipologia: '2 quartos' }"
-                  class="inline-flex min-h-[36px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
+                  class="inline-flex min-h-[44px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
                 >
                   2 quartos
                 </a>
                 <a
                   href="#lancamentos-selecionados"
                   (click)="scrollToFeatured($event)"
-                  class="terraco-link-editorial hidden min-h-[36px] items-center gap-1 px-1.5 text-[13px] font-medium text-ink hover:text-action-hover focus-visible:text-action-hover sm:inline-flex"
+                  class="terraco-link-editorial hidden min-h-[44px] items-center gap-1 px-1.5 text-[13px] font-medium text-ink hover:text-action-hover focus-visible:text-action-hover sm:inline-flex"
                 >
                   <span>Ver lançamentos</span>
                   <svg
@@ -141,7 +141,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     }
                     @if (lead.secondaryBadge) {
                       <span
-                        class="inline-flex items-center rounded-pill bg-[#FDECE5] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#AD3E14]"
+                        class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-ink"
                       >
                         {{ lead.secondaryBadge }}
                       </span>
@@ -150,7 +150,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
 
                   <a
                     [routerLink]="['/lancamentos', lead.slug]"
-                    class="terraco-link-editorial group inline-flex min-h-[36px] items-center gap-1.5 text-[14px] font-medium leading-[1.35] text-ink hover:text-action-hover focus-visible:text-action-hover"
+                    class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium leading-[1.35] text-ink hover:text-action-hover focus-visible:text-action-hover"
                   >
                     <span>Conhecer lançamento</span>
                     <svg

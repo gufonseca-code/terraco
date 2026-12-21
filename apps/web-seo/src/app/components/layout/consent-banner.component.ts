@@ -20,7 +20,7 @@ import { ConsentService } from '../../core/consent.service';
   },
   template: `
     @if (consentService.bannerOpen()) {
-      <div #bannerContainer class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4">
+      <div #bannerContainer class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-3">
         <section
           #bannerRef
           role="region"
@@ -30,7 +30,7 @@ import { ConsentService } from '../../core/consent.service';
           (keydown.escape)="onDismiss()"
           animate.enter="terraco-toolbar-enter"
           animate.leave="terraco-toolbar-leave"
-          class="pointer-events-auto relative mx-auto w-full max-w-2xl rounded-2xl border border-border-strong/50 bg-canvas p-4 text-ink shadow-floating outline-none motion-reduce:animate-none sm:px-6 sm:py-5"
+          class="pointer-events-auto relative mx-auto w-full max-w-2xl rounded-2xl border border-border-strong/40 bg-canvas p-4 text-ink shadow-floating outline-none motion-reduce:animate-none sm:max-w-5xl sm:px-5 sm:py-2.5"
         >
           <div class="flex items-center justify-between gap-3">
             <div class="flex min-w-0 flex-wrap items-center gap-2.5">
@@ -85,7 +85,7 @@ import { ConsentService } from '../../core/consent.service';
           </div>
 
           <div
-            class="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4"
+            class="mt-2 flex flex-col gap-3 sm:mt-1 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
           >
             <p
               id="consent-banner-description"
@@ -140,7 +140,7 @@ import { ConsentService } from '../../core/consent.service';
                 type="button"
                 (click)="onAccept()"
                 [attr.aria-pressed]="isReopened() ? (isAccepted() ? 'true' : 'false') : null"
-                class="terraco-btn inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 bg-action px-5 py-2 text-[13px] font-medium leading-[1.3] text-white hover:bg-action-hover sm:flex-none"
+                class="terraco-btn inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 border border-brand/30 bg-success-bg px-5 py-2 text-[13px] font-medium leading-[1.3] text-success-fg hover:bg-brand/15 sm:flex-none"
               >
                 @if (isAccepted()) {
                   <svg

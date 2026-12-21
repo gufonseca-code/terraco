@@ -398,6 +398,36 @@ describe('PrimeViewLandingComponent', () => {
     expect(startingPriceMetric?.value).toMatch(/R\$\s*312\.000/);
   });
 
+  it('renders the hero rentability card and mobile snap gallery for Brumadinho 165', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    const root: HTMLElement = fixture.nativeElement;
+    const card = root.querySelector('[data-testid="hero-rentability-card"]');
+    expect(card).not.toBeNull();
+    const cardText = card?.textContent ?? '';
+    expect(cardText).toContain('Rentabilidade estimada');
+    expect(cardText).toContain('≈8,5% ao ano bruto');
+    expect(cardText).toContain('Locação tradicional, studio base');
+    expect(cardText).toContain('2.200/mês');
+    expect(cardText).toContain('Com vaga de carro');
+    expect(cardText).toContain('2.500/mês');
+    expect(cardText).toContain('312.000, bruto');
+    expect(cardText).toContain('sem garantia de rentabilidade');
+
+    const mobileGallery = root.querySelector('[data-testid="hero-mobile-gallery"]');
+    expect(mobileGallery).not.toBeNull();
+    expect(mobileGallery?.querySelectorAll('img').length).toBe(3);
+
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    expect(root.querySelector('[data-testid="hero-rentability-card"]')).toBeNull();
+    expect(root.querySelector('[data-testid="hero-mobile-gallery"]')).toBeNull();
+  });
+
   it('renders the main hero CTA as a WhatsApp link across all launches', async () => {
     for (const launch of LANCAMENTOS) {
       fixture.componentRef.setInput('item', launch);
@@ -416,6 +446,60 @@ describe('PrimeViewLandingComponent', () => {
         launch.whatsappMensagem ||
         `Oi! Gostaria de receber mais informações sobre o ${launch.nome} (${launch.bairro}).`;
       expect(new URL(heroCta!.href).searchParams.get('text')).toBe(expectedMessage);
+    }
+  });
+
+  it('orders Brumadinho 165 sections for investors and renders "Quem procura este studio" only when data-driven', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    const root: HTMLElement = fixture.nativeElement;
+    const quemProcura = root.querySelector('[data-testid="quem-procura-section"]');
+    expect(quemProcura).not.toBeNull();
+    const quemProcuraText = quemProcura?.textContent ?? '';
+    expect(quemProcuraText).toContain('Quem procura este studio');
+    expect(quemProcuraText).toContain('Demanda potencial');
+    expect(quemProcuraText).toContain('ainda a validar com hospitais, empresas e operadoras');
+    expect(quemProcuraText).toContain('Acompanhantes de pacientes e profissionais de saúde');
+    expect(quemProcuraText).toContain('Profissionais temporários e equipes em contratos curtos');
+    expect(quemProcuraText).toContain('Moradores individuais e pessoas em transição residencial');
+    expect(quemProcuraText).not.toContain('344');
+    expect(quemProcuraText).not.toContain('37%');
+    expect(quemProcuraText).not.toContain('R$');
+    expect(quemProcura?.querySelectorAll('li').length).toBe(3);
+
+    const orderedSelectors = [
+      '[data-testid="hero-rentability-card"]',
+      '#sobre',
+      '#demanda',
+      '#quem-procura',
+      '#pilares',
+      '#entorno',
+      '#plantas',
+      '#galeria',
+      '#launch-whatsapp-band-heading',
+    ];
+    const elements = orderedSelectors.map((selector) => {
+      const el = root.querySelector(selector);
+      expect(el, `Expected ${selector} to exist`).not.toBeNull();
+      return el!;
+    });
+    for (let i = 0; i < elements.length - 1; i += 1) {
+      const position = elements[i].compareDocumentPosition(elements[i + 1]);
+      expect(
+        Boolean(position & Node.DOCUMENT_POSITION_FOLLOWING),
+        `Expected ${orderedSelectors[i]} to precede ${orderedSelectors[i + 1]}`,
+      ).toBe(true);
+    }
+
+    for (const slug of ['prime-view', 'upside-square', 'horizon']) {
+      const otherLaunch = LANCAMENTOS.find((item) => item.slug === slug)!;
+      fixture.componentRef.setInput('item', otherLaunch);
+      await fixture.whenStable();
+
+      expect(root.querySelector('#demanda')).toBeNull();
+      expect(root.querySelector('[data-testid="quem-procura-section"]')).toBeNull();
     }
   });
 });
