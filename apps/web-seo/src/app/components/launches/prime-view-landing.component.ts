@@ -59,6 +59,21 @@ interface HeroMetricItem {
   readonly note?: string;
 }
 
+interface HeroRentabilitySummary {
+  readonly yieldLabel: string;
+  readonly baseLabel: string;
+  readonly baseMonthly: string;
+  readonly parkingLabel?: string;
+  readonly parkingMonthly?: string;
+  readonly referencePrice: string;
+  readonly disclaimer: string;
+}
+
+const YIELD_PCT_FORMATTER = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
 const LAUNCH_INTENT_OPTIONS: readonly LaunchIntentOption[] = [
   {
     key: 'tabela_condicoes',
@@ -119,6 +134,17 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
     NextJourneyComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [
+    `
+      .terraco-no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .terraco-no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+    `,
+  ],
   template: `
     <div #landingRoot class="flex flex-1 flex-col bg-canvas">
       <!-- Primeira dobra limpa e protagonista sobre #FAF8F4 -->
@@ -164,16 +190,114 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
           </div>
 
           <div
-            class="terraco-reveal-delay grid gap-2.5 sm:gap-7 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-12"
+            [class]="
+              heroRentability()
+                ? 'terraco-reveal-delay grid gap-2 sm:gap-7 lg:grid-cols-12 lg:items-start lg:gap-10 xl:gap-12'
+                : 'terraco-reveal-delay grid gap-2.5 sm:gap-7 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-12'
+            "
           >
             <!-- Mosaico fotográfico protagonista -->
             <div class="lg:col-span-7">
-              <div class="grid gap-3 lg:grid-cols-12">
+              @if (heroRentability()) {
+                <div class="relative lg:hidden">
+                  <div
+                    class="terraco-no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto"
+                    data-testid="hero-mobile-gallery"
+                  >
+                    <div
+                      [class.terraco-skeleton]="!heroMobileImg.loaded()"
+                      class="relative h-[142px] w-[84%] shrink-0 snap-start overflow-hidden rounded-[20px] bg-surface sm:h-auto sm:aspect-[4/3]"
+                    >
+                      <button
+                        type="button"
+                        (click)="openLightbox(0)"
+                        [attr.aria-label]="'Abrir galeria de imagens de ' + item().nome"
+                        class="block h-full w-full cursor-zoom-in rounded-[20px] focus-visible:outline-offset-[-2px]"
+                      >
+                        <img
+                          #heroMobileImg="appImageLoaded"
+                          appImageLoaded
+                          [appImageLoadedKey]="item().slug + '-mobile'"
+                          [src]="item().imagem"
+                          [attr.width]="item().imagemWidth ?? null"
+                          [attr.height]="item().imagemHeight ?? null"
+                          [alt]="item().imagemAlt"
+                          fetchpriority="high"
+                          class="h-full w-full rounded-[20px] object-cover object-center"
+                        />
+                      </button>
+                    </div>
+
+                    @for (preview of heroSecondaryImages(); track preview.url) {
+                      <div
+                        class="relative h-[142px] w-[84%] shrink-0 snap-start overflow-hidden rounded-[20px] bg-surface sm:h-auto sm:aspect-[4/3]"
+                      >
+                        <button
+                          type="button"
+                          (click)="openLightboxForMedia(preview)"
+                          [attr.aria-label]="'Ampliar foto: ' + preview.alt"
+                          class="block h-full w-full cursor-zoom-in rounded-[20px] focus-visible:outline-offset-[-2px]"
+                        >
+                          <img
+                            [src]="preview.url"
+                            [alt]="preview.alt"
+                            [attr.width]="preview.width ?? null"
+                            [attr.height]="preview.height ?? null"
+                            decoding="async"
+                            class="h-full w-full rounded-[20px] object-cover object-center"
+                          />
+                        </button>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="absolute top-3 right-3 z-10">
+                    <app-favorite-button [slug]="item().slug" [nome]="item().nome" />
+                  </div>
+
+                  @if (hasGallery()) {
+                    <button
+                      type="button"
+                      (click)="openLightbox(0)"
+                      [attr.aria-label]="
+                        'Ver todas as ' + galleryImages().length + ' fotos de ' + item().nome
+                      "
+                      class="terraco-m3-tonal-btn absolute right-3 bottom-3 z-10 inline-flex min-h-[40px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 text-[13px] font-medium text-ink shadow-chip backdrop-blur-xs hover:border-border-strong hover:bg-elevated"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        class="h-3.5 w-3.5"
+                      >
+                        <rect x="3" y="3" width="18" height="18" rx="3" />
+                        <circle cx="9" cy="9" r="1.5" />
+                        <path d="m21 15-4.5-4.5L7 20" />
+                      </svg>
+                      <span class="tabular-nums">{{ galleryImages().length }} fotos</span>
+                    </button>
+                  }
+                </div>
+              }
+
+              <div
+                [class]="
+                  heroRentability()
+                    ? 'hidden lg:grid lg:grid-cols-12 lg:gap-3'
+                    : 'grid gap-3 lg:grid-cols-12'
+                "
+              >
                 <div
                   [class.terraco-skeleton]="!heroImg.loaded()"
                   [class]="
                     heroSecondaryImages().length > 0
-                      ? 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-9 lg:rounded-[24px]'
+                      ? heroRentability()
+                        ? 'group relative aspect-[4/3] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface lg:col-span-8 lg:aspect-auto lg:h-full lg:min-h-[380px] lg:rounded-[24px]'
+                        : 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-9 lg:rounded-[24px]'
                       : 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-12 lg:rounded-[24px]'
                   "
                 >
@@ -229,13 +353,23 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                 </div>
 
                 @if (heroSecondaryImages().length > 0) {
-                  <div class="hidden lg:col-span-3 lg:flex lg:flex-col lg:gap-3">
+                  <div
+                    [class]="
+                      heroRentability()
+                        ? 'hidden lg:col-span-4 lg:flex lg:flex-col lg:gap-3'
+                        : 'hidden lg:col-span-3 lg:flex lg:flex-col lg:gap-3'
+                    "
+                  >
                     @for (preview of heroSecondaryImages(); track preview.url) {
                       <button
                         type="button"
                         (click)="openLightboxForMedia(preview)"
                         [attr.aria-label]="'Ampliar foto: ' + preview.alt"
-                        class="group relative flex-1 overflow-hidden rounded-[18px] bg-surface cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+                        [class]="
+                          heroRentability()
+                            ? 'group relative aspect-[4/3] w-full flex-1 overflow-hidden rounded-[18px] bg-surface cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100'
+                            : 'group relative flex-1 overflow-hidden rounded-[18px] bg-surface cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100'
+                        "
                       >
                         <img
                           [src]="preview.url"
@@ -253,10 +387,22 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
             </div>
 
             <!-- Painel editorial e CTA único em Terracota -->
-            <div class="flex min-w-0 flex-col gap-2.5 sm:gap-4 lg:col-span-5">
-              <div class="space-y-1.5">
-                <div class="flex flex-wrap items-center gap-2">
-                  <p class="text-[13px] font-normal text-ink-muted sm:text-[14px]">
+            <div
+              [class]="
+                heroRentability()
+                  ? 'flex min-w-0 flex-col gap-2 sm:gap-4 lg:col-span-5'
+                  : 'flex min-w-0 flex-col gap-2.5 sm:gap-4 lg:col-span-5'
+              "
+            >
+              <div [class]="heroRentability() ? 'space-y-0.5 sm:space-y-1.5' : 'space-y-1.5'">
+                <div
+                  [class]="
+                    heroRentability()
+                      ? 'flex flex-wrap items-center gap-x-1.5 gap-y-1 sm:gap-2'
+                      : 'flex flex-wrap items-center gap-2'
+                  "
+                >
+                  <p class="text-[12px] font-normal text-ink-muted sm:text-[14px]">
                     @if (bairroGuideSlug(); as guideSlug) {
                       <a
                         [routerLink]="['/bairros', guideSlug]"
@@ -270,14 +416,14 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   </p>
                   @if (item().badge) {
                     <span
-                      class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#1F6F50]"
+                      class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2 py-0.5 text-[11px] font-medium leading-[1.2] text-[#1F6F50] sm:px-2.5 sm:text-[12px] sm:leading-[1.3]"
                     >
                       {{ item().badge }}
                     </span>
                   }
                   @if (item().secondaryBadge) {
                     <span
-                      class="inline-flex items-center rounded-pill bg-[#FDECE5] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#AD3E14]"
+                      class="inline-flex items-center rounded-pill bg-[#FDECE5] px-2 py-0.5 text-[11px] font-medium leading-[1.2] text-[#AD3E14] sm:px-2.5 sm:text-[12px] sm:leading-[1.3]"
                     >
                       {{ item().secondaryBadge }}
                     </span>
@@ -289,12 +435,16 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   appViewTransition="launch-title"
                   [vtSlug]="item().slug"
                   [vtActive]="true"
-                  class="font-display text-[clamp(1.75rem,3.4vw,2.625rem)] font-medium not-italic leading-[1.08] tracking-[-0.025em] text-ink"
+                  [class]="
+                    heroRentability()
+                      ? 'font-display text-[clamp(1.5rem,3.4vw,2.625rem)] font-medium not-italic leading-[1.06] tracking-[-0.025em] text-ink sm:leading-[1.08]'
+                      : 'font-display text-[clamp(1.75rem,3.4vw,2.625rem)] font-medium not-italic leading-[1.08] tracking-[-0.025em] text-ink'
+                  "
                 >
                   {{ item().nome }}
                 </h1>
 
-                <p class="text-[13px] font-normal text-ink-muted sm:text-[14px]">
+                <p class="text-[12px] font-normal leading-[1.25] text-ink-muted sm:text-[14px]">
                   {{ item().endereco }}
                 </p>
               </div>
@@ -331,6 +481,73 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                 }
               </dl>
 
+              @if (heroRentability(); as rentability) {
+                <div
+                  class="flex flex-col gap-1.5 rounded-[14px] bg-surface p-2.5 sm:gap-2.5 sm:rounded-[16px] sm:p-4"
+                  aria-labelledby="yield-heading"
+                  data-testid="hero-rentability-card"
+                >
+                  <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+                    <h2
+                      id="yield-heading"
+                      class="text-[12px] font-normal leading-[1.2] text-ink-muted sm:text-[13px]"
+                    >
+                      Rentabilidade estimada
+                    </h2>
+                    <span
+                      class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2 py-0.5 text-[11px] font-medium leading-[1.2] text-brand tabular-nums sm:px-2.5 sm:text-[12px] sm:leading-[1.3]"
+                    >
+                      {{ rentability.yieldLabel }}
+                    </span>
+                  </div>
+
+                  <dl
+                    class="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-border-subtle pt-1.5 sm:gap-x-4 sm:gap-y-2 sm:pt-2.5"
+                  >
+                    <div class="flex flex-col gap-0.5">
+                      <dt
+                        class="text-[11px] font-normal leading-[1.2] text-ink-muted sm:text-[12px] sm:leading-[1.35]"
+                      >
+                        {{ rentability.baseLabel }}
+                      </dt>
+                      <dd
+                        class="text-[12px] font-medium leading-[1.2] text-ink tabular-nums sm:text-[14px] sm:leading-[1.35]"
+                      >
+                        {{ rentability.baseMonthly }}
+                      </dd>
+                    </div>
+
+                    @if (rentability.parkingMonthly && rentability.parkingLabel) {
+                      <div class="flex flex-col gap-0.5">
+                        <dt
+                          class="text-[11px] font-normal leading-[1.2] text-ink-muted sm:text-[12px] sm:leading-[1.35]"
+                        >
+                          {{ rentability.parkingLabel }}
+                        </dt>
+                        <dd
+                          class="text-[12px] font-medium leading-[1.2] text-ink tabular-nums sm:text-[14px] sm:leading-[1.35]"
+                        >
+                          {{ rentability.parkingMonthly }}
+                        </dd>
+                      </div>
+                    }
+                  </dl>
+
+                  <div class="flex flex-col gap-0.5">
+                    <p
+                      class="text-[10px] font-normal leading-[1.2] text-ink-muted tabular-nums sm:text-[12px] sm:leading-[1.4]"
+                    >
+                      Sobre o valor a partir de {{ rentability.referencePrice }}, bruto
+                    </p>
+                    <p
+                      class="text-[10px] font-normal leading-[1.2] text-ink-muted text-pretty sm:text-[12px] sm:leading-[1.4]"
+                    >
+                      {{ rentability.disclaimer }}
+                    </p>
+                  </div>
+                </div>
+              }
+
               @if (expiredTableInfo(); as expired) {
                 <app-expired-table-notice
                   [expired]="expired"
@@ -350,7 +567,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   data-testid="hero-whatsapp-cta"
                   appM3Button
                   variant="primary"
-                  class="flex min-h-[46px] w-full items-center justify-center px-6 py-2.5 text-center text-[14px] leading-[1.35] sm:min-h-[48px]"
+                  class="flex min-h-[44px] w-full items-center justify-center px-4 py-2 text-center text-[13px] leading-[1.25] sm:min-h-[48px] sm:px-6 sm:py-2.5 sm:text-[14px] sm:leading-[1.35]"
                 >
                   Receber plantas e condições no WhatsApp
                 </a>
@@ -1153,6 +1370,37 @@ export class PrimeViewLandingComponent {
     }
 
     return metrics;
+  });
+
+  readonly heroRentability = computed<HeroRentabilitySummary | null>(() => {
+    const current = this.item();
+    if (this.expiredTableInfo() !== null) {
+      return null;
+    }
+    const price = current.precoAPartirDe;
+    const options = current.potencialLocacao?.longaDuracao;
+    if (typeof price !== 'number' || price <= 0 || !options?.length) {
+      return null;
+    }
+
+    const baseOption = options[0];
+    const parkingOption = options.find((opt) => /carro/i.test(opt.configuracao));
+    const annualYieldPct = (baseOption.anualBruto / price) * 100;
+
+    return {
+      yieldLabel: `≈${YIELD_PCT_FORMATTER.format(annualYieldPct)}% ao ano bruto`,
+      baseLabel: 'Locação tradicional, studio base',
+      baseMonthly: `${formatCurrencyBRL(baseOption.mensalBruto)}/mês`,
+      ...(parkingOption
+        ? {
+            parkingLabel: 'Com vaga de carro',
+            parkingMonthly: `${formatCurrencyBRL(parkingOption.mensalBruto)}/mês`,
+          }
+        : {}),
+      referencePrice: formatCurrencyBRL(price),
+      disclaimer:
+        'Estimativa do estudo de novembro de 2026, sem garantia de rentabilidade e antes de condomínio, IPTU, vacância e impostos.',
+    };
   });
 
   readonly pilaresList = computed<readonly LaunchPilarGroup[]>(() => {

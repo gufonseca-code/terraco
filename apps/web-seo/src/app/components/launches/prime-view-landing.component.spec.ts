@@ -398,6 +398,36 @@ describe('PrimeViewLandingComponent', () => {
     expect(startingPriceMetric?.value).toMatch(/R\$\s*312\.000/);
   });
 
+  it('renders the hero rentability card and mobile snap gallery for Brumadinho 165', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    const root: HTMLElement = fixture.nativeElement;
+    const card = root.querySelector('[data-testid="hero-rentability-card"]');
+    expect(card).not.toBeNull();
+    const cardText = card?.textContent ?? '';
+    expect(cardText).toContain('Rentabilidade estimada');
+    expect(cardText).toContain('≈8,5% ao ano bruto');
+    expect(cardText).toContain('Locação tradicional, studio base');
+    expect(cardText).toContain('2.200/mês');
+    expect(cardText).toContain('Com vaga de carro');
+    expect(cardText).toContain('2.500/mês');
+    expect(cardText).toContain('312.000, bruto');
+    expect(cardText).toContain('sem garantia de rentabilidade');
+
+    const mobileGallery = root.querySelector('[data-testid="hero-mobile-gallery"]');
+    expect(mobileGallery).not.toBeNull();
+    expect(mobileGallery?.querySelectorAll('img').length).toBe(3);
+
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    expect(root.querySelector('[data-testid="hero-rentability-card"]')).toBeNull();
+    expect(root.querySelector('[data-testid="hero-mobile-gallery"]')).toBeNull();
+  });
+
   it('renders the main hero CTA as a WhatsApp link across all launches', async () => {
     for (const launch of LANCAMENTOS) {
       fixture.componentRef.setInput('item', launch);
