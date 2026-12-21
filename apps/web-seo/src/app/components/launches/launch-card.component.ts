@@ -101,7 +101,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
             }
             @if (item.secondaryBadge) {
               <span
-                class="inline-flex items-center rounded-pill bg-[#FDECE5] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#AD3E14]"
+                class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-ink"
               >
                 {{ item.secondaryBadge }}
               </span>
