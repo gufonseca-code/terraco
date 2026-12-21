@@ -423,7 +423,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   }
                   @if (item().secondaryBadge) {
                     <span
-                      class="inline-flex items-center rounded-pill bg-[#FDECE5] px-2 py-0.5 text-[11px] font-medium leading-[1.2] text-[#AD3E14] sm:px-2.5 sm:text-[12px] sm:leading-[1.3]"
+                      class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2 py-0.5 text-[11px] font-medium leading-[1.2] text-ink sm:px-2.5 sm:text-[12px] sm:leading-[1.3]"
                     >
                       {{ item().secondaryBadge }}
                     </span>
@@ -490,12 +490,12 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
                     <h2
                       id="yield-heading"
-                      class="text-[12px] font-normal leading-[1.2] text-ink-muted sm:text-[13px]"
+                      class="text-[13px] font-medium leading-[1.3] text-ink sm:text-[14px]"
                     >
                       Rentabilidade estimada
                     </h2>
                     <span
-                      class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2 py-0.5 text-[11px] font-medium leading-[1.2] text-brand tabular-nums sm:px-2.5 sm:text-[12px] sm:leading-[1.3]"
+                      class="inline-flex items-center rounded-pill border border-brand/20 bg-success-bg px-2 py-0.5 text-[11px] font-medium leading-[1.2] text-brand tabular-nums sm:px-2.5 sm:text-[12px] sm:leading-[1.3]"
                     >
                       {{ rentability.yieldLabel }}
                     </span>
@@ -533,7 +533,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                     }
                   </dl>
 
-                  <div class="flex flex-col gap-0.5">
+                  <div class="flex flex-col gap-0.5 border-t border-border-subtle pt-1.5 sm:pt-2">
                     <p
                       class="text-[10px] font-normal leading-[1.2] text-ink-muted tabular-nums sm:text-[12px] sm:leading-[1.4]"
                     >
@@ -582,7 +582,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
         <nav
           #sectionNav
           aria-label="Seções do empreendimento"
-          class="terraco-reflow-bar justify-center gap-1.5 rounded-2xl border border-border-subtle bg-elevated/95 p-2 shadow-chip backdrop-blur-md md:justify-start md:rounded-pill md:p-1.5"
+          class="terraco-reflow-bar justify-center gap-1.5 rounded-2xl border border-border-subtle bg-elevated/95 p-2 shadow-chip backdrop-blur-md md:w-fit md:max-w-full md:justify-start md:rounded-pill md:p-1.5"
         >
           <a
             #sectionNavLink
