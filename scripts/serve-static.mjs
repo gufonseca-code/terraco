@@ -87,7 +87,48 @@ function matchHeaderPattern(pattern, requestPath) {
   return requestPath === pattern;
 }
 
-async function resolveStaticFile(pathname) {
+const BASE_ORIGIN = 'http://localhost';
+
+export function isSafeRedirectLocation(location) {
+  if (typeof location !== 'string' || !/^\/(?![/\\])/.test(location) || /[\r\n]/.test(location)) {
+    return false;
+  }
+
+  try {
+    return new URL(location, BASE_ORIGIN).origin === BASE_ORIGIN;
+  } catch {
+    return false;
+  }
+}
+
+export function parseRequestTarget(rawUrl) {
+  const input = rawUrl || '/';
+
+  // Collapse slash-only path prefixes (e.g. "//", "///", "//?a=1") to "/" so they serve index.html
+  // without redirecting or throwing on protocol-relative empty host URLs.
+  const normalizedInput = /^\/+(?:[?#]|$)/.test(input) ? input.replace(/^\/+/, '/') : input;
+
+  // Reject non-origin-form targets and protocol-relative / backslash-prefixed paths.
+  if (!normalizedInput.startsWith('/') || /^\/[/\\]/.test(normalizedInput)) {
+    return null;
+  }
+
+  let url;
+  try {
+    url = new URL(normalizedInput, BASE_ORIGIN);
+  } catch {
+    return null;
+  }
+
+  if (url.origin !== BASE_ORIGIN) {
+    return null;
+  }
+
+  const pathname = url.pathname.replace(/^\/+/, '/');
+  return { pathname, search: url.search };
+}
+
+async function resolveStaticFile(pathname, distDir = DIST_BROWSER_DIR) {
   const decoded = decodeURIComponent(pathname);
   const safePath = path.posix.normalize(decoded);
   if (safePath.includes('..')) {
@@ -95,7 +136,7 @@ async function resolveStaticFile(pathname) {
   }
 
   const relative = safePath.replace(/^\/+/, '');
-  const exactPath = path.join(DIST_BROWSER_DIR, relative);
+  const exactPath = path.join(distDir, relative);
 
   if (existsSync(exactPath)) {
     const s = await stat(exactPath);
@@ -113,32 +154,43 @@ async function resolveStaticFile(pathname) {
   return null;
 }
 
-async function main() {
-  if (!existsSync(DIST_BROWSER_DIR)) {
-    throw new Error(
-      `Browser build directory not found at ${DIST_BROWSER_DIR}. Run "npm run build" first.`,
-    );
+export async function createStaticServer({ distDir = DIST_BROWSER_DIR } = {}) {
+  if (!existsSync(distDir)) {
+    throw new Error(`Browser build directory not found at ${distDir}. Run "npm run build" first.`);
   }
 
-  const headersFile = path.join(DIST_BROWSER_DIR, '_headers');
+  const headersFile = path.join(distDir, '_headers');
   const headerRules = existsSync(headersFile)
     ? parseHeadersFile(await readFile(headersFile, 'utf8'))
     : [];
 
-  const server = http.createServer(async (req, res) => {
+  return http.createServer(async (req, res) => {
     try {
-      const url = new URL(req.url || '/', 'http://localhost');
-      const pathname = url.pathname;
+      const parsed = parseRequestTarget(req.url);
+      if (!parsed) {
+        res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Bad Request');
+        return;
+      }
+
+      const { pathname, search } = parsed;
 
       if (pathname.length > 1 && pathname.endsWith('/')) {
-        res.writeHead(301, { Location: `${pathname.slice(0, -1)}${url.search}` });
+        const targetPath = pathname.replace(/\/+$/, '') || '/';
+        const location = `${targetPath}${search}`;
+        if (!isSafeRedirectLocation(location)) {
+          res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('Bad Request');
+          return;
+        }
+        res.writeHead(301, { Location: location });
         res.end();
         return;
       }
 
-      const resolved = await resolveStaticFile(pathname);
+      const resolved = await resolveStaticFile(pathname, distDir);
       const isNotFound = resolved === null;
-      const targetFile = isNotFound ? path.join(DIST_BROWSER_DIR, '404.html') : resolved.filePath;
+      const targetFile = isNotFound ? path.join(distDir, '404.html') : resolved.filePath;
       const headerMatchPath = isNotFound ? '/404.html' : pathname;
 
       if (!existsSync(targetFile)) {
@@ -171,14 +223,22 @@ async function main() {
       res.end(error instanceof Error ? error.message : 'Internal Server Error');
     }
   });
+}
 
+async function main() {
+  const server = await createStaticServer();
   const port = resolvePort();
   server.listen(port, () => {
     console.log(`Static preview server listening on http://localhost:${port}`);
   });
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
+const isDirectExecution =
+  process.argv[1] !== undefined && path.resolve(process.argv[1]) === __filename;
+
+if (isDirectExecution) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
+}
