@@ -192,7 +192,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
           <div
             [class]="
               heroRentability()
-                ? 'terraco-reveal-delay grid gap-4 sm:gap-7 lg:grid-cols-12 lg:items-start lg:gap-10 xl:gap-12'
+                ? 'terraco-reveal-delay grid gap-2 sm:gap-7 lg:grid-cols-12 lg:items-start lg:gap-10 xl:gap-12'
                 : 'terraco-reveal-delay grid gap-2.5 sm:gap-7 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-12'
             "
           >
@@ -206,7 +206,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   >
                     <div
                       [class.terraco-skeleton]="!heroMobileImg.loaded()"
-                      class="relative aspect-[4/3] w-[84%] shrink-0 snap-start overflow-hidden rounded-[20px] bg-surface"
+                      class="relative h-[142px] w-[84%] shrink-0 snap-start overflow-hidden rounded-[20px] bg-surface sm:h-auto sm:aspect-[4/3]"
                     >
                       <button
                         type="button"
@@ -230,7 +230,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
 
                     @for (preview of heroSecondaryImages(); track preview.url) {
                       <div
-                        class="relative aspect-[4/3] w-[84%] shrink-0 snap-start overflow-hidden rounded-[20px] bg-surface"
+                        class="relative h-[142px] w-[84%] shrink-0 snap-start overflow-hidden rounded-[20px] bg-surface sm:h-auto sm:aspect-[4/3]"
                       >
                         <button
                           type="button"
@@ -387,10 +387,22 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
             </div>
 
             <!-- Painel editorial e CTA único em Terracota -->
-            <div class="flex min-w-0 flex-col gap-2.5 sm:gap-4 lg:col-span-5">
-              <div class="space-y-1.5">
-                <div class="flex flex-wrap items-center gap-2">
-                  <p class="text-[13px] font-normal text-ink-muted sm:text-[14px]">
+            <div
+              [class]="
+                heroRentability()
+                  ? 'flex min-w-0 flex-col gap-2 sm:gap-4 lg:col-span-5'
+                  : 'flex min-w-0 flex-col gap-2.5 sm:gap-4 lg:col-span-5'
+              "
+            >
+              <div [class]="heroRentability() ? 'space-y-0.5 sm:space-y-1.5' : 'space-y-1.5'">
+                <div
+                  [class]="
+                    heroRentability()
+                      ? 'flex flex-wrap items-center gap-x-1.5 gap-y-1 sm:gap-2'
+                      : 'flex flex-wrap items-center gap-2'
+                  "
+                >
+                  <p class="text-[12px] font-normal text-ink-muted sm:text-[14px]">
                     @if (bairroGuideSlug(); as guideSlug) {
                       <a
                         [routerLink]="['/bairros', guideSlug]"
@@ -404,14 +416,14 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   </p>
                   @if (item().badge) {
                     <span
-                      class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#1F6F50]"
+                      class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2 py-0.5 text-[11px] font-medium leading-[1.2] text-[#1F6F50] sm:px-2.5 sm:text-[12px] sm:leading-[1.3]"
                     >
                       {{ item().badge }}
                     </span>
                   }
                   @if (item().secondaryBadge) {
                     <span
-                      class="inline-flex items-center rounded-pill bg-[#FDECE5] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#AD3E14]"
+                      class="inline-flex items-center rounded-pill bg-[#FDECE5] px-2 py-0.5 text-[11px] font-medium leading-[1.2] text-[#AD3E14] sm:px-2.5 sm:text-[12px] sm:leading-[1.3]"
                     >
                       {{ item().secondaryBadge }}
                     </span>
@@ -423,12 +435,16 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   appViewTransition="launch-title"
                   [vtSlug]="item().slug"
                   [vtActive]="true"
-                  class="font-display text-[clamp(1.75rem,3.4vw,2.625rem)] font-medium not-italic leading-[1.08] tracking-[-0.025em] text-ink"
+                  [class]="
+                    heroRentability()
+                      ? 'font-display text-[clamp(1.5rem,3.4vw,2.625rem)] font-medium not-italic leading-[1.06] tracking-[-0.025em] text-ink sm:leading-[1.08]'
+                      : 'font-display text-[clamp(1.75rem,3.4vw,2.625rem)] font-medium not-italic leading-[1.08] tracking-[-0.025em] text-ink'
+                  "
                 >
                   {{ item().nome }}
                 </h1>
 
-                <p class="text-[13px] font-normal text-ink-muted sm:text-[14px]">
+                <p class="text-[12px] font-normal leading-[1.25] text-ink-muted sm:text-[14px]">
                   {{ item().endereco }}
                 </p>
               </div>
@@ -467,37 +483,50 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
 
               @if (heroRentability(); as rentability) {
                 <div
-                  class="flex flex-col gap-2.5 rounded-[16px] bg-surface p-4"
+                  class="flex flex-col gap-1.5 rounded-[14px] bg-surface p-2.5 sm:gap-2.5 sm:rounded-[16px] sm:p-4"
                   aria-labelledby="yield-heading"
                   data-testid="hero-rentability-card"
                 >
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 id="yield-heading" class="text-[13px] font-normal text-ink-muted">
+                  <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+                    <h2
+                      id="yield-heading"
+                      class="text-[12px] font-normal leading-[1.2] text-ink-muted sm:text-[13px]"
+                    >
                       Rentabilidade estimada
                     </h2>
                     <span
-                      class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-brand tabular-nums"
+                      class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2 py-0.5 text-[11px] font-medium leading-[1.2] text-brand tabular-nums sm:px-2.5 sm:text-[12px] sm:leading-[1.3]"
                     >
                       {{ rentability.yieldLabel }}
                     </span>
                   </div>
 
-                  <dl class="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border-subtle pt-2.5">
+                  <dl
+                    class="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-border-subtle pt-1.5 sm:gap-x-4 sm:gap-y-2 sm:pt-2.5"
+                  >
                     <div class="flex flex-col gap-0.5">
-                      <dt class="text-[12px] font-normal leading-[1.35] text-ink-muted">
+                      <dt
+                        class="text-[11px] font-normal leading-[1.2] text-ink-muted sm:text-[12px] sm:leading-[1.35]"
+                      >
                         {{ rentability.baseLabel }}
                       </dt>
-                      <dd class="text-[14px] font-medium leading-[1.35] text-ink tabular-nums">
+                      <dd
+                        class="text-[12px] font-medium leading-[1.2] text-ink tabular-nums sm:text-[14px] sm:leading-[1.35]"
+                      >
                         {{ rentability.baseMonthly }}
                       </dd>
                     </div>
 
                     @if (rentability.parkingMonthly && rentability.parkingLabel) {
                       <div class="flex flex-col gap-0.5">
-                        <dt class="text-[12px] font-normal leading-[1.35] text-ink-muted">
+                        <dt
+                          class="text-[11px] font-normal leading-[1.2] text-ink-muted sm:text-[12px] sm:leading-[1.35]"
+                        >
                           {{ rentability.parkingLabel }}
                         </dt>
-                        <dd class="text-[14px] font-medium leading-[1.35] text-ink tabular-nums">
+                        <dd
+                          class="text-[12px] font-medium leading-[1.2] text-ink tabular-nums sm:text-[14px] sm:leading-[1.35]"
+                        >
                           {{ rentability.parkingMonthly }}
                         </dd>
                       </div>
@@ -505,10 +534,14 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   </dl>
 
                   <div class="flex flex-col gap-0.5">
-                    <p class="text-[12px] font-normal leading-[1.4] text-ink-muted tabular-nums">
+                    <p
+                      class="text-[10px] font-normal leading-[1.2] text-ink-muted tabular-nums sm:text-[12px] sm:leading-[1.4]"
+                    >
                       Sobre o valor a partir de {{ rentability.referencePrice }}, bruto
                     </p>
-                    <p class="text-[12px] font-normal leading-[1.4] text-ink-muted text-pretty">
+                    <p
+                      class="text-[10px] font-normal leading-[1.2] text-ink-muted text-pretty sm:text-[12px] sm:leading-[1.4]"
+                    >
                       {{ rentability.disclaimer }}
                     </p>
                   </div>
@@ -534,7 +567,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   data-testid="hero-whatsapp-cta"
                   appM3Button
                   variant="primary"
-                  class="flex min-h-[46px] w-full items-center justify-center px-6 py-2.5 text-center text-[14px] leading-[1.35] sm:min-h-[48px]"
+                  class="flex min-h-[44px] w-full items-center justify-center px-4 py-2 text-center text-[13px] leading-[1.25] sm:min-h-[48px] sm:px-6 sm:py-2.5 sm:text-[14px] sm:leading-[1.35]"
                 >
                   Receber plantas e condições no WhatsApp
                 </a>
