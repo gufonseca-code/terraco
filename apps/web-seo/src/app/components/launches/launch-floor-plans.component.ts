@@ -47,6 +47,16 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
   },
 ];
 
+export function shouldDisplayPlanAreaBadge(
+  plan: Pick<LaunchFloorPlan, 'titulo' | 'metragem'>,
+): boolean {
+  const area = plan.metragem.trim();
+  if (!area) {
+    return false;
+  }
+  return !plan.titulo.includes(area);
+}
+
 @Component({
   selector: 'app-launch-floor-plans',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -160,111 +170,102 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
         }
 
         <div class="mt-6 grid gap-5 lg:grid-cols-12 lg:items-start lg:gap-6">
-          <!-- Mobile (< md): Cluster de chips com quebra responsiva -->
-          <div role="group" aria-label="Selecionar planta" class="terraco-reflow-chips md:hidden">
-            @for (plan of filteredPlans(); track plan.id) {
-              @let isSelected = activePlan()?.id === plan.id;
-              <button
-                type="button"
-                appM3Chip
-                tone="canvas"
-                [active]="isSelected"
-                (click)="selectPlan(plan.id)"
-                [attr.aria-pressed]="isSelected"
-                class="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1.5 text-left text-[13px] sm:min-h-[40px]"
-              >
-                <span class="terraco-wrap-text">{{ plan.titulo }}</span>
-                <span
+          <!-- Unified responsive listbox: single-column mobile, 2-column tablet, scrollable sidebar desktop -->
+          @for (activeCategory of listboxCategoryKey(); track activeCategory.key) {
+            <div
+              ngListbox
+              [value]="activePlanSelection()"
+              (valueChange)="onPlanSelectionChange($event)"
+              orientation="vertical"
+              [multi]="false"
+              selectionMode="follow"
+              [class]="
+                shouldBoundMobileList()
+                  ? 'block min-w-0 max-h-[320px] space-y-1.5 overflow-y-auto rounded-[20px] bg-canvas p-2 md:grid md:max-h-none md:grid-cols-2 md:gap-1.5 md:space-y-0 md:overflow-visible lg:col-span-5 lg:block lg:max-h-[560px] lg:space-y-1.5 lg:overflow-y-auto'
+                  : 'block min-w-0 space-y-1.5 rounded-[20px] bg-canvas p-2 md:grid md:grid-cols-2 md:gap-1.5 md:space-y-0 lg:col-span-5 lg:block lg:max-h-[560px] lg:space-y-1.5 lg:overflow-y-auto'
+              "
+              aria-label="Lista de plantas"
+            >
+              @for (plan of filteredPlans(); track plan.id) {
+                @let isSelected = activePlan()?.id === plan.id;
+                <div
+                  ngOption
+                  [value]="plan.id"
+                  [label]="plan.titulo"
                   [class]="
                     isSelected
-                      ? 'text-[12px] text-[#FAF8F4]/75 tabular-nums'
-                      : 'text-[12px] text-ink-muted tabular-nums'
+                      ? 'm3e-plan-item group flex min-h-[44px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 border border-transparent bg-[#F3EFE6] p-3.5 text-left text-[#1C1B19]'
+                      : 'm3e-plan-item group flex min-h-[44px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 border border-transparent bg-transparent p-3.5 text-left text-[#1C1B19] hover:bg-[#F3EFE6]/55'
                   "
                 >
-                  {{ plan.metragem }}
-                </span>
-              </button>
-            }
-          </div>
-
-          <!-- Desktop/Tablet (>= md): Lista editorial leve com item ativo em tonal #F3EFE6 -->
-          <div
-            ngListbox
-            [value]="activePlanSelection()"
-            (valueChange)="onPlanSelectionChange($event)"
-            orientation="vertical"
-            [multi]="false"
-            selectionMode="follow"
-            class="hidden rounded-[20px] bg-canvas p-2 md:grid md:grid-cols-2 md:gap-1.5 lg:col-span-5 lg:block lg:max-h-[560px] lg:space-y-1.5 lg:overflow-y-auto"
-            aria-label="Lista de plantas"
-          >
-            @for (plan of filteredPlans(); track plan.id) {
-              @let isSelected = activePlan()?.id === plan.id;
-              <div
-                ngOption
-                [value]="plan.id"
-                [label]="plan.titulo"
-                [class]="
-                  isSelected
-                    ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-[#F3EFE6] p-3.5 text-left text-[#1C1B19]'
-                    : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-transparent p-3.5 text-left text-[#1C1B19] hover:bg-[#F3EFE6]/55'
-                "
-              >
-                <div class="flex items-start justify-between gap-3">
-                  <div class="min-w-0">
-                    <p
-                      [class]="
-                        isSelected
-                          ? 'terraco-wrap-text text-[14px] font-semibold leading-snug text-[#1C1B19]'
-                          : 'terraco-wrap-text text-[14px] font-medium leading-snug text-[#1C1B19]'
-                      "
-                    >
-                      {{ plan.titulo }}
-                    </p>
-                    <p class="mt-0.5 text-[13px] font-normal text-ink-muted">
-                      {{ plan.quartos }} · {{ plan.banhos }}
-                    </p>
+                  <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                    <div class="min-w-0 flex-1">
+                      <p
+                        [class]="
+                          isSelected
+                            ? 'terraco-wrap-text text-[14px] font-semibold leading-snug text-[#1C1B19]'
+                            : 'terraco-wrap-text text-[14px] font-medium leading-snug text-[#1C1B19]'
+                        "
+                      >
+                        {{ plan.titulo }}
+                      </p>
+                      <p class="terraco-wrap-text mt-0.5 text-[13px] font-normal text-ink-muted">
+                        {{ plan.quartos }} · {{ plan.banhos }}
+                      </p>
+                    </div>
+                    @if (showAreaBadge(plan)) {
+                      <span
+                        data-testid="plan-option-area"
+                        [class]="
+                          isSelected
+                            ? 'shrink-0 text-[13px] font-semibold text-[#1C1B19] tabular-nums'
+                            : 'shrink-0 text-[13px] font-medium text-[#1C1B19] tabular-nums'
+                        "
+                      >
+                        {{ plan.metragem }}
+                      </span>
+                    }
                   </div>
-                  <span
-                    [class]="
-                      isSelected
-                        ? 'shrink-0 text-[13px] font-semibold text-[#1C1B19] tabular-nums'
-                        : 'shrink-0 text-[13px] font-medium text-[#1C1B19] tabular-nums'
-                    "
-                  >
-                    {{ plan.metragem }}
-                  </span>
-                </div>
 
-                <div
-                  class="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle/70 pt-2 text-[13px]"
-                >
-                  @if (plan.precoAPartirDe) {
-                    <span
-                      [class]="
-                        isSelected
-                          ? 'font-semibold text-[#1C1B19] tabular-nums'
-                          : 'font-medium text-[#1C1B19] tabular-nums'
-                      "
-                    >
-                      A partir de {{ formatPrice(plan.precoAPartirDe) }}
-                    </span>
-                  } @else {
-                    <span class="font-normal text-ink-muted"> Valor sob consulta </span>
-                  }
-                  @if (plan.unidades) {
-                    <span class="terraco-wrap-text text-ink-muted">
-                      {{ plan.unidades }}
-                    </span>
-                  }
+                  <div
+                    class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-border-subtle/70 pt-2 text-[13px]"
+                  >
+                    @if (plan.precoAPartirDe) {
+                      <span
+                        [class]="
+                          isSelected
+                            ? 'terraco-wrap-text font-semibold text-[#1C1B19] tabular-nums'
+                            : 'terraco-wrap-text font-medium text-[#1C1B19] tabular-nums'
+                        "
+                      >
+                        A partir de {{ formatPrice(plan.precoAPartirDe) }}
+                      </span>
+                    } @else {
+                      <span class="terraco-wrap-text font-normal text-ink-muted">
+                        Valor sob consulta
+                      </span>
+                    }
+                    @if (plan.unidades) {
+                      <span class="terraco-wrap-text text-ink-muted">
+                        {{ plan.unidades }}
+                      </span>
+                    } @else if (!plan.precoAPartirDe && plan.destaque) {
+                      <p
+                        data-testid="plan-option-highlight"
+                        class="line-clamp-1 min-w-0 basis-full text-[13px] font-normal text-ink-muted"
+                      >
+                        {{ plan.destaque }}
+                      </p>
+                    }
+                  </div>
                 </div>
-              </div>
-            }
-          </div>
+              }
+            </div>
+          }
 
           <!-- Active floor plan stage -->
           @if (activePlan(); as plan) {
-            <div class="rounded-md bg-canvas p-4 sm:p-6 lg:col-span-7">
+            <div class="min-w-0 rounded-md bg-canvas p-4 sm:p-6 lg:col-span-7">
               <div
                 data-testid="floor-plan-stage"
                 class="relative flex min-h-[300px] items-center justify-center overflow-hidden rounded-md bg-elevated p-3 sm:min-h-[380px] sm:p-5"
@@ -587,6 +588,9 @@ export class LaunchFloorPlansComponent {
     return allPlans.filter((plan) => plan.categoria === category);
   });
 
+  readonly shouldBoundMobileList = computed(() => this.filteredPlans().length > 5);
+  readonly listboxCategoryKey = computed(() => [{ key: this.selectedCategory() }]);
+
   readonly activePlan = computed<LaunchFloorPlan | null>(() => {
     const list = this.filteredPlans();
     if (list.length === 0) return null;
@@ -646,6 +650,10 @@ export class LaunchFloorPlansComponent {
 
   formatPrice(value: number): string {
     return formatPriceOrConsult(value);
+  }
+
+  showAreaBadge(plan: LaunchFloorPlan): boolean {
+    return shouldDisplayPlanAreaBadge(plan);
   }
 
   onPlanSelectionChange(values: readonly string[]): void {
