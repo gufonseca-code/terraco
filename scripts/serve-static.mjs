@@ -51,7 +51,7 @@ function resolvePort() {
   return Number(process.env['PORT']) || 4000;
 }
 
-function parseHeadersFile(content) {
+export function parseHeadersFile(content) {
   const rules = [];
   let current = null;
   for (const rawLine of content.split(/\r?\n/)) {
@@ -60,18 +60,66 @@ function parseHeadersFile(content) {
       continue;
     }
     if (/^\s+/.test(rawLine) && current) {
-      const colonIdx = trimmed.indexOf(':');
-      if (colonIdx > 0) {
-        const key = trimmed.slice(0, colonIdx).trim();
-        const value = trimmed.slice(colonIdx + 1).trim();
-        current.headers.push([key, value]);
+      if (trimmed.startsWith('!')) {
+        const key = trimmed.slice(1).trim();
+        if (key) {
+          current.directives.push({ type: 'detach', key });
+        }
+      } else {
+        const colonIdx = trimmed.indexOf(':');
+        if (colonIdx > 0) {
+          const key = trimmed.slice(0, colonIdx).trim();
+          const value = trimmed.slice(colonIdx + 1).trim();
+          current.directives.push({ type: 'add', key, value });
+        }
       }
     } else {
-      current = { pattern: trimmed, headers: [] };
+      current = { pattern: trimmed, directives: [] };
       rules.push(current);
     }
   }
   return rules;
+}
+
+function compareUtf8Bytes(a, b) {
+  return Buffer.compare(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
+}
+
+export function resolveHeadersForPath(headerRules, requestPath, defaultContentType) {
+  const matchingRules = headerRules
+    .filter((rule) => matchHeaderPattern(rule.pattern, requestPath))
+    .sort((a, b) => compareUtf8Bytes(a.pattern, b.pattern));
+
+  const applied = new Map();
+  let contentTypeDetached = false;
+
+  for (const rule of matchingRules) {
+    for (const directive of rule.directives) {
+      const normalizedKey = directive.key.toLowerCase();
+      if (directive.type === 'detach') {
+        applied.delete(normalizedKey);
+        if (normalizedKey === 'content-type') {
+          contentTypeDetached = true;
+        }
+      } else {
+        const existing = applied.get(normalizedKey);
+        if (existing) {
+          existing.value = `${existing.value}, ${directive.value}`;
+        } else {
+          applied.set(normalizedKey, { key: directive.key, value: directive.value });
+        }
+      }
+    }
+  }
+
+  const responseHeaders = {};
+  if (defaultContentType && !applied.has('content-type') && !contentTypeDetached) {
+    responseHeaders['Content-Type'] = defaultContentType;
+  }
+  for (const { key, value } of applied.values()) {
+    responseHeaders[key] = value;
+  }
+  return responseHeaders;
 }
 
 function matchHeaderPattern(pattern, requestPath) {
@@ -200,17 +248,12 @@ export async function createStaticServer({ distDir = DIST_BROWSER_DIR } = {}) {
       }
 
       const ext = path.extname(targetFile).toLowerCase();
-      const responseHeaders = {
-        'Content-Type': MIME_TYPES.get(ext) || 'application/octet-stream',
-      };
-
-      for (const rule of headerRules) {
-        if (matchHeaderPattern(rule.pattern, headerMatchPath)) {
-          for (const [key, value] of rule.headers) {
-            responseHeaders[key] = value;
-          }
-        }
-      }
+      const defaultContentType = MIME_TYPES.get(ext) || 'application/octet-stream';
+      const responseHeaders = resolveHeadersForPath(
+        headerRules,
+        headerMatchPath,
+        defaultContentType,
+      );
 
       res.writeHead(isNotFound ? 404 : 200, responseHeaders);
       if (req.method === 'HEAD') {
