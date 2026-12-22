@@ -29,6 +29,9 @@ test.describe('Mobile lightbox, zoom, swipe, and synced media', () => {
 
     const dialog = page.locator('dialog.terraco-lightbox-dialog[open]');
     await expect(dialog).toBeVisible();
+    await dialog.evaluate((el) =>
+      Promise.all(el.getAnimations().map((animation) => animation.finished)),
+    );
 
     const lightboxImg = dialog.locator('[data-testid="lightbox-image"]');
     await expect(lightboxImg).toBeVisible();

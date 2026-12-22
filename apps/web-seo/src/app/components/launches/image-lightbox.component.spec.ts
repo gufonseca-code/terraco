@@ -553,6 +553,126 @@ describe('ImageLightboxComponent', () => {
     expect(onClosed).toHaveBeenCalledTimes(1);
   });
 
+  it('dismisses when clicking header or footer bar whitespace, but ignores clicks on image, caption, toolbar, pan controls, and error card', async () => {
+    await fixture.whenStable();
+    const onClosed = vi.fn();
+    component.closed.subscribe(onClosed);
+
+    const dialog = fixture.nativeElement.querySelector(
+      'dialog.terraco-lightbox-dialog',
+    ) as HTMLDialogElement;
+    const headerBar = dialog.firstElementChild as HTMLElement;
+    const footerBar = dialog.lastElementChild as HTMLElement;
+    const img = dialog.querySelector('[data-testid="lightbox-image"]') as HTMLImageElement;
+    const caption = footerBar.querySelector('p') as HTMLParagraphElement;
+    const toolbar = dialog.querySelector('[data-testid="lightbox-toolbar"]') as HTMLElement;
+
+    expect(headerBar).not.toBeNull();
+    expect(footerBar).not.toBeNull();
+    expect(img).not.toBeNull();
+    expect(caption).not.toBeNull();
+    expect(toolbar).not.toBeNull();
+
+    // Non-dismissible targets: image, caption paragraph, toolbar padding
+    img.click();
+    caption.click();
+    toolbar.click();
+    await fixture.whenStable();
+    expect(onClosed).not.toHaveBeenCalled();
+
+    // Zoomed pan controls padding should also not dismiss
+    component.zoomIn();
+    await fixture.whenStable();
+    const panControls = dialog.querySelector(
+      '[data-testid="lightbox-pan-controls"]',
+    ) as HTMLElement;
+    expect(panControls).not.toBeNull();
+    panControls.click();
+    await fixture.whenStable();
+    expect(onClosed).not.toHaveBeenCalled();
+
+    // Error card should also not dismiss
+    img.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+    const errorCard = dialog.querySelector('[data-testid="lightbox-error"]') as HTMLElement;
+    expect(errorCard).not.toBeNull();
+    errorCard.click();
+    await fixture.whenStable();
+    expect(onClosed).not.toHaveBeenCalled();
+
+    // Clicking empty space in header bar dismisses
+    headerBar.click();
+    await fixture.whenStable();
+    expect(onClosed).toHaveBeenCalledTimes(1);
+
+    // Reopen and verify clicking empty space in footer bar also dismisses
+    fixture.componentRef.setInput('isOpen', false);
+    await fixture.whenStable();
+    fixture.componentRef.setInput('isOpen', true);
+    await fixture.whenStable();
+
+    footerBar.click();
+    await fixture.whenStable();
+    expect(onClosed).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores modified ArrowLeft and ArrowRight shortcuts (Alt, Ctrl, Meta, Shift) at 100% zoom and while zoomed', async () => {
+    await fixture.whenStable();
+    const modifiers: Partial<KeyboardEventInit>[] = [
+      { altKey: true },
+      { ctrlKey: true },
+      { metaKey: true },
+      { shiftKey: true },
+    ];
+
+    for (const modifier of modifiers) {
+      const rightEvent = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        cancelable: true,
+        ...modifier,
+      });
+      document.dispatchEvent(rightEvent);
+      expect(rightEvent.defaultPrevented).toBe(false);
+      expect(component.currentIndex()).toBe(0);
+
+      const leftEvent = new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        cancelable: true,
+        ...modifier,
+      });
+      document.dispatchEvent(leftEvent);
+      expect(leftEvent.defaultPrevented).toBe(false);
+      expect(component.currentIndex()).toBe(0);
+    }
+
+    // While zoomed, modified arrow keys should also pass through without panning
+    component.zoomIn();
+    component.zoomIn();
+    await fixture.whenStable();
+
+    for (const modifier of modifiers) {
+      const rightEvent = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        cancelable: true,
+        ...modifier,
+      });
+      document.dispatchEvent(rightEvent);
+      expect(rightEvent.defaultPrevented).toBe(false);
+      expect(component.panX()).toBe(0);
+      expect(component.panY()).toBe(0);
+    }
+  });
+
+  it('keeps inner lightbox markup mounted when closing so CSS exit transitions stay visible', async () => {
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-testid="lightbox-image"]')).not.toBeNull();
+
+    fixture.componentRef.setInput('isOpen', false);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="lightbox-image"]')).not.toBeNull();
+  });
+
   it('restores focus to the opening trigger on close and falls back to main landmark when trigger is disconnected', async () => {
     const main = document.createElement('main');
     main.id = 'main-content';
