@@ -208,15 +208,17 @@ test.describe('Main landmark IDs and layout focus management', () => {
     await expect(menuToggle).toBeVisible();
     await menuToggle.click();
 
-    const closeToggle = page.getByRole('button', {
-      name: 'Fechar menu de navegação',
-    });
+    const closeToggle = page
+      .getByTestId('site-navbar')
+      .getByRole('button', { name: 'Fechar menu de navegação' });
     const dialog = page.locator('#navbar-mobile-sheet');
+    const innerCloseBtn = dialog.getByRole('button', { name: 'Fechar menu de navegação' });
     const backdrop = page.getByTestId('navbar-mobile-backdrop');
 
     await expect(dialog).toBeVisible();
     await expect(backdrop).toBeVisible();
     await expect(closeToggle).toBeVisible();
+    await expect(innerCloseBtn).toBeVisible();
 
     // Dialog must be non-modal and toggle button must remain uncovered and clickable above backdrop
     const hitCheck = await page.evaluate(() => {
@@ -240,6 +242,9 @@ test.describe('Main landmark IDs and layout focus management', () => {
     const bairrosLink = dialog.getByRole('link', { name: 'Bairros' });
     const contatoLink = dialog.getByRole('link', { name: 'Contato' });
 
+    await expect(innerCloseBtn).toBeFocused();
+
+    await page.keyboard.press('Tab');
     await expect(inicioLink).toBeFocused();
 
     await page.keyboard.press('Tab');
@@ -251,14 +256,14 @@ test.describe('Main landmark IDs and layout focus management', () => {
     await page.keyboard.press('Tab');
     await expect(contatoLink).toBeFocused();
 
-    // Tab wraps to toggle button, then back to first link
+    // Tab wraps to toggle button, then back to inner close button
     await page.keyboard.press('Tab');
     await expect(closeToggle).toBeFocused();
 
     await page.keyboard.press('Tab');
-    await expect(inicioLink).toBeFocused();
+    await expect(innerCloseBtn).toBeFocused();
 
-    // Shift+Tab moves from first link to toggle button, then wraps to last link
+    // Shift+Tab moves from inner close button to toggle button, then wraps to last link
     await page.keyboard.press('Shift+Tab');
     await expect(closeToggle).toBeFocused();
 
@@ -270,6 +275,14 @@ test.describe('Main landmark IDs and layout focus management', () => {
     await expect(dialog).toBeHidden();
     await expect(backdrop).toBeHidden();
     await expect(page.getByRole('button', { name: 'Abrir menu de navegação' })).toBeFocused();
+
+    // Clicking the inner close button closes the drawer and restores focus to toggle button
+    await menuToggle.click();
+    await expect(dialog).toBeVisible();
+    await innerCloseBtn.click();
+    await expect(dialog).toBeHidden();
+    await expect(backdrop).toBeHidden();
+    await expect(menuToggle).toBeFocused();
 
     // Clicking the expanded toggle button closes the drawer
     await menuToggle.click();
@@ -285,7 +298,17 @@ test.describe('Main landmark IDs and layout focus management', () => {
     await expect(dialog).toBeHidden();
     await expect(menuToggle).toBeFocused();
 
-    // Navigating from the mobile sheet moves focus to main#main-content
+    // Crossing the 768px desktop breakpoint closes the drawer automatically
+    await menuToggle.click();
+    await expect(dialog).toBeVisible();
+    await page.setViewportSize({ width: 1024, height: 844 });
+    await expect(dialog).not.toHaveAttribute('open');
+    await expect(dialog).toBeHidden();
+    await expect(backdrop).toBeHidden();
+
+    // Resize back to mobile: drawer stays closed and navigating moves focus to main#main-content
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(dialog).toBeHidden();
     await menuToggle.click();
     await expect(dialog).toBeVisible();
     await lancamentosLink.click();
