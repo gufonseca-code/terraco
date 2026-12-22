@@ -219,7 +219,7 @@ describe('PrimeViewLandingComponent', () => {
     expect(root.querySelector('app-launch-simulator')).toBeNull();
   });
 
-  it('omits #condicoes, Condições nav chip, and simulator on Brumadinho 165', async () => {
+  it('renders inline Condições comerciais and Avisos legais on Brumadinho 165 above the closing WhatsApp band while keeping #simulador absent', async () => {
     const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
     fixture.componentRef.setInput('item', brumadinho);
     await fixture.whenStable();
@@ -227,10 +227,66 @@ describe('PrimeViewLandingComponent', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('a[data-section-id="condicoes"]')).toBeNull();
     expect(root.querySelector('#condicoes')).toBeNull();
-    expect(root.querySelector('#special-conditions-heading')).toBeNull();
     expect(root.querySelector('#benchmark-heading')).toBeNull();
     expect(root.querySelector('#simulador')).toBeNull();
     expect(root.querySelector('app-launch-simulator')).toBeNull();
+
+    const band = root.querySelector(
+      '[data-testid="launch-conditions-disclaimers"]',
+    ) as HTMLElement | null;
+    expect(band).not.toBeNull();
+    expect(band?.getAttribute('aria-label')).toBe('Condições e avisos');
+
+    const conditionsHeading = band?.querySelector('#special-conditions-heading');
+    expect(conditionsHeading?.textContent?.trim()).toBe('Condições comerciais');
+    const legalHeading = band?.querySelector('#legal-notices-heading');
+    expect(legalHeading?.textContent?.trim()).toBe('Avisos legais');
+
+    const lists = band?.querySelectorAll('ul') ?? [];
+    expect(lists.length).toBe(2);
+    expect(lists[0].querySelectorAll('li').length).toBe(brumadinho.condicoesEspeciais!.length);
+    expect(lists[1].querySelectorAll('li').length).toBe(brumadinho.avisosLegais!.length);
+
+    for (const condition of brumadinho.condicoesEspeciais!) {
+      expect(lists[0].textContent).toContain(condition);
+    }
+    for (const notice of brumadinho.avisosLegais!) {
+      expect(lists[1].textContent).toContain(notice);
+    }
+
+    const whatsappBand = root.querySelector('#launch-whatsapp-band-heading')!;
+    expect(
+      Boolean(band!.compareDocumentPosition(whatsappBand) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
+  });
+
+  it('renders only Condições comerciais on Upside Square and omits the band on launches without conditions or legal notices', async () => {
+    const upsideSquare = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
+    fixture.componentRef.setInput('item', upsideSquare);
+    await fixture.whenStable();
+
+    const root: HTMLElement = fixture.nativeElement;
+    const band = root.querySelector(
+      '[data-testid="launch-conditions-disclaimers"]',
+    ) as HTMLElement | null;
+    expect(band).not.toBeNull();
+    expect(band?.querySelector('#special-conditions-heading')?.textContent?.trim()).toBe(
+      'Condições comerciais',
+    );
+    expect(band?.querySelector('#legal-notices-heading')).toBeNull();
+    const conditionItems = band?.querySelectorAll('ul li') ?? [];
+    expect(conditionItems.length).toBe(upsideSquare.condicoesEspeciais!.length);
+    for (const condition of upsideSquare.condicoesEspeciais!) {
+      expect(band?.textContent).toContain(condition);
+    }
+
+    for (const slug of ['prime-view', 'horizon']) {
+      const launch = LANCAMENTOS.find((item) => item.slug === slug)!;
+      fixture.componentRef.setInput('item', launch);
+      await fixture.whenStable();
+
+      expect(root.querySelector('[data-testid="launch-conditions-disclaimers"]')).toBeNull();
+    }
   });
 
   it('keeps the original IntersectionObserver connected when deferred sections hydrate inside #plantas and updates activeSection', async () => {

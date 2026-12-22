@@ -252,6 +252,9 @@ describe('SeoService', () => {
     expect(getMetaContent('property', 'og:image:width')).toBe('1200');
     expect(getMetaContent('property', 'og:image:height')).toBe('800');
     expect(getMetaContent('property', 'og:image:alt')).toBe('Fachada do residencial');
+    expect(getMetaContent('name', 'description')).toMatch(
+      /Veja plantas, valores de referência e atendimento direto no WhatsApp\.$/,
+    );
     expect(getCanonicalHref()).toBe(`${SITE_URL}/lancamentos/${launch.slug}`);
     expect(presentJsonLdIds()).toEqual(['launch-jsonld']);
   });
