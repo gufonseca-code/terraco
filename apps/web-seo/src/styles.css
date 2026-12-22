@@ -1283,8 +1283,8 @@ blockquote {
 }
 
 ::view-transition-group(*) {
-  animation-duration: 200ms;
-  animation-timing-function: var(--ease-enter);
+  animation-duration: var(--duration-spring-default);
+  animation-timing-function: var(--ease-spring-default);
 }
 
 ::view-transition-image-pair(*) {
