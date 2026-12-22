@@ -1242,6 +1242,16 @@ blockquote {
     overflow-wrap: anywhere;
     min-width: 0;
   }
+
+  /* Ocultar scrollbar visual mantendo rolagem horizontal tátil em trilhas mobile */
+  .terraco-no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .terraco-no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* Transições suaves do Angular Router (View Transitions API) */

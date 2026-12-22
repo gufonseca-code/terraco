@@ -116,7 +116,7 @@ export interface JourneyDestination {
                   [routerLink]="dest.route"
                   [fragment]="dest.fragment"
                   [queryParams]="dest.queryParams"
-                  class="terraco-journey-card group flex flex-col justify-between gap-4 bg-elevated p-5 sm:p-6"
+                  [class]="cardClass()"
                 >
                   <div class="space-y-1.5">
                     <h3
@@ -165,9 +165,21 @@ export class NextJourneyComponent {
 
   readonly gridClass = computed(() => {
     const count = this.destinations().length;
+    if (count >= 3) {
+      return 'terraco-no-scrollbar -mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3';
+    }
     if (count === 2) {
       return 'mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2';
     }
-    return 'mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3';
+    return 'mt-6 grid grid-cols-1 gap-4';
+  });
+
+  readonly cardClass = computed(() => {
+    const base =
+      'terraco-journey-card group flex flex-col justify-between gap-4 bg-elevated p-5 sm:p-6';
+    if (this.destinations().length >= 3) {
+      return `${base} w-[82vw] max-w-[332px] shrink-0 snap-start sm:w-auto sm:max-w-none`;
+    }
+    return base;
   });
 }
