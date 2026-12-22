@@ -6,6 +6,7 @@
     "dev": "ng serve",
     "start": "node ../../scripts/serve-static.mjs",
     "build": "ng build && node scripts/generate-static-seo.mjs",
+    "verify:workers": "wrangler deploy --dry-run --config wrangler.jsonc && node ../../scripts/verify-workers-assets.mjs",
     "watch": "ng build --watch --configuration development",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write \"src/**/*.{ts,html,css}\"",
@@ -49,6 +50,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.75.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "4.176.2"
   }
 }

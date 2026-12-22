@@ -10,6 +10,7 @@
     "dev": "npm --prefix apps/web-seo run dev",
     "build": "npm --prefix apps/web-seo run build",
     "verify:prerender": "node scripts/verify-prerender-routes.mjs",
+    "verify:workers": "npm --prefix apps/web-seo run verify:workers",
     "start": "node scripts/serve-static.mjs",
     "lint": "eslint . && npm --prefix apps/web-seo run lint",
     "format": "prettier --write .",
