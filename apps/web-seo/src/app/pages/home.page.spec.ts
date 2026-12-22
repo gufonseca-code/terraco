@@ -239,4 +239,22 @@ describe('HomePageComponent anchor wrappers', () => {
       queryParams: { bairro: 'Estoril' },
     });
   });
+
+  it('consolidates the desktop hero lead card into a single stretched heading link and favorite button', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const heroCard = host.querySelector('app-hero-search article') as HTMLElement | null;
+    expect(heroCard).not.toBeNull();
+    expect(heroCard?.classList.contains('relative')).toBe(true);
+
+    const anchors = Array.from(heroCard!.querySelectorAll('a'));
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0].closest('h2')).not.toBeNull();
+    expect(anchors[0].className).toContain('after:absolute');
+    expect(anchors[0].className).toContain('after:inset-0');
+
+    const buttons = Array.from(heroCard!.querySelectorAll('button'));
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].closest('app-favorite-button')).not.toBeNull();
+    expect(buttons[0].closest('.z-20')).not.toBeNull();
+  });
 });

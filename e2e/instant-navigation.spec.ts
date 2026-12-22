@@ -88,7 +88,7 @@ test.describe('Instant navigation', () => {
         await expect(page.getByTestId('lancamentos-cover-image').first()).toBeVisible();
         await expect(page.getByRole('heading', { level: 1, name: 'Lançamentos' })).toBeVisible();
         await expect(page.getByRole('heading', { level: 2, name: 'Prime View' })).toBeVisible();
-        await expect(page.getByRole('link', { name: 'Conhecer lançamento' }).first()).toBeVisible();
+        await expect(page.getByText('Conhecer lançamento').first()).toBeVisible();
       },
       { baseURL },
     );
@@ -147,20 +147,21 @@ test.describe('Instant navigation', () => {
     });
   });
 
-  test('prefetches product title when navigating from /lancamentos CTA link to /lancamentos/prime-view', async ({
+  test('prefetches product title when navigating from /lancamentos CTA region to /lancamentos/prime-view', async ({
     page,
   }) => {
     await page.goto('/lancamentos', { waitUntil: 'networkidle' });
-    const link = page
-      .getByRole('link', {
-        name: 'Conhecer lançamento Prime View',
-        exact: true,
-      })
-      .first();
-    await expect(link).toBeVisible();
+    const card = page.locator('app-launch-card', {
+      has: page.getByRole('heading', { level: 2, name: 'Prime View' }),
+    });
+    const cta = card.getByText('Conhecer lançamento', { exact: true });
+    await expect(cta).toBeVisible();
+    await cta.scrollIntoViewIfNeeded();
+    const ctaBox = await cta.boundingBox();
+    expect(ctaBox).not.toBeNull();
 
     await instant(page, async () => {
-      await link.click();
+      await page.mouse.click(ctaBox!.x + ctaBox!.width / 2, ctaBox!.y + ctaBox!.height / 2);
       await page.waitForURL((url) => url.pathname === '/lancamentos/prime-view');
       await expect(
         page.getByRole('link', { name: 'Terraço, página inicial' }).first(),
@@ -193,18 +194,20 @@ test.describe('Instant navigation', () => {
     });
   });
 
-  test('prefetches product title when navigating from /lancamentos image link to /lancamentos/prime-view', async ({
+  test('prefetches product title when navigating from /lancamentos cover image to /lancamentos/prime-view', async ({
     page,
   }) => {
     await page.goto('/lancamentos', { waitUntil: 'networkidle' });
-    const link = page.getByRole('link', {
-      name: 'Conhecer Prime View',
-      exact: true,
-    });
-    await expect(link).toBeVisible();
+    const coverImg = page.locator(
+      'img[data-testid="lancamentos-cover-image"][data-slug="prime-view"]',
+    );
+    await expect(coverImg).toBeVisible();
+    await coverImg.scrollIntoViewIfNeeded();
+    const imgBox = await coverImg.boundingBox();
+    expect(imgBox).not.toBeNull();
 
     await instant(page, async () => {
-      await link.click();
+      await page.mouse.click(imgBox!.x + imgBox!.width / 2, imgBox!.y + imgBox!.height / 2);
       await page.waitForURL((url) => url.pathname === '/lancamentos/prime-view');
       await expect(
         page.getByRole('link', { name: 'Terraço, página inicial' }).first(),

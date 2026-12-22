@@ -214,6 +214,39 @@ describe('global CSS skeleton layers, motion tokens, and reduced-motion icon tra
     }
   });
 
+  it('defines .terraco-m3-select-card morphing from --radius-md to --radius-morph-pill with reduced-motion support', () => {
+    let baseRule: Rule | undefined;
+    let selectedRule: Rule | undefined;
+    let reducedMotionMatched = false;
+
+    stylesRoot.walkRules((rule) => {
+      if (rule.selector === '.terraco-m3-select-card') {
+        baseRule = rule;
+      }
+      if (rule.selector === ".terraco-m3-select-card[aria-selected='true']") {
+        selectedRule = rule;
+      }
+      if (rule.selectors.includes('.terraco-m3-select-card')) {
+        const parent = rule.parent;
+        if (
+          parent?.type === 'atrule' &&
+          parent.name === 'media' &&
+          parent.params.includes('prefers-reduced-motion: reduce')
+        ) {
+          reducedMotionMatched = true;
+        }
+      }
+    });
+
+    expect(baseRule).toBeDefined();
+    expect(getDeclarations(baseRule!).get('border-radius')?.value).toBe('var(--radius-md)');
+    expect(selectedRule).toBeDefined();
+    expect(getDeclarations(selectedRule!).get('border-radius')?.value).toBe(
+      'var(--radius-morph-pill)',
+    );
+    expect(reducedMotionMatched).toBe(true);
+  });
+
   it('defines shared reflow and fluid text primitives in @layer components', () => {
     const componentLayerRules = new Map<string, Rule>();
 

@@ -61,38 +61,6 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
     ImageLightboxComponent,
   ],
   host: { class: 'block' },
-  styles: `
-    .m3e-plan-item {
-      border-radius: 20px;
-      transition:
-        border-radius var(--duration-spring-fast) var(--ease-expressive),
-        background-color var(--duration-ui) var(--ease-ui),
-        color var(--duration-ui) var(--ease-ui),
-        transform 180ms var(--ease-expressive);
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-      .m3e-plan-item:hover {
-        border-radius: 16px;
-      }
-    }
-
-    .m3e-plan-item[aria-selected='true'] {
-      border-radius: var(--radius-m3-md);
-    }
-
-    .m3e-plan-item:active {
-      border-radius: var(--radius-m3-md);
-      transform: scale(0.985);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .m3e-plan-item {
-        transition: none;
-        transform: none;
-      }
-    }
-  `,
   template: `
     @if (hasPlans()) {
       <section aria-labelledby="floor-plans-heading">
@@ -189,7 +157,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
             }
           </div>
 
-          <!-- Desktop/Tablet (>= md): Lista editorial leve com item ativo em tonal #F3EFE6 -->
+          <!-- Desktop/Tablet (>= md): Lista vertical única com M3 select cards -->
           <div
             ngListbox
             [value]="activePlanSelection()"
@@ -197,7 +165,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
             orientation="vertical"
             [multi]="false"
             selectionMode="follow"
-            class="hidden rounded-[20px] bg-canvas p-2 md:grid md:grid-cols-2 md:gap-1.5 lg:col-span-5 lg:block lg:max-h-[560px] lg:space-y-1.5 lg:overflow-y-auto"
+            class="hidden rounded-[24px] bg-canvas p-2.5 md:flex md:flex-col md:gap-2 lg:col-span-5 lg:max-h-[560px] lg:overflow-y-auto"
             aria-label="Lista de plantas"
           >
             @for (plan of filteredPlans(); track plan.id) {
@@ -208,21 +176,38 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 [label]="plan.titulo"
                 [class]="
                   isSelected
-                    ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-[#F3EFE6] p-3.5 text-left text-[#1C1B19]'
-                    : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-transparent p-3.5 text-left text-[#1C1B19] hover:bg-[#F3EFE6]/55'
+                    ? 'terraco-m3-select-card group flex w-full cursor-pointer flex-col justify-between gap-2 border-[1.5px] border-ink bg-[#F3EFE6] p-4 text-left text-[#1C1B19]'
+                    : 'terraco-m3-select-card group flex w-full cursor-pointer flex-col justify-between gap-2 border-[1.5px] border-transparent bg-transparent p-4 text-left text-[#1C1B19] hover:bg-[#F3EFE6]/55'
                 "
               >
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0">
-                    <p
-                      [class]="
-                        isSelected
-                          ? 'terraco-wrap-text text-[14px] font-semibold leading-snug text-[#1C1B19]'
-                          : 'terraco-wrap-text text-[14px] font-medium leading-snug text-[#1C1B19]'
-                      "
-                    >
-                      {{ plan.titulo }}
-                    </p>
+                    <div class="flex items-center gap-2">
+                      @if (isSelected) {
+                        <span
+                          aria-hidden="true"
+                          data-testid="floor-plan-selected-check"
+                          class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-ink-inverse"
+                        >
+                          <svg viewBox="0 0 20 20" fill="currentColor" class="h-3 w-3">
+                            <path
+                              fill-rule="evenodd"
+                              clip-rule="evenodd"
+                              d="M16.704 5.29a1 1 0 010 1.42l-7.25 7.25a1 1 0 01-1.414 0l-3.25-3.25a1 1 0 011.414-1.42l2.543 2.544 6.543-6.544a1 1 0 011.414 0z"
+                            />
+                          </svg>
+                        </span>
+                      }
+                      <p
+                        [class]="
+                          isSelected
+                            ? 'terraco-wrap-text text-[14px] font-semibold leading-snug text-[#1C1B19]'
+                            : 'terraco-wrap-text text-[14px] font-medium leading-snug text-[#1C1B19]'
+                        "
+                      >
+                        {{ plan.titulo }}
+                      </p>
+                    </div>
                     <p class="mt-0.5 text-[13px] font-normal text-ink-muted">
                       {{ plan.quartos }} · {{ plan.banhos }}
                     </p>
@@ -277,10 +262,40 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
           <!-- Active floor plan stage -->
           @if (activePlan(); as plan) {
             <div class="rounded-md bg-canvas p-4 sm:p-6 lg:col-span-7">
+              <p
+                data-testid="active-floor-plan-status"
+                aria-live="polite"
+                aria-atomic="true"
+                class="sr-only"
+              >
+                {{ activePlanAnnouncement() }}
+              </p>
+
               <div
                 data-testid="floor-plan-stage"
-                class="relative flex min-h-[300px] items-center justify-center overflow-hidden rounded-md bg-elevated p-3 sm:min-h-[380px] sm:p-5"
+                class="group/stage relative flex min-h-[300px] items-center justify-center overflow-hidden rounded-md border border-border-subtle bg-elevated p-3 pt-11 pb-14 sm:min-h-[380px] sm:p-5 sm:pt-12 sm:pb-16"
               >
+                <span
+                  aria-hidden="true"
+                  class="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-pill border border-border-subtle bg-canvas/90 px-3 py-1 text-[12px] font-normal text-ink-muted transition-colors group-hover/stage:text-ink"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-3.5 w-3.5"
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" x2="16.65" y1="21" y2="16.65" />
+                    <line x1="11" x2="11" y1="8" y2="14" />
+                    <line x1="8" x2="14" y1="11" y2="11" />
+                  </svg>
+                  <span>Clique na planta para ampliar</span>
+                </span>
+
                 <button
                   type="button"
                   (click)="openActivePlanLightbox()"
@@ -294,7 +309,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                     [attr.width]="plan.width"
                     [attr.height]="plan.height"
                     decoding="async"
-                    class="max-h-[340px] w-auto object-contain sm:max-h-[400px]"
+                    class="max-h-[340px] w-auto object-contain transition-transform duration-300 group-hover/stage:scale-[1.01] motion-reduce:transition-none motion-reduce:group-hover/stage:scale-100 sm:max-h-[400px]"
                   />
                 </button>
 
@@ -603,6 +618,18 @@ export class LaunchFloorPlansComponent {
   readonly activePlanSelection = computed<string[]>(() => {
     const current = this.activePlan();
     return current ? [current.id] : [];
+  });
+
+  readonly activePlanAnnouncement = computed(() => {
+    const plan = this.activePlan();
+    if (!plan) return '';
+    const expired = this.expiredTableInfo();
+    const priceText = plan.precoAPartirDe
+      ? expired
+        ? `referência anterior ${formatPriceOrConsult(plan.precoAPartirDe)}`
+        : `a partir de ${formatPriceOrConsult(plan.precoAPartirDe)}`
+      : 'valor sob consulta';
+    return `Planta selecionada: ${plan.titulo}, ${plan.metragem}, ${priceText}.`;
   });
 
   readonly filteredPlanMedia = computed<readonly LaunchMediaItem[]>(() =>
