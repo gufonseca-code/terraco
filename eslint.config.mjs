@@ -11,7 +11,6 @@ export default defineConfig(
       'node_modules/**',
       'dist/**',
       '.angular/**',
-      '.firebase/**',
       '.lighthouseci/**',
       'coverage/**',
       'playwright-report/**',

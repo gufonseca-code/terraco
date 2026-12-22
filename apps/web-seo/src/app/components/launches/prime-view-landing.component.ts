@@ -321,7 +321,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                     <button
                       type="button"
                       (click)="openLightbox(0)"
-                      [attr.aria-label]="'Abrir galeria de imagens de ' + item().nome"
+                      [attr.aria-label]="heroGalleryAriaLabel()"
                       class="group/hero-cta absolute inset-0 z-[2] cursor-zoom-in rounded-[20px] focus-visible:outline-offset-[-2px] lg:rounded-[24px]"
                     >
                       <span
@@ -342,7 +342,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                           <circle cx="9" cy="9" r="1.5" />
                           <path d="m21 15-4.5-4.5L7 20" />
                         </svg>
-                        <span class="tabular-nums"> {{ galleryImages().length }} fotos </span>
+                        <span class="tabular-nums">{{ heroGalleryCountLabel() }}</span>
                       </span>
                     </button>
                   }
@@ -1544,6 +1544,15 @@ export class PrimeViewLandingComponent {
   });
 
   readonly hasGallery = computed(() => this.galleryImages().length > 0);
+
+  readonly heroGalleryCountLabel = computed(() => {
+    const count = this.galleryImages().length;
+    return `${count} ${count === 1 ? 'foto' : 'fotos'}`;
+  });
+
+  readonly heroGalleryAriaLabel = computed(
+    () => `${this.heroGalleryCountLabel()}, abrir galeria de imagens de ${this.item().nome}`,
+  );
   private readonly hasPilares = computed(() => this.pilaresList().length > 0);
   private readonly hasEntorno = computed(() => this.entornoItems().length > 0);
   private readonly hasOtherLaunches = computed(() => this.otherLaunches().length > 0);

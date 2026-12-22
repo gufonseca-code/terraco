@@ -117,7 +117,7 @@ import { FavoritesService } from '../../core/favorites.service';
                 type="button"
                 (click)="onDecline()"
                 [attr.aria-pressed]="isReopened() ? (isDeclined() ? 'true' : 'false') : null"
-                class="terraco-m3-tonal-btn inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 border border-border-strong bg-surface px-5 py-2 text-[13px] font-medium leading-[1.3] text-ink hover:bg-elevated sm:flex-none"
+                class="terraco-m3-tonal-btn inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 border border-control-border bg-surface px-5 py-2 text-[13px] font-medium leading-[1.3] text-ink hover:border-control-border-hover hover:bg-elevated sm:flex-none"
                 [class.border-ink/45]="isDeclined()"
               >
                 @if (isDeclined()) {
@@ -141,7 +141,7 @@ import { FavoritesService } from '../../core/favorites.service';
                 type="button"
                 (click)="onAccept()"
                 [attr.aria-pressed]="isReopened() ? (isAccepted() ? 'true' : 'false') : null"
-                class="terraco-btn inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 border border-brand/30 bg-success-bg px-5 py-2 text-[13px] font-medium leading-[1.3] text-success-fg hover:bg-brand/15 sm:flex-none"
+                class="terraco-btn inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 border border-brand bg-success-bg px-5 py-2 text-[13px] font-medium leading-[1.3] text-success-fg hover:border-brand-hover hover:bg-brand/15 sm:flex-none"
               >
                 @if (isAccepted()) {
                   <svg

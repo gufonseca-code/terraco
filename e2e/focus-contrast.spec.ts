@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 function parseRgb(color: string): [number, number, number] {
@@ -99,6 +100,68 @@ test.describe('Semantic focus and non-text contrast accessibility', () => {
     expect(contrastRatio(optionStyles.iconColor, optionStyles.iconBg)).toBeGreaterThanOrEqual(3);
   });
 
+  test('search bar exposes valid ARIA listbox hierarchy and conditional aria-controls on / and /lancamentos', async ({
+    page,
+  }) => {
+    for (const route of ['/', '/lancamentos']) {
+      await page.goto(route, { waitUntil: 'networkidle' });
+      await dismissConsentIfVisible(page);
+
+      const searchBar = page.locator('app-m3-search-bar').first();
+      const searchInput = searchBar.locator('input[role="combobox"]');
+      await expect(searchInput).toBeVisible();
+
+      // Closed state: aria-controls must not reference an unmounted listbox
+      await expect(searchInput).toHaveAttribute('aria-expanded', 'false');
+      expect(await searchInput.getAttribute('aria-controls')).toBeNull();
+
+      // Open autocomplete dropdown with query "e"
+      await searchInput.focus();
+      await searchInput.fill('e');
+      await expect(searchInput).toHaveAttribute('aria-expanded', 'true');
+
+      const listboxId = await searchInput.getAttribute('aria-controls');
+      expect(listboxId).toBeTruthy();
+
+      const listbox = page.locator(`#${listboxId}[role="listbox"]`);
+      await expect(listbox).toBeVisible();
+
+      const hierarchy = await listbox.evaluate((el) => {
+        const listWrappers = el.querySelectorAll('ul, li').length;
+        const groups = Array.from(el.querySelectorAll('[role="group"]'));
+        const options = Array.from(el.querySelectorAll('[role="option"]'));
+        return {
+          listWrappers,
+          groupCount: groups.length,
+          optionCount: options.length,
+          allGroupsDirectChildren: groups.every((group) => group.parentElement === el),
+          allOptionsDirectGroupChildren: options.every(
+            (option) =>
+              option.parentElement?.getAttribute('role') === 'group' &&
+              option.parentElement?.parentElement === el,
+          ),
+        };
+      });
+
+      expect(hierarchy.listWrappers).toBe(0);
+      expect(hierarchy.groupCount).toBeGreaterThan(0);
+      expect(hierarchy.optionCount).toBeGreaterThan(0);
+      expect(hierarchy.allGroupsDirectChildren).toBe(true);
+      expect(hierarchy.allOptionsDirectGroupChildren).toBe(true);
+
+      const axeResults = await new AxeBuilder({ page })
+        .include('app-m3-search-bar')
+        .withRules(['aria-required-children', 'aria-required-parent', 'list'])
+        .analyze();
+      expect(axeResults.violations).toEqual([]);
+
+      // Escape dismisses dropdown and removes aria-controls
+      await page.keyboard.press('Escape');
+      await expect(searchInput).toHaveAttribute('aria-expanded', 'false');
+      expect(await searchInput.getAttribute('aria-controls')).toBeNull();
+    }
+  });
+
   test('launch card cover link displays unclipped inset two-color focus indicator on / and /lancamentos', async ({
     page,
   }) => {
@@ -190,6 +253,134 @@ test.describe('Semantic focus and non-text contrast accessibility', () => {
       expect(styles.outlineStyle).toBe('solid');
       expect(styles.outlineWidth).toBeGreaterThanOrEqual(2);
       expect(contrastRatio(styles.outlineColor, 'rgb(28, 27, 25)')).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  test('resting search bar achieves >= 3:1 border contrast and >= 4.5:1 text contrast on / and /lancamentos', async ({
+    page,
+  }) => {
+    for (const route of ['/', '/lancamentos']) {
+      await page.goto(route, { waitUntil: 'networkidle' });
+      await dismissConsentIfVisible(page);
+
+      const searchForm = page.locator('app-m3-search-bar form.terraco-m3-search').first();
+      const searchInput = searchForm.locator('input[role="combobox"]');
+      await expect(searchForm).toBeVisible();
+
+      const styles = await searchForm.evaluate((el) => {
+        const formStyle = getComputedStyle(el);
+        const input = el.querySelector('input[role="combobox"]');
+        const inputStyle = input ? getComputedStyle(input) : null;
+        return {
+          borderColor: formStyle.borderTopColor,
+          borderWidth: parseFloat(formStyle.borderTopWidth),
+          bgColor: formStyle.backgroundColor,
+          textColor: inputStyle?.color ?? '',
+        };
+      });
+
+      expect(styles.borderWidth).toBeGreaterThanOrEqual(1);
+      expect(contrastRatio(styles.borderColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(styles.textColor, styles.bgColor)).toBeGreaterThanOrEqual(4.5);
+      await expect(searchInput).toBeVisible();
+    }
+  });
+
+  test('all five catalog dropdown triggers achieve >= 3:1 resting border contrast, >= 4.5:1 text contrast, and visible keyboard focus outlines', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/lancamentos', { waitUntil: 'networkidle' });
+    await dismissConsentIfVisible(page);
+
+    const triggers = page.locator('button.terraco-dropdown-trigger');
+    await expect(triggers).toHaveCount(5);
+
+    const count = await triggers.count();
+    for (let i = 0; i < count; i++) {
+      const trigger = triggers.nth(i);
+      await expect(trigger).toBeVisible();
+
+      const resting = await trigger.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          borderColor: style.borderTopColor,
+          borderWidth: parseFloat(style.borderTopWidth),
+          bgColor: style.backgroundColor,
+          textColor: style.color,
+        };
+      });
+
+      expect(resting.borderWidth).toBeGreaterThanOrEqual(1);
+      expect(contrastRatio(resting.borderColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(resting.borderColor, resting.bgColor)).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(resting.textColor, resting.bgColor)).toBeGreaterThanOrEqual(4.5);
+
+      await trigger.scrollIntoViewIfNeeded();
+      await trigger.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(trigger).toBeFocused();
+
+      const focused = await trigger.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          outlineStyle: style.outlineStyle,
+          outlineWidth: parseFloat(style.outlineWidth),
+          outlineColor: style.outlineColor,
+        };
+      });
+
+      expect(focused.outlineStyle).toBe('solid');
+      expect(focused.outlineWidth).toBeGreaterThanOrEqual(2);
+      expect(contrastRatio(focused.outlineColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  test('cookie consent Recusar and Aceitar buttons achieve >= 3:1 border contrast, >= 4.5:1 text contrast, and visible keyboard focus outlines', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const declineButton = page.getByRole('button', { name: 'Recusar' });
+    const acceptButton = page.getByRole('button', { name: 'Aceitar' });
+    await expect(declineButton).toBeVisible();
+    await expect(acceptButton).toBeVisible();
+
+    for (const button of [declineButton, acceptButton]) {
+      const resting = await button.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          borderColor: style.borderTopColor,
+          borderWidth: parseFloat(style.borderTopWidth),
+          bgColor: style.backgroundColor,
+          textColor: style.color,
+        };
+      });
+
+      expect(resting.borderWidth).toBeGreaterThanOrEqual(1);
+      expect(contrastRatio(resting.borderColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(resting.borderColor, resting.bgColor)).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(resting.textColor, resting.bgColor)).toBeGreaterThanOrEqual(4.5);
+
+      await button.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(button).toBeFocused();
+
+      const focused = await button.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          outlineStyle: style.outlineStyle,
+          outlineWidth: parseFloat(style.outlineWidth),
+          outlineColor: style.outlineColor,
+        };
+      });
+
+      expect(focused.outlineStyle).toBe('solid');
+      expect(focused.outlineWidth).toBeGreaterThanOrEqual(2);
+      expect(contrastRatio(focused.outlineColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(3);
     }
   });
 });

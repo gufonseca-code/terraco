@@ -501,7 +501,7 @@ function resolveKnownNeighborhood(
                     [attr.aria-expanded]="sortMenuOpen()"
                     aria-haspopup="listbox"
                     aria-controls="ordem-sort-listbox"
-                    class="terraco-btn terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill border border-border-subtle bg-elevated px-4 py-1.5 text-[13px] font-medium leading-[1.35] text-ink hover:border-ink/25 hover:bg-surface/60 cursor-pointer sm:min-h-[38px]"
+                    class="terraco-btn terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill border border-control-border bg-elevated px-4 py-1.5 text-[13px] font-medium leading-[1.35] text-ink hover:border-control-border-hover hover:bg-surface/60 cursor-pointer sm:min-h-[38px]"
                   >
                     <span>{{ selectedSortLabel() }}</span>
                     <svg
@@ -999,7 +999,7 @@ export class LaunchExplorerComponent {
       'terraco-btn terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 text-[13px] font-medium leading-[1.35] cursor-pointer sm:min-h-[42px]';
     return active
       ? `${base} border border-brand bg-brand text-ink-inverse`
-      : `${base} border border-border-subtle bg-elevated text-ink hover:border-ink/25 hover:bg-surface/60`;
+      : `${base} border border-control-border bg-elevated text-ink hover:border-control-border-hover hover:bg-surface/60`;
   }
 
   dropdownOptionClass(selected: boolean): string {

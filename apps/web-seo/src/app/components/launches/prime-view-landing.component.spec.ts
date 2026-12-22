@@ -140,15 +140,21 @@ describe('PrimeViewLandingComponent', () => {
     }
   });
 
-  it('renders a single consolidated hero gallery button with the expected aria-label', async () => {
+  it('renders a single consolidated hero gallery button whose aria-label starts with its visible count text', async () => {
     const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
     fixture.componentRef.setInput('item', primeView);
     await fixture.whenStable();
 
+    const expectedCountLabel = component.heroGalleryCountLabel();
+    const expectedAriaLabel = `${expectedCountLabel}, abrir galeria de imagens de Prime View`;
     const heroButtons = fixture.nativeElement.querySelectorAll(
-      'button[aria-label="Abrir galeria de imagens de Prime View"]',
-    );
+      `button[aria-label="${expectedAriaLabel}"]`,
+    ) as NodeListOf<HTMLButtonElement>;
+
     expect(heroButtons.length).toBe(1);
+    const visibleText = heroButtons[0].textContent?.trim() ?? '';
+    expect(visibleText).toBe(expectedCountLabel);
+    expect(heroButtons[0].getAttribute('aria-label')?.startsWith(visibleText)).toBe(true);
   });
 
   it('renders compact hero notice, prior-reference price label, and payment conditions banner for expired Upside Square table', async () => {

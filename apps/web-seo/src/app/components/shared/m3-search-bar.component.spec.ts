@@ -100,4 +100,102 @@ describe('M3SearchBarComponent', () => {
     expect(input.getAttribute('aria-expanded')).toBe('false');
     expect(input.getAttribute('aria-activedescendant')).toBeNull();
   });
+
+  it('binds aria-controls only when the listbox is mounted', async () => {
+    await fixture.whenStable();
+    const input = getCombobox();
+
+    // Closed initially
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(input.getAttribute('aria-controls')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="listbox"]')).toBeNull();
+
+    // Open with matching query
+    input.dispatchEvent(new FocusEvent('focus'));
+    input.value = 'e';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(input.getAttribute('aria-controls')).toBe(component.listboxId());
+    const listbox = fixture.nativeElement.querySelector(`[id="${component.listboxId()}"]`);
+    expect(listbox?.getAttribute('role')).toBe('listbox');
+
+    // Dismiss with Escape clears aria-controls
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    await fixture.whenStable();
+
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(input.getAttribute('aria-controls')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="listbox"]')).toBeNull();
+
+    // Reopen with ArrowDown restores aria-controls
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
+    await fixture.whenStable();
+
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(input.getAttribute('aria-controls')).toBe(component.listboxId());
+
+    // Blur clears aria-controls
+    input.dispatchEvent(new FocusEvent('blur'));
+    await fixture.whenStable();
+
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(input.getAttribute('aria-controls')).toBeNull();
+
+    // Zero-result query keeps aria-controls unset
+    input.dispatchEvent(new FocusEvent('focus'));
+    input.value = 'zzzz-sem-correspondencia';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(input.getAttribute('aria-controls')).toBeNull();
+  });
+
+  it('renders direct listbox > group > option hierarchy without ul or li wrappers', async () => {
+    await fixture.whenStable();
+    const input = getCombobox();
+
+    input.dispatchEvent(new FocusEvent('focus'));
+    input.value = 'e';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    const listbox = fixture.nativeElement.querySelector('[role="listbox"]') as HTMLElement | null;
+    expect(listbox).not.toBeNull();
+    expect(listbox?.id).toBe(component.listboxId());
+    expect(listbox?.querySelectorAll('ul, li').length).toBe(0);
+
+    const groups = Array.from(listbox?.querySelectorAll('[role="group"]') ?? []);
+    expect(groups.length).toBe(2);
+    for (const group of groups) {
+      expect(group.parentElement).toBe(listbox);
+    }
+
+    const options = Array.from(listbox?.querySelectorAll('[role="option"]') ?? []);
+    expect(options.length).toBe(component.allSuggestions().length);
+    expect(options.length).toBeGreaterThan(0);
+    for (const option of options) {
+      expect(option.tagName).toBe('DIV');
+      expect(option.parentElement?.getAttribute('role')).toBe('group');
+      expect(option.parentElement?.parentElement).toBe(listbox);
+    }
+
+    // Divider renders when both groups are present
+    expect(listbox?.querySelectorAll(':scope > [aria-hidden="true"].border-t').length).toBe(1);
+
+    // Single-group edge case: only neighborhoods match (no launches)
+    const lancamentosService = TestBed.inject(LancamentosService);
+    lancamentosService.lancamentos.set([]);
+    await fixture.whenStable();
+
+    const updatedListbox = fixture.nativeElement.querySelector(
+      '[role="listbox"]',
+    ) as HTMLElement | null;
+    expect(updatedListbox?.querySelectorAll('[role="group"]').length).toBe(1);
+    expect(updatedListbox?.querySelectorAll(':scope > [aria-hidden="true"].border-t').length).toBe(
+      0,
+    );
+  });
 });

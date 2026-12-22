@@ -52,6 +52,8 @@
   --color-focus-dark: var(--terraco-focus-dark);
   --color-focus-halo: var(--terraco-focus-halo);
   --color-focus-ring: var(--color-focus-light);
+  --color-control-border: var(--terraco-control-border);
+  --color-control-border-hover: var(--terraco-control-border-hover);
   --color-control-border-active: var(--terraco-control-border-active);
   --color-control-track: var(--terraco-control-track);
 
@@ -183,6 +185,8 @@
   --color-focus-dark: var(--color-focus-dark);
   --color-focus-halo: var(--color-focus-halo);
   --color-focus-ring: var(--color-focus-ring);
+  --color-control-border: var(--color-control-border);
+  --color-control-border-hover: var(--color-control-border-hover);
   --color-control-border-active: var(--color-control-border-active);
   --color-control-track: var(--color-control-track);
 
@@ -902,11 +906,6 @@ blockquote {
   box-shadow: none;
   transition-duration: 130ms;
   transition-timing-function: var(--ease-expressive-return);
-}
-
-.terraco-dropdown-trigger:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-text-primary) 20%);
 }
 
 .terraco-dropdown-trigger[aria-expanded='true'] {
