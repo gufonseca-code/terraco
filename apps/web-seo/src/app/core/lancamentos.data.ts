@@ -1,4 +1,9 @@
-import { matchesTipologiaFilter } from './filter-taxonomy';
+import {
+  SINGLE_TIPOLOGIA_OPTIONS,
+  type SingleTipologiaOption,
+  deriveTipologiasFromText,
+  matchesTipologiaFilter,
+} from './filter-taxonomy';
 import { normalizeSearchText } from './format.utils';
 import type { UtmParams } from './utm.service';
 
@@ -193,6 +198,8 @@ export interface Lancamento {
   plantas?: LaunchFloorPlan[];
   bookUrl?: string;
   plantasUrls?: LaunchDocItem[];
+  objetivosElegiveis?: readonly ObjetivoOption[];
+  financiamentoResidencial?: boolean;
   published?: boolean;
   order?: number;
   updatedAt?: string | null;
@@ -223,9 +230,61 @@ export type LancamentoListSummary = Pick<
   | 'imagemAlt'
   | 'diferenciais'
   | 'condicoesEspeciais'
->;
+  | 'objetivosElegiveis'
+  | 'financiamentoResidencial'
+> & {
+  readonly tipologiasDisponiveis?: readonly SingleTipologiaOption[];
+};
+
+/**
+ * Derives the normalized list of canonical single typologies available in a launch,
+ * inspecting structured floor-plan entries (`plantas`) first and falling back to
+ * `quartos` and `tipologias` when `plantas` is empty.
+ */
+export function deriveAvailableTipologias(
+  item: Pick<Lancamento, 'quartos' | 'tipologias' | 'plantas'>,
+): SingleTipologiaOption[] {
+  const discovered = new Set<SingleTipologiaOption>();
+
+  if (item.plantas && item.plantas.length > 0) {
+    for (const planta of item.plantas) {
+      const plantaText = `${planta.titulo} ${planta.categoria} ${planta.quartos}`;
+      for (const tipologia of deriveTipologiasFromText(plantaText)) {
+        discovered.add(tipologia);
+      }
+    }
+  }
+
+  if (discovered.size === 0) {
+    for (const tipologia of deriveTipologiasFromText(`${item.quartos} ${item.tipologias}`)) {
+      discovered.add(tipologia);
+    }
+  }
+
+  return SINGLE_TIPOLOGIA_OPTIONS.filter((option) => discovered.has(option));
+}
+
+function resolveItemAvailableTipologias(
+  item: LancamentoListSummary,
+): readonly SingleTipologiaOption[] | undefined {
+  if (item.tipologiasDisponiveis && item.tipologiasDisponiveis.length > 0) {
+    return item.tipologiasDisponiveis;
+  }
+  if ('plantas' in item) {
+    const plantas = (item as Partial<Lancamento>).plantas;
+    if (Array.isArray(plantas) && plantas.length > 0) {
+      return deriveAvailableTipologias({
+        quartos: item.quartos,
+        tipologias: item.tipologias,
+        plantas,
+      });
+    }
+  }
+  return undefined;
+}
 
 export function toLancamentoListSummary(item: Lancamento): LancamentoListSummary {
+  const tipologiasDisponiveis = deriveAvailableTipologias(item);
   return {
     slug: item.slug,
     nome: item.nome,
@@ -254,6 +313,13 @@ export function toLancamentoListSummary(item: Lancamento): LancamentoListSummary
     ...(item.condicoesEspeciais !== undefined
       ? { condicoesEspeciais: item.condicoesEspeciais }
       : {}),
+    ...(item.objetivosElegiveis !== undefined
+      ? { objetivosElegiveis: item.objetivosElegiveis }
+      : {}),
+    ...(item.financiamentoResidencial !== undefined
+      ? { financiamentoResidencial: item.financiamentoResidencial }
+      : {}),
+    ...(tipologiasDisponiveis.length > 0 ? { tipologiasDisponiveis } : {}),
   };
 }
 
@@ -305,6 +371,8 @@ export const LANCAMENTOS: Lancamento[] = [
     precoAPartirDe: 484676,
     entradaMinima: 38774,
     entrega: 'abril/2028',
+    objetivosElegiveis: ['Sair do aluguel', 'Dar um upgrade'],
+    financiamentoResidencial: true,
     resumo:
       'Condomínio residencial no Estoril implantado em terreno de 5.855,90 m² com 2 torres e 2 elevadores por torre. Reúne 7 opções de plantas entre Tipo, Garden, PCD e Cobertura Linear de 49,38 a 103,54 m², com áreas comuns entregues mobiliadas e decoradas a 2 minutos a pé da Av. Barão Homem de Melo.',
     corCapa: 'moss',
@@ -698,6 +766,8 @@ export const LANCAMENTOS: Lancamento[] = [
     precoAPartirDe: 596403,
     entradaMinima: 47712,
     entrega: 'Março/2030',
+    objetivosElegiveis: ['Dar um upgrade', 'Investir'],
+    financiamentoResidencial: true,
     resumo:
       'Torre única do 4º ao 21º pavimento em terreno de 1.453,35 m² no coração de Santa Efigênia, assinada por Torres Miranda (Arquitetura), Piacesi (Áreas Comuns) e Forma Garden (Paisagismo). Conta com certificação internacional EDGE, plantas de 30,10 a 122,25 m² e mobilidade a pé para a Praça Floriano Peixoto, Hospital da Unimed e Shopping Boulevard.',
     corCapa: 'ipe',
@@ -1187,6 +1257,8 @@ export const LANCAMENTOS: Lancamento[] = [
     precoAPartirDe: 451315,
     entradaMinima: 22566,
     entrega: 'novembro/2028',
+    objetivosElegiveis: ['Sair do aluguel', 'Dar um upgrade'],
+    financiamentoResidencial: true,
     resumo:
       'Torre única em terreno de 6.673 m² com 4 elevadores e área de preservação permanente no entorno no bairro Serrano. Oferece 6 plantas entre apartamentos Tipo com varanda e Garden de 52,36 a 83,34 m², lazer completo e comodidades integradas a poucos minutos da Av. Abílio Machado. Preço de partida referente ao apto 111 (Garden de 1 quarto, 52,71 m²).',
     corCapa: 'guava',
@@ -1546,6 +1618,8 @@ export const LANCAMENTOS: Lancamento[] = [
     vagas: '15 carro (1 PNE) e 16 moto (opcionais)',
     precoAPartirDe: 312000,
     precoObservacao: 'Tabela BMO Participações, sujeita a alteração',
+    objetivosElegiveis: ['Investir'],
+    financiamentoResidencial: false,
     disponibilidade: {
       disponiveis: 12,
       total: 31,
@@ -1941,11 +2015,19 @@ export function scoreLancamentoForObjetivo(
   item: LancamentoListSummary,
   objetivo: string | null | undefined,
 ): number {
-  const normalizedObjetivo = normalizeSearchText(objetivo ?? '');
-  if (!normalizedObjetivo) {
+  const resolvedObjetivo = normalizeObjetivoFilter(objetivo);
+  if (!resolvedObjetivo) {
     return 0;
   }
 
+  if (
+    item.objetivosElegiveis !== undefined &&
+    !item.objetivosElegiveis.includes(resolvedObjetivo)
+  ) {
+    return 0;
+  }
+
+  const availableTipologias = resolveItemAvailableTipologias(item);
   const haystack = normalizeSearchText(
     [
       item.quartos,
@@ -1960,33 +2042,52 @@ export function scoreLancamentoForObjetivo(
 
   let score = 0;
 
-  if (normalizedObjetivo.includes('aluguel')) {
-    if (haystack.includes('repasse caixa') || haystack.includes('entrada parcelada')) {
-      score += 3;
+  if (resolvedObjetivo === 'Sair do aluguel') {
+    if (item.financiamentoResidencial === false) {
+      return 0;
     }
-    if (haystack.includes('itbi') || haystack.includes('fgts') || haystack.includes('bonus')) {
+    if (item.objetivosElegiveis?.includes('Sair do aluguel')) {
       score += 2;
     }
-    if (typeof item.precoAPartirDe === 'number' && item.precoAPartirDe > 0) {
-      if (item.precoAPartirDe <= 450_000) score += 3;
-      else if (item.precoAPartirDe <= 650_000) score += 1;
+    if (item.financiamentoResidencial === true) {
+      score += 2;
     }
-    if (haystack.includes('1 quarto') || haystack.includes('2 quartos')) {
+    if (typeof item.entradaMinima === 'number' && item.entradaMinima > 0) {
+      if (item.entradaMinima <= 25_000) score += 3;
+      else if (item.entradaMinima <= 45_000) score += 2;
+      else score += 1;
+    }
+    if (typeof item.precoAPartirDe === 'number' && item.precoAPartirDe > 0) {
+      if (item.precoAPartirDe <= 460_000) score += 2;
+      else if (item.precoAPartirDe <= 520_000) score += 1;
+    }
+    const hasResidentialBedroom = availableTipologias
+      ? availableTipologias.includes('1 quarto') || availableTipologias.includes('2 quartos')
+      : haystack.includes('1 quarto') ||
+        haystack.includes('2 quartos') ||
+        /\b1\s*(?:e|a|ou)\s*\d+\s*quartos?\b/.test(haystack);
+    if (hasResidentialBedroom) {
       score += 1;
     }
     return score;
   }
 
-  if (normalizedObjetivo.includes('upgrade')) {
-    if (haystack.includes('cobertura') || haystack.includes('garden')) score += 3;
+  if (resolvedObjetivo === 'Dar um upgrade') {
+    const hasGardenOrCobertura = availableTipologias
+      ? availableTipologias.includes('Garden') || availableTipologias.includes('Cobertura')
+      : haystack.includes('cobertura') || haystack.includes('garden');
+    if (hasGardenOrCobertura) score += 3;
     if (haystack.includes('suite')) score += 2;
     if (haystack.includes('2 vagas') || haystack.includes('lazer completo')) score += 2;
     if (haystack.includes('vista panoramica') || haystack.includes('varanda')) score += 1;
     return score;
   }
 
-  if (normalizedObjetivo.includes('investir')) {
-    if (haystack.includes('studio') || haystack.includes('1 quarto')) score += 3;
+  if (resolvedObjetivo === 'Investir') {
+    const hasCompactUnit = availableTipologias
+      ? availableTipologias.includes('Studio') || availableTipologias.includes('1 quarto')
+      : haystack.includes('studio') || haystack.includes('1 quarto');
+    if (hasCompactUnit) score += 3;
     if (haystack.includes('coworking') || haystack.includes('novomarket')) score += 2;
     if (
       haystack.includes('preco de custo') ||
@@ -2016,6 +2117,9 @@ export function matchesLancamentoForObjetivo(
   const resolved = normalizeObjetivoFilter(objetivo);
   if (!resolved) {
     return true;
+  }
+  if (item.objetivosElegiveis !== undefined && !item.objetivosElegiveis.includes(resolved)) {
+    return false;
   }
   return scoreLancamentoForObjetivo(item, resolved) >= OBJETIVO_MIN_SCORE[resolved];
 }
@@ -2304,8 +2408,9 @@ export function filterLancamentos<T extends LancamentoListSummary = Lancamento>(
       }
     }
 
+    const availableTipologias = resolveItemAvailableTipologias(item);
     const tipologiaHaystack = `${item.quartos} ${item.tipologias} ${item.resumo} ${item.tags.join(' ')}`;
-    if (!matchesTipologiaFilter(tipologiaHaystack, tipologiaFilter)) {
+    if (!matchesTipologiaFilter(tipologiaHaystack, tipologiaFilter, availableTipologias)) {
       return false;
     }
 

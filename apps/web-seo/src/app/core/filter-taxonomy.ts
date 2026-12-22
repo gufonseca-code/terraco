@@ -28,6 +28,7 @@ export type SupportedTipologiaFilter = CatalogTipologiaFilter | GuidedTipologiaO
 export interface TipologiaTaxonomyEntry {
   readonly label: GuidedTipologiaOption | SingleTipologiaOption;
   readonly keywords: readonly string[];
+  readonly singleTipologias: readonly SingleTipologiaOption[];
   readonly aliases?: readonly string[];
 }
 
@@ -35,40 +36,49 @@ export const TIPOLOGIA_TAXONOMY: readonly TipologiaTaxonomyEntry[] = [
   {
     label: 'Studio ou 1 quarto',
     keywords: ['studio', '1 quarto'],
+    singleTipologias: ['Studio', '1 quarto'],
   },
   {
     label: '2 quartos com suíte',
     keywords: ['2 quartos', '2 suites'],
+    singleTipologias: ['2 quartos'],
   },
   {
     label: 'Garden ou cobertura',
     keywords: ['garden', 'cobertura'],
+    singleTipologias: ['Garden', 'Cobertura'],
   },
   {
     label: 'Studio',
     keywords: ['studio'],
+    singleTipologias: ['Studio'],
   },
   {
     label: '1 quarto',
     keywords: ['1 quarto'],
+    singleTipologias: ['1 quarto'],
   },
   {
     label: '2 quartos',
     keywords: ['2 quartos', '2 suites'],
+    singleTipologias: ['2 quartos'],
     aliases: ['2 suites'],
   },
   {
     label: 'Garden',
     keywords: ['garden'],
+    singleTipologias: ['Garden'],
   },
   {
     label: 'Cobertura',
     keywords: ['cobertura'],
+    singleTipologias: ['Cobertura'],
   },
 ];
 
 const CANONICAL_LABEL_BY_KEY = new Map<string, SupportedTipologiaFilter>();
 const KEYWORDS_BY_KEY = new Map<string, readonly string[]>();
+const SINGLE_TIPOLOGIAS_BY_KEY = new Map<string, readonly SingleTipologiaOption[]>();
 
 CANONICAL_LABEL_BY_KEY.set('todas', 'Todas');
 
@@ -78,13 +88,42 @@ for (const entry of TIPOLOGIA_TAXONOMY) {
 
   CANONICAL_LABEL_BY_KEY.set(normalizedLabel, entry.label);
   KEYWORDS_BY_KEY.set(normalizedLabel, normalizedKeywords);
+  SINGLE_TIPOLOGIAS_BY_KEY.set(normalizedLabel, entry.singleTipologias);
 
   for (const alias of entry.aliases ?? []) {
     const normalizedAlias = normalizeSearchText(alias);
     if (!KEYWORDS_BY_KEY.has(normalizedAlias)) {
       KEYWORDS_BY_KEY.set(normalizedAlias, normalizedKeywords);
     }
+    if (!SINGLE_TIPOLOGIAS_BY_KEY.has(normalizedAlias)) {
+      SINGLE_TIPOLOGIAS_BY_KEY.set(normalizedAlias, entry.singleTipologias);
+    }
   }
+}
+
+const ONE_BEDROOM_RANGE_PATTERN = /\b1\s*(?:e|a|ou)\s*\d+\s*quartos?\b/;
+
+/**
+ * Extracts canonical single typology options present in a text snippet (such as floor-plan
+ * metadata or fallback summary fields).
+ */
+export function deriveTipologiasFromText(text: string): SingleTipologiaOption[] {
+  const normalizedText = normalizeSearchText(text);
+  if (!normalizedText) {
+    return [];
+  }
+
+  const matched: SingleTipologiaOption[] = [];
+  for (const option of SINGLE_TIPOLOGIA_OPTIONS) {
+    const keywords = KEYWORDS_BY_KEY.get(normalizeSearchText(option)) ?? [];
+    const hasDirectMatch = keywords.some((keyword) => normalizedText.includes(keyword));
+    const hasOneBedroomRange =
+      option === '1 quarto' && ONE_BEDROOM_RANGE_PATTERN.test(normalizedText);
+    if (hasDirectMatch || hasOneBedroomRange) {
+      matched.push(option);
+    }
+  }
+  return matched;
 }
 
 /**
@@ -113,10 +152,35 @@ export function getTipologiaKeywords(tipologiaFilter: string): readonly string[]
 }
 
 /**
- * Evaluates whether a launch's searchable typology text matches the given typology filter
- * using OR logic across the shared taxonomy keywords.
+ * Evaluates whether a launch matches the given typology filter.
+ * When `availableTipologias` is provided and non-empty, known taxonomy filters are evaluated
+ * directly against that structured set; otherwise falls back to text matching on `haystack`.
  */
-export function matchesTipologiaFilter(haystack: string, tipologiaFilter: string): boolean {
+export function matchesTipologiaFilter(
+  haystack: string,
+  tipologiaFilter: string,
+  availableTipologias?: readonly string[],
+): boolean {
+  const normalizedFilter = normalizeSearchText(tipologiaFilter);
+  if (!normalizedFilter || normalizedFilter === 'todas') {
+    return true;
+  }
+
+  if (availableTipologias && availableTipologias.length > 0) {
+    const normalizedAvailable = new Set(
+      availableTipologias.map((tipologia) => normalizeSearchText(tipologia)).filter(Boolean),
+    );
+    const targetSingleTipologias = SINGLE_TIPOLOGIAS_BY_KEY.get(normalizedFilter);
+    if (targetSingleTipologias) {
+      return targetSingleTipologias.some((target) =>
+        normalizedAvailable.has(normalizeSearchText(target)),
+      );
+    }
+    if (normalizedAvailable.has(normalizedFilter)) {
+      return true;
+    }
+  }
+
   const keywords = getTipologiaKeywords(tipologiaFilter);
   if (keywords.length === 0) {
     return true;
