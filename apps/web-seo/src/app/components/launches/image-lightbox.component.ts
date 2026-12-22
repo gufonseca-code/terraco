@@ -9,6 +9,7 @@ import {
   linkedSignal,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import type { LaunchMediaItem } from '../../core';
@@ -24,6 +25,7 @@ const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.5;
 const ZOOM_STEP = 0.5;
 const DOUBLE_TAP_ZOOM = 2;
+const PAN_STEP_PX = 64;
 const SWIPE_THRESHOLD_PX = 48;
 const DOUBLE_TAP_MS = 300;
 const DOUBLE_TAP_MAX_DIST_PX = 32;
@@ -188,20 +190,54 @@ const DOUBLE_TAP_MAX_DIST_PX = 32;
             </p>
           }
 
-          <div
-            role="toolbar"
-            aria-label="Controles da galeria"
-            data-testid="lightbox-toolbar"
-            class="inline-flex items-center gap-1 rounded-full border border-ink-inverse/20 bg-ink/80 p-1 backdrop-blur-xs"
+          <p
+            class="sr-only"
+            aria-live="polite"
+            aria-atomic="true"
+            data-testid="lightbox-zoom-status"
           >
-            @if (hasMultiple()) {
+            {{ zoomStatusAnnouncement() }}
+          </p>
+
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <div
+              role="toolbar"
+              aria-label="Controles da galeria"
+              data-testid="lightbox-toolbar"
+              class="inline-flex items-center gap-1 rounded-full border border-ink-inverse/20 bg-ink/80 p-1 backdrop-blur-xs"
+            >
+              @if (hasMultiple()) {
+                <button
+                  type="button"
+                  appM3Button
+                  variant="icon"
+                  (click)="previous()"
+                  aria-label="Imagem anterior"
+                  class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse hover:bg-ink-inverse/15 sm:hidden"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-5 w-5"
+                  >
+                    <path d="m15 18-6-6 6-6" />
+                  </svg>
+                </button>
+              }
+
               <button
                 type="button"
                 appM3Button
                 variant="icon"
-                (click)="previous()"
-                aria-label="Imagem anterior"
-                class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse hover:bg-ink-inverse/15 sm:hidden"
+                (click)="zoomOut()"
+                [disabled]="!canZoomOut()"
+                aria-label="Diminuir zoom"
+                class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse hover:bg-ink-inverse/15 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <svg
                   aria-hidden="true"
@@ -213,82 +249,33 @@ const DOUBLE_TAP_MAX_DIST_PX = 32;
                   stroke-linejoin="round"
                   class="h-5 w-5"
                 >
-                  <path d="m15 18-6-6 6-6" />
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m21 21-4.3-4.3" />
+                  <path d="M8 11h6" />
                 </svg>
               </button>
-            }
 
-            <button
-              type="button"
-              appM3Button
-              variant="icon"
-              (click)="zoomOut()"
-              [disabled]="!canZoomOut()"
-              aria-label="Diminuir zoom"
-              class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse hover:bg-ink-inverse/15 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="h-5 w-5"
+              <button
+                #zoomResetButton
+                type="button"
+                appM3Button
+                variant="icon"
+                (click)="resetZoom()"
+                [attr.aria-label]="zoomResetAriaLabel()"
+                data-testid="lightbox-zoom-reset"
+                class="inline-flex min-h-[44px] min-w-[52px] items-center justify-center px-2 text-xs font-medium text-ink-inverse tabular-nums hover:bg-ink-inverse/15"
               >
-                <circle cx="11" cy="11" r="7" />
-                <path d="m21 21-4.3-4.3" />
-                <path d="M8 11h6" />
-              </svg>
-            </button>
+                {{ zoomPercent() }}%
+              </button>
 
-            <button
-              type="button"
-              appM3Button
-              variant="icon"
-              (click)="resetZoom()"
-              [attr.aria-label]="zoomResetAriaLabel()"
-              data-testid="lightbox-zoom-reset"
-              class="inline-flex min-h-[44px] min-w-[52px] items-center justify-center px-2 text-xs font-medium text-ink-inverse tabular-nums hover:bg-ink-inverse/15"
-            >
-              {{ zoomPercent() }}%
-            </button>
-
-            <button
-              type="button"
-              appM3Button
-              variant="icon"
-              (click)="zoomIn()"
-              [disabled]="!canZoomIn()"
-              aria-label="Aumentar zoom"
-              class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse hover:bg-ink-inverse/15 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="h-5 w-5"
-              >
-                <circle cx="11" cy="11" r="7" />
-                <path d="m21 21-4.3-4.3" />
-                <path d="M11 8v6" />
-                <path d="M8 11h6" />
-              </svg>
-            </button>
-
-            @if (hasMultiple()) {
               <button
                 type="button"
                 appM3Button
                 variant="icon"
-                (click)="next()"
-                aria-label="Próxima imagem"
-                class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse hover:bg-ink-inverse/15 sm:hidden"
+                (click)="zoomIn()"
+                [disabled]="!canZoomIn()"
+                aria-label="Aumentar zoom"
+                class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse hover:bg-ink-inverse/15 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <svg
                   aria-hidden="true"
@@ -300,9 +287,138 @@ const DOUBLE_TAP_MAX_DIST_PX = 32;
                   stroke-linejoin="round"
                   class="h-5 w-5"
                 >
-                  <path d="m9 18 6-6-6-6" />
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m21 21-4.3-4.3" />
+                  <path d="M11 8v6" />
+                  <path d="M8 11h6" />
                 </svg>
               </button>
+
+              @if (hasMultiple()) {
+                <button
+                  type="button"
+                  appM3Button
+                  variant="icon"
+                  (click)="next()"
+                  aria-label="Próxima imagem"
+                  class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse hover:bg-ink-inverse/15 sm:hidden"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-5 w-5"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
+              }
+            </div>
+
+            @if (isZoomed()) {
+              <div
+                #panControlsRef
+                role="group"
+                aria-label="Mover imagem ampliada"
+                data-testid="lightbox-pan-controls"
+                class="inline-flex items-center gap-1 rounded-full border border-ink-inverse/20 bg-ink/80 p-1 backdrop-blur-xs"
+              >
+                <button
+                  type="button"
+                  appM3Button
+                  variant="icon"
+                  (click)="panBy(panStepPx, 0)"
+                  aria-label="Mover para a esquerda"
+                  class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse hover:bg-ink-inverse/15"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-5 w-5"
+                  >
+                    <path d="m12 19-7-7 7-7" />
+                    <path d="M19 12H5" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  appM3Button
+                  variant="icon"
+                  (click)="panBy(0, panStepPx)"
+                  aria-label="Mover para cima"
+                  class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse hover:bg-ink-inverse/15"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-5 w-5"
+                  >
+                    <path d="m5 12 7-7 7 7" />
+                    <path d="M12 19V5" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  appM3Button
+                  variant="icon"
+                  (click)="panBy(0, -panStepPx)"
+                  aria-label="Mover para baixo"
+                  class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse hover:bg-ink-inverse/15"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-5 w-5"
+                  >
+                    <path d="M12 5v14" />
+                    <path d="m19 12-7 7-7-7" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  appM3Button
+                  variant="icon"
+                  (click)="panBy(-panStepPx, 0)"
+                  aria-label="Mover para a direita"
+                  class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-inverse hover:bg-ink-inverse/15"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-5 w-5"
+                  >
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
             }
           </div>
         </div>
@@ -340,9 +456,13 @@ export class ImageLightboxComponent {
   readonly swipeOffsetX = signal<number>(0);
   readonly isDragging = signal<boolean>(false);
 
+  readonly panStepPx = PAN_STEP_PX;
+
   private readonly loadedUrl = signal<string | null>(null);
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
   private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
+  private readonly zoomResetButtonRef = viewChild<ElementRef<HTMLButtonElement>>('zoomResetButton');
+  private readonly panControlsRef = viewChild<ElementRef<HTMLDivElement>>('panControlsRef');
   private readonly stageRef = viewChild<ElementRef<HTMLDivElement>>('stageRef');
   private readonly imageRef = viewChild<ElementRef<HTMLImageElement>>('imageRef');
 
@@ -390,6 +510,14 @@ export class ImageLightboxComponent {
   readonly dialogAriaLabel = computed(() => {
     const alt = this.currentImage()?.alt;
     return alt ? `Galeria de imagens: ${alt}` : 'Galeria de imagens';
+  });
+
+  readonly zoomStatusAnnouncement = computed(() => {
+    if (!this.isOpen() || !this.isZoomed()) {
+      return '';
+    }
+    const slideHint = this.hasMultiple() ? ' Use Page Up e Page Down para trocar de imagem.' : '';
+    return `Zoom em ${this.zoomPercent()}%. Use as setas ou os botões de movimento para mover a imagem ampliada. Pressione Home ou 0 para redefinir o zoom.${slideHint}`;
   });
 
   private pressedOutsideDialog = false;
@@ -443,7 +571,46 @@ export class ImageLightboxComponent {
   }
 
   onKeydown(event: KeyboardEvent): void {
-    if (!this.isOpen()) return;
+    if (!this.isOpen() || event.altKey || event.ctrlKey || event.metaKey) return;
+
+    if (event.key === 'PageUp') {
+      event.preventDefault();
+      this.previous();
+      return;
+    }
+
+    if (event.key === 'PageDown') {
+      event.preventDefault();
+      this.next();
+      return;
+    }
+
+    if (this.isZoomed()) {
+      switch (event.key) {
+        case 'ArrowLeft':
+          event.preventDefault();
+          this.panBy(PAN_STEP_PX, 0);
+          return;
+        case 'ArrowRight':
+          event.preventDefault();
+          this.panBy(-PAN_STEP_PX, 0);
+          return;
+        case 'ArrowUp':
+          event.preventDefault();
+          this.panBy(0, PAN_STEP_PX);
+          return;
+        case 'ArrowDown':
+          event.preventDefault();
+          this.panBy(0, -PAN_STEP_PX);
+          return;
+        case 'Home':
+        case '0':
+          event.preventDefault();
+          this.resetZoom();
+          return;
+      }
+      return;
+    }
 
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
@@ -564,6 +731,15 @@ export class ImageLightboxComponent {
     this.finishPointer(event, true);
   }
 
+  panBy(dx: number, dy: number): void {
+    if (!this.isZoomed()) {
+      return;
+    }
+    const clamped = this.clampPan(this.panX() + dx, this.panY() + dy, this.zoomScale());
+    this.panX.set(clamped.x);
+    this.panY.set(clamped.y);
+  }
+
   zoomIn(): void {
     this.applyZoom(this.zoomScale() + ZOOM_STEP);
   }
@@ -573,6 +749,7 @@ export class ImageLightboxComponent {
   }
 
   resetZoom(): void {
+    this.restoreFocusFromPanControls();
     this.zoomScale.set(MIN_ZOOM);
     this.panX.set(0);
     this.panY.set(0);
@@ -710,6 +887,17 @@ export class ImageLightboxComponent {
     this.closeEmitted = true;
     this.resetZoom();
     this.closed.emit();
+  }
+
+  private restoreFocusFromPanControls(): void {
+    if (typeof document === 'undefined') {
+      return;
+    }
+    const panControls = untracked(() => this.panControlsRef()?.nativeElement);
+    const active = document.activeElement;
+    if (panControls && active && panControls.contains(active)) {
+      untracked(() => this.zoomResetButtonRef()?.nativeElement)?.focus();
+    }
   }
 
   private clampIndex(index: number, length: number): number {
