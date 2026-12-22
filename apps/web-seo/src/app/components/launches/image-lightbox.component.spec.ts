@@ -249,4 +249,168 @@ describe('ImageLightboxComponent', () => {
     expect(dialog).not.toBeNull();
     expect(dialog.getAttribute('data-focus-surface')).toBe('dark');
   });
+
+  it('switches slides with ArrowLeft and ArrowRight at 100% zoom and hides pan controls', async () => {
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="lightbox-pan-controls"]')).toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.currentIndex()).toBe(1);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.currentIndex()).toBe(0);
+  });
+
+  it('pans zoomed image with arrow keys, clamps to bounds, and keeps the active slide', async () => {
+    await fixture.whenStable();
+
+    component.zoomIn();
+    component.zoomIn();
+    await fixture.whenStable();
+    expect(component.zoomScale()).toBe(2);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true }));
+    expect(component.currentIndex()).toBe(0);
+    expect(component.panX()).toBe(-64);
+    expect(component.panY()).toBe(0);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', cancelable: true }));
+    expect(component.panX()).toBe(0);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
+    expect(component.panY()).toBe(-64);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', cancelable: true }));
+    expect(component.panY()).toBe(0);
+
+    // Repeated panning clamps to scaled image bounds (fallback 320px -> maxPan = 160px at 2x)
+    for (let i = 0; i < 10; i++) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true }));
+    }
+    expect(component.panX()).toBe(-160);
+  });
+
+  it('resets zoom and pan when pressing Home or 0 while zoomed', async () => {
+    await fixture.whenStable();
+
+    component.zoomIn();
+    component.zoomIn();
+    component.panBy(-64, -64);
+    await fixture.whenStable();
+    expect(component.zoomScale()).toBe(2);
+    expect(component.panX()).toBe(-64);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.zoomScale()).toBe(1);
+    expect(component.panX()).toBe(0);
+    expect(component.panY()).toBe(0);
+
+    component.zoomIn();
+    component.zoomIn();
+    component.panBy(64, 64);
+    await fixture.whenStable();
+    expect(component.zoomScale()).toBe(2);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '0', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.zoomScale()).toBe(1);
+    expect(component.panX()).toBe(0);
+    expect(component.panY()).toBe(0);
+  });
+
+  it('navigates slides with PageDown and PageUp at any zoom level', async () => {
+    await fixture.whenStable();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.currentIndex()).toBe(1);
+
+    component.zoomIn();
+    component.zoomIn();
+    await fixture.whenStable();
+    expect(component.zoomScale()).toBe(2);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.currentIndex()).toBe(2);
+    expect(component.zoomScale()).toBe(1);
+
+    component.zoomIn();
+    await fixture.whenStable();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', cancelable: true }));
+    await fixture.whenStable();
+    expect(component.currentIndex()).toBe(1);
+    expect(component.zoomScale()).toBe(1);
+  });
+
+  it('renders enabled directional pan buttons and polite status announcement when zoomed', async () => {
+    await fixture.whenStable();
+
+    const status = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-zoom-status"]',
+    ) as HTMLParagraphElement;
+    expect(status).not.toBeNull();
+    expect(status.getAttribute('aria-live')).toBe('polite');
+    expect(status.textContent?.trim()).toBe('');
+
+    component.zoomIn();
+    component.zoomIn();
+    await fixture.whenStable();
+
+    expect(status.textContent).toContain('Zoom em 200%');
+
+    const panGroup = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-pan-controls"]',
+    ) as HTMLDivElement;
+    expect(panGroup).not.toBeNull();
+    expect(panGroup.getAttribute('role')).toBe('group');
+    expect(panGroup.getAttribute('aria-label')).toBe('Mover imagem ampliada');
+
+    const leftBtn = panGroup.querySelector(
+      'button[aria-label="Mover para a esquerda"]',
+    ) as HTMLButtonElement;
+    const upBtn = panGroup.querySelector(
+      'button[aria-label="Mover para cima"]',
+    ) as HTMLButtonElement;
+    const downBtn = panGroup.querySelector(
+      'button[aria-label="Mover para baixo"]',
+    ) as HTMLButtonElement;
+    const rightBtn = panGroup.querySelector(
+      'button[aria-label="Mover para a direita"]',
+    ) as HTMLButtonElement;
+
+    expect(leftBtn).not.toBeNull();
+    expect(upBtn).not.toBeNull();
+    expect(downBtn).not.toBeNull();
+    expect(rightBtn).not.toBeNull();
+
+    rightBtn.click();
+    await fixture.whenStable();
+    expect(component.panX()).toBe(-64);
+    expect(rightBtn.disabled).toBe(false);
+
+    leftBtn.click();
+    await fixture.whenStable();
+    expect(component.panX()).toBe(0);
+
+    downBtn.click();
+    await fixture.whenStable();
+    expect(component.panY()).toBe(-64);
+
+    upBtn.click();
+    await fixture.whenStable();
+    expect(component.panY()).toBe(0);
+
+    // Buttons remain enabled even after hitting pan bounds to avoid focus loss
+    for (let i = 0; i < 6; i++) {
+      rightBtn.click();
+    }
+    await fixture.whenStable();
+    expect(rightBtn.disabled).toBe(false);
+  });
 });
