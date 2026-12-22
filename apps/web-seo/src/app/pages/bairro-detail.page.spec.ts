@@ -48,7 +48,7 @@ describe('BairroDetailPageComponent catalog CTA routing', () => {
     return fixture;
   }
 
-  it('links hero and section catalog CTAs to ?bairro=<nome> when direct launches exist', async () => {
+  it('links hero CTA to unfiltered /lancamentos and section CTA to ?bairro=<nome> when direct launches exist', async () => {
     const fixture = setup('estoril', BAIRROS_BH, LANCAMENTOS);
     await fixture.whenStable();
 
@@ -60,10 +60,7 @@ describe('BairroDetailPageComponent catalog CTA routing', () => {
     expect(heroCta).toBeDefined();
     expect(sectionCta).toBeDefined();
 
-    const heroUrl = new URL(heroCta!.getAttribute('href') ?? '', 'https://meuterraco.com.br');
-    expect(heroUrl.pathname).toBe('/lancamentos');
-    expect(heroUrl.searchParams.get('bairro')).toBe('Estoril');
-    expect(heroUrl.searchParams.get('q')).toBeNull();
+    expect(heroCta!.getAttribute('href')).toBe('/lancamentos');
 
     const sectionUrl = new URL(sectionCta!.getAttribute('href') ?? '', 'https://meuterraco.com.br');
     expect(sectionUrl.pathname).toBe('/lancamentos');
@@ -71,7 +68,7 @@ describe('BairroDetailPageComponent catalog CTA routing', () => {
     expect(sectionUrl.searchParams.get('q')).toBeNull();
   });
 
-  it('routes Buritis hero CTA to the first active nearby neighborhood (Estoril) instead of empty results', async () => {
+  it('links Buritis hero CTA to unfiltered /lancamentos and renders explicit nearby catalog CTA inside #bairro-lancamentos', async () => {
     const fixture = setup('buritis', BAIRROS_BH, LANCAMENTOS);
     await fixture.whenStable();
 
@@ -81,13 +78,23 @@ describe('BairroDetailPageComponent catalog CTA routing', () => {
     ) as HTMLAnchorElement | undefined;
 
     expect(heroCta).toBeDefined();
-    const heroUrl = new URL(heroCta!.getAttribute('href') ?? '', 'https://meuterraco.com.br');
-    expect(heroUrl.pathname).toBe('/lancamentos');
-    expect(heroUrl.searchParams.get('bairro')).toBe('Estoril');
-    expect(heroUrl.searchParams.get('q')).toBeNull();
+    expect(heroCta!.getAttribute('href')).toBe('/lancamentos');
+
+    const launchesSection = host.querySelector('#bairro-lancamentos') as HTMLElement | null;
+    expect(launchesSection).not.toBeNull();
+
+    const nearbyCta = Array.from(launchesSection!.querySelectorAll('a')).find((a) =>
+      a.textContent?.includes('Ver lançamentos no Estoril'),
+    ) as HTMLAnchorElement | undefined;
+    expect(nearbyCta).toBeDefined();
+
+    const nearbyUrl = new URL(nearbyCta!.getAttribute('href') ?? '', 'https://meuterraco.com.br');
+    expect(nearbyUrl.pathname).toBe('/lancamentos');
+    expect(nearbyUrl.searchParams.get('bairro')).toBe('Estoril');
+    expect(nearbyUrl.searchParams.get('q')).toBeNull();
   });
 
-  it('routes hero CTA to unfiltered /lancamentos when a neighborhood has zero direct and zero nearby launches', async () => {
+  it('routes hero CTA to unfiltered /lancamentos and omits nearby catalog CTA when a neighborhood has zero direct and zero nearby launches', async () => {
     const isolatedBairro: BairroGuide = {
       ...BAIRROS_BH[4],
       slug: 'savassi',
@@ -105,5 +112,11 @@ describe('BairroDetailPageComponent catalog CTA routing', () => {
 
     expect(heroCta).toBeDefined();
     expect(heroCta!.getAttribute('href')).toBe('/lancamentos');
+
+    const launchesSection = host.querySelector('#bairro-lancamentos') as HTMLElement | null;
+    const nearbyCta = Array.from(launchesSection?.querySelectorAll('a') ?? []).find((a) =>
+      a.textContent?.includes('Ver lançamentos no'),
+    );
+    expect(nearbyCta).toBeUndefined();
   });
 });
