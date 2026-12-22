@@ -119,5 +119,6 @@ npx -y @lhci/cli@0.14.0 autorun
 
 Running `npm install` at the repository root configures Git hooks via Husky (`.husky/pre-commit`). Before each commit, `lint-staged` runs strict checks on staged files only:
 
-- **ESLint** (`apps/web-seo/eslint.config.mjs`) on staged `apps/web-seo/src/**/*.{ts,html}` files.
-- **Prettier check** (`.prettierrc`) on staged `apps/web-seo/src/**/*.{ts,html,css}` files.
+- **Root ESLint** (`eslint.config.mjs`, `--max-warnings=0`) on staged `playwright.config.ts`, `e2e/**/*.ts`, `scripts/**/*.{ts,mjs}`, and `eslint.config.mjs` files.
+- **Angular ESLint** (`apps/web-seo/eslint.config.mjs`, `--max-warnings=0`) on staged `apps/web-seo/src/**/*.{ts,html}` files.
+- **Repository-wide Prettier check** (`.prettierrc`, respecting `.prettierignore` and ignoring unknown file types) on all staged files.
