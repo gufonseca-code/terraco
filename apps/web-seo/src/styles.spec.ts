@@ -2,13 +2,19 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postcss, { type AtRule, type Declaration, type Rule } from 'postcss';
 
-function resolveRepoPaths(): { stylesPath: string; tokensPath: string; tokensJsonPath: string } {
+function resolveRepoPaths(): {
+  indexHtmlPath: string;
+  stylesPath: string;
+  tokensPath: string;
+  tokensJsonPath: string;
+} {
   const cwd = process.cwd();
   const inWebSeo = existsSync(resolve(cwd, 'src/styles.css'));
   const webSeoRoot = inWebSeo ? cwd : resolve(cwd, 'apps/web-seo');
   const repoRoot = inWebSeo ? resolve(cwd, '../..') : cwd;
 
   return {
+    indexHtmlPath: resolve(webSeoRoot, 'src/index.html'),
     stylesPath: resolve(webSeoRoot, 'src/styles.css'),
     tokensPath: resolve(repoRoot, 'branding/tokens.css'),
     tokensJsonPath: resolve(repoRoot, 'branding/tokens.json'),
@@ -374,5 +380,23 @@ describe('semantic focus and non-text contrast token system', () => {
 
     expect(searchInputRule).toBeDefined();
     expect(getDeclarations(searchInputRule!).get('outline')?.value).toBe('2px solid transparent');
+  });
+});
+
+describe('Google Fonts axis configuration in index.html', () => {
+  const { indexHtmlPath } = resolveRepoPaths();
+  const indexHtml = readFileSync(indexHtmlPath, 'utf8');
+
+  it('pins Fraunces to weight 500 with variable opsz and excludes weight range 400..500', () => {
+    const googleFontsMatch = indexHtml.match(
+      /href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)"/,
+    );
+    expect(googleFontsMatch).not.toBeNull();
+
+    const fontUrl = googleFontsMatch![1];
+    expect(fontUrl).toContain('family=Fraunces:opsz,SOFT,WONK,wght@9..144,100,1,500');
+    expect(fontUrl).not.toContain('400..500');
+    expect(fontUrl).toContain('family=Plus+Jakarta+Sans:wght@400;500');
+    expect(fontUrl).toContain('display=swap');
   });
 });
