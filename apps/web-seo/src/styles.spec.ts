@@ -261,6 +261,8 @@ describe('semantic focus and non-text contrast token system', () => {
     expect(tokensJson.color.focus['light']?.value).toBe('#1C1B19');
     expect(tokensJson.color.focus['dark']?.value).toBe('#F7C957');
     expect(tokensJson.color.focus['halo']?.value).toBe('#FAF8F4');
+    expect(tokensJson.color.control['border']?.value).toBe('#767067');
+    expect(tokensJson.color.control['borderHover']?.value).toBe('#5C5852');
     expect(tokensJson.color.control['borderActive']?.value).toBe('#C84B1B');
     expect(tokensJson.color.control['track']?.value).toBe('#767067');
 
@@ -276,6 +278,8 @@ describe('semantic focus and non-text contrast token system', () => {
     expect(brandingRootDecls.get('--terraco-focus-light')).toBe('#1C1B19');
     expect(brandingRootDecls.get('--terraco-focus-dark')).toBe('#F7C957');
     expect(brandingRootDecls.get('--terraco-focus-halo')).toBe('#FAF8F4');
+    expect(brandingRootDecls.get('--terraco-control-border')).toBe('#767067');
+    expect(brandingRootDecls.get('--terraco-control-border-hover')).toBe('#5C5852');
     expect(brandingRootDecls.get('--terraco-control-border-active')).toBe('#C84B1B');
     expect(brandingRootDecls.get('--terraco-control-track')).toBe('#767067');
 
@@ -292,10 +296,29 @@ describe('semantic focus and non-text contrast token system', () => {
     expect(stylesRootDecls.get('--color-focus-dark')).toBe('var(--terraco-focus-dark)');
     expect(stylesRootDecls.get('--color-focus-halo')).toBe('var(--terraco-focus-halo)');
     expect(stylesRootDecls.get('--color-focus-ring')).toBe('var(--color-focus-light)');
+    expect(stylesRootDecls.get('--color-control-border')).toBe('var(--terraco-control-border)');
+    expect(stylesRootDecls.get('--color-control-border-hover')).toBe(
+      'var(--terraco-control-border-hover)',
+    );
     expect(stylesRootDecls.get('--color-control-border-active')).toBe(
       'var(--terraco-control-border-active)',
     );
     expect(stylesRootDecls.get('--color-control-track')).toBe('var(--terraco-control-track)');
+
+    const themeInlineDecls = new Map<string, string>();
+    stylesRoot.walkAtRules('theme', (atRule) => {
+      if (atRule.params.trim() !== 'inline') {
+        return;
+      }
+      atRule.walkDecls((decl) => {
+        themeInlineDecls.set(decl.prop, decl.value);
+      });
+    });
+
+    expect(themeInlineDecls.get('--color-control-border')).toBe('var(--color-control-border)');
+    expect(themeInlineDecls.get('--color-control-border-hover')).toBe(
+      'var(--color-control-border-hover)',
+    );
   });
 
   it('switches --color-focus-ring to --color-focus-dark inside dark focus surfaces', () => {
@@ -380,6 +403,22 @@ describe('semantic focus and non-text contrast token system', () => {
 
     expect(searchInputRule).toBeDefined();
     expect(getDeclarations(searchInputRule!).get('outline')?.value).toBe('2px solid transparent');
+  });
+
+  it('does not strip focus outline on .terraco-dropdown-trigger:focus-visible so it inherits @layer base outline', () => {
+    const offendingRules: Rule[] = [];
+
+    stylesRoot.walkRules((rule) => {
+      if (!rule.selectors.some((sel) => sel.includes('.terraco-dropdown-trigger:focus-visible'))) {
+        return;
+      }
+      const decls = getDeclarations(rule);
+      if (decls.get('outline')?.value === 'none') {
+        offendingRules.push(rule);
+      }
+    });
+
+    expect(offendingRules).toHaveLength(0);
   });
 });
 

@@ -514,7 +514,7 @@ export class M3SearchBarComponent {
     const padding = isHero ? 'p-1.5 pl-2.5' : 'p-1.5 pl-2';
     const openState = open
       ? 'terraco-m3-search--open border-control-border-active shadow-floating'
-      : 'border-[#1C1B19]/10 shadow-chip hover:border-[#1C1B19]/22 focus-within:border-control-border-active focus-within:shadow-card';
+      : 'border-control-border shadow-chip hover:border-control-border-hover focus-within:border-control-border-active focus-within:shadow-card';
 
     return `terraco-m3-search flex w-full items-center gap-1.5 border bg-[#FAF8F4] ${padding} ${openState}`;
   });
