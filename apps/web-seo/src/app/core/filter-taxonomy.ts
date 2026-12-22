@@ -25,14 +25,14 @@ export const CATALOG_TIPOLOGIA_FILTERS = ['Todas', ...SINGLE_TIPOLOGIA_OPTIONS] 
 export type CatalogTipologiaFilter = (typeof CATALOG_TIPOLOGIA_FILTERS)[number];
 export type SupportedTipologiaFilter = CatalogTipologiaFilter | GuidedTipologiaOption;
 
-export interface TipologiaTaxonomyEntry {
+interface TipologiaTaxonomyEntry {
   readonly label: GuidedTipologiaOption | SingleTipologiaOption;
   readonly keywords: readonly string[];
   readonly singleTipologias: readonly SingleTipologiaOption[];
   readonly aliases?: readonly string[];
 }
 
-export const TIPOLOGIA_TAXONOMY: readonly TipologiaTaxonomyEntry[] = [
+const TIPOLOGIA_TAXONOMY: readonly TipologiaTaxonomyEntry[] = [
   {
     label: 'Studio ou 1 quarto',
     keywords: ['studio', '1 quarto'],

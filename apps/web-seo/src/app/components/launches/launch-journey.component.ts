@@ -8,7 +8,7 @@ import {
   viewChildren,
 } from '@angular/core';
 
-export interface LaunchJourneyStep {
+interface LaunchJourneyStep {
   readonly number: string;
   readonly title: string;
   readonly description: string;
@@ -20,7 +20,7 @@ export interface LaunchJourneyFaqItem {
   readonly answer: string;
 }
 
-export const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
+const LAUNCH_JOURNEY_STEPS: readonly LaunchJourneyStep[] = [
   {
     number: '01',
     title: 'Chame no WhatsApp',

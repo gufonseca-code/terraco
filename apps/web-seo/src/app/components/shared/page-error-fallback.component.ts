@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type JourneyDestination, NextJourneyComponent } from './next-journey.component';
 
-export const DEFAULT_PAGE_ERROR_DESTINATIONS: readonly JourneyDestination[] = [
+const DEFAULT_PAGE_ERROR_DESTINATIONS: readonly JourneyDestination[] = [
   {
     title: 'Ver lançamentos em BH',
     description: 'Explore os empreendimentos disponíveis com plantas e valores de referência.',
