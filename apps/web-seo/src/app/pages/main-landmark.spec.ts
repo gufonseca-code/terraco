@@ -9,6 +9,7 @@ import { BairrosService } from '../core/bairros.service';
 import { SeoService } from '../core/seo.service';
 import { BairroDetailPageComponent } from './bairro-detail.page';
 import { BairrosPageComponent } from './bairros.page';
+import { CompararPageComponent } from './comparar.page';
 import { HomePageComponent } from './home.page';
 import { LancamentoDetailPageComponent } from './lancamento-detail.page';
 import { LancamentosPageComponent } from './lancamentos.page';
@@ -98,6 +99,7 @@ describe('Unified main#main-content landmark across all 7 page components', () =
             updateBairroMeta: vi.fn(),
             clearBairroJsonLd: vi.fn(),
             updateLegalMeta: vi.fn(),
+            updateCompararMeta: vi.fn(),
             updateNotFoundMeta: vi.fn(),
           },
         },
@@ -135,6 +137,7 @@ describe('Unified main#main-content landmark across all 7 page components', () =
       inputs: { slug: 'prime-view' },
     },
     { name: 'BairrosPageComponent', component: BairrosPageComponent },
+    { name: 'CompararPageComponent', component: CompararPageComponent },
     {
       name: 'BairroDetailPageComponent',
       component: BairroDetailPageComponent,

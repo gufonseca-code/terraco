@@ -20,6 +20,7 @@ import {
   LancamentosService,
   UtmService,
   buildExpiredTableWhatsAppMessage,
+  buildLaunchShareUrl,
   findBairroGuide,
   formatCurrencyBRL,
   resolveExpiredTableInfo,
@@ -41,6 +42,7 @@ import { ImageLightboxComponent } from './image-lightbox.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchFloorPlansComponent } from './launch-floor-plans.component';
 import { LaunchJourneyComponent } from './launch-journey.component';
+import { ShareButtonComponent } from './share-button.component';
 
 export type LaunchIntentKey =
   'tabela_condicoes' | 'agendar_visita' | 'duvida_plantas' | 'conhecer_bairro';
@@ -134,6 +136,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
     LaunchFloorPlansComponent,
     LaunchJourneyComponent,
     NextJourneyComponent,
+    ShareButtonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
@@ -253,7 +256,13 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                     }
                   </div>
 
-                  <div class="absolute top-3 right-3 z-10">
+                  <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
+                    <app-share-button
+                      data-testid="hero-mobile-share"
+                      [title]="item().nome"
+                      [url]="launchShareUrl()"
+                      [text]="item().nome + ' em ' + item().bairro + ', ' + item().cidade"
+                    />
                     <app-favorite-button [slug]="item().slug" [nome]="item().nome" />
                   </div>
 
@@ -349,7 +358,13 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                     </button>
                   }
 
-                  <div class="absolute top-3 right-3 z-10">
+                  <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
+                    <app-share-button
+                      data-testid="hero-desktop-share"
+                      [title]="item().nome"
+                      [url]="launchShareUrl()"
+                      [text]="item().nome + ' em ' + item().bairro + ', ' + item().cidade"
+                    />
                     <app-favorite-button [slug]="item().slug" [nome]="item().nome" />
                   </div>
                 </div>
@@ -670,6 +685,14 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               Comparar em BH
             </a>
           }
+          <span aria-hidden="true" class="mx-0.5 hidden h-5 w-px bg-border-subtle sm:block"></span>
+          <app-share-button
+            data-testid="sticky-bar-share"
+            variant="chip"
+            [title]="item().nome"
+            [url]="launchShareUrl()"
+            [text]="item().nome + ' em ' + item().bairro + ', ' + item().cidade"
+          />
         </nav>
       </div>
 
@@ -1366,6 +1389,11 @@ export class PrimeViewLandingComponent {
 
   readonly item = input.required<Lancamento>();
   private readonly itemSlug = computed(() => this.item().slug);
+
+  readonly launchShareUrl = computed(() => {
+    const origin = isPlatformBrowser(this.platformId) ? window.location.origin : undefined;
+    return buildLaunchShareUrl(this.item().slug, origin);
+  });
 
   readonly activeSection = linkedSignal<string, string>({
     source: this.itemSlug,

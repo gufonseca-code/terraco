@@ -95,6 +95,46 @@ export class FavoritesService {
     window.dispatchEvent(new Event(FAVORITES_EVENT));
   }
 
+  /**
+   * Non-destructively merges incoming launch slugs into local favorites,
+   * preserving existing items and order. Returns the number of newly added slugs.
+   */
+  merge(slugs: readonly string[]): number {
+    if (!this.isBrowser || slugs.length === 0) {
+      return 0;
+    }
+
+    const current = this.readSnapshot();
+    const existing = new Set(current);
+    const additions: string[] = [];
+
+    for (const rawSlug of slugs) {
+      const slug = rawSlug.trim();
+      if (!slug || existing.has(slug)) {
+        continue;
+      }
+      existing.add(slug);
+      additions.push(slug);
+    }
+
+    if (additions.length === 0) {
+      return 0;
+    }
+
+    const next = [...current, ...additions];
+    this.lastClearedSnapshot.set(null);
+
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota or private-mode write errors
+    }
+
+    this.favorites.set(next);
+    window.dispatchEvent(new Event(FAVORITES_EVENT));
+    return additions.length;
+  }
+
   clearAll(): void {
     if (!this.isBrowser) {
       return;

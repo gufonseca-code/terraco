@@ -15,15 +15,20 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter } from 'rxjs/operators';
 import {
   ConsentService,
   FavoritesService,
   LancamentosService,
   type LancamentoListSummary,
+  SITE_NAME,
   UtmService,
+  buildComparisonShareUrl,
   formatPriceOrConsult,
 } from '../../core';
+import { ShareButtonComponent } from './share-button.component';
 import {
   closeModalDialog,
   createDialogBackdropDismissHandlers,
@@ -37,13 +42,13 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
 
 @Component({
   selector: 'app-favorites-tray',
-  imports: [RouterLink],
+  imports: [RouterLink, ShareButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(keydown.escape)': 'onTrayEscape($event)',
   },
   template: `
-    @if (hasFavorites() || isUndoVisible()) {
+    @if (!isOnCompararRoute() && (hasFavorites() || isUndoVisible())) {
       <aside
         [attr.aria-label]="
           isUndoVisible() ? 'Desfazer limpeza de lançamentos salvos' : 'Lançamentos salvos'
@@ -207,6 +212,46 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
             </svg>
           </button>
         </header>
+
+        @if (savedLaunches().length > 0) {
+          <div
+            data-testid="favorites-tray-actions"
+            class="flex flex-wrap items-center justify-between gap-2.5 border-b border-border-subtle bg-canvas/60 px-5 py-3 sm:px-6"
+          >
+            <app-share-button
+              data-testid="favorites-tray-share"
+              variant="pill"
+              label="Compartilhar comparativo"
+              [ariaLabel]="'Compartilhar link deste comparativo'"
+              [title]="shareTitle()"
+              [url]="comparisonShareUrl()"
+              [text]="shareText()"
+            />
+
+            <a
+              routerLink="/comparar"
+              [queryParams]="{ imoveis: savedSlugsParam() }"
+              (click)="close(false)"
+              data-testid="favorites-tray-open-full"
+              class="terraco-btn inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-pill border border-border-subtle bg-elevated px-4 py-2 text-[13px] font-medium text-ink transition-colors hover:border-border-strong hover:bg-surface"
+            >
+              <span>Abrir página completa</span>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="h-3.5 w-3.5 shrink-0"
+              >
+                <path d="M7 17 17 7" />
+                <path d="M7 7h10v10" />
+              </svg>
+            </a>
+          </div>
+        }
 
         @if (!isHydrating() && unresolvedSlugs().length > 0 && savedLaunches().length > 0) {
           <div
@@ -946,7 +991,14 @@ export class FavoritesTrayComponent {
   private readonly lancamentosService = inject(LancamentosService);
   private readonly consentService = inject(ConsentService);
   private readonly utmService = inject(UtmService);
+  private readonly router = inject(Router);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
+
+  private readonly currentUrl = signal<string>(this.router.url);
+  readonly isOnCompararRoute = computed(() => {
+    const cleanUrl = this.currentUrl().split(/[?#]/)[0] || '/';
+    return cleanUrl === '/comparar';
+  });
 
   readonly isMobileViewport = signal(false);
   readonly hasMobileHorizontalOverflow = signal(false);
@@ -1060,6 +1112,38 @@ export class FavoritesTrayComponent {
     return `${start + 1}–${Math.min(start + 2, total)} de ${total}`;
   });
 
+  readonly savedSlugsParam = computed(() =>
+    this.savedLaunches()
+      .map((launch) => launch.slug)
+      .join(','),
+  );
+
+  readonly comparisonShareUrl = computed(() => {
+    const origin = this.isBrowser ? window.location.origin : undefined;
+    return buildComparisonShareUrl(
+      this.savedLaunches().map((launch) => launch.slug),
+      origin,
+    );
+  });
+
+  readonly shareTitle = computed(() => {
+    const launches = this.savedLaunches();
+    if (launches.length === 0) {
+      return `Comparar lançamentos — ${SITE_NAME}`;
+    }
+    const names = launches.map((item) => item.nome).join(' vs ');
+    return `Comparar ${names} — ${SITE_NAME}`;
+  });
+
+  readonly shareText = computed(() => {
+    const launches = this.savedLaunches();
+    if (launches.length === 0) {
+      return 'Veja este comparativo de lançamentos no Terraço.';
+    }
+    const names = launches.map((item) => item.nome).join(', ');
+    return `Compare lado a lado no Terraço: ${names}.`;
+  });
+
   readonly whatsappComparatorHref = computed(() => {
     const launches = this.savedLaunches();
     if (launches.length === 0) {
@@ -1090,6 +1174,16 @@ export class FavoritesTrayComponent {
   );
 
   constructor() {
+    this.currentUrl.set(this.router.url);
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe((event) => {
+        this.currentUrl.set(event.urlAfterRedirects || event.url);
+      });
+
     this.destroyRef.onDestroy(() => {
       this.undoWindowOpen.set(false);
       this.favoritesService.clearUndoSnapshot();

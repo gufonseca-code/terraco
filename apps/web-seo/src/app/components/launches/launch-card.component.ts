@@ -1,13 +1,21 @@
-import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { NgOptimizedImage, isPlatformBrowser } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PLATFORM_ID,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type LancamentoListSummary, formatCurrencyBRL } from '../../core';
+import { type LancamentoListSummary, buildLaunchShareUrl, formatCurrencyBRL } from '../../core';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import {
   ViewTransitionDirective,
   ViewTransitionStateService,
 } from '../shared/view-transition.directive';
 import { FavoriteButtonComponent } from './favorite-button.component';
+import { ShareButtonComponent } from './share-button.component';
 
 export interface LaunchThirdSpec {
   label: string;
@@ -40,6 +48,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
     ImageLoadedDirective,
     ViewTransitionDirective,
     FavoriteButtonComponent,
+    ShareButtonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -74,7 +83,12 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
           class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
         />
 
-        <div class="absolute top-3 right-3 z-20">
+        <div class="absolute top-3 right-3 z-20 flex items-center gap-2">
+          <app-share-button
+            [title]="item.nome"
+            [url]="shareUrl()"
+            [text]="item.nome + ' em ' + item.bairro + ', ' + item.cidade"
+          />
           <app-favorite-button [slug]="item.slug" [nome]="item.nome" />
         </div>
       </div>
@@ -218,6 +232,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
 })
 export class LaunchCardComponent {
   private readonly viewTransitionState = inject(ViewTransitionStateService);
+  private readonly platformId = inject(PLATFORM_ID);
 
   readonly launch = input.required<LancamentoListSummary>();
   readonly headingLevel = input<'h2' | 'h3' | 'h4'>('h2');
@@ -226,13 +241,17 @@ export class LaunchCardComponent {
   readonly viewTransitionEnabled = input<boolean>(true);
 
   readonly thirdSpec = computed(() => resolveLaunchThirdSpec(this.launch()));
+  readonly shareUrl = computed(() => {
+    const origin = isPlatformBrowser(this.platformId) ? window.location.origin : undefined;
+    return buildLaunchShareUrl(this.launch().slug, origin);
+  });
 
   activateTransition(event?: Event): void {
     if (!this.viewTransitionEnabled()) {
       return;
     }
     const target = event?.target;
-    if (target instanceof Element && target.closest('app-favorite-button')) {
+    if (target instanceof Element && target.closest('app-favorite-button, app-share-button')) {
       return;
     }
     this.viewTransitionState.activate(this.launch().slug);
