@@ -242,6 +242,32 @@ describe('ImageLightboxComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="lightbox-loading"]')).toBeNull();
   });
 
+  it('updates lightbox-zoom-reset aria-label from 100% to 250% and back on reset', async () => {
+    await fixture.whenStable();
+
+    const zoomResetButton = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-zoom-reset"]',
+    ) as HTMLButtonElement | null;
+    expect(zoomResetButton).not.toBeNull();
+    expect(zoomResetButton?.textContent?.trim()).toBe('100%');
+    expect(zoomResetButton?.getAttribute('aria-label')).toBe('100%, redefinir zoom');
+
+    component.zoomIn();
+    component.zoomIn();
+    component.zoomIn();
+    component.zoomIn();
+    await fixture.whenStable();
+
+    expect(zoomResetButton?.textContent?.trim()).toBe('250%');
+    expect(zoomResetButton?.getAttribute('aria-label')).toBe('250%, redefinir zoom');
+
+    component.resetZoom();
+    await fixture.whenStable();
+
+    expect(zoomResetButton?.textContent?.trim()).toBe('100%');
+    expect(zoomResetButton?.getAttribute('aria-label')).toBe('100%, redefinir zoom');
+  });
+
   it('opts the native dialog into the dark focus surface context', async () => {
     await fixture.whenStable();
 

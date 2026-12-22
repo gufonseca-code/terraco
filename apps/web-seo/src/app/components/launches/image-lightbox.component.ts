@@ -248,7 +248,7 @@ const DOUBLE_TAP_MAX_DIST_PX = 32;
               appM3Button
               variant="icon"
               (click)="resetZoom()"
-              aria-label="Redefinir zoom"
+              [attr.aria-label]="zoomResetAriaLabel()"
               data-testid="lightbox-zoom-reset"
               class="inline-flex min-h-[44px] min-w-[52px] items-center justify-center px-2 text-xs font-medium text-ink-inverse tabular-nums hover:bg-ink-inverse/15"
             >
@@ -365,6 +365,7 @@ export class ImageLightboxComponent {
   readonly canZoomIn = computed(() => this.zoomScale() < MAX_ZOOM);
   readonly canZoomOut = computed(() => this.zoomScale() > MIN_ZOOM);
   readonly zoomPercent = computed(() => Math.round(this.zoomScale() * 100));
+  readonly zoomResetAriaLabel = computed(() => `${this.zoomPercent()}%, redefinir zoom`);
 
   readonly imageTransform = computed(() => {
     const scale = this.zoomScale();
