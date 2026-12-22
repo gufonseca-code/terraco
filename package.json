@@ -12,7 +12,7 @@
     "verify:prerender": "node scripts/verify-prerender-routes.mjs",
     "verify:workers": "npm --prefix apps/web-seo run verify:workers",
     "start": "node scripts/serve-static.mjs",
-    "lint": "eslint . && npm --prefix apps/web-seo run lint",
+    "lint": "eslint . --max-warnings=0 && npm --prefix apps/web-seo run lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -p apps/web-seo/tsconfig.app.json --noEmit && tsc -p apps/web-seo/tsconfig.spec.json --noEmit && tsc -p tsconfig.tools.json --noEmit",
