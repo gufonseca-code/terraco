@@ -50,11 +50,13 @@ class MockIntersectionObserver implements IntersectionObserver {
 describe('PrimeViewLandingComponent', () => {
   let fixture: ComponentFixture<PrimeViewLandingComponent>;
   let component: PrimeViewLandingComponent;
+  let lancamentosSignal: ReturnType<typeof signal<typeof LANCAMENTOS>>;
   let originalIntersectionObserver: typeof globalThis.IntersectionObserver | undefined;
   let originalWindowScrollTo: typeof window.scrollTo;
 
   beforeEach(() => {
     MockIntersectionObserver.instances = [];
+    lancamentosSignal = signal(LANCAMENTOS);
     originalIntersectionObserver = globalThis.IntersectionObserver;
     originalWindowScrollTo = window.scrollTo;
 
@@ -94,7 +96,7 @@ describe('PrimeViewLandingComponent', () => {
         {
           provide: LancamentosService,
           useValue: {
-            lancamentos: signal(LANCAMENTOS).asReadonly(),
+            lancamentos: lancamentosSignal.asReadonly(),
           },
         },
       ],
@@ -225,7 +227,7 @@ describe('PrimeViewLandingComponent', () => {
     expect(root.querySelector('app-launch-simulator')).toBeNull();
   });
 
-  it('rebinds IntersectionObserver when deferred sections hydrate inside #plantas and updates activeSection', async () => {
+  it('keeps the original IntersectionObserver connected when deferred sections hydrate inside #plantas and updates activeSection', async () => {
     const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
     fixture.componentRef.setInput('item', primeView);
     await fixture.whenStable();
@@ -246,13 +248,11 @@ describe('PrimeViewLandingComponent', () => {
     await fixture.whenStable();
 
     const updatedObservers = findScrollSpyObservers();
-    expect(updatedObservers.length).toBeGreaterThan(initialObservers.length);
-    expect(firstObserver.disconnected).toBe(true);
+    expect(updatedObservers.length).toBe(initialObservers.length);
+    expect(firstObserver.disconnected).toBe(false);
+    expect(firstObserver.observed.has(plantasEl)).toBe(true);
 
-    const reboundObserver = updatedObservers.at(-1)!;
-    expect(reboundObserver.observed.has(plantasEl)).toBe(true);
-
-    reboundObserver.trigger([
+    firstObserver.trigger([
       {
         target: plantasEl,
         isIntersecting: true,
@@ -266,6 +266,53 @@ describe('PrimeViewLandingComponent', () => {
       'a[data-section-id="plantas"]',
     ) as HTMLAnchorElement;
     expect(plantasPill.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('does not rebuild IntersectionObserver when switching pilares or entorno travel modes', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    const initialObservers = findScrollSpyObservers();
+    expect(initialObservers.length).toBeGreaterThanOrEqual(1);
+    const activeObserver = initialObservers.at(-1)!;
+
+    const nextPilar = component.pilaresList().find((p) => p.id !== component.activePilar()?.id);
+    expect(nextPilar).toBeDefined();
+    component.selectPilar(nextPilar!.id);
+    await fixture.whenStable();
+
+    component.setEntornoMode('carro');
+    await fixture.whenStable();
+
+    component.setEntornoMode('a-pe');
+    await fixture.whenStable();
+
+    expect(findScrollSpyObservers().length).toBe(initialObservers.length);
+    expect(activeObserver.disconnected).toBe(false);
+  });
+
+  it('rebinds IntersectionObserver when otherLaunches populates asynchronously', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    lancamentosSignal.set([primeView]);
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('#outros-lancamentos')).toBeNull();
+    const beforeObservers = findScrollSpyObservers();
+    const initialObserver = beforeObservers.at(-1)!;
+    expect(initialObserver.disconnected).toBe(false);
+
+    lancamentosSignal.set(LANCAMENTOS);
+    await fixture.whenStable();
+
+    const outrosEl = fixture.nativeElement.querySelector('#outros-lancamentos') as HTMLElement;
+    expect(outrosEl).not.toBeNull();
+
+    const afterObservers = findScrollSpyObservers();
+    expect(afterObservers.length).toBeGreaterThan(beforeObservers.length);
+    expect(initialObserver.disconnected).toBe(true);
+    expect(afterObservers.at(-1)!.observed.has(outrosEl)).toBe(true);
   });
 
   it('rebinds IntersectionObserver when item input changes to another launch slug', async () => {

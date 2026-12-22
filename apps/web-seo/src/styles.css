@@ -246,17 +246,19 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-h1,
-h2,
-h3,
-h4 {
-  font-family: var(--font-display);
-  font-variation-settings:
-    'SOFT' 100,
-    'WONK' 1;
-  font-weight: 500;
-  font-style: normal;
-  text-wrap: balance;
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-variation-settings:
+      'SOFT' 100,
+      'WONK' 1;
+    font-weight: 500;
+    font-style: normal;
+    text-wrap: balance;
+  }
 }
 
 p,
@@ -278,7 +280,7 @@ blockquote {
 
 /* Superfície base do footer atrás do backdrop SVG risograph de cobogó e folhagens */
 .terraco-cobogo-surface {
-  background-color: var(--color-brand-leaf-deep);
+  background-color: var(--color-bg-canvas);
 }
 
 /* Anel de foco consistente e imediato (em @layer base para permitir override por utilitários) */

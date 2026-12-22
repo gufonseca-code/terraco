@@ -1,6 +1,19 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+
+const DIST_BROWSER_DIR = resolve(process.cwd(), 'apps/web-seo/dist/web-seo/browser');
+
+function findBuiltHashedAsset(extension: '.js' | '.css'): string {
+  const entries = readdirSync(DIST_BROWSER_DIR);
+  const match = entries.find(
+    (entry) => entry.endsWith(extension) && /-[A-Z0-9]{8,}\./i.test(entry),
+  );
+  if (!match) {
+    throw new Error(`Expected a hashed ${extension} bundle in ${DIST_BROWSER_DIR}`);
+  }
+  return `/${match}`;
+}
 
 function getCloudflareHeadersCsp(): string {
   const headersContent = readFileSync(
@@ -50,17 +63,87 @@ test.describe('Unified hardened Content-Security-Policy', () => {
       expect(directives.get('base-uri')).toEqual(["'self'"]);
       expect(directives.get('form-action')).toEqual(["'self'"]);
 
-      if (path === '/' || path === '/lancamentos') {
-        expect(response.headers()['cache-control']).toBe(
-          'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
-        );
-      }
+      const cacheControl = response.headers()['cache-control'];
+      expect(cacheControl, `Expected HTML Cache-Control header for ${path}`).toBe(
+        'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+      );
 
       observedCsps.set(path, csp);
     }
 
     const uniqueCsps = new Set(observedCsps.values());
     expect(uniqueCsps.size).toBe(1);
+  });
+
+  test('static assets and metadata routes return single-value detached Cache-Control headers', async ({
+    request,
+  }) => {
+    const hashedJsPath = findBuiltHashedAsset('.js');
+    const hashedCssPath = findBuiltHashedAsset('.css');
+
+    const assetExpectations: Array<{ path: string; cacheControl: string }> = [
+      { path: hashedJsPath, cacheControl: 'public, max-age=31536000, immutable' },
+      { path: hashedCssPath, cacheControl: 'public, max-age=31536000, immutable' },
+      {
+        path: '/images/lancamentos/prime-view/cover.webp',
+        cacheControl: 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+      },
+      {
+        path: '/icon.svg',
+        cacheControl: 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
+      },
+      {
+        path: '/favicon.ico',
+        cacheControl: 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
+      },
+      {
+        path: '/apple-touch-icon.png',
+        cacheControl: 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
+      },
+      {
+        path: '/sitemap.xml',
+        cacheControl: 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+      },
+      {
+        path: '/robots.txt',
+        cacheControl: 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+      },
+      {
+        path: '/llms.txt',
+        cacheControl: 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+      },
+      {
+        path: '/.well-known/ard.json',
+        cacheControl: 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+      },
+      {
+        path: '/404.html',
+        cacheControl: 'public, max-age=60, s-maxage=300',
+      },
+    ];
+
+    for (const { path, cacheControl: expectedCacheControl } of assetExpectations) {
+      const response = await request.get(path);
+      expect(response.status(), `Expected 200 for ${path}`).toBe(200);
+
+      const cacheControlHeaders = response
+        .headersArray()
+        .filter((header) => header.name.toLowerCase() === 'cache-control');
+      expect(
+        cacheControlHeaders,
+        `Expected exactly one Cache-Control header for ${path}`,
+      ).toHaveLength(1);
+
+      const observedCacheControl = cacheControlHeaders[0].value;
+      expect(observedCacheControl, `Unexpected Cache-Control header for ${path}`).toBe(
+        expectedCacheControl,
+      );
+      expect(
+        observedCacheControl.match(/\bmax-age=/gi) ?? [],
+        `Expected a single max-age directive for ${path}`,
+      ).toHaveLength(1);
+      expect(response.headers()['x-frame-options']).toBe('DENY');
+    }
   });
 
   test('pages load without CSP violations before and after accepting analytics/pixel consent', async ({

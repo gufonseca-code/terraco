@@ -38,7 +38,7 @@ export const DEFAULT_PAGE_ERROR_DESTINATIONS: readonly JourneyDestination[] = [
         >
           {{ heading() }}
         </h1>
-        <h2 class="text-base font-normal leading-[1.55] text-ink-muted">
+        <h2 class="font-sans text-base font-normal leading-[1.55] text-ink-muted">
           {{ message() }}
         </h2>
         <div class="pt-4">

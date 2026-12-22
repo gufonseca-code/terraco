@@ -51,7 +51,7 @@ function resolvePort() {
   return Number(process.env['PORT']) || 4000;
 }
 
-function parseHeadersFile(content) {
+export function parseHeadersFile(content) {
   const rules = [];
   let current = null;
   for (const rawLine of content.split(/\r?\n/)) {
@@ -60,18 +60,66 @@ function parseHeadersFile(content) {
       continue;
     }
     if (/^\s+/.test(rawLine) && current) {
-      const colonIdx = trimmed.indexOf(':');
-      if (colonIdx > 0) {
-        const key = trimmed.slice(0, colonIdx).trim();
-        const value = trimmed.slice(colonIdx + 1).trim();
-        current.headers.push([key, value]);
+      if (trimmed.startsWith('!')) {
+        const key = trimmed.slice(1).trim();
+        if (key) {
+          current.directives.push({ type: 'detach', key });
+        }
+      } else {
+        const colonIdx = trimmed.indexOf(':');
+        if (colonIdx > 0) {
+          const key = trimmed.slice(0, colonIdx).trim();
+          const value = trimmed.slice(colonIdx + 1).trim();
+          current.directives.push({ type: 'add', key, value });
+        }
       }
     } else {
-      current = { pattern: trimmed, headers: [] };
+      current = { pattern: trimmed, directives: [] };
       rules.push(current);
     }
   }
   return rules;
+}
+
+function compareUtf8Bytes(a, b) {
+  return Buffer.compare(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
+}
+
+export function resolveHeadersForPath(headerRules, requestPath, defaultContentType) {
+  const matchingRules = headerRules
+    .filter((rule) => matchHeaderPattern(rule.pattern, requestPath))
+    .sort((a, b) => compareUtf8Bytes(a.pattern, b.pattern));
+
+  const applied = new Map();
+  let contentTypeDetached = false;
+
+  for (const rule of matchingRules) {
+    for (const directive of rule.directives) {
+      const normalizedKey = directive.key.toLowerCase();
+      if (directive.type === 'detach') {
+        applied.delete(normalizedKey);
+        if (normalizedKey === 'content-type') {
+          contentTypeDetached = true;
+        }
+      } else {
+        const existing = applied.get(normalizedKey);
+        if (existing) {
+          existing.value = `${existing.value}, ${directive.value}`;
+        } else {
+          applied.set(normalizedKey, { key: directive.key, value: directive.value });
+        }
+      }
+    }
+  }
+
+  const responseHeaders = {};
+  if (defaultContentType && !applied.has('content-type') && !contentTypeDetached) {
+    responseHeaders['Content-Type'] = defaultContentType;
+  }
+  for (const { key, value } of applied.values()) {
+    responseHeaders[key] = value;
+  }
+  return responseHeaders;
 }
 
 function matchHeaderPattern(pattern, requestPath) {
@@ -87,7 +135,48 @@ function matchHeaderPattern(pattern, requestPath) {
   return requestPath === pattern;
 }
 
-async function resolveStaticFile(pathname) {
+const BASE_ORIGIN = 'http://localhost';
+
+export function isSafeRedirectLocation(location) {
+  if (typeof location !== 'string' || !/^\/(?![/\\])/.test(location) || /[\r\n]/.test(location)) {
+    return false;
+  }
+
+  try {
+    return new URL(location, BASE_ORIGIN).origin === BASE_ORIGIN;
+  } catch {
+    return false;
+  }
+}
+
+export function parseRequestTarget(rawUrl) {
+  const input = rawUrl || '/';
+
+  // Collapse slash-only path prefixes (e.g. "//", "///", "//?a=1") to "/" so they serve index.html
+  // without redirecting or throwing on protocol-relative empty host URLs.
+  const normalizedInput = /^\/+(?:[?#]|$)/.test(input) ? input.replace(/^\/+/, '/') : input;
+
+  // Reject non-origin-form targets and protocol-relative / backslash-prefixed paths.
+  if (!normalizedInput.startsWith('/') || /^\/[/\\]/.test(normalizedInput)) {
+    return null;
+  }
+
+  let url;
+  try {
+    url = new URL(normalizedInput, BASE_ORIGIN);
+  } catch {
+    return null;
+  }
+
+  if (url.origin !== BASE_ORIGIN) {
+    return null;
+  }
+
+  const pathname = url.pathname.replace(/^\/+/, '/');
+  return { pathname, search: url.search };
+}
+
+async function resolveStaticFile(pathname, distDir = DIST_BROWSER_DIR) {
   const decoded = decodeURIComponent(pathname);
   const safePath = path.posix.normalize(decoded);
   if (safePath.includes('..')) {
@@ -95,7 +184,7 @@ async function resolveStaticFile(pathname) {
   }
 
   const relative = safePath.replace(/^\/+/, '');
-  const exactPath = path.join(DIST_BROWSER_DIR, relative);
+  const exactPath = path.join(distDir, relative);
 
   if (existsSync(exactPath)) {
     const s = await stat(exactPath);
@@ -113,32 +202,43 @@ async function resolveStaticFile(pathname) {
   return null;
 }
 
-async function main() {
-  if (!existsSync(DIST_BROWSER_DIR)) {
-    throw new Error(
-      `Browser build directory not found at ${DIST_BROWSER_DIR}. Run "npm run build" first.`,
-    );
+export async function createStaticServer({ distDir = DIST_BROWSER_DIR } = {}) {
+  if (!existsSync(distDir)) {
+    throw new Error(`Browser build directory not found at ${distDir}. Run "npm run build" first.`);
   }
 
-  const headersFile = path.join(DIST_BROWSER_DIR, '_headers');
+  const headersFile = path.join(distDir, '_headers');
   const headerRules = existsSync(headersFile)
     ? parseHeadersFile(await readFile(headersFile, 'utf8'))
     : [];
 
-  const server = http.createServer(async (req, res) => {
+  return http.createServer(async (req, res) => {
     try {
-      const url = new URL(req.url || '/', 'http://localhost');
-      const pathname = url.pathname;
+      const parsed = parseRequestTarget(req.url);
+      if (!parsed) {
+        res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Bad Request');
+        return;
+      }
+
+      const { pathname, search } = parsed;
 
       if (pathname.length > 1 && pathname.endsWith('/')) {
-        res.writeHead(301, { Location: `${pathname.slice(0, -1)}${url.search}` });
+        const targetPath = pathname.replace(/\/+$/, '') || '/';
+        const location = `${targetPath}${search}`;
+        if (!isSafeRedirectLocation(location)) {
+          res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('Bad Request');
+          return;
+        }
+        res.writeHead(301, { Location: location });
         res.end();
         return;
       }
 
-      const resolved = await resolveStaticFile(pathname);
+      const resolved = await resolveStaticFile(pathname, distDir);
       const isNotFound = resolved === null;
-      const targetFile = isNotFound ? path.join(DIST_BROWSER_DIR, '404.html') : resolved.filePath;
+      const targetFile = isNotFound ? path.join(distDir, '404.html') : resolved.filePath;
       const headerMatchPath = isNotFound ? '/404.html' : pathname;
 
       if (!existsSync(targetFile)) {
@@ -148,17 +248,12 @@ async function main() {
       }
 
       const ext = path.extname(targetFile).toLowerCase();
-      const responseHeaders = {
-        'Content-Type': MIME_TYPES.get(ext) || 'application/octet-stream',
-      };
-
-      for (const rule of headerRules) {
-        if (matchHeaderPattern(rule.pattern, headerMatchPath)) {
-          for (const [key, value] of rule.headers) {
-            responseHeaders[key] = value;
-          }
-        }
-      }
+      const defaultContentType = MIME_TYPES.get(ext) || 'application/octet-stream';
+      const responseHeaders = resolveHeadersForPath(
+        headerRules,
+        headerMatchPath,
+        defaultContentType,
+      );
 
       res.writeHead(isNotFound ? 404 : 200, responseHeaders);
       if (req.method === 'HEAD') {
@@ -171,14 +266,22 @@ async function main() {
       res.end(error instanceof Error ? error.message : 'Internal Server Error');
     }
   });
+}
 
+async function main() {
+  const server = await createStaticServer();
   const port = resolvePort();
   server.listen(port, () => {
     console.log(`Static preview server listening on http://localhost:${port}`);
   });
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
+const isDirectExecution =
+  process.argv[1] !== undefined && path.resolve(process.argv[1]) === __filename;
+
+if (isDirectExecution) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
+}

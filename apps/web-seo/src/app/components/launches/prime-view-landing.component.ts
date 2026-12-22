@@ -1544,6 +1544,9 @@ export class PrimeViewLandingComponent {
   });
 
   readonly hasGallery = computed(() => this.galleryImages().length > 0);
+  private readonly hasPilares = computed(() => this.pilaresList().length > 0);
+  private readonly hasEntorno = computed(() => this.entornoItems().length > 0);
+  private readonly hasOtherLaunches = computed(() => this.otherLaunches().length > 0);
 
   readonly nextDestinations = computed<readonly JourneyDestination[]>(() => {
     const current = this.item();
@@ -1605,7 +1608,6 @@ export class PrimeViewLandingComponent {
   private readonly sectionNavLinks = viewChildren<ElementRef<HTMLAnchorElement>>('sectionNavLink');
 
   private sectionObserver: IntersectionObserver | null = null;
-  private sectionMutationObserver: MutationObserver | null = null;
   private readonly intersectingSections = new Set<string>();
   private ignoreScrollSpyUntil = 0;
   private pendingScrollSettleTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1651,6 +1653,10 @@ export class PrimeViewLandingComponent {
 
     afterRenderEffect(() => {
       this.itemSlug();
+      this.hasPilares();
+      this.hasEntorno();
+      this.hasGallery();
+      this.hasOtherLaunches();
       if (!isPlatformBrowser(this.platformId)) {
         return;
       }
@@ -1661,7 +1667,6 @@ export class PrimeViewLandingComponent {
       }
 
       this.bindSectionObserver();
-      this.bindSectionMutationObserver();
     });
 
     afterRenderEffect({
@@ -1943,63 +1948,9 @@ export class PrimeViewLandingComponent {
     this.sectionObserver = observer;
   }
 
-  private bindSectionMutationObserver(): void {
-    this.sectionMutationObserver?.disconnect();
-    this.sectionMutationObserver = null;
-
-    if (!isPlatformBrowser(this.platformId) || typeof MutationObserver === 'undefined') {
-      return;
-    }
-
-    const rootEl = this.landingRoot()?.nativeElement;
-    if (!rootEl) {
-      return;
-    }
-
-    const mutationObserver = new MutationObserver((mutations) => {
-      const hasRelevantSectionMutation = mutations.some((mutation) => {
-        if (mutation.addedNodes.length === 0 && mutation.removedNodes.length === 0) {
-          return false;
-        }
-
-        const targetEl =
-          mutation.target instanceof Element ? mutation.target : mutation.target.parentElement;
-        if (
-          targetEl &&
-          TRACKED_SECTION_IDS.some(
-            (id) => targetEl.id === id || Boolean(targetEl.closest(`#${id}`)),
-          )
-        ) {
-          return true;
-        }
-
-        const changedNodes = [
-          ...Array.from(mutation.addedNodes),
-          ...Array.from(mutation.removedNodes),
-        ];
-        return changedNodes.some(
-          (node) =>
-            node instanceof Element &&
-            TRACKED_SECTION_IDS.some(
-              (id) => node.id === id || Boolean(node.querySelector(`#${id}`)),
-            ),
-        );
-      });
-
-      if (hasRelevantSectionMutation) {
-        this.bindSectionObserver();
-      }
-    });
-
-    mutationObserver.observe(rootEl, { childList: true, subtree: true });
-    this.sectionMutationObserver = mutationObserver;
-  }
-
   private disconnectSectionObservers(): void {
     this.sectionObserver?.disconnect();
     this.sectionObserver = null;
-    this.sectionMutationObserver?.disconnect();
-    this.sectionMutationObserver = null;
     this.intersectingSections.clear();
   }
 
