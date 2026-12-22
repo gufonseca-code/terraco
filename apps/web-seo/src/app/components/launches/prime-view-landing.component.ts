@@ -471,11 +471,11 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                       {{ metric.value }}
                     </dd>
                     @if (metric.note) {
-                      <p
+                      <dd
                         class="mt-0.5 text-[10px] font-normal leading-[1.2] text-ink-muted sm:text-[11px] sm:leading-[1.25]"
                       >
                         {{ metric.note }}
-                      </p>
+                      </dd>
                     }
                   </div>
                 }
@@ -794,15 +794,15 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                 class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border-subtle py-5 sm:grid-cols-4"
               >
                 @for (stat of ctx.indicadores; track stat.rotulo) {
-                  <div class="space-y-1">
+                  <div class="flex flex-col-reverse justify-end gap-1">
+                    <dt class="text-[13px] font-normal leading-[1.4] text-ink-muted">
+                      {{ stat.rotulo }}
+                    </dt>
                     <dd
                       class="font-display text-[clamp(1.25rem,2.2vw,1.625rem)] font-medium leading-[1.1] tracking-[-0.02em] text-ink tabular-nums"
                     >
                       {{ stat.valor }}
                     </dd>
-                    <dt class="text-[13px] font-normal leading-[1.4] text-ink-muted">
-                      {{ stat.rotulo }}
-                    </dt>
                   </div>
                 }
               </dl>
