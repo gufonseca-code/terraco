@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ConsentService } from '../../core/consent.service';
+import { FavoritesService } from '../../core/favorites.service';
 
 @Component({
   selector: 'app-consent-banner',
@@ -167,14 +168,19 @@ import { ConsentService } from '../../core/consent.service';
 })
 export class ConsentBannerComponent {
   protected readonly consentService = inject(ConsentService);
+  private readonly favoritesService = inject(FavoritesService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly isAccepted = computed(() => this.consentService.status() === 'accepted');
   protected readonly isDeclined = computed(() => this.consentService.status() === 'declined');
   protected readonly isReopened = computed(() => this.consentService.status() !== 'pending');
+  private readonly hasActiveTrayConsumer = computed(
+    () => this.favoritesService.favorites().length > 0 || this.favoritesService.canUndoClear(),
+  );
   private readonly bannerContainerRef = viewChild<ElementRef<HTMLElement>>('bannerContainer');
   private readonly bannerRef = viewChild<ElementRef<HTMLElement>>('bannerRef');
   private wasOpen = false;
   private lastFocusRequestId = 0;
+  private lastBannerHeight: number | null = null;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -184,29 +190,36 @@ export class ConsentBannerComponent {
     afterRenderEffect((onCleanup) => {
       const isOpen = this.consentService.bannerOpen();
       const container = this.bannerContainerRef()?.nativeElement;
+      const hasTrayConsumer = this.hasActiveTrayConsumer();
 
-      if (!isOpen || !container) {
+      if (!isOpen || !container || !hasTrayConsumer) {
         this.clearBannerHeightVar();
         return;
       }
 
-      const updateHeight = (): void => {
-        const height = Math.ceil(container.getBoundingClientRect().height);
-        if (height > 0 && typeof document !== 'undefined') {
-          document.documentElement.style.setProperty(
-            '--terraco-consent-banner-height',
-            `${height}px`,
-          );
-        }
-      };
-
-      updateHeight();
-
       if (typeof ResizeObserver !== 'undefined') {
-        const observer = new ResizeObserver(updateHeight);
+        const observer = new ResizeObserver((entries) => {
+          const entry = entries.at(-1);
+          if (!entry) {
+            return;
+          }
+
+          const borderBoxHeight = entry.borderBoxSize?.[0]?.blockSize;
+          const rawHeight =
+            typeof borderBoxHeight === 'number'
+              ? borderBoxHeight
+              : typeof entry.contentRect?.height === 'number'
+                ? entry.contentRect.height
+                : container.getBoundingClientRect().height;
+
+          this.setBannerHeightVar(rawHeight);
+        });
         observer.observe(container);
         onCleanup(() => observer.disconnect());
+        return;
       }
+
+      this.setBannerHeightVar(container.getBoundingClientRect().height);
     });
 
     afterRenderEffect(() => {
@@ -257,9 +270,22 @@ export class ConsentBannerComponent {
     }
   }
 
-  private clearBannerHeightVar(): void {
-    if (typeof document !== 'undefined') {
-      document.documentElement.style.removeProperty('--terraco-consent-banner-height');
+  private setBannerHeightVar(rawHeight: number): void {
+    const height = Math.ceil(rawHeight);
+    if (height <= 0 || height === this.lastBannerHeight || typeof document === 'undefined') {
+      return;
     }
+
+    document.documentElement.style.setProperty('--terraco-consent-banner-height', `${height}px`);
+    this.lastBannerHeight = height;
+  }
+
+  private clearBannerHeightVar(): void {
+    if (this.lastBannerHeight === null || typeof document === 'undefined') {
+      return;
+    }
+
+    document.documentElement.style.removeProperty('--terraco-consent-banner-height');
+    this.lastBannerHeight = null;
   }
 }
