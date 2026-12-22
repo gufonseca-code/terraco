@@ -5,7 +5,7 @@ import { type JourneyDestination, NextJourneyComponent } from './next-journey.co
 export const DEFAULT_PAGE_ERROR_DESTINATIONS: readonly JourneyDestination[] = [
   {
     title: 'Ver lançamentos em BH',
-    description: 'Explore os empreendimentos disponíveis com plantas e condições abertas.',
+    description: 'Explore os empreendimentos disponíveis com plantas e valores de referência.',
     actionLabel: 'Abrir catálogo',
     route: '/lancamentos',
   },

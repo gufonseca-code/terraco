@@ -18,10 +18,11 @@ import {
   type LaunchMediaItem,
 } from '../../core';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import { WhatsAppHandoffComponent } from '../shared/whatsapp-handoff.component';
 import { ExpiredTableNoticeComponent } from './expired-table-notice.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
 
-type PlanIntentKey = 'tabela_planta' | 'simular_entrada' | 'agendar_visita';
+type PlanIntentKey = 'tabela_planta' | 'condicoes_entrada' | 'agendar_visita';
 
 interface PlanIntentOption {
   readonly key: PlanIntentKey;
@@ -36,14 +37,14 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
     ctaLabel: 'Perguntar sobre esta planta no WhatsApp',
   },
   {
-    key: 'simular_entrada',
-    label: 'Simular entrada',
-    ctaLabel: 'Simular entrada desta planta no WhatsApp',
+    key: 'condicoes_entrada',
+    label: 'Condições e entrada',
+    ctaLabel: 'Consultar entrada desta planta no WhatsApp',
   },
   {
     key: 'agendar_visita',
     label: 'Agendar visita',
-    ctaLabel: 'Agendar visita para esta planta',
+    ctaLabel: 'Agendar visita desta planta no WhatsApp',
   },
 ];
 
@@ -55,6 +56,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
     Option,
     M3ButtonDirective,
     M3ChipDirective,
+    WhatsAppHandoffComponent,
     ExpiredTableNoticeComponent,
     ImageLightboxComponent,
   ],
@@ -104,7 +106,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
             </h2>
             <p class="max-w-2xl text-sm font-normal leading-relaxed text-ink-muted">
               Explore as opções de {{ item().metragem }} sem cadastro. Selecione uma planta para
-              ampliar os detalhes ou consultar condições.
+              ampliar os detalhes ou tirar dúvidas no WhatsApp.
             </p>
           </div>
 
@@ -431,18 +433,14 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                     }
                   </div>
 
-                  <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                    <a
-                      [href]="activePlanWhatsappHref()"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      appM3Button
-                      variant="tonal"
-                      class="inline-flex min-h-[44px] flex-1 items-center justify-center px-5 py-2.5 text-[13px]"
-                    >
-                      {{ activeIntentOption().ctaLabel }}
-                    </a>
-                  </div>
+                  <app-whatsapp-handoff
+                    [message]="activePlanWhatsappMessage()"
+                    [ctaLabel]="activeIntentOption().ctaLabel"
+                    tone="light"
+                    layout="band"
+                    buttonVariant="tonal"
+                    previewTestId="floor-plan-whatsapp-preview"
+                  />
 
                   @if (item().plantasObservacao) {
                     <p class="pt-1 text-[13px] font-normal leading-[1.5] text-ink-muted">
@@ -624,11 +622,11 @@ export class LaunchFloorPlansComponent {
       PLAN_INTENT_OPTIONS[0],
   );
 
-  readonly activePlanWhatsappHref = computed(() => {
+  readonly activePlanWhatsappMessage = computed(() => {
     const launch = this.item();
     const plan = this.activePlan();
     if (!plan) {
-      return this.utmService.buildWhatsAppUrl(launch.whatsappMensagem);
+      return launch.whatsappMensagem;
     }
 
     const expired = this.expiredTableInfo();
@@ -640,35 +638,31 @@ export class LaunchFloorPlansComponent {
     const unitsText = plan.unidades ? `, ${plan.unidades}` : '';
     const intent = this.selectedIntent();
 
-    if (intent === 'simular_entrada') {
+    if (intent === 'condicoes_entrada') {
       if (expired) {
-        const message = plan.precoAPartirDe
-          ? `Oi! Quero simular entrada e fluxo de pagamento com a tabela vigente atualizada para a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`
-          : `Oi! Vi que a ${expired.label} venceu em ${expired.formattedDate}. Quero simular entrada e fluxo de pagamento com a tabela vigente atualizada para a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro}).`;
-        return this.utmService.buildWhatsAppUrl(message);
+        return plan.precoAPartirDe
+          ? `Oi! Quero consultar condições de entrada e fluxo de pagamento com a tabela vigente atualizada para a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`
+          : `Oi! Vi que a ${expired.label} venceu em ${expired.formattedDate}. Quero consultar condições de entrada e fluxo de pagamento com a tabela vigente atualizada para a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro}).`;
       }
-      return this.utmService.buildWhatsAppUrl(
-        `Oi! Quero simular entrada e fluxo de pagamento para a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`,
-      );
+      return `Oi! Quero consultar condições de entrada e fluxo de pagamento para a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`;
     }
 
     if (intent === 'agendar_visita') {
-      return this.utmService.buildWhatsAppUrl(
-        `Oi! Gostaria de agendar uma visita para conhecer a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro}).`,
-      );
+      return `Oi! Gostaria de agendar uma visita para conhecer a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro}).`;
     }
 
     if (expired) {
-      const message = plan.precoAPartirDe
+      return plan.precoAPartirDe
         ? `Oi! Quero receber a tabela vigente atualizada e disponibilidade da planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`
         : `Oi! Vi que a ${expired.label} venceu em ${expired.formattedDate}. Quero receber a tabela vigente atualizada e disponibilidade da planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro}).`;
-      return this.utmService.buildWhatsAppUrl(message);
     }
 
-    return this.utmService.buildWhatsAppUrl(
-      `Oi! Quero receber a tabela completa e disponibilidade da planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`,
-    );
+    return `Oi! Quero receber a tabela completa e disponibilidade da planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`;
   });
+
+  readonly activePlanWhatsappHref = computed(() =>
+    this.utmService.buildWhatsAppUrl(this.activePlanWhatsappMessage()),
+  );
 
   formatPrice(value: number): string {
     return formatPriceOrConsult(value);

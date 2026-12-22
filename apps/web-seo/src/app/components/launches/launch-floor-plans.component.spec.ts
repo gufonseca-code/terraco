@@ -127,14 +127,15 @@ describe('LaunchFloorPlansComponent', () => {
     expect(tabelaText).toContain('30/11/2026');
     expect(tabelaText).toContain('tabela vigente atualizada');
 
-    component.selectIntent('simular_entrada');
+    component.selectIntent('condicoes_entrada');
     await fixture.whenStable();
 
-    const simularText = new URL(component.activePlanWhatsappHref()).searchParams.get('text') ?? '';
-    expect(simularText).toContain('ref. anterior');
-    expect(simularText).toContain('Tabela nº 03/2026');
-    expect(simularText).toContain('30/11/2026');
-    expect(simularText).toContain('tabela vigente atualizada');
+    const condicoesText =
+      new URL(component.activePlanWhatsappHref()).searchParams.get('text') ?? '';
+    expect(condicoesText).toContain('ref. anterior');
+    expect(condicoesText).toContain('Tabela nº 03/2026');
+    expect(condicoesText).toContain('30/11/2026');
+    expect(condicoesText).toContain('tabela vigente atualizada');
   });
 
   it('does not render expiration notice or prior-reference labels when table is valid', async () => {
@@ -175,5 +176,47 @@ describe('LaunchFloorPlansComponent', () => {
     const tabelaText = new URL(component.activePlanWhatsappHref()).searchParams.get('text') ?? '';
     expect(tabelaText).not.toContain('ref. anterior');
     expect(tabelaText).toContain('a partir de');
+  });
+
+  it('updates floor-plan-whatsapp-preview on plan and intent changes with exact wa.me text parity and WhatsApp-explicit CTAs', async () => {
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    // Simular entrada chip is removed and replaced by Condições e entrada
+    expect(root.textContent).not.toContain('Simular entrada');
+    expect(root.textContent).toContain('Condições e entrada');
+
+    // Every intent CTA explicitly names WhatsApp
+    for (const option of component.intentOptions) {
+      expect(option.ctaLabel).toContain('no WhatsApp');
+    }
+
+    const plansToCheck = component.plans().slice(0, 2);
+    expect(plansToCheck.length).toBe(2);
+
+    for (const plan of plansToCheck) {
+      component.selectPlan(plan.id);
+
+      for (const option of component.intentOptions) {
+        component.selectIntent(option.key);
+        await fixture.whenStable();
+
+        const preview = root.querySelector(
+          '[data-testid="floor-plan-whatsapp-preview"]',
+        ) as HTMLElement | null;
+        const handoff = preview?.closest('app-whatsapp-handoff') as HTMLElement | null;
+        const cta = handoff?.querySelector('a') as HTMLAnchorElement | null;
+
+        expect(preview).not.toBeNull();
+        expect(cta).not.toBeNull();
+        expect(cta!.textContent?.trim()).toBe(option.ctaLabel);
+        expect(cta!.textContent?.trim()).toContain('no WhatsApp');
+
+        const decodedText = new URL(cta!.href).searchParams.get('text');
+        expect(decodedText).toBe(component.activePlanWhatsappMessage());
+        expect(decodedText).toContain(plan.titulo);
+        expect(preview!.textContent?.trim()).toBe(`“${decodedText}”`);
+      }
+    }
   });
 });

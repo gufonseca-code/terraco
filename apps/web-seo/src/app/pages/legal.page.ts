@@ -85,7 +85,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
       {
         title: '2. Caráter informativo dos empreendimentos',
         paragraphs: [
-          'As imagens, perspectivas artísticas, metragens aproximadas, valores iniciais, simulações de entrada e previsões de entrega exibidos no site têm caráter ilustrativo e de referência comercial, estando sujeitos à disponibilidade de unidades e à atualização pelas respectivas incorporadoras.',
+          'As imagens, perspectivas artísticas, metragens aproximadas, valores iniciais e previsões de entrega exibidos no site têm caráter ilustrativo e de referência comercial, estando sujeitos à disponibilidade de unidades e à atualização pelas respectivas incorporadoras.',
           'As condições definitivas de aquisição constam exclusivamente nos memoriais descritivos, quadros de áreas e contratos oficiais de cada empreendimento.',
         ],
       },
