@@ -17,25 +17,26 @@ import {
   viewChild,
 } from '@angular/core';
 
-export interface CatalogDropdownOption {
+export interface M3FilterDropdownOption {
   readonly value: string;
   readonly label: string;
 }
 
-export type CatalogDropdownTriggerVariant = 'filter' | 'sort';
+export type M3FilterDropdownTriggerVariant = 'filter' | 'sort';
 
 const DROPDOWN_VIEWPORT_MARGIN_PX = 16;
 const DROPDOWN_DESKTOP_BREAKPOINT_PX = 640;
 const DEFAULT_DROPDOWN_MIN_WIDTH_PX = 220;
 
 @Component({
-  selector: 'app-catalog-dropdown',
+  selector: 'app-m3-filter-dropdown',
   imports: [Listbox, Option],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'relative block',
     '(focusout)': 'onFocusOut($event)',
     '(window:resize)': 'onWindowResize()',
+    '(document:keydown.escape)': 'onDocumentEscape()',
   },
   template: `
     <button
@@ -98,7 +99,7 @@ const DEFAULT_DROPDOWN_MIN_WIDTH_PX = 220;
     }
   `,
 })
-export class CatalogDropdownComponent {
+export class M3FilterDropdownComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly injector = inject(Injector);
   private readonly hostRef = inject(ElementRef<HTMLElement>);
@@ -106,11 +107,11 @@ export class CatalogDropdownComponent {
   readonly listboxId = input.required<string>();
   readonly listboxAriaLabel = input.required<string>();
   readonly triggerLabel = input.required<string>();
-  readonly options = input.required<readonly CatalogDropdownOption[]>();
+  readonly options = input.required<readonly M3FilterDropdownOption[]>();
   readonly selectedValue = input<string | null>(null);
   readonly active = input<boolean>(false);
   readonly open = input<boolean>(false);
-  readonly triggerVariant = input<CatalogDropdownTriggerVariant>('filter');
+  readonly triggerVariant = input<M3FilterDropdownTriggerVariant>('filter');
   readonly panelClass = input<string>('min-w-[220px]');
 
   readonly openChange = output<boolean>();
@@ -137,10 +138,10 @@ export class CatalogDropdownComponent {
 
   protected readonly triggerClass = computed(() => {
     if (this.triggerVariant() === 'sort') {
-      return 'terraco-btn terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill border border-control-border bg-elevated px-4 py-1.5 text-[13px] font-medium leading-[1.35] text-ink hover:border-control-border-hover hover:bg-surface/60 cursor-pointer sm:min-h-[38px]';
+      return 'terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill border border-control-border bg-elevated px-4 py-1.5 text-[13px] font-medium leading-[1.35] text-ink hover:border-control-border-hover hover:bg-surface/60 cursor-pointer sm:min-h-[38px]';
     }
     const base =
-      'terraco-btn terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 text-[13px] font-medium leading-[1.35] cursor-pointer sm:min-h-[42px]';
+      'terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 text-[13px] font-medium leading-[1.35] cursor-pointer sm:min-h-[42px]';
     return this.active()
       ? `${base} border border-brand bg-brand text-ink-inverse`
       : `${base} border border-control-border bg-elevated text-ink hover:border-control-border-hover hover:bg-surface/60`;
@@ -203,14 +204,28 @@ export class CatalogDropdownComponent {
       return;
     }
     event.preventDefault();
+    if (this.open()) {
+      this.focusListbox();
+      return;
+    }
     this.openChange.emit(true);
   }
 
   protected onListboxValueChange(values: readonly string[]): void {
     const next = values[0];
     if (next !== undefined) {
+      this.openChange.emit(false);
       this.valueSelected.emit(next);
+      this.focusTrigger();
     }
+  }
+
+  protected onDocumentEscape(): void {
+    if (!this.open()) {
+      return;
+    }
+    this.openChange.emit(false);
+    this.focusTrigger();
   }
 
   protected onFocusOut(event: FocusEvent): void {
