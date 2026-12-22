@@ -71,7 +71,10 @@ export class SeoService {
     this.setHomeJsonLd(description);
   }
 
-  updateLancamentosMeta(lancamentos: readonly LancamentoListSummary[] = []): void {
+  updateLancamentosMeta(
+    lancamentos: readonly LancamentoListSummary[] = [],
+    options: { readonly isFiltered?: boolean } = {},
+  ): void {
     const description =
       'Lançamentos imobiliários selecionados em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano: studios, 1 e 2 quartos com suíte e áreas de convivência.';
 
@@ -82,6 +85,7 @@ export class SeoService {
       canonicalPath: '/lancamentos',
       imageAlt:
         'Lançamentos imobiliários em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano',
+      robots: options.isFiltered ? 'noindex, follow' : 'index, follow',
     });
 
     this.setCollectionJsonLd({
@@ -126,13 +130,18 @@ export class SeoService {
     const pageTitle = bairro.tituloSeo.includes(SITE_NAME)
       ? bairro.tituloSeo
       : `${bairro.tituloSeo} | ${SITE_NAME}`;
+    const media = bairro.media;
 
     this.clearJsonLd(BAIRRO_JSONLD_ID);
     this.applyPageMeta({
       title: pageTitle,
       description: bairro.descricaoSeo,
       canonicalPath: `/bairros/${bairro.slug}`,
-      imageAlt: `Guia do bairro ${bairro.nome}, ${bairro.cidade} — ${SITE_NAME}`,
+      imageUrl: media?.url ? this.buildAbsoluteUrl(media.url) : DEFAULT_LAUNCH_OG_IMAGE_URL,
+      imageWidth: media?.width,
+      imageHeight: media?.height,
+      imageAlt:
+        media?.alt?.trim() || `Guia do bairro ${bairro.nome}, ${bairro.cidade} — ${SITE_NAME}`,
     });
 
     this.setBairroJsonLd(bairro, launches);
@@ -225,16 +234,12 @@ export class SeoService {
       ? 'Política de Privacidade e tratamento de dados pessoais do Terraço em conformidade com a LGPD.'
       : 'Termos de Uso e condições gerais de navegação na plataforma Terraço.';
 
-    this.title.setTitle(pageTitle);
-    this.meta.updateTag({ name: 'description', content: description });
-    this.meta.updateTag({ name: 'robots', content: 'index, follow' });
-    this.meta.updateTag({
-      property: 'og:url',
-      content: this.buildCanonicalUrl(canonicalPath),
+    this.applyPageMeta({
+      title: pageTitle,
+      description,
+      canonicalPath,
+      imageAlt: `${pageTitle} — Belo Horizonte`,
     });
-    this.meta.updateTag({ property: 'og:title', content: pageTitle });
-    this.meta.updateTag({ property: 'og:description', content: description });
-    this.setCanonical(canonicalPath);
   }
 
   private applyPageMeta(config: PageMetaConfig): void {
