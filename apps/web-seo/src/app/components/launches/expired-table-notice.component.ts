@@ -1,13 +1,43 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { ExpiredTableInfo } from '../../core';
 
-export type ExpiredTableNoticeVariant = 'banner' | 'compact';
+export type ExpiredTableNoticeVariant = 'banner' | 'compact' | 'inline';
 
 @Component({
   selector: 'app-expired-table-notice',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (variant() === 'compact') {
+    @if (variant() === 'inline') {
+      <div
+        [attr.data-testid]="bannerTestId()"
+        class="flex items-start gap-2 text-[13px] leading-snug text-ink-muted"
+      >
+        <svg
+          aria-hidden="true"
+          class="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          viewBox="0 0 20 20"
+        >
+          <rect height="13" rx="2" width="14" x="3" y="4"></rect>
+          <path d="M6.5 2.5v3M13.5 2.5v3M3 8h14" stroke-linecap="round"></path>
+          <path d="M10 11v2.5M10 15.2h.01" stroke-linecap="round"></path>
+        </svg>
+        <p>
+          {{ expired().label }} vencida em {{ expired().formattedDate }} · {{ messageSuffix() }} ·
+          <a
+            [href]="whatsappHref()"
+            target="_blank"
+            rel="noopener noreferrer"
+            [attr.data-testid]="linkTestId()"
+            class="font-medium text-ink-muted underline underline-offset-2 transition-colors hover:text-ink"
+          >
+            Pedir tabela vigente no WhatsApp
+          </a>
+        </p>
+      </div>
+    } @else if (variant() === 'compact') {
       <div
         role="status"
         [attr.data-testid]="bannerTestId()"
