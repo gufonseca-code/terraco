@@ -26,11 +26,11 @@ import { SectionHandoffComponent } from '../components/shared/section-handoff.co
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
 import { type BairroListSummary } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
+import { matchBairroLaunches } from '../core/bairros.utils';
 import { type LancamentoListSummary } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
-import { normalizeSearchText } from '../core/format.utils';
 import { NotFoundPageComponent } from './not-found.page';
 
 interface EditorialPillar {
@@ -588,41 +588,25 @@ export class BairroDetailPageComponent {
     ];
   });
 
-  readonly matchingLaunches = computed<LancamentoListSummary[]>(() => {
+  private readonly launchMatches = computed(() => {
     const current = this.bairro();
-    if (!current) {
-      return [];
-    }
-    const allowed = new Set(current.matchBairros.map(normalizeSearchText));
-    return this.lancamentosService
-      .lancamentos()
-      .filter((launch) => allowed.has(normalizeSearchText(launch.bairro)));
+    return current ? matchBairroLaunches(current, this.lancamentosService.lancamentos()) : null;
   });
 
-  readonly nearbyLaunches = computed<LancamentoListSummary[]>(() => {
-    const current = this.bairro();
-    if (!current?.nearbyBairros?.length) {
-      return [];
-    }
-    const nearby = new Set(current.nearbyBairros.map(normalizeSearchText));
-    return this.lancamentosService
-      .lancamentos()
-      .filter((launch) => nearby.has(normalizeSearchText(launch.bairro)));
-  });
+  readonly matchingLaunches = computed<LancamentoListSummary[]>(
+    () => this.launchMatches()?.directMatches ?? [],
+  );
+
+  readonly nearbyLaunches = computed<LancamentoListSummary[]>(
+    () => this.launchMatches()?.nearbyMatches ?? [],
+  );
 
   readonly targetNearbyBairro = computed<string | null>(() => {
-    const current = this.bairro();
-    const nearbyLaunches = this.nearbyLaunches();
-    if (!current || nearbyLaunches.length === 0) {
+    const matches = this.launchMatches();
+    if (!matches?.nearbyMatches.length) {
       return null;
     }
-    const activeNearbyBairros = new Set(
-      nearbyLaunches.map((launch) => normalizeSearchText(launch.bairro)),
-    );
-    const firstActiveNearby = current.nearbyBairros?.find((name) =>
-      activeNearbyBairros.has(normalizeSearchText(name)),
-    );
-    return firstActiveNearby ?? nearbyLaunches[0]?.bairro ?? null;
+    return matches.firstActiveNearby ?? matches.nearbyMatches[0]?.bairro ?? null;
   });
 
   readonly otherBairros = computed<BairroListSummary[]>(() => {

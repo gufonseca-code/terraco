@@ -189,3 +189,47 @@ describe('BairrosPageComponent WhatsApp handoff parity', () => {
     }
   });
 });
+
+describe('BairrosPageComponent accented matching and filter predicates', () => {
+  it('matches accented matchBairros and nearbyBairros regardless of diacritics on launch items', async () => {
+    const santaEfigenia = BAIRROS_BH.find((b) => b.slug === 'santa-efigenia')!;
+    const savassiGuide: BairroGuide = {
+      ...BAIRROS_BH[0],
+      slug: 'savassi',
+      nome: 'Savassi',
+      regiao: 'Região Centro-Sul / Leste',
+      matchBairros: ['Savassi'],
+      nearbyBairros: ['Funcionários'],
+    };
+
+    const unaccentedLaunches: Lancamento[] = [
+      { ...LANCAMENTOS[0], slug: 'launch-se', bairro: 'santa efigenia' },
+      { ...LANCAMENTOS[0], slug: 'launch-func', bairro: 'Funcionarios' },
+    ];
+
+    const fixture = await setupBairrosPage([santaEfigenia, savassiGuide], unaccentedLaunches);
+    const component = fixture.componentInstance;
+
+    const rows = component.bairroRows();
+    const seRow = rows.find((row) => row.bairro.slug === 'santa-efigenia');
+    expect(seRow?.launchCount).toBe(1);
+    expect(seRow?.isNearbyOnly).toBe(false);
+    expect(seRow?.searchQuery).toBe('Santa Efigênia');
+
+    const savassiRow = rows.find((row) => row.bairro.slug === 'savassi');
+    expect(savassiRow?.launchCount).toBe(1);
+    expect(savassiRow?.isNearbyOnly).toBe(true);
+    expect(savassiRow?.searchQuery).toBe('Funcionários');
+
+    expect(component.filterCounts()['com-lancamentos']).toBe(1);
+    component.setFilter('com-lancamentos');
+    expect(component.filteredRows().map((row) => row.bairro.slug)).toEqual(['santa-efigenia']);
+
+    expect(component.filterCounts()['centro-leste']).toBe(2);
+    component.setFilter('centro-leste');
+    expect(component.filteredRows().map((row) => row.bairro.slug)).toEqual([
+      'santa-efigenia',
+      'savassi',
+    ]);
+  });
+});
