@@ -85,7 +85,7 @@ export function shouldDisplayPlanAreaBadge(
           <div class="space-y-1.5">
             <h2
               id="floor-plans-heading"
-              class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
+              class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-title tracking[-0.015em] text-ink"
             >
               Plantas e tipologias
             </h2>
@@ -95,7 +95,7 @@ export function shouldDisplayPlanAreaBadge(
             </p>
           </div>
 
-          <p class="text-[13px] font-normal text-ink-muted tabular-nums">
+          <p class="text-ui-meta font-normal text-ink-muted tabular-nums">
             {{ plans().length }}
             {{ plans().length === 1 ? 'planta disponível' : 'plantas disponíveis' }}
           </p>
@@ -128,14 +128,14 @@ export function shouldDisplayPlanAreaBadge(
                 appM3ConnectedGroupItem
                 [active]="active"
                 (click)="selectCategory(category.name)"
-                class="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-4 py-1.5 text-[13px] font-medium sm:min-h-[38px]"
+                class="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-4 py-1.5 text-ui-meta font-medium sm:min-h-[38px]"
               >
                 <span>{{ category.name }}</span>
                 <span
                   [class]="
                     active
-                      ? 'text-[12px] text-ink-inverse/75 tabular-nums'
-                      : 'text-[12px] text-ink-muted tabular-nums'
+                      ? 'text-ui-caption text-ink-inverse/75 tabular-nums'
+                      : 'text-ui-caption text-ink-muted tabular-nums'
                   "
                 >
                   {{ category.count }}
@@ -157,8 +157,8 @@ export function shouldDisplayPlanAreaBadge(
               selectionMode="follow"
               [class]="
                 shouldBoundMobileList()
-                  ? 'block min-w-0 max-h-[320px] space-y-1.5 overflow-y-auto rounded-[24px] bg-canvas p-2.5 md:flex md:max-h-none md:flex-col md:gap-2 md:space-y-0 md:overflow-visible lg:col-span-5 lg:max-h-[560px] lg:overflow-y-auto'
-                  : 'block min-w-0 space-y-1.5 rounded-[24px] bg-canvas p-2.5 md:flex md:flex-col md:gap-2 md:space-y-0 lg:col-span-5 lg:max-h-[560px] lg:overflow-y-auto'
+                  ? 'block min-w-0 max-h-[320px] space-y-1.5 overflow-y-auto rounded-lg bg-canvas p-2.5 md:flex md:max-h-none md:flex-col md:gap-2 md:space-y-0 md:overflow-visible lg:col-span-5 lg:max-h-[560px] lg:overflow-y-auto'
+                  : 'block min-w-0 space-y-1.5 rounded-lg bg-canvas p-2.5 md:flex md:flex-col md:gap-2 md:space-y-0 lg:col-span-5 lg:max-h-[560px] lg:overflow-y-auto'
               "
               aria-label="Lista de plantas"
             >
@@ -170,8 +170,8 @@ export function shouldDisplayPlanAreaBadge(
                   [label]="plan.titulo"
                   [class]="
                     isSelected
-                      ? 'terraco-m3-select-card group flex min-h-[44px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 border-[1.5px] border-ink bg-[#F3EFE6] p-3.5 text-left text-[#1C1B19] sm:p-4'
-                      : 'terraco-m3-select-card group flex min-h-[44px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 border-[1.5px] border-transparent bg-transparent p-3.5 text-left text-[#1C1B19] hover:bg-[#F3EFE6]/55 sm:p-4'
+                      ? 'terraco-m3-select-card group flex min-h-[44px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 border-[1.5px] border-ink bg-surface p-3.5 text-left text-ink sm:p-4'
+                      : 'terraco-m3-select-card group flex min-h-[44px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 border-[1.5px] border-transparent bg-transparent p-3.5 text-left text-ink hover:bg-surface/55 sm:p-4'
                   "
                 >
                   <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
@@ -195,14 +195,14 @@ export function shouldDisplayPlanAreaBadge(
                         <p
                           [class]="
                             isSelected
-                              ? 'terraco-wrap-text text-[14px] font-semibold leading-snug text-[#1C1B19]'
-                              : 'terraco-wrap-text text-[14px] font-medium leading-snug text-[#1C1B19]'
+                              ? 'terraco-wrap-text text-ui-label font-semibold leading-snug text-ink'
+                              : 'terraco-wrap-text text-ui-label font-medium leading-snug text-ink'
                           "
                         >
                           {{ plan.titulo }}
                         </p>
                       </div>
-                      <p class="terraco-wrap-text mt-0.5 text-[13px] font-normal text-ink-muted">
+                      <p class="terraco-wrap-text mt-0.5 text-ui-meta font-normal text-ink-muted">
                         {{ plan.quartos }} · {{ plan.banhos }}
                       </p>
                     </div>
@@ -211,8 +211,8 @@ export function shouldDisplayPlanAreaBadge(
                         data-testid="plan-option-area"
                         [class]="
                           isSelected
-                            ? 'shrink-0 text-[13px] font-semibold text-[#1C1B19] tabular-nums'
-                            : 'shrink-0 text-[13px] font-medium text-[#1C1B19] tabular-nums'
+                            ? 'shrink-0 text-ui-meta font-semibold text-ink tabular-nums'
+                            : 'shrink-0 text-ui-meta font-medium text-ink tabular-nums'
                         "
                       >
                         {{ plan.metragem }}
@@ -221,7 +221,7 @@ export function shouldDisplayPlanAreaBadge(
                   </div>
 
                   <div
-                    class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-border-subtle/70 pt-2 text-[13px]"
+                    class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-border-subtle/70 pt-2 text-ui-meta"
                   >
                     @if (plan.precoAPartirDe) {
                       @if (expiredTableInfo()) {
@@ -236,8 +236,8 @@ export function shouldDisplayPlanAreaBadge(
                           data-testid="floor-plan-card-price"
                           [class]="
                             isSelected
-                              ? 'terraco-wrap-text font-semibold text-[#1C1B19] tabular-nums'
-                              : 'terraco-wrap-text font-medium text-[#1C1B19] tabular-nums'
+                              ? 'terraco-wrap-text font-semibold text-ink tabular-nums'
+                              : 'terraco-wrap-text font-medium text-ink tabular-nums'
                           "
                         >
                           A partir de {{ formatPrice(plan.precoAPartirDe) }}
@@ -255,7 +255,7 @@ export function shouldDisplayPlanAreaBadge(
                     } @else if (!plan.precoAPartirDe && plan.destaque) {
                       <p
                         data-testid="plan-option-highlight"
-                        class="line-clamp-1 min-w-0 basis-full text-[13px] font-normal text-ink-muted"
+                        class="line-clamp-1 min-w-0 basis-full text-ui-meta font-normal text-ink-muted"
                       >
                         {{ plan.destaque }}
                       </p>
@@ -283,7 +283,7 @@ export function shouldDisplayPlanAreaBadge(
               >
                 <span
                   aria-hidden="true"
-                  class="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-pill border border-border-subtle bg-canvas/90 px-3 py-1 text-[12px] font-normal text-ink-muted transition-colors group-hover/stage:text-ink"
+                  class="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-pill border border-border-subtle bg-canvas/90 px-3 py-1 text-ui-caption font-normal text-ink-muted transition-colors group-hover/stage:text-ink"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -325,7 +325,7 @@ export function shouldDisplayPlanAreaBadge(
                   variant="tonal"
                   (click)="openActivePlanLightbox()"
                   aria-label="Ampliar planta em tela cheia"
-                  class="absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1.5 text-[13px] text-ink shadow-xs backdrop-blur-xs hover:border-ink/35 hover:bg-elevated sm:min-h-[38px]"
+                  class="absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1.5 text-ui-meta text-ink shadow-xs backdrop-blur-xs hover:border-ink/35 hover:bg-elevated sm:min-h-[38px]"
                 >
                   <svg
                     aria-hidden="true"
@@ -350,12 +350,12 @@ export function shouldDisplayPlanAreaBadge(
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
                   <div>
                     <h3
-                      class="font-display text-lg font-medium not-italic leading-snug tracking-[-0.01em] text-ink"
+                      class="font-display text-lg font-medium not-italic leading-snug tracking-snug text-ink"
                     >
                       {{ plan.titulo }}
                     </h3>
                     @if (plan.destaque || plan.unidades) {
-                      <p class="mt-0.5 text-[13px] font-normal text-ink-muted">
+                      <p class="mt-0.5 text-ui-meta font-normal text-ink-muted">
                         {{ plan.destaque }}
                         @if (plan.destaque && plan.unidades) {
                           <span> · </span>
@@ -371,14 +371,14 @@ export function shouldDisplayPlanAreaBadge(
                     <div class="sm:text-right">
                       <p
                         data-testid="active-floor-plan-price-label"
-                        class="text-[13px] font-normal text-ink-muted"
+                        class="text-ui-meta font-normal text-ink-muted"
                       >
                         {{ expiredTableInfo() ? 'A partir de (ref. anterior)' : 'A partir de' }}
                       </p>
                       <p
                         [class]="
                           expiredTableInfo()
-                            ? 'font-display text-xl font-medium leading-tight text-[#4A433B] tabular-nums'
+                            ? 'font-display text-xl font-medium leading-tight text-ink-secondary tabular-nums'
                             : 'font-display text-xl font-medium leading-tight text-ink tabular-nums'
                         "
                       >
@@ -393,20 +393,20 @@ export function shouldDisplayPlanAreaBadge(
                   class="grid grid-cols-2 gap-3 border-y border-border-subtle py-3.5 sm:grid-cols-3"
                 >
                   <div>
-                    <dt class="text-[13px] font-normal text-ink-muted">Área privativa</dt>
-                    <dd class="mt-0.5 text-[14px] font-medium text-ink tabular-nums">
+                    <dt class="text-ui-meta font-normal text-ink-muted">Área privativa</dt>
+                    <dd class="mt-0.5 text-ui-label font-medium text-ink tabular-nums">
                       {{ plan.metragem }}
                     </dd>
                   </div>
                   <div>
-                    <dt class="text-[13px] font-normal text-ink-muted">Configuração</dt>
-                    <dd class="mt-0.5 text-[14px] font-medium text-ink">
+                    <dt class="text-ui-meta font-normal text-ink-muted">Configuração</dt>
+                    <dd class="mt-0.5 text-ui-label font-medium text-ink">
                       {{ plan.quartos }}
                     </dd>
                   </div>
                   <div>
-                    <dt class="text-[13px] font-normal text-ink-muted">Banhos</dt>
-                    <dd class="mt-0.5 text-[14px] font-medium text-ink">
+                    <dt class="text-ui-meta font-normal text-ink-muted">Banhos</dt>
+                    <dd class="mt-0.5 text-ui-label font-medium text-ink">
                       {{ plan.banhos }}
                     </dd>
                   </div>
@@ -414,7 +414,7 @@ export function shouldDisplayPlanAreaBadge(
 
                 @if (plan.entradaExemplo || plan.parcelaExemplo) {
                   <div
-                    class="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface/75 px-3.5 py-2.5 text-[13px]"
+                    class="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface/75 px-3.5 py-2.5 text-ui-meta"
                   >
                     <span class="font-normal text-ink-muted"> Referência de fluxo na obra: </span>
                     <span class="font-medium text-ink tabular-nums">
@@ -434,7 +434,7 @@ export function shouldDisplayPlanAreaBadge(
                 <!-- Progressive intent + contextual WhatsApp CTA -->
                 <div class="space-y-3 border-t border-border-subtle pt-4">
                   <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-[13px] font-normal text-ink-muted">
+                    <span class="text-ui-meta font-normal text-ink-muted">
                       O que você precisa agora:
                     </span>
                     @for (intent of intentOptions; track intent.key) {
@@ -445,7 +445,7 @@ export function shouldDisplayPlanAreaBadge(
                         [active]="selectedIntent() === intent.key"
                         (click)="selectIntent(intent.key)"
                         [attr.aria-pressed]="selectedIntent() === intent.key"
-                        class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-[13px] sm:min-h-[38px]"
+                        class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-ui-meta sm:min-h-[38px]"
                       >
                         {{ intent.label }}
                       </button>
@@ -462,7 +462,7 @@ export function shouldDisplayPlanAreaBadge(
                   />
 
                   @if (item().plantasObservacao) {
-                    <p class="pt-1 text-[13px] font-normal leading-[1.5] text-ink-muted">
+                    <p class="pt-1 text-ui-meta font-normal leading-prose text-ink-muted">
                       {{ item().plantasObservacao }}
                     </p>
                   }
@@ -482,15 +482,15 @@ export function shouldDisplayPlanAreaBadge(
                     [class.border-brand]="grupo.destaque"
                     [class.border-border-subtle]="!grupo.destaque"
                   >
-                    <dt class="text-[13px] font-medium text-ink">
+                    <dt class="text-ui-meta font-medium text-ink">
                       {{ grupo.pavimento }}
                     </dt>
                     <dd
-                      class="text-[14px] font-medium leading-[1.45] text-ink tabular-nums sm:text-[15px]"
+                      class="text-ui-label font-medium leading-copy text-ink tabular-nums sm:text-body-sm"
                     >
                       {{ grupo.metragens }}
                     </dd>
-                    <dd class="text-[13px] font-normal leading-[1.45] text-ink-muted">
+                    <dd class="text-ui-meta font-normal leading-copy text-ink-muted">
                       {{ grupo.resumo }}
                       @if (grupo.orientacaoSolar) {
                         <span> · {{ grupo.orientacaoSolar }}</span>
@@ -502,7 +502,7 @@ export function shouldDisplayPlanAreaBadge(
             }
 
             @if (item().orientacaoSolarResumo) {
-              <p class="mt-5 max-w-[72ch] text-[13px] font-normal leading-[1.55] text-ink-muted">
+              <p class="mt-5 max-w-[72ch] text-ui-meta font-normal leading-body text-ink-muted">
                 <span class="font-medium text-ink">Orientação solar:</span>
                 {{ item().orientacaoSolarResumo }}
               </p>
@@ -513,7 +513,7 @@ export function shouldDisplayPlanAreaBadge(
         @if (item().plantasImplantacao?.length) {
           <div class="mt-8 border-t border-border-subtle pt-6">
             <h3
-              class="font-display text-base font-medium not-italic leading-snug tracking-[-0.01em] text-ink"
+              class="font-display text-base font-medium not-italic leading-snug tracking-snug text-ink"
             >
               Implantação por pavimento
             </h3>
@@ -527,9 +527,9 @@ export function shouldDisplayPlanAreaBadge(
                     [attr.height]="impl.height ?? null"
                     loading="lazy"
                     decoding="async"
-                    class="w-full rounded-[16px] border border-border-subtle bg-elevated object-contain"
+                    class="w-full rounded-md border border-border-subtle bg-elevated object-contain"
                   />
-                  <figcaption class="text-[13px] font-normal text-ink-muted">
+                  <figcaption class="text-ui-meta font-normal text-ink-muted">
                     {{ impl.alt }}
                   </figcaption>
                 </figure>

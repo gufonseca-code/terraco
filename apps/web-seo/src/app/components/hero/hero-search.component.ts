@@ -37,13 +37,13 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
             <div class="terraco-reveal space-y-3 sm:space-y-4">
               <h1
                 id="hero-heading"
-                class="max-w-[29rem] font-display text-[clamp(2rem,4.2vw,3.125rem)] font-medium leading-[1.05] tracking-[-0.03em] text-ink text-balance"
+                class="max-w-[29rem] font-display text-[clamp(2rem,4.2vw,3.125rem)] font-medium leading-display tracking-display-xl text-ink text-balance"
               >
                 Seu próximo canto, sem burocracia.
               </h1>
 
               <p
-                class="max-w-[44ch] text-[15px] font-normal leading-[1.5] text-ink-muted sm:text-base"
+                class="max-w-[44ch] text-body-sm font-normal leading-prose text-ink-muted sm:text-base"
               >
                 Plantas, valores e bairros de BH abertos para você comparar com calma.
               </p>
@@ -62,7 +62,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     [queryParams]="{ bairro }"
                     [attr.aria-label]="'Buscar lançamentos em ' + bairro"
                     appM3Chip
-                    class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-[13px] leading-[1.3]"
+                    class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-ui-meta leading-ui"
                   >
                     {{ bairro }}
                   </a>
@@ -71,14 +71,14 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                   [routerLink]="['/lancamentos']"
                   [queryParams]="{ tipologia: '2 quartos' }"
                   appM3Chip
-                  class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-[13px] leading-[1.3]"
+                  class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-ui-meta leading-ui"
                 >
                   2 quartos
                 </a>
                 <a
                   href="#lancamentos-selecionados"
                   (click)="scrollToFeatured($event)"
-                  class="terraco-link-editorial hidden min-h-[44px] items-center gap-1 px-1.5 text-[13px] font-medium text-ink hover:text-action-hover focus-visible:text-action-hover sm:inline-flex"
+                  class="terraco-link-editorial hidden min-h-[44px] items-center gap-1 px-1.5 text-ui-meta font-medium text-ink hover:text-action-hover focus-visible:text-action-hover sm:inline-flex"
                 >
                   <span>Ver lançamentos</span>
                   <svg
@@ -104,7 +104,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
             <article class="group relative hidden lg:col-span-6 lg:block">
               <div
                 [class.terraco-skeleton]="!heroLeadImg.loaded()"
-                class="relative aspect-[16/10] overflow-hidden rounded-[24px] bg-surface"
+                class="relative aspect-[16/10] overflow-hidden rounded-lg bg-surface"
               >
                 <img
                   #heroLeadImg="appImageLoaded"
@@ -121,7 +121,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                   appViewTransition="launch-image"
                   [vtSlug]="lead.slug"
                   [vtEnabled]="isDesktopViewport()"
-                  class="h-full w-full rounded-[24px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+                  class="h-full w-full rounded-lg object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                 />
 
                 <div class="absolute top-3.5 right-3.5 z-20">
@@ -132,19 +132,19 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
               <div class="mt-4 flex flex-col gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex flex-wrap items-center gap-2">
-                    <p class="text-[13px] font-normal text-ink-muted">
+                    <p class="text-ui-meta font-normal text-ink-muted">
                       {{ lead.bairro }}, {{ lead.cidade }}
                     </p>
                     @if (lead.badge) {
                       <span
-                        class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-success-fg"
+                        class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-ui-caption font-medium leading-ui text-success-fg"
                       >
                         {{ lead.badge }}
                       </span>
                     }
                     @if (lead.secondaryBadge) {
                       <span
-                        class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-ink"
+                        class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 text-ui-caption font-medium leading-ui text-ink"
                       >
                         {{ lead.secondaryBadge }}
                       </span>
@@ -152,7 +152,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                   </div>
 
                   <span
-                    class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium leading-[1.35] text-ink group-hover:text-action-hover"
+                    class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-ui-label font-medium leading-label text-ink group-hover:text-action-hover"
                   >
                     <span>Conhecer lançamento</span>
                     <svg
@@ -175,7 +175,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                   appViewTransition="launch-title"
                   [vtSlug]="lead.slug"
                   [vtEnabled]="isDesktopViewport()"
-                  class="font-display text-[1.5rem] font-medium not-italic leading-[1.16] tracking-[-0.02em] text-ink"
+                  class="font-display text-[1.5rem] font-medium not-italic leading-subhead tracking-heading text-ink"
                 >
                   <a
                     [routerLink]="['/lancamentos', lead.slug]"
@@ -189,27 +189,27 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
 
                 <dl class="grid grid-cols-3 gap-4 border-t border-border-subtle pt-3">
                   <div class="space-y-0.5">
-                    <dt class="text-[13px] font-normal text-ink-muted">Dormitórios</dt>
-                    <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
+                    <dt class="text-ui-meta font-normal text-ink-muted">Dormitórios</dt>
+                    <dd class="text-ui-label font-medium leading-meta text-ink tabular-nums">
                       {{ lead.quartos }}
                     </dd>
                   </div>
                   <div class="space-y-0.5">
-                    <dt class="text-[13px] font-normal text-ink-muted">Metragem</dt>
-                    <dd class="text-[14px] font-medium leading-[1.4] text-ink tabular-nums">
+                    <dt class="text-ui-meta font-normal text-ink-muted">Metragem</dt>
+                    <dd class="text-ui-label font-medium leading-meta text-ink tabular-nums">
                       {{ lead.metragem }}
                     </dd>
                   </div>
                   @if (leadSpec) {
                     <div class="space-y-0.5">
-                      <dt class="text-[13px] font-normal text-ink-muted">
+                      <dt class="text-ui-meta font-normal text-ink-muted">
                         {{ leadSpec.label }}
                       </dt>
                       <dd
                         [class]="
                           leadSpec.tabular
-                            ? 'text-[14px] font-medium leading-[1.4] text-ink tabular-nums'
-                            : 'text-[14px] font-medium leading-[1.4] text-ink'
+                            ? 'text-ui-label font-medium leading-meta text-ink tabular-nums'
+                            : 'text-ui-label font-medium leading-meta text-ink'
                         "
                       >
                         {{ leadSpec.value }}

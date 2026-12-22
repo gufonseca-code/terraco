@@ -146,7 +146,7 @@ describe('HomePageComponent anchor wrappers', () => {
 
       const heading = section?.querySelector(`h2#${headingId}`) as HTMLElement | null;
       expect(heading).not.toBeNull();
-      expect(heading?.classList.contains('tracking-[-0.025em]')).toBe(true);
+      expect(heading?.classList.contains('tracking-display-lg')).toBe(true);
       expect(heading?.classList.contains('tracking[-0.025em]')).toBe(false);
     }
 

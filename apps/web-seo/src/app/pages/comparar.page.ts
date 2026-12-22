@@ -90,8 +90,8 @@ import { SeoService } from '../core/seo.service';
                       [disabled]="allComparedAlreadyFavorited()"
                       [class]="
                         allComparedAlreadyFavorited()
-                          ? 'inline-flex min-h-[44px] items-center gap-2 rounded-pill bg-success-bg px-4 py-2 text-[13px] font-medium text-brand sm:text-sm'
-                          : 'terraco-btn inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-pill bg-surface px-4 py-2 text-[13px] font-medium text-ink transition-colors hover:bg-border-subtle/70 sm:text-sm'
+                          ? 'inline-flex min-h-[44px] items-center gap-2 rounded-pill bg-success-bg px-4 py-2 text-ui-meta font-medium text-brand sm:text-sm'
+                          : 'terraco-btn inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-pill bg-surface px-4 py-2 text-ui-meta font-medium text-ink transition-colors hover:bg-border-subtle/70 sm:text-sm'
                       "
                     >
                       @if (allComparedAlreadyFavorited()) {

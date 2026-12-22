@@ -10,7 +10,7 @@ export type ExpiredTableNoticeVariant = 'banner' | 'compact' | 'inline';
     @if (variant() === 'inline') {
       <div
         [attr.data-testid]="bannerTestId()"
-        class="flex items-start gap-2 text-[13px] leading-snug text-ink-muted"
+        class="flex items-start gap-2 text-ui-meta leading-snug text-ink-muted"
       >
         <svg
           aria-hidden="true"
@@ -41,11 +41,11 @@ export type ExpiredTableNoticeVariant = 'banner' | 'compact' | 'inline';
       <div
         role="status"
         [attr.data-testid]="bannerTestId()"
-        class="flex items-start gap-2.5 rounded-xl border border-[#F3D9B1] bg-[#FEF7EC] px-3.5 py-2.5 text-[12px] leading-snug text-[#6B4A1B]"
+        class="flex items-start gap-2.5 rounded-xl border border-warning-border bg-warning-surface px-3.5 py-2.5 text-ui-caption leading-snug text-warning-text"
       >
         <svg
           aria-hidden="true"
-          class="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]"
+          class="mt-0.5 h-4 w-4 shrink-0 text-warning-icon"
           fill="none"
           stroke="currentColor"
           stroke-width="1.6"
@@ -65,7 +65,7 @@ export type ExpiredTableNoticeVariant = 'banner' | 'compact' | 'inline';
               target="_blank"
               rel="noopener noreferrer"
               [attr.data-testid]="linkTestId()"
-              class="font-medium text-[#6B4A1B] underline underline-offset-2 transition-colors hover:text-[#4A3210]"
+              class="font-medium text-warning-text underline underline-offset-2 transition-colors hover:text-warning-text-hover"
             >
               Pedir tabela vigente no WhatsApp
             </a>
@@ -76,12 +76,12 @@ export type ExpiredTableNoticeVariant = 'banner' | 'compact' | 'inline';
       <div
         role="status"
         [attr.data-testid]="bannerTestId()"
-        class="flex flex-col gap-2 rounded-xl border border-[#F3D9B1] bg-[#FEF7EC] px-4 py-2.5 text-[13px] text-[#6B4A1B] sm:flex-row sm:items-center sm:justify-between"
+        class="flex flex-col gap-2 rounded-xl border border-warning-border bg-warning-surface px-4 py-2.5 text-ui-meta text-warning-text sm:flex-row sm:items-center sm:justify-between"
       >
         <div class="flex items-center gap-2.5">
           <svg
             aria-hidden="true"
-            class="h-4 w-4 shrink-0 text-[#B45309]"
+            class="h-4 w-4 shrink-0 text-warning-icon"
             fill="none"
             stroke="currentColor"
             stroke-width="1.6"
@@ -100,7 +100,7 @@ export type ExpiredTableNoticeVariant = 'banner' | 'compact' | 'inline';
           target="_blank"
           rel="noopener noreferrer"
           [attr.data-testid]="linkTestId()"
-          class="shrink-0 whitespace-nowrap font-medium text-[#6B4A1B] underline underline-offset-2 transition-colors hover:text-[#4A3210]"
+          class="shrink-0 whitespace-nowrap font-medium text-warning-text underline underline-offset-2 transition-colors hover:text-warning-text-hover"
         >
           Pedir tabela vigente no WhatsApp
         </a>

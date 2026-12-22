@@ -94,13 +94,13 @@ const DEFAULT_DROPDOWN_MIN_WIDTH_PX = 220;
             <span class="flex flex-col">
               <span>{{ option.label }}</span>
               @if (option.caption) {
-                <span class="text-[11px] font-normal leading-[1.3] text-[#1C1B19]/70">
+                <span class="text-ui-xs font-normal leading-ui text-ink/70">
                   {{ option.caption }}
                 </span>
               }
             </span>
             @if (isOptionSelected(option.value)) {
-              <span aria-hidden="true" class="shrink-0 font-semibold text-[#F06A36]">✓</span>
+              <span aria-hidden="true" class="shrink-0 font-semibold text-highlight">✓</span>
             }
           </li>
         }
@@ -147,10 +147,10 @@ export class M3FilterDropdownComponent {
 
   protected readonly triggerClass = computed(() => {
     if (this.triggerVariant() === 'sort') {
-      return 'terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill border border-control-border bg-elevated px-4 py-1.5 text-[13px] font-medium leading-[1.35] text-ink hover:border-control-border-hover hover:bg-surface/60 cursor-pointer sm:min-h-[38px]';
+      return 'terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill border border-control-border bg-elevated px-4 py-1.5 text-ui-meta font-medium leading-label text-ink hover:border-control-border-hover hover:bg-surface/60 cursor-pointer sm:min-h-[38px]';
     }
     const base =
-      'terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 text-[13px] font-medium leading-[1.35] cursor-pointer sm:min-h-[42px]';
+      'terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 text-ui-meta font-medium leading-label cursor-pointer sm:min-h-[42px]';
     return this.active()
       ? `${base} border border-brand bg-brand text-ink-inverse`
       : `${base} border border-control-border bg-elevated text-ink hover:border-control-border-hover hover:bg-surface/60`;
@@ -159,14 +159,14 @@ export class M3FilterDropdownComponent {
   protected readonly chevronClass = computed(() => {
     const isHighlighted = this.triggerVariant() === 'filter' && this.active();
     return `terraco-dropdown-chevron h-4 w-4 shrink-0 ${
-      isHighlighted ? 'text-ink-inverse' : 'text-[#1C1B19]/75'
+      isHighlighted ? 'text-ink-inverse' : 'text-ink/75'
     }`;
   });
 
   protected readonly computedPanelClass = computed(() => {
     const horizontalAnchor =
       this.panelAlign() === 'right' ? 'right-0 left-auto' : 'left-0 right-auto';
-    return `origin-top absolute ${horizontalAnchor} top-full z-30 mt-2 ${this.panelClass()} max-w-[calc(100vw-2rem)] rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-1.5 shadow-floating focus-visible:outline-none`;
+    return `origin-top absolute ${horizontalAnchor} top-full z-30 mt-2 ${this.panelClass()} max-w-[calc(100vw-2rem)] rounded-card border border-ink/10 bg-canvas p-1.5 shadow-floating focus-visible:outline-none`;
   });
 
   constructor() {
@@ -197,13 +197,13 @@ export class M3FilterDropdownComponent {
 
   protected optionClass(selected: boolean, pinned = false): string {
     const base =
-      'terraco-dropdown-option flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-[13px] text-[#1C1B19] transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#1C1B19] focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
+      'terraco-dropdown-option flex min-h-[44px] w-full items-center justify-between gap-3 rounded-m3-md px-3 py-2 text-left text-ui-meta text-ink transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
     const divider = pinned
-      ? ' relative mb-2 after:pointer-events-none after:absolute after:inset-x-2 after:-bottom-1 after:h-px after:bg-[#1C1B19]/10'
+      ? ' relative mb-2 after:pointer-events-none after:absolute after:inset-x-2 after:-bottom-1 after:h-px after:bg-ink/10'
       : '';
     return selected
-      ? `${base} bg-[#F3EFE6] font-medium${divider}`
-      : `${base} font-normal hover:bg-[#F3EFE6] data-[active=true]:bg-[#F3EFE6]${divider}`;
+      ? `${base} bg-surface font-medium${divider}`
+      : `${base} font-normal hover:bg-surface data-[active=true]:bg-surface${divider}`;
   }
 
   protected onTriggerClick(event: Event): void {

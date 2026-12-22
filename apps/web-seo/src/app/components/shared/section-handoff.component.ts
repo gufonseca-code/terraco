@@ -9,7 +9,7 @@ import { AnchorNavigationService } from '../../core';
   selector: 'app-section-handoff',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-ink-muted">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-ui-label text-ink-muted">
       @if (prompt(); as promptText) {
         <span>{{ promptText }}</span>
       }

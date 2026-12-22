@@ -66,7 +66,7 @@ describe('M3FilterDropdownComponent', () => {
     expect(trigger.className).toContain('bg-elevated');
     expect(trigger.className).toContain('sm:min-h-[38px]');
     expect(trigger.querySelector('.terraco-dropdown-chevron')?.getAttribute('class')).toContain(
-      'text-[#1C1B19]/75',
+      'text-ink/75',
     );
   });
 

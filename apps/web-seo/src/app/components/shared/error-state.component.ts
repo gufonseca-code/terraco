@@ -47,13 +47,13 @@ const DEFAULT_SECONDARY_LINKS: readonly ErrorStateLink[] = [
         </div>
 
         <h2
-          class="font-display text-[1.5rem] font-medium leading-[1.2] tracking-[-0.02em] text-ink sm:text-[1.625rem]"
+          class="font-display text-[1.5rem] font-medium leading-title tracking-heading text-ink sm:text-[1.625rem]"
         >
           {{ title() }}
         </h2>
 
         <p
-          class="mx-auto mt-2.5 max-w-[40ch] text-[14.5px] font-normal leading-[1.6] text-ink-muted"
+          class="mx-auto mt-2.5 max-w-[40ch] text-body-sm font-normal leading-editorial text-ink-muted"
         >
           {{ description() }}
         </p>
@@ -62,7 +62,7 @@ const DEFAULT_SECONDARY_LINKS: readonly ErrorStateLink[] = [
           <button
             type="button"
             (click)="onRetry()"
-            class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-pill bg-brand px-6 py-2.5 text-[13.5px] font-medium leading-[1.35] text-ink-inverse transition-colors duration-150 motion-reduce:transition-none hover:bg-brand-hover"
+            class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-pill bg-brand px-6 py-2.5 text-ui-label font-medium leading-label text-ink-inverse transition-colors duration-150 motion-reduce:transition-none hover:bg-brand-hover"
           >
             {{ retryLabel() }}
           </button>
@@ -70,7 +70,7 @@ const DEFAULT_SECONDARY_LINKS: readonly ErrorStateLink[] = [
           @for (link of secondaryLinks(); track link.route) {
             <a
               [routerLink]="link.route"
-              class="inline-flex min-h-[44px] items-center text-[13.5px] font-medium text-ink underline decoration-border-strong underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand hover:decoration-brand"
+              class="inline-flex min-h-[44px] items-center text-ui-label font-medium text-ink underline decoration-border-strong underline-offset-4 transition-colors duration-150 motion-reduce:transition-none hover:text-brand hover:decoration-brand"
             >
               {{ link.label }}
             </a>

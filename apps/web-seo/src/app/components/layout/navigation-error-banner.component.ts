@@ -37,13 +37,13 @@ import { resolveFallbackLandmark, restoreDialogFocus } from '../shared/dialog.ut
             <div class="min-w-0 flex-1 space-y-1">
               <h2
                 id="nav-error-banner-title"
-                class="font-display text-[1.0625rem] font-medium leading-[1.2] tracking-[-0.02em] text-ink sm:text-[1.125rem]"
+                class="font-display text-[1.0625rem] font-medium leading-title tracking-heading text-ink sm:text-[1.125rem]"
               >
                 Não foi possível abrir esta página
               </h2>
               <p
                 id="nav-error-banner-description"
-                class="text-[13px] font-normal leading-[1.5] text-ink-muted"
+                class="text-ui-meta font-normal leading-prose text-ink-muted"
               >
                 @if (currentError.isChunkError) {
                   O site foi atualizado recentemente ou houve uma falha ao carregar os recursos.
@@ -81,7 +81,7 @@ import { resolveFallbackLandmark, restoreDialogFocus } from '../shared/dialog.ut
             <button
               type="button"
               (click)="onDismiss()"
-              class="terraco-m3-tonal-btn inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-border-strong bg-surface px-5 py-2 text-[13px] font-medium leading-[1.3] text-ink hover:bg-elevated"
+              class="terraco-m3-tonal-btn inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-border-strong bg-surface px-5 py-2 text-ui-meta font-medium leading-ui text-ink hover:bg-elevated"
             >
               Fechar
             </button>
@@ -89,7 +89,7 @@ import { resolveFallbackLandmark, restoreDialogFocus } from '../shared/dialog.ut
             <button
               type="button"
               (click)="onRetry()"
-              class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-pill bg-brand px-5 py-2 text-[13px] font-medium leading-[1.3] text-ink-inverse hover:bg-brand-hover"
+              class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-pill bg-brand px-5 py-2 text-ui-meta font-medium leading-ui text-ink-inverse hover:bg-brand-hover"
             >
               {{ currentError.isChunkError ? 'Recarregar página' : 'Tentar novamente' }}
             </button>

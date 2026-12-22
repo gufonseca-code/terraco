@@ -53,11 +53,11 @@ const MAX_INLINE_MATCHES = 3;
         <div class="max-w-2xl space-y-2 sm:space-y-3">
           <h2
             id="guided-discovery-heading"
-            class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink"
+            class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking[-0.025em] text-ink"
           >
             Qual momento combina com você?
           </h2>
-          <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-[16px]">
+          <p class="text-body-sm font-normal leading-body text-ink-muted sm:text-body-md">
             Combine objetivo, tipologia e região sem cadastro.
           </p>
         </div>
@@ -68,7 +68,7 @@ const MAX_INLINE_MATCHES = 3;
           <div class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8">
             <span
               id="guided-objetivo-label"
-              class="text-[14px] font-medium leading-[1.35] text-ink"
+              class="text-ui-label font-medium leading-label text-ink"
             >
               Seu objetivo
             </span>
@@ -79,7 +79,7 @@ const MAX_INLINE_MATCHES = 3;
                   appM3ConnectedGroupItem
                   [active]="objetivo() === option"
                   (click)="toggleObjetivo(option)"
-                  class="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 text-center text-[13px] leading-[1.3] sm:px-4.5 sm:text-[14px]"
+                  class="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 text-center text-ui-meta leading-ui sm:px-4.5 sm:text-ui-label"
                 >
                   {{ option }}
                 </button>
@@ -90,7 +90,7 @@ const MAX_INLINE_MATCHES = 3;
           <div class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8">
             <span
               id="guided-tipologia-label"
-              class="text-[14px] font-medium leading-[1.35] text-ink"
+              class="text-ui-label font-medium leading-label text-ink"
             >
               Tipologia
             </span>
@@ -101,7 +101,7 @@ const MAX_INLINE_MATCHES = 3;
                   appM3ConnectedGroupItem
                   [active]="tipologia() === option"
                   (click)="toggleTipologia(option)"
-                  class="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 text-center text-[13px] leading-[1.3] sm:px-4.5 sm:text-[14px]"
+                  class="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 text-center text-ui-meta leading-ui sm:px-4.5 sm:text-ui-label"
                 >
                   {{ option }}
                 </button>
@@ -110,7 +110,7 @@ const MAX_INLINE_MATCHES = 3;
           </div>
 
           <div class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8">
-            <span id="guided-regiao-label" class="text-[14px] font-medium leading-[1.35] text-ink">
+            <span id="guided-regiao-label" class="text-ui-label font-medium leading-label text-ink">
               Região de BH
             </span>
             <div appM3ConnectedGroup tone="canvas" aria-labelledby="guided-regiao-label">
@@ -120,7 +120,7 @@ const MAX_INLINE_MATCHES = 3;
                   appM3ConnectedGroupItem
                   [active]="regiao() === option"
                   (click)="toggleRegiao(option)"
-                  class="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 text-center text-[13px] leading-[1.3] sm:px-4.5 sm:text-[14px]"
+                  class="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 text-center text-ui-meta leading-ui sm:px-4.5 sm:text-ui-label"
                 >
                   {{ option }}
                 </button>
@@ -132,7 +132,7 @@ const MAX_INLINE_MATCHES = 3;
         <div
           class="mt-6 flex flex-col gap-4 sm:mt-8 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
         >
-          <div class="max-w-xl text-[15px] font-normal leading-[1.55] text-ink-muted">
+          <div class="max-w-xl text-body-sm font-normal leading-body text-ink-muted">
             @if (hasSelection()) {
               @if (matchedLancamentos().length > 0) {
                 <p class="font-medium tabular-nums text-ink">
@@ -154,7 +154,7 @@ const MAX_INLINE_MATCHES = 3;
             <a
               [routerLink]="['/lancamentos']"
               [queryParams]="ctaQueryParams()"
-              class="terraco-btn inline-flex min-h-[44px] w-fit shrink-0 items-center justify-center rounded-pill bg-action px-6 py-2.5 text-[14px] font-medium leading-[1.35] text-white hover:bg-action-hover tabular-nums"
+              class="terraco-btn inline-flex min-h-[44px] w-fit shrink-0 items-center justify-center rounded-pill bg-action px-6 py-2.5 text-ui-label font-medium leading-label text-white hover:bg-action-hover tabular-nums"
             >
               {{ ctaLabel() }}
             </a>
@@ -163,7 +163,7 @@ const MAX_INLINE_MATCHES = 3;
               <button
                 type="button"
                 (click)="clearSelections()"
-                class="terraco-link-nav inline-flex min-h-[44px] cursor-pointer items-center px-3.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink"
+                class="terraco-link-nav inline-flex min-h-[44px] cursor-pointer items-center px-3.5 text-ui-label font-normal text-ink-muted hover:text-ink focus-visible:text-ink"
               >
                 Limpar
               </button>
@@ -183,18 +183,18 @@ const MAX_INLINE_MATCHES = 3;
               >
                 <div class="space-y-1.5">
                   <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <p class="text-[12px] font-medium tracking-[0.02em] text-brand">
+                    <p class="text-ui-caption font-medium tracking-label text-brand">
                       {{ match.item.bairro }}
                     </p>
                     @if (match.priceLabel) {
-                      <p class="text-[13px] font-medium text-ink tabular-nums">
+                      <p class="text-ui-meta font-medium text-ink tabular-nums">
                         {{ match.priceLabel }}
                       </p>
                     }
                   </div>
 
                   <h3
-                    class="font-display text-[1.125rem] font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink"
+                    class="font-display text-[1.125rem] font-medium not-italic leading-title tracking-title text-ink"
                   >
                     <a
                       [routerLink]="['/lancamentos', match.item.slug]"
@@ -204,14 +204,14 @@ const MAX_INLINE_MATCHES = 3;
                     </a>
                   </h3>
 
-                  <p class="text-[14px] font-normal leading-[1.5] text-ink-muted">
+                  <p class="text-ui-label font-normal leading-prose text-ink-muted">
                     {{ match.reason }}
                   </p>
                 </div>
 
                 <a
                   [routerLink]="['/lancamentos', match.item.slug]"
-                  class="terraco-link-editorial inline-flex min-h-[40px] w-fit items-center gap-1.5 text-[13px] font-medium text-ink hover:text-action-hover focus-visible:text-action-hover"
+                  class="terraco-link-editorial inline-flex min-h-[40px] w-fit items-center gap-1.5 text-ui-meta font-medium text-ink hover:text-action-hover focus-visible:text-action-hover"
                 >
                   <span>Conhecer lançamento</span>
                   <svg

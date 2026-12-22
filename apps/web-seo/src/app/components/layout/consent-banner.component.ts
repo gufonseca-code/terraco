@@ -43,7 +43,7 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
             <div class="flex min-w-0 flex-wrap items-center gap-2.5">
               <h2
                 id="consent-banner-title"
-                class="font-display text-[1.0625rem] font-medium leading-[1.2] tracking-[-0.02em] text-ink sm:text-[1.125rem]"
+                class="font-display text-[1.0625rem] font-medium leading-title tracking-heading text-ink sm:text-[1.125rem]"
               >
                 @if (isReopened()) {
                   Preferências de cookies
@@ -54,13 +54,13 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 
               @if (isAccepted()) {
                 <span
-                  class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-[12px] font-medium leading-[1.35] text-success-fg"
+                  class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-ui-caption font-medium leading-label text-success-fg"
                 >
                   Cookies de medição ativos
                 </span>
               } @else if (isDeclined()) {
                 <span
-                  class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 text-[12px] font-medium leading-[1.35] text-ink-muted"
+                  class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2.5 py-0.5 text-ui-caption font-medium leading-label text-ink-muted"
                 >
                   Apenas cookies essenciais
                 </span>
@@ -98,7 +98,7 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
           >
             <p
               id="consent-banner-description"
-              class="min-w-0 flex-1 text-[13px] font-normal leading-[1.5] text-ink-muted"
+              class="min-w-0 flex-1 text-ui-meta font-normal leading-prose text-ink-muted"
             >
               @if (isAccepted()) {
                 Você aceitou cookies de medição (Google Analytics 4 e Meta Pixel). Alterar sua
@@ -127,7 +127,7 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
                 variant="outline"
                 (click)="onDecline()"
                 [attr.aria-pressed]="isReopened() ? (isDeclined() ? 'true' : 'false') : null"
-                class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 px-5 py-2 text-[13px] leading-[1.3] sm:flex-none"
+                class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 px-5 py-2 text-ui-meta leading-ui sm:flex-none"
                 [class.border-ink/45]="isDeclined()"
               >
                 @if (isDeclined()) {
@@ -153,7 +153,7 @@ import { M3ButtonDirective } from '../shared/m3-tactile.directives';
                 variant="neutral"
                 (click)="onAccept()"
                 [attr.aria-pressed]="isReopened() ? (isAccepted() ? 'true' : 'false') : null"
-                class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 px-5 py-2 text-[13px] leading-[1.3] sm:flex-none"
+                class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 px-5 py-2 text-ui-meta leading-ui sm:flex-none"
               >
                 @if (isAccepted()) {
                   <svg

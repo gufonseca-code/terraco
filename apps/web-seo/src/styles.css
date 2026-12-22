@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '../../../branding/tokens.css';
+@import './theme.generated.css';
 
 @font-face {
   font-family: 'Fraunces Fallback';
@@ -58,44 +59,16 @@
   --color-control-track: var(--terraco-control-track);
 
   /* Estados Semânticos */
-  --color-success-fg: var(--terraco-leaf);
-  --color-success-bg: var(--terraco-leaf-soft);
-  --color-warning-fg: #8a6500;
-  --color-warning-bg: var(--terraco-solar-soft);
-  --color-error-fg: #b9382e;
-  --color-error-bg: #fde8e6;
+  --color-success-fg: var(--terraco-success-fg);
+  --color-success-bg: var(--terraco-success-bg);
+  --color-warning-fg: var(--terraco-warning-fg);
+  --color-warning-bg: var(--terraco-warning-bg);
+  --color-error-fg: var(--terraco-error-fg);
+  --color-error-bg: var(--terraco-error-bg);
 
-  /* Raios de Borda (Escala M3 Expressive) */
-  --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-m3-md: 12px;
-  --radius-morph-active: 14px;
-  --radius-md: 16px;
-  --radius-morph-pill: 24px;
-  --radius-lg: 24px;
-  --radius-xl: 28px;
-  --radius-pill: 9999px;
-
-  /* Sombras Quentes (nunca cinza frio ou preto puro) */
-  --shadow-chip: 0 2px 8px -2px rgba(30, 29, 27, 0.08);
-  --shadow-card: 0 8px 24px -6px rgba(30, 29, 27, 0.07);
-  --shadow-card-hover: 0 14px 32px -10px rgba(30, 29, 27, 0.11);
-  --shadow-moss: 0 10px 24px -8px rgba(46, 91, 70, 0.3);
-  --shadow-floating:
-    0 24px 56px -14px rgba(30, 29, 27, 0.14), 0 4px 12px -2px rgba(30, 29, 27, 0.05);
-
-  /* Durações & Curvas de Microinteração (M3 Expressive Spatial & Effects) */
-  --duration-ui: 200ms;
-  --duration-spring-default: 420ms;
-
-  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
-  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
-  --resize-dur: 300ms;
-  --resize-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-expressive: cubic-bezier(0.32, 1.48, 0.42, 1);
-  --ease-expressive-return: cubic-bezier(0.2, 0, 0, 1);
-  --ease-spring-fast: cubic-bezier(0.32, 1.48, 0.42, 1);
-  --ease-spring-default: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Aliases de transição para .terraco-resize (valores canônicos em branding/tokens.css) */
+  --resize-dur: var(--duration-resize);
+  --resize-ease: var(--ease-enter);
 }
 
 @supports (animation-timing-function: linear(0, 1)) {
@@ -133,57 +106,6 @@
       1
     );
   }
-}
-
-@theme inline {
-  --color-canvas: var(--color-bg-canvas);
-  --color-surface: var(--color-bg-surface);
-  --color-elevated: var(--color-bg-elevated);
-
-  --color-ink: var(--color-text-primary);
-  --color-ink-muted: var(--color-text-secondary);
-  --color-ink-inverse: var(--color-text-inverse);
-
-  --color-brand: var(--color-brand-primary);
-  --color-brand-hover: var(--color-brand-primary-hover);
-  --color-accent: var(--color-brand-accent);
-  --color-highlight: var(--color-brand-highlight);
-  --color-action: var(--color-action-primary);
-  --color-action-hover: var(--color-action-primary-hover);
-  --color-action-soft: var(--color-action-primary-soft);
-  --color-border: var(--color-border-subtle);
-  --color-border-subtle: var(--color-border-subtle);
-  --color-border-strong: var(--color-border-strong);
-  --color-focus-light: var(--color-focus-light);
-  --color-focus-dark: var(--color-focus-dark);
-  --color-focus-halo: var(--color-focus-halo);
-  --color-focus-ring: var(--color-focus-ring);
-  --color-control-border: var(--color-control-border);
-  --color-control-border-hover: var(--color-control-border-hover);
-  --color-control-border-active: var(--color-control-border-active);
-  --color-control-track: var(--color-control-track);
-
-  --color-success-fg: var(--color-success-fg);
-  --color-success-bg: var(--color-success-bg);
-  --color-warning-fg: var(--color-warning-fg);
-  --color-warning-bg: var(--color-warning-bg);
-  --color-error-fg: var(--color-error-fg);
-  --color-error-bg: var(--color-error-bg);
-
-  --font-display: var(--font-fraunces);
-  --font-sans: var(--font-plus-jakarta);
-
-  --radius-xs: var(--radius-xs);
-  --radius-sm: var(--radius-sm);
-  --radius-m3-md: var(--radius-m3-md);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
-  --radius-xl: var(--radius-xl);
-  --radius-pill: var(--radius-pill);
-
-  --shadow-chip: var(--shadow-chip);
-  --shadow-card: var(--shadow-card);
-  --shadow-floating: var(--shadow-floating);
 }
 
 html {
@@ -433,14 +355,14 @@ blockquote {
   transition-timing-function: var(--ease-expressive-return);
 }
 
-/* Sombra Moss sutil para CTAs primários em Verde Musgo */
+/* Sombra Urban Leaf Green (#1F6F50) sutil para CTAs em Verde Folha */
 .terraco-btn-moss:focus-visible {
-  box-shadow: var(--shadow-moss);
+  box-shadow: var(--shadow-leaf);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .terraco-btn-moss:hover {
-    box-shadow: var(--shadow-moss);
+    box-shadow: var(--shadow-leaf);
   }
 }
 
@@ -657,7 +579,7 @@ blockquote {
 
 @media (hover: hover) and (pointer: fine) {
   .terraco-journey-card:hover {
-    border-color: rgba(46, 91, 70, 0.36);
+    border-color: rgba(31, 111, 80, 0.36);
     box-shadow: var(--shadow-card-hover);
     transform: translateY(-2px);
   }

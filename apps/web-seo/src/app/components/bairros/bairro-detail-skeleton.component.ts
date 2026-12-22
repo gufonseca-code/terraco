@@ -43,7 +43,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 
         <div
           aria-hidden="true"
-          class="mt-8 aspect-[16/9] w-full rounded-[24px] terraco-skeleton sm:aspect-[21/9]"
+          class="mt-8 aspect-[16/9] w-full rounded-lg terraco-skeleton sm:aspect-[21/9]"
         ></div>
 
         <div aria-hidden="true" class="mt-10 grid gap-5 md:grid-cols-3">

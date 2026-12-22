@@ -34,7 +34,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
       >
         <div class="max-w-md space-y-3">
           <app-terraco-logo [animate]="false" />
-          <p class="text-base font-normal leading-[1.55] text-ink/85">
+          <p class="text-base font-normal leading-body text-ink/85">
             Curadoria de lançamentos residenciais em Belo Horizonte, com atendimento direto no
             WhatsApp.
           </p>
@@ -45,7 +45,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
             routerLink="/lancamentos"
             appM3Button
             variant="tonal"
-            class="inline-flex min-h-[44px] items-center justify-center bg-canvas px-5 py-3 text-[15px] leading-[1.35] text-ink shadow-chip hover:bg-surface focus-visible:text-ink"
+            class="inline-flex min-h-[44px] items-center justify-center bg-canvas px-5 py-3 text-body-sm leading-label text-ink shadow-chip hover:bg-surface focus-visible:text-ink"
           >
             Lançamentos
           </a>
@@ -55,7 +55,7 @@ import { TerracoLogoComponent } from './terraco-logo.component';
             rel="noopener noreferrer"
             appM3Button
             variant="tonal"
-            class="inline-flex min-h-[44px] items-center justify-center bg-canvas px-6 py-3 text-[15px] leading-[1.35] text-ink shadow-chip hover:bg-surface focus-visible:text-ink"
+            class="inline-flex min-h-[44px] items-center justify-center bg-canvas px-6 py-3 text-body-sm leading-label text-ink shadow-chip hover:bg-surface focus-visible:text-ink"
           >
             Falar no WhatsApp
           </a>

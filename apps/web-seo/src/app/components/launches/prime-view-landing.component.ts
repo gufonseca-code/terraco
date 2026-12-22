@@ -173,7 +173,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
             class="terraco-reveal mb-1.5 flex flex-wrap items-center justify-between gap-3 sm:mb-5"
           >
             <nav aria-label="Navegação estrutural">
-              <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
+              <ol class="flex flex-wrap items-center gap-2 text-ui-meta font-normal text-ink-muted">
                 <li>
                   <a
                     routerLink="/"
@@ -199,7 +199,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
             </nav>
 
             @if (item().construtora) {
-              <p class="hidden text-[13px] font-normal text-ink-muted sm:block">
+              <p class="hidden text-ui-meta font-normal text-ink-muted sm:block">
                 {{ item().construtora }}
               </p>
             }
@@ -222,13 +222,13 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   >
                     <div
                       [class.terraco-skeleton]="!heroMobileImg.loaded()"
-                      class="relative h-[142px] w-[84%] shrink-0 snap-start overflow-hidden rounded-[20px] bg-surface sm:h-auto sm:aspect-[4/3]"
+                      class="relative h-[142px] w-[84%] shrink-0 snap-start overflow-hidden rounded-card bg-surface sm:h-auto sm:aspect-[4/3]"
                     >
                       <button
                         type="button"
                         (click)="openLightbox(0)"
                         [attr.aria-label]="'Abrir galeria de imagens de ' + item().nome"
-                        class="block h-full w-full cursor-zoom-in rounded-[20px] focus-visible:outline-offset-[-2px]"
+                        class="block h-full w-full cursor-zoom-in rounded-card focus-visible:outline-offset-[-2px]"
                       >
                         <img
                           #heroMobileImg="appImageLoaded"
@@ -239,20 +239,20 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                           [attr.height]="item().imagemHeight ?? null"
                           [alt]="item().imagemAlt"
                           fetchpriority="high"
-                          class="h-full w-full rounded-[20px] object-cover object-center"
+                          class="h-full w-full rounded-card object-cover object-center"
                         />
                       </button>
                     </div>
 
                     @for (preview of heroSecondaryImages(); track preview.url) {
                       <div
-                        class="relative h-[142px] w-[84%] shrink-0 snap-start overflow-hidden rounded-[20px] bg-surface sm:h-auto sm:aspect-[4/3]"
+                        class="relative h-[142px] w-[84%] shrink-0 snap-start overflow-hidden rounded-card bg-surface sm:h-auto sm:aspect-[4/3]"
                       >
                         <button
                           type="button"
                           (click)="openLightboxForMedia(preview)"
                           [attr.aria-label]="'Ampliar foto: ' + preview.alt"
-                          class="block h-full w-full cursor-zoom-in rounded-[20px] focus-visible:outline-offset-[-2px]"
+                          class="block h-full w-full cursor-zoom-in rounded-card focus-visible:outline-offset-[-2px]"
                         >
                           <img
                             [src]="preview.url"
@@ -260,7 +260,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                             [attr.width]="preview.width ?? null"
                             [attr.height]="preview.height ?? null"
                             decoding="async"
-                            class="h-full w-full rounded-[20px] object-cover object-center"
+                            class="h-full w-full rounded-card object-cover object-center"
                           />
                         </button>
                       </div>
@@ -284,7 +284,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                       [attr.aria-label]="
                         'Ver todas as ' + galleryImages().length + ' fotos de ' + item().nome
                       "
-                      class="terraco-m3-tonal-btn absolute right-3 bottom-3 z-10 inline-flex min-h-[40px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 text-[13px] font-medium text-ink shadow-chip backdrop-blur-xs hover:border-border-strong hover:bg-elevated"
+                      class="terraco-m3-tonal-btn absolute right-3 bottom-3 z-10 inline-flex min-h-[40px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 text-ui-meta font-medium text-ink shadow-chip backdrop-blur-xs hover:border-border-strong hover:bg-elevated"
                     >
                       <svg
                         aria-hidden="true"
@@ -318,9 +318,9 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   [class]="
                     heroSecondaryImages().length > 0
                       ? heroRentability()
-                        ? 'group relative aspect-[4/3] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface lg:col-span-8 lg:aspect-auto lg:h-full lg:min-h-[380px] lg:rounded-[24px]'
-                        : 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-9 lg:rounded-[24px]'
-                      : 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-[20px] bg-surface sm:aspect-[16/10] lg:col-span-12 lg:rounded-[24px]'
+                        ? 'group relative aspect-[4/3] w-full min-w-0 overflow-hidden rounded-card bg-surface lg:col-span-8 lg:aspect-auto lg:h-full lg:min-h-[380px] lg:rounded-lg'
+                        : 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-card bg-surface sm:aspect-[16/10] lg:col-span-9 lg:rounded-lg'
+                      : 'group relative aspect-[2/1] w-full min-w-0 overflow-hidden rounded-card bg-surface sm:aspect-[16/10] lg:col-span-12 lg:rounded-lg'
                   "
                 >
                   <img
@@ -336,7 +336,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                     appViewTransition="launch-image"
                     [vtSlug]="item().slug"
                     [vtActive]="true"
-                    class="relative z-[1] h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100 lg:rounded-[24px]"
+                    class="relative z-[1] h-full w-full rounded-card object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100 lg:rounded-lg"
                   />
 
                   @if (hasGallery()) {
@@ -344,11 +344,11 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                       type="button"
                       (click)="openLightbox(0)"
                       [attr.aria-label]="heroGalleryAriaLabel()"
-                      class="group/hero-cta absolute inset-0 z-[2] cursor-zoom-in rounded-[20px] focus-visible:outline-offset-[-2px] lg:rounded-[24px]"
+                      class="group/hero-cta absolute inset-0 z-[2] cursor-zoom-in rounded-card focus-visible:outline-offset-[-2px] lg:rounded-lg"
                     >
                       <span
                         aria-hidden="true"
-                        class="terraco-m3-tonal-btn absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 text-[13px] font-medium text-ink shadow-chip backdrop-blur-xs group-hover/hero-cta:border-border-strong group-hover/hero-cta:bg-elevated sm:min-h-[38px]"
+                        class="terraco-m3-tonal-btn absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1 text-ui-meta font-medium text-ink shadow-chip backdrop-blur-xs group-hover/hero-cta:border-border-strong group-hover/hero-cta:bg-elevated sm:min-h-[38px]"
                       >
                         <svg
                           aria-hidden="true"
@@ -395,8 +395,8 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                         [attr.aria-label]="'Ampliar foto: ' + preview.alt"
                         [class]="
                           heroRentability()
-                            ? 'group relative aspect-[4/3] w-full flex-1 overflow-hidden rounded-[18px] bg-surface cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100'
-                            : 'group relative flex-1 overflow-hidden rounded-[18px] bg-surface cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100'
+                            ? 'group relative aspect-[4/3] w-full flex-1 overflow-hidden rounded-surface bg-surface cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100'
+                            : 'group relative flex-1 overflow-hidden rounded-surface bg-surface cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100'
                         "
                       >
                         <img
@@ -405,7 +405,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                           [attr.width]="preview.width ?? null"
                           [attr.height]="preview.height ?? null"
                           decoding="async"
-                          class="h-full w-full rounded-[18px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
+                          class="h-full w-full rounded-surface object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
                         />
                       </button>
                     }
@@ -430,7 +430,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                       : 'flex flex-wrap items-center gap-2'
                   "
                 >
-                  <p class="text-[12px] font-normal text-ink-muted sm:text-[14px]">
+                  <p class="text-ui-caption font-normal text-ink-muted sm:text-ui-label">
                     @if (bairroGuideSlug(); as guideSlug) {
                       <a
                         [routerLink]="['/bairros', guideSlug]"
@@ -444,14 +444,14 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   </p>
                   @if (item().badge) {
                     <span
-                      class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2 py-0.5 text-[11px] font-medium leading-[1.2] text-[#1F6F50] sm:px-2.5 sm:text-[12px] sm:leading-[1.3]"
+                      class="inline-flex items-center rounded-pill bg-leaf-soft px-2 py-0.5 text-ui-xs font-medium leading-title text-brand sm:px-2.5 sm:text-ui-caption sm:leading-ui"
                     >
                       {{ item().badge }}
                     </span>
                   }
                   @if (item().secondaryBadge) {
                     <span
-                      class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2 py-0.5 text-[11px] font-medium leading-[1.2] text-ink sm:px-2.5 sm:text-[12px] sm:leading-[1.3]"
+                      class="inline-flex items-center rounded-pill border border-border-subtle bg-surface px-2 py-0.5 text-ui-xs font-medium leading-title text-ink sm:px-2.5 sm:text-ui-caption sm:leading-ui"
                     >
                       {{ item().secondaryBadge }}
                     </span>
@@ -465,14 +465,16 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   [vtActive]="true"
                   [class]="
                     heroRentability()
-                      ? 'font-display text-[clamp(1.5rem,3.4vw,2.625rem)] font-medium not-italic leading-[1.06] tracking-[-0.025em] text-ink sm:leading-[1.08]'
-                      : 'font-display text-[clamp(1.75rem,3.4vw,2.625rem)] font-medium not-italic leading-[1.08] tracking-[-0.025em] text-ink'
+                      ? 'font-display text-[clamp(1.5rem,3.4vw,2.625rem)] font-medium not-italic leading-display tracking-display-lg text-ink sm:leading-display'
+                      : 'font-display text-[clamp(1.75rem,3.4vw,2.625rem)] font-medium not-italic leading-display tracking-display-lg text-ink'
                   "
                 >
                   {{ item().nome }}
                 </h1>
 
-                <p class="text-[12px] font-normal leading-[1.25] text-ink-muted sm:text-[14px]">
+                <p
+                  class="text-ui-caption font-normal leading-compact text-ink-muted sm:text-ui-label"
+                >
                   {{ item().endereco }}
                 </p>
               </div>
@@ -483,16 +485,16 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               >
                 @for (metric of heroMetrics(); track metric.label) {
                   <div class="sm:space-y-0.5">
-                    <dt class="text-[11px] font-normal leading-[1.2] text-ink-muted sm:text-[13px]">
+                    <dt class="text-ui-xs font-normal leading-title text-ink-muted sm:text-ui-meta">
                       {{ metric.label }}
                     </dt>
                     <dd
                       [class]="
                         metric.highlight
-                          ? 'text-[12px] font-medium leading-[1.25] text-brand sm:text-[14px] sm:leading-[1.3]'
+                          ? 'text-ui-caption font-medium leading-compact text-brand sm:text-ui-label sm:leading-ui'
                           : metric.muted
-                            ? 'text-[12px] font-semibold leading-[1.25] text-[#4A433B] sm:text-[14px] sm:leading-[1.3]'
-                            : 'text-[12px] font-medium leading-[1.25] text-ink sm:text-[14px] sm:leading-[1.3]'
+                            ? 'text-ui-caption font-semibold leading-compact text-ink-secondary sm:text-ui-label sm:leading-ui'
+                            : 'text-ui-caption font-medium leading-compact text-ink sm:text-ui-label sm:leading-ui'
                       "
                       [class.tabular-nums]="metric.tabular"
                     >
@@ -500,7 +502,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                     </dd>
                     @if (metric.note) {
                       <dd
-                        class="mt-0.5 text-[10px] font-normal leading-[1.2] text-ink-muted sm:text-[11px] sm:leading-[1.25]"
+                        class="mt-0.5 text-ui-2xs font-normal leading-title text-ink-muted sm:text-ui-xs sm:leading-compact"
                       >
                         {{ metric.note }}
                       </dd>
@@ -511,19 +513,19 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
 
               @if (heroRentability(); as rentability) {
                 <div
-                  class="flex flex-col gap-1.5 rounded-[14px] bg-surface p-2.5 sm:gap-2.5 sm:rounded-[16px] sm:p-4"
+                  class="flex flex-col gap-1.5 rounded-morph-active bg-surface p-2.5 sm:gap-2.5 sm:rounded-md sm:p-4"
                   aria-labelledby="yield-heading"
                   data-testid="hero-rentability-card"
                 >
                   <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
                     <h2
                       id="yield-heading"
-                      class="text-[13px] font-medium leading-[1.3] text-ink sm:text-[14px]"
+                      class="text-ui-meta font-medium leading-ui text-ink sm:text-ui-label"
                     >
                       Rentabilidade estimada
                     </h2>
                     <span
-                      class="inline-flex items-center rounded-pill border border-brand/20 bg-success-bg px-2 py-0.5 text-[11px] font-medium leading-[1.2] text-brand tabular-nums sm:px-2.5 sm:text-[12px] sm:leading-[1.3]"
+                      class="inline-flex items-center rounded-pill border border-brand/20 bg-success-bg px-2 py-0.5 text-ui-xs font-medium leading-title text-brand tabular-nums sm:px-2.5 sm:text-ui-caption sm:leading-ui"
                     >
                       {{ rentability.yieldLabel }}
                     </span>
@@ -534,12 +536,12 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   >
                     <div class="flex flex-col gap-0.5">
                       <dt
-                        class="text-[11px] font-normal leading-[1.2] text-ink-muted sm:text-[12px] sm:leading-[1.35]"
+                        class="text-ui-xs font-normal leading-title text-ink-muted sm:text-ui-caption sm:leading-label"
                       >
                         {{ rentability.baseLabel }}
                       </dt>
                       <dd
-                        class="text-[12px] font-medium leading-[1.2] text-ink tabular-nums sm:text-[14px] sm:leading-[1.35]"
+                        class="text-ui-caption font-medium leading-title text-ink tabular-nums sm:text-ui-label sm:leading-label"
                       >
                         {{ rentability.baseMonthly }}
                       </dd>
@@ -548,12 +550,12 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                     @if (rentability.parkingMonthly && rentability.parkingLabel) {
                       <div class="flex flex-col gap-0.5">
                         <dt
-                          class="text-[11px] font-normal leading-[1.2] text-ink-muted sm:text-[12px] sm:leading-[1.35]"
+                          class="text-ui-xs font-normal leading-title text-ink-muted sm:text-ui-caption sm:leading-label"
                         >
                           {{ rentability.parkingLabel }}
                         </dt>
                         <dd
-                          class="text-[12px] font-medium leading-[1.2] text-ink tabular-nums sm:text-[14px] sm:leading-[1.35]"
+                          class="text-ui-caption font-medium leading-title text-ink tabular-nums sm:text-ui-label sm:leading-label"
                         >
                           {{ rentability.parkingMonthly }}
                         </dd>
@@ -563,12 +565,12 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
 
                   <div class="flex flex-col gap-0.5 border-t border-border-subtle pt-1.5 sm:pt-2">
                     <p
-                      class="text-[10px] font-normal leading-[1.2] text-ink-muted tabular-nums sm:text-[12px] sm:leading-[1.4]"
+                      class="text-ui-2xs font-normal leading-title text-ink-muted tabular-nums sm:text-ui-caption sm:leading-meta"
                     >
                       Sobre o valor a partir de {{ rentability.referencePrice }}, bruto
                     </p>
                     <p
-                      class="text-[10px] font-normal leading-[1.2] text-ink-muted text-pretty sm:text-[12px] sm:leading-[1.4]"
+                      class="text-ui-2xs font-normal leading-title text-ink-muted text-pretty sm:text-ui-caption sm:leading-meta"
                     >
                       {{ rentability.disclaimer }}
                     </p>
@@ -617,7 +619,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
             [active]="activeSection() === 'sobre'"
             (click)="scrollToSection($event, 'sobre')"
             [attr.aria-current]="activeSection() === 'sobre' ? 'true' : null"
-            class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
+            class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-ui-meta sm:min-h-[38px]"
           >
             Sobre
           </a>
@@ -631,7 +633,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'pilares'"
               (click)="scrollToSection($event, 'pilares')"
               [attr.aria-current]="activeSection() === 'pilares' ? 'true' : null"
-              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-ui-meta sm:min-h-[38px]"
             >
               Estrutura &amp; Lazer
             </a>
@@ -646,7 +648,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'entorno'"
               (click)="scrollToSection($event, 'entorno')"
               [attr.aria-current]="activeSection() === 'entorno' ? 'true' : null"
-              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-ui-meta sm:min-h-[38px]"
             >
               Entorno
             </a>
@@ -661,7 +663,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'plantas'"
               (click)="scrollToSection($event, 'plantas')"
               [attr.aria-current]="activeSection() === 'plantas' ? 'true' : null"
-              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-ui-meta sm:min-h-[38px]"
             >
               Plantas
             </a>
@@ -676,7 +678,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'galeria'"
               (click)="scrollToSection($event, 'galeria')"
               [attr.aria-current]="activeSection() === 'galeria' ? 'true' : null"
-              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-ui-meta sm:min-h-[38px]"
             >
               Galeria
             </a>
@@ -691,7 +693,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               [active]="activeSection() === 'outros-lancamentos'"
               (click)="scrollToSection($event, 'outros-lancamentos')"
               [attr.aria-current]="activeSection() === 'outros-lancamentos' ? 'true' : null"
-              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-[13px] sm:min-h-[38px]"
+              class="terraco-wrap-text inline-flex min-h-[44px] items-center px-3.5 py-1 text-center text-ui-meta sm:min-h-[38px]"
             >
               Comparar em BH
             </a>
@@ -719,12 +721,12 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               <div class="space-y-2 lg:col-span-4">
                 <h2
                   id="about-heading"
-                  class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+                  class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-subhead tracking-heading text-ink"
                 >
                   Sobre o empreendimento
                 </h2>
                 @if (item().tagline) {
-                  <p class="text-[14px] font-normal text-ink-muted">
+                  <p class="text-ui-label font-normal text-ink-muted">
                     {{ item().tagline }}
                   </p>
                 }
@@ -732,7 +734,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
 
               <div class="space-y-5 lg:col-span-8">
                 <p
-                  class="max-w-[64ch] text-[15px] font-normal leading-[1.65] text-ink sm:text-base"
+                  class="max-w-[64ch] text-body-sm font-normal leading-editorial text-ink sm:text-base"
                 >
                   {{ item().resumo }}
                 </p>
@@ -740,11 +742,11 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                 <dl class="grid gap-4 border-t border-border-subtle pt-5 sm:grid-cols-2">
                   @if (item().estrutura) {
                     <div class="space-y-1">
-                      <dt class="text-[13px] font-normal text-ink-muted">
+                      <dt class="text-ui-meta font-normal text-ink-muted">
                         Estrutura e implantação
                       </dt>
                       <dd
-                        class="text-[14px] font-medium leading-[1.5] text-ink tabular-nums sm:text-[15px]"
+                        class="text-ui-label font-medium leading-prose text-ink tabular-nums sm:text-body-sm"
                       >
                         {{ item().estrutura }}
                       </dd>
@@ -753,9 +755,9 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
 
                   @if (item().disponibilidade; as disp) {
                     <div class="space-y-1">
-                      <dt class="text-[13px] font-normal text-ink-muted">Disponibilidade</dt>
+                      <dt class="text-ui-meta font-normal text-ink-muted">Disponibilidade</dt>
                       <dd
-                        class="text-[14px] font-medium leading-[1.5] text-ink tabular-nums sm:text-[15px]"
+                        class="text-ui-label font-medium leading-prose text-ink tabular-nums sm:text-body-sm"
                       >
                         {{ disp.disponiveis }} de {{ disp.total }} unidades disponíveis
                         @if (
@@ -763,7 +765,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                           disp.reservadas !== undefined ||
                           disp.permuta !== undefined
                         ) {
-                          <span class="block text-[13px] font-normal text-ink-muted">
+                          <span class="block text-ui-meta font-normal text-ink-muted">
                             @if (disp.vendidas !== undefined) {
                               {{ disp.vendidas }} vendidas
                             }
@@ -781,8 +783,8 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
 
                   @if (item().projetos) {
                     <div class="space-y-1">
-                      <dt class="text-[13px] font-normal text-ink-muted">Projetos assinados</dt>
-                      <dd class="text-[14px] font-medium leading-[1.5] text-ink sm:text-[15px]">
+                      <dt class="text-ui-meta font-normal text-ink-muted">Projetos assinados</dt>
+                      <dd class="text-ui-label font-medium leading-prose text-ink sm:text-body-sm">
                         {{ item().projetos }}
                       </dd>
                     </div>
@@ -790,10 +792,12 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
 
                   @if (item().registro) {
                     <div class="space-y-1 sm:col-span-2">
-                      <dt class="text-[13px] font-normal text-ink-muted">
+                      <dt class="text-ui-meta font-normal text-ink-muted">
                         Incorporação e registro
                       </dt>
-                      <dd class="text-[13px] font-normal leading-[1.5] text-ink-muted tabular-nums">
+                      <dd
+                        class="text-ui-meta font-normal leading-prose text-ink-muted tabular-nums"
+                      >
                         {{ item().registro }}
                       </dd>
                     </div>
@@ -813,11 +817,11 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               <div class="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between">
                 <h2
                   id="demanda-heading"
-                  class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+                  class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-subhead tracking-heading text-ink"
                 >
                   {{ ctx.titulo }}
                 </h2>
-                <p class="text-[12px] font-normal text-ink-muted">
+                <p class="text-ui-caption font-normal text-ink-muted">
                   {{ ctx.fonte }}
                 </p>
               </div>
@@ -827,11 +831,11 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               >
                 @for (stat of ctx.indicadores; track stat.rotulo) {
                   <div class="flex flex-col-reverse justify-end gap-1">
-                    <dt class="text-[13px] font-normal leading-[1.4] text-ink-muted">
+                    <dt class="text-ui-meta font-normal leading-meta text-ink-muted">
                       {{ stat.rotulo }}
                     </dt>
                     <dd
-                      class="font-display text-[clamp(1.25rem,2.2vw,1.625rem)] font-medium leading-[1.1] tracking-[-0.02em] text-ink tabular-nums"
+                      class="font-display text-[clamp(1.25rem,2.2vw,1.625rem)] font-medium leading-heading tracking-heading text-ink tabular-nums"
                     >
                       {{ stat.valor }}
                     </dd>
@@ -839,7 +843,9 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                 }
               </dl>
 
-              <p class="mt-4 max-w-[70ch] text-[14px] font-normal leading-[1.6] text-ink-muted">
+              <p
+                class="mt-4 max-w-[70ch] text-ui-label font-normal leading-editorial text-ink-muted"
+              >
                 {{ ctx.resumoDemanda }}
               </p>
 
@@ -853,13 +859,13 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   <div class="space-y-1.5">
                     <h3
                       id="quem-procura-heading"
-                      class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                      class="font-display text-[1.25rem] font-medium not-italic leading-compact tracking-title text-ink"
                     >
                       {{ perfis.titulo }}
                     </h3>
                     @if (perfis.nota) {
                       <p
-                        class="max-w-[70ch] text-[13px] font-normal leading-[1.5] text-ink-muted sm:text-[14px]"
+                        class="max-w-[70ch] text-ui-meta font-normal leading-prose text-ink-muted sm:text-ui-label"
                       >
                         {{ perfis.nota }}
                       </p>
@@ -869,7 +875,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   <ul class="mt-4 grid grid-cols-1 gap-x-8 gap-y-2.5 md:grid-cols-3">
                     @for (perfil of perfis.itens; track perfil) {
                       <li
-                        class="flex items-start gap-2.5 text-[14px] font-normal leading-[1.5] text-ink sm:text-[15px]"
+                        class="flex items-start gap-2.5 text-ui-label font-normal leading-prose text-ink sm:text-body-sm"
                       >
                         <svg
                           aria-hidden="true"
@@ -903,11 +909,11 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                 <div class="max-w-xl space-y-1.5">
                   <h2
                     id="pilares-heading"
-                    class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+                    class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-subhead tracking-heading text-ink"
                   >
                     O que o condomínio e o apartamento oferecem
                   </h2>
-                  <p class="text-[14px] font-normal text-ink-muted sm:text-[15px]">
+                  <p class="text-ui-label font-normal text-ink-muted sm:text-body-sm">
                     Explore por dimensão para ver os itens completos sem poluir a tela.
                   </p>
                 </div>
@@ -922,7 +928,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                       [selected]="active"
                       controls="pilar-tabpanel"
                       (click)="selectPilar(pilar.id)"
-                      class="inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 text-[13px] sm:min-h-[40px] sm:text-[14px]"
+                      class="inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 text-ui-meta sm:min-h-[40px] sm:text-ui-label"
                     >
                       <span>{{ pilar.label }}</span>
                     </button>
@@ -943,14 +949,14 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                       @for (sub of pilar.subgrupos ?? []; track sub.titulo) {
                         <div class="space-y-3">
                           <h3
-                            class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                            class="font-display text-[1.125rem] font-medium not-italic leading-compact tracking-title text-ink"
                           >
                             {{ sub.titulo }}
                           </h3>
                           <ul class="space-y-2.5">
                             @for (entry of sub.itens; track entry) {
                               <li
-                                class="flex items-start gap-2.5 text-[15px] font-normal leading-[1.5] text-ink"
+                                class="flex items-start gap-2.5 text-body-sm font-normal leading-prose text-ink"
                               >
                                 <svg
                                   aria-hidden="true"
@@ -975,7 +981,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                     <ul class="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                       @for (entry of pilar.itens; track entry) {
                         <li
-                          class="flex items-start gap-2.5 text-[15px] font-normal leading-[1.5] text-ink"
+                          class="flex items-start gap-2.5 text-body-sm font-normal leading-prose text-ink"
                         >
                           <svg
                             aria-hidden="true"
@@ -1010,11 +1016,11 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                 <div class="space-y-2">
                   <h2
                     id="entorno-heading"
-                    class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+                    class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-subhead tracking-heading text-ink"
                   >
                     Entorno &amp; Deslocamentos
                   </h2>
-                  <p class="text-[14px] font-normal text-ink-muted sm:text-[15px]">
+                  <p class="text-ui-label font-normal text-ink-muted sm:text-body-sm">
                     {{ item().endereco }} · {{ item().bairro }}, {{ item().cidade }} -
                     {{ item().uf }}
                   </p>
@@ -1028,7 +1034,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                         appM3ConnectedGroupItem
                         [active]="entornoMode() === 'a-pe'"
                         (click)="setEntornoMode('a-pe')"
-                        class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-[13px] sm:min-h-[38px]"
+                        class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-ui-meta sm:min-h-[38px]"
                       >
                         A pé
                       </button>
@@ -1037,7 +1043,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                         appM3ConnectedGroupItem
                         [active]="entornoMode() === 'carro'"
                         (click)="setEntornoMode('carro')"
-                        class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-[13px] sm:min-h-[38px]"
+                        class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-ui-meta sm:min-h-[38px]"
                       >
                         De carro
                       </button>
@@ -1048,7 +1054,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                     [href]="googleMapsHref()"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1 text-[14px] font-medium text-brand hover:text-brand-hover sm:min-h-[38px]"
+                    class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1 text-ui-label font-medium text-brand hover:text-brand-hover sm:min-h-[38px]"
                   >
                     <span>Abrir rotas no Google Maps</span>
                     <span aria-hidden="true" class="terraco-link-arrow">↗</span>
@@ -1061,10 +1067,10 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               >
                 @for (place of visibleEntornoItems(); track place.local + place.tempo) {
                   <li
-                    class="flex items-baseline justify-between gap-4 py-3.5 text-[14px] sm:text-[15px]"
+                    class="flex items-baseline justify-between gap-4 py-3.5 text-ui-label sm:text-body-sm"
                   >
                     <span class="font-normal text-ink">{{ place.local }}</span>
-                    <span class="shrink-0 font-medium text-[#1F6F50] tabular-nums">
+                    <span class="shrink-0 font-medium text-brand tabular-nums">
                       {{ place.tempo }}
                     </span>
                   </li>
@@ -1098,7 +1104,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                 >
                   <h2
                     id="floor-plans-placeholder-heading"
-                    class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
+                    class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-title tracking[-0.015em] text-ink"
                   >
                     Plantas e tipologias
                   </h2>
@@ -1122,11 +1128,11 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   <div class="space-y-1">
                     <h2
                       id="gallery-heading"
-                      class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+                      class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-subhead tracking-heading text-ink"
                     >
                       Galeria do empreendimento
                     </h2>
-                    <p class="text-[14px] font-normal text-ink-muted">
+                    <p class="text-ui-label font-normal text-ink-muted">
                       Destaques das áreas comuns, apartamentos e implantação.
                     </p>
                   </div>
@@ -1136,7 +1142,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                     appM3Button
                     variant="outline"
                     (click)="openLightbox(0)"
-                    class="inline-flex min-h-[44px] w-fit shrink-0 items-center gap-2 px-4 py-1.5 text-[13px] tabular-nums sm:min-h-[40px]"
+                    class="inline-flex min-h-[44px] w-fit shrink-0 items-center gap-2 px-4 py-1.5 text-ui-meta tabular-nums sm:min-h-[40px]"
                   >
                     Ver todas as {{ galleryImages().length }} fotos
                   </button>
@@ -1149,7 +1155,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                       type="button"
                       (click)="openLightbox(i)"
                       [attr.aria-label]="'Ampliar imagem ' + (i + 1) + ': ' + media.alt"
-                      class="group relative aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-surface text-left cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+                      class="group relative aspect-[4/3] w-full overflow-hidden rounded-card bg-surface text-left cursor-pointer transition-transform duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
                     >
                       <img
                         [src]="media.url"
@@ -1158,7 +1164,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                         [attr.height]="media.height ?? null"
                         loading="lazy"
                         decoding="async"
-                        class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+                        class="h-full w-full rounded-card object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                       />
                     </button>
                   }
@@ -1178,18 +1184,18 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   <div class="space-y-1">
                     <h2
                       id="other-launches-heading"
-                      class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+                      class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-subhead tracking-heading text-ink"
                     >
                       Outros lançamentos em BH para comparar
                     </h2>
-                    <p class="text-[14px] font-normal text-ink-muted">
+                    <p class="text-ui-label font-normal text-ink-muted">
                       Compare plantas, bairros e valores de referência antes de decidir.
                     </p>
                   </div>
 
                   <a
                     routerLink="/lancamentos"
-                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
+                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 text-ui-label font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
                   >
                     <span>Ver catálogo completo</span>
                     <svg
@@ -1239,7 +1245,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                 >
                   <h2
                     id="special-conditions-heading"
-                    class="mb-5 font-display text-xl font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink"
+                    class="mb-5 font-display text-xl font-medium not-italic leading-title tracking-title text-ink"
                   >
                     Condições comerciais
                   </h2>
@@ -1267,7 +1273,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                 >
                   <h2
                     id="legal-notices-heading"
-                    class="mb-4 font-display text-lg font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink"
+                    class="mb-4 font-display text-lg font-medium not-italic leading-title tracking-title text-ink"
                   >
                     Avisos legais
                   </h2>
@@ -1292,18 +1298,18 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
           <div class="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16">
             <div class="space-y-3 lg:col-span-5">
               <span
-                class="inline-flex items-center rounded-pill bg-accent px-3 py-1 text-[12px] font-medium leading-[1.3] text-ink"
+                class="inline-flex items-center rounded-pill bg-accent px-3 py-1 text-ui-caption font-medium leading-ui text-ink"
               >
                 Atendimento humano em BH
               </span>
               <h2
                 id="launch-whatsapp-band-heading"
-                class="max-w-md font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
+                class="max-w-md font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking-display-lg text-ink-inverse"
               >
                 Converse direto sobre o {{ item().nome }}
               </h2>
               <p
-                class="max-w-[46ch] text-[15px] font-normal leading-[1.55] text-ink-inverse/80 sm:text-base"
+                class="max-w-[46ch] text-body-sm font-normal leading-body text-ink-inverse/80 sm:text-base"
               >
                 Escolha o assunto em 1 toque para abrir o WhatsApp com a mensagem pronta.
                 Atendimento humano em BH, sem robô, sem formulário e sem repasse do seu número.
@@ -1321,7 +1327,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                     appM3ConnectedGroupItem
                     [active]="active"
                     (click)="selectIntent(option.key)"
-                    class="inline-flex min-h-[44px] w-auto items-center px-4 py-2 text-left text-[13px] leading-[1.3] sm:min-h-[42px] sm:text-[14px]"
+                    class="inline-flex min-h-[44px] w-auto items-center px-4 py-2 text-left text-ui-meta leading-ui sm:min-h-[42px] sm:text-ui-label"
                   >
                     <span>{{ option.label }}</span>
                   </button>
@@ -1358,7 +1364,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
           <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
             <h2
               id="launch-next-journey-placeholder-heading"
-              class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
+              class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking-display-lg text-ink"
             >
               Continue sua pesquisa
             </h2>

@@ -17,21 +17,20 @@ const CHIP_TONE_CLASSES: Record<
   { readonly active: string; readonly inactive: string }
 > = {
   light: {
-    active: 'border border-transparent bg-[#1C1B19] text-[#FAF8F4] font-medium shadow-chip',
-    inactive:
-      'border border-transparent bg-[#F3EFE6] text-[#1C1B19] font-normal hover:bg-[#EAE3D5]',
+    active: 'border border-transparent bg-ink text-ink-inverse font-medium shadow-chip',
+    inactive: 'border border-transparent bg-surface text-ink font-normal hover:bg-surface-hover',
   },
   canvas: {
-    active: 'border border-transparent bg-[#1C1B19] text-[#FAF8F4] font-medium shadow-chip',
-    inactive: 'border border-transparent bg-canvas text-[#1C1B19] font-normal hover:bg-elevated',
+    active: 'border border-transparent bg-ink text-ink-inverse font-medium shadow-chip',
+    inactive: 'border border-transparent bg-canvas text-ink font-normal hover:bg-elevated',
   },
   dark: {
-    active: 'border border-transparent bg-[#F3EFE6] text-[#1C1B19] font-semibold shadow-chip',
+    active: 'border border-transparent bg-surface text-ink font-semibold shadow-chip',
     inactive:
-      'border border-transparent bg-white/[0.08] text-[#FAF8F4]/85 font-normal hover:bg-white/[0.14] hover:text-[#FAF8F4]',
+      'border border-transparent bg-white/[0.08] text-ink-inverse/85 font-normal hover:bg-white/[0.14] hover:text-ink-inverse',
   },
   brand: {
-    active: 'border border-brand/35 bg-[#E5F2EC] text-[#1F6F50] font-medium',
+    active: 'border border-brand/35 bg-leaf-soft text-brand font-medium',
     inactive:
       'border border-border-subtle bg-surface/80 text-ink font-medium hover:border-border-strong hover:bg-surface',
   },
@@ -251,9 +250,9 @@ export class M3TabDirective {
 const BUTTON_VARIANT_CLASSES: Record<M3ButtonVariant, string> = {
   primary: 'terraco-btn cursor-pointer bg-action text-white font-medium hover:bg-action-hover',
   neutral:
-    'terraco-btn cursor-pointer bg-ink text-ink-inverse font-medium hover:bg-[#11100F] focus-visible:outline-focus-light',
+    'terraco-btn cursor-pointer bg-ink text-ink-inverse font-medium hover:bg-ink-hover focus-visible:outline-focus-light',
   tonal:
-    'terraco-m3-tonal-btn cursor-pointer bg-[#F3EFE6] text-[#1C1B19] font-medium hover:bg-[#EAE3D5]',
+    'terraco-m3-tonal-btn cursor-pointer bg-surface text-ink font-medium hover:bg-surface-hover',
   outline:
     'terraco-m3-tonal-btn cursor-pointer border border-control-border bg-surface text-ink font-medium hover:border-control-border-hover hover:bg-elevated',
   icon: 'terraco-m3-icon-btn cursor-pointer',

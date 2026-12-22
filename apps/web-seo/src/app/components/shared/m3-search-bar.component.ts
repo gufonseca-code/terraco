@@ -153,7 +153,7 @@ function splitHighlight(
           (input)="onInput($event)"
           (keydown)="onKeydown($event)"
           [placeholder]="placeholder()"
-          class="w-full min-w-0 bg-transparent py-2.5 pr-1 text-[15px] font-normal text-[#1C1B19] placeholder:text-[#5C5852] sm:text-base [&::-webkit-search-cancel-button]:hidden"
+          class="w-full min-w-0 bg-transparent py-2.5 pr-1 text-body-sm font-normal text-ink placeholder:text-ink-muted sm:text-base [&::-webkit-search-cancel-button]:hidden"
         />
 
         @if (query().length > 0) {
@@ -164,7 +164,7 @@ function splitHighlight(
             aria-label="Limpar busca"
             animate.enter="terraco-chip-enter"
             animate.leave="terraco-chip-leave"
-            class="terraco-m3-icon-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F3EFE6] text-[#5C5852] hover:bg-[#EAE3D5] hover:text-[#1C1B19] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-9 sm:w-9"
+            class="terraco-m3-icon-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface text-ink-muted hover:bg-surface-hover hover:text-ink active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-9 sm:w-9"
           >
             <svg
               aria-hidden="true"
@@ -194,7 +194,7 @@ function splitHighlight(
         <div
           animate.enter="terraco-dropdown-panel-enter"
           animate.leave="terraco-dropdown-panel-leave"
-          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-[24px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-2 shadow-floating"
+          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-lg border border-ink/10 bg-canvas p-2 shadow-floating"
         >
           @if (hasSuggestions()) {
             <div [id]="listboxId()" role="listbox" aria-label="Sugestões de busca">
@@ -202,7 +202,7 @@ function splitHighlight(
                 <div role="group" aria-label="Lançamentos" class="flex flex-col gap-1">
                   <p
                     aria-hidden="true"
-                    class="px-3 pt-1 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#5C5852]"
+                    class="px-3 pt-1 pb-0.5 text-ui-xs font-semibold uppercase tracking-wider text-ink-muted"
                   >
                     Lançamentos
                   </p>
@@ -219,8 +219,8 @@ function splitHighlight(
                       (click)="selectSuggestion(item)"
                       [class]="
                         isActive
-                          ? 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-control-border-active bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] shadow-[inset_0_0_0_1px_var(--color-control-border-active)] transition-colors duration-150 motion-reduce:transition-none'
-                          : 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-transparent px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
+                          ? 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-morph-active border border-control-border-active bg-surface px-3 py-2 text-ink shadow-[inset_0_0_0_1px_var(--color-control-border-active)] transition-colors duration-150 motion-reduce:transition-none'
+                          : 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-morph-active border border-transparent px-3 py-2 text-ink transition-colors duration-150 hover:bg-surface motion-reduce:transition-none'
                       "
                     >
                       <span class="flex min-w-0 items-center gap-3">
@@ -229,7 +229,7 @@ function splitHighlight(
                           [class]="
                             isActive
                               ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-action-soft text-control-border-active transition-colors duration-150 motion-reduce:transition-none'
-                              : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F3EFE6] text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
+                              : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface text-ink transition-colors duration-150 motion-reduce:transition-none'
                           "
                         >
                           <svg
@@ -248,25 +248,25 @@ function splitHighlight(
                         </span>
 
                         <span class="min-w-0">
-                          <span class="terraco-wrap-text block text-[14px] leading-[1.35]">
+                          <span class="terraco-wrap-text block text-ui-label leading-label">
                             @if (item.match) {
-                              <span class="font-medium text-[#1C1B19]">{{ item.prefix }}</span><span
-                                class="font-semibold text-[#C84B1B]"
+                              <span class="font-medium text-ink">{{ item.prefix }}</span><span
+                                class="font-semibold text-action"
                                 >{{ item.match }}</span
-                              ><span class="font-medium text-[#1C1B19]">{{ item.suffix }}</span>
+                              ><span class="font-medium text-ink">{{ item.suffix }}</span>
                             } @else {
-                              <span class="font-medium text-[#1C1B19]">{{ item.name }}</span>
+                              <span class="font-medium text-ink">{{ item.name }}</span>
                             }
                           </span>
                           <span
-                            class="terraco-wrap-text block text-[12px] leading-[1.3] text-[#5C5852]"
+                            class="terraco-wrap-text block text-ui-caption leading-ui text-ink-muted"
                           >
                             {{ item.bairro }}
                             @if (item.showQuartos) {
                               <span aria-hidden="true"> · </span>
                               @if (item.quartosMatch) {
                                 <span>{{ item.quartosPrefix }}</span><span
-                                  class="font-semibold text-[#C84B1B]"
+                                  class="font-semibold text-action"
                                   >{{ item.quartosMatch }}</span
                                 ><span>{{ item.quartosSuffix }}</span>
                               } @else {
@@ -279,7 +279,7 @@ function splitHighlight(
 
                       @if (item.priceLabel) {
                         <span
-                          class="shrink-0 rounded-pill bg-[#F3EFE6] px-2.5 py-0.5 text-[12px] font-medium text-[#1C1B19] tabular-nums"
+                          class="shrink-0 rounded-pill bg-surface px-2.5 py-0.5 text-ui-caption font-medium text-ink tabular-nums"
                         >
                           {{ item.priceLabel }}
                         </span>
@@ -290,14 +290,14 @@ function splitHighlight(
               }
 
               @if (matchingLaunches().length > 0 && matchingNeighborhoods().length > 0) {
-                <div aria-hidden="true" class="my-1.5 border-t border-[#1C1B19]/10"></div>
+                <div aria-hidden="true" class="my-1.5 border-t border-ink/10"></div>
               }
 
               @if (matchingNeighborhoods().length > 0) {
                 <div role="group" aria-label="Bairros" class="flex flex-col gap-1">
                   <p
                     aria-hidden="true"
-                    class="px-3 pt-1 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#5C5852]"
+                    class="px-3 pt-1 pb-0.5 text-ui-xs font-semibold uppercase tracking-wider text-ink-muted"
                   >
                     Bairros
                   </p>
@@ -315,8 +315,8 @@ function splitHighlight(
                       (click)="selectSuggestion(item)"
                       [class]="
                         isActive
-                          ? 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-control-border-active bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] shadow-[inset_0_0_0_1px_var(--color-control-border-active)] transition-colors duration-150 motion-reduce:transition-none'
-                          : 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-transparent px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
+                          ? 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-morph-active border border-control-border-active bg-surface px-3 py-2 text-ink shadow-[inset_0_0_0_1px_var(--color-control-border-active)] transition-colors duration-150 motion-reduce:transition-none'
+                          : 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-morph-active border border-transparent px-3 py-2 text-ink transition-colors duration-150 hover:bg-surface motion-reduce:transition-none'
                       "
                     >
                       <span class="flex min-w-0 items-center gap-3">
@@ -325,7 +325,7 @@ function splitHighlight(
                           [class]="
                             isActive
                               ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-action-soft text-control-border-active transition-colors duration-150 motion-reduce:transition-none'
-                              : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E5F2EC] text-[#1F6F50] transition-colors duration-150 motion-reduce:transition-none'
+                              : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-leaf-soft text-brand transition-colors duration-150 motion-reduce:transition-none'
                           "
                         >
                           <svg
@@ -344,14 +344,14 @@ function splitHighlight(
                           </svg>
                         </span>
 
-                        <span class="terraco-wrap-text text-[14px] leading-[1.35]">
+                        <span class="terraco-wrap-text text-ui-label leading-label">
                           @if (item.match) {
-                            <span class="font-normal text-[#1C1B19]">{{ item.prefix }}</span><span
-                              class="font-medium text-[#C84B1B]"
+                            <span class="font-normal text-ink">{{ item.prefix }}</span><span
+                              class="font-medium text-action"
                               >{{ item.match }}</span
-                            ><span class="font-normal text-[#1C1B19]">{{ item.suffix }}</span>
+                            ><span class="font-normal text-ink">{{ item.suffix }}</span>
                           } @else {
-                            <span class="font-normal text-[#1C1B19]">{{ item.name }}</span>
+                            <span class="font-normal text-ink">{{ item.name }}</span>
                           }
                         </span>
                       </span>
@@ -360,15 +360,15 @@ function splitHighlight(
                         <span
                           [class]="
                             isActive
-                              ? 'shrink-0 rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium text-[#1F6F50] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
-                              : 'shrink-0 rounded-pill bg-[#F3EFE6] px-2.5 py-0.5 text-[12px] font-medium text-[#1C1B19] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
+                              ? 'shrink-0 rounded-pill bg-leaf-soft px-2.5 py-0.5 text-ui-caption font-medium text-brand tabular-nums transition-colors duration-150 motion-reduce:transition-none'
+                              : 'shrink-0 rounded-pill bg-surface px-2.5 py-0.5 text-ui-caption font-medium text-ink tabular-nums transition-colors duration-150 motion-reduce:transition-none'
                           "
                         >
                           {{ item.count }}
                           {{ item.count === 1 ? 'lançamento' : 'lançamentos' }}
                         </span>
                       } @else {
-                        <span class="shrink-0 text-[12px] font-medium text-[#C84B1B]">
+                        <span class="shrink-0 text-ui-caption font-medium text-action">
                           Ver guia
                         </span>
                       }
@@ -380,10 +380,10 @@ function splitHighlight(
           } @else {
             <div role="status" class="flex flex-col gap-3 px-3 py-3 text-left">
               <div class="space-y-1">
-                <p class="terraco-wrap-text text-[14px] font-medium leading-[1.35] text-[#1C1B19]">
+                <p class="terraco-wrap-text text-ui-label font-medium leading-label text-ink">
                   Nenhum lançamento encontrado para "{{ trimmedQuery() }}"
                 </p>
-                <p class="text-[12px] leading-[1.45] text-[#5C5852]">
+                <p class="text-ui-caption leading-copy text-ink-muted">
                   Tente buscar por bairro atendido (como Estoril, Prado, Santa Efigênia ou Serrano),
                   nome do empreendimento ou tipologia (como 2 quartos ou studio).
                 </p>
@@ -393,7 +393,7 @@ function splitHighlight(
                   type="button"
                   (mousedown)="$event.preventDefault()"
                   (click)="handleClear()"
-                  class="terraco-m3-chip inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-pill border border-[#1C1B19]/15 bg-[#F3EFE6] px-3.5 py-1.5 text-[13px] font-medium text-[#1C1B19] transition-colors duration-150 hover:bg-[#EAE3D5] motion-reduce:transition-none"
+                  class="terraco-m3-chip inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-pill border border-ink/15 bg-surface px-3.5 py-1.5 text-ui-meta font-medium text-ink transition-colors duration-150 hover:bg-surface-hover motion-reduce:transition-none"
                 >
                   Limpar busca
                 </button>
@@ -401,7 +401,7 @@ function splitHighlight(
                   type="button"
                   (mousedown)="$event.preventDefault()"
                   (click)="handleViewAllLaunches()"
-                  class="terraco-btn inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-pill bg-[#1C1B19] px-4 py-1.5 text-[13px] font-medium text-[#FAF8F4] transition-colors duration-150 hover:bg-[#1C1B19]/90 motion-reduce:transition-none"
+                  class="terraco-btn inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-pill bg-ink px-4 py-1.5 text-ui-meta font-medium text-ink-inverse transition-colors duration-150 hover:bg-ink/90 motion-reduce:transition-none"
                 >
                   Ver todos os lançamentos
                 </button>
@@ -602,14 +602,14 @@ export class M3SearchBarComponent {
       ? 'terraco-m3-search--open border-control-border-active shadow-floating'
       : 'border-control-border shadow-chip hover:border-control-border-hover focus-within:border-control-border-active focus-within:shadow-card';
 
-    return `terraco-m3-search flex w-full items-center gap-1.5 border bg-[#FAF8F4] ${padding} ${openState}`;
+    return `terraco-m3-search flex w-full items-center gap-1.5 border bg-canvas ${padding} ${openState}`;
   });
 
   readonly submitButtonClasses = computed(() => {
     const isHero = this.size() === 'hero';
     return isHero
-      ? 'terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-action px-5 py-2.5 text-[14px] font-medium leading-[1.35] text-white hover:bg-action-hover sm:px-6'
-      : 'terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-action px-5 py-2 text-[14px] font-medium leading-[1.35] text-white hover:bg-action-hover sm:min-h-[40px]';
+      ? 'terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-action px-5 py-2.5 text-ui-label font-medium leading-label text-white hover:bg-action-hover sm:px-6'
+      : 'terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-action px-5 py-2 text-ui-label font-medium leading-label text-white hover:bg-action-hover sm:min-h-[40px]';
   });
 
   optionId(index: number): string {

@@ -29,7 +29,7 @@ const COPIED_FEEDBACK_DURATION_MS = 2500;
           <span
             data-testid="share-copied-pill"
             aria-hidden="true"
-            class="inline-flex items-center gap-1.5 rounded-pill bg-success-bg px-3 py-1.5 text-[12px] font-medium text-brand"
+            class="inline-flex items-center gap-1.5 rounded-pill bg-success-bg px-3 py-1.5 text-ui-caption font-medium text-brand"
           >
             <svg
               viewBox="0 0 24 24"
@@ -51,7 +51,7 @@ const COPIED_FEEDBACK_DURATION_MS = 2500;
           data-testid="share-button"
           (click)="onShare($event)"
           [attr.aria-label]="resolvedAriaLabel()"
-          class="terraco-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-pill border border-brand bg-elevated px-4 py-2 text-[13px] font-medium text-brand transition-colors hover:bg-success-bg/60 sm:text-sm"
+          class="terraco-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-pill border border-brand bg-elevated px-4 py-2 text-ui-meta font-medium text-brand transition-colors hover:bg-success-bg/60 sm:text-sm"
         >
           <svg
             aria-hidden="true"
@@ -120,7 +120,7 @@ const COPIED_FEEDBACK_DURATION_MS = 2500;
           <span
             data-testid="share-copied-badge"
             aria-hidden="true"
-            class="pointer-events-none absolute right-full mr-2 inline-flex items-center gap-1 rounded-pill bg-success-bg px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-brand shadow-chip"
+            class="pointer-events-none absolute right-full mr-2 inline-flex items-center gap-1 rounded-pill bg-success-bg px-2.5 py-1 text-ui-caption font-medium whitespace-nowrap text-brand shadow-chip"
           >
             <svg
               viewBox="0 0 24 24"
@@ -227,7 +227,7 @@ export class ShareButtonComponent {
 
   readonly chipClasses = computed(
     () =>
-      `terraco-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-pill px-3.5 py-1 text-[13px] font-medium transition-colors ${
+      `terraco-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-pill px-3.5 py-1 text-ui-meta font-medium transition-colors ${
         this.copiedVisible()
           ? 'bg-success-bg text-brand'
           : 'text-ink-muted hover:bg-surface hover:text-ink'

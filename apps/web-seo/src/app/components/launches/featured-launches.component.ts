@@ -25,7 +25,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <h2
             id="featured-launches-heading"
-            class="max-w-2xl font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
+            class="max-w-2xl font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking-display-lg text-ink"
           >
             Lançamentos selecionados em BH
           </h2>
@@ -35,7 +35,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
             class="mt-6 grid gap-6 sm:mt-8 lg:mt-10 lg:grid-cols-12 lg:items-center lg:gap-10"
           >
             <div class="lg:col-span-7">
-              <div class="terraco-skeleton aspect-[16/10] w-full rounded-[20px]"></div>
+              <div class="terraco-skeleton aspect-[16/10] w-full rounded-card"></div>
             </div>
             <div class="flex flex-col gap-4 lg:col-span-5">
               <div class="space-y-2.5">
@@ -65,14 +65,14 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
           <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
             <h2
               id="featured-launches-heading"
-              class="max-w-2xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
+              class="max-w-2xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking-display-lg text-ink"
             >
               Lançamentos selecionados em BH
             </h2>
 
             <a
               routerLink="/lancamentos"
-              class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 text-[14px] font-medium leading-[1.35] text-ink hover:text-action-hover focus-visible:text-action-hover"
+              class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 text-ui-label font-medium leading-label text-ink hover:text-action-hover focus-visible:text-action-hover"
             >
               <span>Ver catálogo completo</span>
               <svg
@@ -118,7 +118,7 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
           }
 
           <div
-            class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-ink-muted sm:mt-10 lg:mt-12"
+            class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-muted sm:mt-10 lg:mt-12"
           >
             <span>Em dúvida por onde começar?</span>
             <a

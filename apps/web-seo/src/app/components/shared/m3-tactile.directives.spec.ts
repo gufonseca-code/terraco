@@ -93,7 +93,7 @@ describe('M3ConnectedGroupDirective & M3ConnectedGroupItemDirective', () => {
 
     fixture.componentInstance.tone.set('dark');
     await fixture.whenStable();
-    expect(buttons[1].className).toContain('bg-[#F3EFE6]');
+    expect(buttons[1].className).toContain('bg-surface');
     expect(buttons[0].className).toContain('bg-white/[0.08]');
   });
 });

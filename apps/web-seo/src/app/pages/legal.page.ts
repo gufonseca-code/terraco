@@ -117,7 +117,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
         <section class="py-12 sm:py-16 lg:py-20">
           <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8">
             <nav aria-label="Navegação estrutural" class="mb-6">
-              <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
+              <ol class="flex flex-wrap items-center gap-2 text-ui-meta font-normal text-ink-muted">
                 <li>
                   <a
                     routerLink="/"
@@ -134,16 +134,16 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
             </nav>
 
             <header class="space-y-3 border-b border-border-subtle pb-8">
-              <p class="text-[13px] font-normal text-ink-muted">
+              <p class="text-ui-meta font-normal text-ink-muted">
                 {{ content().updatedAt }}
               </p>
               <h1
-                class="font-display text-[clamp(2rem,4vw,2.75rem)] font-medium not-italic leading-[1.08] tracking-[-0.03em] text-ink"
+                class="font-display text-[clamp(2rem,4vw,2.75rem)] font-medium not-italic leading-display tracking-display-xl text-ink"
               >
                 {{ content().title }}
               </h1>
               <p
-                class="max-w-[60ch] text-[15px] font-normal leading-[1.6] text-ink-muted sm:text-base"
+                class="max-w-[60ch] text-body-sm font-normal leading-editorial text-ink-muted sm:text-base"
               >
                 {{ content().subtitle }}
               </p>
@@ -153,12 +153,12 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
               @for (section of content().sections; track section.title) {
                 <section class="space-y-3 py-7">
                   <h2
-                    class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                    class="font-display text-[1.25rem] font-medium not-italic leading-compact tracking-title text-ink"
                   >
                     {{ section.title }}
                   </h2>
                   @for (paragraph of section.paragraphs; track paragraph) {
-                    <p class="text-[15px] font-normal leading-[1.65] text-ink-muted">
+                    <p class="text-body-sm font-normal leading-editorial text-ink-muted">
                       {{ paragraph }}
                     </p>
                   }
@@ -166,23 +166,23 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
                     <div
                       class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-surface px-4 py-3.5"
                     >
-                      <div class="flex flex-wrap items-center gap-2 text-[14px]">
+                      <div class="flex flex-wrap items-center gap-2 text-ui-label">
                         <span class="font-medium text-ink">Status atual dos cookies:</span>
                         @if (consentService.status() === 'accepted') {
                           <span
-                            class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-[12px] font-medium leading-[1.35] text-success-fg"
+                            class="inline-flex items-center rounded-pill bg-success-bg px-2.5 py-0.5 text-ui-caption font-medium leading-label text-success-fg"
                           >
                             Cookies de medição ativos
                           </span>
                         } @else if (consentService.status() === 'declined') {
                           <span
-                            class="inline-flex items-center rounded-pill border border-border-subtle bg-canvas px-2.5 py-0.5 text-[12px] font-medium leading-[1.35] text-ink-muted"
+                            class="inline-flex items-center rounded-pill border border-border-subtle bg-canvas px-2.5 py-0.5 text-ui-caption font-medium leading-label text-ink-muted"
                           >
                             Apenas cookies essenciais
                           </span>
                         } @else {
                           <span
-                            class="inline-flex items-center rounded-pill border border-border-subtle bg-canvas px-2.5 py-0.5 text-[12px] font-medium leading-[1.35] text-ink-muted"
+                            class="inline-flex items-center rounded-pill border border-border-subtle bg-canvas px-2.5 py-0.5 text-ui-caption font-medium leading-label text-ink-muted"
                           >
                             Escolha ainda não definida
                           </span>
@@ -193,7 +193,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
                         #manageCookiesButton
                         type="button"
                         (click)="openCookiePreferences(manageCookiesButton)"
-                        class="terraco-m3-tonal-btn inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-border-strong bg-canvas px-4 py-2 text-[14px] font-medium leading-[1.35] text-ink hover:bg-elevated"
+                        class="terraco-m3-tonal-btn inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-border-strong bg-canvas px-4 py-2 text-ui-label font-medium leading-label text-ink hover:bg-elevated"
                       >
                         Gerenciar cookies
                       </button>
@@ -204,13 +204,13 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
             </div>
 
             <div
-              class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-border-subtle bg-surface p-6"
+              class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-surface border border-border-subtle bg-surface p-6"
             >
               <div class="space-y-1">
-                <p class="text-[15px] font-medium text-ink">
+                <p class="text-body-sm font-medium text-ink">
                   Dúvidas sobre seus dados ou condições?
                 </p>
-                <p class="text-[14px] font-normal text-ink-muted">
+                <p class="text-ui-label font-normal text-ink-muted">
                   Fale diretamente com nossa equipe pelo WhatsApp.
                 </p>
               </div>
@@ -218,7 +218,7 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentKind, LegalContent> = {
                 [href]="whatsappHref()"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="terraco-btn inline-flex min-h-[44px] items-center justify-center rounded-pill bg-brand px-5 py-2.5 text-[14px] font-medium leading-[1.35] text-ink-inverse hover:bg-brand-hover"
+                class="terraco-btn inline-flex min-h-[44px] items-center justify-center rounded-pill bg-brand px-5 py-2.5 text-ui-label font-medium leading-label text-ink-inverse hover:bg-brand-hover"
               >
                 Falar no WhatsApp
               </a>
