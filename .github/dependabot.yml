@@ -19,10 +19,6 @@ updates:
         patterns:
           - '@angular/*'
           - 'angular-eslint'
-      firebase:
-        patterns:
-          - 'firebase'
-          - 'firebase-admin'
       dev-dependencies:
         dependency-type: 'development'
         exclude-patterns:
