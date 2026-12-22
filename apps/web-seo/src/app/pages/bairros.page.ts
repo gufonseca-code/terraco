@@ -364,7 +364,13 @@ function buildBairroCardAccessibility(
                             [queryParams]="{ bairro: row.searchQuery }"
                             class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
                           >
-                            <span>Ver lançamentos</span>
+                            <span>
+                              @if (row.isNearbyOnly) {
+                                Ver lançamentos no {{ row.searchQuery }}
+                              } @else {
+                                Ver lançamentos em {{ row.bairro.nome }}
+                              }
+                            </span>
                             <svg
                               aria-hidden="true"
                               viewBox="0 0 20 20"

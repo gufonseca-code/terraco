@@ -499,7 +499,7 @@ describe('LaunchExplorerComponent', () => {
     expect(component.filteredLancamentos()).toHaveLength(LANCAMENTOS.length);
   });
 
-  it('offers Remover objetivo in empty state and clears only objetivo when clicked', async () => {
+  it('renders removable filter chips in empty state and clears only objetivo when clicking the Objetivo chip', async () => {
     await fixture.whenStable();
 
     component.selectNeighborhood('Estoril');
@@ -508,19 +508,150 @@ describe('LaunchExplorerComponent', () => {
     await fixture.whenStable();
 
     expect(component.filteredLancamentos()).toHaveLength(0);
+    expect(component.emptyStateHeading()).toBe('Nenhum lançamento combina com esses filtros');
 
-    const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll('#resultados-lancamentos button'),
+    const chips = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        '#resultados-lancamentos [role="group"][aria-label="Filtros ativos"] button',
+      ),
     ) as HTMLButtonElement[];
-    const removeObjetivoBtn = buttons.find((btn) => btn.textContent?.includes('Remover objetivo'));
-    expect(removeObjetivoBtn).toBeDefined();
+    expect(chips.map((btn) => btn.textContent?.replace('×', '').trim())).toEqual([
+      'Bairro: Estoril',
+      'Objetivo: Investir',
+    ]);
 
-    removeObjetivoBtn?.click();
+    const removeObjetivoChip = chips.find((btn) => btn.textContent?.includes('Objetivo: Investir'));
+    expect(removeObjetivoChip).toBeDefined();
+
+    removeObjetivoChip?.click();
     await fixture.whenStable();
 
     expect(component.objetivoFilter()).toBeNull();
     expect(component.bairroFilter()).toBe('Estoril');
+    expect(queryParamMap$.value.get('objetivo')).toBeNull();
+    expect(queryParamMap$.value.get('bairro')).toBe('Estoril');
     expect(component.filteredLancamentos().length).toBeGreaterThan(0);
+  });
+
+  it('shows attribute-aware heading and removable chips for Cobertura + Até R$ 350 mil and recovers Brumadinho 165 on chip click', async () => {
+    queryParamMap$.next(convertToParamMap({ tipologia: 'Cobertura', faixa: 'ate-350k' }));
+    await fixture.whenStable();
+
+    expect(component.filteredLancamentos()).toHaveLength(0);
+
+    const heading = fixture.nativeElement.querySelector(
+      '#resultados-lancamentos h2',
+    ) as HTMLElement | null;
+    expect(heading?.textContent?.trim()).toBe('Nenhum lançamento combina com esses filtros');
+    expect(component.searchedTerm()).toBe('Cobertura · Até R$ 350 mil');
+    expect(component.whatsappConciergeHref()).toContain(
+      encodeURIComponent('Cobertura · Até R$ 350 mil'),
+    );
+
+    const chips = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        '#resultados-lancamentos [role="group"][aria-label="Filtros ativos"] button',
+      ),
+    ) as HTMLButtonElement[];
+    expect(chips.map((btn) => btn.textContent?.replace('×', '').trim())).toEqual([
+      'Tipologia: Cobertura',
+      'Faixa de valor: Até R$ 350 mil',
+    ]);
+
+    chips[0]?.click();
+    await fixture.whenStable();
+
+    expect(component.tipologiaFilter()).toBe('Todas');
+    expect(component.priceRangeFilter()).toBe('ate-350k');
+    expect(queryParamMap$.value.get('tipologia')).toBeNull();
+    expect(queryParamMap$.value.get('faixa')).toBe('ate-350k');
+    expect(component.filteredLancamentos().map((item) => item.nome)).toEqual(['Brumadinho 165']);
+  });
+
+  it('keeps location phrasing for a zero-launch neighborhood alone and renders removable Bairro chip', async () => {
+    queryParamMap$.next(convertToParamMap({ bairro: 'Buritis' }));
+    await fixture.whenStable();
+
+    expect(component.filteredLancamentos()).toHaveLength(0);
+
+    const heading = fixture.nativeElement.querySelector(
+      '#resultados-lancamentos h2',
+    ) as HTMLElement | null;
+    expect(heading?.textContent?.trim()).toBe('Ainda não temos lançamentos em "Buritis" por aqui');
+
+    const chips = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        '#resultados-lancamentos [role="group"][aria-label="Filtros ativos"] button',
+      ),
+    ) as HTMLButtonElement[];
+    expect(chips.map((btn) => btn.textContent?.replace('×', '').trim())).toEqual([
+      'Bairro: Buritis',
+    ]);
+
+    chips[0]?.click();
+    await fixture.whenStable();
+
+    expect(component.bairroFilter()).toBe('Todos');
+    expect(queryParamMap$.value.get('bairro')).toBeNull();
+    expect(component.filteredLancamentos()).toHaveLength(LANCAMENTOS.length);
+  });
+
+  it('renders and clears all five active filter chips (q, bairro, tipologia, faixa, objetivo) individually', async () => {
+    queryParamMap$.next(
+      convertToParamMap({
+        q: 'Inexistente',
+        bairro: 'Estoril',
+        tipologia: 'Cobertura',
+        faixa: 'ate-350k',
+        objetivo: 'Investir',
+      }),
+    );
+    await fixture.whenStable();
+
+    expect(component.filteredLancamentos()).toHaveLength(0);
+    expect(component.activeEmptyStateChips().map((chip) => chip.label)).toEqual([
+      'Busca: Inexistente',
+      'Bairro: Estoril',
+      'Tipologia: Cobertura',
+      'Faixa de valor: Até R$ 350 mil',
+      'Objetivo: Investir',
+    ]);
+
+    component.removeActiveFilterChip('q');
+    await fixture.whenStable();
+    expect(component.searchQuery()).toBe('');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+
+    component.removeActiveFilterChip('faixa');
+    await fixture.whenStable();
+    expect(component.priceRangeFilter()).toBe('all');
+    expect(queryParamMap$.value.get('faixa')).toBeNull();
+
+    component.removeActiveFilterChip('tipologia');
+    await fixture.whenStable();
+    expect(component.tipologiaFilter()).toBe('Todas');
+    expect(queryParamMap$.value.get('tipologia')).toBeNull();
+
+    component.removeActiveFilterChip('bairro');
+    await fixture.whenStable();
+    expect(component.bairroFilter()).toBe('Todos');
+    expect(queryParamMap$.value.get('bairro')).toBeNull();
+    expect(component.objetivoFilter()).toBe('Investir');
+  });
+
+  it('renders generic empty-state heading and omits filter chips when catalog is empty with no filters', async () => {
+    lancamentosService.lancamentos.set([]);
+    await fixture.whenStable();
+
+    const heading = fixture.nativeElement.querySelector(
+      '#resultados-lancamentos h2',
+    ) as HTMLElement | null;
+    expect(heading?.textContent?.trim()).toBe('Nenhum lançamento encontrado');
+    expect(
+      fixture.nativeElement.querySelector(
+        '#resultados-lancamentos [role="group"][aria-label="Filtros ativos"]',
+      ),
+    ).toBeNull();
   });
 
   it('ignores unknown objetivo values without hiding the catalog', async () => {

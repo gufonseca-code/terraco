@@ -168,7 +168,6 @@ interface EditorialPillar {
                       />
                       <a
                         routerLink="/lancamentos"
-                        [queryParams]="heroCatalogQueryParams()"
                         class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
                       >
                         <span>Abrir no catálogo completo</span>
@@ -322,11 +321,38 @@ interface EditorialPillar {
                   <div class="mt-8 space-y-6">
                     @if (nearbyLaunches().length > 0) {
                       <div class="space-y-5">
-                        <h3
-                          class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                        <div
+                          class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6"
                         >
-                          A poucos minutos do {{ current.nome }}
-                        </h3>
+                          <h3
+                            class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                          >
+                            A poucos minutos do {{ current.nome }}
+                          </h3>
+
+                          @if (targetNearbyBairro(); as nearbyBairro) {
+                            <a
+                              routerLink="/lancamentos"
+                              [queryParams]="{ bairro: nearbyBairro }"
+                              class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 text-[14px] font-medium text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
+                            >
+                              <span>Ver lançamentos no {{ nearbyBairro }}</span>
+                              <svg
+                                aria-hidden="true"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                class="terraco-link-arrow h-4 w-4 shrink-0"
+                              >
+                                <path d="M4.5 10h11" />
+                                <path d="m11 5.5 4.5 4.5-4.5 4.5" />
+                              </svg>
+                            </a>
+                          }
+                        </div>
 
                         <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
                           @for (launch of nearbyLaunches(); track launch.slug) {
@@ -628,26 +654,19 @@ export class BairroDetailPageComponent {
       .filter((launch) => nearby.has(normalizeSearchText(launch.bairro)));
   });
 
-  readonly heroCatalogQueryParams = computed<Record<string, string> | null>(() => {
+  readonly targetNearbyBairro = computed<string | null>(() => {
     const current = this.bairro();
-    if (!current) {
+    const nearbyLaunches = this.nearbyLaunches();
+    if (!current || nearbyLaunches.length === 0) {
       return null;
     }
-    if (this.matchingLaunches().length > 0) {
-      return { bairro: current.nome };
-    }
-    const nearbyLaunches = this.nearbyLaunches();
-    if (nearbyLaunches.length > 0) {
-      const activeNearbyBairros = new Set(
-        nearbyLaunches.map((launch) => normalizeSearchText(launch.bairro)),
-      );
-      const firstActiveNearby = current.nearbyBairros?.find((name) =>
-        activeNearbyBairros.has(normalizeSearchText(name)),
-      );
-      const targetBairro = firstActiveNearby ?? nearbyLaunches[0]?.bairro;
-      return targetBairro ? { bairro: targetBairro } : null;
-    }
-    return null;
+    const activeNearbyBairros = new Set(
+      nearbyLaunches.map((launch) => normalizeSearchText(launch.bairro)),
+    );
+    const firstActiveNearby = current.nearbyBairros?.find((name) =>
+      activeNearbyBairros.has(normalizeSearchText(name)),
+    );
+    return firstActiveNearby ?? nearbyLaunches[0]?.bairro ?? null;
   });
 
   readonly otherBairros = computed<BairroListSummary[]>(() => {

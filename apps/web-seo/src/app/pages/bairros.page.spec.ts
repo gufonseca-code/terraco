@@ -60,9 +60,11 @@ describe('BairrosPageComponent catalog links', () => {
 
     const targetsByArticle = catalogLinks.map((link) => {
       const heading = link.closest('article')?.querySelector('h2')?.textContent?.trim();
+      const label = link.textContent?.replace(/\s+/g, ' ').trim();
       const url = new URL(link.getAttribute('href') ?? '', 'https://meuterraco.com.br');
       return {
         heading,
+        label,
         pathname: url.pathname,
         bairro: url.searchParams.get('bairro'),
         q: url.searchParams.get('q'),
@@ -77,9 +79,15 @@ describe('BairrosPageComponent catalog links', () => {
 
     const estoril = targetsByArticle.find((t) => t.heading === 'Estoril');
     expect(estoril?.bairro).toBe('Estoril');
+    expect(estoril?.label).toBe('Ver lançamentos em Estoril');
+
+    const prado = targetsByArticle.find((t) => t.heading === 'Prado');
+    expect(prado?.bairro).toBe('Prado');
+    expect(prado?.label).toBe('Ver lançamentos em Prado');
 
     const buritis = targetsByArticle.find((t) => t.heading === 'Buritis');
     expect(buritis?.bairro).toBe('Estoril');
+    expect(buritis?.label).toBe('Ver lançamentos no Estoril');
   });
 });
 

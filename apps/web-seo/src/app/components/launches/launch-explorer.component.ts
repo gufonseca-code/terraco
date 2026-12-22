@@ -610,17 +610,43 @@ const DROPDOWN_MIN_WIDTH_PX: Readonly<Record<DropdownMenuKey, number>> = {
               <h2
                 class="font-display text-[1.5rem] font-medium not-italic leading-[1.18] tracking-[-0.02em] text-ink"
               >
-                @if (searchedTerm()) {
-                  Ainda não temos lançamentos em "{{ searchedTerm() }}" por aqui
-                } @else {
-                  Nenhum lançamento encontrado
-                }
+                {{ emptyStateHeading() }}
               </h2>
 
               <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base">
-                Você pode limpar os filtros para ver todo o catálogo ou chamar direto no WhatsApp
-                para saber o que está entrando na região.
+                @if (activeEmptyStateChips().length > 0) {
+                  Remova um filtro para ampliar a busca ou fale no WhatsApp para saber o que está
+                  entrando na região.
+                } @else {
+                  Você pode limpar os filtros para ver todo o catálogo ou chamar direto no WhatsApp
+                  para saber o que está entrando na região.
+                }
               </p>
+
+              @if (activeEmptyStateChips().length > 0) {
+                <div
+                  role="group"
+                  aria-label="Filtros ativos"
+                  class="flex flex-wrap items-center gap-2.5 pt-1"
+                >
+                  @for (chip of activeEmptyStateChips(); track chip.key) {
+                    <button
+                      type="button"
+                      appM3Chip
+                      tone="canvas"
+                      [active]="false"
+                      (click)="removeActiveFilterChip(chip.key)"
+                      [attr.aria-label]="chip.removeAriaLabel"
+                      class="inline-flex min-h-[44px] items-center gap-2 !border-border-subtle px-4 py-1.5 text-[13px] font-medium text-ink hover:!border-border-strong sm:min-h-[40px]"
+                    >
+                      <span>{{ chip.label }}</span>
+                      <span aria-hidden="true" class="text-[15px] leading-none text-ink-muted"
+                        >×</span
+                      >
+                    </button>
+                  }
+                </div>
+              }
 
               <div class="flex flex-wrap items-center gap-4 pt-2">
                 <button
@@ -630,15 +656,6 @@ const DROPDOWN_MIN_WIDTH_PX: Readonly<Record<DropdownMenuKey, number>> = {
                 >
                   Ver todos os lançamentos
                 </button>
-                @if (objetivoFilter()) {
-                  <button
-                    type="button"
-                    (click)="clearObjetivo()"
-                    class="terraco-m3-chip inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-border-subtle bg-elevated px-5 py-2 text-[13px] font-medium text-ink hover:border-ink/25 hover:bg-canvas"
-                  >
-                    Remover objetivo
-                  </button>
-                }
                 <a
                   [href]="whatsappConciergeHref()"
                   target="_blank"
@@ -839,6 +856,11 @@ export class LaunchExplorerComponent {
     return current.length > 0 && current !== 'todos';
   });
 
+  readonly hasActiveTipologia = computed(() => {
+    const current = this.tipologiaFilter().trim();
+    return current.length > 0 && current !== 'Todas';
+  });
+
   readonly hasActiveObjetivo = computed(() => this.objetivoFilter() !== null);
   readonly hasActivePriceTier = computed(() => this.priceRangeFilter() !== 'all');
   readonly hasActiveSort = computed(() => this.sortOrder() !== 'relevancia');
@@ -884,6 +906,71 @@ export class LaunchExplorerComponent {
     }
     const filter = this.activeFilter().trim();
     return filter && filter !== 'Todos' ? filter : '';
+  });
+
+  readonly emptyStateHeading = computed(() => {
+    const hasAttributeFilters =
+      this.hasActiveTipologia() || this.hasActivePriceTier() || this.hasActiveObjetivo();
+    if (hasAttributeFilters) {
+      return 'Nenhum lançamento combina com esses filtros';
+    }
+
+    const locationParts = [
+      this.searchQuery().trim(),
+      this.hasActiveNeighborhood() ? this.bairroFilter().trim() : '',
+    ].filter((part) => part.length > 0);
+    if (locationParts.length > 0) {
+      return `Ainda não temos lançamentos em "${locationParts.join(' · ')}" por aqui`;
+    }
+
+    const filter = this.activeFilter().trim();
+    if (filter && filter !== 'Todos') {
+      return `Ainda não temos lançamentos em "${filter}" por aqui`;
+    }
+
+    return 'Nenhum lançamento encontrado';
+  });
+
+  readonly activeEmptyStateChips = computed<
+    readonly {
+      readonly key: 'q' | 'bairro' | 'tipologia' | 'faixa' | 'objetivo';
+      readonly label: string;
+      readonly removeAriaLabel: string;
+    }[]
+  >(() => {
+    const chips: {
+      readonly key: 'q' | 'bairro' | 'tipologia' | 'faixa' | 'objetivo';
+      readonly label: string;
+      readonly removeAriaLabel: string;
+    }[] = [];
+
+    const query = this.searchQuery().trim();
+    if (query.length > 0) {
+      const label = `Busca: ${query}`;
+      chips.push({ key: 'q', label, removeAriaLabel: `${label}, remover filtro` });
+    }
+
+    if (this.hasActiveNeighborhood()) {
+      const label = this.selectedNeighborhoodLabel();
+      chips.push({ key: 'bairro', label, removeAriaLabel: `${label}, remover filtro` });
+    }
+
+    if (this.hasActiveTipologia()) {
+      const label = this.selectedTipologiaLabel();
+      chips.push({ key: 'tipologia', label, removeAriaLabel: `${label}, remover filtro` });
+    }
+
+    if (this.hasActivePriceTier()) {
+      const label = this.selectedPriceTierLabel();
+      chips.push({ key: 'faixa', label, removeAriaLabel: `${label}, remover filtro` });
+    }
+
+    if (this.hasActiveObjetivo()) {
+      const label = this.selectedObjetivoLabel();
+      chips.push({ key: 'objetivo', label, removeAriaLabel: `${label}, remover filtro` });
+    }
+
+    return chips;
   });
 
   readonly hasActiveFilters = computed(
@@ -1482,6 +1569,27 @@ export class LaunchExplorerComponent {
     this.closeMenus();
     this.lancamentosService.setObjetivoFilter(null);
     this.syncQueryParams({ objetivo: '' });
+  }
+
+  removeActiveFilterChip(key: 'q' | 'bairro' | 'tipologia' | 'faixa' | 'objetivo'): void {
+    this.closeMenus();
+    switch (key) {
+      case 'q':
+        this.clearSearch();
+        return;
+      case 'bairro':
+        this.selectNeighborhood('Todos');
+        return;
+      case 'tipologia':
+        this.selectTipologia('Todas');
+        return;
+      case 'faixa':
+        this.selectPriceTier('all');
+        return;
+      case 'objetivo':
+        this.clearObjetivo();
+        return;
+    }
   }
 
   isNeighborhoodActive(bairro: string): boolean {
