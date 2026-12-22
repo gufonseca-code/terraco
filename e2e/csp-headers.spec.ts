@@ -16,13 +16,11 @@ function findBuiltHashedAsset(extension: '.js' | '.css'): string {
 }
 
 function getCloudflareHeadersCsp(): string {
-  const headersContent = readFileSync(
-    resolve(process.cwd(), 'apps/web-seo/public/_headers'),
-    'utf8',
-  );
+  const headersPath = resolve(DIST_BROWSER_DIR, '_headers');
+  const headersContent = readFileSync(headersPath, 'utf8');
   const match = headersContent.match(/^\s*Content-Security-Policy:\s*(.+)$/m);
   if (!match?.[1]) {
-    throw new Error('Content-Security-Policy header not found in apps/web-seo/public/_headers');
+    throw new Error(`Content-Security-Policy header not found in ${headersPath}`);
   }
   return match[1].trim();
 }
@@ -38,17 +36,59 @@ function parseCspDirectives(csp: string): Map<string, string[]> {
   return directives;
 }
 
+function hasEffectiveUnsafeInline(tokens: string[]): boolean {
+  const lower = tokens.map((token) => token.toLowerCase());
+  if (!lower.includes("'unsafe-inline'")) {
+    return false;
+  }
+  const hasMitigator = lower.some(
+    (token) =>
+      token.startsWith("'nonce-") ||
+      token.startsWith("'sha256-") ||
+      token.startsWith("'sha384-") ||
+      token.startsWith("'sha512-") ||
+      token === "'strict-dynamic'",
+  );
+  return !hasMitigator;
+}
+
 test.describe('Unified hardened Content-Security-Policy', () => {
   test('static HTML routes return identical hardened CSP headers matching _headers', async ({
     request,
   }) => {
     const expectedCsp = getCloudflareHeadersCsp();
-    const paths = ['/', '/lancamentos', '/index.html', '/lancamentos/index.html'];
+    const routes: Array<{ path: string; expectedStatus: number; expectedCacheControl: string }> = [
+      {
+        path: '/',
+        expectedStatus: 200,
+        expectedCacheControl: 'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+      },
+      {
+        path: '/lancamentos',
+        expectedStatus: 200,
+        expectedCacheControl: 'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+      },
+      {
+        path: '/index.html',
+        expectedStatus: 200,
+        expectedCacheControl: 'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+      },
+      {
+        path: '/lancamentos/index.html',
+        expectedStatus: 200,
+        expectedCacheControl: 'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+      },
+      {
+        path: '/rota-inexistente-csp-check',
+        expectedStatus: 404,
+        expectedCacheControl: 'public, max-age=60, s-maxage=300',
+      },
+    ];
     const observedCsps = new Map<string, string>();
 
-    for (const path of paths) {
+    for (const { path, expectedStatus, expectedCacheControl } of routes) {
       const response = await request.get(path);
-      expect(response.status(), `Expected 200 for ${path}`).toBe(200);
+      expect(response.status(), `Expected ${expectedStatus} for ${path}`).toBe(expectedStatus);
 
       const csp = response.headers()['content-security-policy'];
       expect(csp, `Expected CSP header for ${path}`).toBe(expectedCsp);
@@ -56,6 +96,18 @@ test.describe('Unified hardened Content-Security-Policy', () => {
 
       const directives = parseCspDirectives(csp);
       const scriptSrc = directives.get('script-src') ?? [];
+      expect(scriptSrc).toContain("'self'");
+      expect(scriptSrc).toContain('https://www.googletagmanager.com');
+      expect(scriptSrc).toContain('https://connect.facebook.net');
+      expect(
+        scriptSrc.some((token) => /^'sha256-[A-Za-z0-9+/=]+'$/.test(token)),
+        `Expected SHA-256 script hashes in script-src for ${path}`,
+      ).toBe(true);
+      expect(scriptSrc).not.toContain("'unsafe-inline'");
+      expect(
+        hasEffectiveUnsafeInline(scriptSrc),
+        `Expected no effective 'unsafe-inline' in script-src for ${path}`,
+      ).toBe(false);
       expect(scriptSrc).not.toContain("'unsafe-eval'");
       expect(scriptSrc).not.toContain('https:');
       expect(directives.get('object-src')).toEqual(["'none'"]);
@@ -65,7 +117,7 @@ test.describe('Unified hardened Content-Security-Policy', () => {
 
       const cacheControl = response.headers()['cache-control'];
       expect(cacheControl, `Expected HTML Cache-Control header for ${path}`).toBe(
-        'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+        expectedCacheControl,
       );
 
       observedCsps.set(path, csp);

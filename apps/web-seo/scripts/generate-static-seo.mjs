@@ -9,13 +9,15 @@
  *   - `llms.txt`
  *   - `.well-known/ard.json`
  *   - `404.html` (promoted from prerendered `404/index.html`)
+ *   - `_headers` (updated with build-time SHA-256 hashes for prerendered inline scripts)
  *
  * Usage (from `apps/web-seo`):
  *   node scripts/generate-static-seo.mjs
  */
 
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -25,8 +27,31 @@ const __dirname = path.dirname(__filename);
 const APP_DIR = path.resolve(__dirname, '..');
 
 export const DIST_BROWSER_DIR = path.join(APP_DIR, 'dist/web-seo/browser');
+export const PUBLIC_HEADERS_PATH = path.join(APP_DIR, 'public/_headers');
+export const MAX_CSP_HEADER_LINE_LENGTH = 1800;
 const CORE_DIR = path.join(APP_DIR, 'src/app/core');
 export const CANONICAL_SITE_URL = 'https://meuterraco.com.br';
+
+const EXECUTABLE_SCRIPT_TYPES = new Set([
+  '',
+  'module',
+  'text/javascript',
+  'application/javascript',
+  'application/ecmascript',
+  'application/x-ecmascript',
+  'application/x-javascript',
+  'text/ecmascript',
+  'text/javascript1.0',
+  'text/javascript1.1',
+  'text/javascript1.2',
+  'text/javascript1.3',
+  'text/javascript1.4',
+  'text/javascript1.5',
+  'text/jscript',
+  'text/livescript',
+  'text/x-ecmascript',
+  'text/x-javascript',
+]);
 
 function hasExportModifier(node) {
   return Boolean(node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword));
@@ -234,9 +259,135 @@ export function buildArdJson(siteUrl, lancamentos, bairros) {
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 
+export function isExecutableScriptType(typeAttrValue) {
+  if (!typeAttrValue) {
+    return true;
+  }
+  const mimeType = typeAttrValue.split(';')[0].trim().toLowerCase();
+  return EXECUTABLE_SCRIPT_TYPES.has(mimeType);
+}
+
+export function extractExecutableInlineScriptHashes(html) {
+  const hashes = new Set();
+  const scriptPattern = /<script\b((?:"[^"]*"|'[^']*'|[^>"'])*)>([\s\S]*?)<\/script>/gi;
+
+  for (const match of html.matchAll(scriptPattern)) {
+    const attrs = match[1] ?? '';
+    const body = match[2] ?? '';
+
+    if (/(?:^|\s)src(?:\s*=|\s|$)/i.test(attrs)) {
+      continue;
+    }
+
+    const typeMatch = attrs.match(/(?:^|\s)type\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const typeValue = typeMatch?.[1] ?? typeMatch?.[2] ?? typeMatch?.[3] ?? '';
+    if (!isExecutableScriptType(typeValue)) {
+      continue;
+    }
+
+    if (body.length === 0) {
+      continue;
+    }
+
+    const digest = createHash('sha256').update(body, 'utf8').digest('base64');
+    hashes.add(`'sha256-${digest}'`);
+  }
+
+  return Array.from(hashes).sort();
+}
+
+async function listHtmlFilesRecursively(dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const htmlFiles = [];
+
+  for (const entry of entries) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      htmlFiles.push(...(await listHtmlFilesRecursively(fullPath)));
+    } else if (entry.isFile() && entry.name.endsWith('.html')) {
+      htmlFiles.push(fullPath);
+    }
+  }
+
+  return htmlFiles.sort();
+}
+
+export async function collectDistScriptHashes(distBrowserDir = DIST_BROWSER_DIR) {
+  const htmlFiles = await listHtmlFilesRecursively(distBrowserDir);
+  const allHashes = new Set();
+
+  for (const filePath of htmlFiles) {
+    const html = await readFile(filePath, 'utf8');
+    for (const hash of extractExecutableInlineScriptHashes(html)) {
+      allHashes.add(hash);
+    }
+  }
+
+  return Array.from(allHashes).sort();
+}
+
+export function injectScriptHashesIntoHeaders(
+  headersContent,
+  hashes,
+  { maxLineLength = MAX_CSP_HEADER_LINE_LENGTH } = {},
+) {
+  const cspLinePattern = /^([ \t]*Content-Security-Policy:[ \t]*)([^\r\n]+)$/m;
+  const match = headersContent.match(cspLinePattern);
+  if (!match) {
+    throw new Error('Content-Security-Policy header not found in _headers template.');
+  }
+
+  const prefix = match[1];
+  const cspValue = match[2];
+
+  let foundScriptSrc = false;
+  const updatedDirectives = cspValue
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((directive) => {
+      const tokens = directive.split(/\s+/).filter(Boolean);
+      if (tokens[0]?.toLowerCase() !== 'script-src') {
+        return directive;
+      }
+
+      foundScriptSrc = true;
+      const filteredTokens = tokens.slice(1).filter((token) => {
+        const lower = token.toLowerCase();
+        return lower !== "'unsafe-inline'" && !lower.startsWith("'sha256-");
+      });
+
+      const selfIndex = filteredTokens.findIndex((token) => token.toLowerCase() === "'self'");
+      const insertAt = selfIndex >= 0 ? selfIndex + 1 : 0;
+      const mergedTokens = [
+        ...filteredTokens.slice(0, insertAt),
+        ...hashes,
+        ...filteredTokens.slice(insertAt),
+      ];
+
+      return `script-src ${mergedTokens.join(' ')}`;
+    });
+
+  if (!foundScriptSrc) {
+    throw new Error('script-src directive not found in Content-Security-Policy header.');
+  }
+
+  const updatedLine = `${prefix}${updatedDirectives.join('; ')}`;
+  if (updatedLine.length > maxLineLength) {
+    throw new Error(
+      `Generated Content-Security-Policy header line is ${updatedLine.length} characters, ` +
+        `exceeding the safe Cloudflare limit of ${maxLineLength} characters. ` +
+        `Consider splitting hashes per route pattern in _headers.`,
+    );
+  }
+
+  return headersContent.replace(cspLinePattern, updatedLine);
+}
+
 export async function generateStaticSeoFiles(options = {}) {
   const distBrowserDir = options.distBrowserDir ?? DIST_BROWSER_DIR;
   const siteUrl = options.siteUrl ?? CANONICAL_SITE_URL;
+  const maxCspHeaderLineLength = options.maxCspHeaderLineLength ?? MAX_CSP_HEADER_LINE_LENGTH;
 
   if (!existsSync(distBrowserDir)) {
     throw new Error(
@@ -272,13 +423,31 @@ export async function generateStaticSeoFiles(options = {}) {
     await copyFile(prerendered404Html, root404Html);
     await rm(prerendered404Dir, { recursive: true, force: true });
   }
+
+  const distHeadersPath = path.join(distBrowserDir, '_headers');
+  const sourceHeadersPath =
+    options.sourceHeadersPath ??
+    (existsSync(PUBLIC_HEADERS_PATH) ? PUBLIC_HEADERS_PATH : distHeadersPath);
+
+  const [scriptHashes, headersTemplate] = await Promise.all([
+    collectDistScriptHashes(distBrowserDir),
+    readFile(sourceHeadersPath, 'utf8'),
+  ]);
+
+  const updatedHeaders = injectScriptHashesIntoHeaders(headersTemplate, scriptHashes, {
+    maxLineLength: maxCspHeaderLineLength,
+  });
+  await writeFile(distHeadersPath, updatedHeaders, 'utf8');
+
+  return { scriptHashes };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   generateStaticSeoFiles()
-    .then(() => {
+    .then(({ scriptHashes }) => {
       console.log(
-        'Generated static SEO files (sitemap.xml, robots.txt, llms.txt, .well-known/ard.json, 404.html).',
+        `Generated static SEO files (sitemap.xml, robots.txt, llms.txt, .well-known/ard.json, 404.html) ` +
+          `and updated _headers with ${scriptHashes.length} SHA-256 script hashes.`,
       );
     })
     .catch((error) => {
