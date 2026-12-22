@@ -117,13 +117,13 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
         </div>
 
         @if (expiredTableInfo(); as expired) {
-          <div class="mt-4">
+          <div class="mt-3">
             <app-expired-table-notice
               [expired]="expired"
               [whatsappHref]="whatsappUpdatedTableHref()"
-              variant="banner"
-              messageSuffix="Os valores das plantas são referência anterior."
-              bannerTestId="floor-plans-expired-table-banner"
+              variant="inline"
+              messageSuffix="Valores exibidos como referência anterior"
+              bannerTestId="floor-plans-expired-table-notice"
               linkTestId="floor-plans-expired-table-whatsapp"
             />
           </div>
@@ -242,15 +242,25 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                   class="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle/70 pt-2 text-[13px]"
                 >
                   @if (plan.precoAPartirDe) {
-                    <span
-                      [class]="
-                        isSelected
-                          ? 'font-semibold text-[#1C1B19] tabular-nums'
-                          : 'font-medium text-[#1C1B19] tabular-nums'
-                      "
-                    >
-                      A partir de {{ formatPrice(plan.precoAPartirDe) }}
-                    </span>
+                    @if (expiredTableInfo()) {
+                      <span
+                        data-testid="floor-plan-card-price"
+                        class="font-medium text-ink-muted tabular-nums"
+                      >
+                        Ref. anterior: {{ formatPrice(plan.precoAPartirDe) }}
+                      </span>
+                    } @else {
+                      <span
+                        data-testid="floor-plan-card-price"
+                        [class]="
+                          isSelected
+                            ? 'font-semibold text-[#1C1B19] tabular-nums'
+                            : 'font-medium text-[#1C1B19] tabular-nums'
+                        "
+                      >
+                        A partir de {{ formatPrice(plan.precoAPartirDe) }}
+                      </span>
+                    }
                   } @else {
                     <span class="font-normal text-ink-muted"> Valor sob consulta </span>
                   }
@@ -619,18 +629,32 @@ export class LaunchFloorPlansComponent {
       return launch.whatsappMensagem;
     }
 
+    const expired = this.expiredTableInfo();
     const priceText = plan.precoAPartirDe
-      ? ` (a partir de ${formatPriceOrConsult(plan.precoAPartirDe)})`
+      ? expired
+        ? ` (ref. anterior ${formatPriceOrConsult(plan.precoAPartirDe)} da ${expired.label}, vencida em ${expired.formattedDate})`
+        : ` (a partir de ${formatPriceOrConsult(plan.precoAPartirDe)})`
       : '';
     const unitsText = plan.unidades ? `, ${plan.unidades}` : '';
     const intent = this.selectedIntent();
 
     if (intent === 'condicoes_entrada') {
+      if (expired) {
+        return plan.precoAPartirDe
+          ? `Oi! Quero consultar condições de entrada e fluxo de pagamento com a tabela vigente atualizada para a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`
+          : `Oi! Vi que a ${expired.label} venceu em ${expired.formattedDate}. Quero consultar condições de entrada e fluxo de pagamento com a tabela vigente atualizada para a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro}).`;
+      }
       return `Oi! Quero consultar condições de entrada e fluxo de pagamento para a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`;
     }
 
     if (intent === 'agendar_visita') {
       return `Oi! Gostaria de agendar uma visita para conhecer a planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro}).`;
+    }
+
+    if (expired) {
+      return plan.precoAPartirDe
+        ? `Oi! Quero receber a tabela vigente atualizada e disponibilidade da planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`
+        : `Oi! Vi que a ${expired.label} venceu em ${expired.formattedDate}. Quero receber a tabela vigente atualizada e disponibilidade da planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro}).`;
     }
 
     return `Oi! Quero receber a tabela completa e disponibilidade da planta ${plan.titulo} (${plan.metragem}${unitsText}) do ${launch.nome} (${launch.bairro})${priceText}.`;
