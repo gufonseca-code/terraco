@@ -60,14 +60,15 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
           } @placeholder {
             <section
               aria-labelledby="guided-discovery-placeholder-heading"
-              class="border-t border-border-subtle bg-surface py-12 sm:py-16 lg:py-24"
-              style="min-height: 800px;"
+              class="min-h-[600px] border-t border-border-subtle bg-surface py-12 sm:min-h-[700px] sm:py-16 lg:min-h-[800px] lg:py-24"
             >
               <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="max-w-2xl space-y-2 sm:space-y-3" style="min-height: 150px;">
+                <div
+                  class="min-h-[112px] max-w-2xl space-y-2 sm:min-h-[136px] sm:space-y-3 lg:min-h-[150px]"
+                >
                   <h2
                     id="guided-discovery-placeholder-heading"
-                    class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking[-0.025em] text-ink"
+                    class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking-display-lg text-ink"
                   >
                     Qual momento combina com você?
                   </h2>
@@ -77,8 +78,7 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
                 </div>
                 <div
                   aria-hidden="true"
-                  class="mt-7 divide-y divide-border-subtle border-y border-border-subtle sm:mt-9 lg:mt-10"
-                  style="min-height: 300px;"
+                  class="mt-7 min-h-[240px] divide-y divide-border-subtle border-y border-border-subtle sm:mt-9 sm:min-h-[280px] lg:mt-10 lg:min-h-[300px]"
                 >
                   <div class="terraco-skeleton h-32 w-3/4 rounded-sm"></div>
                   <div class="terraco-skeleton h-8 w-full rounded-sm mt-4"></div>
@@ -89,8 +89,7 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
                 </div>
                 <div
                   aria-hidden="true"
-                  class="mt-8 flex flex-col gap-2 border-t border-border-subtle pt-5 sm:mt-10 sm:flex-row sm:items-center sm:justify-between lg:mt-12"
-                  style="min-height: 150px;"
+                  class="mt-8 flex min-h-[112px] flex-col gap-2 border-t border-border-subtle pt-5 sm:mt-10 sm:min-h-[136px] sm:flex-row sm:items-center sm:justify-between lg:mt-12 lg:min-h-[150px]"
                 >
                   <div class="terraco-skeleton h-12 w-1/2 rounded-sm"></div>
                   <div class="terraco-skeleton h-8 w-1/3 rounded-sm mt-2"></div>
@@ -106,18 +105,16 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
           } @placeholder {
             <section
               aria-labelledby="trust-concierge-placeholder-heading"
-              class="bg-ink py-12 text-ink-inverse sm:py-16 lg:py-24"
-              style="min-height: 700px;"
+              class="min-h-[540px] bg-ink py-12 text-ink-inverse sm:min-h-[620px] sm:py-16 lg:min-h-[700px] lg:py-24"
             >
               <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div
-                  class="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16"
-                  style="min-height: 500px;"
+                  class="grid min-h-[380px] gap-10 sm:min-h-[440px] lg:min-h-[500px] lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-16"
                 >
                   <div class="lg:col-span-5">
                     <h2
                       id="trust-concierge-placeholder-heading"
-                      class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking[-0.025em] text-ink-inverse"
+                      class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking-display-lg text-ink-inverse"
                     >
                       Atendimento claro em BH, no seu ritmo
                     </h2>
@@ -151,14 +148,13 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
           <section
             id="next-journey-placeholder"
             aria-labelledby="next-journey-placeholder-heading"
-            class="bg-canvas py-12 sm:py-16 lg:py-20 scroll-mt-24"
-            style="min-height: 500px;"
+            class="min-h-[380px] scroll-mt-24 bg-canvas py-12 sm:min-h-[440px] sm:py-16 lg:min-h-[500px] lg:py-20"
           >
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div class="max-w-md space-y-3">
                 <h2
                   id="next-journey-placeholder-heading"
-                  class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking[-0.025em] text-ink"
+                  class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking-display-lg text-ink"
                 >
                   Por onde seguir agora
                 </h2>

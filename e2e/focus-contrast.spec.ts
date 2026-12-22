@@ -331,7 +331,7 @@ test.describe('Semantic focus and non-text contrast accessibility', () => {
     }
   });
 
-  test('cookie consent Recusar and Aceitar buttons achieve >= 3:1 border contrast, >= 4.5:1 text contrast, and visible keyboard focus outlines', async ({
+  test('cookie consent Recusar and Aceitar buttons achieve >= 3:1 boundary contrast, >= 4.5:1 text contrast, and visible keyboard focus outlines', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -342,7 +342,10 @@ test.describe('Semantic focus and non-text contrast accessibility', () => {
     await expect(declineButton).toBeVisible();
     await expect(acceptButton).toBeVisible();
 
-    for (const button of [declineButton, acceptButton]) {
+    for (const { button, kind } of [
+      { button: declineButton, kind: 'outline' as const },
+      { button: acceptButton, kind: 'filled' as const },
+    ]) {
       const resting = await button.evaluate((el) => {
         const style = getComputedStyle(el);
         return {
@@ -353,9 +356,13 @@ test.describe('Semantic focus and non-text contrast accessibility', () => {
         };
       });
 
-      expect(resting.borderWidth).toBeGreaterThanOrEqual(1);
-      expect(contrastRatio(resting.borderColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(3);
-      expect(contrastRatio(resting.borderColor, resting.bgColor)).toBeGreaterThanOrEqual(3);
+      if (kind === 'outline') {
+        expect(resting.borderWidth).toBeGreaterThanOrEqual(1);
+        expect(contrastRatio(resting.borderColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(3);
+        expect(contrastRatio(resting.borderColor, resting.bgColor)).toBeGreaterThanOrEqual(3);
+      } else {
+        expect(contrastRatio(resting.bgColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(3);
+      }
       expect(contrastRatio(resting.textColor, resting.bgColor)).toBeGreaterThanOrEqual(4.5);
 
       await button.focus();

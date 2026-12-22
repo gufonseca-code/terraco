@@ -12,11 +12,16 @@ import {
 import { RouterLink } from '@angular/router';
 import { ConsentService } from '../../core/consent.service';
 import { FixedBannerOffsetService } from '../../core/fixed-banner-offset.service';
-import { resolveFallbackLandmark, restoreDialogFocus } from '../shared/dialog.utils';
+import {
+  hasOpenModalDialog,
+  resolveFallbackLandmark,
+  restoreDialogFocus,
+} from '../shared/dialog.utils';
+import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 
 @Component({
   selector: 'app-consent-banner',
-  imports: [RouterLink],
+  imports: [RouterLink, M3ButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'onDocumentEscape($event)',
@@ -30,7 +35,6 @@ import { resolveFallbackLandmark, restoreDialogFocus } from '../shared/dialog.ut
           tabindex="-1"
           aria-labelledby="consent-banner-title"
           aria-describedby="consent-banner-description"
-          (keydown.escape)="onDismiss()"
           animate.enter="terraco-toolbar-enter"
           animate.leave="terraco-toolbar-leave"
           class="pointer-events-auto relative mx-auto w-full max-w-2xl rounded-2xl border border-border-strong/40 bg-canvas p-4 text-ink shadow-floating motion-reduce:animate-none sm:max-w-5xl sm:px-5 sm:py-2.5"
@@ -65,11 +69,13 @@ import { resolveFallbackLandmark, restoreDialogFocus } from '../shared/dialog.ut
 
             <button
               type="button"
+              appM3Button
+              variant="icon"
               (click)="onDismiss()"
               [attr.aria-label]="
                 isReopened() ? 'Fechar preferências de cookies' : 'Fechar aviso de cookies'
               "
-              class="terraco-m3-icon-btn -mr-2 -my-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center border border-transparent text-ink-muted transition-colors duration-150 motion-reduce:transition-none hover:border-border-subtle hover:bg-surface hover:text-ink"
+              class="-mr-2 -my-2 inline-flex h-11 w-11 shrink-0 items-center justify-center border border-transparent text-ink-muted transition-colors duration-150 motion-reduce:transition-none hover:border-border-subtle hover:bg-surface hover:text-ink"
             >
               <svg
                 aria-hidden="true"
@@ -117,9 +123,11 @@ import { resolveFallbackLandmark, restoreDialogFocus } from '../shared/dialog.ut
             <div class="flex shrink-0 items-center gap-2.5">
               <button
                 type="button"
+                appM3Button
+                variant="outline"
                 (click)="onDecline()"
                 [attr.aria-pressed]="isReopened() ? (isDeclined() ? 'true' : 'false') : null"
-                class="terraco-m3-tonal-btn inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 border border-control-border bg-surface px-5 py-2 text-ui-meta font-medium leading-ui text-ink hover:border-control-border-hover hover:bg-elevated sm:flex-none"
+                class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 px-5 py-2 text-ui-meta leading-ui sm:flex-none"
                 [class.border-ink/45]="isDeclined()"
               >
                 @if (isDeclined()) {
@@ -141,9 +149,11 @@ import { resolveFallbackLandmark, restoreDialogFocus } from '../shared/dialog.ut
 
               <button
                 type="button"
+                appM3Button
+                variant="neutral"
                 (click)="onAccept()"
                 [attr.aria-pressed]="isReopened() ? (isAccepted() ? 'true' : 'false') : null"
-                class="terraco-btn inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 border border-brand bg-success-bg px-5 py-2 text-ui-meta font-medium leading-ui text-success-fg hover:border-brand-hover hover:bg-brand/15 sm:flex-none"
+                class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 px-5 py-2 text-ui-meta leading-ui sm:flex-none"
               >
                 @if (isAccepted()) {
                   <svg
@@ -253,7 +263,7 @@ export class ConsentBannerComponent {
   }
 
   protected onDocumentEscape(event?: Event): void {
-    if (event?.defaultPrevented || this.document.querySelector('dialog[open]')) {
+    if (event?.defaultPrevented || hasOpenModalDialog(this.document)) {
       return;
     }
     if (this.consentService.bannerOpen()) {

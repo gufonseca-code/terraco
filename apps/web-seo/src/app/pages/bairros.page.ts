@@ -201,7 +201,6 @@ function buildBairroCardAccessibility(
               <div class="max-w-2xl space-y-3">
                 <h1
                   id="bairros-heading"
-                  appViewTransition="page-heading"
                   class="font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-display tracking-display-xl text-ink"
                 >
                   Bairros em Belo Horizonte
@@ -254,11 +253,13 @@ function buildBairroCardAccessibility(
               </p>
             </div>
 
-            <div class="mt-6 divide-y divide-border-subtle border-y border-border-subtle sm:mt-8">
+            <div
+              class="terraco-no-scrollbar -mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto border-y border-border-subtle px-4 py-6 sm:-mx-6 sm:mt-8 sm:scroll-px-6 sm:px-6 sm:py-8 md:mx-0 md:block md:divide-y md:divide-border-subtle md:overflow-visible md:px-0 md:py-0"
+            >
               @boundary {
                 @for (row of filteredRows(); track row.bairro.slug; let idx = $index) {
                   <article
-                    class="grid gap-6 py-8 sm:py-10 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-12"
+                    class="flex w-[82vw] max-w-[332px] shrink-0 snap-start flex-col gap-5 md:grid md:w-auto md:max-w-none md:gap-6 md:py-10 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-12"
                   >
                     <div class="lg:col-span-5">
                       @if (row.media; as media) {
@@ -402,6 +403,7 @@ function buildBairroCardAccessibility(
                 }
               } @error {
                 <app-error-state
+                  class="w-full"
                   title="Não foi possível carregar os bairros"
                   description="Houve uma falha temporária ao exibir esta seção. Tente novamente ou continue explorando os lançamentos em BH."
                   [secondaryLinks]="errorLinks"

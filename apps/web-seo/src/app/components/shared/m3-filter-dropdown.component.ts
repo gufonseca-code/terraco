@@ -17,25 +17,28 @@ import {
   viewChild,
 } from '@angular/core';
 
-export interface CatalogDropdownOption {
+export interface M3FilterDropdownOption {
   readonly value: string;
   readonly label: string;
+  readonly caption?: string;
+  readonly pinned?: boolean;
 }
 
-export type CatalogDropdownTriggerVariant = 'filter' | 'sort';
+export type M3FilterDropdownTriggerVariant = 'filter' | 'sort';
 
 const DROPDOWN_VIEWPORT_MARGIN_PX = 16;
 const DROPDOWN_DESKTOP_BREAKPOINT_PX = 640;
 const DEFAULT_DROPDOWN_MIN_WIDTH_PX = 220;
 
 @Component({
-  selector: 'app-catalog-dropdown',
+  selector: 'app-m3-filter-dropdown',
   imports: [Listbox, Option],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'relative block',
     '(focusout)': 'onFocusOut($event)',
     '(window:resize)': 'onWindowResize()',
+    '(document:keydown.escape)': 'onDocumentEscape()',
   },
   template: `
     <button
@@ -86,11 +89,18 @@ const DEFAULT_DROPDOWN_MIN_WIDTH_PX = 220;
             ngOption
             [value]="option.value"
             [label]="option.label"
-            [class]="optionClass(isOptionSelected(option.value))"
+            [class]="optionClass(isOptionSelected(option.value), option.pinned)"
           >
-            <span>{{ option.label }}</span>
+            <span class="flex flex-col">
+              <span>{{ option.label }}</span>
+              @if (option.caption) {
+                <span class="text-ui-xs font-normal leading-ui text-ink/70">
+                  {{ option.caption }}
+                </span>
+              }
+            </span>
             @if (isOptionSelected(option.value)) {
-              <span aria-hidden="true" class="font-semibold text-highlight">✓</span>
+              <span aria-hidden="true" class="shrink-0 font-semibold text-highlight">✓</span>
             }
           </li>
         }
@@ -98,7 +108,7 @@ const DEFAULT_DROPDOWN_MIN_WIDTH_PX = 220;
     }
   `,
 })
-export class CatalogDropdownComponent {
+export class M3FilterDropdownComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly injector = inject(Injector);
   private readonly hostRef = inject(ElementRef<HTMLElement>);
@@ -106,11 +116,11 @@ export class CatalogDropdownComponent {
   readonly listboxId = input.required<string>();
   readonly listboxAriaLabel = input.required<string>();
   readonly triggerLabel = input.required<string>();
-  readonly options = input.required<readonly CatalogDropdownOption[]>();
+  readonly options = input.required<readonly M3FilterDropdownOption[]>();
   readonly selectedValue = input<string | null>(null);
   readonly active = input<boolean>(false);
   readonly open = input<boolean>(false);
-  readonly triggerVariant = input<CatalogDropdownTriggerVariant>('filter');
+  readonly triggerVariant = input<M3FilterDropdownTriggerVariant>('filter');
   readonly panelClass = input<string>('min-w-[220px]');
 
   readonly openChange = output<boolean>();
@@ -137,10 +147,10 @@ export class CatalogDropdownComponent {
 
   protected readonly triggerClass = computed(() => {
     if (this.triggerVariant() === 'sort') {
-      return 'terraco-btn terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill border border-control-border bg-elevated px-4 py-1.5 text-ui-meta font-medium leading-label text-ink hover:border-control-border-hover hover:bg-surface/60 cursor-pointer sm:min-h-[38px]';
+      return 'terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill border border-control-border bg-elevated px-4 py-1.5 text-ui-meta font-medium leading-label text-ink hover:border-control-border-hover hover:bg-surface/60 cursor-pointer sm:min-h-[38px]';
     }
     const base =
-      'terraco-btn terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 text-ui-meta font-medium leading-label cursor-pointer sm:min-h-[42px]';
+      'terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 text-ui-meta font-medium leading-label cursor-pointer sm:min-h-[42px]';
     return this.active()
       ? `${base} border border-brand bg-brand text-ink-inverse`
       : `${base} border border-control-border bg-elevated text-ink hover:border-control-border-hover hover:bg-surface/60`;
@@ -185,12 +195,15 @@ export class CatalogDropdownComponent {
     return this.selectedValue() === value;
   }
 
-  protected optionClass(selected: boolean): string {
+  protected optionClass(selected: boolean, pinned = false): string {
     const base =
       'terraco-dropdown-option flex min-h-[44px] w-full items-center justify-between gap-3 rounded-m3-md px-3 py-2 text-left text-ui-meta text-ink transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
+    const divider = pinned
+      ? ' relative mb-2 after:pointer-events-none after:absolute after:inset-x-2 after:-bottom-1 after:h-px after:bg-ink/10'
+      : '';
     return selected
-      ? `${base} bg-surface font-medium`
-      : `${base} font-normal hover:bg-surface data-[active=true]:bg-surface`;
+      ? `${base} bg-surface font-medium${divider}`
+      : `${base} font-normal hover:bg-surface data-[active=true]:bg-surface${divider}`;
   }
 
   protected onTriggerClick(event: Event): void {
@@ -203,14 +216,28 @@ export class CatalogDropdownComponent {
       return;
     }
     event.preventDefault();
+    if (this.open()) {
+      this.focusListbox();
+      return;
+    }
     this.openChange.emit(true);
   }
 
   protected onListboxValueChange(values: readonly string[]): void {
     const next = values[0];
     if (next !== undefined) {
+      this.openChange.emit(false);
       this.valueSelected.emit(next);
+      this.focusTrigger();
     }
+  }
+
+  protected onDocumentEscape(): void {
+    if (!this.open()) {
+      return;
+    }
+    this.openChange.emit(false);
+    this.focusTrigger();
   }
 
   protected onFocusOut(event: FocusEvent): void {

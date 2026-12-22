@@ -44,8 +44,6 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block h-full @container',
-    '(pointerdown)': 'activateTransition()',
-    '(keydown.enter)': 'activateTransition()',
   },
   template: `
     @let item = launch();
@@ -61,6 +59,8 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
       >
         <a
           [routerLink]="['/lancamentos', item.slug]"
+          (pointerdown)="activateTransition($event)"
+          (keydown.enter)="activateTransition($event)"
           class="terraco-focus-inset relative z-[1] block h-full w-full overflow-hidden rounded-card"
           [attr.aria-label]="'Conhecer ' + item.nome"
         >
@@ -77,6 +77,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
             [priority]="priority()"
             appViewTransition="launch-image"
             [vtSlug]="item.slug"
+            [vtEnabled]="viewTransitionEnabled()"
             class="h-full w-full rounded-card object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
           />
         </a>
@@ -112,10 +113,13 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
             <h3
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
-              class="font-display text-[1.25rem] font-medium not-italic leading-title tracking[-0.015em] text-ink"
+              [vtEnabled]="viewTransitionEnabled()"
+              class="font-display text-[1.25rem] font-medium not-italic leading-title tracking-title text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
+                (pointerdown)="activateTransition($event)"
+                (keydown.enter)="activateTransition($event)"
                 class="transition-colors duration-150 hover:text-brand"
               >
                 {{ item.nome }}
@@ -125,10 +129,13 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
             <h4
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
-              class="font-display text-[1.25rem] font-medium not-italic leading-title tracking[-0.015em] text-ink"
+              [vtEnabled]="viewTransitionEnabled()"
+              class="font-display text-[1.25rem] font-medium not-italic leading-title tracking-title text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
+                (pointerdown)="activateTransition($event)"
+                (keydown.enter)="activateTransition($event)"
                 class="transition-colors duration-150 hover:text-brand"
               >
                 {{ item.nome }}
@@ -138,10 +145,13 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
             <h2
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
-              class="font-display text-[1.25rem] font-medium not-italic leading-title tracking[-0.015em] text-ink"
+              [vtEnabled]="viewTransitionEnabled()"
+              class="font-display text-[1.25rem] font-medium not-italic leading-title tracking-title text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
+                (pointerdown)="activateTransition($event)"
+                (keydown.enter)="activateTransition($event)"
                 class="transition-colors duration-150 hover:text-brand"
               >
                 {{ item.nome }}
@@ -193,6 +203,8 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
         <div class="mt-auto pt-1">
           <a
             [routerLink]="['/lancamentos', item.slug]"
+            (pointerdown)="activateTransition($event)"
+            (keydown.enter)="activateTransition($event)"
             [attr.aria-label]="'Conhecer lançamento ' + item.nome"
             class="terraco-link-editorial inline-flex min-h-[40px] w-fit items-center gap-1.5 text-ui-meta font-medium leading-label text-brand hover:text-brand-hover focus-visible:text-brand-hover"
           >
@@ -223,10 +235,18 @@ export class LaunchCardComponent {
   readonly headingLevel = input<'h2' | 'h3' | 'h4'>('h2');
   readonly priority = input<boolean>(false);
   readonly cardId = input<string | null>(null);
+  readonly viewTransitionEnabled = input<boolean>(true);
 
   readonly thirdSpec = computed(() => resolveLaunchThirdSpec(this.launch()));
 
-  activateTransition(): void {
+  activateTransition(event?: Event): void {
+    if (!this.viewTransitionEnabled()) {
+      return;
+    }
+    const target = event?.target;
+    if (target instanceof Element && target.closest('app-favorite-button')) {
+      return;
+    }
     this.viewTransitionState.activate(this.launch().slug);
   }
 }

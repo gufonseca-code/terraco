@@ -17,7 +17,6 @@ import {
 import type { LaunchMediaItem } from '../../core';
 import {
   closeModalDialog,
-  createDialogBackdropDismissHandlers,
   openModalDialog,
   resolveFallbackLandmark,
   restoreDialogFocus,
@@ -49,11 +48,9 @@ const DOUBLE_TAP_MAX_DIST_PX = 32;
       [attr.aria-label]="dialogAriaLabel()"
       (close)="onDialogClose()"
       (click)="onDialogClick($event)"
-      (pointerdown)="onDialogPointerDown($event)"
-      (pointerup)="onDialogPointerUp($event)"
       class="terraco-lightbox-dialog m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0 text-ink-inverse open:flex open:flex-col open:items-center open:justify-between open:px-2 open:py-3 sm:open:p-6"
     >
-      @if (isOpen() && currentImage(); as media) {
+      @if (currentImage(); as media) {
         <div class="flex w-full max-w-5xl shrink-0 items-center justify-between gap-4 px-1 sm:px-0">
           <p class="text-sm font-normal text-ink-inverse/85 tabular-nums" aria-live="polite">
             {{ currentIndex() + 1 }} / {{ totalImages() }}
@@ -123,7 +120,6 @@ const DOUBLE_TAP_MAX_DIST_PX = 32;
           }
 
           <figure
-            #figureRef
             class="flex max-h-full max-w-full flex-col items-center justify-center px-0 sm:px-16"
           >
             @if (hasImageError()) {
@@ -531,7 +527,6 @@ export class ImageLightboxComponent {
   private readonly zoomResetButtonRef = viewChild<ElementRef<HTMLButtonElement>>('zoomResetButton');
   private readonly panControlsRef = viewChild<ElementRef<HTMLDivElement>>('panControlsRef');
   private readonly stageRef = viewChild<ElementRef<HTMLDivElement>>('stageRef');
-  private readonly figureRef = viewChild<ElementRef<HTMLElement>>('figureRef');
   private readonly imageRef = viewChild<ElementRef<HTMLImageElement>>('imageRef');
 
   readonly totalImages = computed(() => this.images().length);
@@ -607,10 +602,6 @@ export class ImageLightboxComponent {
     return `Zoom em ${this.zoomPercent()}%. Use as setas ou os botões de movimento para mover a imagem ampliada. Pressione Home ou 0 para redefinir o zoom.${slideHint}`;
   });
 
-  private readonly backdropDismiss = createDialogBackdropDismissHandlers(
-    () => this.dialogRef()?.nativeElement,
-    () => this.close(),
-  );
   private closeEmitted = false;
   private suppressNextBackdropClick = false;
   private returnFocusElement: HTMLElement | null = null;
@@ -677,7 +668,7 @@ export class ImageLightboxComponent {
   }
 
   onKeydown(event: KeyboardEvent): void {
-    if (!this.isOpen() || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!this.isOpen() || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 
     if (event.key === 'PageUp') {
       event.preventDefault();
@@ -754,14 +745,6 @@ export class ImageLightboxComponent {
     this.retryNonce.update((nonce) => nonce + 1);
   }
 
-  onDialogPointerDown(event: PointerEvent): void {
-    this.backdropDismiss.onPointerDown(event);
-  }
-
-  onDialogPointerUp(event: PointerEvent): void {
-    this.backdropDismiss.onPointerUp(event);
-  }
-
   onDialogClose(): void {
     this.emitClosedOnce();
   }
@@ -771,14 +754,18 @@ export class ImageLightboxComponent {
       this.suppressNextBackdropClick = false;
       return;
     }
+    const dialog = this.dialogRef()?.nativeElement;
     const target = event.target;
-    if (
-      target === this.dialogRef()?.nativeElement ||
-      target === this.stageRef()?.nativeElement ||
-      target === this.figureRef()?.nativeElement
-    ) {
-      this.close();
+    if (!dialog || !(target instanceof Element)) {
+      return;
     }
+    const nonDismissible = target.closest(
+      'button, img, p, [role="toolbar"], [role="group"], [role="alert"]',
+    );
+    if (nonDismissible && dialog.contains(nonDismissible)) {
+      return;
+    }
+    this.close();
   }
 
   onStagePointerDown(event: PointerEvent): void {

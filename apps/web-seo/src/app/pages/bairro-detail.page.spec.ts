@@ -119,4 +119,60 @@ describe('BairroDetailPageComponent catalog CTA routing', () => {
     );
     expect(nearbyCta).toBeUndefined();
   });
+
+  it('renders matchingLaunches inside a mobile horizontal snap rail with ~82vw launch cards below md', async () => {
+    const fixture = setup('estoril', BAIRROS_BH, LANCAMENTOS);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const cards = Array.from(host.querySelectorAll('#bairro-lancamentos app-launch-card'));
+    expect(cards.length).toBeGreaterThan(0);
+
+    const rail = cards[0]?.parentElement;
+    expect(rail).not.toBeNull();
+    expect(rail!.className).toContain('terraco-no-scrollbar');
+    expect(rail!.className).toContain('overflow-x-auto');
+    expect(rail!.className).toContain('snap-x');
+    expect(rail!.className).toContain('snap-mandatory');
+    expect(rail!.className).toContain('md:grid');
+    expect(rail!.className).toContain('md:grid-cols-2');
+    expect(rail!.className).toContain('lg:grid-cols-3');
+
+    for (const card of cards) {
+      expect(card.className).toContain('w-[82vw]');
+      expect(card.className).toContain('max-w-[332px]');
+      expect(card.className).toContain('shrink-0');
+      expect(card.className).toContain('snap-start');
+      expect(card.className).toContain('md:w-auto');
+      expect(card.className).toContain('md:max-w-none');
+    }
+  });
+
+  it('renders nearbyLaunches inside a mobile horizontal snap rail with ~82vw launch cards below md', async () => {
+    const fixture = setup('buritis', BAIRROS_BH, LANCAMENTOS);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const cards = Array.from(host.querySelectorAll('#bairro-lancamentos app-launch-card'));
+    expect(cards.length).toBeGreaterThan(0);
+
+    const rail = cards[0]?.parentElement;
+    expect(rail).not.toBeNull();
+    expect(rail!.className).toContain('terraco-no-scrollbar');
+    expect(rail!.className).toContain('overflow-x-auto');
+    expect(rail!.className).toContain('snap-x');
+    expect(rail!.className).toContain('snap-mandatory');
+    expect(rail!.className).toContain('md:grid');
+    expect(rail!.className).toContain('md:grid-cols-2');
+    expect(rail!.className).toContain('lg:grid-cols-3');
+
+    for (const card of cards) {
+      expect(card.className).toContain('w-[82vw]');
+      expect(card.className).toContain('max-w-[332px]');
+      expect(card.className).toContain('shrink-0');
+      expect(card.className).toContain('snap-start');
+      expect(card.className).toContain('md:w-auto');
+      expect(card.className).toContain('md:max-w-none');
+    }
+  });
 });

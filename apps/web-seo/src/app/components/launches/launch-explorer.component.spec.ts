@@ -1000,4 +1000,263 @@ describe('LaunchExplorerComponent', () => {
       }
     }
   });
+
+  it('handles keyboard focus entry, Escape restoration, focusout dismissal, trigger classes, and 390px alignment across all five menus', async () => {
+    await fixture.whenStable();
+
+    const listboxIds = [
+      'bairro-filter-listbox',
+      'tipologia-filter-listbox',
+      'faixa-filter-listbox',
+      'objetivo-filter-listbox',
+      'ordem-sort-listbox',
+    ] as const;
+
+    const triggers = listboxIds.map(
+      (id) =>
+        fixture.nativeElement.querySelector(
+          `button[aria-controls="${id}"]`,
+        ) as HTMLButtonElement | null,
+    );
+
+    for (const trigger of triggers) {
+      expect(trigger).not.toBeNull();
+      expect(trigger?.classList.contains('terraco-dropdown-trigger')).toBe(true);
+      expect(trigger?.classList.contains('terraco-btn')).toBe(false);
+    }
+
+    const originalInnerWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+
+    try {
+      const outsideButton = document.createElement('button');
+      document.body.appendChild(outsideButton);
+
+      try {
+        for (let i = 0; i < listboxIds.length; i++) {
+          const listboxId = listboxIds[i];
+          const trigger = triggers[i]!;
+
+          vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+            left: 190,
+            right: 370,
+            top: 200,
+            bottom: 244,
+            width: 180,
+            height: 44,
+            x: 190,
+            y: 200,
+            toJSON: () => ({}),
+          });
+
+          // 1. Open via ArrowDown -> focus enters listbox, right-0 alignment on 390px viewport
+          trigger.focus();
+          trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+          await fixture.whenStable();
+
+          let listbox = fixture.nativeElement.querySelector(`#${listboxId}`) as HTMLElement | null;
+          expect(listbox).not.toBeNull();
+          expect(listbox?.contains(document.activeElement)).toBe(true);
+          expect(listbox?.className).toContain('max-w-[calc(100vw-2rem)]');
+          expect(listbox?.className).toContain('right-0');
+          expect(listbox?.className).toContain('left-auto');
+
+          // 2. Escape closes menu and returns focus to trigger
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          await fixture.whenStable();
+
+          expect(fixture.nativeElement.querySelector(`#${listboxId}`)).toBeNull();
+          expect(document.activeElement).toBe(trigger);
+
+          // 3. Open via click (same path as Enter/Space) -> focus enters listbox
+          trigger.click();
+          await fixture.whenStable();
+
+          listbox = fixture.nativeElement.querySelector(`#${listboxId}`) as HTMLElement | null;
+          expect(listbox).not.toBeNull();
+          expect(listbox?.contains(document.activeElement)).toBe(true);
+
+          // 4. Tab/Shift+Tab focusout outside wrapper closes menu without stealing focus
+          outsideButton.focus();
+          listbox?.dispatchEvent(
+            new FocusEvent('focusout', { bubbles: true, relatedTarget: outsideButton }),
+          );
+          await fixture.whenStable();
+
+          expect(fixture.nativeElement.querySelector(`#${listboxId}`)).toBeNull();
+          expect(document.activeElement).toBe(outsideButton);
+        }
+      } finally {
+        outsideButton.remove();
+      }
+    } finally {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value: originalInnerWidth,
+      });
+    }
+  });
+
+  it('pins every composite GUIDED_TIPOLOGIA_OPTIONS value with aria-selected, checkmark, and keyboard focus', async () => {
+    await fixture.whenStable();
+
+    const tipologiaTrigger = fixture.nativeElement.querySelector(
+      'button[aria-controls="tipologia-filter-listbox"]',
+    ) as HTMLButtonElement;
+    expect(tipologiaTrigger).not.toBeNull();
+
+    for (const guidedTipologia of GUIDED_TIPOLOGIA_OPTIONS) {
+      component.closeMenus();
+      queryParamMap$.next(convertToParamMap({ tipologia: guidedTipologia }));
+      await fixture.whenStable();
+
+      // Open via ArrowDown and verify focus lands on pinned active option
+      tipologiaTrigger.focus();
+      tipologiaTrigger.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      );
+      await fixture.whenStable();
+
+      const options = Array.from(
+        fixture.nativeElement.querySelectorAll('#tipologia-filter-listbox li[role="option"]'),
+      ) as HTMLElement[];
+
+      expect(options).toHaveLength(7);
+      expect(options[0].getAttribute('aria-selected')).toBe('false');
+      expect(options[0].textContent).not.toContain('✓');
+
+      const pinnedOption = options[1];
+      expect(pinnedOption.textContent).toContain(guidedTipologia);
+      expect(pinnedOption.textContent).toContain('Seleção guiada');
+      expect(pinnedOption.textContent).toContain('✓');
+      expect(pinnedOption.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement).toBe(pinnedOption);
+
+      const selectedOptions = options.filter((el) => el.getAttribute('aria-selected') === 'true');
+      expect(selectedOptions).toEqual([pinnedOption]);
+
+      // Close and reopen via Enter activation (native button triggers click) and verify focus lands on pinned active option
+      component.closeMenus();
+      await fixture.whenStable();
+
+      tipologiaTrigger.focus();
+      tipologiaTrigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      tipologiaTrigger.click();
+      await fixture.whenStable();
+
+      const reopenedPinnedOption = fixture.nativeElement.querySelectorAll(
+        '#tipologia-filter-listbox li[role="option"]',
+      )[1] as HTMLElement;
+      expect(reopenedPinnedOption.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement).toBe(reopenedPinnedOption);
+    }
+  });
+
+  it('pins guide-only Buritis via ?bairro=Buritis and ?q=Buritis with aria-selected, checkmark, and keyboard focus', async () => {
+    bairrosService.bairros.set([...BAIRROS_BH]);
+    await fixture.whenStable();
+
+    const bairroTrigger = fixture.nativeElement.querySelector(
+      'button[aria-controls="bairro-filter-listbox"]',
+    ) as HTMLButtonElement;
+    expect(bairroTrigger).not.toBeNull();
+
+    for (const params of [{ bairro: 'Buritis' }, { q: 'Buritis' }]) {
+      component.closeMenus();
+      queryParamMap$.next(convertToParamMap(params));
+      await fixture.whenStable();
+
+      expect(component.bairroFilter()).toBe('Buritis');
+      expect(component.selectedNeighborhoodOptionValue()).toBe('Buritis');
+
+      // Open via ArrowDown
+      bairroTrigger.focus();
+      bairroTrigger.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      );
+      await fixture.whenStable();
+
+      const options = Array.from(
+        fixture.nativeElement.querySelectorAll('#bairro-filter-listbox li[role="option"]'),
+      ) as HTMLElement[];
+
+      expect(options[0].textContent).toContain('Todos os bairros');
+      expect(options[0].getAttribute('aria-selected')).toBe('false');
+      expect(options[0].textContent).not.toContain('✓');
+
+      const pinnedBuritis = options[1];
+      expect(pinnedBuritis.textContent).toContain('Buritis');
+      expect(pinnedBuritis.textContent).toContain('Sem lançamentos');
+      expect(pinnedBuritis.textContent).toContain('✓');
+      expect(pinnedBuritis.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement).toBe(pinnedBuritis);
+
+      const selectedOptions = options.filter((el) => el.getAttribute('aria-selected') === 'true');
+      expect(selectedOptions).toEqual([pinnedBuritis]);
+
+      // Close and reopen via Enter activation (native button triggers click)
+      component.closeMenus();
+      await fixture.whenStable();
+
+      bairroTrigger.focus();
+      bairroTrigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      bairroTrigger.click();
+      await fixture.whenStable();
+
+      const reopenedBuritis = fixture.nativeElement.querySelectorAll(
+        '#bairro-filter-listbox li[role="option"]',
+      )[1] as HTMLElement;
+      expect(reopenedBuritis.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement).toBe(reopenedBuritis);
+    }
+  });
+
+  it('removes pinned Tipologia and Bairro options when selecting standard options or clearing filters', async () => {
+    bairrosService.bairros.set([...BAIRROS_BH]);
+    queryParamMap$.next(convertToParamMap({ tipologia: 'Studio ou 1 quarto', bairro: 'Buritis' }));
+    await fixture.whenStable();
+
+    expect(component.visibleTipologiaOptions()).toHaveLength(7);
+    expect(component.visibleNeighborhoodOptions().some((opt) => opt.value === 'Buritis')).toBe(
+      true,
+    );
+
+    // Selecting a standard tipologia option removes the pinned row
+    component.selectTipologiaOption('Studio');
+    await fixture.whenStable();
+
+    component.tipologiaMenuOpen.set(true);
+    await fixture.whenStable();
+    const studioOptions = Array.from(
+      fixture.nativeElement.querySelectorAll('#tipologia-filter-listbox li[role="option"]'),
+    ) as HTMLElement[];
+    expect(studioOptions).toHaveLength(6);
+    expect(studioOptions.some((el) => el.textContent?.includes('Studio ou 1 quarto'))).toBe(false);
+
+    // Re-activate pinned tipologia and select 'Todas'
+    queryParamMap$.next(convertToParamMap({ tipologia: 'Studio ou 1 quarto', bairro: 'Buritis' }));
+    await fixture.whenStable();
+    expect(component.visibleTipologiaOptions()).toHaveLength(7);
+
+    component.selectTipologiaOption('Todas');
+    await fixture.whenStable();
+    expect(component.visibleTipologiaOptions()).toHaveLength(6);
+
+    // Re-activate both pinned filters and click Limpar filtros
+    queryParamMap$.next(convertToParamMap({ tipologia: 'Garden ou cobertura', bairro: 'Buritis' }));
+    await fixture.whenStable();
+    expect(component.visibleTipologiaOptions()).toHaveLength(7);
+    expect(component.visibleNeighborhoodOptions().some((opt) => opt.value === 'Buritis')).toBe(
+      true,
+    );
+
+    component.clearFilters();
+    await fixture.whenStable();
+
+    expect(component.visibleTipologiaOptions()).toHaveLength(6);
+    expect(component.visibleNeighborhoodOptions().some((opt) => opt.value === 'Buritis')).toBe(
+      false,
+    );
+    expect(component.selectedNeighborhoodOptionValue()).toBe('Todos');
+  });
 });

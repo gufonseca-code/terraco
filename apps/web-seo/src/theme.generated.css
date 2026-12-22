@@ -7,6 +7,7 @@
   --color-elevated: var(--terraco-elevated);
 
   --color-ink: var(--terraco-ink);
+  --color-ink-hover: var(--terraco-ink-hover);
   --color-ink-secondary: var(--terraco-ink-secondary);
   --color-ink-muted: var(--terraco-ink-muted);
   --color-ink-inverse: var(--terraco-ink-inverse);

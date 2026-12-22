@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AnchorNavigationService, LancamentosService, ScrollRevealDirective } from '../../core';
+import { ViewTransitionStateService } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
@@ -92,7 +93,12 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
 
           @if (leadLaunch(); as lead) {
             <div class="mt-5 sm:mt-8 lg:hidden">
-              <app-launch-card [launch]="lead" headingLevel="h3" [priority]="true" />
+              <app-launch-card
+                [launch]="lead"
+                headingLevel="h3"
+                [priority]="true"
+                [viewTransitionEnabled]="!isDesktopViewport()"
+              />
             </div>
           }
 
@@ -144,7 +150,9 @@ const MAX_HOME_FEATURED_LAUNCHES = 6;
 export class FeaturedLaunchesComponent {
   private readonly anchorNavigation = inject(AnchorNavigationService);
   private readonly lancamentosService = inject(LancamentosService);
+  private readonly viewTransitionState = inject(ViewTransitionStateService);
 
+  readonly isDesktopViewport = this.viewTransitionState.isDesktopViewport;
   readonly isLoading = this.lancamentosService.isLoadingList;
   readonly featuredLaunches = computed(() =>
     this.lancamentosService.lancamentos().slice(0, MAX_HOME_FEATURED_LAUNCHES),

@@ -13,6 +13,13 @@ export interface DialogBackdropDismissHandlers {
 }
 
 /**
+ * Returns true when any native `<dialog open>` element is currently active in the document.
+ */
+export function hasOpenModalDialog(doc: Document | null | undefined): boolean {
+  return Boolean(doc?.querySelector('dialog[open]'));
+}
+
+/**
  * Feature-detects native `<dialog closedby="...">` support so callers only run
  * the pointerdown/pointerup light-dismiss fallback when native support is absent.
  */
