@@ -2,13 +2,13 @@ import { InjectionToken } from '@angular/core';
 
 export const SITE_NAME = 'Terraço';
 
-export const DEFAULT_SITE_URL = 'https://meuterraco.com.br';
+const DEFAULT_SITE_URL = 'https://meuterraco.com.br';
 
 /**
  * Resolves the canonical site URL from server environment variables when available,
  * falling back to the official production domain. Safe for browser bundles.
  */
-export function resolveSiteUrl(fallback: string = DEFAULT_SITE_URL): string {
+function resolveSiteUrl(fallback: string = DEFAULT_SITE_URL): string {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
     ?.env;
   const raw = env?.['NEXT_PUBLIC_SITE_URL'] ?? env?.['SITE_URL'] ?? fallback;
@@ -61,7 +61,7 @@ export interface SiteAnalyticsConfig {
   readonly metaPixelId: string;
 }
 
-export const DEFAULT_ANALYTICS_CONFIG: SiteAnalyticsConfig = {
+const DEFAULT_ANALYTICS_CONFIG: SiteAnalyticsConfig = {
   measurementId: 'G-TM99M0DRMF',
   metaPixelId: '1201844808850647',
 };
@@ -70,7 +70,7 @@ export const DEFAULT_ANALYTICS_CONFIG: SiteAnalyticsConfig = {
  * Resolves analytics IDs from server environment variables when available,
  * falling back to the site's production defaults. Safe for browser bundles.
  */
-export function resolveAnalyticsConfig(
+function resolveAnalyticsConfig(
   base: SiteAnalyticsConfig = DEFAULT_ANALYTICS_CONFIG,
 ): SiteAnalyticsConfig {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
