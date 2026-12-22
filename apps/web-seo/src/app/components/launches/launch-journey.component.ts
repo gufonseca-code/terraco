@@ -74,7 +74,7 @@ export const LAUNCH_JOURNEY_FAQS: readonly LaunchJourneyFaqItem[] = [
         <div class="space-y-6 sm:space-y-8">
           <h2
             id="launch-journey-heading"
-            class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+            class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-subhead tracking-heading text-ink"
           >
             Como funciona
           </h2>
@@ -86,14 +86,16 @@ export const LAUNCH_JOURNEY_FAQS: readonly LaunchJourneyFaqItem[] = [
               >
                 <div class="space-y-2.5">
                   <span
-                    class="inline-block font-sans text-[13px] font-medium tracking-[0.04em] text-brand tabular-nums"
+                    class="inline-block font-sans text-ui-meta font-medium tracking-caption text-brand tabular-nums"
                   >
                     {{ step.number }}
                   </span>
-                  <h3 class="font-display text-[1.125rem] font-medium leading-[1.25] text-ink">
+                  <h3 class="font-display text-[1.125rem] font-medium leading-compact text-ink">
                     {{ step.title }}
                   </h3>
-                  <p class="text-[14px] font-normal leading-[1.6] text-ink-muted sm:text-[15px]">
+                  <p
+                    class="text-ui-label font-normal leading-editorial text-ink-muted sm:text-body-sm"
+                  >
                     {{ step.description }}
                   </p>
                 </div>
@@ -103,7 +105,7 @@ export const LAUNCH_JOURNEY_FAQS: readonly LaunchJourneyFaqItem[] = [
                     [href]="whatsappHref()"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover"
+                    class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 text-ui-label font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover"
                   >
                     <span>Chamar no WhatsApp</span>
                     <svg
@@ -133,7 +135,7 @@ export const LAUNCH_JOURNEY_FAQS: readonly LaunchJourneyFaqItem[] = [
           <div class="max-w-3xl">
             <h2
               id="launch-faq-heading"
-              class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+              class="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium not-italic leading-subhead tracking-heading text-ink"
             >
               Perguntas frequentes
             </h2>

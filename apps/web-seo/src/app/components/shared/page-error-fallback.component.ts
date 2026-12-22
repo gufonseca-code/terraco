@@ -34,17 +34,17 @@ const DEFAULT_PAGE_ERROR_DESTINATIONS: readonly JourneyDestination[] = [
     <div class="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
       <div class="terraco-reveal max-w-md space-y-4">
         <h1
-          class="font-display text-[clamp(2.25rem,4.5vw,3.25rem)] font-medium leading-[1.06] tracking-[-0.03em] text-ink"
+          class="font-display text-[clamp(2.25rem,4.5vw,3.25rem)] font-medium leading-display tracking-display-xl text-ink"
         >
           {{ heading() }}
         </h1>
-        <h2 class="font-sans text-base font-normal leading-[1.55] text-ink-muted">
+        <h2 class="font-sans text-base font-normal leading-body text-ink-muted">
           {{ message() }}
         </h2>
         <div class="pt-4">
           <a
             [routerLink]="primaryActionRoute()"
-            class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] items-center justify-center rounded-pill bg-brand px-6 py-3 text-[15px] font-medium leading-[1.35] text-ink-inverse hover:bg-brand-hover"
+            class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] items-center justify-center rounded-pill bg-brand px-6 py-3 text-body-sm font-medium leading-label text-ink-inverse hover:bg-brand-hover"
           >
             {{ primaryActionLabel() }}
           </a>

@@ -75,7 +75,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
               #undoButton
               type="button"
               (click)="undoClear()"
-              class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
+              class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-ui-meta font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
             >
               Desfazer
             </button>
@@ -84,7 +84,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
               type="button"
               (click)="dismissUndo()"
               aria-label="Fechar aviso de lista limpa"
-              class="terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-3 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+              class="terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-3 text-ui-meta font-medium text-ink-muted hover:bg-surface hover:text-ink"
             >
               Fechar
             </button>
@@ -129,7 +129,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
               #openTrigger
               type="button"
               (click)="open()"
-              class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium text-ink-inverse hover:bg-brand-hover"
+              class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-ui-meta font-medium text-ink-inverse hover:bg-brand-hover"
             >
               {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
             </button>
@@ -138,7 +138,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
               type="button"
               (click)="clearAll()"
               aria-label="Limpar lançamentos salvos"
-              class="terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-3 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+              class="terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-3 text-ui-meta font-medium text-ink-muted hover:bg-surface hover:text-ink"
             >
               Limpar
             </button>
@@ -163,7 +163,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
           <div class="min-w-0">
             <h2
               id="favorites-dialog-title"
-              class="font-display text-xl leading-[1.2] font-medium tracking-[-0.02em] text-ink sm:text-2xl"
+              class="font-display text-xl leading-title font-medium tracking-heading text-ink sm:text-2xl"
             >
               @if (savedCount() >= 2) {
                 Comparar lançamentos
@@ -211,7 +211,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
         @if (!isHydrating() && unresolvedSlugs().length > 0 && savedLaunches().length > 0) {
           <div
             data-testid="unresolved-favorites-notice"
-            class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-surface/60 px-5 py-3 text-[13px] text-ink-muted sm:px-6"
+            class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-surface/60 px-5 py-3 text-ui-meta text-ink-muted sm:px-6"
           >
             <span>
               @if (unresolvedSlugs().length === 1) {
@@ -224,7 +224,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
             <button
               type="button"
               (click)="removeUnresolvedSlugs()"
-              class="terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-pill border border-border-subtle bg-elevated px-3.5 text-[12px] font-medium text-ink hover:bg-canvas"
+              class="terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-pill border border-border-subtle bg-elevated px-3.5 text-ui-caption font-medium text-ink hover:bg-canvas"
             >
               Remover indisponíveis
             </button>
@@ -241,7 +241,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
               @if (hasExtraMobileLaunches()) {
                 <div
                   data-testid="mobile-scroll-cue"
-                  class="flex shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-canvas/85 px-4 py-2 text-[12px] font-medium text-ink-muted"
+                  class="flex shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-canvas/85 px-4 py-2 text-ui-caption font-medium text-ink-muted"
                 >
                   <span class="inline-flex items-center gap-1.5">
                     <span>Deslize para comparar mais</span>
@@ -286,7 +286,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                           <a
                             [routerLink]="['/lancamentos', launch.slug]"
                             (click)="close(false)"
-                            class="group block overflow-hidden rounded-[12px] border border-border-subtle bg-surface"
+                            class="group block overflow-hidden rounded-m3-md border border-border-subtle bg-surface"
                           >
                             <img
                               [src]="launch.imagem"
@@ -303,11 +303,11 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                             <a
                               [routerLink]="['/lancamentos', launch.slug]"
                               (click)="close(false)"
-                              class="font-display block text-[15px] leading-[1.2] font-semibold tracking-[-0.01em] text-ink hover:text-brand"
+                              class="font-display block text-body-sm leading-title font-semibold tracking-snug text-ink hover:text-brand"
                             >
                               {{ launch.nome }}
                             </a>
-                            <p class="mt-0.5 text-[12px] font-normal text-ink-muted">
+                            <p class="mt-0.5 text-ui-caption font-normal text-ink-muted">
                               {{ launch.bairro }}
                             </p>
                           </div>
@@ -318,7 +318,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                               type="button"
                               (click)="removeLaunch(launch.slug)"
                               [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
-                              class="terraco-btn inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-pill border border-border-subtle bg-surface px-3 text-[13px] font-medium text-ink-muted hover:bg-canvas hover:text-ink"
+                              class="terraco-btn inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-pill border border-border-subtle bg-surface px-3 text-ui-meta font-medium text-ink-muted hover:bg-canvas hover:text-ink"
                             >
                               Remover
                             </button>
@@ -331,7 +331,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                       <section data-testid="mobile-spec-group">
                         <div class="border-b border-border-subtle/70 bg-canvas">
                           <h3
-                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                            class="sticky left-0 inline-block px-4 py-1.5 text-ui-xs font-semibold tracking-eyebrow text-ink-muted uppercase"
                           >
                             Dormitórios
                           </h3>
@@ -341,7 +341,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                           [style.gridTemplateColumns]="mobileGridTemplateColumns()"
                         >
                           @for (launch of savedLaunches(); track launch.slug) {
-                            <div class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink">
+                            <div class="px-3.5 py-3 text-ui-meta leading-copy text-ink">
                               {{ formatValue(launch.quartos) }}
                             </div>
                           }
@@ -351,7 +351,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                       <section data-testid="mobile-spec-group">
                         <div class="border-b border-border-subtle/70 bg-canvas">
                           <h3
-                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                            class="sticky left-0 inline-block px-4 py-1.5 text-ui-xs font-semibold tracking-eyebrow text-ink-muted uppercase"
                           >
                             Metragem
                           </h3>
@@ -362,7 +362,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                         >
                           @for (launch of savedLaunches(); track launch.slug) {
                             <div
-                              class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink tabular-nums"
+                              class="px-3.5 py-3 text-ui-meta leading-copy text-ink tabular-nums"
                             >
                               {{ formatValue(launch.metragem) }}
                             </div>
@@ -373,7 +373,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                       <section data-testid="mobile-spec-group">
                         <div class="border-b border-border-subtle/70 bg-canvas">
                           <h3
-                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                            class="sticky left-0 inline-block px-4 py-1.5 text-ui-xs font-semibold tracking-eyebrow text-ink-muted uppercase"
                           >
                             Tipologias
                           </h3>
@@ -383,7 +383,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                           [style.gridTemplateColumns]="mobileGridTemplateColumns()"
                         >
                           @for (launch of savedLaunches(); track launch.slug) {
-                            <div class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink">
+                            <div class="px-3.5 py-3 text-ui-meta leading-copy text-ink">
                               {{ formatValue(launch.tipologias) }}
                             </div>
                           }
@@ -393,7 +393,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                       <section data-testid="mobile-spec-group">
                         <div class="border-b border-border-subtle/70 bg-canvas">
                           <h3
-                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                            class="sticky left-0 inline-block px-4 py-1.5 text-ui-xs font-semibold tracking-eyebrow text-ink-muted uppercase"
                           >
                             Vagas
                           </h3>
@@ -404,7 +404,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                         >
                           @for (launch of savedLaunches(); track launch.slug) {
                             <div
-                              class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink tabular-nums"
+                              class="px-3.5 py-3 text-ui-meta leading-copy text-ink tabular-nums"
                             >
                               {{ formatValue(launch.vagas) }}
                             </div>
@@ -415,7 +415,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                       <section data-testid="mobile-spec-group">
                         <div class="border-b border-border-subtle/70 bg-canvas">
                           <h3
-                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                            class="sticky left-0 inline-block px-4 py-1.5 text-ui-xs font-semibold tracking-eyebrow text-ink-muted uppercase"
                           >
                             Entrega
                           </h3>
@@ -426,7 +426,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                         >
                           @for (launch of savedLaunches(); track launch.slug) {
                             <div
-                              class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink tabular-nums"
+                              class="px-3.5 py-3 text-ui-meta leading-copy text-ink tabular-nums"
                             >
                               {{ formatValue(launch.entrega) }}
                             </div>
@@ -437,7 +437,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                       <section data-testid="mobile-spec-group">
                         <div class="border-b border-border-subtle/70 bg-canvas">
                           <h3
-                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                            class="sticky left-0 inline-block px-4 py-1.5 text-ui-xs font-semibold tracking-eyebrow text-ink-muted uppercase"
                           >
                             A partir de
                           </h3>
@@ -448,7 +448,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                         >
                           @for (launch of savedLaunches(); track launch.slug) {
                             <div
-                              class="px-3.5 py-3 text-[14px] leading-[1.4] font-semibold text-ink tabular-nums"
+                              class="px-3.5 py-3 text-ui-label leading-meta font-semibold text-ink tabular-nums"
                             >
                               {{ formatPrice(launch.precoAPartirDe) }}
                             </div>
@@ -459,7 +459,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                       <section data-testid="mobile-spec-group">
                         <div class="border-b border-border-subtle/70 bg-canvas">
                           <h3
-                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                            class="sticky left-0 inline-block px-4 py-1.5 text-ui-xs font-semibold tracking-eyebrow text-ink-muted uppercase"
                           >
                             Entrada mínima
                           </h3>
@@ -470,7 +470,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                         >
                           @for (launch of savedLaunches(); track launch.slug) {
                             <div
-                              class="px-3.5 py-3 text-[13px] leading-[1.45] tabular-nums"
+                              class="px-3.5 py-3 text-ui-meta leading-copy tabular-nums"
                               [class.text-ink]="launch.entradaMinima && launch.entradaMinima > 0"
                               [class.text-ink-muted]="
                                 !launch.entradaMinima || launch.entradaMinima <= 0
@@ -486,7 +486,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                         <section data-testid="mobile-spec-group">
                           <div class="border-b border-border-subtle/70 bg-canvas">
                             <h3
-                              class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                              class="sticky left-0 inline-block px-4 py-1.5 text-ui-xs font-semibold tracking-eyebrow text-ink-muted uppercase"
                             >
                               Preço/m²
                             </h3>
@@ -497,7 +497,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                           >
                             @for (launch of savedLaunches(); track launch.slug) {
                               <div
-                                class="px-3.5 py-3 text-[13px] leading-[1.45] tabular-nums"
+                                class="px-3.5 py-3 text-ui-meta leading-copy tabular-nums"
                                 [class.text-ink]="!!launch.precoMetroQuadrado?.trim()"
                                 [class.text-ink-muted]="!launch.precoMetroQuadrado?.trim()"
                               >
@@ -511,7 +511,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                       <section data-testid="mobile-spec-group">
                         <div class="border-b border-border-subtle/70 bg-canvas">
                           <h3
-                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                            class="sticky left-0 inline-block px-4 py-1.5 text-ui-xs font-semibold tracking-eyebrow text-ink-muted uppercase"
                           >
                             Construtora
                           </h3>
@@ -521,7 +521,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                           [style.gridTemplateColumns]="mobileGridTemplateColumns()"
                         >
                           @for (launch of savedLaunches(); track launch.slug) {
-                            <div class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink">
+                            <div class="px-3.5 py-3 text-ui-meta leading-copy text-ink">
                               {{ formatValue(launch.construtora) }}
                             </div>
                           }
@@ -532,7 +532,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                         <section data-testid="mobile-spec-group">
                           <div class="border-b border-border-subtle/70 bg-canvas">
                             <h3
-                              class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                              class="sticky left-0 inline-block px-4 py-1.5 text-ui-xs font-semibold tracking-eyebrow text-ink-muted uppercase"
                             >
                               Condições especiais
                             </h3>
@@ -542,7 +542,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                             [style.gridTemplateColumns]="mobileGridTemplateColumns()"
                           >
                             @for (launch of savedLaunches(); track launch.slug) {
-                              <div class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink">
+                              <div class="px-3.5 py-3 text-ui-meta leading-copy text-ink">
                                 @if (launch.condicoesEspeciais?.length) {
                                   <ul class="space-y-1.5">
                                     @for (
@@ -570,7 +570,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                       <section data-testid="mobile-spec-group">
                         <div class="border-b border-border-subtle/70 bg-canvas">
                           <h3
-                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                            class="sticky left-0 inline-block px-4 py-1.5 text-ui-xs font-semibold tracking-eyebrow text-ink-muted uppercase"
                           >
                             Principais diferenciais
                           </h3>
@@ -580,7 +580,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                           [style.gridTemplateColumns]="mobileGridTemplateColumns()"
                         >
                           @for (launch of savedLaunches(); track launch.slug) {
-                            <div class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink">
+                            <div class="px-3.5 py-3 text-ui-meta leading-copy text-ink">
                               @if (launch.diferenciais.length > 0) {
                                 <ul class="space-y-1.5">
                                   @for (item of launch.diferenciais.slice(0, 3); track $index) {
@@ -618,7 +618,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                   <tr class="border-b border-border-subtle">
                     <th
                       scope="col"
-                      class="sticky left-0 z-10 w-36 border-r border-border-subtle bg-elevated px-4 py-4 align-bottom text-[13px] font-medium text-ink-muted shadow-[inset_-1px_0_0_var(--color-border-subtle),4px_0_10px_-6px_rgba(30,29,27,0.14)] sm:w-44 sm:px-6"
+                      class="sticky left-0 z-10 w-36 border-r border-border-subtle bg-elevated px-4 py-4 align-bottom text-ui-meta font-medium text-ink-muted shadow-[inset_-1px_0_0_var(--color-border-subtle),4px_0_10px_-6px_rgba(30,29,27,0.14)] sm:w-44 sm:px-6"
                     >
                       Comparativo
                     </th>
@@ -646,11 +646,11 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                               <a
                                 [routerLink]="['/lancamentos', launch.slug]"
                                 (click)="close(false)"
-                                class="font-display block text-base leading-[1.25] font-medium tracking-[-0.01em] text-ink hover:text-brand"
+                                class="font-display block text-base leading-compact font-medium tracking-snug text-ink hover:text-brand"
                               >
                                 {{ launch.nome }}
                               </a>
-                              <p class="mt-0.5 text-[13px] font-normal text-ink-muted">
+                              <p class="mt-0.5 text-ui-meta font-normal text-ink-muted">
                                 {{ launch.bairro }}
                               </p>
                             </div>
@@ -660,7 +660,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                               type="button"
                               (click)="removeLaunch(launch.slug)"
                               [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
-                              class="terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-pill px-3 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+                              class="terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-pill px-3 text-ui-meta font-medium text-ink-muted hover:bg-surface hover:text-ink"
                             >
                               Remover
                             </button>
@@ -671,7 +671,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                   </tr>
                 </thead>
 
-                <tbody class="divide-y divide-border-subtle text-[13px] leading-[1.5] text-ink">
+                <tbody class="divide-y divide-border-subtle text-ui-meta leading-prose text-ink">
                   <tr>
                     <th
                       scope="row"
@@ -894,7 +894,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
               <button
                 type="button"
                 (click)="clearAll()"
-                class="terraco-btn inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-pill border border-border-strong bg-surface px-5 text-[13px] font-medium text-ink hover:bg-canvas"
+                class="terraco-btn inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-pill border border-border-strong bg-surface px-5 text-ui-meta font-medium text-ink hover:bg-canvas"
               >
                 Limpar salvos
               </button>
@@ -906,7 +906,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
           <footer
             class="flex flex-col items-stretch justify-between gap-3 border-t border-border-subtle bg-canvas px-5 py-4 sm:flex-row sm:items-center sm:px-6"
           >
-            <p class="text-[13px] font-normal text-ink-muted">
+            <p class="text-ui-meta font-normal text-ink-muted">
               Sem compromisso. Enviamos plantas, tabela e condições direto no seu WhatsApp.
             </p>
 
@@ -914,7 +914,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
               [href]="whatsappComparatorHref()"
               target="_blank"
               rel="noopener noreferrer"
-              class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-pill bg-brand px-5 text-[13px] font-medium text-ink-inverse hover:bg-brand-hover"
+              class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-pill bg-brand px-5 text-ui-meta font-medium text-ink-inverse hover:bg-brand-hover"
             >
               <svg
                 aria-hidden="true"

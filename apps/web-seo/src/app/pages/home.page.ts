@@ -67,11 +67,11 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
                 <div class="max-w-2xl space-y-2 sm:space-y-3" style="min-height: 150px;">
                   <h2
                     id="guided-discovery-placeholder-heading"
-                    class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink"
+                    class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking[-0.025em] text-ink"
                   >
                     Qual momento combina com você?
                   </h2>
-                  <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-[16px]">
+                  <p class="text-body-sm font-normal leading-body text-ink-muted sm:text-body-md">
                     Combine objetivo, tipologia e região sem cadastro.
                   </p>
                 </div>
@@ -117,7 +117,7 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
                   <div class="lg:col-span-5">
                     <h2
                       id="trust-concierge-placeholder-heading"
-                      class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink-inverse"
+                      class="max-w-md font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking[-0.025em] text-ink-inverse"
                     >
                       Atendimento claro em BH, no seu ritmo
                     </h2>
@@ -158,11 +158,11 @@ const HOME_NEXT_DESTINATIONS: readonly JourneyDestination[] = [
               <div class="max-w-md space-y-3">
                 <h2
                   id="next-journey-placeholder-heading"
-                  class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking[-0.025em] text-ink"
+                  class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking[-0.025em] text-ink"
                 >
                   Por onde seguir agora
                 </h2>
-                <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-[16px]">
+                <p class="text-body-sm font-normal leading-body text-ink-muted sm:text-body-md">
                   Escolha um dos caminhos abaixo para continuar sua pesquisa em Belo Horizonte.
                 </p>
               </div>

@@ -95,7 +95,7 @@ describe('LaunchFloorPlansComponent', () => {
 
     const notice = notices[0] as HTMLElement;
     expect(notice.getAttribute('role')).toBeNull();
-    expect(notice.className).not.toContain('bg-[#FEF7EC]');
+    expect(notice.className).not.toContain('bg-warning-surface');
     expect(fixture.nativeElement.querySelectorAll('[role="status"]').length).toBe(0);
     expect(notice.textContent).toContain('Tabela nº 03/2026');
     expect(notice.textContent).toContain('30/11/2026');
@@ -165,7 +165,7 @@ describe('LaunchFloorPlansComponent', () => {
     expect(cardPrices.length).toBeGreaterThan(0);
     for (const cardPrice of cardPrices) {
       expect(cardPrice.textContent?.trim()).toMatch(/^A partir de\s+R\$/);
-      expect(cardPrice.className).toContain('text-[#1C1B19]');
+      expect(cardPrice.className).toContain('text-ink');
     }
 
     const priceLabel = fixture.nativeElement.querySelector(

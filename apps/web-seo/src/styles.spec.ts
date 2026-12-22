@@ -5,6 +5,7 @@ import postcss, { type AtRule, type Declaration, type Rule } from 'postcss';
 function resolveRepoPaths(): {
   indexHtmlPath: string;
   stylesPath: string;
+  themePath: string;
   tokensPath: string;
   tokensJsonPath: string;
 } {
@@ -16,6 +17,7 @@ function resolveRepoPaths(): {
   return {
     indexHtmlPath: resolve(webSeoRoot, 'src/index.html'),
     stylesPath: resolve(webSeoRoot, 'src/styles.css'),
+    themePath: resolve(webSeoRoot, 'src/theme.generated.css'),
     tokensPath: resolve(repoRoot, 'branding/tokens.css'),
     tokensJsonPath: resolve(repoRoot, 'branding/tokens.json'),
   };
@@ -381,8 +383,18 @@ describe('semantic focus and non-text contrast token system', () => {
     );
     expect(stylesRootDecls.get('--color-control-track')).toBe('var(--terraco-control-track)');
 
+    const { themePath } = resolveRepoPaths();
+    const themeRoot = postcss.parse(readFileSync(themePath, 'utf8'));
+    const importsTheme = stylesRoot.some(
+      (node) =>
+        node.type === 'atrule' &&
+        node.name === 'import' &&
+        node.params.includes('./theme.generated.css'),
+    );
+    expect(importsTheme).toBe(true);
+
     const themeInlineDecls = new Map<string, string>();
-    stylesRoot.walkAtRules('theme', (atRule) => {
+    themeRoot.walkAtRules('theme', (atRule) => {
       if (atRule.params.trim() !== 'inline') {
         return;
       }
@@ -391,9 +403,9 @@ describe('semantic focus and non-text contrast token system', () => {
       });
     });
 
-    expect(themeInlineDecls.get('--color-control-border')).toBe('var(--color-control-border)');
+    expect(themeInlineDecls.get('--color-control-border')).toBe('var(--terraco-control-border)');
     expect(themeInlineDecls.get('--color-control-border-hover')).toBe(
-      'var(--color-control-border-hover)',
+      'var(--terraco-control-border-hover)',
     );
   });
 

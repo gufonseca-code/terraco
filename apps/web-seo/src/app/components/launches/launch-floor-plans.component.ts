@@ -100,7 +100,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
           <div class="space-y-1.5">
             <h2
               id="floor-plans-heading"
-              class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
+              class="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium not-italic leading-title tracking[-0.015em] text-ink"
             >
               Plantas e tipologias
             </h2>
@@ -110,7 +110,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
             </p>
           </div>
 
-          <p class="text-[13px] font-normal text-ink-muted tabular-nums">
+          <p class="text-ui-meta font-normal text-ink-muted tabular-nums">
             {{ plans().length }}
             {{ plans().length === 1 ? 'planta disponível' : 'plantas disponíveis' }}
           </p>
@@ -144,14 +144,14 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 [active]="active"
                 (click)="selectCategory(category.name)"
                 [attr.aria-pressed]="active"
-                class="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-4 py-1.5 text-[13px] font-medium sm:min-h-[38px]"
+                class="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-4 py-1.5 text-ui-meta font-medium sm:min-h-[38px]"
               >
                 <span>{{ category.name }}</span>
                 <span
                   [class]="
                     active
-                      ? 'text-[12px] text-ink-inverse/75 tabular-nums'
-                      : 'text-[12px] text-ink-muted tabular-nums'
+                      ? 'text-ui-caption text-ink-inverse/75 tabular-nums'
+                      : 'text-ui-caption text-ink-muted tabular-nums'
                   "
                 >
                   {{ category.count }}
@@ -173,14 +173,14 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 [active]="isSelected"
                 (click)="selectPlan(plan.id)"
                 [attr.aria-pressed]="isSelected"
-                class="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1.5 text-left text-[13px] sm:min-h-[40px]"
+                class="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1.5 text-left text-ui-meta sm:min-h-[40px]"
               >
                 <span class="terraco-wrap-text">{{ plan.titulo }}</span>
                 <span
                   [class]="
                     isSelected
-                      ? 'text-[12px] text-[#FAF8F4]/75 tabular-nums'
-                      : 'text-[12px] text-ink-muted tabular-nums'
+                      ? 'text-ui-caption text-ink-inverse/75 tabular-nums'
+                      : 'text-ui-caption text-ink-muted tabular-nums'
                   "
                 >
                   {{ plan.metragem }}
@@ -197,7 +197,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
             orientation="vertical"
             [multi]="false"
             selectionMode="follow"
-            class="hidden rounded-[20px] bg-canvas p-2 md:grid md:grid-cols-2 md:gap-1.5 lg:col-span-5 lg:block lg:max-h-[560px] lg:space-y-1.5 lg:overflow-y-auto"
+            class="hidden rounded-card bg-canvas p-2 md:grid md:grid-cols-2 md:gap-1.5 lg:col-span-5 lg:block lg:max-h-[560px] lg:space-y-1.5 lg:overflow-y-auto"
             aria-label="Lista de plantas"
           >
             @for (plan of filteredPlans(); track plan.id) {
@@ -208,8 +208,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 [label]="plan.titulo"
                 [class]="
                   isSelected
-                    ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-[#F3EFE6] p-3.5 text-left text-[#1C1B19]'
-                    : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-transparent p-3.5 text-left text-[#1C1B19] hover:bg-[#F3EFE6]/55'
+                    ? 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-surface p-3.5 text-left text-ink'
+                    : 'm3e-plan-item group flex w-full cursor-pointer flex-col justify-between gap-2 border border-transparent bg-transparent p-3.5 text-left text-ink hover:bg-surface/55'
                 "
               >
                 <div class="flex items-start justify-between gap-3">
@@ -217,21 +217,21 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                     <p
                       [class]="
                         isSelected
-                          ? 'terraco-wrap-text text-[14px] font-semibold leading-snug text-[#1C1B19]'
-                          : 'terraco-wrap-text text-[14px] font-medium leading-snug text-[#1C1B19]'
+                          ? 'terraco-wrap-text text-ui-label font-semibold leading-snug text-ink'
+                          : 'terraco-wrap-text text-ui-label font-medium leading-snug text-ink'
                       "
                     >
                       {{ plan.titulo }}
                     </p>
-                    <p class="mt-0.5 text-[13px] font-normal text-ink-muted">
+                    <p class="mt-0.5 text-ui-meta font-normal text-ink-muted">
                       {{ plan.quartos }} · {{ plan.banhos }}
                     </p>
                   </div>
                   <span
                     [class]="
                       isSelected
-                        ? 'shrink-0 text-[13px] font-semibold text-[#1C1B19] tabular-nums'
-                        : 'shrink-0 text-[13px] font-medium text-[#1C1B19] tabular-nums'
+                        ? 'shrink-0 text-ui-meta font-semibold text-ink tabular-nums'
+                        : 'shrink-0 text-ui-meta font-medium text-ink tabular-nums'
                     "
                   >
                     {{ plan.metragem }}
@@ -239,7 +239,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 </div>
 
                 <div
-                  class="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle/70 pt-2 text-[13px]"
+                  class="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle/70 pt-2 text-ui-meta"
                 >
                   @if (plan.precoAPartirDe) {
                     @if (expiredTableInfo()) {
@@ -254,8 +254,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                         data-testid="floor-plan-card-price"
                         [class]="
                           isSelected
-                            ? 'font-semibold text-[#1C1B19] tabular-nums'
-                            : 'font-medium text-[#1C1B19] tabular-nums'
+                            ? 'font-semibold text-ink tabular-nums'
+                            : 'font-medium text-ink tabular-nums'
                         "
                       >
                         A partir de {{ formatPrice(plan.precoAPartirDe) }}
@@ -304,7 +304,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                   variant="tonal"
                   (click)="openActivePlanLightbox()"
                   aria-label="Ampliar planta em tela cheia"
-                  class="absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1.5 text-[13px] text-ink shadow-xs backdrop-blur-xs hover:border-ink/35 hover:bg-elevated sm:min-h-[38px]"
+                  class="absolute right-3 bottom-3 inline-flex min-h-[44px] items-center gap-1.5 border border-border-subtle bg-elevated/95 px-3.5 py-1.5 text-ui-meta text-ink shadow-xs backdrop-blur-xs hover:border-ink/35 hover:bg-elevated sm:min-h-[38px]"
                 >
                   <svg
                     aria-hidden="true"
@@ -329,12 +329,12 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
                   <div>
                     <h3
-                      class="font-display text-lg font-medium not-italic leading-snug tracking-[-0.01em] text-ink"
+                      class="font-display text-lg font-medium not-italic leading-snug tracking-snug text-ink"
                     >
                       {{ plan.titulo }}
                     </h3>
                     @if (plan.destaque || plan.unidades) {
-                      <p class="mt-0.5 text-[13px] font-normal text-ink-muted">
+                      <p class="mt-0.5 text-ui-meta font-normal text-ink-muted">
                         {{ plan.destaque }}
                         @if (plan.destaque && plan.unidades) {
                           <span> · </span>
@@ -350,14 +350,14 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                     <div class="sm:text-right">
                       <p
                         data-testid="active-floor-plan-price-label"
-                        class="text-[13px] font-normal text-ink-muted"
+                        class="text-ui-meta font-normal text-ink-muted"
                       >
                         {{ expiredTableInfo() ? 'A partir de (ref. anterior)' : 'A partir de' }}
                       </p>
                       <p
                         [class]="
                           expiredTableInfo()
-                            ? 'font-display text-xl font-medium leading-tight text-[#4A433B] tabular-nums'
+                            ? 'font-display text-xl font-medium leading-tight text-ink-secondary tabular-nums'
                             : 'font-display text-xl font-medium leading-tight text-ink tabular-nums'
                         "
                       >
@@ -372,20 +372,20 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                   class="grid grid-cols-2 gap-3 border-y border-border-subtle py-3.5 sm:grid-cols-3"
                 >
                   <div>
-                    <dt class="text-[13px] font-normal text-ink-muted">Área privativa</dt>
-                    <dd class="mt-0.5 text-[14px] font-medium text-ink tabular-nums">
+                    <dt class="text-ui-meta font-normal text-ink-muted">Área privativa</dt>
+                    <dd class="mt-0.5 text-ui-label font-medium text-ink tabular-nums">
                       {{ plan.metragem }}
                     </dd>
                   </div>
                   <div>
-                    <dt class="text-[13px] font-normal text-ink-muted">Configuração</dt>
-                    <dd class="mt-0.5 text-[14px] font-medium text-ink">
+                    <dt class="text-ui-meta font-normal text-ink-muted">Configuração</dt>
+                    <dd class="mt-0.5 text-ui-label font-medium text-ink">
                       {{ plan.quartos }}
                     </dd>
                   </div>
                   <div>
-                    <dt class="text-[13px] font-normal text-ink-muted">Banhos</dt>
-                    <dd class="mt-0.5 text-[14px] font-medium text-ink">
+                    <dt class="text-ui-meta font-normal text-ink-muted">Banhos</dt>
+                    <dd class="mt-0.5 text-ui-label font-medium text-ink">
                       {{ plan.banhos }}
                     </dd>
                   </div>
@@ -393,7 +393,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
 
                 @if (plan.entradaExemplo || plan.parcelaExemplo) {
                   <div
-                    class="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface/75 px-3.5 py-2.5 text-[13px]"
+                    class="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface/75 px-3.5 py-2.5 text-ui-meta"
                   >
                     <span class="font-normal text-ink-muted"> Referência de fluxo na obra: </span>
                     <span class="font-medium text-ink tabular-nums">
@@ -413,7 +413,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 <!-- Progressive intent + contextual WhatsApp CTA -->
                 <div class="space-y-3 border-t border-border-subtle pt-4">
                   <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-[13px] font-normal text-ink-muted">
+                    <span class="text-ui-meta font-normal text-ink-muted">
                       O que você precisa agora:
                     </span>
                     @for (intent of intentOptions; track intent.key) {
@@ -424,7 +424,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                         [active]="selectedIntent() === intent.key"
                         (click)="selectIntent(intent.key)"
                         [attr.aria-pressed]="selectedIntent() === intent.key"
-                        class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-[13px] sm:min-h-[38px]"
+                        class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-ui-meta sm:min-h-[38px]"
                       >
                         {{ intent.label }}
                       </button>
@@ -441,7 +441,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                   />
 
                   @if (item().plantasObservacao) {
-                    <p class="pt-1 text-[13px] font-normal leading-[1.5] text-ink-muted">
+                    <p class="pt-1 text-ui-meta font-normal leading-prose text-ink-muted">
                       {{ item().plantasObservacao }}
                     </p>
                   }
@@ -461,15 +461,15 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                     [class.border-brand]="grupo.destaque"
                     [class.border-border-subtle]="!grupo.destaque"
                   >
-                    <dt class="text-[13px] font-medium text-ink">
+                    <dt class="text-ui-meta font-medium text-ink">
                       {{ grupo.pavimento }}
                     </dt>
                     <dd
-                      class="text-[14px] font-medium leading-[1.45] text-ink tabular-nums sm:text-[15px]"
+                      class="text-ui-label font-medium leading-copy text-ink tabular-nums sm:text-body-sm"
                     >
                       {{ grupo.metragens }}
                     </dd>
-                    <dd class="text-[13px] font-normal leading-[1.45] text-ink-muted">
+                    <dd class="text-ui-meta font-normal leading-copy text-ink-muted">
                       {{ grupo.resumo }}
                       @if (grupo.orientacaoSolar) {
                         <span> · {{ grupo.orientacaoSolar }}</span>
@@ -481,7 +481,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
             }
 
             @if (item().orientacaoSolarResumo) {
-              <p class="mt-5 max-w-[72ch] text-[13px] font-normal leading-[1.55] text-ink-muted">
+              <p class="mt-5 max-w-[72ch] text-ui-meta font-normal leading-body text-ink-muted">
                 <span class="font-medium text-ink">Orientação solar:</span>
                 {{ item().orientacaoSolarResumo }}
               </p>
@@ -492,7 +492,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
         @if (item().plantasImplantacao?.length) {
           <div class="mt-8 border-t border-border-subtle pt-6">
             <h3
-              class="font-display text-base font-medium not-italic leading-snug tracking-[-0.01em] text-ink"
+              class="font-display text-base font-medium not-italic leading-snug tracking-snug text-ink"
             >
               Implantação por pavimento
             </h3>
@@ -506,9 +506,9 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                     [attr.height]="impl.height ?? null"
                     loading="lazy"
                     decoding="async"
-                    class="w-full rounded-[16px] border border-border-subtle bg-elevated object-contain"
+                    class="w-full rounded-md border border-border-subtle bg-elevated object-contain"
                   />
-                  <figcaption class="text-[13px] font-normal text-ink-muted">
+                  <figcaption class="text-ui-meta font-normal text-ink-muted">
                     {{ impl.alt }}
                   </figcaption>
                 </figure>

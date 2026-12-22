@@ -67,7 +67,7 @@ const DOUBLE_TAP_MAX_DIST_PX = 32;
             variant="icon"
             (click)="close()"
             aria-label="Fechar galeria"
-            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-ink-inverse/20 bg-ink/60 px-3 text-[13px] font-medium text-ink-inverse hover:border-ink-inverse/40 hover:bg-ink"
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-ink-inverse/20 bg-ink/60 px-3 text-ui-meta font-medium text-ink-inverse hover:border-ink-inverse/40 hover:bg-ink"
           >
             <svg
               aria-hidden="true"
@@ -247,7 +247,7 @@ const DOUBLE_TAP_MAX_DIST_PX = 32;
         <div class="flex w-full max-w-2xl shrink-0 flex-col items-center gap-2.5 text-center">
           @if (media.alt) {
             <p
-              class="line-clamp-2 px-2 text-xs font-normal leading-[1.45] text-ink-inverse/90 sm:text-sm"
+              class="line-clamp-2 px-2 text-xs font-normal leading-copy text-ink-inverse/90 sm:text-sm"
             >
               {{ media.alt }}
             </p>

@@ -1,63 +1,105 @@
+/* AUTO-GENERATED FROM branding/tokens.json — DO NOT EDIT DIRECTLY. Run `npm run build:tokens`. */
 :root {
   /* Paleta base — Bairro Arborizado & Warm Tech */
   --terraco-canvas: #FAF8F4;
   --terraco-surface: #F3EFE6;
+  --terraco-surface-hover: #EAE3D5;
   --terraco-elevated: #FFFFFF;
   --terraco-ink: #1C1B19;
+  --terraco-ink-secondary: #4A433B;
   --terraco-ink-muted: #5C5852;
   --terraco-ink-inverse: #FAF8F4;
 
   /* Ações e semântica */
-  --terraco-action-primary: #C84B1B; /* Primary action (contraste AA com texto branco) */
+  --terraco-action-primary: #C84B1B;
   --terraco-action-primary-hover: #AD3E14;
   --terraco-action-primary-soft: #FDECE5;
-  --terraco-highlight: #F06A36; /* Terracota Solar (acentos, bordas e ilustrações) */
+  --terraco-highlight: #F06A36;
 
-  --terraco-leaf: #1F6F50; /* Urban Leaf Green */
+  --terraco-leaf: #1F6F50;
   --terraco-leaf-hover: #17573E;
   --terraco-leaf-soft: #E5F2EC;
-  --terraco-leaf-deep: #103626; /* Superfície profunda do footer/cobogó */
+  --terraco-leaf-deep: #103626;
 
-  --terraco-solar: #F7C957; /* Solar accent */
+  --terraco-solar: #F7C957;
   --terraco-solar-soft: #FFF6DC;
+
+  /* Estados semânticos */
+  --terraco-success-fg: #1F6F50;
+  --terraco-success-bg: #E5F2EC;
+  --terraco-warning-fg: #8A6500;
+  --terraco-warning-bg: #FFF6DC;
+  --terraco-warning-surface: #FEF7EC;
+  --terraco-warning-border: #F3D9B1;
+  --terraco-warning-text: #6B4A1B;
+  --terraco-warning-text-hover: #4A3210;
+  --terraco-warning-icon: #B45309;
+  --terraco-error-fg: #B9382E;
+  --terraco-error-bg: #FDE8E6;
 
   /* Bordas e divisórias sutis */
   --terraco-border-subtle: rgba(28, 27, 25, 0.10);
   --terraco-border-strong: rgba(28, 27, 25, 0.22);
 
   /* Foco semântico e contraste não-textual (WCAG 2.2 SC 2.4.7 & 1.4.11) */
-  --terraco-focus-light: #1C1B19; /* 16.23:1 sobre #FAF8F4 */
-  --terraco-focus-dark: #F7C957; /* 11.02:1 sobre #1C1B19 */
+  --terraco-focus-light: #1C1B19;
+  --terraco-focus-dark: #F7C957;
   --terraco-focus-halo: #FAF8F4;
-  --terraco-control-border: #767067; /* 4.62:1 sobre #FAF8F4, 4.90:1 sobre #FFFFFF */
-  --terraco-control-border-hover: #5C5852; /* 6.66:1 sobre #FAF8F4, 7.06:1 sobre #FFFFFF */
-  --terraco-control-border-active: #C84B1B; /* 4.42:1 sobre #FAF8F4 */
-  --terraco-control-track: #767067; /* 4.27:1 sobre #F3EFE6 */
+  --terraco-control-border: #767067;
+  --terraco-control-border-hover: #5C5852;
+  --terraco-control-border-active: #C84B1B;
+  --terraco-control-track: #767067;
 
   /* Tipografia */
   --font-display: 'Fraunces', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
-  /* Raios (menos "caixa pesada", mais orgânico e preciso) */
+  /* Espaçamento e layout */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --container-max: 1280px;
+
+  /* Raios (Escala M3 Expressive) */
+  --radius-xs: 4px;
   --radius-sm: 8px;
+  --radius-m3-md: 12px;
+  --radius-morph-active: 14px;
   --radius-md: 16px;
+  --radius-surface: 18px;
+  --radius-card: 20px;
+  --radius-morph-pill: 24px;
   --radius-lg: 24px;
   --radius-xl: 28px;
   --radius-pill: 9999px;
 
-  /* Sombras suaves e quentes */
+  /* Sombras suaves e quentes (#1C1B19 & Urban Leaf Green #1F6F50) */
   --shadow-chip: 0 2px 8px rgba(28, 27, 25, 0.06);
   --shadow-card: 0 8px 24px rgba(28, 27, 25, 0.05);
+  --shadow-card-hover: 0 14px 32px -10px rgba(28, 27, 25, 0.11);
+  --shadow-leaf: 0 10px 24px -8px rgba(31, 111, 80, 0.3);
   --shadow-floating: 0 16px 40px rgba(28, 27, 25, 0.08);
 
-  /* Movimento (M3 Expressive) */
+  /* Movimento (M3 Expressive Spatial & Effects) */
   --ease-expressive: cubic-bezier(0.32, 1.48, 0.42, 1);
   --ease-expressive-return: cubic-bezier(0.2, 0, 0, 1);
   --ease-emphasized: cubic-bezier(0.3, 0, 0.2, 1);
+  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-fast: cubic-bezier(0.32, 1.48, 0.42, 1);
+  --ease-spring-default: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 150ms;
+  --duration-ui: 200ms;
   --duration-normal: 250ms;
-  --duration-slow: 400ms;
+  --duration-resize: 300ms;
   --duration-spring-fast: 320ms;
+  --duration-slow: 400ms;
+  --duration-spring-default: 420ms;
   --scale-press: 0.95;
   --scale-press-chip: 0.94;
   --scale-press-icon: 0.94;
@@ -66,13 +108,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --duration-fast: 0ms;
-    --duration-normal: 0ms;
-    --duration-slow: 0ms;
-    --duration-spring-fast: 0ms;
-    --scale-press: 1;
-    --scale-press-chip: 1;
-    --scale-press-icon: 1;
-    --scale-active-chip: 1;
+  --duration-fast: 0ms;
+  --duration-ui: 0ms;
+  --duration-normal: 0ms;
+  --duration-resize: 0ms;
+  --duration-spring-fast: 0ms;
+  --duration-slow: 0ms;
+  --duration-spring-default: 0ms;
+  --scale-press: 1;
+  --scale-press-chip: 1;
+  --scale-press-icon: 1;
+  --scale-active-chip: 1;
   }
 }

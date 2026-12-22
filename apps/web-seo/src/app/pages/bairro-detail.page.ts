@@ -86,7 +86,7 @@ interface EditorialPillar {
               <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
                 <nav aria-label="Navegação estrutural" class="mb-5">
                   <ol
-                    class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted"
+                    class="flex flex-wrap items-center gap-2 text-ui-meta font-normal text-ink-muted"
                   >
                     <li>
                       <a
@@ -117,11 +117,11 @@ interface EditorialPillar {
                 >
                   <div class="max-w-3xl space-y-4">
                     <div class="flex flex-wrap items-center gap-2.5">
-                      <p class="text-[13px] font-normal text-ink-muted sm:text-[14px]">
+                      <p class="text-ui-meta font-normal text-ink-muted sm:text-ui-label">
                         {{ current.regiao }} · {{ current.cidade }}, {{ current.uf }}
                       </p>
                       <span
-                        class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#1F6F50] tabular-nums"
+                        class="inline-flex items-center rounded-pill bg-leaf-soft px-2.5 py-0.5 text-ui-caption font-medium leading-ui text-brand tabular-nums"
                       >
                         @if (matchingLaunches().length > 0) {
                           {{ matchingLaunches().length }}
@@ -148,13 +148,13 @@ interface EditorialPillar {
                       appViewTransition="bairro-title"
                       [vtSlug]="current.slug"
                       [vtActive]="true"
-                      class="font-display text-[clamp(2rem,4.2vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
+                      class="font-display text-[clamp(2rem,4.2vw,3rem)] font-medium not-italic leading-display tracking-display-xl text-ink"
                     >
                       Morar em {{ current.nome }}, {{ current.cidade }}
                     </h1>
 
                     <p
-                      class="max-w-[60ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
+                      class="max-w-[60ch] text-body-sm font-normal leading-body text-ink-muted sm:text-base"
                     >
                       {{ current.resumo }}
                     </p>
@@ -170,7 +170,7 @@ interface EditorialPillar {
                       />
                       <a
                         routerLink="/lancamentos"
-                        class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
+                        class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-ui-label font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
                       >
                         <span>Abrir no catálogo completo</span>
                         <svg
@@ -194,7 +194,7 @@ interface EditorialPillar {
                 @if (current.media; as media) {
                   <figure class="terraco-reveal mt-8 sm:mt-10">
                     <div
-                      class="relative aspect-[16/9] max-h-[460px] w-full overflow-hidden rounded-[20px] border border-border-subtle bg-surface sm:aspect-[21/9]"
+                      class="relative aspect-[16/9] max-h-[460px] w-full overflow-hidden rounded-card border border-border-subtle bg-surface sm:aspect-[21/9]"
                     >
                       <img
                         [ngSrc]="media.url"
@@ -207,7 +207,7 @@ interface EditorialPillar {
                     </div>
                     @if (media.caption) {
                       <figcaption
-                        class="mt-2.5 text-[13px] font-normal leading-[1.4] text-ink-muted"
+                        class="mt-2.5 text-ui-meta font-normal leading-meta text-ink-muted"
                       >
                         {{ media.caption }}
                       </figcaption>
@@ -226,11 +226,11 @@ interface EditorialPillar {
                   <div class="space-y-3 lg:col-span-4">
                     <h2
                       id="bairro-guia-heading"
-                      class="font-display text-[clamp(1.625rem,2.8vw,2.125rem)] font-medium not-italic leading-[1.12] tracking-[-0.025em] text-ink"
+                      class="font-display text-[clamp(1.625rem,2.8vw,2.125rem)] font-medium not-italic leading-heading tracking-display-lg text-ink"
                     >
                       O dia a dia em {{ current.nome }}
                     </h2>
-                    <p class="max-w-[38ch] text-[15px] font-normal leading-[1.55] text-ink-muted">
+                    <p class="max-w-[38ch] text-body-sm font-normal leading-body text-ink-muted">
                       Mobilidade, serviços de rotina e o perfil dos novos condomínios residenciais
                       da região.
                     </p>
@@ -244,12 +244,12 @@ interface EditorialPillar {
                         class="grid gap-2 py-6 sm:grid-cols-12 sm:items-baseline sm:gap-6 sm:py-7"
                       >
                         <h3
-                          class="font-display text-[1.125rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink sm:col-span-4"
+                          class="font-display text-[1.125rem] font-medium not-italic leading-compact tracking-title text-ink sm:col-span-4"
                         >
                           {{ pillar.title }}
                         </h3>
                         <p
-                          class="max-w-[58ch] text-[15px] font-normal leading-[1.6] text-ink-muted sm:col-span-8"
+                          class="max-w-[58ch] text-body-sm font-normal leading-editorial text-ink-muted sm:col-span-8"
                         >
                           {{ pillar.content }}
                         </p>
@@ -272,12 +272,12 @@ interface EditorialPillar {
                   <div class="max-w-2xl space-y-2">
                     <h2
                       id="bairro-lancamentos-heading"
-                      class="font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink"
+                      class="font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking-display-lg text-ink"
                     >
                       Lançamentos em {{ current.nome }}
                     </h2>
                     @if (matchingLaunches().length === 0) {
-                      <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base">
+                      <p class="text-body-sm font-normal leading-body text-ink-muted sm:text-base">
                         No momento não temos um lançamento aberto dentro do
                         {{ current.nome }}, mas você pode ser avisado primeiro no WhatsApp ou
                         conhecer opções a poucos minutos de distância.
@@ -289,7 +289,7 @@ interface EditorialPillar {
                     <a
                       routerLink="/lancamentos"
                       [queryParams]="{ bairro: current.nome }"
-                      class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 text-[14px] font-medium text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
+                      class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 text-ui-label font-medium text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
                     >
                       <span>Ver no catálogo</span>
                       <svg
@@ -327,7 +327,7 @@ interface EditorialPillar {
                           class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6"
                         >
                           <h3
-                            class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                            class="font-display text-[1.25rem] font-medium not-italic leading-compact tracking-title text-ink"
                           >
                             A poucos minutos do {{ current.nome }}
                           </h3>
@@ -336,7 +336,7 @@ interface EditorialPillar {
                             <a
                               routerLink="/lancamentos"
                               [queryParams]="{ bairro: nearbyBairro }"
-                              class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 text-[14px] font-medium text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
+                              class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 text-ui-label font-medium text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
                             >
                               <span>Ver lançamentos no {{ nearbyBairro }}</span>
                               <svg
@@ -373,7 +373,7 @@ interface EditorialPillar {
                         [href]="bairroWhatsappHref()"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
+                        class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 text-ui-label font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
                       >
                         <span>Receber aviso no WhatsApp sobre {{ current.nome }}</span>
                         <svg
@@ -392,7 +392,7 @@ interface EditorialPillar {
                       </a>
                       <a
                         routerLink="/lancamentos"
-                        class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
+                        class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-ui-label font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
                       >
                         <span>Explorar todos os lançamentos em BH</span>
                         <svg
@@ -432,13 +432,13 @@ interface EditorialPillar {
                   <div class="space-y-3 lg:col-span-7">
                     <h2
                       id="bairro-whatsapp-heading"
-                      class="max-w-xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
+                      class="max-w-xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking-display-lg text-ink-inverse"
                     >
                       Quer tirar dúvidas sobre morar ou investir no
                       {{ current.nome }}?
                     </h2>
                     <p
-                      class="max-w-[54ch] text-[15px] font-normal leading-[1.55] text-ink-inverse/80 sm:text-base"
+                      class="max-w-[54ch] text-body-sm font-normal leading-body text-ink-inverse/80 sm:text-base"
                     >
                       Converse direto no WhatsApp sobre ruas, previsão de entrega, plantas
                       disponíveis e opções de financiamento na região.
@@ -452,11 +452,11 @@ interface EditorialPillar {
                       [href]="bairroWhatsappHref()"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="terraco-btn inline-flex min-h-[46px] w-fit items-center justify-center rounded-pill bg-action px-6 py-2.5 text-[14px] font-medium leading-[1.35] text-white hover:bg-action-hover"
+                      class="terraco-btn inline-flex min-h-[46px] w-fit items-center justify-center rounded-pill bg-action px-6 py-2.5 text-ui-label font-medium leading-label text-white hover:bg-action-hover"
                     >
                       Tirar dúvidas sobre {{ current.nome }} no WhatsApp
                     </a>
-                    <p class="text-[13px] font-normal text-ink-inverse/70">
+                    <p class="text-ui-meta font-normal text-ink-inverse/70">
                       Sem formulário longo e sem ligações indesejadas.
                     </p>
                   </div>
@@ -473,7 +473,7 @@ interface EditorialPillar {
                 <div class="max-w-3xl">
                   <h2
                     id="bairro-faq-heading"
-                    class="font-display text-[clamp(1.5rem,2.8vw,2rem)] font-medium not-italic leading-[1.15] tracking-[-0.025em] text-ink"
+                    class="font-display text-[clamp(1.5rem,2.8vw,2rem)] font-medium not-italic leading-subhead tracking-display-lg text-ink"
                   >
                     Perguntas frequentes sobre {{ current.nome }}
                   </h2>
@@ -490,13 +490,13 @@ interface EditorialPillar {
                   <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <h2
                       id="outros-bairros-heading"
-                      class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                      class="font-display text-[1.25rem] font-medium not-italic leading-compact tracking-title text-ink"
                     >
                       Explorar outros bairros em Belo Horizonte
                     </h2>
                     <a
                       routerLink="/bairros"
-                      class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
+                      class="terraco-link-editorial inline-flex min-h-[44px] w-fit items-center gap-1.5 text-ui-label font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
                     >
                       <span>Ver índice de bairros</span>
                       <svg
@@ -519,7 +519,7 @@ interface EditorialPillar {
                     @for (other of otherBairros(); track other.slug) {
                       <a
                         [routerLink]="['/bairros', other.slug]"
-                        class="terraco-m3-chip inline-flex min-h-[40px] items-center border border-border-subtle bg-surface/80 px-4 py-1.5 text-[13px] font-medium text-ink hover:border-border-strong hover:bg-surface sm:text-[14px]"
+                        class="terraco-m3-chip inline-flex min-h-[40px] items-center border border-border-subtle bg-surface/80 px-4 py-1.5 text-ui-meta font-medium text-ink hover:border-border-strong hover:bg-surface sm:text-ui-label"
                       >
                         {{ other.nome }}
                       </a>

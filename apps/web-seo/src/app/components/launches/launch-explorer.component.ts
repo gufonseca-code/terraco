@@ -111,7 +111,7 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
     >
       <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <nav aria-label="Navegação estrutural" class="mb-5">
-          <ol class="flex flex-wrap items-center gap-2 text-[13px] font-normal text-ink-muted">
+          <ol class="flex flex-wrap items-center gap-2 text-ui-meta font-normal text-ink-muted">
             <li>
               <a
                 routerLink="/"
@@ -130,11 +130,11 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
             <h1
               id="lancamentos-heading"
               appViewTransition="page-heading"
-              class="terraco-reveal font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
+              class="terraco-reveal font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-display tracking-display-xl text-ink"
             >
               Lançamentos em Belo Horizonte
             </h1>
-            <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base">
+            <p class="text-body-sm font-normal leading-body text-ink-muted sm:text-base">
               Compare tipologias, metragens e valores de referência em Belo Horizonte antes de falar
               com alguém. Salve seus favoritos ou tire dúvidas direto no WhatsApp.
             </p>
@@ -220,7 +220,7 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
                       tone="brand"
                       [active]="false"
                       (click)="clearFilters()"
-                      class="inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 text-[13px] text-ink-muted hover:text-ink sm:min-h-[40px]"
+                      class="inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 text-ui-meta text-ink-muted hover:text-ink sm:min-h-[40px]"
                     >
                       <span>Limpar filtros</span>
                       <span aria-hidden="true">×</span>
@@ -233,7 +233,10 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
                 <div
                   class="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-1"
                 >
-                  <p aria-live="polite" class="text-[13px] font-normal text-ink-muted tabular-nums">
+                  <p
+                    aria-live="polite"
+                    class="text-ui-meta font-normal text-ink-muted tabular-nums"
+                  >
                     @if (filteredLancamentos().length === 0) {
                       Nenhum lançamento encontrado com os filtros atuais
                     } @else if (filteredLancamentos().length === 1) {
@@ -244,7 +247,7 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
                   </p>
 
                   @if (matchedBairroGuide(); as bairroGuide) {
-                    <p class="text-[13px] font-normal text-ink-muted sm:text-[14px]">
+                    <p class="text-ui-meta font-normal text-ink-muted sm:text-ui-label">
                       Quer entender mobilidade, serviços e perfil do bairro?
                       <a
                         [routerLink]="['/bairros', bairroGuide.slug]"
@@ -310,16 +313,16 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
           <div
             id="resultados-lancamentos"
             animate.enter="terraco-reveal"
-            class="mt-8 flex flex-col gap-6 rounded-[24px] border border-border-subtle bg-surface p-6 sm:p-8 md:flex-row md:items-center md:justify-between lg:p-10"
+            class="mt-8 flex flex-col gap-6 rounded-lg border border-border-subtle bg-surface p-6 sm:p-8 md:flex-row md:items-center md:justify-between lg:p-10"
           >
             <div class="max-w-2xl space-y-3">
               <h2
-                class="font-display text-[1.5rem] font-medium not-italic leading-[1.18] tracking-[-0.02em] text-ink"
+                class="font-display text-[1.5rem] font-medium not-italic leading-title tracking-heading text-ink"
               >
                 {{ emptyStateHeading() }}
               </h2>
 
-              <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base">
+              <p class="text-body-sm font-normal leading-body text-ink-muted sm:text-base">
                 @if (activeEmptyStateChips().length > 0) {
                   Remova um filtro para ampliar a busca ou fale no WhatsApp para saber o que está
                   entrando na região.
@@ -343,10 +346,10 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
                       [active]="false"
                       (click)="removeActiveFilterChip(chip.key)"
                       [attr.aria-label]="chip.removeAriaLabel"
-                      class="inline-flex min-h-[44px] items-center gap-2 !border-border-subtle px-4 py-1.5 text-[13px] font-medium text-ink hover:!border-border-strong sm:min-h-[40px]"
+                      class="inline-flex min-h-[44px] items-center gap-2 !border-border-subtle px-4 py-1.5 text-ui-meta font-medium text-ink hover:!border-border-strong sm:min-h-[40px]"
                     >
                       <span>{{ chip.label }}</span>
-                      <span aria-hidden="true" class="text-[15px] leading-none text-ink-muted"
+                      <span aria-hidden="true" class="text-body-sm leading-none text-ink-muted"
                         >×</span
                       >
                     </button>
@@ -358,7 +361,7 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
                 <button
                   type="button"
                   (click)="clearFilters()"
-                  class="terraco-m3-chip inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-ink bg-ink px-5 py-2 text-[13px] font-medium text-ink-inverse hover:bg-ink/90"
+                  class="terraco-m3-chip inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-ink bg-ink px-5 py-2 text-ui-meta font-medium text-ink-inverse hover:bg-ink/90"
                 >
                   Ver todos os lançamentos
                 </button>
@@ -366,7 +369,7 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
                   [href]="whatsappConciergeHref()"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
+                  class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 text-ui-label font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
                 >
                   <span>Perguntar no WhatsApp</span>
                   <svg
@@ -445,12 +448,12 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
           <div class="space-y-3 lg:col-span-7">
             <h2
               id="catalogo-concierge-heading"
-              class="max-w-xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
+              class="max-w-xl font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking-display-lg text-ink-inverse"
             >
               Procurando outro bairro ou perfil em BH?
             </h2>
             <p
-              class="max-w-[54ch] text-[15px] font-normal leading-[1.55] text-ink-inverse/80 sm:text-base"
+              class="max-w-[54ch] text-body-sm font-normal leading-body text-ink-inverse/80 sm:text-base"
             >
               Conte direto no WhatsApp qual região, metragem ou faixa de valor faz sentido para você
               — sem formulário nem ligações indesejadas.
@@ -466,11 +469,11 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
               rel="noopener noreferrer"
               appM3Button
               variant="primary"
-              class="inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 text-[14px] leading-[1.35]"
+              class="inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 text-ui-label leading-label"
             >
               Falar no WhatsApp sobre meu perfil
             </a>
-            <p class="text-[13px] font-normal text-ink-inverse/70">
+            <p class="text-ui-meta font-normal text-ink-inverse/70">
               Atendimento direto em Belo Horizonte.
             </p>
           </div>

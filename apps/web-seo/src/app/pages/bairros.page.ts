@@ -183,7 +183,7 @@ function buildBairroCardAccessibility(
           <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <nav
               aria-label="Navegação estrutural"
-              class="mb-5 flex items-center gap-2 text-[13px] font-normal text-ink-muted"
+              class="mb-5 flex items-center gap-2 text-ui-meta font-normal text-ink-muted"
             >
               <a
                 routerLink="/"
@@ -202,12 +202,12 @@ function buildBairroCardAccessibility(
                 <h1
                   id="bairros-heading"
                   appViewTransition="page-heading"
-                  class="font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
+                  class="font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-display tracking-display-xl text-ink"
                 >
                   Bairros em Belo Horizonte
                 </h1>
                 <p
-                  class="max-w-[54ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
+                  class="max-w-[54ch] text-body-sm font-normal leading-body text-ink-muted sm:text-base"
                 >
                   Mobilidade, rotina de serviços e perfil dos lançamentos nas regiões que
                   acompanhamos em BH.
@@ -232,14 +232,14 @@ function buildBairroCardAccessibility(
                     [active]="active"
                     (click)="setFilter(filter.id)"
                     [attr.aria-pressed]="active"
-                    class="inline-flex min-h-[44px] w-auto items-center gap-2 px-4 py-1.5 text-[13px] leading-[1.3] sm:min-h-[40px] sm:text-[14px]"
+                    class="inline-flex min-h-[44px] w-auto items-center gap-2 px-4 py-1.5 text-ui-meta leading-ui sm:min-h-[40px] sm:text-ui-label"
                   >
                     <span>{{ filter.label }}</span>
                     <span
                       [class]="
                         active
-                          ? 'text-[12px] font-medium text-ink-inverse/75 tabular-nums'
-                          : 'text-[12px] font-normal text-ink-muted tabular-nums'
+                          ? 'text-ui-caption font-medium text-ink-inverse/75 tabular-nums'
+                          : 'text-ui-caption font-normal text-ink-muted tabular-nums'
                       "
                     >
                       {{ filterCounts()[filter.id] }}
@@ -248,7 +248,7 @@ function buildBairroCardAccessibility(
                 }
               </div>
 
-              <p aria-live="polite" class="text-[13px] font-normal text-ink-muted tabular-nums">
+              <p aria-live="polite" class="text-ui-meta font-normal text-ink-muted tabular-nums">
                 {{ filteredRows().length }}
                 {{ filteredRows().length === 1 ? 'bairro listado' : 'bairros listados' }}
               </p>
@@ -265,18 +265,18 @@ function buildBairroCardAccessibility(
                         <a
                           [routerLink]="['/bairros', row.bairro.slug]"
                           [attr.aria-label]="row.cardAriaLabel"
-                          class="group relative block aspect-[16/10] overflow-hidden rounded-[20px] bg-surface"
+                          class="group relative block aspect-[16/10] overflow-hidden rounded-card bg-surface"
                         >
                           <img
                             [ngSrc]="media.url"
                             [alt]="media.alt"
                             fill
                             [priority]="idx === 0"
-                            class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+                            class="h-full w-full rounded-card object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                           />
                           @if (row.cardCaption; as caption) {
                             <span
-                              class="pointer-events-none absolute bottom-3 left-3 inline-flex items-center rounded-pill bg-ink/80 px-3 py-1 text-[12px] font-normal leading-[1.3] text-ink-inverse backdrop-blur-xs"
+                              class="pointer-events-none absolute bottom-3 left-3 inline-flex items-center rounded-pill bg-ink/80 px-3 py-1 text-ui-caption font-normal leading-ui text-ink-inverse backdrop-blur-xs"
                             >
                               {{ caption }}
                             </span>
@@ -286,9 +286,9 @@ function buildBairroCardAccessibility(
                         <a
                           [routerLink]="['/bairros', row.bairro.slug]"
                           [attr.aria-label]="row.cardAriaLabel"
-                          class="group flex aspect-[16/10] flex-col items-center justify-center gap-3 rounded-[20px] border border-border-subtle bg-surface p-6 text-center transition-colors duration-150 motion-reduce:transition-none hover:border-border-strong"
+                          class="group flex aspect-[16/10] flex-col items-center justify-center gap-3 rounded-card border border-border-subtle bg-surface p-6 text-center transition-colors duration-150 motion-reduce:transition-none hover:border-border-strong"
                         >
-                          <span class="text-[13px] font-medium text-ink-muted">
+                          <span class="text-ui-meta font-medium text-ink-muted">
                             {{ row.cardCaption }}
                           </span>
                         </a>
@@ -297,12 +297,12 @@ function buildBairroCardAccessibility(
 
                     <div class="space-y-4 lg:col-span-7">
                       <div class="flex flex-wrap items-center gap-2.5">
-                        <span class="text-[13px] font-normal text-ink-muted">
+                        <span class="text-ui-meta font-normal text-ink-muted">
                           {{ row.bairro.regiao }}
                         </span>
                         <span aria-hidden="true" class="text-ink-muted/50">·</span>
                         <span
-                          class="inline-flex items-center rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[#1F6F50] tabular-nums"
+                          class="inline-flex items-center rounded-pill bg-leaf-soft px-2.5 py-0.5 text-ui-caption font-medium leading-ui text-brand tabular-nums"
                         >
                           @if (row.launchCount > 0) {
                             {{ row.launchCount }}
@@ -324,7 +324,7 @@ function buildBairroCardAccessibility(
                       <h2
                         appViewTransition="bairro-title"
                         [vtSlug]="row.bairro.slug"
-                        class="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-medium not-italic leading-[1.15] tracking-[-0.02em] text-ink"
+                        class="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-medium not-italic leading-subhead tracking-heading text-ink"
                       >
                         <a
                           [routerLink]="['/bairros', row.bairro.slug]"
@@ -335,13 +335,13 @@ function buildBairroCardAccessibility(
                       </h2>
 
                       <p
-                        class="max-w-[58ch] text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base"
+                        class="max-w-[58ch] text-body-sm font-normal leading-body text-ink-muted sm:text-base"
                       >
                         {{ row.bairro.resumo }}
                       </p>
 
                       <p
-                        class="max-w-[58ch] border-l-2 border-border-strong pl-3.5 text-[14px] font-normal leading-[1.5] text-ink"
+                        class="max-w-[58ch] border-l-2 border-border-strong pl-3.5 text-ui-label font-normal leading-prose text-ink"
                       >
                         <span class="font-medium">Mobilidade:</span>
                         {{ row.bairro.mobilidade }}
@@ -350,7 +350,7 @@ function buildBairroCardAccessibility(
                       <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
                         <a
                           [routerLink]="['/bairros', row.bairro.slug]"
-                          class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
+                          class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 text-ui-label font-medium text-brand hover:text-brand-hover focus-visible:text-brand-hover sm:min-h-[40px]"
                         >
                           <span>Ler guia do bairro</span>
                           <svg
@@ -372,7 +372,7 @@ function buildBairroCardAccessibility(
                           <a
                             [routerLink]="['/lancamentos']"
                             [queryParams]="{ bairro: row.searchQuery }"
-                            class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
+                            class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-ui-label font-normal text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
                           >
                             <span>
                               @if (row.isNearbyOnly) {
@@ -421,12 +421,12 @@ function buildBairroCardAccessibility(
               <div class="space-y-3 lg:col-span-5">
                 <h2
                   id="bairros-decision-heading"
-                  class="max-w-md font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-[1.1] tracking-[-0.025em] text-ink-inverse"
+                  class="max-w-md font-display text-[clamp(1.625rem,3vw,2.25rem)] font-medium not-italic leading-heading tracking-display-lg text-ink-inverse"
                 >
                   Ainda decidindo entre os bairros de BH?
                 </h2>
                 <p
-                  class="max-w-[46ch] text-[15px] font-normal leading-[1.55] text-ink-inverse/80 sm:text-base"
+                  class="max-w-[46ch] text-body-sm font-normal leading-body text-ink-inverse/80 sm:text-base"
                 >
                   Escolha o ritmo de dia a dia que faz mais sentido para você e converse no WhatsApp
                   sem compromisso.
@@ -450,7 +450,7 @@ function buildBairroCardAccessibility(
                       [active]="active"
                       (click)="selectProfile(profile.id)"
                       [attr.aria-pressed]="active"
-                      class="inline-flex min-h-[44px] w-auto items-center px-4 py-2 text-left text-[13px] leading-[1.3] sm:min-h-[42px] sm:text-[14px]"
+                      class="inline-flex min-h-[44px] w-auto items-center px-4 py-2 text-left text-ui-meta leading-ui sm:min-h-[42px] sm:text-ui-label"
                     >
                       <span>{{ profile.label }}</span>
                     </button>

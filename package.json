@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "npm --prefix apps/web-seo run dev",
     "build": "npm --prefix apps/web-seo run build",
+    "build:tokens": "node scripts/build-design-tokens.mjs",
+    "check-tokens": "node scripts/check-design-tokens.mjs",
     "verify:prerender": "node scripts/verify-prerender-routes.mjs",
     "verify:workers": "npm --prefix apps/web-seo run verify:workers",
     "start": "node scripts/serve-static.mjs",

@@ -59,8 +59,8 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             (click)="closeAllMenus()"
             [class]="
               active
-                ? 'terraco-nav-morph inline-flex min-h-[44px] items-center bg-surface px-3.5 py-1.5 text-[14px] font-semibold leading-[1.35] text-ink'
-                : 'terraco-nav-morph inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-[14px] font-medium leading-[1.35] text-ink-muted hover:bg-surface/65 hover:text-ink'
+                ? 'terraco-nav-morph inline-flex min-h-[44px] items-center bg-surface px-3.5 py-1.5 text-ui-label font-semibold leading-label text-ink'
+                : 'terraco-nav-morph inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-ui-label font-medium leading-label text-ink-muted hover:bg-surface/65 hover:text-ink'
             "
           >
             {{ item.label }}
@@ -72,7 +72,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
           target="_blank"
           rel="noopener noreferrer"
           (click)="closeAllMenus()"
-          class="terraco-nav-morph inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-[14px] font-medium leading-[1.35] text-ink-muted hover:bg-surface/65 hover:text-ink"
+          class="terraco-nav-morph inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-ui-label font-medium leading-label text-ink-muted hover:bg-surface/65 hover:text-ink"
         >
           Contato
         </a>
@@ -91,7 +91,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
                 ? 'Abrir comparador: 1 lançamento salvo'
                 : 'Abrir comparador: ' + favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium leading-[1.35] text-ink-muted tabular-nums hover:bg-surface hover:text-ink"
+            class="terraco-nav-morph inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-3 py-1.5 text-ui-meta font-medium leading-label text-ink-muted tabular-nums hover:bg-surface hover:text-ink"
           >
             <svg
               aria-hidden="true"
@@ -121,7 +121,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
                 ? 'Abrir comparador: 1 lançamento salvo'
                 : 'Abrir comparador: ' + favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph inline-flex h-11 cursor-pointer items-center gap-1 px-3 text-[13px] font-medium text-ink tabular-nums hover:bg-surface/80"
+            class="terraco-nav-morph inline-flex h-11 cursor-pointer items-center gap-1 px-3 text-ui-meta font-medium text-ink tabular-nums hover:bg-surface/80"
           >
             <svg
               aria-hidden="true"
@@ -191,7 +191,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
       id="navbar-mobile-sheet"
       aria-label="Menu de navegação"
       (close)="onMobileSheetClose()"
-      class="terraco-mobile-sheet-dialog fixed inset-x-4 top-[67px] z-30 m-0 w-[calc(100%-2rem)] max-w-none rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-4 text-ink shadow-floating sm:inset-x-6 sm:w-[calc(100%-3rem)] md:hidden"
+      class="terraco-mobile-sheet-dialog fixed inset-x-4 top-[67px] z-30 m-0 w-[calc(100%-2rem)] max-w-none rounded-card border border-ink/10 bg-canvas p-4 text-ink shadow-floating sm:inset-x-6 sm:w-[calc(100%-3rem)] md:hidden"
     >
       @if (mobileMenuOpen()) {
         <div class="mb-1.5 flex items-center justify-between px-1 pb-2">
@@ -229,7 +229,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
               [active]="active"
               [attr.aria-current]="active ? 'page' : null"
               (click)="navigateFromMobileSheet($event, [item.route])"
-              class="flex min-h-11 items-center px-3.5 py-2.5 text-[15px]"
+              class="flex min-h-11 items-center px-3.5 py-2.5 text-body-sm"
             >
               {{ item.label }}
             </a>
@@ -243,7 +243,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
             tone="nav"
             [active]="false"
             (click)="closeAllMenus()"
-            class="flex min-h-11 items-center px-3.5 py-2.5 text-[15px]"
+            class="flex min-h-11 items-center px-3.5 py-2.5 text-body-sm"
           >
             Contato
           </a>
