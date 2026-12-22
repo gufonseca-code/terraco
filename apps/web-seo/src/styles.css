@@ -664,6 +664,25 @@ blockquote {
   transition-timing-function: var(--ease-expressive-return);
 }
 
+/* M3 Expressive: Card de seleção de planta com shape morphing suave (16px -> 24px) */
+.terraco-m3-select-card {
+  border-radius: var(--radius-md);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color 160ms var(--ease-ui),
+    border-color 160ms var(--ease-ui),
+    box-shadow 180ms var(--ease-ui),
+    transform 220ms var(--ease-enter);
+}
+
+.terraco-m3-select-card[aria-selected='true'] {
+  border-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-select-card:active {
+  transform: scale(0.985);
+}
+
 /* M3 Expressive: Connected Accordion (FAQ Bairros) */
 .terraco-m3-accordion-group {
   display: flex;
@@ -1341,6 +1360,7 @@ blockquote {
   .terraco-journey-card,
   .terraco-m3-chip,
   .terraco-m3-icon-toggle,
+  .terraco-m3-select-card,
   .terraco-m3-search,
   .terraco-dropdown-trigger,
   .terraco-dropdown-option,

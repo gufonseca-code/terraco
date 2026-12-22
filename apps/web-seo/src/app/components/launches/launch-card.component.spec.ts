@@ -24,24 +24,33 @@ describe('LaunchCardComponent', () => {
     fixture = TestBed.createComponent(LaunchCardComponent);
   });
 
-  it('exposes a launch-specific accessible name on the CTA anchor starting with visible text', async () => {
+  it('consolidates navigation into a single stretched heading link and exposes share and favorite buttons above it', async () => {
     const primeView = getLaunchBySlug('prime-view');
     fixture.componentRef.setInput('launch', primeView);
     await fixture.whenStable();
 
-    const anchors = Array.from(
-      fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
-    );
-    const ctaLink = anchors.find((anchor) =>
-      (anchor.textContent ?? '').includes('Conhecer lançamento'),
-    );
+    const root = fixture.nativeElement as HTMLElement;
+    const article = root.querySelector('article') as HTMLElement | null;
+    expect(article?.classList.contains('relative')).toBe(true);
 
-    expect(ctaLink).toBeDefined();
-    expect(ctaLink?.getAttribute('aria-label')).toBe(`Conhecer lançamento ${primeView.nome}`);
-    expect(ctaLink?.getAttribute('aria-label')?.startsWith('Conhecer lançamento')).toBe(true);
+    const anchors = Array.from(root.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>);
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0].textContent?.trim()).toBe(primeView.nome);
+    expect(anchors[0].closest('h2')).not.toBeNull();
+    expect(anchors[0].className).toContain('after:absolute');
+    expect(anchors[0].className).toContain('after:inset-0');
+
+    const buttons = Array.from(root.querySelectorAll('button') as NodeListOf<HTMLButtonElement>);
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].closest('app-share-button')).not.toBeNull();
+    expect(buttons[0].closest('.z-20')).not.toBeNull();
+    expect(buttons[1].closest('app-favorite-button')).not.toBeNull();
+    expect(buttons[1].closest('.z-20')).not.toBeNull();
+
+    expect(root.textContent).toContain('Conhecer lançamento');
   });
 
-  it('updates the CTA accessible name to remain unique per launch', async () => {
+  it('updates the single heading link text and target per launch', async () => {
     const upsideSquare = getLaunchBySlug('upside-square');
     fixture.componentRef.setInput('launch', upsideSquare);
     await fixture.whenStable();
@@ -49,11 +58,9 @@ describe('LaunchCardComponent', () => {
     const anchors = Array.from(
       fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
     );
-    const ctaLink = anchors.find((anchor) =>
-      (anchor.textContent ?? '').includes('Conhecer lançamento'),
-    );
-
-    expect(ctaLink?.getAttribute('aria-label')).toBe(`Conhecer lançamento ${upsideSquare.nome}`);
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0].textContent?.trim()).toBe(upsideSquare.nome);
+    expect(anchors[0].getAttribute('href')).toBe(`/lancamentos/${upsideSquare.slug}`);
   });
 
   it('applies terraco-reveal-delay by default when priority is false', async () => {
@@ -77,7 +84,7 @@ describe('LaunchCardComponent', () => {
     expect(article?.classList.contains('terraco-reveal-delay')).toBe(false);
   });
 
-  it('does not activate ViewTransitionStateService when pressing the favorite button', async () => {
+  it('does not activate ViewTransitionStateService when pressing the favorite or share buttons', async () => {
     const primeView = getLaunchBySlug('prime-view');
     fixture.componentRef.setInput('launch', primeView);
     await fixture.whenStable();
@@ -86,10 +93,16 @@ describe('LaunchCardComponent', () => {
     const favButton = fixture.nativeElement.querySelector(
       'app-favorite-button button',
     ) as HTMLButtonElement | null;
+    const shareButton = fixture.nativeElement.querySelector(
+      'app-share-button button',
+    ) as HTMLButtonElement | null;
     expect(favButton).not.toBeNull();
+    expect(shareButton).not.toBeNull();
 
     favButton?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     favButton?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    shareButton?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    shareButton?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await fixture.whenStable();
 
     expect(state.activeSlug()).toBeNull();
@@ -101,12 +114,10 @@ describe('LaunchCardComponent', () => {
     await fixture.whenStable();
 
     const state = TestBed.inject(ViewTransitionStateService);
-    const ctaLink = Array.from(
-      fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
-    ).find((anchor) => (anchor.textContent ?? '').includes('Conhecer lançamento'));
-    expect(ctaLink).toBeDefined();
+    const headingLink = fixture.nativeElement.querySelector('h2 a') as HTMLAnchorElement | null;
+    expect(headingLink).not.toBeNull();
 
-    ctaLink?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    headingLink?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     await fixture.whenStable();
 
     expect(state.activeSlug()).toBe('prime-view');

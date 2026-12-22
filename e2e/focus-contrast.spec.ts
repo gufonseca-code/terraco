@@ -156,7 +156,7 @@ test.describe('Semantic focus and non-text contrast accessibility', () => {
     }
   });
 
-  test('launch card cover link displays unclipped inset two-color focus indicator on / and /lancamentos', async ({
+  test('launch cards expose three tab stops with high-contrast heading link focus and non-navigating favorite toggle on / and /lancamentos', async ({
     page,
   }) => {
     for (const route of ['/', '/lancamentos']) {
@@ -168,36 +168,47 @@ test.describe('Semantic focus and non-text contrast accessibility', () => {
         await launchesSection.scrollIntoViewIfNeeded();
       }
 
-      const coverLink = page.locator('app-launch-card a.terraco-focus-inset:visible').first();
-      await expect(coverLink).toBeVisible();
-      await coverLink.scrollIntoViewIfNeeded();
-      await coverLink.focus();
+      const card = page.locator('app-launch-card:visible').first();
+      await expect(card).toBeVisible();
+      await card.scrollIntoViewIfNeeded();
+
+      // Exactly 3 tab stops per card: 1 heading link + 1 share button + 1 favorite button
+      await expect(card.locator('a')).toHaveCount(1);
+      await expect(card.locator('button')).toHaveCount(2);
+      await expect(card.locator('app-share-button button')).toHaveCount(1);
+      await expect(card.locator('app-favorite-button button')).toHaveCount(1);
+
+      const headingLink = card.locator('a').first();
+      await headingLink.focus();
 
       // Trigger :focus-visible via keyboard navigation (Tab away then Shift+Tab back)
       await page.keyboard.press('Tab');
       await page.keyboard.press('Shift+Tab');
-      await expect(coverLink).toBeFocused();
+      await expect(headingLink).toBeFocused();
 
-      const focusStyles = await coverLink.evaluate((el) => {
+      const focusStyles = await headingLink.evaluate((el) => {
         const style = getComputedStyle(el);
-        const afterStyle = getComputedStyle(el, '::after');
         return {
           outlineStyle: style.outlineStyle,
           outlineWidth: parseFloat(style.outlineWidth),
-          outlineOffset: parseFloat(style.outlineOffset),
           outlineColor: style.outlineColor,
-          afterBoxShadow: afterStyle.boxShadow,
         };
       });
 
       expect(focusStyles.outlineStyle).toBe('solid');
       expect(focusStyles.outlineWidth).toBeGreaterThanOrEqual(2);
-      expect(focusStyles.outlineOffset).toBeLessThan(0);
       expect(contrastRatio(focusStyles.outlineColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(
         3,
       );
-      expect(focusStyles.afterBoxShadow).toContain('rgb(250, 248, 244)');
-      expect(focusStyles.afterBoxShadow).toContain('rgb(28, 27, 25)');
+
+      // Clicking the favorite button above the stretched link must not navigate away
+      const favoriteBtn = card.locator('app-favorite-button button').first();
+      const beforeUrl = page.url();
+      await favoriteBtn.click();
+      await expect(favoriteBtn).toHaveAttribute('aria-pressed', 'true');
+      expect(page.url()).toBe(beforeUrl);
+      await favoriteBtn.click();
+      await expect(favoriteBtn).toHaveAttribute('aria-pressed', 'false');
     }
   });
 

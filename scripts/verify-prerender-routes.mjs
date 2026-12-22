@@ -28,6 +28,7 @@ export const SERVER_ROUTES_PATH = path.join(ROOT_DIR, 'apps/web-seo/src/app/app.
 export const DIST_BROWSER_DIR = path.join(ROOT_DIR, 'apps/web-seo/dist/web-seo/browser');
 
 const PARAM_SEGMENT_PATTERN = /(?:^|\/):[^/]+/;
+const NOINDEX_UTILITY_ROUTES = new Set(['comparar']);
 
 function getPublishedSlugs(items, catalogName) {
   const slugs = [];
@@ -269,9 +270,10 @@ const ERROR_MARKER_PATTERNS = [
  * directives, and Angular error fallback markup.
  *
  * @param {string} html
+ * @param {{ allowNoindex?: boolean }} [options]
  * @returns {string[]} List of failure reasons (empty if valid)
  */
-export function validatePrerenderedHtml(html) {
+export function validatePrerenderedHtml(html, { allowNoindex = false } = {}) {
   const reasons = [];
 
   const titleMatch = html.match(TITLE_TAG_PATTERN);
@@ -286,20 +288,24 @@ export function validatePrerenderedHtml(html) {
     }
   }
 
-  for (const metaMatch of html.matchAll(META_TAG_PATTERN)) {
-    const attrs = new Map();
-    for (const attrMatch of metaMatch[0].matchAll(HTML_ATTR_PATTERN)) {
-      const name = attrMatch[1].toLowerCase();
-      const value = attrMatch[2] ?? attrMatch[3] ?? attrMatch[4] ?? '';
-      attrs.set(name, value);
-    }
+  if (!allowNoindex) {
+    for (const metaMatch of html.matchAll(META_TAG_PATTERN)) {
+      const attrs = new Map();
+      for (const attrMatch of metaMatch[0].matchAll(HTML_ATTR_PATTERN)) {
+        const name = attrMatch[1].toLowerCase();
+        const value = attrMatch[2] ?? attrMatch[3] ?? attrMatch[4] ?? '';
+        attrs.set(name, value);
+      }
 
-    if (attrs.get('name')?.trim().toLowerCase() === 'robots') {
-      const content = attrs.get('content') ?? '';
-      const hasNoindex = content.split(/[\s,]+/).some((token) => token.toLowerCase() === 'noindex');
-      if (hasNoindex) {
-        reasons.push('robots meta tag contains "noindex"');
-        break;
+      if (attrs.get('name')?.trim().toLowerCase() === 'robots') {
+        const content = attrs.get('content') ?? '';
+        const hasNoindex = content
+          .split(/[\s,]+/)
+          .some((token) => token.toLowerCase() === 'noindex');
+        if (hasNoindex) {
+          reasons.push('robots meta tag contains "noindex"');
+          break;
+        }
       }
     }
   }
@@ -363,7 +369,8 @@ export async function verifyPrerenderRoutes(options = {}) {
       failures.push({ route: `/${route}`, filePath: relativePath, reason: 'empty (0 bytes)' });
     } else {
       const html = await readFile(filePath, 'utf8');
-      const htmlErrors = validatePrerenderedHtml(html);
+      const allowNoindex = NOINDEX_UTILITY_ROUTES.has(route);
+      const htmlErrors = validatePrerenderedHtml(html, { allowNoindex });
       if (htmlErrors.length > 0) {
         failures.push({
           route: `/${route}`,
@@ -409,6 +416,9 @@ export async function verifyPrerenderRoutes(options = {}) {
       Array.from(sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)).map((m) => m[1]),
     );
     for (const route of routes) {
+      if (NOINDEX_UTILITY_ROUTES.has(route)) {
+        continue;
+      }
       const expectedLoc = route
         ? `https://meuterraco.com.br/${route}`
         : 'https://meuterraco.com.br';

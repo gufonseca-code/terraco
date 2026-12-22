@@ -37,6 +37,10 @@ export const serverRoutes: ServerRoute[] = [
     },
   },
   {
+    path: 'comparar',
+    renderMode: RenderMode.Prerender,
+  },
+  {
     path: 'privacidade',
     renderMode: RenderMode.Prerender,
   },

@@ -52,36 +52,24 @@ describe('NavbarLinksComponent', () => {
     window.localStorage.removeItem(STORAGE_KEY);
   });
 
-  it('renders desktop and mobile heart badges as buttons that open the comparator without navigating', async () => {
+  it('renders desktop and mobile heart badges as links routing to /comparar', async () => {
     favoritesService.toggle('prime-view');
     favoritesService.toggle('brumadinho-165');
     await fixture.whenStable();
 
-    const navigateSpy = vi.spyOn(router, 'navigate');
-    const navigateByUrlSpy = vi.spyOn(router, 'navigateByUrl');
-
-    const desktopButton = fixture.nativeElement.querySelector(
+    const desktopLink = fixture.nativeElement.querySelector(
       '[data-testid="navbar-favorites-desktop"]',
-    ) as HTMLButtonElement | null;
-    const mobileButton = fixture.nativeElement.querySelector(
+    ) as HTMLAnchorElement | null;
+    const mobileLink = fixture.nativeElement.querySelector(
       '[data-testid="navbar-favorites-mobile"]',
-    ) as HTMLButtonElement | null;
+    ) as HTMLAnchorElement | null;
 
-    expect(desktopButton?.tagName).toBe('BUTTON');
-    expect(desktopButton?.getAttribute('type')).toBe('button');
-    expect(mobileButton?.tagName).toBe('BUTTON');
-    expect(mobileButton?.getAttribute('type')).toBe('button');
-
-    desktopButton?.click();
-    expect(favoritesService.comparatorOpenRequest()).toBe(1);
-    expect(favoritesService.consumeComparatorOpener()).toBe(desktopButton);
-
-    mobileButton?.click();
-    expect(favoritesService.comparatorOpenRequest()).toBe(2);
-    expect(favoritesService.consumeComparatorOpener()).toBe(mobileButton);
-
-    expect(navigateSpy).not.toHaveBeenCalled();
-    expect(navigateByUrlSpy).not.toHaveBeenCalled();
+    expect(desktopLink?.tagName).toBe('A');
+    expect(desktopLink?.getAttribute('href')).toBe('/comparar');
+    expect(desktopLink?.getAttribute('aria-label')).toBe('Comparar 2 lançamentos salvos');
+    expect(mobileLink?.tagName).toBe('A');
+    expect(mobileLink?.getAttribute('href')).toBe('/comparar');
+    expect(mobileLink?.getAttribute('aria-label')).toBe('Comparar 2 lançamentos salvos');
   });
 
   it('opens non-modal dialog without calling showModal(), renders backdrop, binds aria-controls, and moves focus inside', async () => {

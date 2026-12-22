@@ -90,6 +90,13 @@ export const routes: Routes = [
     },
   },
   {
+    path: 'comparar',
+    loadComponent: () => import('./pages/comparar.page').then((m) => m.CompararPageComponent),
+    resolve: {
+      lancamentos: lancamentosListResolver,
+    },
+  },
+  {
     path: 'privacidade',
     loadComponent: () => import('./pages/legal.page').then((m) => m.LegalPageComponent),
     data: { kind: 'privacidade' },

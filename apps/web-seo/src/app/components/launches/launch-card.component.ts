@@ -1,13 +1,21 @@
-import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { NgOptimizedImage, isPlatformBrowser } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PLATFORM_ID,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type LancamentoListSummary, formatCurrencyBRL } from '../../core';
+import { type LancamentoListSummary, buildLaunchShareUrl, formatCurrencyBRL } from '../../core';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import {
   ViewTransitionDirective,
   ViewTransitionStateService,
 } from '../shared/view-transition.directive';
 import { FavoriteButtonComponent } from './favorite-button.component';
+import { ShareButtonComponent } from './share-button.component';
 
 export interface LaunchThirdSpec {
   label: string;
@@ -40,6 +48,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
     ImageLoadedDirective,
     ViewTransitionDirective,
     FavoriteButtonComponent,
+    ShareButtonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -51,38 +60,35 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
     <article
       [attr.id]="cardId()"
       [class.terraco-reveal-delay]="!priority()"
-      class="group flex h-full flex-col scroll-mt-24"
+      class="group relative flex h-full flex-col scroll-mt-24"
     >
       <div
         [class.terraco-skeleton]="!coverImg.loaded()"
         class="relative aspect-[16/10] overflow-hidden rounded-card bg-surface"
       >
-        <a
-          [routerLink]="['/lancamentos', item.slug]"
-          (pointerdown)="activateTransition($event)"
-          (keydown.enter)="activateTransition($event)"
-          class="terraco-focus-inset relative z-[1] block h-full w-full overflow-hidden rounded-card"
-          [attr.aria-label]="'Conhecer ' + item.nome"
-        >
-          <img
-            #coverImg="appImageLoaded"
-            appImageLoaded
-            [appImageLoadedKey]="item.slug"
-            data-testid="lancamentos-cover-image"
-            [attr.data-slug]="item.slug"
-            [ngSrc]="item.imagem"
-            sizes="(max-width: 767px) 100vw, 50vw"
-            [alt]="item.imagemAlt"
-            fill
-            [priority]="priority()"
-            appViewTransition="launch-image"
-            [vtSlug]="item.slug"
-            [vtEnabled]="viewTransitionEnabled()"
-            class="h-full w-full rounded-card object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
-          />
-        </a>
+        <img
+          #coverImg="appImageLoaded"
+          appImageLoaded
+          [appImageLoadedKey]="item.slug"
+          data-testid="lancamentos-cover-image"
+          [attr.data-slug]="item.slug"
+          [ngSrc]="item.imagem"
+          sizes="(max-width: 767px) 100vw, 50vw"
+          [alt]="item.imagemAlt"
+          fill
+          [priority]="priority()"
+          appViewTransition="launch-image"
+          [vtSlug]="item.slug"
+          [vtEnabled]="viewTransitionEnabled()"
+          class="h-full w-full rounded-card object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+        />
 
-        <div class="absolute top-3 right-3 z-10">
+        <div class="absolute top-3 right-3 z-20 flex items-center gap-2">
+          <app-share-button
+            [title]="item.nome"
+            [url]="shareUrl()"
+            [text]="item.nome + ' em ' + item.bairro + ', ' + item.cidade"
+          />
           <app-favorite-button [slug]="item.slug" [nome]="item.nome" />
         </div>
       </div>
@@ -120,7 +126,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
                 [routerLink]="['/lancamentos', item.slug]"
                 (pointerdown)="activateTransition($event)"
                 (keydown.enter)="activateTransition($event)"
-                class="transition-colors duration-150 hover:text-brand"
+                class="transition-colors duration-150 hover:text-brand group-hover:text-brand after:absolute after:inset-0 after:z-[1] after:content-['']"
               >
                 {{ item.nome }}
               </a>
@@ -136,7 +142,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
                 [routerLink]="['/lancamentos', item.slug]"
                 (pointerdown)="activateTransition($event)"
                 (keydown.enter)="activateTransition($event)"
-                class="transition-colors duration-150 hover:text-brand"
+                class="transition-colors duration-150 hover:text-brand group-hover:text-brand after:absolute after:inset-0 after:z-[1] after:content-['']"
               >
                 {{ item.nome }}
               </a>
@@ -152,7 +158,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
                 [routerLink]="['/lancamentos', item.slug]"
                 (pointerdown)="activateTransition($event)"
                 (keydown.enter)="activateTransition($event)"
-                class="transition-colors duration-150 hover:text-brand"
+                class="transition-colors duration-150 hover:text-brand group-hover:text-brand after:absolute after:inset-0 after:z-[1] after:content-['']"
               >
                 {{ item.nome }}
               </a>
@@ -201,12 +207,8 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
         </dl>
 
         <div class="mt-auto pt-1">
-          <a
-            [routerLink]="['/lancamentos', item.slug]"
-            (pointerdown)="activateTransition($event)"
-            (keydown.enter)="activateTransition($event)"
-            [attr.aria-label]="'Conhecer lançamento ' + item.nome"
-            class="terraco-link-editorial inline-flex min-h-[40px] w-fit items-center gap-1.5 text-ui-meta font-medium leading-label text-brand hover:text-brand-hover focus-visible:text-brand-hover"
+          <span
+            class="terraco-link-editorial inline-flex min-h-[40px] w-fit items-center gap-1.5 text-ui-meta font-medium leading-label text-brand group-hover:text-brand-hover"
           >
             <span>Conhecer lançamento</span>
             <svg
@@ -222,7 +224,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
               <path d="M4.5 10h11" />
               <path d="m11 5.5 4.5 4.5-4.5 4.5" />
             </svg>
-          </a>
+          </span>
         </div>
       </div>
     </article>
@@ -230,6 +232,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
 })
 export class LaunchCardComponent {
   private readonly viewTransitionState = inject(ViewTransitionStateService);
+  private readonly platformId = inject(PLATFORM_ID);
 
   readonly launch = input.required<LancamentoListSummary>();
   readonly headingLevel = input<'h2' | 'h3' | 'h4'>('h2');
@@ -238,13 +241,17 @@ export class LaunchCardComponent {
   readonly viewTransitionEnabled = input<boolean>(true);
 
   readonly thirdSpec = computed(() => resolveLaunchThirdSpec(this.launch()));
+  readonly shareUrl = computed(() => {
+    const origin = isPlatformBrowser(this.platformId) ? window.location.origin : undefined;
+    return buildLaunchShareUrl(this.launch().slug, origin);
+  });
 
   activateTransition(event?: Event): void {
     if (!this.viewTransitionEnabled()) {
       return;
     }
     const target = event?.target;
-    if (target instanceof Element && target.closest('app-favorite-button')) {
+    if (target instanceof Element && target.closest('app-favorite-button, app-share-button')) {
       return;
     }
     this.viewTransitionState.activate(this.launch().slug);

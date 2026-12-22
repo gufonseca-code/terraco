@@ -32,6 +32,8 @@ interface PageMetaConfig {
   readonly imageUrl?: string;
   readonly imageWidth?: string | number;
   readonly imageHeight?: string | number;
+  readonly robots?: string;
+  readonly ogUrl?: string;
 }
 
 interface CollectionJsonLdConfig {
@@ -165,6 +167,46 @@ export class SeoService {
     this.setLaunchJsonLd(item);
   }
 
+  updateCompararMeta(launches: readonly LancamentoListSummary[] = []): void {
+    this.clearJsonLd();
+
+    if (launches.length === 0) {
+      const pageTitle = `Comparar lançamentos | ${SITE_NAME}`;
+      const description = `Compare lançamentos imobiliários em Belo Horizonte lado a lado: dormitórios, metragem, tipologias, vagas e condições no ${SITE_NAME}.`;
+      this.applyPageMeta({
+        title: pageTitle,
+        description,
+        canonicalPath: '/comparar',
+        imageAlt: `Comparar lançamentos imobiliários em Belo Horizonte — ${SITE_NAME}`,
+        robots: 'noindex, follow',
+      });
+      return;
+    }
+
+    const names = launches.map((item) => item.nome);
+    const formattedNames =
+      names.length === 1
+        ? names[0]
+        : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+    const pageTitle = `Comparar ${formattedNames} | ${SITE_NAME}`;
+    const description = `Compare lado a lado ${formattedNames} em Belo Horizonte: dormitórios, metragem, tipologias, vagas e valores de referência no ${SITE_NAME}.`;
+    const primary = launches[0];
+    const slugsQuery = launches.map((item) => encodeURIComponent(item.slug)).join(',');
+
+    this.applyPageMeta({
+      title: pageTitle,
+      socialTitle: pageTitle,
+      description,
+      canonicalPath: '/comparar',
+      ogUrl: `${SITE_URL}/comparar?imoveis=${slugsQuery}`,
+      imageUrl: this.buildAbsoluteUrl(primary.imagem),
+      imageWidth: primary.imagemWidth,
+      imageHeight: primary.imagemHeight,
+      imageAlt: primary.imagemAlt || `${primary.nome} — ${SITE_NAME}`,
+      robots: 'noindex, follow',
+    });
+  }
+
   updateNotFoundMeta(): void {
     this.clearJsonLd();
     this.title.setTitle(`Página não encontrada | ${SITE_NAME}`);
@@ -205,14 +247,14 @@ export class SeoService {
 
     this.title.setTitle(config.title);
     this.meta.updateTag({ name: 'description', content: config.description });
-    this.meta.updateTag({ name: 'robots', content: 'index, follow' });
+    this.meta.updateTag({ name: 'robots', content: config.robots ?? 'index, follow' });
 
     this.meta.updateTag({ property: 'og:type', content: 'website' });
     this.meta.updateTag({ property: 'og:locale', content: 'pt_BR' });
     this.meta.updateTag({ property: 'og:site_name', content: SITE_NAME });
     this.meta.updateTag({
       property: 'og:url',
-      content: this.buildCanonicalUrl(config.canonicalPath),
+      content: config.ogUrl ?? this.buildCanonicalUrl(config.canonicalPath),
     });
     this.meta.updateTag({ property: 'og:title', content: socialTitle });
     this.meta.updateTag({ property: 'og:description', content: ogDescription });

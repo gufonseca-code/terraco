@@ -81,17 +81,22 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
       <!-- Desktop (md+): Live saved signal (only when > 0) -->
       <div class="hidden items-center gap-3 md:flex">
         @if (favoritesCount() > 0) {
-          <button
-            type="button"
+          @let compararActive = isCompararActive();
+          <a
+            routerLink="/comparar"
             data-testid="navbar-favorites-desktop"
-            aria-haspopup="dialog"
-            (click)="openComparator($event)"
+            [attr.aria-current]="compararActive ? 'page' : null"
+            (click)="closeAllMenus()"
             [attr.aria-label]="
               favoritesCount() === 1
-                ? 'Abrir comparador: 1 lançamento salvo'
-                : 'Abrir comparador: ' + favoritesCount() + ' lançamentos salvos'
+                ? 'Comparar 1 lançamento salvo'
+                : 'Comparar ' + favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-3 py-1.5 text-ui-meta font-medium leading-label text-ink-muted tabular-nums hover:bg-surface hover:text-ink"
+            [class]="
+              compararActive
+                ? 'terraco-nav-morph inline-flex min-h-[44px] items-center gap-1.5 bg-surface px-3 py-1.5 text-ui-meta font-semibold leading-label text-ink tabular-nums'
+                : 'terraco-nav-morph inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 text-ui-meta font-medium leading-label text-ink-muted tabular-nums hover:bg-surface hover:text-ink'
+            "
           >
             <svg
               aria-hidden="true"
@@ -104,24 +109,29 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
               />
             </svg>
             <span>{{ favoritesCount() }}</span>
-          </button>
+          </a>
         }
       </div>
 
       <!-- Mobile (< md): Optional live saved count + Tactile M3E menu trigger -->
       <div class="flex items-center gap-1.5 md:hidden">
         @if (favoritesCount() > 0) {
-          <button
-            type="button"
+          @let compararActive = isCompararActive();
+          <a
+            routerLink="/comparar"
             data-testid="navbar-favorites-mobile"
-            aria-haspopup="dialog"
-            (click)="openComparator($event)"
+            [attr.aria-current]="compararActive ? 'page' : null"
+            (click)="closeAllMenus()"
             [attr.aria-label]="
               favoritesCount() === 1
-                ? 'Abrir comparador: 1 lançamento salvo'
-                : 'Abrir comparador: ' + favoritesCount() + ' lançamentos salvos'
+                ? 'Comparar 1 lançamento salvo'
+                : 'Comparar ' + favoritesCount() + ' lançamentos salvos'
             "
-            class="terraco-nav-morph inline-flex h-11 cursor-pointer items-center gap-1 px-3 text-ui-meta font-medium text-ink tabular-nums hover:bg-surface/80"
+            [class]="
+              compararActive
+                ? 'terraco-nav-morph inline-flex h-11 items-center gap-1 bg-surface px-3 text-ui-meta font-semibold text-ink tabular-nums'
+                : 'terraco-nav-morph inline-flex h-11 items-center gap-1 px-3 text-ui-meta font-medium text-ink tabular-nums hover:bg-surface/80'
+            "
           >
             <svg
               aria-hidden="true"
@@ -134,7 +144,7 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
               />
             </svg>
             <span>{{ favoritesCount() }}</span>
-          </button>
+          </a>
         }
 
         <button
@@ -356,6 +366,11 @@ export class NavbarLinksComponent {
       return cleanUrl === item.route;
     }
     return cleanUrl.startsWith(item.route);
+  }
+
+  isCompararActive(): boolean {
+    const cleanUrl = this.currentUrl().split(/[?#]/)[0] || '/';
+    return cleanUrl === '/comparar';
   }
 
   toggleMobileMenu(event: Event): void {

@@ -71,38 +71,6 @@ export function shouldDisplayPlanAreaBadge(
     ImageLightboxComponent,
   ],
   host: { class: 'block' },
-  styles: `
-    .m3e-plan-item {
-      border-radius: 20px;
-      transition:
-        border-radius var(--duration-spring-fast) var(--ease-expressive),
-        background-color var(--duration-ui) var(--ease-ui),
-        color var(--duration-ui) var(--ease-ui),
-        transform 180ms var(--ease-expressive);
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-      .m3e-plan-item:hover {
-        border-radius: 16px;
-      }
-    }
-
-    .m3e-plan-item[aria-selected='true'] {
-      border-radius: var(--radius-m3-md);
-    }
-
-    .m3e-plan-item:active {
-      border-radius: var(--radius-m3-md);
-      transform: scale(0.985);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .m3e-plan-item {
-        transition: none;
-        transform: none;
-      }
-    }
-  `,
   template: `
     @if (hasPlans()) {
       <section aria-labelledby="floor-plans-heading">
@@ -172,7 +140,7 @@ export function shouldDisplayPlanAreaBadge(
         }
 
         <div class="mt-6 grid gap-5 lg:grid-cols-12 lg:items-start lg:gap-6">
-          <!-- Unified responsive listbox: single-column mobile, 2-column tablet, scrollable sidebar desktop -->
+          <!-- Unified responsive listbox: single-column across mobile, tablet, and desktop -->
           @for (activeCategory of listboxCategoryKey(); track activeCategory.key) {
             <div
               ngListbox
@@ -183,8 +151,8 @@ export function shouldDisplayPlanAreaBadge(
               selectionMode="follow"
               [class]="
                 shouldBoundMobileList()
-                  ? 'block min-w-0 max-h-[320px] space-y-1.5 overflow-y-auto rounded-card bg-canvas p-2 md:grid md:max-h-none md:grid-cols-2 md:gap-1.5 md:space-y-0 md:overflow-visible lg:col-span-5 lg:block lg:max-h-[560px] lg:space-y-1.5 lg:overflow-y-auto'
-                  : 'block min-w-0 space-y-1.5 rounded-card bg-canvas p-2 md:grid md:grid-cols-2 md:gap-1.5 md:space-y-0 lg:col-span-5 lg:block lg:max-h-[560px] lg:space-y-1.5 lg:overflow-y-auto'
+                  ? 'block min-w-0 max-h-[320px] space-y-1.5 overflow-y-auto rounded-lg bg-canvas p-2.5 md:flex md:max-h-none md:flex-col md:gap-2 md:space-y-0 md:overflow-visible lg:col-span-5 lg:max-h-[560px] lg:overflow-y-auto'
+                  : 'block min-w-0 space-y-1.5 rounded-lg bg-canvas p-2.5 md:flex md:flex-col md:gap-2 md:space-y-0 lg:col-span-5 lg:max-h-[560px] lg:overflow-y-auto'
               "
               aria-label="Lista de plantas"
             >
@@ -196,21 +164,38 @@ export function shouldDisplayPlanAreaBadge(
                   [label]="plan.titulo"
                   [class]="
                     isSelected
-                      ? 'm3e-plan-item group flex min-h-[44px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 border border-transparent bg-surface p-3.5 text-left text-ink'
-                      : 'm3e-plan-item group flex min-h-[44px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 border border-transparent bg-transparent p-3.5 text-left text-ink hover:bg-surface/55'
+                      ? 'terraco-m3-select-card group flex min-h-[44px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 border-[1.5px] border-ink bg-surface p-3.5 text-left text-ink sm:p-4'
+                      : 'terraco-m3-select-card group flex min-h-[44px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 border-[1.5px] border-transparent bg-transparent p-3.5 text-left text-ink hover:bg-surface/55 sm:p-4'
                   "
                 >
                   <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                     <div class="min-w-0 flex-1">
-                      <p
-                        [class]="
-                          isSelected
-                            ? 'terraco-wrap-text text-ui-label font-semibold leading-snug text-ink'
-                            : 'terraco-wrap-text text-ui-label font-medium leading-snug text-ink'
-                        "
-                      >
-                        {{ plan.titulo }}
-                      </p>
+                      <div class="flex items-center gap-2">
+                        @if (isSelected) {
+                          <span
+                            aria-hidden="true"
+                            data-testid="floor-plan-selected-check"
+                            class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-ink-inverse"
+                          >
+                            <svg viewBox="0 0 20 20" fill="currentColor" class="h-3 w-3">
+                              <path
+                                fill-rule="evenodd"
+                                clip-rule="evenodd"
+                                d="M16.704 5.29a1 1 0 010 1.42l-7.25 7.25a1 1 0 01-1.414 0l-3.25-3.25a1 1 0 011.414-1.42l2.543 2.544 6.543-6.544a1 1 0 011.414 0z"
+                              />
+                            </svg>
+                          </span>
+                        }
+                        <p
+                          [class]="
+                            isSelected
+                              ? 'terraco-wrap-text text-ui-label font-semibold leading-snug text-ink'
+                              : 'terraco-wrap-text text-ui-label font-medium leading-snug text-ink'
+                          "
+                        >
+                          {{ plan.titulo }}
+                        </p>
+                      </div>
                       <p class="terraco-wrap-text mt-0.5 text-ui-meta font-normal text-ink-muted">
                         {{ plan.quartos }} · {{ plan.banhos }}
                       </p>
@@ -278,10 +263,39 @@ export function shouldDisplayPlanAreaBadge(
           <!-- Active floor plan stage -->
           @if (activePlan(); as plan) {
             <div class="min-w-0 rounded-md bg-canvas p-4 sm:p-6 lg:col-span-7">
+              <p
+                data-testid="active-floor-plan-status"
+                aria-live="polite"
+                aria-atomic="true"
+                class="sr-only"
+              >
+                {{ activePlanAnnouncement() }}
+              </p>
               <div
                 data-testid="floor-plan-stage"
-                class="relative flex min-h-[300px] items-center justify-center overflow-hidden rounded-md bg-elevated p-3 sm:min-h-[380px] sm:p-5"
+                class="group/stage relative flex min-h-[300px] items-center justify-center overflow-hidden rounded-md border border-border-subtle bg-elevated p-3 pt-11 pb-14 sm:min-h-[380px] sm:p-5 sm:pt-12 sm:pb-16"
               >
+                <span
+                  aria-hidden="true"
+                  class="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-pill border border-border-subtle bg-canvas/90 px-3 py-1 text-ui-caption font-normal text-ink-muted transition-colors group-hover/stage:text-ink"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-3.5 w-3.5"
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" x2="16.65" y1="21" y2="16.65" />
+                    <line x1="11" x2="11" y1="8" y2="14" />
+                    <line x1="8" x2="14" y1="11" y2="11" />
+                  </svg>
+                  <span>Clique na planta para ampliar</span>
+                </span>
+
                 <button
                   type="button"
                   (click)="openActivePlanLightbox()"
@@ -295,7 +309,7 @@ export function shouldDisplayPlanAreaBadge(
                     [attr.width]="plan.width"
                     [attr.height]="plan.height"
                     decoding="async"
-                    class="max-h-[340px] w-auto object-contain sm:max-h-[400px]"
+                    class="max-h-[340px] w-auto object-contain transition-transform duration-300 group-hover/stage:scale-[1.01] motion-reduce:transition-none motion-reduce:group-hover/stage:scale-100 sm:max-h-[400px]"
                   />
                 </button>
 
@@ -607,6 +621,18 @@ export class LaunchFloorPlansComponent {
   readonly activePlanSelection = computed<string[]>(() => {
     const current = this.activePlan();
     return current ? [current.id] : [];
+  });
+
+  readonly activePlanAnnouncement = computed(() => {
+    const plan = this.activePlan();
+    if (!plan) return '';
+    const expired = this.expiredTableInfo();
+    const priceText = plan.precoAPartirDe
+      ? expired
+        ? `referência anterior ${formatPriceOrConsult(plan.precoAPartirDe)}`
+        : `a partir de ${formatPriceOrConsult(plan.precoAPartirDe)}`
+      : 'valor sob consulta';
+    return `Planta selecionada: ${plan.titulo}, ${plan.metragem}, ${priceText}.`;
   });
 
   readonly filteredPlanMedia = computed<readonly LaunchMediaItem[]>(() =>
