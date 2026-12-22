@@ -2,6 +2,7 @@
 import eslint from '@eslint/js';
 import angular from 'angular-eslint';
 import { defineConfig } from 'eslint/config';
+import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
@@ -45,6 +46,15 @@ export default defineConfig(
     rules: {
       '@angular-eslint/template/click-events-have-key-events': 'error',
       '@angular-eslint/template/interactive-supports-focus': 'error',
+    },
+  },
+  {
+    files: ['**/*.mjs'],
+    extends: [eslint.configs.recommended],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
     },
   },
 );
