@@ -491,4 +491,124 @@ describe('SeoService', () => {
     expect(doc.head.querySelectorAll('script#launch-jsonld').length).toBe(1);
     expect(doc.head.querySelectorAll('link[rel="canonical"]').length).toBe(1);
   });
+
+  it('sets complete Open Graph and Twitter tags on /privacidade and /termos without leaking prior route tags', () => {
+    service.updateLancamentoDetailMeta(LANCAMENTOS[0]);
+    service.updateLegalMeta('privacidade');
+
+    const privacyTitle = `Política de Privacidade | ${SITE_NAME}`;
+    const privacyDescription =
+      'Política de Privacidade e tratamento de dados pessoais do Terraço em conformidade com a LGPD.';
+
+    expect(getMetaContent('property', 'og:type')).toBe('website');
+    expect(getMetaContent('property', 'og:locale')).toBe('pt_BR');
+    expect(getMetaContent('property', 'og:site_name')).toBe(SITE_NAME);
+    expect(getMetaContent('property', 'og:title')).toBe(privacyTitle);
+    expect(getMetaContent('property', 'og:description')).toBe(privacyDescription);
+    expect(getMetaContent('property', 'og:image')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+    expect(getMetaContent('name', 'twitter:card')).toBe('summary_large_image');
+    expect(getMetaContent('name', 'twitter:title')).toBe(privacyTitle);
+    expect(getMetaContent('name', 'twitter:description')).toBe(privacyDescription);
+    expect(getMetaContent('name', 'twitter:image')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+
+    service.updateLegalMeta('termos');
+
+    const termsTitle = `Termos de Uso da Plataforma | ${SITE_NAME}`;
+    const termsDescription =
+      'Termos de Uso e condições gerais de navegação, uso do catálogo de lançamentos e atendimento na plataforma Terraço.';
+
+    expect(getMetaContent('property', 'og:title')).toBe(termsTitle);
+    expect(getMetaContent('property', 'og:description')).toBe(termsDescription);
+    expect(getMetaContent('property', 'og:image')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+    expect(getMetaContent('name', 'twitter:card')).toBe('summary_large_image');
+    expect(getMetaContent('name', 'twitter:title')).toBe(termsTitle);
+    expect(getMetaContent('name', 'twitter:description')).toBe(termsDescription);
+    expect(getMetaContent('name', 'twitter:image')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+  });
+
+  it('sets neighborhood og:image and twitter:image from bairro.media and falls back to default when absent', () => {
+    const prado = BAIRROS_BH.find((b) => b.slug === 'prado')!;
+    service.updateBairroMeta(prado, []);
+
+    expect(getMetaContent('property', 'og:image')).toBe(`${SITE_URL}${prado.media!.url}`);
+    expect(getMetaContent('name', 'twitter:image')).toBe(`${SITE_URL}${prado.media!.url}`);
+    expect(getMetaContent('property', 'og:image:width')).toBe(String(prado.media!.width));
+    expect(getMetaContent('property', 'og:image:height')).toBe(String(prado.media!.height));
+    expect(getMetaContent('property', 'og:image:alt')).toBe(prado.media!.alt);
+
+    const bairroWithoutMedia: BairroGuide = {
+      ...prado,
+      media: undefined,
+    };
+    service.updateBairroMeta(bairroWithoutMedia, []);
+
+    expect(getMetaContent('property', 'og:image')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+    expect(getMetaContent('name', 'twitter:image')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+    expect(getMetaContent('property', 'og:image:alt')).toBe(
+      `Guia do bairro ${prado.nome}, ${prado.cidade} — ${SITE_NAME}`,
+    );
+  });
+
+  it('sets robots noindex, follow for filtered catalog views while preserving canonical /lancamentos', () => {
+    service.updateLancamentosMeta(LANCAMENTOS, { isFiltered: true });
+
+    expect(getMetaContent('name', 'robots')).toBe('noindex, follow');
+    expect(getCanonicalHref()).toBe(`${SITE_URL}/lancamentos`);
+
+    service.updateLancamentosMeta(LANCAMENTOS, { isFiltered: false });
+
+    expect(getMetaContent('name', 'robots')).toBe('index, follow');
+    expect(getCanonicalHref()).toBe(`${SITE_URL}/lancamentos`);
+  });
+
+  it('keeps title (15-70 chars) and description (50-260 chars) within SEO length bounds across all indexable routes', () => {
+    const TITLE_MIN = 15;
+    const TITLE_MAX = 70;
+    const DESC_MIN = 50;
+    const DESC_MAX = 260;
+
+    const assertBounds = (routeLabel: string) => {
+      const currentTitle = title.getTitle().trim();
+      const currentDesc = (getMetaContent('name', 'description') ?? '').trim();
+
+      expect(currentTitle.length, `${routeLabel} title "${currentTitle}"`).toBeGreaterThanOrEqual(
+        TITLE_MIN,
+      );
+      expect(currentTitle.length, `${routeLabel} title "${currentTitle}"`).toBeLessThanOrEqual(
+        TITLE_MAX,
+      );
+      expect(
+        currentDesc.length,
+        `${routeLabel} description "${currentDesc}"`,
+      ).toBeGreaterThanOrEqual(DESC_MIN);
+      expect(currentDesc.length, `${routeLabel} description "${currentDesc}"`).toBeLessThanOrEqual(
+        DESC_MAX,
+      );
+    };
+
+    service.updateHomeMeta();
+    assertBounds('/');
+
+    service.updateLancamentosMeta(LANCAMENTOS);
+    assertBounds('/lancamentos');
+
+    for (const launch of LANCAMENTOS.filter((item) => item.published !== false)) {
+      service.updateLancamentoDetailMeta(launch);
+      assertBounds(`/lancamentos/${launch.slug}`);
+    }
+
+    service.updateBairrosIndexMeta(BAIRROS_BH);
+    assertBounds('/bairros');
+
+    for (const bairro of BAIRROS_BH.filter((item) => item.published !== false)) {
+      service.updateBairroMeta(bairro, []);
+      assertBounds(`/bairros/${bairro.slug}`);
+    }
+
+    service.updateLegalMeta('privacidade');
+    assertBounds('/privacidade');
+
+    service.updateLegalMeta('termos');
+    assertBounds('/termos');
+  });
 });

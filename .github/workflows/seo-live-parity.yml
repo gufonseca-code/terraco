@@ -1,0 +1,44 @@
+name: SEO Live Parity
+
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Target base URL to audit'
+        required: false
+        default: 'https://meuterraco.com.br'
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  live-seo-parity:
+    name: Audit Live Production SEO
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Verify Node.js version
+        run: node -v
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Run live SEO parity audit
+        env:
+          LIVE_SEO_BASE_URL: ${{ inputs.base_url || 'https://meuterraco.com.br' }}
+        run: node scripts/verify-live-seo.mjs --base-url "$LIVE_SEO_BASE_URL"

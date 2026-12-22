@@ -81,7 +81,10 @@ export class SeoService {
     this.setHomeJsonLd(description);
   }
 
-  updateLancamentosMeta(lancamentos: readonly LancamentoListSummary[] = []): void {
+  updateLancamentosMeta(
+    lancamentos: readonly LancamentoListSummary[] = [],
+    options: { readonly isFiltered?: boolean } = {},
+  ): void {
     const description =
       'Lançamentos imobiliários em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano: studios, 1 e 2 quartos com suíte e lazer completo.';
 
@@ -92,6 +95,7 @@ export class SeoService {
       canonicalPath: '/lancamentos',
       imageAlt:
         'Lançamentos imobiliários em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano',
+      robots: options.isFiltered ? 'noindex, follow' : 'index, follow',
     });
 
     this.setCollectionJsonLd({
