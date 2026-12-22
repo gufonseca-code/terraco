@@ -192,4 +192,132 @@ test.describe('Semantic focus and non-text contrast accessibility', () => {
       expect(contrastRatio(styles.outlineColor, 'rgb(28, 27, 25)')).toBeGreaterThanOrEqual(3);
     }
   });
+
+  test('resting search bar achieves >= 3:1 border contrast and >= 4.5:1 text contrast on / and /lancamentos', async ({
+    page,
+  }) => {
+    for (const route of ['/', '/lancamentos']) {
+      await page.goto(route, { waitUntil: 'networkidle' });
+      await dismissConsentIfVisible(page);
+
+      const searchForm = page.locator('app-m3-search-bar form.terraco-m3-search').first();
+      const searchInput = searchForm.locator('input[role="combobox"]');
+      await expect(searchForm).toBeVisible();
+
+      const styles = await searchForm.evaluate((el) => {
+        const formStyle = getComputedStyle(el);
+        const input = el.querySelector('input[role="combobox"]');
+        const inputStyle = input ? getComputedStyle(input) : null;
+        return {
+          borderColor: formStyle.borderTopColor,
+          borderWidth: parseFloat(formStyle.borderTopWidth),
+          bgColor: formStyle.backgroundColor,
+          textColor: inputStyle?.color ?? '',
+        };
+      });
+
+      expect(styles.borderWidth).toBeGreaterThanOrEqual(1);
+      expect(contrastRatio(styles.borderColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(styles.textColor, styles.bgColor)).toBeGreaterThanOrEqual(4.5);
+      await expect(searchInput).toBeVisible();
+    }
+  });
+
+  test('all five catalog dropdown triggers achieve >= 3:1 resting border contrast, >= 4.5:1 text contrast, and visible keyboard focus outlines', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/lancamentos', { waitUntil: 'networkidle' });
+    await dismissConsentIfVisible(page);
+
+    const triggers = page.locator('button.terraco-dropdown-trigger');
+    await expect(triggers).toHaveCount(5);
+
+    const count = await triggers.count();
+    for (let i = 0; i < count; i++) {
+      const trigger = triggers.nth(i);
+      await expect(trigger).toBeVisible();
+
+      const resting = await trigger.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          borderColor: style.borderTopColor,
+          borderWidth: parseFloat(style.borderTopWidth),
+          bgColor: style.backgroundColor,
+          textColor: style.color,
+        };
+      });
+
+      expect(resting.borderWidth).toBeGreaterThanOrEqual(1);
+      expect(contrastRatio(resting.borderColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(resting.borderColor, resting.bgColor)).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(resting.textColor, resting.bgColor)).toBeGreaterThanOrEqual(4.5);
+
+      await trigger.scrollIntoViewIfNeeded();
+      await trigger.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(trigger).toBeFocused();
+
+      const focused = await trigger.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          outlineStyle: style.outlineStyle,
+          outlineWidth: parseFloat(style.outlineWidth),
+          outlineColor: style.outlineColor,
+        };
+      });
+
+      expect(focused.outlineStyle).toBe('solid');
+      expect(focused.outlineWidth).toBeGreaterThanOrEqual(2);
+      expect(contrastRatio(focused.outlineColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  test('cookie consent Recusar and Aceitar buttons achieve >= 3:1 border contrast, >= 4.5:1 text contrast, and visible keyboard focus outlines', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const declineButton = page.getByRole('button', { name: 'Recusar' });
+    const acceptButton = page.getByRole('button', { name: 'Aceitar' });
+    await expect(declineButton).toBeVisible();
+    await expect(acceptButton).toBeVisible();
+
+    for (const button of [declineButton, acceptButton]) {
+      const resting = await button.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          borderColor: style.borderTopColor,
+          borderWidth: parseFloat(style.borderTopWidth),
+          bgColor: style.backgroundColor,
+          textColor: style.color,
+        };
+      });
+
+      expect(resting.borderWidth).toBeGreaterThanOrEqual(1);
+      expect(contrastRatio(resting.borderColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(resting.borderColor, resting.bgColor)).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(resting.textColor, resting.bgColor)).toBeGreaterThanOrEqual(4.5);
+
+      await button.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(button).toBeFocused();
+
+      const focused = await button.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          outlineStyle: style.outlineStyle,
+          outlineWidth: parseFloat(style.outlineWidth),
+          outlineColor: style.outlineColor,
+        };
+      });
+
+      expect(focused.outlineStyle).toBe('solid');
+      expect(focused.outlineWidth).toBeGreaterThanOrEqual(2);
+      expect(contrastRatio(focused.outlineColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(3);
+    }
+  });
 });

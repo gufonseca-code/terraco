@@ -29,6 +29,8 @@
   --terraco-focus-light: #1C1B19; /* 16.23:1 sobre #FAF8F4 */
   --terraco-focus-dark: #F7C957; /* 11.02:1 sobre #1C1B19 */
   --terraco-focus-halo: #FAF8F4;
+  --terraco-control-border: #767067; /* 4.62:1 sobre #FAF8F4, 4.90:1 sobre #FFFFFF */
+  --terraco-control-border-hover: #5C5852; /* 6.66:1 sobre #FAF8F4, 7.06:1 sobre #FFFFFF */
   --terraco-control-border-active: #C84B1B; /* 4.42:1 sobre #FAF8F4 */
   --terraco-control-track: #767067; /* 4.27:1 sobre #F3EFE6 */
 
