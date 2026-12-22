@@ -754,4 +754,165 @@ describe('LaunchExplorerComponent', () => {
       }
     }
   });
+
+  it('pins every composite GUIDED_TIPOLOGIA_OPTIONS value with aria-selected, checkmark, and keyboard focus', async () => {
+    await fixture.whenStable();
+
+    const tipologiaTrigger = fixture.nativeElement.querySelector(
+      'button[aria-controls="tipologia-filter-listbox"]',
+    ) as HTMLButtonElement;
+    expect(tipologiaTrigger).not.toBeNull();
+
+    for (const guidedTipologia of GUIDED_TIPOLOGIA_OPTIONS) {
+      component.closeMenus();
+      queryParamMap$.next(convertToParamMap({ tipologia: guidedTipologia }));
+      await fixture.whenStable();
+
+      // Open via ArrowDown and verify focus lands on pinned active option
+      tipologiaTrigger.focus();
+      tipologiaTrigger.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      );
+      await fixture.whenStable();
+
+      const options = Array.from(
+        fixture.nativeElement.querySelectorAll('#tipologia-filter-listbox li[role="option"]'),
+      ) as HTMLElement[];
+
+      expect(options).toHaveLength(7);
+      expect(options[0].getAttribute('aria-selected')).toBe('false');
+      expect(options[0].textContent).not.toContain('✓');
+
+      const pinnedOption = options[1];
+      expect(pinnedOption.textContent).toContain(guidedTipologia);
+      expect(pinnedOption.textContent).toContain('Seleção guiada');
+      expect(pinnedOption.textContent).toContain('✓');
+      expect(pinnedOption.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement).toBe(pinnedOption);
+
+      const selectedOptions = options.filter((el) => el.getAttribute('aria-selected') === 'true');
+      expect(selectedOptions).toEqual([pinnedOption]);
+
+      // Close and reopen via Enter and verify focus lands on pinned active option
+      component.closeMenus();
+      await fixture.whenStable();
+
+      tipologiaTrigger.focus();
+      tipologiaTrigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await fixture.whenStable();
+
+      const reopenedPinnedOption = fixture.nativeElement.querySelectorAll(
+        '#tipologia-filter-listbox li[role="option"]',
+      )[1] as HTMLElement;
+      expect(reopenedPinnedOption.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement).toBe(reopenedPinnedOption);
+    }
+  });
+
+  it('pins guide-only Buritis via ?bairro=Buritis and ?q=Buritis with aria-selected, checkmark, and keyboard focus', async () => {
+    bairrosService.bairros.set([...BAIRROS_BH]);
+    await fixture.whenStable();
+
+    const bairroTrigger = fixture.nativeElement.querySelector(
+      'button[aria-controls="bairro-filter-listbox"]',
+    ) as HTMLButtonElement;
+    expect(bairroTrigger).not.toBeNull();
+
+    for (const params of [{ bairro: 'Buritis' }, { q: 'Buritis' }]) {
+      component.closeMenus();
+      queryParamMap$.next(convertToParamMap(params));
+      await fixture.whenStable();
+
+      expect(component.bairroFilter()).toBe('Buritis');
+      expect(component.selectedNeighborhoodValue()).toEqual(['Buritis']);
+
+      // Open via ArrowDown
+      bairroTrigger.focus();
+      bairroTrigger.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      );
+      await fixture.whenStable();
+
+      const options = Array.from(
+        fixture.nativeElement.querySelectorAll('#bairro-filter-listbox li[role="option"]'),
+      ) as HTMLElement[];
+
+      expect(options[0].textContent).toContain('Todos os bairros');
+      expect(options[0].getAttribute('aria-selected')).toBe('false');
+      expect(options[0].textContent).not.toContain('✓');
+
+      const pinnedBuritis = options[1];
+      expect(pinnedBuritis.textContent).toContain('Buritis');
+      expect(pinnedBuritis.textContent).toContain('Sem lançamentos');
+      expect(pinnedBuritis.textContent).toContain('✓');
+      expect(pinnedBuritis.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement).toBe(pinnedBuritis);
+
+      const selectedOptions = options.filter((el) => el.getAttribute('aria-selected') === 'true');
+      expect(selectedOptions).toEqual([pinnedBuritis]);
+
+      // Close and reopen via Enter
+      component.closeMenus();
+      await fixture.whenStable();
+
+      bairroTrigger.focus();
+      bairroTrigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await fixture.whenStable();
+
+      const reopenedBuritis = fixture.nativeElement.querySelectorAll(
+        '#bairro-filter-listbox li[role="option"]',
+      )[1] as HTMLElement;
+      expect(reopenedBuritis.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement).toBe(reopenedBuritis);
+    }
+  });
+
+  it('removes pinned Tipologia and Bairro options when selecting standard options or clearing filters', async () => {
+    bairrosService.bairros.set([...BAIRROS_BH]);
+    queryParamMap$.next(convertToParamMap({ tipologia: 'Studio ou 1 quarto', bairro: 'Buritis' }));
+    await fixture.whenStable();
+
+    expect(component.visibleTipologiaOptions()).toHaveLength(7);
+    expect(component.visibleNeighborhoodOptions().some((opt) => opt.value === 'Buritis')).toBe(
+      true,
+    );
+
+    // Selecting a standard tipologia option removes the pinned row
+    component.selectTipologiaOption('Studio');
+    await fixture.whenStable();
+
+    component.tipologiaMenuOpen.set(true);
+    await fixture.whenStable();
+    const studioOptions = Array.from(
+      fixture.nativeElement.querySelectorAll('#tipologia-filter-listbox li[role="option"]'),
+    ) as HTMLElement[];
+    expect(studioOptions).toHaveLength(6);
+    expect(studioOptions.some((el) => el.textContent?.includes('Studio ou 1 quarto'))).toBe(false);
+
+    // Re-activate pinned tipologia and select 'Todas'
+    queryParamMap$.next(convertToParamMap({ tipologia: 'Studio ou 1 quarto', bairro: 'Buritis' }));
+    await fixture.whenStable();
+    expect(component.visibleTipologiaOptions()).toHaveLength(7);
+
+    component.selectTipologiaOption('Todas');
+    await fixture.whenStable();
+    expect(component.visibleTipologiaOptions()).toHaveLength(6);
+
+    // Re-activate both pinned filters and click Limpar filtros
+    queryParamMap$.next(convertToParamMap({ tipologia: 'Garden ou cobertura', bairro: 'Buritis' }));
+    await fixture.whenStable();
+    expect(component.visibleTipologiaOptions()).toHaveLength(7);
+    expect(component.visibleNeighborhoodOptions().some((opt) => opt.value === 'Buritis')).toBe(
+      true,
+    );
+
+    component.clearFilters();
+    await fixture.whenStable();
+
+    expect(component.visibleTipologiaOptions()).toHaveLength(6);
+    expect(component.visibleNeighborhoodOptions().some((opt) => opt.value === 'Buritis')).toBe(
+      false,
+    );
+    expect(component.selectedNeighborhoodValue()).toEqual(['Todos']);
+  });
 });

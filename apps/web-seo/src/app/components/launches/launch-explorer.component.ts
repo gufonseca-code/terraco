@@ -45,6 +45,13 @@ import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
+interface FilterDropdownOption {
+  readonly value: string;
+  readonly label: string;
+  readonly caption?: string;
+  readonly pinned?: boolean;
+}
+
 function resolveKnownNeighborhood(
   term: string,
   quickNeighborhoods: readonly string[],
@@ -172,7 +179,7 @@ function resolveKnownNeighborhood(
                 />
 
                 <div #filtersContainerRef class="flex flex-wrap items-center gap-2">
-                  @if (quickNeighborhoods().length > 0) {
+                  @if (quickNeighborhoods().length > 0 || hasActiveNeighborhood()) {
                     <div class="relative">
                       <button
                         #neighborhoodTriggerRef
@@ -215,27 +222,32 @@ function resolveKnownNeighborhood(
                           animate.leave="terraco-dropdown-panel-leave"
                           class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-1.5 shadow-floating focus-visible:outline-none"
                         >
-                          <li
-                            ngOption
-                            value="Todos"
-                            label="Todos os bairros"
-                            [class]="dropdownOptionClass(!hasActiveNeighborhood())"
-                          >
-                            <span>Todos os bairros</span>
-                            @if (!hasActiveNeighborhood()) {
-                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
-                            }
-                          </li>
-                          @for (bairro of quickNeighborhoods(); track bairro) {
+                          @for (option of visibleNeighborhoodOptions(); track option.value) {
                             <li
                               ngOption
-                              [value]="bairro"
-                              [label]="bairro"
-                              [class]="dropdownOptionClass(isNeighborhoodActive(bairro))"
+                              [value]="option.value"
+                              [label]="option.label"
+                              [class]="
+                                dropdownOptionClass(
+                                  isNeighborhoodOptionActive(option.value),
+                                  option.pinned
+                                )
+                              "
                             >
-                              <span>{{ bairro }}</span>
-                              @if (isNeighborhoodActive(bairro)) {
-                                <span aria-hidden="true" class="font-semibold text-[#F06A36]"
+                              <span class="flex flex-col">
+                                <span>{{ option.label }}</span>
+                                @if (option.caption) {
+                                  <span
+                                    class="text-[11px] font-normal leading-[1.3] text-[#1C1B19]/70"
+                                  >
+                                    {{ option.caption }}
+                                  </span>
+                                }
+                              </span>
+                              @if (isNeighborhoodOptionActive(option.value)) {
+                                <span
+                                  aria-hidden="true"
+                                  class="shrink-0 font-semibold text-[#F06A36]"
                                   >✓</span
                                 >
                               }
@@ -288,18 +300,29 @@ function resolveKnownNeighborhood(
                         animate.leave="terraco-dropdown-panel-leave"
                         class="origin-top absolute left-0 top-full z-30 mt-2 min-w-[220px] rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-1.5 shadow-floating focus-visible:outline-none"
                       >
-                        @for (tipologia of tipologiaFilters; track tipologia) {
+                        @for (option of visibleTipologiaOptions(); track option.value) {
                           <li
                             ngOption
-                            [value]="tipologia"
-                            [label]="tipologia === 'Todas' ? 'Todas as tipologias' : tipologia"
-                            [class]="dropdownOptionClass(isTipologiaActive(tipologia))"
+                            [value]="option.value"
+                            [label]="option.label"
+                            [class]="
+                              dropdownOptionClass(isTipologiaActive(option.value), option.pinned)
+                            "
                           >
-                            <span>{{
-                              tipologia === 'Todas' ? 'Todas as tipologias' : tipologia
-                            }}</span>
-                            @if (isTipologiaActive(tipologia)) {
-                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
+                            <span class="flex flex-col">
+                              <span>{{ option.label }}</span>
+                              @if (option.caption) {
+                                <span
+                                  class="text-[11px] font-normal leading-[1.3] text-[#1C1B19]/70"
+                                >
+                                  {{ option.caption }}
+                                </span>
+                              }
+                            </span>
+                            @if (isTipologiaActive(option.value)) {
+                              <span aria-hidden="true" class="shrink-0 font-semibold text-[#F06A36]"
+                                >✓</span
+                              >
                             }
                           </li>
                         }
@@ -804,6 +827,59 @@ export class LaunchExplorerComponent {
     return current.length > 0 && current !== 'todos';
   });
 
+  readonly visibleNeighborhoodOptions = computed<readonly FilterDropdownOption[]>(() => {
+    const quick = this.quickNeighborhoods();
+    const options: FilterDropdownOption[] = [{ value: 'Todos', label: 'Todos os bairros' }];
+
+    if (this.hasActiveNeighborhood()) {
+      const activeQuick = quick.find((bairro) => this.isNeighborhoodActive(bairro));
+      if (!activeQuick) {
+        const pinned = this.bairroFilter().trim();
+        if (pinned) {
+          options.push({
+            value: pinned,
+            label: pinned,
+            caption: 'Sem lançamentos',
+            pinned: true,
+          });
+        }
+      }
+    }
+
+    for (const bairro of quick) {
+      options.push({ value: bairro, label: bairro });
+    }
+
+    return options;
+  });
+
+  readonly visibleTipologiaOptions = computed<readonly FilterDropdownOption[]>(() => {
+    const options: FilterDropdownOption[] = [{ value: 'Todas', label: 'Todas as tipologias' }];
+
+    const active = this.tipologiaFilter().trim();
+    const normalizedActive = normalizeSearchText(active);
+    const isStandardOption = CATALOG_TIPOLOGIA_FILTERS.some(
+      (tipologia) => normalizeSearchText(tipologia) === normalizedActive,
+    );
+
+    if (active && normalizedActive !== 'todas' && !isStandardOption) {
+      options.push({
+        value: active,
+        label: active,
+        caption: 'Seleção guiada',
+        pinned: true,
+      });
+    }
+
+    for (const tipologia of CATALOG_TIPOLOGIA_FILTERS) {
+      if (tipologia !== 'Todas') {
+        options.push({ value: tipologia, label: tipologia });
+      }
+    }
+
+    return options;
+  });
+
   readonly hasActiveObjetivo = computed(() => this.objetivoFilter() !== null);
   readonly hasActivePriceTier = computed(() => this.priceRangeFilter() !== 'all');
   readonly hasActiveSort = computed(() => this.sortOrder() !== 'relevancia');
@@ -1002,12 +1078,15 @@ export class LaunchExplorerComponent {
       : `${base} border border-control-border bg-elevated text-ink hover:border-control-border-hover hover:bg-surface/60`;
   }
 
-  dropdownOptionClass(selected: boolean): string {
+  dropdownOptionClass(selected: boolean, pinned = false): string {
     const base =
       'terraco-dropdown-option flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-[13px] text-[#1C1B19] transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#1C1B19] focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
+    const divider = pinned
+      ? ' relative mb-2 after:pointer-events-none after:absolute after:inset-x-2 after:-bottom-1 after:h-px after:bg-[#1C1B19]/10'
+      : '';
     return selected
-      ? `${base} bg-[#F3EFE6] font-medium`
-      : `${base} font-normal hover:bg-[#F3EFE6] data-[active=true]:bg-[#F3EFE6]`;
+      ? `${base} bg-[#F3EFE6] font-medium${divider}`
+      : `${base} font-normal hover:bg-[#F3EFE6] data-[active=true]:bg-[#F3EFE6]${divider}`;
   }
 
   chevronClass(active: boolean): string {
@@ -1055,12 +1134,27 @@ export class LaunchExplorerComponent {
     event: KeyboardEvent,
     menu: 'neighborhood' | 'tipologia' | 'priceTier' | 'objetivo' | 'sort',
   ): void {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Enter') {
       return;
     }
 
     event.preventDefault();
+    const isCurrentlyOpen =
+      menu === 'neighborhood'
+        ? this.neighborhoodMenuOpen()
+        : menu === 'tipologia'
+          ? this.tipologiaMenuOpen()
+          : menu === 'priceTier'
+            ? this.priceTierMenuOpen()
+            : menu === 'objetivo'
+              ? this.objetivoMenuOpen()
+              : this.sortMenuOpen();
+
     this.closeMenus();
+    if (event.key === 'Enter' && isCurrentlyOpen) {
+      return;
+    }
+
     if (menu === 'neighborhood') {
       this.neighborhoodMenuOpen.set(true);
     } else if (menu === 'tipologia') {
@@ -1166,7 +1260,16 @@ export class LaunchExplorerComponent {
 
   readonly selectedNeighborhoodValue = computed<string[]>(() => {
     const active = this.quickNeighborhoods().find((bairro) => this.isNeighborhoodActive(bairro));
-    return [active ?? 'Todos'];
+    if (active) {
+      return [active];
+    }
+    if (this.hasActiveNeighborhood()) {
+      const pinned = this.bairroFilter().trim();
+      if (pinned) {
+        return [pinned];
+      }
+    }
+    return ['Todos'];
   });
 
   readonly selectedTipologiaValue = computed<string[]>(() => [
@@ -1325,6 +1428,10 @@ export class LaunchExplorerComponent {
     this.closeMenus();
     this.lancamentosService.setObjetivoFilter(null);
     this.syncQueryParams({ objetivo: '' });
+  }
+
+  isNeighborhoodOptionActive(value: string): boolean {
+    return value === 'Todos' ? !this.hasActiveNeighborhood() : this.isNeighborhoodActive(value);
   }
 
   isNeighborhoodActive(bairro: string): boolean {
