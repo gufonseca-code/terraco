@@ -1,11 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-async function dismissConsentIfVisible(page: Page): Promise<void> {
-  const declineButton = page.getByRole('button', { name: 'Recusar' });
-  if (await declineButton.isVisible({ timeout: 1500 }).catch(() => false)) {
-    await declineButton.click();
-  }
-}
+import { expect, test } from '@playwright/test';
+import { dismissConsentIfVisible } from './helpers/consent';
 
 test.describe('Angular 22 incremental hydration for deferred sections', () => {
   test('prerendered / and /lancamentos/prime-view include all seven sections without aria-hidden wrappers', async ({

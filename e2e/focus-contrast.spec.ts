@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { dismissConsentIfVisible } from './helpers/consent';
 
 function parseRgb(color: string): [number, number, number] {
   const match = color.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
@@ -21,13 +22,6 @@ function contrastRatio(colorA: string, colorB: string): number {
   const l1 = relativeLuminance(parseRgb(colorA));
   const l2 = relativeLuminance(parseRgb(colorB));
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-}
-
-async function dismissConsentIfVisible(page: Page): Promise<void> {
-  const rejectButton = page.getByRole('button', { name: 'Recusar' });
-  if (await rejectButton.isVisible().catch(() => false)) {
-    await rejectButton.click();
-  }
 }
 
 test.describe('Semantic focus and non-text contrast accessibility', () => {

@@ -1,11 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-async function dismissConsentIfVisible(page: Page): Promise<void> {
-  const rejectButton = page.getByRole('button', { name: 'Recusar' });
-  if (await rejectButton.isVisible().catch(() => false)) {
-    await rejectButton.click();
-  }
-}
+import { expect, test } from '@playwright/test';
+import { dismissConsentIfVisible } from './helpers/consent';
 
 test.describe('Mobile lightbox, zoom, swipe, and synced media', () => {
   test('renders edge-to-edge mobile floor plan lightbox with zoom, pan, swipe, and inline plan sync', async ({
