@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dismissConsentIfVisible } from './helpers/consent';
 
 test.describe('CSS skeleton layers, motion tokens, and reduced-motion icon transforms', () => {
   test('animates skeleton shimmer and resolves bg-accent on route progress bar with standard motion', async ({
@@ -41,10 +42,7 @@ test.describe('CSS skeleton layers, motion tokens, and reduced-motion icon trans
     await page.goto('/lancamentos', { waitUntil: 'networkidle' });
 
     // Dismiss consent banner if present so interactive controls are never obstructed
-    const rejectBtn = page.getByRole('button', { name: 'Recusar' });
-    if (await rejectBtn.isVisible().catch(() => false)) {
-      await rejectBtn.click();
-    }
+    await dismissConsentIfVisible(page);
 
     const tokenAndSkeletonState = await page.evaluate(() => {
       const rootStyle = getComputedStyle(document.documentElement);
