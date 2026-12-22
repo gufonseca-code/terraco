@@ -32,6 +32,12 @@ npm run format:check
 npm run typecheck
 ```
 
+**Pre-commit hook (`.husky/pre-commit`):** On commit, `lint-staged` (`lint-staged.config.mjs`) runs root ESLint (`--max-warnings=0` on `playwright.config.ts`, `e2e/**/*.ts`, `scripts/**/*.{ts,mjs}`, and `eslint.config.mjs`), Angular ESLint (`--max-warnings=0` on `apps/web-seo/src/**/*.{ts,html}`), and repository-wide Prettier (`--check --ignore-unknown --ignore-path .prettierignore`) on all staged files. To run the staged checks manually before committing:
+
+```bash
+npx --no-install lint-staged
+```
+
 ### 2. Production Build & Prerender Verification (`build` job)
 
 ```bash
