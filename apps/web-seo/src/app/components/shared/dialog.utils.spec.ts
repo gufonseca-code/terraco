@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import {
   closeModalDialog,
+  createDialogBackdropDismissHandlers,
   getDialogFocusableElements,
   handoffFocusAfterItemRemoval,
   openModalDialog,
@@ -114,5 +115,135 @@ describe('dialog.utils', () => {
     document.body.appendChild(dialog);
 
     expect(getDialogFocusableElements(dialog)).toEqual([link, activeBtn]);
+  });
+
+  describe('createDialogBackdropDismissHandlers', () => {
+    const createPointerEvent = (clientX: number, clientY: number): PointerEvent =>
+      ({ clientX, clientY }) as PointerEvent;
+
+    const createSizedDialog = (): HTMLDialogElement => {
+      const dialog = document.createElement('dialog');
+      dialog.getBoundingClientRect = () =>
+        ({
+          left: 100,
+          right: 300,
+          top: 100,
+          bottom: 300,
+          width: 200,
+          height: 200,
+          x: 100,
+          y: 100,
+          toJSON: () => ({}),
+        }) as DOMRect;
+      document.body.appendChild(dialog);
+      return dialog;
+    };
+
+    const withClosedBySupport = (supported: boolean, run: () => void): void => {
+      const proto = HTMLDialogElement.prototype;
+      const originalDescriptor = Object.getOwnPropertyDescriptor(proto, 'closedBy');
+      try {
+        if (supported) {
+          Object.defineProperty(proto, 'closedBy', {
+            configurable: true,
+            get: () => 'any',
+          });
+        } else if (originalDescriptor) {
+          delete (proto as unknown as Record<string, unknown>)['closedBy'];
+        }
+        run();
+      } finally {
+        if (originalDescriptor) {
+          Object.defineProperty(proto, 'closedBy', originalDescriptor);
+        } else {
+          delete (proto as unknown as Record<string, unknown>)['closedBy'];
+        }
+      }
+    };
+
+    it('bypasses pointer fallback when native dialog closedBy is supported', () => {
+      withClosedBySupport(true, () => {
+        const dialog = createSizedDialog();
+        const getDialog = vi.fn(() => dialog);
+        const onDismiss = vi.fn();
+        const handlers = createDialogBackdropDismissHandlers(getDialog, onDismiss);
+
+        handlers.onPointerDown(createPointerEvent(20, 20));
+        handlers.onPointerUp(createPointerEvent(20, 20));
+
+        expect(getDialog).not.toHaveBeenCalled();
+        expect(onDismiss).not.toHaveBeenCalled();
+      });
+    });
+
+    it('dismisses on outside pointerdown followed by outside pointerup and resets state', () => {
+      withClosedBySupport(false, () => {
+        const dialog = createSizedDialog();
+        const onDismiss = vi.fn();
+        const handlers = createDialogBackdropDismissHandlers(() => dialog, onDismiss);
+
+        handlers.onPointerDown(createPointerEvent(20, 20));
+        handlers.onPointerUp(createPointerEvent(40, 40));
+        expect(onDismiss).toHaveBeenCalledTimes(1);
+
+        // A stray outside pointerup without a preceding outside pointerdown must not dismiss again.
+        handlers.onPointerUp(createPointerEvent(40, 40));
+        expect(onDismiss).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('cancels dismissal on drags crossing between backdrop and dialog bounds', () => {
+      withClosedBySupport(false, () => {
+        const dialog = createSizedDialog();
+        const onDismiss = vi.fn();
+        const handlers = createDialogBackdropDismissHandlers(() => dialog, onDismiss);
+
+        // Started outside, released inside -> do not dismiss and clear pressed state.
+        handlers.onPointerDown(createPointerEvent(20, 20));
+        handlers.onPointerUp(createPointerEvent(150, 150));
+        expect(onDismiss).not.toHaveBeenCalled();
+
+        // Subsequent outside pointerup must remain ignored after state reset.
+        handlers.onPointerUp(createPointerEvent(20, 20));
+        expect(onDismiss).not.toHaveBeenCalled();
+
+        // Started inside, released outside -> do not dismiss.
+        handlers.onPointerDown(createPointerEvent(150, 150));
+        handlers.onPointerUp(createPointerEvent(20, 20));
+        expect(onDismiss).not.toHaveBeenCalled();
+      });
+    });
+
+    it('safely ignores events when the dialog getter returns null or undefined', () => {
+      withClosedBySupport(false, () => {
+        const dialog = createSizedDialog();
+        let currentDialog: HTMLDialogElement | null | undefined = null;
+        const onDismiss = vi.fn();
+        const handlers = createDialogBackdropDismissHandlers(() => currentDialog, onDismiss);
+
+        // Null on both pointerdown and pointerup
+        handlers.onPointerDown(createPointerEvent(20, 20));
+        handlers.onPointerUp(createPointerEvent(20, 20));
+        expect(onDismiss).not.toHaveBeenCalled();
+
+        // Undefined on pointerdown, present on pointerup
+        currentDialog = undefined;
+        handlers.onPointerDown(createPointerEvent(20, 20));
+        currentDialog = dialog;
+        handlers.onPointerUp(createPointerEvent(20, 20));
+        expect(onDismiss).not.toHaveBeenCalled();
+
+        // Present on pointerdown outside, null on pointerup -> resets state and does not dismiss
+        handlers.onPointerDown(createPointerEvent(20, 20));
+        currentDialog = null;
+        handlers.onPointerUp(createPointerEvent(20, 20));
+        expect(onDismiss).not.toHaveBeenCalled();
+
+        // Restoring dialog afterwards without a new pointerdown must not dismiss
+        currentDialog = dialog;
+        handlers.onPointerUp(createPointerEvent(20, 20));
+        expect(onDismiss).not.toHaveBeenCalled();
+      });
+    });
   });
 });

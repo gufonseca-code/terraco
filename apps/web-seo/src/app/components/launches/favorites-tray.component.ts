@@ -26,12 +26,11 @@ import {
 } from '../../core';
 import {
   closeModalDialog,
+  createDialogBackdropDismissHandlers,
   handoffFocusAfterItemRemoval,
-  isPointerOutsideElement,
   openModalDialog,
   resolveFallbackLandmark,
   restoreDialogFocus,
-  supportsDialogClosedBy,
 } from '../shared/dialog.utils';
 
 type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
@@ -1085,7 +1084,10 @@ export class FavoritesTrayComponent {
     );
   });
 
-  private pressedOutsideDialog = false;
+  private readonly backdropDismiss = createDialogBackdropDismissHandlers(
+    () => this.dialogRef()?.nativeElement,
+    () => this.close(),
+  );
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -1364,22 +1366,11 @@ export class FavoritesTrayComponent {
   }
 
   onDialogPointerDown(event: PointerEvent): void {
-    if (supportsDialogClosedBy()) {
-      return;
-    }
-    const dialog = this.dialogRef()?.nativeElement;
-    this.pressedOutsideDialog = !!dialog && isPointerOutsideElement(event, dialog);
+    this.backdropDismiss.onPointerDown(event);
   }
 
   onDialogPointerUp(event: PointerEvent): void {
-    if (supportsDialogClosedBy()) {
-      return;
-    }
-    const dialog = this.dialogRef()?.nativeElement;
-    if (this.pressedOutsideDialog && dialog && isPointerOutsideElement(event, dialog)) {
-      this.close();
-    }
-    this.pressedOutsideDialog = false;
+    this.backdropDismiss.onPointerUp(event);
   }
 
   onMobileComparatorScroll(): void {

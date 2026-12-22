@@ -17,11 +17,10 @@ import {
 import type { LaunchMediaItem } from '../../core';
 import {
   closeModalDialog,
-  isPointerOutsideElement,
+  createDialogBackdropDismissHandlers,
   openModalDialog,
   resolveFallbackLandmark,
   restoreDialogFocus,
-  supportsDialogClosedBy,
 } from '../shared/dialog.utils';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
 
@@ -608,7 +607,10 @@ export class ImageLightboxComponent {
     return `Zoom em ${this.zoomPercent()}%. Use as setas ou os botões de movimento para mover a imagem ampliada. Pressione Home ou 0 para redefinir o zoom.${slideHint}`;
   });
 
-  private pressedOutsideDialog = false;
+  private readonly backdropDismiss = createDialogBackdropDismissHandlers(
+    () => this.dialogRef()?.nativeElement,
+    () => this.close(),
+  );
   private closeEmitted = false;
   private suppressNextBackdropClick = false;
   private returnFocusElement: HTMLElement | null = null;
@@ -753,22 +755,11 @@ export class ImageLightboxComponent {
   }
 
   onDialogPointerDown(event: PointerEvent): void {
-    if (supportsDialogClosedBy()) {
-      return;
-    }
-    const dialog = this.dialogRef()?.nativeElement;
-    this.pressedOutsideDialog = !!dialog && isPointerOutsideElement(event, dialog);
+    this.backdropDismiss.onPointerDown(event);
   }
 
   onDialogPointerUp(event: PointerEvent): void {
-    if (supportsDialogClosedBy()) {
-      return;
-    }
-    const dialog = this.dialogRef()?.nativeElement;
-    if (this.pressedOutsideDialog && dialog && isPointerOutsideElement(event, dialog)) {
-      this.close();
-    }
-    this.pressedOutsideDialog = false;
+    this.backdropDismiss.onPointerUp(event);
   }
 
   onDialogClose(): void {
