@@ -1,11 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-
-async function dismissConsentIfVisible(page: Page): Promise<void> {
-  const declineButton = page.getByRole('button', { name: 'Recusar' });
-  if (await declineButton.isVisible({ timeout: 1500 }).catch(() => false)) {
-    await declineButton.click();
-  }
-}
+import { dismissConsentIfVisible } from './helpers/consent';
 
 async function waitForScrollToSettle(page: Page): Promise<void> {
   await page.evaluate(

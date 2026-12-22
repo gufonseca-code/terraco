@@ -1,16 +1,13 @@
-import { Listbox, Option } from '@angular/aria/listbox';
-import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  Injector,
-  PLATFORM_ID,
-  afterNextRender,
+  WritableSignal,
   computed,
   inject,
   signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -26,8 +23,10 @@ import {
   PRICE_TIER_OPTIONS,
   type PriceTierFilter,
   UtmService,
+  findBairroGuide,
   getLaunchSortLabel,
   getPriceTierLabel,
+  normalizeBairroKey,
   normalizeLaunchSortOrder,
   normalizeObjetivoFilter,
   normalizePriceTierFilter,
@@ -42,6 +41,7 @@ import {
 } from '../shared/neighborhood-guides-nav.component';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
+import { CatalogDropdownComponent, type CatalogDropdownOption } from './catalog-dropdown.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
@@ -50,42 +50,23 @@ function resolveKnownNeighborhood(
   quickNeighborhoods: readonly string[],
   bairros: readonly BairroListSummary[],
 ): string | null {
-  const normalized = normalizeSearchText(term);
-  if (!normalized || normalized === 'todos') {
+  const normalizedKey = normalizeBairroKey(term);
+  if (!normalizedKey || normalizedKey === 'todos') {
     return null;
   }
-  const normalizedSpaced = normalized.replace(/-/g, ' ');
 
-  const quickMatch = quickNeighborhoods.find((name) => {
-    const normName = normalizeSearchText(name);
-    return normName === normalized || normName.replace(/-/g, ' ') === normalizedSpaced;
-  });
+  const quickMatch = quickNeighborhoods.find((name) => normalizeBairroKey(name) === normalizedKey);
   if (quickMatch) {
     return quickMatch;
   }
 
-  const guideMatch = bairros.find((bairro) => {
-    const normNome = normalizeSearchText(bairro.nome);
-    const normSlug = normalizeSearchText(bairro.slug);
-    return (
-      normNome === normalized ||
-      normNome.replace(/-/g, ' ') === normalizedSpaced ||
-      normSlug === normalized ||
-      normSlug.replace(/-/g, ' ') === normalizedSpaced ||
-      bairro.matchBairros.some((match) => {
-        const normMatch = normalizeSearchText(match);
-        return normMatch === normalized || normMatch.replace(/-/g, ' ') === normalizedSpaced;
-      })
-    );
-  });
+  const guideMatch = findBairroGuide(bairros, term);
   if (guideMatch) {
     const canonicalQuick = quickNeighborhoods.find((name) => {
-      const normName = normalizeSearchText(name).replace(/-/g, ' ');
+      const normName = normalizeBairroKey(name);
       return (
-        normName === normalizeSearchText(guideMatch.nome).replace(/-/g, ' ') ||
-        guideMatch.matchBairros.some(
-          (match) => normalizeSearchText(match).replace(/-/g, ' ') === normName,
-        )
+        normName === normalizeBairroKey(guideMatch.nome) ||
+        guideMatch.matchBairros.some((match) => normalizeBairroKey(match) === normName)
       );
     });
     return canonicalQuick ?? guideMatch.nome;
@@ -96,22 +77,19 @@ function resolveKnownNeighborhood(
 
 type DropdownMenuKey = 'neighborhood' | 'tipologia' | 'priceTier' | 'objetivo' | 'sort';
 
-const DROPDOWN_VIEWPORT_MARGIN_PX = 16;
-const DROPDOWN_DESKTOP_BREAKPOINT_PX = 640;
-const DROPDOWN_MIN_WIDTH_PX: Readonly<Record<DropdownMenuKey, number>> = {
-  neighborhood: 220,
-  tipologia: 220,
-  priceTier: 240,
-  objetivo: 220,
-  sort: 230,
+const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
+  neighborhood: 'bairro-filter-listbox',
+  tipologia: 'tipologia-filter-listbox',
+  priceTier: 'faixa-filter-listbox',
+  objetivo: 'objetivo-filter-listbox',
+  sort: 'ordem-sort-listbox',
 };
 
 @Component({
   selector: 'app-launch-explorer',
   imports: [
     RouterLink,
-    Listbox,
-    Option,
+    CatalogDropdownComponent,
     LaunchCardComponent,
     LaunchCardSkeletonComponent,
     M3ButtonDirective,
@@ -125,7 +103,6 @@ const DROPDOWN_MIN_WIDTH_PX: Readonly<Record<DropdownMenuKey, number>> = {
   host: {
     '(document:click)': 'onDocumentClick($event)',
     '(document:keydown.escape)': 'onDocumentEscape()',
-    '(window:resize)': 'onWindowResize()',
   },
   template: `
     <section
@@ -186,276 +163,55 @@ const DROPDOWN_MIN_WIDTH_PX: Readonly<Record<DropdownMenuKey, number>> = {
 
                 <div #filtersContainerRef class="flex flex-wrap items-center gap-2">
                   @if (quickNeighborhoods().length > 0) {
-                    <div class="relative" (focusout)="onDropdownFocusOut($event, 'neighborhood')">
-                      <button
-                        #neighborhoodTriggerRef
-                        type="button"
-                        (click)="toggleNeighborhoodMenu($event)"
-                        (keydown)="onTriggerKeydown($event, 'neighborhood')"
-                        [attr.aria-expanded]="neighborhoodMenuOpen()"
-                        aria-haspopup="listbox"
-                        aria-controls="bairro-filter-listbox"
-                        [attr.class]="dropdownTriggerClass(hasActiveNeighborhood())"
-                      >
-                        <span>{{ selectedNeighborhoodLabel() }}</span>
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 20 20"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="1.75"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          [attr.class]="chevronClass(hasActiveNeighborhood())"
-                        >
-                          <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
-                        </svg>
-                      </button>
-
-                      @if (neighborhoodMenuOpen()) {
-                        <ul
-                          #neighborhoodListboxRef
-                          id="bairro-filter-listbox"
-                          ngListbox
-                          selectionMode="explicit"
-                          tabindex="-1"
-                          [value]="selectedNeighborhoodValue()"
-                          (valueChange)="onNeighborhoodListboxChange($event)"
-                          [multi]="false"
-                          orientation="vertical"
-                          aria-label="Filtrar por bairro"
-                          animate.enter="terraco-dropdown-panel-enter"
-                          animate.leave="terraco-dropdown-panel-leave"
-                          [class]="dropdownPanelClass('neighborhood')"
-                          [style.left.px]="dropdownPanelLeftPx()"
-                          [style.right.px]="dropdownPanelRightPx()"
-                        >
-                          <li
-                            ngOption
-                            value="Todos"
-                            label="Todos os bairros"
-                            [class]="dropdownOptionClass(!hasActiveNeighborhood())"
-                          >
-                            <span>Todos os bairros</span>
-                            @if (!hasActiveNeighborhood()) {
-                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
-                            }
-                          </li>
-                          @for (bairro of quickNeighborhoods(); track bairro) {
-                            <li
-                              ngOption
-                              [value]="bairro"
-                              [label]="bairro"
-                              [class]="dropdownOptionClass(isNeighborhoodActive(bairro))"
-                            >
-                              <span>{{ bairro }}</span>
-                              @if (isNeighborhoodActive(bairro)) {
-                                <span aria-hidden="true" class="font-semibold text-[#F06A36]"
-                                  >✓</span
-                                >
-                              }
-                            </li>
-                          }
-                        </ul>
-                      }
-                    </div>
+                    <app-catalog-dropdown
+                      listboxId="bairro-filter-listbox"
+                      listboxAriaLabel="Filtrar por bairro"
+                      [triggerLabel]="selectedNeighborhoodLabel()"
+                      [options]="neighborhoodDropdownOptions()"
+                      [selectedValue]="selectedNeighborhoodOptionValue()"
+                      [active]="hasActiveNeighborhood()"
+                      [open]="openMenu() === 'neighborhood'"
+                      (openChange)="onMenuOpenChange('neighborhood', $event)"
+                      (valueSelected)="selectNeighborhoodOption($event)"
+                    />
                   }
 
-                  <div class="relative" (focusout)="onDropdownFocusOut($event, 'tipologia')">
-                    <button
-                      #tipologiaTriggerRef
-                      type="button"
-                      (click)="toggleTipologiaMenu($event)"
-                      (keydown)="onTriggerKeydown($event, 'tipologia')"
-                      [attr.aria-expanded]="tipologiaMenuOpen()"
-                      aria-haspopup="listbox"
-                      aria-controls="tipologia-filter-listbox"
-                      [attr.class]="dropdownTriggerClass(tipologiaFilter() !== 'Todas')"
-                    >
-                      <span>{{ selectedTipologiaLabel() }}</span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.75"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        [attr.class]="chevronClass(tipologiaFilter() !== 'Todas')"
-                      >
-                        <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
-                      </svg>
-                    </button>
+                  <app-catalog-dropdown
+                    listboxId="tipologia-filter-listbox"
+                    listboxAriaLabel="Filtrar por tipologia"
+                    [triggerLabel]="selectedTipologiaLabel()"
+                    [options]="tipologiaDropdownOptions"
+                    [selectedValue]="selectedTipologiaOptionValue()"
+                    [active]="tipologiaFilter() !== 'Todas'"
+                    [open]="openMenu() === 'tipologia'"
+                    (openChange)="onMenuOpenChange('tipologia', $event)"
+                    (valueSelected)="selectTipologiaOption($event)"
+                  />
 
-                    @if (tipologiaMenuOpen()) {
-                      <ul
-                        #tipologiaListboxRef
-                        id="tipologia-filter-listbox"
-                        ngListbox
-                        selectionMode="explicit"
-                        tabindex="-1"
-                        [value]="selectedTipologiaValue()"
-                        (valueChange)="onTipologiaListboxChange($event)"
-                        [multi]="false"
-                        orientation="vertical"
-                        aria-label="Filtrar por tipologia"
-                        animate.enter="terraco-dropdown-panel-enter"
-                        animate.leave="terraco-dropdown-panel-leave"
-                        [class]="dropdownPanelClass('tipologia')"
-                        [style.left.px]="dropdownPanelLeftPx()"
-                        [style.right.px]="dropdownPanelRightPx()"
-                      >
-                        @for (tipologia of tipologiaFilters; track tipologia) {
-                          <li
-                            ngOption
-                            [value]="tipologia"
-                            [label]="tipologia === 'Todas' ? 'Todas as tipologias' : tipologia"
-                            [class]="dropdownOptionClass(isTipologiaActive(tipologia))"
-                          >
-                            <span>{{
-                              tipologia === 'Todas' ? 'Todas as tipologias' : tipologia
-                            }}</span>
-                            @if (isTipologiaActive(tipologia)) {
-                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
-                            }
-                          </li>
-                        }
-                      </ul>
-                    }
-                  </div>
+                  <app-catalog-dropdown
+                    listboxId="faixa-filter-listbox"
+                    listboxAriaLabel="Filtrar por faixa de valor"
+                    [triggerLabel]="selectedPriceTierLabel()"
+                    [options]="priceTierOptions"
+                    [selectedValue]="priceRangeFilter()"
+                    [active]="hasActivePriceTier()"
+                    [open]="openMenu() === 'priceTier'"
+                    panelClass="min-w-[240px]"
+                    (openChange)="onMenuOpenChange('priceTier', $event)"
+                    (valueSelected)="selectPriceTierOption($event)"
+                  />
 
-                  <div class="relative" (focusout)="onDropdownFocusOut($event, 'priceTier')">
-                    <button
-                      #priceTierTriggerRef
-                      type="button"
-                      (click)="togglePriceTierMenu($event)"
-                      (keydown)="onTriggerKeydown($event, 'priceTier')"
-                      [attr.aria-expanded]="priceTierMenuOpen()"
-                      aria-haspopup="listbox"
-                      aria-controls="faixa-filter-listbox"
-                      [attr.class]="dropdownTriggerClass(hasActivePriceTier())"
-                    >
-                      <span>{{ selectedPriceTierLabel() }}</span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.75"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        [attr.class]="chevronClass(hasActivePriceTier())"
-                      >
-                        <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
-                      </svg>
-                    </button>
-
-                    @if (priceTierMenuOpen()) {
-                      <ul
-                        #priceTierListboxRef
-                        id="faixa-filter-listbox"
-                        ngListbox
-                        selectionMode="explicit"
-                        tabindex="-1"
-                        [value]="selectedPriceTierValue()"
-                        (valueChange)="onPriceTierListboxChange($event)"
-                        [multi]="false"
-                        orientation="vertical"
-                        aria-label="Filtrar por faixa de valor"
-                        animate.enter="terraco-dropdown-panel-enter"
-                        animate.leave="terraco-dropdown-panel-leave"
-                        [class]="dropdownPanelClass('priceTier')"
-                        [style.left.px]="dropdownPanelLeftPx()"
-                        [style.right.px]="dropdownPanelRightPx()"
-                      >
-                        @for (option of priceTierOptions; track option.value) {
-                          <li
-                            ngOption
-                            [value]="option.value"
-                            [label]="option.label"
-                            [class]="dropdownOptionClass(isPriceTierActive(option.value))"
-                          >
-                            <span>{{ option.label }}</span>
-                            @if (isPriceTierActive(option.value)) {
-                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
-                            }
-                          </li>
-                        }
-                      </ul>
-                    }
-                  </div>
-
-                  <div class="relative" (focusout)="onDropdownFocusOut($event, 'objetivo')">
-                    <button
-                      #objetivoTriggerRef
-                      type="button"
-                      (click)="toggleObjetivoMenu($event)"
-                      (keydown)="onTriggerKeydown($event, 'objetivo')"
-                      [attr.aria-expanded]="objetivoMenuOpen()"
-                      aria-haspopup="listbox"
-                      aria-controls="objetivo-filter-listbox"
-                      [attr.class]="dropdownTriggerClass(hasActiveObjetivo())"
-                    >
-                      <span>{{ selectedObjetivoLabel() }}</span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.75"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        [attr.class]="chevronClass(hasActiveObjetivo())"
-                      >
-                        <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
-                      </svg>
-                    </button>
-
-                    @if (objetivoMenuOpen()) {
-                      <ul
-                        #objetivoListboxRef
-                        id="objetivo-filter-listbox"
-                        ngListbox
-                        selectionMode="explicit"
-                        tabindex="-1"
-                        [value]="selectedObjetivoValue()"
-                        (valueChange)="onObjetivoListboxChange($event)"
-                        [multi]="false"
-                        orientation="vertical"
-                        aria-label="Filtrar por objetivo"
-                        animate.enter="terraco-dropdown-panel-enter"
-                        animate.leave="terraco-dropdown-panel-leave"
-                        [class]="dropdownPanelClass('objetivo')"
-                        [style.left.px]="dropdownPanelLeftPx()"
-                        [style.right.px]="dropdownPanelRightPx()"
-                      >
-                        <li
-                          ngOption
-                          value="Todos"
-                          label="Todos os objetivos"
-                          [class]="dropdownOptionClass(!hasActiveObjetivo())"
-                        >
-                          <span>Todos os objetivos</span>
-                          @if (!hasActiveObjetivo()) {
-                            <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
-                          }
-                        </li>
-                        @for (objetivo of objetivoOptions; track objetivo) {
-                          <li
-                            ngOption
-                            [value]="objetivo"
-                            [label]="objetivo"
-                            [class]="dropdownOptionClass(isObjetivoActive(objetivo))"
-                          >
-                            <span>{{ objetivo }}</span>
-                            @if (isObjetivoActive(objetivo)) {
-                              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
-                            }
-                          </li>
-                        }
-                      </ul>
-                    }
-                  </div>
+                  <app-catalog-dropdown
+                    listboxId="objetivo-filter-listbox"
+                    listboxAriaLabel="Filtrar por objetivo"
+                    [triggerLabel]="selectedObjetivoLabel()"
+                    [options]="objetivoDropdownOptions"
+                    [selectedValue]="selectedObjetivoOptionValue()"
+                    [active]="hasActiveObjetivo()"
+                    [open]="openMenu() === 'objetivo'"
+                    (openChange)="onMenuOpenChange('objetivo', $event)"
+                    (valueSelected)="selectObjetivoOption($event)"
+                  />
 
                   @if (hasActiveFilters()) {
                     <button
@@ -513,69 +269,19 @@ const DROPDOWN_MIN_WIDTH_PX: Readonly<Record<DropdownMenuKey, number>> = {
                   }
                 </div>
 
-                <div
-                  #sortContainerRef
-                  class="relative self-start sm:self-auto"
-                  (focusout)="onDropdownFocusOut($event, 'sort')"
-                >
-                  <button
-                    #sortTriggerRef
-                    type="button"
-                    (click)="toggleSortMenu($event)"
-                    (keydown)="onTriggerKeydown($event, 'sort')"
-                    [attr.aria-expanded]="sortMenuOpen()"
-                    aria-haspopup="listbox"
-                    aria-controls="ordem-sort-listbox"
-                    class="terraco-btn terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill border border-control-border bg-elevated px-4 py-1.5 text-[13px] font-medium leading-[1.35] text-ink hover:border-control-border-hover hover:bg-surface/60 cursor-pointer sm:min-h-[38px]"
-                  >
-                    <span>{{ selectedSortLabel() }}</span>
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.75"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="terraco-dropdown-chevron h-4 w-4 shrink-0 text-[#1C1B19]/75"
-                    >
-                      <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
-                    </svg>
-                  </button>
-
-                  @if (sortMenuOpen()) {
-                    <ul
-                      #sortListboxRef
-                      id="ordem-sort-listbox"
-                      ngListbox
-                      selectionMode="explicit"
-                      tabindex="-1"
-                      [value]="selectedSortValue()"
-                      (valueChange)="onSortListboxChange($event)"
-                      [multi]="false"
-                      orientation="vertical"
-                      aria-label="Ordenar lançamentos"
-                      animate.enter="terraco-dropdown-panel-enter"
-                      animate.leave="terraco-dropdown-panel-leave"
-                      [class]="dropdownPanelClass('sort')"
-                      [style.left.px]="dropdownPanelLeftPx()"
-                      [style.right.px]="dropdownPanelRightPx()"
-                    >
-                      @for (option of sortOptions; track option.value) {
-                        <li
-                          ngOption
-                          [value]="option.value"
-                          [label]="option.label"
-                          [class]="dropdownOptionClass(isSortActive(option.value))"
-                        >
-                          <span>{{ option.label }}</span>
-                          @if (isSortActive(option.value)) {
-                            <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
-                          }
-                        </li>
-                      }
-                    </ul>
-                  }
+                <div #sortContainerRef class="self-start sm:self-auto">
+                  <app-catalog-dropdown
+                    listboxId="ordem-sort-listbox"
+                    listboxAriaLabel="Ordenar lançamentos"
+                    [triggerLabel]="selectedSortLabel()"
+                    [options]="sortOptions"
+                    [selectedValue]="sortOrder()"
+                    [open]="openMenu() === 'sort'"
+                    triggerVariant="sort"
+                    panelClass="min-w-[230px]"
+                    (openChange)="onMenuOpenChange('sort', $event)"
+                    (valueSelected)="selectSortOption($event)"
+                  />
                 </div>
               </div>
             </div>
@@ -610,17 +316,43 @@ const DROPDOWN_MIN_WIDTH_PX: Readonly<Record<DropdownMenuKey, number>> = {
               <h2
                 class="font-display text-[1.5rem] font-medium not-italic leading-[1.18] tracking-[-0.02em] text-ink"
               >
-                @if (searchedTerm()) {
-                  Ainda não temos lançamentos em "{{ searchedTerm() }}" por aqui
-                } @else {
-                  Nenhum lançamento encontrado
-                }
+                {{ emptyStateHeading() }}
               </h2>
 
               <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base">
-                Você pode limpar os filtros para ver todo o catálogo ou chamar direto no WhatsApp
-                para saber o que está entrando na região.
+                @if (activeEmptyStateChips().length > 0) {
+                  Remova um filtro para ampliar a busca ou fale no WhatsApp para saber o que está
+                  entrando na região.
+                } @else {
+                  Você pode limpar os filtros para ver todo o catálogo ou chamar direto no WhatsApp
+                  para saber o que está entrando na região.
+                }
               </p>
+
+              @if (activeEmptyStateChips().length > 0) {
+                <div
+                  role="group"
+                  aria-label="Filtros ativos"
+                  class="flex flex-wrap items-center gap-2.5 pt-1"
+                >
+                  @for (chip of activeEmptyStateChips(); track chip.key) {
+                    <button
+                      type="button"
+                      appM3Chip
+                      tone="canvas"
+                      [active]="false"
+                      (click)="removeActiveFilterChip(chip.key)"
+                      [attr.aria-label]="chip.removeAriaLabel"
+                      class="inline-flex min-h-[44px] items-center gap-2 !border-border-subtle px-4 py-1.5 text-[13px] font-medium text-ink hover:!border-border-strong sm:min-h-[40px]"
+                    >
+                      <span>{{ chip.label }}</span>
+                      <span aria-hidden="true" class="text-[15px] leading-none text-ink-muted"
+                        >×</span
+                      >
+                    </button>
+                  }
+                </div>
+              }
 
               <div class="flex flex-wrap items-center gap-4 pt-2">
                 <button
@@ -630,15 +362,6 @@ const DROPDOWN_MIN_WIDTH_PX: Readonly<Record<DropdownMenuKey, number>> = {
                 >
                   Ver todos os lançamentos
                 </button>
-                @if (objetivoFilter()) {
-                  <button
-                    type="button"
-                    (click)="clearObjetivo()"
-                    class="terraco-m3-chip inline-flex min-h-[44px] cursor-pointer items-center justify-center border border-border-subtle bg-elevated px-5 py-2 text-[13px] font-medium text-ink hover:border-ink/25 hover:bg-canvas"
-                  >
-                    Remover objetivo
-                  </button>
-                }
                 <a
                   [href]="whatsappConciergeHref()"
                   target="_blank"
@@ -766,8 +489,6 @@ const DROPDOWN_MIN_WIDTH_PX: Readonly<Record<DropdownMenuKey, number>> = {
 export class LaunchExplorerComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly injector = inject(Injector);
   private readonly lancamentosService = inject(LancamentosService);
   private readonly bairrosService = inject(BairrosService);
   private readonly utmService = inject(UtmService);
@@ -820,23 +541,35 @@ export class LaunchExplorerComponent {
   ];
 
   readonly searchInput = signal<string>('');
-  readonly neighborhoodMenuOpen = signal<boolean>(false);
-  readonly tipologiaMenuOpen = signal<boolean>(false);
-  readonly priceTierMenuOpen = signal<boolean>(false);
-  readonly objetivoMenuOpen = signal<boolean>(false);
-  readonly sortMenuOpen = signal<boolean>(false);
-  readonly dropdownPanelAlign = signal<'left' | 'right'>('left');
-  readonly dropdownPanelOffsetPx = signal<number | null>(null);
-  readonly dropdownPanelLeftPx = computed<number | null>(() =>
-    this.dropdownPanelAlign() === 'left' ? this.dropdownPanelOffsetPx() : null,
+  readonly openMenu = signal<DropdownMenuKey | null>(null);
+  readonly neighborhoodMenuOpen = this.createMenuOpenSignal('neighborhood');
+  readonly tipologiaMenuOpen = this.createMenuOpenSignal('tipologia');
+
+  readonly neighborhoodDropdownOptions = computed<readonly CatalogDropdownOption[]>(() => [
+    { value: 'Todos', label: 'Todos os bairros' },
+    ...this.quickNeighborhoods().map((bairro) => ({ value: bairro, label: bairro })),
+  ]);
+
+  readonly tipologiaDropdownOptions: readonly CatalogDropdownOption[] = this.tipologiaFilters.map(
+    (tipologia) => ({
+      value: tipologia,
+      label: tipologia === 'Todas' ? 'Todas as tipologias' : tipologia,
+    }),
   );
-  readonly dropdownPanelRightPx = computed<number | null>(() =>
-    this.dropdownPanelAlign() === 'right' ? this.dropdownPanelOffsetPx() : null,
-  );
+
+  readonly objetivoDropdownOptions: readonly CatalogDropdownOption[] = [
+    { value: 'Todos', label: 'Todos os objetivos' },
+    ...this.objetivoOptions.map((objetivo) => ({ value: objetivo, label: objetivo })),
+  ];
 
   readonly hasActiveNeighborhood = computed(() => {
     const current = normalizeSearchText(this.bairroFilter());
     return current.length > 0 && current !== 'todos';
+  });
+
+  readonly hasActiveTipologia = computed(() => {
+    const current = this.tipologiaFilter().trim();
+    return current.length > 0 && current !== 'Todas';
   });
 
   readonly hasActiveObjetivo = computed(() => this.objetivoFilter() !== null);
@@ -886,6 +619,71 @@ export class LaunchExplorerComponent {
     return filter && filter !== 'Todos' ? filter : '';
   });
 
+  readonly emptyStateHeading = computed(() => {
+    const hasAttributeFilters =
+      this.hasActiveTipologia() || this.hasActivePriceTier() || this.hasActiveObjetivo();
+    if (hasAttributeFilters) {
+      return 'Nenhum lançamento combina com esses filtros';
+    }
+
+    const locationParts = [
+      this.searchQuery().trim(),
+      this.hasActiveNeighborhood() ? this.bairroFilter().trim() : '',
+    ].filter((part) => part.length > 0);
+    if (locationParts.length > 0) {
+      return `Ainda não temos lançamentos em "${locationParts.join(' · ')}" por aqui`;
+    }
+
+    const filter = this.activeFilter().trim();
+    if (filter && filter !== 'Todos') {
+      return `Ainda não temos lançamentos em "${filter}" por aqui`;
+    }
+
+    return 'Nenhum lançamento encontrado';
+  });
+
+  readonly activeEmptyStateChips = computed<
+    readonly {
+      readonly key: 'q' | 'bairro' | 'tipologia' | 'faixa' | 'objetivo';
+      readonly label: string;
+      readonly removeAriaLabel: string;
+    }[]
+  >(() => {
+    const chips: {
+      readonly key: 'q' | 'bairro' | 'tipologia' | 'faixa' | 'objetivo';
+      readonly label: string;
+      readonly removeAriaLabel: string;
+    }[] = [];
+
+    const query = this.searchQuery().trim();
+    if (query.length > 0) {
+      const label = `Busca: ${query}`;
+      chips.push({ key: 'q', label, removeAriaLabel: `${label}, remover filtro` });
+    }
+
+    if (this.hasActiveNeighborhood()) {
+      const label = this.selectedNeighborhoodLabel();
+      chips.push({ key: 'bairro', label, removeAriaLabel: `${label}, remover filtro` });
+    }
+
+    if (this.hasActiveTipologia()) {
+      const label = this.selectedTipologiaLabel();
+      chips.push({ key: 'tipologia', label, removeAriaLabel: `${label}, remover filtro` });
+    }
+
+    if (this.hasActivePriceTier()) {
+      const label = this.selectedPriceTierLabel();
+      chips.push({ key: 'faixa', label, removeAriaLabel: `${label}, remover filtro` });
+    }
+
+    if (this.hasActiveObjetivo()) {
+      const label = this.selectedObjetivoLabel();
+      chips.push({ key: 'objetivo', label, removeAriaLabel: `${label}, remover filtro` });
+    }
+
+    return chips;
+  });
+
   readonly hasActiveFilters = computed(
     () =>
       this.searchQuery().trim().length > 0 ||
@@ -910,18 +708,9 @@ export class LaunchExplorerComponent {
       .map((value) => normalizeSearchText(value))
       .filter((value) => value.length > 0 && value !== 'todos');
 
+    const bairros = this.bairrosService.bairros();
     for (const candidate of candidates) {
-      const normalizedCandidate = candidate.replace(/-/g, ' ');
-      const match = this.bairrosService.bairros().find((bairro: BairroListSummary) => {
-        const nome = normalizeSearchText(bairro.nome);
-        const slug = normalizeSearchText(bairro.slug);
-        return (
-          nome === candidate ||
-          nome === normalizedCandidate ||
-          slug === candidate ||
-          bairro.matchBairros.some((m: string) => normalizeSearchText(m) === candidate)
-        );
-      });
+      const match = findBairroGuide(bairros, candidate);
       if (match) {
         return match;
       }
@@ -935,21 +724,7 @@ export class LaunchExplorerComponent {
   private readonly searchBarRef = viewChild<M3SearchBarComponent>('searchBarRef');
   private readonly filtersContainerRef = viewChild<ElementRef<HTMLElement>>('filtersContainerRef');
   private readonly sortContainerRef = viewChild<ElementRef<HTMLElement>>('sortContainerRef');
-  private readonly neighborhoodTriggerRef =
-    viewChild<ElementRef<HTMLButtonElement>>('neighborhoodTriggerRef');
-  private readonly neighborhoodListboxRef =
-    viewChild<ElementRef<HTMLElement>>('neighborhoodListboxRef');
-  private readonly tipologiaTriggerRef =
-    viewChild<ElementRef<HTMLButtonElement>>('tipologiaTriggerRef');
-  private readonly tipologiaListboxRef = viewChild<ElementRef<HTMLElement>>('tipologiaListboxRef');
-  private readonly priceTierTriggerRef =
-    viewChild<ElementRef<HTMLButtonElement>>('priceTierTriggerRef');
-  private readonly priceTierListboxRef = viewChild<ElementRef<HTMLElement>>('priceTierListboxRef');
-  private readonly objetivoTriggerRef =
-    viewChild<ElementRef<HTMLButtonElement>>('objetivoTriggerRef');
-  private readonly objetivoListboxRef = viewChild<ElementRef<HTMLElement>>('objetivoListboxRef');
-  private readonly sortTriggerRef = viewChild<ElementRef<HTMLButtonElement>>('sortTriggerRef');
-  private readonly sortListboxRef = viewChild<ElementRef<HTMLElement>>('sortListboxRef');
+  private readonly dropdowns = viewChildren(CatalogDropdownComponent);
 
   constructor() {
     // Sync query params on subscription (emits synchronously for SSR/prerendered HTML)
@@ -1029,87 +804,16 @@ export class LaunchExplorerComponent {
     this.searchUrlSync$.next(term);
   }
 
-  dropdownTriggerClass(active: boolean): string {
-    const base =
-      'terraco-btn terraco-dropdown-trigger inline-flex min-h-[44px] items-center gap-2 rounded-pill px-4 py-1.5 text-[13px] font-medium leading-[1.35] cursor-pointer sm:min-h-[42px]';
-    return active
-      ? `${base} border border-brand bg-brand text-ink-inverse`
-      : `${base} border border-control-border bg-elevated text-ink hover:border-control-border-hover hover:bg-surface/60`;
-  }
-
-  dropdownOptionClass(selected: boolean): string {
-    const base =
-      'terraco-dropdown-option flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-[13px] text-[#1C1B19] transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#1C1B19] focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
-    return selected
-      ? `${base} bg-[#F3EFE6] font-medium`
-      : `${base} font-normal hover:bg-[#F3EFE6] data-[active=true]:bg-[#F3EFE6]`;
-  }
-
-  dropdownPanelClass(menu: DropdownMenuKey): string {
-    const minWidth =
-      menu === 'priceTier' ? 'min-w-[240px]' : menu === 'sort' ? 'min-w-[230px]' : 'min-w-[220px]';
-    const horizontalAnchor =
-      this.dropdownPanelAlign() === 'right' ? 'right-0 left-auto' : 'left-0 right-auto';
-    return `origin-top absolute ${horizontalAnchor} top-full z-30 mt-2 ${minWidth} max-w-[calc(100vw-2rem)] rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-1.5 shadow-floating focus-visible:outline-none`;
-  }
-
-  chevronClass(active: boolean): string {
-    return `terraco-dropdown-chevron h-4 w-4 shrink-0 ${
-      active ? 'text-ink-inverse' : 'text-[#1C1B19]/75'
-    }`;
-  }
-
-  toggleNeighborhoodMenu(event: Event): void {
-    this.toggleMenu(event, 'neighborhood');
-  }
-
-  toggleTipologiaMenu(event: Event): void {
-    this.toggleMenu(event, 'tipologia');
-  }
-
-  togglePriceTierMenu(event: Event): void {
-    this.toggleMenu(event, 'priceTier');
-  }
-
-  toggleObjetivoMenu(event: Event): void {
-    this.toggleMenu(event, 'objetivo');
-  }
-
-  toggleSortMenu(event: Event): void {
-    this.toggleMenu(event, 'sort');
-  }
-
-  onTriggerKeydown(event: KeyboardEvent, menu: DropdownMenuKey): void {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
-      return;
+  onMenuOpenChange(menu: DropdownMenuKey, open: boolean): void {
+    if (open) {
+      this.openMenu.set(menu);
+    } else if (this.openMenu() === menu) {
+      this.openMenu.set(null);
     }
-
-    event.preventDefault();
-    this.openMenu(menu);
-  }
-
-  onDropdownFocusOut(event: FocusEvent, menu: DropdownMenuKey): void {
-    if (!this.isMenuOpen(menu)) {
-      return;
-    }
-    const wrapper = event.currentTarget as HTMLElement | null;
-    const nextFocus = event.relatedTarget as Node | null;
-    if (nextFocus && wrapper?.contains(nextFocus)) {
-      return;
-    }
-    this.closeMenus();
-  }
-
-  onWindowResize(): void {
-    const openMenu = this.getOpenMenu();
-    if (!openMenu) {
-      return;
-    }
-    this.updateMenuAlignment(openMenu);
   }
 
   onDocumentEscape(): void {
-    const openMenu = this.getOpenMenu();
+    const openMenu = this.openMenu();
     if (!openMenu) {
       return;
     }
@@ -1119,192 +823,29 @@ export class LaunchExplorerComponent {
   }
 
   closeMenus(): void {
-    this.neighborhoodMenuOpen.set(false);
-    this.tipologiaMenuOpen.set(false);
-    this.priceTierMenuOpen.set(false);
-    this.objetivoMenuOpen.set(false);
-    this.sortMenuOpen.set(false);
-    this.dropdownPanelAlign.set('left');
-    this.dropdownPanelOffsetPx.set(null);
+    this.openMenu.set(null);
   }
 
-  private toggleMenu(event: Event, menu: DropdownMenuKey): void {
-    event.stopPropagation();
-    const shouldOpen = !this.isMenuOpen(menu);
-    if (!shouldOpen) {
-      this.closeMenus();
-      return;
-    }
-    this.openMenu(menu);
-  }
-
-  private openMenu(menu: DropdownMenuKey): void {
-    this.closeMenus();
-    this.updateMenuAlignment(menu);
-    this.setMenuOpen(menu, true);
-    this.focusListbox(menu);
-  }
-
-  private isMenuOpen(menu: DropdownMenuKey): boolean {
-    switch (menu) {
-      case 'neighborhood':
-        return this.neighborhoodMenuOpen();
-      case 'tipologia':
-        return this.tipologiaMenuOpen();
-      case 'priceTier':
-        return this.priceTierMenuOpen();
-      case 'objetivo':
-        return this.objetivoMenuOpen();
-      case 'sort':
-        return this.sortMenuOpen();
-    }
-  }
-
-  private setMenuOpen(menu: DropdownMenuKey, open: boolean): void {
-    switch (menu) {
-      case 'neighborhood':
-        this.neighborhoodMenuOpen.set(open);
-        break;
-      case 'tipologia':
-        this.tipologiaMenuOpen.set(open);
-        break;
-      case 'priceTier':
-        this.priceTierMenuOpen.set(open);
-        break;
-      case 'objetivo':
-        this.objetivoMenuOpen.set(open);
-        break;
-      case 'sort':
-        this.sortMenuOpen.set(open);
-        break;
-    }
-  }
-
-  private getOpenMenu(): DropdownMenuKey | null {
-    if (this.neighborhoodMenuOpen()) return 'neighborhood';
-    if (this.tipologiaMenuOpen()) return 'tipologia';
-    if (this.priceTierMenuOpen()) return 'priceTier';
-    if (this.objetivoMenuOpen()) return 'objetivo';
-    if (this.sortMenuOpen()) return 'sort';
-    return null;
-  }
-
-  private getTriggerElement(menu: DropdownMenuKey): HTMLButtonElement | undefined {
-    switch (menu) {
-      case 'neighborhood':
-        return this.neighborhoodTriggerRef()?.nativeElement;
-      case 'tipologia':
-        return this.tipologiaTriggerRef()?.nativeElement;
-      case 'priceTier':
-        return this.priceTierTriggerRef()?.nativeElement;
-      case 'objetivo':
-        return this.objetivoTriggerRef()?.nativeElement;
-      case 'sort':
-        return this.sortTriggerRef()?.nativeElement;
-    }
-  }
-
-  private getListboxElement(menu: DropdownMenuKey): HTMLElement | undefined {
-    switch (menu) {
-      case 'neighborhood':
-        return this.neighborhoodListboxRef()?.nativeElement;
-      case 'tipologia':
-        return this.tipologiaListboxRef()?.nativeElement;
-      case 'priceTier':
-        return this.priceTierListboxRef()?.nativeElement;
-      case 'objetivo':
-        return this.objetivoListboxRef()?.nativeElement;
-      case 'sort':
-        return this.sortListboxRef()?.nativeElement;
-    }
-  }
-
-  private updateMenuAlignment(menu: DropdownMenuKey, measuredPanelWidth?: number): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      this.dropdownPanelAlign.set('left');
-      this.dropdownPanelOffsetPx.set(null);
-      return;
-    }
-
-    const trigger = this.getTriggerElement(menu);
-    if (!trigger) {
-      this.dropdownPanelAlign.set('left');
-      this.dropdownPanelOffsetPx.set(null);
-      return;
-    }
-
-    const viewportWidth = window.innerWidth;
-    const margin = DROPDOWN_VIEWPORT_MARGIN_PX;
-    const maxPanelWidth = Math.max(0, viewportWidth - margin * 2);
-    const baseWidth = Math.max(DROPDOWN_MIN_WIDTH_PX[menu], measuredPanelWidth ?? 0);
-    const panelWidth = Math.min(baseWidth, maxPanelWidth);
-    const triggerRect = trigger.getBoundingClientRect();
-
-    const prefersRight = menu === 'sort' && viewportWidth >= DROPDOWN_DESKTOP_BREAKPOINT_PX;
-    const fitsLeft = triggerRect.left + panelWidth <= viewportWidth - margin;
-    const fitsRight = triggerRect.right - panelWidth >= margin;
-
-    if (prefersRight && fitsRight) {
-      this.dropdownPanelAlign.set('right');
-      this.dropdownPanelOffsetPx.set(null);
-      return;
-    }
-
-    if (!prefersRight && fitsLeft) {
-      this.dropdownPanelAlign.set('left');
-      this.dropdownPanelOffsetPx.set(null);
-      return;
-    }
-
-    if (fitsRight) {
-      this.dropdownPanelAlign.set('right');
-      this.dropdownPanelOffsetPx.set(null);
-      return;
-    }
-
-    if (fitsLeft) {
-      this.dropdownPanelAlign.set('left');
-      this.dropdownPanelOffsetPx.set(null);
-      return;
-    }
-
-    // Both left-aligned and right-aligned edges would collide with the viewport margin:
-    // anchor to the right edge and clamp the right offset so the panel stays inside [margin, viewportWidth - margin].
-    this.dropdownPanelAlign.set('right');
-    const desiredRightEdge = Math.min(viewportWidth - margin, margin + panelWidth);
-    const clampedRightOffset = Math.round(triggerRect.right - desiredRightEdge);
-    this.dropdownPanelOffsetPx.set(clampedRightOffset);
+  private createMenuOpenSignal(menu: DropdownMenuKey): WritableSignal<boolean> {
+    const read = computed(() => this.openMenu() === menu);
+    const set = (value: boolean): void => {
+      this.onMenuOpenChange(menu, value);
+    };
+    const update = (updateFn: (value: boolean) => boolean): void => {
+      set(updateFn(read()));
+    };
+    return Object.assign(read, {
+      set,
+      update,
+      asReadonly: () => read,
+    }) as WritableSignal<boolean>;
   }
 
   private restoreTriggerFocus(menu: DropdownMenuKey): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-    this.getTriggerElement(menu)?.focus();
-  }
-
-  private focusListbox(menu: DropdownMenuKey): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-    afterNextRender(
-      () => {
-        if (!this.isMenuOpen(menu)) {
-          return;
-        }
-        const listbox = this.getListboxElement(menu);
-        if (!listbox) return;
-        const measuredWidth = listbox.getBoundingClientRect().width;
-        if (measuredWidth > DROPDOWN_MIN_WIDTH_PX[menu]) {
-          this.updateMenuAlignment(menu, measuredWidth);
-        }
-        const selectedOption =
-          listbox.querySelector<HTMLElement>('[aria-selected="true"]') ??
-          listbox.querySelector<HTMLElement>('[role="option"]');
-        (selectedOption ?? listbox).focus();
-      },
-      { injector: this.injector },
-    );
+    const listboxId = DROPDOWN_LISTBOX_IDS[menu];
+    this.dropdowns()
+      .find((dropdown) => dropdown.listboxId() === listboxId)
+      ?.focusTrigger();
   }
 
   onDocumentClick(event: Event): void {
@@ -1321,55 +862,18 @@ export class LaunchExplorerComponent {
     }
   }
 
-  readonly selectedNeighborhoodValue = computed<string[]>(() => {
-    const active = this.quickNeighborhoods().find((bairro) => this.isNeighborhoodActive(bairro));
-    return [active ?? 'Todos'];
+  readonly selectedNeighborhoodOptionValue = computed<string | null>(() => {
+    if (!this.hasActiveNeighborhood()) {
+      return 'Todos';
+    }
+    return this.quickNeighborhoods().find((bairro) => this.isNeighborhoodActive(bairro)) ?? null;
   });
 
-  readonly selectedTipologiaValue = computed<string[]>(() => [
-    this.tipologiaFilter().trim() || 'Todas',
-  ]);
+  readonly selectedTipologiaOptionValue = computed<string>(
+    () => this.tipologiaFilter().trim() || 'Todas',
+  );
 
-  readonly selectedPriceTierValue = computed<PriceTierFilter[]>(() => [this.priceRangeFilter()]);
-
-  readonly selectedObjetivoValue = computed<string[]>(() => [this.objetivoFilter() ?? 'Todos']);
-
-  readonly selectedSortValue = computed<LaunchSortOrder[]>(() => [this.sortOrder()]);
-
-  onNeighborhoodListboxChange(values: readonly string[]): void {
-    const next = values[0];
-    if (next) {
-      this.selectNeighborhoodOption(next);
-    }
-  }
-
-  onTipologiaListboxChange(values: readonly string[]): void {
-    const next = values[0];
-    if (next) {
-      this.selectTipologiaOption(next);
-    }
-  }
-
-  onPriceTierListboxChange(values: readonly string[]): void {
-    const next = values[0];
-    if (next) {
-      this.selectPriceTierOption(next);
-    }
-  }
-
-  onObjetivoListboxChange(values: readonly string[]): void {
-    const next = values[0];
-    if (next) {
-      this.selectObjetivoOption(next);
-    }
-  }
-
-  onSortListboxChange(values: readonly string[]): void {
-    const next = values[0];
-    if (next) {
-      this.selectSortOption(next);
-    }
-  }
+  readonly selectedObjetivoOptionValue = computed<string>(() => this.objetivoFilter() ?? 'Todos');
 
   selectNeighborhoodOption(bairro: string): void {
     this.closeMenus();
@@ -1482,6 +986,27 @@ export class LaunchExplorerComponent {
     this.closeMenus();
     this.lancamentosService.setObjetivoFilter(null);
     this.syncQueryParams({ objetivo: '' });
+  }
+
+  removeActiveFilterChip(key: 'q' | 'bairro' | 'tipologia' | 'faixa' | 'objetivo'): void {
+    this.closeMenus();
+    switch (key) {
+      case 'q':
+        this.clearSearch();
+        return;
+      case 'bairro':
+        this.selectNeighborhood('Todos');
+        return;
+      case 'tipologia':
+        this.selectTipologia('Todas');
+        return;
+      case 'faixa':
+        this.selectPriceTier('all');
+        return;
+      case 'objetivo':
+        this.clearObjetivo();
+        return;
+    }
   }
 
   isNeighborhoodActive(bairro: string): boolean {

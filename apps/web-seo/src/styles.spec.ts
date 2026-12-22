@@ -244,6 +244,82 @@ describe('global CSS skeleton layers, motion tokens, and reduced-motion icon tra
     expect(getDeclarations(wrapTextRule!).get('overflow-wrap')?.value).toBe('anywhere');
     expect(getDeclarations(wrapTextRule!).get('min-width')?.value).toBe('0');
   });
+
+  it('omits unreferenced typography and spacing tokens and dead mobile sheet animations while keeping native dialog animations', () => {
+    const removedTokens = [
+      '--text-display-xl',
+      '--text-display-lg',
+      '--text-heading-md',
+      '--text-body-md',
+      '--text-ui-label',
+      '--text-ui-meta',
+      '--leading-display-xl',
+      '--leading-display-lg',
+      '--leading-heading-md',
+      '--leading-body-md',
+      '--leading-ui-label',
+      '--leading-ui-meta',
+      '--tracking-display-xl',
+      '--tracking-display-lg',
+      '--space-xs',
+      '--space-sm',
+      '--space-md',
+      '--space-lg',
+      '--space-xl',
+      '--space-2xl',
+      '--space-3xl',
+    ];
+
+    const declaredProps = new Set<string>();
+    stylesRoot.walkDecls((decl) => {
+      declaredProps.add(decl.prop);
+    });
+
+    for (const token of removedTokens) {
+      expect(declaredProps.has(token)).toBe(false);
+    }
+
+    const deadSheetClasses = ['.terraco-m3-sheet-enter', '.terraco-m3-sheet-leave'];
+    let mobileSheetOpenRule: Rule | undefined;
+    let reducedMotionMobileSheetRule: Rule | undefined;
+
+    stylesRoot.walkRules((rule) => {
+      for (const deadSelector of deadSheetClasses) {
+        expect(rule.selectors.includes(deadSelector)).toBe(false);
+      }
+
+      if (rule.selectors.includes('.terraco-mobile-sheet-dialog[open]')) {
+        const parent = rule.parent;
+        if (
+          parent?.type === 'atrule' &&
+          parent.name === 'media' &&
+          parent.params.includes('prefers-reduced-motion: reduce')
+        ) {
+          reducedMotionMobileSheetRule = rule;
+        } else {
+          mobileSheetOpenRule = rule;
+        }
+      }
+    });
+
+    const keyframeNames = new Set<string>();
+    stylesRoot.walkAtRules('keyframes', (atRule) => {
+      keyframeNames.add(atRule.params.trim());
+    });
+
+    expect(keyframeNames.has('terraco-m3-sheet-out')).toBe(false);
+    expect(keyframeNames.has('terraco-m3-sheet-in')).toBe(true);
+
+    expect(mobileSheetOpenRule).toBeDefined();
+    expect(getDeclarations(mobileSheetOpenRule!).get('animation')?.value).toContain(
+      'terraco-m3-sheet-in',
+    );
+
+    expect(reducedMotionMobileSheetRule).toBeDefined();
+    const reducedDecls = getDeclarations(reducedMotionMobileSheetRule!);
+    expect(reducedDecls.get('animation')?.value).toBe('none');
+    expect(reducedDecls.get('animation')?.important).toBe(true);
+  });
 });
 
 describe('semantic focus and non-text contrast token system', () => {

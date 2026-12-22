@@ -389,7 +389,13 @@ export class GuidedDiscoveryComponent {
     const entrega = item.entrega?.trim() ? ` · entrega ${item.entrega.trim()}` : '';
 
     if (selectedObjetivo === 'Sair do aluguel') {
-      return `Combina para sair do aluguel: ${specs} com fluxo facilitado na planta${entrega}.`;
+      if (typeof item.entradaMinima === 'number' && item.entradaMinima > 0) {
+        return `Entrada a partir de ${formatCurrencyBRL(item.entradaMinima)} no ${item.bairro}: ${specs}${entrega}.`;
+      }
+      if (typeof item.precoAPartirDe === 'number' && item.precoAPartirDe > 0) {
+        return `Opção residencial no ${item.bairro} a partir de ${formatCurrencyBRL(item.precoAPartirDe)}: ${specs}${entrega}.`;
+      }
+      return `Opção residencial no ${item.bairro}: ${specs}${entrega}.`;
     }
     if (selectedObjetivo === 'Dar um upgrade') {
       return `Mais espaço e conforto no ${item.bairro}: ${specs}${entrega}.`;

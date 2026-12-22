@@ -23,6 +23,7 @@ import { ViewTransitionDirective } from '../components/shared/view-transition.di
 import { WhatsAppHandoffComponent } from '../components/shared/whatsapp-handoff.component';
 import { type BairroListSummary, type BairroMedia } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
+import { matchBairroLaunches } from '../core/bairros.utils';
 import { type LancamentoListSummary } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
@@ -59,6 +60,15 @@ const BAIRRO_FILTERS: readonly BairroFilterOption[] = [
   { id: 'noroeste', label: 'Região Noroeste' },
   { id: 'com-lancamentos', label: 'Lançamentos no bairro' },
 ];
+
+const BAIRRO_FILTER_PREDICATES: Readonly<
+  Record<Exclude<BairroFilterId, 'todos'>, (row: BairroIndexRow) => boolean>
+> = {
+  oeste: (row) => row.bairro.regiao.includes('Oeste'),
+  'centro-leste': (row) => row.bairro.regiao.includes('Centro-Sul'),
+  noroeste: (row) => row.bairro.regiao.includes('Noroeste'),
+  'com-lancamentos': (row) => row.launchCount > 0 && !row.isNearbyOnly,
+};
 
 const DECISION_PROFILES: readonly DecisionProfileOption[] = [
   {
@@ -364,7 +374,13 @@ function buildBairroCardAccessibility(
                             [queryParams]="{ bairro: row.searchQuery }"
                             class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
                           >
-                            <span>Ver lançamentos</span>
+                            <span>
+                              @if (row.isNearbyOnly) {
+                                Ver lançamentos no {{ row.searchQuery }}
+                              } @else {
+                                Ver lançamentos em {{ row.bairro.nome }}
+                              }
+                            </span>
                             <svg
                               aria-hidden="true"
                               viewBox="0 0 20 20"
@@ -489,34 +505,18 @@ export class BairrosPageComponent {
   readonly bairroRows = computed<readonly BairroIndexRow[]>(() => {
     const allLaunches = this.lancamentosService.lancamentos();
     return this.bairros().map((bairro) => {
-      const directMatches = allLaunches.filter((item) =>
-        bairro.matchBairros.some((name) => name.toLowerCase() === item.bairro.trim().toLowerCase()),
+      const { directMatches, nearbyMatches, firstActiveNearby } = matchBairroLaunches(
+        bairro,
+        allLaunches,
       );
-      if (directMatches.length > 0) {
-        const media = resolveBairroMedia(bairro, directMatches, []);
-        return {
-          bairro,
-          launchCount: directMatches.length,
-          isNearbyOnly: false,
-          searchQuery: bairro.nome,
-          media,
-          ...buildBairroCardAccessibility(bairro, media),
-        };
-      }
-
+      const hasDirect = directMatches.length > 0;
       const nearby = bairro.nearbyBairros ?? [];
-      const nearbyMatches = allLaunches.filter((item) =>
-        nearby.some((name) => name.toLowerCase() === item.bairro.trim().toLowerCase()),
-      );
-      const firstActiveNearby = nearby.find((name) =>
-        nearbyMatches.some((item) => item.bairro.trim().toLowerCase() === name.toLowerCase()),
-      );
-      const media = resolveBairroMedia(bairro, [], nearbyMatches);
+      const media = resolveBairroMedia(bairro, directMatches, hasDirect ? [] : nearbyMatches);
       return {
         bairro,
-        launchCount: nearbyMatches.length,
-        isNearbyOnly: nearbyMatches.length > 0,
-        searchQuery: firstActiveNearby ?? nearby[0] ?? bairro.nome,
+        launchCount: hasDirect ? directMatches.length : nearbyMatches.length,
+        isNearbyOnly: !hasDirect && nearbyMatches.length > 0,
+        searchQuery: hasDirect ? bairro.nome : (firstActiveNearby ?? nearby[0] ?? bairro.nome),
         media,
         ...buildBairroCardAccessibility(bairro, media),
       };
@@ -527,28 +527,17 @@ export class BairrosPageComponent {
     const rows = this.bairroRows();
     return {
       todos: rows.length,
-      oeste: rows.filter((row) => row.bairro.regiao.includes('Oeste')).length,
-      'centro-leste': rows.filter((row) => row.bairro.regiao.includes('Centro-Sul')).length,
-      noroeste: rows.filter((row) => row.bairro.regiao.includes('Noroeste')).length,
-      'com-lancamentos': rows.filter((row) => row.launchCount > 0 && !row.isNearbyOnly).length,
+      oeste: rows.filter(BAIRRO_FILTER_PREDICATES.oeste).length,
+      'centro-leste': rows.filter(BAIRRO_FILTER_PREDICATES['centro-leste']).length,
+      noroeste: rows.filter(BAIRRO_FILTER_PREDICATES.noroeste).length,
+      'com-lancamentos': rows.filter(BAIRRO_FILTER_PREDICATES['com-lancamentos']).length,
     };
   });
 
   readonly filteredRows = computed<readonly BairroIndexRow[]>(() => {
     const filter = this.selectedFilter();
     const rows = this.bairroRows();
-    switch (filter) {
-      case 'oeste':
-        return rows.filter((row) => row.bairro.regiao.includes('Oeste'));
-      case 'centro-leste':
-        return rows.filter((row) => row.bairro.regiao.includes('Centro-Sul'));
-      case 'noroeste':
-        return rows.filter((row) => row.bairro.regiao.includes('Noroeste'));
-      case 'com-lancamentos':
-        return rows.filter((row) => row.launchCount > 0 && !row.isNearbyOnly);
-      default:
-        return rows;
-    }
+    return filter === 'todos' ? rows : rows.filter(BAIRRO_FILTER_PREDICATES[filter]);
   });
 
   readonly selectedProfile = computed<DecisionProfileOption>(

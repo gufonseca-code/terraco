@@ -439,4 +439,159 @@ describe('ImageLightboxComponent', () => {
     await fixture.whenStable();
     expect(rightBtn.disabled).toBe(false);
   });
+
+  it('shows inline error card, stops loading, disables zoom controls on image error, and clears error on slide navigation', async () => {
+    await fixture.whenStable();
+
+    const img = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-image"]',
+    ) as HTMLImageElement;
+    expect(img).not.toBeNull();
+
+    img.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+
+    expect(component.hasImageError()).toBe(true);
+    expect(component.isImageLoading()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[data-testid="lightbox-loading"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="lightbox-image"]')).toBeNull();
+
+    const errorCard = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-error"]',
+    ) as HTMLElement | null;
+    expect(errorCard).not.toBeNull();
+    expect(errorCard?.getAttribute('role')).toBe('alert');
+    expect(errorCard?.textContent).toContain('Não foi possível carregar a imagem.');
+
+    const zoomInBtn = fixture.nativeElement.querySelector(
+      'button[aria-label="Aumentar zoom"]',
+    ) as HTMLButtonElement;
+    const zoomOutBtn = fixture.nativeElement.querySelector(
+      'button[aria-label="Diminuir zoom"]',
+    ) as HTMLButtonElement;
+    const zoomResetBtn = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-zoom-reset"]',
+    ) as HTMLButtonElement;
+    expect(zoomInBtn.disabled).toBe(true);
+    expect(zoomOutBtn.disabled).toBe(true);
+    expect(zoomResetBtn.disabled).toBe(true);
+
+    component.zoomIn();
+    expect(component.zoomScale()).toBe(1);
+
+    component.next();
+    await fixture.whenStable();
+
+    expect(component.currentIndex()).toBe(1);
+    expect(component.hasImageError()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[data-testid="lightbox-error"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="lightbox-image"]')).not.toBeNull();
+  });
+
+  it('retries failed image with a cache-busting query parameter and recovers on load', async () => {
+    await fixture.whenStable();
+
+    const initialImg = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-image"]',
+    ) as HTMLImageElement;
+    initialImg.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+
+    const retryBtn = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-retry"]',
+    ) as HTMLButtonElement | null;
+    expect(retryBtn).not.toBeNull();
+    expect(retryBtn?.textContent).toContain('Tentar novamente');
+
+    retryBtn?.click();
+    await fixture.whenStable();
+
+    expect(component.hasImageError()).toBe(false);
+    expect(component.isImageLoading()).toBe(true);
+    expect(fixture.nativeElement.querySelector('[data-testid="lightbox-error"]')).toBeNull();
+
+    const retriedImg = fixture.nativeElement.querySelector(
+      '[data-testid="lightbox-image"]',
+    ) as HTMLImageElement | null;
+    expect(retriedImg).not.toBeNull();
+    expect(retriedImg?.getAttribute('src')).toBe(`${MOCK_IMAGES[0].url}?retry=1`);
+
+    retriedImg?.dispatchEvent(new Event('load'));
+    await fixture.whenStable();
+
+    expect(component.isImageLoading()).toBe(false);
+    expect(component.hasImageError()).toBe(false);
+  });
+
+  it('closes when clicking the figure gutter but suppresses backdrop click after dragging across figure', async () => {
+    await fixture.whenStable();
+    const onClosed = vi.fn();
+    component.closed.subscribe(onClosed);
+
+    const figure = fixture.nativeElement.querySelector('figure') as HTMLElement;
+    expect(figure).not.toBeNull();
+
+    // Dragging across <figure> should suppress the follow-up click
+    figure.dispatchEvent(
+      createPointerEvent('pointerdown', { pointerId: 10, clientX: 240, clientY: 200 }),
+    );
+    figure.dispatchEvent(
+      createPointerEvent('pointermove', { pointerId: 10, clientX: 210, clientY: 202 }),
+    );
+    figure.dispatchEvent(
+      createPointerEvent('pointerup', { pointerId: 10, clientX: 210, clientY: 202 }),
+    );
+    figure.click();
+    await fixture.whenStable();
+
+    expect(onClosed).not.toHaveBeenCalled();
+
+    // Direct click on <figure> gutter closes the lightbox
+    figure.click();
+    await fixture.whenStable();
+
+    expect(onClosed).toHaveBeenCalledTimes(1);
+  });
+
+  it('restores focus to the opening trigger on close and falls back to main landmark when trigger is disconnected', async () => {
+    const main = document.createElement('main');
+    main.id = 'main-content';
+    main.tabIndex = -1;
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.textContent = 'Abrir galeria';
+    main.appendChild(trigger);
+    document.body.appendChild(main);
+
+    try {
+      fixture.componentRef.setInput('isOpen', false);
+      await fixture.whenStable();
+
+      trigger.focus();
+      expect(document.activeElement).toBe(trigger);
+
+      fixture.componentRef.setInput('isOpen', true);
+      await fixture.whenStable();
+
+      component.close();
+      fixture.componentRef.setInput('isOpen', false);
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(trigger);
+
+      // Reopen, disconnect the trigger while open, then close -> falls back to #main-content
+      trigger.focus();
+      fixture.componentRef.setInput('isOpen', true);
+      await fixture.whenStable();
+
+      trigger.remove();
+      component.close();
+      fixture.componentRef.setInput('isOpen', false);
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(main);
+    } finally {
+      main.remove();
+    }
+  });
 });

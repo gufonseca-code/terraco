@@ -1,13 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { dismissConsentIfVisible } from './helpers/consent';
 
 const CANONICAL_IDS = ['lancamentos-selecionados', 'descoberta-guiada', 'como-funciona'] as const;
-
-async function dismissConsentIfVisible(page: Page): Promise<void> {
-  const declineButton = page.getByRole('button', { name: 'Recusar' });
-  if (await declineButton.isVisible({ timeout: 1500 }).catch(() => false)) {
-    await declineButton.click();
-  }
-}
 
 test.describe('Home section anchor IDs and handoff navigation', () => {
   test('initial prerendered HTML contains exactly one element for each canonical ID', async ({

@@ -4,6 +4,7 @@ export * from './url.utils';
 export * from './filter-taxonomy';
 export * from './lancamentos.data';
 export * from './bairros.data';
+export * from './bairros.utils';
 export * from './bairros.service';
 export * from './lancamentos.service';
 export * from './utm.service';
