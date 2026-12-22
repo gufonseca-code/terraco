@@ -1,25 +1,28 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { CatalogDropdownComponent, type CatalogDropdownOption } from './catalog-dropdown.component';
+import {
+  M3FilterDropdownComponent,
+  type M3FilterDropdownOption,
+} from './m3-filter-dropdown.component';
 
-const SAMPLE_OPTIONS: readonly CatalogDropdownOption[] = [
+const SAMPLE_OPTIONS: readonly M3FilterDropdownOption[] = [
   { value: 'Todos', label: 'Todos os bairros' },
   { value: 'Estoril', label: 'Estoril' },
   { value: 'Prado', label: 'Prado' },
 ];
 
-describe('CatalogDropdownComponent', () => {
-  let fixture: ComponentFixture<CatalogDropdownComponent>;
-  let component: CatalogDropdownComponent;
+describe('M3FilterDropdownComponent', () => {
+  let fixture: ComponentFixture<M3FilterDropdownComponent>;
+  let component: M3FilterDropdownComponent;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [CatalogDropdownComponent],
+      imports: [M3FilterDropdownComponent],
       providers: [provideZonelessChangeDetection()],
     });
 
-    fixture = TestBed.createComponent(CatalogDropdownComponent);
+    fixture = TestBed.createComponent(M3FilterDropdownComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('listboxId', 'bairro-filter-listbox');
     fixture.componentRef.setInput('listboxAriaLabel', 'Filtrar por bairro');
@@ -34,7 +37,7 @@ describe('CatalogDropdownComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders trigger label, ARIA attributes, active filter styling, and neutral sort styling', async () => {
+  it('renders trigger label, ARIA attributes, active filter styling, and neutral sort styling without stacking .terraco-btn', async () => {
     await fixture.whenStable();
 
     const trigger = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
@@ -42,12 +45,14 @@ describe('CatalogDropdownComponent', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(trigger.getAttribute('aria-haspopup')).toBe('listbox');
     expect(trigger.getAttribute('aria-controls')).toBe('bairro-filter-listbox');
-    expect(trigger.className).toContain('terraco-dropdown-trigger');
+    expect(trigger.classList.contains('terraco-dropdown-trigger')).toBe(true);
+    expect(trigger.classList.contains('terraco-btn')).toBe(false);
     expect(trigger.className).toContain('bg-elevated');
     expect(trigger.className).toContain('sm:min-h-[42px]');
 
     fixture.componentRef.setInput('active', true);
     await fixture.whenStable();
+    expect(trigger.classList.contains('terraco-btn')).toBe(false);
     expect(trigger.className).toContain('bg-brand');
     expect(trigger.className).toContain('text-ink-inverse');
     expect(trigger.querySelector('.terraco-dropdown-chevron')?.getAttribute('class')).toContain(
@@ -56,6 +61,8 @@ describe('CatalogDropdownComponent', () => {
 
     fixture.componentRef.setInput('triggerVariant', 'sort');
     await fixture.whenStable();
+    expect(trigger.classList.contains('terraco-dropdown-trigger')).toBe(true);
+    expect(trigger.classList.contains('terraco-btn')).toBe(false);
     expect(trigger.className).toContain('bg-elevated');
     expect(trigger.className).toContain('sm:min-h-[38px]');
     expect(trigger.querySelector('.terraco-dropdown-chevron')?.getAttribute('class')).toContain(
@@ -82,10 +89,13 @@ describe('CatalogDropdownComponent', () => {
     expect(openEvents).toEqual([true, true, true, false]);
   });
 
-  it('focuses the selected option when opened and restores trigger focus via focusTrigger()', async () => {
+  it('focuses the selected option when opened and restores trigger focus on Escape dismissal', async () => {
     fixture.componentRef.setInput('selectedValue', 'Estoril');
     fixture.componentRef.setInput('open', true);
     await fixture.whenStable();
+
+    const openEvents: boolean[] = [];
+    component.openChange.subscribe((next) => openEvents.push(next));
 
     const listbox = fixture.nativeElement.querySelector('#bairro-filter-listbox') as HTMLElement;
     expect(listbox).not.toBeNull();
@@ -98,35 +108,47 @@ describe('CatalogDropdownComponent', () => {
     expect(document.activeElement).toBe(selectedOption);
 
     const trigger = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
-    component.focusTrigger();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+
+    expect(openEvents).toEqual([false]);
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('emits valueSelected once on click, Enter, and Space', async () => {
+  it('emits valueSelected once, emits openChange(false), and restores trigger focus on click, Enter, and Space', async () => {
     fixture.componentRef.setInput('open', true);
     await fixture.whenStable();
 
     const selectedValues: string[] = [];
+    const openEvents: boolean[] = [];
     component.valueSelected.subscribe((value) => selectedValues.push(value));
+    component.openChange.subscribe((next) => openEvents.push(next));
 
+    const trigger = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
     const listbox = fixture.nativeElement.querySelector('#bairro-filter-listbox') as HTMLElement;
     const options = Array.from(listbox.querySelectorAll<HTMLElement>('[role="option"]'));
     options[1].click();
     await fixture.whenStable();
 
     expect(selectedValues).toEqual(['Estoril']);
+    expect(openEvents).toEqual([false]);
+    expect(document.activeElement).toBe(trigger);
 
     listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await fixture.whenStable();
 
     expect(selectedValues).toEqual(['Estoril', 'Prado']);
+    expect(openEvents).toEqual([false, false]);
+    expect(document.activeElement).toBe(trigger);
 
     listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
     listbox.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
     await fixture.whenStable();
 
     expect(selectedValues).toEqual(['Estoril', 'Prado', 'Estoril']);
+    expect(openEvents).toEqual([false, false, false]);
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('emits openChange(false) when focus leaves the dropdown but stays open for internal focus', async () => {
@@ -156,23 +178,23 @@ describe('CatalogDropdownComponent', () => {
     }
   });
 
-  it('applies panelClass width override and flips/clamps on narrow viewports', async () => {
+  it('applies panelClass width override and flips/clamps on narrow viewports (390px and 320px)', async () => {
     fixture.componentRef.setInput('panelClass', 'min-w-[240px]');
     await fixture.whenStable();
 
     const originalInnerWidth = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 360 });
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
 
     try {
       const trigger = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
       const rectSpy = vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
-        left: 160,
-        right: 340,
+        left: 190,
+        right: 370,
         top: 200,
         bottom: 244,
         width: 180,
         height: 44,
-        x: 160,
+        x: 190,
         y: 200,
         toJSON: () => ({}),
       });
@@ -182,6 +204,7 @@ describe('CatalogDropdownComponent', () => {
 
       const listbox = fixture.nativeElement.querySelector('#bairro-filter-listbox') as HTMLElement;
       expect(listbox.className).toContain('min-w-[240px]');
+      expect(listbox.className).toContain('max-w-[calc(100vw-2rem)]');
       expect(listbox.className).toContain('right-0');
       expect(listbox.className).toContain('left-auto');
       expect(listbox.style.right).toBe('');

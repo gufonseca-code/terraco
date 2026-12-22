@@ -86,6 +86,46 @@ describe('LaunchFloorPlansComponent', () => {
     expect(component.activePlan()?.id).toBe('prime-view-tipo-51');
   });
 
+  it('uses .terraco-m3-select-card in a single-column vertical listbox with active border, checkmark, and polite live announcements', async () => {
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const listbox = root.querySelector('[role="listbox"]') as HTMLElement | null;
+    expect(listbox).not.toBeNull();
+    expect(listbox?.getAttribute('aria-orientation')).toBe('vertical');
+    expect(listbox?.className).toContain('md:flex-col');
+    expect(listbox?.className).not.toContain('md:grid-cols-2');
+
+    const options = Array.from(root.querySelectorAll('[role="option"]')) as HTMLElement[];
+    expect(options.length).toBeGreaterThan(1);
+    for (const option of options) {
+      expect(option.classList.contains('terraco-m3-select-card')).toBe(true);
+      expect(option.classList.contains('m3e-plan-item')).toBe(false);
+    }
+
+    expect(options[0].className).toContain('border-ink');
+    expect(options[0].querySelector('[data-testid="floor-plan-selected-check"]')).not.toBeNull();
+    expect(options[1].querySelector('[data-testid="floor-plan-selected-check"]')).toBeNull();
+
+    const liveRegion = root.querySelector(
+      '[data-testid="active-floor-plan-status"]',
+    ) as HTMLElement | null;
+    expect(liveRegion).not.toBeNull();
+    expect(liveRegion?.getAttribute('aria-live')).toBe('polite');
+    expect(liveRegion?.classList.contains('sr-only')).toBe(true);
+    expect(liveRegion?.textContent).toContain('Tipo 49,38 m²');
+    expect(liveRegion?.textContent).toContain('49,38 m²');
+
+    component.selectPlan('prime-view-tipo-51');
+    await fixture.whenStable();
+
+    expect(options[0].querySelector('[data-testid="floor-plan-selected-check"]')).toBeNull();
+    expect(options[1].className).toContain('border-ink');
+    expect(options[1].querySelector('[data-testid="floor-plan-selected-check"]')).not.toBeNull();
+    expect(liveRegion?.textContent).toContain('Tipo 51,67 m²');
+    expect(liveRegion?.textContent).toContain('51,67 m²');
+  });
+
   it('renders a quiet inline expiration caption, muted Ref. anterior card prices, and tagged WhatsApp URLs for Upside Square', async () => {
     const upsideSquare = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
     fixture.componentRef.setInput('item', upsideSquare);
@@ -232,7 +272,8 @@ describe('LaunchFloorPlansComponent', () => {
     expect(listbox!.className).not.toContain('hidden');
     expect(listbox!.className).toContain('block');
     expect(listbox!.className).toContain('space-y-1.5');
-    expect(listbox!.className).toContain('md:grid-cols-2');
+    expect(listbox!.className).toContain('md:flex-col');
+    expect(listbox!.className).not.toContain('md:grid-cols-2');
     expect(listbox!.className).toContain('lg:col-span-5');
     expect(listbox!.className).toContain('max-h-[320px]');
     expect(listbox!.className).toContain('overflow-y-auto');

@@ -111,4 +111,17 @@ describe('FavoritesService', () => {
     expect(service.consumeComparatorOpener()).toBe(button);
     expect(service.consumeComparatorOpener()).toBeNull();
   });
+
+  it('non-destructively merges slugs into favorites without duplicating existing entries', () => {
+    service.toggle('brumadinho-165');
+
+    const added = service.merge(['prime-view', 'brumadinho-165', 'upside-square', 'prime-view']);
+    expect(added).toBe(2);
+    expect(service.favorites()).toEqual(['brumadinho-165', 'prime-view', 'upside-square']);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
+      JSON.stringify(['brumadinho-165', 'prime-view', 'upside-square']),
+    );
+
+    expect(service.merge(['prime-view', 'upside-square'])).toBe(0);
+  });
 });

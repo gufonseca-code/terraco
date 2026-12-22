@@ -4,6 +4,7 @@ import {
   createDialogBackdropDismissHandlers,
   getDialogFocusableElements,
   handoffFocusAfterItemRemoval,
+  hasOpenModalDialog,
   openModalDialog,
   resolveFallbackLandmark,
   restoreDialogFocus,
@@ -12,6 +13,22 @@ import {
 describe('dialog.utils', () => {
   afterEach(() => {
     document.body.innerHTML = '';
+  });
+
+  it('detects whether any native modal dialog is open in the document', () => {
+    expect(hasOpenModalDialog(null)).toBe(false);
+    expect(hasOpenModalDialog(undefined)).toBe(false);
+    expect(hasOpenModalDialog(document)).toBe(false);
+
+    const dialog = document.createElement('dialog');
+    document.body.appendChild(dialog);
+    expect(hasOpenModalDialog(document)).toBe(false);
+
+    dialog.setAttribute('open', '');
+    expect(hasOpenModalDialog(document)).toBe(true);
+
+    dialog.removeAttribute('open');
+    expect(hasOpenModalDialog(document)).toBe(false);
   });
 
   it('opens a closed dialog via showModal() and focuses initialFocus when provided', () => {

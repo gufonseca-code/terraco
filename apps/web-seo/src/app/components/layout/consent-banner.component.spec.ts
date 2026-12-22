@@ -74,17 +74,20 @@ describe('ConsentBannerComponent', () => {
 
     expect(heading?.textContent?.trim()).toBe('Seus dados, sua escolha');
     expect(description?.textContent).toContain('Nada é carregado antes da sua escolha.');
+    expect(closeButton?.className).toContain('terraco-m3-icon-btn');
     expect(closeButton?.className).toContain('h-11');
     expect(closeButton?.className).toContain('w-11');
+    expect(declineButton?.className).toContain('terraco-m3-tonal-btn');
     expect(declineButton?.className).toContain('min-h-[44px]');
-    expect(acceptButton?.className).toContain('min-h-[44px]');
     expect(declineButton?.className).toContain('border-control-border');
     expect(declineButton?.className).toContain('hover:border-control-border-hover');
     expect(declineButton?.className).not.toContain('border-border-strong');
-    expect(acceptButton?.className).toContain('border-brand');
-    expect(acceptButton?.className).toContain('hover:border-brand-hover');
-    expect(acceptButton?.className).toContain('bg-success-bg');
-    expect(acceptButton?.className).not.toContain('border-brand/30');
+    expect(acceptButton?.className).toContain('terraco-btn');
+    expect(acceptButton?.className).toContain('min-h-[44px]');
+    expect(acceptButton?.className).toContain('bg-ink');
+    expect(acceptButton?.className).toContain('text-ink-inverse');
+    expect(acceptButton?.className).not.toContain('bg-action');
+    expect(host.querySelector('.bg-action')).toBeNull();
     expect(declineButton?.getAttribute('aria-pressed')).toBeNull();
     expect(acceptButton?.getAttribute('aria-pressed')).toBeNull();
   });
@@ -414,7 +417,7 @@ describe('ConsentBannerComponent', () => {
     expect(mainFocusSpy).not.toHaveBeenCalled();
   });
 
-  it('ignores document Escape while a modal dialog is open', async () => {
+  it('ignores document Escape while a modal dialog is open and does not persist consent', async () => {
     const dialog = document.createElement('dialog');
     dialog.setAttribute('open', '');
     document.body.appendChild(dialog);
@@ -423,12 +426,44 @@ describe('ConsentBannerComponent', () => {
       consentService.openBanner();
       await fixture.whenStable();
 
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await fixture.whenStable();
 
       expect(consentService.bannerOpen()).toBe(true);
+      expect(consentService.status()).toBe('pending');
+      expect(window.localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
     } finally {
       dialog.remove();
     }
+  });
+
+  it('ignores defaultPrevented Escape events and dismisses only once when Escape bubbles from the banner section', async () => {
+    const dismissSpy = vi.spyOn(consentService, 'dismiss');
+
+    consentService.openBanner();
+    await fixture.whenStable();
+
+    const preventedEvent = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    preventedEvent.preventDefault();
+    document.dispatchEvent(preventedEvent);
+    await fixture.whenStable();
+
+    expect(consentService.bannerOpen()).toBe(true);
+    expect(dismissSpy).not.toHaveBeenCalled();
+
+    const section = (fixture.nativeElement as HTMLElement).querySelector(
+      'section[role="region"]',
+    ) as HTMLElement | null;
+    expect(section).not.toBeNull();
+
+    section?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+
+    expect(consentService.bannerOpen()).toBe(false);
+    expect(dismissSpy).toHaveBeenCalledTimes(1);
   });
 });

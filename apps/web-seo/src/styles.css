@@ -201,9 +201,48 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+.terraco-lightbox-dialog {
+  opacity: 0;
+  transform: scale(0.97);
+  transition:
+    opacity var(--duration-ui) var(--ease-ui),
+    transform var(--duration-ui) var(--ease-ui),
+    overlay var(--duration-ui) var(--ease-ui) allow-discrete,
+    display var(--duration-ui) var(--ease-ui) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+
+.terraco-lightbox-dialog[open] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@starting-style {
+  .terraco-lightbox-dialog[open] {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
 .terraco-lightbox-dialog::backdrop {
   background-color: rgba(28, 27, 25, 0.9);
   backdrop-filter: blur(4px);
+  opacity: 0;
+  transition:
+    opacity var(--duration-ui) var(--ease-ui),
+    overlay var(--duration-ui) var(--ease-ui) allow-discrete,
+    display var(--duration-ui) var(--ease-ui) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+
+.terraco-lightbox-dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .terraco-lightbox-dialog[open]::backdrop {
+    opacity: 0;
+  }
 }
 
 .terraco-modal-dialog::backdrop {
@@ -702,6 +741,25 @@ blockquote {
   transition-timing-function: var(--ease-expressive-return);
 }
 
+/* M3 Expressive: Card de seleção de planta com shape morphing suave (16px -> 24px) */
+.terraco-m3-select-card {
+  border-radius: var(--radius-md);
+  transition:
+    border-radius var(--duration-spring-fast) var(--ease-spring-fast),
+    background-color 160ms var(--ease-ui),
+    border-color 160ms var(--ease-ui),
+    box-shadow 180ms var(--ease-ui),
+    transform 220ms var(--ease-enter);
+}
+
+.terraco-m3-select-card[aria-selected='true'] {
+  border-radius: var(--radius-morph-pill);
+}
+
+.terraco-m3-select-card:active {
+  transform: scale(0.985);
+}
+
 /* M3 Expressive: Connected Accordion (FAQ Bairros) */
 .terraco-m3-accordion-group {
   display: flex;
@@ -826,7 +884,7 @@ blockquote {
   box-shadow: none;
 }
 
-/* M3 Expressive: Dropdown Triggers (física via .terraco-btn; cores via utilitários Tailwind) */
+/* M3 Expressive: Dropdown Triggers (shape morphing e física dedicados; cores via utilitários Tailwind) */
 .terraco-dropdown-chevron {
   will-change: transform;
   transition: transform var(--duration-spring-fast) var(--ease-expressive);
@@ -1424,6 +1482,7 @@ blockquote {
   .terraco-m3-connected-group,
   .terraco-m3-connected-item,
   .terraco-m3-icon-toggle,
+  .terraco-m3-select-card,
   .terraco-m3-search,
   .terraco-dropdown-trigger,
   .terraco-dropdown-option,
@@ -1446,7 +1505,9 @@ blockquote {
 
   .terraco-dropdown-chevron,
   .terraco-m3-burger-line,
-  .terraco-m3-accordion-chevron {
+  .terraco-m3-accordion-chevron,
+  .terraco-lightbox-dialog,
+  .terraco-lightbox-dialog::backdrop {
     animation: none !important;
     transition: none !important;
     will-change: auto !important;

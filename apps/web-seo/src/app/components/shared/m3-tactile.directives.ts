@@ -10,7 +10,7 @@ import {
 
 export type M3ChipTone = 'light' | 'canvas' | 'dark' | 'brand' | 'nav';
 export type M3ConnectedTone = 'light' | 'canvas' | 'dark';
-export type M3ButtonVariant = 'primary' | 'tonal' | 'outline' | 'icon';
+export type M3ButtonVariant = 'primary' | 'neutral' | 'tonal' | 'outline' | 'icon';
 
 const CHIP_TONE_CLASSES: Record<
   M3ChipTone,
@@ -250,16 +250,18 @@ export class M3TabDirective {
 
 const BUTTON_VARIANT_CLASSES: Record<M3ButtonVariant, string> = {
   primary: 'terraco-btn cursor-pointer bg-action text-white font-medium hover:bg-action-hover',
+  neutral:
+    'terraco-btn cursor-pointer bg-ink text-ink-inverse font-medium hover:bg-[#11100F] focus-visible:outline-focus-light',
   tonal:
     'terraco-m3-tonal-btn cursor-pointer bg-[#F3EFE6] text-[#1C1B19] font-medium hover:bg-[#EAE3D5]',
   outline:
-    'terraco-m3-tonal-btn cursor-pointer border border-border-strong/70 bg-surface/80 text-ink font-medium hover:bg-surface',
+    'terraco-m3-tonal-btn cursor-pointer border border-control-border bg-surface text-ink font-medium hover:border-control-border-hover hover:bg-elevated',
   icon: 'terraco-m3-icon-btn cursor-pointer',
 };
 
 /**
  * Reusable Material 3 Expressive (M3E) action button directive.
- * Centralizes primary Terracota, tonal, outline, and icon button tactile physics.
+ * Centralizes primary Terracota, neutral dark-graphite, tonal, outline, and icon button tactile physics.
  */
 @Directive({
   selector: '[appM3Button]',

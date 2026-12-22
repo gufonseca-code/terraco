@@ -101,38 +101,30 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
 
           @if (leadLaunch(); as lead) {
             @let leadSpec = leadThirdSpec();
-            <article class="hidden lg:col-span-6 lg:block">
+            <article class="group relative hidden lg:col-span-6 lg:block">
               <div
                 [class.terraco-skeleton]="!heroLeadImg.loaded()"
-                class="group relative aspect-[16/10] overflow-hidden rounded-[24px] bg-surface"
+                class="relative aspect-[16/10] overflow-hidden rounded-[24px] bg-surface"
               >
-                <a
-                  [routerLink]="['/lancamentos', lead.slug]"
-                  (pointerdown)="activateLeadTransition(lead.slug, $event)"
-                  (keydown.enter)="activateLeadTransition(lead.slug, $event)"
-                  class="relative z-[1] block h-full w-full overflow-hidden rounded-[24px]"
-                  [attr.aria-label]="'Conhecer ' + lead.nome"
-                >
-                  <img
-                    #heroLeadImg="appImageLoaded"
-                    appImageLoaded
-                    [appImageLoadedKey]="lead.slug"
-                    data-testid="hero-lead-cover-image"
-                    [attr.data-slug]="lead.slug"
-                    [ngSrc]="lead.imagem"
-                    sizes="(max-width: 767px) 100vw, 50vw"
-                    [alt]="lead.imagemAlt"
-                    fill
-                    priority
-                    fetchpriority="high"
-                    appViewTransition="launch-image"
-                    [vtSlug]="lead.slug"
-                    [vtEnabled]="isDesktopViewport()"
-                    class="h-full w-full rounded-[24px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
-                  />
-                </a>
+                <img
+                  #heroLeadImg="appImageLoaded"
+                  appImageLoaded
+                  [appImageLoadedKey]="lead.slug"
+                  data-testid="hero-lead-cover-image"
+                  [attr.data-slug]="lead.slug"
+                  [ngSrc]="lead.imagem"
+                  sizes="(max-width: 767px) 100vw, 50vw"
+                  [alt]="lead.imagemAlt"
+                  fill
+                  priority
+                  fetchpriority="high"
+                  appViewTransition="launch-image"
+                  [vtSlug]="lead.slug"
+                  [vtEnabled]="isDesktopViewport()"
+                  class="h-full w-full rounded-[24px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+                />
 
-                <div class="absolute top-3.5 right-3.5 z-10">
+                <div class="absolute top-3.5 right-3.5 z-20">
                   <app-favorite-button [slug]="lead.slug" [nome]="lead.nome" />
                 </div>
               </div>
@@ -159,11 +151,8 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     }
                   </div>
 
-                  <a
-                    [routerLink]="['/lancamentos', lead.slug]"
-                    (pointerdown)="activateLeadTransition(lead.slug, $event)"
-                    (keydown.enter)="activateLeadTransition(lead.slug, $event)"
-                    class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium leading-[1.35] text-ink hover:text-action-hover focus-visible:text-action-hover"
+                  <span
+                    class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium leading-[1.35] text-ink group-hover:text-action-hover"
                   >
                     <span>Conhecer lançamento</span>
                     <svg
@@ -174,12 +163,12 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                       stroke-width="1.8"
                       stroke-linecap="round"
                       stroke-linejoin="round"
-                      class="terraco-link-arrow h-4 w-4 shrink-0"
+                      class="terraco-link-arrow h-4 w-4 shrink-0 group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0"
                     >
                       <path d="M4.5 10h11" />
                       <path d="m11 5.5 4.5 4.5-4.5 4.5" />
                     </svg>
-                  </a>
+                  </span>
                 </div>
 
                 <h2
@@ -192,7 +181,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     [routerLink]="['/lancamentos', lead.slug]"
                     (pointerdown)="activateLeadTransition(lead.slug, $event)"
                     (keydown.enter)="activateLeadTransition(lead.slug, $event)"
-                    class="transition-colors duration-150 hover:text-action-hover"
+                    class="transition-colors duration-150 hover:text-action-hover group-hover:text-action-hover after:absolute after:inset-0 after:z-[1] after:content-['']"
                   >
                     {{ lead.nome }}
                   </a>

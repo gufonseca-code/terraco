@@ -1001,6 +1001,102 @@ describe('LaunchExplorerComponent', () => {
     }
   });
 
+  it('handles keyboard focus entry, Escape restoration, focusout dismissal, trigger classes, and 390px alignment across all five menus', async () => {
+    await fixture.whenStable();
+
+    const listboxIds = [
+      'bairro-filter-listbox',
+      'tipologia-filter-listbox',
+      'faixa-filter-listbox',
+      'objetivo-filter-listbox',
+      'ordem-sort-listbox',
+    ] as const;
+
+    const triggers = listboxIds.map(
+      (id) =>
+        fixture.nativeElement.querySelector(
+          `button[aria-controls="${id}"]`,
+        ) as HTMLButtonElement | null,
+    );
+
+    for (const trigger of triggers) {
+      expect(trigger).not.toBeNull();
+      expect(trigger?.classList.contains('terraco-dropdown-trigger')).toBe(true);
+      expect(trigger?.classList.contains('terraco-btn')).toBe(false);
+    }
+
+    const originalInnerWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+
+    try {
+      const outsideButton = document.createElement('button');
+      document.body.appendChild(outsideButton);
+
+      try {
+        for (let i = 0; i < listboxIds.length; i++) {
+          const listboxId = listboxIds[i];
+          const trigger = triggers[i]!;
+
+          vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+            left: 190,
+            right: 370,
+            top: 200,
+            bottom: 244,
+            width: 180,
+            height: 44,
+            x: 190,
+            y: 200,
+            toJSON: () => ({}),
+          });
+
+          // 1. Open via ArrowDown -> focus enters listbox, right-0 alignment on 390px viewport
+          trigger.focus();
+          trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+          await fixture.whenStable();
+
+          let listbox = fixture.nativeElement.querySelector(`#${listboxId}`) as HTMLElement | null;
+          expect(listbox).not.toBeNull();
+          expect(listbox?.contains(document.activeElement)).toBe(true);
+          expect(listbox?.className).toContain('max-w-[calc(100vw-2rem)]');
+          expect(listbox?.className).toContain('right-0');
+          expect(listbox?.className).toContain('left-auto');
+
+          // 2. Escape closes menu and returns focus to trigger
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          await fixture.whenStable();
+
+          expect(fixture.nativeElement.querySelector(`#${listboxId}`)).toBeNull();
+          expect(document.activeElement).toBe(trigger);
+
+          // 3. Open via click (same path as Enter/Space) -> focus enters listbox
+          trigger.click();
+          await fixture.whenStable();
+
+          listbox = fixture.nativeElement.querySelector(`#${listboxId}`) as HTMLElement | null;
+          expect(listbox).not.toBeNull();
+          expect(listbox?.contains(document.activeElement)).toBe(true);
+
+          // 4. Tab/Shift+Tab focusout outside wrapper closes menu without stealing focus
+          outsideButton.focus();
+          listbox?.dispatchEvent(
+            new FocusEvent('focusout', { bubbles: true, relatedTarget: outsideButton }),
+          );
+          await fixture.whenStable();
+
+          expect(fixture.nativeElement.querySelector(`#${listboxId}`)).toBeNull();
+          expect(document.activeElement).toBe(outsideButton);
+        }
+      } finally {
+        outsideButton.remove();
+      }
+    } finally {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value: originalInnerWidth,
+      });
+    }
+  });
+
   it('pins every composite GUIDED_TIPOLOGIA_OPTIONS value with aria-selected, checkmark, and keyboard focus', async () => {
     await fixture.whenStable();
 

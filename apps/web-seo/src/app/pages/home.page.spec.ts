@@ -116,6 +116,40 @@ describe('HomePageComponent anchor wrappers', () => {
       expect(placeholderHeading?.getAttribute('style')).toBeNull();
     }
 
+    const placeholderSpecs: readonly { sectionSelector: string; headingId: string }[] = [
+      {
+        sectionSelector: '#descoberta-guiada > section',
+        headingId: 'guided-discovery-placeholder-heading',
+      },
+      {
+        sectionSelector: '#como-funciona > section',
+        headingId: 'trust-concierge-placeholder-heading',
+      },
+      {
+        sectionSelector: '#next-journey-placeholder',
+        headingId: 'next-journey-placeholder-heading',
+      },
+    ];
+
+    for (const { sectionSelector, headingId } of placeholderSpecs) {
+      const section = host.querySelector(sectionSelector) as HTMLElement | null;
+      expect(section).not.toBeNull();
+      expect(section?.getAttribute('style')).toBeNull();
+      expect(section?.querySelectorAll('[style]')).toHaveLength(0);
+      expect(section?.className).toMatch(/\bmin-h-\[\d+px\]/);
+      expect(section?.className).toMatch(/\blg:min-h-\[\d+px\]/);
+
+      const allElements = [section!, ...Array.from(section!.querySelectorAll('*'))];
+      for (const el of allElements) {
+        expect(el.classList.contains('tracking[-0.025em]')).toBe(false);
+      }
+
+      const heading = section?.querySelector(`h2#${headingId}`) as HTMLElement | null;
+      expect(heading).not.toBeNull();
+      expect(heading?.classList.contains('tracking-[-0.025em]')).toBe(true);
+      expect(heading?.classList.contains('tracking[-0.025em]')).toBe(false);
+    }
+
     const deferBlocks = await fixture.getDeferBlocks();
     expect(deferBlocks).toHaveLength(3);
     for (const block of deferBlocks) {
@@ -239,6 +273,24 @@ describe('HomePageComponent anchor wrappers', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/lancamentos'], {
       queryParams: { bairro: 'Estoril' },
     });
+  });
+
+  it('consolidates the desktop hero lead card into a single stretched heading link and favorite button', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const heroCard = host.querySelector('app-hero-search article') as HTMLElement | null;
+    expect(heroCard).not.toBeNull();
+    expect(heroCard?.classList.contains('relative')).toBe(true);
+
+    const anchors = Array.from(heroCard!.querySelectorAll('a'));
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0].closest('h2')).not.toBeNull();
+    expect(anchors[0].className).toContain('after:absolute');
+    expect(anchors[0].className).toContain('after:inset-0');
+
+    const buttons = Array.from(heroCard!.querySelectorAll('button'));
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].closest('app-favorite-button')).not.toBeNull();
+    expect(buttons[0].closest('.z-20')).not.toBeNull();
   });
 
   it('assigns lead launch view-transition names exclusively to the visible slot and omits page-heading', async () => {
