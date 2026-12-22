@@ -90,7 +90,12 @@ describe('SeoService', () => {
     service.updateHomeMeta();
     service.updateLancamentosMeta(sample);
 
-    expect(title.getTitle()).toBe(`Lançamentos | ${SITE_NAME}`);
+    expect(title.getTitle()).toBe(`Lançamentos em Belo Horizonte | ${SITE_NAME}`);
+    expect(title.getTitle().length).toBeGreaterThanOrEqual(30);
+    expect(title.getTitle().length).toBeLessThanOrEqual(60);
+    const description = getMetaContent('name', 'description') ?? '';
+    expect(description.length).toBeGreaterThanOrEqual(70);
+    expect(description.length).toBeLessThanOrEqual(160);
     expect(getCanonicalHref()).toBe(`${SITE_URL}/lancamentos`);
     expect(getMetaContent('property', 'og:url')).toBe(`${SITE_URL}/lancamentos`);
     expect(presentJsonLdIds()).toEqual(['terraco-lancamentos-jsonld']);
@@ -212,10 +217,10 @@ describe('SeoService', () => {
     // Preserves title without duplicating SITE_NAME when already present
     const bairroWithSiteName: BairroGuide = {
       ...BAIRROS_BH[0],
-      tituloSeo: `Guia do Estoril | ${SITE_NAME}`,
+      tituloSeo: `Guia completo do Estoril | ${SITE_NAME}`,
     };
     service.updateBairroMeta(bairroWithSiteName);
-    expect(title.getTitle()).toBe(`Guia do Estoril | ${SITE_NAME}`);
+    expect(title.getTitle()).toBe(`Guia completo do Estoril | ${SITE_NAME}`);
     expect(
       getJsonLd<{ '@graph': [unknown, unknown, { numberOfItems: number }] }>('bairro-jsonld')?.[
         '@graph'
@@ -252,36 +257,223 @@ describe('SeoService', () => {
     expect(getMetaContent('property', 'og:image:width')).toBe('1200');
     expect(getMetaContent('property', 'og:image:height')).toBe('800');
     expect(getMetaContent('property', 'og:image:alt')).toBe('Fachada do residencial');
-    expect(getMetaContent('name', 'description')).toMatch(
-      /Veja plantas, valores de referência e atendimento direto no WhatsApp\.$/,
-    );
+    const description = getMetaContent('name', 'description') ?? '';
+    expect(description.length).toBeGreaterThanOrEqual(70);
+    expect(description.length).toBeLessThanOrEqual(160);
+    expect(description).toContain(launch.nome);
+    expect(description).toContain(launch.bairro);
     expect(getCanonicalHref()).toBe(`${SITE_URL}/lancamentos/${launch.slug}`);
     expect(presentJsonLdIds()).toEqual(['launch-jsonld']);
   });
 
-  it('clears all JSON-LD scripts and sets noindex on updateNotFoundMeta', () => {
-    service.updateBairroMeta(BAIRROS_BH[0], [LANCAMENTOS[0]]);
+  it('clears all JSON-LD scripts, sets noindex, and overwrites inherited OG/Twitter tags on updateNotFoundMeta', () => {
+    service.updateHomeMeta();
     service.updateNotFoundMeta();
 
     expect(title.getTitle()).toBe(`Página não encontrada | ${SITE_NAME}`);
     expect(getMetaContent('name', 'robots')).toBe('noindex, nofollow');
+    expect(getMetaContent('property', 'og:title')).toBe(`Página não encontrada | ${SITE_NAME}`);
+    expect(getMetaContent('name', 'twitter:title')).toBe(`Página não encontrada | ${SITE_NAME}`);
+    expect(getMetaContent('property', 'og:description')).toBe(
+      getMetaContent('name', 'description'),
+    );
+    expect(getMetaContent('name', 'twitter:description')).toBe(
+      getMetaContent('name', 'description'),
+    );
+    expect(getMetaContent('property', 'og:image:alt')).toBe(`Página não encontrada — ${SITE_NAME}`);
+    expect(getMetaContent('property', 'og:url')).toBe(`${SITE_URL}/404`);
+    expect(getCanonicalHref()).toBe(`${SITE_URL}/404`);
     expect(presentJsonLdIds()).toEqual([]);
   });
 
-  it('clears all JSON-LD scripts and keeps legal meta tag set on updateLegalMeta', () => {
-    service.updateLancamentoDetailMeta(LANCAMENTOS[0]);
+  it('clears all JSON-LD scripts and overwrites all OG and Twitter tags on updateLegalMeta', () => {
+    service.updateHomeMeta();
     service.updateLegalMeta('privacidade');
 
-    expect(title.getTitle()).toBe(`Política de Privacidade | ${SITE_NAME}`);
+    const privacyTitle = `Política de Privacidade | ${SITE_NAME}`;
+    const privacyDescription = getMetaContent('name', 'description') ?? '';
+    expect(title.getTitle()).toBe(privacyTitle);
+    expect(getMetaContent('property', 'og:title')).toBe(privacyTitle);
+    expect(getMetaContent('name', 'twitter:title')).toBe(privacyTitle);
+    expect(getMetaContent('property', 'og:description')).toBe(privacyDescription);
+    expect(getMetaContent('name', 'twitter:description')).toBe(privacyDescription);
+    expect(getMetaContent('property', 'og:image:alt')).toBe(
+      `Política de Privacidade da plataforma ${SITE_NAME}`,
+    );
     expect(getMetaContent('name', 'robots')).toBe('index, follow');
     expect(getMetaContent('property', 'og:url')).toBe(`${SITE_URL}/privacidade`);
     expect(getCanonicalHref()).toBe(`${SITE_URL}/privacidade`);
     expect(presentJsonLdIds()).toEqual([]);
 
     service.updateLegalMeta('termos');
-    expect(title.getTitle()).toBe(`Termos de Uso | ${SITE_NAME}`);
+    const termsTitle = `Termos de Uso da Plataforma | ${SITE_NAME}`;
+    const termsDescription = getMetaContent('name', 'description') ?? '';
+    expect(title.getTitle()).toBe(termsTitle);
+    expect(termsTitle.length).toBeGreaterThanOrEqual(30);
+    expect(termsTitle.length).toBeLessThanOrEqual(60);
+    expect(termsDescription.length).toBeGreaterThanOrEqual(70);
+    expect(termsDescription.length).toBeLessThanOrEqual(160);
+    expect(getMetaContent('property', 'og:title')).toBe(termsTitle);
+    expect(getMetaContent('name', 'twitter:title')).toBe(termsTitle);
+    expect(getMetaContent('property', 'og:description')).toBe(termsDescription);
+    expect(getMetaContent('name', 'twitter:description')).toBe(termsDescription);
+    expect(getMetaContent('property', 'og:image:alt')).toBe(
+      `Termos de Uso da plataforma ${SITE_NAME}`,
+    );
     expect(getMetaContent('property', 'og:url')).toBe(`${SITE_URL}/termos`);
     expect(getCanonicalHref()).toBe(`${SITE_URL}/termos`);
+  });
+
+  it('resolves bairro.media for og:image and twitter:image and falls back to DEFAULT_LAUNCH_OG_IMAGE_URL when missing', () => {
+    for (const bairro of BAIRROS_BH) {
+      service.updateBairroMeta(bairro, []);
+
+      expect(bairro.media).toBeDefined();
+      const expectedImageUrl = `${SITE_URL}${bairro.media!.url}`;
+      expect(getMetaContent('property', 'og:image')).toBe(expectedImageUrl);
+      expect(getMetaContent('name', 'twitter:image')).toBe(expectedImageUrl);
+      expect(getMetaContent('property', 'og:image:width')).toBe(String(bairro.media!.width));
+      expect(getMetaContent('property', 'og:image:height')).toBe(String(bairro.media!.height));
+      expect(getMetaContent('property', 'og:image:alt')).toBe(bairro.media!.alt);
+    }
+
+    const bairroWithoutMedia: BairroGuide = {
+      ...BAIRROS_BH[0],
+      media: undefined,
+    };
+    service.updateBairroMeta(bairroWithoutMedia, []);
+
+    expect(getMetaContent('property', 'og:image')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+    expect(getMetaContent('name', 'twitter:image')).toBe(DEFAULT_LAUNCH_OG_IMAGE_URL);
+    expect(getMetaContent('property', 'og:image:width')).toBe('1024');
+    expect(getMetaContent('property', 'og:image:height')).toBe('614');
+    expect(getMetaContent('property', 'og:image:alt')).toBe(
+      `Guia do bairro ${bairroWithoutMedia.nome}, ${bairroWithoutMedia.cidade} — ${SITE_NAME}`,
+    );
+  });
+
+  it('emits complete tags and valid title/description length bounds across all 14 sitemap routes', () => {
+    const routeInvocations: { route: string; run: () => void }[] = [
+      { route: '/', run: () => service.updateHomeMeta() },
+      { route: '/lancamentos', run: () => service.updateLancamentosMeta(LANCAMENTOS) },
+      ...LANCAMENTOS.map((launch) => ({
+        route: `/lancamentos/${launch.slug}`,
+        run: () => service.updateLancamentoDetailMeta(launch),
+      })),
+      { route: '/bairros', run: () => service.updateBairrosIndexMeta(BAIRROS_BH) },
+      ...BAIRROS_BH.map((bairro) => ({
+        route: `/bairros/${bairro.slug}`,
+        run: () => service.updateBairroMeta(bairro, LANCAMENTOS),
+      })),
+      { route: '/privacidade', run: () => service.updateLegalMeta('privacidade') },
+      { route: '/termos', run: () => service.updateLegalMeta('termos') },
+    ];
+
+    expect(routeInvocations).toHaveLength(14);
+
+    for (const { route, run } of routeInvocations) {
+      run();
+
+      const pageTitle = title.getTitle();
+      const description = getMetaContent('name', 'description') ?? '';
+      const ogDescription = getMetaContent('property', 'og:description') ?? '';
+      const twitterDescription = getMetaContent('name', 'twitter:description') ?? '';
+
+      expect(pageTitle.length, `${route} title length`).toBeGreaterThanOrEqual(30);
+      expect(pageTitle.length, `${route} title length`).toBeLessThanOrEqual(60);
+      expect(description.length, `${route} description length`).toBeGreaterThanOrEqual(70);
+      expect(description.length, `${route} description length`).toBeLessThanOrEqual(160);
+      expect(ogDescription.length, `${route} og:description length`).toBeGreaterThanOrEqual(70);
+      expect(ogDescription.length, `${route} og:description length`).toBeLessThanOrEqual(160);
+      expect(
+        twitterDescription.length,
+        `${route} twitter:description length`,
+      ).toBeGreaterThanOrEqual(70);
+      expect(twitterDescription.length, `${route} twitter:description length`).toBeLessThanOrEqual(
+        160,
+      );
+
+      expect(getMetaContent('name', 'robots'), `${route} robots`).toBe('index, follow');
+      expect(getMetaContent('property', 'og:type'), `${route} og:type`).toBe('website');
+      expect(getMetaContent('property', 'og:locale'), `${route} og:locale`).toBe('pt_BR');
+      expect(getMetaContent('property', 'og:site_name'), `${route} og:site_name`).toBe(SITE_NAME);
+      expect(getMetaContent('property', 'og:url'), `${route} og:url`).toBeTruthy();
+      expect(getMetaContent('property', 'og:title'), `${route} og:title`).toBeTruthy();
+      expect(getMetaContent('property', 'og:image'), `${route} og:image`).toMatch(/^https?:\/\//);
+      expect(getMetaContent('property', 'og:image:width'), `${route} og:image:width`).toMatch(
+        /^\d+$/,
+      );
+      expect(getMetaContent('property', 'og:image:height'), `${route} og:image:height`).toMatch(
+        /^\d+$/,
+      );
+      expect(getMetaContent('property', 'og:image:alt'), `${route} og:image:alt`).toBeTruthy();
+      expect(getMetaContent('name', 'twitter:card'), `${route} twitter:card`).toBe(
+        'summary_large_image',
+      );
+      expect(getMetaContent('name', 'twitter:title'), `${route} twitter:title`).toBeTruthy();
+      expect(getMetaContent('name', 'twitter:image'), `${route} twitter:image`).toBe(
+        getMetaContent('property', 'og:image'),
+      );
+      expect(getCanonicalHref(), `${route} canonical`).toBe(
+        route === '/' ? SITE_URL : `${SITE_URL}${route}`,
+      );
+    }
+  });
+
+  it('enforces word-boundary truncation and minimum length guards for dynamic Firestore inputs', () => {
+    const longLaunch: Lancamento = {
+      ...LANCAMENTOS[0],
+      nome: 'Residencial Mirante das Palmeiras do Alto Belvedere Contemporâneo',
+      tagline:
+        'Arquitetura autoral inspirada nos mirantes mineiros com vista definitiva para a serra, lazer completo entregue decorado e acabamento premium em cada detalhe.',
+    };
+    service.updateLancamentoDetailMeta(longLaunch);
+
+    const longLaunchTitle = title.getTitle();
+    const longLaunchDescription = getMetaContent('name', 'description') ?? '';
+    expect(longLaunchTitle.length).toBeGreaterThanOrEqual(30);
+    expect(longLaunchTitle.length).toBeLessThanOrEqual(60);
+    expect(longLaunchTitle.endsWith(` | ${SITE_NAME}`)).toBe(true);
+    expect(longLaunchTitle).not.toContain('Contemporâ');
+    expect(longLaunchDescription.length).toBeGreaterThanOrEqual(70);
+    expect(longLaunchDescription.length).toBeLessThanOrEqual(160);
+    expect(longLaunchDescription).not.toMatch(/\bdetalh…$/);
+
+    const longBairro: BairroGuide = {
+      ...BAIRROS_BH[0],
+      tituloSeo:
+        'Lançamentos imobiliários residenciais exclusivos no bairro Estoril em Belo Horizonte | Terraço',
+      descricaoSeo:
+        'Guia completo do bairro Estoril em Belo Horizonte com informações detalhadas sobre mobilidade urbana, comércio local, escolas, supermercados, parques arborizados e lançamentos residenciais de alto padrão.',
+    };
+    service.updateBairroMeta(longBairro);
+
+    const longBairroTitle = title.getTitle();
+    const longBairroDescription = getMetaContent('name', 'description') ?? '';
+    expect(longBairroTitle.length).toBeGreaterThanOrEqual(30);
+    expect(longBairroTitle.length).toBeLessThanOrEqual(60);
+    expect(longBairroTitle.endsWith(` | ${SITE_NAME}`)).toBe(true);
+    expect(longBairroDescription.length).toBeGreaterThanOrEqual(70);
+    expect(longBairroDescription.length).toBeLessThanOrEqual(160);
+    expect(longBairroDescription.endsWith('…')).toBe(true);
+    // Ensure last word before ellipsis is a complete word from the source description
+    const lastWord = longBairroDescription.slice(0, -1).split(/\s+/).at(-1) ?? '';
+    expect(longBairro.descricaoSeo.split(/[\s,.:;()]+/)).toContain(lastWord);
+
+    const shortBairro: BairroGuide = {
+      ...BAIRROS_BH[0],
+      tituloSeo: 'Estoril | Terraço',
+      descricaoSeo: 'Guia rápido do bairro Estoril.',
+    };
+    service.updateBairroMeta(shortBairro);
+
+    const shortBairroTitle = title.getTitle();
+    const shortBairroDescription = getMetaContent('name', 'description') ?? '';
+    expect(shortBairroTitle.length).toBeGreaterThanOrEqual(30);
+    expect(shortBairroTitle.length).toBeLessThanOrEqual(60);
+    expect(shortBairroTitle.match(new RegExp(SITE_NAME, 'g'))).toHaveLength(1);
+    expect(shortBairroDescription.length).toBeGreaterThanOrEqual(70);
+    expect(shortBairroDescription.length).toBeLessThanOrEqual(160);
   });
 
   it('escapes < as \\u003c in serialized JSON-LD and updates script/canonical elements in place', () => {
@@ -321,8 +513,9 @@ describe('SeoService', () => {
 
     service.updateLegalMeta('termos');
 
-    const termsTitle = `Termos de Uso | ${SITE_NAME}`;
-    const termsDescription = 'Termos de Uso e condições gerais de navegação na plataforma Terraço.';
+    const termsTitle = `Termos de Uso da Plataforma | ${SITE_NAME}`;
+    const termsDescription =
+      'Termos de Uso e condições gerais de navegação, uso do catálogo de lançamentos e atendimento na plataforma Terraço.';
 
     expect(getMetaContent('property', 'og:title')).toBe(termsTitle);
     expect(getMetaContent('property', 'og:description')).toBe(termsDescription);

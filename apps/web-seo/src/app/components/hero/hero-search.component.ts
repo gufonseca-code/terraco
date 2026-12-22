@@ -5,6 +5,7 @@ import { AnchorNavigationService, LancamentosService, QUICK_NEIGHBORHOODS } from
 import { FavoriteButtonComponent } from '../launches/favorite-button.component';
 import { resolveLaunchThirdSpec } from '../launches/launch-card.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
+import { M3ChipDirective } from '../shared/m3-tactile.directives';
 import {
   ViewTransitionDirective,
   ViewTransitionStateService,
@@ -17,6 +18,7 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
     NgOptimizedImage,
     RouterLink,
     ImageLoadedDirective,
+    M3ChipDirective,
     ViewTransitionDirective,
     HeroSearchFormComponent,
     FavoriteButtonComponent,
@@ -59,7 +61,8 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     [routerLink]="['/lancamentos']"
                     [queryParams]="{ bairro }"
                     [attr.aria-label]="'Buscar lançamentos em ' + bairro"
-                    class="inline-flex min-h-[44px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
+                    appM3Chip
+                    class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-[13px] leading-[1.3]"
                   >
                     {{ bairro }}
                   </a>
@@ -67,7 +70,8 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 <a
                   [routerLink]="['/lancamentos']"
                   [queryParams]="{ tipologia: '2 quartos' }"
-                  class="inline-flex min-h-[44px] items-center rounded-pill border border-border-subtle bg-surface/80 px-3.5 py-1.5 text-[13px] font-normal leading-[1.3] text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface"
+                  appM3Chip
+                  class="inline-flex min-h-[44px] items-center px-3.5 py-1.5 text-[13px] leading-[1.3]"
                 >
                   2 quartos
                 </a>

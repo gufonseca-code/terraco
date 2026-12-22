@@ -173,7 +173,7 @@ test.describe('SEO audit: redirects, filtered noindex, and route metadata', () =
       readonly expectedTitle: string;
     }> = [
       { path: '/privacidade', expectedTitle: 'Política de Privacidade | Terraço' },
-      { path: '/termos', expectedTitle: 'Termos de Uso | Terraço' },
+      { path: '/termos', expectedTitle: 'Termos de Uso da Plataforma | Terraço' },
     ];
 
     for (const entry of legalRoutes) {

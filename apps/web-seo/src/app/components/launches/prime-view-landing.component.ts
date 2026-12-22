@@ -31,7 +31,14 @@ import {
   type LaunchMediaItem,
   type LaunchPilarGroup,
 } from '../../core';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3ChipDirective,
+  M3ConnectedGroupDirective,
+  M3ConnectedGroupItemDirective,
+  M3TabDirective,
+  M3TablistDirective,
+} from '../shared/m3-tactile.directives';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
@@ -126,6 +133,10 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
     RouterLink,
     M3ButtonDirective,
     M3ChipDirective,
+    M3ConnectedGroupDirective,
+    M3ConnectedGroupItemDirective,
+    M3TablistDirective,
+    M3TabDirective,
     ImageLoadedDirective,
     ViewTransitionDirective,
     WhatsAppHandoffComponent,
@@ -901,20 +912,16 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                   </p>
                 </div>
 
-                <div
-                  role="group"
-                  aria-label="Dimensões do empreendimento"
-                  class="flex flex-wrap items-center gap-2"
-                >
+                <div appM3Tablist tone="light" aria-label="Dimensões do empreendimento">
                   @for (pilar of pilaresList(); track pilar.id) {
                     @let active = activePilar()?.id === pilar.id;
                     <button
                       type="button"
-                      appM3Chip
-                      tone="light"
-                      [active]="active"
+                      appM3Tab
+                      [id]="'pilar-tab-' + pilar.id"
+                      [selected]="active"
+                      controls="pilar-tabpanel"
                       (click)="selectPilar(pilar.id)"
-                      [attr.aria-pressed]="active"
                       class="inline-flex min-h-[44px] items-center gap-2 px-4 py-1.5 text-[13px] sm:min-h-[40px] sm:text-[14px]"
                     >
                       <span>{{ pilar.label }}</span>
@@ -924,7 +931,13 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               </div>
 
               @if (activePilar(); as pilar) {
-                <div class="mt-7 border-t border-border-subtle pt-6">
+                <div
+                  id="pilar-tabpanel"
+                  role="tabpanel"
+                  [attr.aria-labelledby]="'pilar-tab-' + pilar.id"
+                  tabindex="0"
+                  class="mt-7 border-t border-border-subtle pt-6"
+                >
                   @if (pilar.subgrupos?.length) {
                     <div class="grid gap-8 md:grid-cols-2">
                       @for (sub of pilar.subgrupos ?? []; track sub.titulo) {
@@ -1009,29 +1022,21 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
 
                 <div class="flex flex-wrap items-center gap-3">
                   @if (hasEntornoModes()) {
-                    <div
-                      role="group"
-                      aria-label="Modo de deslocamento"
-                      class="flex items-center gap-2"
-                    >
+                    <div appM3ConnectedGroup tone="light" aria-label="Modo de deslocamento">
                       <button
                         type="button"
-                        appM3Chip
-                        tone="light"
+                        appM3ConnectedGroupItem
                         [active]="entornoMode() === 'a-pe'"
                         (click)="setEntornoMode('a-pe')"
-                        [attr.aria-pressed]="entornoMode() === 'a-pe'"
                         class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-[13px] sm:min-h-[38px]"
                       >
                         A pé
                       </button>
                       <button
                         type="button"
-                        appM3Chip
-                        tone="light"
+                        appM3ConnectedGroupItem
                         [active]="entornoMode() === 'carro'"
                         (click)="setEntornoMode('carro')"
-                        [attr.aria-pressed]="entornoMode() === 'carro'"
                         class="inline-flex min-h-[44px] items-center px-4 py-1.5 text-[13px] sm:min-h-[38px]"
                       >
                         De carro
@@ -1308,20 +1313,14 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
             <div
               class="border-t border-ink-inverse/15 pt-7 lg:col-span-7 lg:border-t-0 lg:border-l lg:border-ink-inverse/15 lg:pt-0 lg:pl-12 xl:pl-16"
             >
-              <div
-                role="group"
-                aria-label="Assunto para conversa no WhatsApp"
-                class="flex flex-wrap gap-2.5"
-              >
+              <div appM3ConnectedGroup tone="dark" aria-label="Assunto para conversa no WhatsApp">
                 @for (option of intentOptions; track option.key) {
                   @let active = selectedIntent() === option.key;
                   <button
                     type="button"
-                    appM3Chip
-                    tone="dark"
+                    appM3ConnectedGroupItem
                     [active]="active"
                     (click)="selectIntent(option.key)"
-                    [attr.aria-pressed]="active"
                     class="inline-flex min-h-[44px] w-auto items-center px-4 py-2 text-left text-[13px] leading-[1.3] sm:min-h-[42px] sm:text-[14px]"
                   >
                     <span>{{ option.label }}</span>
