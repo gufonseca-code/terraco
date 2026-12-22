@@ -148,3 +148,36 @@ describe('BairrosPageComponent card link accessible names', () => {
     expect(cardLink?.getAttribute('aria-label')).toBe('Ler guia do bairro Estoril');
   });
 });
+
+describe('BairrosPageComponent WhatsApp handoff parity', () => {
+  it('renders editorial summary separately from bairros-whatsapp-preview and matches decoded wa.me text across all profiles', async () => {
+    const fixture = await setupBairrosPage();
+    const component = fixture.componentInstance;
+    const host = fixture.nativeElement as HTMLElement;
+
+    for (const profile of component.decisionProfiles) {
+      component.selectProfile(profile.id);
+      await fixture.whenStable();
+
+      const preview = host.querySelector(
+        '[data-testid="bairros-whatsapp-preview"]',
+      ) as HTMLElement | null;
+      const handoff = preview?.closest('app-whatsapp-handoff') as HTMLElement | null;
+      const cta = handoff?.querySelector('a') as HTMLAnchorElement | null;
+
+      expect(preview).not.toBeNull();
+      expect(handoff).not.toBeNull();
+      expect(cta).not.toBeNull();
+
+      // Summary is rendered unquoted and separately from bairros-whatsapp-preview
+      expect(handoff!.textContent).toContain(profile.summary);
+      expect(preview!.textContent).not.toContain(profile.summary);
+
+      // Quoted preview matches exact wa.me text query parameter and decisionWhatsappHref
+      const decodedText = new URL(cta!.href).searchParams.get('text');
+      expect(decodedText).toBe(profile.whatsappMessage);
+      expect(cta!.href).toBe(component.decisionWhatsappHref());
+      expect(preview!.textContent?.trim()).toBe(`“${decodedText}”`);
+    }
+  });
+});

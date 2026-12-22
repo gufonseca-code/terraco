@@ -287,6 +287,121 @@ describe('LaunchExplorerComponent', () => {
     expect(document.activeElement).toBe(tipologiaTrigger);
   });
 
+  it('flips dropdown panel to right-0 left-auto on 360px mobile viewports and clamps when both edges collide', async () => {
+    await fixture.whenStable();
+
+    const originalInnerWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 360 });
+
+    try {
+      const tipologiaTrigger = fixture.nativeElement.querySelector(
+        'button[aria-controls="tipologia-filter-listbox"]',
+      ) as HTMLButtonElement;
+      const rectSpy = vi.spyOn(tipologiaTrigger, 'getBoundingClientRect').mockReturnValue({
+        left: 166,
+        right: 334,
+        top: 200,
+        bottom: 244,
+        width: 168,
+        height: 44,
+        x: 166,
+        y: 200,
+        toJSON: () => ({}),
+      });
+
+      tipologiaTrigger.click();
+      await fixture.whenStable();
+
+      const tipologiaListbox = fixture.nativeElement.querySelector(
+        '#tipologia-filter-listbox',
+      ) as HTMLElement;
+      expect(tipologiaListbox).not.toBeNull();
+      expect(tipologiaListbox.className).toContain('max-w-[calc(100vw-2rem)]');
+      expect(tipologiaListbox.className).toContain('right-0');
+      expect(tipologiaListbox.className).toContain('left-auto');
+      expect(tipologiaListbox.style.right).toBe('');
+
+      // Simulate a narrower viewport where both left-0 (140 + 220 > 304) and right-0 (220 - 220 < 16) collide
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 320 });
+      rectSpy.mockReturnValue({
+        left: 140,
+        right: 220,
+        top: 200,
+        bottom: 244,
+        width: 80,
+        height: 44,
+        x: 140,
+        y: 200,
+        toJSON: () => ({}),
+      });
+      window.dispatchEvent(new Event('resize'));
+      await fixture.whenStable();
+
+      expect(tipologiaListbox.className).toContain('right-0');
+      expect(tipologiaListbox.className).toContain('left-auto');
+      expect(tipologiaListbox.style.right).toBe('-16px');
+    } finally {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value: originalInnerWidth,
+      });
+    }
+  });
+
+  it('transfers focus into listbox when opening via Enter/Space activation and dismisses on Tab focusout without stealing focus', async () => {
+    await fixture.whenStable();
+
+    const bairroTrigger = fixture.nativeElement.querySelector(
+      'button[aria-controls="bairro-filter-listbox"]',
+    ) as HTMLButtonElement;
+    const tipologiaTrigger = fixture.nativeElement.querySelector(
+      'button[aria-controls="tipologia-filter-listbox"]',
+    ) as HTMLButtonElement;
+
+    // Opening via button activation (Enter / Space triggers click on native button)
+    bairroTrigger.focus();
+    bairroTrigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    bairroTrigger.click();
+    await fixture.whenStable();
+
+    const bairroListbox = fixture.nativeElement.querySelector(
+      '#bairro-filter-listbox',
+    ) as HTMLElement;
+    expect(component.neighborhoodMenuOpen()).toBe(true);
+    expect(bairroListbox).not.toBeNull();
+    expect(bairroListbox.contains(document.activeElement)).toBe(true);
+
+    // Moving focus within the same dropdown wrapper keeps it open
+    const secondOption = bairroListbox.querySelectorAll<HTMLElement>('[role="option"]')[1];
+    bairroListbox.dispatchEvent(
+      new FocusEvent('focusout', { bubbles: true, relatedTarget: secondOption }),
+    );
+    await fixture.whenStable();
+    expect(component.neighborhoodMenuOpen()).toBe(true);
+
+    // Tabbing away to the next trigger closes the menu and leaves focus on the next trigger
+    tipologiaTrigger.focus();
+    bairroListbox.dispatchEvent(
+      new FocusEvent('focusout', { bubbles: true, relatedTarget: tipologiaTrigger }),
+    );
+    await fixture.whenStable();
+
+    expect(component.neighborhoodMenuOpen()).toBe(false);
+    expect(document.activeElement).toBe(tipologiaTrigger);
+
+    // Opening Tipologia via Space activation transfers focus into #tipologia-filter-listbox
+    tipologiaTrigger.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    tipologiaTrigger.click();
+    await fixture.whenStable();
+
+    const tipologiaListbox = fixture.nativeElement.querySelector(
+      '#tipologia-filter-listbox',
+    ) as HTMLElement;
+    expect(component.tipologiaMenuOpen()).toBe(true);
+    expect(tipologiaListbox).not.toBeNull();
+    expect(tipologiaListbox.contains(document.activeElement)).toBe(true);
+  });
+
   it('invokes dropdown option selection handler once per mouse click', async () => {
     await fixture.whenStable();
 
@@ -793,12 +908,13 @@ describe('LaunchExplorerComponent', () => {
       const selectedOptions = options.filter((el) => el.getAttribute('aria-selected') === 'true');
       expect(selectedOptions).toEqual([pinnedOption]);
 
-      // Close and reopen via Enter and verify focus lands on pinned active option
+      // Close and reopen via Enter activation (native button triggers click) and verify focus lands on pinned active option
       component.closeMenus();
       await fixture.whenStable();
 
       tipologiaTrigger.focus();
       tipologiaTrigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      tipologiaTrigger.click();
       await fixture.whenStable();
 
       const reopenedPinnedOption = fixture.nativeElement.querySelectorAll(
@@ -851,12 +967,13 @@ describe('LaunchExplorerComponent', () => {
       const selectedOptions = options.filter((el) => el.getAttribute('aria-selected') === 'true');
       expect(selectedOptions).toEqual([pinnedBuritis]);
 
-      // Close and reopen via Enter
+      // Close and reopen via Enter activation (native button triggers click)
       component.closeMenus();
       await fixture.whenStable();
 
       bairroTrigger.focus();
       bairroTrigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      bairroTrigger.click();
       await fixture.whenStable();
 
       const reopenedBuritis = fixture.nativeElement.querySelectorAll(

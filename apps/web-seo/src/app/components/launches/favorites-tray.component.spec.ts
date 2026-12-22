@@ -696,4 +696,300 @@ describe('FavoritesTrayComponent', () => {
     expect(component.isOpen()).toBe(true);
     expect(document.activeElement).toBe(closeButton);
   });
+
+  it('renders a two-column stacked-label comparator on mobile viewports without a table', async () => {
+    const originalMatchMedia = window.matchMedia;
+    let changeHandler: ((event: MediaQueryListEvent) => void) | undefined;
+
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(max-width: 639px)',
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn((type: string, listener: (event: MediaQueryListEvent) => void) => {
+          if (type === 'change') {
+            changeHandler = listener;
+          }
+        }),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    try {
+      lancamentosSignal.set([PRIME_VIEW, UPSIDE_SQUARE]);
+      favoritesService.favorites.set([PRIME_VIEW.slug, UPSIDE_SQUARE.slug]);
+
+      createComponent();
+      await fixture.whenStable();
+
+      component.open();
+      await fixture.whenStable();
+
+      const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+      expect(dialog.querySelector('table')).toBeNull();
+
+      const mobileComparator = dialog.querySelector(
+        '[data-testid="mobile-comparator"]',
+      ) as HTMLElement | null;
+      const track = dialog.querySelector(
+        '[data-testid="mobile-comparator-track"]',
+      ) as HTMLElement | null;
+      const pinnedCards = dialog.querySelector(
+        '[data-testid="mobile-pinned-cards"]',
+      ) as HTMLElement | null;
+      const cards = dialog.querySelectorAll('[data-testid="mobile-launch-card"]');
+      const specGroups = Array.from(
+        dialog.querySelectorAll('[data-testid="mobile-spec-group"] h3'),
+      ).map((heading) => heading.textContent?.trim());
+
+      expect(mobileComparator).not.toBeNull();
+      expect(track?.style.width).toBe('100%');
+      expect(pinnedCards?.style.gridTemplateColumns).toMatch(
+        /repeat\(2,\s*minmax\(0(?:px)?,\s*1fr\)\)/,
+      );
+      expect(cards.length).toBe(2);
+      const mobileRemoveBtn = dialog.querySelector(
+        `button[aria-label="Remover ${PRIME_VIEW.nome} dos salvos"]`,
+      ) as HTMLButtonElement | null;
+      expect(mobileRemoveBtn?.className).toContain('min-h-[44px]');
+      expect(dialog.querySelector('[data-testid="mobile-scroll-cue"]')).toBeNull();
+      expect(dialog.querySelector('[data-testid="mobile-scroll-fade"]')).toBeNull();
+      expect(specGroups).toEqual(
+        expect.arrayContaining([
+          'Dormitórios',
+          'Metragem',
+          'Tipologias',
+          'Vagas',
+          'Entrega',
+          'A partir de',
+          'Entrada mínima',
+          'Construtora',
+          'Principais diferenciais',
+        ]),
+      );
+
+      // Single-launch edge case: renders a single full-width column without empty second-column space
+      favoritesService.favorites.set([PRIME_VIEW.slug]);
+      await fixture.whenStable();
+      expect(pinnedCards?.style.gridTemplateColumns).toMatch(
+        /repeat\(1,\s*minmax\(0(?:px)?,\s*1fr\)\)/,
+      );
+      expect(dialog.querySelectorAll('[data-testid="mobile-launch-card"]').length).toBe(1);
+
+      // Switching back to desktop viewport restores the comparison table
+      changeHandler?.({ matches: false } as MediaQueryListEvent);
+      await fixture.whenStable();
+      expect(dialog.querySelector('table')).not.toBeNull();
+      expect(dialog.querySelector('[data-testid="mobile-comparator"]')).toBeNull();
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+    }
+  });
+
+  it('shows horizontal scroll snap, count cue, and right-edge fade on mobile when 3+ launches are saved', async () => {
+    const originalMatchMedia = window.matchMedia;
+
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(max-width: 639px)',
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    try {
+      lancamentosSignal.set([PRIME_VIEW, UPSIDE_SQUARE, HORIZON]);
+      favoritesService.favorites.set([PRIME_VIEW.slug, UPSIDE_SQUARE.slug, HORIZON.slug]);
+
+      createComponent();
+      await fixture.whenStable();
+
+      component.open();
+      await fixture.whenStable();
+
+      const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+      const scrollContainer = dialog.querySelector(
+        '[data-testid="mobile-comparator"]',
+      ) as HTMLDivElement;
+      const track = dialog.querySelector(
+        '[data-testid="mobile-comparator-track"]',
+      ) as HTMLDivElement;
+      const scrollCue = dialog.querySelector(
+        '[data-testid="mobile-scroll-cue"]',
+      ) as HTMLElement | null;
+      const scrollCount = dialog.querySelector(
+        '[data-testid="mobile-scroll-count"]',
+      ) as HTMLElement | null;
+
+      expect(scrollContainer.className).toContain('snap-x');
+      expect(scrollContainer.className).toContain('snap-mandatory');
+      expect(track.style.width).toBe('150%');
+      expect(scrollCue?.textContent).toContain('Deslize para comparar mais');
+      expect(scrollCount?.textContent?.trim()).toBe('1–2 de 3');
+      expect(dialog.querySelector('[data-testid="mobile-scroll-fade"]')).not.toBeNull();
+
+      // Simulate scrolling to the end (revealing columns 2 and 3)
+      Object.defineProperty(scrollContainer, 'clientWidth', { configurable: true, value: 390 });
+      Object.defineProperty(scrollContainer, 'scrollWidth', { configurable: true, value: 585 });
+      Object.defineProperty(scrollContainer, 'scrollLeft', { configurable: true, value: 195 });
+      scrollContainer.dispatchEvent(new Event('scroll'));
+      await fixture.whenStable();
+
+      expect(scrollCount?.textContent?.trim()).toBe('2–3 de 3');
+      expect(dialog.querySelector('[data-testid="mobile-scroll-fade"]')).toBeNull();
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+    }
+  });
+
+  it('hands off focus cleanly across mobile Remover buttons without duplicate references', async () => {
+    const originalMatchMedia = window.matchMedia;
+
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(max-width: 639px)',
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    const main = document.createElement('main');
+    main.id = 'main-content';
+    main.tabIndex = -1;
+    document.body.appendChild(main);
+
+    try {
+      lancamentosSignal.set([PRIME_VIEW, UPSIDE_SQUARE, HORIZON]);
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify([PRIME_VIEW.slug, UPSIDE_SQUARE.slug, HORIZON.slug]),
+      );
+      favoritesService.favorites.set([PRIME_VIEW.slug, UPSIDE_SQUARE.slug, HORIZON.slug]);
+
+      createComponent();
+      await fixture.whenStable();
+
+      component.open();
+      await fixture.whenStable();
+
+      const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+      const removeButtons = dialog.querySelectorAll('button[aria-label^="Remover "]');
+      expect(removeButtons.length).toBe(3);
+
+      const firstRemoveBtn = dialog.querySelector(
+        `button[aria-label="Remover ${PRIME_VIEW.nome} dos salvos"]`,
+      ) as HTMLButtonElement;
+      firstRemoveBtn.click();
+      await fixture.whenStable();
+
+      const upsideRemoveBtn = dialog.querySelector(
+        `button[aria-label="Remover ${UPSIDE_SQUARE.nome} dos salvos"]`,
+      ) as HTMLButtonElement;
+      expect(document.activeElement).toBe(upsideRemoveBtn);
+
+      const horizonRemoveBtn = dialog.querySelector(
+        `button[aria-label="Remover ${HORIZON.nome} dos salvos"]`,
+      ) as HTMLButtonElement;
+      horizonRemoveBtn.click();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(upsideRemoveBtn);
+
+      upsideRemoveBtn.click();
+      await fixture.whenStable();
+      expect(component.isOpen()).toBe(false);
+      expect(document.activeElement).toBe(main);
+    } finally {
+      main.remove();
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+    }
+  });
+
+  it('enforces min-h-[44px] on all tray and dialog buttons and adds sticky column border/shadow on desktop', async () => {
+    lancamentosSignal.set([PRIME_VIEW, UPSIDE_SQUARE]);
+    favoritesService.favorites.set([PRIME_VIEW.slug, UPSIDE_SQUARE.slug, 'removed-launch']);
+
+    createComponent();
+    await fixture.whenStable();
+    await Promise.resolve();
+    await fixture.whenStable();
+
+    const aside = fixture.nativeElement.querySelector('aside') as HTMLElement;
+    const compareBtn = aside.querySelector('button.terraco-btn-moss') as HTMLButtonElement;
+    const clearBtn = aside.querySelector(
+      'button[aria-label="Limpar lançamentos salvos"]',
+    ) as HTMLButtonElement;
+
+    expect(compareBtn.className).toContain('min-h-[44px]');
+    expect(clearBtn.className).toContain('min-h-[44px]');
+
+    component.open();
+    await fixture.whenStable();
+
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    const removeUnavailableBtn = dialog.querySelector(
+      '[data-testid="unresolved-favorites-notice"] button',
+    ) as HTMLButtonElement;
+    const desktopRemoveBtn = dialog.querySelector(
+      `button[aria-label="Remover ${PRIME_VIEW.nome} dos salvos"]`,
+    ) as HTMLButtonElement;
+    const stickyHeaderCell = dialog.querySelector('thead th.sticky') as HTMLTableCellElement;
+
+    expect(removeUnavailableBtn.className).toContain('min-h-[44px]');
+    expect(desktopRemoveBtn.className).toContain('min-h-[44px]');
+    expect(stickyHeaderCell.className).toContain('border-r');
+    expect(stickyHeaderCell.className).toContain('shadow-');
+
+    // Empty unresolved state -> Limpar salvos button
+    favoritesService.favorites.set(['removed-launch']);
+    await fixture.whenStable();
+
+    const clearSavedBtn = dialog.querySelector(
+      '[data-testid="unresolved-favorites-empty"] button',
+    ) as HTMLButtonElement;
+    expect(clearSavedBtn.className).toContain('min-h-[44px]');
+
+    // Trigger undo bar -> Desfazer and Fechar buttons
+    clearSavedBtn.click();
+    await fixture.whenStable();
+
+    const undoButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('aside button') as NodeListOf<HTMLButtonElement>,
+    );
+    const undoBtn = undoButtons.find((btn) => btn.textContent?.trim() === 'Desfazer');
+    const dismissBtn = undoButtons.find((btn) => btn.textContent?.trim() === 'Fechar');
+
+    expect(undoBtn?.className).toContain('min-h-[44px]');
+    expect(dismissBtn?.className).toContain('min-h-[44px]');
+  });
 });
