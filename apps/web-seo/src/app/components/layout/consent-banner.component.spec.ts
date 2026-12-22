@@ -3,10 +3,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import { CONSENT_STORAGE_KEY, ConsentService } from '../../core/consent.service';
-import {
-  FavoritesService,
-  STORAGE_KEY as FAVORITES_STORAGE_KEY,
-} from '../../core/favorites.service';
 import { ConsentBannerComponent } from './consent-banner.component';
 
 class MockResizeObserver {
@@ -31,7 +27,6 @@ class DummyPrivacyRouteComponent {}
 describe('ConsentBannerComponent', () => {
   let fixture: ComponentFixture<ConsentBannerComponent>;
   let consentService: ConsentService;
-  let favoritesService: FavoritesService;
   let router: Router;
   const originalResizeObserver = globalThis.ResizeObserver;
 
@@ -39,7 +34,7 @@ describe('ConsentBannerComponent', () => {
     MockResizeObserver.instances = [];
     globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
     window.localStorage.removeItem(CONSENT_STORAGE_KEY);
-    window.localStorage.removeItem(FAVORITES_STORAGE_KEY);
+    document.documentElement.style.removeProperty('--terraco-bottom-banner-height');
     document.documentElement.style.removeProperty('--terraco-consent-banner-height');
     TestBed.configureTestingModule({
       imports: [ConsentBannerComponent],
@@ -50,7 +45,6 @@ describe('ConsentBannerComponent', () => {
     });
     router = TestBed.inject(Router);
     consentService = TestBed.inject(ConsentService);
-    favoritesService = TestBed.inject(FavoritesService);
     fixture = TestBed.createComponent(ConsentBannerComponent);
     await fixture.whenStable();
   });
@@ -58,8 +52,11 @@ describe('ConsentBannerComponent', () => {
   afterEach(() => {
     globalThis.ResizeObserver = originalResizeObserver;
     window.localStorage.removeItem(CONSENT_STORAGE_KEY);
-    window.localStorage.removeItem(FAVORITES_STORAGE_KEY);
+    document.documentElement.style.removeProperty('--terraco-bottom-banner-height');
     document.documentElement.style.removeProperty('--terraco-consent-banner-height');
+    document
+      .querySelectorAll('#main-content, .skip-link, #trigger-btn')
+      .forEach((el) => el.remove());
     vi.restoreAllMocks();
   });
 
@@ -192,32 +189,22 @@ describe('ConsentBannerComponent', () => {
     );
   });
 
-  it('skips layout reads and root CSS variable writes on cold visits without saved launches', async () => {
-    const setPropertySpy = vi.spyOn(document.documentElement.style, 'setProperty');
-    const removePropertySpy = vi.spyOn(document.documentElement.style, 'removeProperty');
-    const getRectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
-
+  it('does not apply outline-none to the focusable banner container', async () => {
     consentService.openBanner();
     await fixture.whenStable();
 
-    expect(MockResizeObserver.instances).toHaveLength(0);
-    expect(getRectSpy).not.toHaveBeenCalled();
-    expect(setPropertySpy).not.toHaveBeenCalled();
-    expect(removePropertySpy).not.toHaveBeenCalled();
-    expect(document.documentElement.style.getPropertyValue('--terraco-consent-banner-height')).toBe(
-      '',
-    );
+    const host = fixture.nativeElement as HTMLElement;
+    const section = host.querySelector('section[role="region"]');
+    expect(section).not.toBeNull();
+    expect(section?.getAttribute('tabindex')).toBe('-1');
+    expect(section?.className).not.toContain('outline-none');
   });
 
-  it('observes container via ResizeObserver without getBoundingClientRect when saving a launch while open, and deduplicates writes', async () => {
+  it('observes container via ResizeObserver on open without getBoundingClientRect, publishes both root CSS variables, and deduplicates writes', async () => {
     const setPropertySpy = vi.spyOn(document.documentElement.style, 'setProperty');
     const getRectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
 
     consentService.openBanner();
-    await fixture.whenStable();
-    expect(MockResizeObserver.instances).toHaveLength(0);
-
-    favoritesService.toggle('lancamento-teste');
     await fixture.whenStable();
 
     expect(MockResizeObserver.instances).toHaveLength(1);
@@ -227,68 +214,68 @@ describe('ConsentBannerComponent', () => {
     expect(setPropertySpy).not.toHaveBeenCalled();
 
     observer.trigger([{ borderBoxSize: [{ blockSize: 132.2, inlineSize: 390 }] }]);
-    expect(setPropertySpy).toHaveBeenCalledTimes(1);
-    expect(setPropertySpy).toHaveBeenLastCalledWith('--terraco-consent-banner-height', '133px');
+    expect(setPropertySpy).toHaveBeenCalledTimes(2);
+    expect(document.documentElement.style.getPropertyValue('--terraco-bottom-banner-height')).toBe(
+      '133px',
+    );
+    expect(document.documentElement.style.getPropertyValue('--terraco-consent-banner-height')).toBe(
+      '133px',
+    );
     expect(getRectSpy).not.toHaveBeenCalled();
 
     // Duplicate resize with the same rounded height should not write again
     observer.trigger([{ borderBoxSize: [{ blockSize: 132.8, inlineSize: 390 }] }]);
-    expect(setPropertySpy).toHaveBeenCalledTimes(1);
-
-    // Changed height should write once
-    observer.trigger([{ borderBoxSize: [{ blockSize: 148, inlineSize: 390 }] }]);
     expect(setPropertySpy).toHaveBeenCalledTimes(2);
-    expect(setPropertySpy).toHaveBeenLastCalledWith('--terraco-consent-banner-height', '148px');
+
+    // Changed height should write once per custom property
+    observer.trigger([{ borderBoxSize: [{ blockSize: 148, inlineSize: 390 }] }]);
+    expect(setPropertySpy).toHaveBeenCalledTimes(4);
+    expect(document.documentElement.style.getPropertyValue('--terraco-bottom-banner-height')).toBe(
+      '148px',
+    );
+    expect(document.documentElement.style.getPropertyValue('--terraco-consent-banner-height')).toBe(
+      '148px',
+    );
   });
 
-  it('keeps height variable active during undo-clear window and removes it once undo clears', async () => {
+  it('disconnects observer and clears both root CSS variables when the banner closes', async () => {
     const removePropertySpy = vi.spyOn(document.documentElement.style, 'removeProperty');
 
-    favoritesService.toggle('lancamento-1');
     consentService.openBanner();
     await fixture.whenStable();
 
-    expect(MockResizeObserver.instances).toHaveLength(1);
     const observer = MockResizeObserver.instances[0];
     observer.trigger([{ borderBoxSize: [{ blockSize: 120, inlineSize: 390 }] }]);
+    expect(document.documentElement.style.getPropertyValue('--terraco-bottom-banner-height')).toBe(
+      '120px',
+    );
     expect(document.documentElement.style.getPropertyValue('--terraco-consent-banner-height')).toBe(
       '120px',
     );
 
-    favoritesService.clearAll();
-    await fixture.whenStable();
-
-    expect(favoritesService.favorites()).toEqual([]);
-    expect(favoritesService.canUndoClear()).toBe(true);
-    expect(removePropertySpy).not.toHaveBeenCalled();
-    expect(observer.disconnect).not.toHaveBeenCalled();
-    expect(document.documentElement.style.getPropertyValue('--terraco-consent-banner-height')).toBe(
-      '120px',
-    );
-
-    favoritesService.clearUndoSnapshot();
+    consentService.closeBanner();
     await fixture.whenStable();
 
     expect(observer.disconnect).toHaveBeenCalledTimes(1);
-    expect(removePropertySpy).toHaveBeenCalledTimes(1);
+    expect(removePropertySpy).toHaveBeenCalledWith('--terraco-bottom-banner-height');
     expect(removePropertySpy).toHaveBeenCalledWith('--terraco-consent-banner-height');
+    expect(document.documentElement.style.getPropertyValue('--terraco-bottom-banner-height')).toBe(
+      '',
+    );
     expect(document.documentElement.style.getPropertyValue('--terraco-consent-banner-height')).toBe(
       '',
     );
-
-    // Closing the banner after already clearing should not call removeProperty again
-    consentService.closeBanner();
-    await fixture.whenStable();
-    expect(removePropertySpy).toHaveBeenCalledTimes(1);
   });
 
   it('falls back to contentRect.height when borderBoxSize is unavailable and getBoundingClientRect when ResizeObserver is unavailable', async () => {
-    favoritesService.toggle('lancamento-fallback');
     consentService.openBanner();
     await fixture.whenStable();
 
     const observer = MockResizeObserver.instances[0];
     observer.trigger([{ contentRect: { height: 114.3 } as DOMRectReadOnly }]);
+    expect(document.documentElement.style.getPropertyValue('--terraco-bottom-banner-height')).toBe(
+      '115px',
+    );
     expect(document.documentElement.style.getPropertyValue('--terraco-consent-banner-height')).toBe(
       '115px',
     );
@@ -305,8 +292,143 @@ describe('ConsentBannerComponent', () => {
     consentService.openBanner();
     await fixture.whenStable();
 
+    expect(document.documentElement.style.getPropertyValue('--terraco-bottom-banner-height')).toBe(
+      '128px',
+    );
     expect(document.documentElement.style.getPropertyValue('--terraco-consent-banner-height')).toBe(
       '128px',
     );
+  });
+
+  it('restores focus to #main-content when dismissing an auto-opened banner via Aceitar, Recusar, close button, or Escape', async () => {
+    const main = document.createElement('main');
+    main.id = 'main-content';
+    main.tabIndex = -1;
+    document.body.appendChild(main);
+
+    const actions: { label: string; trigger: () => void }[] = [
+      {
+        label: 'Aceitar',
+        trigger: () => {
+          const btn = Array.from(
+            (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+          ).find((button) => button.textContent?.includes('Aceitar'));
+          btn?.focus();
+          btn?.click();
+        },
+      },
+      {
+        label: 'Recusar',
+        trigger: () => {
+          const btn = Array.from(
+            (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+          ).find((button) => button.textContent?.includes('Recusar'));
+          btn?.focus();
+          btn?.click();
+        },
+      },
+      {
+        label: 'close button',
+        trigger: () => {
+          const btn = (fixture.nativeElement as HTMLElement).querySelector(
+            'button[aria-label^="Fechar"]',
+          ) as HTMLButtonElement | null;
+          btn?.focus();
+          btn?.click();
+        },
+      },
+      {
+        label: 'Escape',
+        trigger: () => {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        },
+      },
+    ];
+
+    for (const action of actions) {
+      consentService.openBanner();
+      await fixture.whenStable();
+
+      action.trigger();
+      await fixture.whenStable();
+
+      expect(consentService.bannerOpen()).toBe(false);
+      expect(document.activeElement).toBe(main);
+      main.blur();
+    }
+  });
+
+  it('falls back to .skip-link when #main-content is absent on dismiss', async () => {
+    const skipLink = document.createElement('a');
+    skipLink.className = 'skip-link';
+    skipLink.href = '#main-content';
+    document.body.appendChild(skipLink);
+
+    consentService.openBanner();
+    await fixture.whenStable();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(skipLink);
+  });
+
+  it('restores focus to the connected trigger button when reopened by user action', async () => {
+    const main = document.createElement('main');
+    main.id = 'main-content';
+    main.tabIndex = -1;
+    const triggerBtn = document.createElement('button');
+    triggerBtn.id = 'trigger-btn';
+    triggerBtn.textContent = 'Cookies';
+    document.body.append(main, triggerBtn);
+
+    consentService.openBanner(triggerBtn);
+    await fixture.whenStable();
+
+    const section = (fixture.nativeElement as HTMLElement).querySelector('section[role="region"]');
+    expect(document.activeElement).toBe(section);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(triggerBtn);
+  });
+
+  it('does not override focus when clicking Política de Privacidade', async () => {
+    const main = document.createElement('main');
+    main.id = 'main-content';
+    main.tabIndex = -1;
+    const mainFocusSpy = vi.spyOn(main, 'focus');
+    document.body.appendChild(main);
+
+    consentService.openBanner();
+    await fixture.whenStable();
+
+    const privacyLink = (fixture.nativeElement as HTMLElement).querySelector(
+      'a[href="/privacidade"]',
+    ) as HTMLAnchorElement | null;
+    privacyLink?.click();
+    await fixture.whenStable();
+
+    expect(consentService.bannerOpen()).toBe(false);
+    expect(mainFocusSpy).not.toHaveBeenCalled();
+  });
+
+  it('ignores document Escape while a modal dialog is open', async () => {
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    document.body.appendChild(dialog);
+
+    try {
+      consentService.openBanner();
+      await fixture.whenStable();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await fixture.whenStable();
+
+      expect(consentService.bannerOpen()).toBe(true);
+    } finally {
+      dialog.remove();
+    }
   });
 });

@@ -1,25 +1,37 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterRenderEffect,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
+import { FixedBannerOffsetService } from '../../core/fixed-banner-offset.service';
 import { NavigationErrorService } from '../../core/navigation-error.service';
+import { resolveFallbackLandmark, restoreDialogFocus } from '../shared/dialog.utils';
 
 @Component({
   selector: 'app-navigation-error-banner',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:keydown.escape)': 'onDocumentEscape()',
+    '(document:keydown.escape)': 'onDocumentEscape($event)',
   },
   template: `
     @if (errorState(); as currentError) {
-      <div class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] p-3 sm:p-4">
+      <div #bannerContainer class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] p-3 sm:p-4">
         <section
+          #bannerRef
           role="alert"
+          tabindex="-1"
           aria-live="polite"
           aria-labelledby="nav-error-banner-title"
           aria-describedby="nav-error-banner-description"
           animate.enter="terraco-toolbar-enter"
           animate.leave="terraco-toolbar-leave"
-          class="pointer-events-auto relative mx-auto w-full max-w-2xl rounded-2xl border border-border-strong/50 bg-canvas p-4 text-ink shadow-floating outline-none motion-reduce:animate-none sm:px-6 sm:py-5"
+          class="pointer-events-auto relative mx-auto w-full max-w-2xl rounded-2xl border border-border-strong/50 bg-canvas p-4 text-ink shadow-floating motion-reduce:animate-none sm:px-6 sm:py-5"
         >
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0 flex-1 space-y-1">
@@ -89,10 +101,53 @@ import { NavigationErrorService } from '../../core/navigation-error.service';
 })
 export class NavigationErrorBannerComponent {
   private readonly navigationErrorService = inject(NavigationErrorService);
+  private readonly fixedBannerOffset = inject(FixedBannerOffsetService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
 
   protected readonly errorState = this.navigationErrorService.error;
+  private readonly bannerContainerRef = viewChild<ElementRef<HTMLElement>>('bannerContainer');
+  private wasOpen = false;
+  private pendingFocusRestore = false;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.fixedBannerOffset.clearBanner('navigation-error');
+    });
+
+    afterRenderEffect((onCleanup) => {
+      const isOpen = Boolean(this.errorState());
+      const container = this.bannerContainerRef()?.nativeElement;
+
+      if (!isOpen || !container) {
+        this.fixedBannerOffset.clearBanner('navigation-error');
+        return;
+      }
+
+      const cleanup = this.fixedBannerOffset.observeBanner('navigation-error', container);
+      onCleanup(cleanup);
+    });
+
+    afterRenderEffect(() => {
+      const isOpen = Boolean(this.errorState());
+      if (isOpen) {
+        this.wasOpen = true;
+        return;
+      }
+
+      if (this.wasOpen) {
+        this.wasOpen = false;
+        if (this.pendingFocusRestore) {
+          this.pendingFocusRestore = false;
+          restoreDialogFocus(
+            resolveFallbackLandmark(this.document),
+            this.document.querySelector<HTMLElement>('.skip-link'),
+          );
+        }
+      }
+    });
+  }
 
   protected onRetry(): void {
     const current = this.errorState();
@@ -100,6 +155,7 @@ export class NavigationErrorBannerComponent {
       return;
     }
 
+    this.pendingFocusRestore = false;
     this.navigationErrorService.clear();
 
     if (current.isChunkError) {
@@ -111,10 +167,14 @@ export class NavigationErrorBannerComponent {
   }
 
   protected onDismiss(): void {
+    this.pendingFocusRestore = true;
     this.navigationErrorService.clear();
   }
 
-  protected onDocumentEscape(): void {
+  protected onDocumentEscape(event?: Event): void {
+    if (event?.defaultPrevented || this.document.querySelector('dialog[open]')) {
+      return;
+    }
     if (this.errorState()) {
       this.onDismiss();
     }

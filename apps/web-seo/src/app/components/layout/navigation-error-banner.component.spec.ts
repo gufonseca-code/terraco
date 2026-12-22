@@ -5,12 +5,34 @@ import { vi } from 'vitest';
 import { NavigationErrorService } from '../../core/navigation-error.service';
 import { NavigationErrorBannerComponent } from './navigation-error-banner.component';
 
+class MockResizeObserver {
+  static instances: MockResizeObserver[] = [];
+
+  readonly observe = vi.fn();
+  readonly unobserve = vi.fn();
+  readonly disconnect = vi.fn();
+
+  constructor(private readonly callback: ResizeObserverCallback) {
+    MockResizeObserver.instances.push(this);
+  }
+
+  trigger(entries: Partial<ResizeObserverEntry>[]): void {
+    this.callback(entries as ResizeObserverEntry[], this as unknown as ResizeObserver);
+  }
+}
+
 describe('NavigationErrorBannerComponent', () => {
   let fixture: ComponentFixture<NavigationErrorBannerComponent>;
   let navErrorService: NavigationErrorService;
   let router: Router;
+  const originalResizeObserver = globalThis.ResizeObserver;
 
   beforeEach(async () => {
+    MockResizeObserver.instances = [];
+    globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
+    document.documentElement.style.removeProperty('--terraco-bottom-banner-height');
+    document.documentElement.style.removeProperty('--terraco-consent-banner-height');
+
     TestBed.configureTestingModule({
       imports: [NavigationErrorBannerComponent],
       providers: [provideZonelessChangeDetection(), provideRouter([])],
@@ -19,6 +41,14 @@ describe('NavigationErrorBannerComponent', () => {
     router = TestBed.inject(Router);
     fixture = TestBed.createComponent(NavigationErrorBannerComponent);
     await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    globalThis.ResizeObserver = originalResizeObserver;
+    document.documentElement.style.removeProperty('--terraco-bottom-banner-height');
+    document.documentElement.style.removeProperty('--terraco-consent-banner-height');
+    document.querySelectorAll('#main-content, .skip-link').forEach((el) => el.remove());
+    vi.restoreAllMocks();
   });
 
   it('renders a dismissible alert banner with 44px buttons and retries via router for standard errors', async () => {
@@ -91,5 +121,128 @@ describe('NavigationErrorBannerComponent', () => {
 
     expect(navErrorService.error()).toBeNull();
     expect(host.querySelector('section')).toBeNull();
+  });
+
+  it('does not apply outline-none to the alert container and sets tabindex="-1"', async () => {
+    navErrorService.report('/bairros', new Error('Offline'));
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const section = host.querySelector('section[role="alert"]');
+    expect(section).not.toBeNull();
+    expect(section?.getAttribute('tabindex')).toBe('-1');
+    expect(section?.className).not.toContain('outline-none');
+  });
+
+  it('publishes --terraco-bottom-banner-height while open and removes it on dismiss', async () => {
+    navErrorService.report('/bairros', new Error('Offline'));
+    await fixture.whenStable();
+
+    expect(MockResizeObserver.instances).toHaveLength(1);
+    const observer = MockResizeObserver.instances[0];
+    observer.trigger([{ borderBoxSize: [{ blockSize: 164.4, inlineSize: 390 }] }]);
+
+    expect(document.documentElement.style.getPropertyValue('--terraco-bottom-banner-height')).toBe(
+      '165px',
+    );
+    expect(document.documentElement.style.getPropertyValue('--terraco-consent-banner-height')).toBe(
+      '',
+    );
+
+    navErrorService.clear();
+    await fixture.whenStable();
+
+    expect(observer.disconnect).toHaveBeenCalledTimes(1);
+    expect(document.documentElement.style.getPropertyValue('--terraco-bottom-banner-height')).toBe(
+      '',
+    );
+  });
+
+  it('restores focus to #main-content when dismissed via Fechar, close icon button, or Escape', async () => {
+    const main = document.createElement('main');
+    main.id = 'main-content';
+    main.tabIndex = -1;
+    document.body.appendChild(main);
+
+    const actions: { label: string; trigger: () => void }[] = [
+      {
+        label: 'Fechar',
+        trigger: () => {
+          const btn = Array.from(
+            (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+          ).find((button) => button.textContent?.trim() === 'Fechar');
+          btn?.focus();
+          btn?.click();
+        },
+      },
+      {
+        label: 'close icon button',
+        trigger: () => {
+          const btn = (fixture.nativeElement as HTMLElement).querySelector(
+            'button[aria-label="Fechar aviso de erro de navegação"]',
+          ) as HTMLButtonElement | null;
+          btn?.focus();
+          btn?.click();
+        },
+      },
+      {
+        label: 'Escape',
+        trigger: () => {
+          const section = (fixture.nativeElement as HTMLElement).querySelector(
+            'section[role="alert"]',
+          ) as HTMLElement | null;
+          section?.focus();
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        },
+      },
+    ];
+
+    for (const action of actions) {
+      navErrorService.report('/bairros', new Error('Offline'));
+      await fixture.whenStable();
+
+      action.trigger();
+      await fixture.whenStable();
+
+      expect(navErrorService.error()).toBeNull();
+      expect(document.activeElement).toBe(main);
+      main.blur();
+    }
+  });
+
+  it('falls back to .skip-link when #main-content is absent on dismiss', async () => {
+    const skipLink = document.createElement('a');
+    skipLink.className = 'skip-link';
+    skipLink.href = '#main-content';
+    document.body.appendChild(skipLink);
+
+    navErrorService.report('/bairros', new Error('Offline'));
+    await fixture.whenStable();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(skipLink);
+  });
+
+  it('does not hijack focus to #main-content on retry navigation', async () => {
+    vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const main = document.createElement('main');
+    main.id = 'main-content';
+    main.tabIndex = -1;
+    const mainFocusSpy = vi.spyOn(main, 'focus');
+    document.body.appendChild(main);
+
+    navErrorService.report('/bairros/estoril', new Error('Temporary failure'));
+    await fixture.whenStable();
+
+    const retryBtn = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((button) => button.textContent?.trim() === 'Tentar novamente');
+    retryBtn?.click();
+    await fixture.whenStable();
+
+    expect(navErrorService.error()).toBeNull();
+    expect(mainFocusSpy).not.toHaveBeenCalled();
   });
 });

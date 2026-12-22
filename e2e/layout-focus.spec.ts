@@ -96,6 +96,106 @@ test.describe('Main landmark IDs and layout focus management', () => {
     await expect(cookiesButton).toBeFocused();
   });
 
+  test('first-visit consent banner dismissal moves focus to main#main-content across Aceitar, Recusar, close button, and Escape', async ({
+    page,
+  }) => {
+    const actions: { name: string; dismiss: () => Promise<void> }[] = [
+      {
+        name: 'Aceitar',
+        dismiss: async () => {
+          const btn = page
+            .getByRole('region', { name: 'Seus dados, sua escolha' })
+            .getByRole('button', { name: 'Aceitar' });
+          await btn.focus();
+          await page.keyboard.press('Enter');
+        },
+      },
+      {
+        name: 'Recusar',
+        dismiss: async () => {
+          const btn = page
+            .getByRole('region', { name: 'Seus dados, sua escolha' })
+            .getByRole('button', { name: 'Recusar' });
+          await btn.focus();
+          await page.keyboard.press('Enter');
+        },
+      },
+      {
+        name: 'close button',
+        dismiss: async () => {
+          const btn = page
+            .getByRole('region', { name: 'Seus dados, sua escolha' })
+            .getByRole('button', { name: 'Fechar aviso de cookies' });
+          await btn.focus();
+          await page.keyboard.press('Enter');
+        },
+      },
+      {
+        name: 'Escape',
+        dismiss: async () => {
+          await page.keyboard.press('Escape');
+        },
+      },
+    ];
+
+    for (const action of actions) {
+      await page.goto('/');
+      await page.evaluate(() => {
+        window.localStorage.clear();
+        window.sessionStorage.clear();
+      });
+      await page.reload();
+
+      const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
+      await expect(banner).toBeVisible();
+
+      await action.dismiss();
+      await expect(banner).toBeHidden();
+      await expect(page.locator('main#main-content')).toBeFocused();
+    }
+  });
+
+  test('reopening consent banner via keyboard shows a visible 2px focus outline and sets root scroll padding while open', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    const banner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
+    await expect(banner).toBeVisible();
+
+    const openBannerHeight = await page.evaluate(() =>
+      document.documentElement.style.getPropertyValue('--terraco-bottom-banner-height').trim(),
+    );
+    expect(openBannerHeight).toMatch(/^\d+px$/);
+
+    await banner.getByRole('button', { name: 'Recusar' }).click();
+    await expect(banner).toBeHidden();
+
+    const closedBannerHeight = await page.evaluate(() =>
+      document.documentElement.style.getPropertyValue('--terraco-bottom-banner-height').trim(),
+    );
+    expect(closedBannerHeight).toBe('');
+
+    const cookiesButton = page.locator('footer').getByRole('button', { name: 'Cookies' });
+    await cookiesButton.scrollIntoViewIfNeeded();
+    await cookiesButton.focus();
+    await page.keyboard.press('Enter');
+
+    const reopenedBanner = page.getByRole('region', { name: 'Preferências de cookies' });
+    await expect(reopenedBanner).toBeVisible();
+    await expect(reopenedBanner).toBeFocused();
+
+    const outline = await reopenedBanner.evaluate((el) => {
+      const style = window.getComputedStyle(el);
+      return {
+        outlineStyle: style.outlineStyle,
+        outlineWidth: style.outlineWidth,
+      };
+    });
+    expect(outline.outlineStyle).toBe('solid');
+    expect(outline.outlineWidth).toBe('2px');
+  });
+
   test('mobile navigation drawer keeps toggle interactive above backdrop, includes it in Tab order, and manages focus', async ({
     page,
   }) => {
