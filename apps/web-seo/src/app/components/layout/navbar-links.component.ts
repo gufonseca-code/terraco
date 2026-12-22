@@ -19,10 +19,8 @@ import { FavoritesService, SITE_CONTACT_CHANNELS, UtmService } from '../../core'
 import {
   closeModalDialog,
   getDialogFocusableElements,
-  isPointerOutsideElement,
-  openModalDialog,
+  resolveFallbackLandmark,
   restoreDialogFocus,
-  supportsDialogClosedBy,
 } from '../shared/dialog.utils';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
 
@@ -178,16 +176,22 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
       </div>
     </nav>
 
-    <!-- Mobile (< md): Expressive 24px floating drawer -->
+    <!-- Mobile (< md): Explicit layered backdrop below header (z-20) + expressive floating drawer (z-30) -->
+    @if (mobileMenuOpen()) {
+      <div
+        data-testid="navbar-mobile-backdrop"
+        aria-hidden="true"
+        (click)="onBackdropClick()"
+        class="terraco-mobile-sheet-backdrop fixed inset-x-0 top-[59px] bottom-0 z-20 md:hidden"
+      ></div>
+    }
+
     <dialog
       #mobileSheetRef
       id="navbar-mobile-sheet"
-      closedby="any"
       aria-label="Menu de navegação"
       (close)="onMobileSheetClose()"
-      (pointerdown)="onDialogPointerDown($event)"
-      (pointerup)="onDialogPointerUp($event)"
-      class="terraco-mobile-sheet-dialog fixed inset-x-4 top-[67px] m-0 w-[calc(100%-2rem)] max-w-none rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-4 text-ink shadow-floating sm:inset-x-6 sm:w-[calc(100%-3rem)] md:hidden"
+      class="terraco-mobile-sheet-dialog fixed inset-x-4 top-[67px] z-30 m-0 w-[calc(100%-2rem)] max-w-none rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-4 text-ink shadow-floating sm:inset-x-6 sm:w-[calc(100%-3rem)] md:hidden"
     >
       @if (mobileMenuOpen()) {
         <div class="space-y-1">
@@ -237,7 +241,6 @@ export class NavbarLinksComponent {
 
   private pendingNavTimer: ReturnType<typeof setTimeout> | null = null;
   private shouldRestoreFocusOnClose = false;
-  private pressedOutsideDialog = false;
 
   readonly primaryItems = PRIMARY_NAV_ITEMS;
   readonly mobileMenuOpen = signal<boolean>(false);
@@ -276,8 +279,15 @@ export class NavbarLinksComponent {
         }
 
         if (this.mobileMenuOpen()) {
-          const firstFocusable = getDialogFocusableElements(dialog)[0] ?? null;
-          openModalDialog(dialog, { initialFocus: firstFocusable });
+          if (!dialog.open) {
+            if (typeof dialog.show === 'function') {
+              dialog.show();
+            } else {
+              dialog.setAttribute('open', '');
+            }
+            const firstFocusable = getDialogFocusableElements(dialog)[0] ?? null;
+            firstFocusable?.focus();
+          }
         } else {
           closeModalDialog(dialog);
         }
@@ -348,14 +358,31 @@ export class NavbarLinksComponent {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (reducedMotion || !isPlatformBrowser(this.platformId)) {
-      void this.router.navigate(commands);
+      void this.navigateAndFocusMain(commands);
       return;
     }
 
     this.pendingNavTimer = setTimeout(() => {
       this.pendingNavTimer = null;
-      void this.router.navigate(commands);
+      void this.navigateAndFocusMain(commands);
     }, 180);
+  }
+
+  private async navigateAndFocusMain(commands: string[]): Promise<void> {
+    const navigated = await this.router.navigate(commands);
+    if (!navigated || !isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const main = resolveFallbackLandmark(this.document);
+    if (!main) {
+      return;
+    }
+
+    if (!main.hasAttribute('tabindex')) {
+      main.setAttribute('tabindex', '-1');
+    }
+    main.focus({ preventScroll: true });
   }
 
   openComparator(event: MouseEvent): void {
@@ -398,23 +425,8 @@ export class NavbarLinksComponent {
     }
   }
 
-  onDialogPointerDown(event: PointerEvent): void {
-    if (supportsDialogClosedBy()) {
-      return;
-    }
-    const dialog = this.mobileSheetRef()?.nativeElement;
-    this.pressedOutsideDialog = !!dialog && isPointerOutsideElement(event, dialog);
-  }
-
-  onDialogPointerUp(event: PointerEvent): void {
-    if (supportsDialogClosedBy()) {
-      return;
-    }
-    const dialog = this.mobileSheetRef()?.nativeElement;
-    if (this.pressedOutsideDialog && dialog && isPointerOutsideElement(event, dialog)) {
-      this.closeMobileMenu(true);
-    }
-    this.pressedOutsideDialog = false;
+  onBackdropClick(): void {
+    this.closeMobileMenu(true);
   }
 
   onMobileSheetKeydown(event: KeyboardEvent): void {
@@ -427,23 +439,36 @@ export class NavbarLinksComponent {
       return;
     }
 
-    const focusables = getDialogFocusableElements(sheetEl);
+    const sheetFocusables = getDialogFocusableElements(sheetEl);
+    const toggleBtn = this.menuToggleRef()?.nativeElement;
+    const focusables =
+      toggleBtn && toggleBtn.isConnected && !toggleBtn.disabled
+        ? [toggleBtn, ...sheetFocusables]
+        : sheetFocusables;
+
     if (focusables.length === 0) {
       return;
     }
 
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
-    const active = this.document.activeElement;
+    const active = this.document.activeElement as HTMLElement | null;
+    const currentIndex = active ? focusables.indexOf(active) : -1;
 
     if (event.shiftKey) {
-      if (active === first || !sheetEl.contains(active)) {
+      if (currentIndex <= 0) {
         event.preventDefault();
         last.focus();
+      } else if (active === sheetFocusables[0] && toggleBtn) {
+        event.preventDefault();
+        toggleBtn.focus();
       }
-    } else if (active === last || !sheetEl.contains(active)) {
+    } else if (currentIndex === -1 || active === last) {
       event.preventDefault();
       first.focus();
+    } else if (active === toggleBtn && sheetFocusables.length > 0) {
+      event.preventDefault();
+      sheetFocusables[0].focus();
     }
   }
 }

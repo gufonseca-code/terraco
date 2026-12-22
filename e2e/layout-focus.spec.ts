@@ -96,7 +96,7 @@ test.describe('Main landmark IDs and layout focus management', () => {
     await expect(cookiesButton).toBeFocused();
   });
 
-  test('mobile navigation drawer focuses first link, wraps Tab traversal, and restores focus on Escape', async ({
+  test('mobile navigation drawer keeps toggle interactive above backdrop, includes it in Tab order, and manages focus', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -108,8 +108,32 @@ test.describe('Main landmark IDs and layout focus management', () => {
     await expect(menuToggle).toBeVisible();
     await menuToggle.click();
 
+    const closeToggle = page.getByRole('button', {
+      name: 'Fechar menu de navegação',
+    });
     const dialog = page.locator('#navbar-mobile-sheet');
+    const backdrop = page.getByTestId('navbar-mobile-backdrop');
+
     await expect(dialog).toBeVisible();
+    await expect(backdrop).toBeVisible();
+    await expect(closeToggle).toBeVisible();
+
+    // Dialog must be non-modal and toggle button must remain uncovered and clickable above backdrop
+    const hitCheck = await page.evaluate(() => {
+      const sheet = document.getElementById('navbar-mobile-sheet');
+      const toggle = document.querySelector<HTMLButtonElement>('button.terraco-nav-menu-trigger');
+      if (!sheet || !toggle) return null;
+      const rect = toggle.getBoundingClientRect();
+      const topEl = document.elementFromPoint(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+      );
+      return {
+        isModal: sheet.matches(':modal'),
+        toggleHit: !!topEl && (topEl === toggle || toggle.contains(topEl)),
+      };
+    });
+    expect(hitCheck).toEqual({ isModal: false, toggleHit: true });
 
     const inicioLink = dialog.getByRole('link', { name: 'Início' });
     const lancamentosLink = dialog.getByRole('link', { name: 'Lançamentos' });
@@ -127,17 +151,46 @@ test.describe('Main landmark IDs and layout focus management', () => {
     await page.keyboard.press('Tab');
     await expect(contatoLink).toBeFocused();
 
-    // Tab wraps back to first link
+    // Tab wraps to toggle button, then back to first link
+    await page.keyboard.press('Tab');
+    await expect(closeToggle).toBeFocused();
+
     await page.keyboard.press('Tab');
     await expect(inicioLink).toBeFocused();
 
-    // Shift+Tab wraps back to last link
+    // Shift+Tab moves from first link to toggle button, then wraps to last link
+    await page.keyboard.press('Shift+Tab');
+    await expect(closeToggle).toBeFocused();
+
     await page.keyboard.press('Shift+Tab');
     await expect(contatoLink).toBeFocused();
 
     // Escape closes drawer and restores focus to menu toggle button
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+    await expect(backdrop).toBeHidden();
     await expect(page.getByRole('button', { name: 'Abrir menu de navegação' })).toBeFocused();
+
+    // Clicking the expanded toggle button closes the drawer
+    await menuToggle.click();
+    await expect(dialog).toBeVisible();
+    await closeToggle.click();
+    await expect(dialog).toBeHidden();
+    await expect(menuToggle).toBeFocused();
+
+    // Clicking the backdrop closes the drawer and restores focus to toggle button
+    await menuToggle.click();
+    await expect(dialog).toBeVisible();
+    await backdrop.click({ position: { x: 10, y: 500 } });
+    await expect(dialog).toBeHidden();
+    await expect(menuToggle).toBeFocused();
+
+    // Navigating from the mobile sheet moves focus to main#main-content
+    await menuToggle.click();
+    await expect(dialog).toBeVisible();
+    await lancamentosLink.click();
+    await expect(page).toHaveURL(/\/lancamentos$/);
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('main#main-content')).toBeFocused();
   });
 });
